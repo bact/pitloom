@@ -4,11 +4,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The flip rule of a merge (:mod:`pitloom.assemble.spdx3._fragments_flip`)
-for project metadata: which claims stand for an entry of today's form when
-the claim form names a field, a source or a value otherwise.
+for project metadata: which claims stand for an entry of the legacy form
+when the claim form names a field, a source or a value otherwise.
 
-The claim form of a main package's metadata differs from today's in three
-ways a merge has to read through:
+The claim form of a main package's metadata differs from the legacy form
+in three ways a merge has to read through:
 
 - names: ``authors`` is ``author``; the URL table ``urls`` is one entry per
   label the package uses (``project_url.<label>``), none when it uses none;
@@ -45,14 +45,14 @@ __all__ = ["claims_standing_for", "entry_kept", "same_fact"]
 
 #: The prefix of a URL table part in the claim form.
 _URL_PART: Final = project_url_field("")
-#: Today's label of an archive's Core Metadata file -> the file's name.
+#: The legacy label of an archive's Core Metadata file -> the file's name.
 _ARCHIVE_FILES: Final = {"sdist PKG-INFO": "PKG-INFO", "wheel METADATA": "METADATA"}
-#: The suffixes of a metadata folder today's label names.
+#: The suffixes of a metadata folder the legacy label names.
 _FOLDERS: Final = (".egg-info", ".dist-info")
 
 
 def claims_standing_for(name: str, names: Iterable[str]) -> list[str]:
-    """The fields of *names* (the claim form's) that stand for today's
+    """The fields of *names* (the claim form's) that stand for the legacy
     field *name*: the URL parts for ``urls``, the renamed field, else
     *name* itself."""
     if name == URLS:
@@ -62,7 +62,7 @@ def claims_standing_for(name: str, names: Iterable[str]) -> list[str]:
 
 
 def _labels(entry: Mapping[str, str]) -> list[str]:
-    """The labels a claim may give for the source of today's *entry*: its
+    """The labels a claim may give for the source of the legacy *entry*: its
     file for a metadata folder, the file's name for an archive's Core
     Metadata, each file of two joined by a comma, else its label."""
     label = entry.get("source", "")
@@ -75,7 +75,7 @@ def _labels(entry: Mapping[str, str]) -> list[str]:
 
 def same_fact(entry: Mapping[str, str], claims: Iterable[cm.Claim]) -> bool:
     """Whether *claims*, the claim form of one field, state the fact of
-    today's *entry*: each states it from one of its labels
+    the legacy *entry*: each states it from one of its labels
     (:func:`pitloom.core.legacy_entry.states_same_fact`), and there is
     one."""
     labels = _labels(entry)
@@ -87,7 +87,7 @@ def same_fact(entry: Mapping[str, str], claims: Iterable[cm.Claim]) -> bool:
 
 
 def _marked(entry: Mapping[str, str], technique: str) -> bool:
-    """Whether a stand-in mark of *technique* stands for today's *entry*:
+    """Whether a stand-in mark of *technique* stands for the legacy *entry*:
     its ``Method`` word is the old word of that technique."""
     found = cm.technique_for_was(entry.get("method", ""))
     return found is not None and found.name == technique
@@ -100,7 +100,7 @@ def entry_kept(
     stand_ins: Mapping[str, str],
 ) -> bool:
     """Whether the claim form (*claims* by field, *stand_ins* by field)
-    keeps what today's *entry* of the field *name* says: a field no element
+    keeps what the legacy *entry* of the field *name* says: a field no element
     holds is kept by ruling; a stand-in by its mark; the URL table by its
     parts, none when the package uses no label; any other field by the
     claims of its name (:func:`same_fact`)."""

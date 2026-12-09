@@ -55,8 +55,10 @@ Ruled for the read side (owner, 2026-12-08):
   Since (owner, 2026-12-09, step 6 question Q7,
   [../wiring-step-6/questions.md](../wiring-step-6/questions.md)): R-3
   is amended. The owner's words: "We can expand minimal". As worded by
-  the session that asked, and not objected to by the owner: at `minimal`
-  an area's flip may keep more entries than today, never fewer. For the
+  the session that asked: at `minimal` an area's flip may keep more
+  entries than today, never fewer; confirmed by the owner's own word on
+  2026-12-09 for PR #707 ("707 - A keep": a wheel's and an sdist's Core
+  Metadata claims are kept at `minimal` and on the comment line). For the
   Hub route the transparent kinds gain `card` and `repository`, not
   `registry`. What "high signal" should mean is still decided after
   step 9.

@@ -189,6 +189,8 @@ def test_a_renamed_sdist_gives_the_same_sbom(
         ("demo-1.0.tar.gz", True),
         ("Demo-1.0.tar.gz", True),
         ("demo-01.0.zip", True),
+        ("demo-1.0.tgz", True),
+        ("demo-1.0.tar.xz", True),
         ("other-1.0.tar.gz", False),
         ("demo-2.0.tar.gz", False),
         ("demo.tar.gz", False),
@@ -200,6 +202,8 @@ def test_a_renamed_sdist_gives_the_same_sbom(
         "equal",
         "case",
         "zip-version",
+        "tgz",
+        "tar-xz",
         "name",
         "version",
         "no-version",
@@ -220,7 +224,8 @@ def test_an_sdist_name_spelt_otherwise_is_not_said(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.INFO):
-        assert sdist_container(_PKG_INFO, None, "Demo-1.0.zip") == "demo-1.0.tar.gz"
+        for given in ("Demo-1.0.zip", "demo-1.0.tgz"):
+            assert sdist_container(_PKG_INFO, None, given) == "demo-1.0.tar.gz"
     assert not _info(caplog)
 
 

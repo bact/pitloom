@@ -107,6 +107,8 @@ the allow-listed failures), 1250 differences, none unexplained:
 tree after its merge: 1258 differences, none unexplained; the classes as
 above, and `archive-container-canonical` 8 (the hand-made wheel with no
 `WHEEL` member: its `File:` is the kind word `wheel`, in both formats).
+Again with base `main` e4f1612f after the review round of #707: the same
+counts, none unexplained.
 
 Self-checks: base against base, 356 runs, no difference. Seeded, on 18
 inputs (72 runs): `unheld-empty` 54 unexplained (`readme`, `keywords`,

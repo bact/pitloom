@@ -39,10 +39,9 @@ from pitloom.core.project import ProjectMetadata
 
 __all__ = ["RETIRED_FIELDS", "SBOM_FIELD_NAMES", "URLS", "held_project_provenance"]
 
-#: The fields Pitloom no longer writes an entry for: no element of the SBOM
-#: holds their value (ruled 2026-12-08, Q8 point 2), on any element (a
-#: dataset's keywords are not written either). A merge drops them from a
-#: merged comment line too (ruled 2026-12-09).
+#: The fields Pitloom writes no entry for: no element of the SBOM holds
+#: their value, on any element (a dataset's keywords are not written
+#: either). A merge drops them from a merged comment line too.
 RETIRED_FIELDS: Final = frozenset({"readme", "keywords", "requires_python"})
 #: A reader's field of the URL table; written per part
 #: (:func:`~pitloom.core.field_origin.project_url_field`).

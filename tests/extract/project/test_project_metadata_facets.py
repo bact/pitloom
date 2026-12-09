@@ -207,10 +207,11 @@ def test_the_reader_writes_a_split_author_field_as_list_split(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Through ``read_setuptools``: the ``authors`` entry is written from a
-    ``list-split`` claim when the field was split, a ``read`` one when not."""
+    ``list-split`` claim when the field was split, a ``read`` one when not,
+    nor for a name field read as one author though it holds a joiner."""
     seen = _spy_claims(monkeypatch, setuptools_claims)
     authors: list[cm.Claim] = []
-    for names in ("Ann <a@x.org>; Bob <b@x.org>", "Ann"):
+    for names in ("Ann <a@x.org>; Bob <b@x.org>", "Ann", "Smith, John"):
         root = tmp_path / str(len(authors))
         root.mkdir()
         cfg = f"[metadata]\nname = demo\nauthor = {names}\n"
@@ -220,6 +221,7 @@ def test_the_reader_writes_a_split_author_field_as_list_split(
         authors.append([c for c in seen if c.field == "authors"][-1])
     assert [(c.method, c.technique) for c in authors] == [
         ("parsed", "list-split"),
+        (None, None),
         (None, None),
     ]
 

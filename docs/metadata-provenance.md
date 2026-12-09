@@ -169,7 +169,7 @@ value, not just where it read it from:
 | `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |
 | `hub_dataset_id` | A GGUF or Hub model card training dataset's name: the Hub id a Hub dataset page names, or the one llama.cpp split into its model-path `repo_url`; for the latter, also its download location, that dataset's page. |
 | `comma_list` | An ONNX model's originators, split on commas because the `model_author` property is a comma-separated list; set only when the text has a comma. A name that holds a comma (`Doe, Jane`) is split too. |
-| `latest-release` | The version of a file read from a PyPI URL that named none: the release PyPI lists as the latest (see [the download record](#the-download-record-a-file-read-from-a-pypi-url)). |
+| `latest-release` | The version of a file read from a PyPI URL that named none: the release PyPI lists as the latest (see [the download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url)). |
 | `running-environment` | The wheel read from a PyPI URL was picked for the Python and platform Pitloom ran on, not named by the URL. |
 | `repository_owner` | A Hugging Face model's originator and supplier (`originators`, `supplier`): the owner of the Hub repository (`model_info` `author`), which the Hub does not say is the model's author. |
 
@@ -213,7 +213,7 @@ things, in this order of segments:
 | `tensor-element-sum` | An AI model's parameter count: the sum of the element counts of its tensors (GGUF `tensor_infos`, Safetensors tensor shapes, ONNX `graph.initializer` and `graph.sparse_initializer`, PT2 `data/weights/model_weights_config.json` sizes). All stored tensors count: [what that means](ai-model-formats.md#what-the-count-counts). |
 | `element-count` | A count of elements Pitloom reached the end of: a GGUF array's length (property `<key>.length`), a CRFsuite model's parameter count (the feature count of its `FEAT` chunk, each feature storing one weight), a ZIP model archive's member count (`archive_member_count`, from the central directory). |
 | `stated-length` | A GGUF array length its header states, the array not read to its end (`Basis: declared`). |
-| `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](#the-run-record) says so; an entry says it was not measured, or came from elsewhere. |
+| `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured, or came from elsewhere. |
 | `byte-count` | A size counted from the bytes read. |
 | `file-stat` | A size taken from the file system without reading the content. |
 | `pointer-oid` | A file's SHA-256 is the `oid` its Git LFS pointer states: the file is a pointer in the checkout and its content was not read (see [Git URLs](git-urls-behaviour.md)). |
@@ -232,7 +232,7 @@ safetensors.total | Asserter: other-party | Basis: detected`.
 | `not-measured` | Not read, and nothing declared; always with a `Reason`. |
 
 `Reason` is a short code, never free text. A reason is paired with the
-[run-record](#the-run-record) setting that caused it, where there is one:
+[run-record](metadata-provenance-run-record.md#the-run-record) setting that caused it, where there is one:
 
 | `Reason` | Setting | Meaning |
 | --- | --- | --- |
@@ -297,138 +297,6 @@ model's provenance: a string in the list `source_outcome` of its `fields/2`
 statement, and a `Source outcome/1:` line of its comment. See
 [Source outcomes](metadata-provenance-source-outcomes.md).
 
-## The run record
-
-Every SBOM Pitloom builds (a project, a model, an installed environment, a
-`loom merge`) has one more `Annotation` whose subject is the
-`SpdxDocument`, with the id `<namespace>#RunRecord-1` and its own counter, so
-no other id moves. It records what was in force in the run, which a value
-elsewhere in the SBOM cannot say. A [fragment](fragments.md) of the `loom`
-library has no `SpdxDocument` and no run record. The statement is kind `run`,
-schema `https://bact.github.io/pitloom/provenance/run/1`:
-
-```json
-{
-  "default": {
-    "verified_using": {
-      "applies_to": ["file", "model"],
-      "asserter": "sbom-tool",
-      "basis": "measured",
-      "method": "derived",
-      "technique": "content-hash"
-    }
-  },
-  "kind": "run",
-  "schema": "https://bact.github.io/pitloom/provenance/run/1",
-  "scope": {
-    "namespace": "https://spdx.org/spdxdocs/llama-b53e9a01-56ba-5c33-a348-a7e135d058b5"
-  },
-  "setting": {
-    "dataset_hash_size": "4294967296 B",
-    "model_extract_size": "536870912 B",
-    "model_reader": "all",
-    "size_number_limit": "fixed"
-  }
-}
-```
-
-- `setting` lists every setting in every run, also one that cannot act on
-  the route (`model_extract_size` in a project SBOM), with what was in force.
-  `dataset_hash_size` is `max-dataset-hash-bytes`; `model_extract_size` is
-  `max-model-extract-bytes`; `model_reader` is `all` or `safe-only` (a wheel
-  or Git route without `--trust-model-files`); `size_number_limit` is `fixed`
-  (2^53-1, not a setting a user can change).
-- `default` says what a value has when its field has no entry of its own.
-  `verified_using`: a hash with no entry was measured by Pitloom (asserter
-  `sbom-tool`, method `derived`, technique `content-hash`, basis `measured`).
-  `applies_to` names the element kinds the default holds for: the words of
-  the ID registry's element kinds, plus those it lacks (`file`, `model`,
-  `dataset`, `package`); a word is added only when a default needs it. They
-  are Pitloom's own words, not a format's type names. Today's default names
-  `file` and `model` only; a package's hash has neither an entry nor a default
-  yet:
-
-  | `applies_to` | SPDX 3 type |
-  | --- | --- |
-  | `file` | `software_File` |
-  | `model` | `ai_AIPackage` |
-  | `dataset` | `dataset_DatasetPackage` |
-  | `package` | `software_Package` |
-
-- `scope` says which elements the record reaches, so a default holds only for
-  the elements of the run that wrote it. `namespace` is the id of the
-  document; `element` lists the run's element ids outside it, only elements
-  of the kinds the default applies to (files and models today), not
-  Annotations or Relationships. A key is left out when empty. Every run
-  record carries `scope`: an empty `{}` means the record reaches nothing, so
-  no default applies to any element (a `loom merge` of fragments none of
-  which has a record writes its own record with `"scope":{}`). A record read
-  from a fragment without `scope` is malformed and not read. An element from
-  a fragment with no run record (another tool's, or a 0.25.x fragment) is in
-  no scope and gets no default.
-- A [merge](fragments.md) puts each fragment's record on the merged
-  document, under the id `<document>#RunRecord-<16 hex>`, the start of the
-  SHA-256 of its statement: two runs of one document id (a wheel read with
-  and without `--trust-model-files`) keep two records, and a merged SBOM can
-  be merged again. Records equal scope aside fold into one (the merged
-  document's own, when equal to it), whose scope reaches the elements of
-  each run; a record that differs stays, with its scope. A record reaches
-  only the elements that came in with it: a scope naming an element outside
-  its own fragment reaches none of it. A record that is not well formed (an
-  unknown key or setting, a value of the wrong shape, a forged default, an
-  old plural key such as `settings`, `defaults` or `scope.elements`, or no
-  `scope`) is not adopted: it is left out of the merge, no default reaches
-  its run's elements, and a `WARNING:` with `[fragment-invalid/provenance]`
-  says so.
-  A valid record whose scope reaches none of its fragment's hashed files or
-  models (an empty scope, or one naming only packages) is adopted, with a
-  `WARNING:` of the same code. Each such line names the fragment's file
-  (`FILE=`) before `ELEMENT=`.
-- A default reaches a hash only if the run that wrote the record wrote it.
-  When a merge folds two elements into one and the hashes of the result are
-  not those either run wrote (another tool adds a SHA-1 to a file, under
-  the same id), the element leaves every scope. The hashes a default stood
-  for get their entry written out, a claim whose `Value` names each
-  (`sha256:<hex>, sha512:<hex>`); a hash from a fragment with no run record
-  gets none: what is not known stays unknown. The entry is written in the
-  forms the element's provenance already takes (its `fields` Annotation, its
-  `Metadata provenance/2:` comment line, or both); an element with neither
-  takes the forms of the merged document's provenance, and with none there,
-  both. A merge of SBOMs written with `format = "comment"` adds no
-  Annotation: a merge reads no configuration, so the format comes from the
-  SBOMs.
-
-## The download record: a file read from a PyPI URL
-
-A wheel or sdist that Pitloom downloaded from a PyPI URL
-([SBOM from a PyPI URL](pypi-urls.md)) carries one more provenance record, on
-the main package, written last so that no other id changes. SPDX 3 has no
-property for it (gap FG-15), so each fact is a provenance entry; its keys are
-`project_url`, `download_location`, `sha256`, `sha256_declared`,
-`release_version`, `release_status` (only for a pre-release or a yanked
-release), `wheel_tags` and `compatible_wheels_skipped` (wheels only). They
-read, for example:
-
-```text
-sha256: Source: downloaded file | Kind: artifact-content | Container: demo-1.0-py3-none-any.whl | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Value: <64 hex digits>
-sha256_declared: Source: PyPI JSON API | Kind: registry | Container: demo-1.0-py3-none-any.whl | Asserter: other-party | Basis: detected | Value: <64 hex digits>
-release_version: Source: PyPI JSON API | Value: 1.0.0 | Normalized-From: 1.0
-```
-
-- `Value` carries a fact no SPDX property holds (a URL, a digest, a version, a
-  count); it is part of the entry's text, built through the same escaping as
-  every other segment, so text from the index cannot add a segment.
-- `sha256` and `sha256_declared` are [content facts](#content-facts-the-claim-form)
-  in the claim form (claim records under `field`): `sha256` is the digest of
-  the bytes Pitloom received (`Basis: measured`), `sha256_declared` the one
-  the PyPI JSON API gave for the file (`Basis: detected`). Pitloom compared
-  the two and refuses the download when they differ, so they are equal in
-  every SBOM. The other keys stay in `legacy`.
-- `Normalized-From` is the version as the URL spelled it, when PyPI lists the
-  release under an equal PEP 440 spelling (`1.0` for `1.0.0`).
-- No entry names a manifest as its `Source`, so `detail = "minimal"` leaves
-  every one in.
-
 ## How a dependency-version source is chosen
 
 The disagreement detection of [a licence
@@ -483,6 +351,9 @@ keeps the name the project declares (`Foo_Bar`), on every route; only its
 PURL is PEP 503.
 
 ## See also
+
+- [Metadata provenance: the run record](metadata-provenance-run-record.md)
+  -- the run record and the download record of a file read from a PyPI URL.
 
 `[tool.pitloom.provenance]` is read the same way regardless of entry
 point -- see [Command line flags](cli-flags.md#configuration), [Hatchling build

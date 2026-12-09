@@ -215,7 +215,7 @@ provenance strings (gap FG-15 in the format-gap ledger, proposed for SPDX): an
 the default `format = "both"`, the same entries in the package's `comment`
 after `Metadata provenance:`; the two digests are claim strings on a second line, `Metadata provenance/2:`. Every entry survives `detail = "minimal"`. How
 provenance is written and what `Source`, `Method` and `Basis` mean:
-[Metadata provenance](metadata-provenance.md#the-download-record-a-file-read-from-a-pypi-url).
+[Metadata provenance](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url).
 The fields of that record:
 
 | Field | Meaning |

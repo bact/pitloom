@@ -40,6 +40,7 @@ from packaging.utils import canonicalize_name
 from packaging.version import Version
 
 from pitloom.core.pep440 import parse_version
+from pitloom.core.project import SDIST_EXTENSIONS
 from pitloom.core.wheel_dist_info import (
     HeaderBlockOverCap,
     read_header_block,
@@ -158,7 +159,8 @@ def same_sdist_name(given: str, canonical: str) -> bool:
     """Whether the file name *given* names the sdist *canonical* names
     (``{name}-{version}.tar.gz``), as the ecosystem compares them: the same
     PEP 503 name and PEP 440 version, whatever the archive's suffix
-    (``.tar.gz``, ``.zip``)."""
+    (:data:`~pitloom.core.project.SDIST_EXTENSIONS`: ``.tgz`` is ``.tar.gz``
+    too)."""
     found = _sdist_parts(given)
     if found is None:
         return False
@@ -170,7 +172,7 @@ def _sdist_parts(file_name: str) -> tuple[str, Version] | None:
     *file_name*, or ``None`` where it is not one or not ASCII."""
     if not file_name.isascii():
         return None
-    for suffix in (".tar.gz", ".zip"):
+    for suffix in SDIST_EXTENSIONS:
         if file_name.endswith(suffix):
             name, _, version = file_name[: -len(suffix)].rpartition("-")
             parsed = parse_version(version)

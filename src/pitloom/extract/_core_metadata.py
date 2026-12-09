@@ -36,6 +36,7 @@ from pitloom.extract._license_resolve import resolve_value, say_resolved
 from pitloom.extract.authors import (
     AuthorSplit,
     read_author_fields,
+    split_into_several,
     warn_author_splits,
 )
 from pitloom.extract.license_refs import classifier_expression, is_plain_id
@@ -97,7 +98,7 @@ def read_core_metadata_authors(
         warn_author_splits(noted, quiet=quiet)
     else:
         splits.extend(noted)
-    return authors, bool(noted)
+    return authors, split_into_several(noted)
 
 
 def _url_headers(

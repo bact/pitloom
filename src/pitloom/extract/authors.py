@@ -63,6 +63,7 @@ from pitloom.extract._author_parts import (
 from pitloom.extract._author_warnings import (
     AuthorSplit,
     dependency_author_splits,
+    split_into_several,
     warn_author_splits,
     warn_field_cap,
     warn_not_addresses,
@@ -85,6 +86,7 @@ __all__ = [
     "is_contributor_group",
     "is_unset_placeholder",
     "read_author_fields",
+    "split_into_several",
     "stated_text",
     "warn_author_splits",
     "warn_project_authors_unread",

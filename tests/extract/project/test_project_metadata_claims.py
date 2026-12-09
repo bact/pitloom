@@ -342,3 +342,42 @@ def test_the_hook_route_and_the_cli_reader_write_the_same_fields(
         "Field: project.dependencies, project.optional-dependencies"
     )
     assert {field: str(entry) for field, entry in hook.items()} == expected
+
+
+def _authors_entry(route: str, author: str) -> tuple[int, str]:
+    """The authors read from a Core Metadata ``Author`` header *author* on
+    *route* (an sdist's ``PKG-INFO``, a wheel's ``METADATA``), and their
+    entry."""
+    text = f"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nAuthor: {author}\n"
+    if route == "sdist":
+        source = archive_metadata_source("PKG-INFO", "a.tar.gz", "sdist PKG-INFO")
+        metadata = _parse_pkg_info(text, source)
+    else:
+        metadata = ProjectMetadata(name="unknown")
+        source = archive_metadata_source("METADATA", _WHEEL_NAME, "wheel METADATA")
+        _populate_metadata_from_email(
+            metadata, metadata.provenance, email.message_from_string(text), source
+        )
+    return len(metadata.authors), metadata.provenance["authors"]
+
+
+@pytest.mark.parametrize("route", ["sdist", "wheel"])
+@pytest.mark.parametrize(
+    ("author", "count"),
+    [
+        ("Smith, John", 1),
+        ("A B, C D", 1),
+        ("A B and C D", 1),
+        ("Ann <a@x.org>, Bob <b@x.org>", 2),
+    ],
+    ids=["comma", "two-names-comma", "two-names-and", "split"],
+)
+def test_an_author_field_read_as_one_part_is_not_list_split(
+    route: str, author: str, count: int
+) -> None:
+    """``list-split`` only for a field cut into more than one author; a
+    name field read as one though it holds a joiner (said by an ``INFO:``
+    line) is read."""
+    read, entry = _authors_entry(route, author)
+    assert read == count
+    assert ("Technique: list-split" in entry) is (count > 1)

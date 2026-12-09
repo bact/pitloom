@@ -296,8 +296,8 @@ WHEEL_NAME_CONFLICT: Final = Message(
     did="Named the wheel in the SBOM (the Container of a model's source "
     "outcome and of the package's metadata claims and licence entries) by "
     "the name its metadata gives; the SBOM does not depend on the file name. "
-    "Said once per wheel and process, by whichever reader names it first, "
-    "only where something it read is written.",
+    "Said once per wheel and process: by the metadata reader of a wheel, or "
+    "by a model scan where a model of the wheel has a source outcome.",
     effect="none",
     actor="none",
     advice="Nothing to do; the line says which name the SBOM uses.",

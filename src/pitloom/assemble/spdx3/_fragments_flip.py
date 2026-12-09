@@ -5,7 +5,7 @@
 
 """One form per element when a merge meets both forms of a provenance
 record: a fragment of an earlier release (a ``fields/1`` statement, the
-content facts in today's strings) and one written in the claim form
+content facts in the legacy strings) and one written in the claim form
 (``fields/2``, a ``Metadata provenance/2:`` line), on the same element.
 
 The rule: the claim form is kept wherever it loses nothing.
@@ -17,13 +17,13 @@ The rule: the claim form is kept wherever it loses nothing.
   (:func:`pitloom.core.legacy_entry.states_same_fact`: the same source,
   and a legacy mapping row of the entry's ``Method`` and ``Evidence`` the
   claim agrees with; a claim that does not read whole never does), read
-  through the project fields' names, labels and ruled drops
+  through the project fields' names, labels and retired fields
   (:mod:`pitloom.assemble.spdx3._fragments_flip_project`). Else neither is
   preferred: the merge's conflict rule keeps the first and says so
   (``[fragment-conflict]``).
-- A merged comment: an entry of a field Pitloom no longer writes
-  (``readme``, ``keywords``, ``requires_python``) goes from either line
-  (ruled 2026-12-09); an entry of today's form goes only when the claims
+- A merged comment: an entry of a field Pitloom writes no entry for
+  (``readme``, ``keywords``, ``requires_python``) goes from either line;
+  an entry of the legacy form goes only when the claims
   standing for its field on a ``Metadata provenance/2:`` line keep it,
   by the same reading; an entry given twice is kept once; two different
   claims of one field both stay (nothing is lost); a provenance line left
@@ -71,7 +71,7 @@ _Fields = tuple[int, dict[str, Any], dict[str, Any], dict[str, Any]]
 
 
 def _fields(text: str) -> _Fields | None:
-    """The version, the claims, today's entries and the stand-in marks of
+    """The version, the claims, the legacy entries and the stand-in marks of
     a ``fields`` statement *text*; ``None`` for any other text."""
     try:
         statement = json.loads(text)
@@ -125,7 +125,7 @@ def newer_fields_statement(first: str, second: str) -> str | None:
 
 
 def _strings(entry: dict[str, Any]) -> dict[str, str]:
-    """The string keys of today's *entry*."""
+    """The string keys of the legacy *entry*."""
     return {k: v for k, v in entry.items() if isinstance(v, str)}
 
 
@@ -144,7 +144,7 @@ def _claims(record: object, name: str) -> tuple[Claim, ...]:
 
 def _covered(name: str, text: str, claims: dict[str, list[ParsedClaim]]) -> bool:
     """Whether the claims of the comment's ``/2`` line (*claims* by field)
-    keep what *text*, an entry of today's form of field *name* as a comment
+    keep what *text*, an entry of the legacy form of field *name* as a comment
     writes it, says (:func:`~pitloom.assemble.spdx3._fragments_flip_project.entry_kept`;
     a claim that does not read whole keeps nothing, a stand-in mark is a
     claim with its technique and no source)."""
@@ -184,9 +184,9 @@ def _kept_parts(
     seen: set[str],
 ) -> list[str]:
     """The parts of the provenance line *found* that stay: not of a field
-    Pitloom no longer writes (ruled 2026-12-09), not given before (*seen*,
-    updated), and, on a line of today's form, not kept by a claim of
-    *claimed*."""
+    Pitloom writes no entry for (:data:`RETIRED_FIELDS`), not given before
+    (*seen*, updated), and, on a line of the legacy form, not kept by a
+    claim of *claimed*."""
     claims = found.prefix == CLAIM_COMMENT_PREFIX
     parts = []
     for part in found.parts:

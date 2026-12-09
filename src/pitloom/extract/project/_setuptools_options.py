@@ -48,6 +48,7 @@ from pitloom.extract.authors import (
     AuthorSplit,
     is_unset_placeholder,
     read_author_fields,
+    split_into_several,
     warn_author_splits,
 )
 from pitloom.extract.project._requirements_files import (
@@ -297,8 +298,8 @@ def _authors(merged: SetupOptions, quiet: bool) -> tuple[list[dict[str, str]], b
     setuptools writes them to ``Author`` and ``Author-email`` and a wheel's
     reader reads them back (:func:`~pitloom.extract.authors.read_author_fields`):
     ``author`` is one author, cut only next to an address; ``author_email``
-    is split on ``,`` and ``;``; a split warns, and *split* says one was
-    made."""
+    is split on ``,`` and ``;``; a split warns, and *split* says a field
+    was cut into more than one author."""
     splits: list[AuthorSplit] = []
     authors = read_author_fields(
         _value(merged, "author"),
@@ -307,7 +308,7 @@ def _authors(merged: SetupOptions, quiet: bool) -> tuple[list[dict[str, str]], b
         splits=splits,
     )
     warn_author_splits(splits, quiet=quiet)
-    return authors, bool(splits)
+    return authors, split_into_several(splits)
 
 
 def _urls(merged: SetupOptions) -> dict[str, str]:
