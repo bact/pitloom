@@ -29,7 +29,8 @@ Notable metadata extracted by the ONNX extractor:
 
 - `name` = `None` (`graph.name` is the exporter default `main_graph`; the
   SBOM package is named after the file, `encoder-model-q4f16`)
-- `type_of_model` = `"neural network"` (ONNX has no model-type field)
+- `type_of_model` = `None` (ONNX has no model-type field, and no node uses
+  an ONNX-ML operator)
 - `properties["opset.ai.onnx"]` = `"14"`
 - `properties["opset.com.microsoft"]` = `"1"` (Microsoft contrib ops for
   quantised kernels)
@@ -82,11 +83,39 @@ Notable metadata extracted by the ONNX extractor:
 Notable metadata extracted by the ONNX extractor:
 
 - `name` = `"inception_v2"` (from `graph.name`)
-- `type_of_model` = `"neural network"` (ONNX has no model-type field)
+- `type_of_model` = `None` (ONNX has no model-type field, and no node uses
+  an ONNX-ML operator)
 - `properties["opset.ai.onnx"]` = `"9"` - oldest opset in the fixture set
 - 487 graph inputs: the first is `data_0` [1, 3, 224, 224]; the remaining
   486 are weight initializers listed in `graph.input` (IR version 3 lists
   initializers as inputs). `inputs` holds `data_0` only, dtype `float32`
+
+---
+
+## onnx/linear-classifier-ml.onnx
+
+| Property | Value |
+| :--- | :--- |
+| Format | ONNX (IR version 8, opset: ai.onnx.ml 1) |
+| Architecture | Two ONNX-ML nodes: `Scaler`, then `LinearClassifier` (2 features, 2 classes) |
+| Task | None: a fixture for the type of model an ONNX-ML operator gives |
+| Input | `x`: float32 `[N, 2]` |
+| Outputs | `label`: int64 `[N]`; `scores`: float32 `[N, 2]` |
+| Size | 376 bytes |
+| SHA-256 | `fc83365c6df2bacd4f9a47124b5740d76825a7b79b5de83fc8e27cb19a0e3df7` |
+| License | CC0-1.0 |
+| Source | Generated in this repository by [`generate_fixtures.py`](../onnx/generate_fixtures.py) from literal numbers with `onnx.helper`: no training data, nothing downloaded; two runs write the same bytes |
+| Required library | `onnx` (`pip install pitloom[onnx]`) |
+
+Notable metadata extracted by the ONNX extractor:
+
+- `name` = `"linear-classifier-example"` (`graph.name`)
+- `type_of_model` = `"linear model"`, from the `LinearClassifier` at node 1
+  (provenance `Location: /graph/node/1/op_type`, `Technique: code-lookup`);
+  the `Scaler` at node 0 names no kind of model
+- `parameter_count` = `None` (the coefficients are node attributes, not
+  initializers)
+- `properties["opset.ai.onnx.ml"]` = `"1"`
 
 ---
 
@@ -109,7 +138,8 @@ Notable metadata extracted by the ONNX extractor:
 
 - `name` = `None` (`graph.name` is the PyTorch exporter default
   `torch_jit`; the SBOM package is named `resnet-tiny-beans`)
-- `type_of_model` = `"neural network"` (ONNX has no model-type field)
+- `type_of_model` = `None` (ONNX has no model-type field, and no node uses
+  an ONNX-ML operator)
 - `properties["opset.ai.onnx"]` = `"11"`
 
 ---
@@ -133,5 +163,6 @@ Notable metadata extracted by the ONNX extractor:
 Notable metadata extracted by the ONNX extractor:
 
 - `name` = `"main"` (from `graph.name`)
-- `type_of_model` = `"neural network"` (ONNX has no model-type field)
+- `type_of_model` = `None` (ONNX has no model-type field, and no node uses
+  an ONNX-ML operator)
 - `properties["opset.ai.onnx"]` = `"7"`

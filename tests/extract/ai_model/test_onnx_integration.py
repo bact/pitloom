@@ -181,8 +181,9 @@ def test_inception_v2_name(inception_v2_metadata: AiModelMetadata) -> None:
 
 
 def test_inception_v2_type_of_model(inception_v2_metadata: AiModelMetadata) -> None:
-    # ONNX has no model-type field: always "neural network"
-    assert inception_v2_metadata.type_of_model == "neural network"
+    # ONNX has no model-type field, and no node uses an ONNX-ML operator
+    assert inception_v2_metadata.type_of_model is None
+    assert "type_of_model" not in inception_v2_metadata.provenance
 
 
 def test_inception_v2_opset(inception_v2_metadata: AiModelMetadata) -> None:
@@ -311,8 +312,9 @@ def test_onnx_integration_no_version(squeezenet_metadata: AiModelMetadata) -> No
 
 
 def test_onnx_integration_type_of_model(squeezenet_metadata: AiModelMetadata) -> None:
-    # ONNX has no model-type field: always "neural network"
-    assert squeezenet_metadata.type_of_model == "neural network"
+    # ONNX has no model-type field, and no node uses an ONNX-ML operator
+    assert squeezenet_metadata.type_of_model is None
+    assert "type_of_model" not in squeezenet_metadata.provenance
 
 
 def test_onnx_integration_opset(squeezenet_metadata: AiModelMetadata) -> None:
@@ -403,7 +405,7 @@ def test_onnx_real_stamped_model(tmp_path: Path) -> None:
         "deepcut.onnx", "/model_version", "packed-version"
     )
     assert meta.license == "Apache-2.0"
-    assert meta.type_of_model == "neural network"
+    assert meta.type_of_model is None
     assert meta.properties["domain"] == "org.example"
     assert meta.properties["metadata_props.model_author"] == "A, B"
 

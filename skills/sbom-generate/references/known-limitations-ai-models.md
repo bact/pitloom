@@ -208,10 +208,17 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   architecture has no property of its own, so it is recorded beside the model
   type. Expected, not a problem; mention it when the user asks where the
   architecture is.
-- No `ai_typeOfModel` on an ONNX model: a node uses an `ai.onnx.ml`
-  operator (trees, linear models, SVMs), and the file does not say which
-  kind of model that is, so it is left unset, silently. Otherwise it is
-  `neural network` (the ONNX-ML opset import alone does not count).
+- No `ai_typeOfModel` on an ONNX or NumPy model: neither format has a
+  type-of-model field, and a type is written only when it is observed in
+  the file, so it is left unset, silently. An ONNX graph gets one only from
+  a node whose operator is an ONNX-ML (`ai.onnx.ml`) model of one kind:
+  `linear model` (`LinearClassifier`, `LinearRegressor`), `support vector
+  machine` (`SVMClassifier`, `SVMRegressor`) or `tree ensemble`
+  (`TreeEnsemble`, `TreeEnsembleClassifier`, `TreeEnsembleRegressor`), the
+  first such node in the file's order (its provenance: `Location:
+  /graph/node/<i>/op_type`, `Technique: code-lookup`). No architecture is
+  guessed from other operators, and the ONNX-ML opset import alone does not
+  count. To record a type the file does not state, see `sbom-enrich`.
 - Reading values back from the `artifact-metadata` annotation (`/2`):
   collections (`label`, shapes) are JSON arrays, scalars are text, and
   `valueTypes` names the type of each (`integer`, `float`, `boolean`).

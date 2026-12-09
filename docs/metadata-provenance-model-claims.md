@@ -36,7 +36,7 @@ sbom-tool`, a `Method` and a `Technique`:
 
 | `Technique` | `Method` | Meaning |
 | --- | --- | --- |
-| `code-lookup` | `derived` | The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies. |
+| `code-lookup` | `derived` | The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, the type of model an ONNX-ML operator is (`Location: /graph/node/<i>/op_type`, the first such node; the table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17). |
 | `element-count` | `derived` | A count Pitloom made by counting: a Keras model's layers (`layer_count`), a `.npz` archive's arrays (`array_count`). |
 | `packed-version` | `derived` | An ONNX integer `model_version` decoded as bit-packed SemVer. |
 | `format-signature` | `derived` | A PyTorch file told to be a raw pickle, not a ZIP, by its first bytes. |
@@ -95,12 +95,9 @@ count's location is aligned.
 
 ## Entries kept in the older form
 
-These stay in the older form (`Source: <file> | Field: <where>`, under
-`legacy` of the statement and on the `Metadata provenance:` line):
-
-- a licence (`license`), whose written form changes with every licence's;
-- a NumPy file's type of model (`Field: format type`), a constant of the
-  format.
+A licence (`license`) stays in the older form (`Source: <file> | Field:
+<where>`, under `legacy` of the statement and on the `Metadata provenance:`
+line): its written form changes with every licence's.
 
 The format version, the framework and the framework version a reader finds
 have no entry: the SBOM holds none of these values.

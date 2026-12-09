@@ -6,7 +6,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 3: what PR 3.0 to PR 3.2 built (merged, 699 and 706)
+# Wiring step 3: what PR 3.0 to PR 3.2 built (merged, 699 and 706), and PR 3.5 (not merged)
 
 See also: [pull-requests.md](pull-requests.md) (the plan these sections
 report on, split from it to keep it within its size),
@@ -183,3 +183,58 @@ the model elements a side); a head copy with one entry removed and one
 changed gives one `entry-lost` and one `entry-changed`, exit 1. No
 dataset element of these runs carries an entry. Not run: the sweep's
 project, wheel and merge cases; Windows and macOS.
+
+## Built: PR 3.5 (2026-12-09)
+
+Not merged. Base `main` 5700b2e.
+
+- `_onnx_type_of_model` (`extract/ai_model/onnx.py`) returns no type
+  unless a node of the top-level graph has the domain `ai.onnx.ml` and
+  an operator of the table below; then the type and the claim O12
+  (`record_looked_up`: `sbom-tool`, `derived`, `code-lookup`,
+  `measured`), location `/graph/node/<i>/op_type`.
+- NumPy's `numpy array` and its `legacy` entry (N5) are gone.
+- Fixture `tests/fixtures/aimodels/onnx/linear-classifier-ml.onnx`
+  (376 bytes; `Scaler` then `LinearClassifier`), made by
+  `generate_fixtures.py` beside it from literal numbers; two
+  generations give the same bytes, and a test compares the file with
+  the generator's output.
+
+The table (proposed by the builder from the operators of the installed
+`onnx` 1.23.2; the owner to confirm):
+
+| Operator (`ai.onnx.ml`) | Type |
+|---|---|
+| `LinearClassifier`, `LinearRegressor` | `linear model` |
+| `SVMClassifier`, `SVMRegressor` | `support vector machine` |
+| `TreeEnsemble`, `TreeEnsembleClassifier`, `TreeEnsembleRegressor` | `tree ensemble` |
+
+The other 12 operators of the domain (`Scaler`, `Normalizer`, `ZipMap`
+and the like) prepare or shape data and give no type. A test compares
+the table's keys with `onnx.defs`.
+
+Proof. The sweep (154 runs with an SBOM a side, network blocked): 40
+files differ, the 5 ONNX, 4 NumPy and the new fixture in four
+configurations each. `scripts/content_sweep/_cs_type_classes.py`:
+`type-not-observed` 36 runs (9 fixtures), `type-from-operator` 4 runs
+(1 fixture), `UNEXPLAINED` 0. `_cs_entries.py`: 24 entries lost (the
+NumPy `type_of_model`, in `legacy` and the comment line), 0 changed, 6
+added (the new fixture's claim, in `field` and the `/2` comment line).
+Values with no entry: 40 on the base, 20 on the head; the 20 fewer are
+the 5 ONNX types. G7 expected table: 7 cells from present to missing
+(ONNX MDL-009.1, MDL-011, MDL-011.1; NumPy MDL-009, MDL-009.1, MDL-011,
+MDL-011.1).
+
+Open, for the owner (the builder's pick first):
+
+| Question | Pick | Other reading |
+|---|---|---|
+| the table and its words | three plain words with spaces, as `conditional random field` | kebab-case; a word per classifier and regressor |
+| "the first matching node" | the first node whose operator is in the table (a `Scaler` before it is passed over) | the first `ai.onnx.ml` node of any operator, which gives no type when it is a `Scaler` |
+| two kinds in one graph | one type, the first | every kind (`ai_typeOfModel` is a list) |
+| nodes of a subgraph or a function | not read | read, with a longer pointer |
+| CRFsuite's `conditional random field` (`crfsuite.py:194`) | kept: the reader accepts only the header type `FOMC`, and the claim points at it | a table of one row from the header's type |
+| the 20 values with no entry left (`loom-plain`, `merge-fragments` cases) | outside step 3: given through the library or a hand-written fragment | a claim for a value the caller gives |
+| the fixture's licence | CC0-1.0, as the other generated fixtures | Apache-2.0, the repository's code licence |
+
+Not checked: Windows and macOS (a dry read only); the hostile folder.

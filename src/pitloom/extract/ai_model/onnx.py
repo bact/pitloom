@@ -27,6 +27,7 @@ from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
     content_source,
+    record_looked_up,
     record_model_claim,
 )
 from pitloom.extract.ai_model._onnx_properties import (
@@ -87,6 +88,20 @@ _LAST_IR_WITH_WEIGHT_INPUTS = 3
 
 # Operator domain of the ONNX-ML operators (trees, linear models, SVMs, ...)
 _ONNX_ML_DOMAIN = "ai.onnx.ml"
+
+# The type of model an ONNX-ML operator (a node's op_type) is, by the
+# operator's own definition (onnx.defs, domain ai.onnx.ml). Only an
+# operator that is a model of one kind is listed: a pre- or post-processing
+# one (Scaler, Normalizer, LabelEncoder, ZipMap, ...) gives no type.
+_ONNX_ML_TYPES = {
+    "LinearClassifier": "linear model",
+    "LinearRegressor": "linear model",
+    "SVMClassifier": "support vector machine",
+    "SVMRegressor": "support vector machine",
+    "TreeEnsemble": "tree ensemble",
+    "TreeEnsembleClassifier": "tree ensemble",
+    "TreeEnsembleRegressor": "tree ensemble",
+}
 
 
 def _dtype_name(elem_type: int, type_names: Any) -> str | None:
@@ -178,15 +193,26 @@ def _initializer_names(model: Any) -> frozenset[str]:
     return frozenset(names)
 
 
-def _onnx_type_of_model(model: Any) -> str | None:
-    """``"neural network"``, unless a node uses an ONNX-ML operator: such a
-    model may be a tree ensemble, a linear model or an SVM, which the file
-    does not say, so the type is left unset. The opset *import* of the
-    ONNX-ML domain is not evidence: exporters such as tf2onnx add it to
-    plain neural networks."""
-    if any(node.domain == _ONNX_ML_DOMAIN for node in model.graph.node):
-        return None
-    return "neural network"
+def _onnx_type_of_model(
+    model: Any, label: str, provenance: dict[str, str]
+) -> str | None:
+    """The type the first ``graph.node`` entry (in the file's order) whose
+    operator is in :data:`_ONNX_ML_TYPES` gives, with its claim: looked up
+    from that node's ``op_type``. ``None``, and no claim, for a graph with
+    no such node: the file then states no type, and none is guessed from
+    its other operators. The opset *import* of the ONNX-ML domain is not
+    evidence: exporters such as tf2onnx add it to plain neural networks.
+    Nodes of a subgraph or a function are not read."""
+    for index, node in enumerate(model.graph.node):
+        if node.domain != _ONNX_ML_DOMAIN:
+            continue
+        type_of_model = _ONNX_ML_TYPES.get(node.op_type)
+        if type_of_model is not None:
+            record_looked_up(
+                provenance, "type_of_model", label, f"/graph/node/{index}/op_type"
+            )
+            return type_of_model
+    return None
 
 
 def _decode_model_version(value: int) -> tuple[str, bool]:
@@ -237,8 +263,9 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
     ``license`` is the standard ``model_license`` metadata property.
     ``version`` is ``model_version``, decoded to ``MAJOR.MINOR.PATCH`` when
     its upper 32 bits are non-zero (bit-packed SemVer). ``type_of_model`` is
-    ``"neural network"``, unset when a node uses an ``ai.onnx.ml``
-    operator; ``domain`` is kept in ``properties`` only. ``inputs`` and
+    set only when a node uses an ``ai.onnx.ml`` operator that names a kind
+    of model (:func:`_onnx_type_of_model`), else unset; ``domain`` is kept
+    in ``properties`` only. ``inputs`` and
     ``outputs`` give each tensor's NumPy-style ``dtype`` name; ``inputs``
     leaves out the initializers an IR version 3 graph lists as inputs
     (from IR 4 on, such an input is one with a default, and kept). A
@@ -344,7 +371,7 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
         parameter_count=parameter_count,
         # ONNX has no model-type field. ``domain`` is the owner's reverse-DNS
         # namespace (``org.onnx``), not a type; it stays in ``properties``.
-        type_of_model=_onnx_type_of_model(model),
+        type_of_model=_onnx_type_of_model(model, label, provenance),
         properties=properties,
         **source_metadata(properties, natives),
         inputs=inputs,

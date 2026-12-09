@@ -4,10 +4,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """ONNX inputs, outputs and type of model on small graphs built with
-``onnx.helper``: dtype names, initializers listed as inputs, ONNX-ML.
+``onnx.helper``: dtype names, initializers listed as inputs, no type
+without an operator that names one.
 
-See also: test_onnx_integration.py (the real fixtures) and
-test_onnx_mocked.py (a mocked ``onnx.ModelProto``).
+See also: test_onnx_integration.py (the real fixtures),
+test_onnx_mocked.py (a mocked ``onnx.ModelProto``) and
+test_onnx_ml_type.py (the type an ONNX-ML operator gives).
 """
 
 # pylint: disable=missing-function-docstring
@@ -140,27 +142,26 @@ def test_a_shape_is_given_only_when_the_file_has_one(
 
 
 @pytest.mark.parametrize(
-    ("opsets", "node_domain", "expected"),
+    ("opsets", "node_domain"),
     [
-        ((("", 13),), "", "neural network"),
-        ((("", 13), ("com.microsoft", 1)), "", "neural network"),
+        ((("", 13),), ""),
+        ((("", 13), ("com.microsoft", 1)), ""),
         # tf2onnx adds the ML opset import to plain networks (PyThaiNLP's
         # deepcut.onnx: Conv/Relu only): an import is not evidence
-        ((("", 13), ("ai.onnx.ml", 3)), "", "neural network"),
-        ((("", 13), ("ai.onnx.ml", 3)), "ai.onnx.ml", None),
-        ((("ai.onnx.ml", 3),), "ai.onnx.ml", None),
+        ((("", 13), ("ai.onnx.ml", 3)), ""),
+        # an ML-domain node whose operator (Identity) names no kind of model
+        ((("", 13), ("ai.onnx.ml", 3)), "ai.onnx.ml"),
+        ((("ai.onnx.ml", 3),), "ai.onnx.ml"),
     ],
     ids=["onnx", "contrib", "ml-import-only", "ml-node", "ml-only"],
 )
-def test_an_onnx_ml_model_has_no_type_of_model(
-    tmp_path: Path,
-    opsets: tuple[tuple[str, int], ...],
-    node_domain: str,
-    expected: str | None,
+def test_a_graph_that_names_no_kind_of_model_has_no_type_of_model(
+    tmp_path: Path, opsets: tuple[tuple[str, int], ...], node_domain: str
 ) -> None:
-    """ONNX-ML operators (trees, linear models, SVMs) are not a neural
-    network, and the file does not say which: left unset, silently. Only a
-    node in the ML domain counts, not the opset import."""
+    """The type is written only when observed: no constant for a plain
+    graph, none for an ONNX-ML opset import, none for an ONNX-ML node whose
+    operator is not one that names a kind of model; and no entry either.
+    The operators that give a type: test_onnx_ml_type.py."""
     meta = read_onnx(
         _save(
             tmp_path / "m.onnx",
@@ -169,5 +170,6 @@ def test_an_onnx_ml_model_has_no_type_of_model(
             node_domain=node_domain,
         )
     )
-    assert meta.type_of_model == expected
+    assert meta.type_of_model is None
+    assert "type_of_model" not in meta.provenance
     assert meta.name == "main"  # a user's graph name, not an exporter default

@@ -29,7 +29,6 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.claim import TECHNIQUE_ELEMENT_COUNT
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import property_key
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
     content_source,
@@ -263,9 +262,10 @@ def read_numpy(model_path: Path) -> AiModelMetadata:
     inputs, so :attr:`~AiModelMetadata.inputs` stays empty.  Per-array NPY
     version is not surfaced for ``.npz`` files.
 
-    Neither format embeds a model name, description, or training
+    Neither format embeds a model name, description, type, or training
     configuration, so :attr:`~AiModelMetadata.name`,
-    :attr:`~AiModelMetadata.description`, and
+    :attr:`~AiModelMetadata.description`,
+    :attr:`~AiModelMetadata.type_of_model`, and
     :attr:`~AiModelMetadata.version` are always ``None``.
 
     Args:
@@ -309,11 +309,6 @@ def read_numpy(model_path: Path) -> AiModelMetadata:
             f"Failed to read NumPy file {quote_source(model_path)}: {exc}"
         ) from exc
 
-    # An entry of today's form, no claim: the type is a constant of the
-    # format, not a value observed in the file.
-    provenance["type_of_model"] = provenance_segment(
-        provenance_source(model_path.name), "Field", "format type"
-    )
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
             file_name=model_path.name,
@@ -321,7 +316,6 @@ def read_numpy(model_path: Path) -> AiModelMetadata:
             format_version=format_version,
             framework="numpy",
         ),
-        type_of_model="numpy array",
         properties=properties,
         **source_metadata(properties),
         provenance=provenance,

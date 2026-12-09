@@ -112,7 +112,8 @@ After the planned changes (expected, not run): 271 model-element
 entries in the corpus at PR 3.3 (297 less 26), the golden file 251
 strings; no `ai_typeOfModel` on the 5 ONNX elements and the 4 NumPy
 elements at PR 3.5 (the 4 NumPy: ruled 2026-12-09, not measured by the
-run that gave the 5).
+run that gave the 5; both measured by PR 3.5's sweep,
+[pull-requests-built.md](pull-requests-built.md#built-pr-35-2026-12-09)).
 
 ## Against the first measurement
 

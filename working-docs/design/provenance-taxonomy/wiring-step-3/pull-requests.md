@@ -288,8 +288,11 @@ per E case, made the same way or by hand, outside the hostile folder.
 
 ## PR 3.5: the type of a model, only when observed
 
+Built, not merged:
+[pull-requests-built.md](pull-requests-built.md#built-pr-35-2026-12-09).
+The plan:
 Before it: OP3 answered (2026-12-09); an ONNX fixture with an `ai.onnx.ml` node
-(none exists; to be made or found, with its licence checked).
+(none existed; made by `tests/fixtures/aimodels/onnx/generate_fixtures.py`).
 
 - `_onnx_type_of_model` (`extract/ai_model/onnx.py:246`) no longer
   returns `neural network`; with an `ai.onnx.ml` operator it returns
