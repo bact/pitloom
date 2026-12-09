@@ -48,9 +48,9 @@ def test_equal_records_give_no_difference(remote_sweep: dict[str, ModuleType]) -
             "claim-form",
         ),
         (
-            "hyperparameters.hidden_size",
-            "hidden_size",
-            claim_json("config.json", "repository", "#/hidden_size"),
+            "type_of_model",
+            "config.json (model_type)",
+            claim_json("config.json", "repository", "#/model_type"),
             "claim-form",
         ),
         # Another source's kind, label or pointer is not the same source.
@@ -402,3 +402,41 @@ def test_a_location_of_several_pointers_is_one_place(
     head = {key: json.dumps(said)}
     found = classes(remote_sweep, {}, head, "case/annotation-minimal", {key: several})
     assert found == [("kept-at-minimal", "domain")]
+
+
+@pytest.mark.parametrize(
+    ("base_key", "head_key", "expected"),
+    [
+        ("hyperparameters.hidden_size", "hyperparameter.hidden_size", "key-renamed"),
+        ("datasets", "dataset", "key-renamed"),
+        # The plural kept, or another key: not the renaming of PR 717.
+        ("hyperparameters.hidden_size", "hyperparameters.hidden_size", "UNEXPLAINED"),
+        ("datasets", "datasets", "UNEXPLAINED"),
+        ("datasets", "data", "UNEXPLAINED"),
+    ],
+    ids=["prefix", "dataset", "plural-prefix", "plural", "other"],
+)
+def test_a_key_renamed_singular(
+    remote_sweep: dict[str, ModuleType], base_key: str, head_key: str, expected: str
+) -> None:
+    """A base entry of a key PR 717 made singular and the head's claim of
+    the same source under the singular key are one difference."""
+    location = {"datasets": "model card YAML (datasets)"}.get(base_key, "hidden_size")
+    claim = {
+        "datasets": claim_json("README.md", "card", "#/datasets"),
+    }.get(base_key, claim_json("config.json", "repository", "#/hidden_size"))
+    base = {(MODEL, "statement.legacy", base_key): legacy_json(location)}
+    head = {(MODEL, "statement.field", head_key): claim}
+    found = classes(remote_sweep, base, head)
+    assert found[0][0] == expected
+
+
+def test_a_renamed_key_on_another_element_is_not_renamed(
+    remote_sweep: dict[str, ModuleType],
+) -> None:
+    """The renaming is of a model's keys only."""
+    assert (
+        remote_sweep["_cs_remote_rules"].renamed_key("software_Package", "datasets")
+        is None
+    )
+    assert remote_sweep["_cs_remote_rules"].renamed_key("ai_AIPackage", "name") is None

@@ -97,11 +97,14 @@ def test_registry_is_the_page_plus_provisional_and_stand_ins() -> None:
     extra = {t.name for t in TECHNIQUES} - page
     assert extra == {
         _vocab.TECHNIQUE_LICENSE_NAME,
+        "tag-prefix",
+        "first-paragraph",
         "stand-in-name",
         "stand-in-version",
         "stand-in-created",
     }
-    assert TECHNIQUES_BY_NAME[_vocab.TECHNIQUE_LICENSE_NAME].method_class == "parsed"
+    for name in (_vocab.TECHNIQUE_LICENSE_NAME, "tag-prefix", "first-paragraph"):
+        assert TECHNIQUES_BY_NAME[name].method_class == "parsed"
     for name in (TECHNIQUE_POINTER_OID, TECHNIQUE_STATED_LENGTH):
         assert TECHNIQUES_BY_NAME[name].method_class == "read"
         assert name not in _vocab.PROVISIONAL  # ruled 2026-12-08
@@ -131,7 +134,9 @@ def test_technique_class(name: str, expected: str | None) -> None:
 
 def test_techniques_of_class_is_in_registry_order_and_empty_if_unknown() -> None:
     parsed = techniques_of_class("parsed")
-    assert [t.name for t in parsed][:6] == _PAGE["parsed"]
+    names = [t.name for t in parsed]
+    assert names[: len(_PAGE["parsed"])] == _PAGE["parsed"]
+    assert {"tag-prefix", "first-paragraph"} <= set(names)
     assert all(t.method_class == "parsed" for t in parsed)
     assert not techniques_of_class("nope")
 

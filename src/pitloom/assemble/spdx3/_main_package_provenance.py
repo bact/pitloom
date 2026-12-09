@@ -103,7 +103,9 @@ def held_project_provenance(
     held: dict[str, str] = {}
     for field, entry in metadata.provenance.items():
         if field == URLS:
-            held.update(_url_entries(entry, used_url_labels(metadata.urls)))
+            located = getattr(package, "software_downloadLocation", None)
+            used = used_url_labels(metadata.urls, located)
+            held.update(_url_entries(entry, used))
         elif _held(field, metadata, package):
             held[SBOM_FIELD_NAMES.get(field, field)] = entry
     if metadata.name == UNKNOWN_NAME and "name" not in metadata.provenance:

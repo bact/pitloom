@@ -175,6 +175,8 @@ class RunReach:
             reached, _ = _reach(statement, objects)
             self.members[str(annotation.spdxId)] = {id(e): e for e in reached}
             self.covered |= {id(e) for e in reached}
+        #: The records of the merged document itself, by id.
+        self.own: frozenset[str] = frozenset(self.members)
 
     def open_fragment(self, fragment_set: spdx3.SHACLObjectSet, file: str) -> None:
         """Check, resolve and adopt the run records of the fragment *file*
@@ -273,7 +275,12 @@ class RunReach:
         records = _records(exporter.object_set.objects)
         groups: dict[str, list[tuple[spdx3.Annotation, dict[str, Any]]]] = {}
         for annotation, statement in sorted(
-            records, key=lambda r: (_scope_parts(r[1])[0] != root, str(r[0].spdxId))
+            records,
+            key=lambda r: (
+                str(r[0].spdxId) not in self.own,
+                _scope_parts(r[1])[0] != root,
+                str(r[0].spdxId),
+            ),
         ):
             groups.setdefault(_unscoped(statement), []).append((annotation, statement))
         gone: set[spdx3.Annotation] = set()

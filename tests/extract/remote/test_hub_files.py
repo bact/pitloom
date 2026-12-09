@@ -36,6 +36,7 @@ from pitloom.extract.remote._hub_files import (
     file_policy,
     file_url,
     hub_files,
+    local_reason,
 )
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.logging_config import CODE_ATTR
@@ -324,3 +325,15 @@ def test_files_land_in_a_temporary_directory_removed_on_exit(fake: FakeHub) -> N
 def test_a_hub_files_takes_the_policy_cap() -> None:
     hub = HubFiles(RemoteFetchPolicy(max_bytes=7), Path("."), None)
     assert hub.policy.max_bytes == 7
+
+
+def test_a_local_failure_says_its_reason_without_the_temporary_path() -> None:
+    """An ``OSError`` naming a file says its reason only (its text quotes
+    the path); any other failure is said as it is."""
+    named = OSError(13, "Permission denied", "/tmp/pitloom-hf-x/config.json")
+    assert local_reason(named) == "Permission denied"
+    bare = OSError()
+    bare.filename = "f"
+    assert local_reason(bare) == "OSError"
+    for other in (ValueError("not JSON"), OSError("no file named")):
+        assert local_reason(other) is other

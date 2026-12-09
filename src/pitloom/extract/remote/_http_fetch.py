@@ -53,6 +53,7 @@ from pathlib import Path
 from typing import Any, Final, cast
 from urllib.parse import urljoin, urlsplit
 
+from pitloom.core import run_settings
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
 from pitloom.extract._extract_utils import json_nests_over
@@ -108,9 +109,6 @@ ALLOWED_SCHEMES: frozenset[str] = frozenset({"https"})
 
 #: Redirects followed before giving up.
 MAX_REDIRECTS: Final = 5
-
-#: Seconds to wait for one socket operation.
-SOCKET_TIMEOUT_SECONDS: float = 30.0
 
 #: Seconds for a whole JSON API request, redirects included.
 JSON_DEADLINE_SECONDS: float = 120.0
@@ -224,7 +222,7 @@ def _request_once(
     if remaining <= 0:
         raise timeout_error(url, watch, route)
     request = urllib.request.Request(url, headers=_headers(url, policy))
-    watch.socket_seconds = min(SOCKET_TIMEOUT_SECONDS, remaining)
+    watch.socket_seconds = min(run_settings.SOCKET_TIMEOUT_SECONDS, remaining)
     try:
         response = opener(watch).open(request, timeout=watch.socket_seconds)
     except urllib.error.HTTPError as exc:

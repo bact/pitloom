@@ -14,6 +14,8 @@ from typing import Any
 
 import pytest
 
+from pitloom.core.run_settings import seconds_text
+
 pytestmark = pytest.mark.platform
 
 HUB = "Hugging Face Hub"
@@ -380,3 +382,12 @@ def test_run_records_with_and_without_an_sbom(
         ("exit", "status", ""): "1",
     }
     assert read(run_files(0, b"", b"", b"{}"))[("sbom", "written", "")] == "no"
+
+
+@pytest.mark.parametrize("seconds", [30.0, 0.5, 1e-5, 1234567.0, 0.25, 120.0])
+def test_the_rule_writes_a_time_as_pitloom_does(
+    remote_sweep: dict[str, ModuleType], seconds: float
+) -> None:
+    """Drift guard: the rule's form of a time is the run record's."""
+    rules = remote_sweep["_cs_remote_rules"]
+    assert rules.seconds_text(seconds) == seconds_text(seconds)

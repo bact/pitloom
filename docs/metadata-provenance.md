@@ -72,14 +72,14 @@ carry another address and are not read as Pitloom's by this version.
 A `fields/2` statement has up to three maps and a list. `field` holds
 the claim records of a [content fact](#content-facts-the-claim-form) (a
 parameter count, an array length, an archive's member count, a hash or
-size of a dataset, a digest read from a PyPI URL) and of the main
-package's [project metadata](metadata-provenance-project.md) (name,
-version, description, authors, URLs); a field two files state has a list
-of two records. `legacy` holds every other entry (a licence, the
-dependencies and so on) in the form above. `stand_in` marks a value
-Pitloom made up where the format wants one
-([stand-ins](metadata-provenance-project.md#stand-ins)). A model file
-Pitloom did not read adds a list, `source_outcome`
+size of a dataset), of the main package's
+[project metadata](metadata-provenance-project.md) (name, version,
+description, authors, URLs) and of the Hub and PyPI URL routes' entries; a
+field two files state has a list of two records. `legacy` holds every
+other entry (a licence, the dependencies and so on) in the form above.
+`stand_in` marks a value Pitloom made up where the format wants one
+([stand-ins](metadata-provenance-project.md#stand-ins)). A source that
+gave nothing adds a list, `source_outcome`
 ([source outcomes](metadata-provenance-source-outcomes.md)). A map or list
 with nothing in it is left out. A content fact reads, for example:
 
@@ -162,29 +162,28 @@ value, not just where it read it from:
 | `resolved_lockfile` | Written by an earlier release for a dependency list or version from a lock file; now `Kind: lock-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
 | `pinned_requirements` | Written by an earlier release for a dependency list or version from a pinned `requirements.txt`; now `Kind: pin-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
 | `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |
-| `hub_dataset_id` | A Hub model card training dataset's name: the Hub id a Hub dataset page names. A GGUF model's datasets are claims ([what a model reader records](metadata-provenance-model-claims.md)). |
-| `latest-release` | The version of a file read from a PyPI URL that named none: the release PyPI lists as the latest (see [the download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url)). |
-| `running-environment` | The wheel read from a PyPI URL was picked for the Python and platform Pitloom ran on, not named by the URL. |
-| `repository_owner` | A Hugging Face model's originator and supplier (`originator`, `supplier`): the owner of the Hub repository (`model_info` `author`), which the Hub does not say is the model's author. |
+| `hub_dataset_id` | A local model card training dataset's name: the Hub id a Hub dataset page names (a Hub model card's is `Method: parsed \| Technique: url-path`). A GGUF model's datasets are claims ([what a model reader records](metadata-provenance-model-claims.md)). |
 
 A field with **no** `method` -- just a `source` -- was read verbatim from
 the named file with no interpretation involved. In `detail = "minimal"`
 (the default), these no-`method` entries are dropped entirely when the
 source is a well-known, re-readable manifest (`pyproject.toml`,
-`setup.cfg`/`setup.py`, the Hugging Face Hub API; for a claim, a source of
-the kind `manifest` or `build-backend`) -- they add no signal beyond what's
-already implied by the native field. Set `detail = "full"` to see every
-field's source regardless. How the main package's version is computed by a
-build backend is a technique of its claim ([project
-metadata](metadata-provenance-project.md#techniques)).
+`setup.cfg`/`setup.py`; for a claim, a source of the kind `manifest`,
+`build-backend`, or a Hugging Face Hub `card` or `repository` file) --
+they add no signal beyond what's already implied by the native field. Set
+`detail = "full"` to see every field's source regardless. How the main
+package's version is computed by a build backend is a technique of its
+claim ([project metadata](metadata-provenance-project.md#techniques)).
 
 ## Content facts: the claim form
 
 A content fact is a number, hash or other value Pitloom reads from the content
 of a file, or states for it: a model's parameter count, a GGUF array's
 length, a ZIP model archive's member count, the Hub's parameter count, the
-hash and size of a `loom` dataset, the hash of a file Git LFS stands in for,
-and the digests of a file read from a PyPI URL. Each one has a claim record
+hash and size of a `loom` dataset, the hash of a file Git LFS stands in for.
+Every entry of the Hugging Face Hub route but its licence entries and the
+one `extra_data` entry for the whole table, and the [download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url) of a file
+read from a PyPI URL, take the same form. Each one has a claim record
 under `field` in a [`fields/2` statement](#provenance-examples) and a claim
 string in the `Metadata provenance/2` line of the comment. An AI model
 reader writes every value it records in this form, not only its content
@@ -194,13 +193,15 @@ Both say the same things, in this order of segments:
 | Segment | Meaning |
 | --- | --- |
 | `Source` | The file (or service) the value is from, as named when read. |
-| `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub, a package index). |
-| `Location` | Where in the source: `tensor_infos`, `tokenizer.ggml.scores`, `oid`. Absent when the field says it. |
-| `Asserter` | Who brought the value in: `sbom-tool` (Pitloom measured it), `originator` (the file's own claim), `other-party` (a service). |
-| `Method`, `Technique` | What Pitloom did to get it (`derived`) and the named technique. |
+| `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub's API, a package index), `card` (a Hub model or dataset card), `repository` (another file of a Hub repository, such as `config.json`). |
+| `Location` | Where in the source: `tensor_infos`, `tokenizer.ggml.scores`, `oid`; a JSON pointer into an API answer, a card's YAML or a JSON file (`#/author`, `#/urls/0/url`). Absent when the field says it. |
+| `Container` | What holds the source: the Hub repository's page for a card or a file of it. |
+| `Asserter` | Who brought the value in: `sbom-tool` (Pitloom measured it), `originator` (the file's own claim), `other-party` (a service), `sbom-author` (the user, who typed it: a Hub model's id kept as its name, `Source: command line \| Kind: config \| Location: target`, or through the library the calling script, `Kind: caller`; a notebook cell's file name changes per kernel, so that label can differ between runs, as for `loom`). |
+| `Method`, `Technique` | What Pitloom did to get it (`derived`, `parsed`) and the named technique. |
 | `Basis` | How sure the fact is: see below. |
 | `Reason` | Only with `Basis: not-measured`: why. |
-| `Value` | A fact no SPDX property holds, such as a digest read from an index. |
+| `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known). |
+| `Value` | A fact no SPDX property holds, such as the hashes a merge writes out. |
 
 `Technique` values of the content facts:
 
@@ -212,18 +213,20 @@ Both say the same things, in this order of segments:
 | `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured, or came from elsewhere. |
 | `byte-count` | A size counted from the bytes read. |
 | `file-stat` | A size taken from the file system without reading the content. |
+| `url-path`, `tag-prefix`, `first-paragraph` | (`Method: parsed`) An id read from a URL's path; a Hub tag after its prefix (`doi:`, `dataset:`); a card's first prose paragraph. |
 | `pointer-oid` | A file's SHA-256 is the `oid` its Git LFS pointer states: the file is a pointer in the checkout and its content was not read (see [Git URLs](git-urls-behaviour.md)). |
 
 The Hub's parameter count (`safetensors.total`, or `gguf.total` when there is
 no `safetensors` field) has no technique: the Hub computed it, and the claim
-reads `Source: Hugging Face Hub | Kind: registry | Location: model_info
-safetensors.total | Asserter: other-party | Basis: detected`.
+reads `Source: Hugging Face Hub API | Kind: registry | Location:` then
+`#/safetensors/total` (or `#/gguf/total`) and `| Asserter: other-party |
+Basis: detected`.
 
 | `Basis` | Meaning |
 | --- | --- |
 | `measured` | Pitloom measured it: from the content (`byte-count`, `content-hash`, `element-count`, `tensor-element-sum`) or from the file system (`file-stat`). |
-| `declared` | Stated by the file's own metadata and not checked (an archive header, a Git LFS pointer). |
-| `detected` | Stated by another party's service (the Hub). |
+| `declared` | Stated by the source and not checked (a file's own metadata, an archive header, a Git LFS pointer, a Hub card, a registry's record). |
+| `detected` | Found by another party's service (the Hub's parameter count, a tag the Hub adds). |
 | `lower-bound` | A read stopped at its limit: "at least N". |
 | `not-measured` | Not read, and nothing declared; always with a `Reason`. |
 
@@ -236,6 +239,7 @@ safetensors.total | Asserter: other-party | Basis: detected`.
 | `over-size-number-limit` | `size_number_limit` | A size or count above 2^53-1, the largest integer canonical JSON writes. |
 | `over-model-extract-size` | `model_extract_size` | A model file in a wheel over `max-model-extract-bytes`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
+| `over-hub-timeout`, `over-hub-fetch-limit` | `hub_timeout`, `hub_fetch_limit` | A Hugging Face Hub request or file past the route's fixed limits: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
 | `lfs-pointer`, `download-timeout`, `download-network-failed` | -- | The code of the `WARNING:` that said why. |
 
@@ -277,7 +281,7 @@ read in full has no entry:
 
 `detail = "minimal"` (the default) filters both forms of an entry. It leaves
 out an entry only when it is a plain statement of a transparent source (a
-manifest such as `pyproject.toml`): in a claim string, an `originator` claim,
+manifest such as `pyproject.toml`, a Hub card or file): in a claim string, an `originator` claim,
 `declared`, with no method, technique, change or superseded value, not read
 from the `classifiers`; in an old-form string, one with no `Method`,
 `Evidence`, `Normalized-From`, `Deprecated-License-Id` or `classifiers`
@@ -290,8 +294,8 @@ whole. `detail = "full"` keeps every entry.
 A model file in a wheel over `max-model-extract-bytes`, and a model file
 whose reader is not run (`model_reader` `safe-only`), record why in the
 model's provenance: a string in the list `source_outcome` of its `fields/2`
-statement, and a `Source outcome/1:` line of its comment. See
-[Source outcomes](metadata-provenance-source-outcomes.md).
+statement, and a `Source outcome/1:` line of its comment; so does a
+failed Hub request. See [Source outcomes](metadata-provenance-source-outcomes.md).
 
 ## How a dependency-version source is chosen
 

@@ -7,13 +7,14 @@
 ``extra_lists`` tables.
 
 Each part has one source (the API answer, the card, the tokenizer's file),
-so each has its own claim, under ``extra_data.<key>`` or
-``extra_lists.<key>``. Today's entry is one for the whole table
-(:func:`~pitloom.extract.remote._hub_claims.joint_entry`).
+so each has its own claim and its own entry, under ``extra_data.<key>`` or
+``extra_list.<key>`` (a key is singular).
 
-Parts with no claim here: ``hf.url``, which Pitloom composes from the id,
-and ``hf.license_name`` and ``hf.license_raw``, whose claims are the
-licence's.
+Parts with no claim here: ``hf.url``, which Pitloom composes from the id
+(its run-record default is ruled and not built yet), and
+``hf.license_name`` and ``hf.license_raw``, whose claims are the licence's
+(their entries keep today's form). As every table holds ``hf.url``,
+every table keeps today's one entry beside its parts' (:func:`table_entry`).
 
 See also: :mod:`pitloom.extract.remote._hub_claims` (the claims of one
 source each) and :mod:`pitloom.extract.remote.huggingface_field` (the
@@ -29,16 +30,26 @@ from typing import Final
 from pitloom.core import claim as cm
 from pitloom.extract.remote._hub_claims import (
     TOKENIZER_CONFIG_FILE,
+    HubRepo,
     api_claim,
     card_claim,
     file_claim,
     tag_claim,
+    todays_entry,
 )
 
-__all__ = ["extra_data_claims", "extra_lists_claims"]
+__all__ = [
+    "EXTRA_DATA",
+    "extra_data_claims",
+    "extra_lists_claims",
+    "table_entry",
+]
 
-_EXTRA_DATA: Final = "extra_data"
-_EXTRA_LISTS: Final = "extra_lists"
+#: The field of the ``extra_data`` table, and the prefix of its parts'.
+EXTRA_DATA: Final = "extra_data"
+#: The prefix of the entries of the parts of ``extra_lists`` (a key is
+#: singular; the part's own key follows as the table holds it).
+_EXTRA_LISTS: Final = "extra_list"
 
 #: The parts the API answer states: its pointer, who asserts it and the
 #: rule of the revision (the commit only).
@@ -59,7 +70,6 @@ _TOKENIZER_PARTS: Final[Mapping[str, str]] = {
     "hf.tokenizer_max_length": "#/model_max_length",
 }
 
-
 #: The lists the card's front matter states: where, and what was taken.
 _CARD_LISTS: Final[Mapping[str, tuple[str, str | None]]] = {
     "hf.language": ("#/language", None),
@@ -68,37 +78,40 @@ _CARD_LISTS: Final[Mapping[str, tuple[str, str | None]]] = {
 
 
 def extra_data_claims(
-    keys: Iterable[str], shared: Mapping[str, cm.Claim], repository: str
+    keys: Iterable[str], shared: Mapping[str, cm.Claim], repo: HubRepo
 ) -> list[cm.Claim]:
     """The claim of each of *keys* (the parts of ``extra_data`` held) that
     has one, in their order. *shared*: the parts that repeat a field of the
     model, each with that field's claim (``hf.model_id``, ``hf.base_model``,
-    ``hf.base_model_relation``, ``hf.doi``). *repository*: the model's page
-    URL, the container of its card and files."""
+    ``hf.base_model_relation``, ``hf.doi``). *repo*: the model's
+    repository, the container of its card and files."""
     claims: list[cm.Claim] = []
     for key in keys:
-        field = f"{_EXTRA_DATA}.{key}"
+        field = f"{EXTRA_DATA}.{key}"
         if key in shared:
             claims.append(dataclasses.replace(shared[key], field=field))
         elif key in _API_PARTS:
             pointer, asserter, rule = _API_PARTS[key]
             claims.append(api_claim(field, pointer, asserter, rule=rule))
         elif key in _CARD_PARTS:
-            claims.append(card_claim(field, _CARD_PARTS[key], repository))
+            claims.append(card_claim(field, _CARD_PARTS[key], repo))
         elif key in _TOKENIZER_PARTS:
             claims.append(
-                file_claim(
-                    field, TOKENIZER_CONFIG_FILE, _TOKENIZER_PARTS[key], repository
-                )
+                file_claim(field, TOKENIZER_CONFIG_FILE, _TOKENIZER_PARTS[key], repo)
             )
     return claims
 
 
-def extra_lists_claims(keys: Iterable[str], repository: str) -> list[cm.Claim]:
+def table_entry() -> str:
+    """Today's one entry of the ``extra_data`` table: the entry of its
+    parts with no claim of their own (``hf.url``, the licence's)."""
+    return todays_entry("hub API / model card / tokenizer_config.json")
+
+
+def extra_lists_claims(keys: Iterable[str], repo: HubRepo) -> list[cm.Claim]:
     """The claim of each of *keys* (the parts of ``extra_lists`` held:
     ``hf.language`` and ``hf.tags`` of the card, ``hf.arxiv`` of the tags
-    the Hub adds), in their order. *repository*: as
-    :func:`extra_data_claims`."""
+    the Hub adds), in their order. *repo*: as :func:`extra_data_claims`."""
     claims: list[cm.Claim] = []
     for key in keys:
         field = f"{_EXTRA_LISTS}.{key}"
@@ -106,5 +119,5 @@ def extra_lists_claims(keys: Iterable[str], repository: str) -> list[cm.Claim]:
             claims.append(tag_claim(field, "#/tags", note="prefix arxiv:"))
         elif key in _CARD_LISTS:
             pointer, note = _CARD_LISTS[key]
-            claims.append(card_claim(field, pointer, repository, note=note))
+            claims.append(card_claim(field, pointer, repo, note=note))
     return claims

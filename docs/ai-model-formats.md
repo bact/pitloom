@@ -122,8 +122,10 @@ know:
   split on commas, and its claim says so (`Technique: list-split`,
   `Change: split`) when it has one. A
   name that itself holds a comma (`Doe, Jane`, `Foo, Inc.`) is split wrongly.
-- The Hub's `author` is the account that owns the repository, recorded with
-  `Method: repository_owner` for both `originator` and `supplier`. A
+- The Hub's `author` is the account that owns the repository, recorded for
+  both `originator` and `supplier` as the Hub's own record
+  (`Location: #/author | Asserter: other-party`): the Hub does not say that
+  account made the model. A
   re-upload, quantisation or fine-tune names the uploader, not the original
   maker; the base model a card names is recorded separately as
   `descendantOf`, which records lineage only.
@@ -165,9 +167,9 @@ it labels that too.
   recorded with `Technique: tensor-element-sum`; the Hub's: its
   `safetensors.total` (or `gguf.total` when there is no `safetensors` field;
   `safetensors` wins when both exist) is the same sum, computed by the Hub,
-  and its provenance says so: `Source: Hugging Face Hub | Kind: registry |
-  Location: model_info safetensors.total | Asserter: other-party | Basis:
-  detected`.
+  and its provenance says so: `Source: Hugging Face Hub API | Kind:
+  registry | Location: #/safetensors/total | Asserter: other-party | Basis:
+  detected` (or `#/gguf/total`).
 - ONNX counts every tensor in `graph.initializer` and
   `graph.sparse_initializer` and in subgraphs, a tensor stored in an
   external data file by its declared dimensions (the file is not read).

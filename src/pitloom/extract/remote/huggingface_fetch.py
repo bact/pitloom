@@ -31,6 +31,8 @@ import logging
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
+from pitloom.core import claim as cm
+from pitloom.core import run_settings
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import provenance_source
@@ -38,7 +40,6 @@ from pitloom.core.quote_source import quote_source
 from pitloom.enrich.readme import MODEL_CARD_CAP, CardKind, read_card
 from pitloom.extract._license_classify import is_vague_license_value
 from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
-from pitloom.extract.remote._http_fetch import SOCKET_TIMEOUT_SECONDS
 from pitloom.extract.remote._hub_api import (
     hub_named_id,
     is_repository_not_found,
@@ -53,6 +54,7 @@ from pitloom.extract.remote._hub_files import (
     hub_offline,
     local_reason,
 )
+from pitloom.extract.remote._hub_outcomes import FAILURE_KEY
 from pitloom.logging_config import field_loss_suffix, one_line
 from pitloom.messages import emit
 from pitloom.messages.network import (
@@ -122,7 +124,7 @@ def _safe_load_json(
     repository does not hold it (a model without ``generation_config.json``),
     with one ``WARNING:`` when the download fails or is over the cap
     (:meth:`HubFiles.read`), at ``DEBUG`` when it is not a JSON object."""
-    kind = FileKind(HUB_JSON_CAP, f"{filename} not read")
+    kind = FileKind(HUB_JSON_CAP, f"{filename} not read", cm.KIND_REPOSITORY)
     local_path = hub.read(model_id, filename, revision=revision, kind=kind)
     if local_path is None:
         return None
@@ -153,7 +155,7 @@ def _load_model_card(
     silently when the repository has no ``README.md``, with one ``WARNING:``
     when it cannot be fetched or read (:func:`~pitloom.enrich.readme.read_card`
     says each failure it meets itself)."""
-    kind = FileKind(MODEL_CARD_CAP, "model card not read")
+    kind = FileKind(MODEL_CARD_CAP, "model card not read", cm.KIND_CARD)
     local_path = hub.read(model_id, "README.md", revision=revision, kind=kind)
     if local_path is None:
         return None, {}
@@ -206,8 +208,10 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
       file list ``model_info()`` sends with the same ``sha``; absent when the
       response has no file list, ``[]`` when it lists none of them.
 
-    ``{}`` when the request fails, said as one ``WARNING:`` naming what is
-    not recorded (:func:`~pitloom.extract.remote._hub_api.say_hub_failure`).
+    When the request fails, said as one ``WARNING:`` naming what is not
+    recorded (:func:`~pitloom.extract.remote._hub_api.say_hub_failure`):
+    ``{}``, or only ``failure``, the source outcome of the request, when
+    that function gives one.
 
     Raises:
         InternalError: Raised while reading the answer, unchanged.
@@ -222,7 +226,7 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
         # pylint: disable-next=import-outside-toplevel
         from huggingface_hub import model_info
 
-        info = model_info(model_id, timeout=SOCKET_TIMEOUT_SECONDS)
+        info = model_info(model_id, timeout=run_settings.SOCKET_TIMEOUT_SECONDS)
         result: dict[str, Any] = {}
         named = getattr(info, "id", None)
         if isinstance(named, str):
@@ -252,14 +256,16 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
         if is_repository_not_found(exc):
             # No such model: nothing of it is read, and no SBOM is written.
             raise model_not_found(model_id, as_id=as_id) from exc
-        say_hub_failure(
+        failure = say_hub_failure(
             log,
             exc,
             url=repo_page_url(model_id),
             outcome=MODEL_INFO_OUTCOME,
-            seconds=SOCKET_TIMEOUT_SECONDS,
+            seconds=run_settings.SOCKET_TIMEOUT_SECONDS,
         )
-        return {}
+        if failure is None:
+            return {}
+        return {FAILURE_KEY: failure}
 
 
 def _stated_total(info: Any) -> dict[str, Any]:
