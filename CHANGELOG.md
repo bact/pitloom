@@ -61,8 +61,8 @@ and this project adheres to
   requirement text ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
-- A model's `ai_typeOfModel` is written only when observed: none for an ONNX
-  or NumPy file, except from an ONNX-ML linear, SVM or tree operator ([#726])
+- A model's `ai_typeOfModel` is written only when observed: none for NumPy;
+  for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
 
 ### Fixed
 

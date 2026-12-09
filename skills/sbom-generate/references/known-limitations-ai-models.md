@@ -210,15 +210,20 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   architecture is.
 - No `ai_typeOfModel` on an ONNX or NumPy model: neither format has a
   type-of-model field, and a type is written only when it is observed in
-  the file, so it is left unset, silently. An ONNX graph gets one only from
-  a node whose operator is an ONNX-ML (`ai.onnx.ml`) model of one kind:
-  `linear model` (`LinearClassifier`, `LinearRegressor`), `support vector
-  machine` (`SVMClassifier`, `SVMRegressor`) or `tree ensemble`
-  (`TreeEnsemble`, `TreeEnsembleClassifier`, `TreeEnsembleRegressor`), the
-  first such node in the file's order (its provenance: `Location:
-  /graph/node/<i>/op_type`, `Technique: code-lookup`). No architecture is
-  guessed from other operators, and the ONNX-ML opset import alone does not
-  count. To record a type the file does not state, see `sbom-enrich`.
+  the file, so it is left unset, silently. An ONNX graph gets one only when
+  it is one ONNX-ML (`ai.onnx.ml`) model and nothing else: its model
+  operators all give one word, `linear model` (`LinearClassifier`,
+  `LinearRegressor`), `support vector machine` (`SVMClassifier`,
+  `SVMRegressor`) or `tree ensemble` (`TreeEnsemble`,
+  `TreeEnsembleClassifier`, `TreeEnsembleRegressor`), and every other node
+  only prepares data (another ONNX-ML operator such as `Scaler` or
+  `ZipMap`, or `Identity`, `Cast`, `Reshape`, `Flatten`, `Squeeze`,
+  `Unsqueeze`, `Concat`, `ArgMax`). A neural network ending in an ONNX-ML
+  head, or two kinds in one graph, gets no type. Its provenance names the
+  first model node (`Location: /graph/node/<i>/op_type`, `Technique:
+  code-lookup`). No architecture is guessed from other operators, and the
+  ONNX-ML opset import alone does not count. To record a type the file
+  does not state, see `sbom-enrich`.
 - Reading values back from the `artifact-metadata` annotation (`/2`):
   collections (`label`, shapes) are JSON arrays, scalars are text, and
   `valueTypes` names the type of each (`integer`, `float`, `boolean`).

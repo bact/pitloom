@@ -371,6 +371,63 @@ consumer parsing that property breaks; no backward compatibility is
 owed. Built in PR 3.3 (717): one constant each
 (`core/model_keys.py`) serves the record and the provenance key.
 
+## Ruled for PR 3.5 (726)
+
+- **OP10. A graph of mixed operators typed from one node.** Put on
+  2026-12-09 with options A (the first model operator types the
+  model), B, C (a claim about the node, `inferred`) and D (no type
+  from operators). Example put: `Relu`, `Identity`, `Relu`,
+  `LinearRegressor` gave `linear model`, `measured`, from node 3 alone.
+  Ruled (owner, 2026-12-09, "ONNX B"): a type from an `ai.onnx.ml`
+  operator is written only when the graph's model nodes are all of one
+  ML kind; a mixed graph gets no type. The example now gives no type; a
+  graph of `LinearClassifier` alone gives `linear model`, `measured`.
+  As built (`extract/ai_model/onnx_type.py`, `onnx_type_of_model`):
+  each node of `graph.node` is a model node (an operator of the table),
+  a preparation node (one of the other 12 `ai.onnx.ml` operators, or a
+  structure-only operator of the default domain, `""` or `ai.onnx`:
+  `Identity`, `Cast`, `Reshape`, `Flatten`, `Squeeze`, `Unsqueeze`,
+  `Concat`, `ArgMax`) or other. The type is written if and only if
+  there is a model node, all model nodes give one word, and no node is
+  other. The edges below were not put to the owner; each is as built,
+  owner to confirm:
+  - the claim's location is the first model node, one location, as
+    OP3 ruled; a list of every model node, which rule 4 of
+    [../source.md](../source.md) would allow, was not built;
+  - the structure-only list (each moves, reshapes or selects values
+    and holds no learned computation): `Cast` + `Concat` +
+    `TreeEnsembleClassifier` + `ArgMax` gives `tree ensemble`;
+    `Relu` or `MatMul` beside a model node gives none;
+  - two operators of one word: `LinearClassifier` + `LinearRegressor`
+    gives `linear model`; two words (`TreeEnsembleClassifier` +
+    `LinearClassifier`) give none;
+  - only preparation nodes (`Scaler`; `Identity` + `Reshape`), or no
+    node at all: none;
+  - a node with a graph attribute (`If`, `Loop`, or an `Identity`
+    given one) is other: subgraphs are not walked;
+  - a node of a custom domain (a call of a local function, `Identity`
+    in `com.example`) is other; `model.functions` is not read;
+  - an `ai.onnx.ml` operator no release defines, a blank `op_type`, or
+    a name in another letter case (`linearclassifier`, `identity`,
+    domain `AI.ONNX`) is other: compared whole and as written.
+- **The operator table.** Ruled (owner, 2026-12-09, "Table ok"): the 7
+  rows as built: `LinearClassifier`, `LinearRegressor` -> `linear
+  model`; `SVMClassifier`, `SVMRegressor` -> `support vector
+  machine`; `TreeEnsemble`, `TreeEnsembleClassifier`,
+  `TreeEnsembleRegressor` -> `tree ensemble`.
+- **The form of a coined type word.** Ruled (owner, 2026-12-09, "A"):
+  the words keep their spaces (`linear model`, `tree ensemble`,
+  `support vector machine`, CRFsuite's `conditional random field`).
+  The rule is on the taxonomy page
+  ([../README.md](../README.md), "One casing"). The one table of the
+  coined words is on the user page of the model fields
+  (`docs/ai-model-formats-fields.md`, "Type words Pitloom writes");
+  `extract/ai_model/type_words.py` holds them, and
+  `tests/extract/ai_model/test_type_words.py` holds the page's table
+  to that constant and each word to lower-case words and single spaces.
+  Not listed (not type words): fastText's fixed domain words
+  (`natural language processing`, `text classification`).
+
 ## Still open
 
 - **OP9. Where in the project a model file sits** (raised 2026-12-09,
@@ -389,40 +446,6 @@ owed. Built in PR 3.3 (717): one constant each
   `tests/assemble/test_model_route_provenance.py` pin A today; a ruling
   for B or C changes both.
 
-- **OP10. A graph of mixed operators typed from one node** (PR 3.5,
-  726; open since 2026-12-09, not ruled). As built, the first node of
-  `graph.node` whose `ai.onnx.ml` operator is in the table types the
-  whole model, with basis `measured`. The test case `after-others` of
-  `tests/extract/ai_model/test_onnx_ml_type.py` (nodes `Relu`,
-  `Identity` in `ai.onnx.ml`, `Relu`, `LinearRegressor`) gives the
-  model `ai_typeOfModel` `linear model`, `measured`, from node 3 alone.
-  The operator states what that node is, not what the graph is: a
-  neural network feeding an ONNX-ML head would be called `linear
-  model`. Options, none picked:
-  - A. As built: the first `ai.onnx.ml` model operator types the model.
-  - B. A type only when every node that is not pre- or post-processing
-    is of one ML kind; a mixed graph gets no type.
-  - C. The type is written, but as a claim about the node: basis
-    `inferred` for the model (derived from one operator), not
-    `measured`.
-  - D. No type from operators at all.
-
-  The row "two kinds in one graph" of the PR 3.5 open table
-  ([pull-requests-built.md](pull-requests-built.md#built-pr-35-2026-12-09))
-  is the case of two table operators; OP10 is the case of a table
-  operator among other operators.
-- **The operator table of PR 3.5, to confirm in one answer.** OP3
-  ruled that the table is the builder's, shown in the docs and the
-  pull request; the builder's table waits for the owner's word in the
-  first row ("the table and its words") of the PR 3.5 open table
-  ([pull-requests-built.md](pull-requests-built.md#built-pr-35-2026-12-09)).
-  The 7 rows (operator of `ai.onnx.ml` -> type word):
-  `LinearClassifier` -> `linear model`; `LinearRegressor` -> `linear
-  model`; `SVMClassifier` -> `support vector machine`; `SVMRegressor`
-  -> `support vector machine`; `TreeEnsemble` -> `tree ensemble`;
-  `TreeEnsembleClassifier` -> `tree ensemble`; `TreeEnsembleRegressor`
-  -> `tree ensemble`. Every other operator of the domain gives no type.
-
 ## Not checked
 
 - The 26 dropped entries: whether any consumer reads them (the owner's
@@ -434,9 +457,10 @@ owed. Built in PR 3.3 (717): one constant each
 - E1 to E11 and OP2: sorted from the code as read, once, by one
   sub-agent; not run (no fixture is malformed in these ways, and the
   hostile fixtures were not opened).
-- OP1 and OP3: the ONNX proposals were not tried on a file with
-  `metadata_props`, `doc_string` or an `ai.onnx.ml` node; no fixture
-  has one, and no file was made.
+- OP1: the ONNX notation was not tried on a file with
+  `metadata_props` or `doc_string`; no fixture has one. OP3 is tried on
+  `tests/fixtures/aimodels/onnx/linear-classifier-ml.onnx` (PR 3.5:
+  `Scaler`, then `LinearClassifier`).
 - The G7 cost of question Q7 was read in
   `skills/sbom-enrich/references/minimum-elements-g7.md`, not run
   through the enrich skill.

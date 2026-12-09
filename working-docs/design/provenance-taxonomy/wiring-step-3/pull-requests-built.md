@@ -188,20 +188,23 @@ project, wheel and merge cases; Windows and macOS.
 
 Pull request 726, not merged. Base `main` 5700b2e.
 
-- `_onnx_type_of_model` (`extract/ai_model/onnx.py`) returns no type
-  unless a node of the top-level graph has the domain `ai.onnx.ml` and
-  an operator of the table below; then the type and the claim O12
+- `onnx_type_of_model` (`extract/ai_model/onnx_type.py`) returns a type
+  only when the top-level graph has a node of the table below, every
+  such node gives one word, and every other node is a preparation node
+  (OP10, ruled B; the rule and its edges:
+  [questions.md](questions.md#ruled-for-pr-35-726)); then the claim O12
   (`record_looked_up`: `sbom-tool`, `derived`, `code-lookup`,
-  `measured`), location `/graph/node/<i>/op_type`.
+  `measured`), location the first model node, `/graph/node/<i>/op_type`.
 - NumPy's `numpy array` and its `legacy` entry (N5) are gone.
 - Fixture `tests/fixtures/aimodels/onnx/linear-classifier-ml.onnx`
-  (376 bytes; `Scaler` then `LinearClassifier`), made by
+  (376 bytes; `Scaler` then `LinearClassifier`: `linear model`), made by
   `generate_fixtures.py` beside it from literal numbers; two
   generations give the same bytes, and a test compares the file with
   the generator's output.
 
-The table (proposed by the builder from the operators of the installed
-`onnx` 1.23.2; the owner to confirm):
+The table (from the operators of the installed `onnx` 1.23.2; ruled
+(owner, 2026-12-09, "Table ok"); the words keep their spaces, ruled
+"A" the same day):
 
 | Operator (`ai.onnx.ml`) | Type |
 |---|---|
@@ -210,8 +213,8 @@ The table (proposed by the builder from the operators of the installed
 | `TreeEnsemble`, `TreeEnsembleClassifier`, `TreeEnsembleRegressor` | `tree ensemble` |
 
 The other 12 operators of the domain (`Scaler`, `Normalizer`, `ZipMap`
-and the like) prepare or shape data and give no type. A test compares
-the table's keys with `onnx.defs`.
+and the like) prepare or shape data: preparation nodes. Tests hold the
+table and the 12 to `onnx.defs`, and the test's table to the reader's.
 
 Proof. The sweep (155 runs, network blocked; rerun 2026-12-09 on the
 merge with `main` 058c0a1c): 40
@@ -227,20 +230,19 @@ adds two `name` values with no entry, the same on both sides). G7 expected table
 (ONNX MDL-009.1, MDL-011, MDL-011.1; NumPy MDL-009, MDL-009.1, MDL-011,
 MDL-011.1).
 
-Open, for the owner (the builder's pick first):
+The owner's answers to the open table of this PR: the table and its
+words, ruled ("Table ok"; spaces kept, "A"); "the first matching node"
+and "two kinds in one graph" are replaced by OP10's ruling (one kind
+or no type). Open, for the owner (the builder's pick first):
 
 | Question | Pick | Other reading |
 |---|---|---|
-| the table and its words | three plain words with spaces, as `conditional random field` | kebab-case; a word per classifier and regressor |
-| "the first matching node" | the first node whose operator is in the table (a `Scaler` before it is passed over) | the first `ai.onnx.ml` node of any operator, which gives no type when it is a `Scaler` |
-| two kinds in one graph | one type, the first | every kind (`ai_typeOfModel` is a list) |
-| nodes of a subgraph or a function | not read | read, with a longer pointer |
+| nodes of a subgraph or a function | not read: a node holding one is other | read, with a longer pointer |
 | CRFsuite's `conditional random field` (`crfsuite.py:194`) | kept: the reader accepts only the header type `FOMC`, and the claim points at it | a table of one row from the header's type |
 | the 22 values with no entry left (`loom-plain`, `loom-posix`, `merge-fragments` cases) | outside step 3: given through the library or a hand-written fragment | a claim for a value the caller gives |
 | the fixture's licence | CC0-1.0, as the other generated fixtures | Apache-2.0, the repository's code licence |
 
-Also open: OP10 of [questions.md](questions.md#still-open), a table
-operator among other operators (a neural network feeding an ONNX-ML
-head is typed from its head node, `measured`); options there, no pick.
+The edges of OP10's rule not put to the owner are listed, as built,
+in [questions.md](questions.md#ruled-for-pr-35-726).
 
 Not checked: Windows and macOS (a dry read only); the hostile folder.

@@ -112,7 +112,7 @@ Notable metadata extracted by the ONNX extractor:
 - `name` = `"linear-classifier-example"` (`graph.name`)
 - `type_of_model` = `"linear model"`, from the `LinearClassifier` at node 1
   (provenance `Location: /graph/node/1/op_type`, `Technique: code-lookup`);
-  the `Scaler` at node 0 names no kind of model
+  the `Scaler` at node 0 only prepares data, so the graph is one linear model
 - `parameter_count` = `None` (the coefficients are node attributes, not
   initializers)
 - `properties["opset.ai.onnx.ml"]` = `"1"`

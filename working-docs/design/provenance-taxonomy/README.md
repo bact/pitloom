@@ -189,6 +189,14 @@ mapping targets; none is written into an SBOM.
    never a name of SPDX
    ([wiring-step-8/questions.md](wiring-step-8/questions.md), Q2 g).
 
+   **A fact value is not provenance vocabulary.** Ruled (owner,
+   2026-12-09, "A"): kebab-case is for provenance vocabulary. A fact
+   value keeps the form of its source; a word Pitloom coins for a fact is
+   plain lower-case English, listed in one table (`linear model`,
+   `conditional random field`; the table:
+   [wiring-step-3/questions.md](wiring-step-3/questions.md#ruled-for-pr-35-726)).
+   The claim beside it keeps kebab-case facets.
+
    **Property names are snake_case** (ruled 2026-12-08; it replaces "a
    key of a JSON record is kebab-case too", `value-type`): every key of
    a JSON record (`value_type`, `applies_to`), every field name

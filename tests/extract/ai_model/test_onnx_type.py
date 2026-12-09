@@ -4,10 +4,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The type of an ONNX model, written only when observed (wiring step 3,
-claim O12): an ``ai.onnx.ml`` operator that names a kind of model gives
-the type, with a claim at the first such node; any other graph has no
-type and no entry. The generated fixture ``linear-classifier-ml.onnx`` is
-held to its generator's bytes.
+claim O12; OP10 ruled B): a graph whose model operators are all of one
+``ai.onnx.ml`` kind, with nothing else but preparation nodes, gives the
+type, with a claim at the first model node; any other graph has no type
+and no entry. The generated fixture ``linear-classifier-ml.onnx`` is held
+to its generator's bytes.
 
 See also: test_onnx_tensors.py (a graph with no such operator),
 test_model_reader_claims_onnx.py (the reader's other claims) and
@@ -24,7 +25,12 @@ from typing import cast
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.extract.ai_model.onnx import ONNX_ML_TYPES, read_onnx
+from pitloom.extract.ai_model.onnx import read_onnx
+from pitloom.extract.ai_model.onnx_type import (
+    ONNX_ML_PROCESSING,
+    ONNX_ML_TYPES,
+    STRUCTURE_ONLY,
+)
 from tests.extract.ai_model.claim_spy import claim_of, spy_claims
 
 onnx = pytest.importorskip("onnx")
@@ -111,7 +117,7 @@ def test_each_operator_of_the_table_gives_its_word(
     tmp_path: Path, operator: str, word: str
 ) -> None:
     """The whole table, as the user page shows it; the location is the
-    node's index in ``graph.node``, here after one plain node."""
+    node's index in ``graph.node``, here after one structure-only node."""
     path = _save(tmp_path / "m.onnx", ("Identity", ""), (operator, _ML))
     meta = read_onnx(path)
     assert meta.type_of_model == word
@@ -119,79 +125,142 @@ def test_each_operator_of_the_table_gives_its_word(
 
 
 @pytest.mark.parametrize(
+    ("nodes", "word", "index"),
+    [
+        ((("LinearClassifier", _ML), ("ZipMap", _ML)), "linear model", 0),
+        ((("Scaler", _ML), ("SVMClassifier", _ML)), "support vector machine", 1),
+        # one word from two operators
+        ((("LinearClassifier", _ML), ("LinearRegressor", _ML)), "linear model", 0),
+        # structure-only nodes of the default domain, in both spellings
+        (
+            (
+                ("Cast", ""),
+                ("Concat", "ai.onnx"),
+                ("TreeEnsembleClassifier", _ML),
+                ("ArgMax", ""),
+            ),
+            "tree ensemble",
+            2,
+        ),
+    ],
+    ids=["model-then-zipmap", "scaler-then-model", "one-word", "structure"],
+)
+def test_one_kind_with_preparation_gives_the_type(
+    tmp_path: Path, nodes: tuple[tuple[str, str], ...], word: str, index: int
+) -> None:
+    """Every model node of one word and every other node a preparation
+    node: the type, with the claim at the first model node."""
+    meta = read_onnx(_save(tmp_path / "m.onnx", *nodes))
+    assert meta.type_of_model == word
+    assert meta.provenance[_FIELD] == _claim_string("m.onnx", index)
+
+
+@pytest.mark.parametrize(
     "nodes",
     [
-        # an ML operator outside the table: pre-processing, no kind of model
+        # no node at all
+        (),
+        # only preparation nodes: no model node
         (("Scaler", _ML),),
         (("Normalizer", _ML), ("ZipMap", _ML)),
-        # a blank operator names nothing
+        (("Identity", ""), ("Reshape", "")),
+        # a model node beside a node of any other operator (ruled B)
+        (("Relu", ""), ("LinearRegressor", _ML)),
+        (("Relu", ""), ("Identity", _ML), ("Relu", ""), ("LinearRegressor", _ML)),
+        (("LinearRegressor", _ML), ("MatMul", "")),
+        # two kinds of model, in either order
+        (("TreeEnsembleClassifier", _ML), ("LinearClassifier", _ML)),
+        (("SVMClassifier", _ML), ("TreeEnsemble", _ML)),
+        # a blank operator names nothing, and is other
         (("", _ML),),
-        # an ML operator no release defines: no guess from its name
+        (("LinearClassifier", _ML), ("", _ML)),
+        # an ML operator no release defines: other, no guess from its name
         (("NeuralNetworkClassifier", _ML),),
+        (("LinearClassifier", _ML), ("NeuralNetworkClassifier", _ML)),
         # the table's operator name in another domain is another operator
         (("LinearClassifier", ""),),
         (("TreeEnsemble", "com.example"),),
+        # a structure-only name in a custom domain (a local function) is other
+        (("LinearClassifier", _ML), ("Identity", "com.example")),
         # the domain is compared whole and as written
         (("SVMClassifier", "ai.onnx.ml.extra"),),
         (("SVMClassifier", "AI.ONNX.ML"),),
+        (("LinearClassifier", _ML), ("Identity", "AI.ONNX")),
         # the operator is compared whole and as written
         (("linearclassifier", _ML),),
+        (("LinearClassifier", _ML), ("identity", "")),
     ],
     ids=[
+        "no-node",
         "scaler",
-        "two-outside",
+        "two-preparation",
+        "structure-only",
+        "relu-then-model",
+        "after-others",
+        "model-then-matmul",
+        "tree-then-linear",
+        "svm-then-tree",
         "blank-operator",
+        "model-and-blank",
         "undefined",
+        "model-and-undefined",
         "default-domain",
         "other-domain",
+        "custom-identity",
         "longer-domain",
         "domain-case",
+        "default-domain-case",
         "operator-case",
+        "structure-case",
     ],
 )
-def test_no_type_and_no_entry_without_an_operator_of_the_table(
+def test_no_type_and_no_entry_unless_one_kind_alone(
     tmp_path: Path, nodes: tuple[tuple[str, str], ...]
 ) -> None:
-    """Both halves of the rule, each failing alone: an ``ai.onnx.ml`` node
-    whose operator is not in the table, and a table operator's name outside
-    ``ai.onnx.ml``. Neither gives a type, a guess or an entry."""
+    """Each half of the rule failing alone: no model node; a node that is
+    neither a model nor a preparation node; two type words. None gives a
+    type, a guess or an entry."""
     meta = read_onnx(_save(tmp_path / "m.onnx", *nodes))
     assert meta.type_of_model is None
     assert _FIELD not in meta.provenance
 
 
-@pytest.mark.parametrize(
-    ("nodes", "word", "index"),
-    [
-        (
-            (("Scaler", _ML), ("SVMClassifier", _ML), ("TreeEnsemble", _ML)),
-            "support vector machine",
-            1,
-        ),
-        (
-            (("TreeEnsemble", _ML), ("SVMClassifier", _ML), ("Scaler", _ML)),
-            "tree ensemble",
-            0,
-        ),
-        (
-            (("Relu", ""), ("Identity", _ML), ("Relu", ""), ("LinearRegressor", _ML)),
-            "linear model",
-            3,
-        ),
-    ],
-    ids=["svm-then-tree", "tree-then-svm", "after-others"],
-)
-def test_the_first_matching_node_gives_the_type(
-    tmp_path: Path, nodes: tuple[tuple[str, str], ...], word: str, index: int
-) -> None:
-    """With several ``ai.onnx.ml`` operators the type is that of the first
-    node, in the order ``graph.node`` stores them, whose operator is in the
-    table: a node before it whose operator is not (``Scaler``) is passed
-    over, a later table operator of another kind is not read. The same
-    nodes in the other order give the other type."""
-    meta = read_onnx(_save(tmp_path / "m.onnx", *nodes))
-    assert meta.type_of_model == word
-    assert meta.provenance[_FIELD] == _claim_string("m.onnx", index)
+@pytest.mark.parametrize("operator", ["If", "Identity"])
+def test_a_node_with_a_subgraph_is_other(tmp_path: Path, operator: str) -> None:
+    """A node holding a graph attribute (an ``If`` branch; the same
+    attribute on a structure-only operator) is other: subgraphs are not
+    walked. Without the attribute, ``Identity`` is structure-only (see the
+    table test above)."""
+    tensor = helper.make_tensor_value_info
+    body = helper.make_graph(
+        [], "body", [], [tensor("t0", onnx.TensorProto.FLOAT, [1])]
+    )
+    graph = helper.make_graph(
+        [
+            helper.make_node(operator, ["t0"], ["t1"], then_branch=body),
+            helper.make_node("LinearClassifier", ["t1"], ["t2"], domain=_ML),
+        ],
+        "net",
+        [tensor("t0", onnx.TensorProto.FLOAT, [1])],
+        [tensor("t2", onnx.TensorProto.FLOAT, [1])],
+    )
+    path = tmp_path / "m.onnx"
+    onnx.save(helper.make_model(graph), str(path))
+    meta = read_onnx(path)
+    assert meta.type_of_model is None
+    assert _FIELD not in meta.provenance
+
+
+def test_the_structure_only_list_is_of_default_domain_operators() -> None:
+    """Drift guard: each structure-only name is an operator the installed
+    ``onnx`` defines in the default domain (a typing slip would make a
+    graph that uses it lose its type)."""
+    defined = {
+        schema.name
+        for schema in onnx.defs.get_all_schemas_with_history()
+        if schema.domain == ""
+    }
+    assert STRUCTURE_ONLY <= defined
 
 
 def test_every_operator_of_the_table_is_an_onnx_ml_operator() -> None:
@@ -225,6 +294,7 @@ def test_every_other_onnx_ml_operator_gives_no_type(tmp_path: Path) -> None:
         - set(_TABLE)
     )
     assert "OneHotEncoder" in outside  # the set read is not empty
+    assert set(outside) == ONNX_ML_PROCESSING  # the reader's list, exactly
     for operator in outside:
         meta = read_onnx(_save(tmp_path / f"{operator}.onnx", (operator, _ML)))
         assert (operator, meta.type_of_model) == (operator, None)

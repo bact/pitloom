@@ -9,7 +9,7 @@ without an operator that names one.
 
 See also: test_onnx_integration.py (the real fixtures),
 test_onnx_mocked.py (a mocked ``onnx.ModelProto``) and
-test_onnx_ml_type.py (the type an ONNX-ML operator gives).
+test_onnx_type.py (the type an ONNX-ML operator gives).
 """
 
 # pylint: disable=missing-function-docstring
@@ -161,7 +161,7 @@ def test_a_graph_that_names_no_kind_of_model_has_no_type_of_model(
     """The type is written only when observed: no constant for a plain
     graph, none for an ONNX-ML opset import, none for an ONNX-ML node whose
     operator is not one that names a kind of model; and no entry either.
-    The operators that give a type: test_onnx_ml_type.py."""
+    The operators that give a type: test_onnx_type.py."""
     meta = read_onnx(
         _save(
             tmp_path / "m.onnx",

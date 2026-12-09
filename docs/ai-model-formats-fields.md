@@ -124,9 +124,10 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
     ([ONNX versioning](https://onnx.ai/onnx/repo-docs/Versioning.html)).
 16. The standard `model_license` metadata property
     ([ONNX IR optional metadata](https://onnx.ai/onnx/repo-docs/IR.html#optional-metadata)).
-17. ONNX has no type-of-model field. A type is written only when a node of
-    the graph uses one of these ONNX-ML operators (domain `ai.onnx.ml`);
-    the operator gives the type word:
+17. ONNX has no type-of-model field. A type is written only when the graph
+    is one ONNX-ML model and nothing else: at least one node uses a model
+    operator of domain `ai.onnx.ml`, all of them give the same word, and
+    every other node only prepares data:
 
     | `op_type` in `ai.onnx.ml` | Type of model |
     | :------------------------ | :------------ |
@@ -134,15 +135,20 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
     | `SVMClassifier`, `SVMRegressor` | `support vector machine` |
     | `TreeEnsemble`, `TreeEnsembleClassifier`, `TreeEnsembleRegressor` | `tree ensemble` |
 
-    The first node of `graph.node`, in the file's order, whose operator is
-    in the table gives the type, whatever later nodes hold; its provenance
-    names that node (`Location: /graph/node/<i>/op_type`,
-    `Technique: code-lookup`). Any other graph has no type of model: no
-    architecture is guessed from its operators, a pre- or post-processing
-    ONNX-ML operator (`Scaler`, `Normalizer`, `LabelEncoder`, `ZipMap`, ...)
-    names no kind of model, and the opset import alone does not count
-    (tf2onnx adds it to plain networks). Nodes of a subgraph (`If`, `Loop`)
-    or a function are not read. Each input
+    A node that prepares data is one of the other `ai.onnx.ml` operators
+    (`Scaler`, `Normalizer`, `LabelEncoder`, `ZipMap`, ...) or, in the
+    default domain, one that only moves values: `Identity`, `Cast`,
+    `Reshape`, `Flatten`, `Squeeze`, `Unsqueeze`, `Concat`, `ArgMax`. So
+    `Scaler` then `SVMClassifier` is a `support vector machine`, while a
+    neural network ending in `LinearRegressor` (a `Relu` beside it), or a
+    graph with both a tree ensemble and a linear model, has no type. The
+    provenance names the first model node
+    (`Location: /graph/node/<i>/op_type`, `Technique: code-lookup`). Any
+    other graph has no type of model: no architecture is guessed from its
+    operators, and the opset import alone does not count (tf2onnx adds it
+    to plain networks). A node holding a subgraph (`If`, `Loop`) or of a
+    custom domain (a local function) stops the type; subgraphs and
+    functions are not read. Each input
     and output has its name, shape (`dim_param` names kept as text) and
     dtype by its NumPy name (`float32`, `int64`), or ONNX's own, lowercased,
     for a type NumPy lacks (`bfloat16`, `string`); no shape for an unknown
@@ -262,6 +268,19 @@ is `input-not-found` there. A Space or kernel is given by its full URL,
 `https://huggingface.co/datasets/<name>` or longer; a bare target on a site
 page's name (`models/x.gguf`) is most often a mistyped path, and its line
 says only to check the path.
+
+## Type words Pitloom writes
+
+A type of model read from the file as text (a Keras class name, a GGUF
+architecture) keeps the file's form. Where the file holds no such text,
+Pitloom writes one of these words, in plain lower-case English:
+
+| Type word | Written for |
+| :-------- | :---------- |
+| `conditional random field` | every CRFsuite model (the only model type of the format) |
+| `linear model` | ONNX: `LinearClassifier`, `LinearRegressor` (note 17) |
+| `support vector machine` | ONNX: `SVMClassifier`, `SVMRegressor` (note 17) |
+| `tree ensemble` | ONNX: `TreeEnsemble`, `TreeEnsembleClassifier`, `TreeEnsembleRegressor` (note 17) |
 
 ## Where each field goes
 

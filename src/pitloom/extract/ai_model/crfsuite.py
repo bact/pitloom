@@ -44,6 +44,7 @@ from pitloom.extract.ai_model.formats.crfsuite import (
     read_crfsuite as read_crfsuite_header,
 )
 from pitloom.extract.ai_model.limits import NO_LABEL, recordable_labels
+from pitloom.extract.ai_model.type_words import CONDITIONAL_RANDOM_FIELD
 from pitloom.messages.files import (
     Cap,
     warn_over_cap,
@@ -191,7 +192,7 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
             framework="crfsuite",
         ),
         description=_description(labels),
-        type_of_model="conditional random field",
+        type_of_model=CONDITIONAL_RANDOM_FIELD,
         parameter_count=parameter_count,
         properties=properties,
         **source_metadata(properties, natives),
