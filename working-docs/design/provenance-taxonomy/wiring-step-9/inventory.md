@@ -102,6 +102,14 @@ U2 and U3 were left out of step 4 on purpose is not said on any page.
 The entries of U1 to U3 sit on the file's own `software_File`
 (`:155-203`, read), which decides their source kind (Q2).
 
+Ruled (owner, 2026-12-09, Q2): step 9 wires U2 to U4 (9.1a, 9.1b); U1
+is step 7's (PR 7.1) and step 9 takes it only if 7.1 does not; an entry
+read from a file's own header for that file's own element has kind
+`artifact-content` (rule 10 of [source.md](../source.md)); a content
+type is `matched` (detected), `synthesized` with kind `artifact-name`
+(guessed from the extension) or kind `config`, asserter `sbom-author`
+(set in config). Not built.
+
 ## The version 1 readers
 
 Ruled (2026-12-08, content-facts.md, question 1): "the first version
@@ -161,33 +169,34 @@ that page lists beside them, read again at 75c83e99:
 
 Read: every `SCHEMA_BASE + "..."` in `src/pitloom` (`grep -rn
 SCHEMA_BASE`). The host is `https://bact.github.io/pitloom/provenance/`
-(`core/claim/_vocab.py:394`); no `pitloom.dev` is left in `src`,
+(`core/claim/_vocab.py:396`); no `pitloom.dev` is left in `src`,
 `docs/`, `skills/` or `scripts/` (measured: 0 lines).
 
 | Id | Marker | Where | Planned change |
 | --- | --- | --- | --- |
-| M1 | `fields/1` | `core/claim/_fields.py:69` (read only) | V1 |
-| M2 | `fields/2`, `run/1` | `_fields.py:71`; `core/claim/_vocab.py:404` | kept; frozen at the release (Q5) |
-| M3 | `conflict/1` written, `conflict/2` defined | `assemble/spdx3/provenance.py:68`; `_vocab.py:399` | step 8 (8.2) |
-| M4 | `enrichment/1`, `unification/1`, `artifact-metadata/2` | `provenance.py:71`, `:65`; `_provenance_artifact_metadata.py:60` | step 8 (8.3a to 8.3c) |
+| M1 | `fields/1` | `core/claim/_fields.py:78` (read only) | V1 |
+| M2 | `fields/2`, `run/1` | `_fields.py:80`; `core/claim/_vocab.py:406` | kept; frozen at the release (Q5) |
+| M3 | `conflict/1` written, `conflict/2` defined | `assemble/spdx3/provenance.py:69`; `_vocab.py:401` | step 8 (8.2) |
+| M4 | `enrichment/1`, `unification/2` (`unification/1` until #703: written no more, a merge still reads it), `artifact-metadata/2` | `provenance.py:72`, `:66`; `_provenance_artifact_metadata.py:60` | step 8 (8.3a to 8.3c) |
 | M5 | the encoder id `pitloom/2`, the only one known | `core/provenance.py:33-36`; `_provenance_encoders.py:337`; `messages/_config_place.py:253` | none; `pitloom/1` is refused (O-10) |
 | M6 | the term namespace `https://pitloom.dev/provenance/terms/` and three placeholder prefixes under it | `mappings/pitloom-provenance.sssom.tsv:2`, `:20-23` (this folder; 130 lines) | step 9 (M-2, ruled 2026-12-08) |
 | M7 | schema files | none in the repository: `grep -rlE 'json-schema.org\|"\$schema"'` over `docs`, `src/pitloom`, `scripts` and this folder gives nothing | step 9 (step table); Q4 |
-| M8 | the constants a restart at version 1 would change (D17, Q16; read on `main` at 75c83e99) | `core/claim/_fields.py:69`, `:71` (`FIELDS_SCHEMA_V1`, `FIELDS_SCHEMA_V2`); `core/claim/_vocab.py:399`, `:404` (`CONFLICT_SCHEMA` `conflict/2`, `RUN_SCHEMA` `run/1`); `assemble/spdx3/_provenance_artifact_metadata.py:60` (`artifact-metadata/2`); `assemble/spdx3/provenance.py:65`, `:68`, `:71` (`unification/1`, `/2` since #703; `conflict/1`; `enrichment/1`); the comment prefix `Metadata provenance/2: ` at `assemble/spdx3/_provenance_comment.py:31` and `export/_spdx3_credentials/_fields.py:152`, two copies of one literal: a drift point. `Source outcome/1:` is not in `src` (`grep`; planned with PR 2.4) | 9.4c (ruled: Q16, A) |
+| M8 | the constants a restart at version 1 would change (D17, Q16; read again on `main` at c25f7dd1) | `core/claim/_fields.py:78`, `:80` (`FIELDS_SCHEMA_V1`, `FIELDS_SCHEMA_V2`); `core/claim/_vocab.py:401`, `:406` (`CONFLICT_SCHEMA` `conflict/2`, `RUN_SCHEMA` `run/1`); `assemble/spdx3/_provenance_artifact_metadata.py:60` (`artifact-metadata/2`); `assemble/spdx3/provenance.py:66`, `:69`, `:72` (`unification/2`, `/1` before #703; `conflict/1`; `enrichment/1`); the comment prefix `Metadata provenance/2: ` at `assemble/spdx3/_provenance_comment.py:41` and `export/_spdx3_credentials/_fields.py:153`, two copies of one literal: a drift point; likewise `Source outcome/1: ` (#705) at `_provenance_comment.py:43` and `_fields.py:157` | 9.4c (ruled: Q16, A) |
 
 ## Ruled changes with no step
 
 Ruled, and on no step page (`grep` over `wiring-step-*/` for each old
 and new name). X1 to X3 are in the library API, the configuration or
-the CLI, not in the SBOM's provenance; X4 and X5 are in the SBOM.
+the CLI, not in the SBOM's provenance; X4 to X6 are in the SBOM.
 
 | Id | What | Where (read) | Ruling | Measured |
 | --- | --- | --- | --- | --- |
 | X1 | `DatasetReference.role` becomes `relationship_type` | `core/dataset_metadata.py:137-160` (its docstring: "a provisional name, revised with the provenance taxonomy") | 2026-11-23, "the three words stand" (renames-and-migration.md:41-47) | `\.role\b` on 7 lines of `src` (other classes' `role` among them: not told apart) |
 | X2 | the fragment config key `role` becomes `describes`; stdout `ROLE=` becomes `DESCRIBES=` | `core/_config_parse_fragment.py:68`, `core/_config_keys.py:107`, `cli/commands/fragment.py:191-197` | the same | `ROLE=` in `docs/cli.md`, `docs/fragments.md`, `skills/sbom-enrich/references/examples.md` |
 | X3 | `--content-type-method` and the key `content-type-method` become `--content-type-detector`, `content-type-detector` | `cli/parser.py:277`; the name on lines of 26 files of `src` (either spelling) and 5 files of `docs/` and `skills/` | the same | a flag: `scripts/manual_cli_checks/_matrix_plan.py` and each `SKILL.md` that names it follow |
-| X4 | the id of every record but the conflict record becomes `Annotation-<kind>-<n>`, one counter per kind, the word being the record's `kind`: `fields`, `run`, `enrichment`, `artifact-metadata`; `unification` has the form already | `generate_spdx_id("Annotation", ...)` at `assemble/spdx3/provenance.py:228` (`fields`), `_provenance_artifact_metadata.py:231`, `_document_model.py:286`, `:408` and `ai.py:399` (enrichment), `_loom_dataset.py:214` (the loom library; which record not read); the run record's `RunRecord-<n>` (`_run_record.py:66`) and, after a merge, `RunRecord-<16 hex>` (`_run_record_merge.py:18`); `Annotation-unification` at `fragments.py:310` | owner, 2026-12-09, [step 8, questions.md](../wiring-step-8/questions.md), Q4: conflict records move in step 8 (8.2), all other kinds together in one step 9 PR | 9 call sites with `"Annotation"` found by `grep -A1` (a call that names the prefix further down is missed); 3 of them are conflict records (`deps.py:483`, `_document_conflicts.py:54`, `deps_license.py:299`): step 8's |
-| X5 | the hash comments that are not provenance: the Merkle root comment of a loom dataset directory (`_loom_dataset_keys.py:72-79`, read), that of the main package and the Git LFS pointer comment of `export/spdx3_json.py` (named on content-facts.md, "Also found"; not located here) | as named | "no statement kinds: step 9 and the areas" (step 8, conflicts.md:336-338, a plan's sentence, not a ruling); "no family for the hash comment texts" (content-facts.md) | 3, as counted on content-facts.md; not counted again |
+| X4 | the id of every record but the conflict record becomes `Annotation-<kind>-<n>`, one counter per kind, the word being the record's `kind`: `fields`, `run`, `enrichment`, `artifact-metadata`; `unification` has the form already | `generate_spdx_id("Annotation", ...)` at `assemble/spdx3/provenance.py:228` (`fields`), `_provenance_artifact_metadata.py:231`, `_document_model.py:286`, `:408` and `ai.py:399` (enrichment), `_loom_dataset.py:214` (the loom library; which record not read); the run record's `RunRecord-<n>` (`_run_record.py:66`) and, after a merge, `RunRecord-<16 hex>` (`_run_record_merge.py:18`); `Annotation-unification` at `fragments.py:310` | owner, 2026-12-09, [step 8, questions.md](../wiring-step-8/questions.md), Q4: conflict records move in step 8 (8.2), all other kinds together in one step 9 PR | 9 call sites with `"Annotation"` found by `grep -A1` (a call that names the prefix further down is missed); 3 of them are conflict records (`deps.py:483`, `_document_conflicts.py:54`, `deps_license.py:299`): step 8's. Ruled 2026-12-09, Q14: `Annotation-artifact-metadata-<n>`; a moved run record `Annotation-run-<16 hex>`, a fresh run `Annotation-run-1`; the loom library's Annotation by its record's kind (which record: the builder reads and reports first) |
+| X5 | the hash comments that are not provenance: the Merkle root comment of a loom dataset directory (`_loom_dataset_keys.py:72-79`, read), that of the main package and the Git LFS pointer comment of `export/spdx3_json.py` (named on content-facts.md, "Also found"; not located here) | as named | "no statement kinds: step 9 and the areas" (step 8, conflicts.md:336-338, a plan's sentence, not a ruling); "no family for the hash comment texts" (content-facts.md) | 3, as counted on content-facts.md; not counted again. Ruled 2026-12-09, Q15: A, they stay free text for the release |
+| X6 | the class of every reason written: `reason_class` (JSON), `Reason-Class` (one line), written wherever a reason is, in claims and in source outcomes | `core/claim/_reasons.py` (`REASON_TO_CLASS`, `reason_class`: the table exists and is never recorded); every writer of a reason; the claim and outcome printers and readers of `core/claim/_string.py` | owner, 2026-12-09, Q12 (C); the final names (Q17) and two classes (Q18) are not ruled | not counted: `grep` finds the function `reason_class` in `_reasons.py` and `__init__.py` only, no printer or reader writes the key; PR 9.2d is this plan's |
 
 ## Old terms in messages, docs and skills
 
@@ -201,6 +210,20 @@ the CLI, not in the SBOM's provenance; X4 and X5 are in the SBOM.
 | T6 | `skills/`: `sbom-enrich/SKILL.md:83-87`, `:146-168`; `references/provenance-roles.md`; `references/examples.md`; `references/model-stub-diagnosis.md:19`; `references/pypi-url-base.md:19`; `sbom-generate/SKILL.md:310`; `references/pypi-url.md:109-112`; `references/known-limitations-ai-models.md:25`; `references/known-limitations-licences.md:110-137` (`Normalized-From`, `Deprecated-License-Id`); `sbom-validate/SKILL.md:240` | `Role:` lines, `\| Field: ...`, `legacy`, both comment prefixes, the two licence keys | areas for the quoted entries (the licence keys: 7.3); N5 and the two prefixes: step 9 |
 | T7 | `scripts/extract_wheel_sbom.py:120-121`; `scripts/content_sweep/_cs_constants.py:41-44`, `_cs_facts.py:153-154`; `scripts/licence_sweep/_sweep_sbom.py:112-115` | readers of `legacy` and of `fields/1` | step 9; the sweeps keep an old-form reader for the base side of a sweep against `v0.25.2` ([release-gates.md](release-gates.md#sweeps)) |
 | T8 | tests: `"Source: ` on 708 lines in 179 files; `parse_provenance_value` in 19; `not_measured` in 20; the drift guards of hazard 8 (`tests/test_provenance_method_rows.py`, `test_provenance_key_sets.py`, `test_provenance_hostile_*.py`, `tests/provenance_helpers.py`) | whole old strings | each area's PR; what compares an old string after step 8 fails or is dead: step 9 lists it with the report script |
+
+## Found by the cross-PR sweep (2026-12-09)
+
+Items found by a sweep of `main` at c25f7dd1 after #705, #708 and #710.
+Each is this plan's, not ruled. Line numbers are as read that day.
+
+| Id | Item | Where | Status and proof |
+| --- | --- | --- | --- |
+| S1 | a third id form: `<root>#VerifiedUsing-<16 hex>` for a `fields` Annotation added when a merge writes a fragment's fields out | `assemble/spdx3/_run_record_write_out.py:49` (`_WRITTEN_OUT`), `:146-148` (`_new_annotation`: the digest is the first 16 hex of the SHA-256 of the element's id) | read. Step 8 Q4 rules `Annotation-fields-<n>`; Q14 c names only the moved run record as a content-derived exception. 9.4b (X4) must cover this site, or the owner rules a second exception. **Open for the owner**; no pick is made here |
+| S2 | the JSON keys `"field"` and `"legacy"` are hand-copied at five sites, and `unification/2`'s `fragment` and `applies_to` are not held by the key-name test | `core/claim/_fields.py:85-86`; `assemble/spdx3/_provenance_fields_read.py:39-40`; `_provenance_encoders.py:349`, `:351`; `_fragments_flip.py:70-71`; `_run_record_write_out.py:95`, `:96`, `:103`; `provenance.py:144` (`fragment`), `:166` (`field`); `tests/core/claim/test_key_names.py` lists `field` and `legacy` as plain words, not as the constants' values | read. One constant each, the test extended to read them; goes with the key work of step 9 |
+| S3 | two stale comments in `core/claim`, for the builder of the next code PR there | `_vocab.py:23-24` ("No output is in the claim form yet": content facts and model-file source outcomes are, #694, #705); `_fields.py:263-266` ("the `fields` map", `fields[<n>].<place>`: the map is `field` and the code writes `field[<n>]`, `:305`) | read |
+| S4 | to verify by running (inferred, **not run**): a merged `format = "comment"` document whose only provenance is `Source outcome/1:` lines may get an Annotation added | `_run_record_write_out.py:107-112` (`_comment_entries` counts a line only if `read_provenance_comment_line` returns one, which is read for `Metadata provenance` lines) | inferred from the code; a run with a fragment holding such a document settles it |
+| S5 | the file-size baseline can tighten | `tests/fixtures/file-size/baseline.txt`: `src/pitloom/assemble/spdx3/deps_license.py` 556 listed, 542 lines now; `tests/assemble/test_fragments_generated.py` 587 listed, 531 now (`wc -l`) | measured |
+| S6 | CHANGELOG: whether the `wheel-name-conflict` `INFO:` and the 255-character wheel-name warning of #705 need a bullet of their own | `CHANGELOG.md` | open: the owner or the release notes of step 9 decide |
 
 ## Not an item
 

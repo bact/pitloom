@@ -477,6 +477,7 @@ New in this change, recorded in
 record's settings and defaults; a value's source outcomes), to keep this page
 within its size; the numbering goes on there.
 FG-23 (a download location that names a repository or a home page) and
-FG-24 (no syntax for a version control download location) are there too,
-and FG-25 to FG-27 (a package's Python requirement, keywords and readme,
-which no property holds).
+FG-24 (no syntax for a version control download location), FG-25 (a wheel's
+name has no one spelling), FG-26 (nothing says why a field is absent) and
+FG-27 to FG-29 (a package's Python requirement, keywords and readme, which
+no property holds) are there too.

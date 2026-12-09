@@ -396,7 +396,8 @@ two step 8 pages named at the top):
 - a candidate passed over has no `slot` key; why nothing is concluded
   is `no_conclusion` (Q2);
 - a candidate's value is sanitised exactly as a claim's (`|` becomes
-  `/`), a loss; a lossless handling of `|` is open for step 9 (Q3);
+  `/`), a loss; a lossless handling of `|` is ruled since for step 9
+  (Q13, 2026-12-09), not built (Q3);
 - the record's id is `Annotation-conflict-<n>`, as every record kind
   gets `Annotation-<kind>-<n>` (Q4);
 - a candidate of a record the merge makes names its fragment under

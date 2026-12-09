@@ -28,14 +28,14 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 
 No release from `main` in between, as for every step.
 
-Built so far: PR 6.1 alone (GitHub PR 701). That pull request holds no
+Built so far: PR 6.1 alone (merged, GitHub PR 701). That pull request holds no
 part of PR 6.0: no sweep driver and no baseline note are in it, and
 `scripts/content_sweep` is unchanged. The capture that stood in for the
 sweep in its proof is not in the repository.
 
 ## PR 6.1: the conversion that changes no output
 
-Status (2026-12-09): built, not merged (GitHub PR 701, which is PR 6.1
+Status (2026-12-09): merged (GitHub PR 701, which is PR 6.1
 and nothing of PR 6.0). Sites converted: H1 to H13, H15,
 H16, D1 to D4, A1, A2, A5 to A8; H14, A3 and A4 were typed claims already
 and are left as they are. The Git route has no site. Kept as plain
