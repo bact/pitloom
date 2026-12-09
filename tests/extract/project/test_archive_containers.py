@@ -24,6 +24,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
+from pitloom.core.creation import CreationMetadata
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.wheel_canonical_name import (
     SDIST_KIND,
@@ -40,6 +41,8 @@ from pitloom.extract._wheel_container import (
 pytestmark = pytest.mark.platform
 
 _FULL = ProvenanceConfig(format="both", detail="full")
+# A fixed creation time: the clock may not stamp the two SBOMs compared.
+_PINNED = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
 
 
 @pytest.mark.parametrize(
@@ -141,11 +144,17 @@ def test_a_renamed_wheel_gives_the_same_sbom(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     first = generate_wheel_sbom(
-        _wheel(tmp_path / "demo-1.0-py3-none-any.whl"), offline=True, provenance=_FULL
+        _wheel(tmp_path / "demo-1.0-py3-none-any.whl"),
+        offline=True,
+        provenance=_FULL,
+        creation_metadata=_PINNED,
     )
     with caplog.at_level(logging.INFO):
         renamed = generate_wheel_sbom(
-            _wheel(tmp_path / "renamed.whl"), offline=True, provenance=_FULL
+            _wheel(tmp_path / "renamed.whl"),
+            offline=True,
+            provenance=_FULL,
+            creation_metadata=_PINNED,
         )
     assert renamed == first
     assert "Container: demo-1.0-py3-none-any.whl" in first
@@ -171,11 +180,17 @@ def test_a_renamed_sdist_gives_the_same_sbom(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     first = generate_project_sbom(
-        _sdist(tmp_path / "demo-1.0.tar.gz"), offline=True, provenance=_FULL
+        _sdist(tmp_path / "demo-1.0.tar.gz"),
+        offline=True,
+        provenance=_FULL,
+        creation_metadata=_PINNED,
     )
     with caplog.at_level(logging.INFO):
         renamed = generate_project_sbom(
-            _sdist(tmp_path / "other.tar.gz"), offline=True, provenance=_FULL
+            _sdist(tmp_path / "other.tar.gz"),
+            offline=True,
+            provenance=_FULL,
+            creation_metadata=_PINNED,
         )
     assert renamed == first
     assert "Container: demo-1.0.tar.gz" in first
