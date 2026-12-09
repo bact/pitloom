@@ -324,12 +324,15 @@ the reader `parse_fields_statement_v2` and no writer).
 Records that appear, with one example each. The claim strings are the
 output of `claim_string` on the typed modules' claims (run); their
 place in the statement follows the rulings and no writer produced it.
+A claim's `Tool` is in the ruled space form (`licenseid 0.10.1`,
+[wiring-step-3/pull-requests.md](../wiring-step-3/pull-requests.md));
+a printed legacy entry ("Before") keeps today's `licenseid==0.10.1`.
 
 **A stated licence and a licence file that agree** (tomli). After:
 
 ```text
 Source: sdist PKG-INFO | Kind: core-metadata | Container: tomli-2.4.1.tar.gz | Asserter: originator | Basis: declared | Value: MIT
-Source: LICENSE | Kind: package-file | Container: tomli-2.4.1.tar.gz | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid==0.10.1 | Basis: declared | Value: MIT
+Source: LICENSE | Kind: package-file | Container: tomli-2.4.1.tar.gz | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid 0.10.1 | Basis: declared | Value: MIT
 Asserter: sbom-tool | Method: synthesized | Basis: inferred | Rule: statements-agree | Value: MIT
 ```
 
@@ -359,7 +362,7 @@ names of a claim record (Q7):
 "agrees": [{"source": "LICENSE", "kind": "package-file",
             "asserter": "originator", "basis": "declared",
             "method": "matched", "technique": "license-text",
-            "tool": "licenseid==0.10.1"}]
+            "tool": "licenseid 0.10.1"}]
 ```
 
 **A `file` table** (mousebender). Before:
@@ -367,7 +370,7 @@ names of a claim record (Q7):
 licenseid_detection | Tool: licenseid==0.10.1`. After:
 
 ```text
-Source: pyproject.toml | Kind: manifest | Location: project.license.file | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid==0.10.1 | Basis: declared | Value: BSD-3-Clause
+Source: pyproject.toml | Kind: manifest | Location: project.license.file | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid 0.10.1 | Basis: declared | Value: BSD-3-Clause
 ```
 
 **A file of several texts** (case 1). Before: one `INFO:` line, no

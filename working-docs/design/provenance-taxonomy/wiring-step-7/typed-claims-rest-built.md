@@ -262,6 +262,10 @@ The 1,218-pair run of the first proof was not repeated: its driver is
 not in the repository. The Hatchling hook was not run on either tree
 (no build).
 
+In review, `main` at `5392714f` (after PRs 724 and 725) was checked
+too: 6 hand-made cases, each with the default settings and with
+`detail = "full"`, `format = "both"`: SBOM and stderr identical.
+
 ### Open or latent (no code)
 
 1. A placeholder (`{text = "UNKNOWN"}`, `License: UNKNOWN`) gets a full
@@ -271,10 +275,21 @@ not in the repository. The Hatchling hook was not run on either tree
    builds a claim, which its callers drop.
 3. `_agrees` checks R1 and the source only, not R3 or R9 (step 7 Q6,
    open).
-4. The design pages of step 7 (`licences.md`, `writers.md`,
-   `no-record.md`, `agreement-conflict.md`, `questions.md`) show the
-   claim form with `licenseid==0.10.1`; the ruling makes it
-   `licenseid 0.10.1`.
+4. The step 7 pages that showed `licenseid==` inside a claim now
+   write the ruled space form: [licences.md](licences.md) (the tomli
+   and mousebender claims, the `agrees` record),
+   [no-record.md](no-record.md) (the typed claim),
+   [questions.md](questions.md) (Q7, option B) and
+   [writers.md](writers.md) (W3, W8). A printed legacy entry keeps
+   `licenseid==0.10.1` (`agreement-conflict.md` quotes only those).
+   Stale outside step 7, not edited here (other open pull requests
+   edit those pages): `README.md:318`, `asserter-licence.md:345-346`,
+   `conflict.md:394`, `examples/originator.md:111-112`,
+   `examples/sbom-tool.md:79` (each under
+   `working-docs/design/provenance-taxonomy/`).
+5. `legacy_tool_text` splits a tool at its first space: a tool whose
+   name holds a space would print differently (`Model==Provenance Kit
+   1.2`). Only LicenseID reaches the licence printer today.
 
 ### `==` beside the work
 
