@@ -15,7 +15,7 @@ See also: :mod:`pitloom.core.hub_areas` (the reserved first segments) and
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from typing import Final, NamedTuple
 from urllib.parse import urlsplit
 
@@ -96,6 +96,20 @@ class CardDatasetSource(NamedTuple):
     #: own card (whose ids are Hub ids), not on a local card (whose may be
     #: any name).
     locate_ids: bool
+    #: For a route written in the claim form: the entry of a dataset's
+    #: field (``name``, ``download_url``) read from one entry of the list
+    #: (its text), the name being the id a page names when the flag is
+    #: set. ``None``: today's strings, *stated* and *from_page*.
+    claims: Callable[[str, str, bool], str] | None = None
+
+    def entry(self, field: str, text: str, *, page_id: bool = False) -> str:
+        """The provenance of a dataset's *field* read from the list entry
+        *text*; *page_id*: the value is the id a page URL names."""
+        if self.claims is not None:
+            return self.claims(field, text, page_id)
+        if page_id:
+            return provenance_segment(self.from_page, "Method", HUB_DATASET_ID_METHOD)
+        return self.stated
 
 
 def hub_card_dataset(text: str, card: CardDatasetSource) -> DatasetMetadata:
@@ -107,19 +121,20 @@ def hub_card_dataset(text: str, card: CardDatasetSource) -> DatasetMetadata:
     text = text.strip()
     page_id = hub_dataset_page(text)
     if page_id is not None:
-        derived = provenance_segment(card.from_page, "Method", HUB_DATASET_ID_METHOD)
         return DatasetMetadata(
             name=page_id,
             download_url=text,
-            provenance={"name": derived, "download_url": card.stated},
+            provenance={
+                "name": card.entry("name", text, page_id=True),
+                "download_url": card.entry("download_url", text),
+            },
         )
+    named = {"name": card.entry("name", text)}
     if card.locate_ids and is_hub_dataset_id(text):
         return DatasetMetadata(
-            name=text,
-            download_url=HUB_DATASETS_PREFIX + text,
-            provenance={"name": card.stated},
+            name=text, download_url=HUB_DATASETS_PREFIX + text, provenance=named
         )
-    return DatasetMetadata(name=text, provenance={"name": card.stated})
+    return DatasetMetadata(name=text, provenance=named)
 
 
 def hub_card_datasets(

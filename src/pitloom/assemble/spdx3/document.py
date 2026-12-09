@@ -68,7 +68,10 @@ from pitloom.assemble.spdx3.provenance import (
     emit_provenance,
     resolve_encoder,
 )
-from pitloom.assemble.spdx3.provenance_acquisition import acquisition_provenance
+from pitloom.assemble.spdx3.provenance_acquisition import (
+    acquisition_provenance,
+    asked_of,
+)
 from pitloom.core.document import DocumentModel, document_uuid
 from pitloom.core.models import _clear_doc_counters, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
@@ -403,7 +406,9 @@ def build(
     # --- How a downloaded archive was obtained: after every other element,
     # so the record shifts no other id and a local file's SBOM is the same
     # but for it ---
+    asked: dict[str, str] | None = None
     if doc.acquisition is not None:
+        asked = asked_of(doc.acquisition)
         emit_provenance(
             subject=main_package,
             provenance=acquisition_provenance(doc.acquisition),
@@ -422,6 +427,7 @@ def build(
         metadata.name,
         doc_uuid,
         run_settings,
+        asked=asked,
     )
     apply_licensing_profiles(spdx_doc, exporter.object_set.objects)
     # Last: after every lookup and record_key of this build.

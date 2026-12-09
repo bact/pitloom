@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -215,19 +215,22 @@ dataset's own card and repository information, the first 20 datasets only. A dat
 case-insensitive, so `O/D` is `o/d`) is one dataset, and a card lists at most
 1000, with one `WARNING:` when it lists more:
 
-| Dataset field | From | Provenance `Field:` |
+| Dataset field | From | Provenance |
 | :------------ | :--- | :------------------ |
-| licence | the card's `license`; for `other`, its `license_name` and `license_link` (name first, as `name (link)`; a name that reads as an SPDX licence is used alone unless the link reads as a different one, so `apache-2.0` with the Apache link gives `Apache-2.0`; with no name, the link; a name that does not read, such as `Modified MIT License`, keeps its link); `unknown`, `N/A`, `NOASSERTION` or an `other` with no real name or link give none; a list of several gives one `hasDeclaredLicense` each, in order, and a package comment that the card does not say whether they combine as AND or OR | `dataset card license` |
-| description | the card's first prose paragraph; a table of contents, key lines (`**Paper:** [...]`), badges, HTML, tables and code blocks are passed over | `dataset card` |
-| keywords (not written: SPDX 3.0.1 has no dataset keyword property) | the card's `tags` | `dataset card tags` |
-| version | the repository's commit hash | `dataset_info sha` |
-| creator (`publishedBy`) | the repository owner | `dataset_info author`, `Method: repository_owner` |
+| licence | the card's `license`; for `other`, its `license_name` and `license_link` (name first, as `name (link)`; a name that reads as an SPDX licence is used alone unless the link reads as a different one, so `apache-2.0` with the Apache link gives `Apache-2.0`; with no name, the link; a name that does not read, such as `Modified MIT License`, keeps its link); `unknown`, `N/A`, `NOASSERTION` or an `other` with no real name or link give none; a list of several gives one `hasDeclaredLicense` each, in order, and a package comment that the card does not say whether they combine as AND or OR | `Field: dataset card license` |
+| description | the card's first prose paragraph; a table of contents, key lines (`**Paper:** [...]`), badges, HTML, tables and code blocks are passed over | the dataset's `README.md`, `Kind: card`, `Technique: first-paragraph` |
+| keywords (not written: SPDX 3.0.1 has no dataset keyword property) | the card's `tags` | the dataset's `README.md`, `Location: #/tags` |
+| version | the repository's commit hash | `Hugging Face Hub API`, `Location: #/sha` |
+| creator (`publishedBy`) | the repository owner | `Hugging Face Hub API`, `Location: #/author`, `Asserter: other-party` |
 
 A field the dataset does not state is left out. A failed request (a network
 error, a gated, private or deleted dataset) is one `WARNING:` naming the
 dataset's page and what is not recorded, as for a model
 (`WARNING: URL=<url>: <failure>; <outcome> [download-network-failed]`; never a
-path in the local cache); the dataset keeps its name and download URL. A card
+path in the local cache); the dataset keeps its name and download URL, and its
+provenance records the failure as a [source
+outcome](metadata-provenance-source-outcomes.md); so does a dataset past the
+first 20. A card
 that cannot be read or parsed is one `WARNING:` of its own, as a local card is.
 These requests run only when the model itself is looked up, so `--offline`
 stops them too.

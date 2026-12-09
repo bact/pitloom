@@ -51,7 +51,7 @@ date from that page, "taken" and "proposed" are that page's own words.
 | --- | --- | --- | --- | --- |
 | D16 | three names that "only shared a word" with the vocabulary get their own: `DatasetReference.role` to `relationship_type`; the fragment key `role` (`ROLE=`) to `describes`; `--content-type-method` to `--content-type-detector` | [renames-and-migration.md](../renames-and-migration.md), "Names that only shared a word" (lines 36-50) | ruled 2026-11-23: "the three words stand"; "the project keeps no backward compatibility yet"; no step page takes them (`grep`) | 9.2c; inventory X1 to X3; Q10 (ruled 2026-12-09: in this release) |
 | D17 | every schema marker and comment-line kind restarts at version 1, in one mechanical step 9 PR | owner, 2026-12-09, quoted in [questions.md](questions.md), Q1: "we can even restart every schema version to 1" | ruled, the timing too (owner, 2026-12-09: "restart timing A"; Q16); in-flight PRs keep their numbers until then | 9.4c; inventory M8; gates RG-S5, RG-S6; Q16 (ruled) |
-| D18 | the reason class is written beside every reason (`reason_class`, `Reason-Class`) | owner, 2026-12-09, Q12 (C), reversing [reason.md](../reason.md) of 2026-12-05 | ruled; the names (Q17) and two classes (Q18) are not; not built | 9.2d; inventory X6; gate RG-C7; Q12 (ruled), Q17, Q18 |
+| D18 | the reason class is written beside every reason (`reason_class`, `Reason-Class`) | owner, 2026-12-09, Q12 (C), reversing [reason.md](../reason.md) of 2026-12-05 | ruled, with the names (Q17) and three classes (Q18); not built | 9.2d; inventory X6; gate RG-C7; Q12 (ruled), Q17, Q18 |
 
 ## Rulings of 2026-12-09 on step 8 that reach this step
 
@@ -105,7 +105,7 @@ no page that takes it.
 | G4 | catalogue lines that quote old terms "change in the same change" as the term | hazard 17 (ruled 2026-11-28: "The taxonomy leads and the message is reworded to fit it") | each area's; what is left | inventory T1, T2; 9.2, 9.3a |
 | G5 | "every name, value and key of this folder is final when it ships" | hazard 21; README.md, rule 10 | ruled 2026-11-28 (C10) | [release-gates.md](release-gates.md#names); Q6 |
 | G6 | every term has a definition; "Before the taxonomy is final each also gets a decision question, an example and a mapping. Missing today: source kinds, techniques, conflict rules and statuses, value-strength classes" | README.md, rule 5 | the rule is the page's; no date beside it; a definition per term gates the release, the rest follows on the roadmap (ruled 2026-12-09, Q6) | 9.5a; Q6 (ruled) |
-| G7 | the six reason class names "are provisional" | handover-0-25-2.md, "Still open"; [reason.md](../reason.md) | the names are open (Q17); the class is written in the SBOM since 2026-12-09 (Q12, C; reverses reason.md, 2026-12-05); not built | Q12 (ruled), Q17, Q18 |
+| G7 | the six reason class names "are provisional" | handover-0-25-2.md, "Still open"; [reason.md](../reason.md) | the names are ruled (Q17: `unable` for `not-able`); the class is written in the SBOM since 2026-12-09 (Q12, C; reverses reason.md, 2026-12-05); not built | Q12 (ruled), Q17, Q18 |
 | G8 | each mapping that stretches an SPDX term goes in the format-gap ledger | hazard 13 | each area's | [release-gates.md](release-gates.md#docs): one read of the ledger against the final forms |
 
 ## Open points no step holds

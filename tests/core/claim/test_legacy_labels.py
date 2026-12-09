@@ -29,10 +29,6 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     DEPLOYED_PACKAGE_SOURCE,
     INSTALLED_DEPENDENCY_SOURCE,
 )
-from pitloom.assemble.spdx3.provenance_acquisition import (
-    DOWNLOADED_FILE_SOURCE,
-    WHEEL_FILENAME_SOURCE,
-)
 from pitloom.core.claim import _vocab
 from pitloom.core.claim._legacy_labels import (
     LEGACY_KEYS,
@@ -115,15 +111,13 @@ def test_label_constants_are_mapped() -> None:
     constants = {
         INSTALLED_DEPENDENCY_SOURCE,
         DEPLOYED_PACKAGE_SOURCE,
-        DOWNLOADED_FILE_SOURCE,
-        WHEEL_FILENAME_SOURCE,
         PYPI_JSON_API,
         PYPI_INDEX,
         POETRY_LOCK_SOURCE_NAME,
         CITATION_CFF,
         CODEMETA_JSON,
     }
-    assert len(constants) == 9
+    assert len(constants) == 7
     assert constants <= _FIXED
 
 

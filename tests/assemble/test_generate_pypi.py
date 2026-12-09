@@ -19,9 +19,11 @@ options), tests/assemble/_pypi_dists.py (the builders).
 from __future__ import annotations
 
 import inspect
+import json
 import logging
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -57,14 +59,66 @@ from tests.assemble._pypi_dists import (
     graph,
     publish_demo,
     sdist_bytes,
-    the_record,
     wheel_bytes,
-    without_record,
 )
+from tests.provenance_helpers import statement_entries
 
 pytestmark = pytest.mark.loopback
 
 _TEMP_PREFIX = "pitloom-pypi-"
+_RECORD_ENTRIES = ["download_location", "version"]
+_RECORD_SOURCE = "Source: PyPI JSON API | Kind: registry | Location: "
+
+
+def _is_record(element: dict[str, Any]) -> bool:
+    """True for the acquisition record Annotation: the two claim-form
+    entries and nothing else."""
+    if element.get("type") != "Annotation":
+        return False
+    statement = json.loads(element.get("statement", "null"))
+    return statement_entries(statement).keys() == set(_RECORD_ENTRIES)
+
+
+def _main_package(elements: list[dict[str, Any]]) -> dict[str, Any]:
+    """The one ``demo`` package of *elements*."""
+    (package,) = (
+        e
+        for e in elements
+        if e.get("type") == "software_Package" and e.get("name") == "demo"
+    )
+    return package
+
+
+def _the_record(sbom: str) -> dict[str, Any]:
+    """The entries of the one acquisition record in *sbom*."""
+    (record,) = (e for e in graph(sbom) if _is_record(e))
+    entries: dict[str, Any] = statement_entries(json.loads(record["statement"]))
+    return entries
+
+
+def _without_record(sbom: str, file_name: str, fake: FakePypi) -> list[Any]:
+    """The graph of *sbom* without the acquisition record (its Annotation
+    and its comment line) and without the main package's download location,
+    which must be the exact file URL the fake index served."""
+    kept: list[dict[str, Any]] = []
+    removed = 0
+    for element in graph(sbom):
+        if _is_record(element):
+            removed += 1
+            continue
+        element = dict(element)
+        lines = element.get("comment", "").split("\n")
+        rest = [x for x in lines if _RECORD_SOURCE not in x]
+        if len(rest) != len(lines):
+            removed += 1
+            element["comment"] = "\n".join(rest)
+            if not rest:
+                del element["comment"]
+        kept.append(element)
+    assert removed == 2  # the Annotation and the comment line
+    package = _main_package(kept)
+    assert package.pop("software_downloadLocation") == fake.url(f"/files/{file_name}")
+    return kept
 
 
 @pytest.fixture(name="fake")
@@ -77,8 +131,18 @@ def _fake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[FakePypi]
 # --- surfaces -----------------------------------------------------------
 
 
+def _assert_the_record(sbom: str, file_name: str, fake: FakePypi) -> None:
+    """The record holds the two claim-form entries, and the main package's
+    download location is the exact file fetched."""
+    record = _the_record(sbom)
+    assert list(record) == _RECORD_ENTRIES
+    assert record["download_location"]["location"].startswith("#/urls/")
+    assert record["version"]["location"] == "#/info/version"
+    package = _main_package(graph(sbom))
+    assert package["software_downloadLocation"] == fake.url(f"/files/{file_name}")
+
+
 def test_every_wheel_surface_gives_the_same_sbom(fake: FakePypi) -> None:
-    del fake
     sboms = [
         generate_pypi_sbom(URL, creation_metadata=CREATION),
         generate_pypi_sbom(URL, kind=WHEEL, creation_metadata=CREATION),
@@ -86,19 +150,16 @@ def test_every_wheel_surface_gives_the_same_sbom(fake: FakePypi) -> None:
         generate(URL, creation_metadata=CREATION),
     ]
     assert len(set(sboms)) == 1
-    fields = the_record(sboms[0])
-    assert fields["download_location"]["file"] == WHEEL_NAME
+    _assert_the_record(sboms[0], WHEEL_NAME, fake)
 
 
 def test_every_sdist_surface_gives_the_same_sbom(fake: FakePypi) -> None:
-    del fake
     sboms = [
         generate_pypi_sbom(URL, kind=SDIST, creation_metadata=CREATION),
         generate_project_sbom(URL, creation_metadata=CREATION),
     ]
     assert sboms[0] == sboms[1]
-    fields = the_record(sboms[0])
-    assert fields["download_location"]["file"] == SDIST_NAME
+    _assert_the_record(sboms[0], SDIST_NAME, fake)
 
 
 def test_generate_names_the_library_sdist_route(
@@ -196,13 +257,15 @@ def test_the_download_sbom_is_the_local_one_but_for_the_record(
 ) -> None:
     """Drift guard: a downloaded file and the same file given locally give
     the same SBOM, element for element, once the record (its Annotation
-    and its comment line) is taken out."""
-    del fake
+    and its comment line) and the main package's download location (the
+    file URL fetched) are taken out."""
     downloaded = generate_pypi_sbom(URL, kind=kind, creation_metadata=CREATION)
     local = _local_sbom(kind, tmp_path)
-    kept, removed = without_record(downloaded)
-    assert removed == 2  # the Annotation and the comment line ("both")
-    assert kept == graph(local)
+    name = WHEEL_NAME if kind == WHEEL else SDIST_NAME
+    kept = _without_record(downloaded, name, fake)
+    expected = graph(local)
+    _main_package(expected).pop("software_downloadLocation", None)
+    assert kept == expected
     assert len(graph(downloaded)) == len(graph(local)) + 1
 
 
@@ -224,15 +287,18 @@ def test_a_downloaded_wheels_models_are_the_local_ones_but_for_the_record(
     )
     (tmp_path / "pypi").mkdir()
     runs: list[str] = []
+    fakes: list[FakePypi] = []
     for fake, _temp in fake_pypi(monkeypatch, tmp_path / "pypi"):
+        fakes.append(fake)
         publish_demo(fake, {VERSION: [Dist(WHEEL_NAME, wheel.read_bytes())]})
         runs.append(
             generate_pypi_sbom(URL, creation_metadata=CREATION, trust_model_files=trust)
         )
     assert len(runs) == 1
-    kept, removed = without_record(runs[0])
-    assert removed == 2
-    assert kept == graph(local)
+    kept = _without_record(runs[0], WHEEL_NAME, fakes[0])
+    expected = graph(local)
+    _main_package(expected).pop("software_downloadLocation", None)
+    assert kept == expected
     packages = {e["name"]: e for e in graph(local) if e["type"] == "ai_AIPackage"}
     assert len(packages) == 2
     # Only a trusted read gives the fastText model its hyperparameters.
