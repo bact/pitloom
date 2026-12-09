@@ -19,9 +19,11 @@ Python 3.13, base `main` 1a8691d6; then, after the merge of `main`
 58205a29 (the dependency claims, whose `partial` this pull request
 shares) and the fix round (an I/O error wrapped by a reader, the `Note`
 form), on macOS, Python 3.10, base `main` 58205a29 (its `src` as `git
-archive` gives it), head: this tree. Both runs gave the counts below;
-the `Note` quoted is the second run's. The other gates are the first
-run's unless they say otherwise.
+archive` gives it), head: this tree. A third run, on macOS, base `main`
+6e81ce3d (after #715, the Hub route's claims, its run settings and
+reasons merged here), gave the same counts. Every run gave the counts
+below; the `Note` quoted is the last run's. The other gates are the
+first run's unless they say otherwise.
 
 ## The outcome sweep
 
@@ -62,7 +64,7 @@ The group the code names `control` is no control: it is a model read
 whole, no limit reached, compared `main` against this tree, and it
 differs in the two settings only (14 runs, 28 records, all
 `setting-added`). The true controls, run on 2026-12-09 after the fix
-round with `--same-tree`: `main` 51f218ee against itself on the seven
+round with `--same-tree`: `main` 51f218ee, then 6e81ce3d, against itself on the seven
 whole-model cases (14 runs, 0 records differ), and this tree against
 itself on every case (90 runs, 0 records differ; exit 2 only because
 the guard below finds no difference of any class). The sweep fails (exit 2) when a class
@@ -107,6 +109,12 @@ Source: big.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: s
 - A record of a field no case reaches.
 
 ## The other gates
+
+After the merge of `main` 6e81ce3d (macOS, Python 3.10, one run each):
+35196 passed, 97 skipped, 0 failed (the same selection as below); the
+29 `src` files changed against `main` 100% line and branch; every CI
+linter and both message checks exit 0. A model run that asks no Hub
+writes the two reader settings and neither Hub setting.
 
 After the merge of `main` 58205a29 and the fix round (macOS, Python
 3.10, one run each):
