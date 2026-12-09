@@ -113,7 +113,7 @@ rule (`not-comparable`) sits under its own candidate key
 `eligibility_rule` (one-line form `Eligibility-Rule`). Ruled, not
 built (`CANDIDATE_OWN_KEYS` is unchanged). Open, not ruled: whether
 `eligibility_rule` and a `reason` may stand together. The candidate
-also holds its `Claim` in the model (Q13-b; the record stays flat).
+also holds its `Claim` in the model (step 8 Q13, option b; the record stays flat).
 
 **Ruled (owner, 2026-12-08): a value that names no licence**
 (`BSD License`) beside a licence file: the declared licence holds only
