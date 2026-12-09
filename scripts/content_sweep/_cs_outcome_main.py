@@ -44,7 +44,15 @@ from _cs_outcome_read import records, stderr_records
 from _cs_run import preflight
 from _sweep_run import SweepError, Tree, child_env
 
-__all__ = ["FORMATS", "Finding", "NOT_PROVED", "compare", "lost_inputs", "sweep"]
+__all__ = [
+    "FORMATS",
+    "Finding",
+    "NOT_PROVED",
+    "compare",
+    "flag",
+    "lost_inputs",
+    "sweep",
+]
 
 HERE = Path(__file__).resolve().parent
 FORMATS = ("annotation", "comment")
@@ -92,6 +100,15 @@ def plan(only: list[str]) -> list[tuple[str, str, str]]:
     if dead:
         raise SweepError("--only: no run matches " + ", ".join(map(repr, dead)))
     return [r for r in every if any(fnmatch.fnmatchcase(r[2], p) for p in only)]
+
+
+def flag(parser: argparse.ArgumentParser) -> None:
+    """Add ``--outcome``, the flag of this mode, to the sweep's *parser*."""
+    parser.add_argument(
+        "--outcome",
+        action="store_true",
+        help="the outcome sweep (the model readers' limits and failures) instead",
+    )
 
 
 def _child(
@@ -266,8 +283,9 @@ def _write_report(
     (out / "findings.jsonl").write_bytes(rows.encode("ascii"))
 
 
-def sweep(args: argparse.Namespace) -> int:
-    """Run the outcome sweep of *args*; return the exit status."""
+def sweep(args: argparse.Namespace, _run_trees: object = None) -> int:
+    """Run the outcome sweep of *args*; return the exit status. The second
+    argument, the other modes' runner, is not used: this mode runs its own."""
     args.out.mkdir(parents=True, exist_ok=True)
     out = args.out.resolve()
     runs = plan(args.only or ["*"])

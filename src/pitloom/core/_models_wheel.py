@@ -46,15 +46,11 @@ from pitloom.core._models_wheel_unlistable import warn_unlistable_dirs
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.build_signals import TerminationGuard
 from pitloom.core.content_type_config import ContentTypeOverride
-from pitloom.core.file_hash import DigestHasher, sha256_digest
+from pitloom.core.file_hash import DigestHasher, digest_fields, sha256_digest
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.lfs_pointer import parse_lfs_pointer
 from pitloom.core.path_probe import is_missing_errno, stat_if_present
-from pitloom.core.project import (
-    ProjectFile,
-    digest_fields,
-    project_relative_or_fallback,
-)
+from pitloom.core.project import ProjectFile, project_relative_or_fallback
 from pitloom.core.walk_rules import RegistryCopy, SameFile, warn_registry_left_out
 from pitloom.messages.files import warn_file_unreadable
 
@@ -152,7 +148,7 @@ def _build_project_file_entry(
 
     Returns the built :class:`ProjectFile` (its digests set from one pass
     over the bytes, through
-    :func:`~pitloom.core.project.digest_fields`) and the raw SHA-256 it
+    :func:`~pitloom.core.file_hash.digest_fields`) and the raw SHA-256 it
     records, the Merkle leaf (or ``None``, both digests unset, when
     *skip_merkle_root* left them uncomputed). A Git LFS pointer's leaf is
     its ``oid`` unless a build extracted it or *scan_config* keeps bytes
@@ -328,7 +324,7 @@ def get_wheel_files(
     its ``oid`` (the root is the one after ``git lfs pull``); with
     *bytes_as_is* (the hook: ``RECORD`` hashes the pointer text), or when
     a build extracted it, by its own digests (see
-    :func:`~pitloom.core.project.digest_fields`).
+    :func:`~pitloom.core.file_hash.digest_fields`).
 
     In a Git URL's clone a file outside the repository is left out unread
     (:func:`~pitloom.core._models_wheel_clone.drop_outside_clone`).

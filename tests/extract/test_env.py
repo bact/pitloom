@@ -14,17 +14,16 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.document import build_deployed
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
 from pitloom.extract import env as env_module
 from pitloom.extract.env import read_environment
 from pitloom.messages import code_of
 from tests.id_registry.package_ids_base import make_doc
 
 #: Today's ``package`` entry of each package of an environment.
-_PACKAGE_ENTRY = "Source: pipdeptree (deployed environment)"
 
 
 def _fake_pipdeptree_result(
@@ -49,7 +48,9 @@ def test_read_environment_provenance_distinguishes_synthetic_from_tool() -> None
     assert returned_tree == tree
     for field in ("name", "version", "description"):
         assert metadata.provenance[field] == "stand-in-root"
-    assert metadata.provenance["dependencies"] == "Source: pipdeptree"
+    assert metadata.provenance["dependencies"] == cm.claim_string(
+        env_module.tree_claim()
+    )
 
 
 def test_read_environment_pipdeptree_missing_raises() -> None:
@@ -244,50 +245,54 @@ def test_read_environment_breaks_key_ties_by_version_then_name() -> None:
     ]
 
 
-def test_tree_and_package_claims_print_todays_entries(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The root's ``dependencies`` is Pitloom's own look at the environment
-    (``sbom-tool``, ``measured``, ``derived``); each package's ``package``
-    is its metadata relayed (``originator``, ``declared``, read); both
-    print today's strings, through the real routes."""
-    seen: list[tuple[cm.Claim, str]] = []
-
-    def spy(claim: cm.Claim, form: LegacyForm) -> str:
-        seen.append((claim, legacy_claim_entry(claim, form)))
-        return seen[-1][1]
-
-    monkeypatch.setattr(env_module, "legacy_claim_entry", spy)
-    tree = [
-        {"package": {"key": k, "package_name": k, "installed_version": "1"}}
-        for k in ("a", "b")
+def test_the_tree_and_each_package_are_claims() -> None:
+    """The root's ``dependencies`` is Pitloom's own finding in pipdeptree's
+    report (``sbom-tool``, ``measured``, ``derived``, no technique); each
+    package's ``dependency`` is a matched requirement when another package
+    requires it, else Pitloom's finding (the root's edge), through the
+    real routes."""
+    tree: list[dict[str, Any]] = [
+        {
+            "package": {"key": "a", "package_name": "A_b", "installed_version": "1"},
+            "dependencies": [{"key": "b"}],
+        },
+        {"package": {"key": "b", "package_name": "b", "installed_version": "1"}},
+        {"package": {"key": "c", "installed_version": "1"}},
     ]
     with patch("subprocess.run", return_value=_fake_pipdeptree_result(tree)):
         metadata, _tree = read_environment()
-    build_deployed(make_doc(name="env"), tree, offline=True)
+    exporter = build_deployed(make_doc(name="env"), tree, offline=True)
 
-    assert seen == [
-        (env_module.tree_claim(), "Source: pipdeptree"),
-        *[(env_module.package_claim(), _PACKAGE_ENTRY)] * 2,
-    ]
-    assert metadata.provenance["dependencies"] == "Source: pipdeptree"
-    environment: cm.SourceKind = cm.KIND_ENVIRONMENT
     root = env_module.tree_claim()
-    assert root.source == cm.SourceRef(label="pipdeptree", kind=environment)
-    assert (root.field, root.asserter, root.method, root.basis) == (
-        "dependencies",
+    assert metadata.provenance["dependencies"] == cm.claim_string(root)
+    assert root.source == cm.SourceRef(label="pipdeptree", kind=cm.KIND_ENVIRONMENT)
+    assert (root.asserter, root.method, root.technique, root.basis) == (
         cm.SBOM_TOOL,
         cm.DERIVED,
+        None,
         cm.MEASURED,
     )
-    package = env_module.package_claim()
-    assert package.source == cm.SourceRef(
-        label="pipdeptree (deployed environment)", kind=environment
+    statements = [
+        json.loads(str(o.statement))
+        for o in exporter.object_set.objects
+        if isinstance(o, spdx3.Annotation)
+    ]
+    fields = {
+        s["field"]["name"]["package"]: s["field"]
+        for s in statements
+        if "name" in s.get("field", {})
+    }
+    # A mixed-case name written PEP 503: Change form; the other as read.
+    assert fields["a-b"]["name"]["change"] == ["form"]
+    assert "change" not in fields["b"]["name"]
+    assert "change" not in fields["c"]["name"]  # no package_name: the key
+    assert fields["b"]["dependency"]["technique"] == "installed-requirement-match"
+    assert (
+        fields["b"]["dependency"]["method"],
+        fields["b"]["dependency"]["basis"],
+    ) == (
+        "matched",
+        "detected",
     )
-    assert (package.field, package.asserter, package.basis) == (
-        "package",
-        cm.ORIGINATOR,
-        cm.DECLARED,
-    )
-    assert cm.effective_method(package.asserter, package.method) == cm.READ
-    assert env_module.package_entry() == _PACKAGE_ENTRY
+    assert "technique" not in fields["a-b"]["dependency"]
+    assert fields["a-b"]["dependency"]["method"] == "derived"

@@ -99,7 +99,7 @@ it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
 | `identifier`, whatever its `externalIdentifierType` | The same |
 | `locationHint` | The same, but a value that is only scp-shaped is a file path (`meet-10:30@ab:c.json`), not a credential |
 | `spdxId`, `@id`, `externalSpdxId`, `namespace`, and each field that refers to an element, an agent or other object by id (`createdBy`, `suppliedBy`, `creationInfo`, `from`, `to`, `subject`, `rootElement`, `element`, ...) when it holds an id and not the object | An identifier Pitloom or a merged document stores: a URL or an access token anywhere in it counts; an `ssh` or `git` user name alone is warned of, as in a URL field (a model named `ssh://git@github.com/o/m`). An id is also read percent-decoded, each depth as a client reads it (a dataset or model name that is a URL is part of its id, encoded) |
-| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`, both maps), the run record, metadata copied from a model, a conflict's candidates; a statement an earlier version wrote carries another address and is not read), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address (a dependency's direct reference, `foo @ https://host/x.whl`, is stated there whole) |
+| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`, both maps), the run record, metadata copied from a model, a conflict's candidates; a statement an earlier version wrote carries another address and is not read), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address (a dependency's direct reference, `foo @ https://host/x.whl`, is not in the SBOM: no element holds a requirement's text) |
 
 ## What is not read
 
@@ -211,8 +211,9 @@ credentials](message-codes-url-credentials.md#credentials-unsafewritten).
 
 ## Fixing it
 
-Remove the credential from the source (the `pyproject.toml` URL, the
-dependency's direct reference, the model card) and generate again. Use `.netrc`,
+Remove the credential from the source (the `pyproject.toml` URL, the model
+card; a dependency's direct reference too, though the SBOM no longer states
+it) and generate again. Use `.netrc`,
 a credential helper or an environment variable instead. A credential that was in
 a project's files is also in its history, and in the `warn` mode in every SBOM
 written since: treat it as exposed and rotate it.

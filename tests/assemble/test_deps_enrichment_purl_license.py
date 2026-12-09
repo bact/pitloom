@@ -90,7 +90,7 @@ def test_add_dependencies_sets_name_only_purl_for_unresolved_version(
     ]
     dep = next(p for p in packages if p.name == "auditwheel")
     assert dep.software_packageUrl == "pkg:pypi/auditwheel"
-    assert dep.software_packageVersion == "unknown"
+    assert dep.software_packageVersion is None
 
 
 def test_add_dependencies_dedupes_same_resolved_name_and_version() -> None:
@@ -149,10 +149,8 @@ def test_add_dependencies_dedupes_same_resolved_name_and_version() -> None:
         )
     ]
 
-    dep_comment = numpy_packages[0].comment
-    assert dep_comment is not None
-    assert dep_comment.count("extra == 'ai'") == 2
-    assert dep_comment.count("extra == 'numpy'") == 2
+    # The declared strings are no entry: no element holds them.
+    assert "extra ==" not in (numpy_packages[0].comment or "")
 
 
 def test_add_dependencies_dedupes_case_insensitive_name() -> None:

@@ -49,10 +49,10 @@ of scratch projects and wheels::
     python scripts/content_sweep --project --base MAIN --head TREE --out OUT \\
         --scratch-inputs SCRATCH
 
-``--outcome`` runs the outcome sweep instead: one case per fixed limit
-and read failure of the model readers, the run record, the source
-outcomes and stderr by code, every difference classified
-(``_cs_outcome_main.py``).
+``--dependencies`` runs the dependency sweep instead: every package's
+provenance of the same corpus (and the dependency scratch inputs) under
+the four settings, every difference classified (``_cs_deps_main.py``);
+``--outcome``, the model readers' limits and failures (``_cs_outcome_main.py``).
 
 ``--remote`` runs the remote-route sweep instead: the Hugging Face Hub,
 PyPI address and Git URL routes against servers of this machine
@@ -82,7 +82,9 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "licence_sweep")]
 
 # pylint: disable=wrong-import-position
 import _cs_constants as k  # noqa: E402
+import _cs_outcome_main as outcome_mode  # noqa: E402
 from _cs_corpus import Case, build_corpus, can_chmod, skipped_cases  # noqa: E402
+from _cs_deps_main import sweep as deps_sweep  # noqa: E402
 from _cs_diff import (  # noqa: E402
     RunStatus,
     byte_diffs,
@@ -97,7 +99,6 @@ from _cs_network import (  # noqa: E402
     failed_runs,
     fetched_objects,
 )
-from _cs_outcome_main import sweep as outcome_sweep  # noqa: E402
 from _cs_project_main import sweep as project_sweep  # noqa: E402
 from _cs_report import (  # noqa: E402
     Summary,
@@ -195,17 +196,18 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="the project-metadata sweep (main package provenance) instead",
     )
+    outcome_mode.flag(parser)
     parser.add_argument(
-        "--outcome",
+        "--dependencies",
         action="store_true",
-        help="the outcome sweep (the model readers' limits and failures) instead",
+        help="the dependency sweep (every package's provenance) instead",
     )
     parser.add_argument(
         "--scratch-inputs",
         type=Path,
         default=None,
         metavar="DIR",
-        help="with --project: a folder of scratch projects and wheels to add",
+        help="with --project or --dependencies: a folder of scratch inputs to add",
     )
     parser.add_argument(
         "--remote",
@@ -237,6 +239,8 @@ def _check_args(args: argparse.Namespace) -> list[str]:
         )
     if args.remote and (args.project or args.network):
         problems.append("--remote goes with neither --project nor --network")
+    if args.dependencies and (args.remote or args.project):
+        problems.append("--dependencies goes with neither --remote nor --project")
     if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
         problems.append(f"--out: {args.out} is not an empty folder")
     for flag, known, names in (
@@ -357,10 +361,10 @@ def _summary(
 
 
 def _sweep(args: argparse.Namespace) -> int:
-    if args.project:
-        return project_sweep(args, _run_trees)
-    if args.outcome:
-        return outcome_sweep(args)
+    if args.project or args.outcome:
+        return (project_sweep if args.project else outcome_mode.sweep)(args, _run_trees)
+    if args.dependencies:
+        return deps_sweep(args, _run_trees)
     if args.remote:
         # Imported here: its servers are the test suite's helpers.
         # pylint: disable-next=import-outside-toplevel

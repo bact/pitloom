@@ -22,8 +22,8 @@ from pathlib import Path
 from typing import IO, NamedTuple
 
 from pitloom.core.archive_member_names import file_members, zip_file_members
-from pitloom.core.file_hash import DigestHasher, FileDigests
-from pitloom.core.project import ProjectFile, digest_fields
+from pitloom.core.file_hash import DigestHasher, FileDigests, digest_fields
+from pitloom.core.project import ProjectFile
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.extract._license_detect import (
     LICENSE_FILE_CAP,

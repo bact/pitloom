@@ -311,11 +311,11 @@ def test_the_main_entry_has_the_mode(
     main = content_sweep["main"]
     seen: list[argparse.Namespace] = []
 
-    def sweep(args: argparse.Namespace) -> int:
+    def sweep(args: argparse.Namespace, _run_trees: object) -> int:
         seen.append(args)
         return 0
 
-    monkeypatch.setattr(main, "outcome_sweep", sweep)
+    monkeypatch.setattr(main.outcome_mode, "sweep", sweep)
     argv = [
         "--outcome",
         "--base",

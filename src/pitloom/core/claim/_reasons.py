@@ -37,6 +37,7 @@ from pitloom.core.claim._vocab import (
     REASON_DIR_UNLISTABLE,
     REASON_DOWNLOAD_NETWORK_FAILED,
     REASON_DOWNLOAD_TIMEOUT,
+    REASON_ENTRY_UNUSABLE,
     REASON_FILE_UNREADABLE,
     REASON_FORMAT_UNSUPPORTED,
     REASON_LFS_POINTER,
@@ -95,6 +96,7 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_OVER_READER_MODEL_LIMIT: "limit",
         REASON_SOURCE_MALFORMED: "fault",
         REASON_FORMAT_UNSUPPORTED: "not-able",
+        REASON_ENTRY_UNUSABLE: "not-able",
     }
 )
 
@@ -136,13 +138,14 @@ def reasons_of_class(class_name: str) -> tuple[str, ...]:
 
 def reasons_of_outcome(outcome: str) -> tuple[str, ...]:
     """The reasons an outcome may carry: ``refused`` and ``failed`` the
-    reasons of a source that gave nothing, ``partial`` those of a limit
-    (the class ``limit``), ``inconclusive`` those of a source read that
-    gave no claim, any other outcome none."""
+    reasons of a source that gave nothing, ``inconclusive`` those of a
+    source read that gave no claim, ``partial`` a limit's or an entry's
+    that could not be used (basis.md, "Outcome of a source"), any other
+    outcome none."""
     if outcome in (OUTCOME_REFUSED, OUTCOME_FAILED):
         return REASONS
-    if outcome == OUTCOME_PARTIAL:
-        return reasons_of_class("limit")
     if outcome == OUTCOME_INCONCLUSIVE:
         return NO_CLAIM_REASONS
+    if outcome == OUTCOME_PARTIAL:
+        return (*reasons_of_class("limit"), REASON_ENTRY_UNUSABLE)
     return ()

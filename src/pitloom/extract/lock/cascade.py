@@ -36,7 +36,11 @@ from pitloom.core.lock_origin import LockOrigin
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract.lock._extra_pins import ExtraPinExtractor, apply_extra_pins
-from pitloom.extract.lock.common import POETRY_LOCK_SOURCE_NAME
+from pitloom.extract.lock.common import (
+    POETRY_LOCK_SOURCE_NAME,
+    unusable_entries,
+    unusable_names,
+)
 from pitloom.extract.lock.pdm import (
     extract_pdm_lock_dependencies,
     extract_pdm_lock_extra_pins,
@@ -275,7 +279,8 @@ def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> N
     for source in sources_to_try:
         if _declares_dependencies(metadata, project_dir, source.name):
             continue
-        dependencies = source.extractor(project_dir, metadata.name, said)
+        with unusable_entries() as skipped:
+            dependencies = source.extractor(project_dir, metadata.name, said)
         if dependencies is None:
             continue
 
@@ -284,7 +289,9 @@ def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> N
             say_lock_file(log, LOCK_CONFLICT_LINE, kept=source.name, dropped=superseded)
 
         metadata.locked_dependencies = dependencies
-        metadata.record_lock_origin(LockOrigin(source.name, source.method, superseded))
+        metadata.record_lock_origin(
+            LockOrigin(source.name, source.method, superseded, unusable_names(skipped))
+        )
         # Always reset, even to `{}`: hashes from an earlier or lower-priority
         # source must not survive beside a different winning
         # `locked_dependencies`. An empty result is authoritative, not "no

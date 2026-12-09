@@ -107,7 +107,7 @@ def test_resolve_version_wildcard_prefix_defers_to_locked_version(
         )
 
     assert version == "1.2.3"
-    assert note == "Version resolved: Project lock file"
+    assert note == "lock"
     assert "lock and declared exact pin disagree" not in caplog.text
 
 
@@ -122,7 +122,7 @@ def test_resolve_version_pep440_equivalent_pins_emit_no_conflict_warning(
         )
 
     assert version == "1.0"
-    assert note is None
+    assert note == "pin"
     assert "lock and declared exact pin disagree" not in caplog.text
 
 
@@ -137,7 +137,7 @@ def test_resolve_version_pep440_different_pins_emit_conflict_warning(
         )
 
     assert version == "1.0"
-    assert note is None
+    assert note == "pin"
     assert "kept the declared '1.0'" in caplog.text
 
 
@@ -154,7 +154,7 @@ def test_resolve_version_arbitrary_equality_pins_matching_and_conflict(
             locked_version="2021.01.01-legacy",
         )
     assert ver_match == "2021.01.01-legacy"
-    assert note_match is None
+    assert note_match == "pin"
     assert "lock and declared exact pin disagree" not in caplog.text
 
     caplog.clear()
@@ -165,7 +165,7 @@ def test_resolve_version_arbitrary_equality_pins_matching_and_conflict(
             locked_version="2021.01.02-legacy",
         )
     assert ver_mismatch == "2021.01.01-legacy"
-    assert note_mismatch is None
+    assert note_mismatch == "pin"
     assert "kept the declared '2021.01.01-legacy'" in caplog.text
 
 
@@ -180,7 +180,7 @@ def test_resolve_version_compound_specifier_with_exact_pin_wins_over_locked(
         version, note = _resolve_version("foo", "foo>=1.0,==1.5", locked_version="2.0")
 
     assert version == "1.5"
-    assert note is None
+    assert note == "pin"
     assert "kept the declared '1.5'" in caplog.text
 
 
@@ -197,7 +197,7 @@ def test_resolve_version_unparseable_dep_with_locked_version_warns(
         )
 
     assert version == "9.9.9"
-    assert note == "Version resolved: Project lock file"
+    assert note == "lock"
     assert "not a PEP 508 requirement" in caplog.text
 
 
@@ -356,7 +356,7 @@ def test_resolve_version_warn_false_suppresses_unsatisfied_warning(
             "requests", "requests>=2.0", locked_version="1.0", warn=False
         )
     assert version == "1.0"
-    assert note == "Version resolved: Project lock file"
+    assert note == "lock"
     assert "locked version does not satisfy the declared constraint" not in caplog.text
 
 
@@ -370,7 +370,7 @@ def test_resolve_version_warn_true_logs_unsatisfied_warning(
             "requests", "requests>=2.0", locked_version="1.0", warn=True
         )
     assert version == "1.0"
-    assert note == "Version resolved: Project lock file"
+    assert note == "lock"
     assert "locked version does not satisfy the declared constraint" in caplog.text
 
 

@@ -184,6 +184,7 @@ not merged):
 | a stable order of the candidates passed over; the stated value compared with the members of an expression by canonical id | PR 7.0, item 3 | not built: both are in the conflict part of the typed modules, which nothing wired reads yet; they go with the reading (PR 7.2) |
 | a claim per licence file for the copyright notices | PR 7.3 | not built: one entry of joined names today; two claims are an output change |
 | the `file` table's facets printed (`project.license.file`) | PR 7.3 | not built: today's entry names `project.license`, or the file read; the claim holds the ruled place |
+| `Tool` written `name==version`, not `name <version>` as a claim's `Tool` is (`pitloom.core.installed_tool.versioned_tool`): `assemble/spdx3/_document_files.py:195` (`magika==`, a content type's entry) | a follow-up | found in the review of PR #721 (step 5); the licence writers' three were moved to the space form by the second pull request, whose licence entry still prints `licenseid==<version>` on purpose (`core/legacy_licence_entry.py`) |
 
 ## Where the plan and the code differ
 

@@ -65,7 +65,8 @@ def test_apply_locked_dependencies_sets_provenance_when_no_prior_source() -> Non
 
         assert metadata.locked_dependencies == ["requests==2.31.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: pylock.toml | Method: resolved_lockfile"
+            "Source: pylock.toml | Kind: lock-file"
+            " | Asserter: originator | Basis: declared"
         )
 
 
@@ -137,8 +138,8 @@ def test_apply_locked_dependencies_overrides_prior_source_with_note(
 
         assert metadata.locked_dependencies == ["httpx==0.27.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: pylock.toml | Method: resolved_lockfile "
-            "| Note: supersedes poetry.lock"
+            "Source: pylock.toml | Kind: lock-file | Asserter: originator "
+            "| Basis: declared | Note: supersedes poetry.lock"
         )
         assert not metadata.locked_dependency_hashes
         [(code, text)] = coded(caplog)
@@ -179,7 +180,8 @@ def test_the_previous_source_is_read_from_the_typed_origin(
     [
         (None, None),
         (
-            f"Source: {POETRY_LOCK_SOURCE_NAME} | Method: resolved_lockfile",
+            f"Source: {POETRY_LOCK_SOURCE_NAME} | Kind: lock-file"
+            " | Asserter: originator | Basis: declared",
             "poetry.lock",
         ),
     ],
@@ -281,7 +283,8 @@ def test_apply_locked_dependencies_valid_empty_source_wins_over_lower_priority()
         # pylint: disable-next=use-implicit-booleaness-not-comparison
         assert metadata.locked_dependencies == []
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: pylock.toml | Method: resolved_lockfile"
+            "Source: pylock.toml | Kind: lock-file"
+            " | Asserter: originator | Basis: declared"
         )
 
         (tmp_path / "pylock.toml").unlink()
@@ -316,7 +319,7 @@ def test_apply_locked_dependencies_truncated_pylock_falls_back_to_lower_priority
 
         assert metadata.locked_dependencies == ["requests==2.31.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: uv.lock | Method: resolved_lockfile"
+            "Source: uv.lock | Kind: lock-file | Asserter: originator | Basis: declared"
         )
         [(code, text)] = coded(caplog)
         assert code == "lock-file-malformed"
@@ -340,7 +343,8 @@ def test_read_project_applies_cascade_for_setup_py_only_project() -> None:
         assert metadata.name == "pkg"
         assert metadata.locked_dependencies == ["requests==2.31.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: pylock.toml | Method: resolved_lockfile"
+            "Source: pylock.toml | Kind: lock-file"
+            " | Asserter: originator | Basis: declared"
         )
 
 

@@ -9,7 +9,8 @@ per distinct value), stated as written when the run accepts it, warned of
 when the value is weak only, and never rewritten.
 
 See also: tests/export/test_spdx3_credentials_modes.py (the ``warn`` mode,
-the default, against ``refuse``), tests/test_credential_surfaces.py and
+the default, against ``refuse``), test_spdx3_credentials_linear_time.py (a
+long value), tests/test_credential_surfaces.py and
 tests/test_credential_surfaces_accept.py (every surface end to end).
 """
 
@@ -19,7 +20,6 @@ import copy
 import inspect
 import json
 import logging
-import time
 import traceback
 from datetime import datetime, timezone
 from typing import Any
@@ -409,17 +409,6 @@ def test_a_deeply_nested_element_is_walked_without_recursion() -> None:
         node = {"extension": [node]}
     found = _one([node])
     assert found.pointer.endswith("/0/software_homePage")
-
-
-def test_a_long_value_is_checked_in_linear_time() -> None:
-    started = time.perf_counter()
-    graph = [
-        {"software_homePage": "https://h/" + "a" * 2**20},
-        {"software_homePage": "@ " * 2**19},
-        {"spdxId": "urn:" + "x:" * 2**19},
-    ]
-    check_graph_credentials(graph, _REFUSE)
-    assert time.perf_counter() - started < 5
 
 
 def test_a_pointer_token_escapes_tilde_and_slash() -> None:

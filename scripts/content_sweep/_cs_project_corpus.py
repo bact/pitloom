@@ -26,7 +26,13 @@ from pathlib import Path
 from _cs_corpus import Case
 from _sweep_corpus import refuse_hostile
 
-__all__ = ["CONFIGS", "EXPECTED_FAILURES", "HOOK_DRIVER", "build_corpus"]
+__all__ = [
+    "CONFIGS",
+    "EXPECTED_FAILURES",
+    "HOOK_DRIVER",
+    "build_corpus",
+    "offline_case",
+]
 
 #: ``(name, provenance format, provenance detail)`` of every run.
 CONFIGS = (
@@ -78,6 +84,12 @@ def _subfolders(folder: Path) -> list[Path]:
     if not folder.is_dir():
         return []
     return sorted(p for p in folder.iterdir() if p.is_dir())
+
+
+def offline_case(case_id: str, command: str, source: Path) -> Case:
+    """The case *case_id*: *command* run offline on a copy of *source*,
+    under every provenance setting."""
+    return _case(case_id, command, source)
 
 
 def _case(case_id: str, command: str, source: Path) -> Case:

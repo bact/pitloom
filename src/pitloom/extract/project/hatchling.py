@@ -26,7 +26,6 @@ from pitloom.core.field_origin import (
     FieldOrigin,
     backend_tool,
     dotted_key,
-    field_provenance,
     origin_source,
     stated_claim,
     table_entry,
@@ -290,9 +289,7 @@ def metadata_from_hatchling(
     if dependencies_origin is not None:
         # In place, so the provenance keeps its order; the origin is
         # recorded with it by `record_dependencies_origin` below.
-        provenance["dependencies"] = field_provenance(
-            dependencies_origin, "dependencies", cm.KIND_BUILD_BACKEND
-        )
+        provenance["dependencies"] = _hatch_entry("dependencies")
 
     if _hatchling_field_declared(core, "keywords"):
         provenance["keywords"] = _hatch_entry("keywords")
@@ -313,7 +310,11 @@ def metadata_from_hatchling(
         provenance=provenance,
     )
     if dependencies_origin is not None:
-        metadata.record_dependencies_origin(dependencies_origin, cm.KIND_BUILD_BACKEND)
+        metadata.record_dependencies_origin(
+            dependencies_origin,
+            cm.KIND_BUILD_BACKEND,
+            claims=(_hatch_claim("dependencies", dependencies_origin.field),),
+        )
     apply_in_package_license_files(metadata, read_license_members(project_dir))
 
     # Fill any remaining gaps from [tool.poetry], exactly mirroring what
@@ -328,6 +329,7 @@ def metadata_from_hatchling(
         own=extras_table(
             _SOURCE_NAME, OPTIONAL_DEPENDENCIES_FIELD, cm.KIND_BUILD_BACKEND
         ),
+        claim=_hatch_claim("dependencies", OPTIONAL_DEPENDENCIES_FIELD),
     )
 
     return metadata
