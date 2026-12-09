@@ -90,6 +90,22 @@ Outcome: partial | Reason: over-reader-field-limit | Note: GGUF skipped element,
 Source: big.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: not-measured | Reason: over-reader-field-limit
 ```
 
+## The remote sweep
+
+The Hub route's limit notes changed form with this pull request (one
+writer, `Cap.note`), so the remote sweep was run too: `python
+scripts/content_sweep --remote --base MAIN --head TREE --out OUT`, base
+`main` 6e81ce3d, loopback servers only (macOS, Python 3.10, once). 144
+runs on each tree, 264 differences, 0 unexplained, 0 inputs lost:
+`reader-settings` 256 (the two settings in the 128 runs that write a run
+record) and `limit-note-form` 8 (a Hub file over its cap and a dataset
+past the 20 lookups, four configurations each: `limit 1048576 bytes` is
+`model card, byte limit 1048576`, `limit 20 dataset lookups` is `Hub
+dataset lookup, dataset limit 20`). Control, this tree against itself:
+0 differences. The counter-examples (a number changed, a reason that is
+no limit, another segment changed, a setting not `fixed`) stay
+unexplained in `test_content_sweep_remote_classify_rest.py`.
+
 ## What the sweeps do not prove
 
 - A limit at its real value, but for the one case above and the real

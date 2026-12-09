@@ -71,6 +71,8 @@ and this project adheres to
   so no `credentials-unsafe` line fires for it ([#721])
 - A model file over a reader's limit, or whose read failed, records a source
   outcome in its provenance: `refused`, `partial` or `failed` ([#728])
+- A limit note has one form, `<what>, <unit> limit <n>`, the Hub's and a
+  wheel name's too ([#728])
 - The run record lists `reader_field_limit` and `reader_model_limit`, both
   `fixed` ([#728])
 - A model reader's `[over-cap]` line takes its setting as a variant:

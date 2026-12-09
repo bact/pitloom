@@ -37,6 +37,7 @@ __all__ = [
     "is_invocation",
     "is_refusal",
     "is_transparent",
+    "note_form_changed",
     "part_source",
     "replaces",
     "same_source",
@@ -55,6 +56,8 @@ KEPT = "kept-at-minimal"
 LOCATION = "download-location"
 STATEMENT = "statement-added"
 HUB_SETTINGS = "hub-settings"
+READER_SETTINGS = "reader-settings"
+NOTE_FORM = "limit-note-form"
 RENAMED = "key-renamed"
 #: Each class -> the ruling or the plan row it rests on.
 RULINGS = {
@@ -94,6 +97,12 @@ RULINGS = {
     "of GitHub PR 717 (`core/model_keys.py`), which the Hub route writes since "
     "PR 715 merged it: `datasets` is `dataset`, `hyperparameters.<key>` is "
     "`hyperparameter.<key>`, each claim of the base entry's source",
+    READER_SETTINGS: "step 3, row 3.4 item 1, built in GitHub PR 728: "
+    "every run record lists `reader_field_limit` and `reader_model_limit`, "
+    "each `fixed`",
+    NOTE_FORM: "step 3, GitHub PR 728: a limit's `Note` has one writer (`Cap.note`), "
+    "`<what>, <unit> limit <n>`, for the Hub's too (was `limit <n> <units>`): "
+    "the same outcome, the same number, only the note's words",
 }
 CLASSES = (UNEXPLAINED, *RULINGS)
 
@@ -160,6 +169,8 @@ RUN_RECORD_KEYS = {
 RUN_SETTING_MAP = "run.setting"
 #: The Hub's settings: a Hub run writes both, no other run either.
 HUB_SETTING_NAMES = ("hub_fetch_limit", "hub_timeout")
+#: The model readers' settings: every run writes both, ``fixed``.
+READER_SETTING_NAMES = ("reader_field_limit", "reader_model_limit")
 #: The default socket time limit, as the run record writes it.
 DEFAULT_HUB_TIMEOUT = "30"
 
@@ -398,6 +409,25 @@ def replaces(line: str, refusal: str) -> bool:
     if (found := _URL.search(line)) is not None:
         return found.group(1).strip("'") == page
     return project is not None and f"/project/{project.group(1)}/" in page
+
+
+_OLD_NOTE = re.compile(r"limit ([0-9]+) [A-Za-z][\w ]*")
+_NEW_NOTE = re.compile(r"[^,;|]+, [A-Za-z]+ limit ([0-9]+)")
+
+
+def note_form_changed(base: str, head: str) -> bool:
+    """Whether the source outcomes *base* and *head* (an item or a comment
+    line) differ only in the form of a limit's ``Note`` (:data:`NOTE_FORM`):
+    every other segment equal, a reason ``over-...``, the old form
+    ``limit <n> <units>`` on the base, the new on the head, one number."""
+    old = claims_of_text(base.removeprefix(OUTCOME_LINE))[0]
+    new = claims_of_text(head.removeprefix(OUTCOME_LINE))[0]
+    notes = old.pop("note", ""), new.pop("note", "")
+    if old != new or not str(old.get("reason", "")).startswith("over-"):
+        return False
+    before = _OLD_NOTE.fullmatch(as_text(notes[0]))
+    after = _NEW_NOTE.fullmatch(as_text(notes[1]))
+    return bool(before and after and before.group(1) == after.group(1))
 
 
 def is_outcome(text: str) -> bool:

@@ -179,6 +179,8 @@ ruling of each class; "step 6" is `wiring-step-6/`
 | `run-record` | step 6 Q9 | a head key `asked.target` or `asked.version` the base lacks | the value |
 | `hub-settings` | owner, 2026-12-09, "A: only Hub runs" (`wiring-step-6/rulings-after-build.md`) | a head `setting.hub_fetch_limit` (`fixed`) or `setting.hub_timeout` the base lacks, on a run of a Hub case only, and only where the head gained both, each with its value (`hub_timeout` the limit that run had, `0.5 s` for `hub-timeout`, else `30 s`, in the one form the record's writer prints); one of the two alone, a Hub run that lost them, a non-Hub run that gained them, another value: unexplained | nothing more |
 | `key-renamed` | step 5 "Names are singular", the shared keys of GitHub PR 717 (`core/model_keys.py`) | on an `ai_AIPackage`, a base entry of `datasets` or `hyperparameters.<key>` and a head claim of the same source under `dataset` or `hyperparameter.<key>`, held as `claim-form` holds it; or, in a comment at `full`, left out as `transparent-omitted` leaves it out | as `claim-form` |
+| `reader-settings` | step 3, row 3.4 item 1 (GitHub PR 728) | a head `setting.reader_field_limit` or `setting.reader_model_limit` the base lacks, value `fixed`; another value, or one the head lost: unexplained | nothing more |
+| `limit-note-form` | GitHub PR 728 (one writer of a limit's `Note`, `Cap.note`) | a base source outcome gone and a head one that differs only in its `Note`: a reason `over-...`, the base note `limit <n> <units>`, the head `<what>, <unit> limit <n>`, the same number; a number changed, another segment changed, or a reason that is no limit: unexplained | nothing more |
 | `key-singular` | step 5, "Names are singular" | the base's one `extra_lists` entry is gone and the head holds an entry for a part under `extra_list.hf.<key>`, each of the source the reader gives that part (the table `PARTS`, from `_hub_part_claims.py` of PR 715) and stating an asserter and a basis; in a comment or at `minimal` every part of the head's `annotation-full` run that the head lacks is transparent (a registry part, kept at `minimal` by step 6 Q7 A, may not be missing) | that every part has one |
 | `invocation-claim` | owner ruling "D" of 2026-12-09 (supersedes step 6 Q1 B), as PR 715 builds it (`core/invocation.py`, called only by `_hub_claims.name_entry`) | the head's `name` claim is exactly `Source: command line \| Kind: config \| Location: target \| Asserter: sbom-author \| Basis: declared`, on the `ai_AIPackage` named by the id its Hub case types (`HUB_TARGETS`), in place of the base's `Source: Hugging Face Hub \| Field: model_id` entry or where the base wrote no `name` entry, and the element holds no `extra_data.hf.model_id` claim (the Hub did not answer with that id) | that the name is the text typed; the library's `caller` kind |
 | `refusal` | step 6 Q9 as PR 715 builds it (`asked.target` holds at most 2,048 characters); the invisible-character refusal is on no ruling page | a head `ERROR:` line with `[pypi-url-invalid]` that says the address holds an invisible or control character or is longer than 2048 characters; a base `ERROR:` line it replaces, which has the refusal's code, its URL, or names (`PYPI=`) the project of the PyPI page that URL is; an exit status or a missing SBOM that changed with it | every other refusal (they are the same on both trees) |
@@ -407,6 +409,17 @@ Control `main` 58205a29 against itself: **0 differences**. Base `main`
 58205a29, head 255bd93f: 2,226 differences, **0 unexplained**, no input
 lost; every class count as in run (f) (the dependency entries changed on
 both sides alike, so none shows here).
+
+### (h) GitHub PR 728 against `main` 6e81ce3d
+
+Base `main` 6e81ce3d (after PR 715), head the tree of PR 728 after its
+merge of that `main` (macOS, Python 3.10, run once). Control, the head
+against itself (`--same-tree`): 144 runs, **0 differences**. Base against
+head: 36 inputs, 144 runs for each tree, 264 differences, **0
+unexplained**, no input lost, exit 0: `reader-settings` 256 (the two
+reader settings in each of the 128 runs that write a run record),
+`limit-note-form` 8 (the Hub's file cap, `hub-file-over-limit`, and its
+dataset lookups, `hub-many-datasets`, in four configurations each).
 
 ### Seen in runs (b) and (e), not fixed here
 
