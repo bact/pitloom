@@ -33,8 +33,10 @@ python scripts/content_sweep --remote --base MAIN --head TREE --out OUT \
 `MAIN` and `TREE` are checkouts or `git archive` copies that hold `src/`
 (a copy of `src` alone is enough; the branch of the working tree is never
 switched). The repository the tool is run from gives the corpus and the
-servers, so it needs the test helpers (`tests/_fake_pypi_server.py`,
-`tests/_git_http_server.py`, `tests/assemble/_pypi_dists.py`) and an
+servers: `scripts/` imports helpers from `tests/`
+(`tests/_fake_pypi_server.py`, `tests/_git_http_server.py`,
+`tests/assemble/_pypi_dists.py`), so a copy of `scripts/` alone does not
+run, and a change to those helpers changes the sweep. It also needs an
 environment with the `ai` extra (`huggingface_hub`). `--same-tree` allows
 one directory on both sides (a self-check).
 
@@ -82,10 +84,13 @@ to exactly that address is let through; any other `connect`,
 with the host. After each run the sweep reads the note and fails
 (`SweepError`, exit 2) if it names a host: a tree that tries to connect
 anywhere else fails the sweep even when its own code caught the error.
-A run is also given no token, no proxy and no stored login. Not covered,
-as before: a program that is not Python. The `git` the Git cases start
-is one: it is given a `127.0.0.1` URL and nothing else, and is not
-guarded.
+A run is also given no token, no proxy and no stored login, and no Git
+configuration of the user's or the system's (`GIT_CONFIG_GLOBAL` is the
+null device, `GIT_CONFIG_NOSYSTEM=1`; Pitloom's own Git runner passes the
+settings its fetch needs with `-c` and needs no global one, and the Git
+cases run so). Not covered, as before: a program that is not Python. The
+`git` the Git cases start is one: it is given a `127.0.0.1` URL and
+nothing else, and is not guarded.
 
 ## Corpus
 
@@ -168,16 +173,16 @@ ruling of each class; "step 6" is `wiring-step-6/`
 
 | Class | Ruling or plan row | What it checks | What it does not prove |
 | --- | --- | --- | --- |
-| `claim-form` | step 6 plan, PR 6.2 examples (a), (b), (d), (e), (j) | a base entry of today's form is gone and the same element holds a new claim under the same key (`release_version` under `version`) whose kind, source label and JSON pointer are the ones the base entry's source maps to (the table `SOURCES`: card, repository file, Hub API, PyPI JSON API); or a claim changed in place in its label and pointer only | asserter, basis, method, technique, rule, note, container |
-| `dropped-by-ruling` | step 4 Q8 point 2, plan example (j); for the PyPI `project_url` with step 6 Q6 C | a base entry of `project_url`, `sha256`, `sha256_declared`, `release_status`, `wheel_tags` or `compatible_wheels_skipped` on a `software_Package`, the head writing no entry of that key on the element | that the SBOM holds no such value elsewhere |
+| `claim-form` | step 6 plan, PR 6.2 examples (a), (b), (d), (e), (j) | a base entry of today's form is gone and the same element holds a new claim under the same key (`release_version` under `version`) whose kind, source label and JSON pointer are the ones the base entry's source maps to (the table `SOURCES`: card, repository file, Hub API, PyPI JSON API; a pointer is the row's or lies below it, never a text that holds it; a description has no location, step 6 Q2 A) and that states an asserter and a basis; each head claim stands for one base entry; or a claim changed in place in its label and pointer only | the values of asserter and basis, method, technique, rule, note, container |
+| `dropped-by-ruling` | step 4 Q8 point 2, plan example (j); for the PyPI `project_url` with step 6 Q6 C; a Hub dataset's `keywords`: step 6 `questions.md`, "Later rulings of 2026-12-09" (on the branch of GitHub PR 715; follow-up R4 of `pr-701-follow-ups.md`) | a base entry of `project_url`, `sha256`, `sha256_declared`, `release_status`, `wheel_tags` or `compatible_wheels_skipped` on a `software_Package`, or of `keywords` on a `dataset_DatasetPackage`, the head writing no entry of that key on the element | that the SBOM holds no such value elsewhere (not checked) |
 | `source-outcome` | step 6 plan, PR 6.2 examples (g), (i); Q4 A, Q5 B | a head `source_outcome` item or `Source outcome/1: ` comment line with a source, a kind, `failed` or `refused`, and a reason | that the reason fits the failure |
 | `run-record` | step 6 Q5 B, plan example (g), Q9 | a head key `setting.hub_fetch_limit`, `setting.hub_timeout`, `asked.target` or `asked.version` the base lacks | the value |
-| `key-singular` | step 5, "Names are singular" | the base's one `extra_lists` entry is gone and the head holds an entry for each part under `extra_list.hf.<key>` (in a comment: at least one, or the parts in the head's full statement) | that every part has one |
-| `invocation-claim` | owner ruling "D" of 2026-12-09 (supersedes step 6 Q1 B) | the head's `name` claim is exactly `Source: command line \| Kind: config \| Location: target \| Asserter: sbom-author \| Basis: declared`, and the element holds no `extra_data.hf.model_id` claim (the Hub did not answer with that id) | that the name is the text typed; the library's `caller` kind |
-| `refusal` | step 6 Q9 as PR 715 builds it (`asked.target` holds at most 2,048 characters); the invisible-character refusal is on no ruling page | a head `ERROR:` line with `[pypi-url-invalid]` that says the address holds an invisible or control character or is longer than 2048 characters; the base `ERROR:` line it replaces; an exit status or a missing SBOM that changed with it | every other refusal (they are the same on both trees) |
-| `table-part` | step 6 plan, PR 6.2 example (c) | a head claim under `extra_data.hf.<key>` while the element's `extra_data` entry is the same on both sides | the claim's source |
-| `transparent-omitted` | step 6 Q7 A with step 4 R-2s | in a `comment` run at `full`: a base entry with no head claim, where the head's `annotation-full` run of the same input holds the claim, of the same source, and every claim of that key there is a plain read of a card or a repository file (`originator`, `declared`, no method, technique, change or superseded value) | nothing more |
-| `kept-at-minimal` | step 6 Q7 A | at `minimal`: a head claim of a key the base has no entry of, not transparent, that the head's `annotation-full` run also holds (same source, kind and location) | its source: the `annotation-full` run classes it |
+| `key-singular` | step 5, "Names are singular" | the base's one `extra_lists` entry is gone and the head holds an entry for a part under `extra_list.hf.<key>`, each of the source the reader gives that part (the table `PARTS`, from `_hub_part_claims.py` of PR 715); in a comment or at `minimal` every part of the head's `annotation-full` run that the head lacks is transparent (a registry part, kept at `minimal` by step 6 Q7 A, may not be missing) | that every part has one |
+| `invocation-claim` | owner ruling "D" of 2026-12-09 (supersedes step 6 Q1 B), as PR 715 builds it (`core/invocation.py`, called only by `_hub_claims.name_entry`) | the head's `name` claim is exactly `Source: command line \| Kind: config \| Location: target \| Asserter: sbom-author \| Basis: declared`, on an `ai_AIPackage` of a Hub case (`hub-*`), in place of the base's `Source: Hugging Face Hub \| Field: model_id` entry or where the base wrote no `name` entry, and the element holds no `extra_data.hf.model_id` claim (the Hub did not answer with that id) | that the name is the text typed; the library's `caller` kind |
+| `refusal` | step 6 Q9 as PR 715 builds it (`asked.target` holds at most 2,048 characters); the invisible-character refusal is on no ruling page | a head `ERROR:` line with `[pypi-url-invalid]` that says the address holds an invisible or control character or is longer than 2048 characters; a base `ERROR:` line it replaces, which has the refusal's code, its URL, or names (`PYPI=`) the project of the PyPI page that URL is; an exit status or a missing SBOM that changed with it | every other refusal (they are the same on both trees) |
+| `table-part` | step 6 plan, PR 6.2 example (c) | a head claim under `extra_data.hf.<key>` while the element's `extra_data` entry is the same on both sides, of the source `PARTS` gives that part; in a comment or at `minimal` not transparent and held by the head's `annotation-full` run (same source, kind and location) | the facets but kind, label and pointer |
+| `transparent-omitted` | step 6 Q7 A with step 4 R-2s | in a `comment` run at `full`: a base entry with no head claim, where the head's `annotation-full` run of the same input holds the claim, of the same source, under a key no other base entry was left out for, and every claim of that key there is a plain read of a card or a repository file (`originator`, `declared`, no method, technique, change or superseded value) | nothing more |
+| `kept-at-minimal` | step 6 Q7 A | at `minimal`: a head claim of a key the base has no entry of (for a part of `extra_lists`: no `extra_lists` entry), not transparent, that the head's `annotation-full` run also holds (same source, kind and location) | its source: the `annotation-full` run classes it |
 | `download-location` | step 6 Q6 C, plan example (k) | a head `software_downloadLocation` equal to the URL the base's `download_location` entry names (the file fetched) | nothing more |
 | `statement-added` | follows from the classes above | the keys of a fields statement, and its Annotation's properties, that the base did not write, on an element with at least one explained entry | nothing more |
 
@@ -188,13 +193,25 @@ differences and a ruling or plan row covers each.
 
 `UNEXPLAINED`, besides anything no class takes: an entry of today's form
 added or changed; a base entry lost with no claim; a claim of another
-source, pointer or label than the base entry's; a dropped entry still
-written; an `invocation-claim` beside the Hub's own id; a part's entry
-while the table's own entry changed; a transparent claim written in a
-comment or at `minimal`; a claim at `minimal` that the full run lacks; a
-`run-record` key of another name or changed; any stdout line; any
-stderr line that is not one of the two refusals; an element or a
-property on one side only; a run on one side only.
+source, pointer or label than the base entry's, or with no asserter or
+no basis; a second base entry of a key where the head holds one claim
+(no ruling folds two entries into one claim); a dropped entry still
+written; an `invocation-claim` beside the Hub's own id, off a Hub
+model's `name`, or in place of another base entry; a part of another
+source than its row of `PARTS`, or of no row; a part's entry while the
+table's own entry changed; a registry part of `extra_lists` the full run
+holds and the head lacks; a transparent claim or part written in a
+comment or at `minimal`; a claim or part at `minimal` that the full run
+lacks; a `run-record` key of another name or changed; any stdout line;
+any stderr line that is not one of the two refusals or a base error of
+the same code or address; an element or a property on one side only; a
+run on one side only.
+
+Limits of the classes, stated plainly: `dropped-by-ruling` does not check
+that the SBOM holds no value of the dropped key elsewhere; a class checks
+a claim's kind, label, pointer and that an asserter and a basis are
+stated, not their values; `scripts/` imports helpers from `tests/`
+(above).
 
 What the sweep does not prove at all: the facets of a claim. They are
 proved by the literal tests of the routes
@@ -215,16 +232,25 @@ recorded: a route or a case that is not in the corpus is not covered.
   class defers to the full run.
 - The tests (`tests/scripts/test_content_sweep_remote_*.py`): each class
   on a seeded difference and beside it the nearest one it must leave
-  unexplained; the guard; the masks; the order of the report; a seeded
-  mini-corpus through the mode; one real run of the tree against itself.
-  Line and branch coverage of the eleven `_cs_remote_*.py` modules: 100%.
+  unexplained (among them each hole a review found: a dataset's
+  `keywords`, a registry part missing at `minimal`, two entries for one
+  claim, an invocation claim off a Hub model's `name`, a pointer that
+  only holds the row's, a part of another source, a claim with no
+  asserter or basis, a base error of another code and address; each
+  test fails on the classifier before the fix); the guard; the masks;
+  the order of the report; a seeded mini-corpus through the mode; one
+  real run of the tree against itself. Line and branch coverage of the
+  eleven `_cs_remote_*.py` modules: 100%.
 
 ## Runs
 
-2026-12-09, Linux, Python 3.13.18, `huggingface_hub` 2.6.0, git 2.43,
-`--jobs 8`, each tree a `git archive` copy of `src` (compared with the
-commit, identical). No real host was asked: the only connections are to
-`127.0.0.1`, and the guard noted no other.
+Runs (a) to (c): 2026-12-09, Linux, Python 3.13.18, `huggingface_hub`
+2.6.0, git 2.43, with the classifier before the fix round of GitHub
+PR 724. Runs (d) and (e): 2026-12-09, macOS 26.6, Python 3.10.19,
+`huggingface_hub` 2.5.0, git 2.56.1, with the classifier after it. All
+`--jobs 8`, each tree a `git archive` copy of `src`. No real host was
+asked: the only connections are to `127.0.0.1`, and the guard noted no
+other.
 
 ### (a) `main` against `main`
 
@@ -232,6 +258,9 @@ Base and head `main` 5c122d78f72fd073b6ac765a444a88d8e0e05b76:
 36 inputs, 144 runs for each tree, **0 differences**, exit 0.
 
 ### (b) `main` against `origin/remote-routes-claim-form`
+
+Superseded by run (e), which uses the stricter classifier on a later
+head; kept for its record of the first head.
 
 Base `main` 5c122d78f72fd073b6ac765a444a88d8e0e05b76, head
 `origin/remote-routes-claim-form`
@@ -282,10 +311,49 @@ PR 701, the second f907c04a): 36 inputs, 144 runs for each tree,
 1,152 records of that proof, whose harness is lost, and the per-file
 coverage of the second commit was not run again.
 
-### Seen in run (b), not fixed here
+### (d) `main` against `main`, after the fix round
+
+Base and head `main` 9a8b4e9df50064c68d3d82b000ff680eec711a65
+(`--same-tree`): 36 inputs, 144 runs for each tree, **0 differences**,
+exit 0. No input left out (the Git cases ran).
+
+### (e) `main` against GitHub PR 715, after the fix round
+
+Base `main` 9a8b4e9df50064c68d3d82b000ff680eec711a65, head
+`origin/remote-routes-claim-form` f1d33922e16c612948343dfee5ed36c13c547042
+(GitHub PR 715): 36 inputs, 144 runs for each tree, 2,306 differences,
+**0 unexplained**, exit 0. No run lost every provenance entry (`LOST=`:
+none). Run twice: the same data lines and byte-identical saved files.
+
+| Class | Count |
+| --- | --- |
+| `UNEXPLAINED` | 0 |
+| `claim-form` | 803 |
+| `dropped-by-ruling` | 160 |
+| `source-outcome` | 32 |
+| `run-record` | 268 |
+| `key-singular` | 28 |
+| `invocation-claim` | 36 |
+| `refusal` | 16 |
+| `table-part` | 422 |
+| `transparent-omitted` | 149 |
+| `kept-at-minimal` | 310 |
+| `download-location` | 32 |
+| `statement-added` | 50 |
+
+The counts are those of run (b), and the classifier before the fix round
+gives a byte-identical `findings.jsonl` on this head: no difference
+changed class under the stricter rules. A dataset's
+`keywords` entry is on neither side of any run (assembly on `main`
+already dropped it), so its new `dropped-by-ruling` row counts none here.
+Runs that end with a status other than 0, and the differences by input,
+are as in run (b).
+
+### Seen in runs (b) and (e), not fixed here
 
 None is unexplained by the classes; each is for the author of PR 715 to
-rule on or keep.
+rule on or keep. Items 1, 2 and 5 were looked at again on the head of
+run (e) and still hold; the others were not looked at again.
 
 1. `setting.hub_fetch_limit` and `setting.hub_timeout` are in every
    SBOM, the Git and the PyPI runs included (128 runs each: every run
@@ -320,8 +388,11 @@ rule on or keep.
 ## Not covered
 
 - The https path, a real Hub answer's key spellings, a real file host:
-  the `--network` cases of the default mode (W5, W9). No test marked
-  `network` was run for this page.
+  the `--network` cases of the default mode (W5, W9). No sweep run on
+  this page used the network. In the fix round of GitHub PR 724 one test
+  marked `network` (`test_content_sweep_network_live.py`) was run by
+  mistake, picked up by a file pattern; nothing on this page rests on
+  it.
 - The Hub and the PyPI address routes through the real command line
   (above: no supported way to point them at a plain-http server); they
   run the tree's own `main()` in a subprocess after the driver's three
@@ -335,6 +406,13 @@ rule on or keep.
   (item 4 of the plan's list): not built. The sweep lists a run that
   lost every entry and classes each entry; it does not join an entry to
   the property that holds its value.
-- Windows and macOS: the two runs above are Linux only. The tests are
-  marked `platform` and run there in CI; the Git cases need `git` with
+- Claim facets beyond their presence: the values of asserter, basis,
+  method, technique, rule, note and container (the literal tests of the
+  routes prove them, above).
+- A value with no entry on either side: a class reads entries, so a
+  value that lost its entry on a key neither side wrote is not seen.
+- Routes, cases and options outside the corpus.
+- Windows: no run. Runs (a) to (c) are Linux, (d) and (e) macOS; the
+  stricter classifier has not run on Linux. The tests are marked
+  `platform` and run on every OS in CI; the Git cases need `git` with
   its `http-backend`.
