@@ -137,7 +137,7 @@ def test_seeded_tree(run: Run, tree: Path) -> None:
     ]
     assert err.count("WARNING: FILE=") == 2
     assert "broken.py: not scanned (SyntaxError)" in err
-    assert "nul.py: not scanned (ValueError)" in err
+    assert re.search(r"nul\.py: not scanned \((ValueError|SyntaxError)\)", err)
     assert "INFO: 15 references in 7 files scanned" in err
     assert "INFO: ITEM=L3 REFERENCES=8" in err
     assert all(LINE_RE.match(line) for line in lines)

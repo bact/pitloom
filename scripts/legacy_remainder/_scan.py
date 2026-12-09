@@ -114,8 +114,8 @@ def scan_source(source: str) -> list[Hit]:
     """The references in *source*, by line, then name, then use.
 
     Raises:
-        SyntaxError: *source* does not parse.
-        ValueError: *source* holds a null byte.
+        SyntaxError: *source* does not parse (also a null byte, from 3.12).
+        ValueError: *source* holds a null byte (before 3.12).
         RecursionError: *source* nests too deeply.
         MemoryError: *source* is too large to parse.
     """
