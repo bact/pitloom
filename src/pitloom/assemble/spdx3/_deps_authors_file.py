@@ -29,6 +29,8 @@ from urllib.parse import urlparse
 
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.untrusted_text import escape_display_controls
+from pitloom.core.url_masking import sanitize_url
 from pitloom.extract._extract_utils import close_http_error
 from pitloom.extract._file_headers import guess_content_type
 
@@ -173,15 +175,18 @@ def attribution(repo_url: str, filename: str, found: AuthorsFile) -> Attribution
     """The attribution text of a contributor group whose authors are in
     *filename* of *repo_url*, *found* as given: the fetched text with its
     claim; else the sentence Pitloom composes, with the outcome of a fetch
-    that failed."""
+    that failed. *repo_url* is written with its credentials masked and its
+    display controls escaped, in the sentence, the claim and the outcome
+    alike: the text is Pitloom's, not the source's."""
+    shown = escape_display_controls(sanitize_url(repo_url))
     if found.text:
-        claim = authors_file_claim(filename, repo_url, found.cut)
+        claim = authors_file_claim(filename, shown, found.cut)
         return Attribution(found.text, claim=claim)
     outcome = None
     if found.failure is not None:
-        outcome = authors_file_outcome(filename, repo_url, found.failure)
+        outcome = authors_file_outcome(filename, shown, found.failure)
     return Attribution(
         "Attribution: This package includes contributions from additional "
-        f"authors detailed in the {filename} file at {repo_url}.",
+        f"authors detailed in the {filename} file at {shown}.",
         outcome=outcome,
     )

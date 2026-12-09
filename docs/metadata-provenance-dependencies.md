@@ -48,9 +48,12 @@ A text read from a file is the only one with an entry. Otherwise
 is not `http(s)`, or a fetch that failed) the text is a sentence Pitloom
 composes, `Attribution: This package includes contributions from
 additional authors detailed in the AUTHORS file at <repository URL>.`,
-with no entry: it has no source. A fetch that failed adds a source outcome
-of the file, `Outcome: failed` with `Reason: download-network-failed` or
-`download-timeout`.
+with no entry: it has no source, and the run record states no default for
+it yet. A fetch that failed adds a source outcome of the file, `Outcome:
+failed` with `Reason: download-network-failed` or `download-timeout`. In
+the sentence, the claim and the outcome, a credential in the repository URL
+is masked (`https://***:***@github.com/o/r`) and an invisible or bidi
+control is escaped.
 
 The version claim follows the way the version was chosen
 ([Dependency sources and precedence](dependency-sources.md)):

@@ -67,10 +67,6 @@ _SANITISING = _APPROVED | {"sanitize_provenance_text"}
 
 #: (file relative to src/pitloom, interpolated expression) -> why it is safe.
 _ALLOWED: dict[tuple[str, str], str] = {
-    ("assemble/spdx3/deps_originator.py", "repo_url"): (
-        "the text of a note: provenance_note() sanitises it and writes it "
-        "after 'Note: ', so the URL's ':' is no key"
-    ),
     # The writer of the Evidence segment: both values are checked against
     # its closed vocabulary before they are written.
     ("core/evidence.py", "level"): "a level of the closed vocabulary",

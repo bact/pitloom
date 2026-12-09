@@ -31,26 +31,59 @@ makes them singular at each output change.
 Status (2026-12-09): PR 5.1 merged; PR 5.2, the output change, merged
 in part (#721); the parts it left wait for later rows
 ([pull-requests.md](pull-requests.md#pr-52-the-output-change)). The
-attribution-text follow-up (ruled C) is built in part (branch
-`attribution-note-true-of-the-run`): the note "Fetched from AUTHORS"
-goes; a fetched text is a `read` claim of the file (`Kind: repository`,
-`Container:` the repository URL, `Rule: default-branch`, `Change: cut`
-past 64 KiB); a failed fetch is a `failed` outcome
-(`download-network-failed`, `download-timeout`); a composed sentence has
-no entry. Not built: the run-record default `attribution_text`
-(`sbom-tool`, `synthesized`, `template-composition`, `inferred`), which
-needs the run record's own module and its scope to reach packages.
-**OPEN** (owner): the `partial` outcome of a file cut at 64 KiB needs a
-`limit` reason, and none fits (`over-hub-fetch-limit` is the Hub's; no
-setting names this cap). Example: an `AUTHORS` of 70,000 bytes keeps
-65,536 with `Change: cut` and no outcome. Options: (A) a new reason for a
-fixed cap of a fetched file; (B) `over-reader-field-limit`, widened to
-any reader; (C) `Change: cut` alone, no outcome. PR 5.1: (D1, D7, D9, D11 build
+attribution-text follow-up (ruled C) is built in part: see
+[The attribution-text follow-up](#the-attribution-text-follow-up). PR 5.1: (D1, D7, D9, D11 build
 typed claims and print today's strings; no output change; what it
 deferred: [pull-requests.md](pull-requests.md#pr-51-the-conversion-that-changes-no-output)).
 PR 5.0 not started as its own PR: PR 5.2 built its sweep. The plan below was read and run at commit
 `5b267982` of `main`. Line numbers and counts are of that day; check them again
 before use.
+
+## The attribution-text follow-up
+
+Ruled R-c ([output-change-rulings.md](output-change-rulings.md), item 3).
+Built (branch `attribution-note-true-of-the-run`): the note "Fetched
+from AUTHORS" goes; a fetched text is a `read` claim of the file
+(`Kind: repository`, `Container:` the repository URL, `Rule:
+default-branch`, `Change: cut` past 64 KiB); a failed fetch is a
+`failed` outcome (`download-network-failed`, `download-timeout`); a
+composed sentence has no entry. The repository URL is written with its
+credentials masked and display controls escaped in the sentence, the
+claim and the outcome.
+
+**Not built, OPEN (owner): the run-record default `attribution_text`**
+(`sbom-tool`, `synthesized`, `template-composition`, `inferred`). The
+word `package` is in the closed `applies_to` list (O-16), but
+[../default-lookup.md](../default-lookup.md), "Open", says the merge is
+not ready for a default of a second kind: `_reach` takes the union of
+every default's kinds (item 2), so with `package` added a merge that
+folds two packages of differing hashes would write out a
+`content-hash` `measured` entry for hashes Pitloom never measured (a
+package's hashes come from a lock or the index); the merge's check
+accepts `verified_using` only (item 4), so every fragment record
+carrying the new default would be refused; and whether an element's own
+entry answers per field or per value is not ruled (item 9), while a
+package with two contributor groups, one fetched and one not, holds a
+read entry and a composed sentence in one field. Example: `pkg` with
+the author fields `A et al.` and `B (see THANKS)`, `AUTHORS` fetched and
+`THANKS` not: `attribution_text` holds the file's text and the
+sentence, with one claim (the `AUTHORS` file). Options: (A) build the
+default with `applies_to` `["package"]` after making the merge's reach,
+check and write-out per default, and rule item 9 per value; (B) as A,
+but item 9 per field, with an entry for the composed value too
+(needs a claim with no source on the element); (C) no default: a
+composed sentence keeps no entry, and the user page says so (as built).
+
+**OPEN (owner): the reason of a cut authors file.** A `partial`
+outcome needs a `limit` reason. `over-hub-fetch-limit` is the Hub
+route's fixed cap (setting `hub_fetch_limit`); `over-reader-field-limit`
+is a model reader's limit on one field; neither names a fetched file
+outside the Hub, and no run-record setting names this cap (O-14:
+`over-` plus a setting). Example: an `AUTHORS` of 70,000 bytes keeps
+65,536, with `Change: cut` and no outcome. Options: (A) a new reason
+and fixed setting for this cap; (B) widen `over-hub-fetch-limit` to
+any fixed cap of a fetched file; (C) widen `over-reader-field-limit`;
+(D) `Change: cut` alone, no outcome (as built).
 
 ## Scope
 

@@ -110,6 +110,8 @@ and this project adheres to
   `[metadata-invalid/kept]` line; `-W error` no longer refuses it ([#734])
 - A dependency's attribution text no longer says "Fetched from AUTHORS" unless
   fetched: a fetched file is a claim, a failed fetch an outcome ([#NNN])
+- A credential in a dependency's repository URL is masked in its composed
+  attribution text and its provenance ([#NNN])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
