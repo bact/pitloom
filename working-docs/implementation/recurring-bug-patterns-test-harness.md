@@ -317,3 +317,6 @@ that hides or causes the failure it is meant to catch.
   strings, uses four-byte characters: at 64 KiB the base gave a ratio of 131
   or ran out of the budget. A per-hit Python call made over the whole text
   (the masker, once per decoded value) showed at 1 KiB already (ratio 250).
+  A search of the text per distinct decoded value or token (`in`, C: 14 s
+  and 1.8 s at 1 MiB) passed at a few KiB too; it showed from 64 KiB, and
+  is now one Aho-Corasick pass of the text.

@@ -310,8 +310,6 @@ _SHAPES: dict[str, Callable[[int], str]] = {
     "fragment-deep": lambda n: "https://h/x#" + "%253F%253D" * (n // 10),
     "break-password": lambda n: "https://u:?" + "a" * n + "@h" + "?x@" * (n // 3),
     "query-relative": lambda n: "https://h/?n=" + "%2Fx%3Ftoken%3D" * (n // 15),
-    # Each value decoded is searched for in the text, a pass in C per
-    # value: 16 s at 1 MiB, under the bound at the sizes timed here.
     "decoded-values": lambda n: (
         "https://h/?" + "".join(f"a=%2Fx{i}%3Ftoken%3D1&" for i in range(n // 26))
     ),
@@ -347,12 +345,17 @@ def _views(text: str) -> None:
 #: The first size of the short text, and the most it grows to.
 _FIRST = 1 << 10
 _LAST = 1 << 20
-#: The (shape, view index) pairs whose short text starts larger: the
-#: identifier view once compared, per hit, two equal views as long as the
-#: text, in C, too small a share at a few KiB to lift the ratio over the
-#: bound (6.8 s at 1 MiB, 1.5 s without *embedded*); from 64 KiB of
-#: four-byte characters on it is not.
-_FIRST_AT = {("many-secrets", 3): 1 << 16, ("path-parameters", 3): 1 << 16}
+#: The (shape, view index) pairs whose short text starts larger, where a
+#: step in C once quadratic was too small a share at a few KiB to lift the
+#: ratio over the bound: the identifier view compared, per hit, two equal
+#: views as long as the text (6.8 s at 1 MiB, 1.5 s without *embedded*;
+#: seen from 64 KiB of four-byte characters on); the detector searched the
+#: text once per decoded value (14 s at 1 MiB; seen from 64 KiB on).
+_FIRST_AT = {
+    ("many-secrets", 3): 1 << 16,
+    ("path-parameters", 3): 1 << 16,
+    ("decoded-values", 1): 1 << 16,
+}
 #: The (shape, view index) pairs whose scan is in C and stays under the
 #: floor even at 1 MiB: their check is only that the 16 MiB run takes under
 #: 320 ms; every other pair must be timed (tests/_linear_time.py).
