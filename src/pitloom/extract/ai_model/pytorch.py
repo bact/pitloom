@@ -339,29 +339,26 @@ def _read_pytorch_zip(zf: ZipFile, label: str) -> _Read:
     )
 
 
-def _read_raw_pickle(fh: IO[bytes], label: str, opening: bytes) -> _Read:
-    """Read the PyTorch file *label*, open as *fh*, that is no ZIP archive:
-    an old-style raw pickle, inspected by fickling, which runs none of it.
-    ``format_detail`` is ``raw pickle`` only when *opening*, the file's
-    first bytes, is a pickle's (:func:`opens_pickle`). The claim of the type
-    is the caller's to record, after the read.
+def _read_raw_pickle(fh: IO[bytes], label: str) -> _Read:
+    """Read the PyTorch file *label*, open as *fh*, that opens as a pickle
+    (:func:`opens_pickle`): an old-style raw pickle, inspected by fickling,
+    which runs none of it. The claim of the type is the caller's to record,
+    after the read.
 
     Raises:
         OSError: The file cannot be read.
         pitloom.extract.ai_model.limits.ModelLimitExceeded: The pickle is
             over a bound.
     """
-    properties: dict[str, str] = {}
+    properties: dict[str, str] = {"format_detail": RAW_PICKLE}
     provenance: dict[str, str] = {}
-    if opens_pickle(opening):
-        properties["format_detail"] = RAW_PICKLE
-        # Told from the file's first bytes: a pickle's PROTO opcode.
-        record_measured_claim(
-            provenance,
-            property_key("format_detail"),
-            content_source(label),
-            TECHNIQUE_FORMAT_SIGNATURE,
-        )
+    # Told from the file's first bytes: a pickle's PROTO opcode.
+    record_measured_claim(
+        provenance,
+        property_key("format_detail"),
+        content_source(label),
+        TECHNIQUE_FORMAT_SIGNATURE,
+    )
     fh.seek(0)
     type_of_model = _fickling_get_top_class(fh)
     return _Read(
@@ -382,9 +379,11 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
     - **ZIP archive** (``.pt`` / ``.pth``): Contains ``archive/data.pkl``;
       class name extracted via fickling if available. Told by its first
       bytes (:func:`opens_zip`), so a cut archive fails as a broken ZIP.
-    - **Raw pickle** (old format): inspected via fickling without execution;
-      ``format_detail`` is ``raw pickle`` only for a file opening with a
-      protocol 2..5 PROTO opcode (:func:`opens_pickle`).
+    - **Raw pickle** (old format): a file opening with a protocol 2..5
+      PROTO opcode (:func:`opens_pickle`), ``format_detail`` ``raw
+      pickle``; inspected via fickling without execution.
+
+    A file opening as neither is not read.
 
     .. warning::
         Raw pickle files can execute arbitrary code when loaded with
@@ -398,8 +397,9 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
         AiModelMetadata with available fields populated.
 
     Raises:
-        ValueError: If the file cannot be opened, or opens as a ZIP archive
-            that is not a readable one.
+        ValueError: If the file cannot be opened, opens as a ZIP archive
+            that is not a readable one, or opens as neither a ZIP archive
+            nor a pickle.
         pitloom.extract.ai_model.limits.ModelLimitExceeded: The file is over a
             bound, or its central directory is not one.
     """
@@ -412,7 +412,12 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
         with model_path.open("rb") as fh:
             opening = fh.read(len(ZIP_SIGNATURES[0]))
             if not opens_zip(opening):
-                read = _read_raw_pickle(fh, label, opening)
+                if not opens_pickle(opening):
+                    raise ValueError(
+                        f"Failed to read PyTorch file {quote_source(model_path)}: "
+                        "neither a ZIP archive nor a pickle"
+                    )
+                read = _read_raw_pickle(fh, label)
     except OSError as exc:
         # The file itself couldn't be opened (not just a single field
         # failing to extract) -- same "Raises: ValueError" contract

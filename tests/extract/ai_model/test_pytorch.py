@@ -242,7 +242,7 @@ def test_dotted_name_unrecognized_ast_node() -> None:
 def test_read_pytorch_raw_pickle_with_class(tmp_path: Path) -> None:
     """read_pytorch records type_of_model from raw pickle with class name."""
     fake_pt = tmp_path / "model.pt"
-    fake_pt.write_bytes(b"dummy_bytes")
+    fake_pt.write_bytes(b"\x80\x02}q\x00.")  # a pickle opening: never loaded
 
     with patch(
         "pitloom.extract.ai_model.pytorch._fickling_get_top_class",

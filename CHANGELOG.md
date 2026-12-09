@@ -90,7 +90,7 @@ and this project adheres to
   sources are escaped as in other provenance statements ([#702])
 - A lone surrogate in a provenance, conflict or enrichment value is written as
   text, no longer a crash ([#702])
-- A PyTorch `.pt` ZIP archive cut short is recorded as failed,
+- A PyTorch classic ZIP archive cut short is recorded as failed,
   `source-malformed`, no longer as a measured `raw pickle` ([#733])
 
 [#683]: https://github.com/bact/pitloom/pull/683

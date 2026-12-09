@@ -23,8 +23,11 @@ from unittest.mock import patch
 
 import pytest
 
+from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.claim import SourceOutcome, SourceRef
+from pitloom.extract import scanner
 from pitloom.extract._model_named import read_model_file
+from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.ai_model.pytorch import read_pytorch
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import code_of
@@ -121,22 +124,53 @@ def test_a_raw_pickle_opening_is_still_a_raw_pickle(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("data", "detail"),
-    [
-        (_RAW_PICKLE, "raw pickle"),
-        (b"\x80\x05.", "raw pickle"),
-        (b"\x80\x01.", None),
-        (b"\x80\x06.", None),
-        (_NOISE, None),
-    ],
-    ids=["protocol-2", "protocol-5", "protocol-1", "protocol-6", "noise"],
+    "data",
+    [_RAW_PICKLE, b"\x80\x05."],
+    ids=["protocol-2", "protocol-5"],
 )
-def test_the_reader_claims_raw_pickle_only_for_a_pickle_opening(
-    tmp_path: Path, data: bytes, detail: str | None
+def test_the_reader_claims_raw_pickle_for_a_pickle_opening(
+    tmp_path: Path, data: bytes
 ) -> None:
-    """Named by the caller as PyTorch, past the header check: a file with
-    no pickle opening is read, but not said to be a raw pickle."""
     with patch.dict("sys.modules", _NO_FICKLING):
         meta = read_pytorch(_write(tmp_path, data))
-    assert meta.properties.get("format_detail") == detail
-    assert (_FORMAT_DETAIL in meta.provenance) == (detail is not None)
+    assert meta.properties["format_detail"] == "raw pickle"
+    assert _FORMAT_DETAIL in meta.provenance
+
+
+_NEITHER = pytest.mark.parametrize(
+    "data",
+    [b"\x80\x01.", b"\x80\x06.", _NOISE, b"junk" + _archive()],
+    ids=["protocol-1", "protocol-6", "noise", "junk-then-archive"],
+)
+
+
+@_NEITHER
+def test_a_file_opening_as_neither_is_not_read(tmp_path: Path, data: bytes) -> None:
+    """Named by the caller as PyTorch, past the header check: a file that
+    opens as neither a ZIP archive nor a pickle is refused, not read as an
+    empty model."""
+    path = _write(tmp_path, data)
+    with pytest.raises(ValueError, match="neither a ZIP archive nor a pickle"):
+        read_pytorch(path)
+    with pytest.raises(ValueError, match="neither a ZIP archive nor a pickle"):
+        read_ai_model(path, model_format=AiModelFormat.PYTORCH)
+
+
+@_NEITHER
+def test_a_scan_forced_to_pytorch_records_the_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    data: bytes,
+) -> None:
+    """The shared route of a scan, the format forced past the header
+    check: the reader's refusal is the file's ``failed`` outcome."""
+    monkeypatch.setattr(scanner, "sniff_model_format", lambda _c: AiModelFormat.PYTORCH)
+    with caplog.at_level(logging.WARNING):
+        model = read_model_file(_write(tmp_path, data))
+    source = SourceRef(label=_NAME, kind="artifact-content")
+    assert model.source_outcome == [
+        SourceOutcome(source=source, outcome="failed", reason="source-malformed")
+    ]
+    assert model.properties == {}
+    assert _codes(caplog) == ["model-unreadable"]
