@@ -139,7 +139,7 @@ says it. A request to the Hub's API that failed names the source
 record's `hub_timeout`, 30 s),
 `access-denied` (HTTP 401 or 403) or `download-network-failed`. A dataset
 past the 20 looked up for one model is `refused` with reason
-`over-hub-fetch-limit` and `Note: limit 20 dataset lookups`. A file of the
+`over-hub-fetch-limit` and `Note: Hub dataset lookup, dataset limit 20`. A file of the
 repository (a card, `config.json`) whose download failed is `failed` with
 `download-network-failed`; one whose address was refused, `refused` with
 `address-refused`; one over the fixed cap of its kind, `refused` with
