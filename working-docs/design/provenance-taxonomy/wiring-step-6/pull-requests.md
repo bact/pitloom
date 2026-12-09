@@ -14,6 +14,7 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 [../wiring-step-4/pull-requests.md](../wiring-step-4/pull-requests.md)
 (the same pattern for step 4),
 [../wiring-step-2/flip.md](../wiring-step-2/flip.md) (PR 2.3b),
+[deferred-state.md](deferred-state.md) (PR 6.1's deferred items after 6.2),
 [content-facts-sweep.md](../../../implementation/content-facts-sweep.md)
 (the sweep tool, its `--network` cases W5 and W9).
 
@@ -98,6 +99,9 @@ part of the two tables (H11, H12), and a card claim at `#/tags` for a
 dataset's `keywords` (D4, below). On the PyPI record: `Rule: latest`
 (A5), `Rule: running-environment` (A8), `#/info/version` (A5), the
 index's API as the source of the file URL (A2).
+
+The state of each row below and of "Found while building" after PR 6.2
+(2026-12-09): [deferred-state.md](deferred-state.md).
 
 Deferred to PR 6.2 (PR 6.3 or step 7 where said), each needing an
 output change, a model change, a wiring change or a registration that
