@@ -17,7 +17,7 @@ line, no tag), and a ``-W error`` (or pytest's ``filterwarnings =
 Every ``StandardMetadata.from_pyproject`` call runs in
 :func:`_relayed_configuration_warnings` instead: such a warning is never
 raised, ignored or printed by Python; it is said as one ``WARNING:``
-(``metadata-invalid``, ``PROJECT_WARNED_LINE``), once per file and text
+(``metadata-invalid/kept``), once per file and text
 per process, so the retry and a re-read of the same file do not say it
 again. The value stays as written.
 
@@ -46,9 +46,9 @@ from pitloom.messages import CodedValueError, emit
 from pitloom.messages.licences import LICENSE_CONFLICT
 from pitloom.messages.metadata import (
     METADATA_INVALID,
+    METADATA_INVALID_KEPT,
     NUMBER_LINE,
     PROJECT_LINE,
-    PROJECT_WARNED_LINE,
 )
 
 log = logging.getLogger(__name__)
@@ -170,9 +170,8 @@ def _relayed_configuration_warnings(
         for warning in [] if quiet else caught:
             emit(
                 log,
-                METADATA_INVALID,
+                METADATA_INVALID_KEPT,
                 logging.WARNING,
-                line=PROJECT_WARNED_LINE,
                 once=f"{quote_source(pyproject_path)}: {warning.message}",
                 file=pyproject_path,
                 failure=warning.message,

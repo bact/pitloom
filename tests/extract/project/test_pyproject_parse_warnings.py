@@ -40,7 +40,7 @@ pytestmark = pytest.mark.platform
 
 _TWO_LINES = 'description = """first line\nsecond line"""\n'
 _SUMMARY = 'one-line summary "project.description"'
-_KEPT = ": pyproject-metadata warns: "
+_KEPT = ": [project] value pyproject-metadata warns about ("
 _TAGS = ("ERROR: ", "WARNING: ", "INFO: ")
 
 
@@ -51,11 +51,11 @@ def _write(tmp_path: Path, body: str) -> Path:
 
 
 def _relayed(caplog: pytest.LogCaptureFixture) -> list[str]:
-    """The text of each ``metadata-invalid`` WARNING the relay said."""
+    """The text of each ``metadata-invalid/kept`` WARNING the relay said."""
     return [
         message
         for code, message in coded(caplog)
-        if code == "metadata-invalid" and _KEPT in message
+        if code == "metadata-invalid/kept" and _KEPT in message
     ]
 
 
@@ -187,6 +187,8 @@ def test_cli_stderr_has_only_tagged_lines(tmp_path: Path) -> None:
     assert not [ln for ln in lines if "site-packages" in ln or sys.prefix in ln]
     relayed = [ln for ln in lines if _KEPT in ln]
     assert len(relayed) == 2
-    assert all(ln.endswith("; kept as written [metadata-invalid]") for ln in relayed)
+    assert all(
+        ln.endswith("); kept as written [metadata-invalid/kept]") for ln in relayed
+    )
     graph = json.loads(out.read_bytes())["@graph"]
     assert {"first line\nsecond line"} <= {e.get("description") for e in graph}

@@ -24,7 +24,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`installed-metadata-ambiguous`](#installed-metadata-ambiguous) | WARNING | More than one .dist-info or .egg-info directory in the project directory names the project (an old install left beside a new one). | 0.25.0 |
 | [`installed-metadata-unusable`](#installed-metadata-unusable) | WARNING | A .dist-info or .egg-info directory in the project directory, read to complete the declared metadata, is not this project's: it has no METADATA (or PKG-INFO), or names no project or another one (a renamed project, a stale install). One whose file cannot be read says file-unreadable, for the project metadata. | 0.25.0 |
 | [`metadata-conflict`](#metadata-conflict) | WARNING | Two sources of the project's metadata give one field two real values: setup.py and setup.cfg (a setup() keyword overrides the setup.cfg option, as setuptools does), or the declared metadata and an installed .dist-info or .egg-info (a stale install). The DIR= line with 'names project' is an embed with a project directory (embed-wheel --project-dir) whose project is not the wheel's, by PEP 503 name; it prints since 0.25.0. | 0.25.0 |
-| [`metadata-invalid`](#metadata-invalid) | ERROR, WARNING | A project metadata value is not what its format allows: a [project] that pyproject-metadata refuses (its words), one it warns about and keeps (its words: a description of several lines, an invalid extra name), a [project] or [tool.poetry] that is no table, a name that is no string, a version with a number too long to parse, a [project] with no name, a value of the wrong type, a setup() keyword Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no {file = ...} table, or a requirements file a setting lists that is not there. | 0.25.0 |
+| [`metadata-invalid`](#metadata-invalid) | ERROR, WARNING | A project metadata value is not what its format allows: a [project] that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that is no table, a name that is no string, a version with a number too long to parse, a [project] with no name, a value of the wrong type, a setup() keyword Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no {file = ...} table, or a requirements file a setting lists that is not there. | 0.25.0 |
+| [`metadata-invalid/kept`](#metadata-invalidkept) | WARNING | pyproject-metadata warns about a [project] value it still accepts (its words): a description of several lines, an invalid extra name. | 0.26.0 |
 | [`metadata-malformed`](#metadata-malformed) | ERROR, WARNING | A setup.py is not Python the parser of the Python Pitloom runs on can read: a syntax error, a NUL byte, or an expression nested too deeply for it. The failure is the parser's. The nested line is the line of a module that a setup.cfg attr: directive names, too deeply nested to parse alone. | 0.25.0 |
 | [`metadata-no-effect`](#metadata-no-effect) | WARNING | A project declares something its build backend does not read: a [tool.poetry] table or keys Poetry ignores because [project] declares the same, [tool.poetry] keys under another build backend, or pip option lines (-r, --index-url) in a requirements file setuptools reads for tool.setuptools.dynamic. | 0.25.0 |
 | [`project-name-missing`](#project-name-missing) | ERROR, WARNING | No project name is found where the project's build backend reads it: a Poetry project names it in neither [tool.poetry] nor [project]; a [project] table without name, and no setup.cfg or setup.py to read instead; a setuptools project in neither setup.cfg [metadata] nor a setup(name=...) string literal (a name computed by code is not read). A setup.py that does not parse says metadata-malformed first. | 0.25.0 |
@@ -142,30 +143,26 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
   writes nothing for it (exit 1).
 - **Means**: A project metadata value is not what its format allows: a [project]
-  that pyproject-metadata refuses (its words), one it warns about and keeps (its
-  words: a description of several lines, an invalid extra name), a [project] or
-  [tool.poetry] that is no table, a name that is no string, a version with a
-  number too long to parse, a [project] with no name, a value of the wrong type,
-  a setup() keyword Pitloom cannot read statically, a tool.setuptools.dynamic
-  entry that is no {file = ...} table, or a requirements file a setting lists
-  that is not there.
+  that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that
+  is no table, a name that is no string, a version with a number too long to
+  parse, a [project] with no name, a value of the wrong type, a setup() keyword
+  Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no
+  {file = ...} table, or a requirements file a setting lists that is not there.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: As an ERROR, wrote nothing: the command exits 1 (the Action
-  step fails), the library raises ValueError carrying the code. A value
-  pyproject-metadata warns about is kept as written, said once per file and
-  warning per process. As any other WARNING, read on without the value: a wrong
-  type is ignored; a setup() keyword is treated as undeclared, so a
-  lower-priority source may give the field; a [project] with no name leaves
-  setup.cfg and setup.py to name the project; a listed file not there gives no
-  requirements; a [tool.poetry] relayed from a Poetry read skips Poetry's
-  gap-fill, while poetry.lock's pins still apply. 'loom fragment list' says a
-  refused [project] or too long a number as a WARNING too, and lists the
-  fragments with SAME_DOCUMENT=-.
+  step fails), the library raises ValueError carrying the code. As a WARNING,
+  read on without the value: a wrong type is ignored; a setup() keyword is
+  treated as undeclared, so a lower-priority source may give the field; a
+  [project] with no name leaves setup.cfg and setup.py to name the project; a
+  listed file not there gives no requirements; a [tool.poetry] relayed from a
+  Poetry read skips Poetry's gap-fill, while poetry.lock's pins still apply.
+  'loom fragment list' says a refused [project] or too long a number as a
+  WARNING too, and lists the fragments with SAME_DOCUMENT=-.
 - **Tell the user**: which value is refused or ignored and what was expected, as
   the line says; a WARNING leaves the field out of the SBOM or takes it from
-  another source, except a pyproject-metadata warning, which keeps it as
-  written. They fix the value in the file named and generate again. Do not edit
-  the project for them; ask first, and with nobody to ask, report it only.
+  another source. They fix the value in the file named and generate again. Do
+  not edit the project for them; ask first, and with nobody to ask, report it
+  only.
 - **Lines**:
 
   ```text
@@ -176,7 +173,6 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ERROR: FILE=<file>: <field> has a number over <number> digits [metadata-invalid]
   WARNING: FILE=<file>: not valid [project] metadata; <failure> [metadata-invalid]
   WARNING: FILE=<file>: <field> has a number over <number> digits [metadata-invalid]
-  WARNING: FILE=<file>: pyproject-metadata warns: <failure>; kept as written [metadata-invalid]
   WARNING: FILE=<file>: [project] has no name; read setup.cfg and setup.py instead [metadata-invalid]
   WARNING: FILE=<file>: setup() keyword <name> is not read; treated as undeclared [metadata-invalid]
   WARNING: FILE=<file>: setup() keyword <name> is not a literal; treated as undeclared [metadata-invalid]
@@ -188,7 +184,24 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: FILE=<file>: listed by <field>, not a file name; skipped [metadata-invalid]
   ```
 
-- **Since**: 0.25.0; line 8: 0.26.0
+### `metadata-invalid/kept`
+
+- **Level**: WARNING.
+- **Means**: pyproject-metadata warns about a [project] value it still accepts
+  (its words): a description of several lines, an invalid extra name.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Kept the value as written, as a build with pyproject-metadata
+  keeps it. Said once per file and text per process; a -W error run takes the
+  same path.
+- **Tell the user**: what pyproject-metadata warns about, as the line says; the
+  SBOM holds the value as written. They may fix the value in the file named and
+  generate again. Do not edit the project for them; ask first, and with nobody
+  to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file>: [project] value pyproject-metadata warns about (<failure>); kept as written [metadata-invalid/kept]
+  ```
 
 ### `metadata-malformed`
 
