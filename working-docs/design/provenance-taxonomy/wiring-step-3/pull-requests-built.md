@@ -213,15 +213,17 @@ The other 12 operators of the domain (`Scaler`, `Normalizer`, `ZipMap`
 and the like) prepare or shape data and give no type. A test compares
 the table's keys with `onnx.defs`.
 
-Proof. The sweep (154 runs with an SBOM a side, network blocked): 40
+Proof. The sweep (155 runs, network blocked; rerun 2026-12-09 on the
+merge with `main` 058c0a1c): 40
 files differ, the 5 ONNX, 4 NumPy and the new fixture in four
 configurations each. `scripts/content_sweep/_cs_type_classes.py`:
 `type-not-observed` 36 runs (9 fixtures), `type-from-operator` 4 runs
 (1 fixture), `UNEXPLAINED` 0. `_cs_entries.py`: 24 entries lost (the
 NumPy `type_of_model`, in `legacy` and the comment line), 0 changed, 6
 added (the new fixture's claim, in `field` and the `/2` comment line).
-Values with no entry: 40 on the base, 20 on the head; the 20 fewer are
-the 5 ONNX types. G7 expected table: 7 cells from present to missing
+Values with no entry: 42 on the base, 22 on the head; the 20 fewer are
+the 5 ONNX types in four configurations (`main`'s `loom-posix` case
+adds two `name` values with no entry, the same on both sides). G7 expected table: 7 cells from present to missing
 (ONNX MDL-009.1, MDL-011, MDL-011.1; NumPy MDL-009, MDL-009.1, MDL-011,
 MDL-011.1).
 
@@ -234,7 +236,7 @@ Open, for the owner (the builder's pick first):
 | two kinds in one graph | one type, the first | every kind (`ai_typeOfModel` is a list) |
 | nodes of a subgraph or a function | not read | read, with a longer pointer |
 | CRFsuite's `conditional random field` (`crfsuite.py:194`) | kept: the reader accepts only the header type `FOMC`, and the claim points at it | a table of one row from the header's type |
-| the 20 values with no entry left (`loom-plain`, `merge-fragments` cases) | outside step 3: given through the library or a hand-written fragment | a claim for a value the caller gives |
+| the 22 values with no entry left (`loom-plain`, `loom-posix`, `merge-fragments` cases) | outside step 3: given through the library or a hand-written fragment | a claim for a value the caller gives |
 | the fixture's licence | CC0-1.0, as the other generated fixtures | Apache-2.0, the repository's code licence |
 
 Also open: OP10 of [questions.md](questions.md#still-open), a table
