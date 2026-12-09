@@ -31,8 +31,10 @@ from pitloom.assemble.spdx3._dep_groups import ProjectDependencies
 from pitloom.assemble.spdx3.deps import _parse_dep_name
 from pitloom.assemble.spdx3.deps_installed import _extract_exact_pin
 from pitloom.assemble.spdx3.deps_pypi import _prefetch_pypi_release_infos
+from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock.common import (
+    distinct_pins,
     group_by_canonical_name,
     is_same_version,
 )
@@ -68,10 +70,13 @@ def _canon_names_and_pins(
 
 def _dedup_and_locked_versions(
     locked_dependencies: list[str] | None,
-) -> tuple[list[str], dict[str, str]]:
+) -> tuple[list[str], dict[str, str], tuple[SeveralVersions, ...]]:
     """Collapse *locked_dependencies* to one entry per PEP 503-canonicalized
-    name among its exact-pinned entries (preserving order), and map each
-    surviving canonical name to its pinned version -- computed together so
+    name among its exact-pinned entries (preserving order), map each
+    surviving canonical name to its pinned version, and list each name
+    excluded for several versions with its pins, one per release
+    (:func:`~pitloom.extract.lock.common.distinct_pins`; the facts of its
+    held conflict record) -- computed together so
     each entry is parsed via :func:`_extract_exact_pin` only once, and its
     canonical name derived from that same parse rather than re-parsed.
 
@@ -103,6 +108,7 @@ def _dedup_and_locked_versions(
     by_canonical = group_by_canonical_name(pinned_triples)
 
     excluded: set[str] = set()
+    several: list[SeveralVersions] = []
     resolved: dict[str, str] = {}
     resolved_versions: dict[str, str] = {}
     for group_canon, group in by_canonical.items():
@@ -118,6 +124,9 @@ def _dedup_and_locked_versions(
                 dropped=frozenset(v for _, _, v in group),
             )
             excluded.add(group_canon)
+            several.append(
+                SeveralVersions(name, distinct_pins((n, v) for n, _, v in group))
+            )
         else:
             resolved[group_canon] = dep
             resolved_versions[group_canon] = version
@@ -137,7 +146,7 @@ def _dedup_and_locked_versions(
         # No pinned entry anywhere for this canonical name -- pass
         # through as-is, at its own original position.
         deduplicated.append(dep)
-    return deduplicated, resolved_versions
+    return deduplicated, resolved_versions, tuple(several)
 
 
 def _deduplicated_locked_dependencies(

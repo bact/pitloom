@@ -26,6 +26,7 @@ from pitloom.core.field_conflict import (
     UntypedConflict,
     claim_candidate,
     conflict_candidates,
+    ruled_conflict,
     source_order_conflict,
     with_conflict,
 )
@@ -123,6 +124,32 @@ def test_two_claims_make_a_typed_record(kept: str, dropped: str) -> None:
     )
     assert not cm.conflict_problems(record)
     assert conflict_candidates([record]) == _as_written(*sides)
+
+
+@pytest.mark.parametrize("kept_first", [True, False])
+def test_a_ruled_record_keeps_the_order_written(kept_first: bool) -> None:
+    """The record holds its candidates in the order ``conflict/1`` writes
+    them; the winner and the rule are the same either way; a side's
+    ``value_type`` reaches its candidate."""
+    kept = _side("2.0", _PY)
+    dropped = ConflictSide(">=3", _entry(_CFG), "specifier")
+    record = ruled_conflict(
+        "version", cm.RULE_EXPLICIT_PIN, kept, dropped, kept_first=kept_first
+    )
+    assert isinstance(record, cm.ConflictRecord)
+    selected = claim_candidate(_PY, "2.0", "selected", "version")
+    passed = claim_candidate(_CFG, ">=3", "passed-over", None, "specifier")
+    expected = (selected, passed) if kept_first else (passed, selected)
+    assert record.candidates == expected
+    assert record.rules == (("version", "explicit-pin"),)
+    sides = (kept, dropped) if kept_first else (dropped, kept)
+    assert conflict_candidates([record]) == _as_written(*sides)
+    old = ConflictSide("2.0", "old form")
+    untyped = ruled_conflict(
+        "version", cm.RULE_EXPLICIT_PIN, old, dropped, kept_first=kept_first
+    )
+    old_sides = (old, dropped) if kept_first else (dropped, old)
+    assert untyped == UntypedConflict(tuple(_as_written(*old_sides)))
 
 
 def _unchecked(claim: cm.Claim) -> cm.ConflictRecord:

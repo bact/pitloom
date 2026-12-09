@@ -3,16 +3,18 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A project-metadata field that two sources state differently: what
-:attr:`~pitloom.core.project.ProjectMetadata.field_conflicts` holds for it,
-and the ``conflict/1`` candidates written from that.
+"""A field that two sources state differently: what
+:attr:`~pitloom.core.project.ProjectMetadata.field_conflicts` holds for a
+project-metadata field, and a dependency's version
+(:mod:`pitloom.assemble.spdx3._dep_version_conflict`), and the
+``conflict/1`` candidates written from that.
 
 A conflict is held as a typed
 :class:`~pitloom.core.claim.ConflictRecord` (the candidates with the
 facets of their claims, the one that stands ``selected``, the others
 ``passed-over``, and the rule of the slot), or, where no typed record is
 built, as an :class:`UntypedConflict`: the candidates as ``conflict/1``
-writes them. :func:`source_order_conflict` says which a conflict gets;
+writes them. :func:`ruled_conflict` says which a conflict gets;
 :func:`conflict_candidates` is the one printer of both.
 
 See also: :mod:`pitloom.extract.project._field_agreement` (when two values
@@ -36,6 +38,7 @@ __all__ = [
     "UntypedConflict",
     "claim_candidate",
     "conflict_candidates",
+    "ruled_conflict",
     "source_order_conflict",
     "with_conflict",
 ]
@@ -75,23 +78,31 @@ FieldConflict: TypeAlias = "cm.ConflictRecord | UntypedConflict"
 
 
 class ConflictSide(NamedTuple):
-    """One side of a difference: the *value* as its reader holds it and
-    *entry*, the provenance entry of the source that states it."""
+    """One side of a difference: the *value* as its reader holds it,
+    *entry*, the provenance entry of the source that states it, and
+    *value_type*, its candidate's ``value_type`` (``specifier`` for a
+    range; ``None``: none written)."""
 
     value: Any
     entry: str
+    value_type: str | None = None
 
 
 def claim_candidate(
-    claim: cm.Claim, value: str, status: cm.CandidateStatus, slot: str | None
+    claim: cm.Claim,
+    value: str,
+    status: cm.CandidateStatus,
+    slot: str | None,
+    value_type: str | None = None,
 ) -> cm.Candidate:
     """*claim*, with *value*, as a candidate of a conflict record: the
-    facets of a claim that a candidate has a place for. Every candidate of
-    a project-metadata conflict is made here."""
+    facets of a claim that a candidate has a place for, and its
+    *value_type*. Every candidate made from a claim is made here."""
     return cm.Candidate(
         value=value,
         status=status,
         slot=slot,
+        value_type=value_type,
         asserter=claim.asserter,
         basis=claim.basis,
         method=claim.method,
@@ -159,32 +170,39 @@ def _one_claim(side: ConflictSide) -> cm.Claim | None:
     return side.entry.claims[0]
 
 
-def _source_order_record(
+def _candidate_pair(
     field: str, kept: ConflictSide, dropped: ConflictSide
-) -> cm.ConflictRecord | None:
+) -> tuple[cm.Candidate, cm.Candidate] | None:
+    """The candidates of *kept* (``selected`` in the slot *field*) and
+    *dropped* (``passed-over``), in that order, or ``None`` when a side is
+    not one claim with a text value."""
     kept_claim, dropped_claim = _one_claim(kept), _one_claim(dropped)
     if kept_claim is None or dropped_claim is None:
         return None
-    return cm.ConflictRecord(
-        field=field,
-        candidates=(
-            claim_candidate(kept_claim, kept.value, cm.SELECTED, field),
-            claim_candidate(dropped_claim, dropped.value, cm.PASSED_OVER, None),
+    return (
+        claim_candidate(kept_claim, kept.value, cm.SELECTED, field, kept.value_type),
+        claim_candidate(
+            dropped_claim, dropped.value, cm.PASSED_OVER, None, dropped.value_type
         ),
-        rules=((field, cm.RULE_SOURCE_ORDER),),
     )
 
 
-def source_order_conflict(
-    field: str, kept: ConflictSide, dropped: ConflictSide
+def ruled_conflict(
+    field: str,
+    rule: str,
+    kept: ConflictSide,
+    dropped: ConflictSide,
+    *,
+    kept_first: bool = True,
 ) -> FieldConflict:
-    """The conflict of *field* between two sources that are one statement,
-    settled by the field's order of sources (``source-order``): *kept*
-    stands, *dropped* gave way.
+    """The conflict of *field* between two sources, settled by the
+    selection *rule*: *kept* stands, *dropped* gave way. The candidates
+    are held in the order ``conflict/1`` writes them: *kept* first, or
+    *dropped* first when *kept_first* is false.
 
     A typed record, *kept* ``selected`` in the slot *field* and *dropped*
-    ``passed-over``, when each side is one claim with a text value, the
-    record breaks no rule of
+    ``passed-over``, ``rule`` *rule* for the slot, when each side is one
+    claim with a text value, the record breaks no rule of
     :func:`~pitloom.core.claim.conflict_problems` and its ``conflict/1``
     candidates are the two sides as written (a claim facet a candidate has
     no place for would be lost). Otherwise an :class:`UntypedConflict`;
@@ -192,13 +210,30 @@ def source_order_conflict(
     breaks a rule: no status is defined for one licence that stands over
     another by an order) and whose entries are not claims.
     """
-    untyped = UntypedConflict((_as_written(kept), _as_written(dropped)))
-    record = _source_order_record(field, kept, dropped)
-    if record is None or cm.conflict_problems(record):
+    sides = (kept, dropped) if kept_first else (dropped, kept)
+    untyped = UntypedConflict(tuple(_as_written(side) for side in sides))
+    pair = _candidate_pair(field, kept, dropped)
+    if pair is None:
+        return untyped
+    record = cm.ConflictRecord(
+        field=field,
+        candidates=pair if kept_first else (pair[1], pair[0]),
+        rules=((field, rule),),
+    )
+    if cm.conflict_problems(record):
         return untyped
     if conflict_candidates([record]) != list(untyped.candidates):
         return untyped
     return record
+
+
+def source_order_conflict(
+    field: str, kept: ConflictSide, dropped: ConflictSide
+) -> FieldConflict:
+    """The conflict of *field* between two sources that are one statement,
+    settled by the field's order of sources (``source-order``): *kept*
+    stands, *dropped* gave way, *kept* first (:func:`ruled_conflict`)."""
+    return ruled_conflict(field, cm.RULE_SOURCE_ORDER, kept, dropped)
 
 
 def _joined(last: FieldConflict, new: FieldConflict) -> cm.ConflictRecord | None:

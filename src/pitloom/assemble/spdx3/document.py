@@ -187,7 +187,7 @@ def build(
     # in metadata.locked_dependencies must warn exactly once per document,
     # not once per function that would otherwise recompute it, and each
     # entry's pin is parsed once, not once per consumer.
-    deduplicated_locked, locked_versions = _dedup_and_locked_versions(
+    deduplicated_locked, locked_versions, several_versions = _dedup_and_locked_versions(
         metadata.locked_dependencies
     )
     transitive_only = _canonical(
@@ -197,7 +197,9 @@ def build(
     )
     # Resolved and grouped once, before the lookups: the packages looked up
     # are the packages built, and a version conflict warns once.
-    groups = project_dependencies(metadata, transitive_only, locked_versions)
+    groups = project_dependencies(
+        metadata, transitive_only, locked_versions, several_versions
+    )
     # One shared session across files, directories, AI models and packages:
     # a registry hit any of them resolves is claimed by whichever comes
     # first below, so two elements never reuse the same stale id -- see

@@ -5,7 +5,9 @@
 
 """Which lock/pin source gave a project's locked dependencies, as typed
 facts, the claim made from them (:func:`lock_claim`), the outcomes of its
-entries that could not be used (:func:`lock_outcomes`) and the two texts:
+entries that could not be used (:func:`lock_outcomes`), the conflict
+records of its packages pinned at several versions (:func:`lock_conflicts`,
+held, not written) and the two texts:
 the provenance entry (:func:`lock_provenance`, the claim form) and the
 seed text of the document id.
 
@@ -26,10 +28,12 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
 
 __all__ = [
     "LockOrigin",
     "lock_claim",
+    "lock_conflicts",
     "lock_outcomes",
     "lock_provenance",
     "lock_seed_text",
@@ -54,12 +58,15 @@ class LockOrigin(NamedTuple):
         unusable: The packages of its entries that could not be used (a
             directory, path or VCS source, a version per marker), sorted,
             each once; empty when every entry was used.
+        several_versions: Its packages pinned at several releases (no pin
+            kept), sorted by PEP 503 name, each once; empty for none.
     """
 
     source: str
     method: str
     supersedes: str | None = None
     unusable: tuple[str, ...] = ()
+    several_versions: tuple[SeveralVersions, ...] = ()
 
 
 def _lock_source(origin: LockOrigin) -> cm.SourceRef:
@@ -119,6 +126,20 @@ def lock_outcomes(origin: LockOrigin) -> tuple[cm.SourceOutcome, ...]:
         )
         for package in origin.unusable
     )
+
+
+def lock_conflicts(origin: LockOrigin) -> tuple[cm.ConflictRecord, ...]:
+    """The conflict record of each package *origin*'s source pins at
+    several versions, on the field ``locked_dependency``
+    (:func:`~pitloom.core.locked_conflict.several_versions_conflicts`, from
+    :func:`lock_claim`); held, not written.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As :func:`lock_claim`.
+    """
+    if not origin.several_versions:
+        return ()
+    return several_versions_conflicts(lock_claim(origin), origin.several_versions)
 
 
 def lock_seed_text(origin: LockOrigin) -> str:

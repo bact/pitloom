@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-License-Identifier: CC0-1.0
+
+# The declared versions disagree with pylock.toml on purpose (see
+# ../README.md): a pin the lock breaks, two ranges the lock does not meet,
+# one range it meets.
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dependency-pin-conflict"
+version = "1.0.0"
+dependencies = ["six==1.15.0", "idna>=4", "idna[all]>=5", "certifi>=2020"]
