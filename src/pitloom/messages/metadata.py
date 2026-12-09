@@ -37,6 +37,10 @@ from pitloom.messages._metadata_dynamic import (
     SETUP_CFG_KEPT_LINE,
     SETUP_PY_KEPT_LINE,
 )
+from pitloom.messages._metadata_placeholder import (
+    PROJECT_VERSION_MISSING,
+    VERSION_PLACEHOLDER_LINE,
+)
 from pitloom.messages._metadata_read import (
     DIRECTIVE_ATTR_LINE,
     DIRECTIVE_NOT_FILE_LINE,
@@ -99,6 +103,7 @@ __all__ = [
     "POETRY_NAME_LINE",
     "PROJECT_LINE",
     "PROJECT_NAME_MISSING",
+    "PROJECT_VERSION_MISSING",
     "PROJECT_NO_NAME_LINE",
     "PYPROJECT_NAME_LINE",
     "PYTHON_LINE",
@@ -110,5 +115,6 @@ __all__ = [
     "SETUP_PY_NAME_LINE",
     "TYPE_ERROR_LINE",
     "TYPE_LINE",
+    "VERSION_PLACEHOLDER_LINE",
     "relay_coded_warning",
 ]
