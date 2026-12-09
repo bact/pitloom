@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -228,7 +228,9 @@ from setuptools:
   files follow [Dependency sources](dependency-sources.md#extras-and-the-optional-edge).
 - A placeholder licence (`UNKNOWN`, `NOASSERTION`) in `setup()` gives way to
   the licence classifier kept, else to the `license` of `setup.cfg` it
-  overrode; setuptools keeps the placeholder. `NONE` is a statement.
+  overrode; setuptools keeps the placeholder. `NONE` is a statement. A
+  version of `UNKNOWN` in either file states none: the other file's is
+  used, with no conflict record.
 - When `setup.py` overrides a different real name, licence or version of
   `setup.cfg`, Pitloom keeps `setup.py`'s, records the other as a conflict
   annotation and gives one `WARNING:` per field. A different

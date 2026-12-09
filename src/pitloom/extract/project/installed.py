@@ -32,6 +32,7 @@ from pathlib import Path
 from packaging.utils import canonicalize_name
 
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._core_metadata import (
     CoreMetadataSource,
@@ -317,7 +318,9 @@ def _parse_installed_metadata(
 
     if name_declared:
         provenance["name"] = core_metadata_entry("name", source)
-    if field_declared(msg, "Version"):
+    # A placeholder version (UNKNOWN) states none: not declared.
+    version_stated = not is_placeholder_word("version", msg.get("Version"))
+    if field_declared(msg, "Version") and version_stated:
         # Collapse a declared-but-empty value to None, matching every
         # static producer's convention (`str(x) if x else None`) --
         # provenance still records it as declared either way.

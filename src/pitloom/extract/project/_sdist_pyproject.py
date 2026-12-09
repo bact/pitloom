@@ -16,6 +16,7 @@ import logging
 from typing import Any
 
 from pitloom.core.document import UNKNOWN_NAME, stated_name
+from pitloom.core.placeholder_words import stated_version
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract._extract_utils import field_declared
@@ -121,7 +122,7 @@ def metadata_from_pyproject(
     name = stated_name(proj.get("name"))
     metadata = ProjectMetadata(
         name=name or UNKNOWN_NAME,
-        version=proj.get("version"),
+        version=stated_version(proj.get("version")),
         description=proj.get("description"),
         license_name=license_name,
         dependencies=dependencies or [],

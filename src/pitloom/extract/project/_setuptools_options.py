@@ -13,8 +13,9 @@ option only when the keyword's value is falsy
 on the raw value, a list replacing the other, never joined. Pitloom reads
 ``setup.py`` without running it, so a keyword it cannot use (not a
 literal, blank, of a type it does not read) is not an option here and
-``setup.cfg``'s is used, with a ``WARNING:``. A placeholder licence or
-author (``UNKNOWN``) gives way to a real one in the other file. A real
+``setup.cfg``'s is used, with a ``WARNING:``. A placeholder licence,
+author or version (``UNKNOWN``; each file's reader drops the version's)
+gives way to a real one in the other file. A real
 disagreement on the name, the licence or the version is recorded as a
 conflict.
 

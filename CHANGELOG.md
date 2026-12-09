@@ -61,6 +61,8 @@ and this project adheres to
   requirement text ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
+- A project version stated as `UNKNOWN` is not stated: another source's version
+  is written with no conflict record; alone, none is ([#NNN])
 
 ### Fixed
 
@@ -78,6 +80,7 @@ and this project adheres to
 [#712]: https://github.com/bact/pitloom/pull/712
 [#717]: https://github.com/bact/pitloom/pull/717
 [#721]: https://github.com/bact/pitloom/pull/721
+[#NNN]: https://github.com/bact/pitloom/pull/NNN
 
 ## [0.25.2] - 2026-12-03
 

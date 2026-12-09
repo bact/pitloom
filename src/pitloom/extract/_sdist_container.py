@@ -30,6 +30,7 @@ import logging
 from typing import Any, Final
 
 from pitloom.core.document import stated_name
+from pitloom.core.placeholder_words import stated_version
 from pitloom.core.wheel_canonical_name import (
     MAX_WHEEL_NAME_CHARS,
     SDIST_KIND,
@@ -58,7 +59,8 @@ def _stated(raw_pkg_info: object, pyproject: Any) -> tuple[str | None, str | Non
     version: str | None = None
     if isinstance(raw_pkg_info, bytes):
         headers = email.message_from_string(raw_pkg_info.decode("utf-8", "replace"))
-        name, version = stated_name(headers.get("Name")), headers.get("Version")
+        name = stated_name(headers.get("Name"))
+        version = stated_version(headers.get("Version"))
     project = pyproject.get("project") if isinstance(pyproject, dict) else None
     if isinstance(project, dict):
         if name is None:

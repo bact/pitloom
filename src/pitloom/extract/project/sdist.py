@@ -33,6 +33,7 @@ from pitloom.core.config import (
 )
 from pitloom.core.document import UNKNOWN_NAME, stated_name
 from pitloom.core.internal_error import InternalError, reraise_internal
+from pitloom.core.placeholder_words import stated_version
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._core_metadata import (
@@ -101,7 +102,7 @@ def _parse_pkg_info(
     which then replace these: a discarded read."""
     msg = email.message_from_string(pkg_info_text)
     name = stated_name(msg.get("Name"))
-    version = msg.get("Version")
+    version = stated_version(msg.get("Version"))
     summary = msg.get("Summary")
     license_name, license_source = core_metadata_license_with_source(
         msg, core_metadata_licence_origin(source)
@@ -309,6 +310,8 @@ def _apply_manifest(metadata: ProjectMetadata, pyproject: Any, container: str) -
         metadata.provenance["name"] = pyproject_name_entry(container)
     for field in ("version", "description"):
         value = project.get(field)
+        if field == "version":
+            value = stated_version(value)
         if isinstance(value, str) and value and field not in metadata.provenance:
             setattr(metadata, field, value)
             entry = pyproject_entry(field, f"project.{field}", container)

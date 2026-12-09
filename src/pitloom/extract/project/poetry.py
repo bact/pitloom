@@ -86,6 +86,7 @@ from typing import Any
 
 from pitloom.core.field_origin import FieldOrigin, field_provenance
 from pitloom.core.internal_error import InternalError
+from pitloom.core.placeholder_words import stated_version
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract._license import (
@@ -208,7 +209,7 @@ def extract_poetry_metadata(
             PROJECT_NAME_MISSING, line=POETRY_NAME_LINE, file=pyproject_path
         )
 
-    version = (poetry.get("version") or "").strip() or None
+    version = stated_version((poetry.get("version") or "").strip() or None)
     description = (poetry.get("description") or "").strip() or None
 
     readme = _parse_poetry_readme(poetry.get("readme"))

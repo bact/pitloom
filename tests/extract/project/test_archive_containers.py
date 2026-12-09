@@ -89,6 +89,11 @@ _PKG_INFO = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n"
         (None, {"project": "x"}, SDIST_KIND),
         (None, None, SDIST_KIND),
         (b"Metadata-Version: 2.1\nName: UNKNOWN\nVersion: 1.0\n", None, SDIST_KIND),
+        (
+            b"Metadata-Version: 2.1\nName: demo\nVersion: UNKNOWN\n",
+            {"project": {"version": "2.0"}},
+            "demo-2.0.tar.gz",
+        ),
     ],
     ids=[
         "pkg-info",
@@ -98,6 +103,7 @@ _PKG_INFO = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n"
         "project-not-table",
         "nothing",
         "placeholder-name",
+        "placeholder-version",
     ],
 )
 def test_sdist_container(raw: object, pyproject: Any, expected: str) -> None:

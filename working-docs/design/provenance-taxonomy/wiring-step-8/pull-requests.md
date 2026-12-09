@@ -11,7 +11,8 @@ SPDX-License-Identifier: CC0-1.0
 See also: [conflicts.md](conflicts.md) (the plan), [inventory.md](inventory.md)
 (the sites), [questions.md](questions.md) and
 [questions-7-to-12.md](questions-7-to-12.md) (Q1 to Q13 ruled, Q1
-cutting the output change into three; Q14 to Q16 open),
+cutting the output change into three; Q15 ruled and built, Q14 and Q16
+open),
 [content-facts.md](../wiring-step-2/content-facts.md)
 (the rule of the steps), the step pages whose pull requests this one
 waits for: [step 3](../wiring-step-3/pull-requests.md),
@@ -169,9 +170,9 @@ the output is the same either way.
 Also as today, not decided here: a version stated and empty is a
 candidate with the value `""` (now
 [step 8 Q16](questions-7-to-12.md#step-8-q16-an-empty-stated-value-as-a-candidate-open));
-`UNKNOWN` as a version is a candidate
-(value-strength.md reads no placeholder word of a version; now
-[step 8 Q15](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-open)); `role` is
+`UNKNOWN` as a version was a candidate until
+[step 8 Q15](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
+was ruled (C) and built (below); `role` is
 written `declared` for every candidate; the `WARNING:` line is not
 written from the record; a record keeps the order met (the winner
 first), not `ordered_conflict`'s; it sets no `element`.
@@ -196,6 +197,40 @@ guard). Not run: Python 3.10, Windows and macOS (Linux, Python 3.13
 only); `scripts/manual_cli_checks` beyond `1` and `S1` (`2` and `18`
 build a project; the `M/project/*` cells include `--trust-model-files`).
 
+## Q15 C as built
+
+Built 2026-12-09, output-changing (ruling and scope:
+[step 8 Q15](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled)).
+A reader of a project's version takes `UNKNOWN` as not stated
+(`stated_version`, `core/placeholder_words.py`); neither conflict site
+changed: the word no longer reaches them. Hand-made projects, never
+built, `loom project --offline --creation-datetime
+2026-01-01T00:00:00Z`; the same with `[tool.pitloom.provenance]
+detail = "full"`, `format = "both"` (no row differs):
+
+| Project | `main`: version; `conflict/1` | head: version; `conflict/1` | `WARNING:` lines |
+| --- | --- | --- | --- |
+| `setup.py` `UNKNOWN`, `setup.cfg` `1.0.0` | `UNKNOWN`; `UNKNOWN`, `1.0.0` | `1.0.0`; none | 1 -> 0 |
+| `setup.py` `1.0.0`, `setup.cfg` `UNKNOWN` | `1.0.0`; `1.0.0`, `UNKNOWN` | `1.0.0`; none | 1 -> 0 |
+| `setup.py` `UNKNOWN` alone | `UNKNOWN` (PURL `@UNKNOWN`); none | none, no PURL, no claim; none | 0 -> 0 |
+| both `UNKNOWN` | `UNKNOWN`; none | none; none | 0 -> 0 |
+| `setup.cfg` `1.0.0`, `.egg-info` `UNKNOWN` | `1.0.0`; `1.0.0`, `UNKNOWN` | `1.0.0`; none | 1 -> 0 |
+| `setup.py` `UNKNOWN`, `setup.cfg` `1.0.0`, `.egg-info` `2.0.0` | `UNKNOWN`; `UNKNOWN`, `1.0.0`, `2.0.0` | `1.0.0`; `1.0.0`, `2.0.0` | 2 -> 1 |
+| `setup.py` `0.0.0`, `setup.cfg` `UNKNOWN` | `0.0.0`; `0.0.0`, `UNKNOWN` | `0.0.0`; none | 1 -> 0 |
+| `setup.py` `unknown`, `setup.cfg` `1.0.0` | `unknown`; `unknown`, `1.0.0` | unchanged | 1 -> 1 |
+
+A version written or gone also changes the document's id. No message
+was added: the word is set aside silently, as a name's or an author's
+`UNKNOWN` is.
+
+Proof, `main` at 51f218ee against the tree, offline: `content_sweep`
+151 runs, no difference, no input lost a record;
+`content_sweep --project` 78 inputs, 312 runs (8 the two allow-listed
+failures, on both sides), no difference (status 2 from the
+base-coverage check of the classes of PR 4.2, as in 8.1a). No input of
+either corpus states `UNKNOWN` as a version: the table above is the
+only evidence of the change. Each new regression test fails on `main`.
+
 ## Docs, skills, CHANGELOG, catalogue
 
 | PR | Docs | Skills | CHANGELOG |
@@ -203,6 +238,7 @@ build a project; the `M/project/*` cells include `--trust-model-files`).
 | 8.0a | none (a working doc for the sweep, as `content-facts-sweep.md`) | none | none (tests and a script) |
 | 8.0b | none | none | one bullet: a control or bidi character in a conflict value is escaped |
 | 8.1a-c | none | none | none |
+| Q15 C | `metadata-provenance-project.md` (Conflicts), `cli.md` (setuptools) | none (no skill quotes the case) | one bullet |
 | 8.2a-c | `metadata-provenance.md` (the conflict section), `metadata-provenance-licences.md` (8.2c), `dependency-sources.md` (8.2b), `message-codes-metadata.md` if a line changes | `sbom-enrich/SKILL.md` changes (ruled: Q11): the skill reads `conflict/2` before it proposes a value for a field that has one, and says so in its report | one bullet for the record, merged across 8.2a-c |
 | 8.3a | `fragments.md` | `sbom-enrich/references/examples.md` read again | one bullet |
 | 8.3b | `metadata-provenance-artifact-metadata.md`, `metadata-reading-back.md`, `ai-model-formats-fields.md` | `sbom-generate/references/known-limitations-ai-models.md` and the pages of [inventory.md](inventory.md#docs-and-skills-that-show-the-old-forms) | one bullet |

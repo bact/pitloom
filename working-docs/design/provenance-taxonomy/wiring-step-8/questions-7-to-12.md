@@ -22,7 +22,8 @@ Q13, opened by PR 714 while the typed record was built, is ruled
 (owner, 2026-12-09: b, then A; ruled, not built; it is not step 9's
 Q13, the lossless handling of `|`); the
 second half of Q9 a was superseded later the same day. Step 8 Q14 to
-Q16, from PR 725 and its review, are OPEN. Each
+Q16 come from PR 725 and its review: Q15 is ruled (owner, 2026-12-09:
+C) and built; Q14 and Q16 are OPEN. Each
 ruling is under its question; what this session reads into a ruling is
 marked "proposed" or "not ruled". The pull request that records the
 answers changes no code.
@@ -365,7 +366,7 @@ defined as "no rule chose between them". Options:
 
 The builder's pick, named as the builder's (not the owner's): A.
 
-## Step 8 Q15. A placeholder over a real value (open)
+## Step 8 Q15. A placeholder over a real value (ruled)
 
 Question: when a placeholder word and a real value of one field differ
 inside one statement, does the placeholder stand by `source-order`?
@@ -396,7 +397,44 @@ Options:
 - C. the placeholder is no candidate at all (value strength
   `placeholder`: not a claim), and the conflict disappears.
 
-Pick: to be given with the question to the owner.
+**Ruled (owner, 2026-12-09): C.** The owner's words: "Q15 C". As put
+to the owner: `UNKNOWN` is no candidate at all: `1.0.0` is written, and
+no conflict record exists; it needs `UNKNOWN` listed as a placeholder
+word of a version in [value-strength.md](../value-strength.md). Scope
+stated to the owner: only the exact word `UNKNOWN`, not `0.0.0` (a
+valid version that may be meant); the project's version (the sites of
+PR 725). Not chosen: A, B.
+
+Built (2026-12-09): one table of placeholder words for the name, the
+author and the version (`core/placeholder_words.py`; the name's and the
+author's two copies of the word now read it). Each reader of a
+project's version takes `UNKNOWN` (exact, upper case, surrounding white
+space stripped: what setuptools writes and reads back as none, read in
+`setuptools._core_metadata` 84.2.1) as not stated: `setup.py`,
+`setup.cfg` (after a directive), the in-tree `PKG-INFO`/`METADATA`, an
+sdist's `PKG-INFO` and archived `[project]` table, `[tool.poetry]`. So
+the other source's version is written, no record is held (typed or
+`conflict/1`) and no `WARNING:` is given; with three sources the record
+holds the real two. Alone, the word gives no version, as a name stated
+`UNKNOWN` gives none (the stand-in rule). Silent, as the name's and the
+author's placeholder are: a source's placeholder is no instruction set
+aside. `[project].version` and the Hatchling hook refuse the word (not
+PEP 440), so they cannot meet it. The before and after table is in
+[pull-requests.md](pull-requests.md#q15-c-as-built).
+
+Open, not ruled (the owner was not asked):
+
+- a dependency's version: an installed distribution's `Version:
+  UNKNOWN` (a legacy `.egg-info` in the environment, `loom env` and the
+  installed dependency route) and a lock entry's version are read as
+  stated;
+- a wheel's own `METADATA` `Version: UNKNOWN` (`loom wheel`, the
+  PEP 770 cross-check): read as stated;
+- other words (`N/A`, `none`, any case of `unknown`) and an empty value
+  (Q16);
+- a `setup.py` `name='UNKNOWN'` against a real `setup.cfg` name: still
+  a typed conflict with `UNKNOWN` `selected` (the setuptools route does
+  not classify a name).
 
 ## Step 8 Q16. An empty stated value as a candidate (open)
 

@@ -154,3 +154,9 @@ stand-in mark is always kept.
 
 A conflict record on a project field names each candidate's source by its
 claim string (`Source: setup.py | Kind: manifest | Location: version | ...`).
+
+A version stated as `UNKNOWN` (exactly, in upper case) states none: in
+`setup.py`, `setup.cfg`, an `.egg-info` or `.dist-info` beside the project,
+an sdist's `PKG-INFO` or `[project]` table, or `[tool.poetry]`. Another
+source's version is written, with no conflict record and no `WARNING:`;
+with none, the SBOM has no version. `0.0.0` and `unknown` are versions.
