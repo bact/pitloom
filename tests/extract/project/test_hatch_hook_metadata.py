@@ -66,9 +66,7 @@ def test_metadata_from_hatchling_maps_dependencies() -> None:
     hatch_meta = _fake_hatch_metadata(core={"dependencies": ["requests>=2.0", "click"]})
     metadata = metadata_from_hatchling(hatch_meta, Path("."))
     assert metadata.dependencies == ["requests>=2.0", "click"]
-    assert metadata.provenance["dependencies"] == (
-        "Source: Hatchling build backend | Field: project.dependencies"
-    )
+    assert metadata.provenance["dependencies"] == _hatch_entry("project.dependencies")
 
 
 def test_metadata_from_hatchling_declared_empty_authors_no_copyright_text() -> None:

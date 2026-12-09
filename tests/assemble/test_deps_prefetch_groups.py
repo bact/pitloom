@@ -110,7 +110,8 @@ def test_prefetch_fetches_the_grouped_keys_and_the_resolution_runs_once(
 
     graph = json.loads(exporter.to_json())["@graph"]
     built = {
-        (canonicalize_name(e["name"]), e["software_packageVersion"])
+        # No version written: the prefetch still keys the package `unknown`.
+        (canonicalize_name(e["name"]), e.get("software_packageVersion", "unknown"))
         for e in graph
         if e.get("type") == "software_Package" and e["name"] != project.name
     }

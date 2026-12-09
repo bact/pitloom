@@ -69,7 +69,7 @@ _LICENSE_TAG = "SPDX-License-Identifier"
 def _stand_in_pointer(package_file: ProjectFile) -> LfsPointer | None:
     """The Git LFS pointer of a checkout's *package_file*, recorded by its
     ``oid`` (no SHA-512 read), else ``None``: an archive's pointer keeps
-    its own digests (:func:`~pitloom.core.project.digest_fields`)."""
+    its own digests (:func:`~pitloom.core.file_hash.digest_fields`)."""
     if package_file.digest_sha512 is not None:
         return None
     return package_file.lfs_pointer

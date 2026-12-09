@@ -54,7 +54,6 @@ _UNSEEN = {
     "assemble/spdx3/provenance_acquisition.py",
     "core/legacy_entry.py",
     "core/legacy_licence_entry.py",
-    "core/lock_origin.py",
 }
 
 
@@ -79,6 +78,7 @@ _READ_ONLY = frozenset(
         "lfs_pointer",
         "member_count",
         "one_weight_per_feature",
+        "parsed_author_list",
         "semver_bit_packed",
         "tensor_element_sum",
     }
@@ -93,11 +93,11 @@ def test_every_method_of_the_code_is_mapped() -> None:
     assert {where.rsplit(":", 1)[0] for where in unseen} == _UNSEEN
     assert not {normalise_legacy_method(m) for m in found} - _MAPPED
     assert not _documented() - _MAPPED
-    assert len(_documented()) == 20
+    assert len(_documented()) == 19
 
 
 def test_no_method_row_is_stale() -> None:
-    """A mapped value is written by the code, still (the 26 of the docs),
+    """A mapped value is written by the code, still (the 25 of the docs),
     but the rows kept to read an earlier release's text."""
     text = "\n".join(
         p.read_text(encoding="utf-8")

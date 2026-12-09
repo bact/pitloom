@@ -11,16 +11,21 @@ import dataclasses
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, ClassVar, NamedTuple, TypedDict
+from typing import Any, ClassVar, NamedTuple
 
 from pitloom.core import field_conflict
-from pitloom.core.claim import KIND_MANIFEST, Claim, SourceKind
+from pitloom.core.claim import KIND_MANIFEST, Claim, SourceKind, SourceOutcome
 from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim
-from pitloom.core.file_hash import FileDigests, HexDigests
+from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import PLAIN_FORM, legacy_claim_entry
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lfs_pointer import LfsPointer
-from pitloom.core.lock_origin import LockOrigin, lock_provenance, lock_seed_text
+from pitloom.core.lock_origin import (
+    LockOrigin,
+    lock_outcomes,
+    lock_provenance,
+    lock_seed_text,
+)
 
 # The archive extensions an sdist is distributed as.
 SDIST_EXTENSIONS = (".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".zip")
@@ -71,7 +76,8 @@ class ProjectFile:
             ``pitloom.core._models_wheel.get_wheel_files(skip_merkle_root=True)``,
             which skips per-file hashing entirely. For a Git LFS pointer
             in a checkout, the pointer's ``oid``: the content's SHA-256
-            as the pointer states it (see :func:`digest_fields`).
+            as the pointer states it (see
+            :func:`~pitloom.core.file_hash.digest_fields`).
         digest_sha512: Hex-encoded SHA-512 digest of the same read;
             ``None`` when ``digest_sha256`` is, and for a pointer whose
             ``oid`` stands in (no SHA-512 of the content was read).
@@ -141,34 +147,6 @@ class ProjectFile:
         return self.digest_sha256
 
 
-class DigestFields(TypedDict):
-    """The digest fields of a :class:`ProjectFile`, from one read
-    (:func:`digest_fields`); a :class:`PhantomDependency` takes the two
-    digests from its file one by one."""
-
-    digest_sha256: str
-    digest_sha512: str | None
-    lfs_pointer: LfsPointer | None
-
-
-def digest_fields(digests: FileDigests, *, bytes_as_is: bool = False) -> DigestFields:
-    """*digests* as the keyword arguments of a :class:`ProjectFile`: every
-    constructor that hashed the file's bytes sets them through here.
-
-    A Git LFS pointer records its ``oid`` as the SHA-256 and no SHA-512
-    (the content was not read), unless *bytes_as_is*: an archive, or a
-    build that packages the tree, ships the pointer text itself, so its
-    own digests stay (they match the wheel's ``RECORD``). Either way
-    ``lfs_pointer`` says what the pointer states.
-    """
-    recorded = digests.hex() if bytes_as_is else digests.stated()
-    return DigestFields(
-        digest_sha256=recorded.sha256,
-        digest_sha512=recorded.sha512,
-        lfs_pointer=digests.lfs_pointer,
-    )
-
-
 class FilesOrigin(NamedTuple):
     """How a document's file list was produced: scanned under
     *project_dir*, or read from an *archive* (a wheel; with *sdist*, an
@@ -211,6 +189,9 @@ class PhantomDependency:
         digest_sha256: Hex-encoded SHA-256 digest of the binary file contents.
         digest_sha512: Hex-encoded SHA-512 digest of the same contents.
         version: Inferred version of the binary, if any.
+        vendored: Whether it was found in a directory a vendoring tool
+            writes (``<package>.libs/``, ``.dylibs/``), not only by its
+            suffix.
     """
 
     name: str
@@ -218,6 +199,7 @@ class PhantomDependency:
     digest_sha256: str | None = None
     digest_sha512: str | None = None
     version: str | None = None
+    vendored: bool = False
 
 
 @dataclass
@@ -270,6 +252,10 @@ class ProjectMetadata:
     #: The source kind of :attr:`dependencies_origin`'s file, recorded with
     #: it (``None`` with it; read as ``manifest`` when not recorded).
     dependencies_kind: SourceKind | None = None
+    #: The claims of ``provenance["dependencies"]``, recorded with
+    #: :attr:`dependencies_origin` (one per file, its keys a location);
+    #: empty when none was recorded.
+    dependencies_claims: tuple[Claim, ...] = ()
     #: The files, relative to the project directory as the project lists
     #: them, the dependencies were read from (a requirements file
     #: ``[tool.setuptools.dynamic]`` or ``setup.cfg``'s ``file:`` names):
@@ -323,37 +309,44 @@ class ProjectMetadata:
         return dataclasses.replace(self, **fresh_containers, **changes)
 
     def record_dependencies_origin(
-        self, origin: FieldOrigin, kind: SourceKind = KIND_MANIFEST
+        self,
+        origin: FieldOrigin,
+        kind: SourceKind = KIND_MANIFEST,
+        *,
+        claims: tuple[Claim, ...] = (),
     ) -> None:
         """Record *origin*, a file of the kind *kind*, as where
         ``dependencies`` is stated: the typed fact and its provenance
-        string, together."""
+        entry in the claim form, together. *claims*: the entry's claims
+        when they are not *origin*'s one (several files; keys of one file
+        as a location); *origin* then holds their labels and keys joined.
+
+        Raises:
+            pitloom.core.internal_error.InternalError: A claim breaks a
+                rule of the claim model (a writer's constant).
+        """
         self.dependencies_origin = origin
         self.dependencies_kind = kind
-        self.provenance["dependencies"] = legacy_claim_entry(
-            self._dependencies_claim(origin), PLAIN_FORM
+        self.dependencies_claims = claims or (
+            stated_claim("dependencies", origin_source(origin, kind)),
         )
+        self.provenance["dependencies"] = claims_entry(*self.dependencies_claims)
 
-    def _dependencies_claim(self, origin: FieldOrigin) -> Claim:
-        """The claim *origin* states ``dependencies``, its file of the kind
-        recorded with it."""
-        kind = self.dependencies_kind or KIND_MANIFEST
-        return stated_claim("dependencies", origin_source(origin, kind))
-
-    def stated_dependencies_claim(self) -> Claim | None:
-        """The claim behind ``provenance["dependencies"]`` while that string
-        is still the one recorded (:meth:`stated_dependencies_origin`)."""
-        origin = self.stated_dependencies_origin()
-        return None if origin is None else self._dependencies_claim(origin)
+    def stated_dependencies_claims(self) -> tuple[Claim, ...] | None:
+        """The claims behind ``provenance["dependencies"]`` while that
+        entry is still the one recorded (:meth:`stated_dependencies_origin`)."""
+        if self.stated_dependencies_origin() is None:
+            return None
+        return self.dependencies_claims
 
     def stated_dependencies_origin(self) -> FieldOrigin | None:
-        """:attr:`dependencies_origin` when the provenance string is still
-        the one recorded with it, else ``None`` (the string was set or
+        """:attr:`dependencies_origin` when the provenance entry is still
+        the one recorded with it, else ``None`` (the entry was set or
         removed since)."""
         origin = self.dependencies_origin
-        if origin is None:
+        if origin is None or not self.dependencies_claims:
             return None
-        entry = legacy_claim_entry(self._dependencies_claim(origin), PLAIN_FORM)
+        entry = claims_entry(*self.dependencies_claims)
         same = self.provenance.get("dependencies") == entry
         return origin if same else None
 
@@ -372,6 +365,14 @@ class ProjectMetadata:
             return None
         same = self.provenance.get("locked_dependencies") == lock_provenance(origin)
         return origin if same else None
+
+    def lock_source_outcomes(self) -> tuple[SourceOutcome, ...]:
+        """The outcomes of the lock source of ``locked_dependencies`` for
+        its entries it could not use
+        (:func:`~pitloom.core.lock_origin.lock_outcomes`), while its entry
+        is the one recorded (:meth:`stated_lock_origin`); else none."""
+        origin = self.stated_lock_origin()
+        return () if origin is None else lock_outcomes(origin)
 
     def locked_dependencies_seed(self) -> str | None:
         """What the lock source adds to the seed of the document id
@@ -397,8 +398,8 @@ class ProjectMetadata:
 #:   sharing its ``provenance["locked_dependencies"]`` record so hashes stay
 #:   bound to the winning lock-derived dependency set and never drift.
 #: - ``locked_dependencies_origin``: the same record as typed facts.
-#: - ``dependencies_origin``, ``dependencies_kind``: ``provenance["dependencies"]``
-#:   as typed facts.
+#: - ``dependencies_origin``, ``dependencies_kind``, ``dependencies_claims``:
+#:   ``provenance["dependencies"]`` as typed facts.
 #:
 #: Consulted by :func:`merge_project_metadata`'s "explicitly declared" check
 #: so it looks up the key extractors actually use instead of a field name
@@ -409,6 +410,7 @@ _PROVENANCE_KEY_ALIASES: dict[str, str] = {
     "locked_dependencies_origin": "locked_dependencies",
     "dependencies_origin": "dependencies",
     "dependencies_kind": "dependencies",
+    "dependencies_claims": "dependencies",
 }
 
 

@@ -5,24 +5,32 @@
 
 """Extractor for deployed environments using ``pipdeptree --json``.
 
-The two entries that name pipdeptree are typed claims written as today's
-strings through :func:`~pitloom.core.legacy_entry.claim_entry`: the
-root's ``dependencies`` (:func:`tree_claim`, Pitloom's own look at the
-environment) and each package's ``package`` (:func:`package_claim`, the
-distribution's own metadata, relayed).
+Every entry is a claim naming pipdeptree in ``Tool``: the root's
+``dependencies`` (:func:`tree_claim`, Pitloom's own finding of the
+packages no other requires) and each package's name, version and
+``dependency`` (:func:`package_entries`).
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import subprocess  # nosec B404
 import sys
+from importlib.metadata import PackageNotFoundError
 from typing import Any
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.technique_names import TECHNIQUE_INSTALLED_REQUIREMENT_MATCH
+from pitloom.core.dependency_claims import DEPENDENCY, environment_version_claim
+from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import PLAIN_FORM, legacy_claim_entry, stand_in_mark
+from pitloom.core.legacy_entry import (
+    claims_entry,
+    stand_in_mark,
+)
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.log_masking import masked_lines
 from pitloom.messages.dependencies import (
     NO_DEPENDENCY_KEY,
@@ -39,40 +47,89 @@ from pitloom.messages.dependencies import (
 _ROOT_NAME = "deployed-environment"
 _ROOT_VERSION = "0.0.0"
 _ROOT_DESCRIPTION = "Deployed Python environment"
-#: The labels of the tree and of each package in today's entries.
+#: The label of the tree and of each package's claims.
 _PIPDEPTREE = "pipdeptree"
-_PIPDEPTREE_PACKAGE = "pipdeptree (deployed environment)"
 
 
 def tree_claim() -> cm.Claim:
-    """The claim behind the root's ``dependencies``: the packages of the
-    environment and the requirements between them, as pipdeptree reports
-    them; ``sbom-tool``, ``measured``, ``derived``."""
+    """The claim behind the root's ``dependencies``: the packages no other
+    package of the environment requires, found by Pitloom in pipdeptree's
+    report; ``sbom-tool``, ``measured``, ``derived``, no technique (a word
+    for Pitloom's own walk of the tree is open for step 9)."""
     return cm.Claim(
         field="dependencies",
         source=cm.SourceRef(label=_PIPDEPTREE, kind=cm.KIND_ENVIRONMENT),
         asserter=cm.SBOM_TOOL,
         method=cm.DERIVED,
+        tool=pipdeptree_tool(),
         basis=cm.MEASURED,
     )
 
 
-def package_claim() -> cm.Claim:
-    """The claim behind each package's ``package`` entry: the
-    distribution's own metadata as pipdeptree relays it; ``originator``,
-    ``declared``, read."""
-    return cm.Claim(
-        field="package",
-        source=cm.SourceRef(label=_PIPDEPTREE_PACKAGE, kind=cm.KIND_ENVIRONMENT),
+def pipdeptree_tool() -> str:
+    """The ``Tool`` of pipdeptree: ``pipdeptree <version>`` as installed,
+    the name alone when its version cannot be read."""
+    try:
+        return backend_tool(_PIPDEPTREE)
+    except PackageNotFoundError:
+        return _PIPDEPTREE
+
+
+def _edge_claim(name: str, tool: str, *, required: bool) -> cm.Claim:
+    """The claim of how the package *name* came to be listed: required by
+    another package (a requirement in its installed metadata matched to
+    *name* by pipdeptree: ``matched``, ``installed-requirement-match``,
+    ``detected``), else listed under the root because no package requires
+    it (Pitloom's own finding: ``derived``, ``measured``, no technique)."""
+    claim = cm.Claim(
+        field=DEPENDENCY,
+        source=cm.SourceRef(label=_PIPDEPTREE, kind=cm.KIND_ENVIRONMENT),
+        package=name,
+        asserter=cm.SBOM_TOOL,
+        method=cm.DERIVED,
+        tool=tool,
+        basis=cm.MEASURED,
+    )
+    if required:
+        claim = dataclasses.replace(
+            claim,
+            method=cm.MATCHED,
+            technique=TECHNIQUE_INSTALLED_REQUIREMENT_MATCH,
+            basis=cm.DETECTED,
+        )
+    return claim
+
+
+def package_entries(
+    written: str, name: str, version: str, *, required: bool
+) -> dict[str, str]:
+    """The ``name``, ``version`` (when pipdeptree gave one: *version* not
+    the stand-in ``unknown``) and ``dependency`` entries of the package
+    *name* of the environment, each naming pipdeptree in ``Tool``. The name
+    is the distribution's own (*written*, pipdeptree's ``package_name``),
+    relayed (``originator``, ``declared``, read) and written as its PEP 503
+    name: ``Change: form`` when that differs from *written*. The version is
+    read from the environment (``environment-inspection``). *required*:
+    another package of the environment requires it (:func:`_edge_claim`)."""
+    tool = pipdeptree_tool()
+    named = cm.Claim(
+        field="name",
+        source=cm.SourceRef(label=_PIPDEPTREE, kind=cm.KIND_ENVIRONMENT),
+        package=name,
         asserter=cm.ORIGINATOR,
+        tool=tool,
         basis=cm.DECLARED,
     )
-
-
-def package_entry() -> str:
-    """:func:`package_claim` as today's entry,
-    ``Source: pipdeptree (deployed environment)``."""
-    return legacy_claim_entry(package_claim(), PLAIN_FORM)
+    if written != name:
+        named = dataclasses.replace(
+            named, change=cm.ChangeSteps(kinds=(cm.CHANGE_FORM,))
+        )
+    entries: dict[str, str] = {"name": claims_entry(named)}
+    if version != UNKNOWN_VERSION:
+        found = environment_version_claim(name, _PIPDEPTREE, tool)
+        entries["version"] = claims_entry(found)
+    entries[DEPENDENCY] = claims_entry(_edge_claim(name, tool, required=required))
+    return entries
 
 
 def root_stand_ins() -> tuple[cm.StandIn, ...]:
@@ -192,7 +249,7 @@ def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
     provenance: dict[str, str] = {
         stand_in.field: stand_in_mark(stand_in) for stand_in in root_stand_ins()
     }
-    provenance["dependencies"] = legacy_claim_entry(tree_claim(), PLAIN_FORM)
+    provenance["dependencies"] = claims_entry(tree_claim())
     metadata.provenance = provenance
 
     # The assembler consumes pipdeptree's flat package list directly.

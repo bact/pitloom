@@ -100,9 +100,9 @@ def test_hook_bundled_binary_produces_phantom_dependency() -> None:
 
         packages = [e for e in graph if e.get("type") == "software_Package"]
         phantom_pkg = next(p for p in packages if p["name"] == "libfoo-abc123")
-        assert phantom_pkg["comment"].startswith(
-            "Metadata provenance: package: Phantom dependency"
-        )
+        # In a vendoring tool's directory: a name and a bundled-library edge.
+        assert phantom_pkg["comment"].startswith("Metadata provenance/2: name: ")
+        assert "Technique: bundled-library" in phantom_pkg["comment"]
 
         main_package = next(p for p in packages if p["name"] == "testpkg")
         relationships = [

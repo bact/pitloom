@@ -45,7 +45,7 @@ def test_read_pyproject_populates_locked_dependencies() -> None:
 
     assert metadata.locked_dependencies
     assert metadata.provenance["locked_dependencies"] == (
-        "Source: poetry.lock | Method: resolved_lockfile"
+        "Source: poetry.lock | Kind: lock-file | Asserter: originator | Basis: declared"
     )
 
 
@@ -95,7 +95,8 @@ def test_read_pyproject_pep621_project_with_minimal_poetry_still_reads_lock(
         assert metadata.name == "pkg"
         assert metadata.locked_dependencies == ["requests==2.31.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: poetry.lock | Method: resolved_lockfile"
+            "Source: poetry.lock | Kind: lock-file"
+            " | Asserter: originator | Basis: declared"
         )
         assert "could not be parsed" not in caplog.text  # [project] names it
 
@@ -128,7 +129,7 @@ def test_real_world_pendulum_hybrid_project_and_tool_poetry_tables() -> None:
     assert metadata.name == "pendulum"
     assert metadata.locked_dependencies
     assert metadata.provenance["locked_dependencies"] == (
-        "Source: poetry.lock | Method: resolved_lockfile"
+        "Source: poetry.lock | Kind: lock-file | Asserter: originator | Basis: declared"
     )
 
 
@@ -141,7 +142,7 @@ def test_real_world_cleo_tool_poetry_only() -> None:
     assert metadata.name == "cleo"
     assert metadata.locked_dependencies
     assert metadata.provenance["locked_dependencies"] == (
-        "Source: poetry.lock | Method: resolved_lockfile"
+        "Source: poetry.lock | Kind: lock-file | Asserter: originator | Basis: declared"
     )
 
 
@@ -155,7 +156,7 @@ def test_real_world_pastel_tool_poetry_only() -> None:
     assert metadata.name == "pastel"
     assert metadata.locked_dependencies == []
     assert metadata.provenance["locked_dependencies"] == (
-        "Source: poetry.lock | Method: resolved_lockfile"
+        "Source: poetry.lock | Kind: lock-file | Asserter: originator | Basis: declared"
     )
 
 
@@ -176,5 +177,5 @@ def test_real_world_tomlkit_has_no_main_group_dependencies() -> None:
     assert metadata.name == "tomlkit"
     assert metadata.locked_dependencies == []
     assert metadata.provenance["locked_dependencies"] == (
-        "Source: poetry.lock | Method: resolved_lockfile"
+        "Source: poetry.lock | Kind: lock-file | Asserter: originator | Basis: declared"
     )

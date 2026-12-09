@@ -164,8 +164,8 @@ CREDENTIALS_UNSAFE: Final = Message(
     code="credentials-unsafe",
     condition="unsafe",
     lines=(WEAK_LINE,),
-    summary="A URL-typed value the SBOM states (a dependency's direct URL, a "
-    "project URL, a download location) holds what may be a credential "
+    summary="A URL-typed value the SBOM states (a project URL, a download "
+    "location; a dependency's direct URL is not stated) holds what may be a credential "
     "only: a query parameter named code, session, ticket, sid or otp, "
     "another whose name ends in _key, or a user name alone on an ssh or git "
     "URL (git@). Pitloom never rewrites a value: one that holds a "
@@ -248,8 +248,9 @@ CREDENTIALS_UNSAFE_WRITTEN: Final = Message(
         WRITTEN_LIBRARY_LINE,
         WRITTEN_OVERRIDES_LINE,
     ),
-    summary="A URL-typed value the SBOM states (a dependency's direct URL, "
-    "a download location, a PURL, an external reference's locator) holds a "
+    summary="A URL-typed value the SBOM states (a download location, a PURL, "
+    "an external reference's locator; a dependency's direct URL is not "
+    "stated) holds a "
     "user name or password, a query parameter named like a secret, an "
     "access token's shape, an scp-style address with a password, or a "
     "query nested or encoded too deeply to read, and the run is in the warn "
@@ -292,8 +293,9 @@ CREDENTIALS_UNSAFE_REFUSED: Final = Message(
         REFUSED_OVERRIDES_LINE,
         REFUSED_COUNT_LINE,
     ),
-    summary="A URL-typed value the SBOM would state (a dependency's direct "
-    "URL, a download location, a PURL, an external reference's locator) "
+    summary="A URL-typed value the SBOM would state (a download location, a "
+    "PURL, an external reference's locator; a dependency's direct URL is "
+    "not stated) "
     "holds a user name or password, a query parameter named like a secret, "
     "an access token's shape, an scp-style address with a password, or a "
     "query nested or encoded too deeply to read, and the run is in the "

@@ -38,7 +38,6 @@ __all__ = [
     "SETUP_PY",
     "Located",
     "files_entry",
-    "joint_entry",
     "option_claim",
     "option_entry",
     "split_claim",
@@ -108,19 +107,6 @@ def files_entry(field: str, options: list[Located], *, split: bool) -> str:
     return claims_entry(*found)
 
 
-def option_entry(claim: cm.Claim, origin: FieldOrigin, *, split: bool = False) -> str:
-    """*claim* as today's entry, ``Field`` the text of *origin*; *split*:
-    the value was split into several authors (``parsed``, ``list-split``)."""
-    return legacy_claim_entry(
-        split_claim(claim) if split else claim, LegacyForm(field=origin.field)
-    )
-
-
-def joint_entry(field: str, files: list[str], texts: list[str], *, split: bool) -> str:
-    """The entry of *field* built from options of both files, as today: one
-    source naming *files*, ``Field`` the *texts* joined. Its two claims (one
-    per file) and its location list wait for the output change; the claim
-    here has no location."""
-    source = cm.SourceRef(label=", ".join(files), kind=cm.KIND_MANIFEST)
-    claim = stated_claim(field, source)
-    return option_entry(claim, FieldOrigin(source.label, ", ".join(texts)), split=split)
+def option_entry(claim: cm.Claim, origin: FieldOrigin) -> str:
+    """*claim* as today's entry, ``Field`` the text of *origin*."""
+    return legacy_claim_entry(claim, LegacyForm(field=origin.field))

@@ -64,6 +64,8 @@ _WHEN = "2026-01-01T00:00:00Z"
 _NS = "https://ids.example/ns"
 HOME = "https://b:T0KEN@e.example/h?api_key=S3CRET"
 DEP = "foo @ https://a:S3CRET@h.example/x.whl?token=T0KEN"
+#: A second value: a direct reference's URL is not in the SBOM.
+SOURCE = "https://c:S3CRET@s.example/src?token=T0KEN"
 #: A fingerprint as a refusal prints it.
 _OFFERED = re.compile(r", (sha256:[0-9a-f]{16})\); remove it")
 #: The ``refuse`` mode, nothing accepted.
@@ -116,6 +118,7 @@ def _project(tmp: Path, accept: str = "") -> Path:
         'build-backend = "hatchling.build"\n'
         "[project]\nname = 'testpkg'\nversion = '0.1.0'\n"
         f"dependencies = ['{DEP}']\n[project.urls]\nHomepage = '{HOME}'\n"
+        f"Source = '{SOURCE}'\n"
         "[tool.hatch.metadata]\nallow-direct-references = true\n"
         f"[tool.pitloom]\n{accept}",
         encoding="utf-8",
@@ -126,7 +129,8 @@ def _project(tmp: Path, accept: str = "") -> Path:
 def _wheel(tmp: Path) -> Path:
     metadata = (
         "Metadata-Version: 2.4\nName: demo\nVersion: 1.0\n"
-        f"Project-URL: Homepage, {HOME}\nRequires-Dist: {DEP}\n"
+        f"Project-URL: Homepage, {HOME}\nProject-URL: Source, {SOURCE}\n"
+        f"Requires-Dist: {DEP}\n"
     )
     return write_wheel(tmp, metadata)
 

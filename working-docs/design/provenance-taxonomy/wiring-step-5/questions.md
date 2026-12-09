@@ -12,7 +12,9 @@ See also: [dependencies.md](dependencies.md) (the step page),
 [claims.md](claims.md), [hashes.md](hashes.md),
 [versions.md](versions.md),
 [stand-ins-and-silent-fields.md](stand-ins-and-silent-fields.md),
-[pull-requests.md](pull-requests.md).
+[pull-requests.md](pull-requests.md),
+[questions-output-change.md](questions-output-change.md) (the rulings
+and the open questions of the output change, PR #721).
 
 Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ("Names are singular", the last section of this page)

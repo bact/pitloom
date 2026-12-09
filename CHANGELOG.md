@@ -55,6 +55,12 @@ and this project adheres to
   file, keys singular (`property.*`, `originator`); no format version entry ([#717])
 - An AI model's `ai_informationAboutApplication` JSON keys are `input`, `output`;
   its properties `labels`, `archive_contents` are `label`, `archive_content` ([#717])
+- Dependency provenance is written as claims under singular keys; a skipped
+  lock entry is a `partial` outcome; no version where none was found ([#721])
+- A dependency has no `declared_constraint` entry: no element holds its
+  requirement text ([#721])
+- A credential in a dependency's direct URL is no longer written to the SBOM,
+  so no `credentials-unsafe` line fires for it ([#721])
 
 ### Fixed
 
@@ -71,6 +77,7 @@ and this project adheres to
 [#707]: https://github.com/bact/pitloom/pull/707
 [#712]: https://github.com/bact/pitloom/pull/712
 [#717]: https://github.com/bact/pitloom/pull/717
+[#721]: https://github.com/bact/pitloom/pull/721
 
 ## [0.25.2] - 2026-12-03
 

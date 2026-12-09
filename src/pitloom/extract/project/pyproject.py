@@ -35,7 +35,11 @@ from pitloom.extract._license import (
     apply_in_package_license_files,
 )
 from pitloom.extract._license_detect import read_license_members
-from pitloom.extract.lock.common import POETRY_LOCK_SOURCE_NAME
+from pitloom.extract.lock.common import (
+    POETRY_LOCK_SOURCE_NAME,
+    unusable_entries,
+    unusable_names,
+)
 from pitloom.extract.lock.poetry import extract_poetry_lock_dependencies
 from pitloom.extract.lock.poetry_hash import extract_poetry_lock_hashes
 from pitloom.extract.project._poetry_extras import (
@@ -332,11 +336,11 @@ def _try_read_poetry(
     poetry = read_poetry_section(data, project_dir / "pyproject.toml", quiet=quiet)
     if poetry is None or poetry == {}:
         return None
-    locked_dependencies = (
-        extract_poetry_lock_dependencies(project_dir)
-        if include_locked_dependencies
-        else None
-    )
+    locked_dependencies: list[str] | None = None
+    skipped: list[str] = []
+    if include_locked_dependencies:
+        with unusable_entries() as skipped:
+            locked_dependencies = extract_poetry_lock_dependencies(project_dir)
     if not read_fields:
         if locked_dependencies is None:
             return None
@@ -360,7 +364,11 @@ def _try_read_poetry(
     if locked_dependencies is not None:
         metadata.locked_dependencies = locked_dependencies
         metadata.record_lock_origin(
-            LockOrigin(POETRY_LOCK_SOURCE_NAME, "resolved_lockfile")
+            LockOrigin(
+                POETRY_LOCK_SOURCE_NAME,
+                "resolved_lockfile",
+                unusable=unusable_names(skipped),
+            )
         )
         hashes = extract_poetry_lock_hashes(project_dir, locked_dependencies)
         metadata.locked_dependency_hashes = hashes or {}

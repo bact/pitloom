@@ -47,19 +47,12 @@ _PROJECTS = {
     },
 }
 _EXPECTED = [
-    ("baz", "pkg:pypi/baz", "baz", "dependsOn", "runtime", None),
-    (
-        "foo-bar",
-        "pkg:pypi/foo-bar",
-        'foo-bar>=1; python_version > "3"',
-        "dependsOn",
-        "runtime",
-        None,
-    ),
+    ("baz", "pkg:pypi/baz", None, "dependsOn", "runtime", None),
+    ("foo-bar", "pkg:pypi/foo-bar", None, "dependsOn", "runtime", None),
     (
         "not-installed-x",
         "pkg:pypi/not-installed-x",
-        'not-installed-x; extra == "dev-x"',
+        None,
         "hasOptionalDependency",
         None,
         "extras: dev-x",
