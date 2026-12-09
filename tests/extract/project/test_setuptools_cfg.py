@@ -186,7 +186,10 @@ def test_read_setup_cfg_version_file_directive() -> None:
         (Path(d) / "VERSION").write_text("3.4.5\n")
         metadata, _ = read_setup_cfg(Path(d))
     assert metadata.version == "3.4.5"
-    assert "file_directive" in (metadata.provenance.get("version") or "")
+    assert metadata.provenance.get("version") == (
+        "Source: VERSION | Kind: package-file | Asserter: originator | "
+        "Technique: file-directive | Basis: declared"
+    )
 
 
 @pytest.mark.parametrize(
@@ -214,7 +217,8 @@ def test_version_file_directive_provenance_names_the_file_as_the_project_does(
     metadata, _ = read_setup_cfg(tmp_path)
     assert metadata.version == "3.4.5"
     assert metadata.provenance.get("version") == (
-        f"Source: {source} | Method: file_directive"
+        f"Source: {source} | Kind: package-file | Asserter: originator | "
+        "Technique: file-directive | Basis: declared"
     )
 
 
@@ -237,7 +241,11 @@ def test_read_setup_cfg_version_attr_directive() -> None:
         (Path(d) / "setup.cfg").write_text(content)
         metadata, _ = read_setup_cfg(Path(d))
     assert metadata.version == "9.8.7"
-    assert "attr_directive" in (metadata.provenance.get("version") or "")
+    assert metadata.provenance.get("version") == (
+        "Source: mypackage/__init__.py | Kind: package-file | "
+        "Location: __version__ | Asserter: originator | Method: parsed | "
+        "Technique: module-attribute | Basis: declared"
+    )
 
 
 def test_read_setup_cfg_version_attr_directive_src_layout() -> None:
@@ -329,7 +337,10 @@ def test_resolve_cfg_version_edge_cases(tmp_path: Path) -> None:
     assert _resolve_cfg_version("attr: no_dot_attribute", p) == (None, None)
     assert _resolve_cfg_version("unknown_directive: val", p) == (
         "unknown_directive: val",
-        "Source: setup.cfg | Field: metadata.version",
+        (
+            "Source: setup.cfg | Kind: manifest | Location: metadata.version | "
+            "Asserter: originator | Basis: declared"
+        ),
     )
 
 

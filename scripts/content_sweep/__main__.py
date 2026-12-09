@@ -41,6 +41,14 @@ exactly when it is 0: the corpus lists the failures that are the output),
 on either side. With ``--only`` or a smaller corpus, name what is expected
 (``--expect-writers ""`` for none).
 
+``--project`` runs the project-metadata sweep instead: the main package's
+provenance of the project corpus under four settings, every difference
+classified (``_cs_project_main.py``); ``--scratch-inputs`` adds a folder
+of scratch projects and wheels::
+
+    python scripts/content_sweep --project --base MAIN --head TREE --out OUT \\
+        --scratch-inputs SCRATCH
+
 ``--network`` adds two cases that reach a real Hugging Face Hub model and a
 real PyPI wheel (writers W5 and W9; every other run keeps the network
 blocked). A fetch that failed is exit 2, to run again.
@@ -78,6 +86,7 @@ from _cs_network import (  # noqa: E402
     failed_runs,
     fetched_objects,
 )
+from _cs_project_main import sweep as project_sweep  # noqa: E402
 from _cs_report import (  # noqa: E402
     Summary,
     changes_jsonl,
@@ -169,6 +178,18 @@ def _parser() -> argparse.ArgumentParser:
         help="allow --base and --head to be one directory (a self-check)",
     )
     parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument(
+        "--project",
+        action="store_true",
+        help="the project-metadata sweep (main package provenance) instead",
+    )
+    parser.add_argument(
+        "--scratch-inputs",
+        type=Path,
+        default=None,
+        metavar="DIR",
+        help="with --project: a folder of scratch projects and wheels to add",
+    )
     return parser
 
 
@@ -312,6 +333,8 @@ def _summary(
 
 
 def _sweep(args: argparse.Namespace) -> int:
+    if args.project:
+        return project_sweep(args, _run_trees)
     corpus_root = args.corpus_root.resolve()
     args.out.mkdir(parents=True, exist_ok=True)
     out = args.out.resolve()

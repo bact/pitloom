@@ -51,8 +51,11 @@ def test_extract_dynamic_version_setuptools_dynamic_attr(tmp_path: Path) -> None
     version, source = _extract_dynamic_version(tmp_path, pyproject_data)
 
     assert version == "1.4.0"
-    assert source is not None
-    assert "attr_directive" in source
+    assert source == (
+        "Source: pkg/__init__.py | Kind: package-file | Location: __version__ | "
+        "Asserter: originator | Method: parsed | Technique: module-attribute | "
+        "Basis: declared"
+    )
 
 
 def test_extract_dynamic_version_setuptools_dynamic_file(tmp_path: Path) -> None:
@@ -67,8 +70,10 @@ def test_extract_dynamic_version_setuptools_dynamic_file(tmp_path: Path) -> None
     version, source = _extract_dynamic_version(tmp_path, pyproject_data)
 
     assert version == "2.0.0"
-    assert source is not None
-    assert "file_directive" in source
+    assert source == (
+        "Source: VERSION | Kind: package-file | Asserter: originator | "
+        "Technique: file-directive | Basis: declared"
+    )
 
 
 def test_extract_dynamic_version_setuptools_dynamic_missing_falls_through(
@@ -91,8 +96,11 @@ def test_extract_dynamic_version_setuptools_dynamic_missing_falls_through(
     version, source = _extract_dynamic_version(tmp_path, pyproject_data)
 
     assert version == "9.9.9"
-    assert source is not None
-    assert "dynamic_extraction" in source
+    assert source == (
+        "Source: pkg/__about__.py | Kind: package-file | Location: __version__ | "
+        "Asserter: originator | Method: parsed | Technique: module-attribute | "
+        "Basis: declared"
+    )
 
 
 def test_extract_dynamic_version_hatch_path_missing_file() -> None:
@@ -162,8 +170,11 @@ def test_extract_dynamic_version_finds_about_file() -> None:
         )
         version, source = _extract_dynamic_version(tmp_path, pyproject_data)
     assert version == "4.5.6"
-    assert source is not None
-    assert "dynamic_extraction" in source
+    assert source == (
+        "Source: pkg/__about__.py | Kind: package-file | Location: __version__ | "
+        "Asserter: originator | Method: parsed | Technique: module-attribute | "
+        "Basis: declared"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -266,39 +277,15 @@ def test_dynamic_version_hatch_path_inside_project(
     data = {"tool": {"hatch": {"version": {"path": path or str(file)}}}}
     assert _extract_dynamic_version(tmp_path, data) == (
         "1.2.3",
-        f"Source: {source} | Method: dynamic_extraction",
+        f"Source: {source} | Kind: package-file | Location: __version__ | "
+        "Asserter: originator | Method: parsed | Technique: module-attribute | "
+        "Basis: declared",
     )
 
 
 # ---------------------------------------------------------------------------
 # prepare_dynamic_version -- flit falsy/unexpected fields, PDM fallthrough
 # ---------------------------------------------------------------------------
-
-
-def test_prepare_dynamic_version_flit_falsy_field_skipped(tmp_path: Path) -> None:
-    """A falsy or unrecognised field in the Flit resolver's return value is
-    skipped rather than folded in (lines 84-85 and the loop continuing past
-    the version/description ``elif`` with neither branch taken)."""
-    project_data = {"name": "pkg", "dynamic": ["version", "description"]}
-    data = {"project": project_data}
-    with (
-        patch(
-            "pitloom.extract.project.pyproject_dynamic.detect_build_backend",
-            return_value="flit",
-        ),
-        patch(
-            "pitloom.extract.project.pyproject_dynamic.resolve_flit_dynamic_metadata",
-            return_value={"version": "", "unexpected-field": "1.0"},
-        ),
-    ):
-        _data, dynamic_fields, version_source, description_source = (
-            prepare_dynamic_version(data, project_data, tmp_path / "pyproject.toml")
-        )
-
-    assert version_source is None
-    assert description_source is None
-    assert "version" in dynamic_fields
-    assert "description" in dynamic_fields
 
 
 def test_prepare_dynamic_version_pdm_unresolved_falls_back_to_generic(

@@ -24,8 +24,11 @@ from pitloom.core.claim import (
     DECLARED,
     FIELDS_KIND,
     FIELDS_SCHEMA_V2,
+    KIND_BUILD_BACKEND,
+    KIND_MANIFEST,
     ORIGINATOR,
     SOURCE_OUTCOME_KEY,
+    STAND_IN_MAP,
     Claim,
     ClaimText,
     SourceOutcome,
@@ -34,6 +37,7 @@ from pitloom.core.claim import (
     outcome_string,
     parse_claim_string,
 )
+from pitloom.core.claim.entry import ClaimEntry, StandInText, entry_claims
 from pitloom.core.evidence import EVIDENCE_KEY
 from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import parse_provenance_value
@@ -57,6 +61,13 @@ TRANSPARENT_SOURCES: frozenset[str] = frozenset(
         "hugging face hub",
     }
 )
+
+#: The source kinds of a transparent, re-readable manifest: a claim of one
+#: of them that says nothing but where its value was stated is dropped at
+#: the ``minimal`` detail (the kind does the work of the labels above for
+#: the claim form; a label of that set still counts for an area not yet
+#: flipped).
+TRANSPARENT_KINDS: frozenset[str] = frozenset({KIND_MANIFEST, KIND_BUILD_BACKEND})
 
 #: A dependency's installed copy, read for a project SBOM: a record of the
 #: local environment, which need not be the artifact the SBOM describes.
@@ -129,8 +140,9 @@ def provenance_escaped(
 
 def comment_provenance(provenance: dict[str, str]) -> dict[str, str]:
     """The entries of *provenance* the comment form writes: every entry of
-    today's form, and of the claim strings only those the ``minimal`` rule
-    keeps (:func:`_claim_is_high_signal`), at every detail level: the
+    today's form and every stand-in mark, and of the claim strings only
+    those the ``minimal`` rule keeps (:func:`_claim_is_high_signal`), at
+    every detail level: the
     ``Metadata provenance/2:`` line is the short form, the Annotation holds
     the full record."""
     return {
@@ -193,21 +205,28 @@ def _is_classifier(location: str) -> bool:
 
 
 def _claim_is_high_signal(text: ClaimText) -> bool:
-    """Whether the claim string *text* carries high signal: anything but a
-    plain statement of a transparent manifest, which is an ``originator``
-    claim, ``declared``, with no method, technique, change or superseded
-    value, a source of :data:`TRANSPARENT_SOURCES` and not read from the
-    ``classifiers``. A string that cannot be read whole is kept."""
-    parsed = parse_claim_string(text, field="")
-    found = parsed.claim
+    """Whether the entry *text* in the claim form carries high signal: one
+    of its claims does (:func:`_one_claim_is_high_signal`). A string that
+    cannot be read whole is kept."""
+    claims = entry_claims(text)
+    return claims is None or any(_one_claim_is_high_signal(c) for c in claims)
+
+
+def _one_claim_is_high_signal(found: Claim) -> bool:
+    """Whether *found* carries high signal: anything but a plain statement
+    of a transparent manifest, which is an ``originator`` claim,
+    ``declared``, with no method, technique, change or superseded value, a
+    source of a kind of :data:`TRANSPARENT_KINDS` (or a label of
+    :data:`TRANSPARENT_SOURCES`) and not read from the ``classifiers``."""
     source = found.source
-    if parsed.problems or source is None or _says_how(found):
+    if source is None or _says_how(found):
         return True
     if found.asserter != ORIGINATOR or found.basis != DECLARED:
         return True
-    return _is_classifier(
-        location_text(source.location) or ""
-    ) or not _names_transparent(_label_name(source.label))
+    transparent = source.kind in TRANSPARENT_KINDS or _names_transparent(
+        _label_name(source.label)
+    )
+    return _is_classifier(location_text(source.location) or "") or not transparent
 
 
 def _says_how(found: Claim) -> bool:
@@ -252,12 +271,13 @@ def is_license_concluded(entry: dict[str, str]) -> bool:
 def filter_high_signal(provenance: dict[str, str]) -> dict[str, str]:
     """Return the subset of provenance whose entries are high-signal, by
     the form of each: a claim string (:class:`pitloom.core.claim.ClaimText`)
-    by :func:`_claim_is_high_signal`, any other string by
-    :func:`_is_high_signal`."""
+    by :func:`_claim_is_high_signal`, a stand-in mark always (Pitloom made
+    the value), any other string by :func:`_is_high_signal`."""
     return {
         field: src
         for field, src in provenance.items()
-        if (
+        if isinstance(src, StandInText)
+        or (
             _claim_is_high_signal(src)
             if isinstance(src, ClaimText)
             else _is_high_signal(parse_provenance_value(src))
@@ -310,14 +330,21 @@ def encode_display(
     return DisplayStatement(encoder.encode(provenance, outcomes), False)
 
 
-def _claim_record(field: str, text: ClaimText) -> dict[str, str | list[str]]:
-    """The JSON record of the claim string *text*, the entry of *field*.
+def _claim_record(field: str, text: ClaimText) -> Any:
+    """The JSON record of *text*, the entry of *field*: the record of each
+    claim a :class:`~pitloom.core.claim.ClaimEntry` keeps (a list for
+    several), else of the claim string parsed.
 
     Raises:
         pitloom.core.internal_error.InternalError: *text* does not read
             whole: every claim string is Pitloom's own
             (:func:`pitloom.core.legacy_entry.claim_entry`).
     """
+    if isinstance(text, ClaimEntry):
+        records = [claim_record(claim) for claim in text.claims]
+        if len(records) == 1:
+            return records[0]
+        return records
     parsed = parse_claim_string(text, field=field)
     if parsed.problems:
         codes = ", ".join(p.code for p in parsed.problems)
@@ -332,16 +359,20 @@ def fields_statement(
 ) -> dict[str, Any]:
     """*provenance* as a version 2 ``fields`` statement: each claim string
     (:class:`~pitloom.core.claim.ClaimText`) as its record under
-    ``field``, every other entry parsed
+    ``field``, each stand-in mark (:class:`~pitloom.core.claim.StandInText`)
+    under ``stand_in``, every other entry parsed
     (:func:`~pitloom.core.provenance.parse_provenance_value`) under
     ``legacy``, and each of *outcomes*, in order, as its string
     (:func:`~pitloom.core.claim.outcome_string`) in the list
     ``source_outcome``; an empty map or list left out."""
     claims: dict[str, Any] = {}
     legacy: dict[str, Any] = {}
+    stand_ins: dict[str, str] = {}
     for field, src in provenance.items():
         if isinstance(src, ClaimText):
             claims[field] = _claim_record(field, src)
+        elif isinstance(src, StandInText):
+            stand_ins[field] = src.technique
         else:
             legacy[field] = parse_provenance_value(src)
     statement: dict[str, Any] = {"schema": schema_url, "kind": FIELDS_KIND}
@@ -349,6 +380,8 @@ def fields_statement(
         statement["field"] = claims
     if legacy:
         statement["legacy"] = legacy
+    if stand_ins:
+        statement[STAND_IN_MAP] = stand_ins
     if outcomes:
         statement[SOURCE_OUTCOME_KEY] = [outcome_string(o) for o in outcomes]
     return statement

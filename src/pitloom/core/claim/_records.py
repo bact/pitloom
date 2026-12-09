@@ -46,6 +46,7 @@ from pitloom.core.claim._vocab import (
     SourceKind,
     StandInTechnique,
 )
+from pitloom.core.internal_error import InternalError
 
 __all__ = [
     "Candidate",
@@ -75,6 +76,16 @@ class SourceRef:
     kind: SourceKind | None = None
     location: str | tuple[str, ...] | None = None
     container: str | None = None
+
+    def one_location(self) -> str | None:
+        """:attr:`location` of one address, for a writer that takes one key.
+
+        Raises:
+            pitloom.core.internal_error.InternalError: It is several keys.
+        """
+        if isinstance(self.location, tuple):
+            raise InternalError("a location of several keys where one is read")
+        return self.location
 
 
 @dataclass(frozen=True, kw_only=True)

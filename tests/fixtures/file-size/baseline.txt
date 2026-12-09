@@ -40,10 +40,8 @@
 518 tests/extract/lock/test_uv.py
 513 tests/extract/project/test_installed.py
 517 tests/extract/project/test_poetry_extras.py
-502 tests/extract/project/test_sdist.py
 523 tests/extract/project/test_sdist_config.py
 505 tests/extract/project/test_setuptools_dynamic.py
-518 tests/extract/project/test_setuptools_merge.py
 547 tests/extract/remote/hf_patches/_hf_patches_embeddings.py
 519 tests/extract/remote/hf_patches/_hf_patches_multimodal.py
 534 tests/extract/remote/hf_patches/_hf_patches_speech_audio.py

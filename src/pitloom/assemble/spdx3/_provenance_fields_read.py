@@ -25,6 +25,7 @@ from typing import Any, Final, Literal
 
 from pitloom.core.claim import (
     SOURCE_OUTCOME_KEY,
+    STAND_IN_MAP,
     V2_STATEMENT_KEYS,
     ParsedClaim,
     fields_statement_version,
@@ -40,7 +41,7 @@ _CLAIMS: Final = "field"
 _LEGACY: Final = "legacy"
 #: The maps of a version 2 statement; a statement with none left says
 #: nothing.
-_V2_MAPS: Final[tuple[str, ...]] = (_CLAIMS, _LEGACY, SOURCE_OUTCOME_KEY)
+_V2_MAPS: Final[tuple[str, ...]] = (_CLAIMS, _LEGACY, STAND_IN_MAP, SOURCE_OUTCOME_KEY)
 
 
 @dataclass(frozen=True)
@@ -90,14 +91,17 @@ class FieldsAnnotation:
         return found
 
     def drop(self, key: str) -> bool:
-        """Remove *key* from every map; a version 2 map left empty goes
-        (an empty map is never written). True when the statement holds no
-        entry any more: version 1, its ``fields`` empty; version 2, no map
-        left (``source_outcome`` included)."""
+        """Remove *key* from every map, its stand-in mark too; a version 2
+        map left empty goes (an empty map is never written). True when the
+        statement holds no entry any more: version 1, its ``fields`` empty;
+        version 2, no map left (``source_outcome`` included)."""
         for _claims, entries in self._maps():
             entries.pop(key, None)
         if self.version == 1:
             return not self.statement.get(_V1_MAP)
+        marks = self.statement.get(STAND_IN_MAP)
+        if isinstance(marks, dict):
+            marks.pop(key, None)
         for name in _V2_MAPS:
             if name in self.statement and not self.statement[name]:
                 del self.statement[name]

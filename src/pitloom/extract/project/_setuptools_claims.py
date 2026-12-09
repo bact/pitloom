@@ -21,14 +21,23 @@ See also: :mod:`pitloom.extract.project._setuptools_options`.
 from __future__ import annotations
 
 import dataclasses
+from typing import NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.field_origin import FieldOrigin, split_claim, stated_claim
-from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
+from pitloom.core.field_origin import (
+    FieldOrigin,
+    dotted_key,
+    located,
+    split_claim,
+    stated_claim,
+)
+from pitloom.core.legacy_entry import LegacyForm, claims_entry, legacy_claim_entry
 
 __all__ = [
     "SETUP_CFG",
     "SETUP_PY",
+    "Located",
+    "files_entry",
     "joint_entry",
     "option_claim",
     "option_entry",
@@ -41,13 +50,62 @@ SETUP_CFG = "setup.cfg"
 
 def option_claim(field: str, origin: FieldOrigin, location: str) -> cm.Claim:
     """The claim that the file of *origin* states *field* at *location*:
-    ``parsed`` for a ``setup.py`` keyword, ``read`` for a ``setup.cfg``
-    key."""
+    a ``setup.py`` keyword ``parsed``, ``call-keyword`` (ruled 2026-12-08),
+    a ``setup.cfg`` key ``read``."""
     source = cm.SourceRef(label=origin.file, kind=cm.KIND_MANIFEST, location=location)
     claim = stated_claim(field, source)
     if origin.file == SETUP_PY:
-        return dataclasses.replace(claim, method=cm.PARSED)
+        return dataclasses.replace(
+            claim, method=cm.PARSED, technique=cm.TECHNIQUE_CALL_KEYWORD
+        )
     return claim
+
+
+class Located(NamedTuple):
+    """One option's claim, its *file* and the *location* it was read at
+    (``metadata.author``, the keyword ``author``)."""
+
+    file: str
+    location: str
+    claim: cm.Claim
+
+    def at_part(self, label: str) -> Located:
+        """This option, a table (``metadata.project_urls``), at its part
+        *label*: ``metadata.project_urls.Source``, quoted as TOML quotes a
+        key."""
+        return Located(
+            self.file, dotted_key(*self.location.split("."), label), self.claim
+        )
+
+    def claim_of(self, field: str) -> cm.Claim:
+        """The claim of *field* at this option's location alone."""
+        return _at(self.claim, field, self.file, self.location)
+
+
+def _at(
+    claim: cm.Claim, field: str, file: str, location: str | tuple[str, ...] | None
+) -> cm.Claim:
+    """*claim* of *field*, that the manifest *file* states at *location*."""
+    source = cm.SourceRef(label=file, kind=cm.KIND_MANIFEST, location=location)
+    return dataclasses.replace(claim, field=field, source=source)
+
+
+def files_entry(field: str, options: list[Located], *, split: bool) -> str:
+    """The entry of *field* in the claim form, built from *options*: one
+    claim per file (``setup.py`` first), its location the keys of that file
+    read (a list for several), ``list-split`` when *split* (the value was
+    split into several authors)."""
+    found = []
+    for name in (SETUP_PY, SETUP_CFG):
+        same = [option for option in options if option.file == name]
+        if not same:
+            continue
+        keys = located(dict.fromkeys(option.location for option in same))
+        claim = _at(same[0].claim, field, name, keys)
+        if split:
+            claim = split_claim(claim)
+        found.append(claim)
+    return claims_entry(*found)
 
 
 def option_entry(claim: cm.Claim, origin: FieldOrigin, *, split: bool = False) -> str:

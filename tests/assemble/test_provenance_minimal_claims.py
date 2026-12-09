@@ -23,9 +23,14 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.assemble.spdx3._provenance_encoders import filter_high_signal
+from pitloom.assemble.spdx3._provenance_encoders import (
+    TRANSPARENT_KINDS,
+    filter_high_signal,
+)
 from pitloom.core.claim import (
+    DECLARED,
     LEGACY_MAPPINGS,
+    ORIGINATOR,
     READ,
     ChangeSteps,
     Claim,
@@ -164,6 +169,9 @@ _DIVERGING_ROWS: list[tuple[str, str | None, str]] = [
 ]
 
 
+DROPPED = "old-kept-new-dropped"
+
+
 def _outcome(row: LegacyMapping, label: str) -> str | None:
     old = _kept(f"Source: {label} | Method: {row.legacy}")
     new = _kept(_marked(_claim_of_row(row, label)))
@@ -172,12 +180,32 @@ def _outcome(row: LegacyMapping, label: str) -> str | None:
     return "old-kept-new-dropped" if old else "old-dropped-new-kept"
 
 
+def _plain_manifest_row(row: LegacyMapping) -> bool:
+    """Whether the claim of *row* is a plain statement of a transparent
+    manifest by its kind alone: ``originator``, ``declared``, read, no
+    technique."""
+    return (
+        row.source_kind in TRANSPARENT_KINDS
+        and row.asserter == ORIGINATOR
+        and row.basis == DECLARED
+        and row.method_class == READ
+        and row.technique is None
+    )
+
+
 def test_the_two_rules_agree_on_every_claim_row_but_the_listed() -> None:
     assert len(_CLAIM_ROWS) >= 33
+    # both branches reached: a plain manifest row, and one saying how
+    manifest = [r for r in _CLAIM_ROWS if r.source_kind in TRANSPARENT_KINDS]
+    assert {_plain_manifest_row(r) for r in manifest} == {True, False}
     diverging: set[tuple[str, str | None, str]] = set()
     for row in _CLAIM_ROWS:
+        # a plain statement of a kind of transparent manifest is dropped,
+        # whatever the label; a row saying how (licenseid_detection's
+        # manifest variant: matched, license-text) is kept by both rules
+        same = DROPPED if _plain_manifest_row(row) else None
         for label in _OTHER_LABELS:
-            assert _outcome(row, label) is None, row
+            assert _outcome(row, label) == same, row
         for label in _TRANSPARENT_LABELS:
             if (outcome := _outcome(row, label)) is not None:
                 diverging.add((row.legacy, row.variant, outcome))

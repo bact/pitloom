@@ -3,17 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The claim model: one value recorded for one field of one element, with
-its facets (Source, Asserter, Basis, Method, Change), and the records
-about several claims (value strength, conflict).
-
-Each ``_`` module holds one part (vocabularies, records, techniques,
-reasons, defaults, checks and problems, the claim and outcome strings,
-the marker of a claim string, the ``fields`` statements, today's
-values); import their public names from here, never from a ``_`` module,
-outside this package. The content facts and a model file's source
-outcome are written in the claim form, the other areas in today's form;
-readers tell the two apart by :class:`ClaimText` and the comment's prefix.
+"""The claim model: one value for one field of one element, its facets,
+and the records about several claims. The ``_`` modules hold the parts;
+import their public names from here only (and
+:mod:`pitloom.core.claim.entry`). See also: the provenance taxonomy pages.
 """
 
 from __future__ import annotations
@@ -43,6 +36,7 @@ from pitloom.core.claim._fields import (
     FIELDS_KIND,
     FIELDS_SCHEMA_V1,
     FIELDS_SCHEMA_V2,
+    STAND_IN_MAP,
     V2_STATEMENT_KEYS,
     FieldsStatement,
     fields_statement_version,
@@ -96,6 +90,7 @@ from pitloom.core.claim._string import (
 )
 from pitloom.core.claim._techniques import (
     TECHNIQUE_BYTE_COUNT,
+    TECHNIQUE_CALL_KEYWORD,
     TECHNIQUE_CODE_LOOKUP,
     TECHNIQUE_CONTENT_HASH,
     TECHNIQUE_ELEMENT_COUNT,
@@ -104,11 +99,13 @@ from pitloom.core.claim._techniques import (
     TECHNIQUE_FORMAT_SIGNATURE,
     TECHNIQUE_LIST_SPLIT,
     TECHNIQUE_MODULE_ATTRIBUTE,
+    TECHNIQUE_MODULE_DOCSTRING,
     TECHNIQUE_PACKED_VERSION,
     TECHNIQUE_POINTER_OID,
     TECHNIQUE_STATED_LENGTH,
     TECHNIQUE_TENSOR_ELEMENT_SUM,
     TECHNIQUE_URL_PATH,
+    TECHNIQUE_VCS_TAG,
     TECHNIQUES,
     TECHNIQUES_BY_NAME,
     Technique,
@@ -423,6 +420,7 @@ __all__ = [
     "SOURCE_KINDS",
     "SOURCE_OUTCOME_KEY",
     "STAND_IN_CREATED",
+    "STAND_IN_MAP",
     "STAND_IN_NAME",
     "STAND_IN_ROOT",
     "STAND_IN_TECHNIQUES",
@@ -440,6 +438,7 @@ __all__ = [
     "TECHNIQUES",
     "TECHNIQUES_BY_NAME",
     "TECHNIQUE_BYTE_COUNT",
+    "TECHNIQUE_CALL_KEYWORD",
     "TECHNIQUE_CODE_LOOKUP",
     "TECHNIQUE_CONTENT_HASH",
     "TECHNIQUE_ELEMENT_COUNT",
@@ -450,11 +449,13 @@ __all__ = [
     "TECHNIQUE_LICENSE_TEXT",
     "TECHNIQUE_LIST_SPLIT",
     "TECHNIQUE_MODULE_ATTRIBUTE",
+    "TECHNIQUE_MODULE_DOCSTRING",
     "TECHNIQUE_PACKED_VERSION",
     "TECHNIQUE_POINTER_OID",
     "TECHNIQUE_STATED_LENGTH",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
     "TECHNIQUE_URL_PATH",
+    "TECHNIQUE_VCS_TAG",
     "Technique",
     "UNMAPPED_LEGACY",
     "V2_STATEMENT_KEYS",

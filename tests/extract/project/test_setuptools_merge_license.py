@@ -150,7 +150,8 @@ def test_setuptools_licence(
         ("version", "1.0", "2.0", ["2.0", "1.0"]),
         ("version", "1.0", "VERSION", None),  # not a literal: setup.cfg's used
         ("python_requires", ">= 3.8", ">=3.8", None),
-        ("python_requires", ">=3.8", ">=3.9", [">=3.9", ">=3.8"]),
+        # requires_python is gap-fill only: a differing one is no conflict
+        ("python_requires", ">=3.8", ">=3.9", None),
         ("python_requires", ">=3.8", "", None),  # empty: setup.cfg's kept
     ],
 )
@@ -166,6 +167,8 @@ def test_setup_py_overriding_a_real_value_is_a_conflict(
     assert (None if candidates is None else [c["value"] for c in candidates]) == (
         conflict
     )
+    if option == "python_requires":
+        assert metadata.requires_python == (py or cfg)
     if candidates:
         assert getattr(metadata, key) == candidates[0]["value"]
         assert [c["source"].split(" |")[0] for c in candidates] == [
@@ -218,7 +221,11 @@ def test_a_different_setup_py_name_is_a_conflict(
     )
 
 
-_CFG_AUTHOR = "Source: setup.cfg | Field: metadata.author/author_email"
+_CFG_AUTHOR = (
+    "Source: setup.cfg | Kind: manifest | Location: metadata.author | "
+    "Asserter: originator | Basis: declared"
+)
+_CFG_EMAIL = _CFG_AUTHOR.replace("metadata.author", "metadata.author_email")
 
 
 @pytest.mark.parametrize(
@@ -233,7 +240,7 @@ _CFG_AUTHOR = "Source: setup.cfg | Field: metadata.author/author_email"
             "author = UNKNOWN\nauthor_email = a@x.org",
             None,
             [{"email": "a@x.org"}],
-            _CFG_AUTHOR,
+            _CFG_EMAIL,
         ),
     ],
     ids=["weak-py", "weak-py-alone", "both-weak", "cfg", "cfg-email", "weak-name"],

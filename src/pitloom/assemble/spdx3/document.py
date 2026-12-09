@@ -55,6 +55,7 @@ from pitloom.assemble.spdx3._document_model import (
 )
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._main_authors import add_main_package_originators
+from pitloom.assemble.spdx3._main_package_provenance import held_project_provenance
 from pitloom.assemble.spdx3._package_ids import resolve_project_package_ids
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
 from pitloom.assemble.spdx3._run_record import add_run_record
@@ -254,7 +255,7 @@ def build(
             info_identity_unknown()
     emit_provenance(
         subject=main_package,
-        provenance=metadata.provenance,
+        provenance=held_project_provenance(metadata, main_package),
         creation_info=spdx_ci,
         doc_name=metadata.name,
         doc_uuid=doc_uuid,

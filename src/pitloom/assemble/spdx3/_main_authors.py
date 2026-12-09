@@ -29,6 +29,13 @@ def _author_identity(author: dict[str, str]) -> tuple[str | None, str | None]:
     return (name or "").strip() or None, (email or "").strip() or None
 
 
+def holds_originator(metadata: ProjectMetadata) -> bool:
+    """Whether an author of *metadata* has a name or an address: the main
+    package then has an ``originatedBy``
+    (:func:`add_main_package_originators`)."""
+    return any(any(_author_identity(author)) for author in metadata.authors)
+
+
 def add_main_package_originators(
     main_package: spdx3.software_Package,
     metadata: ProjectMetadata,

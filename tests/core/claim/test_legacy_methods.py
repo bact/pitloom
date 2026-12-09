@@ -54,8 +54,6 @@ _UNSEEN = {
     "core/legacy_entry.py",
     "core/legacy_licence_entry.py",
     "core/lock_origin.py",
-    "extract/project/_setup_cfg_directives.py",
-    "extract/project/pdm.py",
 }
 
 

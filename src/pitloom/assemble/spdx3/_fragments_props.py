@@ -176,13 +176,23 @@ def _comment_separator(first: str, second: str) -> str:
 
 
 def _merge_comment(canonical: spdx3.Element, canonical_val: Any, dup_val: Any) -> None:
-    if _is_empty(canonical_val):
-        if not _is_empty(dup_val):
-            canonical.comment = dup_val
+    """*canonical*'s comment once a duplicate's (*dup_val*) is merged into
+    it: the two joined, or the one given, each time read through
+    :func:`~pitloom.assemble.spdx3._fragments_flip.one_comment_form` (one
+    form per field; a field Pitloom no longer writes left out, ruled
+    2026-12-09); none when nothing is left."""
+    texts = [str(v) for v in (canonical_val, dup_val) if not _is_empty(v)]
+    if len(texts) == 2 and texts[0] != texts[1]:
+        merged = f"{texts[0]}{_comment_separator(*texts)}{texts[1]}"
+    elif texts:
+        merged = texts[0]
+    else:
         return
-    if not _is_empty(dup_val) and dup_val != canonical_val:
-        separator = _comment_separator(str(canonical_val), str(dup_val))
-        canonical.comment = one_comment_form(f"{canonical_val}{separator}{dup_val}")
+    kept = one_comment_form(merged)
+    if kept:
+        canonical.comment = kept
+    else:
+        del canonical.comment
 
 
 def _merge_list(

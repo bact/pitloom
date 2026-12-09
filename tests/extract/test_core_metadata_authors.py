@@ -23,7 +23,7 @@ import pytest
 
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._core_metadata import (
-    core_metadata_source,
+    folder_metadata_source,
     parse_core_metadata_authors,
 )
 from pitloom.extract.authors import (
@@ -452,7 +452,7 @@ def test_split_authors_same_on_wheel_and_sdist_readers(
     seen: list[tuple[list[dict[str, str]], list[str]]] = []
     reads: list[Callable[[], ProjectMetadata]] = [
         lambda: read_wheel(wheel)[0],
-        lambda: _parse_pkg_info(text, core_metadata_source("src")),
+        lambda: _parse_pkg_info(text, folder_metadata_source("PKG-INFO", "src")),
     ]
     for read in reads:
         caplog.clear()

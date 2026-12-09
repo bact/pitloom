@@ -431,7 +431,10 @@ declined or fixed entry with its outcome.
 - Pitloom today: names the package `unknown` and writes it no
   `software_packageUrl` (a placeholder is no PyPI project); `loom id import`
   reads a root package named `unknown` (PEP 503) with no PURL as the
-  placeholder and leaves it out (`core.document.placeholder_identity`)
+  placeholder and leaves it out (`core.document.placeholder_identity`);
+  since step 4 of the claim-model wiring the package's provenance marks the
+  name (`"stand_in": {"name": "stand-in-name"}`), a Pitloom record, not a
+  property of the format
 - Why imprecise: no property; the absence of a PURL is the only mark. Any
   root package named `unknown` (as PEP 503 compares it) or with no name,
   and with no PURL, is read as a placeholder and not imported: one that
@@ -467,7 +470,7 @@ declined or fixed entry with its outcome.
 - Status: noted
 - Date: 2026-12-09
 
-### FG-21 and FG-22
+### FG-21 to FG-29
 
 New in this change, recorded in
 [sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (the run
@@ -475,5 +478,7 @@ record's settings and defaults; a value's source outcomes), to keep this page
 within its size; the numbering goes on there.
 FG-23 (a download location that names a repository or a home page) and
 FG-24 (no syntax for a version control download location), FG-25 (a wheel's
-name has no one spelling) and FG-26 (nothing says why a field is absent)
-are there too, and FG-27 (a model file's format version and framework).
+name has no one spelling), FG-26 (nothing says why a field is absent) and
+FG-27 to FG-29 (a package's Python requirement, keywords and readme, which
+no property holds) are there too, and FG-30 (a model file's format
+version and framework).

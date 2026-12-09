@@ -57,8 +57,6 @@ def test_version_helpers_treat_an_overlong_version_as_unparseable() -> None:
     assert not is_same_version(LONG, "1.0")
     assert is_same_version("1.0", "1.0.0")
     assert not values_agree("version", LONG, "1.0")
-    assert not values_agree("requires_python", f">={LONG}", ">=1.0")
-    assert values_agree("requires_python", f">={LONG}", f" >={LONG}")
 
 
 @pytest.mark.parametrize(

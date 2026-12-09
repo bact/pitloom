@@ -348,9 +348,8 @@ def test_a_renamed_wheel_names_its_container_alike(
     """The same wheel as ``demo-1.0.0-py3-none-any.whl`` and as ``x.whl``:
     the model and its source outcome are byte-identical (the container is
     the name the metadata gives), and one ``INFO:`` says so for the renamed
-    one. The package's ``wheel METADATA | File: <name>`` entries still name
-    the file as given (core metadata, step 4's PR 4.2): the only values
-    that differ."""
+    one. The package's own claims and licence entries name it so too
+    (step 4's PR 4.2): the two SBOMs are byte-identical."""
     data = (_GGUF / "stories260K.gguf").read_bytes()
     wheel = write_model_wheel(
         tmp_path / "a", {"demo/m.gguf": data}, tags=("py3-none-any",)
@@ -368,16 +367,11 @@ def test_a_renamed_wheel_names_its_container_alike(
             r
             for r in caplog.records
             if getattr(r, CODE_ATTR, None) == "wheel-name-conflict"
+            and r.levelno == logging.INFO
         ]
         assert len(said) == int(path == renamed)
     assert _GATED in sboms[1]
-    differing = _differing(sboms[0], sboms[1])
-    assert {key for _, key in differing} <= {"comment", "statement"}
-    models = [e for e in json.loads(sboms[0])["@graph"] if e["type"] == "ai_AIPackage"]
-    (model,) = [m["spdxId"].rpartition("#")[2] for m in models]
-    assert model not in {spdx_id for spdx_id, _ in differing}
-    for spdx_id, _ in differing:
-        assert spdx_id.startswith(("Package-", "Annotation-")), spdx_id
+    assert sboms[0] == sboms[1]
 
 
 def test_each_outcome_is_a_comment_line_of_its_own() -> None:

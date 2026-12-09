@@ -84,8 +84,11 @@ path = "src/mypackage/__about__.py"
 
         # Check that provenance tracks the dynamic version source
         assert "version" in metadata.provenance
-        assert "src/mypackage/__about__.py" in metadata.provenance["version"]
-        assert "dynamic_extraction" in metadata.provenance["version"]
+        assert metadata.provenance["version"] == (
+            "Source: src/mypackage/__about__.py | Kind: package-file | "
+            "Location: __version__ | Asserter: originator | Method: parsed | "
+            "Technique: module-attribute | Basis: declared"
+        )
 
 
 def test_provenance_in_sbom_output() -> None:

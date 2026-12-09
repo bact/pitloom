@@ -31,7 +31,7 @@ from pitloom.core.project import (
     merge_project_metadata,
 )
 from pitloom.core.quote_source import quote_source
-from pitloom.extract._core_metadata import core_metadata_source
+from pitloom.extract._core_metadata import folder_metadata_source
 from pitloom.extract.lock import apply_locked_dependencies
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
 from pitloom.extract.project.installed import (
@@ -310,7 +310,7 @@ def _apply_installed_metadata(
     candidate = _discover_candidate(project_path, metadata.name, quiet=quiet)
     if candidate is None:
         return metadata
-    source = core_metadata_source(candidate.label, candidate.marker_path.name)
+    source = folder_metadata_source(candidate.marker_path.name, candidate.label)
     installed = _parse_installed_metadata(candidate.message, source)
     return reconcile_installed_metadata(metadata, installed, project_path, quiet=quiet)
 
