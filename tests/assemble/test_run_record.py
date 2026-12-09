@@ -280,5 +280,5 @@ def test_only_a_run_that_asks_the_hub_writes_its_settings(asks_hub: bool) -> Non
     settings = run_statement(RunSettings(asks_hub=asks_hub))["setting"]
     hub = {"hub_fetch_limit", "hub_timeout"}
     assert (hub <= set(settings)) == asks_hub
-    assert not (hub & set(settings)) == (not asks_hub)
+    assert bool(hub & set(settings)) == asks_hub
     assert list(settings) == sorted(settings)
