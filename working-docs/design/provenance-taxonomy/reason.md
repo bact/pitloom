@@ -16,8 +16,11 @@ the same day), [conflict.md](conflict.md),
 
 **Status:** a ruling of 2026-11-28, the answers of 2026-12-05 to its
 three questions (one of them superseded on 2026-12-09: the class is
-now written in the SBOM) and the names ruled 2026-12-08. Not built into the
-output; the tokens exist as code
+now written in the SBOM) and the names ruled 2026-12-08. Built in part: a
+reason is written on a not-measured content fact (#694, for example
+`Reason: over-dataset-hash-size`, `docs/metadata-provenance.md`) and on a
+source outcome (#705, `over-model-extract-size`); the reasons of the other
+areas wait for their wiring steps; the tokens exist as code
 ([handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)).
 
 ## Ruled 2026-11-28: the reason list is the taxonomy's own
@@ -77,8 +80,15 @@ both places").
   `download-network-failed`, `file-unreadable`, `dir-unlistable`) keep
   their spelling, so nothing is renamed. **Superseded (owner,
   2026-12-09): the class is recorded** ([below](#ruled-2026-12-09-the-reason-class-is-written)).
-  The words of 2026-12-05 stay here as they were ruled; the second half
-  (one table from reason to class, the spellings kept) still holds.
+  The words of 2026-12-05 stay here as they were ruled. The second half
+  (one table from reason to class) holds. The spellings kept are
+  superseded in part: `over-cap` becomes `over-` and the setting's name
+  (O-14 of [flip-rulings.md](wiring-step-2/flip-rulings.md); built in
+  `core/claim/_vocab.py` as `over-dataset-hash-size`, `over-model-extract-size`,
+  `over-size-number-limit`) and `download-timeout` is to be retired (O-17,
+  2026-12-09, [below](#ruled-2026-12-09-a-time-limit-is-named-for-its-setting)).
+  `lfs-pointer`, `download-network-failed`, `file-unreadable` and
+  `dir-unlistable` keep their spelling.
 - **`denied` is kept,** only where it can be told (HTTP 401 and 403); a
   404 stays a fault.
 
@@ -228,8 +238,8 @@ for a library that is absent).
 
 `tool-missing` keeps its meaning (absent). The other options put to
 the owner, not chosen: widening `tool-missing`; an internal error that
-stops the run. Not built: the
-word is not in `core/claim/_vocab.py`.
+stops the run. Built as a word: it is
+`REASON_TOOL_INCOMPATIBLE` in `core/claim/_vocab.py` (`grep` finds no writer of it in `src`).
 
 ## Ruled 2026-12-09: a lock entry that cannot be used
 

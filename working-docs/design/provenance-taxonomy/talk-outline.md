@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -43,7 +43,7 @@ Every recorded fact is a claim with five facets.
 | Asserter | whose statement is it | `originator`, `sbom-tool`, `sbom-author`, `other-party`, `ai-agent` |
 | Basis | on what does it rest | `declared`, `measured`, `detected`, `inferred`, `lower-bound`, `not-measured` |
 | Method (+ Technique, Tool) | what did the tool do | `read`, `parsed`, `matched`, `derived`, `synthesized` |
-| Change | how does the written value differ from the source | `form`, `respelled`, `expanded`, `cut`, `escaped` |
+| Change | how does the written value differ from the source | `form`, `respelled`, `expanded`, `cut`, `escaped`, `split` |
 
 Speaker note: the facets are independent. A licence file matched to an
 id is the originator's declaration (`originator`, `declared`) reached
@@ -151,7 +151,7 @@ setting.
 - Silence is not an error: a field a source lacks stays absent.
 - A source that was tried and not read leaves one record on the
   element: the source, `failed` or `refused`, and a reason from a small
-  closed list (fault, limit, policy, denied, reference, not able).
+  closed list (fault, limit, policy, denied, reference, not-able).
 - A stand-in the format forces (the name `unknown`, a creation time of
   1970) is no claim, and is marked `placeholder-...`.
 

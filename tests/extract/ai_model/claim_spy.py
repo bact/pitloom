@@ -8,7 +8,8 @@ model readers' typed claims (wiring step 3): every claim a reader writes
 through :func:`~pitloom.core.legacy_entry.legacy_claim_entry`, in order,
 with the string it gave.
 
-See also: tests/extract/ai_model/test_model_reader_claims.py.
+See also: tests/extract/ai_model/test_model_reader_claims.py,
+test_model_reader_claims_keras.py, test_model_reader_claims_formats.py.
 """
 
 from __future__ import annotations
@@ -74,3 +75,28 @@ def written(seen: list[Written], field: str) -> list[tuple[object, ...]]:
     for claim in found:
         assert not cm.claim_problems(claim)
     return [facets(claim) for claim in found]
+
+
+def claim_of(seen: list[Written], field: str) -> cm.Claim:
+    """The one claim of *field* written, checked against the claim model's
+    rules: for a facet :func:`facets` does not list (a tool, a note)."""
+    (claim,) = [w.claim for w in seen if w.claim.field == field]
+    assert not cm.claim_problems(claim)
+    return claim
+
+
+def row(field: str, label: str, location: object, *rest: object) -> tuple[object, ...]:
+    """The :func:`facets` of a claim of *field* read in the model file
+    *label* at *location*; *rest*: the asserter, the class, the technique,
+    the basis and the change's kinds, by default a plain read
+    (``originator``, ``declared``)."""
+    stated = ("originator", None, None, "declared", ())
+    return (field, label, "artifact-content", location, *(rest or stated))
+
+
+#: The facets, after the location, of a value Pitloom looked up for a code.
+LOOKED_UP = ("sbom-tool", "derived", "code-lookup", "measured", ())
+#: The same of a count Pitloom made.
+COUNTED = ("sbom-tool", "derived", "element-count", "measured", ())
+#: The same of a value the format's rules imply.
+IMPLIED = ("sbom-tool", "synthesized", "format-implied", "inferred", ())

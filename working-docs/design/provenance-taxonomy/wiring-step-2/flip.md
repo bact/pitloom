@@ -21,8 +21,7 @@ rulings as recorded), [basis.md](../basis.md#outcome-of-a-source),
 [reason.md](../reason.md).
 
 Status (2026-12-09): PR 2.0 (679), PR 2.1 (680), PR 2.2 (681), PR 2.3a
-(683) and PR 2.3b (694) are merged; PR 2.4 is built in its pull request (not
-merged; what it did and leaves:
+(683), PR 2.3b (694) and PR 2.4 (705) are merged (what PR 2.4 did and leaves:
 [flip-source-outcome.md](flip-source-outcome.md)). This page lists
 the rulings on the flip and on the run record; their recorded words are in
 [flip-rulings.md](flip-rulings.md).
@@ -263,7 +262,7 @@ Facts from the build of PR 2.3b, not ruled; each needs the owner's word.
   states (a dataset card's) prints `[over-cap/size-number-limit]`, as a
   measured one does, but writes no entry: the variant on stderr does not
   always mean a reason of that name in the SBOM.
-- Closed by PR 2.4 (built): O-12 and the model extract cap.
+- Closed by PR 2.4 (merged, 705): O-12 and the model extract cap.
   `[over-cap/model-extract-size]` is printed since PR 2.3b; since PR 2.4 the
   reason `over-model-extract-size` is registered and written, on the
   model's source outcome, whenever the line is (the scanner writes the
