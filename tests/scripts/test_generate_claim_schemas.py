@@ -121,11 +121,14 @@ def test_write_then_check_then_stale_then_orphan(
 def test_an_oversize_file_is_refused_and_not_written(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(gen, "MAX_LINES", 400)
+    lines = {name: data.count(b"\n") for name, data in _FILES.items()}
+    largest = max(lines, key=lambda name: lines[name])
+    assert largest == cs.CONFLICT
+    monkeypatch.setattr(gen, "MAX_LINES", lines[largest] - 1)
     assert gen.run(tmp_path, check=False) == 1
     (line,) = [line for line in _lines(capsys) if line.startswith("ERROR: ")]
-    assert line.startswith("ERROR: conflict-2.schema.json: ") and "over" in line
-    assert not (tmp_path / "conflict-2.schema.json").exists()
+    assert line.startswith(f"ERROR: {largest}: ") and "over" in line
+    assert not (tmp_path / largest).exists()
     assert (tmp_path / "fields-2.schema.json").is_file()
     monkeypatch.setattr(gen, "MAX_LINES", 500)
     monkeypatch.setattr(gen, "MAX_BYTES", 14_000)

@@ -44,7 +44,6 @@ _VOCABULARY: Final = "a rule of the vocabularies themselves, not of a record"
 #: The codes a keyword says, with the keyword.
 BY_KEYWORD: Final[Mapping[str, str]] = {
     "value-not-in-list": "`enum` of each closed list",
-    "technique-not-kebab": "`enum` of the registered techniques",
     "technique-unregistered": "`enum` of the registered techniques",
     "technique-stand-in": "`enum` of the registered techniques, no stand-in",
     "rule-unknown": "`enum` of the selection and conclusion rules",
@@ -83,6 +82,10 @@ BY_KEYWORD: Final[Mapping[str, str]] = {
 }
 #: The codes said in part, with the part said and the part not said.
 IN_PART: Final[Mapping[str, str]] = {
+    "technique-not-kebab": (
+        "`enum` of the registered techniques for a claim's `technique`; the "
+        "`technique` of an `agrees` entry is any string"
+    ),
     "rule-slot-not-of-field": (
         "for the field `license` the slots of `rule` are a closed list; for "
         "another field the slot is the field's own name, which a schema "
@@ -125,6 +128,9 @@ OTHER_LIMITS: Final[tuple[str, ...]] = (
     "The `criterion` of a unification record is any string: the code has "
     "no closed list of it.",
     "An entry of `legacy` is any object: the old form, which leaves with its writers.",
+    "An `asked` text of a run record is any string of its length: the "
+    "check also refuses one with a character that is not printable "
+    "(`str.isprintable`), which JSON Schema has no keyword for.",
     "Narrower than the reader: an empty `resolution` or `expansion` list is "
     "refused (the reader takes it; none is written).",
     "Narrower than the reader: a number such as `1.0` is an integer to "

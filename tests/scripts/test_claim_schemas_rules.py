@@ -178,6 +178,54 @@ def test_each_change_kind_meets_the_schema_as_the_check_says(
         assert _agrees(claim), claim
 
 
+_AGREEING: tuple[cm.Agreeing, ...] = (
+    cm.Agreeing(source="b"),
+    cm.Agreeing(
+        source="b",
+        kind=cm.KIND_REGISTRY,
+        asserter=cm.OTHER_PARTY,
+        basis=cm.DECLARED,
+        method=cm.READ,
+        technique=cm.TECHNIQUE_VCS_TAG,
+        tool="t 1",
+    ),
+    cm.Agreeing(source=""),
+    cm.Agreeing(source="b", kind=cast("cm.SourceKind", "shelf")),
+    cm.Agreeing(source="b", asserter=cast("cm.Asserter", "nobody")),
+    cm.Agreeing(source="b", basis=cast("cm.Basis", "felt")),
+    cm.Agreeing(source="b", method=cast("cm.MethodClass", "guessed")),
+)
+
+
+@pytest.mark.parametrize("entry", _AGREEING, ids=range(len(_AGREEING)))
+def test_an_agrees_entry_meets_the_schema_as_the_check_says(
+    entry: cm.Agreeing,
+) -> None:
+    claim = cm.Claim(
+        field="f",
+        source=cm.SourceRef(label="a", kind=cm.KIND_MANIFEST),
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+        agrees=(entry,),
+    )
+    assert _agrees(claim), entry
+
+
+def test_an_agrees_entry_technique_is_any_string_to_the_schema() -> None:
+    """In part (checks.md): the check asks kebab-case, the schema does
+    not."""
+    claim = cm.Claim(
+        field="f",
+        source=cm.SourceRef(label="a", kind=cm.KIND_MANIFEST),
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+        agrees=(cm.Agreeing(source="b", technique="Not Kebab"),),
+    )
+    codes = {found.code for found in cm.claim_problems(claim)}
+    assert codes == {"technique-not-kebab"}
+    assert cs.meets(cs.FIELDS, cm.claim_record(claim), "claim")
+
+
 def _record(field: str, candidate: cm.Candidate) -> cm.ConflictRecord:
     other = cm.Candidate(
         value="other",

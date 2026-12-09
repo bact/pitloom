@@ -293,6 +293,14 @@ _RUN_FAULTS: list[tuple[str, Callable[[_Statement], None]]] = [
     ("id-ascii", _set(("scope", "element", 0), "urn:\u00e9")),
     ("id-number", _set(("scope", "element", 0), 1)),
     ("top", _set(("note",), "n")),
+    ("seconds", _set(("setting", "hub_timeout"), "1.0 s")),
+    ("seconds-unit", _set(("setting", "hub_timeout"), "1")),
+    ("fetch-limit", _set(("setting", "hub_fetch_limit"), "2")),
+    ("asked-target", _set(("asked",), {"version": "1"})),
+    ("asked-key", _set(("asked",), {"target": "t", "branch": "b"})),
+    ("asked-empty", _set(("asked",), {"target": ""})),
+    ("asked-long", _set(("asked",), {"target": "t" * 2049})),
+    ("asked-map", _set(("asked",), ["t"])),
 ]
 
 
@@ -317,8 +325,20 @@ def test_the_run_schema_refuses_what_the_merge_refuses(
         _drop("setting", "model_reader"),
         _set(("default",), {}),
         _set(("default", "verified_using", "source"), "a"),
+        _set(("setting", "hub_timeout"), "2.5 s"),
+        _set(("setting", "hub_fetch_limit"), "fixed"),
+        _set(("asked",), {"target": "t", "version": "1", "revision": "r"}),
     ],
-    ids=["no-scope-key", "id-longest", "fewer", "no-default", "source"],
+    ids=[
+        "no-scope-key",
+        "id-longest",
+        "fewer",
+        "no-default",
+        "source",
+        "seconds",
+        "fetch-limit",
+        "asked",
+    ],
 )
 def test_the_run_schema_accepts_what_the_merge_accepts(
     change: Callable[[_Statement], None],

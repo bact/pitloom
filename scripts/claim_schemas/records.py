@@ -22,8 +22,9 @@ from typing import Final
 
 from pitloom.assemble.spdx3.provenance import UNIFICATION_SCHEMA_URL
 from pitloom.assemble.spdx3.run_record_check import (
+    ASKED_KEY,
+    ASKED_KEYS,
     DEFAULT_FIELDS,
-    MAX_ID_CHARS,
     RUN_RECORD_KEYS,
     SCOPE_KEYS,
     SETTING_VALUE_SHAPES,
@@ -34,7 +35,11 @@ from pitloom.core.claim.conflict import (
     CANDIDATE_OWN_KEYS,
     CONFLICT_STATEMENT_KEYS,
 )
-from pitloom.core.run_settings import APPLIES_TO_WORDS, RUN_SETTING_NAMES
+from pitloom.core.run_settings import (
+    APPLIES_TO_WORDS,
+    RUN_RECORD_TEXT_MAX,
+    RUN_SETTING_NAMES,
+)
 from scripts.claim_schemas.claim import (
     claim_properties,
     claim_schema,
@@ -174,7 +179,7 @@ def _run() -> Schema:
     one_id: Final[Schema] = {
         "type": "string",
         "minLength": 1,
-        "maxLength": MAX_ID_CHARS,
+        "maxLength": RUN_RECORD_TEXT_MAX,
         "pattern": "^[ -~]*$",
     }
     same_keys("run setting", SETTING_VALUE_SHAPES, RUN_SETTING_NAMES)
@@ -190,14 +195,23 @@ def _run() -> Schema:
     }
     scope: Schema = {"namespace": one_id, "element": {"type": "array", "items": one_id}}
     same_keys("run scope", scope, SCOPE_KEYS)
+    one_text: Final[Schema] = {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": RUN_RECORD_TEXT_MAX,
+    }
+    asked: Schema = {"target": one_text, "version": one_text, "revision": one_text}
+    same_keys("run asked", asked, ASKED_KEYS)
     properties: Schema = {
         "schema": {"const": cm.RUN_SCHEMA},
         "kind": {"const": cm.RUN_KIND},
         "setting": closed(settings, []),
         "default": closed(defaults, []),
         "scope": closed(scope, []),
+        ASKED_KEY: closed(asked, ["target"]),
     }
     same_keys("run record", properties, RUN_RECORD_KEYS)
+    required: Final = [key for key in properties if key != ASKED_KEY]
     applies_to: Final[Schema] = {
         "type": "array",
         "items": words(APPLIES_TO_WORDS),
@@ -205,7 +219,7 @@ def _run() -> Schema:
         "uniqueItems": True,
     }
     return {
-        **closed(properties, properties),
+        **closed(properties, required),
         "$defs": {"default": claim_schema(source=False, applies_to=applies_to)},
     }
 
