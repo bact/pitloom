@@ -467,9 +467,13 @@ Recorded in full, with the measurement each rests on, in
 - the class of `entry-unusable`: `unable` (`not-able` in the code until
   step 9 renames it);
 - the key `dependencies` written `dependency` by the naming ruling above.
-- RULED R-a (owner, "A"): `library-file-suffix` (`matched`) for a library
-  found by its suffix alone: a `name` claim, no `dependency` claim; not
-  written yet (its facets break checks R3 and R9: OPEN below);
+- RULED R-a, first form (owner, "A"), ~~`library-file-suffix`
+  (`matched`, `inferred`, no `Tool`) on `name`~~, superseded: it broke
+  checks R3 and R9; second form (owner, "A: primary_purpose"):
+  `library-file-suffix` (`synthesized`, `inferred`) on the field
+  `primary_purpose` of every bundled library (suffix alone, and vendoring
+  directory plus suffix); `dependency` (`bundled-library`) only in a
+  vendoring directory; the `package` note goes. Built;
 - RULED R-b (owner, "B"): `installed-requirement-match` (`matched`,
   `detected`, `Tool: pipdeptree <version>`) for D11 and R2; R3 plain
   `derived`, no technique (OPEN for step 9);
@@ -481,8 +485,7 @@ Recorded in full, with the measurement each rests on, in
 Still OPEN (options and picks in
 [output-change-rulings.md](output-change-rulings.md)):
 
-1. the facets of `library-file-suffix` (`matched` needs `Tool` and, for
-   `sbom-tool`, `detected`; ruled `inferred`, no tool);
+1. ~~the facets of `library-file-suffix`~~ (RULED: second form above);
 2. an exact pin located at the list key with no item index;
 3. a pin from a list of several files gets no version claim;
 4. a lock with no usable entry stays `partial`;

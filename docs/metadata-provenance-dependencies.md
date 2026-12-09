@@ -93,8 +93,10 @@ its own. Its `name` is made from the file name (`Kind: artifact-name`,
 `Method: synthesized`, `Technique: file-name-stem`, `Basis: inferred`). When
 it is in a directory a vendoring tool writes (`<package>.libs/` by
 auditwheel or delvewheel, `.dylibs/` by delocate), its `dependency` is
-`Technique: bundled-library`; one found by its suffix alone elsewhere keeps
-today's `package` note.
+`Technique: bundled-library`; one found by its suffix alone elsewhere has
+no `dependency` entry. In both cases its `primary_purpose` (`library`) is
+told by the file name's suffix (`Method: synthesized`, `Technique:
+library-file-suffix`, `Basis: inferred`).
 
 ## A lock entry that cannot be used
 

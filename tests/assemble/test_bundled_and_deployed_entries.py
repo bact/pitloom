@@ -62,20 +62,30 @@ def test_a_vendored_library_is_a_bundled_library() -> None:
     entries = bundled_library_entries(
         PhantomDependency("libfoo", "s4.libs/libfoo.so", vendored=True)
     )
-    assert set(entries) == {"name", "dependency"}
-    assert entries["dependency"] == (
-        "Source: s4.libs/libfoo.so | Kind: artifact-name | Asserter: sbom-tool"
-        " | Method: synthesized | Technique: bundled-library | Basis: inferred"
-    )
-    assert "Technique: file-name-stem" in entries["name"]
+    head = "Source: s4.libs/libfoo.so | Kind: artifact-name | Asserter: sbom-tool"
+    assert entries == {
+        "name": f"{head} | Method: synthesized | Technique: file-name-stem"
+        " | Basis: inferred",
+        "primary_purpose": f"{head} | Method: synthesized"
+        " | Technique: library-file-suffix | Basis: inferred",
+        "dependency": f"{head} | Method: synthesized | Technique: bundled-library"
+        " | Basis: inferred",
+    }
 
 
-def test_a_library_found_by_its_suffix_keeps_the_note() -> None:
-    """No vendoring tool's directory: ``bundled-library`` does not fit, so
-    the edge keeps today's note (an owner question)."""
+def test_a_library_found_by_its_suffix_has_no_edge() -> None:
+    """No vendoring tool's directory: the suffix gives the purpose, no
+    ``dependency`` claim and no note (R-a, ruled 2026-12-09)."""
     entries = bundled_library_entries(PhantomDependency("libbar", "pkg/libbar.so"))
-    assert entries["package"] == "Phantom dependency bundled in distribution artifact"
-    assert set(entries) == {"name", "package"}
+    head = "Source: pkg/libbar.so | Kind: artifact-name | Asserter: sbom-tool"
+    assert entries == {
+        "name": f"{head} | Method: synthesized | Technique: file-name-stem"
+        " | Basis: inferred",
+        "primary_purpose": f"{head} | Method: synthesized"
+        " | Technique: library-file-suffix | Basis: inferred",
+    }
+    for entry in entries.values():
+        assert not cm.parse_claim_string(entry, field="x").problems
 
 
 def test_a_package_of_an_environment() -> None:

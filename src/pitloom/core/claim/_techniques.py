@@ -63,6 +63,7 @@ __all__ = [
     "TECHNIQUE_FILE_STAT",
     "TECHNIQUE_FORMAT_SIGNATURE",
     "TECHNIQUE_INSTALLED_REQUIREMENT_MATCH",
+    "TECHNIQUE_LIBRARY_FILE_SUFFIX",
     "TECHNIQUE_LIST_SPLIT",
     "TECHNIQUE_MODULE_ATTRIBUTE",
     "TECHNIQUE_MODULE_DOCSTRING",
@@ -127,6 +128,9 @@ TECHNIQUE_INSTALLED_REQUIREMENT_MATCH: Final = "installed-requirement-match"
 #: The ``synthesized`` technique of a library found vendored inside another
 #: package (ruled 2026-12-09).
 TECHNIQUE_BUNDLED_LIBRARY: Final = "bundled-library"
+#: The ``synthesized`` technique of an element recognised as a native
+#: library by its file name suffix (ruled 2026-12-09).
+TECHNIQUE_LIBRARY_FILE_SUFFIX: Final = "library-file-suffix"
 #: The ``synthesized`` technique of text built from values by a fixed
 #: template (ruled 2026-12-09).
 TECHNIQUE_TEMPLATE_COMPOSITION: Final = "template-composition"
@@ -287,6 +291,11 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         TECHNIQUE_BUNDLED_LIBRARY,
         SYNTHESIZED,
         "a library found vendored inside another package",
+    ),
+    _t(
+        TECHNIQUE_LIBRARY_FILE_SUFFIX,
+        SYNTHESIZED,
+        "an element recognised as a native library by its file name suffix",
     ),
     _t(
         TECHNIQUE_TEMPLATE_COMPOSITION,

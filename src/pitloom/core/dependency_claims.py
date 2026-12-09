@@ -18,11 +18,14 @@ from typing import Final
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_ENVIRONMENT_INSPECTION
 
-__all__ = ["DEPENDENCY", "environment_version_claim"]
+__all__ = ["DEPENDENCY", "PRIMARY_PURPOSE", "environment_version_claim"]
 
 #: The field of how a package came to be listed, on every element
 #: (singular, ruled 2026-12-09; a reader's ``dependencies``).
 DEPENDENCY: Final = "dependency"
+#: The field of an element's ``software_primaryPurpose`` (ruled
+#: 2026-12-09 for a bundled library).
+PRIMARY_PURPOSE: Final = "primary_purpose"
 
 
 def environment_version_claim(

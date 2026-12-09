@@ -64,6 +64,7 @@ _PAGE = {
         "vcs-tag",
         "stand-in-root",
         "bundled-library",
+        "library-file-suffix",
         "template-composition",
     ],
 }

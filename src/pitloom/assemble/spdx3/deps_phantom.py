@@ -13,18 +13,18 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Collection, Sequence
-from typing import Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._dep_claims import DEPENDENCY
 from pitloom.assemble.spdx3._dep_scope import REQUIRED_EDGE
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import (
     TECHNIQUE_BUNDLED_LIBRARY,
     TECHNIQUE_FILE_NAME_STEM,
+    TECHNIQUE_LIBRARY_FILE_SUFFIX,
 )
+from pitloom.core.dependency_claims import DEPENDENCY, PRIMARY_PURPOSE
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.models import build_relationship, generate_spdx_id
@@ -39,36 +39,35 @@ from pitloom.extract.copyright_notices import COPYRIGHT_NOASSERTION
 
 __all__ = ["add_phantom_dependencies", "bundled_library_entries"]
 
-#: Today's note of a library found by its suffix alone (no vendoring
-#: tool's directory): kept while its ruled claim (``library-file-suffix``)
-#: cannot be written (the facets ruled break R3 and R9).
-_FOUND_NOTE: Final = "Phantom dependency bundled in distribution artifact"
-
 
 def bundled_library_entries(dep: PhantomDependency) -> dict[str, str]:
-    """The provenance entries of the bundled library *dep*: its ``name``
-    made from its file name (``synthesized``, ``file-name-stem``); its
-    ``dependency``, ``synthesized``, ``bundled-library``, when it was
-    found in a vendoring tool's directory, else today's ``package`` note.
-    Both claims name the file (kind ``artifact-name``), ``sbom-tool``,
-    ``inferred``."""
-    source = cm.SourceRef(label=dep.file_path, kind=cm.KIND_ARTIFACT_NAME)
+    """The provenance entries of the bundled library *dep*, each naming its
+    file (kind ``artifact-name``), ``sbom-tool``, ``synthesized``,
+    ``inferred``: its ``name`` made from the file name (``file-name-stem``);
+    its ``primary_purpose`` (``library``) told by the file name's suffix
+    (``library-file-suffix``); and its ``dependency``
+    (``bundled-library``) only when it was found in a vendoring tool's
+    directory."""
     found = cm.Claim(
         field="name",
-        source=source,
+        source=cm.SourceRef(label=dep.file_path, kind=cm.KIND_ARTIFACT_NAME),
         asserter=cm.SBOM_TOOL,
         method=cm.SYNTHESIZED,
         technique=TECHNIQUE_FILE_NAME_STEM,
         basis=cm.INFERRED,
     )
-    entries: dict[str, str] = {"name": claims_entry(found)}
+    purpose = dataclasses.replace(
+        found, field=PRIMARY_PURPOSE, technique=TECHNIQUE_LIBRARY_FILE_SUFFIX
+    )
+    entries: dict[str, str] = {
+        "name": claims_entry(found),
+        PRIMARY_PURPOSE: claims_entry(purpose),
+    }
     if dep.vendored:
         edge = dataclasses.replace(
             found, field=DEPENDENCY, technique=TECHNIQUE_BUNDLED_LIBRARY
         )
         entries[DEPENDENCY] = claims_entry(edge)
-    else:
-        entries["package"] = _FOUND_NOTE
     return entries
 
 

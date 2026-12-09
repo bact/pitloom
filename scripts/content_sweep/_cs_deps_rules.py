@@ -37,6 +37,11 @@ VERSION_GONE = "version-unknown-gone"
 VERSION_ADDED = "version-claim-added"
 ADDED = "entry-added"
 OUTCOME = "outcome-added"
+#: A bundled library's ``package`` note -> its ``name``, its
+#: ``primary_purpose`` (``library-file-suffix``) and, in a vendoring
+#: directory only, its ``dependency`` (R-a, ruled 2026-12-09, owner's words
+#: "A: primary_purpose").
+LIBRARY_PURPOSE = "library-purpose-claim"
 SHORT_FORM = "comment-short-form"
 CONFLICT_SOURCE = "conflict-source-claim-form"
 UNEXPLAINED = "UNEXPLAINED"
@@ -51,6 +56,7 @@ CLASSES = (
     VERSION_ADDED,
     ADDED,
     OUTCOME,
+    LIBRARY_PURPOSE,
     SHORT_FORM,
     CONFLICT_SOURCE,
 )
@@ -68,18 +74,23 @@ RENAMES = {
 SINGULAR = frozenset({"locked_dependencies", "dependencies"})
 #: Today's ``package`` entry -> the claim fields that stand for it, by its
 #: text: pipdeptree's package (its name and version), a bundled library
-#: found in a vendoring tool's directory (its name and edge).
+#: (its name, purpose and, found in a vendoring tool's directory only, edge).
+PHANTOM_NOTE = "Phantom dependency bundled in distribution artifact"
 PACKAGE_PARTS = {
     "pipdeptree (deployed environment)": {
         "name": ("pipdeptree", (None,)),
         "version": ("pipdeptree", ("environment-inspection",)),
         "dependency": ("pipdeptree", (None, "installed-requirement-match")),
     },
-    "Phantom dependency bundled in distribution artifact": {
+    PHANTOM_NOTE: {
         "name": (None, ("file-name-stem",)),
+        "primary_purpose": (None, ("library-file-suffix",)),
         "dependency": (None, ("bundled-library",)),
     },
 }
+#: The parts a ``package`` entry may stand for without: an edge only in a
+#: vendoring directory (R-a).
+OPTIONAL_PARTS = frozenset({(PHANTOM_NOTE, "dependency")})
 ENVIRONMENT_VERSION_NOTE = (
     "Version resolved: Build-time environment (importlib.metadata)"
 )
@@ -205,11 +216,14 @@ def package_split(
     """Whether the claims *head* (by field) stand for today's ``package``
     entry *base*: each field its text names, of the label (``None``: the
     package's file) and technique it names, of the package."""
-    parts = PACKAGE_PARTS.get(str(base.get("source") or base.get("note")))
+    text = str(base.get("source") or base.get("note"))
+    parts = PACKAGE_PARTS.get(text)
     if parts is None:
         return False
     for field, (label, techniques) in parts.items():
         claims = head.get(field) or []
+        if not claims and (text, field) in OPTIONAL_PARTS:
+            continue
         if len(claims) != 1 or not is_claim(claims[0]):
             return False
         claim = claims[0]

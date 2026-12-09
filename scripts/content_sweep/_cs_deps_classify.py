@@ -29,8 +29,10 @@ from _cs_deps_rules import (
     CONFLICT_SOURCE,
     DROPPED,
     DROPPED_FIELDS,
+    LIBRARY_PURPOSE,
     OUTCOME,
     PACKAGE_SPLIT,
+    PHANTOM_NOTE,
     RENAMED,
     RENAMED_SINGULAR,
     SHORT_FORM,
@@ -55,7 +57,7 @@ _CLAIMS = "field"
 _OUTCOME_LINE = "Source outcome/1: "
 _UNKNOWN = '"unknown"'
 #: The claim fields that may stand for today's ``package`` entry.
-_PACKAGE_FIELDS = ("name", "version", "dependency")
+_PACKAGE_FIELDS = ("name", "version", "dependency", "primary_purpose")
 
 
 class _Recorder:  # pylint: disable=too-few-public-methods
@@ -97,13 +99,7 @@ def _base_entry(  # pylint: disable=too-many-arguments,too-many-positional-argum
         add(cls, key, f"{field} -> {key}, kept form", value, head[(_LEGACY, key)])
         return
     if field == "package":
-        parts = {
-            name: entry_claims(head[(_CLAIMS, name)])
-            for name in _PACKAGE_FIELDS
-            if (_CLAIMS, name) in head
-        }
-        cls = PACKAGE_SPLIT if package_split(base, parts, package) else UNEXPLAINED
-        add(cls, field, "package -> " + ", ".join(sorted(parts)), value)
+        _package_entry(add, value, base, head, package)
         return
     if (_CLAIMS, key) in head:
         claims = entry_claims(head[(_CLAIMS, key)])
@@ -119,6 +115,28 @@ def _base_entry(  # pylint: disable=too-many-arguments,too-many-positional-argum
         add(SHORT_FORM, key, "transparent claim not on the comment line", value)
         return
     add(UNEXPLAINED, key, "entry lost", value)
+
+
+def _package_entry(
+    add: Any,
+    value: str,
+    base: dict[str, Any],
+    head: dict[tuple[str, str], str],
+    package: str,
+) -> None:
+    """Classify today's ``package`` entry *value* (parsed: *base*): the
+    head claims standing for it, a bundled library's under R-a."""
+    parts = {
+        name: entry_claims(head[(_CLAIMS, name)])
+        for name in _PACKAGE_FIELDS
+        if (_CLAIMS, name) in head
+    }
+    cls = UNEXPLAINED
+    if package_split(base, parts, package):
+        cls = PACKAGE_SPLIT
+        if base.get("note") == PHANTOM_NOTE:
+            cls = LIBRARY_PURPOSE
+    add(cls, "package", "package -> " + ", ".join(sorted(parts)), value)
 
 
 def _head_entry(add: Any, mapping: str, field: str, value: str) -> None:

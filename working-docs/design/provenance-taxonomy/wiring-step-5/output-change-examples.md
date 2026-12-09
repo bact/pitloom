@@ -136,8 +136,10 @@ after   six       dependency: {"asserter": "originator", "basis": "declared", "c
 ```text
 before  package: {"note": "Phantom dependency bundled in distribution artifact"}
 after   name: {"asserter": "sbom-tool", "basis": "inferred", "kind": "artifact-name", "method": "synthesized", "source": "s4demo.libs/libfoo-1a2b3c.so", "technique": "file-name-stem"}
+        primary_purpose: {"asserter": "sbom-tool", "basis": "inferred", "kind": "artifact-name", "method": "synthesized", "source": "s4demo.libs/libfoo-1a2b3c.so", "technique": "library-file-suffix"}   (R-a)
         dependency: {"asserter": "sbom-tool", "basis": "inferred", "kind": "artifact-name", "method": "synthesized", "source": "s4demo.libs/libfoo-1a2b3c.so", "technique": "bundled-library"}
 ```
 
 One found by its suffix alone (scratch `s5demo`, `s5demo/libbar.so`) gets
-the `name` claim and keeps its `package` note.
+the `name` and `primary_purpose` claims, no `dependency` claim; its
+`package` note goes (R-a, ruled 2026-12-09, "A: primary_purpose").

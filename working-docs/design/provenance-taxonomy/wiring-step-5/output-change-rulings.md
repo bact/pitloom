@@ -39,6 +39,7 @@ Read in the code at the tree of the change; "run" where marked.
 | R3, edges from the root | `assemble/spdx3/_document_deployed.py:223` | computed by Pitloom: every package no other package requires | no entry | not converted | **no**: the edges are made by Pitloom from the absence of a parent, not taken from any output |
 | D10, a bundled library in a vendoring directory | `extract/binary.py:40`, `in_vendor_directory` | a `.so`, `.dylib` or `.dll` that is no extension module, in `<package>.libs/` (auditwheel, delvewheel) or `.dylibs/` (delocate) | `package: {"note": "Phantom dependency bundled in distribution artifact"}` (scratch `s4demo`, `libfoo-1a2b3c`) | `name`: `Source: s4demo.libs/libfoo-1a2b3c.so \| Kind: artifact-name \| ... \| Method: synthesized \| Technique: file-name-stem \| Basis: inferred`; `dependency`: `... \| Technique: bundled-library \| Basis: inferred` | yes: the directory is a vendoring tool's |
 | D10, a library found by its suffix alone | `extract/binary.py:37` (the fallback of `_is_phantom_binary`) | any `.so`, `.dylib` or `.dll` that is no extension module, anywhere in the wheel | as above (scratch `s5demo`, `pkg/libbar.so`) | `name` as above; the edge keeps today's `package` note | **no** for the edge: nothing shows the file was vendored (it may be the project's own library); the name (`file-name-stem`, registered) fits |
+| D10, superseded by R-a (second form, below) | | | | both cases: `primary_purpose` `library-file-suffix`; the note goes; no `dependency` by suffix alone | |
 | D8, the attribution sentence | `assemble/spdx3/deps_originator.py:279` to `:285` | two ways: online, the text of the fetched `AUTHORS` file (read, not composed); else the fixed sentence "Attribution: This package includes contributions from additional authors detailed in the {filename} file at {repo_url}." with the file name taken from the author field (`see X`) | `attribution_text: {"note": "Fetched from AUTHORS at https://github.com/numpy/numpy"}` (`extras-flit-etils-1.14.0`, `numpy`) | not converted | the composed sentence fits `template-composition`; not converted: [claims.md](claims.md) gives it no source, and the claim printer refuses a claim with no source; one entry today does not say which of the two ways was taken |
 
 The three questions the table raised, RULED (owner, 2026-12-09):
@@ -65,24 +66,28 @@ The three questions the table raised, RULED (owner, 2026-12-09):
    requires, written as a claim `sbom-tool`, plain `derived`, `measured`,
    `Tool: pipdeptree <version>`, no technique; the same claim on each such
    package's `dependency`. **OPEN for step 9**: a word for that finding.
-2. **RULED R-a** (owner, "A"; D10 by suffix alone): a new technique
-   `library-file-suffix` (`matched`), "an element recognised as a native
-   library by its file name suffix", basis `inferred`; the site writes a
-   `name` claim with it and no `dependency` claim; `bundled-library`
-   stays for `.libs/` and `.dylibs/` only. **Not built, OPEN**: the claim
-   ruled (`sbom-tool`, `matched`, `inferred`, no `Tool`) fails two checks:
-   R3 (`tool-basis-by-method`: `sbom-tool`'s `matched` takes `detected`)
-   and R9 (`tool-missing-matched`: a match names its matcher); the word is
-   not registered (no site writes it). Options: (a) `detected` and a
-   `Tool` (which tool: Pitloom's own suffix list has none); (b) class
-   `synthesized` (a proxy, `inferred`, no `Tool`: passes); (c) keep
-   today's form. Pick: (b). Kept meanwhile: the `name` claim
-   (`file-name-stem`) and the `package` note, which the ruled claim would
-   carry. The three legs, tested
-   (`tests/assemble/test_bundled_and_deployed_entries.py`): a vendoring
-   directory alone finds no library (the suffix is tested first); a suffix
-   alone gives the name and the note, no edge; both give the
-   `bundled-library` edge (the directory wins over the suffix-only leg).
+2. **RULED R-a** (D10, a bundled library). First form (owner, "A"):
+   ~~a new technique `library-file-suffix` (`matched`), basis `inferred`,
+   on the `name` claim of a library found by its suffix alone, no
+   `dependency` claim~~: superseded, not built: `sbom-tool`'s `matched`
+   takes `detected` (check R3, `tool-basis-by-method`) and names its
+   matcher in `Tool` (check R9, `tool-missing-matched`). Second form
+   (owner, 2026-12-09, words "A: primary_purpose"): `library-file-suffix`,
+   class `synthesized`, "an element recognised as a native library by its
+   file name suffix", on the field `primary_purpose` (the value the SBOM
+   holds: `software_primaryPurpose: library`), in both cases, since the
+   suffix decides in both: `Source: <file> | Kind: artifact-name |
+   Asserter: sbom-tool | Method: synthesized | Technique:
+   library-file-suffix | Basis: inferred`. A library in a vendoring
+   directory keeps its `dependency` claim (`bundled-library`) besides; one
+   found by its suffix alone gets no `dependency` claim. The `package`
+   note goes. Built. The key `primary_purpose` is snake_case and singular
+   (the naming ruling), the name [../default-lookup.md](../default-lookup.md)
+   proposed; no writer had a key for the field before. The three legs,
+   tested (`tests/assemble/test_bundled_and_deployed_entries.py`): a
+   vendoring directory alone finds no library (the suffix is tested
+   first); a suffix alone gives `name` and `primary_purpose`; both add
+   the `bundled-library` edge.
 3. **RULED R-c** (owner, "measure. then decide between C and B"; C): the
    composed sentence is a run-record default for `attribution_text`
    (`sbom-tool`, `synthesized`, `template-composition`, `inferred`); a
