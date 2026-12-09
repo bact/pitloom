@@ -29,14 +29,16 @@ from pitloom.core.claim import (
 )
 from pitloom.core.credential_policy import fingerprint
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import parse_provenance_value
+from pitloom.core.provenance import (
+    parse_provenance_value,
+    unescape_provenance_comment_part,
+)
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import find_url_credentials, masked_given_path
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
     ENTRY_SEPARATOR,
     FIELD_SEPARATOR,
-    FIELD_UNESCAPES,
     JSON_CONTENT_TYPE,
     NOTE_MAPS,
     NOTE_READING,
@@ -44,15 +46,13 @@ from pitloom.export._spdx3_credentials._fields import (
     PITLOOM_SCHEMA_PREFIX,
     PROVENANCE_COMMENT_PREFIX,
     SOURCE_OUTCOME_COMMENT_PREFIX,
-    SOURCE_UNESCAPES,
-    UNESCAPE_RE,
     URL_FIELDS,
     URL_READING,
     Reading,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping
+    from collections.abc import Iterable, Iterator
 
     from pitloom.core.url_masking import Finding
 
@@ -214,12 +214,6 @@ def _keyed(
             yield pointer, value
 
 
-def _unescape(text: str, table: Mapping[str, str]) -> str:
-    """*text*, one part of a provenance comment entry, with the writer's
-    escapes of *table* undone."""
-    return UNESCAPE_RE.sub(lambda match: table.get(match[0], match[0]), text)
-
-
 def _entry_values(source: str, claims: bool) -> list[tuple[str, str]]:
     """The ``(key, value)`` of one comment entry's *source* (its escapes
     undone), by key: a claim string's as the annotation's record holds
@@ -227,7 +221,7 @@ def _entry_values(source: str, claims: bool) -> list[tuple[str, str]]:
     item, an object of ``agrees`` one per value it holds), else as
     :func:`~pitloom.core.provenance.parse_provenance_value` reads it (its
     notes split)."""
-    text = _unescape(source, SOURCE_UNESCAPES)
+    text = unescape_provenance_comment_part(source)
     if claims:
         record = claim_record(parse_claim_string(text, field="").claim)
         found: list[tuple[str, str]] = []
@@ -292,7 +286,7 @@ def _entry_pointers(entry: str, claims: bool) -> Iterator[tuple[str, str]]:
     name, sep, source = entry.partition(FIELD_SEPARATOR)
     if not sep:
         return
-    at = _escape(_unescape(name, FIELD_UNESCAPES))
+    at = _escape(unescape_provenance_comment_part(name, field=True))
     yield from _keyed(f"/{at}", _entry_values(source, claims))
 
 

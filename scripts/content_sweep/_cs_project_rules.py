@@ -18,6 +18,7 @@ import re
 from typing import Any, NamedTuple
 
 from _cs_project_records import CLAIMS_MAP, CONFLICT_KIND, FIELDS_KIND
+from _cs_segments import segments
 
 __all__ = [
     "CLASSES",
@@ -132,11 +133,10 @@ def field_of(claim_key: str) -> str:
 
 def claim_of_text(text: str) -> dict[str, Any]:
     """The claim record of the claim string *text* (``Source: x | Kind: y
-    | ...``): each part's label, lower case, -> its text."""
+    | ...``): each part's label, lower case, -> its text read back."""
     out: dict[str, Any] = {}
-    for part in text.split(" | "):
-        label, sep, value = part.partition(": ")
-        out[label.strip().lower() if sep else ""] = value if sep else part
+    for label, sep, value in segments(text):
+        out[label.strip().lower() if sep else ""] = value if sep else label
     return out
 
 

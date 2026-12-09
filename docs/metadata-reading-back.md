@@ -110,8 +110,10 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
      names such a statement of the model's elements `statement`, after the
      element's label (`license statement`), and a provenance `comment`
      quoting such a name `comment`. A file or key name that holds the
-     six characters `\u202e` as its own text is named too: it reads
-     the same. Two keys of one
+     six characters `\u202e` as its own text is named too. In a JSON
+     statement it reads the same as an escaped U+202E; in a one-line
+     provenance string its backslash is written twice (`\\u202e`),
+     so there the two read apart. Two keys of one
      `fields` or `field` object that differ only in a code point and its escape are
      one entry, and a `fields` or `field` key that held a control differs from the
      raw key in the artifact-metadata annotation. In the provenance

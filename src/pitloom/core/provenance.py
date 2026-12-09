@@ -149,6 +149,35 @@ def escape_provenance_comment_part(text: str, *, field: bool = False) -> str:
     return text.translate(_COMMENT_FIELD_ESCAPES if field else _COMMENT_SOURCE_ESCAPES)
 
 
+#: An escaped backslash, else one escape the comment writer may write,
+#: matched left to right in one pass by
+#: :func:`unescape_provenance_comment_part`.
+_COMMENT_ESCAPED = re.compile(r"\\(\\|u003b|u000d|u000a|u003a)")
+#: What the reader undoes in a source: its ``;``. A source a builder wrote
+#: holds no CR or LF of its own (:func:`sanitize_provenance_text` writes
+#: them ``\\u000a``, ``\\u000d``), so their escapes there are the value's
+#: and are left for its parser.
+_COMMENT_SOURCE_UNESCAPES = {"u003b": ";"}
+_COMMENT_FIELD_UNESCAPES = {
+    "u003b": ";",
+    "u000d": "\r",
+    "u000a": "\n",
+    "u003a": ":",
+}
+
+
+def unescape_provenance_comment_part(text: str, *, field: bool = False) -> str:
+    """*text*, one part of a provenance comment entry, with the comment
+    writer's escapes undone (:func:`escape_provenance_comment_part`): of a
+    source its ``;``; of a *field* name its ``;``, CR, LF and ``:``. One
+    scan, left to right: an escaped backslash (``\\\\``) is passed over as
+    it is, so the six characters ``\\u003b`` a value held (written
+    ``\\\\u003b``) stay six characters for the value's own parser, apart
+    from an escaped ``;``. Any other text is kept."""
+    table = _COMMENT_FIELD_UNESCAPES if field else _COMMENT_SOURCE_UNESCAPES
+    return _COMMENT_ESCAPED.sub(lambda match: table.get(match[1], match[0]), text)
+
+
 #: The keys :func:`provenance_segment` writes a value under, as spelled in
 #: the string. ``Source`` is :func:`provenance_source`'s (one per string);
 #: ``Evidence`` and ``Reason`` are

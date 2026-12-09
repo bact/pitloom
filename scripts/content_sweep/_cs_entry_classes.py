@@ -73,6 +73,7 @@ from _cs_entries import (
     saved_entries,
 )
 from _cs_project_rules import CLAIM_FORM, CONTAINER, DROPPED, UNEXPLAINED
+from _cs_segments import segments
 from _cs_value_classes import CLASSES as VALUE_CLASSES
 from _cs_value_classes import value_classes
 
@@ -119,14 +120,14 @@ Group = tuple[str, str, str]
 def facets(form: str, text: str) -> dict[str, Any]:
     """The keys of an entry *text* written in *form*, lower-case: a
     statement's record as it is, a line's segments ``Key: value`` apart by
-    ``" | "`` (a segment with no ``": "`` is kept whole under ``""``)."""
+    ``" | "``, each value read back (a segment with no ``": "`` is kept
+    whole under ``""``)."""
     if not form.startswith(COMMENT_FORM):
         loaded = json.loads(text)
         return loaded if isinstance(loaded, dict) else {"": loaded}
     found: dict[str, Any] = {}
-    for segment in text.split(" | "):
-        key, sep, value = segment.partition(": ")
-        found[key.lower() if sep else ""] = value if sep else segment
+    for key, sep, value in segments(text):
+        found[key.lower() if sep else ""] = value if sep else key
     return found
 
 

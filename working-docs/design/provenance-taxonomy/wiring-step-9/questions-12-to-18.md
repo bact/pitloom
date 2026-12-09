@@ -118,10 +118,35 @@ collision too: two members `a|b.gguf` and `a/b.gguf` of one wheel are
 written with one label today, recorded as a known loss in
 [flip-source-outcome.md](../wiring-step-2/flip-source-outcome.md)
 (wording read there: "a member name with a `|` is written with `/`").
-Built in #736: one escape for both one-line forms, today's and the
-claim string (`sanitize_provenance_text`, `core/provenance.py`: below
-`core/claim` in the import order, so not in `core/claim` as point e
-has it), and `provenance_json_text` for every JSON record.
+Built in #736, with one departure from point e: ONE sanitiser
+(`sanitize_provenance_text`, `core/provenance.py`) serves both one-line
+forms, today's and the claim string, and `provenance_json_text` every
+JSON record. Point e has the claim form's own sanitiser in `core/claim`
+and the old one leaving with the old builders. As built, today's form
+changed with the claim form: its backslash is now written twice, its `|`
+kept as `\u007c` (not `/`), its line ends and end spaces as `\uXXXX`
+(`src/pk/c\d.py` was `src/pk/c\d.py`, is `src/pk/c\\d.py`). The
+function sits in `core/provenance.py` because `core/claim` imports that
+module (the reverse import is a cycle).
+
+**Open (owner): may today's form change before step 9.3a removes it?**
+
+| Option | What it means | Cost in code |
+| --- | --- | --- |
+| a. One sanitiser for both forms | the present build, recorded as an amendment of point e | none |
+| b. Today's form as `main` wrote it until 9.3a | the `a\|b` = `a/b` loss stays on today's lines until 9.3a (a licence element naming another file, measured in #736) | a second function, `main`'s sanitiser (`\|` to `/`, display escape only), called by `provenance_source`, `provenance_segment` and `provenance_note` (61 call lines in `src` go through these three); `parse_provenance_value` stops undoing escapes; `Fact.provenance` unchanged; the old-form expectations of #736 go back (about ten test files) and so does the `url-credentials.md` line on a `\|` in a password (not found then: a note is written in today's form) |
+
+No pick.
+
+**Found, not ruled: two field NAMES that read alike on the comment
+line.** The comment writer escapes `;`, CR, LF and `:` in a field name
+but not a backslash, so the field names `a;b` and the six characters
+`a\u003bb` are written alike: both lines read
+`Metadata provenance: a\u003bb: Source: m.gguf` (run on #736).
+Point d covers the values of a claim, not the field name an entry is
+filed under. Options: (1) escape a field name by the same rule as a
+value (a backslash twice first); (2) refuse a `;` in a field name. No
+pick.
 
 ## Q14. The ids of the records: the order of the two id changes
 

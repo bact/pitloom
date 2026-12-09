@@ -141,19 +141,19 @@ def test_every_segment_of_a_provenance_entry_is_read() -> None:
     assert (found.pointer, found.value) == (f"/comment/{_FIELD}/value", _URL)
 
 
-def test_a_literal_escape_in_a_source_reads_back_as_its_character() -> None:
-    """The comment writer escapes ``;`` but not a backslash, so a source
-    holding the literal text of an escape (its backslash doubled by the
-    entry's builder) is read back by the comment's reader as a backslash and
-    a ``;``: the comment's value then differs from the annotation's (two
-    fingerprints, each refused); a credential is found in either."""
-    literal = "\\u003b"
-    dep = f"foo @ {_URL}{literal}"
+@pytest.mark.parametrize(
+    "tail", ["\\u003b", ";", "\\;"], ids=["literal", "semi", "both"]
+)
+def test_a_source_reads_back_as_the_annotations_value(tail: str) -> None:
+    """The entry's builder doubles a backslash and the comment's reader
+    passes an escaped one over, so a source holding the text of an escape
+    (``\\u003b``), a ``;`` or a backslash before a ``;`` reads back as the
+    annotation's value: one fingerprint, found in either."""
+    dep = f"foo @ {_URL}{tail}"
     in_comment = _one([{"spdxId": "urn:a", "comment": _comment(dep)}])
     in_annotation = _one([_annotation(dep)])
-    assert in_annotation.value == dep
-    assert in_comment.value == dep.replace(literal, "\\;")
-    assert in_comment.fingerprint != in_annotation.fingerprint
+    assert in_annotation.value == in_comment.value == dep
+    assert in_comment.fingerprint == in_annotation.fingerprint
 
 
 @pytest.mark.parametrize(

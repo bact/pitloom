@@ -55,16 +55,20 @@ from pitloom.core.claim import (
     parse_claim_string,
 )
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import parse_provenance_value
+from pitloom.core.provenance import (
+    parse_provenance_value,
+    unescape_provenance_comment_part,
+)
 
 __all__ = ["newer_fields_statement", "one_comment_form"]
 
 
 def unescape_comment_part(text: str) -> str:
-    """*text*, one part of a comment entry, with its ``;`` escape undone;
-    any other escape is left, so an entry that held a line break reads as
-    another text and is never taken for the same fact (both kept)."""
-    return text.replace("\\u003b", ";")
+    """*text*, the source part of a comment entry, with its ``;`` escape
+    undone (:func:`pitloom.core.provenance.unescape_provenance_comment_part`,
+    which passes an escaped backslash over); any other escape is left for
+    the value's parser."""
+    return unescape_provenance_comment_part(text)
 
 
 _Fields = tuple[int, dict[str, Any], dict[str, Any], dict[str, Any]]
