@@ -55,6 +55,12 @@ and this project adheres to
   file, keys singular (`property.*`, `originator`); no format version entry ([#717])
 - An AI model's `ai_informationAboutApplication` JSON keys are `input`, `output`;
   its properties `labels`, `archive_contents` are `label`, `archive_content` ([#717])
+- A model file over a reader's limit, or whose read failed, records a source
+  outcome in its provenance: `refused`, `partial` or `failed` ([#728])
+- The run record lists `reader_field_limit` and `reader_model_limit`, both
+  `fixed` ([#728])
+- A model reader's `[over-cap]` line takes its setting as a variant:
+  `[over-cap/reader-model-limit]`, `[over-cap/reader-field-limit]` ([#728])
 
 ### Fixed
 
@@ -71,6 +77,7 @@ and this project adheres to
 [#707]: https://github.com/bact/pitloom/pull/707
 [#712]: https://github.com/bact/pitloom/pull/712
 [#717]: https://github.com/bact/pitloom/pull/717
+[#728]: https://github.com/bact/pitloom/pull/728
 
 ## [0.25.2] - 2026-12-03
 
