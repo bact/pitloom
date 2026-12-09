@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import os
 import re
 import subprocess
 import sys
@@ -233,3 +234,51 @@ def test_module_entry_point(tree: Path) -> None:
     out = done.stdout.decode("utf-8")
     assert done.returncode == 0 and out.count("\n") == 15
     assert all(LINE_RE.match(line) for line in out.splitlines())
+
+
+def test_fixtures_never_listed(
+    run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hostile = tmp_path / "tests" / "fixtures" / "hostile"
+    hostile.mkdir(parents=True)
+    (hostile / "x.py").write_text("LegacyForm\n", encoding="utf-8")
+    (tmp_path / "tests" / "b.py").write_text("LegacyForm\n", encoding="utf-8")
+    (tmp_path / "tests" / "a.py").write_text("LegacyForm\n", encoding="utf-8")
+    (tmp_path / "tests" / "c.txt").write_text("LegacyForm\n", encoding="utf-8")
+    real = os.scandir
+
+    def scandir(path: str | Path = "."):  # type: ignore[no-untyped-def]
+        if "fixtures" in Path(path).parts:
+            raise AssertionError(f"listed {path}")
+        return real(path)
+
+    monkeypatch.setattr(os, "scandir", scandir)
+    code, lines, err = run("--root", str(tmp_path / "tests"))
+    assert code == 0 and "WARNING" not in err
+    assert [Path(r[0]).name for r in _records(lines)] == ["a.py", "b.py"]
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["x = " + "(" * 5000, "x = " + "+".join(["1"] * 30000)],
+    ids=["parens", "binop"],
+)
+def test_too_deep_source_warns(run: Run, tmp_path: Path, source: str) -> None:
+    (tmp_path / "deep.py").write_text(source + "\n", encoding="utf-8")
+    code, lines, err = run("--root", str(tmp_path))
+    assert (code, lines) == (0, [])
+    assert err.count("WARNING: FILE=") == 1
+    assert "deep.py: not scanned (" in err
+
+
+def test_link_into_fixtures_skipped(run: Run, tmp_path: Path) -> None:
+    target = tmp_path / "tests" / "fixtures" / "x.py"
+    target.parent.mkdir(parents=True)
+    target.write_text("LegacyForm\n", encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    try:
+        (tmp_path / "src" / "link.py").symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("symbolic links are not available")
+    code, lines, _ = run("--root", str(tmp_path / "src"))
+    assert (code, lines) == (0, [])

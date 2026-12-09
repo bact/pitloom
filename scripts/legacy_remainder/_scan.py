@@ -15,7 +15,8 @@ See also: ``scripts/legacy_remainder/__init__.py``.
 from __future__ import annotations
 
 import ast
-from collections.abc import Iterator
+import os
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import NamedTuple
 
@@ -115,6 +116,8 @@ def scan_source(source: str) -> list[Hit]:
     Raises:
         SyntaxError: *source* does not parse.
         ValueError: *source* holds a null byte.
+        RecursionError: *source* nests too deeply.
+        MemoryError: *source* is too large to parse.
     """
     finder = _Finder()
     finder.visit(ast.parse(source))
@@ -130,11 +133,21 @@ def is_fixture_path(path: Path) -> bool:
 
 def python_files(root: Path) -> Iterator[Path]:
     """The ``.py`` files at or under *root*, in path order, none under
-    ``tests/fixtures``."""
-    if root.is_file():
-        found = [root]
-    else:
-        found = sorted(root.rglob("*.py"))
+    ``tests/fixtures``: that directory is pruned before it is descended
+    into, so it is never listed. Symbolic links to directories are not
+    followed."""
+    found: Iterable[Path] = [root] if root.is_file() else _walk(root)
     for path in found:
         if path.is_file() and not is_fixture_path(path):
             yield path
+
+
+def _walk(root: Path) -> Iterator[Path]:
+    for dirpath, dirnames, filenames in os.walk(root):
+        here = Path(dirpath)
+        if here.resolve().name == "tests":
+            dirnames[:] = [name for name in dirnames if name != "fixtures"]
+        dirnames.sort()
+        for name in sorted(filenames):
+            if name.endswith(".py"):
+                yield here / name

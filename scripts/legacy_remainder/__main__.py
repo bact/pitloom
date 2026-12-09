@@ -51,7 +51,13 @@ def _report(path: Path, per_item: Counter[str]) -> list[str]:
     """The data lines of *path*; a warning on stderr when it cannot be read."""
     try:
         hits = scan_source(path.read_bytes().decode("utf-8-sig"))
-    except (OSError, SyntaxError, ValueError, UnicodeDecodeError) as exc:
+    except (
+        OSError,
+        SyntaxError,
+        ValueError,
+        RecursionError,
+        MemoryError,
+    ) as exc:
         print(
             f"WARNING: FILE={_shown(path)}: not scanned ({type(exc).__name__})",
             file=sys.stderr,
