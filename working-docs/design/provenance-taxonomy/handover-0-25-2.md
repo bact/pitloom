@@ -234,11 +234,11 @@ structure are written into the pages.
   | R3 | the `Asserter`-`Basis` pair is allowed; `sbom-tool`'s `measured`, `detected` or `inferred` follows its method class |
   | R4 | `measured`, `lower-bound` and `not-measured` are `sbom-tool`'s only; `sbom-tool` is never `declared` |
   | R5 | no rule has this id in the code |
-  | R6 | a value got by a method of Pitloom's own is `sbom-tool`'s; only the element's own licence text matched stays the `originator`'s |
+  | R6 | a value got by `matched`, `derived` or `synthesized` is `sbom-tool`'s, not an `originator`'s or `other-party`'s; not checked for a source of kind `fragment`; the element's own licence text matched (not from a `linked-document`) stays the `originator`'s |
   | R7 | `sbom-author` and `ai-agent` carry no method |
   | R8 | a technique has a method, is registered, is of the method's class and is not a stand-in |
   | R9 | `Tool` is written for `matched`, for `parsed` by `license-name`, and for a `respelled` or `expanded` change |
-  | R10 | `Source` and `Kind` are written; a `Location` of several keys names two or more |
+  | R10 | `Source` and `Kind` are written, but a `synthesized` claim of `sbom-tool` may have no source; a `Location` of several keys names two or more |
   | R11 | `lower-bound` carries a budget; `lower-bound` and `not-measured` carry no value |
   | R12 | a reason only with `not-measured`, which needs a registered one; a source outcome is written, never `unavailable`, `used` without a reason, any other with a reason of its outcome |
   | R13 | a change is not empty; `Written` neither for a change of `form` only nor for `matched` |

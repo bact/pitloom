@@ -39,14 +39,14 @@ of each tree's SBOMs on the other.
 ## What held (RAN)
 
 - Facts, provenance stripped, every element compared by `spdxId`: 18 of
-  24 inputs have no fact difference; no id changed anywhere. Every fact
+  24 inputs have no fact difference; no id changed in the corpus. Every fact
   change found has a CHANGELOG bullet: `ai_typeOfModel` only when
   observed (#726: gone for NumPy, `linear model` for the ONNX-ML linear
   fixture); `input`/`output` keys of `ai_informationAboutApplication`
   (#717); an sdist's description and URLs from its `pyproject.toml`
   (#707); no `software_packageVersion` for a versionless project (#707);
   `label` for `labels` in the artifact metadata (#717).
-- Lost facts, each announced: `ai_typeOfModel = "numpy array"` (#726);
+- Lost facts and keys, each announced but one: `ai_typeOfModel = "numpy array"` (#726);
   the version placeholder `unknown` (#707); the declared requirement text
   carried only in `declared_constraint` provenance (#721); the
   `requires_python` conflict record and its warning (#707); the
@@ -71,7 +71,11 @@ of each tree's SBOMs on the other.
   `over-cap/<setting>` variants, `wheel-name-conflict`,
   `wheel-name-conflict/sdist`) and new lines under older codes are all
   `since` 0.26.0; no code removed.
-- CHANGELOG: 15 bullets checked against runs, all true; sections sorted
+- CHANGELOG: 15 bullets checked against runs, all true as far as the
+  corpus reached: #694's run record was missing from a `loom enrich`
+  fragment of a model with no card (it had no element at all; a
+  non-empty fragment not checked); #715/#717's `dataset` and `originator`
+  keys were not reached; sections sorted
   by lowest PR number; no internal-only bullet; none contradicts another.
   Not verified: #703 (`unification/2`), the #715 PyPI and Hub items
   (network), the #721 `partial` outcome of a skipped lock entry and the

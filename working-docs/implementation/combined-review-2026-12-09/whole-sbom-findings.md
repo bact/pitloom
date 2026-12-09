@@ -127,8 +127,8 @@ author and URL).
 - Claim: a dependency whose version or authors come from the installed
   environment gets two `fields` Annotations and two comment lines: one
   with `author` (`deps_originator.py:383`), one with `dependency` and
-  `version` (`deps.py:484`); seen on numpy, requests and rich. Every docs
-  example shows one per element. A consumer, or a merge step that reads
+  `version` (`deps.py:484`); seen on numpy, requests and rich. The docs
+  examples C read show one per element. A consumer, or a merge step that reads
   "the" fields statement, may take one and miss the other (INFERRED for
   the merge; not run).
 - Fix: collect a package's entries and call `emit_provenance` once, or
@@ -241,20 +241,20 @@ name, version and licence only).
   content matches but for the joined list location (N6); conflict
   records JSON only (N3); manifest claims JSON only at `full` (C6).
 - Credentials (RAN): the password of the URL appears only in the main
-  package's download location, home page and description; never in an
-  annotation, comment or the run record; masked on stderr once per value;
+  package's download location, home page and description; in no
+  annotation, comment or run record of C's outputs; masked on stderr once per value;
   the token of the dependency URL appears nowhere. ANSI in a URL is
   escaped on stderr; ANSI and bidi in licence text and author are
   escaped in the SBOM with a `[text-unsafe]` line; the description keeps
   them raw (documented).
 - Structure (RAN): `loom fragment validate --no-merge` gives
   `STATUS=valid` for all 14 outputs (whether its SHACL leg ran was not
-  checked); every `fields/2`, `run/1` and `source_outcome` validates
+  checked); every `fields/2`, `run/1` and `source_outcome` of them validates
   against the generated schemas; `claim_problems` finds 0 problems on
-  every claim record.
+  every claim record of C's outputs.
 - Determinism (RAN): byte-identical outputs across two working
   directories and two absolute project locations.
-- stderr (RAN): every Pitloom line tagged but C1 and N1.
+- stderr (RAN): every Pitloom line of C's runs tagged but C1 and N1.
 - Size (RAN): Annotations are 12 % to 47 % of an SBOM; the `dependency`
   entry is repeated verbatim on every dependency.
 

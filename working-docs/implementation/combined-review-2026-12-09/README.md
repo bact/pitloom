@@ -21,9 +21,13 @@ See also: the findings by area,
 
 ## Why
 
-On 2026-12-09 fifteen pull requests of the provenance claim-model
-redesign (wiring steps 2 to 9) merged into `main` in one day, ending at
-c6f17f99. Each had its own review. A per-PR review cannot see a fault
+`git log --first-parent 21802693..c6f17f99` shows 28 merged pull
+requests, every merge dated 2026-12-09, ending at c6f17f99 (#728); 16
+of them changed `src/pitloom` (#701, #705, #706, #707, #709, #712, #714,
+#715, #717, #719, #721, #723, #725, #726, #728, #731), the other 12
+only scripts, tests or docs. 21802693 is the base reviewer E used for
+"added that day". Each PR had its own review (as the reviewers' rules
+state). A per-PR review cannot see a fault
 between the changes; earlier faults of that kind were one outcome word
 defined by two PRs, a manual check no PR owned failing for days, and a
 test counting a value another PR stopped writing. So five read-only
@@ -33,7 +37,7 @@ B4, ...) stay as given so a fix PR can cite them.
 
 ## Method
 
-- Areas: A, one input through every local route; B, every closed list
+- Areas: A, one input through the local routes; B, every closed list
   and registry of the claim model as one set; C, whole SBOMs read as a
   consumer; D, `main` against the tag `v0.25.2` as one change; E, the
   project rules across `src/pitloom`, plus the ledger of 26 findings the
@@ -69,32 +73,39 @@ As the reports state them; never stronger.
 - Determinism (RAN, A): 42 run pairs and their stderr byte-identical
   under two hash seeds; (RAN, C) byte-identical across two working
   directories and two absolute project locations.
-- Route parity (RAN, A): name, version, description, PURL, author,
-  declared licence and dependency edges agree on the directory, library,
-  sdist and wheel routes; `generate` equals each subcommand byte for
+- Route parity (RAN, A, offline): name, version, description, PURL,
+  author, declared licence and dependency edges agree on the four routes
+  A compared (project directory, library, sdist, wheel; the network
+  routes, the hook and `loom env` were not run); `generate` equals each subcommand byte for
   byte; `wheel --embed` embeds the same SBOM as `wheel`; model facts
   equal across `model FILE`, directory and wheel where read.
 - Validity (RAN): A, 12 outputs valid through the SPDX validator library
   with an offline model snapshot; C, `loom fragment validate --no-merge`
   `STATUS=valid` on 14 outputs (whether the SHACL leg ran was not
-  checked); A and C, every `fields/2`, `run/1` and `source_outcome`
-  validates against the generated schemas; C, `claim_problems` finds 0
+  checked); A and C, every `fields/2`, `run/1` and `source_outcome` of
+  their outputs validates against the generated schemas; C, `claim_problems` finds 0
   problems on every claim record of its outputs.
-- Vocabulary (RAN, B): every claim-form value in the outputs is
-  registered; every registry word kebab-case; no word in two
-  vocabularies but the four stand-ins (by design); every facet value
-  quoted in the user pages and skills is registered (misses are legacy
-  `Method:` words); `generate_claim_schemas.py --check` exit 0.
-- Since the release (RAN, D): no element id changed; every fact change
-  and every lost fact in a 24-input corpus has a CHANGELOG bullet; 15
-  bullets checked true; the only CLI change is the announced flag rename;
-  both renamed config keys warn with the new name; every new catalogue
-  code is `since` 0.26.0; no input more than 2x slower or larger.
-- Credentials (RAN, C): a password in a URL never reaches an annotation,
-  comment or the run record and is masked on stderr; a token in a
+- Vocabulary (RAN, B): every claim-form value in B's outputs (one
+  hand-written project with a `uv.lock` git entry, and `loom model` on
+  GGUF, ONNX, CRFsuite and cut GGUF and ONNX copies) is registered;
+  every registry word kebab-case; no word in two vocabularies but the
+  four stand-ins (by design); every facet value quoted in
+  `docs/metadata-provenance*.md`, `docs/ai-model-formats*.md` and the
+  skills is registered (misses are legacy `Method:` words); `generate_claim_schemas.py --check` exit 0.
+- Since the release (RAN, D): no element id changed in a 24-input
+  corpus; every fact change and every lost fact there has a CHANGELOG
+  bullet (of the provenance keys dropped, `framework` has none, D4; no
+  SPDX fact carried it); 15 bullets checked true (in #694's, a `loom
+  enrich` fragment of a model with no card had no run record: it had no
+  element at all, and a non-empty fragment was not checked; in #715/#717's, `dataset` and `originator` were not reached); the only CLI change is the announced flag rename;
+  both renamed config keys warn with the new name; every new code in the
+  catalogue's index tables is `since` 0.26.0; no input more than 2x slower or larger.
+- Credentials (RAN, C, on C's adversarial inputs): a password in a URL
+  reached no annotation, comment or run record and is masked on stderr; a token in a
   dependency URL appears nowhere; forged `| Kind:` segments in a file
   name could not add a segment.
-- Rules (RAN, E): no new hand-built provenance string; the message
+- Rules (RAN, E): no new hand-built provenance string (E's scan of
+  f-strings, `.format` and `%`); the message
   inventory and reference checks exit 0; no file grew its count of bare
   messages; Python 3.10 compiles and imports all 614 modules; no
   `assert`, no wildcard import, no new `type: ignore` or warning filter;
@@ -107,12 +118,14 @@ As each reviewer counted (the refuter's changes are in the triage).
 | Reviewer | MUST-FIX | SHOULD-FIX | OWNER | NOTE |
 | --- | --- | --- | --- | --- |
 | A routes | 0 | 8 (A3 also OWNER) | 1 (A3) | 9 |
-| B vocabulary | 0 | 13 | 6 | 9 |
+| B vocabulary | 0 | 11 counted (B's summary says 13) | 6 | 9 |
 | C whole SBOM | 1 (C1) | 8 (C6, C7 also OWNER) | 3 (C11 to C13) | 7 (C10, N1 to N6) |
 | D since release | 0 | 5 | 1 (D7, NOTE/OWNER) | 3 (D6 to D8) |
-| E rules | 0 | 9 | 3 (E18; ledger items routed to OWNER) | 9 |
+| E rules | 0 | 9 | 1 listed, E18 (E's summary says 3, with ledger items routed to OWNER) | 8 listed (E's summary says 9) |
 
-C counts C10 a NOTE and calls the fault an over-claim (MUST-FIX by its
+Counted from each report's findings table; where a report's own
+summary gives another number, both are shown. C's hand-check table has
+26 rows where its text says 25 statements. C counts C10 a NOTE and calls the fault an over-claim (MUST-FIX by its
 rule); E's "MUST-FIX 0" did not cover third-party stderr (R).
 
 ## What no reviewer checked
@@ -141,8 +154,17 @@ Union of the five "not checked" lists and R's:
   `SKILL.md` end to end; pylint, mypy, pyright, pyrefly and bandit on the
   whole tree; the `docs/` pages of the licence and enrichment areas.
 - The version stand-in and #732 (not on `main` at c6f17f99, excluded
-  by the reviewers' rules; merged since, 38bd8a32); whether `split` was ruled as a name; ledger item 26.
-- No pytest run by R.
+  by the reviewers' rules; merged since, 38bd8a32); whether `split` was
+  ruled as a name; ledger item 26.
+- CHANGELOG items D did not verify: #703 (`unification/2`), the #721
+  credential bullet and its `partial` lock outcome, the #702 fixes, the
+  #728 reader outcomes (`refused`, `partial`, `failed`).
+- B: the loom library (SDK); the design pages outside the ten term pages
+  it compared; `docs/` pages other than `metadata-provenance*` and
+  `ai-model-formats*`.
+- E: the 61 modified test files that carry no `platform` marker.
+- R: the B words it did not trace (`caller-frame`, `file-extension`,
+  `ai-agent`); no pytest run by R.
 
 ## Where the reports disagree
 
@@ -185,7 +207,7 @@ plan, not a ruling. Notes (NOTE) are on the area pages and not repeated.
 | A5 | an sdist's package has no hash, undocumented | SHOULD-FIX | not stated | docs | docs PR |
 | A6 | project route omits bundled libraries the hook records | R: NOTE (docs) | yes | docs | docs PR |
 | A7 | a version conflict candidate's source string unlike its claim's | SHOULD-FIX | not stated | small-behaviour | own PR, step 8.2 |
-| A8 | manual check 3 compares the comment only | SHOULD-FIX | no | test-harness | test-harness PR |
+| A8 | manual check 3 compares the comment only | SHOULD-FIX | not stated | test-harness | test-harness PR |
 | B1 | step 9 plan: 110 terms without definition, code says 114 | SHOULD-FIX | no | docs | this PR (done) |
 | B2 | rule ids R1 to R16 defined on no page | SHOULD-FIX | no | docs | this PR (table added); generating it: own PR |
 | B3 | page example `Reason: over-cap` rejected by the checker | SHOULD-FIX | not stated | docs | this PR (done) |
@@ -210,7 +232,7 @@ plan, not a ruling. Notes (NOTE) are on the area pages and not repeated.
 | C5 | two `fields/2` statements on one element | R: narrowed to NOTE/SHOULD-FIX docs; merge risk refuted | yes | docs | docs PR |
 | C6 | `comment` with `full` writes manifest claims nowhere | SHOULD-FIX; OWNER | not stated | docs, owner-question | docs PR; owner question |
 | C7 | run record cannot say how the SBOM was made | SHOULD-FIX; OWNER | not stated | docs, owner-question | docs PR; owner question |
-| C8 | `\|` becomes `/` in file names, two sources become one | SHOULD-FIX (R: confirmed, widened) | yes | output-change | step 9 (9.2b) |
+| C8 | `\|` becomes `/` in file names, two sources become one | SHOULD-FIX (R: confirmed, widened) | yes | output-change | #736 (in review, not merged; step 9 row 9.2b) |
 | C9 | output words not decodable from `docs/` | SHOULD-FIX | not stated | docs | docs PR |
 | C10 | "Fetched from AUTHORS" offline (ledger 11) | C: over-claim; E: LEAVE; R: SHOULD-FIX, ruled C | yes | output-change | own PR (attribution-text follow-up) |
 | C11 | basis of an ONNX type from Pitloom's table | OWNER | not stated | owner-question | owner question |
@@ -249,6 +271,9 @@ The 26 ledger items, each with E's verdict, are on
   cut, "Outcome of a source", is to move out of the page, but where it
   goes (its own page or under `reason.md`) is "not decided" (item 4 of
   [rulings-2026-12-09-late.md](../../design/provenance-taxonomy/rulings-2026-12-09-late.md)).
+- Ledger item 24 (rename `questions-12-to-18.md`, which holds Q19): not
+  done; the page says the file keeps its name so that no link to it
+  moves, and a status PR moves no file.
 - The rest of ledger item 23 (the README facet table's `Reason` row and
   "6, closed", the two usefulness slides): not page corrections of
   status; left to the docs PR of late ruling 4.

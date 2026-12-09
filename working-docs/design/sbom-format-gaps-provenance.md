@@ -169,7 +169,7 @@ ledger's.
   terms
 - Proposal: a general "why this property is absent" with a closed class
   list, to SPDX [maintainer to add link and wording]
-- Evidence: [wiring-step-9/questions-12-to-19.md](provenance-taxonomy/wiring-step-9/questions-12-to-19.md)
+- Evidence: [wiring-step-9/questions-12-to-18.md](provenance-taxonomy/wiring-step-9/questions-12-to-18.md)
   (Q12); [reason.md](provenance-taxonomy/reason.md)
 - Status: noted
 - Date: 2026-12-09

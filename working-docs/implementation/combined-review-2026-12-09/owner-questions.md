@@ -49,10 +49,11 @@ sentence is a fix either way; only the behaviour is the question.)
 `loom project` of a project with a cut Safetensors file and
 `--max-model-extract-bytes 1` writes `"model_extract_size": "536870912 B"`
 in the run record (the flag is dropped with `[option-no-effect]`); the
-same value as a config key writes `"1 B"`, with no line. A gives no
-options, only "one rule" (record the settled value on every route, or
-the configured value from flag and key alike); the refuter says fold it
-into Q13. Q13's options are on its page.
+same value as a config key writes `"1 B"`, with no line. Options as A
+gives them, "one rule": build the run settings from the settled options
+(after `settle_inert`) on every route; or record the configured value
+from both the flag and the key. The refuter says fold it into Q13; Q13's
+own options are on its page.
 
 **B5. Words Pitloom coins in a fact value.** Example (RAN): the SBOM of
 `complete.crfsuite` holds
@@ -96,7 +97,9 @@ measurement is exact, of another environment); or mark that environment
 in the run record (C7).
 
 **From the ledger** (options on the pages named): the edge of a library
-found by its suffix alone; the five OPEN points of #721 (as the ledger
+found by its suffix alone (the claim is ruled, R-a: no `dependency`
+claim by suffix alone; the page still records the SBOM's `dependsOn`
+edge as "OPEN, a suffix-only library's edge"); the five OPEN points of #721 (as the ledger
 counts them); the technique `dependency-tree`, not registered, "owner to confirm" (all in
 [output-change-rulings.md](../../design/provenance-taxonomy/wiring-step-5/output-change-rulings.md)).
 
@@ -145,7 +148,7 @@ and other words (Q15 is ruled for the project's own version; its build,
 
 **Q19 (from the ledger). Closed lists in a published schema against
 Q5.** Options on
-[questions-12-to-19.md](../../design/provenance-taxonomy/wiring-step-9/questions-12-to-19.md#q19-closed-lists-in-a-published-schema-against-q5).
+[questions-12-to-18.md](../../design/provenance-taxonomy/wiring-step-9/questions-12-to-18.md#q19-closed-lists-in-a-published-schema-against-q5).
 Ledger item 3's schema half (an `agrees` entry with a wrong
 asserter-basis pair passes the schema) waits on it.
 
@@ -231,8 +234,21 @@ Options: register the statement kinds as a vocabulary; or rename one key
 `extract/ai_model/coined_words.py` and `onnx_type.py`, added public, are
 imported outside `extract/ai_model` by tests only. Question as E gives
 it: does a test import count as "outside" for the rule? (Not written
-down.) No options given.
+down.) Options not yet worked out (E gives none).
 
 **Ledger item 19. Manual CLI checks in CI.** No CI workflow runs
 `scripts/manual_cli_checks` (RAN grep of `.github`). Queued with the
-owner ("run the offline part in CI"); E notes the CI cost.
+owner ("run the offline part in CI"); E notes the CI cost. Options not
+yet worked out (neither the ledger nor E gives any).
+
+## CLI surface
+
+**D2. The removed flag.** Example (RAN): `loom project p1
+--content-type-method extension` on `main`: exit 2, `ERROR: loom:
+unrecognized arguments: --content-type-method extension
+[option-invalid]`, no hint of `--content-type-detector`; the renamed
+config key gets a "renamed to detector" warning. Options as D gives
+them: name the new flag in the error for this one old flag (for example
+a hidden option that raises `option-invalid` with "renamed to
+--content-type-detector"); or keep the plain error (no back-compat) and
+say in the #712 bullet that the old flag is an error.

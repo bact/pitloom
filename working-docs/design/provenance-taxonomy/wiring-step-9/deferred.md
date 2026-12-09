@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [final-switch.md](final-switch.md) (the plan),
 [inventory.md](inventory.md) (what the code still holds),
 [questions.md](questions.md), [questions-7-to-11.md](questions-7-to-11.md),
-[questions-12-to-19.md](questions-12-to-19.md) (the questions these raise,
+[questions-12-to-18.md](questions-12-to-18.md) (the questions these raise,
 and the rulings of 2026-12-09 on them),
 [pull-requests.md](pull-requests.md) (where each lands).
 

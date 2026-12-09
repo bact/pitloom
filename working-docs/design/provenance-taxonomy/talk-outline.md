@@ -22,7 +22,7 @@ tag; the benchmark SBOM-MinBench has releases 0.1 (640 entries) and 0.2
 for questions. The talk goes from the problems Pitloom met to three
 real cases: input, decision, output, each copied from a named page or
 fixture. Status: `origin/main` at c6f17f99 (2026-12-09); nothing is
-released; no PR of the areas below is in review. "Cut" or "wrapped" marks
+released; in review: #733, #734, #736 (fixes). "Cut" or "wrapped" marks
 a block cut with `...` or broken into lines; the full text is on the
 named page.
 
@@ -327,8 +327,8 @@ Time: 1 min (1.5 without slide 2b)
 3. Closed lists; a released term is never renamed or reused.
 
 - **On `main`**: output of content facts, model files, project metadata,
-  dependencies, remote routes (the last two in part); typed licence
-  writers; typed conflict records, not written yet.
+  dependencies, remote routes (the last two in part); most licence
+  writers typed; typed conflict records, not written yet.
 - **Left**: a Git address's commit and ref; the attribution text.
 - **Ruled, not built**: licence output, conflict records in SBOMs, the
   reason class, the final switch, release 0.26.0.
@@ -413,7 +413,7 @@ summary.md, "Design principles".
 | Project metadata (4) | output in the claim form (#707) | - |
 | Dependencies (5) | output, in part (#721) | the rest of 5.2 |
 | Remote routes (6) | sweep drivers (#724); output, in part (#715) | 6.3 |
-| Licences (7) | typed writers, same output (#709, #719) | output (7.2, 7.3) |
+| Licences (7) | most writers typed, same output (#709, #719) | output (7.2, 7.3) |
 | Conflict, other records (8) | escape; `unification/2`; typed `conflict/2`, typed records (#725, #731), not written | `conflict/2` in SBOMs |
 | Final switch, release (9) | three renames; old-form report; schema generator (#723) | the switch; 0.26.0 |
 

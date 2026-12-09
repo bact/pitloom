@@ -14,7 +14,7 @@ route and compatibility reader still in the code, measured),
 [release-gates.md](release-gates.md) (what must hold before the tag),
 [pull-requests.md](pull-requests.md) (the pull requests and their
 order), [questions.md](questions.md), [questions-7-to-11.md](questions-7-to-11.md) and
-[questions-12-to-19.md](questions-12-to-19.md) (the questions for the owner,
+[questions-12-to-18.md](questions-12-to-18.md) (the questions for the owner,
 their rulings, and what was not checked),
 [content-facts.md](../wiring-step-2/content-facts.md) (the step table
 and the rule of the steps),
@@ -158,7 +158,7 @@ After step 9 (proposed, drawn from the rulings; nothing run):
 | Thing | Today (read or measured) | After |
 | --- | --- | --- |
 | a `fields/2` statement | `field`, `legacy`, `source_outcome` (`core/claim/_fields.py:85-91`) | `field` and `source_outcome`; a statement with `legacy` is one with a key the schema lacks |
-| the comment line | three prefixes: the old and the claim form's, and, since #705, `Source outcome/1: ` (`assemble/spdx3/_provenance_comment.py:38-43`) | `Metadata provenance/2: ` for an entry (ruled 2026-12-08: the prefix marks the new form; it keeps its `/2`) and `Source outcome/1: ` for an outcome (ruled 2026-12-09); no old prefix (Q16 may renumber both, see [questions-12-to-19.md](questions-12-to-19.md)) |
+| the comment line | three prefixes: the old and the claim form's, and, since #705, `Source outcome/1: ` (`assemble/spdx3/_provenance_comment.py:38-43`) | `Metadata provenance/2: ` for an entry (ruled 2026-12-08: the prefix marks the new form; it keeps its `/2`) and `Source outcome/1: ` for an outcome (ruled 2026-12-09); no old prefix (Q16 may renumber both, see [questions-12-to-18.md](questions-12-to-18.md)) |
 | a `fields/1` statement | read in a merge and by the credential scan ([inventory.md](inventory.md#the-version-1-readers)) | not read (ruled); the merge says nothing of it (ruled, Q1) |
 | entries | strings from `provenance_source` and `provenance_segment`, parsed by `parse_provenance_value` | every entry a `ClaimText` from `claim_entry`; the three functions gone |
 | `core/legacy_entry.py`, `core/claim/_legacy*.py` | 265 and 1,056 lines (`wc -l`) | the first renamed without `LegacyForm`; the mapping gone from `src` (it stays readable in the history and in [renames-and-migration.md](../renames-and-migration.md)) |

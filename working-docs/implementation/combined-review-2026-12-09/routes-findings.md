@@ -6,14 +6,14 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Combined review 2026-12-09: one input through every route (A)
+# Combined review 2026-12-09: one input through the local routes (A)
 
 See also: [README.md](README.md) (method, triage, counts),
 [owner-questions.md](owner-questions.md) (A3's options),
 [whole-sbom-findings.md](whole-sbom-findings.md) (C, the same outputs read
 as a consumer).
 
-Reviewer A put the same content through every local route of `main`
+Reviewer A put the same content through the local routes of `main`
 c6f17f99 and compared the facts and their provenance. Evidence levels as
 the reviewer gave them: RAN, READ, INFERRED. Where the refuter (R) tested
 a finding, its verdict follows the finding.
@@ -40,9 +40,11 @@ full-detail config, with `--project-dir`), the library
 run `--offline --creation-datetime 2026-01-01T00:00:00Z`; every run
 twice, `PYTHONHASHSEED=1` and `2`.
 
-Summary of the fact x route comparison (RAN): name, version,
+Summary of the fact x route comparison (RAN, offline): name, version,
 description, PURL, author, declared licence and dependency edges agree
-on every route; the concluded licence is absent on the wheel route
+on the four routes of A's table (project directory, library, sdist,
+wheel; model facts also against `model FILE`); the network routes, the
+hook and `loom env` were not run; the concluded licence is absent on the wheel route
 (stated in the docs); the sdist lists archive paths with the same
 hashes; the package hash is absent on the sdist route (A5); models are
 read on the directory and library routes, gated on the wheel route
@@ -201,20 +203,20 @@ by `wheel --embed` is byte-identical to `wheel`'s.
   names the file states: different element names for one file, by the
   stated gate.
 - N3 Limits RAN: cut GGUF and Safetensors give `Outcome: failed | Reason:
-  source-malformed` and `WARNING: ... [model-unreadable]` on every route
-  that reads them; `--max-model-extract-bytes 1` on the wheel gives
+  source-malformed` and `WARNING: ... [model-unreadable]` on `model FILE`,
+  the project directory, the library and (Safetensors) the wheel; `--max-model-extract-bytes 1` on the wheel gives
   `refused`/`over-model-extract-size` with `[over-cap/model-extract-size]`,
   run record `1 B`. No route but the sdist (A3) wrote a model without a
   record.
 - N4 Run record RAN: the same six `setting` keys in the same order on
-  every route; on `model FILE` and the sdist route it says `model_reader:
+  every route A ran; on `model FILE` and the sdist route it says `model_reader:
   all`, `model_extract_size: 536870912 B` where neither applies (under
   Q13).
 - N5 `detail` makes no difference on `model FILE` (every model claim is
   `artifact-content`, which `minimal` keeps; stated).
-- N6 Every installed dependency carries two `fields/2` statements and two
+- N6 Every installed dependency of A's inputs carries two `fields/2` statements and two
   `Metadata provenance/2:` lines (author apart from dependency and
-  version), on every route. Not documented either way (see C5).
+  version), on every route A ran. Not documented either way (see C5).
 - N7 Hook READ: reads `[tool.pitloom]` and passes the assemble options to
   the same `document.build()` as the CLI; not passed on: `pretty`,
   `describe-relationship`, `update-id-registry` (documented), lock files

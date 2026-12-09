@@ -81,8 +81,11 @@ c6f17f99 (2026-12-09) the output is in the claim form for content facts
 (#694) and source outcomes (#705, #728), model readers (#717, #726,
 #728), project metadata (#707), dependencies (#721, in part; the
 attribution-text follow-up open) and the remote routes (#715, in part;
-6.3, a Git address's commit and ref, left). Licence writers are typed, same
-output, but three (#709, #719; the output change 7.2, 7.3 left); conflicts on a
+6.3, a Git address's commit and ref, left). Of licences, the
+output-neutral half is built (#709, #719) but for what
+[typed-claims-rest-built.md](wiring-step-7/typed-claims-rest-built.md#not-built)
+lists (W14, W18, W19 not typed; W12, W15 to W17 left to steps 3 and 6);
+the output change 7.2, 7.3 is left; conflicts on a
 project's name and version (#725) and on a dependency's version (#731)
 are held as typed records and still written as `conflict/1`; enrichment
 is in the old form. Since then (38bd8a32) a project version `UNKNOWN`

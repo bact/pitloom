@@ -284,7 +284,7 @@ The classes of both were ruled on 2026-12-09
 
 ## Ruled 2026-12-09: the reason class is written
 
-Step 9, Q12 ([questions-12-to-19.md](wiring-step-9/questions-12-to-19.md)).
+Step 9, Q12 ([questions-12-to-18.md](wiring-step-9/questions-12-to-18.md)).
 It reverses the ruling of 2026-12-05 above that the class is not
 recorded. The owner's words that opened it: "we have to think about the
 Reason class and it may have way inside SBOM. SPDX 3 has few properties
@@ -334,7 +334,7 @@ ruled name is `unable` (below).
 
 ## Ruled 2026-12-09: the class names and three classes
 
-Step 9, Q17 and Q18 ([questions-12-to-19.md](wiring-step-9/questions-12-to-19.md)).
+Step 9, Q17 and Q18 ([questions-12-to-18.md](wiring-step-9/questions-12-to-18.md)).
 Ruled, not built.
 
 **Q17 (owner, 2026-12-09).** The owner's words: `use "unable"`. The

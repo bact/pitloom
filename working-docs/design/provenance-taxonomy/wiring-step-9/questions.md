@@ -24,7 +24,7 @@ the schema generator (9.0c).
 Nothing ruled here is built but the rows marked built in
 [pull-requests.md](pull-requests.md) (9.0a, 9.0c, 9.2c). The questions of this page are split over
 three files: Q1 to Q6 here, [Q7 to Q11](questions-7-to-11.md), and
-[Q12 to Q19](questions-12-to-19.md) with what was not checked.
+[Q12 to Q19](questions-12-to-18.md) with what was not checked.
 Rulings of 2026-12-09 on step 8
 that this page cites were relayed by the coordinator; they are
 recorded since in

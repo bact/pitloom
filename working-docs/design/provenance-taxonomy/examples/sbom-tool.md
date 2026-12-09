@@ -160,10 +160,12 @@ SN-2  Source: ae.safetensors | Kind: artifact-content | Asserter: sbom-tool | Me
 Notes:
 
 - **SN-1** is the same repository as SM-3: one file measured, its sibling
-  not. The claim is per file. Its reason is read as that of the model
-  read cap, `max-model-extract-bytes` (`over-model-extract-size`); the bare
-  `over-cap` of the first draft is no registered reason, and the checker
-  refuses it (`reason-unknown`, checked 2026-12-09).
+  not. The claim is per file. The bare `over-cap` of the first draft is
+  no registered reason, and the checker refuses it (`reason-unknown`,
+  checked 2026-12-09). `over-model-extract-size` stands in as an
+  illustration only: which cap stopped this read was not checked, the
+  file (344,569,044 bytes) is under today's 512 MiB defaults, and on the
+  Hub route a file over `max-download-bytes` leaves no record at all.
 - **SN-2**: `download-network-failed` says "the fetch was refused or
   broke". A refusal of access is neither a fault nor a cap; a reader of the SBOM
   can act on it (ask for access). A code of its own (`access-denied`)
