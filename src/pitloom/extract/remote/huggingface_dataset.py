@@ -261,6 +261,4 @@ def add_hub_dataset_metadata(
         if key in allowed:
             _look_up(hub, ref.metadata)
         elif key in past:
-            ref.metadata.source_outcome.append(
-                limit_outcome(MAX_HUB_DATASET_LOOKUPS, "dataset lookups")
-            )
+            ref.metadata.source_outcome.append(limit_outcome(_LOOKUP_CAP))

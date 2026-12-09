@@ -36,6 +36,7 @@ from pitloom.core.model_originators import (
 )
 from pitloom.extract.ai_model._content_claims import (
     content_source,
+    mark_cut,
     model_claim,
     record_key_claims,
     record_licence_claim,
@@ -178,6 +179,8 @@ def resolve_onnx_originators(
             split_claim(claim), change=cm.ChangeSteps(kinds=(cm.CHANGE_SPLIT,))
         )
     record_claim(provenance, claim)
+    if cut:  # only the first names are kept
+        mark_cut(provenance, ORIGINATORS_PROVENANCE_KEY)
     return names
 
 

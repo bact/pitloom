@@ -429,7 +429,7 @@ class AiModelMetadata:
     # What happened when Pitloom went to each source of this model, for a
     # source it did not read (the model file refused); in the order tried.
     # Written in the provenance statement's list ``source_outcome``. Built
-    # only by pitloom.extract._format_only.refused_source().
+    # only by pitloom.extract._format_only.source_outcome().
     source_outcome: list[SourceOutcome] = field(default_factory=list)
 
     # The Python scripts that use this model, each with what it does with the

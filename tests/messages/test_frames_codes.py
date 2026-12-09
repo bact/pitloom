@@ -33,6 +33,7 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.internal_error import InternalError
 from pitloom.extract import scanner
+from pitloom.extract._scanner_messages import relog_reader_records
 from pitloom.logging_config import CODE_ATTR, configure_logging
 from pitloom.messages import (
     FRAMES,
@@ -59,8 +60,10 @@ _READERS = "pitloom.extract.ai_model"
 #: Each helper outside the readers' package a reader calls, to the codes
 #: it says on a logger the scan relays. ``warn_over_cap``: the scan says
 #: ``over-cap`` again itself, naming the model; ``warn_unless_expression``
-#: logs on its own logger, which the scan does not relay.
+#: logs on its own logger, which the scan does not relay;
+#: ``distinct_datasets`` says ``over-cap`` only, as ``warn_over_cap``.
 _HELPERS: dict[str, frozenset[str]] = {
+    "distinct_datasets": frozenset(),
     "warn_lone_surrogates": frozenset({"text-malformed"}),
     "warn_over_cap": frozenset(),
     "warn_unless_expression": frozenset(),
@@ -393,10 +396,10 @@ def test_a_scanner_relay_keeps_a_relayed_code_only(
     model: Any = SimpleNamespace(
         distribution_path="demo/m.gguf", physical_path="demo/m.gguf"
     )
-    # pylint: disable-next=protected-access
-    relog = scanner._relog_reader_records
     with caplog.at_level(logging.WARNING, logger=scanner.log.name):
-        relog(records, AiModelFormat.GGUF, model, tmp_path / "m.gguf")
+        relog_reader_records(
+            scanner.log, records, AiModelFormat.GGUF, model, tmp_path / "m.gguf"
+        )
     codes = [getattr(r, CODE_ATTR, None) for r in caplog.records]
     assert codes == ["text-malformed", "lfs-pointer"]
     first, second = (r.getMessage() for r in caplog.records)

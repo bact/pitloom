@@ -113,6 +113,15 @@ moves, and folding it into the main package's statement moves the ids of
 later Annotations at `minimal` where that statement was empty; a
 follow-up with its own before and after.
 
+## The Hub's limit notes: changed by #728
+
+GitHub PR 728 gave a limit's `Note` one writer (`Cap.note`) in every
+area, so the Hub route's two notes changed form, not number:
+`limit 20 dataset lookups` became `Hub dataset lookup, dataset limit 20`,
+and a file's `limit 1048576 bytes` became `model card, byte limit
+1048576` (the cap of its kind named). The remote sweep classes it
+`limit-note-form`.
+
 ## Found for other pull requests (not changed here)
 
 - `_loom_caller.py` (the loom SDK) writes `hyperparameters.<key>` plural

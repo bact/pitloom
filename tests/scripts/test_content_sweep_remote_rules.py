@@ -31,7 +31,9 @@ def test_every_class_but_unexplained_cites_a_ruling(
     assert rules.CLASSES[1:] == tuple(rules.RULINGS)
     assert len(set(rules.CLASSES)) == len(rules.CLASSES)
     for cited in rules.RULINGS.values():
-        assert cited.startswith(("step 4", "step 5", "step 6", "owner", "follows"))
+        assert cited.startswith(
+            ("step 3", "step 4", "step 5", "step 6", "owner", "follows")
+        )
 
 
 @pytest.mark.parametrize(

@@ -444,7 +444,9 @@ def test_the_tool_sweeps_this_tree_against_itself_and_finds_nothing(
     assert not (refused / "sbom.json").exists()
     assert b"[lfs-pointer]" in (refused / "stderr.txt").read_bytes()
     records = (out / "records-head.jsonl").read_text("ascii").splitlines()
-    assert {json.loads(line)["kind"] for line in records} == {"digest", "count", "size"}
+    # "outcome": the GGUF over its array bound is read in part (``partial``).
+    kinds = {json.loads(line)["kind"] for line in records}
+    assert kinds == {"digest", "count", "size", "outcome"}
 
 
 def test_a_stream_that_is_not_json_has_no_facts(

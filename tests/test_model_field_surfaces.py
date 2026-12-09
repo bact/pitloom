@@ -105,5 +105,7 @@ def test_a_raw_config_cut_is_the_models_over_cap(tmp_path: Path) -> None:
     assert coded_lines(done.stderr) == {
         f"WARNING: FORMAT=hdf5 FILE={path}: larger than the 500-character "
         f"raw-model-config cap; the first 500 of {len(config)} characters kept in "
-        "properties.model_config_raw [over-cap]": "over-cap"
+        "properties.model_config_raw [over-cap/reader-field-limit]": (
+            "over-cap/reader-field-limit"
+        )
     }

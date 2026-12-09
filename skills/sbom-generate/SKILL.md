@@ -309,8 +309,8 @@ but isn't. For the wording and bounds of any case, read
 - **AI model stubs:** an `ai_AIPackage` with no `ai_*` property and no
   `Kind: artifact-content` provenance entry was not read. Its stderr line
   ends in the cause's code (`[reader-unsafe]`, `[library-missing]`,
-  `[library-unusable]`, `[model-unreadable]`, `[over-cap]`); when
-  one does, read `references/messages.md` and relay its advice to the user.
+  `[library-unusable]`, `[model-unreadable]`, `[over-cap/...]`); when
+  one does, read `references/messages.md` and relay its advice.
   Never install an extra, raise a ceiling or add `--trust-model-files` on your
   own. A failed read leaves a stub with a `WARNING:` (exit 0); a file whose
   header contradicts its suffix is no model (`[model-wrong-format]`, no

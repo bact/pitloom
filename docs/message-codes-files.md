@@ -31,6 +31,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`over-cap`](#over-cap) | ERROR, WARNING | An input is larger than a cap Pitloom puts on what it reads or records, so that a crafted or unusually large input cannot exhaust time, memory or disk. | 0.22.0 |
 | [`over-cap/dataset-hash-size`](#over-capdataset-hash-size) | WARNING | A dataset is larger than the max-dataset-hash-bytes cap (the setting dataset_hash_size of the run record). | 0.26.0 |
 | [`over-cap/model-extract-size`](#over-capmodel-extract-size) | WARNING | A model file in a wheel is larger than the max-model-extract-bytes cap (the setting model_extract_size of the run record). | 0.26.0 |
+| [`over-cap/reader-field-limit`](#over-capreader-field-limit) | WARNING | One field or part of a model file is over a fixed limit of its reader. | 0.26.0 |
+| [`over-cap/reader-model-limit`](#over-capreader-model-limit) | WARNING | A model file is over a fixed limit of its reader on the whole of it. | 0.26.0 |
 | [`over-cap/size-number-limit`](#over-capsize-number-limit) | WARNING | A size or count is larger than the largest integer canonical JSON writes, 2**53-1 (the fixed setting size_number_limit of the run record). | 0.26.0 |
 | [`temp-dir-unusable`](#temp-dir-unusable) | ERROR, WARNING | A file downloaded from PyPI or a Hugging Face repository could not be written to the temporary directory: the disk is full, the path is too long (Windows), or the directory cannot be written to. | 0.24.0 |
 
@@ -373,6 +375,40 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   WARNING: FORMAT=<format> FILE=<file>: larger than the <limit>-byte <cap> cap; <outcome> [over-cap/model-extract-size]
+  ```
+
+### `over-cap/reader-field-limit`
+
+- **Level**: WARNING.
+- **Means**: One field or part of a model file is over a fixed limit of its
+  reader.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Kept the model; the line says what was left out or cut. The
+  SBOM records it: Outcome partial, Reason over-reader-field-limit.
+- **Tell the user**: what the line says is missing. The limit is fixed. Do not
+  look for a flag or generate again for it; ask first, and with nobody to ask,
+  report it only.
+- **Lines**:
+
+  ```text
+  WARNING: FORMAT=<format> FILE=<file>: larger than the <limit>-<unit> <cap> cap; <outcome> [over-cap/reader-field-limit]
+  ```
+
+### `over-cap/reader-model-limit`
+
+- **Level**: WARNING.
+- **Means**: A model file is over a fixed limit of its reader on the whole of
+  it.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Kept the model with what its name gives. The SBOM records it:
+  Outcome refused, Reason over-reader-model-limit.
+- **Tell the user**: which model has no metadata. The limit is fixed. Do not
+  look for a flag or generate again for it; ask first, and with nobody to ask,
+  report it only.
+- **Lines**:
+
+  ```text
+  WARNING: FORMAT=<format> FILE=<file>: larger than the <limit>-<unit> <cap> cap; metadata not read [over-cap/reader-model-limit]
   ```
 
 ### `over-cap/size-number-limit`

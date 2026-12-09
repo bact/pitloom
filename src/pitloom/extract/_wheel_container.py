@@ -52,7 +52,7 @@ class WheelContainer(NamedTuple):
         """The ``Note`` of a source outcome: the cap, when reached."""
         if self.over_cap is None:
             return None
-        return f"wheel name, limit {_NAME_CAP.limit} {_NAME_CAP.unit}s"
+        return _NAME_CAP.note
 
 
 def wheel_container(

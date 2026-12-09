@@ -58,6 +58,8 @@ def test_the_statement_is_the_ruled_one() -> None:
             "dataset_hash_size": "4294967296 B",
             "model_extract_size": "536870912 B",
             "model_reader": "all",
+            "reader_field_limit": "fixed",
+            "reader_model_limit": "fixed",
             "size_number_limit": "fixed",
         },
         "default": {
@@ -165,6 +167,8 @@ def test_the_default_is_a_claim_with_no_source() -> None:
     [
         ("dataset_hash_size", "over-dataset-hash-size"),
         ("model_extract_size", "over-model-extract-size"),
+        ("reader_field_limit", "over-reader-field-limit"),
+        ("reader_model_limit", "over-reader-model-limit"),
         ("size_number_limit", "over-size-number-limit"),
     ],
 )

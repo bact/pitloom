@@ -163,7 +163,7 @@ def _never_load(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
         ),
         (
             True,
-            "over-cap",
+            "over-cap/reader-model-limit",
             ": larger than the 10000000000-unit fastText-subword cap; "
             "metadata not read",
         ),

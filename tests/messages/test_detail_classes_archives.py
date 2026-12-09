@@ -294,14 +294,21 @@ def test_a_detail_class_is_said_by_its_kind(
 _PARAMETERS = "src/pitloom/core/model_parameters.py"
 
 
-def _factory_case(function: str, trigger: Trigger, tag: str) -> Case:
+_FIELD_LIMIT = "over-cap/reader-field-limit"
+
+
+def _factory_case(
+    function: str, trigger: Trigger, tag: str, code: str = _FIELD_LIMIT
+) -> Case:
+    """A count over the cap: a model file's reader says the variant of its
+    setting, a Hub reading (no model file is read) the bare family."""
     return Case(
         "ParameterCountRejected",
         ("pitloom.core.model_parameters", "ParameterCountRejected"),
         (_PARAMETERS, function),
         "carrier",
         trigger,
-        code="over-cap",
+        code=code,
         payload=lambda exc: str(PARAMETER_COUNT_CAP.reason),
         made_in=(_PARAMETERS, "_over_cap"),
         tag=tag,
@@ -318,6 +325,7 @@ FACTORY_CASES = [
             ),
         ),
         "stated",
+        "over-cap",
     ),
     _factory_case(
         "tensor_elements",

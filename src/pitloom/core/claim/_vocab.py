@@ -262,6 +262,8 @@ OUTCOME_REFUSED: Final = "refused"
 OUTCOME_FAILED: Final = "failed"
 #: Provisional.
 OUTCOME_INCONCLUSIVE: Final = "inconclusive"
+#: The source gave claims and not all of it was used: a limit stopped the
+#: reading of a field or part, or an entry of it could not be used.
 OUTCOME_PARTIAL: Final = "partial"
 OUTCOMES: Final[tuple[Outcome, ...]] = (
     OUTCOME_USED,
@@ -307,6 +309,15 @@ REASON_OVER_HUB_TIMEOUT: Final = "over-hub-timeout"
 REASON_OVER_HUB_FETCH_LIMIT: Final = "over-hub-fetch-limit"
 #: A download redirected to a host that is not allowed (ruled 2026-12-09).
 REASON_ADDRESS_REFUSED: Final = "address-refused"
+#: A fixed limit of a model reader on one field or part; the model is kept.
+REASON_OVER_READER_FIELD_LIMIT: Final = "over-reader-field-limit"
+#: A fixed limit of a model reader on the whole model.
+REASON_OVER_READER_MODEL_LIMIT: Final = "over-reader-model-limit"
+#: The content was read and is not what its format requires.
+REASON_SOURCE_MALFORMED: Final = "source-malformed"
+#: The content may be sound; Pitloom cannot read this version or feature
+#: of the format.
+REASON_FORMAT_UNSUPPORTED: Final = "format-unsupported"
 REASONS: Final[tuple[str, ...]] = (
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_MODEL_EXTRACT_SIZE,
@@ -324,6 +335,10 @@ REASONS: Final[tuple[str, ...]] = (
     REASON_OVER_HUB_TIMEOUT,
     REASON_OVER_HUB_FETCH_LIMIT,
     REASON_ADDRESS_REFUSED,
+    REASON_OVER_READER_FIELD_LIMIT,
+    REASON_OVER_READER_MODEL_LIMIT,
+    REASON_SOURCE_MALFORMED,
+    REASON_FORMAT_UNSUPPORTED,
 )
 #: An entry of a source that cannot be used (a lock entry with a directory,
 #: path or VCS source, or a version per marker), so the source is
