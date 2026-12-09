@@ -49,6 +49,8 @@ The provenance reference is split by topic:
   that get none, and the stand-in marks.
 - [Source outcomes](metadata-provenance-source-outcomes.md) -- why a model
   file was not read, as its provenance records it.
+- [What changed since 0.25.2](metadata-provenance-changes.md) -- the old
+  key or form of each provenance statement and the new one.
 
 ## Provenance examples
 
@@ -81,7 +83,11 @@ other entry (a licence, the dependencies and so on) in the form above.
 ([stand-ins](metadata-provenance-project.md#stand-ins)). A source that
 gave nothing adds a list, `source_outcome`
 ([source outcomes](metadata-provenance-source-outcomes.md)). A map or list
-with nothing in it is left out. A content fact reads, for example:
+with nothing in it is left out. An element can carry more than one `fields`
+statement, and its comment more than one `Metadata provenance/2:` line (a
+dependency whose authors and version both come from the installed
+environment has two, as in 0.25.2): read them all. A content fact reads,
+for example:
 
 ```json
 {
@@ -231,7 +237,10 @@ Basis: detected`.
 | `not-measured` | Not read, and nothing declared; always with a `Reason`. |
 
 `Reason` is a short code, never free text. A reason is paired with the
-[run-record](metadata-provenance-run-record.md#the-run-record) setting that caused it, where there is one:
+[run-record](metadata-provenance-run-record.md#the-run-record) setting that
+caused it, where there is one.
+The table lists the reasons this version can write, plus two it registers
+but does not write, marked so:
 
 | `Reason` | Setting | Meaning |
 | --- | --- | --- |
@@ -243,8 +252,12 @@ Basis: detected`.
 | `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed: a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
 | `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `over-hub-timeout`, `over-hub-fetch-limit` | `hub_timeout`, `hub_fetch_limit` | A Hugging Face Hub request or file past the route's fixed limits: a [source outcome](metadata-provenance-source-outcomes.md). |
+| `access-denied` | -- | The Hugging Face Hub's API refused the request (HTTP 401 or 403): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
+| `address-refused` | -- | A Hugging Face Hub file whose download address was refused (a redirect to a host not allowed): a [source outcome](metadata-provenance-source-outcomes.md) `refused`. |
+| `entry-unusable` | -- | An entry of a lock or pin file that cannot be used (a directory, path, VCS or URL source, a version per marker), the package in its `Note`: a [source outcome](metadata-provenance-source-outcomes.md) `partial`. |
 | `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
-| `lfs-pointer`, `download-timeout`, `download-network-failed` | -- | The code of the `WARNING:` that said why. |
+| `download-network-failed` | -- | The code of the `WARNING:` that said why. |
+| `lfs-pointer`, `download-timeout` | -- | The code of the `WARNING:` that would say why. Registered; not written by this version. |
 
 A reason over a setting's limit is `over-` and the setting's name, and the
 `WARNING:` says it as a variant of `[over-cap]`: `[over-cap/dataset-hash-size]`
