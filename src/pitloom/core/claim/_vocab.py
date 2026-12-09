@@ -251,8 +251,10 @@ CONCLUSION_RULES: Final[tuple[str, ...]] = (
 )
 
 # Outcome of a source (basis.md, "Outcome of a source"); the provisional
-# fifth, a source read that gave no claim (reason.md, 2026-12-08), last.
-Outcome = Literal["used", "unavailable", "refused", "failed", "inconclusive"]
+# fifth, a source read that gave no claim (reason.md, 2026-12-08), then a
+# source that gave claims and not all of it was used (ruled 2026-12-08,
+# widened 2026-12-09).
+Outcome = Literal["used", "unavailable", "refused", "failed", "inconclusive", "partial"]
 OUTCOME_USED: Final = "used"
 #: Never recorded.
 OUTCOME_UNAVAILABLE: Final = "unavailable"
@@ -260,12 +262,14 @@ OUTCOME_REFUSED: Final = "refused"
 OUTCOME_FAILED: Final = "failed"
 #: Provisional.
 OUTCOME_INCONCLUSIVE: Final = "inconclusive"
+OUTCOME_PARTIAL: Final = "partial"
 OUTCOMES: Final[tuple[Outcome, ...]] = (
     OUTCOME_USED,
     OUTCOME_UNAVAILABLE,
     OUTCOME_REFUSED,
     OUTCOME_FAILED,
     OUTCOME_INCONCLUSIVE,
+    OUTCOME_PARTIAL,
 )
 
 # Reason why a source gave nothing (basis.md, "Reason codes"; reason.md):
@@ -294,6 +298,15 @@ REASON_ACCESS_DENIED: Final = "access-denied"
 #: A library Pitloom needs is present and does not behave as Pitloom
 #: requires (ruled 2026-12-09); ``Note`` names the library.
 REASON_TOOL_INCOMPATIBLE: Final = "tool-incompatible"
+#: The Hub route's limits (wiring step 6, ruled 2026-12-09): one socket
+#: operation of a request to the Hub past the setting ``hub_timeout`` (not
+#: the overall deadlines, nor the library's own request); a fixed cap of
+#: the route (a file over the cap of its kind, a dataset past the lookups
+#: made; the limit in ``Note``), setting ``hub_fetch_limit``.
+REASON_OVER_HUB_TIMEOUT: Final = "over-hub-timeout"
+REASON_OVER_HUB_FETCH_LIMIT: Final = "over-hub-fetch-limit"
+#: A download redirected to a host that is not allowed (ruled 2026-12-09).
+REASON_ADDRESS_REFUSED: Final = "address-refused"
 REASONS: Final[tuple[str, ...]] = (
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_MODEL_EXTRACT_SIZE,
@@ -308,7 +321,14 @@ REASONS: Final[tuple[str, ...]] = (
     REASON_TOOL_MISSING,
     REASON_ACCESS_DENIED,
     REASON_TOOL_INCOMPATIBLE,
+    REASON_OVER_HUB_TIMEOUT,
+    REASON_OVER_HUB_FETCH_LIMIT,
+    REASON_ADDRESS_REFUSED,
 )
+#: An entry of a source that cannot be used (a lock entry with a directory,
+#: path or VCS source, or a version per marker), so the source is
+#: ``partial``; ``Note`` names the entry (ruled 2026-12-09).
+REASON_ENTRY_UNUSABLE: Final = "entry-unusable"
 
 # Reasons of the fifth outcome, a source read that gave no claim
 # (reason.md, 2026-12-08, in the order of its table); all provisional.
@@ -440,7 +460,7 @@ VOCABULARIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "selection-rule": SELECTION_RULES,
         "conclusion-rule": CONCLUSION_RULES,
         "outcome": OUTCOMES,
-        "reason": REASONS,
+        "reason": (*REASONS, REASON_ENTRY_UNUSABLE),
         "no-claim-reason": NO_CLAIM_REASONS,
         "no-conclusion-reason": NO_CONCLUSION_OWN,
         "stand-in-technique": STAND_IN_TECHNIQUES,

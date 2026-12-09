@@ -82,7 +82,12 @@ def test_held_entries_named_as_the_sbom_names_them() -> None:
         },
     )
     held = held_project_provenance(
-        metadata, _package(software_packageVersion="1", description="d")
+        metadata,
+        _package(
+            software_packageVersion="1",
+            description="d",
+            software_downloadLocation="s",
+        ),
     )
     assert list(held) == [
         "name",
@@ -133,17 +138,23 @@ def test_urls_entry_without_claims_is_an_internal_error() -> None:
 
 
 @pytest.mark.parametrize(
-    ("urls", "labels"),
+    ("urls", "located", "labels"),
     [
-        ({"Source": "s", "Homepage": "h"}, {"Source", "Homepage"}),
-        ({"Homepage": "h"}, {"Homepage"}),
-        ({"Source": "s", "homepage": "h"}, {"Source"}),
-        ({"Source": "", "Homepage": ""}, set()),
+        ({"Source": "s", "Homepage": "h"}, "s", {"Source", "Homepage"}),
+        ({"Homepage": "h"}, "h", {"Homepage"}),
+        ({"Source": "s", "homepage": "h"}, "s", {"Source"}),
+        ({"Source": "", "Homepage": ""}, None, set()),
+        ({"Source": "s", "Homepage": "h"}, "https://f/x.whl", {"Homepage"}),
+        ({"Source": "s"}, None, set()),
     ],
-    ids=["both", "homepage", "source-only", "blank"],
+    ids=["both", "homepage", "source-only", "blank", "file-fetched", "none-held"],
 )
-def test_used_url_labels(urls: dict[str, str], labels: set[str]) -> None:
-    assert used_url_labels(urls) == labels
+def test_used_url_labels(
+    urls: dict[str, str], located: str | None, labels: set[str]
+) -> None:
+    """The download location's label counts only when the package holds that
+    label's URL: a downloaded archive's is the file fetched."""
+    assert used_url_labels(urls, located) == labels
 
 
 def test_holds_originator() -> None:

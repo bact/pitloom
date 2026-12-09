@@ -20,9 +20,14 @@ from typing import Any
 from packaging.utils import canonicalize_name
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._dep_claims import (
+    dependency_entries,
+    set_package_version,
+)
 from pitloom.assemble.spdx3._dep_groups import DependencyGroups, group_dependencies
 from pitloom.assemble.spdx3._package_ids import DependencyIdHits, dependency_package_id
 from pitloom.assemble.spdx3.deps_installed import (
+    _DEFAULT_LOCKED_PROVENANCE,
     _DOWNLOAD_LABELS,
     _HOMEPAGE_LABELS,
     _VERSION_OPERATORS,
@@ -56,7 +61,7 @@ from pitloom.assemble.spdx3.provenance import (
     emit_provenance,
 )
 from pitloom.core.models import build_pypi_purl, build_relationship, generate_spdx_id
-from pitloom.core.provenance import ProvenanceConfig, provenance_note
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id, sha256_hash
 from pitloom.extract.copyright_notices import COPYRIGHT_NOASSERTION
@@ -342,10 +347,10 @@ def add_dependencies(
     split by a ``python_version`` marker -- collapse into a single
     ``software_Package`` node, named by the first-seen string's name
     (:func:`~pitloom.assemble.spdx3.document.build` gives every route's
-    strings one spelling first). Their declared strings are kept together,
-    sorted, in that node's provenance comment: a backend that sorts
-    ``Requires-Dist`` (Hatchling) gives the same text as one that keeps
-    the declared order (setuptools).
+    strings one spelling first); their declared strings give its edge's
+    kind together. Its provenance is in the claim form
+    (:func:`~pitloom.assemble.spdx3._dep_claims.dependency_entries`); a
+    version no source gave is not written.
 
     *completeness*, when given (e.g. ``spdx3.RelationshipCompleteness.complete``
     for a lock-resolved transitive-dependency call), is set on every
@@ -365,9 +370,10 @@ def add_dependencies(
     resolves to this locked version rather than falling back to host
     environment introspection.
 
-    *locked_provenance*, when given, is the provenance string recorded as
-    the locked-side G2 candidate's ``source`` when a declared dependency's
-    version genuinely conflicts with its locked-resolved version (see
+    *locked_provenance*, when given, is the lock's provenance entry: the
+    source of a version the lock gave, and of the locked-side G2
+    candidate's ``source`` when a declared dependency's version genuinely
+    conflicts with its locked-resolved version (see
     :func:`~pitloom.assemble.spdx3.deps_installed.build_dependency_version_conflict`).
     Only meaningful when *locked_versions* is also given -- the
     transitive-only call passes neither. Defaults to
@@ -415,9 +421,6 @@ def add_dependencies(
         display_dep_name = group.name
         dep_version = group.version
         declared_constraints = [declared.dep for declared in group.declared]
-        version_note = next(
-            (declared.note for declared in group.declared if declared.note), None
-        )
         # Merge, not just take the first: >1 raw declared string can collapse
         # into this group (e.g. two extras with different version ranges
         # resolving to the same locked version), each with its own
@@ -426,16 +429,11 @@ def add_dependencies(
         group_conflict_candidates = merge_conflict_candidates(
             declared.conflict for declared in group.declared
         )
-        dep_provenance_fields: dict[str, str] = {
-            "dependencies": dep_provenance,
-            # Requirement text: each is one note (a "|" in a marker's
-            # string literal sanitised, a ":" of a URL never read as a key).
-            "declared_constraint": " | ".join(
-                provenance_note(dep) for dep in sorted(declared_constraints)
-            ),
-        }
-        if version_note:
-            dep_provenance_fields["version"] = version_note
+        dep_provenance_fields = dependency_entries(
+            group,
+            dep_provenance,
+            locked_provenance or _DEFAULT_LOCKED_PROVENANCE,
+        )
 
         dep_package = spdx3.software_Package(
             spdxId=dependency_package_id(
@@ -449,7 +447,7 @@ def add_dependencies(
             name=display_dep_name,
             creationInfo=creation_info,
         )
-        dep_package.software_packageVersion = dep_version
+        set_package_version(dep_package, dep_version)
         dep_package.software_primaryPurpose = spdx3.software_SoftwarePurpose.library
 
         _say_direct_reference(display_dep_name, group.on_pypi or offline, said)

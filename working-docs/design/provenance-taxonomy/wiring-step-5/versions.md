@@ -41,7 +41,7 @@ string. A package of an environment takes pipdeptree's
 | an exact pin in the requirement | nothing | 80 | | `parsed` from the requirement; `Rule: explicit-pin` when a lock or installed version was passed over (Q2, ruled A) |
 | the lock, for a declared range | `Note: Version resolved: Project lock file` | 80 | | the lock's claim (`read`, `lock-file`, `Location: version`, `Package`); `Rule: explicit-pin` only when another candidate was passed over (Q2, ruled A) |
 | the lock, for a lock-only package | nothing (the `name==version` note of D4) | 326 | | the lock's claim, no rule |
-| the environment, for a declared range | `Note: Version resolved: Build-time environment (importlib.metadata)` | 135 | | `sbom-tool`, `derived`, `installed-version`, `measured` |
+| the environment, for a declared range | `Note: Version resolved: Build-time environment (importlib.metadata)` | 135 | | `sbom-tool`, `derived`, ~~`installed-version`~~ `environment-inspection` (ruled 2026-12-09), `measured` |
 | pipdeptree | nothing | | 174 | the same, `Tool: pipdeptree <version>` |
 | none of these | the stand-in `unknown`, nothing else | 153 | 0 | no version at all (ruled: [../wiring-step-4/questions.md](../wiring-step-4/questions.md), Q4) |
 | a bundled library | `unknown` | | | no version |

@@ -43,7 +43,11 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract.project import resolve_project_with_lockfile
 from pitloom.extract.remote.pypi import SDIST, WHEEL, PypiDownload, fetch_pypi_file
-from pitloom.extract.remote.pypi_url import PYPI_JSON_API, parse_pypi_url
+from pitloom.extract.remote.pypi_url import (
+    PYPI_JSON_API,
+    asked_address,
+    parse_pypi_url,
+)
 from pitloom.id_registry import IdRegistry
 from pitloom.logging_config import configure_logging
 from pitloom.messages import emit
@@ -96,10 +100,10 @@ class PypiSbom:
     metadata: ProjectMetadata
 
 
-def _acquisition_of(download: PypiDownload) -> Acquisition:
-    """The record of *download* the SBOM carries: the digest measured from
-    the bytes, and the one PyPI declared, which it equals (a mismatch is
-    refused before this point)."""
+def _acquisition_of(download: PypiDownload, url: str) -> Acquisition:
+    """The record of *download*, asked for as *url*, that the SBOM carries:
+    the digest measured from the bytes, and the one PyPI declared, which it
+    equals (a mismatch is refused before this point)."""
     wheel = download.kind == WHEEL
     return Acquisition(
         index=PYPI_INDEX,
@@ -116,15 +120,19 @@ def _acquisition_of(download: PypiDownload) -> Acquisition:
         compatible_skipped=download.compatible_skipped if wheel else None,
         chosen_by=download.chosen_by,
         requested_version=download.requested_version,
+        requested_url=asked_address(url),
+        url_index=download.url_index,
+        name=download.name,
+        requested_name=download.requested_name,
     )
 
 
 def _read_download(
-    download: PypiDownload, options: dict[str, Any], explicit_config: bool
+    download: PypiDownload, url: str, options: dict[str, Any], explicit_config: bool
 ) -> tuple[str, ProjectMetadata]:
-    """The SBOM of *download* and the project metadata it was made from, by
-    the local generator of its kind, with *options* (each one that generator
-    accepts)."""
+    """The SBOM of *download* (asked for as *url*) and the project metadata
+    it was made from, by the local generator of its kind, with *options*
+    (each one that generator accepts)."""
     # The local generators delegate a PyPI URL here: imported late, the
     # cycle never forms at import time.
     # pylint: disable-next=import-outside-toplevel,cyclic-import
@@ -133,7 +141,7 @@ def _read_download(
     # pylint: disable-next=import-outside-toplevel,cyclic-import
     from pitloom.assemble._generators_wheel import generate_wheel_sbom_with_metadata
 
-    acquisition = _acquisition_of(download)
+    acquisition = _acquisition_of(download, url)
     if download.kind == WHEEL:
         return generate_wheel_sbom_with_metadata(
             download.path, **options, acquisition=acquisition
@@ -298,7 +306,9 @@ def generate_pypi_sbom_with_download(
     settle_inert(inert_kind, subject, options)
     forwarded = {k: v for k, v in options.items() if k not in INERT[inert_kind]}
     with fetch_pypi_file(url, kind=kind, policy=policy) as download:
-        sbom, metadata = _read_download(download, forwarded, pitloom_config is not None)
+        sbom, metadata = _read_download(
+            download, url, forwarded, pitloom_config is not None
+        )
         return PypiSbom(sbom=sbom, download=download, metadata=metadata)
 
 

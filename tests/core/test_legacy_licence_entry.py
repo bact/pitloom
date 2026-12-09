@@ -24,10 +24,13 @@ from pitloom.core.legacy_licence_entry import (
     LicenceForm,
     legacy_change_notes,
     legacy_licence_entry,
+    legacy_tool_text,
 )
 from pitloom.extract._license_change import NO_CHANGE, ValueChange
 
-_TOOL = "licenseid==9.9"
+#: A claim's ``Tool`` (space form) and the one today's entry prints.
+_TOOL = "licenseid 9.9"
+_PRINTED_TOOL = "licenseid==9.9"
 _FILE = cm.SourceRef(label="LICENSE", kind=cm.KIND_PACKAGE_FILE, container="a.tar.gz")
 _KEY = cm.SourceRef(label="pyproject.toml", kind=cm.KIND_MANIFEST, location="k")
 _STATED = cm.Claim(
@@ -51,7 +54,7 @@ _DETECTION = "licenseid_detection"
         # A change of form only holds no written value: the form's.
         (
             ValueChange(cm.ChangeSteps(kinds=(cm.CHANGE_FORM,))),
-            LicenceForm(normalized_from="mit", tool="t==1"),
+            LicenceForm(normalized_from="mit", tool="t 1"),
             " | Normalized-From: mit | Tool: t==1",
         ),
         (
@@ -64,14 +67,14 @@ _DETECTION = "licenseid_detection"
             ValueChange(_RESPELLED, None, ("Apache2 -> Apache-2.0 (alias)",)),
             LicenceForm(normalized_from="x", tool="y"),
             " | Normalized-From: Apache2 | Method: licenseid_resolution"
-            f" | Resolution-1: Apache2 -> Apache-2.0 (alias) | Tool: {_TOOL}",
+            f" | Resolution-1: Apache2 -> Apache-2.0 (alias) | Tool: {_PRINTED_TOOL}",
         ),
         (
             ValueChange(_RESPELLED, "GPL-2.0 (a or b)", ("r1", "r2"), ("e1", "e2")),
             LicenceForm(),
             " | Normalized-From: Apache2 | Method: licenseid_resolution"
             " | Resolution-1: r1 | Resolution-2: r2 | Expansion-1: e1"
-            f" | Expansion-2: e2 | Tool: {_TOOL}"
+            f" | Expansion-2: e2 | Tool: {_PRINTED_TOOL}"
             " | Deprecated-License-Id: GPL-2.0 (a or b)",
         ),
         (ValueChange(expansions=("plus",)), LicenceForm(), " | Expansion-1: plus"),
@@ -133,7 +136,7 @@ def test_change_notes(changed: ValueChange, form: LicenceForm, expected: str) ->
             _MATCHED,
             LicenceForm(method=_DETECTION, rule="single-text"),
             "Source: LICENSE | File: a.tar.gz | Method: licenseid_detection"
-            f" | Rule: single-text | Tool: {_TOOL}",
+            f" | Rule: single-text | Tool: {_PRINTED_TOOL}",
         ),
         # A tool whose version was not read is in the claim, not written.
         (
@@ -142,12 +145,19 @@ def test_change_notes(changed: ValueChange, form: LicenceForm, expected: str) ->
             "Source: LICENSE | File: a.tar.gz | Method: licenseid_detection"
             " | Rule: single-text",
         ),
+        # A tool with no version that is written: as it is, no ``==``.
+        (
+            replace(_MATCHED, tool="licenseid"),
+            LicenceForm(method=_DETECTION),
+            "Source: LICENSE | File: a.tar.gz | Method: licenseid_detection"
+            " | Tool: licenseid",
+        ),
         # No tool of the claim's own to leave out: the change's is written.
         (
             replace(_STATED, change=_RESPELLED),
             LicenceForm(tool_written=False),
             "Source: pyproject.toml | Field: k | Normalized-From: Apache2"
-            f" | Tool: {_TOOL}",
+            f" | Tool: {_PRINTED_TOOL}",
         ),
         # A dependency's file: Package, then the form's File.
         (
@@ -156,14 +166,14 @@ def test_change_notes(changed: ValueChange, form: LicenceForm, expected: str) ->
                 method=_DETECTION, source="installed metadata", file="d/LICENSE"
             ),
             "Source: installed metadata | Package: dep | File: d/LICENSE"
-            f" | Method: licenseid_detection | Tool: {_TOOL}",
+            f" | Method: licenseid_detection | Tool: {_PRINTED_TOOL}",
         ),
         # The change keys follow the claim's own.
         (
             replace(_STATED, change=_RESPELLED, superseded="GPL-2.0"),
             LicenceForm(),
             "Source: pyproject.toml | Field: k | Normalized-From: Apache2"
-            f" | Tool: {_TOOL} | Deprecated-License-Id: GPL-2.0",
+            f" | Tool: {_PRINTED_TOOL} | Deprecated-License-Id: GPL-2.0",
         ),
     ],
     ids=[
@@ -174,6 +184,7 @@ def test_change_notes(changed: ValueChange, form: LicenceForm, expected: str) ->
         "container",
         "matched",
         "matched-no-version",
+        "no-version-written",
         "tool-of-the-change",
         "dependency-file",
         "change",
@@ -199,3 +210,21 @@ def test_licence_entry(claim: cm.Claim, form: LicenceForm, expected: str) -> Non
 def test_a_claim_the_printer_refuses(claim: cm.Claim, form: LicenceForm) -> None:
     with pytest.raises(InternalError):
         legacy_licence_entry(claim, form)
+
+
+@pytest.mark.parametrize(
+    ("tool", "printed"),
+    [
+        ("licenseid 0.10.1", "licenseid==0.10.1"),
+        # Split at the first space only.
+        ("a b c", "a==b c"),
+        # A blank version read (``Version:``): ``licenseid==``, as today.
+        ("licenseid ", "licenseid=="),
+        # No version: as it is.
+        ("licenseid", "licenseid"),
+    ],
+    ids=["versioned", "first-space", "blank-version", "no-version"],
+)
+def test_a_claims_tool_is_printed_in_todays_spelling(tool: str, printed: str) -> None:
+    """A claim holds the space form; today's licence entry writes ``==``."""
+    assert legacy_tool_text(tool) == printed

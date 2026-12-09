@@ -5,7 +5,7 @@
 
 """The rules of a run record, for a caller outside the package: its key
 sets, the shape of each setting's value, the fields a default may be
-written for, the longest id of a scope and the check itself.
+written for and the check itself.
 
 See also: :mod:`pitloom.assemble.spdx3._run_record_check` (the code) and
 :mod:`pitloom.assemble.spdx3._run_record` (the writer).
@@ -14,8 +14,9 @@ See also: :mod:`pitloom.assemble.spdx3._run_record_check` (the code) and
 from __future__ import annotations
 
 from pitloom.assemble.spdx3._run_record_check import (
+    ASKED_KEY,
+    ASKED_KEYS,
     DEFAULT_FIELDS,
-    MAX_ID_CHARS,
     RUN_RECORD_KEYS,
     SCOPE_KEYS,
     SETTING_VALUE_SHAPES,
@@ -23,8 +24,9 @@ from pitloom.assemble.spdx3._run_record_check import (
 )
 
 __all__ = [
+    "ASKED_KEY",
+    "ASKED_KEYS",
     "DEFAULT_FIELDS",
-    "MAX_ID_CHARS",
     "RUN_RECORD_KEYS",
     "SCOPE_KEYS",
     "SETTING_VALUE_SHAPES",

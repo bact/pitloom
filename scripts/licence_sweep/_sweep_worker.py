@@ -7,9 +7,9 @@
 here is the tree's. Four jobs:
 
 - ``files``: the file-level records of one shard of the corpus;
-- ``target``: the SBOM of one target, through the library API, and its
-  element-level records. What the run writes to stderr is the caller's
-  to capture;
+- ``target``: the SBOM of one target, through the library API, its
+  text (the caller's to mask and digest) and its element-level records.
+  What the run writes to stderr is the caller's to capture;
 - ``stated``: some files of the corpus, each read with a stated licence
   of its own (``--stated``: a JSON file, shown path to expression);
 - ``typed``: one shard of the elements the typed licence modules are
@@ -182,7 +182,7 @@ def _target(args: argparse.Namespace) -> list[dict[str, Any]]:
     except Exception as exc:
         first = (str(exc).splitlines() or [""])[0]
         return [{**outcome, "error": f"{type(exc).__name__}: {first}"}]
-    records: list[dict[str, Any]] = [{**outcome, "error": None}]
+    records: list[dict[str, Any]] = [{**outcome, "error": None, "sbom": sbom}]
     records.extend(element_records(args.label, json.loads(sbom)))
     return records
 

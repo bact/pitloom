@@ -41,6 +41,7 @@ import re
 from collections.abc import Mapping
 from typing import Final, Literal, TypeVar
 
+from pitloom.core.claim._agrees import parse_agrees
 from pitloom.core.claim._outcome import (
     SOURCE_OUTCOME_KEY,
     ParsedOutcome,
@@ -250,6 +251,7 @@ def parse_claim_record(
         technique=reader.text("technique"),
         tool=reader.text("tool"),
         basis=reader.term("basis", BASES),
+        agrees=parse_agrees(reader.values, reader.problems),
         reason=reader.text("reason"),
         budget=reader.text("budget"),
         count=reader.text("count"),

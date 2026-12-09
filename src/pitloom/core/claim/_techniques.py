@@ -52,19 +52,27 @@ __all__ = [
     "TECHNIQUES",
     "TECHNIQUES_BY_NAME",
     "TECHNIQUE_BYTE_COUNT",
+    "TECHNIQUE_BUNDLED_LIBRARY",
     "TECHNIQUE_CALL_KEYWORD",
     "TECHNIQUE_CODE_LOOKUP",
     "TECHNIQUE_CONTENT_HASH",
     "TECHNIQUE_ELEMENT_COUNT",
+    "TECHNIQUE_ENVIRONMENT_INSPECTION",
     "TECHNIQUE_FILE_DIRECTIVE",
+    "TECHNIQUE_FILE_NAME_STEM",
     "TECHNIQUE_FILE_STAT",
+    "TECHNIQUE_FIRST_PARAGRAPH",
     "TECHNIQUE_FORMAT_SIGNATURE",
+    "TECHNIQUE_INSTALLED_REQUIREMENT_MATCH",
+    "TECHNIQUE_LIBRARY_FILE_SUFFIX",
     "TECHNIQUE_LIST_SPLIT",
     "TECHNIQUE_MODULE_ATTRIBUTE",
     "TECHNIQUE_MODULE_DOCSTRING",
     "TECHNIQUE_PACKED_VERSION",
     "TECHNIQUE_POINTER_OID",
     "TECHNIQUE_STATED_LENGTH",
+    "TECHNIQUE_TAG_PREFIX",
+    "TECHNIQUE_TEMPLATE_COMPOSITION",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
     "TECHNIQUE_URL_PATH",
     "TECHNIQUE_VCS_TAG",
@@ -102,6 +110,11 @@ TECHNIQUE_FILE_DIRECTIVE: Final = "file-directive"
 #: a module (``__version__``), found in its source without running it,
 #: for every backend.
 TECHNIQUE_MODULE_ATTRIBUTE: Final = "module-attribute"
+#: The ``parsed`` technique of the rest of a list item after a fixed prefix
+#: (a Hub tag: ``doi:``, ``arxiv:``, ``dataset:``, ``base_model:<relation>:``).
+TECHNIQUE_TAG_PREFIX: Final = "tag-prefix"
+#: The ``parsed`` technique of the first prose paragraph of a card's body.
+TECHNIQUE_FIRST_PARAGRAPH: Final = "first-paragraph"
 #: The ``parsed`` technique of the first line of a module's docstring,
 #: found in its source without running it (Flit's computed description).
 TECHNIQUE_MODULE_DOCSTRING: Final = "module-docstring"
@@ -113,6 +126,21 @@ TECHNIQUE_VCS_TAG: Final = "vcs-tag"
 TECHNIQUE_CALL_KEYWORD: Final = "call-keyword"
 #: The ``synthesized`` technique of a name made from a file's name.
 TECHNIQUE_FILE_NAME_STEM: Final = "file-name-stem"
+#: The ``derived`` technique of a value read from an installed environment
+#: (ruled 2026-12-09).
+TECHNIQUE_ENVIRONMENT_INSPECTION: Final = "environment-inspection"
+#: The ``matched`` technique of a requirement in installed metadata matched
+#: to an installed package (ruled 2026-12-09).
+TECHNIQUE_INSTALLED_REQUIREMENT_MATCH: Final = "installed-requirement-match"
+#: The ``synthesized`` technique of a library found vendored inside another
+#: package (ruled 2026-12-09).
+TECHNIQUE_BUNDLED_LIBRARY: Final = "bundled-library"
+#: The ``synthesized`` technique of an element recognised as a native
+#: library by its file name suffix (ruled 2026-12-09).
+TECHNIQUE_LIBRARY_FILE_SUFFIX: Final = "library-file-suffix"
+#: The ``synthesized`` technique of text built from values by a fixed
+#: template (ruled 2026-12-09).
+TECHNIQUE_TEMPLATE_COMPOSITION: Final = "template-composition"
 #: The ``synthesized`` technique of a value a file's format implies.
 TECHNIQUE_FORMAT_IMPLIED: Final = "format-implied"
 #: The ``synthesized`` technique of a description written from labels.
@@ -199,6 +227,17 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "hub_dataset_id",
     ),
     _t(
+        TECHNIQUE_TAG_PREFIX,
+        PARSED,
+        "the rest of a list item after a fixed prefix",
+    ),
+    _t(
+        TECHNIQUE_FIRST_PARAGRAPH,
+        PARSED,
+        "the first prose paragraph of a card's body, by a fixed rule of what "
+        "is not prose",
+    ),
+    _t(
         TECHNIQUE_LICENSE_NAME,
         PARSED,
         "a licence named in prose, looked up to its id (provisional name)",
@@ -260,6 +299,33 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         DERIVED,
         "the calling script found by stack inspection",
         "inspect_caller",
+    ),
+    # Ruled 2026-12-09 (wiring step 5), each applied only where the code
+    # was measured to fit its definition.
+    _t(
+        TECHNIQUE_ENVIRONMENT_INSPECTION,
+        DERIVED,
+        "a value read from an installed environment",
+    ),
+    _t(
+        TECHNIQUE_INSTALLED_REQUIREMENT_MATCH,
+        MATCHED,
+        "a requirement in installed metadata matched to an installed package",
+    ),
+    _t(
+        TECHNIQUE_BUNDLED_LIBRARY,
+        SYNTHESIZED,
+        "a library found vendored inside another package",
+    ),
+    _t(
+        TECHNIQUE_LIBRARY_FILE_SUFFIX,
+        SYNTHESIZED,
+        "an element recognised as a native library by its file name suffix",
+    ),
+    _t(
+        TECHNIQUE_TEMPLATE_COMPOSITION,
+        SYNTHESIZED,
+        "text built from values by a fixed template",
     ),
     _t(
         TECHNIQUE_VCS_TAG,

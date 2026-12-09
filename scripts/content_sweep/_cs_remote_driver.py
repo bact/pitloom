@@ -51,6 +51,7 @@ def point_at(base: str, timeout: str) -> None:
     *base* for the index; with *timeout* (seconds, ``""``: none) every
     module of the remote readers gets that socket time limit."""
     # pylint: disable=import-outside-toplevel
+    from pitloom.core import run_settings
     from pitloom.extract.remote import (
         _http_fetch,
         huggingface_dataset,
@@ -63,7 +64,10 @@ def point_at(base: str, timeout: str) -> None:
     pypi_url.API_BASE = base + "/pypi/"
     pypi_url.FILE_HOSTS = frozenset({urlsplit(base).netloc})
     if timeout:
-        for module in (_http_fetch, huggingface_fetch, huggingface_dataset):
+        # Where a tree holds the limit: the remote modules, or the one value
+        # of the run settings that every request reads.
+        modules = (_http_fetch, huggingface_fetch, huggingface_dataset, run_settings)
+        for module in modules:
             if hasattr(module, _TIMEOUT_NAME):
                 setattr(module, _TIMEOUT_NAME, float(timeout))
 

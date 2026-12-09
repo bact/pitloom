@@ -127,8 +127,8 @@ so a run is never silent about which version it read. Name the version in the
 URL for a repeatable result.
 
 A version named in the URL that is a pre-release or yanked is read all the
-same: a yanked file gets an `INFO:` with PyPI's reason, a pre-release is
-recorded in the SBOM only.
+same: a yanked file gets an `INFO:` with PyPI's reason; a pre-release gets
+no message, and shows only in its PEP 440 version.
 
 The version-less pick does not look at the command: it chooses the release
 first and the file second. A latest release that has no sdist therefore fails
@@ -207,39 +207,37 @@ effect](cli.md#options-with-no-effect).
 ## What the SBOM records
 
 The SBOM is what `loom wheel` or `loom project` writes for the same file on
-disk, plus **one provenance annotation on the main package** that says how the
-file was obtained. SPDX 3 has no property for "obtained from URL X, archive
-digest Y checked against Z, chosen because W", so the facts are carried as
-provenance strings (gap FG-15 in the format-gap ledger, proposed for SPDX): an
-`Annotation` whose JSON `statement` holds one entry per field below, and, with
-the default `format = "both"`, the same entries in the package's `comment`
-after `Metadata provenance:`; the two digests are claim strings on a second line, `Metadata provenance/2:`. Every entry survives `detail = "minimal"`. How
-provenance is written and what `Source`, `Method` and `Basis` mean:
+disk, except that the main package's `software_downloadLocation` is the exact
+URL of the file fetched, plus **one provenance annotation on the main
+package** that says where two of its values came from: an `Annotation` whose
+JSON `statement` holds one claim per field below, and, with the default
+`format = "both"`, the same claims in the package's `comment`, on a line
+`Metadata provenance/2:`. Both survive `detail = "minimal"`. How provenance
+is written and what `Source`, `Location` and `Rule` mean:
 [Metadata provenance](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url).
 The fields of that record:
 
 | Field | Meaning |
 | :---- | :------ |
-| `project_url` | the release page that was read |
-| `download_location` | the file's URL on `files.pythonhosted.org`, with the file name |
-| `sha256` | the SHA-256 measured from the downloaded bytes (`Basis: measured`) |
-| `sha256_declared` | the one the PyPI JSON API declared (`Basis: detected`: another party's value); equal to `sha256`, since a mismatch is refused |
-| `release_version` | the version: for a pinned URL `Source: PyPI JSON API \| Value: 1.0.0`, with `\| Normalized-From: 1.0` when the URL spelled it differently; for an unpinned URL `Method: latest-release` |
-| `release_status` | `prerelease` and/or `yanked`, with the yank reason; only when it applies |
-| `wheel_tags` | the wheel's tags, from its file name (wheel only) |
-| `compatible_wheels_skipped` | how many other compatible wheels were not read, and that the pick followed the running environment (wheel only) |
+| `download_location` | the PyPI JSON API lists the file's URL, at its place in `urls`; `\| Rule: running-environment` when the wheel was picked for this environment over another compatible wheel |
+| `version` | the PyPI JSON API lists the release's version (`info.version`); `\| Rule: latest` when the URL named no version |
 
 For example, for the latest release of a pure-Python project:
 
 ```text
-project_url: Source: PyPI | Value: https://pypi.org/project/demo/1.0/
-download_location: Source: PyPI | File: demo-1.0-py3-none-any.whl | Value: https://files.pythonhosted.org/packages/ab/cd/demo-1.0-py3-none-any.whl
-sha256: Source: downloaded file | Kind: artifact-content | Container: demo-1.0-py3-none-any.whl | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Value: <64 hex digits>
-sha256_declared: Source: PyPI JSON API | Kind: registry | Container: demo-1.0-py3-none-any.whl | Asserter: other-party | Basis: detected | Value: <64 hex digits>
-release_version: Source: PyPI JSON API | Method: latest-release | Value: 1.0
-wheel_tags: Source: wheel filename | File: demo-1.0-py3-none-any.whl | Value: py3-none-any
-compatible_wheels_skipped: Source: PyPI JSON API | Method: running-environment | Value: 0
+download_location: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/url | Asserter: other-party | Basis: declared
+version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Asserter: originator | Basis: declared | Rule: latest
 ```
+
+The SBOM does not record the release page, the file's SHA-256 (it is
+measured and checked against PyPI's, and a mismatch is refused), a
+pre-release or yanked status, the wheel's tags or how many compatible wheels
+were passed over (gap FG-15 in the format-gap ledger): the run's `INFO:`
+lines say which release was read when the URL named none, that a file read
+is yanked, and which wheel was picked among several (see
+[Messages](#messages)). When the URL spelled the version differently from
+PyPI (`1.0` for `1.0.0`), the run record keeps the URL asked for, without
+its query and fragment, and that spelling (`"asked"`).
 
 - The SBOM names the file by its PyPI file name and never by a temporary path.
   For a fixed creation time, one release read twice on one machine gives the
@@ -305,6 +303,8 @@ generate_pypi_sbom(kind='sdist') its sdist`. The
 | `ERROR:` | `URL=<url>: holds user information; a PyPI URL is read without credentials` | a user name or password in the URL ([`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid)) |
 | `ERROR:` | `URL=<url>: <name> is not a valid project name` | a bad name ([`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid)) |
 | `ERROR:` | `URL=<url>: <version> is not a PEP 440 version` | a bad version ([`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid)) |
+| `ERROR:` | `URL=<url>: holds an invisible or control character; type the address without it` | a line break, a soft hyphen, a zero-width space or a bidi mark in the URL ([`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid)) |
+| `ERROR:` | `URL=<url>: longer than <limit> characters, its query and fragment aside; give https://pypi.org/project/<name>/` | an address over 2,048 characters, the most the run record keeps ([`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid)) |
 | `ERROR:` | `PYPI=<name>: no such project on PyPI` | PyPI answers 404 ([`release-not-found`](message-codes-pypi.md#release-not-found)) |
 | `ERROR:` | `PYPI=<name> VERSION=<version>: no such release on PyPI` | the version does not exist ([`release-not-found`](message-codes-pypi.md#release-not-found)) |
 | `ERROR:` | `PYPI=<name>: no release has a wheel or sdist with a SHA-256 digest` | nothing to read ([`release-not-found`](message-codes-pypi.md#release-not-found)) |

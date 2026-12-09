@@ -38,6 +38,7 @@ failure leaves that file out with one catalogued ``WARNING:``.
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -46,6 +47,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Final
 from urllib.parse import quote, urlsplit
 
+from pitloom.core import claim as cm
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
@@ -69,6 +71,7 @@ from pitloom.extract.remote._http_fetch import (
     fetch_capped,
     url_refusal,
 )
+from pitloom.extract.remote._hub_outcomes import file_outcome
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages import HF_FRAME, emit
 from pitloom.messages.files import Cap
@@ -154,11 +157,14 @@ def file_url(
 @dataclass(frozen=True)
 class FileKind:
     """What a Hub metadata file is read as: its own cap (*cap*, below
-    the ``max-download-bytes`` one, :func:`file_cap`) and what is not read
-    when it cannot be fetched (*outcome*, ending its ``WARNING:``)."""
+    the ``max-download-bytes`` one, :func:`file_cap`), what is not read
+    when it cannot be fetched (*outcome*, ending its ``WARNING:``) and the
+    kind of source it is (*source_kind*: a failed download is then kept as
+    a source outcome, :meth:`HubFiles.outcomes_of`; ``None``: not kept)."""
 
     cap: Cap
     outcome: str
+    source_kind: cm.SourceKind | None = None
 
 
 def file_cap(kind_cap: Cap, policy: RemoteFetchPolicy) -> Cap:
@@ -334,6 +340,39 @@ class HubFiles:
         self.base = base
         self._http = None if base is None else file_policy(base, credential, policy)
         self._count = 0
+        self._outcomes: dict[tuple[str, str], list[cm.SourceOutcome]] = {}
+
+    def outcomes_of(
+        self, repo_id: str, container: str, *, repo_type: str = "model"
+    ) -> list[cm.SourceOutcome]:
+        """The outcome of each file of the repository *repo_id* whose
+        download failed (:meth:`read`, for a kind that keeps it and a
+        failure with a reason,
+        :func:`~pitloom.extract.remote._hub_outcomes.file_outcome`),
+        in the order tried, each naming *container* (the repository's page
+        URL, as the claims of its files do)."""
+        return [
+            dataclasses.replace(
+                found, source=dataclasses.replace(found.source, container=container)
+            )
+            for found in self._outcomes.get((repo_type, repo_id), ())
+        ]
+
+    def _keep(
+        self, repo: tuple[str, str], filename: str, kind: FileKind, code: str
+    ) -> None:
+        """Keep the outcome of the failed download (*code*) of *filename*
+        of *repo* (its type and id), when *kind* keeps one."""
+        if kind.source_kind is None:
+            return
+        # The kind's own cap only when it is the one in force.
+        fixed: Cap | None = None
+        if file_cap(kind.cap, self.policy) is kind.cap:
+            fixed = kind.cap
+        source = cm.SourceRef(label=filename, kind=kind.source_kind)
+        outcome = file_outcome(code, source, fixed)
+        if outcome is not None:
+            self._outcomes.setdefault(repo, []).append(outcome)
 
     @property
     def asks_hub(self) -> bool:
@@ -421,6 +460,7 @@ class HubFiles:
             if exc.said is None:
                 raise
             warn_instead(log, exc, kind.outcome)
+            self._keep((repo_type, repo_id), filename, kind, exc.code)
             return None
 
 

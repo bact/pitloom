@@ -56,14 +56,14 @@ unreadable = pytest.mark.parametrize("found", UNREADABLE.values(), ids=list(UNRE
 def test_the_installed_version_is_the_tool() -> None:
     assert LICENSEID == "licenseid"
     assert licenseid_version() == _INSTALLED
-    assert licenseid_tool() == f"licenseid=={_INSTALLED}"
+    assert licenseid_tool() == f"licenseid {_INSTALLED}"
     assert names_version(licenseid_tool())
     assert with_tool("Source: s") == f"Source: s | Tool: licenseid=={_INSTALLED}"
 
 
 def test_a_version_read_is_looked_up_once() -> None:
     with licenseid_version_as("9.9.9") as lookup:
-        assert licenseid_tool() == "licenseid==9.9.9"
+        assert licenseid_tool() == "licenseid 9.9.9"
         assert with_tool("M") == "M | Tool: licenseid==9.9.9"
         assert licenseid_version() == "9.9.9"
         lookup.assert_called_once_with("licenseid")

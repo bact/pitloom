@@ -14,8 +14,9 @@ called by :func:`pitloom.assemble.spdx3.document.build` and
 :func:`pitloom.assemble.spdx3._document_deployed.build_deployed`) leaves
 those out, writes the URL table per part for the labels the package uses
 (:func:`~pitloom.assemble.spdx3._document_main_package.used_url_labels`),
-names each field as the SBOM does (singular: ``author``, ``project_url``,
-the last proposed), and marks a name Pitloom made up as a stand-in.
+names each field as the SBOM does (singular: ``author``, ``dependency``,
+``locked_dependency``, ``project_url``, the last proposed), and marks a
+name Pitloom made up as a stand-in.
 
 See also: :mod:`pitloom.assemble.spdx3._document_main_package` (the
 values) and :mod:`pitloom.assemble.spdx3._main_authors` (the authors).
@@ -31,6 +32,7 @@ from pitloom.assemble.spdx3._document_main_package import used_url_labels
 from pitloom.assemble.spdx3._main_authors import holds_originator
 from pitloom.core import claim as cm
 from pitloom.core.claim import entry as ce
+from pitloom.core.dependency_claims import DEPENDENCY
 from pitloom.core.document import UNKNOWN_NAME
 from pitloom.core.field_origin import project_url_field
 from pitloom.core.internal_error import InternalError
@@ -47,7 +49,11 @@ RETIRED_FIELDS: Final = frozenset({"readme", "keywords", "requires_python"})
 #: (:func:`~pitloom.core.field_origin.project_url_field`).
 URLS: Final = "urls"
 #: A reader's field name -> the SBOM's (a name is singular).
-SBOM_FIELD_NAMES: Final = {"authors": "author"}
+SBOM_FIELD_NAMES: Final = {
+    "authors": "author",
+    "dependencies": DEPENDENCY,
+    "locked_dependencies": "locked_dependency",
+}
 
 
 def _held(field: str, metadata: ProjectMetadata, package: spdx3.Element) -> bool:
@@ -97,7 +103,9 @@ def held_project_provenance(
     held: dict[str, str] = {}
     for field, entry in metadata.provenance.items():
         if field == URLS:
-            held.update(_url_entries(entry, used_url_labels(metadata.urls)))
+            located = getattr(package, "software_downloadLocation", None)
+            used = used_url_labels(metadata.urls, located)
+            held.update(_url_entries(entry, used))
         elif _held(field, metadata, package):
             held[SBOM_FIELD_NAMES.get(field, field)] = entry
     if metadata.name == UNKNOWN_NAME and "name" not in metadata.provenance:

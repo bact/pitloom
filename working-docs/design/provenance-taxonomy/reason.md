@@ -179,7 +179,8 @@ alone are `no-statement`, `differs`, `notice-not-agreed`,
 `not-combined`, `statement-blocks` and `relation-unknown`. No written
 key is fixed yet.
 
-The class names are provisional. Two were renamed on 2026-11-28
+The class names were provisional until the owner ruled them on
+2026-12-09 ([below](#ruled-2026-12-09-the-class-names-and-three-classes)). Two were renamed on 2026-11-28
 because their first names are taken in this draft: "stand-in" by
 ruling C7 ([resweep-rulings.md](resweep-rulings.md)), "pointer" by
 the source kind of that name, and "gate" by the gate for a text match.
@@ -193,7 +194,9 @@ of the run record, and the reason is `over-` and its name
 (`over-hub-timeout`), as for a size limit
 ([flip-rulings.md](wiring-step-2/flip-rulings.md#names-and-words-of-the-run-record),
 O-17). Read, not ruled: the class of such a reason is `limit`, as
-`download-timeout`'s is. Not built.
+`download-timeout`'s is. Built for the Hub's API request
+(`extract/remote/_hub_api.py`, a source outcome `failed`); the retirement
+of `download-timeout` (the message catalogue's code) is not built.
 
 ## Ruled 2026-12-08: two reasons for a source that cannot be read as it is
 
@@ -250,11 +253,15 @@ a new reason.
 
 | Reason | Class | Meaning |
 | --- | --- | --- |
-| `entry-unusable` | not ruled | an entry of the source cannot be used (a package of a lock file with a directory or path source, or a version per marker); `Note` names the package |
+| `entry-unusable` | `unable` (ruled 2026-12-09, Q18; not built) | an entry of the source cannot be used (a package of a lock file with a directory or path source, or a version per marker); `Note` names the package |
 
-The class of `entry-unusable` was not ruled; it is for the builder to
-propose. A package pinned at several versions is not this reason: it is
-a conflict record (step 8). Not built.
+Its class, `unable`, was ruled on 2026-12-09 ([below](#ruled-2026-12-09-the-class-names-and-three-classes)).
+A package pinned at several versions is not this reason: it is
+a conflict record (step 8). Built (2026-12-09, the first output change of
+step 5): the word `REASON_ENTRY_UNUSABLE` and the outcome `partial` in
+`core/claim/_vocab.py`; its class is in `REASON_TO_CLASS` as `not-able`
+(the code's spelling of `unable`) and written nowhere (the class is not
+written yet, 9.2d).
 
 ## Ruled 2026-12-09: the Hub route's fetch limits and a refused address
 
@@ -264,16 +271,16 @@ reasons.
 
 | Reason | Class | Meaning |
 | --- | --- | --- |
-| `over-hub-fetch-limit` | not ruled (read: `limit`, as for `over-hub-timeout`) | a fixed cap of the Hub route stopped a fetch: a file over the cap of its kind, or a dataset past the 20 looked up; it names the run-record setting `hub_fetch_limit` (value `fixed`), the exact limit in `Note` |
-| `address-refused` | not ruled | a Hub file whose download redirects to a host not allowed: `Outcome: refused` on that file's source |
+| `over-hub-fetch-limit` | `limit` (ruled 2026-12-09, Q18) | a fixed cap of the Hub route stopped a fetch: a file over the cap of its kind, or a dataset past the 20 looked up; it names the run-record setting `hub_fetch_limit` (value `fixed`), the exact limit in `Note` |
+| `address-refused` | `policy` (ruled 2026-12-09, Q18) | a Hub file whose download redirects to a host not allowed: `Outcome: refused` on that file's source |
 
-The class of `address-refused` is open; this session reads it as the
-class of `outside-project` (`policy` in the table of 2026-11-28
-above). The same ruling (Q4) adds the run-record setting `hub_access`
+The classes of both were ruled on 2026-12-09
+([below](#ruled-2026-12-09-the-class-names-and-three-classes)). The same ruling (Q4) adds the run-record setting `hub_access`
 (`on`, `off` for `HF_HUB_OFFLINE`, `endpoint-refused` for a refused
 `HF_ENDPOINT`), at which no reason on an element points, as for
-`network_access`. Not built: none of the three words is in
-`src/pitloom/core/claim/` (searched).
+`network_access`. The two reasons are in `src/pitloom/core/claim/`
+(`_vocab.py`), with `over-hub-timeout`, and written by the Hub route; `hub_access` is not built
+(ruled 2026-12-09, "B": written only in a run that asks the Hub).
 
 ## Ruled 2026-12-09: the reason class is written
 
@@ -299,9 +306,9 @@ Annotation?" Then: "C".
   reason word (step 9, Q5, C) still understands the class; adding a key
   after the release would be a new version.
 
-Not ruled: the final names of the six classes (provisional, step 9
-Q17) and the class of `address-refused` and `entry-unusable` (Q18; the
-sections above say "not ruled"). Not built: the function `reason_class`
+The names of the six classes (step 9 Q17) and the classes of
+`over-hub-fetch-limit`, `address-refused` and `entry-unusable` (Q18)
+were ruled the same day ([below](#ruled-2026-12-09-the-class-names-and-three-classes)). Not built: the function `reason_class`
 exists in `_reasons.py`, but no printer or reader writes either key. A format-gap entry (FG-26) records that SPDX
 has no general place for it: justification exists only for VEX.
 
@@ -321,4 +328,29 @@ the SBOM must tell apart. The two cut differently
 | `library-missing` | `tool-missing` | `not-able` |
 | `license-db-missing` | `tool-missing` | `not-able` |
 
-One family holds two classes; two families give one reason.
+One family holds two classes; two families give one reason. The
+table gives the class as the code spells it today, `not-able`; the
+ruled name is `unable` (below).
+
+## Ruled 2026-12-09: the class names and three classes
+
+Step 9, Q17 and Q18 ([questions-12-to-18.md](wiring-step-9/questions-12-to-18.md)).
+Ruled, not built.
+
+**Q17 (owner, 2026-12-09).** The owner's words: `use "unable"`. The
+class `not able` (`not-able` in the code) is named `unable`; the six
+classes are `fault`, `limit`, `policy`, `denied`, `reference`,
+`unable`. The owner also ruled "A": `limit` and `policy` stay two
+classes. `policy` and `denied` differ by who says no: `policy` is our
+side, by a yes/no rule that does not depend on size or time; `limit` is
+our side, by a configured size or time bound. And "A": the names keep
+their mixed parts of speech.
+
+**Q18 (owner, 2026-12-09).** The owner's words: "Q18 accept all three".
+`over-hub-fetch-limit` is `limit`, `address-refused` is `policy`,
+`entry-unusable` is `unable`, with `unable` defined as "our side lacks
+the means: a needed tool, or support for this shape of input".
+
+Not built: the code still spells the class `not-able`
+(`REASON_TO_CLASS` in `src/pitloom/core/claim/_reasons.py`); the rename
+belongs to step 9's reason-class pull request, not to this change.

@@ -135,9 +135,17 @@ D4 as built in PR 6.1: the reader's table (`DatasetMetadata.provenance`)
 has held a `keywords` entry all along, which the assembler drops
 (`UNWRITTEN_DATASET_FIELDS`). To leave that table as it is, PR 6.1
 prints the entry from a claim this page did not plan: `README.md` of the
-dataset, `card`, `#/tags`, `originator`, `declared`, `read`. Open, for
-PR 6.2: whether the reader stops writing the entry
-([pull-requests.md](pull-requests.md#built-in-pr-61)).
+dataset, `card`, `#/tags`, `originator`, `declared`, `read`. Since PR
+6.2 (GitHub PR 715) the Hub dataset reader writes no `keywords` entry:
+ruled by the owner, 2026-12-09, "drop for now. but note that we cloud
+map this to field like description or comment if we like"
+([questions.md](questions.md#later-rulings-of-2026-12-09)). No SBOM byte
+changed (the assembler dropped it; a full-detail SBOM of a dataset card
+with tags compared before and after: identical). The value stays in
+`DatasetMetadata.keywords`. The local dataset card and Croissant readers
+still write the entry, so `UNWRITTEN_DATASET_FIELDS` stays. A later
+idea, not planned: a dataset's keywords could be mapped to a field such
+as description or comment; the entry returns with it.
 
 ## Composed values: run-record defaults
 

@@ -29,8 +29,10 @@ from pitloom.core.field_origin import (
     table_entry,
 )
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.legacy_entry import NoField
 from pitloom.core.path_confine import OutsideRootError, open_inside
 from pitloom.extract._extract_utils import field_declared
+from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract.authors import collapse_whitespace
 from pitloom.messages.files import warn_file_unreadable
 
@@ -45,9 +47,8 @@ PYPROJECT = "pyproject.toml"
 #: Where ``[project]`` states its dependencies.
 PROJECT_DEPENDENCIES_ORIGIN = FieldOrigin(PYPROJECT, "project.dependencies")
 
-#: The entry of a ``[project]`` licence. The licence entries are converted
-#: to claims in their own step, so it stays a literal string here.
-PROJECT_LICENSE_SOURCE = "Source: pyproject.toml | Field: project.license"
+#: The ``[project]`` key that states a licence.
+PROJECT_LICENSE_KEY = "project.license"
 
 #: The fields :func:`build_provenance` gives an entry when their key is
 #: declared, in entry order; each is its ``[project]`` key.
@@ -74,6 +75,31 @@ def pyproject_entry(field: str, key: str, container: str | None = None) -> str:
     """The entry of *field* as the key *key* of ``pyproject.toml`` states
     it, in the claim form (:func:`pyproject_source`)."""
     return stated_claim_entry(field, pyproject_source(key, container))
+
+
+def pyproject_licence_origin(
+    key: str,
+    container: str | None = None,
+    *,
+    label: str | None = None,
+    field: str | NoField | None = None,
+) -> LicenceOrigin:
+    """The origin of a licence ``pyproject.toml`` states at *key*
+    (:func:`pyproject_source`), inside *container* (an sdist) when given.
+    *label* and *field* are today's ``Source`` and ``Field`` where they
+    differ (:class:`~pitloom.extract._license_entries.LicenceOrigin`);
+    today's entry of a manifest in an archive names the manifest alone,
+    so *label* is then the manifest unless given."""
+    if label is None and container is not None:
+        label = PYPROJECT
+    return LicenceOrigin(pyproject_source(key, container), label=label, field=field)
+
+
+def pyproject_licence_entry(key: str, container: str | None = None) -> str:
+    """Today's entry of a licence the key *key* of ``pyproject.toml``
+    states (``project.license``, ``tool.poetry.license``), the claim of
+    :func:`pyproject_licence_origin` read as stated."""
+    return stated_licence_entry(pyproject_licence_origin(key, container))
 
 
 def pyproject_urls_entry(
@@ -133,7 +159,7 @@ def build_provenance(
             if license_prov_override:
                 prov["license"] = license_prov_override
             elif field_declared(project_data, field_key):
-                prov["license"] = PROJECT_LICENSE_SOURCE
+                prov["license"] = pyproject_licence_entry(PROJECT_LICENSE_KEY)
         elif field_declared(project_data, field_key):
             prov[field_key] = pyproject_entry(field_key, f"project.{field_key}")
 

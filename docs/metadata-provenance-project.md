@@ -19,8 +19,9 @@ The main package's name, version, description, authors and URLs are
 recorded in the claim form: a claim record under `field` in the
 [`fields/2` statement](metadata-provenance.md#provenance-examples), and a
 claim string on the `Metadata provenance/2:` comment line when the
-`minimal` detail keeps it. The licence fields and the dependencies keep
-today's form under `legacy` until their own change.
+`minimal` detail keeps it. The licence fields keep today's form under `legacy`
+until their own change; the dependencies and the lock file are in
+[Dependencies](metadata-provenance-dependencies.md).
 
 ## Fields
 
@@ -51,7 +52,11 @@ fixed mapping:
 Labels are matched by their exact spelling. So `project_url.Source` stands
 behind the download location when it is there, `project_url.Homepage`
 behind the home page and, with no `Source`, the download location too; no
-other label gets an entry.
+other label gets an entry. A file read from a PyPI URL is the exception:
+its download location is the URL of the file fetched, with the claim of
+[the download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url),
+so `project_url.Source` has no entry there (`Homepage` keeps its own for
+the home page).
 
 A project that states no version gets no `software_packageVersion` (an
 earlier release wrote `unknown`). The document's id is made as before.
@@ -134,7 +139,7 @@ comment form is proposed, not settled):
 | `stand-in-name` | the name `unknown` of a wheel or sdist that states none |
 
 ```json
-{"kind": "fields", "legacy": {"dependencies": {"source": "pipdeptree"}}, "schema": "https://bact.github.io/pitloom/provenance/fields/2", "stand_in": {"description": "stand-in-root", "name": "stand-in-root", "version": "stand-in-root"}}
+{"field": {"dependency": {"asserter": "sbom-tool", "basis": "measured", "kind": "environment", "method": "derived", "source": "pipdeptree", "tool": "pipdeptree 4.2.5"}}, "kind": "fields", "schema": "https://bact.github.io/pitloom/provenance/fields/2", "stand_in": {"description": "stand-in-root", "name": "stand-in-root", "version": "stand-in-root"}}
 ```
 
 A copyright text of `NOASSERTION` is the format's own word, written on

@@ -29,10 +29,6 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     DEPLOYED_PACKAGE_SOURCE,
     INSTALLED_DEPENDENCY_SOURCE,
 )
-from pitloom.assemble.spdx3.provenance_acquisition import (
-    DOWNLOADED_FILE_SOURCE,
-    WHEEL_FILENAME_SOURCE,
-)
 from pitloom.core.claim import _vocab
 from pitloom.core.claim._legacy_labels import (
     LEGACY_KEYS,
@@ -55,9 +51,14 @@ _UNMAPPED = {row.legacy for row in UNMAPPED_LABELS}
 #: Labels an AI agent writes by the skills' instructions, not the code.
 _FROM_SKILLS = {"SBOM author", "AI agent", "<agent> (<vendor>)"}
 #: Labels an earlier release wrote and no code writes now (a model's
-#: name from its file's name is a claim of that file): the rows stay, to
-#: read that release's text.
-_READ_ONLY = {"Pitloom generator"}
+#: name from its file's name is a claim of that file; pipdeptree's
+#: package and a bundled library are claims): the rows stay, to read
+#: that release's text.
+_READ_ONLY = {
+    "Pitloom generator",
+    "pipdeptree (deployed environment)",
+    "Phantom dependency bundled in distribution artifact",
+}
 
 
 def _sources() -> list[Path]:
@@ -110,15 +111,13 @@ def test_label_constants_are_mapped() -> None:
     constants = {
         INSTALLED_DEPENDENCY_SOURCE,
         DEPLOYED_PACKAGE_SOURCE,
-        DOWNLOADED_FILE_SOURCE,
-        WHEEL_FILENAME_SOURCE,
         PYPI_JSON_API,
         PYPI_INDEX,
         POETRY_LOCK_SOURCE_NAME,
         CITATION_CFF,
         CODEMETA_JSON,
     }
-    assert len(constants) == 9
+    assert len(constants) == 7
     assert constants <= _FIXED
 
 

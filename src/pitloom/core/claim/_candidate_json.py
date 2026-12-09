@@ -34,7 +34,9 @@ CANDIDATE_OWN_KEYS: Final[frozenset[str]] = frozenset(
 )
 
 
-def candidate_record(field: str, candidate: Candidate) -> dict[str, str | list[str]]:
+def candidate_record(
+    field: str, candidate: Candidate
+) -> dict[str, str | list[str] | list[dict[str, str]]]:
     """*candidate* of a record for *field* as an object, its keys in the
     order of RFC 8785: its facets as the claim record of the claim it is
     (:func:`~pitloom.core.claim._string.claim_record`), then its own keys,

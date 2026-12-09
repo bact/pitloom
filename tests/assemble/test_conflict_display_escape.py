@@ -188,10 +188,12 @@ def test_a_dependency_pin_from_a_file_is_escaped_in_the_record(
     )
     assert text == (
         '{"candidates":[{"role":"declared","source":"Source: pyproject.toml'
-        ' | Field: project.dependencies","value":"1.2.3'
+        " | Kind: manifest | Location: project.dependencies | Asserter:"
+        ' originator | Basis: declared","value":"1.2.3'
         + _SHOWN_JSON
-        + '"},{"role":"declared","source":"Source: pylock.toml | Method:'
-        ' resolved_lockfile","value":"1.2.4"}],"field":"dependency_version",'
+        + '"},{"role":"declared","source":"Source: pylock.toml | Kind:'
+        " lock-file | Asserter: originator | Basis: declared"
+        '","value":"1.2.4"}],"field":"dependency_version",'
         '"kind":"conflict","schema":"' + CONFLICT_SCHEMA_URL + '"}'
     )
 

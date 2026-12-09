@@ -40,10 +40,8 @@ _ROW_RE = re.compile(r"^\| `([a-z_-]+)`", re.M)
 #: time). A new file here needs a look: add its values to :data:`_DYNAMIC`.
 _UNSEEN_FILES = {
     "_loom_caller.py",  # "inspect_caller (...)": seen as a literal
-    "assemble/spdx3/provenance_acquisition.py",  # chosen_by: latest-release
     "core/legacy_entry.py",  # LegacyForm.method: each writer's own word
     "core/legacy_licence_entry.py",  # LicenceForm.method: the same
-    "core/lock_origin.py",  # the lock cascade's method
 }
 #: Every ``Method`` value the scan finds in ``src/pitloom``.
 _SCANNED = [
@@ -51,12 +49,9 @@ _SCANNED = [
     "extension_guess",
     "hub_dataset_id",
     "inspect_caller",
-    "latest-release",
     "licenseid_detection",
     "licenseid_resolution",
     "magika_content_detection",
-    "parsed_author_list",
-    "repository_owner",
     "resolved_lockfile",
     "yaml_frontmatter",
 ]

@@ -233,6 +233,16 @@ outcome `refused` and the class `denied` need definitions that cannot
 be confused. No pick is invented here: the owner names them, or
 accepts them as they stand.
 
+**Ruled (owner, 2026-12-09), not built.** The owner's words:
+`use "unable"`. The class `not-able` is named `unable`; the six are
+`fault`, `limit`, `policy`, `denied`, `reference`, `unable`. The owner
+also ruled "A": `limit` and `policy` stay two classes (`policy` and
+`denied` differ by who says no: `policy` is our side, by a yes/no rule
+that does not depend on size or time; `limit` is our side, by a
+configured size or time bound); and "A": the names keep their mixed
+parts of speech. The code literal `not-able` in
+`src/pitloom/core/claim/_reasons.py` is not changed yet: that is 9.2d's.
+
 ## Q18. The class of `address-refused` and of `entry-unusable`
 
 New, from the ruling on Q12. Blocks 9.2d.
@@ -246,6 +256,12 @@ cannot be used: "not ruled"; "for the builder to propose") and
 never travels without its class, so each needs one before 9.2d.
 `over-hub-fetch-limit` is read as `limit`, not ruled either. No pick
 is invented here.
+
+**Ruled (owner, 2026-12-09), not built.** The owner's words: "Q18
+accept all three". `over-hub-fetch-limit` is `limit`, `address-refused`
+is `policy`, `entry-unusable` is `unable`, with `unable` defined as "our
+side lacks the means: a needed tool, or support for this shape of
+input". Recorded in [reason.md](../reason.md#ruled-2026-12-09-the-class-names-and-three-classes).
 
 ## Q19. Closed lists in a published schema against Q5
 

@@ -19,7 +19,7 @@ import json
 
 import pytest
 
-from pitloom.core.claim._records import ChangeSteps, Claim, SourceRef
+from pitloom.core.claim._records import Agreeing, ChangeSteps, Claim, SourceRef
 from pitloom.core.claim._string import (
     KEY_ORDER,
     NUMBERED_KEYS,
@@ -133,6 +133,7 @@ def test_every_key_is_written_in_key_order() -> None:
         technique="t",
         tool="tool",
         basis="declared",
+        agrees=(Agreeing(source="a"),),
         reason="r",
         budget="b",
         count="n",

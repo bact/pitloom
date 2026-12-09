@@ -26,23 +26,22 @@ from pitloom.core.field_origin import (
     FieldOrigin,
     backend_tool,
     dotted_key,
-    field_provenance,
     origin_source,
     stated_claim,
     table_entry,
 )
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import provenance_segment
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract._core_metadata import license_or_classifier
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract._license import (
     apply_in_package_license_files,
-    stated_license,
+    stated_license_entry,
     warn_unless_expression,
 )
 from pitloom.extract._license_detect import read_license_members
+from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract.authors import collapse_whitespace
 from pitloom.extract.project._optional_dependencies import (
     OPTIONAL_DEPENDENCIES_FIELD,
@@ -54,7 +53,6 @@ from pitloom.extract.project.pyproject import fill_from_poetry
 from pitloom.messages.metadata import METADATA_USE
 
 _SOURCE_NAME = "Hatchling build backend"
-_PROVENANCE_SOURCE = f"Source: {_SOURCE_NAME}"
 
 
 def _poetry_fallback_metadata(
@@ -131,11 +129,13 @@ def _hatch_urls_entry(urls: dict[str, str]) -> str:
     )
 
 
-def _licence_provenance(key: str) -> str:
-    """The entry of a licence Hatchling resolved from ``project.<key>``:
-    the licence entries are converted to claims in their own step, so it
-    stays a plain string here."""
-    return provenance_segment(_PROVENANCE_SOURCE, "Field", f"project.{key}")
+def _licence_origin(key: str, *, field: str | None = None) -> LicenceOrigin:
+    """The origin of a licence Hatchling resolved from ``project.<key>``,
+    in memory (a source of the kind ``build-backend``, Hatchling in
+    ``Tool``, as :func:`_hatch_claim`); *field* is today's ``Field`` text
+    where it differs from the key."""
+    source = origin_source(_hatch_origin(key), cm.KIND_BUILD_BACKEND)
+    return LicenceOrigin(source, field=field, tool=backend_tool("hatchling"))
 
 
 def _hatchling_field_declared(core: Any, project_key: str) -> bool:
@@ -182,32 +182,56 @@ def _resolve_hatchling_license(core: Any, provenance: dict[str, str]) -> str | N
         license_hint, core.classifiers or []
     )
     if from_classifier:
-        provenance["license"] = _licence_provenance("classifiers")
+        provenance["license"] = stated_licence_entry(_licence_origin("classifiers"))
         return license_hint
     if expression is not None:
         warn_unless_expression(expression, PEP_639_LICENSE_FIELD)
-    field = _licence_provenance(_license_field(core, expression))
-    license_name, license_prov = stated_license(license_hint, field)
+    origin = _stated_origin(core, expression)
+    license_name, license_prov = stated_license_entry(license_hint, origin)
     if license_prov:
         provenance["license"] = license_prov
     elif license_name:
-        provenance["license"] = field
+        provenance["license"] = stated_licence_entry(origin)
     return license_name
+
+
+def _license_table(core: Any) -> dict[str, Any] | None:
+    """The ``license`` table ``[project]`` states, raw; ``None`` when it
+    states a string or nothing, or ``core.config`` is unreadable (as for
+    :func:`_hatchling_field_declared`) or no table."""
+    try:
+        config = getattr(core, "config", None)
+    except OSError:
+        return None
+    if not isinstance(config, dict):
+        return None
+    raw = config.get("license")
+    if not isinstance(raw, dict):
+        return None
+    return raw
 
 
 def _license_field(core: Any, expression: str | None) -> str:
     """The ``[project]`` key a stated licence comes from, as the CLI names
-    it: ``license.text`` for a ``{text = ...}`` table, else ``license``
-    (``core.config`` unreadable too, as for
-    :func:`_hatchling_field_declared`)."""
-    try:
-        config = getattr(core, "config", None)
-    except OSError:
-        return "license"
-    raw = config.get("license") if isinstance(config, dict) else None
-    if expression is None and isinstance(raw, dict) and raw.get("text"):
+    it: ``license.text`` for a ``{text = ...}`` table, else ``license``."""
+    raw = _license_table(core)
+    if expression is None and raw is not None and raw.get("text"):
         return "license.text"
     return "license"
+
+
+def _stated_origin(core: Any, expression: str | None) -> LicenceOrigin:
+    """Where ``[project]`` states the licence Hatchling resolved, the key
+    :func:`_license_field` names; a ``{file = ...}`` table is one source,
+    the manifest's claim at ``project.license.file``, which today's entry
+    names by the key ``project.license``."""
+    key = _license_field(core, expression)
+    if key != "license":
+        return _licence_origin(key)
+    raw = _license_table(core)
+    if raw is None or not raw.get("file"):
+        return _licence_origin(key)
+    return _licence_origin("license.file", field=PEP_639_LICENSE_FIELD)
 
 
 def metadata_from_hatchling(
@@ -265,9 +289,7 @@ def metadata_from_hatchling(
     if dependencies_origin is not None:
         # In place, so the provenance keeps its order; the origin is
         # recorded with it by `record_dependencies_origin` below.
-        provenance["dependencies"] = field_provenance(
-            dependencies_origin, "dependencies", cm.KIND_BUILD_BACKEND
-        )
+        provenance["dependencies"] = _hatch_entry("dependencies")
 
     if _hatchling_field_declared(core, "keywords"):
         provenance["keywords"] = _hatch_entry("keywords")
@@ -288,7 +310,11 @@ def metadata_from_hatchling(
         provenance=provenance,
     )
     if dependencies_origin is not None:
-        metadata.record_dependencies_origin(dependencies_origin, cm.KIND_BUILD_BACKEND)
+        metadata.record_dependencies_origin(
+            dependencies_origin,
+            cm.KIND_BUILD_BACKEND,
+            claims=(_hatch_claim("dependencies", dependencies_origin.field),),
+        )
     apply_in_package_license_files(metadata, read_license_members(project_dir))
 
     # Fill any remaining gaps from [tool.poetry], exactly mirroring what
@@ -303,6 +329,7 @@ def metadata_from_hatchling(
         own=extras_table(
             _SOURCE_NAME, OPTIONAL_DEPENDENCIES_FIELD, cm.KIND_BUILD_BACKEND
         ),
+        claim=_hatch_claim("dependencies", OPTIONAL_DEPENDENCIES_FIELD),
     )
 
     return metadata

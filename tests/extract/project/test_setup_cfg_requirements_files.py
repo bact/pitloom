@@ -26,11 +26,16 @@ import pytest
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.extract.project import _requirements_files, read_project
 from tests._code_records import coded
+from tests._dependencies_entry import stated_text
 from tests._symlink import CAN_SYMLINK
 
 _HEAD = "[metadata]\nname = demo\nversion = 1\n"
-_REQ = "Source: setup.cfg | Field: options.install_requires"
-_EXTRAS = "Source: setup.cfg | Field: options.extras_require"
+_REQ = stated_text("setup.cfg", "options.install_requires")
+_EXTRAS = stated_text("setup.cfg", "options.extras_require")
+_KEYWORD = (
+    "Source: setup.py | Kind: manifest | Location: {} | Asserter: originator"
+    " | Method: parsed | Technique: call-keyword | Basis: declared"
+)
 _FOR = "could not read for options.install_requires"
 
 
@@ -240,29 +245,28 @@ _COMBINED: list[Any] = [
     pytest.param(
         'dynamic = ["optional-dependencies"]\n', _PY_EXTRAS,
         ['w; os_name == "nt"', 'y; extra == "x"'],
-        "Source: setup.py | Field: setup(extras_require=...)",
+        _KEYWORD.format("extras_require"),
         id="only-extras-dynamic",
     ),
     pytest.param(
         _DYN_BOTH, None, ["foo", 'pytest; extra == "dev"'],
-        f"{_REQ}, options.extras_require",
+        stated_text("setup.cfg", "options.install_requires, options.extras_require"),
         id="dynamic-extras-from-setup-cfg",
     ),
     pytest.param(
         _DYN_DEPS + _TABLE, None, ["bar"],
-        "Source: pyproject.toml | Field: tool.setuptools.dynamic.dependencies",
+        stated_text("pyproject.toml", "tool.setuptools.dynamic.dependencies"),
         id="table-beats-setup-cfg",
     ),
     pytest.param(
         'dependencies = ["bar"]\n', None, ["bar"],
-        "Source: pyproject.toml | Field: project.dependencies", id="static-wins",
+        stated_text("pyproject.toml", "project.dependencies"), id="static-wins",
     ),
     pytest.param("", None, [], None, id="not-dynamic-not-read"),
     pytest.param(
         _DYN_BOTH, _PY_EXTRAS,
         ["spam", 'w; os_name == "nt"', 'y; extra == "x"'],
-        "Source: setup.py | Field: setup(install_requires=...),"
-        " setup(extras_require=...)",
+        _KEYWORD.format("install_requires, extras_require"),
         id="setup-py-beats-setup-cfg",
     ),
 ]  # fmt: skip

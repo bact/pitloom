@@ -353,6 +353,9 @@ _ROUTE_BLIND = {
     # A bare option name in a condition (pretty), which names the keyword and
     # the ConfigOverrides field alike (a follow-up may qualify it).
     "core/option_names.py",
+    # Picks a provenance source, not a wording: a library caller is the
+    # caller on the overrides route too.
+    "core/invocation.py",
 }
 
 

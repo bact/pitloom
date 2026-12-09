@@ -63,6 +63,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, TypeVar
 
+from pitloom.core.claim import _agrees
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._records import ChangeSteps, Claim, SourceRef
 from pitloom.core.claim._source_keys import optional_values, source_values
@@ -105,6 +106,7 @@ KEY_ORDER: Final[tuple[str, ...]] = (
     "Technique",
     "Tool",
     "Basis",
+    "Agrees",
     "Reason",
     "Budget",
     "Count",
@@ -183,7 +185,8 @@ def _tool(claim: Claim) -> str | None:
 def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
     """Each written key of *claim* with its values, in :data:`KEY_ORDER`:
     one value for a plain key, the kinds for ``Change``, the keys of a
-    tuple ``Location``, one per ``n`` for a numbered key."""
+    tuple ``Location``, the labels for ``Agrees``, one per ``n`` for a
+    numbered key."""
     change = claim.change or ChangeSteps()
     single: dict[str, str | None] = {
         "Package": claim.package,
@@ -203,6 +206,7 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
     }
     many: dict[str, tuple[str, ...]] = {
         **source_values(claim.source),
+        "Agrees": _agrees.agrees_labels(claim.agrees),
         "Change": change.kinds,
         "Resolution": claim.resolutions,
         "Expansion": claim.expansions,
@@ -262,19 +266,23 @@ def keyed_string(written: Mapping[str, tuple[str, ...]]) -> str:
     return _SEPARATOR.join(sanitize_provenance_text(segment) for segment in segments)
 
 
-def claim_record(claim: Claim) -> dict[str, str | list[str]]:
+def claim_record(claim: Claim) -> dict[str, str | list[str] | list[dict[str, str]]]:
     """*claim* as a dict for JSON: each written key lower-cased (one word),
     sorted; ``change``, ``resolution``, ``expansion`` and a tuple
-    ``location`` as lists in order, every other value a string; values through
+    ``location`` as lists in order, ``agrees`` as a list of objects
+    (:func:`~pitloom.core.claim._agrees.agrees_records`), every other value
+    a string; values through
     :func:`pitloom.core.provenance.sanitize_provenance_text`, as in
     :func:`claim_string`, a line break kept (JSON escapes it)."""
-    record: dict[str, str | list[str]] = {}
+    record: dict[str, str | list[str] | list[dict[str, str]]] = {}
     location = None
     if claim.source is not None:
         location = claim.source.location
     for key, values in sorted(_values(claim).items(), key=lambda kv: kv[0].lower()):
         shown = [sanitize_provenance_text(value) for value in values]
-        if _listed(key, location):
+        if key == "Agrees":
+            record[_agrees.AGREES_KEY] = _agrees.agrees_records(claim.agrees)
+        elif _listed(key, location):
             record[key.lower()] = shown
         else:
             record[key.lower()] = shown[0]
@@ -447,7 +455,9 @@ def parse_claim_string(
     The inverse of :func:`claim_string`: a claim whose values the
     sanitiser leaves alone (no ``|``, no display control, no lone
     surrogate) and with :attr:`Claim.tool` holding the one ``Tool`` comes
-    back equal, every LF, CR and backslash of a value included. Of a value
+    back equal, every LF, CR and backslash of a value included, but for
+    :attr:`Claim.agrees`, of which the string holds the labels alone
+    (:func:`~pitloom.core.claim._agrees.agrees_of_text`). Of a value
     the sanitiser changed, the sanitised text comes back: a ``|`` as
     ``/``, a display control or a lone surrogate as the six characters of
     its ``\\uXXXX`` escape, never the code point.
@@ -469,6 +479,7 @@ def parse_claim_string(
         technique=reader.text("Technique"),
         tool=reader.text("Tool"),
         basis=reader.term("Basis", BASES),
+        agrees=_agrees.agrees_of_text(reader.text("Agrees")),
         reason=reader.text("Reason"),
         budget=reader.text("Budget"),
         count=reader.text("Count"),

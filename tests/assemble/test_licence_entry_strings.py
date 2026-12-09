@@ -16,6 +16,7 @@ See also: ``test_licence_writer_claims.py`` and
 
 from __future__ import annotations
 
+import json
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
@@ -266,3 +267,126 @@ def test_a_dependency_licence_file(
     )
     entry = f"Source: {source} | Package: dep | File: {_ENTRY} | {_DETECTED}{tail}"
     assert entry in exporter.to_json(pretty=False).replace("\\n", "\n")
+
+
+_CLASSIFIER = ["License :: OSI Approved :: MIT License"]
+_WITH = "GPL-2.0-only WITH Classpath-exception-2.0"
+#: The type of the element a placeholder alone is written as.
+_NO_ASSERTION = "expandedlicensing_NoAssertionLicense"
+
+
+def enriched(
+    monkeypatch: pytest.MonkeyPatch, root: Path, source: str, meta: _FakeMetadata
+) -> list[str]:
+    """Every string of the SBOM of a dependency ``dep`` whose installed
+    metadata is *meta*, with no file of its own."""
+    dist = _FakeDistribution(root, [])
+    monkeypatch.setattr(deps_installed, "get_pkg_metadata", lambda name: meta)
+    monkeypatch.setattr(files_mod, "get_pkg_distribution", lambda name: dist)
+    doc_uuid = compute_doc_uuid("demo", "1.0", [])
+    _clear_doc_counters(doc_uuid)
+    exporter, creation = Spdx3JsonExporter(), _make_ci()
+    dep = spdx3.software_Package(
+        spdxId=generate_spdx_id("Package", doc_name="demo", doc_uuid=doc_uuid),
+        name="dep",
+        creationInfo=creation,
+    )
+    exporter.add_package(dep)
+    _enrich_from_installed(
+        "dep", dep, creation, "demo", doc_uuid, exporter, installed_source=source
+    )
+    return _texts(exporter.to_json(pretty=False))
+
+
+_RESOLVED = (
+    " | Field: Classifier | Normalized-From: MIT License"
+    " | Method: licenseid_resolution"
+    f" | Resolution-1: MIT License -> MIT (listed_name) | {_TOOL}"
+)
+
+
+@pytest.mark.parametrize(
+    "source", [INSTALLED_DEPENDENCY_SOURCE, DEPLOYED_PACKAGE_SOURCE]
+)
+@pytest.mark.parametrize(
+    ("fields", "classifiers", "licence", "tail"),
+    [
+        ({"License-Expression": "MIT"}, [], "MIT", ""),
+        ({"License-Expression": _WITH}, [], _WITH, ""),
+        (
+            {"License-Expression": "MIT OR Apache-2.0"},
+            [],
+            "Apache-2.0 OR MIT",
+            f" | Normalized-From: MIT OR Apache-2.0 | {_TOOL}",
+        ),
+        # A placeholder alone is kept, as no assertion.
+        ({"License": "UNKNOWN"}, [], _NO_ASSERTION, " | Normalized-From: UNKNOWN"),
+        # A placeholder is not a claim: the next header is read.
+        ({"License-Expression": "UNKNOWN", "License": "MIT"}, [], "MIT", ""),
+        (
+            {"License": "GPL-2.0"},
+            [],
+            "GPL-2.0",
+            " | Deprecated-License-Id: GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)",
+        ),
+        ({"License": "UNKNOWN"}, _CLASSIFIER, "MIT", _RESOLVED),
+        ({}, _CLASSIFIER, "MIT", _RESOLVED),
+    ],
+    ids=[
+        "expression",
+        "with",
+        "or",
+        "placeholder",
+        "placeholder-expression",
+        "deprecated",
+        "placeholder-classifier",
+        "classifier",
+    ],
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_dependency_licence_header(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    source: str,
+    fields: dict[str, str],
+    classifiers: list[str],
+    licence: str,
+    tail: str,
+) -> None:
+    meta = _FakeMetadata({"Version": "1.0", **fields}, classifiers=classifiers)
+    texts = enriched(monkeypatch, tmp_path, source, meta)
+    entry = f"Source: {source} | Package: dep{tail}"
+    assert f"Metadata provenance: license: {entry}" in texts
+    assert licence in texts
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [{}, {"License": ""}, {"License-Expression": ""}],
+    ids=["absent", "empty", "empty-expression"],
+)
+def test_a_dependency_that_states_no_licence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fields: dict[str, str]
+) -> None:
+    """No header, or a blank one: no licence entry."""
+    meta = _FakeMetadata({"Version": "1.0", **fields})
+    texts = enriched(monkeypatch, tmp_path, INSTALLED_DEPENDENCY_SOURCE, meta)
+    assert [text for text in texts if "license" in text.lower()] == []
+
+
+def _texts(sbom: str) -> list[str]:
+    """Every string of the SBOM *sbom*, in document order."""
+    found: list[str] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, str):
+            found.append(node)
+        elif isinstance(node, dict):
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(json.loads(sbom))
+    return found

@@ -331,14 +331,16 @@ declined or fixed entry with its outcome.
   wheel best matching the running environment, with how many other
   compatible wheels were skipped; the latest release when the URL named
   none), and the release's status (a pre-release, yanked and why)
-- Pitloom today: one provenance record on the main package (the
-  `pitloom/2` `fields/2` Annotation and the `comment`, as the provenance
-  settings say), with `Value:` segments for the URLs, the digests, the
-  tags and the count, `Basis: measured` beside `Basis: detected`
-  (`Source: PyPI JSON API`) for the two digests (claim records), and the release as
-  `Source: PyPI JSON API | Value: <version>` (`| Normalized-From: <spelling>`
-  when the URL spelled the version differently, `Method: latest-release` when
-  it named none)
+- Pitloom today: the file URL is the package's
+  `software_downloadLocation`, with the index's claim of it and of the
+  version on the main package (`download_location`, `version`; `Rule:
+  latest` when the URL named no version, `Rule: running-environment` for a
+  wheel picked among several); a version the URL spelled otherwise is the
+  run record's `asked`. Not recorded, as no element holds the value: the
+  release page, the archive's file name, its two SHA-256 values (the
+  download is still verified against the declared one), the wheel's tags,
+  the count of wheels passed over, and the release's status and yank
+  reason (said on stderr only, where a line exists)
 - Why imprecise: no property for the archive a package was read from as
   distinct from the package, for a digest's evidence level (see FG-10,
   FG-13) or for the reason a distribution was selected
@@ -470,7 +472,7 @@ declined or fixed entry with its outcome.
 - Status: noted
 - Date: 2026-12-09
 
-### FG-21 to FG-30
+### FG-21 to FG-31
 
 New in this change, recorded in
 [sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (the run
@@ -481,4 +483,4 @@ FG-24 (no syntax for a version control download location), FG-25 (a wheel's
 name has no one spelling), FG-26 (nothing says why a field is absent) and
 FG-27 to FG-29 (a package's Python requirement, keywords and readme, which
 no property holds) are there too, and FG-30 (a model file's format
-version and framework).
+version and framework) and FG-31 (a dependency's declared requirement).

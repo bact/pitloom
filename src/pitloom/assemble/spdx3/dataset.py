@@ -355,6 +355,7 @@ def add_datasets_for_model(
             provenance_config=provenance_config,
             encoder=encoder,
             escapes=escapes,
+            source_outcome=meta.source_outcome,
         )
 
         if str(meta.creator or "").strip():  # a blank creator names no one

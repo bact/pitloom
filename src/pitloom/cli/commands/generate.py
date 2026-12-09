@@ -41,6 +41,7 @@ from pitloom.cli.options_config import (
 )
 from pitloom.core.build_options import NON_PROJECT_TARGET_REASON
 from pitloom.core.current_dir import absolute_path
+from pitloom.core.invocation import TARGET_ARGUMENT
 from pitloom.core.wheel_dist_info import looks_like_wheel_path
 from pitloom.extract.model_target import AUTO
 from pitloom.extract.remote.pypi import WHEEL as WHEEL_FILE
@@ -153,7 +154,7 @@ def add_parser(subparsers: Any, parent_parser: argparse.ArgumentParser) -> None:
         help="Generate an SBOM with automatic target detection.",
     )
     gen_parser.add_argument(
-        "target",
+        TARGET_ARGUMENT,
         type=str,
         nargs="?",
         default=".",

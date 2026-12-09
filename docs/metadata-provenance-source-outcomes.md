@@ -92,12 +92,43 @@ files `a/m.gguf` and `b/m.gguf` give two records. The claims of a file that
 was read still name it by its file name alone; they take the path and
 `Container` in a later release.
 
-`Outcome` is `refused`: Pitloom chose not to read the file. A source outcome
+`Outcome` is `refused`: Pitloom chose not to read the file; `failed`: it
+tried, and the read failed.
+
+The Hugging Face Hub route records a source that gave nothing the same way,
+on the model or the dataset it was read for, beside the `WARNING:` that
+says it. A request to the Hub's API that failed names the source
+`Hugging Face Hub API`, kind `registry`, outcome `failed`, with reason
+`over-hub-timeout` (one socket operation of the request past the run
+record's `hub_timeout`, 30 s),
+`access-denied` (HTTP 401 or 403) or `download-network-failed`. A dataset
+past the 20 looked up for one model is `refused` with reason
+`over-hub-fetch-limit` and `Note: limit 20 dataset lookups`. A file of the
+repository (a card, `config.json`) whose download failed is `failed` with
+`download-network-failed`; one whose address was refused, `refused` with
+`address-refused`; one over the fixed cap of its kind, `refused` with
+`over-hub-fetch-limit` and a note naming the limit (the run record's
+`hub_fetch_limit`). A file past a time limit, or over
+`max-download-bytes`, records none.
+
+A source outcome
 is written at every `detail` (`minimal` keeps it) and in either form; a merge
 keeps it with the model's provenance. A merge drops a fragment's
 `source_outcome` that is not a list of distinct, valid outcome strings, keeps
 the rest of the statement and says so once per fragment
-(`WARNING: ... [fragment-invalid/provenance]`). Nothing else writes one yet:
-a model over a reader's own fixed limit, a model whose read failed, and any
-other source record none, and a missing source outcome does not mean a
-source was read in full.
+(`WARNING: ... [fragment-invalid/provenance]`).
+
+A lock or pin file whose entries were read while some could not be used (a
+directory, path, VCS or URL source, a version per marker, a `Pipfile.lock`
+version that is no exact pin; each said by `WARNING: ...
+[lock-entry-unusable]`) records one outcome per package on the main
+package, `Outcome: partial`, `Reason: entry-unusable`, the package in
+`Note` (see [dependencies](metadata-provenance-dependencies.md)):
+
+```text
+Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unusable | Note: click
+```
+
+Nothing else writes one yet: a model over a reader's own fixed limit, a
+model whose read failed, and any other source record none, and a missing
+source outcome does not mean a source was read in full.
