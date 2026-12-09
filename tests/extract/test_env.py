@@ -14,6 +14,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.document import build_deployed
 from pitloom.core import claim as cm
@@ -24,7 +25,6 @@ from pitloom.messages import code_of
 from tests.id_registry.package_ids_base import make_doc
 
 #: Today's ``package`` entry of each package of an environment.
-_PACKAGE_ENTRY = "Source: pipdeptree (deployed environment)"
 
 
 def _fake_pipdeptree_result(
@@ -244,13 +244,12 @@ def test_read_environment_breaks_key_ties_by_version_then_name() -> None:
     ]
 
 
-def test_tree_and_package_claims_print_todays_entries(
+def test_the_tree_prints_todays_entry_and_each_package_its_claims(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The root's ``dependencies`` is Pitloom's own look at the environment
-    (``sbom-tool``, ``measured``, ``derived``); each package's ``package``
-    is its metadata relayed (``originator``, ``declared``, read); both
-    print today's strings, through the real routes."""
+    (``sbom-tool``, ``measured``, ``derived``), printed as today's entry;
+    each package's name and version are claims, through the real routes."""
     seen: list[tuple[cm.Claim, str]] = []
 
     def spy(claim: cm.Claim, form: LegacyForm) -> str:
@@ -264,12 +263,9 @@ def test_tree_and_package_claims_print_todays_entries(
     ]
     with patch("subprocess.run", return_value=_fake_pipdeptree_result(tree)):
         metadata, _tree = read_environment()
-    build_deployed(make_doc(name="env"), tree, offline=True)
+    exporter = build_deployed(make_doc(name="env"), tree, offline=True)
 
-    assert seen == [
-        (env_module.tree_claim(), "Source: pipdeptree"),
-        *[(env_module.package_claim(), _PACKAGE_ENTRY)] * 2,
-    ]
+    assert seen == [(env_module.tree_claim(), "Source: pipdeptree")]
     assert metadata.provenance["dependencies"] == "Source: pipdeptree"
     environment: cm.SourceKind = cm.KIND_ENVIRONMENT
     root = env_module.tree_claim()
@@ -280,14 +276,11 @@ def test_tree_and_package_claims_print_todays_entries(
         cm.DERIVED,
         cm.MEASURED,
     )
-    package = env_module.package_claim()
-    assert package.source == cm.SourceRef(
-        label="pipdeptree (deployed environment)", kind=environment
-    )
-    assert (package.field, package.asserter, package.basis) == (
-        "package",
-        cm.ORIGINATOR,
-        cm.DECLARED,
-    )
-    assert cm.effective_method(package.asserter, package.method) == cm.READ
-    assert env_module.package_entry() == _PACKAGE_ENTRY
+    statements = [
+        json.loads(str(o.statement))
+        for o in exporter.object_set.objects
+        if isinstance(o, spdx3.Annotation)
+    ]
+    packages = [s["field"] for s in statements if "name" in s.get("field", {})]
+    assert sorted(p["name"]["package"] for p in packages) == ["a", "b"]
+    assert {p["version"]["technique"] for p in packages} == {"environment-inspection"}

@@ -51,9 +51,11 @@ and this project adheres to
   ([#712])
 - A renamed config key (`method`, a fragment entry's `role`) is not read: its
   unknown-key warning names the key to use ([#712])
-- Dependency and lock-file provenance is written as claims; no
-  `declared_constraint` entry or `unknown` version; a skipped lock entry is a
-  `partial` outcome ([#NNN])
+- Dependency and lock-file provenance is written as claims under singular
+  keys; a skipped lock entry is a `partial` outcome; no `declared_constraint`
+  entry; no `software_packageVersion` where no source gave one ([#721])
+- A credential in a dependency's direct URL is no longer written to the SBOM,
+  so no `credentials-unsafe` line fires for it ([#721])
 
 ### Fixed
 
@@ -69,7 +71,7 @@ and this project adheres to
 [#705]: https://github.com/bact/pitloom/pull/705
 [#707]: https://github.com/bact/pitloom/pull/707
 [#712]: https://github.com/bact/pitloom/pull/712
-[#NNN]: https://github.com/bact/pitloom/pull/NNN
+[#721]: https://github.com/bact/pitloom/pull/721
 
 ## [0.25.2] - 2026-12-03
 

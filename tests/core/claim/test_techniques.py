@@ -54,6 +54,8 @@ _PAGE = {
         "code-lookup",
         "caller-frame",
         "format-signature",
+        "environment-inspection",
+        "dependency-tree",
     ],
     "synthesized": [
         "file-name-stem",
@@ -62,6 +64,8 @@ _PAGE = {
         "label-summary",
         "vcs-tag",
         "stand-in-root",
+        "bundled-library",
+        "template-composition",
     ],
 }
 

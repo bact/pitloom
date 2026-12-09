@@ -48,7 +48,7 @@ from pitloom.core.run_settings import RunSettings
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.authors import dependency_author_splits
-from pitloom.extract.env import package_entry
+from pitloom.extract.env import package_entries
 from pitloom.id_registry import (
     PACKAGE_TYPE,
     IdRegistry,
@@ -172,7 +172,7 @@ def _build_deployed_package(
     exporter.add_package(dep_package)
     emit_provenance(
         subject=dep_package,
-        provenance={"package": package_entry()},
+        provenance=package_entries(dep_name, dep_version),
         creation_info=spdx_ci,
         doc_name=metadata_name,
         doc_uuid=doc_uuid,

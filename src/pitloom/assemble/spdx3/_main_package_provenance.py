@@ -14,7 +14,7 @@ called by :func:`pitloom.assemble.spdx3.document.build` and
 :func:`pitloom.assemble.spdx3._document_deployed.build_deployed`) leaves
 those out, writes the URL table per part for the labels the package uses
 (:func:`~pitloom.assemble.spdx3._document_main_package.used_url_labels`),
-names each field as the SBOM does (singular: ``author``,
+names each field as the SBOM does (singular: ``author``, ``dependency``,
 ``locked_dependency``, ``project_url``, the last proposed), and marks a
 name Pitloom made up as a stand-in.
 
@@ -50,6 +50,7 @@ URLS: Final = "urls"
 #: A reader's field name -> the SBOM's (a name is singular).
 SBOM_FIELD_NAMES: Final = {
     "authors": "author",
+    "dependencies": "dependency",
     "locked_dependencies": "locked_dependency",
 }
 

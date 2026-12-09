@@ -201,6 +201,9 @@ class PhantomDependency:
         digest_sha256: Hex-encoded SHA-256 digest of the binary file contents.
         digest_sha512: Hex-encoded SHA-512 digest of the same contents.
         version: Inferred version of the binary, if any.
+        vendored: Whether it was found in a directory a vendoring tool
+            writes (``<package>.libs/``, ``.dylibs/``), not only by its
+            suffix.
     """
 
     name: str
@@ -208,6 +211,7 @@ class PhantomDependency:
     digest_sha256: str | None = None
     digest_sha512: str | None = None
     version: str | None = None
+    vendored: bool = False
 
 
 @dataclass

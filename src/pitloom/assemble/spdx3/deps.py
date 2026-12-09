@@ -433,7 +433,6 @@ def add_dependencies(
             group,
             dep_provenance,
             locked_provenance or _DEFAULT_LOCKED_PROVENANCE,
-            conflict=group_conflict_candidates is not None,
         )
 
         dep_package = spdx3.software_Package(

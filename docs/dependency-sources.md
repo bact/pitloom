@@ -328,7 +328,7 @@ either.
 ## How to tell which source was used
 
 Every transitive SBOM package introduced by a lock file carries a
-`dependencies` claim naming the file, e.g. `Source: pylock.toml | Kind:
+`dependency` claim naming the file, e.g. `Source: pylock.toml | Kind:
 lock-file | Package: idna | Asserter: originator | Basis: declared`.
 Direct dependencies retain their declared source (e.g. `Source:
 pyproject.toml`), with a `version` claim of the lock file (`Location:

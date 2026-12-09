@@ -85,14 +85,14 @@ class DependencyGroup:
         return self.declared[0].name
 
     @property
-    def version_from(self) -> VersionFrom | None:
-        """Where the package's version came from: a pin of one of its
-        strings, else the lock, else the environment (the first a string
-        gives in that order); ``None`` when none gives one."""
-        found = {declared.version_from for declared in self.declared}
+    def standing(self) -> Declared | None:
+        """The string whose version the package takes: the first with a
+        pin, else the first resolved by the lock, else by the environment;
+        ``None`` when none gives a version."""
         for way in _VERSION_FROM_ORDER:
-            if way in found:
-                return way
+            for declared in self.declared:
+                if declared.version_from == way:
+                    return declared
         return None
 
     @property

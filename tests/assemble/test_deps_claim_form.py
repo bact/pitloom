@@ -90,12 +90,18 @@ def test_a_pin_file_project_in_the_claim_form(tmp_path: Path) -> None:
         **pins, "package": "idna", "asserter": "originator",
         "basis": "declared", "rule": "explicit-pin",
     }  # fmt: skip
-    # An exact pin over the lock's version: parsed from the list.
-    assert fields["six"]["version"]["method"] == "parsed"
-    assert fields["six"]["version"]["rule"] == "explicit-pin"
-    # A package only the pin file lists.
-    assert fields["urllib3"]["dependencies"]["package"] == "urllib3"
-    assert fields["urllib3"]["version"]["source"] == "requirements.txt"
+    # An exact pin over the lock's version: parsed from the list, located
+    # at the list's key as the main package's claim names it.
+    assert fields["six"]["version"] == {
+        "source": "pyproject.toml", "kind": "manifest",
+        "location": "project.dependencies", "asserter": "originator",
+        "method": "parsed", "basis": "declared", "rule": "explicit-pin",
+    }  # fmt: skip
+    # A package only the pin file lists: no key located, no rule.
+    assert fields["urllib3"]["dependency"] == {
+        **pins, "package": "urllib3", "asserter": "originator", "basis": "declared"
+    }  # fmt: skip
+    assert fields["urllib3"]["version"] == fields["urllib3"]["dependency"]
     for held in fields.values():
         assert not [k for k in held if "declared_constraint" in k]
     packages = _packages(sbom)
@@ -121,6 +127,10 @@ def test_a_lock_entry_that_cannot_be_used_is_a_partial_outcome(
     project = '[project]\nname = "demo"\nversion = "1.0"\ndependencies = ["idna"]\n'
     files = {"pyproject.toml": project.encode(), "uv.lock": _UV.encode()}
     sbom = _sbom(tmp_path / "p", files)
+    assert _fields(sbom)["idna"]["version"] == {
+        "source": "uv.lock", "kind": "lock-file", "location": "version",
+        "package": "idna", "asserter": "originator", "basis": "declared",
+    }  # fmt: skip
     assert _fields(sbom)["demo"]["source_outcome"] == [
         "Source: uv.lock | Kind: lock-file | Outcome: partial"
         " | Reason: entry-unusable | Note: six"
@@ -128,6 +138,26 @@ def test_a_lock_entry_that_cannot_be_used_is_a_partial_outcome(
     again = _sbom(tmp_path / "q", files)
     # Determinism: the ids differ by nothing but the run's path.
     assert _fields(again) == _fields(sbom)
+
+
+def test_the_rule_goes_with_the_string_that_disagreed(tmp_path: Path) -> None:
+    """``idna>=99`` (resolved by the pin file to 3.10, which it does not
+    meet) and ``idna==3.10`` (agreeing with it) are one package: the pin
+    stands, with no rule; the conflict record still names the range."""
+    project = (
+        '[project]\nname = "demo"\nversion = "1.0"\n'
+        'dependencies = ["idna>=99", "idna==3.10"]\n'
+    )
+    files = {"pyproject.toml": project.encode(), "requirements.txt": b"idna==3.10\n"}
+    sbom = _sbom(tmp_path / "p", files)
+    version = _fields(sbom)["idna"]["version"]
+    assert (version["method"], "rule" in version) == ("parsed", False)
+    statements = [
+        json.loads(e["statement"]) for e in sbom["@graph"] if "statement" in e
+    ]
+    assert [s["field"] for s in statements if s.get("kind") == "conflict"] == [
+        "dependency_version"
+    ]
 
 
 def test_no_lock_and_an_empty_lock(tmp_path: Path) -> None:

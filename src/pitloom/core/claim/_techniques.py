@@ -252,6 +252,28 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "the calling script found by stack inspection",
         "inspect_caller",
     ),
+    # Ruled 2026-12-09 (wiring step 5), each applied only where the code
+    # was measured to fit its definition.
+    _t(
+        "environment-inspection",
+        DERIVED,
+        "a value read from an installed environment",
+    ),
+    _t(
+        "dependency-tree",
+        DERIVED,
+        "edges taken from a resolver's tree output",
+    ),
+    _t(
+        "bundled-library",
+        SYNTHESIZED,
+        "a library found vendored inside another package",
+    ),
+    _t(
+        "template-composition",
+        SYNTHESIZED,
+        "text built from values by a fixed template",
+    ),
     _t(
         TECHNIQUE_VCS_TAG,
         SYNTHESIZED,
