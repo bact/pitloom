@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-12
-Last-Modified: 2026-10-04
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -216,7 +216,7 @@ correctness gap.
 
 | Surface | How to opt in |
 | :------ | :------------ |
-| CLI -- `loom project`/`loom generate` | `--extract-file-header`/`--no-extract-file-header`, `--content-type`/`--no-content-type`, `--content-type-method {auto,magika,extension}` (each defers to config when omitted) |
+| CLI -- `loom project`/`loom generate` | `--extract-file-header`/`--no-extract-file-header`, `--content-type`/`--no-content-type`, `--content-type-detector {auto,magika,extension}` (each defers to config when omitted) |
 | CLI -- `loom embed-wheel --project-dir` | the same three flags (each defers to config when omitted); without a project directory (no `--project-dir`, and the current directory is not a project) there are no source files to scan, so none of the three has an effect |
 | Python API -- `generate_project_sbom()`/`generate()` | `extract_file_header=True/False`, `content_type=True/False`, `content_type_method="auto"/"magika"/"extension"` keywords (`None` defers to config) |
 | Python API -- `embed_wheel_sbom(overrides=ConfigOverrides(...))` | `extract_file_header`, `content_type`, `content_type_method` fields (`None` defers to config) |

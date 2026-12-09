@@ -124,7 +124,7 @@ class FragmentConfig:
     Attributes:
         path: Path to the fragment file, relative to the project directory
             (or to *base_dir*).
-        role: Optional, free-form label for what *part* this fragment's
+        describes: Optional, free-form label for what *part* this fragment's
             root element(s) play in a pipeline/system -- input for a
             *future* decision about which relationship type to emit
             between this fragment and the rest of the graph, when the
@@ -149,11 +149,10 @@ class FragmentConfig:
             ``"data_cleaning_script"``, ``"post_processing_script"``,
             ``"guardrail_safety_function"``.
 
-            Not the ``role`` of ``core.dataset_metadata.DatasetReference``,
-            an SPDX ``RelationshipType`` tag such as ``"trainedOn"``: a
-            different taxonomy. Both names are provisional and are revised
-            with the provenance taxonomy (roadmap: "Provenance and
-            enrichment vocabulary").
+            Not the ``relationship_type`` of
+            ``pitloom.core.dataset_metadata.DatasetReference``, an SPDX
+            ``RelationshipType`` name such as ``"trainedOn"``, and not a
+            provenance term: a different taxonomy.
         description: Human-readable description of what the fragment covers.
         required: If True, a missing or unreadable fragment raises
             ``FragmentMergeError`` instead of the default warn-and-skip.
@@ -171,7 +170,7 @@ class FragmentConfig:
     """
 
     path: str
-    role: str | None = None
+    describes: str | None = None
     description: str | None = None
     required: bool = False
     sha256: str | None = None

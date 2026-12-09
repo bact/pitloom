@@ -224,7 +224,7 @@ def cli_embed(
     ]
     argv.append("--offline" if offline else "--no-offline")
     if method is not None:
-        argv += ["--content-type-method", method]
+        argv += ["--content-type-detector", method]
     if size is not None:
         argv += ["--max-source-metadata-bytes", str(size)]
     run_cli(argv, mp)

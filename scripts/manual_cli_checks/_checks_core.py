@@ -346,7 +346,7 @@ def check_allow_build_parity(ctx: Context) -> None:
     ctx.note(output.strip().splitlines()[-1] if output.strip() else "no output")
 
 
-@check("11", "--content-type-method extension skips the authors-file fetch")
+@check("11", "--content-type-detector extension skips the authors-file fetch")
 def check_content_type_method_fetch(ctx: Context) -> None:
     """A dependency authored by "and others (see AUTHORS.txt)" has its authors
     file fetched from the repository host, except under ``extension``. The
@@ -383,7 +383,7 @@ def check_content_type_method_fetch(ctx: Context) -> None:
     def run_project(method: str) -> int:
         out = ctx.work / f"project-{method}.json"
         return blocked(
-            "project", str(project), "-o", str(out), "--content-type-method", method
+            "project", str(project), "-o", str(out), "--content-type-detector", method
         )
 
     def run_embed(method: str) -> int:
@@ -395,7 +395,7 @@ def check_content_type_method_fetch(ctx: Context) -> None:
             str(copy),
             "--project-dir",
             str(project),
-            "--content-type-method",
+            "--content-type-detector",
             method,
         )
 

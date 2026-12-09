@@ -35,6 +35,9 @@ and this project adheres to
   `fragment` ([#703])
 - A model file not read, over `max-model-extract-bytes` or its reader not
   run, records why as a source outcome in its provenance ([#705])
+- Renamed: `DatasetReference.role` to `relationship_type`; fragment key `role`
+  (`ROLE=`) to `describes` (`DESCRIBES=`); `--content-type-method` (flag, Action
+  input) to `--content-type-detector` ([#NNN])
 
 ### Fixed
 

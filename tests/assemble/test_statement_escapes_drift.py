@@ -61,7 +61,7 @@ _LICENCES = {
 
 def _dataset(name: str, licence: str, sources: dict[str, str]) -> DatasetReference:
     return DatasetReference(
-        role="training",
+        relationship_type="training",
         metadata=DatasetMetadata(
             name=name, creator="c", license=licence, provenance=sources
         ),

@@ -332,8 +332,8 @@ def test_the_setup_cfg_spelling_names_its_own_tables(
             id="fragment-string",
         ),
         pytest.param(
-            '[tool.pitloom.fragment]\nfiles = ["a.json", {path = "b", role = 1}]',
-            "[tool.pitloom.fragment] files entry 1 role: must be a string",
+            '[tool.pitloom.fragment]\nfiles = ["a.json", {path = "b", describes = 1}]',
+            "[tool.pitloom.fragment] files entry 1 describes: must be a string",
             id="fragment-table",
         ),
         pytest.param(

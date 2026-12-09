@@ -372,7 +372,7 @@ def test_read_fragments_table_entry_with_all_fields() -> None:
             "files": [
                 {
                     "path": "model.spdx3.json",
-                    "role": "ai_model",
+                    "describes": "ai_model",
                     "description": "fine-tune training provenance",
                     "required": True,
                     "sha256": "a3f1" * 16,
@@ -384,7 +384,7 @@ def test_read_fragments_table_entry_with_all_fields() -> None:
     assert _read_fragments(pitloom_data) == [
         FragmentConfig(
             path="model.spdx3.json",
-            role="ai_model",
+            describes="ai_model",
             description="fine-tune training provenance",
             required=True,
             sha256="a3f1" * 16,
@@ -393,11 +393,11 @@ def test_read_fragments_table_entry_with_all_fields() -> None:
     ]
 
 
-def test_read_fragments_unrecognised_role_value_still_parses() -> None:
-    """role is genuinely unvalidated -- any string is accepted."""
-    pitloom_data = {"fragment": {"files": [{"path": "a.json", "role": "widget"}]}}
+def test_read_fragments_unrecognised_describes_value_still_parses() -> None:
+    """describes is genuinely unvalidated -- any string is accepted."""
+    pitloom_data = {"fragment": {"files": [{"path": "a.json", "describes": "widget"}]}}
     assert _read_fragments(pitloom_data) == [
-        FragmentConfig(path="a.json", role="widget")
+        FragmentConfig(path="a.json", describes="widget")
     ]
 
 
@@ -408,18 +408,18 @@ def test_read_fragments_mixes_plain_string_and_table_entries() -> None:
         "fragment": {
             "files": [
                 "plain.spdx3.json",
-                {"path": "table.spdx3.json", "role": "dataset"},
+                {"path": "table.spdx3.json", "describes": "dataset"},
             ]
         }
     }
     assert _read_fragments(pitloom_data) == [
         FragmentConfig(path="plain.spdx3.json"),
-        FragmentConfig(path="table.spdx3.json", role="dataset"),
+        FragmentConfig(path="table.spdx3.json", describes="dataset"),
     ]
 
 
 def test_read_fragments_table_entry_missing_path_raises() -> None:
-    pitloom_data = {"fragment": {"files": [{"role": "ai_model"}]}}
+    pitloom_data = {"fragment": {"files": [{"describes": "ai_model"}]}}
     with pytest.raises(
         ValueError,
         match=_FILES + r" entry 0 path: must be a non-empty string, got nothing",
@@ -476,9 +476,9 @@ def test_read_fragments_fragment_not_a_table_raises() -> None:
         _read_fragments({"fragment": 3})
 
 
-def test_read_fragments_table_entry_non_str_role_raises() -> None:
-    pitloom_data = {"fragment": {"files": [{"path": "a.json", "role": 1}]}}
-    with pytest.raises(ValueError, match=_FILES + r" entry 0 role: must be a string"):
+def test_read_fragments_table_entry_non_str_describes_raises() -> None:
+    pitloom_data = {"fragment": {"files": [{"path": "a.json", "describes": 1}]}}
+    with pytest.raises(ValueError, match=_FILES + r" entry 0 describes: must be a"):
         _read_fragments(pitloom_data)
 
 

@@ -29,7 +29,8 @@ from pitloom.core.purl import build_generic_purl
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.dataset.values import is_stated_count, stated_count
 
-# Mapping from DatasetReference.role strings to SPDX 3.0.1 RelationshipType.
+# Mapping from DatasetReference.relationship_type strings to SPDX 3.0.1
+# RelationshipType.
 # finetunedOn, validatedOn, pretrainedOn do not exist in SPDX 3.0.1;
 # they fall back to RelationshipType.other with a comment (see _role_to_rel).
 # RelationshipType members are plain str NamedIndividual IRIs, not an enum type.
@@ -374,7 +375,7 @@ def add_datasets_for_model(
         created += _add_dataset_relationships(
             ai_package_spdx_id,
             dataset_pkg,
-            dataset.roles,
+            dataset.relationship_types,
             element_creation_info,
             (doc_name, doc_uuid, exporter),
         )

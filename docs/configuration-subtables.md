@@ -26,7 +26,7 @@ to every file, text or binary).
 | Key | Type | Default | CLI flag | Action input | API param | Meaning |
 | :-- | :--- | :------ | :------- | :------------ | :-------- | :------ |
 | `enabled` | bool | `false` | `--content-type` / `--no-content-type` | `content-type` | `content_type` | Detect each file's real IANA media type. Off by default -- `magika` inference is a real per-file cost (~5ms/file). |
-| `method` | `"auto"` \| `"magika"` \| `"extension"` | `"auto"` | `--content-type-method` | `content-type-method` | `content_type_method` | Which detector resolves a value: `"auto"` tries `magika`, falling back to a filename-extension guess when `magika` isn't installed or its result is inconclusive; `"magika"` behaves identically per-file but raises immediately if the package isn't installed at all; `"extension"` skips `magika` entirely. |
+| `method` | `"auto"` \| `"magika"` \| `"extension"` | `"auto"` | `--content-type-detector` | `content-type-detector` | `content_type_method` | Which detector resolves a value: `"auto"` tries `magika`, falling back to a filename-extension guess when `magika` isn't installed or its result is inconclusive; `"magika"` behaves identically per-file but raises immediately if the package isn't installed at all; `"extension"` skips `magika` entirely. |
 
 **Invalid values / fallback behaviour:** a non-boolean `enabled`, or a
 `method` outside the three listed, is `config-invalid`. `method = "magika"`
@@ -92,7 +92,7 @@ key) since it's expected to grow more fragment-related settings.
 | Key | Type | Default | Meaning |
 | :-- | :--- | :------ | :------ |
 | `path` | string | *(required)* | Path to the fragment file, relative to the directory of the file that sets it (the project directory for its own `pyproject.toml`). |
-| `role` | string | `null` | Free-form, unvalidated label for what *part* this fragment plays in a pipeline (e.g. `input_dataset`, `output_dataset`, `ai_model`, `software_package`, `source`, `training_script`, `data_cleaning_script`, `post_processing_script`, `guardrail_safety_function`) -- not enforced, and not read by the merge itself yet; informational only, shown by `loom fragment list`. |
+| `describes` | string | `null` | Free-form, unvalidated label for what *part* this fragment plays in a pipeline (e.g. `input_dataset`, `output_dataset`, `ai_model`, `software_package`, `source`, `training_script`, `data_cleaning_script`, `post_processing_script`, `guardrail_safety_function`) -- not enforced, and not read by the merge itself yet; informational only, shown by `loom fragment list`. |
 | `description` | string | `null` | Human-readable description of what the fragment covers. |
 | `required` | boolean | `false` | If `true`, a missing, unreadable or unmergeable fragment fails the build (`FragmentMergeError`, code `fragment-missing`) instead of the default warn-and-skip. |
 | `sha256` | string | `null` | Expected SHA-256 hex digest of the fragment file: 64 hex digits, in either case. Anything else is a `config-invalid` error. Currently checked for display only by `loom fragment list` -- not yet enforced before merge (planned: `loom fragment sign`). |
@@ -102,7 +102,7 @@ key) since it's expected to grow more fragment-related settings.
 [tool.pitloom.fragment]
 files = [
     "fragments/legacy.spdx3.json",
-    { path = "fragments/model.spdx3.json", role = "ai_model", required = true, sha256 = "a3f1..." },
+    { path = "fragments/model.spdx3.json", describes = "ai_model", required = true, sha256 = "a3f1..." },
 ]
 ```
 

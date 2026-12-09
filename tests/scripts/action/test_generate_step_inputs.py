@@ -80,3 +80,19 @@ def test_byte_cap_inputs_are_passed_verbatim(
     assert args[0] == mode
     tail = [args[i + 1] for i, arg in enumerate(args) if arg == flag]
     assert tail == ([value] if value else [])
+
+
+def test_content_type_detector_input_becomes_its_flag(
+    generate: Callable[..., _Result], scripts_dir: Path
+) -> None:
+    """The input ``content-type-detector`` becomes ``--content-type-detector
+    VALUE``; empty passes nothing; no input has the name
+    ``content-type-method``."""
+    args = generate(PL_CONTENT_TYPE_DETECTOR="extension").loom_args
+    at = args.index("--content-type-detector")
+    assert args[at + 1] == "extension"
+    assert "--content-type-detector" not in generate().loom_args
+    action_yml = scripts_dir.parent / "action.yml"
+    inputs = yaml.safe_load(action_yml.read_text(encoding="utf-8"))["inputs"]
+    assert "content-type-detector" in inputs
+    assert "content-type-method" not in inputs

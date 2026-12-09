@@ -334,7 +334,9 @@ def test_fragment_list_says_the_line_the_merge_would(
     assert said.startswith("WARNING: FILE=frags/f.json: SBOM fragment " + words)
     assert said.endswith(f"{_WILL_FAIL if required else _NOT_MERGED} [{code}]")
     (data,) = done.stdout.decode("utf-8").splitlines()  # stdout is data only
-    assert data.startswith(f"PATH=frags/f.json ROLE=- REQUIRED={str(required).lower()}")
+    assert data.startswith(
+        f"PATH=frags/f.json DESCRIBES=- REQUIRED={str(required).lower()}"
+    )
     assert data.endswith("SAME_DOCUMENT=-")
 
 

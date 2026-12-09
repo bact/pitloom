@@ -188,13 +188,13 @@ def _print_fragment_list_line(
     they belong on the same line per AGENTS.md's CLI-output convention
     ("Default: line-delimited, one data point per line") -- one line per
     fragment, not one line per field."""
-    # frag.role is None (not configured) vs "" (explicitly set empty) are
+    # frag.describes is None (not configured) vs "" (explicitly set empty) are
     # distinct states -- only None prints as "-", matching this project's
     # own None-vs-empty convention (see AGENTS.md "Recurring bug patterns").
-    role = frag.role if frag.role is not None else "-"
+    describes = frag.describes if frag.describes is not None else "-"
     print_kv(
         PATH=frag.path,
-        ROLE=role,
+        DESCRIBES=describes,
         REQUIRED="true" if frag.required else "false",
         EXISTS="true" if exists else "false",
         ELEMENTS=elements if elements is not None else "-",

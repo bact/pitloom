@@ -274,7 +274,8 @@ def _build_parent_parser() -> argparse.ArgumentParser:
         ),
     )
     parent.add_argument(
-        "--content-type-method",
+        "--content-type-detector",
+        dest="content_type_method",
         choices=sorted(VALID_CONTENT_TYPE_METHODS),
         default=None,
         help=(

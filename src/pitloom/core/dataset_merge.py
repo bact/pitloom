@@ -53,12 +53,12 @@ _NOT_MERGED = frozenset({"name", "provenance"}) | frozenset(FOLLOWER_FIELDS.valu
 
 @dataclass
 class MergedDataset:
-    """One dataset and every role the model has to it."""
+    """One dataset and every type of relationship the model has to it."""
 
     #: The first reference's metadata, with the gaps the others fill.
     metadata: DatasetMetadata
-    #: Each role once, in the order the references listed them.
-    roles: list[str]
+    #: Each relationship type once, in the order the references listed them.
+    relationship_types: list[str]
     #: Every spelling of the name that was merged, the first one first.
     names: list[str]
 
@@ -151,12 +151,12 @@ def merge_dataset_references(
         if known is None:
             merged[key] = MergedDataset(
                 copy.deepcopy(reference.metadata),
-                [reference.role],
+                [reference.relationship_type],
                 [reference.metadata.name],
             )
             continue
-        if reference.role not in known.roles:
-            known.roles.append(reference.role)
+        if reference.relationship_type not in known.relationship_types:
+            known.relationship_types.append(reference.relationship_type)
         if reference.metadata.name not in known.names:
             log_one_dataset(known.names[0], reference.metadata.name)
             known.names.append(reference.metadata.name)

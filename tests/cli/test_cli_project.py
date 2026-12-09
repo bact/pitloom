@@ -274,7 +274,7 @@ def test_project_command_default_file_headers_and_content_type_are_none(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """No --extract-file-header/--content-type/--content-type-method
+    """No --extract-file-header/--content-type/--content-type-detector
     flags: all three must reach generate_project_sbom() as None,
     deferring to [tool.pitloom] extract-file-header /
     [tool.pitloom.content-type] rather than forcing any state."""
@@ -338,12 +338,12 @@ def test_project_command_file_headers_content_type_flags_passed_through(
 
 
 @pytest.mark.parametrize("method", ["auto", "magika", "extension"])
-def test_project_command_content_type_method_flag_passed_through(
+def test_project_command_content_type_detector_flag_passed_through(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     method: str,
 ) -> None:
-    """--content-type-method must reach generate_project_sbom() verbatim,
+    """--content-type-detector must reach generate_project_sbom() verbatim,
     for each of its three valid choices."""
     project_dir = _make_simple_project(tmp_path)
     captured: dict[str, object] = {}
@@ -359,11 +359,30 @@ def test_project_command_content_type_method_flag_passed_through(
     monkeypatch.setattr(
         sys,
         "argv",
-        ["loom", "project", str(project_dir), "--content-type-method", method],
+        ["loom", "project", str(project_dir), "--content-type-detector", method],
     )
 
     assert __main__.main() == 0
     assert captured["content_type_method"] == method
+
+
+def test_project_command_content_type_method_flag_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """--content-type-method is no flag: refused as any unknown one is."""
+    project_dir = _make_simple_project(tmp_path)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["loom", "project", str(project_dir), "-o", str(tmp_path / "o.json")]
+        + ["--content-type-method", "auto"],
+    )
+    with pytest.raises(SystemExit) as raised:
+        __main__.main()
+    assert raised.value.code == 2
+    assert "unrecognized arguments: --content-type-method" in capsys.readouterr().err
 
 
 def _make_project_with_lock(tmp_path: Path) -> Path:

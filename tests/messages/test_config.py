@@ -82,9 +82,9 @@ def _printed(caplog: pytest.LogCaptureFixture) -> list[str]:
             "[tool:pitloom:creator] entry 0 type",
         ),
         (
-            ConfigPlace("tool.pitloom.fragment", "files").entry_at(2).at("role"),
-            "[tool.pitloom.fragment] files entry 2 role",
-            "[tool:pitloom:fragment] files entry 2 role",
+            ConfigPlace("tool.pitloom.fragment", "files").entry_at(2).at("describes"),
+            "[tool.pitloom.fragment] files entry 2 describes",
+            "[tool:pitloom:fragment] files entry 2 describes",
         ),
         (
             ConfigPlace("tool.pitloom.content-type.override").entry_at(0),

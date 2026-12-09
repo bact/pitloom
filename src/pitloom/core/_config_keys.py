@@ -99,12 +99,12 @@ KNOWN_ENTRY_KEYS: dict[tuple[str, str], frozenset[str]] = {
     ("content-type", "override"): frozenset({"content-type", "pattern"}),
     ("fragment", "files"): frozenset(
         {
+            "describes",
             "description",
             "link-to-main",
             "link_to_main",
             "path",
             "required",
-            "role",
             "sha256",
         }
     ),
