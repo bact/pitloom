@@ -32,10 +32,10 @@ RLO = chr(0x202E)  # right-to-left override
 HOSTILE = {
     "pipe": (
         "a | Evidence: not_measured | Reason: over-cap",
-        "a / Evidence: not_measured / Reason: over-cap",
+        "a \\u007c Evidence: not_measured \\u007c Reason: over-cap",
     ),
     "semicolon": ("a; Field: b", "a; Field: b"),
-    "newline": ("a\n| Field: b", "a\n/ Field: b"),
+    "newline": ("a\n| Field: b", "a\n\\u007c Field: b"),
     "bidi": (f"a{RLO}b", "a\\u202eb"),
 }
 

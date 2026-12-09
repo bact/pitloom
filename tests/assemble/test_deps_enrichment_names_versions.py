@@ -73,7 +73,7 @@ def test_an_unparsed_name_forges_no_provenance_segment() -> None:
     name = _parse_dep_name("| Evidence: not_measured")
     assert "|" in name
     source = deps_mod.package_provenance_source("PyPI JSON API", name)
-    assert source == "Source: PyPI JSON API | Package: / Evidence: not_measured"
+    assert source == ("Source: PyPI JSON API | Package: \\u007c Evidence: not_measured")
     assert "evidence" not in parse_provenance_value(source)
     assert _parse_dep_name("numpy==1.24.0") == "numpy"
     assert _parse_dep_name("click") == "click"

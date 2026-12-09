@@ -113,6 +113,14 @@ includes `"comment"`, the default `"both"` does):
 }
 ```
 
+In a value of this form, a `|` is written `|` and a backslash `\\`,
+so no value adds a segment and two names never read alike (`src/a|b.py`
+reads `src/a|b.py`, apart from `src/a/b.py`); white space at either
+end of a value is written as its `\uXXXX` too. The `legacy` map of the
+statement holds each value as read (`src/a|b.py`); a control character
+stays escaped in both
+([reading back](metadata-reading-back.md)).
+
 A claim is written in the comment on a second line,
 `Metadata provenance/2: `, as `field: <claim string>` entries joined by `; `
 (the content facts of the real line of the GGUF fixture `stories260K.gguf`,

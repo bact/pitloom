@@ -17,18 +17,26 @@ escape helper shares, the sanitiser included).
 
 from __future__ import annotations
 
+import json
+import sys
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
+from pitloom.assemble import generate_project_sbom
+from pitloom.core.creation import CreationMetadata
 from pitloom.core.provenance import (
     PROVENANCE_SEGMENT_KEYS,
     parse_provenance_value,
     provenance_note,
     provenance_segment,
     provenance_source,
+    provenance_value,
     sanitize_provenance_text,
+    unescape_provenance_value,
 )
+from pitloom.core.untrusted_text import escape_display_controls
 
 
 @pytest.mark.parametrize(
@@ -67,10 +75,10 @@ def test_clean_text_is_unchanged(text: str) -> None:
 
 
 def test_provenance_source_shapes() -> None:
-    assert provenance_source("m|x.gguf") == "Source: m/x.gguf"
+    assert provenance_source("m|x.gguf") == "Source: m\\u007cx.gguf"
     assert (
         provenance_source("wheel METADATA", file="a|b\u202e.whl")
-        == "Source: wheel METADATA | File: a/b\\u202e.whl"
+        == "Source: wheel METADATA | File: a\\u007cb\\u202e.whl"
     )
 
 
@@ -89,7 +97,7 @@ def test_the_keys_are_the_documented_ones() -> None:
 def test_provenance_segment_appends_a_sanitised_value(key: str) -> None:
     assert (
         provenance_segment("Source: m", key, "v|\x1b")
-        == f"Source: m | {key}: v/\\u001b"
+        == f"Source: m | {key}: v\\u007c\\u001b"
     )
 
 
@@ -168,7 +176,7 @@ def test_only_a_known_key_is_read_as_one(value: str, expected: dict[str, str]) -
         (["pkg @ https://x/p.whl"], "Note: pkg @ https://x/p.whl"),
         (
             ['foo; os_name == "a: b | Evidence: not_measured"'],
-            'Note: foo; os_name == "a: b / Evidence: not_measured"',
+            'Note: foo; os_name == "a: b \\u007c Evidence: not_measured"',
         ),
         (["Source: forged", "c"], "Note: Source: forged | c"),
     ],
@@ -179,6 +187,105 @@ def test_a_note_is_read_back_as_one_note(texts: list[str], written: str) -> None
     position; text without a ``:`` is written as it is."""
     value = " | ".join(provenance_note(text) for text in texts)
     assert value == written
-    assert parse_provenance_value(value) == {
-        "note": " | ".join(sanitize_provenance_text(text) for text in texts)
+    assert parse_provenance_value(value) == {"note": " | ".join(texts)}
+
+
+#: Names a provenance value must keep apart: two that differ in a ``|``, a
+#: ``/``, an escape's own text, a key separator, a line end or an end's
+#: white space.
+_HOSTILE = [
+    "a|b", "a/b", "a\\u007cb", "a%b", "a||b", "|", "a|", "|a",
+    "a: b", "a\nb", "a ", "ä",
+]  # fmt: skip
+_READ_AS = {"label": "source", "file": "file", "value": "location"}
+
+
+@pytest.mark.parametrize("where", _BUILDS)
+def test_hostile_values_stay_apart_and_read_back(where: str) -> None:
+    """Each name, as the label, a ``File`` and a ``Field``: one string per
+    name, as many segments as a clean name's, read back as given."""
+    build = _BUILDS[where]
+    written = [build(name) for name in _HOSTILE]
+    assert len(set(written)) == len(_HOSTILE)
+    for name, text in zip(_HOSTILE, written, strict=True):
+        assert text.count("|") == build("x").count("|"), name
+        assert parse_provenance_value(text)[_READ_AS[where]] == name
+
+
+@pytest.mark.parametrize(
+    ("text", "written"),
+    [
+        ("a|b", "a\\u007cb"),
+        ("a\\u007cb", "a\\\\u007cb"),  # the escape's own text
+        ("a\\b", "a\\\\b"),
+        (" a\t", "\\u0020a\\u0009"),
+        ("　", "\\u3000"),  # all white space
+    ],
+    ids=["pipe", "own-escape", "backslash", "ends", "all-space"],
+)
+def test_provenance_value_round_trips(text: str, written: str) -> None:
+    assert provenance_value(text) == written
+    assert unescape_provenance_value(written) == text
+
+
+def test_every_end_space_reads_back() -> None:
+    """Every white space code point the parser strips is escaped at an end
+    and read back; a display control among them stays the sanitiser's
+    escape."""
+    spaces = [chr(c) for c in range(0x110000) if chr(c).isspace()]
+    assert " " in spaces and " " in spaces  # not vacuous
+    for char in spaces:
+        text = provenance_segment("Source: m", "Field", char)
+        assert parse_provenance_value(text)["location"] == (
+            escape_display_controls(char)
+        ), hex(ord(char))
+
+
+def test_a_reader_keeps_a_display_escape() -> None:
+    kept = "a\\u202e\\udcff\\u0041\\u007"
+    assert unescape_provenance_value(kept) == kept
+    assert unescape_provenance_value("a\\\\u202e") == "a\\u202e"
+
+
+#: Windows forbids a ``|`` in a file name.
+_PIPE_IN_FILE_NAMES = sys.platform != "win32"
+
+
+@pytest.mark.platform
+@pytest.mark.skipif(not _PIPE_IN_FILE_NAMES, reason="no '|' in a Windows file name")
+def test_two_files_a_pipe_apart_keep_their_licence_sources(tmp_path: Path) -> None:
+    """``a|b.py`` (Apache-2.0) and ``a/b.py`` (BSD-3-Clause): each licence
+    element names its own file, in the statement and the comment, the same
+    in two runs."""
+    (tmp_path / "pyproject.toml").write_bytes(
+        b'[project]\nname = "pk"\nversion = "1.0.0"\n'
+    )
+    package = tmp_path / "src" / "pk"
+    (package / "a").mkdir(parents=True)
+    for path, licence in (
+        (package / "a|b.py", b"Apache-2.0"),
+        (package / "a" / "b.py", b"BSD-3-Clause"),
+    ):
+        path.write_bytes(b"# SPDX-License-Identifier: " + licence + b"\nx = 1\n")
+    creation = CreationMetadata(creation_datetime="2026-01-01T00:00:00+00:00")
+    first = generate_project_sbom(tmp_path, creation_metadata=creation)
+    assert first == generate_project_sbom(tmp_path, creation_metadata=creation)
+    graph = json.loads(first)["@graph"]
+    licences = {
+        element["spdxId"]: element
+        for element in graph
+        if element["type"] == "simplelicensing_LicenseExpression"
+    }
+    sources = {
+        licences[element["subject"]]["name"]: json.loads(element["statement"])[
+            "legacy"
+        ]["license"]["source"]
+        for element in graph
+        if element["type"] == "Annotation" and element["subject"] in licences
+    }
+    assert sources == {"Apache-2.0": "src/pk/a|b.py", "BSD-3-Clause": "src/pk/a/b.py"}
+    entry = "Metadata provenance: license: Source: src/pk/a{} | Field: {}"
+    assert {e["name"]: e["comment"] for e in licences.values()} == {
+        "Apache-2.0": entry.format("\\u007cb.py", "SPDX-License-Identifier"),
+        "BSD-3-Clause": entry.format("/b.py", "SPDX-License-Identifier"),
     }

@@ -142,16 +142,17 @@ def test_every_segment_of_a_provenance_entry_is_read() -> None:
 
 
 def test_a_literal_escape_in_a_source_reads_back_as_its_character() -> None:
-    """The writer escapes ``;`` but not a backslash, so a source holding the
-    literal text of an escape cannot be told from an escaped ``;``: the
-    comment's value then differs from the annotation's (two fingerprints,
-    each refused); a credential is found in either."""
+    """The comment writer escapes ``;`` but not a backslash, so a source
+    holding the literal text of an escape (its backslash doubled by the
+    entry's builder) is read back by the comment's reader as a backslash and
+    a ``;``: the comment's value then differs from the annotation's (two
+    fingerprints, each refused); a credential is found in either."""
     literal = "\\u003b"
     dep = f"foo @ {_URL}{literal}"
     in_comment = _one([{"spdxId": "urn:a", "comment": _comment(dep)}])
     in_annotation = _one([_annotation(dep)])
     assert in_annotation.value == dep
-    assert in_comment.value == dep.replace(literal, ";")
+    assert in_comment.value == dep.replace(literal, "\\;")
     assert in_comment.fingerprint != in_annotation.fingerprint
 
 

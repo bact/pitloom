@@ -87,7 +87,7 @@ _DETECTION = "licenseid_detection"
         (
             NO_CHANGE,
             LicenceForm(normalized_from="a | Tool: forged"),
-            " | Normalized-From: a / Tool: forged",
+            " | Normalized-From: a \\u007c Tool: forged",
         ),
     ],
     ids=[

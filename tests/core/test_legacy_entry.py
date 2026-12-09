@@ -348,8 +348,10 @@ def test_relabel_entry_of_the_old_form(entry: str, expected: str) -> None:
 
 
 def test_relabel_entry_sanitises_both_labels() -> None:
-    entry = "Source: 0/.pt | Field: a"
-    assert relabel_entry(entry, "0|.pt", "r|n") == "Source: r/n | Field: a"
+    entry = "Source: 0\\u007c.pt | Field: a"
+    assert relabel_entry(entry, "0|.pt", "r|n") == "Source: r\\u007cn | Field: a"
+    # a "/" where the label has a "|" names another file
+    assert relabel_entry("Source: 0/.pt", "0|.pt", "r") == "Source: 0/.pt"
 
 
 def _claim_text(label: str) -> cm.ClaimText:
