@@ -154,7 +154,7 @@ _MODEL: dict[str, tuple[str, _Facets]] = {
         _tag("#/tags/2"),
     ),
     "doi": ("model_info tags (doi:*)", _tag("#/tags/1")),
-    "originators": ("model_info author" + _OWNER, _api("#/author", "other-party")),
+    "originator": ("model_info author" + _OWNER, _api("#/author", "other-party")),
     "supplier": ("model_info author" + _OWNER, _api("#/author", "other-party")),
     "version": (
         "model_info sha",

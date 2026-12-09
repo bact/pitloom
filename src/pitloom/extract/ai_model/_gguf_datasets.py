@@ -65,14 +65,14 @@ from pitloom.core.hub_dataset_id import (
 )
 from pitloom.core.legacy_entry import (
     LegacyForm,
-    claim_entry,
-    legacy_claim_entry,
     record_claim,
     record_legacy_claim,
 )
+from pitloom.core.model_keys import DATASET_KEY
 from pitloom.extract.ai_model._content_claims import (
     keys_location,
     model_claim,
+    reader_entry,
     record_model_claim,
 )
 from pitloom.extract.ai_model._stated_text import stated_text
@@ -88,8 +88,6 @@ DATASETS_KEY = "general.datasets"
 DATASET_COUNT_KEY = "general.dataset.count"
 #: The prefix of a numbered entry's keys: ``general.dataset.<id>.<field>``.
 _ENTRY_PREFIX = "general.dataset."
-#: How the provenance names the numbered entries as one field.
-_NUMBERED_FIELD = _ENTRY_PREFIX + "<id>.*"
 
 #: The most datasets read from one GGUF file, as for a model card.
 GGUF_DATASETS_CAP = Cap(MAX_CARD_DATASETS, "dataset", "GGUF-datasets")
@@ -172,9 +170,9 @@ def _hub_entry(
     if page:
         record_claim(meta.provenance, located)
     else:
-        # An entry of today's form: the page composed from the id is no
-        # read at repo_url, and its claim (Written, Change: respelled)
-        # needs a Tool no ruling names.
+        # An entry of today's form: the claim the owner ruled
+        # (identifier-composition with Written) breaks the check R13
+        # (written-form-only) of core.claim, which wants a change step.
         derived = LegacyForm(method=HUB_DATASET_ID_METHOD)
         record_legacy_claim(meta.provenance, located, derived)
     return meta
@@ -334,9 +332,6 @@ def read_gguf_datasets(
             by its stable path).
     """
     found: dict[DatasetIdentity, DatasetMetadata] = {}
-    # The field each dataset came from, so the provenance names only the
-    # fields of the datasets kept.
-    origin: dict[DatasetIdentity, str] = {}
     # The keys each kept dataset was read from, its later spellings too.
     keys: dict[DatasetIdentity, list[str]] = {}
     # The fields said to conflict, per dataset name: the line names no
@@ -347,9 +342,7 @@ def read_gguf_datasets(
     # element, which states none, is another spelling of that entry.
     first_version: dict[str, str | None] = {}
 
-    def keep(
-        meta: DatasetMetadata, version: str | None, field: str, read: list[str]
-    ) -> None:
+    def keep(meta: DatasetMetadata, version: str | None, read: list[str]) -> None:
         identity = dataset_identity(meta.name, version)
         keys.setdefault(identity, []).extend(read)
         if identity in found:
@@ -362,7 +355,6 @@ def read_gguf_datasets(
             )
         else:
             found[identity] = meta
-            origin[identity] = field
 
     def entries() -> Iterator[tuple[str, str | None]]:
         for index in range(_entry_count(fields)):
@@ -370,7 +362,7 @@ def read_gguf_datasets(
             meta = _numbered_entry(fields, index, file_name, read)
             if meta is not None:
                 first_version.setdefault(dataset_key(meta.name), meta.version)
-                keep(meta, meta.version, _NUMBERED_FIELD, read)
+                keep(meta, meta.version, read)
                 yield meta.name, meta.version
         named: dict[str, tuple[str, str | None]] = {}  # element text -> entry
         for listed_text in _listed_names(listed):
@@ -379,7 +371,7 @@ def read_gguf_datasets(
                 meta = _listed_entry(text, file_name)
                 version = first_version.get(dataset_key(meta.name))
                 named[text] = (meta.name, version)
-                keep(meta, version, DATASETS_KEY, [DATASETS_KEY])
+                keep(meta, version, [DATASETS_KEY])
             yield named.get(text, (text, None))
 
     cap = model_cap(GGUF_DATASETS_CAP, "gguf")
@@ -389,18 +381,12 @@ def read_gguf_datasets(
     if not kept:
         return [], None
     datasets = [_trained_on(found[i], warned.get(i[0])) for i in kept]
-    used = dict.fromkeys(origin[i] for i in kept)
-    return datasets, _datasets_entry(
-        file_name, list(dict.fromkeys(k for i in kept for k in keys[i])), list(used)
-    )
+    read = list(dict.fromkeys(k for i in kept for k in keys[i]))
+    return datasets, _datasets_entry(file_name, read)
 
 
-def _datasets_entry(label: str, read: list[str], used: list[str]) -> str:
+def _datasets_entry(label: str, read: list[str]) -> str:
     """The entry of the model's ``datasets``, read at the keys *read* of
-    the file *label*: a claim for one key; for several, an entry of today's
-    form (a claim string holds no list of keys), ``Field`` the spellings
-    *used* (``general.dataset.<id>.*``, ``general.datasets``) joined."""
-    claim = model_claim("datasets", label, keys_location(read))
-    if len(read) == 1:
-        return claim_entry(claim)
-    return legacy_claim_entry(claim, LegacyForm(field=", ".join(used)))
+    the file *label* (one claim; several keys a list,
+    :func:`~pitloom.extract.ai_model._content_claims.reader_entry`)."""
+    return reader_entry(model_claim(DATASET_KEY, label, keys_location(read)))

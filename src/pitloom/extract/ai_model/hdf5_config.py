@@ -29,6 +29,7 @@ from typing import Any, NamedTuple
 from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.claim import TECHNIQUE_ELEMENT_COUNT
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_keys import HYPERPARAMETER_PREFIX, INPUT_KEY, property_key
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     pointer_location,
@@ -240,7 +241,7 @@ def extract_input_from_layers(
         if shape is not None:
             record_model_claim(
                 provenance,
-                "inputs",
+                INPUT_KEY,
                 label,
                 layout.location("config", "layers", str(i), part, key),
             )
@@ -327,7 +328,7 @@ def _read_layers(config: dict[str, Any], done: _Progress) -> None:
     counted = content_source(done.label, done.layout.location("config", "layers"))
     record_measured_claim(
         done.provenance,
-        "properties.layer_count",
+        property_key("layer_count"),
         counted,
         TECHNIQUE_ELEMENT_COUNT,
     )
@@ -345,7 +346,7 @@ def _read_hyperparameters(config: dict[str, Any], done: _Progress) -> None:
             done.hyperparameters[key] = val
     record_key_claims(
         done.provenance,
-        "hyperparameters",
+        HYPERPARAMETER_PREFIX,
         done.hyperparameters,
         done.label,
         location=lambda key: done.layout.location("config", key),
@@ -402,7 +403,7 @@ def _read_model_config(model_config: dict[str, Any], done: _Progress) -> None:
         in_shape = build.get("input_shape")
         if in_shape is not None:
             done.inputs.append({"shape": in_shape})
-            done.record("inputs", "build_config", "input_shape")
+            done.record(INPUT_KEY, "build_config", "input_shape")
     done.lost.remove("inputs")
 
 

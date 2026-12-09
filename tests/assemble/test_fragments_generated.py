@@ -34,8 +34,8 @@ from pitloom.assemble.spdx3._fragments_generated import _agreed
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core import claim as cm
 from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2
+from pitloom.core.claim.technique_names import GENERATED_TECHNIQUES
 from pitloom.core.config import FragmentConfig
-from pitloom.core.provenance import GENERATED_TECHNIQUES
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import fragment_graph, write_fragment
 from tests.provenance_helpers import statement_entries
@@ -359,7 +359,7 @@ def test_the_same_value_in_another_spelling_replaces_nothing(
     caplog: pytest.LogCaptureFixture,
     fields: dict[str, Any],
 ) -> None:
-    base = _base({"domain": "format-implied", "outputs": "format-implied"})
+    base = _base({"domain": "format-implied", "output": "format-implied"})
     model = next(
         o for o in base.object_set.objects if isinstance(o, spdx3.ai_AIPackage)
     )
@@ -370,7 +370,7 @@ def test_the_same_value_in_another_spelling_replaces_nothing(
     assert logging.INFO not in _levels(records)
     assert merged["ai_domain"] == ["a", "b"]
     assert merged["ai_informationAboutApplication"] == '{"outputs":["x"],"inputs":[1]}'
-    assert _provenance_fields(merged, annotations) >= {"domain", "outputs"}
+    assert _provenance_fields(merged, annotations) >= {"domain", "output"}
 
 
 def test_an_empty_generated_value_is_filled_without_a_replacement_notice(
@@ -485,10 +485,10 @@ def test_a_read_domain_is_unioned_as_before(
 @pytest.mark.parametrize(
     ("methods", "replaced"),
     [
-        ({"outputs": "format-implied"}, True),
-        ({"outputs": "format-implied", "inputs": "format-implied"}, True),
-        ({"outputs": "format-implied", "inputs": None}, False),
-        ({"outputs": None, "inputs": "format-implied"}, False),
+        ({"output": "format-implied"}, True),
+        ({"output": "format-implied", "input": "format-implied"}, True),
+        ({"output": "format-implied", "input": None}, False),
+        ({"output": None, "input": "format-implied"}, False),
     ],
     ids=["outputs-generated", "both-generated", "inputs-read", "outputs-read"],
 )

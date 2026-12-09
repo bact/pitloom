@@ -328,8 +328,8 @@ def test_read_pytorch_pt2_model_json_inputs_outputs(tmp_path: Path) -> None:
     meta = read_pytorch_pt2(model_file)
     assert meta.inputs == [{"name": "x"}]
     assert meta.outputs == [{"name": "out"}]
-    assert "inputs" in meta.provenance
-    assert "outputs" in meta.provenance
+    assert "input" in meta.provenance
+    assert "output" in meta.provenance
 
 
 # ---------------------------------------------------------------------------
@@ -431,7 +431,7 @@ def test_read_pt2_zip_large_file_list() -> None:
     )
     assert raw["raw_metadata"]["archive_member_count"] == "25"
     assert raw["raw_metadata_types"] == {"archive_member_count": "integer"}
-    assert "properties.archive_member_count" in res[6]
+    assert "property.archive_member_count" in res[6]
 
 
 def test_read_pytorch_pt2_is_zipfile_oserror(tmp_path: Path) -> None:

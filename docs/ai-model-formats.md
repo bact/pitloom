@@ -93,8 +93,8 @@ prose) is left to [the `sbom-enrich` Skill](agent-skills.md).
 | Safetensors | `modelspec.author` in `__metadata__` (ModelSpec): one name | -- | Sum over every tensor shape in the header (the tensor shapes in the header) |
 | Hugging Face Hub | The repository owner (`author`): one name | The same name | `safetensors.total`, else `gguf.total`, as the Hub states it |
 
-In the provenance the values are keyed by their field names, `originators`,
-`supplier` and `parameter_count`.
+In the provenance the values are keyed `originator` (singular, as every
+key Pitloom writes), `supplier` and `parameter_count`.
 
 Every other format gives neither: PyTorch classic (no shapes without
 unpickling), Keras and HDF5 (the weights are not read), NumPy (a bare array
@@ -123,7 +123,7 @@ know:
   `Change: split`) when it has one. A
   name that itself holds a comma (`Doe, Jane`, `Foo, Inc.`) is split wrongly.
 - The Hub's `author` is the account that owns the repository, recorded with
-  `Method: repository_owner` for both `originators` and `supplier`. A
+  `Method: repository_owner` for both `originator` and `supplier`. A
   re-upload, quantisation or fine-tune names the uploader, not the original
   maker; the base model a card names is recorded separately as
   `descendantOf`, which records lineage only.
@@ -261,7 +261,7 @@ output format, so that either grows by one line or one column.
   under `tests/fixtures/aimodels/`. A reader that knows the producer or the
   tensor shapes fills `originators` with `originator_names()`
   (`pitloom.core.model_originators`, which bounds the read; the reader
-  records the `originators` provenance) and `parameter_count` with
+  records the `originator` provenance) and `parameter_count` with
   `derived_parameter_count()` (`pitloom.extract.ai_model.parameter_count`,
   which bounds the sum and records its provenance); it does not build an
   `Agent` or an entry itself.

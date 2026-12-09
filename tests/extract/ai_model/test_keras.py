@@ -180,7 +180,7 @@ def test_read_keras_missing_class_name_and_non_dict_config_sections(
     assert meta.name is None
     assert meta.hyperparameters == {}
     assert meta.inputs == []
-    assert "inputs" not in meta.provenance
+    assert "input" not in meta.provenance
 
 
 @pytest.mark.parametrize(
@@ -355,7 +355,7 @@ def test_keras_fixture_layers_and_input_layer(fixture_keras: Any) -> None:
     shape the InputLayer states."""
     assert fixture_keras.properties["layer_count"] == "3"
     assert fixture_keras.raw_metadata_types["layer_count"] == "integer"
-    assert fixture_keras.provenance["inputs"] == stated(
+    assert fixture_keras.provenance["input"] == stated(
         "example-model.keras", "config.json#/config/layers/0/config/batch_shape"
     )
 

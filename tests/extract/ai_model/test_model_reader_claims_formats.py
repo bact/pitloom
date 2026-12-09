@@ -93,15 +93,15 @@ def test_the_numpy_entries(tmp_path: Path) -> None:
     inclusive (ruled); the format version (N1) has no entry; the constant
     type (N5) keeps today's form."""
     assert _npy(tmp_path).provenance == {
-        "properties.header_encoding": made(
+        "property.header_encoding": made(
             "a.npy", "header/version[bytes 6-7]", "code-lookup"
         ),
-        "properties.array_shape": stated("a.npy", "header/shape"),
-        "properties.array_dtype": stated("a.npy", "header/descr"),
+        "property.array_shape": stated("a.npy", "header/shape"),
+        "property.array_dtype": stated("a.npy", "header/descr"),
         "type_of_model": legacy("a.npy", "format type"),
     }
     assert _npz(tmp_path).provenance == {
-        "properties.array_count": made("b.npz", None, "element-count"),
+        "property.array_count": made("b.npz", None, "element-count"),
         "type_of_model": legacy("b.npz", "format type"),
     }
 
@@ -114,18 +114,18 @@ def test_the_numpy_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     seen = spy_claims(monkeypatch)
     _npy(tmp_path)
     _npz(tmp_path)
-    encoding, count = "properties.header_encoding", "properties.array_count"
+    encoding, count = "property.header_encoding", "property.array_count"
     assert [w.claim.field for w in seen] == [
         encoding,
-        "properties.array_shape",
-        "properties.array_dtype",
+        "property.array_shape",
+        "property.array_dtype",
         count,
     ]
     assert written(seen, encoding) == [
         row(encoding, "a.npy", "header/version[bytes 6-7]", *LOOKED_UP)
     ]
     for key, location in (("shape", "header/shape"), ("dtype", "header/descr")):
-        field = f"properties.array_{key}"
+        field = f"property.array_{key}"
         assert written(seen, field) == [row(field, "a.npy", location)]
     assert written(seen, count) == [row(count, "b.npz", None, *COUNTED)]
 
@@ -159,7 +159,7 @@ def test_the_pytorch_entries(tmp_path: Path) -> None:
     assert archive["type_of_model"] == _parsed(_PT.name, "entire_model/data.pkl")
     assert "==" not in archive["type_of_model"]
     assert _raw_pickle(tmp_path).provenance == {
-        "properties.format_detail": made("raw.pt", None, "format-signature"),
+        "property.format_detail": made("raw.pt", None, "format-signature"),
         "type_of_model": _parsed("raw.pt", None),
     }
 
@@ -179,7 +179,7 @@ def test_the_pytorch_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
 
     seen.clear()
     _raw_pickle(tmp_path)
-    detail = "properties.format_detail"
+    detail = "property.format_detail"
     assert written(seen, detail) == [row(detail, "raw.pt", None, *_SIGNATURE)]
     assert written(seen, field) == [row(field, "raw.pt", None, *_PARSED)]
     assert claim_of(seen, field).tool == tool
@@ -193,16 +193,16 @@ def test_the_pytorch_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
 _PT2_FIELDS = {
     "description": "rich_model/extra/description",
     "version": "rich_model/extra/model_version",
-    "properties.author": "rich_model/extra/author",
-    "properties.tags": "rich_model/extra/tags",
-    "originators": "rich_model/extra/author",
-    "inputs": "rich_model/models/model.json#/graph_module/signature/input_specs",
-    "outputs": "rich_model/models/model.json#/graph_module/signature/output_specs",
+    "property.author": "rich_model/extra/author",
+    "property.tags": "rich_model/extra/tags",
+    "originator": "rich_model/extra/author",
+    "input": "rich_model/models/model.json#/graph_module/signature/input_specs",
+    "output": "rich_model/models/model.json#/graph_module/signature/output_specs",
 }
 _PT2_LICENCE = "rich_model/extra/license"
 _PT2_NOTES = {
-    "inputs": " | Note: kind user_input",
-    "outputs": " | Note: kind user_output",
+    "input": " | Note: kind user_input",
+    "output": " | Note: kind user_output",
 }
 #: Members of an archive with no root folder -> the pointer of the ``name``
 #: claim in the last member.
@@ -243,8 +243,8 @@ def test_the_pt2_facets(monkeypatch: pytest.MonkeyPatch) -> None:
     for field, location in _PT2_FIELDS.items():
         assert written(seen, field) == [row(field, _PT2.name, location)], field
     assert written(seen, "license") == [row("license", _PT2.name, _PT2_LICENCE)]
-    assert claim_of(seen, "inputs").note == "kind user_input"
-    assert claim_of(seen, "outputs").note == "kind user_output"
+    assert claim_of(seen, "input").note == "kind user_input"
+    assert claim_of(seen, "output").note == "kind user_output"
     assert claim_of(seen, "license").note is None
     assert not written(seen, "format_version")
     assert not written(seen, "framework_version")
@@ -305,13 +305,13 @@ def test_the_pt2_version_fallback_facets(
 
 #: Field -> the claim's location and its other facets.
 _FASTTEXT_FIELDS: dict[str, tuple[str, tuple[object, ...]]] = {
-    "hyperparameters.dim": ("args/dim", ()),
+    "hyperparameter.dim": ("args/dim", ()),
     "quantization": ("quant_input", LOOKED_UP),
     "type_of_model": ("args/model", LOOKED_UP),
     "domain": ("args/model", IMPLIED),
-    "properties.lossName": ("args/loss", LOOKED_UP),
-    "properties.labels": ("dictionary", ()),
-    "outputs": ("dictionary", IMPLIED),
+    "property.lossName": ("args/loss", LOOKED_UP),
+    "property.labels": ("dictionary", ()),
+    "output": ("dictionary", IMPLIED),
 }
 
 
@@ -343,14 +343,14 @@ def test_the_fasttext_facets(monkeypatch: pytest.MonkeyPatch) -> None:
 # --- CRFsuite --------------------------------------------------------------
 
 _CRFSUITE_FIELDS: dict[str, tuple[str, tuple[object, ...]]] = {
-    "type_of_model": ("header/type", LOOKED_UP),
-    "properties.labels": ("labels", ()),
-    "properties.model_type": ("header/type", ()),
-    "properties.num_attributes": ("header/num_attrs", ()),
-    "properties.num_features": ("FEAT/num", ()),
-    "properties.num_labels": ("header/num_labels", ()),
+    "type_of_model": ("header/type[bytes 8-11]", LOOKED_UP),
+    "property.labels": ("labels", ()),
+    "property.model_type": ("header/type[bytes 8-11]", ()),
+    "property.num_attributes": ("header/num_attrs[bytes 24-27]", ()),
+    "property.num_features": ("FEAT/num", ()),
+    "property.num_labels": ("header/num_labels[bytes 20-23]", ()),
     "description": ("labels", _SUMMARY),
-    "outputs": ("header/type", IMPLIED),
+    "output": ("header/type[bytes 8-11]", IMPLIED),
 }
 
 

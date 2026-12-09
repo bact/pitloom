@@ -72,7 +72,7 @@ def test_sentiment_demo_hyperparameters(
     assert hp["bucket"] == 33502
     assert hp["ws"] == 5
     assert any(
-        k.startswith("hyperparameters.") for k in sentiment_demo_metadata.provenance
+        k.startswith("hyperparameter.") for k in sentiment_demo_metadata.provenance
     )
 
 
@@ -90,7 +90,7 @@ def test_sentiment_demo_outputs(sentiment_demo_metadata: AiModelMetadata) -> Non
     # Supervised model with 4 labels -> outputs[0].shape == [4]
     assert len(sentiment_demo_metadata.outputs) == 1
     assert sentiment_demo_metadata.outputs[0]["shape"] == [4]
-    assert "outputs" in sentiment_demo_metadata.provenance
+    assert "output" in sentiment_demo_metadata.provenance
 
 
 def test_sentiment_demo_no_name_description_version(
@@ -146,7 +146,7 @@ def test_lid_176_hyperparameters(lid_176_metadata: AiModelMetadata) -> None:
     assert hp["neg"] == 5
     assert hp["bucket"] == 2000000
     assert hp["ws"] == 5
-    assert any(k.startswith("hyperparameters.") for k in lid_176_metadata.provenance)
+    assert any(k.startswith("hyperparameter.") for k in lid_176_metadata.provenance)
 
 
 def test_lid_176_loss(lid_176_metadata: AiModelMetadata) -> None:
@@ -199,6 +199,6 @@ def test_output_name_is_the_formats_and_says_so(
 ) -> None:
     """The class count is read; the output's name is Pitloom's, from the format."""
     assert sentiment_demo_metadata.outputs[0]["name"] == "label_probabilities"
-    assert sentiment_demo_metadata.provenance["outputs"] == implied(
+    assert sentiment_demo_metadata.provenance["output"] == implied(
         "sentimentdemo.bin", "dictionary", "format-implied"
     )

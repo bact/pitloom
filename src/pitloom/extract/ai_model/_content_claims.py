@@ -9,10 +9,10 @@ The content facts a reader derives (a parameter count, a sum of tensor
 elements or one weight per feature; an array's length; an archive's member
 count) and every other value it records (a key of the file read as it is,
 a code looked up, a version decoded) are typed claims written by
-:func:`~pitloom.core.legacy_entry.record_claim`. Two kinds of entry keep
-today's form: a licence's (:func:`record_licence_claim`) and one whose
-location is several keys (:func:`reader_entry`). Each facet is spelt here
-once.
+:func:`~pitloom.core.legacy_entry.record_claim`; one whose location is
+several keys keeps its claim, so its record holds them as a list
+(:func:`reader_entry`). A licence's entry keeps today's form
+(:func:`record_licence_claim`). Each facet is spelt here once.
 
 See also: :mod:`pitloom.core.legacy_entry` and
 :mod:`pitloom.extract.ai_model.parameter_count`.
@@ -24,20 +24,20 @@ import dataclasses
 from collections.abc import Callable, Iterable, Sequence
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.technique_names import TECHNIQUE_FORMAT_IMPLIED
 from pitloom.core.field_origin import stated_claim
 from pitloom.core.legacy_entry import (
     PLAIN_FORM,
     LegacyForm,
     claim_entry,
-    legacy_claim_entry,
+    claims_entry,
     record_claim,
     record_legacy_claim,
 )
+from pitloom.core.model_keys import property_key
 from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
 
 __all__ = [
-    "TECHNIQUE_FORMAT_IMPLIED",
-    "TECHNIQUE_LABEL_SUMMARY",
     "archive_contents_claim",
     "archive_member_count_claim",
     "array_length_claim",
@@ -60,12 +60,6 @@ __all__ = [
     "record_reader_claim",
     "tensor_sum_claim",
 ]
-
-#: The technique of a value the format's rules imply (the shape of a
-#: tagger's output), no value of the file.
-TECHNIQUE_FORMAT_IMPLIED = "format-implied"
-#: The technique of a text composed from a model's labels.
-TECHNIQUE_LABEL_SUMMARY = "label-summary"
 
 
 def content_source(
@@ -108,16 +102,16 @@ def model_claim(
 
 
 def reader_entry(claim: cm.Claim) -> str:
-    """*claim* as a model reader's entry: in the claim form; in today's
-    form (``Field``: the keys joined) when its location is several keys,
-    which a claim string holds as one text and not as the list read.
+    """*claim* as a model reader's entry in the claim form: one that keeps
+    the claim (:func:`~pitloom.core.legacy_entry.claims_entry`) when its
+    location is several keys, so the record holds them as a list.
 
     Raises:
         pitloom.core.internal_error.InternalError: As
             :func:`~pitloom.core.legacy_entry.claim_entry`.
     """
     if claim.source is not None and isinstance(claim.source.location, tuple):
-        return legacy_claim_entry(claim, PLAIN_FORM)
+        return claims_entry(claim)
     return claim_entry(claim)
 
 
@@ -271,7 +265,7 @@ def array_length_claim(
     """The length of the array at *source* as the property *length_key*:
     counted when the read reached the array's end, else (*declared*) the
     length its header states."""
-    field = f"properties.{length_key}"
+    field = property_key(length_key)
     if declared:
         return cm.Claim(
             field=field,
@@ -293,7 +287,7 @@ def archive_contents_claim(label: str, *, cut: bool) -> cm.Claim:
     """The names of the members of the archive *label*, read from its
     listing: no location (what was listed is told by the field); *cut*:
     only the first names are kept (``Change: cut``)."""
-    claim = stated_claim("properties.archive_contents", content_source(label))
+    claim = stated_claim(property_key("archive_contents"), content_source(label))
     if not cut:
         return claim
     return cut_claim(claim)
@@ -303,7 +297,7 @@ def archive_member_count_claim(label: str) -> cm.Claim:
     """The count of the members of the archive *label*: no location (what
     was counted is told by the field)."""
     return measured_claim(
-        "properties.archive_member_count",
+        property_key("archive_member_count"),
         content_source(label),
         cm.TECHNIQUE_ELEMENT_COUNT,
     )

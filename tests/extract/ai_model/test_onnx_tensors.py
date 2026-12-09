@@ -114,7 +114,7 @@ def test_initializers_listed_as_inputs_are_inputs_from_ir4(
     meta = read_onnx(path)
     assert [spec["name"] for spec in meta.inputs] == names
     assert meta.inputs[0] == {"name": "x", "dtype": "float32", "shape": ["N"]}
-    assert meta.provenance["inputs"] == stated("m.onnx", "/graph/input")
+    assert meta.provenance["input"] == stated("m.onnx", "/graph/input")
 
 
 @pytest.mark.parametrize(

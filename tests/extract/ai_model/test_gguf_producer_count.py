@@ -23,7 +23,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY
 from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
 from pitloom.extract.ai_model.gguf import read_gguf
-from tests.extract.ai_model.entry_text import legacy, stated
+from tests.extract.ai_model.entry_text import stated
 from tests.extract.ai_model.gguf_builders import (
     BOOL,
     STRING,
@@ -204,9 +204,8 @@ def test_the_originators(
     meta = _read(tmp_path, pairs)
     assert meta.originators == names
     expected = None
-    if field is not None:  # one key: a claim; both: an entry of today's form
-        entry = legacy if ", " in field else stated
-        expected = entry("m.gguf", field)
+    if field is not None:  # one claim, at the key or keys read
+        expected = stated("m.gguf", field)
     assert meta.provenance.get(ORIGINATORS_PROVENANCE_KEY) == expected
     assert not logged_warnings(caplog)
 
@@ -215,4 +214,4 @@ def test_the_raw_keys_stay_properties(tmp_path: Path) -> None:
     meta = _read(tmp_path, (_text(_AUTHOR, "Jane"), _text(_ORG, "Acme")))
     assert meta.properties[_AUTHOR] == "Jane"
     assert meta.properties[_ORG] == "Acme"
-    assert meta.provenance[f"properties.{_AUTHOR}"] == stated("m.gguf", _AUTHOR)
+    assert meta.provenance[f"property.{_AUTHOR}"] == stated("m.gguf", _AUTHOR)

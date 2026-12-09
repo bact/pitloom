@@ -64,8 +64,8 @@ def test_format_version_is_read_in_the_files_byte_order(
     path.write_bytes(gguf_file(0, 0, endian=endian))
     meta = read_gguf(path)
     assert meta.format_info.format_version == "3"
-    assert meta.provenance["properties.GGUF.version"] == stated(
-        "m.gguf", "header/version"
+    assert meta.provenance["property.GGUF.version"] == stated(
+        "m.gguf", "header/version[bytes 4-7]"
     )
     assert "format_version" not in meta.provenance  # the SBOM holds none
 

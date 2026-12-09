@@ -106,7 +106,7 @@ def test_read_pytorch_raw_pickle_format_detail(tmp_path: Path) -> None:
         meta = read_pytorch(model_file)
     assert meta.format_info.model_format == AiModelFormat.PYTORCH
     assert meta.properties.get("format_detail") == "raw pickle"
-    assert meta.provenance["properties.format_detail"] == made(
+    assert meta.provenance["property.format_detail"] == made(
         "model.pt", None, "format-signature"
     )
 
@@ -202,7 +202,7 @@ def test_read_pytorch_zip_large_file_list() -> None:
     assert properties["archive_member_count"] == "25"
     assert raw["archive_member_count"] == "25"
     assert raw_metadata["raw_metadata_types"] == {"archive_member_count": "integer"}
-    assert "properties.archive_member_count" in provenance
+    assert "property.archive_member_count" in provenance
 
 
 def test_read_pytorch_is_zipfile_oserror(tmp_path: Path) -> None:

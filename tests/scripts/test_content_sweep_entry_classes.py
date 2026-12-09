@@ -123,12 +123,12 @@ _OLD_LINE = "Metadata provenance: v: Source: m.gguf | Field: k"
                 {"v": _claim("d/m.gguf", container="w.whl")},
                 "Metadata provenance/2: v: " + _string("d/m.gguf", "w.whl"),
             ),
-            "container-named",
+            "archive-container-canonical",
         ),
         (
             _sbom({"format_version": _OLD}, {}, ""),
             _sbom({}, {}, ""),
-            "dropped-ruled",
+            "dropped-by-ruling",
         ),
     ],
     ids=["claim-form", "contained", "stem-name", "container-named", "dropped"],
@@ -180,7 +180,7 @@ _UNEXPLAINED = [
 def test_anything_else_is_unexplained(
     classes: ModuleType, tmp_path: Path, pair: tuple[Any, Any]
 ) -> None:
-    assert "unexplained" in _classes(classes, tmp_path, *pair)
+    assert "UNEXPLAINED" in _classes(classes, tmp_path, *pair)
     assert classes.main([str(tmp_path)]) == 1
 
 
@@ -189,7 +189,7 @@ def test_two_moves_of_one_form_are_unexplained(classes: ModuleType) -> None:
     entries = importlib.import_module("_cs_entries")
     entry = entries.Entry("r", MODEL, "ai_AIPackage", "legacy", "v", 0, "{}")
     moves = [entries.Move("entry-lost", entry, "{}", None)] * 2
-    assert classes.classify("v", moves) == "unexplained"
+    assert classes.classify("v", moves) == "UNEXPLAINED"
 
 
 def test_a_record_that_is_no_object_is_read_whole(classes: ModuleType) -> None:
@@ -211,7 +211,42 @@ def test_the_line_of_a_class(classes: ModuleType, tmp_path: Path) -> None:
         classes.saved_entries(tmp_path / "head")[1],
     )
     ((group, found),) = classes.grouped(moves).items()
-    assert classes.class_line("dropped-ruled", group, found) == (
-        f'CLASS=dropped-ruled RUN=model-x/both-full ELEMENT="{MODEL}"'
+    assert classes.class_line("dropped-by-ruling", group, found) == (
+        f'CLASS=dropped-by-ruling RUN=model-x/both-full ELEMENT="{MODEL}"'
         ' KEY="format_version" FORMS=entry-lost:legacy'
     )
+
+
+@pytest.mark.parametrize(
+    ("key", "older"),
+    [
+        ("property.a.b", "properties.a.b"),
+        ("hyperparameter.k", "hyperparameters.k"),
+        ("originator", "originators"),
+        ("input", "inputs"),
+        ("output", "outputs"),
+        ("dataset", "datasets"),
+        ("name", "name"),
+        ("properties.x", "properties.x"),
+    ],
+)
+def test_a_singular_key_is_read_in_its_older_spelling(
+    classes: ModuleType, key: str, older: str
+) -> None:
+    assert classes.older_key(key) == older
+
+
+def test_a_renamed_key_is_classed_under_its_older_spelling_and_counted(
+    classes: ModuleType, tmp_path: Path
+) -> None:
+    """``properties.v`` today, ``property.v`` as a claim: one claim-form
+    move, one renamed key."""
+    _save(tmp_path, "base", _sbom({"properties.v": _OLD}, {}, ""))
+    _save(tmp_path, "head", _sbom({}, {"property.v": _claim("m.gguf")}, ""))
+    entries = classes.saved_entries(tmp_path / "head")[1]
+    older, renamed = classes.in_older_keys(entries)
+    assert renamed == 1 and {e.key for e in older} == {"properties.v"}
+    moves = classes.compare(classes.saved_entries(tmp_path / "base")[1], older)
+    groups = classes.grouped(moves)
+    assert [classes.classify(g[2], m) for g, m in groups.items()] == ["claim-form"]
+    assert classes.main([str(tmp_path)]) == 0

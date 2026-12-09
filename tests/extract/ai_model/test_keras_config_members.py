@@ -58,7 +58,7 @@ def test_a_metadata_value_of_the_wrong_type_warns_once(
     assert meta.format_info.framework_version == version
     assert ("date_saved" in meta.properties) == date
     assert "framework_version" not in meta.provenance  # no value in the SBOM
-    assert ("properties.date_saved" in meta.provenance) == date
+    assert ("property.date_saved" in meta.provenance) == date
     assert meta.type_of_model == "Sequential"
 
 
@@ -75,7 +75,7 @@ def test_an_empty_metadata_text_is_absent_and_quiet(
     assert messages == []
     assert meta.format_info.framework_version is None
     assert "date_saved" not in meta.properties
-    assert not {"framework_version", "properties.date_saved"} & set(meta.provenance)
+    assert not {"framework_version", "property.date_saved"} & set(meta.provenance)
 
 
 def test_metadata_fields_and_their_provenance(
@@ -87,7 +87,7 @@ def test_metadata_fields_and_their_provenance(
     assert meta.properties["date_saved"] == "2026-01-01@00:00:00"
     assert meta.release_time is None
     assert "framework_version" not in meta.provenance  # no value in the SBOM
-    assert meta.provenance["properties.date_saved"] == at("metadata.json#/date_saved")
+    assert meta.provenance["property.date_saved"] == at("metadata.json#/date_saved")
 
 
 def test_layers_not_a_list_keeps_the_hyperparameters(
@@ -127,7 +127,7 @@ def test_the_archive_structure_is_recorded(
     assert meta.properties["archive_contents"] == "metadata.json, config.json"
     assert meta.properties["archive_member_count"] == "2"
     assert meta.raw_metadata["archive_contents"] == ["metadata.json", "config.json"]
-    assert meta.provenance["properties.archive_contents"] == at(None)
+    assert meta.provenance["property.archive_contents"] == at(None)
 
 
 _SHARED = {
@@ -167,7 +167,7 @@ def test_hdf5_and_keras_read_one_config_alike(
     assert (meta.type_of_model, meta.name) == (type_of_model, name)
     assert meta.inputs == inputs == [{"shape": [None, 3]}]
     assert hyper.pop("dtype") == "float32"
-    del prov["hyperparameters.dtype"]
+    del prov["hyperparameter.dtype"]
     assert meta.hyperparameters == hyper
     for key, value in props.items():
         assert meta.properties[key] == value
@@ -192,5 +192,5 @@ def test_an_empty_layers_list_is_a_count_of_zero_for_hdf5_and_keras(
     meta, messages = read(tmp_path, caplog, config)
     assert messages == []
     assert props["layer_count"] == meta.properties["layer_count"] == "0"
-    assert "properties.layer_count" in prov
-    assert "properties.layer_count" in meta.provenance
+    assert "property.layer_count" in prov
+    assert "property.layer_count" in meta.provenance

@@ -200,9 +200,9 @@ _RESPELT: dict[str, tuple[Any, Any]] = {
     ("key", "claimed"),
     [
         ("ai_domain", ["domain"]),
-        (_APPLICATION, ["inputs"]),
-        (_APPLICATION, ["outputs"]),
-        (_APPLICATION, ["inputs", "outputs"]),
+        (_APPLICATION, ["input"]),
+        (_APPLICATION, ["output"]),
+        (_APPLICATION, ["input", "output"]),
     ],
     ids=["list-reordered", "json-inputs", "json-outputs", "json-both"],
 )
@@ -215,7 +215,7 @@ def test_a_reordered_or_respelt_restatement_loses_its_claim(
 ) -> None:
     """A restatement in another list order or JSON spelling is one all the
     same: every field of the property goes from its provenance, no other."""
-    base = _base({"domain": _DERIVED, "outputs": _DERIVED})
+    base = _base({"domain": _DERIVED, "output": _DERIVED})
     _base_model(base).ai_domain = ["d1", "d0"]
     restated, curated = _RESPELT[key]
     claims = {**dict.fromkeys(claimed, _DERIVED), "framework": None}

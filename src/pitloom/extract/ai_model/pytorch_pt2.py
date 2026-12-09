@@ -37,6 +37,7 @@ from pitloom.core.ai_metadata import (
 )
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_keys import property_key
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names,
@@ -237,13 +238,13 @@ def _read_pt2_extra_files(
     author = _read_text(_AUTHOR_MEMBER, "properties.author")
     if author:
         properties["author"] = author
-        _record("properties.author", _AUTHOR_MEMBER)
+        _record(property_key("author"), _AUTHOR_MEMBER)
 
     tags: list[object] | None = None
     tags_raw = _read_text("extra/tags", "properties.tags")
     if tags_raw:
         properties["tags"], tags = _parse_pt2_tags(tags_raw)
-        _record("properties.tags", "extra/tags")
+        _record(property_key("tags"), "extra/tags")
 
     return name, description, version, license_expr, tags
 

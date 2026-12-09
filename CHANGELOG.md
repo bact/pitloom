@@ -52,7 +52,7 @@ and this project adheres to
 - A renamed config key (`method`, a fragment entry's `role`) is not read: its
   unknown-key warning names the key to use ([#712])
 - AI model readers write their provenance as claims with a location in the
-  file; format and framework versions have no entry ([#717])
+  file, keys singular (`property.*`, `originator`); no format version entry ([#717])
 
 ### Fixed
 
@@ -60,6 +60,8 @@ and this project adheres to
   sources are escaped as in other provenance statements ([#702])
 - A lone surrogate in a provenance, conflict or enrichment value is written as
   text, no longer a crash ([#702])
+- A lone surrogate in a model file's key no longer turns the model's other
+  claims into entries of the older form ([#717])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -68,6 +70,7 @@ and this project adheres to
 [#705]: https://github.com/bact/pitloom/pull/705
 [#707]: https://github.com/bact/pitloom/pull/707
 [#712]: https://github.com/bact/pitloom/pull/712
+[#717]: https://github.com/bact/pitloom/pull/717
 
 ## [0.25.2] - 2026-12-03
 

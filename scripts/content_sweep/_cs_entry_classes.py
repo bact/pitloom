@@ -4,11 +4,13 @@
 
 """The entries that moved between the trees of a finished sweep, each in a
 named class of the output change of the AI model readers (wiring step 3)
-or ``unexplained``.
+or ``UNEXPLAINED``. The class names shared with the project-metadata
+sweep are its own (``_cs_project_rules.py``): one vocabulary of classes.
 
 ``_cs_entries.py`` lists each entry that moved, form by form. This puts
-the moves of one key of one element of one run together and names what
-they are:
+the moves of one key of one element of one run together, the head's key
+in its older spelling (``property.*`` read as ``properties.*``, counted as
+``renamed-singular``), and names what they are:
 
 - ``claim-form``: the entry left today's form (``legacy``, the
   ``Metadata provenance:`` line) for the claim form (``field``, the ``/2``
@@ -18,13 +20,18 @@ they are:
   a repository's), today's entry by the file's own name;
 - ``claim-form-stem-name``: the name made from the file's name, today
   ``Source: Pitloom generator``, now a ``file-name-stem`` claim of the file;
-- ``container-named``: a claim already written as one whose source is now
-  named by its path inside what holds it, with that as its ``Container``,
-  nothing else changed;
-- ``dropped-ruled``: an entry of a field the SBOM does not hold
+- ``archive-container-canonical``: a claim already written as one whose
+  source is now named by its path inside what holds it, with that as its
+  ``Container``, nothing else changed;
+- ``dropped-by-ruling``: an entry of a field the SBOM does not hold
   (``format_version``, ``framework``, ``framework_version``), gone with no
   claim (owner's ruling, question Q3 of wiring step 3);
-- ``unexplained``: anything else, a loss above all.
+- ``UNEXPLAINED``: anything else, a loss above all.
+
+What a class proves: no loss the rulings do not name, and the same source
+(or the same file inside its container). It reads no other facet: the
+asserter, method, technique and location of each claim are held by the
+literal per-format tests (``tests/extract/ai_model/test_model_reader_claims*.py``).
 
 Usage, after a sweep wrote ``OUT``::
 
@@ -32,7 +39,7 @@ Usage, after a sweep wrote ``OUT``::
 
 Stdout is one ``CLASS=<class> RUN= ELEMENT= KEY= FORMS=`` line for each key
 that moved; counts go to stderr as ``INFO:``. Exit status: 0 when every
-move is in a named class, 1 when one is ``unexplained``, 2 as
+move is in a named class, 1 when one is ``UNEXPLAINED``, 2 as
 ``_cs_entries.py``.
 
 See also: ``_cs_entries.py`` (the moves) and
@@ -56,17 +63,29 @@ from _cs_entries import (
     COMMENT_FORM,
     LOST,
     SIDES,
+    Entry,
     Move,
     compare,
     saved_entries,
 )
+from _cs_project_rules import CLAIM_FORM, CONTAINER, DROPPED, UNEXPLAINED
 
-CLAIM_FORM = "claim-form"
 CLAIM_FORM_CONTAINED = "claim-form-contained"
 CLAIM_FORM_STEM_NAME = "claim-form-stem-name"
-CONTAINER_NAMED = "container-named"
-DROPPED_RULED = "dropped-ruled"
-UNEXPLAINED = "unexplained"
+CONTAINER_NAMED = CONTAINER
+DROPPED_RULED = DROPPED
+#: Not a class of a move: a key written in its singular spelling, counted
+#: apart (each such key's moves are classed under its older spelling).
+RENAMED_SINGULAR = "renamed-singular"
+#: The model readers' keys renamed singular, and their older spelling.
+OLDER_KEYS = {
+    "originator": "originators",
+    "input": "inputs",
+    "output": "outputs",
+    "dataset": "datasets",
+}
+#: The prefixes renamed singular, and their older spelling.
+OLDER_PREFIXES = {"property.": "properties.", "hyperparameter.": "hyperparameters."}
 #: In report order.
 CLASSES = (
     CLAIM_FORM,
@@ -157,6 +176,27 @@ def classify(key: str, moves: Sequence[Move]) -> str:
     return found.pop()
 
 
+def older_key(key: str) -> str:
+    """*key* in the spelling it had before the singular keys."""
+    for prefix, older in OLDER_PREFIXES.items():
+        if key.startswith(prefix):
+            return older + key[len(prefix) :]
+    return OLDER_KEYS.get(key, key)
+
+
+def in_older_keys(entries: Iterable[Entry]) -> tuple[list[Entry], int]:
+    """*entries* (the head's) with each key in its older spelling, and how
+    many distinct (run, element, key) were renamed."""
+    renamed: set[Group] = set()
+    found: list[Entry] = []
+    for entry in entries:
+        older = older_key(entry.key)
+        if older != entry.key:
+            renamed.add((entry.run, entry.element, entry.key))
+        found.append(entry._replace(key=older))
+    return found, len(renamed)
+
+
 def grouped(moves: Iterable[Move]) -> dict[Group, list[Move]]:
     """The *moves* by (run, element, key), in the order given."""
     groups: dict[Group, list[Move]] = {}
@@ -187,13 +227,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         if runs == 0:
             sys.stderr.write(f"ERROR: entry classes: {side}: no saved run\n")
             return k.EXIT_FAILED
+    head, renamed = in_older_keys(found["head"])
     counts: Counter[str] = Counter()
-    for group, moves in grouped(compare(found["base"], found["head"])).items():
+    for group, moves in grouped(compare(found["base"], head)).items():
         name = classify(group[2], moves)
         counts[name] += 1
         sys.stdout.write(class_line(name, group, moves) + "\n")
     for name in CLASSES:
         sys.stderr.write(f"INFO: entry classes: {name}: COUNT={counts[name]}\n")
+    sys.stderr.write(f"INFO: entry classes: {RENAMED_SINGULAR}: COUNT={renamed}\n")
     return k.EXIT_DIFFERENT if counts[UNEXPLAINED] else k.EXIT_SAME
 
 

@@ -81,8 +81,8 @@ def test_only_the_signature_s_user_inputs_and_outputs_count() -> None:
         ],
     )
     assert (inputs, outputs) == ([{"name": "x"}], [{"name": "y"}])
-    assert "user_input" in provenance["inputs"]
-    assert "user_output" in provenance["outputs"]
+    assert "user_input" in provenance["input"]
+    assert "user_output" in provenance["output"]
 
 
 def test_a_graph_without_a_signature_gives_no_inputs_or_outputs() -> None:
@@ -120,8 +120,8 @@ def test_inputs_and_outputs_are_independent() -> None:
         [{"user_input": _tensor("x")}], [{"parameter": _tensor("p_w")}]
     )
     assert (inputs, outputs) == ([{"name": "x"}], [])
-    assert "inputs" in provenance
-    assert "outputs" not in provenance
+    assert "input" in provenance
+    assert "output" not in provenance
 
 
 def test_read_pt2_format_version_whitespace_only_returns_none() -> None:

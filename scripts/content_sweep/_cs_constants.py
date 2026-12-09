@@ -72,6 +72,9 @@ PROV_OWN_DIGEST_KEYS = ("sha256", "sha256_declared")
 #: The provenance key of a size, and the element properties it stands for.
 PROV_SIZE_KEY = "byte_size"
 PROPERTIES_PREFIX = "properties."
+#: The provenance key prefix of a property a model reader writes (singular
+#: keys, wiring step 3); a fact keeps the artifact metadata's spelling.
+PROPERTY_PREFIX = "property."
 #: The counts a reader measures from a file's structure, besides
 #: ``parameter_count`` and every array length (``properties.<key>.length``).
 #: A number a file merely states (``llama.block_count``) is not one.
@@ -87,6 +90,14 @@ COUNT_FIELDS = (
     "properties.num_labels",
 )
 _LENGTH_SUFFIX = ".length"
+
+
+def fact_field(key: str) -> str:
+    """The fact field a provenance *key* is about: ``property.<name>`` is
+    the fact ``properties.<name>``; any other key is its own field."""
+    if key.startswith(PROPERTY_PREFIX):
+        return PROPERTIES_PREFIX + key[len(PROPERTY_PREFIX) :]
+    return key
 
 
 def is_count_field(field: str) -> bool:

@@ -13,15 +13,13 @@ and :mod:`pitloom.core.model_name_cap` (the cut).
 from __future__ import annotations
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.technique_names import TECHNIQUE_FILE_NAME_STEM
 from pitloom.core.claim.text_edit import cut_claim_text
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_name_cap import MODEL_NAME_CUT_NOTE
 from pitloom.core.provenance import provenance_segment
 
 __all__ = ["cut_name_entry", "stem_name_entry"]
-
-#: The technique of a name made from the stem of a file's name.
-_TECHNIQUE_FILE_NAME_STEM = "file-name-stem"
 
 
 def stem_name_entry(label: str, container: str | None) -> cm.ClaimText:
@@ -36,7 +34,7 @@ def stem_name_entry(label: str, container: str | None) -> cm.ClaimText:
             source=source,
             asserter=cm.SBOM_TOOL,
             method=cm.SYNTHESIZED,
-            technique=_TECHNIQUE_FILE_NAME_STEM,
+            technique=TECHNIQUE_FILE_NAME_STEM,
             basis=cm.INFERRED,
         )
     )

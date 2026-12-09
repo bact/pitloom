@@ -22,6 +22,7 @@ from pitloom.core.claim import TECHNIQUE_CODE_LOOKUP, Claim
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import DATASET_KEY, HYPERPARAMETER_PREFIX, PROPERTY_PREFIX
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names,
@@ -267,9 +268,11 @@ def _categorize_gguf_fields(
             properties[key] = scalar_text(value)
 
     record_key_claims(
-        provenance, "hyperparameters", hyperparameters, label, location=_location
+        provenance, HYPERPARAMETER_PREFIX, hyperparameters, label, location=_location
     )
-    record_key_claims(provenance, "properties", properties, label, location=_location)
+    record_key_claims(
+        provenance, PROPERTY_PREFIX, properties, label, location=_location
+    )
     # Overwritten in place, so the entries keep their sorted order.
     for length_key, array_key in derived.items():
         claim = array_length_claim(
@@ -384,7 +387,7 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
     fields = loaded.fields
     provenance: dict[str, str] = {}
     if loaded.datasets_provenance:
-        provenance["datasets"] = loaded.datasets_provenance
+        provenance[DATASET_KEY] = loaded.datasets_provenance
     # The header version is always read (2 or 3).
     format_version = stated_text(fields.get(FORMAT_VERSION_KEY), scalar=True)
 

@@ -27,6 +27,7 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.field_origin import split_claim
 from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import PROPERTY_PREFIX
 from pitloom.core.model_originators import (
     ORIGINATOR_PARTS_CAP,
     ORIGINATOR_PARTS_SKIPPED,
@@ -114,7 +115,7 @@ def onnx_properties(
         _warn_repeated_keys(list(repeated))
     record_key_claims(
         provenance,
-        "properties",
+        PROPERTY_PREFIX,
         properties,
         label,
         location=locations.__getitem__,

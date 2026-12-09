@@ -113,15 +113,15 @@ def test_provenance_cites_where_each_value_came_from(
     assert complete.format_info.framework == "crfsuite"
     assert complete.format_info.format_version
     assert complete.provenance == {
-        "type_of_model": made(name, "header/type", "code-lookup"),
+        "type_of_model": made(name, "header/type[bytes 8-11]", "code-lookup"),
         "description": implied(name, "labels", "label-summary"),
-        "outputs": implied(name, "header/type", "format-implied"),
-        "properties.labels": stated(name, "labels"),
-        "properties.model_type": stated(name, "header/type"),
-        "properties.num_attributes": stated(name, "header/num_attrs"),
+        "output": implied(name, "header/type[bytes 8-11]", "format-implied"),
+        "property.labels": stated(name, "labels"),
+        "property.model_type": stated(name, "header/type[bytes 8-11]"),
+        "property.num_attributes": stated(name, "header/num_attrs[bytes 24-27]"),
         # the header's own num_features is always 0
-        "properties.num_features": stated(name, "FEAT/num"),
-        "properties.num_labels": stated(name, "header/num_labels"),
+        "property.num_features": stated(name, "FEAT/num"),
+        "property.num_labels": stated(name, "header/num_labels[bytes 20-23]"),
         "parameter_count": made(name, "FEAT.num", "element-count"),
     }
 
@@ -172,7 +172,7 @@ def test_no_labels_means_no_description_and_no_outputs(
     assert meta.description is None
     assert not meta.outputs
     assert "description" not in meta.provenance
-    assert "outputs" not in meta.provenance
+    assert "output" not in meta.provenance
     assert meta.properties["labels"] == "[]"
     assert meta.properties["num_labels"] == "0"
     assert meta.type_of_model == "conditional random field"
@@ -285,7 +285,7 @@ def test_a_labels_bound_keeps_the_counts_and_records_no_label(
     assert meta.description is None
     assert meta.outputs == _OUTPUTS
     assert meta.type_of_model == "conditional random field"
-    assert not {"description", "properties.labels"} & set(meta.provenance)
+    assert not {"description", "property.labels"} & set(meta.provenance)
 
 
 def test_the_label_cap_is_the_model_entry_cap(
@@ -338,9 +338,9 @@ def test_a_label_over_the_cap_keeps_the_counts_and_drops_the_labels(
     assert meta.description is None
     assert meta.properties["num_labels"] == "2"
     assert meta.outputs == _OUTPUTS
-    assert "properties.labels" not in meta.provenance
+    assert "property.labels" not in meta.provenance
     assert "description" not in meta.provenance
-    assert "outputs" in meta.provenance
+    assert "output" in meta.provenance
 
 
 @pytest.mark.parametrize(("features", "count"), [(0, None), (3, 3)])

@@ -21,6 +21,7 @@ from pitloom.core.ai_metadata import (
 )
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_keys import HYPERPARAMETER_PREFIX, OUTPUT_KEY, property_key
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
     record_format_implied,
@@ -331,7 +332,7 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     # ``args.<name>`` (the dict key is the arg name here).
     record_key_claims(
         provenance,
-        "hyperparameters",
+        HYPERPARAMETER_PREFIX,
         hyperparameters,
         label,
         location=lambda key: f"args/{key}",
@@ -350,12 +351,12 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     # Per-property exact provenance (distinct origins: args.loss vs the model's
     # own label list), rather than one shared note.
     if "lossName" in properties:
-        record_looked_up(provenance, "properties.lossName", label, "args/loss")
+        record_looked_up(provenance, property_key("lossName"), label, "args/loss")
     if "labels" in properties:
-        record_model_claim(provenance, "properties.labels", label, "dictionary")
+        record_model_claim(provenance, property_key("labels"), label, "dictionary")
 
     if outputs:
-        record_format_implied(provenance, "outputs", label, "dictionary")
+        record_format_implied(provenance, OUTPUT_KEY, label, "dictionary")
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
             file_name=model_path.name,

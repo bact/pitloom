@@ -22,6 +22,7 @@ from zipfile import ZipFile
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     model_claim,
@@ -166,8 +167,8 @@ def read_pt2_graph(
     inputs = _spec_tensor_names(signature.get("input_specs"), "user_input")
     outputs = _spec_tensor_names(signature.get("output_specs"), "user_output")
     for field, names, specs, kind in (
-        ("inputs", inputs, "input_specs", "user_input"),
-        ("outputs", outputs, "output_specs", "user_output"),
+        (INPUT_KEY, inputs, "input_specs", "user_input"),
+        (OUTPUT_KEY, outputs, "output_specs", "user_output"),
     ):
         if names:
             claim = model_claim(

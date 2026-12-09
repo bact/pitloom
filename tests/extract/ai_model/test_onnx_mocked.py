@@ -448,11 +448,11 @@ def test_onnx_metadata_props_never_collide_with_fields(
     assert meta.properties.get("domain") == (field_domain or None)
     assert meta.properties["opset.ai.onnx"] == "17"
     assert len(meta.properties) == 2 + bool(field_domain)
-    assert meta.provenance[f"properties.metadata_props.{key}"] == stated(  # index
+    assert meta.provenance[f"property.metadata_props.{key}"] == stated(  # index
         "model.onnx", "/metadata_props/0/value"
     )
     if field_domain:
-        assert meta.provenance["properties.domain"] == stated("model.onnx", "/domain")
+        assert meta.provenance["property.domain"] == stated("model.onnx", "/domain")
     assert not caplog.records
 
 

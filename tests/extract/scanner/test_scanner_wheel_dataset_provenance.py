@@ -57,8 +57,8 @@ def test_a_wheel_gguf_names_its_member_in_the_dataset_provenance(
     assert copies  # a copy under another name was read
     assert all(copy.name != "real-model.gguf" for copy in copies)
     # A claim names the file by its path in the wheel, the wheel (with no
-    # WHEEL member here: the kind word) as its Container; the entry of
-    # today's form (the keys read) by the file's own name.
+    # WHEEL member here: the kind word) as its Container, the model's
+    # claim at the keys read too.
     held = "Kind: artifact-content | Location: general.dataset.0"
     tail = "Container: wheel | Asserter: originator | Basis: declared"
     (ref,) = meta.datasets
@@ -66,7 +66,8 @@ def test_a_wheel_gguf_names_its_member_in_the_dataset_provenance(
         "name": f"Source: {_MEMBER} | {held}.name | {tail}",
         "download_url": f"Source: {_MEMBER} | {held}.repo_url | {tail}",
     }
-    assert meta.provenance["datasets"].startswith("Source: real-model.gguf |")
+    keys = f"{held}.name, general.dataset.0.repo_url"
+    assert meta.provenance["dataset"] == f"Source: {_MEMBER} | {keys} | {tail}"
     for copy in copies:
         provenance = [*meta.provenance.values(), *ref.metadata.provenance.values()]
         assert not any(copy.name in value for value in provenance)

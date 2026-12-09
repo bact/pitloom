@@ -80,7 +80,7 @@ def test_safetensors_basic_extraction(tmp_path: Path) -> None:
     # Tensor keys are weights, not model inputs.
     assert (meta.inputs, meta.outputs) == ([], [])
     assert "name" in meta.provenance
-    assert "inputs" not in meta.provenance
+    assert "input" not in meta.provenance
     assert meta.parameter_count == len(tensor_keys)  # one element per mocked key
 
 
@@ -196,8 +196,8 @@ def test_marian_format_property(marian_metadata: AiModelMetadata) -> None:
 
 
 def test_marian_provenance(marian_metadata: AiModelMetadata) -> None:
-    assert "inputs" not in marian_metadata.provenance
-    assert any(k.startswith("properties.") for k in marian_metadata.provenance)
+    assert "input" not in marian_metadata.provenance
+    assert any(k.startswith("property.") for k in marian_metadata.provenance)
 
 
 # ---------------------------------------------------------------------------
@@ -237,8 +237,8 @@ def test_phi_format_property(phi_metadata: AiModelMetadata) -> None:
 
 
 def test_phi_provenance(phi_metadata: AiModelMetadata) -> None:
-    assert "inputs" not in phi_metadata.provenance
-    assert any(k.startswith("properties.") for k in phi_metadata.provenance)
+    assert "input" not in phi_metadata.provenance
+    assert any(k.startswith("property.") for k in phi_metadata.provenance)
 
 
 # ---------------------------------------------------------------------------
@@ -279,8 +279,8 @@ def test_speech2text_format_property(speech2text_metadata: AiModelMetadata) -> N
 
 
 def test_speech2text_provenance(speech2text_metadata: AiModelMetadata) -> None:
-    assert "inputs" not in speech2text_metadata.provenance
-    assert any(k.startswith("properties.") for k in speech2text_metadata.provenance)
+    assert "input" not in speech2text_metadata.provenance
+    assert any(k.startswith("property.") for k in speech2text_metadata.provenance)
 
 
 # ---------------------------------------------------------------------------
@@ -319,8 +319,8 @@ def test_vits_format_property(vits_metadata: AiModelMetadata) -> None:
 
 
 def test_vits_provenance(vits_metadata: AiModelMetadata) -> None:
-    assert "inputs" not in vits_metadata.provenance
-    assert any(k.startswith("properties.") for k in vits_metadata.provenance)
+    assert "input" not in vits_metadata.provenance
+    assert any(k.startswith("property.") for k in vits_metadata.provenance)
 
 
 # ---------------------------------------------------------------------------
@@ -357,8 +357,8 @@ def test_whisper_st_format_property(whisper_st_metadata: AiModelMetadata) -> Non
 
 
 def test_whisper_st_provenance(whisper_st_metadata: AiModelMetadata) -> None:
-    assert "inputs" not in whisper_st_metadata.provenance
-    assert any(k.startswith("properties.") for k in whisper_st_metadata.provenance)
+    assert "input" not in whisper_st_metadata.provenance
+    assert any(k.startswith("property.") for k in whisper_st_metadata.provenance)
 
 
 # ---------------------------------------------------------------------------
@@ -418,4 +418,4 @@ def test_a_safetensors_file_has_no_model_inputs_or_outputs(fixture: str) -> None
     pytest.importorskip("safetensors")
     meta = read_safetensors(_ST / fixture)
     assert (meta.inputs, meta.outputs) == ([], [])
-    assert not {"inputs", "outputs"} & set(meta.provenance)
+    assert not {"input", "output"} & set(meta.provenance)

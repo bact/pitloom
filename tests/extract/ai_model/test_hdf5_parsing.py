@@ -88,7 +88,7 @@ def test_extract_input_from_layers_non_input_layer_build_config() -> None:
     prov: dict[str, str] = {}
     inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == [{"shape": [None, 32]}]
-    assert prov["inputs"] == stated(
+    assert prov["input"] == stated(
         "model.h5", "/@model_config#/config/layers/0/build_config/input_shape"
     )
 
@@ -104,7 +104,7 @@ def test_extract_input_from_layers_skips_unmatching_then_matches() -> None:
     inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == [{"shape": [None, 10]}]
     # the index the reader used, not a selection by class
-    assert prov["inputs"] == stated(
+    assert prov["input"] == stated(
         "model.h5", "/@model_config#/config/layers/1/config/batch_shape"
     )
 
@@ -119,7 +119,7 @@ def test_extract_input_from_layers_input_layer_missing_batch_shape_continues() -
     prov: dict[str, str] = {}
     inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == [{"shape": [None, 16]}]
-    assert prov["inputs"] == stated(
+    assert prov["input"] == stated(
         "model.h5", "/@model_config#/config/layers/1/build_config/input_shape"
     )
 
@@ -235,7 +235,7 @@ def test_parse_model_config_top_level_build_config_fallback() -> None:
     parse_model_config(raw, "m.h5", hyperparameters, inputs, properties, provenance)
 
     assert inputs == [{"shape": [None, 4]}]
-    assert provenance["inputs"] == stated(
+    assert provenance["input"] == stated(
         "m.h5", "/@model_config#/build_config/input_shape"
     )
 
@@ -350,12 +350,12 @@ def test_a_valid_config_records_its_fields_in_the_established_order() -> None:
     assert list(prov) == [
         "type_of_model",
         "name",
-        "properties.layer_count",
-        "inputs",
-        "hyperparameters.trainable",
-        "properties.optimizer",
-        "properties.loss",
-        "properties.metrics",
+        "property.layer_count",
+        "input",
+        "hyperparameter.trainable",
+        "property.optimizer",
+        "property.loss",
+        "property.metrics",
     ]
     assert list(props) == ["layer_count", "optimizer", "loss", "metrics"]
 
@@ -377,8 +377,8 @@ def test_a_bad_part_keeps_what_follows_it_in_the_same_order() -> None:
     assert problem is not None and hyper == {"units": 2}
     assert list(prov) == [
         "type_of_model",
-        "properties.layer_count",
-        "hyperparameters.units",
+        "property.layer_count",
+        "hyperparameter.units",
     ]
     problem = parse_training_config(
         '{"loss": "mse", "metrics": ["a"], "optimizer": 5}', "S", props, prov
@@ -414,7 +414,7 @@ def test_metrics_too_deep_to_serialise_is_a_problem_not_a_crash(
     assert problem.text.endswith("training_config.metrics is nested too deeply")
     assert problem.text.count(";") == len(lost) - 1
     assert props["loss"] == "mse" and "metrics" not in props
-    assert "properties.metrics" not in prov
+    assert "property.metrics" not in prov
 
 
 def test_a_config_shape_error_survives_pickling() -> None:

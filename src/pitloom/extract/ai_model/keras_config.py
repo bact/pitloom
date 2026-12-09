@@ -33,6 +33,7 @@ import zipfile
 from dataclasses import dataclass, field
 from typing import Any
 
+from pitloom.core.model_keys import property_key
 from pitloom.extract.ai_model._content_claims import (
     pointer_location,
     record_model_claim,
@@ -155,7 +156,7 @@ def read_metadata(meta: dict[str, Any], fields: KerasFields) -> None:
             continue
         fields.properties[key] = value
         location = pointer_location(METADATA_MEMBER, key)
-        record_model_claim(fields.provenance, field_name, fields.label, location)
+        record_model_claim(fields.provenance, property_key(key), fields.label, location)
     if problems:
         log_config_kept(ConfigProblem.of(problems, lost))
 

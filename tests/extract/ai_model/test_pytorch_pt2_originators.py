@@ -55,7 +55,7 @@ def test_originators_from_extra_author(
     if expected:
         assert (
             meta.provenance[ORIGINATORS_PROVENANCE_KEY]
-            == (meta.provenance["properties.author"])
+            == (meta.provenance["property.author"])
         )
         # the member as the archive lists it, its root folder included
         assert meta.provenance[ORIGINATORS_PROVENANCE_KEY] == stated(

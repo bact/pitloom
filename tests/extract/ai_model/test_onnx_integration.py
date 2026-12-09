@@ -90,8 +90,8 @@ def test_whisper_encoder_output(whisper_encoder_metadata: AiModelMetadata) -> No
 
 
 def test_whisper_encoder_provenance(whisper_encoder_metadata: AiModelMetadata) -> None:
-    assert "inputs" in whisper_encoder_metadata.provenance
-    assert "outputs" in whisper_encoder_metadata.provenance
+    assert "input" in whisper_encoder_metadata.provenance
+    assert "output" in whisper_encoder_metadata.provenance
 
 
 # ---------------------------------------------------------------------------
@@ -145,8 +145,8 @@ def test_gpt2_decoder_kv_cache_outputs(gpt2_decoder_metadata: AiModelMetadata) -
 
 
 def test_gpt2_decoder_provenance(gpt2_decoder_metadata: AiModelMetadata) -> None:
-    assert "inputs" in gpt2_decoder_metadata.provenance
-    assert "outputs" in gpt2_decoder_metadata.provenance
+    assert "input" in gpt2_decoder_metadata.provenance
+    assert "output" in gpt2_decoder_metadata.provenance
 
 
 # ---------------------------------------------------------------------------
@@ -211,8 +211,8 @@ def test_inception_v2_output(inception_v2_metadata: AiModelMetadata) -> None:
 
 
 def test_inception_v2_provenance(inception_v2_metadata: AiModelMetadata) -> None:
-    assert "inputs" in inception_v2_metadata.provenance
-    assert "outputs" in inception_v2_metadata.provenance
+    assert "input" in inception_v2_metadata.provenance
+    assert "output" in inception_v2_metadata.provenance
 
 
 # ---------------------------------------------------------------------------
@@ -266,8 +266,8 @@ def test_resnet_beans_output(resnet_beans_metadata: AiModelMetadata) -> None:
 
 
 def test_resnet_beans_provenance(resnet_beans_metadata: AiModelMetadata) -> None:
-    assert "inputs" in resnet_beans_metadata.provenance
-    assert "outputs" in resnet_beans_metadata.provenance
+    assert "input" in resnet_beans_metadata.provenance
+    assert "output" in resnet_beans_metadata.provenance
 
 
 # ---------------------------------------------------------------------------
@@ -349,8 +349,8 @@ def test_onnx_integration_outputs(squeezenet_metadata: AiModelMetadata) -> None:
 def test_onnx_integration_provenance_fields(
     squeezenet_metadata: AiModelMetadata,
 ) -> None:
-    assert "inputs" in squeezenet_metadata.provenance
-    assert "outputs" in squeezenet_metadata.provenance
+    assert "input" in squeezenet_metadata.provenance
+    assert "output" in squeezenet_metadata.provenance
 
 
 @pytest.mark.parametrize(

@@ -35,7 +35,8 @@ from pitloom.core.claim._techniques import (
     technique_class,
     technique_for_was,
 )
-from pitloom.core.provenance import GENERATED_TECHNIQUES, parse_provenance_value
+from pitloom.core.claim.technique_names import GENERATED_TECHNIQUES
+from pitloom.core.provenance import parse_provenance_value
 from tests._provenance_methods import source_methods
 
 # These tests read repository files, which a Windows checkout may hold with

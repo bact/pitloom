@@ -40,8 +40,8 @@ from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
 from pitloom.core.claim import ParsedClaim
+from pitloom.core.claim.technique_names import GENERATED_TECHNIQUES
 from pitloom.core.provenance import (
-    GENERATED_TECHNIQUES,
     PROVENANCE_PROPERTY_FIELDS,
 )
 from pitloom.export.spdx3_json import require_spdx_id

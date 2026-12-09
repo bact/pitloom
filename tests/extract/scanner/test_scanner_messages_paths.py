@@ -178,3 +178,27 @@ def test_a_pointer_debug_line_is_one_line(caplog: pytest.LogCaptureFixture) -> N
     (record,) = caplog.records
     assert "\n" not in record.getMessage()
     assert "a\\nb.gguf" in record.getMessage()
+
+
+@pytest.mark.parametrize(
+    ("error", "listed"),
+    [
+        (PermissionError(13, "denied"), True),
+        (FileNotFoundError(2, "gone"), False),  # gone since found: absent
+    ],
+    ids=["unreadable", "missing"],
+)
+def test_an_unreadable_header_is_listed_and_a_missing_one_is_not(
+    caplog: pytest.LogCaptureFixture, error: OSError, listed: bool
+) -> None:
+    """A step's ``OSError`` adds the path and the error to *unreadable*,
+    with one ``WARNING:``, unless the file is gone since it was found."""
+
+    def step(_candidate: ModelCandidate) -> None:
+        raise error
+
+    unreadable: list[tuple[str, OSError]] = []
+    with caplog.at_level(logging.WARNING):
+        assert scan_step(_candidate(), step, None, unreadable) is None
+    assert unreadable == ([(_STABLE, error)] if listed else [])
+    assert len(caplog.records) == int(listed)

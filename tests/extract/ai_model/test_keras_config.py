@@ -65,7 +65,7 @@ def test_compile_config_gives_optimizer_loss_and_metrics(
     assert "learning_rate" not in json.dumps(meta.properties)
     if field is not None:
         where = field.replace(".", "/")
-        assert meta.provenance["properties.optimizer"] == at(
+        assert meta.provenance["property.optimizer"] == at(
             f"config.json#/compile_config/{where}"
         )
     assert meta.type_of_model == "Sequential"  # the model config is read too
@@ -153,7 +153,7 @@ def test_loss_and_metrics_as_stated(
     assert meta.properties.get(key) == text
     assert meta.raw_metadata.get(key) == (value if text is not None else None)
     if text is not None:
-        assert meta.provenance[f"properties.{key}"] == at(
+        assert meta.provenance[f"property.{key}"] == at(
             f"config.json#/compile_config/{key}"
         )
 

@@ -22,7 +22,8 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core import legacy_entry
-from pitloom.extract.ai_model import _content_claims, _gguf_datasets
+from pitloom.core.claim.entry import ClaimEntry
+from pitloom.extract.ai_model import _content_claims
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,7 @@ def spy_claims(monkeypatch: pytest.MonkeyPatch) -> list[Written]:
     seen: list[Written] = []
     real_claim = legacy_entry.claim_entry
     real_legacy = legacy_entry.legacy_claim_entry
+    real_claims = legacy_entry.claims_entry
 
     def spy_claim(claim: cm.Claim) -> cm.ClaimText:
         entry = real_claim(claim)
@@ -52,9 +54,19 @@ def spy_claims(monkeypatch: pytest.MonkeyPatch) -> list[Written]:
         seen.append(Written(claim, entry))
         return entry
 
-    for module in (legacy_entry, _content_claims, _gguf_datasets):
-        monkeypatch.setattr(module, "claim_entry", spy_claim)
-        monkeypatch.setattr(module, "legacy_claim_entry", spy_legacy)
+    def spy_many(*claims: cm.Claim) -> ClaimEntry:
+        entry = real_claims(*claims)
+        seen.extend(Written(claim, entry) for claim in claims)
+        return entry
+
+    for module, name, spy in (
+        (legacy_entry, "claim_entry", spy_claim),
+        (legacy_entry, "legacy_claim_entry", spy_legacy),
+        (legacy_entry, "claims_entry", spy_many),
+        (_content_claims, "claim_entry", spy_claim),
+        (_content_claims, "claims_entry", spy_many),
+    ):
+        monkeypatch.setattr(module, name, spy)
     return seen
 
 

@@ -60,7 +60,7 @@ def test_labels_over_the_cap_record_none_with_one_over_cap_warning(
     count = MAX_MODEL_ENTRIES + extra
     meta, capped = _read(tmp_path, [f"l{i}" for i in range(count)], caplog)
     assert "labels" not in meta.properties  # type: ignore[attr-defined]
-    assert "properties.labels" not in meta.provenance  # type: ignore[attr-defined]
+    assert "property.labels" not in meta.provenance  # type: ignore[attr-defined]
     assert meta.outputs == [  # type: ignore[attr-defined]
         {"name": "label_probabilities", "shape": [count]}
     ]

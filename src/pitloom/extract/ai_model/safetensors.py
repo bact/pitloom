@@ -22,6 +22,7 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_keys import PROPERTY_PREFIX
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY, originator_names
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
@@ -290,7 +291,9 @@ def read_safetensors(model_path: Path) -> AiModelMetadata:
     # own ``__metadata__`` key.
     raw = source_metadata(_stable_metadata(metadata))
     properties = dict(raw["raw_metadata"])  # every value is text
-    record_key_claims(provenance, "properties", properties, label, location=_location)
+    record_key_claims(
+        provenance, PROPERTY_PREFIX, properties, label, location=_location
+    )
 
     # No inputs or outputs: a Safetensors file holds weights, not a model
     # signature, and its tensor keys are not inputs.

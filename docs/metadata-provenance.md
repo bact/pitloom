@@ -113,13 +113,14 @@ includes `"comment"`, the default `"both"` does):
 }
 ```
 
-A content fact is written in the comment on a second line,
+A claim is written in the comment on a second line,
 `Metadata provenance/2: `, as `field: <claim string>` entries joined by `; `
-(the real line of the GGUF fixture `stories260K.gguf`, in the order the
-reader records them):
+(the content facts of the real line of the GGUF fixture `stories260K.gguf`,
+in the order the reader records them; the line holds the model's other
+claims too):
 
 ```text
-Metadata provenance/2: properties.tokenizer.ggml.scores.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.scores | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; properties.tokenizer.ggml.token_type.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.token_type | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; properties.tokenizer.ggml.tokens.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; parameter_count: Source: stories260K.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured
+Metadata provenance/2: property.tokenizer.ggml.scores.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.scores | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; property.tokenizer.ggml.token_type.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.token_type | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; property.tokenizer.ggml.tokens.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; parameter_count: Source: stories260K.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured
 ```
 
 That line holds only the claims `detail = "minimal"` keeps, at every

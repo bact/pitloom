@@ -64,11 +64,14 @@ def test_a_hostile_key_keeps_every_entry_a_claim(tmp_path: Path) -> None:
     sbom = generate_model_sbom(path, creation_metadata=_FIXED)
     model, statement = _model(sbom)
     assert "legacy" not in statement
-    (hostile,) = [k for k in statement["field"] if k.startswith("hyperparameters.")]
+    (hostile,) = [k for k in statement["field"] if k.startswith("hyperparameter.")]
     location = statement["field"][hostile]["location"]
-    # The pipe written as "/", the control and the surrogate as escapes; the
-    # line feed as itself in the record (JSON escapes it).
-    assert location == "config.json#/config/a/b\nc\\u001bd\\ud800e"
+    # The control and the surrogate as escapes; the line feed as itself in
+    # the record (JSON escapes it). KNOWN DEFECT, inventory item S8 of
+    # wiring step 9: the pipe is written "/", so the pointer names the
+    # nested key a -> b, another address, until the lossless pipe (Q13).
+    known_defect_s8 = "config.json#/config/a/b\nc\\u001bd\\ud800e"
+    assert location == known_defect_s8
     assert not any("\ud800" <= ch <= "\udfff" or ch == "\x1b" for ch in location)
     (line,) = model["comment"].split("\n")
     assert line.startswith("Metadata provenance/2: ")

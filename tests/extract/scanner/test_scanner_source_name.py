@@ -19,6 +19,8 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.extract.scanner import ModelCandidate, _restore_source_name
 
 pytestmark = pytest.mark.platform  # path names
@@ -89,3 +91,39 @@ def test_source_name_is_restored_by_exact_prefix_only(
         "f": _read_claim("0.pt2"),
     }
     assert isinstance(meta.provenance["e"], cm.ClaimText)
+
+
+def _keys_claim(label: str, container: str | None = None) -> cm.Claim:
+    """A claim read at two keys of the file *label*."""
+    source = cm.SourceRef(
+        label=label,
+        kind=cm.KIND_ARTIFACT_CONTENT,
+        location=("a", "b"),
+        container=container,
+    )
+    return cm.Claim(field="f", source=source, asserter=cm.ORIGINATOR, basis=cm.DECLARED)
+
+
+_WHEEL = "w-1-py3-none-any.whl"
+
+
+@pytest.mark.parametrize(
+    ("label", "container", "expected"),
+    [
+        (None, None, ("real.pt", None)),
+        ("demo/real.pt", _WHEEL, ("demo/real.pt", _WHEEL)),
+        ("demo/real.pt", None, ("demo/real.pt", None)),
+    ],
+    ids=["file", "in-a-wheel", "no-container"],
+)
+def test_an_entry_that_keeps_its_claims_keeps_them_renamed(
+    label: str | None, container: str | None, expected: tuple[str, str | None]
+) -> None:
+    """A claim read at several keys keeps its list of keys: only its source
+    is named so; a claim of another file in the same entry is left."""
+    entry = claims_entry(_keys_claim("0.pt"), _keys_claim("0.pt2", "old.whl"))
+    meta = AiModelMetadata(provenance={"f": entry})
+    _restore_source_name(meta, Path("0.pt"), _candidate(label, container))
+    moved = meta.provenance["f"]
+    assert isinstance(moved, ClaimEntry)
+    assert moved.claims == (_keys_claim(*expected), _keys_claim("0.pt2", "old.whl"))

@@ -83,18 +83,18 @@ def test_the_onnx_entries(tmp_path: Path) -> None:
         "description": _o("/doc_string"),
         "version": made("m.onnx", "/model_version", "packed-version"),
         "license": legacy("m.onnx", "metadata_props.model_license"),
-        "originators": (
+        "originator": (
             "Source: m.onnx | Kind: artifact-content"
             " | Location: /metadata_props/2/value | Asserter: originator"
             " | Method: parsed | Technique: list-split | Basis: declared"
             " | Change: split"
         ),
-        "inputs": _o("/graph/input"),
-        "outputs": _o("/graph/output"),
-        "properties.producer_name": _o("/producer_name"),
-        "properties.opset.ai.onnx": _o("/opset_import/0/version"),
-        "properties.opset.x.y": _o("/opset_import/1/version"),
-        "properties.metadata_props.model_author": _o("/metadata_props/2/value"),
+        "input": _o("/graph/input"),
+        "output": _o("/graph/output"),
+        "property.producer_name": _o("/producer_name"),
+        "property.opset.ai.onnx": _o("/opset_import/0/version"),
+        "property.opset.x.y": _o("/opset_import/1/version"),
+        "property.metadata_props.model_author": _o("/metadata_props/2/value"),
     }
     assert {k: meta.provenance[k] for k in expected} == expected
     assert meta.format_info.format_version
@@ -118,22 +118,22 @@ def test_the_onnx_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
         "version": ("version", f, _AC, "/model_version", "sbom-tool", "derived")
         + ("packed-version", "measured", ()),
         "license": ("license", f, _AC, "/metadata_props/1/value", *_READ),
-        "originators": ("originators", f, _AC, "/metadata_props/2/value")
+        "originator": ("originator", f, _AC, "/metadata_props/2/value")
         + ("originator", "parsed", "list-split", "declared", ("split",)),
-        "inputs": ("inputs", f, _AC, "/graph/input", *_READ),
-        "outputs": ("outputs", f, _AC, "/graph/output", *_READ),
-        "properties.domain": None,
-        "properties.producer_version": (
-            ("properties.producer_version", f, _AC, "/producer_version", *_READ)
+        "input": ("input", f, _AC, "/graph/input", *_READ),
+        "output": ("output", f, _AC, "/graph/output", *_READ),
+        "property.domain": None,
+        "property.producer_version": (
+            ("property.producer_version", f, _AC, "/producer_version", *_READ)
         ),
-        "properties.opset.ai.onnx": (
-            ("properties.opset.ai.onnx", f, _AC, "/opset_import/0/version", *_READ)
+        "property.opset.ai.onnx": (
+            ("property.opset.ai.onnx", f, _AC, "/opset_import/0/version", *_READ)
         ),
-        "properties.opset.x.y": (
-            ("properties.opset.x.y", f, _AC, "/opset_import/1/version", *_READ)
+        "property.opset.x.y": (
+            ("property.opset.x.y", f, _AC, "/opset_import/1/version", *_READ)
         ),
-        "properties.metadata_props.model_author": (
-            "properties.metadata_props.model_author",
+        "property.metadata_props.model_author": (
+            "property.metadata_props.model_author",
             f,
             _AC,
             "/metadata_props/2/value",
@@ -153,10 +153,10 @@ def test_one_onnx_author_and_a_plain_version_are_read(
     """O4 with no comma and O9 with no SemVer flag: read as written."""
     seen = spy_claims(monkeypatch)
     meta = _onnx(tmp_path, "A", 7)
-    assert meta.provenance["originators"] == _o("/metadata_props/1/value")
+    assert meta.provenance["originator"] == _o("/metadata_props/1/value")
     assert meta.provenance["version"] == _o("/model_version")
-    assert written(seen, "originators") == [
-        ("originators", "m.onnx", _AC, "/metadata_props/1/value", *_READ)
+    assert written(seen, "originator") == [
+        ("originator", "m.onnx", _AC, "/metadata_props/1/value", *_READ)
     ]
     assert written(seen, "version") == [
         ("version", "m.onnx", _AC, "/model_version", *_READ)
@@ -195,9 +195,9 @@ def test_the_safetensors_entries(tmp_path: Path) -> None:
     expected = {
         "name": _st("modelspec.title"),
         "description": _st("description"),
-        "originators": _st("modelspec.author"),
+        "originator": _st("modelspec.author"),
         "license": legacy("m.safetensors", "__metadata__.license"),
-        "properties.a/b~c": _st("a~1b~0c"),
+        "property.a/b~c": _st("a~1b~0c"),
     }
     assert {k: meta.provenance[k] for k in expected} == expected
     assert meta.format_info.framework == "pytorch"
@@ -215,12 +215,12 @@ def test_the_safetensors_facets(
     expected = {
         "name": [("name", f, _AC, "#/__metadata__/modelspec.title", *_READ)],
         "description": [("description", f, _AC, "#/__metadata__/description", *_READ)],
-        "originators": [
-            ("originators", f, _AC, "#/__metadata__/modelspec.author", *_READ)
+        "originator": [
+            ("originator", f, _AC, "#/__metadata__/modelspec.author", *_READ)
         ],
         "license": [("license", f, _AC, "#/__metadata__/license", *_READ)],
-        "properties.a/b~c": [
-            ("properties.a/b~c", f, _AC, "#/__metadata__/a~1b~0c", *_READ)
+        "property.a/b~c": [
+            ("property.a/b~c", f, _AC, "#/__metadata__/a~1b~0c", *_READ)
         ],
         "framework": [],
     }

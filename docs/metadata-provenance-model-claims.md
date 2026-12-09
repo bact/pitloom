@@ -21,8 +21,14 @@ entries of the fixture `tests/fixtures/aimodels/onnx/squeezenet1.1-7.onnx`:
 
 ```text
 name: Source: squeezenet1.1-7.onnx | Kind: artifact-content | Location: /graph/name | Asserter: originator | Basis: declared
-properties.opset.ai.onnx: Source: squeezenet1.1-7.onnx | Kind: artifact-content | Location: /opset_import/0/version | Asserter: originator | Basis: declared
+property.opset.ai.onnx: Source: squeezenet1.1-7.onnx | Kind: artifact-content | Location: /opset_import/0/version | Asserter: originator | Basis: declared
 ```
+
+Each key is singular, as every key Pitloom writes: `property.<key>`,
+`hyperparameter.<key>` (the file's own key, or Pitloom's name of the
+property, kept as the property is named), `input`, `output`,
+`originator`, `dataset`; the model's own field names (`properties`,
+`inputs`, ...) and the warnings that name a field keep their spelling.
 
 A value read as the file states it is `Asserter: originator`, `Basis:
 declared`, with no `Method`. A value Pitloom made has `Asserter:
@@ -57,7 +63,7 @@ name (as its own metadata gives it) or the repository's URL.
 | Format | What | Notation | Example |
 | --- | --- | --- | --- |
 | GGUF | a key/value pair | the key as written | `general.name` |
-| GGUF | a field of the fixed header | `header/<field>` | `header/kv_count` |
+| GGUF | a field of the fixed header (versions 2 and 3) | `header/<field>[bytes a-b]` | `header/version[bytes 4-7]`, `header/kv_count[bytes 16-23]` |
 | ONNX | a field of `ModelProto`; an entry of a repeated field by its index | the `onnx.proto` field names joined by `/` | `/graph/name`, `/metadata_props/2/value` |
 | Safetensors | a key of the JSON header | `#` and a JSON Pointer (RFC 6901) | `#/__metadata__/modelspec.author` |
 | HDF5 (Keras 2) | a root attribute; a key in the JSON it holds | `/@<name>`; the attribute, `#`, a JSON Pointer | `/@backend`, `/@model_config#/config/name` |
@@ -66,12 +72,25 @@ name (as its own metadata gives it) or the repository's URL.
 | PyTorch ZIP | an archive member | its name as the ZIP lists it | `entire_model/data.pkl` |
 | PT2 | a member whose text is the value; a key in a JSON member | its name as the ZIP lists it, root folder included; that, `#`, a JSON Pointer | `rich_model/extra/author`, `rich_model/models/model.json#/graph_module/signature/input_specs` |
 | fastText | a field of the `Args` block; the quantisation flag; the dictionary | `args/<name>`; `quant_input`; `dictionary` | `args/model` |
-| CRFsuite | a header field; a chunk's field; the labels chunk | `header/<field>`; `<chunk>/<field>`; `labels` | `header/type`, `FEAT/num` |
+| CRFsuite | a header field; a chunk's field; the labels chunk | `header/<field>[bytes a-b]`; `<chunk>/<field>` (a chunk lies where the header says: no fixed bytes); `labels` | `header/type[bytes 8-11]`, `FEAT/num` |
 
-One entry picked from a list is addressed by the index read; several, by
-the list, with what was picked in `Note` (PT2: `Note: kind user_input`).
-A key read from the file is written as it is, its `|` as `/` and its line
-ends as escapes, like every value of a claim string.
+`[bytes a-b]` counts from 0 and includes both ends. One entry picked from
+a list is addressed by the index read; several, by the list, with what
+was picked in `Note` (PT2: `Note: kind user_input`). A value read from
+several keys of one file (a GGUF model's `originator`, from
+`general.author` and `general.organization`; its `dataset` from numbered
+keys) is one claim whose location is the keys in the order read: a list
+in the record, joined by `, ` on the comment line.
+
+A key read from the file is written as it is, its line ends as escapes,
+like every value of a claim string; its `|` is written `/`, so in a JSON
+Pointer a key holding `|` reads as a path one level deeper (`a|b` as
+`a/b`), another address, until a later release writes the pipe without
+loss.
+
+The step-2 count of a CRFsuite model's parameters reads `FEAT.num` (a
+dot), the feature count `FEAT/num`: one field, two spellings, until that
+count's location is aligned.
 
 ## Entries kept in the older form
 
@@ -79,9 +98,6 @@ These stay in the older form (`Source: <file> | Field: <where>`, under
 `legacy` of the statement and on the `Metadata provenance:` line):
 
 - a licence (`license`), whose written form changes with every licence's;
-- a value read from several keys at once, a GGUF model's `originators`
-  (`general.author` and `general.organization`) or its `datasets` from
-  numbered keys: a claim string holds one location, not the list;
 - a GGUF dataset's download location made from its Hub id
   (`Method: hub_dataset_id`);
 - a NumPy file's type of model (`Field: format type`), a constant of the

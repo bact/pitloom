@@ -79,7 +79,7 @@ def test_every_array_of_a_real_file_is_its_length(fixture: Path) -> None:
         assert key not in meta.hyperparameters
         assert meta.properties[f"{key}.length"] == str(length)
         assert meta.raw_metadata[key] == {"length": str(length), "type": element}
-        assert meta.provenance[f"properties.{key}.length"] == _provenance(
+        assert meta.provenance[f"property.{key}.length"] == _provenance(
             key, fixture.name
         )
 
@@ -135,7 +135,7 @@ def test_an_array_of_any_shape_is_its_top_level_length(
     assert key not in meta.properties
     assert not meta.hyperparameters
     assert meta.name is None
-    assert meta.provenance[f"properties.{key}.length"] == _provenance(key)
+    assert meta.provenance[f"property.{key}.length"] == _provenance(key)
 
 
 def test_an_array_length_is_never_a_hyperparameter(
@@ -176,7 +176,7 @@ def test_hostile_array_key_text_is_escaped(
         key + b".length", UINT32, struct.pack("<I", 7)
     )
     meta = _read(tmp_path, 3, body + array(UINT8, 1, b"\0", key=b"b|c"))
-    assert meta.provenance["properties.b|c.length"] == _provenance("b/c")
+    assert meta.provenance["property.b|c.length"] == _provenance("b/c")
     (message,) = logged_warnings(caplog)
     assert "\x1b" not in message
     assert "\\x1b" in message
@@ -190,7 +190,7 @@ def test_a_real_length_key_wins_over_an_array_length(
     assert body != b"".join(_COLLIDING[::-order])  # the two orders differ
     meta = _read(tmp_path, 2, body)
     assert meta.properties["x.length"] == "99"
-    assert meta.provenance["properties.x.length"] == stated("m.gguf", "x.length")
+    assert meta.provenance["property.x.length"] == stated("m.gguf", "x.length")
     assert meta.raw_metadata["x"] == {"length": "2", "type": "UINT8"}
     assert meta.raw_metadata["x.length"] == "99"
     (message,) = logged_warnings(caplog)
@@ -219,10 +219,10 @@ def test_an_array_length_is_one_entry_cut_in_file_order(
     cap_and_warn(meta, AiModelFormat.GGUF, "m.gguf")
     assert list(meta.properties) == order[:MAX_MODEL_ENTRIES]
     assert "z.length" in meta.properties
-    assert "properties.z.length" in meta.provenance
+    assert "property.z.length" in meta.provenance
     last = f"s{n_scalars - 1:04d}"
     assert (last in meta.properties) is not bool(over)
-    assert (f"properties.{last}" in meta.provenance) is not bool(over)
+    assert (f"property.{last}" in meta.provenance) is not bool(over)
     assert len(logged_warnings(caplog)) == over
 
 

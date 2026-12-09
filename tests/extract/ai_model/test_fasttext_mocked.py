@@ -208,9 +208,9 @@ def test_fasttext_basic_extraction(tmp_path: Path) -> None:
     assert "lr" not in meta.hyperparameters  # not stored in the file
     assert meta.hyperparameters["epoch"] == 10
     assert meta.properties["lossName"] == "ns"
-    assert any(k.startswith("hyperparameters.") for k in meta.provenance)
+    assert any(k.startswith("hyperparameter.") for k in meta.provenance)
     assert "type_of_model" in meta.provenance
-    assert any(k.startswith("properties.") for k in meta.provenance)
+    assert any(k.startswith("property.") for k in meta.provenance)
 
 
 def test_fasttext_all_hyperparameters(tmp_path: Path) -> None:
@@ -309,7 +309,7 @@ def test_fasttext_label_over_the_cap_keeps_the_count(
     )
     assert "labels" not in meta.properties
     assert "labels" not in meta.raw_metadata
-    assert "properties.labels" not in meta.provenance
+    assert "property.labels" not in meta.provenance
     assert meta.outputs == [{"name": "label_probabilities", "shape": [2]}]
 
 
@@ -330,7 +330,7 @@ def test_fasttext_supervised_outputs_label_count(tmp_path: Path) -> None:
     assert len(meta.outputs) == 1
     assert meta.outputs[0]["name"] == "label_probabilities"
     assert meta.outputs[0]["shape"] == [3]
-    assert "outputs" in meta.provenance
+    assert "output" in meta.provenance
 
 
 @pytest.mark.parametrize(
@@ -430,7 +430,7 @@ def test_fasttext_no_loss_attribute_skips_loss_name(tmp_path: Path) -> None:
         meta = read_fasttext(model_file)
 
     assert "lossName" not in meta.properties
-    assert "properties.lossName" not in meta.provenance
+    assert "property.lossName" not in meta.provenance
 
 
 def test_fasttext_no_get_labels_method_returns_empty_outputs(

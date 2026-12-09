@@ -31,6 +31,7 @@ from pitloom.core.claim import PARSED, TECHNIQUE_FORMAT_SIGNATURE
 from pitloom.core.installed_tool import installed_tool
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import property_key
 from pitloom.core.provenance import provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model import archive_member
@@ -352,7 +353,7 @@ def read_pytorch(model_path: Path) -> AiModelMetadata:
         # Told from the file's first bytes: no ZIP archive.
         record_measured_claim(
             provenance,
-            "properties.format_detail",
+            property_key("format_detail"),
             content_source(label),
             TECHNIQUE_FORMAT_SIGNATURE,
         )

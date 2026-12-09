@@ -19,6 +19,7 @@ import dataclasses
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.claim import technique_names
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import PLAIN_FORM, LegacyForm, legacy_claim_entry
 from pitloom.extract.ai_model._content_claims import (
@@ -121,6 +122,32 @@ def test_the_format_signature_technique() -> None:
         basis=cm.MEASURED,
     )
     assert not cm.claim_problems(claim)
+
+
+def test_the_identifier_composition_technique() -> None:
+    """Registered, ``synthesized``, no old word (step 6 Q-a; step 3 Q-d).
+    The ruled entry of a dataset page built from a Hub id, ``Written``
+    with no change step, is refused by R13 today: why the GGUF route
+    keeps its older entry (reported to the owner)."""
+    name = technique_names.TECHNIQUE_IDENTIFIER_COMPOSITION
+    entry = cm.TECHNIQUES_BY_NAME[name]
+    assert (name, entry.method_class, entry.was) == (
+        "identifier-composition",
+        "synthesized",
+        (),
+    )
+    claim = cm.Claim(
+        field="download_url",
+        source=cm.SourceRef(
+            label="m.gguf", kind=cm.KIND_ARTIFACT_CONTENT, location="k"
+        ),
+        asserter=cm.SBOM_TOOL,
+        method=cm.SYNTHESIZED,
+        technique=name,
+        basis=cm.INFERRED,
+        change=cm.ChangeSteps(written="squad"),
+    )
+    assert [p.code for p in cm.claim_problems(claim)] == ["written-form-only"]
 
 
 def test_the_tool_incompatible_reason() -> None:

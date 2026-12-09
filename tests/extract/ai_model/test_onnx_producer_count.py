@@ -102,8 +102,8 @@ def test_provenance_keys_are_field_names(tmp_path: Path) -> None:
     model provenance key is (literal: the constants must not drift)."""
     path = _write(tmp_path, _graph([_tensor("w", 2, 3)]), ((_KEY, "Alice"),))
     provenance = read_onnx(path).provenance
-    assert {"originators", "parameter_count"} <= provenance.keys()
-    assert not {"originatedBy", "hyperparameters.parameters"} & provenance.keys()
+    assert {"originator", "parameter_count"} <= provenance.keys()
+    assert not {"originatedBy", "hyperparameter.parameters"} & provenance.keys()
 
 
 def _sparse_graph() -> Any:

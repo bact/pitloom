@@ -82,10 +82,10 @@ _HDF5_CASES: dict[str, tuple[dict[str, Any], dict[str, str]]] = {
         {
             "type_of_model": "/@model_config#/class_name",
             "name": "/@model_config#/config/name",
-            "hyperparameters.a/b~c": "/@model_config#/config/a~1b~0c",
+            "hyperparameter.a/b~c": "/@model_config#/config/a~1b~0c",
             # the index of the layer used, not a selection by its class
-            "inputs": "/@model_config#/config/layers/1/config/batch_shape",
-            "properties.backend": "/@backend",
+            "input": "/@model_config#/config/layers/1/config/batch_shape",
+            "property.backend": "/@backend",
         },
     ),
     "built": (
@@ -93,28 +93,28 @@ _HDF5_CASES: dict[str, tuple[dict[str, Any], dict[str, str]]] = {
         {
             "name": "/@model_config#/config/model_name",
             # The key is no skipped one: a hyperparameter too.
-            "hyperparameters.model_name": "/@model_config#/config/model_name",
-            "inputs": "/@model_config#/config/layers/1/build_config/input_shape",
+            "hyperparameter.model_name": "/@model_config#/config/model_name",
+            "input": "/@model_config#/config/layers/1/build_config/input_shape",
         },
     ),
     "top": (
         {"model_config": _TOP},
         {
             "type_of_model": "/@model_config#/class_name",
-            "inputs": "/@model_config#/build_config/input_shape",
+            "input": "/@model_config#/build_config/input_shape",
         },
     ),
     "training": (
         {"training_config": _TRAINING},
         {
-            "properties.optimizer": "/@training_config#/optimizer_config/class_name",
-            "properties.loss": "/@training_config#/loss",
-            "properties.metrics": "/@training_config#/metrics",
+            "property.optimizer": "/@training_config#/optimizer_config/class_name",
+            "property.loss": "/@training_config#/loss",
+            "property.metrics": "/@training_config#/metrics",
         },
     ),
     "optimizer": (
         {"training_config": _OPTIMIZER},
-        {"properties.optimizer": "/@training_config#/optimizer/class_name"},
+        {"property.optimizer": "/@training_config#/optimizer/class_name"},
     ),
 }
 
@@ -128,7 +128,7 @@ def test_the_hdf5_entries(tmp_path: Path, case: str) -> None:
     meta = _hdf5(tmp_path, **attrs)
     expected = {field: stated(_H, location) for field, location in fields.items()}
     if "model_config" in attrs and case != "top":
-        expected["properties.layer_count"] = made(
+        expected["property.layer_count"] = made(
             _H, "/@model_config#/config/layers", "element-count"
         )
     assert meta.provenance == expected
@@ -151,10 +151,10 @@ def test_the_hdf5_facets(
     for field, location in fields.items():
         assert written(seen, field) == [row(field, _H, location)], field
     counted = [
-        row("properties.layer_count", _H, "/@model_config#/config/layers", *COUNTED)
+        row("property.layer_count", _H, "/@model_config#/config/layers", *COUNTED)
     ]
     reached = "model_config" in attrs and case != "top"
-    assert written(seen, "properties.layer_count") == (counted if reached else [])
+    assert written(seen, "property.layer_count") == (counted if reached else [])
     assert not written(seen, "framework_version")
     assert not written(seen, "format_version")
     assert len(seen) == len(fields) + reached
@@ -163,7 +163,7 @@ def test_the_hdf5_facets(
 _RAW_CASES = pytest.mark.parametrize(
     ("raw", "kinds"), [("not json", ()), ("x" * 501, ("cut",))], ids=["whole", "cut"]
 )
-_RAW_FIELD = "properties.model_config_raw"
+_RAW_FIELD = "property.model_config_raw"
 
 
 @_RAW_CASES
@@ -196,11 +196,11 @@ _KERAS_CONFIG = {**_MODEL, "compile_config": {"optimizer": "adam", "loss": "mse"
 _KERAS_FIELDS = {
     "type_of_model": "config.json#/class_name",
     "name": "config.json#/config/name",
-    "hyperparameters.a/b~c": "config.json#/config/a~1b~0c",
-    "inputs": "config.json#/config/layers/1/config/batch_shape",
-    "properties.optimizer": "config.json#/compile_config/optimizer",
-    "properties.loss": "config.json#/compile_config/loss",
-    "properties.date_saved": "metadata.json#/date_saved",
+    "hyperparameter.a/b~c": "config.json#/config/a~1b~0c",
+    "input": "config.json#/config/layers/1/config/batch_shape",
+    "property.optimizer": "config.json#/compile_config/optimizer",
+    "property.loss": "config.json#/compile_config/loss",
+    "property.date_saved": "metadata.json#/date_saved",
 }
 
 
@@ -211,13 +211,13 @@ def test_the_keras_entries(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> 
     meta = read(tmp_path, caplog, _KERAS_CONFIG, META)[0]
     provenance = meta.provenance
     expected = {field: stated(_K, where) for field, where in _KERAS_FIELDS.items()}
-    expected["properties.layer_count"] = made(
+    expected["property.layer_count"] = made(
         _K, "config.json#/config/layers", "element-count"
     )
     assert {k: provenance[k] for k in expected} == expected
     assert set(provenance) - set(expected) == {
-        "properties.archive_contents",
-        "properties.archive_member_count",
+        "property.archive_contents",
+        "property.archive_member_count",
     }
     assert meta.format_info.framework_version == META["keras_version"]
 
@@ -231,8 +231,8 @@ def test_the_keras_facets(
     read(tmp_path, caplog, _KERAS_CONFIG, META)
     for field, location in _KERAS_FIELDS.items():
         assert written(seen, field) == [row(field, _K, location)], field
-    assert written(seen, "properties.layer_count") == [
-        row("properties.layer_count", _K, "config.json#/config/layers", *COUNTED)
+    assert written(seen, "property.layer_count") == [
+        row("property.layer_count", _K, "config.json#/config/layers", *COUNTED)
     ]
     assert not written(seen, "framework_version")
 
@@ -247,7 +247,7 @@ def test_the_keras_optimizer_object_entry(
     object."""
     provenance = read(tmp_path, caplog, _OBJECT_CONFIG)[0].provenance
     where = "config.json#/compile_config/optimizer/class_name"
-    assert provenance["properties.optimizer"] == stated(_K, where)
+    assert provenance["property.optimizer"] == stated(_K, where)
 
 
 def test_the_keras_optimizer_object_facets(
@@ -256,6 +256,6 @@ def test_the_keras_optimizer_object_facets(
     """It is read at the object's class name."""
     seen = spy_claims(monkeypatch)
     read(tmp_path, caplog, _OBJECT_CONFIG)
-    field = "properties.optimizer"
+    field = "property.optimizer"
     location = "config.json#/compile_config/optimizer/class_name"
     assert written(seen, field) == [row(field, _K, location)]

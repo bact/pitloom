@@ -67,6 +67,7 @@ from pitloom.core.ai_metadata import (
 )
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import property_key
 from pitloom.core.quote_source import quote_source
 from pitloom.core.scalar_text import scalar_type
 from pitloom.extract.ai_model._content_claims import (
@@ -196,7 +197,7 @@ def _record_raw_config(raw: str, label: str, provenance: dict[str, str]) -> str:
     """The start of *raw*, a ``model_config`` no class or name was read
     from, kept as it is; its claim, read at the attribute, says ``Change:
     cut`` when *raw* is longer than what is kept."""
-    claim = model_claim(f"properties.{RAW_CONFIG_KEY}", label, "/@model_config")
+    claim = model_claim(property_key(RAW_CONFIG_KEY), label, "/@model_config")
     if len(raw) > RAW_CONFIG_CHARS:
         claim = cut_claim(claim)
     record_claim(provenance, claim)
@@ -278,7 +279,7 @@ def read_hdf5(model_path: Path) -> AiModelMetadata:
 
         if backend.text:
             properties["backend"] = backend.text
-            record_model_claim(provenance, "properties.backend", label, "/@backend")
+            record_model_claim(provenance, property_key("backend"), label, "/@backend")
 
         if model_config_raw:
             type_of_model, name, problem = parse_model_config(

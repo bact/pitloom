@@ -33,10 +33,16 @@ from pitloom.assemble.spdx3.provenance import (
     provenance_comment_parts,
 )
 from pitloom.core import claim as cm
-from pitloom.core.claim import FIELDS_SCHEMA_V2, ClaimText, parse_claim_string
-from pitloom.core.provenance import GENERATED_TECHNIQUES, PROVENANCE_PROPERTY_FIELDS
+from pitloom.core.claim import (
+    FIELDS_SCHEMA_V2,
+    ClaimText,
+    parse_claim_string,
+    technique_names,
+)
+from pitloom.core.claim.technique_names import GENERATED_TECHNIQUES
+from pitloom.core.provenance import PROVENANCE_PROPERTY_FIELDS
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.extract.ai_model import _content_claims, read_ai_model
+from pitloom.extract.ai_model import read_ai_model
 
 # pylint: disable-next=unused-import
 from tests.assemble.test_fragments_generated import (  # noqa: F401
@@ -91,8 +97,8 @@ def test_the_generated_techniques_are_the_ones_the_readers_write() -> None:
     writes for a value it composed (the reader test above holds that each
     is still written)."""
     assert GENERATED_TECHNIQUES == {
-        _content_claims.TECHNIQUE_FORMAT_IMPLIED,
-        _content_claims.TECHNIQUE_LABEL_SUMMARY,
+        technique_names.TECHNIQUE_FORMAT_IMPLIED,
+        technique_names.TECHNIQUE_LABEL_SUMMARY,
     }
 
 
@@ -180,7 +186,7 @@ def test_a_fragment_restating_a_generated_value_changes_nothing_in_any_order(
         {
             "domain": "format-implied",
             "description": "label-summary",
-            "outputs": "format-implied",
+            "output": "format-implied",
         }
     )
     base_model = next(

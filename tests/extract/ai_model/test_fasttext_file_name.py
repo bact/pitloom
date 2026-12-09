@@ -21,6 +21,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from pitloom.extract.ai_model import fasttext
 from pitloom.extract.ai_model.fasttext import read_fasttext
 from tests.extract.ai_model.fasttext_builders import fasttext_file
 
@@ -80,3 +81,31 @@ def test_a_utf8_name_is_passed_as_text(tmp_path: Path) -> None:
     text, binding = _load_refused(model)
     binding.load_model.assert_called_once_with(str(model))
     assert "cannot open this file name" not in text
+
+
+#: A name no str can carry as UTF-8 (a lone surrogate: the file system's
+#: byte 0xFF on POSIX), never created on disk, so every OS runs these.
+_NOT_UTF8 = Path("d") / os.fsdecode(b"surr\xff.bin")
+
+
+def test_a_name_that_is_not_utf8_goes_as_bytes_on_every_os() -> None:
+    # pylint: disable-next=protected-access
+    binding_name = fasttext._binding_name
+    assert binding_name(_NOT_UTF8) == os.fsencode(_NOT_UTF8)
+    assert binding_name(Path("d") / "m.bin") == str(Path("d") / "m.bin")
+
+
+def test_a_bytes_name_refused_is_said_without_the_binding_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The layout check is faked (the name is never created): the bytes
+    reach the binding, whose argument mismatch is not relayed."""
+    monkeypatch.setattr(fasttext, "_check_layout", lambda _path: 12)
+    binding = MagicMock(spec=["load_model"])
+    binding.load_model.side_effect = _MISMATCH
+    with patch.dict("sys.modules", {"fasttext": binding}):
+        with pytest.raises(ValueError, match="cannot open this file name") as caught:
+            # pylint: disable-next=protected-access
+            fasttext._load_fasttext_model(_NOT_UTF8)
+    assert "0x" not in str(caught.value)
+    binding.load_model.assert_called_once_with(os.fsencode(_NOT_UTF8))

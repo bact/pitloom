@@ -140,4 +140,4 @@ def test_hyperparameter_keys_of_the_gguf_spec(
     meta = read_ai_model(path)
     assert list(meta.hyperparameters) == [key]
     assert key not in meta.properties
-    assert meta.provenance["hyperparameters." + key] == stated("m.gguf", key)
+    assert meta.provenance["hyperparameter." + key] == stated("m.gguf", key)

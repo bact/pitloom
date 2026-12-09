@@ -23,6 +23,7 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
     content_source,
@@ -312,11 +313,11 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
         model.graph.input, type_names, _initializer_names(model)
     )
     if inputs:
-        record_model_claim(provenance, "inputs", label, "/graph/input")
+        record_model_claim(provenance, INPUT_KEY, label, "/graph/input")
 
     outputs = _onnx_tensor_specs(model.graph.output, type_names)
     if outputs:
-        record_model_claim(provenance, "outputs", label, "/graph/output")
+        record_model_claim(provenance, OUTPUT_KEY, label, "/graph/output")
 
     parameter_count = derived_parameter_count(
         _initializer_shapes(model, onnx),

@@ -100,11 +100,24 @@ def _hub_name(key: str) -> str:
     )
 
 
+#: The keys the datasets of :data:`_FULL` are read from, in order.
+_KEYS_READ = (
+    "general.dataset.0.repo_url",
+    "general.dataset.1.repo_url",
+    "general.dataset.1.name",
+    "general.dataset.2.name",
+    "general.dataset.2.version",
+    "general.dataset.2.author",
+    "general.datasets",
+)
+
+
 def test_the_gguf_model_entries(tmp_path: Path) -> None:
     """The entries of G1 to G4, G6, G7, G9 and L1. A header count is at
     ``header/<field>``; the format version has no entry (the SBOM holds
-    none); the licence, and the two fields read at several keys, keep
-    today's form."""
+    none); the licence keeps today's form; a field read at several keys
+    is one claim at those keys (joined on this line, a list in the
+    record)."""
     provenance = _read(tmp_path, *_FULL).provenance
     expected = {
         "name": _at("general.name"),
@@ -112,14 +125,14 @@ def test_the_gguf_model_entries(tmp_path: Path) -> None:
         "architecture": _at("general.architecture"),
         "version": _at("general.version"),
         "quantization": made(_F, "general.file_type", "code-lookup"),
-        "originators": legacy(_F, "general.author, general.organization"),
+        "originator": _at("general.author, general.organization"),
         "license": legacy(_F, "general.license"),
-        "hyperparameters.llama.context_length": _at("llama.context_length"),
-        "properties.general.name": _at("general.name"),
-        "properties.GGUF.version": _at("header/version"),
-        "properties.GGUF.tensor_count": _at("header/tensor_count"),
-        "properties.GGUF.kv_count": _at("header/kv_count"),
-        "datasets": legacy(_F, "general.dataset.<id>.*, general.datasets"),
+        "hyperparameter.llama.context_length": _at("llama.context_length"),
+        "property.general.name": _at("general.name"),
+        "property.GGUF.version": _at("header/version[bytes 4-7]"),
+        "property.GGUF.tensor_count": _at("header/tensor_count[bytes 8-15]"),
+        "property.GGUF.kv_count": _at("header/kv_count[bytes 16-23]"),
+        "dataset": _at(", ".join(_KEYS_READ)),
     }
     assert {k: provenance[k] for k in expected} == expected
     assert "format_version" not in provenance
@@ -154,23 +167,15 @@ def test_the_gguf_model_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     _read(tmp_path, *_FULL)
     read = ("originator", None, None, "declared", ())
     measured = ("sbom-tool", "derived", "code-lookup", "measured", ())
-    keys_read = (
-        "general.dataset.0.repo_url",
-        "general.dataset.1.repo_url",
-        "general.dataset.1.name",
-        "general.dataset.2.name",
-        "general.dataset.2.version",
-        "general.dataset.2.author",
-        "general.datasets",
-    )
+    keys_read = _KEYS_READ
     model = {
         "description": [("description", _F, _AC, "general.description", *read)],
         "architecture": [("architecture", _F, _AC, "general.architecture", *read)],
         "version": [("version", _F, _AC, "general.version", *read)],
         "quantization": [("quantization", _F, _AC, "general.file_type", *measured)],
-        "originators": [
+        "originator": [
             (
-                "originators",
+                "originator",
                 _F,
                 _AC,
                 ("general.author", "general.organization"),
@@ -178,20 +183,20 @@ def test_the_gguf_model_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
             )
         ],
         "license": [("license", _F, _AC, "general.license", *read)],
-        "hyperparameters.llama.context_length": [
-            ("hyperparameters.llama.context_length", _F, _AC, "llama.context_length")
+        "hyperparameter.llama.context_length": [
+            ("hyperparameter.llama.context_length", _F, _AC, "llama.context_length")
             + read
         ],
-        "properties.GGUF.kv_count": [
-            ("properties.GGUF.kv_count", _F, _AC, "header/kv_count", *read)
+        "property.GGUF.kv_count": [
+            ("property.GGUF.kv_count", _F, _AC, "header/kv_count[bytes 16-23]", *read)
         ],
-        "properties.GGUF.version": [
-            ("properties.GGUF.version", _F, _AC, "header/version", *read)
+        "property.GGUF.version": [
+            ("property.GGUF.version", _F, _AC, "header/version[bytes 4-7]", *read)
         ],
-        "properties.general.name": [
-            ("properties.general.name", _F, _AC, "general.name", *read)
+        "property.general.name": [
+            ("property.general.name", _F, _AC, "general.name", *read)
         ],
-        "datasets": [("datasets", _F, _AC, keys_read, *read)],
+        "dataset": [("dataset", _F, _AC, keys_read, *read)],
     }
     # The datasets are read first: the model's own claim of a field is the
     # last.
@@ -236,9 +241,9 @@ def test_the_gguf_dataset_facets(
             "license",
             "general.license.name",
         ),
-        ((_text("general.author", "A"),), "originators", "general.author"),
+        ((_text("general.author", "A"),), "originator", "general.author"),
         ((_number("general.file_type", 9999),), "quantization", "general.file_type"),
-        ((_listed("only"),), "datasets", "general.datasets"),
+        ((_listed("only"),), "dataset", "general.datasets"),
     ],
     ids=["licence-name", "one-author", "unknown-file-type", "one-key"],
 )
@@ -280,8 +285,8 @@ def test_the_archive_listing(
     )
     assert properties["archive_contents"] == text
     expected = stated("a.pt", more=" | Change: cut" if kinds else "")
-    assert provenance["properties.archive_contents"] == expected
-    assert written(seen, "properties.archive_contents") == [
-        ("properties.archive_contents", "a.pt", _AC, None, "originator", None, None)
+    assert provenance["property.archive_contents"] == expected
+    assert written(seen, "property.archive_contents") == [
+        ("property.archive_contents", "a.pt", _AC, None, "originator", None, None)
         + ("declared", kinds)
     ]
