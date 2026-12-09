@@ -289,7 +289,7 @@ English:
 | `natural language processing` | domain | every fastText model (note 3) |
 | `text classification` | domain | a `supervised` fastText model (note 3) |
 | `product quantization` | hyperparameter `quantization` | a quantised fastText model (note 4) |
-| `raw pickle` | property `format_detail` | a PyTorch classic file that is a pickle, not a ZIP archive |
+| `raw pickle` | property `format_detail` | a PyTorch classic file opening with a pickle's protocol 2-5 marker; one opening with a ZIP signature is a ZIP archive, and one cut short is read as failed, `source-malformed` |
 
 ## Where each field goes
 
@@ -326,7 +326,7 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `raw_metadata_dropped` | any format, over the entry cap | that annotation's `truncatedKeyCount` and `maxEntries` |
 | `raw_metadata_unread` | GGUF, the pairs a header read in part did not reach | that annotation's `truncatedKeyCount` |
 | `extra_data`, `extra_lists` | HF | that annotation, `format` `huggingface` |
-| `provenance` | every format | `ai_AIPackage.comment` (`Metadata provenance: ...`) and/or a provenance `Annotation`, by `[tool.pitloom.provenance] format` |
+| `provenance` | every format | `ai_AIPackage.comment` (`Metadata provenance/2: ...`) and/or a provenance `Annotation`, by `[tool.pitloom.provenance] format` |
 | `format_info.model_format` | every format | the artifact-metadata annotation's `format` |
 | `format_info.format_version`, `framework`, `framework_version` | most formats | not written, and no provenance entry: SPDX 3.0.1 has no property for them |
 | `format_info.writing_tool`, `writing_tool_version` | ONNX (`producer_name`, `producer_version`) | a line of `ai_AIPackage.comment`, `Model file written by: <tool> <version>`, after the parameter-count line; the exporter or converter, not the model's producer |

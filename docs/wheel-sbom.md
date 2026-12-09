@@ -328,6 +328,8 @@ wheel's payload. What it covers follows the SBOM type:
   different things.
 - **Build** with `embed-wheel --project-dir`: the wheel as built, so it can
   differ from the hook's root for the same wheel.
+- An **sdist** (`loom project <sdist>`): none. The package element has no
+  `verifiedUsing`; each file of the archive keeps its own hashes.
 
 A wheel's `<name>-<version>.data/` directory (PEP 427: files installed outside
 `site-packages`, such as `scripts/`, `data/` and `headers/`) is payload, not

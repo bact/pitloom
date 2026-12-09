@@ -22,26 +22,34 @@ from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import check_graph_credentials
 from tests._linear_time import assert_linear_time
 
+#: The time a run takes depends on the operating system's clock and
+#: scheduler (tests/_linear_time.py): run on every OS.
+pytestmark = pytest.mark.platform
+
 _REFUSE = CredentialPolicy(refuse=True)
 
 #: Each long value holding no credential: the field holding it, its text of
-#: about *n* characters, and the short size timed (a run of about 10 ms; the
-#: ``@`` run ends at its first word, in under 1 ms, so it counts as 5 ms).
-_LONG: dict[str, tuple[str, Callable[[int], str], int]] = {
-    "url-path": ("software_homePage", lambda n: "https://h/" + "a" * n, 40_000),
-    "at-space-run": ("software_homePage", lambda n: "@ " * (n // 2), 200_000),
-    "id-colon-run": ("spdxId", lambda n: "urn:" + "x:" * (n // 2), 4_000),
+#: about *n* characters, the most the short size grows to (a run of 5 ms or
+#: more there), and whether it is too fast to time even so: the ``@`` run
+#: is scanned in linear time but fast (about 0.4 ms at 200k characters,
+#: 6.4 ms at 3.2M), under the floor at the short size, so its check is only
+#: that the run at sixteen times takes under 320 ms.
+_LONG: dict[str, tuple[str, Callable[[int], str], int, bool]] = {
+    "url-path": ("software_homePage", lambda n: "https://h/" + "a" * n, 160_000, False),
+    "at-space-run": ("software_homePage", lambda n: "@ " * (n // 2), 200_000, True),
+    "id-colon-run": ("spdxId", lambda n: "urn:" + "x:" * (n // 2), 16_000, False),
 }
 
 
 @pytest.mark.parametrize("shape", sorted(_LONG))
 def test_a_long_value_is_checked_in_linear_time(shape: str) -> None:
-    """Checking a value five times as long takes about five times as long
-    (a quadratic scan: twenty-five). The ratio, not a wall-clock bound, so
-    a slow or loaded runner cancels out; each time is the best of three, a
-    run under 5 ms counts as 5 ms, and a ratio over the bound is measured
-    again (at most three tries)."""
-    field, make, short = _LONG[shape]
+    """Checking a value sixteen times as long takes about sixteen times as
+    long (a quadratic scan: 256). The ratio, not a wall-clock bound
+    (tests/_linear_time.py)."""
+    field, make, short, floor_ok = _LONG[shape]
     assert_linear_time(
-        lambda text: check_graph_credentials([{field: text}], _REFUSE), make, short
+        lambda text: check_graph_credentials([{field: text}], _REFUSE),
+        make,
+        short,
+        floor_ok=floor_ok,
     )

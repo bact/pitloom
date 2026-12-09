@@ -99,7 +99,7 @@ def test_read_pytorch_pth_format(tmp_path: Path) -> None:
 
 
 def test_read_pytorch_raw_pickle_format_detail(tmp_path: Path) -> None:
-    # A file that is NOT a ZIP is treated as raw pickle.
+    # A file that opens with a pickle's PROTO opcode is a raw pickle.
     model_file = tmp_path / "model.pt"
     model_file.write_bytes(b"\x80\x02}q\x00.")  # minimal raw pickle (empty dict)
     with patch.dict("sys.modules", {"fickling": None, "fickling.fickle": None}):
@@ -205,31 +205,18 @@ def test_read_pytorch_zip_large_file_list() -> None:
     assert "property.archive_member_count" in provenance
 
 
-def test_read_pytorch_is_zipfile_oserror(tmp_path: Path) -> None:
-    """read_pytorch treats files raising OSError on zip check as raw pickle."""
-    fake_pt = tmp_path / "corrupt.pt"
-    fake_pt.write_bytes(b"\x80\x04\x95\x00\x00\x00\x00\x00\x00\x00\x00.")
-
-    with patch("zipfile.is_zipfile", side_effect=OSError("disk read error")):
-        meta = read_pytorch(fake_pt)
-        assert meta.properties.get("format_detail") == "raw pickle"
-
-
 def test_read_pytorch_corrupt_zip_raises_value_error(tmp_path: Path) -> None:
-    """A file that passes the ``zipfile.is_zipfile()`` signature check but
-    fails to actually open (truncated/corrupt central directory) must
+    """A file that opens with a ZIP signature but fails to actually open
+    (truncated/corrupt central directory) must
     raise ValueError, not propagate a bare zipfile.BadZipFile -- the same
     "Raises: ValueError" contract every sibling extractor honours for a
     whole-file-open failure."""
     fake_pt = tmp_path / "corrupt_zip.pt"
     fake_pt.write_bytes(b"PK\x03\x04truncated")
 
-    with patch("zipfile.is_zipfile", return_value=True):
-        with patch(
-            "zipfile.ZipFile", side_effect=_zipfile.BadZipFile("truncated archive")
-        ):
-            with pytest.raises(ValueError, match="Failed to read PyTorch"):
-                read_pytorch(fake_pt)
+    with patch("zipfile.ZipFile", side_effect=_zipfile.BadZipFile("truncated archive")):
+        with pytest.raises(ValueError, match="Failed to read PyTorch"):
+            read_pytorch(fake_pt)
 
 
 def test_read_pytorch_raw_pickle_open_oserror(tmp_path: Path) -> None:
@@ -242,10 +229,9 @@ def test_read_pytorch_raw_pickle_open_oserror(tmp_path: Path) -> None:
     fake_pt = tmp_path / "unreadable.pt"
     fake_pt.write_bytes(b"dummy")
 
-    with patch("zipfile.is_zipfile", return_value=False):
-        with patch.object(Path, "open", side_effect=OSError("permission denied")):
-            with pytest.raises(ValueError, match="Failed to read PyTorch"):
-                read_pytorch(fake_pt)
+    with patch.object(Path, "open", side_effect=OSError("permission denied")):
+        with pytest.raises(ValueError, match="Failed to read PyTorch"):
+            read_pytorch(fake_pt)
 
 
 def test_dotted_name_unrecognized_ast_node() -> None:
@@ -256,21 +242,20 @@ def test_dotted_name_unrecognized_ast_node() -> None:
 def test_read_pytorch_raw_pickle_with_class(tmp_path: Path) -> None:
     """read_pytorch records type_of_model from raw pickle with class name."""
     fake_pt = tmp_path / "model.pt"
-    fake_pt.write_bytes(b"dummy_bytes")
+    fake_pt.write_bytes(b"\x80\x02}q\x00.")  # a pickle opening: never loaded
 
-    with patch("zipfile.is_zipfile", return_value=False):
-        with patch(
-            "pitloom.extract.ai_model.pytorch._fickling_get_top_class",
-            return_value="torch.nn.Linear",
-        ):
-            meta = read_pytorch(fake_pt)
-            assert meta.type_of_model == "torch.nn.Linear"
-            entry = meta.provenance["type_of_model"]
-            assert entry.startswith(
-                "Source: model.pt | Kind: artifact-content | Asserter: originator"
-                " | Method: parsed | Tool: fickling"
-            )
-            assert entry.endswith(" | Basis: declared")
+    with patch(
+        "pitloom.extract.ai_model.pytorch._fickling_get_top_class",
+        return_value="torch.nn.Linear",
+    ):
+        meta = read_pytorch(fake_pt)
+    assert meta.type_of_model == "torch.nn.Linear"
+    entry = meta.provenance["type_of_model"]
+    assert entry.startswith(
+        "Source: model.pt | Kind: artifact-content | Asserter: originator"
+        " | Method: parsed | Tool: fickling"
+    )
+    assert entry.endswith(" | Basis: declared")
 
 
 def test_fickling_get_top_class_no_title_case_returns_none() -> None:

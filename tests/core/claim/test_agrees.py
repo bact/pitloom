@@ -72,7 +72,7 @@ _MATCH = Agreeing(
     basis="declared",
     method="matched",
     technique="license-text",
-    tool="licenseid==0.10.1",
+    tool="licenseid 0.10.1",
 )
 #: The ruled record of that entry (licences.md, "PR 7.3: the form").
 _MATCH_RECORD = {
@@ -82,7 +82,7 @@ _MATCH_RECORD = {
     "basis": "declared",
     "method": "matched",
     "technique": "license-text",
-    "tool": "licenseid==0.10.1",
+    "tool": "licenseid 0.10.1",
 }
 _PLAIN = Agreeing(
     source="CITATION.cff", kind="package-file", asserter="originator", basis="declared"

@@ -32,7 +32,7 @@ from pitloom.core.claim._records import (
     SourceRef,
 )
 
-_TOOL = "licenseid==0.10.1"
+_TOOL = "licenseid 0.10.1"
 _MANIFEST = SourceRef(label="pyproject.toml", kind="manifest", location="license")
 _LICENSE = SourceRef(label="LICENSE", kind="package-file")
 _LINKED = SourceRef(label="https://example.org/l", kind="linked-document")

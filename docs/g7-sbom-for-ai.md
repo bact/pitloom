@@ -113,7 +113,7 @@ The three build backends give the same result for the same project.
 - **A dependency's hash is only what its lock file or index states** (a
   SHA-256), never computed, so a dependency cannot meet a SHA-512 requirement
   such as BSI's. A project's own hash is a SHA-256 Merkle root over its files,
-  not the hash of a built archive.
+  not the hash of a built archive; an sdist's package gets none.
 - **No hash for a Hugging Face model.** A repository has many files; hashing them
   needs a request each. A local file always gets its SHA-256 and SHA-512.
 - **A model's inputs and outputs are only what its format states or implies.**

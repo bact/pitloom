@@ -62,7 +62,7 @@ _APACHE = Candidate(
     basis="declared",
     method="matched",
     technique="license-text",
-    tool="licenseid==0.10.0",
+    tool="licenseid 0.10.0",
     source=SourceRef(label="LICENSE", kind="package-file"),
     ref="urn:apache",
 )
@@ -145,7 +145,7 @@ def test_the_record_of_the_design_page_is_written_as_drawn() -> None:
                 "source": "LICENSE",
                 "status": "coexisting",
                 "technique": "license-text",
-                "tool": "licenseid==0.10.0",
+                "tool": "licenseid 0.10.0",
                 "value": "Apache-2.0",
             },
         ],

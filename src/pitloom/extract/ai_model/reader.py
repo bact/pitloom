@@ -43,7 +43,7 @@ from pitloom.extract.ai_model.hdf5 import read_hdf5
 from pitloom.extract.ai_model.keras import read_keras
 from pitloom.extract.ai_model.numpy import read_numpy
 from pitloom.extract.ai_model.onnx import read_onnx
-from pitloom.extract.ai_model.pytorch import read_pytorch
+from pitloom.extract.ai_model.pytorch import opens_pickle, opens_zip, read_pytorch
 from pitloom.extract.ai_model.pytorch_pt2 import read_pytorch_pt2
 from pitloom.extract.ai_model.safetensors import (
     SAFETENSORS_FORMAT_MAX_HEADER_BYTES,
@@ -125,12 +125,6 @@ SNIFF_BYTES: int = LFS_OPENING_BYTES
 _EXTENSION_TO_FORMAT: dict[str, AiModelFormat] = {
     ext: fmt for fmt in AiModelFormat.__members__.values() for ext in fmt.extensions
 }
-# What ``torch.save`` writes: a ZIP local header, or (legacy) a pickle opening
-# with the PROTO opcode and protocol 2..5. An archive with no member (an empty
-# ``np.savez``) opens with the end-of-central-directory record instead.
-_ZIP_SIGNATURES = (b"PK\x03\x04", b"PK\x05\x06")
-_PICKLE_PROTO_OPCODE = 0x80
-_PICKLE_PROTOCOLS = range(2, 6)
 _READERS: dict[AiModelFormat, Callable[[Path], AiModelMetadata]] = {
     info.format: info.reader for info in REGISTRY if info.reader is not None
 }
@@ -166,11 +160,6 @@ def _match_magic(header: bytes) -> AiModelFormat:
     return AiModelFormat.UNKNOWN
 
 
-def _is_zip(header: bytes) -> bool:
-    """Whether *header* opens a ZIP archive."""
-    return header[:4] in _ZIP_SIGNATURES
-
-
 def is_git_lfs_pointer(header: bytes) -> bool:
     """Whether *header* opens a Git LFS pointer: text standing in for a file
     not fetched, never a model whatever its suffix. The ``version`` line must
@@ -180,15 +169,12 @@ def is_git_lfs_pointer(header: bytes) -> bool:
 
 
 def _looks_like_pytorch(header: bytes) -> bool:
-    """Whether *header* opens a ZIP archive or a protocol 2..5 pickle.
+    """Whether *header* opens a ZIP archive or a protocol 2..5 pickle: what
+    ``torch.save`` writes (an archive, or a legacy pickle).
 
     A ``.pth`` can also be a Python path-configuration file (plain text).
     """
-    return _is_zip(header) or (
-        len(header) >= 2
-        and header[0] == _PICKLE_PROTO_OPCODE
-        and header[1] in _PICKLE_PROTOCOLS
-    )
+    return opens_zip(header) or opens_pickle(header)
 
 
 def _any(_header: bytes) -> bool:
@@ -202,9 +188,9 @@ def _any(_header: bytes) -> bool:
 # _match_magic). ONNX (protobuf) has no signature; HDF5 may start with a
 # userblock, which moves its signature to 512, 1024, ... bytes.
 _EXTENSION_ADMITS: dict[str, Callable[[bytes], bool]] = {
-    ".keras": _is_zip,
-    ".pt2": _is_zip,
-    ".npz": _is_zip,
+    ".keras": opens_zip,
+    ".pt2": opens_zip,
+    ".npz": opens_zip,
     ".pt": _looks_like_pytorch,
     ".pth": _looks_like_pytorch,
     ".onnx": _any,
