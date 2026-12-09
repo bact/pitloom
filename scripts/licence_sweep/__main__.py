@@ -7,7 +7,8 @@ every licence fact that moves.
 
 The corpus: the licence files of the test fixtures, of the installed
 distributions and of the sdist fixtures (file level), and the SBOMs of
-the fixture projects, the sdists, built cases (each a project and a
+the fixture projects, the project folders of ``real-world-extras`` and
+``real-world-locks``, the sdists, built cases (each a project and a
 wheel), one model folder and the installed environment (element level).
 Each tree runs in its own processes, ``PYTHONPATH`` pinned to its
 ``src``; no network, the creation time pinned.
@@ -26,7 +27,9 @@ Written to ``OUT``: ``manifest.jsonl`` (the corpus), ``base.jsonl`` and
 (the base tree's counters), ``typed.json`` and ``typed.txt`` (what the
 typed licence modules conclude over the installed distributions and
 the sdist roots, in each tree) and with two trees ``diff.json`` and
-``diff.txt`` (every record that moved, by kind of move, counts on top).
+``diff.txt`` (every record that moved, by kind of move, counts on top;
+``sbom bytes changed`` is any move of a document's bytes, a licence
+fact or not).
 The same trees and corpus write the same bytes. Stdout is ``KEY=VALUE``
 lines. Exit status: 1 when the sweep itself fails, else 0, whatever
 moved.

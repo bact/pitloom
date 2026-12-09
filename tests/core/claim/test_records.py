@@ -21,6 +21,7 @@ from pitloom.core.claim import _records
 from pitloom.core.claim._defaults import FIELD_DEFAULTS
 from pitloom.core.claim._problems import ClaimProblem
 from pitloom.core.claim._records import (
+    Agreeing,
     Candidate,
     ChangeSteps,
     Claim,
@@ -38,6 +39,7 @@ _SOURCE = SourceRef(label="LICENSE", kind="package-file")
 _MINIMAL: tuple[object, ...] = (
     SourceRef(label="pyproject.toml"),
     ChangeSteps(),
+    Agreeing(source="LICENSE"),
     Claim(field="license"),
     StandIn(field="name", technique="stand-in-name", value="unknown"),
     SourceOutcome(source=_SOURCE, outcome="failed"),
@@ -107,6 +109,7 @@ def test_claim_fields_cover_every_key() -> None:
         "note",
         "resolutions",
         "expansions",
+        "agrees",
     }
     names = {f.name for f in dataclasses.fields(Claim)}
     assert names == keys | {"field", "element"}

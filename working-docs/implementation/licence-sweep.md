@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -100,7 +100,9 @@ Kinds of move: record gained or lost; declared changed; concluded
 gained, lost or changed; conflict gained or lost; provenance key
 changed (a key appears on, or leaves, a role's licences); provenance
 value changed (same keys and licences, another value); root changed;
-stderr line changed; outcome changed; reading changed (per stated
+stderr line changed; SBOM bytes changed (the digest of the SBOM text,
+the working directory's path replaced as in stderr, so a change no
+record shows is still a move); outcome changed; reading changed (per stated
 value, `own` among them); detection changed (LicenseID's rows); typed
 conclusion changed; typed statement changed. A record can be listed
 under several.
@@ -133,11 +135,14 @@ commit; the `dist` one changes with every upgrade. Nothing under
 `tests/fixtures/aimodels/hostile/` is listed or opened (the walk does
 not enter it, and a path naming it is refused).
 
-SBOM targets, 90: 21 fixture projects, 21 sdists, 23 built cases each
+SBOM targets, 121: 21 fixture projects, the 9 project folders of
+`real-world-extras` and the 22 of `real-world-locks`, 21 sdists, 23
+built cases each
 as a project and as a wheel (no wheel is among the fixtures), one model
 folder (a safetensors fixture and an MIT text) and the installed
-environment. One target fails on every tree
-(`sampleproject-hatchling-dynver`, an invalid version on purpose).
+environment. Two targets fail on every tree
+(`sampleproject-hatchling-dynver`, an invalid version on purpose, and
+`locks:pipfile/requests-html-0.10.0`, a project with no name to read).
 
 ## Baseline on `main`
 

@@ -165,3 +165,32 @@ def outcome_mods_fixture(content_sweep: dict[str, ModuleType]) -> SimpleNamespac
     return SimpleNamespace(
         **{name: importlib.import_module(f"_cs_outcome_{name}") for name in names}
     )
+
+
+_REMOTE_MODULES = (
+    "_cs_project_rules",
+    "_cs_project_main",
+    "_cs_remote_env",
+    "_cs_remote_records",
+    "_cs_remote_rules",
+    "_cs_remote_classify",
+    "_cs_remote_hub",
+    "_cs_remote_pypi",
+    "_cs_remote_git",
+    "_cs_remote_corpus",
+    "_cs_remote_fake",
+    "_cs_remote_main",
+    "_cs_remote_driver",
+)
+
+
+@pytest.fixture(name="remote_sweep")
+def remote_sweep_fixture(
+    content_sweep: dict[str, ModuleType],
+) -> dict[str, ModuleType]:
+    """The sweep's modules with those of its remote-route mode
+    (``--remote``); unloaded with :func:`content_sweep_fixture`."""
+    loaded = dict(content_sweep)
+    for name in _REMOTE_MODULES:
+        loaded[name] = importlib.import_module(name)
+    return loaded

@@ -29,6 +29,7 @@ from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.claim import entry as ce
+from pitloom.core.installed_tool import versioned_tool
 from pitloom.core.legacy_entry import (
     PLAIN_FORM,
     LegacyForm,
@@ -100,7 +101,7 @@ def split_claim(claim: cm.Claim) -> cm.Claim:
 def backend_tool(distribution: str) -> str:
     """The ``Tool`` of a value a build backend's library read:
     *distribution* and its installed version (``flit-core 4.2.0``)."""
-    return f"{distribution} {version(distribution)}"
+    return versioned_tool(distribution, version(distribution))
 
 
 def project_url_field(label: str) -> str:

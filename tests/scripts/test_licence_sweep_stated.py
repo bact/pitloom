@@ -22,8 +22,9 @@ from licenseid import get_default_db_path
 
 import pitloom
 from pitloom.assemble.spdx3._deps_license_files import _UNNAMED_KINDS
-from pitloom.extract._core_metadata import core_metadata_license_with_source
+from pitloom.extract._core_metadata_license import core_metadata_license_with_source
 from pitloom.extract._license import classify_license
+from pitloom.extract._license_entries import file_origin
 from tests.licence_sweep_shared import dist as _dist
 from tests.licence_sweep_shared import element as _element
 
@@ -373,7 +374,7 @@ def test_what_the_metadata_states_is_what_pitloom_reads_no_file_for(
     for found in importlib.metadata.distributions():
         if "Name" not in found.metadata:
             continue
-        stated = core_metadata_license_with_source(found.metadata, "s")[0]
+        stated = core_metadata_license_with_source(found.metadata, file_origin("s"))[0]
         kind = classify_license(stated, warn=False)
         version = corpus.header(found.metadata, "Version")
         key = (counters.pep503(found.metadata["Name"]), version)

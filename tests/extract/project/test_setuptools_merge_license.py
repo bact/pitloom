@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core.field_conflict import conflict_candidates
 from pitloom.extract.project import read_project
 from pitloom.extract.project.setuptools import read_setuptools
 from tests.extract.project.test_setuptools_merge import write_project
@@ -135,10 +136,8 @@ def test_setuptools_licence(
     metadata, _ = read_setuptools(tmp_path, quiet=True)
     assert metadata.license_name == licence
     assert metadata.provenance.get("license") == source
-    candidates = metadata.field_conflicts.get("license")
-    assert (None if candidates is None else [c["value"] for c in candidates]) == (
-        conflict
-    )
+    candidates = conflict_candidates(metadata.field_conflicts.get("license", ()))
+    assert ([c["value"] for c in candidates] or None) == conflict
     if candidates:
         assert candidates[0]["source"] == source  # the winner first
 
@@ -163,10 +162,8 @@ def test_setup_py_overriding_a_real_value_is_a_conflict(
     write_project(tmp_path, _named(f"{section}{option} = {cfg}"), f"{option}={literal}")
     metadata, _ = read_setuptools(tmp_path, quiet=True)
     key = "version" if option == "version" else "requires_python"
-    candidates = metadata.field_conflicts.get(key)
-    assert (None if candidates is None else [c["value"] for c in candidates]) == (
-        conflict
-    )
+    candidates = conflict_candidates(metadata.field_conflicts.get(key, ()))
+    assert ([c["value"] for c in candidates] or None) == conflict
     if option == "python_requires":
         assert metadata.requires_python == (py or cfg)
     if candidates:
@@ -199,7 +196,7 @@ def test_an_installed_conflict_adds_to_the_setuptools_one(tmp_path: Path) -> Non
         encoding="utf-8",
     )
     metadata = read_project(tmp_path, quiet=True)[0]
-    candidates = metadata.field_conflicts["license"]
+    candidates = conflict_candidates(metadata.field_conflicts["license"])
     assert [c["value"] for c in candidates] == ["MIT", "Apache-2.0", "BSD-3-Clause"]
     assert candidates[2]["source"].startswith("Source: p.egg-info")
 
@@ -215,10 +212,8 @@ def test_a_different_setup_py_name_is_a_conflict(
     write_project(tmp_path, f"[metadata]\nname = {cfg_name}\n", f"name={py_name!r}")
     metadata, _ = read_setuptools(tmp_path, quiet=True)
     assert metadata.name == py_name
-    candidates = metadata.field_conflicts.get("name")
-    assert (None if candidates is None else [c["value"] for c in candidates]) == (
-        conflict
-    )
+    candidates = conflict_candidates(metadata.field_conflicts.get("name", ()))
+    assert ([c["value"] for c in candidates] or None) == conflict
 
 
 _CFG_AUTHOR = (

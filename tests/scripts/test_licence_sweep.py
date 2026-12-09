@@ -183,15 +183,36 @@ def test_targets_skip_the_hostile_folder_and_keep_two_sdists_apart(
     model.write_bytes(b"")
     (fixtures / "license-texts").mkdir()
     (fixtures / "license-texts" / "six-1.17.0-LICENSE").write_bytes(b"MIT\n")
+    # A folder of a real-world group is a project where it has a manifest.
+    for group, name, manifest in (
+        ("real-world-extras", "flit/e-1", "pyproject.toml"),
+        ("real-world-locks", "uv/k-1", "setup.cfg"),
+        ("real-world-locks", "uv/k-2", "setup.py"),
+        ("real-world-locks", "uv/notes", "README.md"),
+    ):
+        folder = fixtures / group / name
+        folder.mkdir(parents=True)
+        (folder / manifest).write_bytes(b"")
+        (folder / "LICENCE").write_bytes(b"one\n")
+    (fixtures / "real-world-extras" / "README.md").write_bytes(b"")
     found = targets.prepare(root, tmp_path / "work", cases=())
     assert [t.label for t in found] == [
         "env:installed",
+        "extras:flit/e-1",
+        "locks:uv/k-1",
+        "locks:uv/k-2",
         "model-folder:one-text",
         "project:one",
         "sdist:a/p-1.tar.gz",
         "sdist:p-1.tar.gz",
     ]
-    assert found[3].licence_files == ("COPYING", "NOTICE")
+    by_label = {t.label: t for t in found}
+    assert by_label["sdist:a/p-1.tar.gz"].licence_files == ("COPYING", "NOTICE")
+    extras = by_label["extras:flit/e-1"]
+    assert (extras.kind, extras.licence_files) == ("project", ("LICENCE",))
+    # A working copy, never the fixture itself.
+    assert Path(extras.path) == tmp_path / "work" / "real-world-extras/flit/e-1"
+    assert (Path(extras.path) / "pyproject.toml").is_file()
     # A fixture that is no archive stops the sweep with its own error.
     (fixtures / "a" / "q-1.tar.gz").write_bytes(b"no archive")
     error = sweep["_sweep_corpus"].SweepError
