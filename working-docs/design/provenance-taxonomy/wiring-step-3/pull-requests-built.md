@@ -237,4 +237,8 @@ Open, for the owner (the builder's pick first):
 | the 20 values with no entry left (`loom-plain`, `merge-fragments` cases) | outside step 3: given through the library or a hand-written fragment | a claim for a value the caller gives |
 | the fixture's licence | CC0-1.0, as the other generated fixtures | Apache-2.0, the repository's code licence |
 
+Also open: OP10 of [questions.md](questions.md#still-open), a table
+operator among other operators (a neural network feeding an ONNX-ML
+head is typed from its head node, `measured`); options there, no pick.
+
 Not checked: Windows and macOS (a dry read only); the hostile folder.

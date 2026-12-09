@@ -125,8 +125,8 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
 16. The standard `model_license` metadata property
     ([ONNX IR optional metadata](https://onnx.ai/onnx/repo-docs/IR.html#optional-metadata)).
 17. ONNX has no type-of-model field. A type is written only when a node of
-    the graph uses an ONNX-ML operator (domain `ai.onnx.ml`) that is a model
-    of one kind, by this table (proposed, to be confirmed):
+    the graph uses one of these ONNX-ML operators (domain `ai.onnx.ml`);
+    the operator gives the type word:
 
     | `op_type` in `ai.onnx.ml` | Type of model |
     | :------------------------ | :------------ |

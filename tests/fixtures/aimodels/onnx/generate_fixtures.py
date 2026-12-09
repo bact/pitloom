@@ -9,7 +9,7 @@ no kind of model) then a ``LinearClassifier``. No training data, nothing
 downloaded. Every field that could vary with the ``onnx`` release
 (``ir_version``, the opset, the producer) is set here and the message is
 serialised deterministically, so two runs write the same bytes
-(``tests/extract/ai_model/test_onnx_ml_fixture.py`` holds the committed
+(``tests/extract/ai_model/test_onnx_ml_type.py`` holds the committed
 file to that). Run from the repository root:
 
     python tests/fixtures/aimodels/onnx/generate_fixtures.py

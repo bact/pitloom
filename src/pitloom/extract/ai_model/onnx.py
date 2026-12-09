@@ -12,9 +12,10 @@ and the typed claims of the fields read).
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
-from typing import Any
+from types import MappingProxyType
+from typing import Any, Final
 
 from pitloom.core.ai_metadata import (
     AiModelFormat,
@@ -93,15 +94,17 @@ _ONNX_ML_DOMAIN = "ai.onnx.ml"
 # operator's own definition (onnx.defs, domain ai.onnx.ml). Only an
 # operator that is a model of one kind is listed: a pre- or post-processing
 # one (Scaler, Normalizer, LabelEncoder, ZipMap, ...) gives no type.
-_ONNX_ML_TYPES = {
-    "LinearClassifier": "linear model",
-    "LinearRegressor": "linear model",
-    "SVMClassifier": "support vector machine",
-    "SVMRegressor": "support vector machine",
-    "TreeEnsemble": "tree ensemble",
-    "TreeEnsembleClassifier": "tree ensemble",
-    "TreeEnsembleRegressor": "tree ensemble",
-}
+ONNX_ML_TYPES: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "LinearClassifier": "linear model",
+        "LinearRegressor": "linear model",
+        "SVMClassifier": "support vector machine",
+        "SVMRegressor": "support vector machine",
+        "TreeEnsemble": "tree ensemble",
+        "TreeEnsembleClassifier": "tree ensemble",
+        "TreeEnsembleRegressor": "tree ensemble",
+    }
+)
 
 
 def _dtype_name(elem_type: int, type_names: Any) -> str | None:
@@ -197,7 +200,7 @@ def _onnx_type_of_model(
     model: Any, label: str, provenance: dict[str, str]
 ) -> str | None:
     """The type the first ``graph.node`` entry (in the file's order) whose
-    operator is in :data:`_ONNX_ML_TYPES` gives, with its claim: looked up
+    operator is in :data:`ONNX_ML_TYPES` gives, with its claim: looked up
     from that node's ``op_type``. ``None``, and no claim, for a graph with
     no such node: the file then states no type, and none is guessed from
     its other operators. The opset *import* of the ONNX-ML domain is not
@@ -206,7 +209,7 @@ def _onnx_type_of_model(
     for index, node in enumerate(model.graph.node):
         if node.domain != _ONNX_ML_DOMAIN:
             continue
-        type_of_model = _ONNX_ML_TYPES.get(node.op_type)
+        type_of_model = ONNX_ML_TYPES.get(node.op_type)
         if type_of_model is not None:
             record_looked_up(
                 provenance, "type_of_model", label, f"/graph/node/{index}/op_type"

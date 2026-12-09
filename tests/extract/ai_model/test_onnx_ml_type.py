@@ -24,7 +24,7 @@ from typing import cast
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.extract.ai_model.onnx import read_onnx
+from pitloom.extract.ai_model.onnx import ONNX_ML_TYPES, read_onnx
 from tests.extract.ai_model.claim_spy import claim_of, spy_claims
 
 onnx = pytest.importorskip("onnx")
@@ -124,6 +124,8 @@ def test_each_operator_of_the_table_gives_its_word(
         # an ML operator outside the table: pre-processing, no kind of model
         (("Scaler", _ML),),
         (("Normalizer", _ML), ("ZipMap", _ML)),
+        # a blank operator names nothing
+        (("", _ML),),
         # an ML operator no release defines: no guess from its name
         (("NeuralNetworkClassifier", _ML),),
         # the table's operator name in another domain is another operator
@@ -138,6 +140,7 @@ def test_each_operator_of_the_table_gives_its_word(
     ids=[
         "scaler",
         "two-outside",
+        "blank-operator",
         "undefined",
         "default-domain",
         "other-domain",
@@ -200,6 +203,32 @@ def test_every_operator_of_the_table_is_an_onnx_ml_operator() -> None:
         if schema.domain == _ML
     }
     assert set(_TABLE) <= defined
+
+
+def test_the_table_here_is_the_reader_s_table() -> None:
+    """Drift guard, the other direction: a row added to (or dropped from)
+    the reader's table alone fails here, so the user page's table, spelt
+    out in :data:`_TABLE`, cannot fall behind the reader."""
+    assert dict(ONNX_ML_TYPES) == _TABLE
+
+
+def test_every_other_onnx_ml_operator_gives_no_type(tmp_path: Path) -> None:
+    """Each operator the installed ``onnx`` defines in ``ai.onnx.ml`` and
+    the table leaves out (``Binarizer``, ``OneHotEncoder``, ``ZipMap``,
+    ...: pre- and post-processing) gives no type and no entry."""
+    outside = sorted(
+        {
+            schema.name
+            for schema in onnx.defs.get_all_schemas_with_history()
+            if schema.domain == _ML
+        }
+        - set(_TABLE)
+    )
+    assert "OneHotEncoder" in outside  # the set read is not empty
+    for operator in outside:
+        meta = read_onnx(_save(tmp_path / f"{operator}.onnx", (operator, _ML)))
+        assert (operator, meta.type_of_model) == (operator, None)
+        assert _FIELD not in meta.provenance, operator
 
 
 def _build() -> Callable[[], bytes]:
