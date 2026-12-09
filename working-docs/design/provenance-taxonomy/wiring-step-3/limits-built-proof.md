@@ -21,7 +21,8 @@ shares) and the fix round (an I/O error wrapped by a reader, the `Note`
 form), on macOS, Python 3.10, base `main` 58205a29 (its `src` as `git
 archive` gives it), head: this tree. A third run, on macOS, base `main`
 6e81ce3d (after #715, the Hub route's claims, its run settings and
-reasons merged here), gave the same counts. Every run gave the counts
+reasons merged here), and a fourth against `main` 859c922e (after #723,
+the claim schema generator), gave the same counts. Every run gave the counts
 below; the `Note` quoted is the last run's. The other gates are the
 first run's unless they say otherwise.
 
@@ -64,7 +65,7 @@ The group the code names `control` is no control: it is a model read
 whole, no limit reached, compared `main` against this tree, and it
 differs in the two settings only (14 runs, 28 records, all
 `setting-added`). The true controls, run on 2026-12-09 after the fix
-round with `--same-tree`: `main` 51f218ee, then 6e81ce3d, against itself on the seven
+round with `--same-tree`: `main` 51f218ee, then 6e81ce3d and 859c922e, against itself on the seven
 whole-model cases (14 runs, 0 records differ), and this tree against
 itself on every case (90 runs, 0 records differ; exit 2 only because
 the guard below finds no difference of any class). The sweep fails (exit 2) when a class
@@ -95,15 +96,18 @@ Source: big.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: s
 The Hub route's limit notes changed form with this pull request (one
 writer, `Cap.note`), so the remote sweep was run too: `python
 scripts/content_sweep --remote --base MAIN --head TREE --out OUT`, base
-`main` 6e81ce3d, loopback servers only (macOS, Python 3.10, once). 144
+`main` 6e81ce3d, then 859c922e, loopback servers only (macOS, Python
+3.10, once each, the second after the classes were tightened: both
+reader settings new in a run, the unit kept). Each: 144
 runs on each tree, 264 differences, 0 unexplained, 0 inputs lost:
 `reader-settings` 256 (the two settings in the 128 runs that write a run
 record) and `limit-note-form` 8 (a Hub file over its cap and a dataset
 past the 20 lookups, four configurations each: `limit 1048576 bytes` is
 `model card, byte limit 1048576`, `limit 20 dataset lookups` is `Hub
 dataset lookup, dataset limit 20`). Control, this tree against itself:
-0 differences. The counter-examples (a number changed, a reason that is
-no limit, another segment changed, a setting not `fixed`) stay
+0 differences. The counter-examples (a number changed, a unit changed, a
+reason that is no limit, another segment changed, a setting not `fixed`,
+one reader setting alone) stay
 unexplained in `test_content_sweep_remote_classify_rest.py`.
 
 ## What the sweeps do not prove

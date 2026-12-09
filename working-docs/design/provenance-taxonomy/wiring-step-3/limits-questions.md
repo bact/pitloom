@@ -37,6 +37,7 @@ does today, not a recommendation.
 | 10 | A name cut at assembly | not built: bare `[over-cap]`, no record |
 | 11 | A limit reached before the read failed | one record, the failure's |
 | 12 | A wheel member whose copy to a temporary file fails | `failed`, `file-unreadable` |
+| 13 | The reader settings in a run that reads no model | written in every run |
 
 ## 1. A failure that is no broken file
 
@@ -141,11 +142,15 @@ a model over 1024 characters gives `WARNING: FORMAT=huggingface
 FILE=<repo>: larger than the 1024-character name cap; model name cut
 [over-cap]` and no record.
 
-- A: as built: the bare code until step 6 writes the Hub's outcomes, so
-  that a variant code always means a record (O-12).
-- B: a `partial` record for the Hub model now, with the variant code.
-- C: the variant code now, the record at step 6: a code without its
-  record for a while.
+GitHub PR 715 (merged) writes the Hub route's download and fetch-limit
+outcomes (a failed request, a refused address, a file over its cap, a
+dataset past the lookups), not these reader limits.
+
+- A: as built: the bare code and no record, so that a variant code
+  always means a record (O-12).
+- B: a `partial` record for the Hub model, with the variant code
+  `[over-cap/reader-field-limit]`.
+- C: the variant code without a record: a code without its record.
 
 ## 8. Two limits in one file
 
@@ -219,3 +224,30 @@ run: no full disk was made).
   the record changes its reason, the model file is not blamed.
 - C: no record: an `ERROR:` and a non-zero exit, no SBOM (a run that
   lost its scratch disk is not trustworthy).
+
+## 13. The reader settings in a run that reads no model
+
+Measured in review (read, `core/run_settings.RunSettings.written`):
+`reader_field_limit` and `reader_model_limit` are written, `fixed`, in
+every run record, a project run that meets no model included. `main`
+does the same for `model_extract_size` and `model_reader`. The owner
+ruled the Hub's two settings "A: only Hub runs" (2026-12-09,
+`wiring-step-6/rulings-after-build.md`). Example (run, 2026-12-09):
+`loom model` on `gguf/stories260K.gguf` writes six settings, the Hub's
+not among them; a project run writes the same six.
+
+- A: as built: every model setting in every run (each was in force,
+  whether or not a model was met).
+- B: every model setting only in a run that reads a model, the Hub's
+  pattern: the two new ones and `main`'s `model_extract_size` and
+  `model_reader` leave the run record of a run that meets no model.
+- C: only the two new ones only in a run that reads a model; `main`'s
+  two stay in every run.
+
+## A looseness of the check (not a question)
+
+`reasons_of_outcome("partial")` allows the whole class `limit`, so a
+record `Outcome: partial | Reason: over-reader-model-limit` passes the
+check, though a model limit means `refused` on the docs page (a reader's
+whole-model limit leaves nothing read). `main` has the same looseness for
+its limits (`over-model-extract-size` with `partial` passes too).

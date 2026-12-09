@@ -139,12 +139,12 @@ says it. A request to the Hub's API that failed names the source
 record's `hub_timeout`, 30 s),
 `access-denied` (HTTP 401 or 403) or `download-network-failed`. A dataset
 past the 20 looked up for one model is `refused` with reason
-`over-hub-fetch-limit` and `Note: Hub dataset lookup, dataset limit 20`. A file of the
-repository (a card, `config.json`) whose download failed is `failed` with
-`download-network-failed`; one whose address was refused, `refused` with
-`address-refused`; one over the fixed cap of its kind, `refused` with
-`over-hub-fetch-limit` and a note naming the limit (the run record's
-`hub_fetch_limit`). A file past a time limit, or over
+`over-hub-fetch-limit` and `Note: Hub dataset lookup, dataset limit 20`.
+A file of the repository (a card, `config.json`) whose download failed
+is `failed` with `download-network-failed`; one whose address was
+refused, `refused` with `address-refused`; one over the fixed cap of its
+kind, `refused` with `over-hub-fetch-limit` and a note naming the limit
+(the run record's `hub_fetch_limit`). A file past a time limit, or over
 `max-download-bytes`, records none.
 
 A source outcome
@@ -165,6 +165,8 @@ package, `Outcome: partial`, `Reason: entry-unusable`, the package in
 Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unusable | Note: click
 ```
 
-Nothing else writes one yet: a model after a wheel's budget is spent, a
-Hugging Face model, a dataset and any other source record none, and a
-missing source outcome does not mean a source was read in full.
+Nothing else writes one yet: a model after a wheel's scan budget is
+spent, a Hugging Face model whose name was cut at its limit or whose
+stated parameter count was over it (its `[over-cap]` line only), a name a model brings in cut when the SBOM is
+assembled, and any other source record none. A missing source outcome
+does not mean a source was read in full.

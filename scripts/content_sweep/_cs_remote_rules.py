@@ -39,6 +39,7 @@ __all__ = [
     "is_transparent",
     "note_form_changed",
     "part_source",
+    "reader_settings_new",
     "replaces",
     "same_source",
 ]
@@ -411,15 +412,16 @@ def replaces(line: str, refusal: str) -> bool:
     return project is not None and f"/project/{project.group(1)}/" in page
 
 
-_OLD_NOTE = re.compile(r"limit ([0-9]+) [A-Za-z][\w ]*")
-_NEW_NOTE = re.compile(r"[^,;|]+, [A-Za-z]+ limit ([0-9]+)")
+_OLD_NOTE = re.compile(r"limit ([0-9]+) ([A-Za-z]+)[\w ]*")
+_NEW_NOTE = re.compile(r"[^,;|]+, ([A-Za-z]+) limit ([0-9]+)")
 
 
 def note_form_changed(base: str, head: str) -> bool:
     """Whether the source outcomes *base* and *head* (an item or a comment
     line) differ only in the form of a limit's ``Note`` (:data:`NOTE_FORM`):
     every other segment equal, a reason ``over-...``, the old form
-    ``limit <n> <units>`` on the base, the new on the head, one number."""
+    ``limit <n> <units>`` on the base, the new on the head, one number and
+    one unit (the old one plural)."""
     old = claims_of_text(base.removeprefix(OUTCOME_LINE))[0]
     new = claims_of_text(head.removeprefix(OUTCOME_LINE))[0]
     notes = old.pop("note", ""), new.pop("note", "")
@@ -427,7 +429,20 @@ def note_form_changed(base: str, head: str) -> bool:
         return False
     before = _OLD_NOTE.fullmatch(as_text(notes[0]))
     after = _NEW_NOTE.fullmatch(as_text(notes[1]))
-    return bool(before and after and before.group(1) == after.group(1))
+    if before is None or after is None:
+        return False
+    unit = before.group(2).removesuffix("s")
+    return before.group(1) == after.group(2) and unit == after.group(1)
+
+
+def reader_settings_new(base: Any, head: Any, key: tuple[str, str, str]) -> bool:
+    """Whether *key* names a reader setting (:data:`READER_SETTING_NAMES`)
+    and its run record in *head* gained both, each ``fixed``, where *base*
+    held neither: one alone is not the ruled change."""
+    if key[2] not in READER_SETTING_NAMES:
+        return False
+    keys = [(key[0], RUN_SETTING_MAP, name) for name in READER_SETTING_NAMES]
+    return all(one not in base and head.get(one) == "fixed" for one in keys)
 
 
 def is_outcome(text: str) -> bool:

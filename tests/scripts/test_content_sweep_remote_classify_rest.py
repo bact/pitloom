@@ -278,8 +278,17 @@ def test_a_limit_note_in_its_new_form(remote_sweep: dict[str, ModuleType]) -> No
         ("limit 5 bytes", "model card, byte limit 5", "address-refused"),
         ("limit 5 bytes", "model card limit 5", "over-hub-fetch-limit"),
         ("cut at 5", "model card, byte limit 5", "over-hub-fetch-limit"),
+        ("limit 5 bytes", "model card, dataset limit 5", "over-hub-fetch-limit"),
+        ("limit 20 datasets", "Hub lookup, byte limit 20", "over-hub-fetch-limit"),
     ],
-    ids=["number-changed", "not-a-limit", "new-form-wrong", "old-form-wrong"],
+    ids=[
+        "number-changed",
+        "not-a-limit",
+        "new-form-wrong",
+        "old-form-wrong",
+        "unit-changed",
+        "unit-changed-back",
+    ],
 )
 def test_a_note_change_that_is_not_the_form_is_unexplained(
     remote_sweep: dict[str, ModuleType], old: str, new: str, reason: str
@@ -309,6 +318,16 @@ def test_the_reader_settings_are_fixed(remote_sweep: dict[str, ModuleType]) -> N
         ("reader-settings", "reader_field_limit"),
         ("reader-settings", "reader_model_limit"),
     ]
-    wrong = {("run", "run.setting", "reader_field_limit"): "1000 B"}
-    assert classes(remote_sweep, {}, wrong) == [("UNEXPLAINED", "reader_field_limit")]
+    wrong = {**head, ("run", "run.setting", "reader_field_limit"): "1000 B"}
+    assert {cls for cls, _ in classes(remote_sweep, {}, wrong)} == {"UNEXPLAINED"}
     assert {cls for cls, _ in classes(remote_sweep, head, {})} == {"UNEXPLAINED"}
+
+
+@pytest.mark.parametrize("name", ["reader_field_limit", "reader_model_limit"])
+def test_one_reader_setting_alone_is_unexplained(
+    remote_sweep: dict[str, ModuleType], name: str
+) -> None:
+    """Both are written in every run: one new without the other is not
+    the ruled change."""
+    one = {("run", "run.setting", name): "fixed"}
+    assert classes(remote_sweep, {}, one) == [("UNEXPLAINED", name)]

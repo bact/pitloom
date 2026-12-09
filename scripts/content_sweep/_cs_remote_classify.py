@@ -389,7 +389,7 @@ class _Run:
 
     def run_record(self, key: Key) -> None:
         if key[1] == r.RUN_SETTING_MAP and key not in self.base:
-            if key[2] in r.READER_SETTING_NAMES and self.head[key] == "fixed":
+            if r.reader_settings_new(self.base, self.head, key):
                 return self.add(r.READER_SETTINGS, key, "reader setting, fixed")
             if key[2] in r.HUB_SETTING_NAMES and self._hub_settings(key[0]):
                 self.add(r.HUB_SETTINGS, key, "Hub setting of a Hub run, in force")

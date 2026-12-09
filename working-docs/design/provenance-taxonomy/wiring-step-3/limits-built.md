@@ -185,7 +185,7 @@ own (question 1 of [limits-questions.md](limits-questions.md)).
 
 ## Open questions
 
-Twelve, each with an example and options, on their own page:
+Thirteen, each with an example and options, on their own page:
 [limits-questions.md](limits-questions.md). None of them is ruled.
 
 ## Facts, not questions
