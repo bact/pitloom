@@ -157,12 +157,13 @@ drawn (no `slot` key); a licence record reads
 `"slot": "declared_license"` and
 `"rule": {"concluded_license": "statements-agree"}`.
 
-Ruled, not built (read on `main` at 2ddbabf4): the slot constants
-`DECLARED_LICENSE_SLOT` and `CONCLUDED_LICENSE_SLOT` hold the SPDX
-names (`src/pitloom/core/claim/_vocab.py:388-390`); the docstring of
-`Candidate` says key `value-type` (`core/claim/_records.py:170`); the
-writers still write `candidates` and `dependency_version`
-([inventory.md](inventory.md)).
+Built since (2026-12-09, [pull-requests.md](pull-requests.md), row
+8.0a): the slot constants `DECLARED_LICENSE_SLOT` and
+`CONCLUDED_LICENSE_SLOT` hold `declared_license` and
+`concluded_license`; the docstring of `Candidate` says key
+`value_type`; the typed record prints and parses with the ruled words.
+Ruled, not built (read on `main` at 2ddbabf4): the writers still write
+`candidates` and `dependency_version` ([inventory.md](inventory.md)).
 
 ### The naming convention, restated
 
