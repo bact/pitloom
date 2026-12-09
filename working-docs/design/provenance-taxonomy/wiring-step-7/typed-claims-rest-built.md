@@ -167,7 +167,9 @@ itself (142 distributions).
 
 Pairs: 1,218 (CLI `project` 555, library `generate_project_sbom` 450,
 CLI `wheel` 138, library wheel read 69, CLI `env` 3, library
-environment 3). Result: @@RESULT@@
+environment 3). Result: all 1,218 equal, on the
+code of this pull request; 1,194 wrote an SBOM on both trees and 24
+ended in the same error on both; the inputs were unchanged afterwards.
 
 Not compared by a run of both trees: the Hatchling hook (no build was
 run; its in-process tests read Hatchling's own metadata of a project,
@@ -177,7 +179,9 @@ a lock file read online.
 
 The extended sweep was run on a copy of the corpus that holds the
 named fixture folders only (`projects`, the three `real-world-*`,
-`license-texts`, one model file): @@SWEEP@@
+`license-texts`, one model file): 121 targets (119 with an
+SBOM on both trees), 1,144 records per tree, the two record files
+byte-identical, 0 moves.
 
 ### The tests
 

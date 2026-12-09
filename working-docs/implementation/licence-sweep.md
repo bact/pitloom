@@ -135,11 +135,14 @@ commit; the `dist` one changes with every upgrade. Nothing under
 `tests/fixtures/aimodels/hostile/` is listed or opened (the walk does
 not enter it, and a path naming it is refused).
 
-SBOM targets, 90: 21 fixture projects, 21 sdists, 23 built cases each
+SBOM targets, 121: 21 fixture projects, the 9 project folders of
+`real-world-extras` and the 22 of `real-world-locks`, 21 sdists, 23
+built cases each
 as a project and as a wheel (no wheel is among the fixtures), one model
 folder (a safetensors fixture and an MIT text) and the installed
-environment. One target fails on every tree
-(`sampleproject-hatchling-dynver`, an invalid version on purpose).
+environment. Two targets fail on every tree
+(`sampleproject-hatchling-dynver`, an invalid version on purpose, and
+`locks:pipfile/requests-html-0.10.0`, a project with no name to read).
 
 ## Baseline on `main`
 
