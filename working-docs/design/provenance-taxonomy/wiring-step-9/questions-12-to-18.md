@@ -118,7 +118,7 @@ collision too: two members `a|b.gguf` and `a/b.gguf` of one wheel are
 written with one label today, recorded as a known loss in
 [flip-source-outcome.md](../wiring-step-2/flip-source-outcome.md)
 (wording read there: "a member name with a `|` is written with `/`").
-Built in #736, with one departure from point e: ONE sanitiser
+Built in #736, amending point e (ruled below): ONE sanitiser
 (`sanitize_provenance_text`, `core/provenance.py`) serves both one-line
 forms, today's and the claim string, and `provenance_json_text` every
 JSON record. Point e has the claim form's own sanitiser in `core/claim`
@@ -129,14 +129,15 @@ kept as `\u007c` (not `/`), its line ends and end spaces as `\uXXXX`
 function sits in `core/provenance.py` because `core/claim` imports that
 module (the reverse import is a cycle).
 
-**Open (owner): may today's form change before step 9.3a removes it?**
-
-| Option | What it means | Cost in code |
-| --- | --- | --- |
-| a. One sanitiser for both forms | the present build, recorded as an amendment of point e | none |
-| b. Today's form as `main` wrote it until 9.3a | the `a\|b` = `a/b` loss stays on today's lines until 9.3a (a licence element naming another file, measured in #736) | a second function, `main`'s sanitiser (`\|` to `/`, display escape only), called by `provenance_source`, `provenance_segment` and `provenance_note` (61 call lines in `src` go through these three); `parse_provenance_value` stops undoing escapes; `Fact.provenance` unchanged; the old-form expectations of #736 go back (about ten test files) and so does the `url-credentials.md` line on a `\|` in a password (not found then: a note is written in today's form) |
-
-No pick.
+**Ruled (owner, 2026-12-09): "A"**, to the option as put: "A. One
+escape rule (`|` for `|`, `\\` for `\`) in both text styles now; JSON
+holds the true name." Amendment to point e: one sanitiser serves both
+one-line forms, so today's form's text changes now, not at 9.3a. The two
+reasons put to the owner: option B kept a false source on today's lines
+(a licence element naming the other file, `src/pk/a|b.py` read as
+`src/pk/a/b.py`), and a credential URL with a `|` in its password was
+missed on read-back (a real `loom merge` run on `main` warned of the
+`\` case only). Built in #736.
 
 **Found, not ruled: two field NAMES that read alike on the comment
 line.** The comment writer escapes `;`, CR, LF and `:` in a field name

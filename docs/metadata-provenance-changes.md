@@ -37,6 +37,8 @@ record.
 | Conflict candidate `source` (name, version, dependency version) | `Source: setup.py \| Field: setup(name=...)` | `Source: setup.py \| Kind: manifest \| Location: name \| Asserter: originator \| Method: parsed \| Technique: call-keyword \| Basis: declared`; a licence candidate keeps the 0.25.2 form |
 | Unification record | `unification/1`, key `fragments` | `unification/2`, key `fragment` |
 | `Method:` words | `resolved_lockfile`, `pinned_requirements`, ... | a `Kind` or `Technique`: see [what the `method` values mean](metadata-provenance.md#what-the-method-values-mean) |
+| A `\|` or `\` in a value of a comment line (both forms) | `\|` replaced by `/`, so two names could read alike: `src/pk/a\|b.py` and `src/pk/a/b.py` both `Source: src/pk/a/b.py`; `\` written as it is | escaped, not replaced: `\|` as `\u007c`, `\` as `\\`, white space at either end as `\uXXXX`: `Source: src/pk/a\u007cb.py` |
+| The same value in a JSON statement (`legacy`, a claim record, a conflict candidate) | `\|` replaced by `/` (`src/pk/a/b.py`) | the exact value (`src/pk/a\|b.py`) |
 
 ## Keys
 
