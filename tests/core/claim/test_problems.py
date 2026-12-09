@@ -29,6 +29,7 @@ from pitloom.core.claim._check import (
     vocabulary_problems,
 )
 from pitloom.core.claim._check_conflict import conflict_problems
+from pitloom.core.claim._conflict_json import parse_conflict_statement
 from pitloom.core.claim._fields import FIELDS_SCHEMA_V2, parse_fields_statement_v2
 from pitloom.core.claim._problems import PROBLEM_CODES, ClaimProblem, problem
 from pitloom.core.claim._records import (
@@ -43,6 +44,7 @@ from pitloom.core.claim._records import (
 from pitloom.core.claim._string import parse_claim_string
 from tests.core.claim.test_check import BAD_CLAIMS
 from tests.core.claim.test_check_conflict import BAD_RECORDS
+from tests.core.claim.test_conflict_json_parse import BAD_CONFLICT_STATEMENTS
 from tests.core.claim.test_fields import BAD_STATEMENTS
 
 _RULES = frozenset({*(f"R{n}" for n in range(1, 17)), "one-tool", "grammar"})
@@ -86,6 +88,8 @@ def _every_bad_problem() -> list[ClaimProblem]:
         found += parse_claim_string(text, field="f").problems
     for statement in BAD_STATEMENTS.values():
         found += parse_fields_statement_v2(statement).problems
+    for conflict, _ in BAD_CONFLICT_STATEMENTS.values():
+        found += parse_conflict_statement(conflict).problems
     return found
 
 
@@ -185,6 +189,20 @@ def test_no_place_or_code_holds_text_of_the_value() -> None:
                     "both": {},
                 },
                 "legacy": {_MARK: _MARK, "both": {}},
+            }
+        ).problems,
+        *parse_conflict_statement(
+            {
+                "schema": v.CONFLICT_SCHEMA,
+                "kind": _MARK,
+                "field": _MARK,
+                "candidate": [
+                    {_MARK: _MARK, "status": _MARK, "value": 1, "package": _MARK},
+                    _MARK,
+                ],
+                "rule": {_MARK: 1},
+                "grade": [{_MARK: _MARK}, {"grade": _MARK, "pair": _MARK}],
+                "no_conclusion": 1,
             }
         ).problems,
     ]

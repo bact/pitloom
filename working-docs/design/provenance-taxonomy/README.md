@@ -217,8 +217,8 @@ mapping targets; none is written into an SBOM.
    singular". A value's kebab-case is checked in the code (problem
    `vocabulary-not-kebab`). The code's two slot constants
    (`DECLARED_LICENSE_SLOT`, `CONCLUDED_LICENSE_SLOT`, `core/claim/_vocab.py`)
-   still hold the SPDX names (`hasDeclaredLicense`, `hasConcludedLicense`)
-   until step 8 renames them.
+   hold `declared_license` and `concluded_license` since 2026-12-09
+   (before: the SPDX names `hasDeclaredLicense`, `hasConcludedLicense`).
 
    The keys written today (read in the code on 2026-12-09, held to it by
    `tests/core/claim/test_key_names.py`):
