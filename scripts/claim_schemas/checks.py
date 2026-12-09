@@ -48,6 +48,10 @@ BY_KEYWORD: Final[Mapping[str, str]] = {
     "technique-unregistered": "`enum` of the registered techniques",
     "technique-stand-in": "`enum` of the registered techniques, no stand-in",
     "rule-unknown": "`enum` of the selection and conclusion rules",
+    "change-empty": (
+        "`minItems` 1 of `change` refuses `change: []`, the one way a record "
+        "holds an empty change (the reader's code for it: `value-not-in-list`)"
+    ),
     "change-repeated": "`uniqueItems` of `change`",
     "location-not-several": "`minItems` 2 of a list `location`",
     "reason-unknown": "`enum` of `reason`",
@@ -102,7 +106,6 @@ NOT_SAID: Final[Mapping[str, str]] = {
     "vocabulary-not-kebab": _VOCABULARY,
     "value-in-two-lists": _VOCABULARY,
     "value-is-word-of-other": _VOCABULARY,
-    "change-empty": "a record writes no key for an empty change",
     "tool-differs": "a record writes one `tool`",
     "rule-repeated": "a JSON object holds a key once",
     "key-not-string": "a JSON key is a string",

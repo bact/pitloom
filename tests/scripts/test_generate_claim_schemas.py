@@ -60,7 +60,12 @@ def test_check_passes_from_the_command_line_whatever_the_hash_seed(seed: str) ->
     done = subprocess.run(  # nosec B603
         [sys.executable, str(cs.SCRIPT), "--check"],
         cwd=cs.ROOT,
-        env={**os.environ, "PYTHONHASHSEED": seed},
+        # The checkout's own code, not an install of another checkout.
+        env={
+            **os.environ,
+            "PYTHONHASHSEED": seed,
+            "PYTHONPATH": str(cs.ROOT / "src"),
+        },
         capture_output=True,
         check=False,
     )
@@ -170,9 +175,10 @@ def test_a_definition_is_one_table_cell(monkeypatch: pytest.MonkeyPatch) -> None
     [
         ("V2_STATEMENT_KEYS", cm.V2_STATEMENT_KEYS | {"more"}, "fields statement"),
         ("OUTCOME_KEY_ORDER", (*cm.OUTCOME_KEY_ORDER, "More"), "source outcome"),
+        ("KEY_ORDER", (*cm.KEY_ORDER, "More"), "claim record"),
         ("PROBLEM_CODES", {**cm.PROBLEM_CODES, "more": "R1"}, "problem code more"),
     ],
-    ids=["key", "outcome-key", "code"],
+    ids=["key", "outcome-key", "claim-key", "code"],
 )
 def test_a_name_the_generator_does_not_know_stops_the_script(
     name: str,

@@ -20,14 +20,14 @@ from __future__ import annotations
 
 from typing import Final
 
-from pitloom.assemble.spdx3._run_record_check import (
+from pitloom.assemble.spdx3.provenance import UNIFICATION_SCHEMA_URL
+from pitloom.assemble.spdx3.run_record_check import (
     DEFAULT_FIELDS,
     MAX_ID_CHARS,
     RUN_RECORD_KEYS,
     SCOPE_KEYS,
     SETTING_VALUE_SHAPES,
 )
-from pitloom.assemble.spdx3.provenance import UNIFICATION_SCHEMA_URL
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import (
     CANDIDATE_CLAIM_KEYS,

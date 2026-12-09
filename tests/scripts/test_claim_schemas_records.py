@@ -29,8 +29,8 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.assemble.spdx3._run_record import run_statement
-from pitloom.assemble.spdx3._run_record_check import run_record_is_valid
 from pitloom.assemble.spdx3.provenance import build_unification_annotation
+from pitloom.assemble.spdx3.run_record_check import run_record_is_valid
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement, parse_conflict_statement
 from pitloom.core.claim.entry import ClaimEntry, stand_in_text

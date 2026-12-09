@@ -19,6 +19,8 @@ a claim record) and :mod:`scripts.claim_schemas.checks`.
 
 from __future__ import annotations
 
+from typing import Final
+
 from pitloom.core import claim as cm
 from scripts.claim_schemas.parts import (
     TEXT,
@@ -29,12 +31,14 @@ from scripts.claim_schemas.parts import (
     holds,
     lacks,
     ordered,
+    same_keys,
     texts,
     when,
     words,
 )
 
 __all__ = [
+    "PLAIN_KEYS",
     "claim_properties",
     "claim_rules",
     "claim_schema",
@@ -43,6 +47,23 @@ __all__ = [
     "rule_words",
     "techniques",
 ]
+
+
+#: The keys of a claim record whose value is any string. A key of
+#: :data:`pitloom.core.claim.KEY_ORDER` that is neither here nor given a
+#: type in :func:`claim_properties` stops the generator.
+PLAIN_KEYS: Final[tuple[str, ...]] = (
+    "source",
+    "container",
+    "package",
+    "tool",
+    "budget",
+    "count",
+    "written",
+    "superseded",
+    "value",
+    "note",
+)
 
 
 def _written_methods() -> list[str]:
@@ -78,9 +99,15 @@ def own_methods() -> list[cm.MethodClass]:
 
 
 def claim_properties() -> Schema:
-    """Each key of a claim record with its type and closed list."""
-    properties: Schema = {key.lower(): TEXT for key in cm.KEY_ORDER}
-    properties.update(
+    """Each key of a claim record with its type and closed list, in the
+    order of :data:`pitloom.core.claim.KEY_ORDER`.
+
+    Raises:
+        ValueError: A key of the code is neither in :data:`PLAIN_KEYS` nor
+            given a type here, or one of them is not a key of the code.
+    """
+    typed: Schema = dict.fromkeys(PLAIN_KEYS, TEXT)
+    typed.update(
         {
             "asserter": words(cm.ASSERTERS),
             "basis": words(cm.BASES),
@@ -99,8 +126,10 @@ def claim_properties() -> Schema:
         }
     )
     for stem in sorted(cm.NUMBERED_KEYS):
-        properties[stem.lower()] = texts()
-    return properties
+        typed[stem.lower()] = texts()
+    keys = [key.lower() for key in cm.KEY_ORDER]
+    same_keys("claim record", typed, keys)
+    return {key: typed[key] for key in keys}
 
 
 def _pair_rules() -> list[Rule]:

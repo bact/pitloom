@@ -131,8 +131,6 @@ def test_a_claim_meets_the_schema_when_its_bounds_and_reason_are_right() -> None
 def test_a_claim_meets_the_schema_when_its_change_is_right() -> None:
     kinds: tuple[tuple[cm.ChangeKind, ...], ...] = (
         (),
-        (cm.CHANGE_FORM,),
-        (cm.CHANGE_RESPELLED,),
         (cm.CHANGE_FORM, cm.CHANGE_CUT),
         (cm.CHANGE_EXPANDED, cm.CHANGE_FORM),
         (cm.CHANGE_CUT, cm.CHANGE_CUT),
@@ -159,6 +157,25 @@ def test_a_claim_meets_the_schema_when_its_change_is_right() -> None:
         for location in (None, "a", ("a",), ("a", "b"))
     ]
     assert _disagreements(claims) == []
+
+
+@pytest.mark.parametrize("tool", [None, "t 1"], ids=["no-tool", "tool"])
+@pytest.mark.parametrize("kind", cm.CHANGE_KINDS)
+def test_each_change_kind_meets_the_schema_as_the_check_says(
+    kind: cm.ChangeKind, tool: str | None
+) -> None:
+    """One case per kind of the registry: the kinds that need a ``tool``
+    are the check's own, not a copy that can fall behind it."""
+    for written in (None, "w"):
+        claim = cm.Claim(
+            field="f",
+            source=cm.SourceRef(label="a", kind=cm.KIND_MANIFEST),
+            asserter=cm.ORIGINATOR,
+            tool=tool,
+            basis=cm.DECLARED,
+            change=cm.ChangeSteps(written=written, kinds=(kind,)),
+        )
+        assert _agrees(claim), claim
 
 
 def _record(field: str, candidate: cm.Candidate) -> cm.ConflictRecord:
