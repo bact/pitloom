@@ -45,11 +45,25 @@ Ruled R-c ([output-change-rulings.md](output-change-rulings.md), item 3).
 Built (branch `attribution-note-true-of-the-run`): the note "Fetched
 from AUTHORS" goes; a fetched text is a `read` claim of the file
 (`Kind: repository`, `Container:` the repository URL, `Rule:
-default-branch`, `Change: cut` past 64 KiB); a failed fetch is a
-`failed` outcome (`download-network-failed`, `download-timeout`); a
-composed sentence has no entry. The repository URL is written with its
-credentials masked and display controls escaped in the sentence, the
-claim and the outcome.
+default-branch`, `Change: cut` past 64 KiB, a character the cut splits
+dropped whole); a failed fetch is a `failed` outcome (`access-denied`
+for HTTP 401 or 403, as the Hub route records it, `download-timeout`,
+else `download-network-failed`); an HTTP 404, a repository without the
+file, is absent data, `unavailable`, with no record
+([../basis.md](../basis.md), "Outcome of a source": "`unavailable`
+stays silent (absent data is not an error)"); a composed sentence has no
+entry. The repository URL is written with its credentials masked and
+display controls escaped in the sentence, the claim and the outcome, and
+a line break in the sentence as `\u000a`.
+
+**Found, not fixed: a failed fetch says no line.** The Hub route says
+`WARNING: ... [download-network-failed]` or `[download-timeout]` for a
+failed file. Those catalogue entries list their routes (PyPI, a Hugging
+Face file, a Croissant document, the Hub API, Git) and what Pitloom did
+on each; a dependency's authors file is none of them, so reusing the
+code would widen its definition. The failure is recorded only as the
+outcome; a line needs a catalogue change (a route added to those
+entries, or a code of its own).
 
 **Not built, OPEN (owner): the run-record default `attribution_text`**
 (`sbom-tool`, `synthesized`, `template-composition`, `inferred`). The
@@ -73,6 +87,12 @@ check and write-out per default, and rule item 9 per value; (B) as A,
 but item 9 per field, with an entry for the composed value too
 (needs a claim with no source on the element); (C) no default: a
 composed sentence keeps no entry, and the user page says so (as built).
+An independent review of #739 confirmed the three blockers: items 2
+and 4 are mechanical changes to the shared run-record merge code (the
+union of kinds, `_run_record.py:207` `default_kinds` and its use at
+`_run_record_merge.py:134`; the accepted fields,
+`_run_record_check.py:76` `DEFAULT_FIELDS`); item 9 (per field or per
+value, a package with two contributor groups) needs the owner.
 
 **OPEN (owner): the reason of a cut authors file.** A `partial`
 outcome needs a `limit` reason. `over-hub-fetch-limit` is the Hub

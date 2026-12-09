@@ -12,19 +12,23 @@ The text is fetched from the repository host (``github.com``,
 guessed by extension, or the URL is not ``http(s)``. What happened is
 recorded, never assumed: a text fetched gets a ``read`` claim
 (:func:`authors_file_claim`); a fetch that failed gets a ``failed``
-outcome; a text Pitloom composes in its place gets no entry (the composed
-sentence is Pitloom's, with no source).
+outcome (``access-denied`` for HTTP 401 or 403, ``download-timeout``,
+else ``download-network-failed``); a file the host does not have (HTTP
+404) is absent data, ``unavailable``, and gets no record; a text Pitloom
+composes in its place gets no entry (the composed sentence is Pitloom's,
+with no source).
 
 See also: :mod:`pitloom.assemble.spdx3.deps_originator`, the one caller.
 """
 
 from __future__ import annotations
 
+import codecs
 import functools
 import http.client
 import urllib.request
 from typing import Final, NamedTuple
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 
 from pitloom.core import claim as cm
@@ -48,6 +52,12 @@ __all__ = [
 AUTHORS_FILE_CAP: Final = 64 * 1024
 _FIELD: Final = "attribution_text"
 _BRANCH: Final = "HEAD"
+#: The HTTP statuses of a request refused for want of access.
+_DENIED_STATUSES: Final = frozenset({401, 403})
+#: The HTTP status of a file the host does not have.
+_NOT_FOUND: Final = 404
+#: A line break in the sentence, written as the claim string writes it.
+_LINE_BREAKS: Final = str.maketrans({"\n": "\\u000a", "\r": "\\u000d"})
 
 
 class AuthorsFile(NamedTuple):
@@ -103,9 +113,15 @@ def authors_file_outcome(filename: str, repo_url: str, reason: str) -> cm.Source
     )
 
 
-def _failure_reason(exc: BaseException) -> str:
-    """``download-timeout`` for a fetch past its time, else
-    ``download-network-failed``."""
+def _failure_reason(exc: BaseException) -> str | None:
+    """Why a fetch failed: ``None`` for an HTTP 404 (the file is absent,
+    not a failure), ``access-denied`` for a 401 or 403, ``download-timeout``
+    for a fetch past its time, else ``download-network-failed``."""
+    if isinstance(exc, HTTPError):
+        if exc.code == _NOT_FOUND:
+            return None
+        if exc.code in _DENIED_STATUSES:
+            return cm.REASON_ACCESS_DENIED
     cause = exc.reason if isinstance(exc, URLError) else exc
     if isinstance(cause, TimeoutError):
         return cm.REASON_DOWNLOAD_TIMEOUT
@@ -168,7 +184,14 @@ def resolve_remote_authors_file(
     cut = len(content) > AUTHORS_FILE_CAP
     content = content[:AUTHORS_FILE_CAP]
     ctype, _ = guess_content_type(content, filename, method=content_type_detector)
-    return AuthorsFile(locator, ctype, content.decode("utf-8", errors="replace"), cut)
+    return AuthorsFile(locator, ctype, _decoded(content, cut), cut)
+
+
+def _decoded(content: bytes, cut: bool) -> str:
+    """*content* as UTF-8, a byte that is not written as U+FFFD; of a
+    *cut* text, a character the cut split is dropped whole, not replaced."""
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    return decoder.decode(content, final=not cut)
 
 
 def attribution(repo_url: str, filename: str, found: AuthorsFile) -> Attribution:
@@ -177,8 +200,10 @@ def attribution(repo_url: str, filename: str, found: AuthorsFile) -> Attribution
     claim; else the sentence Pitloom composes, with the outcome of a fetch
     that failed. *repo_url* is written with its credentials masked and its
     display controls escaped, in the sentence, the claim and the outcome
-    alike: the text is Pitloom's, not the source's."""
+    alike, and a line break in the sentence as the claim string writes it
+    (``\\u000a``): the text is Pitloom's, not the source's."""
     shown = escape_display_controls(sanitize_url(repo_url))
+    in_sentence = shown.translate(_LINE_BREAKS)
     if found.text:
         claim = authors_file_claim(filename, shown, found.cut)
         return Attribution(found.text, claim=claim)
@@ -187,6 +212,6 @@ def attribution(repo_url: str, filename: str, found: AuthorsFile) -> Attribution
         outcome = authors_file_outcome(filename, shown, found.failure)
     return Attribution(
         "Attribution: This package includes contributions from additional "
-        f"authors detailed in the {filename} file at {shown}.",
+        f"authors detailed in the {filename} file at {in_sentence}.",
         outcome=outcome,
     )

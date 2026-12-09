@@ -50,10 +50,12 @@ composes, `Attribution: This package includes contributions from
 additional authors detailed in the AUTHORS file at <repository URL>.`,
 with no entry: it has no source, and the run record states no default for
 it yet. A fetch that failed adds a source outcome of the file, `Outcome:
-failed` with `Reason: download-network-failed` or `download-timeout`. In
+failed` with `Reason: access-denied` (HTTP 401 or 403), `download-timeout`
+or `download-network-failed`; an HTTP 404 (the repository has no such file)
+adds none. A character the 64 KiB cut splits is dropped whole. In
 the sentence, the claim and the outcome, a credential in the repository URL
-is masked (`https://***:***@github.com/o/r`) and an invisible or bidi
-control is escaped.
+is masked (`https://***:***@github.com/o/r`) and a control character or
+bidi mark is escaped (a line break in the sentence as `\u000a`).
 
 The version claim follows the way the version was chosen
 ([Dependency sources and precedence](dependency-sources.md)):

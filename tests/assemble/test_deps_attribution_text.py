@@ -18,12 +18,14 @@ test_deps_enrichment_prefetch.py (the locator of each host).
 
 from __future__ import annotations
 
+import io
 import json
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from email.message import Message
 from typing import Any
 from unittest.mock import MagicMock, patch
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -175,21 +177,31 @@ def test_fetched_text_is_a_read_claim(size: int, cut: bool) -> None:
     assert "Fetched" not in json.dumps(statement) + comment
 
 
+def _http(code: int) -> Callable[[], Exception]:
+    return lambda: HTTPError(_REPO, code, "status", Message(), io.BytesIO(b""))
+
+
 @pytest.mark.parametrize(
     ("error", "reason"),
     [
-        (URLError("down"), cm.REASON_DOWNLOAD_NETWORK_FAILED),
-        (URLError(TimeoutError("slow")), cm.REASON_DOWNLOAD_TIMEOUT),
-        (TimeoutError("slow"), cm.REASON_DOWNLOAD_TIMEOUT),
+        (lambda: URLError("down"), cm.REASON_DOWNLOAD_NETWORK_FAILED),
+        (lambda: URLError(TimeoutError("slow")), cm.REASON_DOWNLOAD_TIMEOUT),
+        (lambda: TimeoutError("slow"), cm.REASON_DOWNLOAD_TIMEOUT),
+        (_http(401), cm.REASON_ACCESS_DENIED),
+        (_http(403), cm.REASON_ACCESS_DENIED),
+        (_http(500), cm.REASON_DOWNLOAD_NETWORK_FAILED),
     ],
-    ids=["network", "url-timeout", "timeout"],
+    ids=["network", "url-timeout", "timeout", "http-401", "http-403", "http-500"],
 )
-def test_failed_fetch_is_an_outcome(error: Exception, reason: str) -> None:
+def test_failed_fetch_is_an_outcome(
+    error: Callable[[], Exception], reason: str
+) -> None:
     """A failed fetch: the composed sentence, no entry, and a ``failed``
     outcome of the file with its reason."""
+    raised = error()
 
     def fail(*_args: Any, **_kwargs: Any) -> None:
-        raise error
+        raise raised
 
     package, statement, comment, spy = _run(fail)
     spy.assert_called_once()
@@ -204,6 +216,56 @@ def test_failed_fetch_is_an_outcome(error: Exception, reason: str) -> None:
     assert statement["source_outcome"] == [written]
     assert f"Source outcome/1: {written}" in comment
     assert "Fetched" not in json.dumps(statement) + comment
+
+
+def test_absent_file_is_no_failure() -> None:
+    """HTTP 404: the repository has no such file, absent data
+    (``unavailable``): the composed sentence, no entry and no outcome."""
+    raised = _http(404)()
+
+    def fail(*_args: Any, **_kwargs: Any) -> None:
+        raise raised
+
+    package, statement, comment, spy = _run(fail)
+    spy.assert_called_once()
+    assert package.software_attributionText == [_COMPOSED]
+    assert set(statement) == {"field", "kind", "schema"}
+    assert set(statement["field"]) == {"author"}
+    assert "Source outcome" not in comment
+
+
+@pytest.mark.parametrize(
+    ("char", "before"),
+    [("\u00e9", 1), ("\U0001f600", 2)],
+    ids=["two-bytes", "four-bytes"],
+)
+def test_cut_drops_a_split_character(char: str, before: int) -> None:
+    """A character the cut splits is dropped whole, never written as
+    U+FFFD; the text up to it is kept."""
+    body = b"a" * (AUTHORS_FILE_CAP - before) + char.encode() + b"tail"
+    assert len(char.encode()) > before  # the character straddles the cap
+    package, statement, _comment, _spy = _run(lambda *_a, **_k: _response(body))
+    assert package.software_attributionText == ["a" * (AUTHORS_FILE_CAP - before)]
+    assert statement["field"]["attribution_text"]["change"] == ["cut"]
+
+
+def test_bytes_not_utf8_are_replaced() -> None:
+    """A byte that is not UTF-8 inside a text read whole is U+FFFD, as
+    any other text read with replacement."""
+    package, _statement, _comment, _spy = _run(
+        lambda *_a, **_k: _response(b"ab\xffcd\xc3")
+    )
+    assert package.software_attributionText == ["ab\ufffdcd\ufffd"]
+
+
+def test_sentence_escapes_controls_in_the_url() -> None:
+    """A line break, an ESC and a bidi mark in the repository URL are
+    written escaped in the composed sentence."""
+    url = _REPO + "/a\nb\x1bc\u202ed"
+    package, _statement, _comment, _spy = _run(_no_fetch, repo_url=url, offline=True)
+    (sentence,) = package.software_attributionText
+    assert not {"\n", "\x1b", "\u202e"} & set(sentence)
+    assert f"{_REPO}/a\\u000ab\\u001bc\\u202ed." in sentence
 
 
 @pytest.mark.parametrize(

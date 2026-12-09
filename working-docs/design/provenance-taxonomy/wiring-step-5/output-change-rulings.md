@@ -94,7 +94,9 @@ The three questions the table raised, RULED (owner, 2026-12-09):
    composed sentence is a run-record default for `attribution_text`
    (`sbom-tool`, `synthesized`, `template-composition`, `inferred`); a
    fetched text gets its own read claim; a failed fetch is a source
-   outcome. Not built here: a follow-up PR; today's form kept;
+   outcome. Built in part (#739): the fetched claim and the failed
+   outcome; the run-record default is OPEN, see
+   [dependencies.md](dependencies.md#the-attribution-text-follow-up);
    `template-composition` stays registered.
 
 **OPEN, a suffix-only library's edge** (review of round 4): the SBOM

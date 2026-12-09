@@ -80,7 +80,9 @@ another page of this folder is from before that day. On `main` at
 c6f17f99 (2026-12-09) the output is in the claim form for content facts
 (#694) and source outcomes (#705, #728), model readers (#717, #726,
 #728), project metadata (#707), dependencies (#721, in part; the
-attribution-text follow-up open) and the remote routes (#715, in part;
+attribution-text follow-up built in part (#739): the fetched claim and
+the failed outcome; the run-record default is OPEN, see
+[dependencies.md](wiring-step-5/dependencies.md#the-attribution-text-follow-up)) and the remote routes (#715, in part;
 6.3, a Git address's commit and ref, left). Of licences, the
 output-neutral half is built (#709, #719) but for what
 [typed-claims-rest-built.md](wiring-step-7/typed-claims-rest-built.md#not-built)
