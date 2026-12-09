@@ -74,6 +74,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "licence_sweep")]
 
 # pylint: disable=wrong-import-position
 import _cs_constants as k  # noqa: E402
+from _cs_args import check_args, expected_kinds, expected_writers  # noqa: E402
 from _cs_corpus import Case, build_corpus, can_chmod, skipped_cases  # noqa: E402
 from _cs_deps_main import sweep as deps_sweep  # noqa: E402
 from _cs_diff import (  # noqa: E402
@@ -114,7 +115,6 @@ from _cs_shapes import (  # noqa: E402
 from _cs_writers import (  # noqa: E402
     DEFAULT_EXPECTED,
     UNREACHABLE,
-    WRITERS,
     missing_writers,
     writer_counts,
 )
@@ -144,8 +144,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--expect-kinds",
-        default=",".join(k.DEFAULT_EXPECTED),
-        help="kinds that need a base record, comma separated",
+        default=None,
+        help="kinds that need a base record, comma separated "
+        f"(default: {','.join(k.DEFAULT_EXPECTED)})",
     )
     parser.add_argument(
         "--expect-writers",
@@ -222,48 +223,6 @@ def _facts(runs: dict[str, RunFiles]) -> list[Fact]:
     return facts
 
 
-def _check_args(args: argparse.Namespace) -> list[str]:
-    """What is wrong with the arguments, one message each."""
-    problems = []
-    for label, root in (("--base", args.base), ("--head", args.head)):
-        if not (root / "src" / "pitloom").is_dir():
-            problems.append(f"{label}: no src/pitloom under {root}")
-    if args.base.resolve() == args.head.resolve() and not args.same_tree:
-        problems.append(
-            f"--base and --head are the same directory ({args.base}); "
-            "name the tree to compare, or give --same-tree"
-        )
-    if args.remote and (args.project or args.network):
-        problems.append("--remote goes with neither --project nor --network")
-    if args.dependencies and (args.remote or args.project):
-        problems.append("--dependencies goes with neither --remote nor --project")
-    if args.outcome and any((args.remote, args.project, args.dependencies)):
-        problems.append("--outcome goes with no other sweep mode")
-    if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
-        problems.append(f"--out: {args.out} is not an empty folder")
-    for flag, known, names in (
-        ("kinds", k.KINDS, _names(args.expect_kinds)),
-        ("writers", WRITERS, _expected_writers(args)),
-    ):
-        unknown = [n for n in names if n not in known]
-        if unknown:
-            problems.append(f"--expect-{flag}: unknown {','.join(unknown)}")
-    return problems
-
-
-def _expected_writers(args: argparse.Namespace) -> list[str]:
-    """The writers that need a record: those given, else the ones the corpus
-    reaches (W5 and W9 too with ``--network``)."""
-    if args.expect_writers is not None:
-        return _names(args.expect_writers)
-    return [*DEFAULT_EXPECTED, *(NETWORK_WRITERS if args.network else ())]
-
-
-def _names(text: str) -> list[str]:
-    """The comma separated names of an option, none for an empty one."""
-    return [name for name in text.split(",") if name]
-
-
 def _guard(args: argparse.Namespace, base_facts: list[Fact], planned: set[str]) -> None:
     """A sweep proves only what it recorded: fail unless the base side has
     a record of each kind and, with a provenance entry, of each writer
@@ -273,19 +232,19 @@ def _guard(args: argparse.Namespace, base_facts: list[Fact], planned: set[str]) 
     Raises:
         SweepError: a kind, a writer or a shape expected has none.
     """
-    kinds = missing_kinds(kind_counts(base_facts), _names(args.expect_kinds))
+    kinds = missing_kinds(kind_counts(base_facts), expected_kinds(args))
     if kinds:
         raise SweepError(
             f"no base record of kind {', '.join(kinds)}: the sweep proves nothing"
         )
-    writers = missing_writers(writer_counts(base_facts), _expected_writers(args))
+    writers = missing_writers(writer_counts(base_facts), expected_writers(args))
     if writers:
         raise SweepError(
             f"no base record with a provenance entry for writer "
             f"{', '.join(writers)}: the sweep proves nothing about it"
         )
     shapes = missing_shapes(
-        base_facts, expected_shapes(planned, _expected_writers(args))
+        base_facts, expected_shapes(planned, expected_writers(args))
     )
     if shapes:
         raise SweepError(
@@ -352,7 +311,7 @@ def _summary(
         byte_diffs(base, head),
         run_statuses({"base": base, "head": head}, expected),
         skipped,
-        uncovered_shapes(planned, skipped, _expected_writers(args)),
+        uncovered_shapes(planned, skipped, expected_writers(args)),
         lost_shapes(base_facts, head_facts),
         tuple(fetched_objects(results)) if args.network else (),
     )
@@ -483,7 +442,7 @@ def _info(data: Summary, network: bool = False) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the sweep; return the exit status."""
     args = _parser().parse_args(argv)
-    problems = _check_args(args)
+    problems = check_args(args)
     if problems:
         for problem in problems:
             sys.stderr.write(f"ERROR: {problem}\n")

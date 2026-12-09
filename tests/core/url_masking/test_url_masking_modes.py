@@ -16,8 +16,6 @@ this folder.
 
 from __future__ import annotations
 
-import time
-
 import pytest
 
 from pitloom.core.iri import NAMESPACE_CREDENTIALS
@@ -31,6 +29,7 @@ from pitloom.core.url_masking import (
 )
 from pitloom.core.url_masking._params import WHOLE_PARAM_RE, mask_param
 from pitloom.log_masking import UNSHOWN_MESSAGE, masked_text
+from tests._linear_time import assert_linear_time
 
 _PROSE = [
     "Open http://localhost:<port> in a browser. Questions: dev@example.org",
@@ -172,18 +171,28 @@ def test_the_given_path_masker_reads_a_parameter_after_a_second_question_mark() 
     assert WHOLE_PARAM_RE.sub(mask_param, "?a=b?token=T&c=1") == "?a=b?token=***&c=1"
 
 
-_DEEP = "ftp://u:S3CRET@h.invalid/x?" + "q=1?" * 1000 + "token=T0KEN"
+def _deep(n: int) -> str:
+    """A URL whose query holds *n* characters of ``?``-separated values."""
+    return "ftp://u:S3CRET@h.invalid/x?" + "q=1?" * (n // 4) + "token=T0KEN"
+
+
+_DEEP = _deep(4_000)
+
+
+def _read_deep(text: str) -> None:
+    """Every entry point on *text*: each finds and hides both secrets."""
+    assert holds_url_credentials(text)
+    shown = masked_given_path(text) + masked_text(text)
+    assert "S3CRET" not in shown and "T0KEN" not in shown
 
 
 def test_a_query_with_a_thousand_question_marks_is_read_without_nesting() -> None:
     """Nested reading is bounded: a value with more ``?`` than the limit is a
-    secret, so no entry point raises ``RecursionError`` and no secret stays."""
-    started = time.perf_counter()
-    assert holds_url_credentials(_DEEP)
-    shown = masked_given_path(_DEEP) + masked_text(_DEEP)
-    assert "S3CRET" not in shown and "T0KEN" not in shown
+    secret, so no entry point raises ``RecursionError`` and no secret stays;
+    and its time grows linearly with the count of ``?`` (tests/_linear_time.py)."""
+    _read_deep(_DEEP)
     holds_url_credentials("https://h/?r=" * 1000)
-    assert time.perf_counter() - started < 5
+    assert_linear_time(_read_deep, _deep, 16_000)
 
 
 def test_the_log_text_of_a_failing_masker_is_a_fixed_text(

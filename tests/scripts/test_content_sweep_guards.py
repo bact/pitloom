@@ -205,7 +205,53 @@ def test_one_directory_given_as_both_trees_is_refused_unless_said(
     argv = ["--base", str(other), "--head", str(REPO), "--out", str(tmp_path / "y")]
     # Two trees: the pair is not refused.
     parsed = main._parser().parse_args(argv)  # pylint: disable=protected-access
-    assert main._check_args(parsed) == []  # pylint: disable=protected-access
+    assert main.check_args(parsed) == []
+
+
+_NET = "--network goes with none of --project, --dependencies, --outcome"
+_SCRATCH = "--scratch-inputs goes only with --project or --dependencies"
+_ONLY = (
+    ": only the content-facts sweep reads it, not --project, --dependencies, "
+    "--outcome or --remote"
+)
+
+
+@pytest.mark.parametrize(
+    ("flags", "problem"),
+    [
+        (["--outcome", "--network"], _NET),
+        (["--dependencies", "--network"], _NET),
+        (["--project", "--network"], _NET),
+        (["--scratch-inputs", "s"], _SCRATCH),
+        (["--scratch-inputs", "s", "--outcome"], _SCRATCH),
+        (["--scratch-inputs", "s", "--remote"], _SCRATCH),
+        (["--scratch-inputs", "s", "--network"], _SCRATCH),
+        (["--network"], None),
+        (["--outcome", "--expect-diff"], "--expect-diff" + _ONLY),
+        (["--remote", "--expect-shape-loss"], "--expect-shape-loss" + _ONLY),
+        (["--project", "--expect-kinds", ""], "--expect-kinds" + _ONLY),
+        (
+            ["--dependencies", "--expect-writers", "W1", "--expect-diff"],
+            "--expect-writers, --expect-diff" + _ONLY,
+        ),
+        (["--expect-kinds", "", "--expect-diff", "--expect-shape-loss"], None),
+        (["--project", "--scratch-inputs", "s"], None),
+        (["--dependencies", "--scratch-inputs", "s"], None),
+    ],
+    ids=lambda v: "-".join(v).replace("--", "") if isinstance(v, list) else None,
+)
+def test_a_flag_its_mode_does_not_read_is_refused_not_ignored(
+    content_sweep: dict[str, ModuleType],
+    tmp_path: Path,
+    flags: list[str],
+    problem: str | None,
+) -> None:
+    main = content_sweep["main"]
+    argv = ["--base", str(REPO), "--same-tree", "--out", str(tmp_path / "o")]
+    parsed = main._parser().parse_args(  # pylint: disable=protected-access
+        [*argv, *flags]
+    )
+    assert main.check_args(parsed) == ([problem] if problem else [])
 
 
 def test_the_writers_the_corpus_cannot_reach_are_said_on_every_run(
