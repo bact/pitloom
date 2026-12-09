@@ -163,7 +163,7 @@ def test_fasttext_get_args_failure_logs_and_returns_empty(
     mock_model.get_labels.assert_not_called()
     assert meta.outputs == []
     (message,) = [r.getMessage() for r in caplog.records if "getArgs" in r.message]
-    assert "properties.labels, outputs" in message
+    assert "properties.label, outputs" in message
 
 
 def test_fasttext_get_labels_failure_logs_and_returns_empty_outputs(
@@ -185,8 +185,8 @@ def test_fasttext_get_labels_failure_logs_and_returns_empty_outputs(
             meta = read_fasttext(model_file)
 
     assert meta.outputs == []
-    assert "labels" not in meta.properties
-    assert any("labels" in r.message for r in caplog.records)
+    assert "label" not in meta.properties
+    assert any("label" in r.message for r in caplog.records)
 
 
 def test_fasttext_basic_extraction(tmp_path: Path) -> None:
@@ -262,7 +262,7 @@ def test_fasttext_supervised_with_labels(tmp_path: Path) -> None:
 
     assert meta.type_of_model == "supervised"
     assert meta.properties["lossName"] == "softmax"
-    assert json.loads(meta.properties["labels"]) == ["__label__pos", "__label__neg"]
+    assert json.loads(meta.properties["label"]) == ["__label__pos", "__label__neg"]
 
 
 @pytest.mark.parametrize(
@@ -285,9 +285,9 @@ def test_fasttext_labels_json_round_trip(tmp_path: Path, labels: list[str]) -> N
     )
     with patch.dict("sys.modules", {"fasttext": mock_fasttext}):
         meta = read_fasttext(model_file)
-    assert json.loads(meta.properties["labels"]) == labels
+    assert json.loads(meta.properties["label"]) == labels
     if any(ord(c) > 127 for label in labels for c in label):
-        assert "ดี" in meta.properties["labels"]
+        assert "ดี" in meta.properties["label"]
 
 
 def test_fasttext_label_over_the_cap_keeps_the_count(
@@ -307,9 +307,9 @@ def test_fasttext_label_over_the_cap_keeps_the_count(
     assert record.getMessage() == (
         f"FILE={model_file}: larger than the 4096-byte label cap; no label recorded"
     )
-    assert "labels" not in meta.properties
-    assert "labels" not in meta.raw_metadata
-    assert "property.labels" not in meta.provenance
+    assert "label" not in meta.properties
+    assert "label" not in meta.raw_metadata
+    assert "property.label" not in meta.provenance
     assert meta.outputs == [{"name": "label_probabilities", "shape": [2]}]
 
 
@@ -358,7 +358,7 @@ def test_fasttext_labels_and_classification_only_when_supervised(
         meta = read_fasttext(model_file)
 
     assert mock_model.get_labels.called is labels_read
-    assert ("labels" in meta.properties) is labels_read
+    assert ("label" in meta.properties) is labels_read
     assert bool(meta.outputs) is labels_read
     assert meta.domain == domain
     assert meta.type_of_model == model_name
@@ -457,7 +457,7 @@ def test_fasttext_no_get_labels_method_returns_empty_outputs(
         meta = read_fasttext(model_file)
 
     assert meta.outputs == []
-    assert "labels" not in meta.properties
+    assert "label" not in meta.properties
 
 
 def test_fasttext_no_name_or_description(tmp_path: Path) -> None:

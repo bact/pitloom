@@ -89,7 +89,7 @@ def read_keras(model_path: Path) -> AiModelMetadata:
 
     Reads:
 
-    - The ZIP structure: member names -> ``properties["archive_contents"]``,
+    - The ZIP structure: member names -> ``properties["archive_content"]``,
       their number -> ``properties["archive_member_count"]``.
     - ``metadata.json``: ``keras_version`` ->
       :attr:`~AiModelMetadata.framework_version`; ``date_saved`` -> properties.

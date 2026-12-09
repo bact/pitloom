@@ -216,7 +216,7 @@ def test_the_keras_entries(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> 
     )
     assert {k: provenance[k] for k in expected} == expected
     assert set(provenance) - set(expected) == {
-        "property.archive_contents",
+        "property.archive_content",
         "property.archive_member_count",
     }
     assert meta.format_info.framework_version == META["keras_version"]

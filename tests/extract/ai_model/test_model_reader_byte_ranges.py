@@ -77,30 +77,33 @@ def test_a_gguf_header_count_is_at_its_bytes(
     assert str(value) == str(meta.properties[key.removeprefix("property.")])
 
 
+#: A CRFsuite header built from its layout (``crf1d_model.c``,
+#: ``header_t``), every field a different value, so a range one field off
+#: reads another value: magic, file size, model type, version, then the
+#: counts of features, labels and attributes.
+_CRF_HEADER = struct.pack("<4sI4sIIII", b"lCRF", 999, b"FOMC", 100, 11, 22, 33)
+
+
 @pytest.mark.parametrize(
-    ("key", "label", "start", "end"),
+    ("key", "label", "start", "end", "value"),
     [
-        ("property.model_type", "type", 8, 11),
-        ("property.num_labels", "num_labels", 20, 23),
-        ("property.num_attributes", "num_attrs", 24, 27),
+        ("property.model_type", "type", 8, 11, b"FOMC"),
+        ("property.num_labels", "num_labels", 20, 23, struct.pack("<I", 22)),
+        ("property.num_attributes", "num_attrs", 24, 27, struct.pack("<I", 33)),
     ],
 )
 def test_a_crfsuite_header_field_is_at_its_bytes(
-    key: str, label: str, start: int, end: int
+    key: str, label: str, start: int, end: int, value: bytes
 ) -> None:
+    """The reader's location (taken from a fixture's claims) names the
+    bytes the layout gives the field, in a header whose fields differ."""
     path = _CRF / "minimal.model"
     if not path.is_file():
         pytest.skip("minimal.model is not on disk")
-    data = path.read_bytes()
     meta = read_crfsuite(path)
     location = _location(meta.provenance[key])
     assert location == f"header/{label}[bytes {start}-{end}]"
-    raw = _bytes_of(data, location, "header", label)
-    value = meta.properties[key.removeprefix("property.")]
-    if label == "type":
-        assert raw.decode("ascii") == value
-    else:
-        assert struct.unpack("<I", raw) == (int(value),)
+    assert _bytes_of(_CRF_HEADER, location, "header", label) == value
     assert _location(meta.provenance["property.num_features"]) == "FEAT/num"
 
 

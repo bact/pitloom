@@ -75,7 +75,7 @@ def test_the_flag_decides_quantization_and_qout(
     target = "pitloom.extract.ai_model.fasttext._load_fasttext_model"
     with patch(target, return_value=(model, 12)):
         meta = read_fasttext(_SENTIMENT)
-    assert meta.hyperparameters["dim"] == 21 and meta.properties["labels"]
+    assert meta.hyperparameters["dim"] == 21 and meta.properties["label"]
     warnings = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
     if is_quant is True:
         assert meta.quantization == "product quantization"

@@ -30,7 +30,7 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.extract.ai_model import _gguf_datasets
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.messages.files import Cap
-from tests.extract.ai_model.entry_text import legacy, of_facets, stated
+from tests.extract.ai_model.entry_text import implied, of_facets, stated
 from tests.extract.ai_model.gguf_builders import (
     BOOL,
     STRING,
@@ -130,7 +130,8 @@ def test_numbered_entries_are_trained_on_datasets(tmp_path: Path) -> None:
 
 #: A name picked out of the URL at ``repo_url``.
 _HUB = of_facets(_F, _URL_KEY, ("originator", "parsed", "url-path", "declared", ()))
-_HUB_PAGE = legacy(_F, _URL_KEY, "hub_dataset_id")  # composed: today's form
+#: The page built from the id at ``repo_url``: no ``Written`` (Q-d, A).
+_HUB_PAGE = implied(_F, _URL_KEY, "identifier-composition")
 
 
 def test_an_entry_gguf_py_wrote_is_named_by_its_hub_id(tmp_path: Path) -> None:

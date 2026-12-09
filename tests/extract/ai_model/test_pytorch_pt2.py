@@ -77,8 +77,8 @@ def test_read_pytorch_pt2_archive_contents_in_properties(tmp_path: Path) -> None
     model_file = tmp_path / "model.pt2"
     model_file.write_bytes(_make_pt2_zip({"version": b"2", "model.pte": b"\x00" * 8}))
     meta = read_pytorch_pt2(model_file)
-    assert "archive_contents" in meta.properties
-    assert "version" in meta.properties["archive_contents"]
+    assert "archive_content" in meta.properties
+    assert "version" in meta.properties["archive_content"]
 
 
 def test_read_pytorch_pt2_metadata_json_name(tmp_path: Path) -> None:
@@ -310,8 +310,8 @@ def test_read_pytorch_pt2_model_json_inputs_outputs(tmp_path: Path) -> None:
     graph = {
         "graph_module": {
             "graph": {
-                "inputs": [{"as_tensor": {"name": "x"}}],
-                "outputs": [{"as_tensor": {"name": "out"}}],
+                "input": [{"as_tensor": {"name": "x"}}],
+                "output": [{"as_tensor": {"name": "out"}}],
             },
             "signature": {
                 "input_specs": [{"user_input": {"arg": {"as_tensor": {"name": "x"}}}}],
@@ -420,9 +420,9 @@ def test_read_pt2_zip_large_file_list() -> None:
 
     res = _read_pt2_zip(mock_zf, "test.pt2")
     properties = res[5]
-    assert "... (25 total)" in properties["archive_contents"]
+    assert "... (25 total)" in properties["archive_content"]
     raw = res[9]
-    assert raw["raw_metadata"]["archive_contents"] == [
+    assert raw["raw_metadata"]["archive_content"] == [
         f"entry_{i}.bin" for i in range(20)
     ]
     assert (

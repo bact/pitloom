@@ -20,9 +20,11 @@ from __future__ import annotations
 from typing import Final
 
 __all__ = [
+    "ARCHIVE_CONTENT_PROPERTY",
     "DATASET_KEY",
     "HYPERPARAMETER_PREFIX",
     "INPUT_KEY",
+    "LABEL_PROPERTY",
     "OUTPUT_KEY",
     "PROPERTY_PREFIX",
     "property_key",
@@ -38,6 +40,12 @@ OUTPUT_KEY: Final = "output"
 HYPERPARAMETER_PREFIX: Final = "hyperparameter"
 #: The prefix of a property's key (``properties``).
 PROPERTY_PREFIX: Final = "property"
+
+#: Pitloom's own names of a property that holds a list, singular in the
+#: artifact-metadata record and in its provenance key alike (owner,
+#: 2026-12-09): a model's labels and an archive's member listing.
+LABEL_PROPERTY: Final = "label"
+ARCHIVE_CONTENT_PROPERTY: Final = "archive_content"
 
 
 def property_key(name: str) -> str:

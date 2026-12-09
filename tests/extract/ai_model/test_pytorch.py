@@ -86,8 +86,8 @@ def test_read_pytorch_archive_contents_in_properties(tmp_path: Path) -> None:
     )
     with patch.dict("sys.modules", {"fickling": None, "fickling.fickle": None}):
         meta = read_pytorch(model_file)
-    assert "archive_contents" in meta.properties
-    assert "archive/data.pkl" in meta.properties["archive_contents"]
+    assert "archive_content" in meta.properties
+    assert "archive/data.pkl" in meta.properties["archive_content"]
 
 
 def test_read_pytorch_pth_format(tmp_path: Path) -> None:
@@ -168,7 +168,7 @@ def test_read_pytorch_zip_inspect_failure_logs_and_continues(
 
     assert type_of_model is None
     assert "type_of_model" not in provenance
-    assert "archive_contents" in properties
+    assert "archive_content" in properties
     assert any("archive/data.pkl" in r.message for r in caplog.records)
 
 
@@ -196,9 +196,9 @@ def test_read_pytorch_zip_large_file_list() -> None:
     mock_zf.namelist.return_value = [f"file_{i}.bin" for i in range(25)]
 
     _, properties, raw_metadata, provenance, _ = _read_pytorch_zip(mock_zf, "model.pt")
-    assert "... (25 total)" in properties["archive_contents"]
+    assert "... (25 total)" in properties["archive_content"]
     raw = raw_metadata["raw_metadata"]
-    assert raw["archive_contents"] == [f"file_{i}.bin" for i in range(20)]
+    assert raw["archive_content"] == [f"file_{i}.bin" for i in range(20)]
     assert properties["archive_member_count"] == "25"
     assert raw["archive_member_count"] == "25"
     assert raw_metadata["raw_metadata_types"] == {"archive_member_count": "integer"}

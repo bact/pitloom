@@ -221,6 +221,9 @@ def test_the_line_of_a_class(classes: ModuleType, tmp_path: Path) -> None:
     ("key", "older"),
     [
         ("property.a.b", "properties.a.b"),
+        ("property.label", "properties.labels"),
+        ("property.archive_content", "properties.archive_contents"),
+        ("hyperparameter.label", "hyperparameters.label"),
         ("hyperparameter.k", "hyperparameters.k"),
         ("originator", "originators"),
         ("input", "inputs"),

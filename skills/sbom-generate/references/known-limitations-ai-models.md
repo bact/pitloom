@@ -177,7 +177,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   or YAML `"\ud800"`), which UTF-8 cannot hold: `WARNING: FORMAT=<fmt>
   FILE=<path>: lone surrogates written as \uXXXX [text-malformed]`
   (`messages.md` links the page that says what to tell the user).
-- A CRFsuite or fastText model with no `labels` but a `num_labels` (or an
+- A CRFsuite or fastText model with no `label` but a `num_labels` (or an
   `outputs` shape) had a label over 4 KiB: then none is recorded, and a
   CRFsuite model gets no generated description. `WARNING: FORMAT=<fmt>
   FILE=<path>: larger than the 4096-byte label cap; no label recorded`. A
@@ -212,9 +212,9 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   kind of model that is, so it is left unset, silently. Otherwise it is
   `neural network` (the ONNX-ML opset import alone does not count).
 - Reading values back from the `artifact-metadata` annotation (`/2`):
-  collections (`labels`, shapes) are JSON arrays, scalars are text, and
+  collections (`label`, shapes) are JSON arrays, scalars are text, and
   `valueTypes` names the type of each (`integer`, `float`, `boolean`).
-  fastText `labels` is a JSON array too, so parse it, do not split on
+  fastText `label` is a JSON array too, so parse it, do not split on
   commas. A `truncated` or `maxEntries` key means entries were cut at the
   cap. How to decode: <https://bact.github.io/pitloom/metadata-reading-back/>.
 - After the per-wheel budget is spent, later models are stubbed without a

@@ -21,7 +21,12 @@ from pitloom.core.ai_metadata import (
 )
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.model_keys import HYPERPARAMETER_PREFIX, OUTPUT_KEY, property_key
+from pitloom.core.model_keys import (
+    HYPERPARAMETER_PREFIX,
+    LABEL_PROPERTY,
+    OUTPUT_KEY,
+    property_key,
+)
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
     record_format_implied,
@@ -200,7 +205,7 @@ def _extract_fasttext_args(
                 "hyperparameters",
                 "properties.lossName",
                 "type_of_model",
-                "properties.labels",
+                "properties.label",
                 "outputs",
             ),
         )
@@ -242,7 +247,7 @@ def _extract_fasttext_labels(model: Any) -> list[str]:
             logging.WARNING,
             line=FASTTEXT_LABELS_LINE,
             error=one_line(exc),
-            fields=("properties.labels", "outputs"),
+            fields=("properties.label", "outputs"),
         )
         return []
     return list(labels or ())
@@ -322,8 +327,8 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     collections: dict[str, list[str]] = {}
     outputs: list[dict[str, Any]] = []
     if labels:
-        properties["labels"] = canonical_json(labels)
-        collections["labels"] = labels
+        properties[LABEL_PROPERTY] = canonical_json(labels)
+        collections[LABEL_PROPERTY] = labels
     if read_labels:
         outputs = [{"name": "label_probabilities", "shape": [len(read_labels)]}]
     properties.update(args_properties)
@@ -352,8 +357,10 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     # own label list), rather than one shared note.
     if "lossName" in properties:
         record_looked_up(provenance, property_key("lossName"), label, "args/loss")
-    if "labels" in properties:
-        record_model_claim(provenance, property_key("labels"), label, "dictionary")
+    if LABEL_PROPERTY in properties:
+        record_model_claim(
+            provenance, property_key(LABEL_PROPERTY), label, "dictionary"
+        )
 
     if outputs:
         record_format_implied(provenance, OUTPUT_KEY, label, "dictionary")

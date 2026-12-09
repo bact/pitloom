@@ -145,7 +145,7 @@ Steps:
    `ai_AIPackage` is a **stub** (no `ai_*` property and no entry
    `Source: <the model file> | Kind: artifact-content`: Pitloom did not read the file), a
    name ends `...~<hex>`, a CRFsuite/fastText model has `num_labels` but no
-   `labels`, or `\uXXXX` appears in a name or description, read
+   `label`, or `\uXXXX` appears in a name or description, read
    `references/model-stub-diagnosis.md` and tell the user the cause before
    inferring what the file itself would give. Never add `--trust-model-files` or
    raise a model-scan cap yourself; never write a cut name, dropped label or

@@ -4,8 +4,16 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The element ids and ``Annotation-n`` counters of a model's SBOM are the
-ones ``main`` wrote before the model readers wrote claims (a4b5c845,
-generated with the same creation time): the output change moves no id.
+ones ``main`` wrote before the model readers wrote claims: the output
+change moves no id.
+
+How the pinned ids were produced (and are redone): ``git archive
+origin/main src`` of ``main`` 3fcefee9 (also a4b5c845, the same ids)
+extracted to a scratch folder, then, with ``PYTHONPATH`` that folder's
+``src``, ``generate_model_sbom(<fixture>, creation_metadata=
+CreationMetadata(creation_datetime="2026-01-01T00:00:00Z"))`` for each
+fixture below, and the ``spdxId`` (else ``@id``) of each graph item in
+order.
 
 See also: working-docs/design/provenance-taxonomy/wiring-step-3/output-change.md
 (the sweep, which compares every fixture's ids).

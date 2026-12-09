@@ -177,7 +177,7 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
 26. The model card's `model-index` evaluation results, as read.
 27. Properties, as text: `date_saved` (`metadata.json`, as written; it has no
     time zone, so it is not a release time), `layer_count`, and the member
-    list and count of the ZIP (`archive_contents`, `archive_member_count`).
+    list and count of the ZIP (`archive_content`, `archive_member_count`).
     A `config.json` `metadata` object (a description, author, version or
     licence that some exporters add) is not a Keras field and is not read.
     No parameter count: it would need the weights member
@@ -190,7 +190,7 @@ can hold it, Pitloom does not read it. **--**: the format has no such field.
     (`general.dataset.count`). A Hub dataset page,
     `https://huggingface.co/datasets/<id>` (or on `hf.co`, `www.`), as a
     numbered entry's `repo_url` or an array element, names the dataset by
-    its Hub id (`Method: hub_dataset_id`), as a Hub model card's datasets are named.
+    its Hub id (`Technique: url-path`), as a Hub model card's datasets are named.
     llama.cpp writes a card's Hub id `owner/name` as `name` = a title of
     the name part (`OpenHermes 2.5`), `organization` = a title of the owner,
     a `version` guessed from the name, and the model page URL
@@ -267,7 +267,7 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `parameter_count` | GGUF, ONNX, PT2, Safetensors, CRFsuite, HF | `ai_hyperparameter`, key `parameters`, decimal integer as text, among the entries sorted by key; with it a line in `ai_AIPackage.comment` saying it is not a hyperparameter (SPDX 3.0.1 has no model-size property); what it counts: [What the count counts](ai-model-formats.md#what-the-count-counts) |
 | `hyperparameters` | GGUF, fastText, HDF5, Keras, HF | `ai_hyperparameter`, one `DictionaryEntry` per key, sorted by key, value as text |
 | `domain`, `usage.domains` | fastText, HF | `ai_domain` |
-| `inputs`, `outputs` | see the table above | `ai_informationAboutApplication`, JSON keys `inputs`, `outputs` |
+| `inputs`, `outputs` | see the table above | `ai_informationAboutApplication`, JSON keys `input`, `output` (singular, as every key Pitloom writes) |
 | `usage.intended_use`, `usage.unintended_use` | none | `ai_informationAboutApplication`, JSON keys `intended_use`, `unintended_use` |
 | `usage.limitations` | none | `ai_limitation`, joined with `; ` |
 | `usage.safety_risk_assessment` | none | `ai_safetyRiskAssessment` (`high`, `medium`, `low`, `serious`) |

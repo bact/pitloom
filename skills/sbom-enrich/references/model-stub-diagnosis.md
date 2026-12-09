@@ -74,7 +74,7 @@ before inferring them from prose.
 ## A Pitloom cap or escape, not a gap
 
 A name ending `...~<hex>`, a CRFsuite/fastText model with `num_labels` but no
-`labels` or description, or `\uXXXX` in a name or description is a Pitloom cap
+`label` or description, or `\uXXXX` in a name or description is a Pitloom cap
 or escape, not a gap to fill from prose: see `sbom-generate`'s known
 limitations. Never write the cut name, a dropped label or an unescaped control
 back into a fragment.

@@ -361,7 +361,7 @@ def test_keras_fixture_layers_and_input_layer(fixture_keras: Any) -> None:
 
 
 def test_keras_fixture_archive_structure(fixture_keras: Any) -> None:
-    assert fixture_keras.properties["archive_contents"] == (
+    assert fixture_keras.properties["archive_content"] == (
         "metadata.json, config.json, model.weights.h5"
     )
     assert fixture_keras.properties["archive_member_count"] == "3"

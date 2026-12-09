@@ -163,10 +163,10 @@ value, not just where it read it from:
 | `resolved_lockfile` | A dependency version pinned by a lock file (`pylock.toml`, `uv.lock`, `poetry.lock` and similar), not by the project's own requirement specifier. |
 | `pinned_requirements` | A dependency version pinned with `==` or `===` in a `requirements.txt`; weaker evidence than a real lock file, so tagged separately. |
 | `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |
-| `hub_dataset_id` | A GGUF or Hub model card training dataset's name: the Hub id a Hub dataset page names, or the one llama.cpp split into its model-path `repo_url`; for the latter, also its download location, that dataset's page. |
+| `hub_dataset_id` | A Hub model card training dataset's name: the Hub id a Hub dataset page names. A GGUF model's datasets are claims ([what a model reader records](metadata-provenance-model-claims.md)). |
 | `latest-release` | The version of a file read from a PyPI URL that named none: the release PyPI lists as the latest (see [the download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url)). |
 | `running-environment` | The wheel read from a PyPI URL was picked for the Python and platform Pitloom ran on, not named by the URL. |
-| `repository_owner` | A Hugging Face model's originator and supplier (`originators`, `supplier`): the owner of the Hub repository (`model_info` `author`), which the Hub does not say is the model's author. |
+| `repository_owner` | A Hugging Face model's originator and supplier (`originator`, `supplier`): the owner of the Hub repository (`model_info` `author`), which the Hub does not say is the model's author. |
 
 A field with **no** `method` -- just a `source` -- was read verbatim from
 the named file with no interpretation involved. In `detail = "minimal"`

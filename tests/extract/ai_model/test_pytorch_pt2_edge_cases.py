@@ -45,8 +45,8 @@ def _graph_io(
     """Read a ``model.json`` whose graph lists every placeholder."""
     module: dict[str, object] = {
         "graph": {
-            "inputs": [{"as_tensor": {"name": n}} for n in ("p_w", "b_m", "x")],
-            "outputs": [{"as_tensor": {"name": "y"}}],
+            "input": [{"as_tensor": {"name": n}} for n in ("p_w", "b_m", "x")],
+            "output": [{"as_tensor": {"name": "y"}}],
         }
     }
     if signature:
@@ -294,5 +294,5 @@ def test_tags_lone_surrogate_is_written_as_text_with_one_warning(
     messages = [r.getMessage() for r in caplog.records]
     assert not [m for m in messages if "failed to extract" in m]
     assert meta.properties["tags"] == text
-    assert "archive_contents" in meta.properties
+    assert "archive_content" in meta.properties
     assert len([m for m in messages if "lone surrogates" in m]) == int(lone)

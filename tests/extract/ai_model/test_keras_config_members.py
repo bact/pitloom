@@ -124,10 +124,10 @@ def test_the_archive_structure_is_recorded(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     meta, _ = read(tmp_path, caplog, MODEL, META)
-    assert meta.properties["archive_contents"] == "metadata.json, config.json"
+    assert meta.properties["archive_content"] == "metadata.json, config.json"
     assert meta.properties["archive_member_count"] == "2"
-    assert meta.raw_metadata["archive_contents"] == ["metadata.json", "config.json"]
-    assert meta.provenance["property.archive_contents"] == at(None)
+    assert meta.raw_metadata["archive_content"] == ["metadata.json", "config.json"]
+    assert meta.provenance["property.archive_content"] == at(None)
 
 
 _SHARED = {

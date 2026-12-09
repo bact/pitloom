@@ -48,6 +48,7 @@ from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import model_cap
+from pitloom.core.claim.technique_names import TECHNIQUE_IDENTIFIER_COMPOSITION
 from pitloom.core.dataset_merge import merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.dataset_names import (
@@ -58,15 +59,12 @@ from pitloom.core.dataset_names import (
     distinct_datasets,
 )
 from pitloom.core.hub_dataset_id import (
-    HUB_DATASET_ID_METHOD,
     HUB_DATASETS_PREFIX,
     hub_dataset_page,
     is_hub_dataset_id,
 )
 from pitloom.core.legacy_entry import (
-    LegacyForm,
     record_claim,
-    record_legacy_claim,
 )
 from pitloom.core.model_keys import DATASET_KEY
 from pitloom.extract.ai_model._content_claims import (
@@ -157,7 +155,9 @@ def _hub_entry(
     """The dataset Hub id *hub_id* names, from the URL at *url_key* of the
     file *label*: named by the id picked out of that URL (``parsed``,
     ``url-path``); located at its dataset *page* when that is the URL
-    stated, else at the page derived from the id."""
+    stated (read), else at the page built from the id (``synthesized``,
+    ``identifier-composition``, no ``Written``: owner, 2026-12-09, Q-d of
+    wiring step 3)."""
     meta = DatasetMetadata(
         name=hub_id, download_url=page or HUB_DATASETS_PREFIX + hub_id
     )
@@ -170,11 +170,14 @@ def _hub_entry(
     if page:
         record_claim(meta.provenance, located)
     else:
-        # An entry of today's form: the claim the owner ruled
-        # (identifier-composition with Written) breaks the check R13
-        # (written-form-only) of core.claim, which wants a change step.
-        derived = LegacyForm(method=HUB_DATASET_ID_METHOD)
-        record_legacy_claim(meta.provenance, located, derived)
+        composed = dataclasses.replace(
+            located,
+            asserter=cm.SBOM_TOOL,
+            method=cm.SYNTHESIZED,
+            technique=TECHNIQUE_IDENTIFIER_COMPOSITION,
+            basis=cm.INFERRED,
+        )
+        record_claim(meta.provenance, composed)
     return meta
 
 
@@ -301,9 +304,9 @@ def read_gguf_datasets(
     file_name: str,
 ) -> tuple[list[DatasetReference], str | None]:
     """The ``trainedOn`` datasets of a GGUF file, and the provenance of the
-    model's ``datasets`` field (``None`` with none): one claim, read at the
-    keys the datasets kept were read from (one key a string, several a
-    list), printed as today's entry.
+    model's ``datasets`` field, keyed ``dataset`` (``None`` with none): one
+    claim, read at the keys the datasets kept were read from (one key a
+    string, several a list).
 
     The numbered entries come first, then the ``general.datasets``
     elements; each dataset once by its first spelling, the name and version

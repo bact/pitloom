@@ -85,7 +85,9 @@ def test_a_utf8_name_is_passed_as_text(tmp_path: Path) -> None:
 
 #: A name no str can carry as UTF-8 (a lone surrogate: the file system's
 #: byte 0xFF on POSIX), never created on disk, so every OS runs these.
-_NOT_UTF8 = Path("d") / os.fsdecode(b"surr\xff.bin")
+#: Written as the escape, never decoded at import: Windows decodes its file
+#: names strictly and would refuse the byte.
+_NOT_UTF8 = Path("d") / "surr\udcff.bin"
 
 
 def test_a_name_that_is_not_utf8_goes_as_bytes_on_every_os() -> None:

@@ -42,6 +42,7 @@ sbom-tool`, a `Method` and a `Technique`:
 | `format-signature` | `derived` | A PyTorch file told to be a raw pickle, not a ZIP, by its first bytes. |
 | `list-split` | `parsed` | An ONNX `model_author` split on its commas; with `Change: split`. A name that holds a comma (`Doe, Jane`) is split too. |
 | `url-path` | `parsed` | A GGUF training dataset's name, the Hugging Face Hub id in its `repo_url`. |
+| `identifier-composition` | `synthesized` | A GGUF training dataset's download location, its Hub page built from the Hub id its `repo_url` holds (`Basis: inferred`; the location is that key). A `repo_url` that is already the page is read as stated. |
 | `label-summary` | `synthesized` | A CRFsuite model's description, written from its labels (`Basis: inferred`). |
 | `format-implied` | `synthesized` | A value the format fixes and the file does not state: a fastText model's domain and outputs, a CRFsuite model's outputs (`Basis: inferred`). |
 | `file-name-stem` | `synthesized` | A model's name made from its file's name (`Kind: artifact-name`): the file names no model. |
@@ -98,8 +99,6 @@ These stay in the older form (`Source: <file> | Field: <where>`, under
 `legacy` of the statement and on the `Metadata provenance:` line):
 
 - a licence (`license`), whose written form changes with every licence's;
-- a GGUF dataset's download location made from its Hub id
-  (`Method: hub_dataset_id`);
 - a NumPy file's type of model (`Field: format type`), a constant of the
   format.
 

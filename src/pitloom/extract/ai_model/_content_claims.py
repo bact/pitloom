@@ -34,7 +34,7 @@ from pitloom.core.legacy_entry import (
     record_claim,
     record_legacy_claim,
 )
-from pitloom.core.model_keys import property_key
+from pitloom.core.model_keys import ARCHIVE_CONTENT_PROPERTY, property_key
 from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
 
 __all__ = [
@@ -287,7 +287,7 @@ def archive_contents_claim(label: str, *, cut: bool) -> cm.Claim:
     """The names of the members of the archive *label*, read from its
     listing: no location (what was listed is told by the field); *cut*:
     only the first names are kept (``Change: cut``)."""
-    claim = stated_claim(property_key("archive_contents"), content_source(label))
+    claim = stated_claim(property_key(ARCHIVE_CONTENT_PROPERTY), content_source(label))
     if not cut:
         return claim
     return cut_claim(claim)

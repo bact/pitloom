@@ -29,7 +29,7 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim.technique_names import TECHNIQUE_LABEL_SUMMARY
 from pitloom.core.legacy_entry import record_claim
-from pitloom.core.model_keys import OUTPUT_KEY, property_key
+from pitloom.core.model_keys import LABEL_PROPERTY, OUTPUT_KEY, property_key
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
     content_source,
@@ -68,7 +68,7 @@ _TYPE_AT = "header/type[bytes 8-11]"
 # Written by hand: the generic helper would cite ``num_features``, the
 # header field that is always 0.
 _PROPERTY_FIELDS = {
-    "labels": "labels",
+    LABEL_PROPERTY: "labels",
     "model_type": _TYPE_AT,
     "num_attributes": "header/num_attrs[bytes 24-27]",
     "num_features": "FEAT/num",
@@ -145,8 +145,8 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
     properties: dict[str, str] = {}
     natives: dict[str, Any] = {}
     if model.labels is not None and len(labels) == count:  # none skipped
-        properties["labels"] = canonical_json(list(labels))
-        natives["labels"] = labels
+        properties[LABEL_PROPERTY] = canonical_json(list(labels))
+        natives[LABEL_PROPERTY] = labels
     properties["model_type"] = model.model_type
     for key, value in (
         ("num_attributes", model.num_attributes),

@@ -310,7 +310,7 @@ _FASTTEXT_FIELDS: dict[str, tuple[str, tuple[object, ...]]] = {
     "type_of_model": ("args/model", LOOKED_UP),
     "domain": ("args/model", IMPLIED),
     "property.lossName": ("args/loss", LOOKED_UP),
-    "property.labels": ("dictionary", ()),
+    "property.label": ("dictionary", ()),
     "output": ("dictionary", IMPLIED),
 }
 
@@ -344,7 +344,7 @@ def test_the_fasttext_facets(monkeypatch: pytest.MonkeyPatch) -> None:
 
 _CRFSUITE_FIELDS: dict[str, tuple[str, tuple[object, ...]]] = {
     "type_of_model": ("header/type[bytes 8-11]", LOOKED_UP),
-    "property.labels": ("labels", ()),
+    "property.label": ("labels", ()),
     "property.model_type": ("header/type[bytes 8-11]", ()),
     "property.num_attributes": ("header/num_attrs[bytes 24-27]", ()),
     "property.num_features": ("FEAT/num", ()),

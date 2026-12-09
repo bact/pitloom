@@ -81,7 +81,7 @@ def test_sentiment_demo_loss(sentiment_demo_metadata: AiModelMetadata) -> None:
 
 
 def test_sentiment_demo_labels(sentiment_demo_metadata: AiModelMetadata) -> None:
-    assert sentiment_demo_metadata.properties["labels"] == (  # RFC 8785, file order
+    assert sentiment_demo_metadata.properties["label"] == (  # RFC 8785, file order
         '["__label__q","__label__pos","__label__neu","__label__neg"]'
     )
 
@@ -154,7 +154,7 @@ def test_lid_176_loss(lid_176_metadata: AiModelMetadata) -> None:
 
 
 def test_lid_176_labels(lid_176_metadata: AiModelMetadata) -> None:
-    labels = json.loads(lid_176_metadata.properties["labels"])
+    labels = json.loads(lid_176_metadata.properties["label"])
     assert len(labels) == 176
     assert "__label__en" in labels
     assert "__label__de" in labels

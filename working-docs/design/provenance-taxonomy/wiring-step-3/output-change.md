@@ -34,10 +34,15 @@ CRFsuite chunk lies where the header says, so `FEAT/num` keeps the bare
 form. A value read from several keys of one file (GGUF `originator`, the
 numbered `dataset` keys) is one claim whose location is the list of keys
 read, through the same carrier as PR 707's project metadata
-(`claims_entry`, `ClaimEntry`). Kept in today's form: a licence (Q6, step
-7); a GGUF dataset's download URL composed from its Hub id (below); NumPy's
-constant type (goes at PR 3.5, OP4). Dropped (Q3): `format_version`,
-`framework`, `framework_version`.
+(`claims_entry`, `ClaimEntry`). A GGUF dataset's download URL built from
+the Hub id its `repo_url` holds is `sbom-tool`, `synthesized`,
+`identifier-composition`, `inferred`, at that key, with no `Written`
+(owner, 2026-12-09, Q-d: A, [questions.md](questions.md)); a `repo_url`
+that is the page itself is a plain read. No fixture holds such an id, so
+the sweep counts below do not move with it; the tests pin both cases.
+Kept in today's form: a licence (Q6, step 7); NumPy's constant type (goes
+at PR 3.5, OP4). Dropped (Q3): `format_version`, `framework`,
+`framework_version`.
 
 Keys are singular (the naming ruling, flip-rulings.md, "each key changes in
 its own area's output-change PR"; the plain singular of the same word, the
@@ -48,11 +53,14 @@ to `input`, `outputs` to `output`, `datasets` to `dataset`,
 `ORIGINATORS_PROVENANCE_KEY` (`core/model_originators.py`) carries the Hub
 route's `originator` too; the keys only the Hub route writes
 (`hyperparameters.<key>`, `datasets`, `extra_lists.<key>`) are PR 715's.
-Not renamed: a sub-key after the prefix (the file's own key, or Pitloom's
-name of a property, as the artifact-metadata record names the property:
-`archive_contents`, `labels`, `tags`, `num_labels`); renaming one would
-change what it names. Field names in warnings and the model's attributes
-keep their spelling.
+Pitloom's own key names inside a value are singular too (owner,
+2026-12-09, [questions.md](questions.md)): the JSON keys of
+`ai_informationAboutApplication` are `input` and `output`; the property
+names `labels` and `archive_contents` are `label` and `archive_content`,
+in the artifact-metadata record and the sub-key `property.<name>` alike
+(one constant each, `core/model_keys.py`). Not renamed: a sub-key that is
+the file's own key (`tags`, `num_labels`, a config key). Field names in
+warnings and the model's attributes keep their spelling.
 
 Also: a file in a wheel or a Git URL's repository is named in its claims by
 its path there with the `Container` ("Use D", 2026-12-09); the name made
@@ -69,7 +77,7 @@ claim of that model into an entry of today's form.
 
 ## One real example per reader family
 
-From the sweep's saved SBOMs (`annotation-full`; base `main` a4b5c845, head
+From the sweep's saved SBOMs (`annotation-full`; base `main` 3fcefee9, head
 this branch), the entry under the statement's map named first:
 
 | Fixture | Key (before -> after) | Before (`legacy`) | After (`field`) |
@@ -99,7 +107,7 @@ general.organization`.
 ## The sweep (2026-12-09)
 
 `scripts/content_sweep`, offline, Python 3.10, macOS, base `git archive
-a4b5c845 src` (`origin/main`, merged into this branch), head this branch,
+3fcefee9 src` (`origin/main`, merged into this branch), head this branch,
 `--only 'model-*' --only 'wheel-sweepdemo-*' --expect-diff --expect-kinds
 digest,count,outcome --expect-writers W1,W2,W3,W4 --jobs 2`, exit 0; then
 `_cs_entry_classes.py OUT`, exit 0. The sweep matches a `property.*`
@@ -113,7 +121,10 @@ provenance key to its `properties.*` fact (`_cs_constants.fact_field`).
 - Graphs (a session script over the saved SBOMs; a committed test pins two
   fixtures, `test_model_reader_ids.py`): every element id and every
   `Annotation-n` the same and in the same order; nothing differs but 93
-  model elements' `comment` and 93 Annotations' `statement`.
+  model elements' `comment`, 125 Annotations' `statement` (93 provenance
+  statements, 32 artifact-metadata statements of class
+  `metadata-keys-singular`) and 48 `ai_informationAboutApplication` values
+  (class `io-keys-singular`).
 - Content-fact records: digest 308, count 204, outcome 8 a side; 80
   `provenance-changed` (76 header-stated counts and Pitloom's `layer_count`
   and `array_count` now claims, 4 the wheel's parameter count with its
@@ -124,7 +135,9 @@ provenance key to its `properties.*` fact (`_cs_constants.fact_field`).
   (the wheel's `properties.format`), 96 `claim-form-stem-name` (24 runs,
   four settings), 4 `archive-container-canonical` (the wheel's parameter
   count), 112 `dropped-by-ruling`, **0 `UNEXPLAINED`**; 796 keys counted
-  `renamed-singular`. A loss is `UNEXPLAINED` by construction, a comment
+  `renamed-singular`. Values that are no entry
+  (`_cs_value_classes.py`): 48 `io-keys-singular`, 32
+  `metadata-keys-singular`, none `UNEXPLAINED`. A loss is `UNEXPLAINED` by construction, a comment
   entry with no `/2` counterpart too, so no entry left the comment at any
   `detail`.
 - What the classes prove: no loss the rulings do not name, and the same
@@ -137,16 +150,10 @@ provenance key to its `properties.*` fact (`_cs_constants.fact_field`).
   the generated GGUF), `framework` 8 (7 and the wheel's Safetensors file),
   `framework_version` 3: the 26 entries on 22 corpus SBOMs of the plan, plus
   the generated GGUF and the wheel. No other entry was dropped.
-- Sizes: SBOM bytes 839,535 to 944,388 over 124 SBOMs (+12.5 %).
+- Sizes: SBOM bytes 839,535 to 944,236 over 124 SBOMs (+12.5 %).
 
 ## Not done, and why
 
-- The GGUF dataset page composed from a Hub id (owner, 2026-12-09, step 3
-  Q-d: C, `Technique: identifier-composition`, `Written: <the id as
-  stored>`, no change step): the technique is registered (as PR 715 needs
-  it too), the entry stays in today's form: the check R13
-  (`written-form-only`, `core/claim/_check.py`, `_change`) refuses a
-  `Written` with no change step other than `form`. Reported to the owner.
 - A `|` in a key a model file holds is written `/` in the location, so a
   JSON Pointer names another address (`config.json#/config/a/b` for the key
   `a|b`): inventory item S8 of wiring step 9, cured by Q13's lossless pipe;

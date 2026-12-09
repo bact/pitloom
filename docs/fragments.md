@@ -89,8 +89,9 @@ and `1e2` differ), and an integer past Python's integer-conversion limit (4300
 digits by default) is not folded. This applies to a text property merged field
 by field, not to lists (items are compared as text), a comment (joined) or a
 model's name (a fragment's name that differs replaces it). The input/output
-text counts as generated when its `inputs` and `outputs` are; any other key in
-it (an intended use) is replaced with it. Every AI model of the project SBOM
+text counts as generated when the provenance of its JSON keys `input` and
+`output` (the provenance keys of the same names) says they are; any
+other key in it (an intended use) is replaced with it. Every AI model of the project SBOM
 with generated provenance is covered: in `loom merge` there is no base
 document, a model that `loom model` generated is an earlier fragment's, and
 the earlier file's value wins as for any other field.

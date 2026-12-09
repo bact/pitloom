@@ -64,7 +64,7 @@ or a later PR):
 |---|---|---|---|
 | G9 | `Change: cut` past 1000 datasets (F8) | a limit's record | 3.4 |
 | O4 | `Change: cut` past the parts bound (F6) | a limit's record | 3.4 |
-| D1 | `download_url` from the id: ~~`Written` and `Change: respelled`~~ (superseded by Q-d: C, 2026-12-09: `identifier-composition`, `Written`, no `Tool`) | ~~rule R9 needs a `Tool` on `respelled`~~; R13 refuses `Written` with no change step | 3.3: not built |
+| D1 | `download_url` from the id: ~~`Written` and `Change: respelled`~~ (superseded by Q-d: C, then Q-d: A, 2026-12-09: `identifier-composition`, no `Written`, no `Tool`) | ~~rule R9 needs a `Tool` on `respelled`~~ | 3.3: built |
 | O1, O3, O4 | a key in `Note` | optional by OP1; no note written | 3.3 |
 | L1, L2, O3, S3 | the licence's written form | step 7 (question Q6) | step 7 |
 

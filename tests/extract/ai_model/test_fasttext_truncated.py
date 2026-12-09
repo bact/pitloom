@@ -215,4 +215,4 @@ def test_the_binding_reads_a_built_file_as_the_layout_check_does(
     assert (meta.quantization is not None) is quantised
     assert meta.hyperparameters.get("qout", False) is qout
     assert meta.hyperparameters["dim"] == 2
-    assert meta.properties["labels"] == '["__label__pos"]'
+    assert meta.properties["label"] == '["__label__pos"]'

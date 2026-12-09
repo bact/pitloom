@@ -28,6 +28,10 @@ in its older spelling (``property.*`` read as ``properties.*``, counted as
   claim (owner's ruling, question Q3 of wiring step 3);
 - ``UNEXPLAINED``: anything else, a loss above all.
 
+Each value of an element that changed without being an entry is classed
+too (``_cs_value_classes.py``: ``io-keys-singular``,
+``metadata-keys-singular``), one stdout line each.
+
 What a class proves: no loss the rulings do not name, and the same source
 (or the same file inside its container). It reads no other facet: the
 asserter, method, technique and location of each claim are held by the
@@ -69,6 +73,8 @@ from _cs_entries import (
     saved_entries,
 )
 from _cs_project_rules import CLAIM_FORM, CONTAINER, DROPPED, UNEXPLAINED
+from _cs_value_classes import CLASSES as VALUE_CLASSES
+from _cs_value_classes import value_classes
 
 CLAIM_FORM_CONTAINED = "claim-form-contained"
 CLAIM_FORM_STEM_NAME = "claim-form-stem-name"
@@ -86,6 +92,9 @@ OLDER_KEYS = {
 }
 #: The prefixes renamed singular, and their older spelling.
 OLDER_PREFIXES = {"property.": "properties.", "hyperparameter.": "hyperparameters."}
+#: Pitloom's own property names renamed singular (owner, 2026-12-09), the
+#: sub-key after ``property.``, and their older spelling.
+OLDER_PROPERTIES = {"label": "labels", "archive_content": "archive_contents"}
 #: In report order.
 CLASSES = (
     CLAIM_FORM,
@@ -180,7 +189,10 @@ def older_key(key: str) -> str:
     """*key* in the spelling it had before the singular keys."""
     for prefix, older in OLDER_PREFIXES.items():
         if key.startswith(prefix):
-            return older + key[len(prefix) :]
+            rest = key[len(prefix) :]
+            if prefix == "property.":
+                rest = OLDER_PROPERTIES.get(rest, rest)
+            return older + rest
     return OLDER_KEYS.get(key, key)
 
 
@@ -233,7 +245,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         name = classify(group[2], moves)
         counts[name] += 1
         sys.stdout.write(class_line(name, group, moves) + "\n")
-    for name in CLASSES:
+    for name, run, element in value_classes(args.out):
+        counts[name] += 1
+        sys.stdout.write(f"CLASS={name} RUN={run} ELEMENT={json.dumps(element)}\n")
+    for name in (*CLASSES, *VALUE_CLASSES):
         sys.stderr.write(f"INFO: entry classes: {name}: COUNT={counts[name]}\n")
     sys.stderr.write(f"INFO: entry classes: {RENAMED_SINGULAR}: COUNT={renamed}\n")
     return k.EXIT_DIFFERENT if counts[UNEXPLAINED] else k.EXIT_SAME

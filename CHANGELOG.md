@@ -53,6 +53,8 @@ and this project adheres to
   unknown-key warning names the key to use ([#712])
 - AI model readers write their provenance as claims with a location in the
   file, keys singular (`property.*`, `originator`); no format version entry ([#717])
+- An AI model's `ai_informationAboutApplication` JSON keys are `input`, `output`;
+  its properties `labels`, `archive_contents` are `label`, `archive_content` ([#717])
 
 ### Fixed
 
@@ -60,8 +62,6 @@ and this project adheres to
   sources are escaped as in other provenance statements ([#702])
 - A lone surrogate in a provenance, conflict or enrichment value is written as
   text, no longer a crash ([#702])
-- A lone surrogate in a model file's key no longer turns the model's other
-  claims into entries of the older form ([#717])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

@@ -28,7 +28,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.ai_model.archive_member import record_archive_contents
 from pitloom.extract.ai_model.gguf import read_gguf
 from tests.extract.ai_model.claim_spy import spy_claims, written
-from tests.extract.ai_model.entry_text import legacy, made, stated
+from tests.extract.ai_model.entry_text import implied, legacy, made, stated
 from tests.extract.ai_model.gguf_builders import (
     STRING,
     UINT32,
@@ -149,7 +149,7 @@ def test_the_gguf_dataset_entries(tmp_path: Path) -> None:
         {"name": _hub_name(url0), "download_url": _at(url0)},
         {
             "name": _hub_name(url1),
-            "download_url": legacy(_F, url1, "hub_dataset_id"),
+            "download_url": implied(_F, url1, "identifier-composition"),
         },
         {
             "name": _at("general.dataset.2.name"),
@@ -222,11 +222,15 @@ def test_the_gguf_dataset_facets(
         ("name", _F, _AC, listed, *_ORIGINATOR),
         ("name", _F, _AC, listed, *_ORIGINATOR),
     ]
-    # url1's download_url is a URL composed from the id: its claim is a
-    # plain read at repo_url, so its entry keeps today's form.
+    # url1's download_url is the page built from the Hub id at repo_url
+    # (synthesized, identifier-composition, no Written); url0's is that
+    # page stated: a plain read.
+    composed = ("sbom-tool", "synthesized", "identifier-composition", "inferred", ())
     assert written(seen, "download_url") == [
-        ("download_url", _F, _AC, location, *_ORIGINATOR)
-        for location in (url0, url1, listed, listed)
+        ("download_url", _F, _AC, url0, *_ORIGINATOR),
+        ("download_url", _F, _AC, url1, *composed),
+        ("download_url", _F, _AC, listed, *_ORIGINATOR),
+        ("download_url", _F, _AC, listed, *_ORIGINATOR),
     ]
     assert written(seen, "creator") == [
         ("creator", _F, _AC, "general.dataset.2.author", *_ORIGINATOR)
@@ -283,10 +287,10 @@ def test_the_archive_listing(
     record_archive_contents(
         [f"m{i}" for i in range(count)], "a.pt", properties, provenance
     )
-    assert properties["archive_contents"] == text
+    assert properties["archive_content"] == text
     expected = stated("a.pt", more=" | Change: cut" if kinds else "")
-    assert provenance["property.archive_contents"] == expected
-    assert written(seen, "property.archive_contents") == [
-        ("property.archive_contents", "a.pt", _AC, None, "originator", None, None)
+    assert provenance["property.archive_content"] == expected
+    assert written(seen, "property.archive_content") == [
+        ("property.archive_content", "a.pt", _AC, None, "originator", None, None)
         + ("declared", kinds)
     ]
