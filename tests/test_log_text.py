@@ -260,9 +260,9 @@ _COLLAPSE_SHAPES: dict[str, Callable[[int], str]] = {
 
 @pytest.mark.parametrize("shape", sorted(_COLLAPSE_SHAPES))
 def test_one_line_with_steady_is_linear_in_time(shape: str) -> None:
-    """Five times the text takes about five times as long through both
-    masker passes, the collapse and the ``steady`` step (a quadratic step:
-    twenty-five); each time the best of three, at least 5 ms."""
+    """Sixteen times the text takes about sixteen times as long through
+    both masker passes, the collapse and the ``steady`` step (a quadratic
+    step: 256); tests/_linear_time.py."""
     make = _COLLAPSE_SHAPES[shape]
     ratio = linear_ratio(lambda text: one_line(text, steady=_steady), make)
     assert ratio < RATIO_BOUND, f"ratio {ratio:.1f}"

@@ -27,6 +27,10 @@ from pitloom.core.model_originators import (
 )
 from tests._linear_time import assert_linear_time
 
+#: The time a run takes depends on the operating system's clock and
+#: scheduler (tests/_linear_time.py): run on every OS.
+pytestmark = pytest.mark.platform
+
 
 @pytest.mark.parametrize(
     ("values", "expected"),
@@ -111,9 +115,8 @@ def test_a_string_of_millions_of_commas_is_not_listed() -> None:
 def test_hostile_comma_lists_are_read_quickly(
     make: Callable[[int], str], names: list[str]
 ) -> None:
-    """Five times the text (a million characters) takes at most about five
-    times as long (a quadratic read: twenty-five): the ratio, not a
-    wall-clock bound (tests/_linear_time.py)."""
+    """Sixteen times the text takes about sixteen times as long (a quadratic
+    read: 256): the ratio, not a wall-clock bound (tests/_linear_time.py)."""
 
     def read(text: str) -> None:
         assert originator_names(text, comma_list=True) == names

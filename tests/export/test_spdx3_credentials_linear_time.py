@@ -22,11 +22,16 @@ from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import check_graph_credentials
 from tests._linear_time import assert_linear_time
 
+#: The time a run takes depends on the operating system's clock and
+#: scheduler (tests/_linear_time.py): run on every OS.
+pytestmark = pytest.mark.platform
+
 _REFUSE = CredentialPolicy(refuse=True)
 
 #: Each long value holding no credential: the field holding it, its text of
-#: about *n* characters, and the short size timed (a run of about 10 ms; the
-#: ``@`` run ends at its first word, in under 1 ms, so it counts as 5 ms).
+#: about *n* characters, and the most the short size grows to (a run of about
+#: 10 ms; the ``@`` run ends at its first word, in under 1 ms, so it counts
+#: as the floor).
 _LONG: dict[str, tuple[str, Callable[[int], str], int]] = {
     "url-path": ("software_homePage", lambda n: "https://h/" + "a" * n, 40_000),
     "at-space-run": ("software_homePage", lambda n: "@ " * (n // 2), 200_000),
@@ -36,11 +41,9 @@ _LONG: dict[str, tuple[str, Callable[[int], str], int]] = {
 
 @pytest.mark.parametrize("shape", sorted(_LONG))
 def test_a_long_value_is_checked_in_linear_time(shape: str) -> None:
-    """Checking a value five times as long takes about five times as long
-    (a quadratic scan: twenty-five). The ratio, not a wall-clock bound, so
-    a slow or loaded runner cancels out; each time is the best of three, a
-    run under 5 ms counts as 5 ms, and a ratio over the bound is measured
-    again (at most three tries)."""
+    """Checking a value sixteen times as long takes about sixteen times as
+    long (a quadratic scan: 256). The ratio, not a wall-clock bound
+    (tests/_linear_time.py)."""
     field, make, short = _LONG[shape]
     assert_linear_time(
         lambda text: check_graph_credentials([{field: text}], _REFUSE), make, short

@@ -216,8 +216,8 @@ def _repeated(unit: str, head: str = "") -> Callable[[int], str]:
     return lambda n: head + unit * (n // len(unit))
 
 
-#: Each long text and the short size timed (a run of about 5 to 10 ms; the
-#: text without a prefix is returned as it is, in about 1 ms).
+#: Each long text and the most the short size grows to (a run of about 5 to
+#: 10 ms; the text without a prefix is returned as it is, in about 1 ms).
 _LONG: dict[str, tuple[Callable[[int], str], int]] = {
     "long-no-token": (_repeated("a"), 1_000_000),
     "token-prefix-repeated": (_repeated(CHECKOUT_DIR_PREFIX), 200_000),
@@ -229,8 +229,7 @@ _LONG: dict[str, tuple[Callable[[int], str], int]] = {
 
 @pytest.mark.parametrize("shape", sorted(_LONG))
 def test_masking_is_linear(shape: str) -> None:
-    """Five times the text takes about five times as long (a quadratic
-    masker: twenty-five): the ratio, not a wall-clock bound
-    (tests/_linear_time.py)."""
+    """Sixteen times the text takes about sixteen times as long (a quadratic
+    masker: 256): the ratio, not a wall-clock bound (tests/_linear_time.py)."""
     make, short = _LONG[shape]
     assert_linear_time(mask_checkout, make, short)

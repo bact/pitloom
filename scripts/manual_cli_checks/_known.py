@@ -23,6 +23,13 @@ KNOWN: dict[str, tuple[str, str]] = {
         "Re-embedding lists the previous embedded SBOM",
         "re-embedding changed the SBOM",
     ),
+    # A model's two routes in check 3 differ only as KNOWN_ROUTE_DIFFERENCES
+    # in _model_routes.py lists (each with its reason); any other FAILs.
+    "3": (
+        "Model route differences waiting for an owner ruling "
+        "(KNOWN_ROUTE_DIFFERENCES in _model_routes.py)",
+        "known route differences only",
+    ),
     # Each accepted order-matrix finding names its own followups item in
     # _order_known.py; a check with only those ends KNOWN, any other FAILs.
     "O*": (

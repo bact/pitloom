@@ -35,7 +35,7 @@ _LICENSE_FILE = Claim(
     asserter="originator",
     method="matched",
     technique="license-text",
-    tool="licenseid==0.10.0",
+    tool="licenseid 0.10.0",
     basis="declared",
 )
 
@@ -74,7 +74,7 @@ _KINDS: tuple[Claim, ...] = (
         source=SourceRef(label="PyPI JSON API", kind="registry"),
         package="requests==2.32.3",
         asserter="originator",
-        tool="licenseid==0.10.0",
+        tool="licenseid 0.10.0",
         basis="declared",
         change=ChangeSteps(written="apache 2", kinds=("form", "respelled")),
         superseded="GPL-2.0 -> GPL-2.0-only",
@@ -119,7 +119,7 @@ def test_the_worked_example_reads_as_the_design_writes_it() -> None:
     assert claim_string(_LICENSE_FILE) == (
         "Source: LICENSE | Kind: package-file | Asserter: originator"
         " | Method: matched | Technique: license-text"
-        " | Tool: licenseid==0.10.0 | Basis: declared"
+        " | Tool: licenseid 0.10.0 | Basis: declared"
     )
 
 
@@ -278,7 +278,7 @@ def test_record_has_kebab_case_keys_sorted_and_lists_in_order() -> None:
         "resolution": ["apache 2 -> Apache-2.0 (separator)", "b -> c"],
         "source": "PyPI JSON API",
         "superseded": "GPL-2.0 -> GPL-2.0-only",
-        "tool": "licenseid==0.10.0",
+        "tool": "licenseid 0.10.0",
         "written": "apache 2",
     }
     assert json.loads(json.dumps(record)) == record

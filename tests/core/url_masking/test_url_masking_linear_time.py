@@ -100,18 +100,19 @@ _ADVERSARIAL: dict[str, Callable[[int], str]] = {
 @pytest.mark.parametrize(
     ("ratios", "passes"),
     [
-        ([16.0, 5.0], True),
-        ([16.0, 17.0, 5.0], True),
-        ([25.0, 24.0, 26.0], False),
-        ([16.0, 17.0, 18.0, 5.0], False),
+        ([65.0, 16.0], True),
+        ([65.0, 70.0, 16.0], True),
+        ([256.0, 16.0], False),
+        ([65.0, 70.0, 72.0, 16.0], False),
     ],
     ids=["noisy-once", "noisy-twice", "quadratic", "past-the-tries"],
 )
 def test_a_noisy_ratio_is_measured_again_but_a_quadratic_one_fails(
     ratios: list[float], passes: bool
 ) -> None:
-    """One slow run on a shared runner (16 against a bound of 15) must not
-    fail the linear-time test, and three tries over the bound still do."""
+    """One slow run on a shared runner (65 against a bound of 64) must not
+    fail the linear-time test, three tries over the bound still do, and a
+    quadratic ratio fails without a further try."""
     queue = iter(ratios)
     assert (settled_ratio(lambda: next(queue)) < RATIO_BOUND) is passes
 
@@ -119,11 +120,9 @@ def test_a_noisy_ratio_is_measured_again_but_a_quadratic_one_fails(
 @pytest.mark.parametrize("line", [False, True], ids=["path", "line"])
 @pytest.mark.parametrize("shape", sorted(_ADVERSARIAL))
 def test_a_given_path_is_masked_in_linear_time(shape: str, line: bool) -> None:
-    """Masking an adversarial text five times as long takes about five times
-    as long (a quadratic masker: twenty-five). The ratio, not a wall-clock
-    bound, so a slow or loaded runner, or coverage tracing, cancels out;
-    each time is the best of three, a run under 5 ms counts as 5 ms, and a
-    ratio over the bound is measured again (at most three tries)."""
+    """Masking an adversarial text sixteen times as long takes about sixteen
+    times as long (a quadratic masker: 256). The ratio, not a wall-clock
+    bound (tests/_linear_time.py)."""
     make = _ADVERSARIAL[shape]
     ratio = linear_ratio(lambda text: masked_given_path(text, line=line), make)
     assert ratio < RATIO_BOUND, f"ratio {ratio:.1f}"
