@@ -104,7 +104,7 @@ inputs:
       fall back to a filename-extension guess), "magika" (same, but error
       immediately if the magika package isn't installed), or "extension"
       (skip magika entirely, stdlib-only). Empty (default) defers to
-      [tool.pitloom.content-type] method, which is "auto" by default.
+      [tool.pitloom.content-type] detector, which is "auto" by default.
     required: false
     default: ""
   max-source-metadata-bytes:

@@ -159,16 +159,16 @@ def test_read_content_type_settings_explicit_enabled() -> None:
 
 @pytest.mark.parametrize("method", ["auto", "magika", "extension"])
 def test_read_content_type_settings_valid_methods(method: str) -> None:
-    pitloom_data = {"content-type": {"method": method}}
+    pitloom_data = {"content-type": {"detector": method}}
     _, resolved_method, _ = _read_content_type_settings(pitloom_data)
     assert resolved_method == method
 
 
 def test_read_content_type_settings_invalid_method_raises() -> None:
-    pitloom_data = {"content-type": {"method": "mimetypes"}}
+    pitloom_data = {"content-type": {"detector": "mimetypes"}}
     with pytest.raises(
         ValueError,
-        match=r"\[tool.pitloom.content-type\] method: must be one of auto, "
+        match=r"\[tool.pitloom.content-type\] detector: must be one of auto, "
         r"extension, magika",
     ):
         _read_content_type_settings(pitloom_data)

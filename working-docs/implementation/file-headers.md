@@ -123,7 +123,7 @@ extract-file-header = true   # tag/copyright/license/contributor/file_type extra
 
 [tool.pitloom.content-type]
 enabled = false               # magika/extension-guess contentType detection
-method = "auto"                # "auto" | "magika" | "extension"
+detector = "auto"                # "auto" | "magika" | "extension"
 ```
 
 - **`extract-file-header` defaults on.** Header-tag parsing is pure
@@ -147,9 +147,9 @@ method = "auto"                # "auto" | "magika" | "extension"
   skips `magika` entirely, resolving purely from the filename.
 
 `magika` is an optional dependency, extras-gated:
-`pip install pitloom[content-type]`. Unavailable with `method = "auto"`
+`pip install pitloom[content-type]`. Unavailable with `detector = "auto"`
 (the default) means silent fallback to the extension guess, never an
-error; unavailable with `method = "magika"` is a hard `RuntimeError`.
+error; unavailable with `detector = "magika"` is a hard `RuntimeError`.
 
 ### Content-type overrides
 
@@ -218,9 +218,9 @@ correctness gap.
 | :------ | :------------ |
 | CLI -- `loom project`/`loom generate` | `--extract-file-header`/`--no-extract-file-header`, `--content-type`/`--no-content-type`, `--content-type-detector {auto,magika,extension}` (each defers to config when omitted) |
 | CLI -- `loom embed-wheel --project-dir` | the same three flags (each defers to config when omitted); without a project directory (no `--project-dir`, and the current directory is not a project) there are no source files to scan, so none of the three has an effect |
-| Python API -- `generate_project_sbom()`/`generate()` | `extract_file_header=True/False`, `content_type=True/False`, `content_type_method="auto"/"magika"/"extension"` keywords (`None` defers to config) |
-| Python API -- `embed_wheel_sbom(overrides=ConfigOverrides(...))` | `extract_file_header`, `content_type`, `content_type_method` fields (`None` defers to config) |
-| Python API -- `generate_wheel_sbom()`/`generate_env_sbom()` | `content_type_method` only (`None` defers to the *current directory*'s config, since neither target has a project of its own). `extract_file_header`/`content_type` have no parameter: both govern per-`ProjectFile` scanning, which neither target performs |
+| Python API -- `generate_project_sbom()`/`generate()` | `extract_file_header=True/False`, `content_type=True/False`, `content_type_detector="auto"/"magika"/"extension"` keywords (`None` defers to config) |
+| Python API -- `embed_wheel_sbom(overrides=ConfigOverrides(...))` | `extract_file_header`, `content_type`, `content_type_detector` fields (`None` defers to config) |
+| Python API -- `generate_wheel_sbom()`/`generate_env_sbom()` | `content_type_detector` only (`None` defers to the *current directory*'s config, since neither target has a project of its own). `extract_file_header`/`content_type` have no parameter: both govern per-`ProjectFile` scanning, which neither target performs |
 | Hatchling build hook | Inherits the project's `[tool.pitloom]`/`[tool.pitloom.content-type]` automatically -- no separate hook-level key |
 | GitHub Action | `extract-file-header: "true"/"false"`, `content-type: "true"/"false"`, `content-type-method: "auto"/"magika"/"extension"` inputs, mapped to the CLI flags; empty (default) defers to config |
 | Content-type overrides | Config-only (`[[tool.pitloom.content-type.override]]`) -- no CLI flag, API parameter, or Action input; see above |

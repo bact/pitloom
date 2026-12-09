@@ -26,10 +26,10 @@ to every file, text or binary).
 | Key | Type | Default | CLI flag | Action input | API param | Meaning |
 | :-- | :--- | :------ | :------- | :------------ | :-------- | :------ |
 | `enabled` | bool | `false` | `--content-type` / `--no-content-type` | `content-type` | `content_type` | Detect each file's real IANA media type. Off by default -- `magika` inference is a real per-file cost (~5ms/file). |
-| `method` | `"auto"` \| `"magika"` \| `"extension"` | `"auto"` | `--content-type-detector` | `content-type-detector` | `content_type_method` | Which detector resolves a value: `"auto"` tries `magika`, falling back to a filename-extension guess when `magika` isn't installed or its result is inconclusive; `"magika"` behaves identically per-file but raises immediately if the package isn't installed at all; `"extension"` skips `magika` entirely. |
+| `detector` | `"auto"` \| `"magika"` \| `"extension"` | `"auto"` | `--content-type-detector` | `content-type-detector` | `content_type_detector` | Which detector resolves a value: `"auto"` tries `magika`, falling back to a filename-extension guess when `magika` isn't installed or its result is inconclusive; `"magika"` behaves identically per-file but raises immediately if the package isn't installed at all; `"extension"` skips `magika` entirely. |
 
 **Invalid values / fallback behaviour:** a non-boolean `enabled`, or a
-`method` outside the three listed, is `config-invalid`. `method = "magika"`
+`detector` outside the three listed, is `config-invalid`. `detector = "magika"`
 with the `magika` package not installed raises `ImportError` (coded
 `library-missing`, naming `pitloom[content-type]`; `library-unusable` when it
 is installed but fails to import) at
@@ -60,7 +60,7 @@ own `PitloomConfig`.
 ```toml
 [tool.pitloom.content-type]
 enabled = true
-method = "auto"
+detector = "auto"
 
 [[tool.pitloom.content-type.override]]
 pattern = "*.woff2"

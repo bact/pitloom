@@ -100,7 +100,7 @@ LIBRARY_UNUSABLE_ERROR_LINE: Final = Line(
     template="required library failed to import: %(module)s: %(error)s; "
     "reinstall %(requirement)s",
 )
-#: magika failing to import under content-type method ``auto``: once per process.
+#: magika failing to import under content-type detector ``auto``: once per process.
 LIBRARY_UNUSABLE_CONTENT_LINE: Final = Line(
     level="WARNING",
     template="required library failed to import: %(module)s: %(error)s; "

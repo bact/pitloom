@@ -191,7 +191,9 @@ def test_guess_content_type_returns_none_when_neither_resolves(
     assert (mime_type, method) == (None, None)
 
 
-def test_guess_content_type_method_extension_skips_magika_even_when_installed() -> None:
+def test_guess_content_type_detector_extension_skips_magika_even_when_installed() -> (
+    None
+):
     """method='extension' never attempts magika, even when it's importable."""
     pytest.importorskip("magika")
     data = b"import os\nprint(os.getcwd())\n" * 5
@@ -200,7 +202,7 @@ def test_guess_content_type_method_extension_skips_magika_even_when_installed() 
     assert mime_type == "text/x-python"
 
 
-def test_guess_content_type_method_magika_same_as_auto_when_available() -> None:
+def test_guess_content_type_detector_magika_same_as_auto_when_available() -> None:
     """method='magika' behaves identically to 'auto' on a per-file basis
     when the package is installed -- the difference is enforced
     separately, up front, by require_magika_available()."""
@@ -211,7 +213,7 @@ def test_guess_content_type_method_magika_same_as_auto_when_available() -> None:
     assert auto_result == magika_result == (auto_result[0], "magika")
 
 
-def test_guess_content_type_method_magika_falls_back_when_unavailable(
+def test_guess_content_type_detector_magika_falls_back_when_unavailable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """method='magika' still falls back to the extension guess per-file

@@ -93,9 +93,9 @@ _CASES = {
         '[tool.pitloom.provenance]\npreserve-source-metadata = "maybe"',
         "[tool.pitloom.provenance] preserve-source-metadata",
     ),
-    "one-of-method": (
-        '[tool.pitloom.content-type]\nmethod = "maybe"',
-        "[tool.pitloom.content-type] method",
+    "one-of-detector": (
+        '[tool.pitloom.content-type]\ndetector = "maybe"',
+        "[tool.pitloom.content-type] detector",
     ),
     "creator-type": (
         '[[tool.pitloom.creator]]\nname = "A"\ntype = "maybe"',
@@ -151,7 +151,7 @@ _FOUND = {
     "one-of-detail": "a string 'maybe'",
     "one-of-schema": "a string 'maybe'",
     "one-of-preserve": "a string 'maybe'",
-    "one-of-method": "a string 'maybe'",
+    "one-of-detector": "a string 'maybe'",
     "creator-type": "a string 'maybe'",
     "media-type": "a string 'maybe'",
     "file-name": "a string 'a/b'",
@@ -181,9 +181,9 @@ _CFG_CASES = {
         "[tool:pitloom:provenance]\nformat = maybe",
         "[tool:pitloom:provenance] format",
     ),
-    "one-of-method": (
-        "[tool:pitloom:content-type]\nmethod = maybe",
-        "[tool:pitloom:content-type] method",
+    "one-of-detector": (
+        "[tool:pitloom:content-type]\ndetector = maybe",
+        "[tool:pitloom:content-type] detector",
     ),
     "creator-type": (
         "[tool:pitloom:creation]\ncreator-name = A\ncreator-type = maybe",

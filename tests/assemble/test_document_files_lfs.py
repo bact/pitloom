@@ -54,7 +54,7 @@ def _project_sbom(root: Path, **kwargs: Any) -> str:
         offline=True,
         extract_file_header=True,
         content_type=True,
-        content_type_method="extension",
+        content_type_detector="extension",
         **kwargs,
     )
 

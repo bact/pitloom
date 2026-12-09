@@ -16,7 +16,7 @@ import pytest
 from pitloom._embed_wheel_checks import validate_sbom_filename
 from pitloom.core import provenance as core_provenance
 from pitloom.core.config import (
-    VALID_CONTENT_TYPE_METHODS,
+    VALID_CONTENT_TYPE_DETECTORS,
     FragmentConfig,
     PitloomConfig,
     parse_pitloom_config,
@@ -127,12 +127,12 @@ def test_new_style_config_unaffected_by_moved_keys_guard() -> None:
 
 
 # ---------------------------------------------------------------------------
-# VALID_CONTENT_TYPE_METHODS export (shared by CLI/API, not just config.py)
+# VALID_CONTENT_TYPE_DETECTORS export (shared by CLI/API, not just config.py)
 # ---------------------------------------------------------------------------
 
 
-def test_valid_content_type_methods_is_public() -> None:
-    assert VALID_CONTENT_TYPE_METHODS == frozenset({"auto", "magika", "extension"})
+def test_valid_content_type_detectors_is_public() -> None:
+    assert VALID_CONTENT_TYPE_DETECTORS == frozenset({"auto", "magika", "extension"})
 
 
 def test_pitloom_config_helper_properties(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -147,7 +147,7 @@ def test_pitloom_config_helper_properties(monkeypatch: pytest.MonkeyPatch) -> No
         provenance_preserve_source_metadata="always",
         provenance_max_source_metadata_bytes=5000,
         content_type_enabled=True,
-        content_type_method="magika",
+        content_type_detector="magika",
         enrich_local=True,
         creators=[Creator(name="Alice", type="person")],
         tools=[Tool(name="Pitloom")],
@@ -164,7 +164,7 @@ def test_pitloom_config_helper_properties(monkeypatch: pytest.MonkeyPatch) -> No
 
     ct = cfg.content_type
     assert ct.enabled is True
-    assert ct.method == "magika"
+    assert ct.detector == "magika"
 
     enrich = cfg.enrich
     assert enrich.local is True

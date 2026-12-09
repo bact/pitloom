@@ -36,8 +36,10 @@ and this project adheres to
 - A model file not read, over `max-model-extract-bytes` or its reader not
   run, records why as a source outcome in its provenance ([#705])
 - Renamed: `DatasetReference.role` to `relationship_type`; fragment key `role`
-  (`ROLE=`) to `describes` (`DESCRIBES=`); `--content-type-method` (flag, Action
-  input) to `--content-type-detector` ([#712])
+  (`ROLE=`) to `describes` (`DESCRIBES=`) ([#712])
+- Renamed to `detector`: `--content-type-method` (flag, Action input), config
+  key `[tool.pitloom.content-type] method`, argument `content_type_method`
+  ([#712])
 
 ### Fixed
 

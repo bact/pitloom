@@ -85,7 +85,7 @@ KNOWN_KEYS: dict[str, frozenset[str]] = {
             "schema",
         }
     ),
-    "content-type": frozenset({"enabled", "method", "override"}),
+    "content-type": frozenset({"detector", "enabled", "override"}),
     "fragment": frozenset({"files"}),
 }
 

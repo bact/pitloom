@@ -285,7 +285,7 @@ def test_project_command_default_file_headers_and_content_type_are_none(
         _ = target
         captured["extract_file_header"] = kwargs.get("extract_file_header")
         captured["content_type"] = kwargs.get("content_type")
-        captured["content_type_method"] = kwargs.get("content_type_method")
+        captured["content_type_detector"] = kwargs.get("content_type_detector")
         return "{}"
 
     monkeypatch.setattr(
@@ -296,7 +296,7 @@ def test_project_command_default_file_headers_and_content_type_are_none(
     assert __main__.main() == 0
     assert captured["extract_file_header"] is None
     assert captured["content_type"] is None
-    assert captured["content_type_method"] is None
+    assert captured["content_type_detector"] is None
 
 
 @pytest.mark.parametrize(
@@ -350,7 +350,7 @@ def test_project_command_content_type_detector_flag_passed_through(
 
     def _fake_generate_project_sbom(target: Path, **kwargs: object) -> str:
         _ = target
-        captured["content_type_method"] = kwargs.get("content_type_method")
+        captured["content_type_detector"] = kwargs.get("content_type_detector")
         return "{}"
 
     monkeypatch.setattr(
@@ -363,10 +363,10 @@ def test_project_command_content_type_detector_flag_passed_through(
     )
 
     assert __main__.main() == 0
-    assert captured["content_type_method"] == method
+    assert captured["content_type_detector"] == method
 
 
-def test_project_command_content_type_method_flag_is_refused(
+def test_project_command_content_type_detector_flag_is_refused(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],

@@ -255,7 +255,7 @@ def test_known_keys_in_both_spellings_are_silent(
         "provenance": {"preserve_source_metadata": "auto", "schema": "pitloom/2"},
         "content-type": {
             "enabled": True,
-            "method": "auto",
+            "detector": "auto",
             "override": [{"pattern": "*", "content-type": "a/b"}],
         },
         "fragment": {

@@ -95,7 +95,7 @@ def _enrich_from_pypi(
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
     offline: bool = False,
-    content_type_method: str = "auto",
+    content_type_detector: str = "auto",
     weak: WeakLicense | None = None,
 ) -> set[str]:
     """Best-effort PyPI JSON API fallback for originator, license, and hash.
@@ -142,7 +142,7 @@ def _enrich_from_pypi(
             encoder=encoder,
             author_claim=dependency_author_claim(PYPI_JSON_API, dep_name),
             offline=offline,
-            content_type_method=content_type_method,
+            content_type_detector=content_type_detector,
         ):
             filled.add("originator")
 
@@ -188,7 +188,7 @@ def _finish_dependency_enrichment(
     | None = None,
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
-    content_type_method: str = "auto",
+    content_type_detector: str = "auto",
     locked_hashes: dict[str, str] | None = None,
     locked_versions: dict[str, str] | None = None,
     installed_source: str = INSTALLED_DEPENDENCY_SOURCE,
@@ -216,7 +216,7 @@ def _finish_dependency_enrichment(
         provenance_config=provenance_config,
         encoder=encoder,
         offline=offline,
-        content_type_method=content_type_method,
+        content_type_detector=content_type_detector,
         weak=weak,
         installed_source=installed_source,
     )
@@ -259,7 +259,7 @@ def _finish_dependency_enrichment(
             provenance_config=provenance_config,
             encoder=encoder,
             offline=offline,
-            content_type_method=content_type_method,
+            content_type_detector=content_type_detector,
             weak=weak,
         )
 
@@ -304,7 +304,7 @@ def add_dependencies(
     offline: bool = False,
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
-    content_type_method: str = "auto",
+    content_type_detector: str = "auto",
     completeness: str | None = None,
     release_info_cache: dict[tuple[str, str | None], dict[str, Any] | None]
     | None = None,
@@ -465,7 +465,7 @@ def add_dependencies(
             release_info_cache=release_info_cache,
             provenance_config=provenance_config,
             encoder=encoder,
-            content_type_method=content_type_method,
+            content_type_detector=content_type_detector,
             locked_hashes=locked_hashes,
             locked_versions=locked_versions,
             pypi=group.on_pypi,

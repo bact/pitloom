@@ -252,7 +252,7 @@ EXPECTED: Final[Mapping[str, str]] = MappingProxyType(
         "one-of-detail": "one of full, minimal",
         "one-of-schema": "one of pitloom/2",
         "one-of-preserve": "one of always, auto, never",
-        "one-of-method": "one of auto, extension, magika",
+        "one-of-detector": "one of auto, extension, magika",
         "one-of-pypi-kind": "one of sdist, wheel",
         "one-of-sbom-kind": "one of auto, model, project",
         "creator-type": "one of agent, organization, person, software-agent",

@@ -347,7 +347,7 @@ def check_allow_build_parity(ctx: Context) -> None:
 
 
 @check("11", "--content-type-detector extension skips the authors-file fetch")
-def check_content_type_method_fetch(ctx: Context) -> None:
+def check_content_type_detector_fetch(ctx: Context) -> None:
     """A dependency authored by "and others (see AUTHORS.txt)" has its authors
     file fetched from the repository host, except under ``extension``. The
     socket guard blocks that attempt, so ``auto`` shows one more blocked

@@ -34,7 +34,7 @@ from pitloom.cli.options import (
     positive_byte_ceiling,
 )
 from pitloom.cli.options_config import add_config_argument
-from pitloom.core.config import VALID_CONTENT_TYPE_METHODS
+from pitloom.core.config import VALID_CONTENT_TYPE_DETECTORS
 from pitloom.core.creation import (
     VALID_CREATOR_TYPES,
     Creator,
@@ -275,15 +275,15 @@ def _build_parent_parser() -> argparse.ArgumentParser:
     )
     parent.add_argument(
         "--content-type-detector",
-        dest="content_type_method",
-        choices=sorted(VALID_CONTENT_TYPE_METHODS),
+        dest="content_type_detector",
+        choices=sorted(VALID_CONTENT_TYPE_DETECTORS),
         default=None,
         help=(
             "Which detector resolves --content-type's contentType values: "
             "'auto' (try magika, fall back to a filename-extension guess), "
             "'magika' (same, but error immediately if the magika package "
             "isn't installed), or 'extension' (skip magika entirely, "
-            "stdlib-only). Defers to [tool.pitloom.content-type] method "
+            "stdlib-only). Defers to [tool.pitloom.content-type] detector "
             "('auto' by default) when omitted."
         ),
     )
