@@ -40,6 +40,8 @@ step 7, licences),
 step 8, the conflict record and the other statement kinds),
 [resweep-rulings.md](resweep-rulings.md) (the rulings of 2026-11-28,
 C1 to C10),
+[rulings-2026-12-09-late.md](rulings-2026-12-09-late.md) (four late rulings
+of 2026-12-09, ruled, not built),
 [handover-0-25-2.md](handover-0-25-2.md) (the licence rules 0.25.2
 built, the rulings of 2026-12-03 and what they leave to reconcile),
 [reconcile-0-25-2.md](reconcile-0-25-2.md) (those points, ruled
