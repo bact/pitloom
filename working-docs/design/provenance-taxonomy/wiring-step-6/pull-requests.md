@@ -11,6 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [remote-routes.md](remote-routes.md) (the step page),
 [inventory.md](inventory.md) (the sites), [claims.md](claims.md),
 [git-and-pypi.md](git-and-pypi.md), [questions.md](questions.md),
+[pr-701-follow-ups.md](pr-701-follow-ups.md) (what PR 6.1 left open),
 [../wiring-step-4/pull-requests.md](../wiring-step-4/pull-requests.md)
 (the same pattern for step 4),
 [../wiring-step-2/flip.md](../wiring-step-2/flip.md) (PR 2.3b),
