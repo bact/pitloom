@@ -316,6 +316,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "no project name",
         "has a project name",
     ),
+    "project-version-missing": ("stated as the placeholder UNKNOWN",),
     "project-not-found": (
         ": no Python project (pyproject.toml, setup.cfg or setup.py)",
         "Python projects are in subdirectories",

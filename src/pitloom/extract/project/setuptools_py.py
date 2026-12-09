@@ -21,6 +21,7 @@ from typing import Any
 from pitloom.core.config import PitloomConfig
 from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project._field_agreement import shown_value
 from pitloom.extract.project._requirements_files import requirement_lines
@@ -28,6 +29,7 @@ from pitloom.extract.project._setuptools_options import (
     SetupOption,
     SetupOptions,
     build_setuptools_metadata,
+    placeholder_option,
     stated_option,
 )
 from pitloom.messages import CodedValueError, Line, emit
@@ -266,7 +268,10 @@ def _option(key: str, raw: Any, file: Path, quiet: bool) -> SetupOption | None:
     option, or ``None``: quietly for ``None`` (setuptools'
     own "not set"), with a ``WARNING:`` when Pitloom cannot use it: of a
     type it does not read (some setuptools converts, as ``url=1``), or a
-    blank string (setuptools keeps it, stating nothing)."""
+    blank string (setuptools keeps it, stating nothing). A placeholder
+    version (``UNKNOWN``,
+    :func:`~pitloom.core.placeholder_words.is_placeholder_word`) is a
+    :func:`~pitloom.extract.project._setuptools_options.placeholder_option`."""
     if raw is None:
         return None
     label, parse = _OPTIONS[key]
@@ -281,6 +286,8 @@ def _option(key: str, raw: Any, file: Path, quiet: bool) -> SetupOption | None:
         return None
     if isinstance(value, str):
         value = value or None
+    if key == "version" and is_placeholder_word("version", value):
+        return placeholder_option()  # no value, as setuptools reads it back
     # setuptools normalises these before it applies setup.cfg
     given = bool(value) if key in _NORMALISED else bool(raw)
     origin = FieldOrigin("setup.py", f"setup({label}=...)")

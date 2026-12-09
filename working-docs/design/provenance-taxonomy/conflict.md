@@ -255,7 +255,7 @@ originator writes apart both stand (`CITATION.cff` and
 
 | # | Rule | Definition | Sites today (examples) |
 | --- | --- | --- | --- |
-| 1 | `strength` | a `placeholder` gives way to a `real` or `none` value | `first_license`; setup.py `UNKNOWN` against a real setup.cfg licence; a static placeholder against installed metadata |
+| 1 | `strength` | a `placeholder` gives way to a `real` or `none` value | `first_license`; setup.py `UNKNOWN` against a real setup.cfg licence; a static placeholder against installed metadata; a project's version `UNKNOWN` (ruled 2026-12-09, step 8 Q15, C: the reader takes it as not stated, so no candidate, and no `Rule: strength` is written either) |
 | 2 | `synthesized-yields` | a `synthesized` value gives way to any other claim | a fragment's description over one generated from labels; a fragment's model name over a file-name stem |
 | 3 | `basis-order` | for a content fact, Pitloom's `measured` value stands over another party's ([basis.md](basis.md), precedence); the rule was `evidence-level` until 2026-11-22; the name is ruled (2026-11-23) | `record_fact`; a measured size against a stated one |
 | 4 | `explicit-pin` | a version the project pinned stands over a resolved or installed one | exact pin over lock over environment |

@@ -28,26 +28,28 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_identity import on_disk_name
 from pitloom.core.models import archive_base_name, compute_doc_uuid
+from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import FilesOrigin, PhantomDependency, ProjectMetadata
 
 #: The name of a project whose archive states none: a placeholder.
 UNKNOWN_NAME = "unknown"
-#: What legacy setuptools writes as ``Name`` for a project that has none.
-_LEGACY_PLACEHOLDER = "UNKNOWN"
 
 
 def stated_name(value: object) -> str | None:
     """*value*, a ``Name`` header or ``[project].name`` as read, stripped,
     when it names a project; ``None`` when it is not text, is blank or is
-    the exact ``UNKNOWN`` legacy setuptools writes for a missing name."""
+    a placeholder word (:func:`placeholder_name`)."""
     name = value.strip() if isinstance(value, str) else ""
-    return name if name and name != _LEGACY_PLACEHOLDER else None
+    return name if name and not placeholder_name(name) else None
 
 
 def placeholder_name(value: object) -> bool:
-    """Whether *value*, read as :func:`stated_name` reads it, is the legacy
-    ``UNKNOWN``: stated, but no name (an absent or blank one is not stated)."""
-    return isinstance(value, str) and value.strip() == _LEGACY_PLACEHOLDER
+    """Whether *value*, read as :func:`stated_name` reads it, is a
+    placeholder word of a name, the exact ``UNKNOWN`` legacy setuptools
+    writes for a missing one
+    (:func:`~pitloom.core.placeholder_words.is_placeholder_word`): stated,
+    but no name (an absent or blank one is not stated)."""
+    return is_placeholder_word("name", value)
 
 
 def name_known(metadata: ProjectMetadata) -> bool:

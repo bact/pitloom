@@ -11,7 +11,8 @@ SPDX-License-Identifier: CC0-1.0
 See also: [conflicts.md](conflicts.md) (the plan), [inventory.md](inventory.md)
 (the sites), [questions.md](questions.md) and
 [questions-7-to-12.md](questions-7-to-12.md) (Q1 to Q13 ruled, Q1
-cutting the output change into three; Q14 to Q16 open),
+cutting the output change into three; Q15 ruled and built, Q14 and Q16
+open),
 [questions-17-to-18.md](questions-17-to-18.md) (Q17, Q18, open, from 8.1b),
 [content-facts.md](../wiring-step-2/content-facts.md)
 (the rule of the steps), the step pages whose pull requests this one
@@ -171,9 +172,9 @@ the output is the same either way.
 Also as today, not decided here: a version stated and empty is a
 candidate with the value `""` (now
 [step 8 Q16](questions-7-to-12.md#step-8-q16-an-empty-stated-value-as-a-candidate-open));
-`UNKNOWN` as a version is a candidate
-(value-strength.md reads no placeholder word of a version; now
-[step 8 Q15](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-open)); `role` is
+`UNKNOWN` as a version was a candidate until
+[step 8 Q15](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
+was ruled (C) and built (below); `role` is
 written `declared` for every candidate; the `WARNING:` line is not
 written from the record; a record keeps the order met (the winner
 first), not `ordered_conflict`'s; it sets no `element`.
@@ -217,8 +218,9 @@ writes `Rule: explicit-pin` on the standing claim for both (ruled: step
 | several versions, the document (`_dedup_and_locked_versions`) | typed from the lock entry's one claim, held with the reader's on `ProjectDependencies.locked_conflicts` | the same |
 | several versions, not held | a `uv.lock` entry with no version (Q16); a `requirements.txt` refused whole (no lock is used); an entry of today's form | |
 
-Open (not decided, held as today): [Q15](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-open)
-(`six===UNKNOWN` stands over the lock), [Q16](questions-7-to-12.md#step-8-q16-an-empty-stated-value-as-a-candidate-open)
+Open (not decided, held as today): [Q15](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
+(`six===UNKNOWN` stands over the lock: a dependency's version is out of
+the ruling), [Q16](questions-7-to-12.md#step-8-q16-an-empty-stated-value-as-a-candidate-open)
 (the uv entry with no version), [Q17](questions-17-to-18.md) (a
 `locked_dependency` candidate's value), [Q18](questions-17-to-18.md)
 (a pin that agrees with the lock beside a range that does not: the
@@ -237,6 +239,13 @@ a pin; a list from two files, untyped; `===UNKNOWN` and a uv package at
 two versions): SBOM, stdout, stderr and exit status byte-identical (18
 of 18).
 
+## Q15 C as built
+
+Built 2026-12-09, output-changing: a project's version stated as
+`UNKNOWN` is no version in any format, with one `INFO:` when nothing
+better is read. Tables and proof:
+[placeholder-version-as-built.md](placeholder-version-as-built.md).
+
 ## Docs, skills, CHANGELOG, catalogue
 
 | PR | Docs | Skills | CHANGELOG |
@@ -244,6 +253,7 @@ of 18).
 | 8.0a | none (a working doc for the sweep, as `content-facts-sweep.md`) | none | none (tests and a script) |
 | 8.0b | none | none | one bullet: a control or bidi character in a conflict value is escaped |
 | 8.1a-c | none | none | none |
+| Q15 C | `metadata-provenance-project.md` (Conflicts), `cli.md` (setuptools), the message reference (`project-version-missing`) | the generated message references only (no skill quotes the case) | two bullets |
 | 8.2a-c | `metadata-provenance.md` (the conflict section), `metadata-provenance-licences.md` (8.2c), `dependency-sources.md` (8.2b), `message-codes-metadata.md` if a line changes | `sbom-enrich/SKILL.md` changes (ruled: Q11): the skill reads `conflict/2` before it proposes a value for a field that has one, and says so in its report | one bullet for the record, merged across 8.2a-c |
 | 8.3a | `fragments.md` | `sbom-enrich/references/examples.md` read again | one bullet |
 | 8.3b | `metadata-provenance-artifact-metadata.md`, `metadata-reading-back.md`, `ai-model-formats-fields.md` | `sbom-generate/references/known-limitations-ai-models.md` and the pages of [inventory.md](inventory.md#docs-and-skills-that-show-the-old-forms) | one bullet |

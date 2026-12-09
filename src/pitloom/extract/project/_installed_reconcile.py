@@ -173,6 +173,9 @@ def reconcile_installed_metadata(
     # leak back into the caller's own *static* object (see
     # working-docs/implementation/installed-dist-info-source.md).
     merged = static.replace_with_fresh_containers()
+    merged.version_placeholder_files = (
+        static.version_placeholder_files + installed.version_placeholder_files
+    )
     for f in dataclasses.fields(ProjectMetadata):
         if f.name in CONFLICT_CHECKED_FIELDS:
             _reconcile_conflict_checked_field(
