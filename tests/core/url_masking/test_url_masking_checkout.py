@@ -17,7 +17,7 @@ Also: tests/extract/remote/test_git_checkout_messages.py (end to end).
 from __future__ import annotations
 
 import logging
-import time
+from collections.abc import Callable
 from pathlib import PureWindowsPath
 
 import pytest
@@ -30,6 +30,7 @@ from pitloom.core.url_masking import (
     mask_checkout,
 )
 from pitloom.logging_config import configure_logging, escape_controls, loggable
+from tests._linear_time import assert_linear_time
 
 _DIR = f"/tmp/{CHECKOUT_DIR_PREFIX}v6mrrlyz"
 
@@ -210,18 +211,26 @@ def test_a_stderr_line_names_no_temporary_directory(
     assert CHECKOUT_DIR_PREFIX not in err and "'<checkout>'" in err
 
 
-@pytest.mark.parametrize(
-    "text",
-    [
-        "a" * 1_000_000,
-        f"{CHECKOUT_DIR_PREFIX}" * 50_000,
-        f"x{_DIR} " * 20_000,
-        "https://h/" + f"{CHECKOUT_DIR_PREFIX}abcd1234/" * 200_000,
-        f"{_DIR}/" * 200_000,
-    ],
-    ids=["long-no-token", "token-prefix-repeated", "many-paths", "one-url", "one-path"],
-)
-def test_masking_is_linear(text: str) -> None:
-    started = time.monotonic()
-    mask_checkout(text)
-    assert time.monotonic() - started < 5
+def _repeated(unit: str, head: str = "") -> Callable[[int], str]:
+    """A text of about *n* characters: *head*, then *unit* repeated."""
+    return lambda n: head + unit * (n // len(unit))
+
+
+#: Each long text and the short size timed (a run of about 5 to 10 ms; the
+#: text without a prefix is returned as it is, in about 1 ms).
+_LONG: dict[str, tuple[Callable[[int], str], int]] = {
+    "long-no-token": (_repeated("a"), 1_000_000),
+    "token-prefix-repeated": (_repeated(CHECKOUT_DIR_PREFIX), 200_000),
+    "many-paths": (_repeated(f"x{_DIR} "), 50_000),
+    "one-url": (_repeated(f"{CHECKOUT_DIR_PREFIX}abcd1234/", "https://h/"), 1_000_000),
+    "one-path": (_repeated(f"{_DIR}/"), 500_000),
+}
+
+
+@pytest.mark.parametrize("shape", sorted(_LONG))
+def test_masking_is_linear(shape: str) -> None:
+    """Five times the text takes about five times as long (a quadratic
+    masker: twenty-five): the ratio, not a wall-clock bound
+    (tests/_linear_time.py)."""
+    make, short = _LONG[shape]
+    assert_linear_time(mask_checkout, make, short)
