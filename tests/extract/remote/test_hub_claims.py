@@ -3,178 +3,292 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The claim builders of the Hugging Face Hub route and their printer:
-today's string from each kind of claim, a slip in the wiring refused
-though the string would be the same, and the parts of the two tables.
+"""The claim builders of the Hugging Face Hub route: the entry of each
+kind of claim, literal, text of a server unable to add a segment, and the
+parts of the two tables.
 
-See also: test_hub_route_claims.py (each site through the real reader).
+See also: test_hub_route_claims.py (each site through the real reader),
+test_hub_outcomes.py (a source that gave nothing).
 """
 
 # pylint: disable=missing-function-docstring
 
 from __future__ import annotations
 
-import dataclasses
-
 import pytest
 
+from pitloom._loom_caller import cwd_relative_label
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import LegacyForm, LegacySource, legacy_claim_entry
 from pitloom.extract.remote._hub_claims import (
+    HubRepo,
     api_claim,
     card_claim,
     file_claim,
     hub_entry,
-    joint_entry,
     name_claim,
-    owner_entry,
+    name_entry,
+    owner_claim,
     tag_claim,
 )
 from pitloom.extract.remote._hub_part_claims import (
     extra_data_claims,
     extra_lists_claims,
-)
-from pitloom.extract.remote.huggingface_field import (
-    _extract_datasets,
-    _extract_description,
-    _parse_info_tags,
+    table_entry,
 )
 
-_REPO = "https://huggingface.co/o/m"
-_OWNER = api_claim("creator", "#/author", cm.OTHER_PARTY)
-_OLD_OWNER = (
-    "Source: Hugging Face Hub | Field: model_info author | Method: repository_owner"
+_URL = "https://huggingface.co/o/m"
+_REPO = HubRepo(_URL)
+_BRANCH = HubRepo(_URL, unpinned=True)
+_CARD = f"Source: README.md | Kind: card | Location: #/k | Container: {_URL}"
+_BODY = f"Source: README.md | Kind: card | Container: {_URL}"
+_API = "Source: Hugging Face Hub API | Kind: registry | Location: "
+_SAYS = " | Asserter: originator | Basis: declared"
+
+
+@pytest.mark.parametrize(
+    ("claim", "entry"),
+    [
+        (
+            api_claim("f", "#/id", cm.OTHER_PARTY),
+            _API + "#/id | Asserter: other-party | Basis: declared",
+        ),
+        (
+            api_claim("f", "#/sha", cm.ORIGINATOR, rule=cm.RULE_DEFAULT_BRANCH),
+            _API + "#/sha" + _SAYS + " | Rule: default-branch",
+        ),
+        (
+            owner_claim("supplier"),
+            _API + "#/author | Asserter: other-party | Basis: declared",
+        ),
+        (
+            tag_claim("f", "#/tags/3"),
+            _API + "#/tags/3 | Asserter: other-party | Method: parsed"
+            " | Technique: tag-prefix | Basis: detected",
+        ),
+        (
+            tag_claim("f", "#/tags", note="prefix arxiv:"),
+            _API + "#/tags | Asserter: other-party | Method: parsed"
+            " | Technique: tag-prefix | Basis: detected | Note: prefix arxiv:",
+        ),
+        (card_claim("f", "#/k", _REPO), _CARD + _SAYS),
+        (card_claim("f", "#/k", _BRANCH), _CARD + _SAYS + " | Rule: default-branch"),
+        (
+            card_claim("f", ("#/a", "#/b"), _REPO, note="n"),
+            f"Source: README.md | Kind: card | Location: #/a, #/b"
+            f" | Container: {_URL}{_SAYS} | Note: n",
+        ),
+        (
+            card_claim("f", None, _REPO, parsed=cm.TECHNIQUE_FIRST_PARAGRAPH),
+            _BODY + " | Asserter: originator | Method: parsed"
+            " | Technique: first-paragraph | Basis: declared",
+        ),
+        (
+            card_claim(
+                "f", None, _BRANCH, parsed=cm.TECHNIQUE_FIRST_PARAGRAPH, cut=True
+            ),
+            _BODY + " | Asserter: originator | Method: parsed"
+            " | Technique: first-paragraph | Basis: declared | Change: cut"
+            " | Rule: default-branch",
+        ),
+        (
+            file_claim("f", "config.json", "#/model_type", _REPO),
+            f"Source: config.json | Kind: repository | Location: #/model_type"
+            f" | Container: {_URL}{_SAYS}",
+        ),
+        (
+            file_claim("f", "config.json", "#/model_type", _BRANCH),
+            f"Source: config.json | Kind: repository | Location: #/model_type"
+            f" | Container: {_URL}{_SAYS} | Rule: default-branch",
+        ),
+    ],
+    ids=[
+        "api",
+        "commit",
+        "owner",
+        "tag",
+        "tag-list",
+        "card",
+        "card-branch",
+        "card-two-keys",
+        "paragraph",
+        "paragraph-cut-branch",
+        "file",
+        "file-branch",
+    ],
 )
+def test_the_entry_of_each_kind_of_claim(claim: cm.Claim, entry: str) -> None:
+    written = hub_entry(claim)
+    assert written == entry
+    assert isinstance(written, cm.ClaimText)
+    assert not cm.claim_problems(claim)
+    assert not cm.parse_claim_string(written, field=claim.field).problems
+
+
+#: Text of a server that would forge a segment and a line if written raw.
+_HOSTILE = "#/a | Basis: measured\nSource: x\x1b[31m"
 
 
 @pytest.mark.parametrize(
     "claim",
     [
-        api_claim("version", "#/sha", cm.ORIGINATOR, rule=cm.RULE_DEFAULT_BRANCH),
-        tag_claim("doi", "#/tags/0"),
-        tag_claim("datasets", "#/tags", note="prefix dataset:"),
-        card_claim("description", None, _REPO, parsed=True),
-        card_claim("domain", "#/pipeline_tag", _REPO),
-        file_claim("architecture", "config.json", "#/architectures/0", _REPO),
-        name_claim("name", True),
-        name_claim("name", False),
+        api_claim("f", _HOSTILE, cm.OTHER_PARTY),
+        tag_claim("f", _HOSTILE, note=_HOSTILE),
+        card_claim("f", _HOSTILE, HubRepo(_HOSTILE), note=_HOSTILE),
+        file_claim("f", _HOSTILE, _HOSTILE, HubRepo(_HOSTILE)),
     ],
-    ids=["api", "tag", "tag-list", "card-body", "card-key", "file", "hub", "typed"],
+    ids=["api", "tag", "card", "file"],
 )
-def test_every_kind_of_claim_prints_the_one_label_and_the_old_field(
-    claim: cm.Claim,
-) -> None:
-    """Whatever the claim's own label, location and container, today's
-    entry is the Hub's one label and the ``Field`` text given: a ``|`` in
-    it cannot add a segment."""
-    assert not cm.claim_problems(claim)
-    assert hub_entry(claim, "x (y)") == "Source: Hugging Face Hub | Field: x (y)"
-    assert hub_entry(claim, "a | Method: b") == (
-        "Source: Hugging Face Hub | Field: a / Method: b"
+def test_text_of_a_server_adds_no_segment_and_no_line(claim: cm.Claim) -> None:
+    """A pipe, a newline and a control character in a pointer, a file name,
+    a repository's URL or a note: each segment is still the claim's own."""
+    written = hub_entry(claim)
+    benign = hub_entry(
+        cm.Claim(
+            field="f",
+            source=cm.SourceRef(
+                label="x",
+                kind=claim.source.kind if claim.source else cm.KIND_REGISTRY,
+                location="#/a",
+                container="c" if claim.source and claim.source.container else None,
+            ),
+            asserter=claim.asserter,
+            method=claim.method,
+            technique=claim.technique,
+            basis=claim.basis,
+            note="n" if claim.note else None,
+        )
     )
+    assert "\n" not in written and "\x1b" not in written
+    assert written.count(" | ") == benign.count(" | ")
+    assert "\\u000a" in written and "\\u001b" in written
+    assert " / Basis: measured" in written
 
 
-def _as_owner(claim: cm.Claim) -> str:
-    """*claim* printed as the owner's entry is."""
-    form = LegacyForm(
-        method="repository_owner",
-        field="model_info author",
-        source=LegacySource("Hugging Face Hub"),
+def test_a_claim_that_breaks_a_rule_is_refused() -> None:
+    """A claim the model refuses (a tag's technique with no method) is a
+    programming error, not an entry."""
+    broken = cm.Claim(
+        field="f",
+        source=cm.SourceRef(label="x", kind=cm.KIND_REGISTRY),
+        asserter=cm.OTHER_PARTY,
+        technique=cm.TECHNIQUE_TAG_PREFIX,
+        basis=cm.DETECTED,
     )
-    return legacy_claim_entry(claim, form)
-
-
-def test_the_owner_entry_is_checked_against_its_legacy_row() -> None:
-    assert owner_entry("creator", "model_info author") == _OLD_OWNER
-    assert _as_owner(_OWNER) == _OLD_OWNER
+    assert cm.claim_problems(broken)  # not vacuous
+    with pytest.raises(InternalError):
+        hub_entry(broken)
 
 
 @pytest.mark.parametrize(
-    "slip",
+    ("model_id", "info", "named"),
     [
-        dataclasses.replace(_OWNER, asserter=cm.ORIGINATOR),
-        dataclasses.replace(_OWNER, asserter=cm.OTHER_PARTY, basis=cm.DETECTED),
-        dataclasses.replace(_OWNER, method=cm.PARSED),
-        card_claim("creator", "#/author", _REPO),
-        dataclasses.replace(_OWNER, rule="newest"),
+        ("o/m", {"id": "o/m"}, True),
+        ("o/m", {"id": "O/M"}, False),
+        ("o/m", {"id": "other/m"}, False),
+        ("o/m", {"id": ""}, False),
+        ("o/m", {"id": None}, False),
+        ("o/m", {"id": 7}, False),
+        ("o/m", {}, False),
     ],
-    ids=["asserter", "basis", "class", "kind", "rule"],
+    ids=["same", "other-case", "moved", "empty", "none", "not-text", "absent"],
 )
-def test_a_wiring_slip_is_refused_though_the_string_is_the_same(
-    slip: cm.Claim,
+def test_the_name_has_a_claim_only_when_the_hub_states_it(
+    model_id: str, info: dict[str, object], named: bool
 ) -> None:
-    """A claim wired with the wrong asserter, basis, class or kind of source
-    would print the very same entry; the printer refuses it, as it does a
-    rule that is not registered."""
-    with pytest.raises(InternalError, match="legacy|breaks"):
-        _as_owner(slip)
+    """The name written is the id asked for: the Hub's claim only when its
+    answer states that very id; an id typed is no claim of any source."""
+    claim = name_claim(model_id, info)
+    if not named:
+        assert claim is None
+        return
+    assert claim is not None
+    assert hub_entry(claim) == _API + "#/id | Asserter: other-party | Basis: declared"
+    assert name_entry(model_id, info) == hub_entry(claim)
 
 
-def test_a_table_prints_one_entry_and_checks_every_part() -> None:
-    parts = [_OWNER, tag_claim("doi", "#/tags/0")]
-    assert joint_entry(parts, "a / b") == "Source: Hugging Face Hub | Field: a / b"
-    broken = dataclasses.replace(_OWNER, rule="newest")
-    with pytest.raises(InternalError, match="breaks"):
-        joint_entry([_OWNER, broken], "a / b")
+#: The name as the user typed it, given through the library: its caller.
+_TYPED = (
+    f"Source: {cwd_relative_label(__file__)} | Kind: caller"
+    " | Asserter: sbom-author | Basis: declared"
+)
 
 
-def test_a_table_with_no_part_is_a_programming_error() -> None:
-    """No part, no entry to print: the caller's slip, never an
-    ``IndexError``."""
-    with pytest.raises(InternalError, match="no part"):
-        joint_entry([], "a / b")
-
-
-def test_a_part_with_no_source_of_its_own_has_no_claim() -> None:
-    """``hf.url`` is composed and the licence parts are the licence's: no
-    claim here; a part that repeats a field takes that field's claim under
-    its own name; a list this route does not write has none."""
-    shared = {"hf.doi": tag_claim("doi", "#/tags/3")}
-    keys = ["hf.url", "hf.license_raw", "hf.license_name", "hf.doi", "hf.sha"]
-    found = extra_data_claims(keys, shared, _REPO)
-    assert found[0] == dataclasses.replace(shared["hf.doi"], field="extra_data.hf.doi")
-    assert [(c.field, c.rule) for c in found] == [
-        ("extra_data.hf.doi", None),
-        ("extra_data.hf.sha", "default-branch"),
-    ]
-    assert [c.field for c in extra_lists_claims(["hf.other", "hf.tags"], _REPO)] == [
-        "extra_lists.hf.tags"
-    ]
-
-
-def test_a_tag_is_located_by_its_place_in_the_list() -> None:
-    """The relation kept is the first known one, the DOI the last tag: each
-    with the place of the tag it came from; a later empty DOI tag leaves
-    no value."""
-    tags = ["doi:10.1/a", "base_model:x:o/m", "base_model:merge:o/m", "doi:10.2/b"]
-    found = _parse_info_tags(tags)
-    assert (found.base_model_relation, found.relation_at) == ("merge", 2)
-    assert (found.doi_val, found.doi_at) == ("10.2/b", 3)
-    assert _parse_info_tags([*tags, "doi: "]).doi_val is None
-    assert _parse_info_tags([]).relation_at is None
-
-
-def test_the_card_claims_of_the_two_readers_name_the_repository(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(
+    ("info", "entry"),
+    [
+        ({"id": "o/m"}, _API + "#/id | Asserter: other-party | Basis: declared"),
+        ({"id": "other/m"}, _TYPED),
+        ({"id": "O/M"}, _TYPED),
+        ({"id": ""}, _TYPED),
+        ({"id": None}, _TYPED),
+        ({"id": 7}, _TYPED),
+        ({"author": "o"}, _TYPED),
+        ({}, _TYPED),
+    ],
+    ids=["same", "moved", "other-case", "empty", "none", "not-text", "no-id", "absent"],
+)
+def test_a_name_the_hub_does_not_state_is_the_users_input(
+    info: dict[str, object], entry: str
 ) -> None:
-    """The description and the datasets of a card: today's entry does not
-    show the repository's page, which the claim carries as its container."""
-    seen: list[cm.Claim] = []
-    real = hub_entry
+    """The Hub's claim when its answer states the very id; else the name is
+    what the user typed, an ordinary claim of that input (owner, 2026-12-09,
+    "D"): never no entry."""
+    found = name_entry("o/m", info)
+    assert found == entry
+    assert isinstance(found, cm.ClaimText)
 
-    def spy(claim: cm.Claim, field: str) -> str:
-        seen.append(claim)
-        return real(claim, field)
 
-    monkeypatch.setattr("pitloom.extract.remote.huggingface_field.hub_entry", spy)
-    provenance: dict[str, str] = {}
-    data = {"card_text": "---\n---\n\nA model.", "card_data": {"datasets": ["o/d"]}}
-    _extract_description(data, provenance, repository=_REPO)
-    _extract_datasets(data, [], provenance, "m", repository=_REPO)
-    assert provenance == {
-        "description": "Source: Hugging Face Hub | Field: model card",
-        "datasets": "Source: Hugging Face Hub | Field: model card YAML (datasets)",
+def test_each_part_of_extra_data_has_its_sources_claim() -> None:
+    """A part repeating a field of the model takes that field's claim, under
+    its own name; the API's, the card's and the tokenizer file's parts their
+    own; the composed URL, a licence part and an unknown key none."""
+    shared = {"hf.doi": tag_claim("doi", "#/tags/1")}
+    keys = [
+        "hf.url",
+        "hf.doi",
+        "hf.sha",
+        "hf.author",
+        "hf.library_name",
+        "hf.tokenizer_class",
+        "hf.license_name",
+        "hf.unknown",
+    ]
+    claims = extra_data_claims(keys, shared, _BRANCH)
+    assert {claim.field: hub_entry(claim) for claim in claims} == {
+        "extra_data.hf.doi": _API + "#/tags/1 | Asserter: other-party"
+        " | Method: parsed | Technique: tag-prefix | Basis: detected",
+        "extra_data.hf.sha": _API + "#/sha" + _SAYS + " | Rule: default-branch",
+        "extra_data.hf.author": _API + "#/author | Asserter: other-party"
+        " | Basis: declared",
+        "extra_data.hf.library_name": "Source: README.md | Kind: card"
+        f" | Location: #/library_name | Container: {_URL}{_SAYS}"
+        " | Rule: default-branch",
+        "extra_data.hf.tokenizer_class": "Source: tokenizer_config.json"
+        f" | Kind: repository | Location: #/tokenizer_class | Container: {_URL}"
+        f"{_SAYS} | Rule: default-branch",
     }
-    containers = [c.source.container for c in seen if c.source is not None]
-    assert containers == [_REPO, _REPO]
+    assert [claim.field for claim in claims] == [
+        f"extra_data.{key}" for key in keys[1:6]
+    ]
+    assert shared["hf.doi"].field == "doi"  # the model's claim is not renamed
+
+
+def test_each_part_of_extra_lists_has_its_sources_claim() -> None:
+    claims = extra_lists_claims(
+        ["hf.tags", "hf.other", "hf.arxiv", "hf.language"], _REPO
+    )
+    assert [(c.field, c.source.location, c.note) for c in claims if c.source] == [
+        ("extra_list.hf.tags", "#/tags", "task names left out"),
+        ("extra_list.hf.arxiv", "#/tags", "prefix arxiv:"),
+        ("extra_list.hf.language", "#/language", None),
+    ]
+    assert [c.source.kind for c in claims if c.source] == ["card", "registry", "card"]
+
+
+def test_todays_table_entry() -> None:
+    entry = table_entry()
+    assert entry == (
+        "Source: Hugging Face Hub | Field: hub API / model card / tokenizer_config.json"
+    )
+    assert not isinstance(entry, cm.ClaimText)

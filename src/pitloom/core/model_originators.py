@@ -28,9 +28,6 @@ ORIGINATORS_PROVENANCE_KEY = "originator"
 #: :class:`~pitloom.core.ai_metadata.AiModelMetadata` field name.
 SUPPLIER_PROVENANCE_KEY = "supplier"
 
-#: The provenance ``Method`` of a name that is a hub repository's owner.
-REPOSITORY_OWNER_METHOD = "repository_owner"
-
 
 #: Most non-empty parts (comma-separated pieces; a whitespace-only one counts)
 #: one call examines, so a value of millions of commas or of one repeated

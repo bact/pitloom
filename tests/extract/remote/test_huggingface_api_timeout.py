@@ -23,11 +23,20 @@ import pytest
 from huggingface_hub import constants as hf_constants
 from huggingface_hub import hf_api
 
-from pitloom.extract.remote._http_fetch import SOCKET_TIMEOUT_SECONDS
+from pitloom.core import claim as cm
+from pitloom.core.run_settings import SOCKET_TIMEOUT_SECONDS
 from pitloom.extract.remote.huggingface_dataset import _load_dataset_info
 from pitloom.extract.remote.huggingface_fetch import _load_model_info
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.network import DOWNLOAD_TIMEOUT
+
+_TIMED_OUT = {
+    "failure": cm.SourceOutcome(
+        source=cm.SourceRef(label="Hugging Face Hub API", kind="registry"),
+        outcome="failed",
+        reason="over-hub-timeout",
+    )
+}
 
 pytestmark = [pytest.mark.platform, pytest.mark.loopback]  # sockets, threads
 
@@ -103,10 +112,10 @@ def test_the_request_is_given_the_socket_timeout(
 
 
 @pytest.mark.parametrize(
-    ("module", "loader", "failed"),
+    ("module", "loader"),
     [
-        ("huggingface_fetch", _load_model_info, {}),
-        ("huggingface_dataset", _load_dataset_info, None),
+        ("huggingface_fetch", _load_model_info),
+        ("huggingface_dataset", _load_dataset_info),
     ],
     ids=["model-info", "dataset-info"],
 )
@@ -116,12 +125,12 @@ def test_a_hub_that_never_answers_is_one_failed_request(
     silent_hub: list[socket.socket],
     module: str,
     loader: Callable[[str], Any],
-    failed: object,
 ) -> None:
-    monkeypatch.setattr(f"pitloom.extract.remote.{module}.SOCKET_TIMEOUT_SECONDS", 0.5)
+    del module  # the one value, read when the request is made
+    monkeypatch.setattr("pitloom.core.run_settings.SOCKET_TIMEOUT_SECONDS", 0.5)
     result: list[object] = []
     assert _finishes(lambda: result.append(loader("org/x")), _BOUND_SECONDS)
-    assert result == [failed]
+    assert result == [_TIMED_OUT]
     assert silent_hub, "the request never reached the silent server"
     warnings = [r for r in caplog.records if r.levelname == "WARNING"]
     assert len(warnings) == 1

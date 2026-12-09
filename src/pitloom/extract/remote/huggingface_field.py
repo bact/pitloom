@@ -20,32 +20,34 @@ and :mod:`pitloom.extract.remote._hub_domain_tags` (the task names).
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
+from types import MappingProxyType
 from typing import Any, NamedTuple
 
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import model_cap
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
-from pitloom.core.hub_dataset_id import (
-    CARD_DATASETS_FIELD,
-    CardDatasetSource,
-    hub_card_datasets,
-)
+from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
+from pitloom.core.model_keys import DATASET_KEY, HYPERPARAMETER_PREFIX
 from pitloom.extract.dataset.values import stated_texts
-from pitloom.extract.remote._card_description import card_description
+from pitloom.extract.remote._card_description import card_paragraph
 from pitloom.extract.remote._hub_claims import (
     CONFIG_FILE,
     GENERATION_CONFIG_FILE,
+    HubRepo,
     card_claim,
     file_claim,
     hub_entry,
-    joint_entry,
     name_claim,
     tag_claim,
 )
 from pitloom.extract.remote._hub_domain_tags import DOMAIN_TAGS as _DOMAIN_TAGS
 from pitloom.extract.remote._hub_part_claims import (
+    EXTRA_DATA,
     extra_data_claims,
     extra_lists_claims,
+    table_entry,
 )
 
 # config.json keys that map directly to SPDX AI hyperparameters
@@ -89,38 +91,45 @@ class _InfoTagData(NamedTuple):
     arxiv_ids: list[str]
     doi_val: str | None
     info_dataset_ids: list[str]
-    #: The place in the tag list of the tag each value was read from.
+    #: The place in the tag list of the tag each value was read from
+    #: (a dataset id: of the first tag naming it).
     relation_at: int | None = None
     doi_at: int | None = None
+    dataset_at: Mapping[str, int] = MappingProxyType({})
 
 
 def _extract_description(
     hf_data: dict[str, Any],
     provenance: dict[str, str],
-    *,
-    repository: str,
+    repo: HubRepo,
 ) -> str | None:
-    """Return prose description from the model card, or ``None``.
-    *repository*: the model's page URL, the container of the card's
-    claim."""
+    """Return prose description from the model card of *repo*, or
+    ``None``; one cut short says so (``Change: cut``)."""
     card_text: str | None = hf_data.get("card_text")
     if not card_text:
         return None
-    desc = card_description(card_text)
-    if desc:
-        provenance["description"] = hub_entry(
-            card_claim("description", None, repository, parsed=True), "model card"
+    found = card_paragraph(card_text)
+    if found is None or not found.text:
+        return None
+    provenance["description"] = hub_entry(
+        card_claim(
+            "description",
+            None,
+            repo,
+            parsed=cm.TECHNIQUE_FIRST_PARAGRAPH,
+            cut=found.cut,
         )
-    return desc
+    )
+    return found.text
 
 
 def _parse_config_data(
     hf_data: dict[str, Any],
     provenance: dict[str, str],
-    repository: str,
+    repo: HubRepo,
 ) -> tuple[str | None, str | None, dict[str, Any]]:
     """Extract model type, architecture, and hyperparameters from the config
-    files of *repository* (the model's page URL)."""
+    files of *repo*."""
     config: dict[str, Any] | None = hf_data.get("config")
     generation_config: dict[str, Any] | None = hf_data.get("generation_config")
 
@@ -131,17 +140,13 @@ def _parse_config_data(
         if model_type:
             type_of_model = str(model_type)
             provenance["type_of_model"] = hub_entry(
-                file_claim("type_of_model", CONFIG_FILE, "#/model_type", repository),
-                "config.json (model_type)",
+                file_claim("type_of_model", CONFIG_FILE, "#/model_type", repo)
             )
         architectures = config.get("architectures")
         if isinstance(architectures, list) and architectures:
             architecture = str(architectures[0])
             provenance["architecture"] = hub_entry(
-                file_claim(
-                    "architecture", CONFIG_FILE, "#/architectures/0", repository
-                ),
-                "config.json (architectures)",
+                file_claim("architecture", CONFIG_FILE, "#/architectures/0", repo)
             )
 
     hyperparameters: dict[str, Any] = {}
@@ -163,10 +168,8 @@ def _parse_config_data(
     # must not change the output bytes.
     for name in sorted(read_at):
         file, key = read_at[name]
-        field = f"hyperparameters.{name}"
-        provenance[field] = hub_entry(
-            file_claim(field, file, f"#/{key}", repository), name
-        )
+        field = f"{HYPERPARAMETER_PREFIX}.{name}"
+        provenance[field] = hub_entry(file_claim(field, file, f"#/{key}", repo))
     return type_of_model, architecture, hyperparameters
 
 
@@ -178,6 +181,7 @@ def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
     info_dataset_ids: list[str] = []
     relation_at: int | None = None
     doi_at: int | None = None
+    dataset_at: dict[str, int] = {}
 
     for index, tag in enumerate(info_tags):
         if tag.startswith("base_model:") and ":" in tag[11:]:
@@ -198,6 +202,7 @@ def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
             ds_id = tag[8:].strip()
             if ds_id:
                 info_dataset_ids.append(ds_id)
+                dataset_at.setdefault(ds_id, index)
 
     return _InfoTagData(
         base_model_relation=base_model_relation,
@@ -206,46 +211,89 @@ def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
         info_dataset_ids=info_dataset_ids,
         relation_at=relation_at,
         doi_at=doi_at,
+        dataset_at=dataset_at,
     )
 
 
 def _extract_domains(
     hf_data: dict[str, Any],
     provenance: dict[str, str],
-    repository: str,
+    repo: HubRepo,
 ) -> list[str]:
     """Return task/capability domains for ``AiModelUsage.domains``, as the
-    card of *repository* (the model's page URL) states them."""
+    card of *repo* states them: its ``pipeline_tag``, then each of its
+    ``tags`` that is a task name."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     usage_domains: list[str] = []
+    read_at: list[str] = []
     pipeline_tag = card_data.get("pipeline_tag")
     if pipeline_tag:
         usage_domains.append(str(pipeline_tag))
-        provenance["domain"] = hub_entry(
-            card_claim("domain", "#/pipeline_tag", repository),
-            "model card YAML (pipeline_tag)",
-        )
+        read_at.append("#/pipeline_tag")
     for tag in card_data.get("tags") or []:
         tag_str = str(tag)
         if tag_str in _DOMAIN_TAGS and tag_str not in usage_domains:
             usage_domains.append(tag_str)
+            if "#/tags" not in read_at:
+                read_at.append("#/tags")
+    if read_at:
+        note: str | None = None
+        if "#/tags" in read_at:
+            note = "task names only"
+        pointer: str | tuple[str, ...] = tuple(read_at)
+        if len(read_at) == 1:
+            pointer = read_at[0]
+        provenance["domain"] = hub_entry(card_claim("domain", pointer, repo, note=note))
     return usage_domains
+
+
+def _card_dataset_entries(
+    stated: object, repo: HubRepo
+) -> Callable[[str, str, bool], str]:
+    """How a dataset's field read from the card's ``datasets`` (*stated*,
+    as the front matter holds it) is written: the card's claim at the
+    item's place in the list (the list itself for a text that is no item
+    as spelt: one bare string, a node), the name ``parsed`` by ``url-path``
+    when it is the id a page URL names."""
+    where: dict[str, str] = {}
+    items: list[object] = []
+    if isinstance(stated, list):
+        items = stated
+    for index, item in enumerate(items):
+        if isinstance(item, str):
+            where.setdefault(item.strip(), f"#/datasets/{index}")
+
+    def entry(field: str, text: str, page_id: bool) -> str:
+        parsed: str | None = None
+        if page_id:
+            parsed = cm.TECHNIQUE_URL_PATH
+        pointer = where.get(text, "#/datasets")
+        return hub_entry(card_claim(field, pointer, repo, parsed=parsed))
+
+    return entry
+
+
+def _tag_dataset_entries(at: Mapping[str, int]) -> Callable[[str, str, bool], str]:
+    """How a dataset's field read from a ``dataset:`` tag the Hub adds is
+    written: the tag's claim at its place (*at*, by the tag's rest)."""
+
+    def entry(field: str, text: str, _page_id: bool) -> str:
+        return hub_entry(tag_claim(field, f"#/tags/{at[text]}"))
+
+    return entry
 
 
 def _extract_datasets(
     hf_data: dict[str, Any],
-    info_dataset_ids: list[str],
+    tag_data: _InfoTagData,
     provenance: dict[str, str],
-    where: str,
-    *,
-    repository: str,
+    repo: HubRepo,
 ) -> list[DatasetReference]:
-    """The training dataset references the card lists (else the tags state):
+    """The training dataset references the card of *repo* lists (else the
+    tags state, *tag_data*):
     :func:`~pitloom.core.hub_dataset_id.hub_card_datasets`, each once, at
     most :data:`~pitloom.core.dataset_names.MAX_CARD_DATASETS`, with one
-    ``WARNING:`` naming *where* (the model) when more are listed.
-    *repository*: the model's page URL, the container of the card's
-    claim."""
+    ``WARNING:`` naming the model when more are listed."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     # A card may state one dataset as a bare string; non-text items are left out.
     card_dataset_ids = stated_texts(
@@ -253,24 +301,20 @@ def _extract_datasets(
     )
     if card_dataset_ids:
         names = card_dataset_ids
-        source = hub_entry(
-            card_claim("datasets", "#/datasets", repository), CARD_DATASETS_FIELD
-        )
-    elif info_dataset_ids:
-        names = info_dataset_ids
-        source = hub_entry(
-            tag_claim("datasets", "#/tags", note="prefix dataset:"),
-            "model_info tags (dataset:*)",
-        )
+        source = hub_entry(card_claim(DATASET_KEY, "#/datasets", repo))
+        entries = _card_dataset_entries(card_data.get("datasets"), repo)
+    elif tag_data.info_dataset_ids:
+        names = tag_data.info_dataset_ids
+        source = hub_entry(tag_claim(DATASET_KEY, "#/tags", note="prefix dataset:"))
+        entries = _tag_dataset_entries(tag_data.dataset_at)
     else:
         return []
     cap = model_cap(CARD_DATASETS_CAP, "huggingface")
-    provenance["datasets"] = source
+    provenance[DATASET_KEY] = source
+    card = CardDatasetSource(source, source, locate_ids=True, claims=entries)
     return [
         DatasetReference(relationship_type="trainedOn", metadata=meta)
-        for meta in hub_card_datasets(
-            names, CardDatasetSource(source, source, locate_ids=True), cap, where
-        )
+        for meta in hub_card_datasets(names, card, cap, repo.url)
     ]
 
 
@@ -318,10 +362,34 @@ def _populate_tokenizer_info(
         extra_data["hf.tokenizer_max_length"] = int(max_len)
 
 
+def _repeated_parts(
+    extra_data: Mapping[str, Any],
+    card_data: Mapping[str, Any],
+    tag_data: _InfoTagData,
+    repo: HubRepo,
+) -> dict[str, cm.Claim]:
+    """The claim of each field of the model that a part of *extra_data*
+    repeats (the base model, its relation, the DOI), by the part's key."""
+    shared: dict[str, cm.Claim] = {}
+    if "hf.base_model" in extra_data:
+        # The first of a list (_resolve_base_model_id), else the one stated.
+        pointer = "#/base_model"
+        if isinstance(card_data.get("base_model"), list):
+            pointer = "#/base_model/0"
+        shared["hf.base_model"] = card_claim("base_model", pointer, repo)
+    if "hf.base_model_relation" in extra_data:
+        shared["hf.base_model_relation"] = tag_claim(
+            "base_model_relation", f"#/tags/{tag_data.relation_at}"
+        )
+    if "hf.doi" in extra_data:
+        shared["hf.doi"] = tag_claim("doi", f"#/tags/{tag_data.doi_at}")
+    return shared
+
+
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _build_extra_data(
     model_id: str,
-    hf_url: str,
+    repo: HubRepo,
     hf_data: dict[str, Any],
     tag_data: _InfoTagData,
     vague_raw_license: str | None,
@@ -329,31 +397,30 @@ def _build_extra_data(
     provenance: dict[str, str],
 ) -> dict[str, Any]:
     """Build the ``extra_data`` mapping with HF-specific fields. Each part
-    has its own claim
-    (:func:`~pitloom.extract.remote._hub_part_claims.extra_data_claims`);
-    the entry written is one for the table."""
+    has its own claim and entry
+    (:func:`~pitloom.extract.remote._hub_part_claims.extra_data_claims`),
+    but ``hf.url``, which Pitloom composes, and the licence's parts, kept
+    under today's one entry for the table
+    (:func:`~pitloom.extract.remote._hub_part_claims.table_entry`)."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     hub_info: dict[str, Any] = hf_data.get("hub_info") or {}
-    tokenizer_config: dict[str, Any] | None = hf_data.get("tokenizer_config")
     # The parts that repeat a field of the model, each with its claim.
-    shared = {"hf.model_id": name_claim("name", hub_info.get("id") == model_id)}
+    shared: dict[str, cm.Claim] = {}
+    named = name_claim(model_id, hub_info)
+    if named is not None:
+        shared["hf.model_id"] = named
 
-    # hf.model_id/hf.url are seeded unconditionally, so extra_data is never
-    # empty by the time provenance["extra_data"] is set below.
-    extra_data: dict[str, Any] = {"hf.model_id": model_id, "hf.url": hf_url}
+    extra_data: dict[str, Any] = {"hf.model_id": model_id, "hf.url": repo.url}
 
     if vague_raw_license:
         extra_data["hf.license_raw"] = vague_raw_license
     _populate_hub_info(extra_data, hub_info)
 
-    library_name = card_data.get("library_name")
-    if library_name:
-        extra_data["hf.library_name"] = str(library_name)
-    license_name = card_data.get("license_name")
-    if license_name:
-        extra_data["hf.license_name"] = str(license_name)
+    for key in ("library_name", "license_name"):
+        if card_data.get(key):
+            extra_data[f"hf.{key}"] = str(card_data[key])
 
-    _populate_tokenizer_info(extra_data, tokenizer_config)
+    _populate_tokenizer_info(extra_data, hf_data.get("tokenizer_config"))
 
     model_index = card_data.get("model-index")
     if model_index:
@@ -361,30 +428,18 @@ def _build_extra_data(
 
     if base_model_id:
         extra_data["hf.base_model"] = base_model_id
-        # The first of a list (_resolve_base_model_id), else the one stated.
-        pointer = "#/base_model"
-        if isinstance(card_data.get("base_model"), list):
-            pointer = "#/base_model/0"
-        shared["hf.base_model"] = card_claim("base_model", pointer, hf_url)
-        provenance["base_model"] = hub_entry(
-            shared["hf.base_model"], "model card YAML (base_model)"
-        )
     if tag_data.base_model_relation:
         extra_data["hf.base_model_relation"] = tag_data.base_model_relation
-        shared["hf.base_model_relation"] = tag_claim(
-            "base_model_relation", f"#/tags/{tag_data.relation_at}"
-        )
-        provenance["base_model_relation"] = hub_entry(
-            shared["hf.base_model_relation"], "model_info tags (base_model:relation)"
-        )
     if tag_data.doi_val:
         extra_data["hf.doi"] = tag_data.doi_val
-        shared["hf.doi"] = tag_claim("doi", f"#/tags/{tag_data.doi_at}")
-        provenance["doi"] = hub_entry(shared["hf.doi"], "model_info tags (doi:*)")
-    provenance["extra_data"] = joint_entry(
-        extra_data_claims(extra_data, shared, hf_url),
-        "hub API / model card / tokenizer_config.json",
-    )
+    shared.update(_repeated_parts(extra_data, card_data, tag_data, repo))
+    for claim in shared.values():
+        if claim.field != "name":
+            provenance[claim.field] = hub_entry(claim)
+    # Every table holds hf.url, which has no claim of its own.
+    provenance[EXTRA_DATA] = table_entry()
+    for part in extra_data_claims(extra_data, shared, repo):
+        provenance[part.field] = hub_entry(part)
     return extra_data
 
 
@@ -392,13 +447,12 @@ def _build_extra_lists(
     hf_data: dict[str, Any],
     arxiv_ids: list[str],
     provenance: dict[str, str],
-    repository: str,
+    repo: HubRepo,
 ) -> dict[str, list[Any]]:
     """Build the ``extra_lists`` mapping with HF-specific list fields, from
-    the card of *repository* (the model's page URL) and the tags the Hub
-    adds. Each part has its own claim
-    (:func:`~pitloom.extract.remote._hub_part_claims.extra_lists_claims`);
-    the entry written is one for the table."""
+    the card of *repo* and the tags the Hub adds. Each part has its own
+    claim and entry
+    (:func:`~pitloom.extract.remote._hub_part_claims.extra_lists_claims`)."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     extra_lists: dict[str, list[Any]] = {}
 
@@ -427,9 +481,6 @@ def _build_extra_lists(
     if arxiv_ids:
         extra_lists["hf.arxiv"] = arxiv_ids
 
-    if extra_lists:
-        provenance["extra_lists"] = joint_entry(
-            extra_lists_claims(extra_lists, repository),
-            "model card YAML (language / tags) / model_info tags (arxiv:*)",
-        )
+    for part in extra_lists_claims(extra_lists, repo):
+        provenance[part.field] = hub_entry(part)
     return extra_lists

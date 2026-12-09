@@ -65,6 +65,20 @@ PYPI_FILE_LINK_LINE: Final = Line(
     template="URL=%(url)s: a file link is not read yet; give the project or "
     "release page https://pypi.org/project/<name>/<version>/",
 )
+#: The URL holds a control or format character (invisible when shown).
+PYPI_URL_INVISIBLE_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: holds an invisible or control character; type the "
+    "address without it",
+    since="0.26.0",
+)
+#: The URL is longer than the run record keeps.
+PYPI_URL_LONG_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: longer than %(limit)s characters, its query and "
+    "fragment aside; give https://pypi.org/project/<name>/",
+    since="0.26.0",
+)
 #: The version in the URL is not a PEP 440 version.
 PYPI_VERSION_INVALID_LINE: Final = Line(
     level="ERROR", template="URL=%(url)s: %(version)s is not a PEP 440 version"
@@ -83,13 +97,16 @@ PYPI_URL_INVALID: Final = Message(
         PYPI_FILE_LINK_LINE,
         PYPI_NAME_INVALID_LINE,
         PYPI_VERSION_INVALID_LINE,
+        PYPI_URL_INVISIBLE_LINE,
+        PYPI_URL_LONG_LINE,
     ),
     summary="A URL on a PyPI host is not one Pitloom reads: it is not a "
     "project or release page (https://pypi.org/project/<name>/ or "
     ".../<name>/<version>/), is not https, holds a user name or password, is "
     "on another index (test.pypi.org) or PyPI's old address "
     "(pypi.python.org), is a link to a file (files.pythonhosted.org), or "
-    "names a project or version that is not valid.",
+    "names a project or version that is not valid, holds an invisible or "
+    "control character, or is longer than the run record keeps.",
     did="Wrote no SBOM, and sent no request.",
     effect="not-written",
     actor="user",

@@ -8,8 +8,9 @@ adopts it: the keys of ``run/1`` and no other (an old plural key, such as
 ``settings``, is malformed: the schema is unreleased, so no alias), each
 setting a known name with a value of its shape, each default a known
 field's claim that the default check passes with ``applies_to`` from the
-closed list, and a scope (always: a record without one is malformed,
-O-18) of a namespace and a list of ids.
+closed list, a scope (always: a record without one is malformed, O-18) of
+a namespace and a list of ids, and, when given, what was asked for and not
+written (``asked``): an address, with the version or revision asked for.
 
 See also: :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller) and
 :mod:`pitloom.assemble.spdx3._run_record` (the writer).
@@ -27,25 +28,42 @@ from pitloom.core.run_settings import (
     APPLIES_TO_WORDS,
     MODEL_READERS_ALL,
     MODEL_READERS_SAFE_ONLY,
+    SECONDS_PATTERN,
     SETTING_DATASET_HASH_SIZE,
     SETTING_FIXED,
+    SETTING_HUB_FETCH_LIMIT,
+    SETTING_HUB_TIMEOUT,
     SETTING_MODEL_EXTRACT_SIZE,
     SETTING_MODEL_READER,
     SETTING_READER_FIELD_LIMIT,
     SETTING_READER_MODEL_LIMIT,
     SETTING_SIZE_NUMBER_LIMIT,
+    run_record_text,
 )
 
-__all__ = ["RUN_RECORD_KEYS", "SCOPE_KEYS", "run_record_is_valid"]
+__all__ = [
+    "ASKED_KEY",
+    "ASKED_KEYS",
+    "RUN_RECORD_KEYS",
+    "SCOPE_KEYS",
+    "run_record_is_valid",
+]
 
-#: The keys of a run record, and of its ``scope``.
-RUN_RECORD_KEYS: Final = frozenset({"schema", "kind", "setting", "default", "scope"})
+#: The key of what was asked for and not written.
+ASKED_KEY: Final = "asked"
+#: The keys of a run record, of its ``scope`` and of its ``asked``.
+RUN_RECORD_KEYS: Final = frozenset(
+    {"schema", "kind", "setting", "default", "scope", ASKED_KEY}
+)
 SCOPE_KEYS: Final = frozenset({"namespace", "element"})
+ASKED_KEYS: Final = frozenset({"target", "version", "revision"})
 _SIZE: Final = re.compile(r"[0-9]{1,20} B")
 _FIXED: Final = re.compile(SETTING_FIXED)
 #: The shape of each setting's value.
 _SETTING_VALUES: Final[Mapping[str, re.Pattern[str]]] = {
     SETTING_DATASET_HASH_SIZE: _SIZE,
+    SETTING_HUB_FETCH_LIMIT: _FIXED,
+    SETTING_HUB_TIMEOUT: re.compile(SECONDS_PATTERN),
     SETTING_MODEL_EXTRACT_SIZE: _SIZE,
     SETTING_MODEL_READER: re.compile(f"{MODEL_READERS_ALL}|{MODEL_READERS_SAFE_ONLY}"),
     SETTING_READER_FIELD_LIMIT: _FIXED,
@@ -54,8 +72,6 @@ _SETTING_VALUES: Final[Mapping[str, re.Pattern[str]]] = {
 }
 #: The fields a default may be written for.
 _DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
-#: The longest id or namespace a scope may name, in characters.
-_MAX_ID_CHARS: Final = 2048
 
 
 def _settings_valid(setting: object) -> bool:
@@ -86,12 +102,7 @@ def _default_valid(name: object, record: object) -> bool:
 
 
 def _one_id(value: object) -> bool:
-    return (
-        isinstance(value, str)
-        and 0 < len(value) <= _MAX_ID_CHARS
-        and value.isprintable()
-        and value.isascii()
-    )
+    return run_record_text(value) and isinstance(value, str) and value.isascii()
 
 
 def _scope_valid(scope: object) -> bool:
@@ -103,6 +114,15 @@ def _scope_valid(scope: object) -> bool:
     return isinstance(listed, list) and all(_one_id(i) for i in listed)
 
 
+def _asked_valid(asked: object) -> bool:
+    """Whether *asked* names an address (``target``) and holds nothing but
+    it and the version or revision asked for, each a printable text of a
+    bounded length."""
+    if not isinstance(asked, dict) or set(asked) - ASKED_KEYS:
+        return False
+    return "target" in asked and all(run_record_text(v) for v in asked.values())
+
+
 def run_record_is_valid(statement: Mapping[str, Any]) -> bool:
     """Whether *statement*, a ``run/1`` statement read from a fragment,
     meets the rules of the module."""
@@ -112,5 +132,7 @@ def run_record_is_valid(statement: Mapping[str, Any]) -> bool:
     if not _settings_valid(statement.get("setting")) or not isinstance(defaults, dict):
         return False
     if not all(_default_valid(name, record) for name, record in defaults.items()):
+        return False
+    if ASKED_KEY in statement and not _asked_valid(statement[ASKED_KEY]):
         return False
     return "scope" in statement and _scope_valid(statement["scope"])

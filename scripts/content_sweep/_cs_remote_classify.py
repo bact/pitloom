@@ -22,7 +22,7 @@ from typing import Any
 
 import _cs_remote_rules as r
 from _cs_project_rules import UNEXPLAINED, Finding
-from _cs_remote_corpus import HUB_TARGETS
+from _cs_remote_corpus import HUB_TARGETS, HUB_TIMEOUTS
 from _cs_remote_records import RUN, Key
 
 __all__ = ["classify_run", "entry_count"]
@@ -75,6 +75,11 @@ class _Run:
         self.minimal = run.endswith("-minimal")
         #: The model id the run's case types, if it is a Hub case.
         self.target = HUB_TARGETS.get(run.split("/", 1)[0])
+        #: The socket time limit of a Hub case's run ("" the default; None:
+        #: not a Hub case, or one run outside the driver).
+        self.timeout = HUB_TIMEOUTS.get(run.split("/", 1)[0])
+        if self.target is not None and self.timeout is None:
+            self.timeout = ""
         self.found: list[Finding] = []
         #: The head keys a base entry was matched to: each matches one.
         self.matched: set[Key] = set()
@@ -208,6 +213,8 @@ class _Run:
         """A base entry the head lacks in today's form: its claim."""
         element, part, name = key
         fld = r.CLAIM_KEYS.get(_field(name), _field(name))
+        renamed = r.renamed_key(_type(element), fld)
+        fld = renamed or fld
         entry = r.claims_of_text(self.base[key])[0]
         found = self.new_claims(element, LEGACY[part], fld)
         invoked = [
@@ -226,11 +233,15 @@ class _Run:
             self.match(*self._invocation(key), invoked[:1])
         elif same:
             claims = [claim for k, claim in found if k == same[0]]
-            self.match(*self._plain(key, part, claims), same[:1])
+            cls, _, detail = self._plain(key, part, claims)
+            if renamed and cls == r.CLAIM_FORM:
+                cls, detail = r.RENAMED, "claim under the singular key"
+            self.match(cls, key, detail, same[:1])
         elif found:
             self.add(UNEXPLAINED, key, "the claim names another source", found[0][0])
         elif self._short(key, entry, fld):
-            self.add(r.OMITTED, key, "transparent claim left out of the comment")
+            cls = r.RENAMED if renamed else r.OMITTED
+            self.add(cls, key, "transparent claim left out of the comment")
         else:
             self.add(UNEXPLAINED, key, "entry lost, no claim")
 
@@ -369,10 +380,24 @@ class _Run:
             self.add(UNEXPLAINED, key, "line or item")
 
     def run_record(self, key: Key) -> None:
+        if key[1] == r.RUN_SETTING_MAP and key not in self.base:
+            if key[2] in r.HUB_SETTING_NAMES and self._hub_settings(key[0]):
+                self.add(r.HUB_SETTINGS, key, "Hub setting of a Hub run, in force")
+                return
         if key not in self.base and key[2] in r.RUN_RECORD_KEYS.get(key[1], ()):
             self.add(r.RUN_RECORD, key, "new key of the run record")
         else:
             self.add(UNEXPLAINED, key, "run record")
+
+    def _hub_settings(self, element: str) -> bool:
+        """Whether the head gained both Hub settings, each with the value
+        the run had, where the base held neither."""
+        keys = [(element, r.RUN_SETTING_MAP, name) for name in r.HUB_SETTING_NAMES]
+        return all(
+            key not in self.base
+            and self.head.get(key) == r.hub_setting(key[2], self.timeout)
+            for key in keys
+        )
 
     def prop(self, key: Key) -> None:
         """A property: the download location may become the URL the base

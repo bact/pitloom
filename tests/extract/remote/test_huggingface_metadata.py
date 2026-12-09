@@ -11,6 +11,7 @@ import sys
 
 import pytest
 
+from pitloom._loom_caller import cwd_relative_label
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.extract.remote.huggingface import read_huggingface
@@ -113,10 +114,24 @@ def test_read_huggingface_description_from_card_prose() -> None:
 def test_read_huggingface_provenance_populated() -> None:
     with _patch_hf_calls():
         meta = read_huggingface("mistralai/Mistral-7B-v0.1")
-    assert "name" in meta.provenance
-    assert "type_of_model" in meta.provenance
-    assert "architecture" in meta.provenance
-    assert "license" in meta.provenance
+    repo = "https://huggingface.co/mistralai/Mistral-7B-v0.1"
+    declared = f" | Container: {repo} | Asserter: originator | Basis: declared"
+    # The Hub's answer here states no id: the name is the id as typed, a
+    # claim of the library's caller.
+    assert meta.provenance["name"] == (
+        f"Source: {cwd_relative_label(__file__)} | Kind: caller"
+        " | Asserter: sbom-author | Basis: declared"
+    )
+    assert meta.provenance["type_of_model"] == (
+        "Source: config.json | Kind: repository | Location: #/model_type" + declared
+    )
+    assert meta.provenance["architecture"] == (
+        "Source: config.json | Kind: repository | Location: #/architectures/0"
+        + declared
+    )
+    assert meta.provenance["license"] == (
+        "Source: Hugging Face Hub | Field: model card YAML (license)"
+    )
 
 
 def test_read_huggingface_extra_data_contains_hf_url() -> None:

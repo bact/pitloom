@@ -23,7 +23,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`digest-invalid`](#digest-invalid) | ERROR | The SHA-256 of the file Pitloom downloaded differs from the one PyPI declares for it: the download is corrupt or was altered on the way. | 0.24.0 |
 | [`file-ambiguous`](#file-ambiguous) | INFO | The release has several wheels that fit the Python and platform Pitloom runs on, or several sdists, or (loom generate, generate()) both a wheel and an sdist; Pitloom chose one. | 0.24.0 |
 | [`pypi-response-invalid`](#pypi-response-invalid) | ERROR, WARNING | The answer of the PyPI JSON API is not one Pitloom reads: it is for another project, lacks a field it needs, or declares no SHA-256 digest for the file. A file of a release whose entry is not valid is left out of the choice, with a warning. | 0.24.0 |
-| [`pypi-url-invalid`](#pypi-url-invalid) | ERROR | A URL on a PyPI host is not one Pitloom reads: it is not a project or release page (https://pypi.org/project/<name>/ or .../<name>/<version>/), is not https, holds a user name or password, is on another index (test.pypi.org) or PyPI's old address (pypi.python.org), is a link to a file (files.pythonhosted.org), or names a project or version that is not valid. | 0.24.0 |
+| [`pypi-url-invalid`](#pypi-url-invalid) | ERROR | A URL on a PyPI host is not one Pitloom reads: it is not a project or release page (https://pypi.org/project/<name>/ or .../<name>/<version>/), is not https, holds a user name or password, is on another index (test.pypi.org) or PyPI's old address (pypi.python.org), is a link to a file (files.pythonhosted.org), or names a project or version that is not valid, holds an invisible or control character, or is longer than the run record keeps. | 0.24.0 |
 | [`pypi-url-unusable`](#pypi-url-unusable) | ERROR | A PyPI URL was given to a command or option that cannot use it: loom wheel --embed (it would write into a temporary copy of the wheel), loom model or generate_model_sbom() (a release is not a model), or a library call that fetches a Git repository (generate_git_sbom(), generate_git_project_sbom(), fetch_git_project()). | 0.24.0 |
 | [`release-file-not-found`](#release-file-not-found) | ERROR | The release the URL names has no wheel for 'loom wheel' to read. | 0.24.0 |
 | [`release-file-not-found/compatible-wheel`](#release-file-not-foundcompatible-wheel) | ERROR | The release the URL names has wheels, but none whose tags this Python and platform accept. | 0.24.0 |
@@ -111,7 +111,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   or release page (https://pypi.org/project/<name>/ or .../<name>/<version>/),
   is not https, holds a user name or password, is on another index
   (test.pypi.org) or PyPI's old address (pypi.python.org), is a link to a file
-  (files.pythonhosted.org), or names a project or version that is not valid.
+  (files.pythonhosted.org), or names a project or version that is not valid,
+  holds an invisible or control character, or is longer than the run record
+  keeps.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Wrote no SBOM, and sent no request.
 - **Tell the user**: which part of the URL was refused, as the line says, and
@@ -131,7 +133,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ERROR: URL=<url>: a file link is not read yet; give the project or release page https://pypi.org/project/<name>/<version>/ [pypi-url-invalid]
   ERROR: URL=<url>: <name> is not a valid project name [pypi-url-invalid]
   ERROR: URL=<url>: <version> is not a PEP 440 version [pypi-url-invalid]
+  ERROR: URL=<url>: holds an invisible or control character; type the address without it [pypi-url-invalid]
+  ERROR: URL=<url>: longer than <limit> characters, its query and fragment aside; give https://pypi.org/project/<name>/ [pypi-url-invalid]
   ```
+
+- **Since**: 0.24.0; lines 9-10: 0.26.0
 
 ### `pypi-url-unusable`
 

@@ -33,6 +33,7 @@ __all__ = [
     "DRIVER",
     "GIT_SKIPPED",
     "HUB_TARGETS",
+    "HUB_TIMEOUTS",
     "TIMEOUT_ENV",
     "build_corpus",
 ]
@@ -85,6 +86,11 @@ _HUB: dict[str, tuple[str, tuple[str, ...], tuple[tuple[str, str], ...], int]] =
 HUB_TARGETS = {
     **{case_id: target for case_id, (target, *_) in _HUB.items()},
     "hub-endpoint-refused": "sweep/full",
+}
+#: Each Hub case -> the socket time limit its run has, in seconds as the
+#: driver is given it ("" for the default).
+HUB_TIMEOUTS = {
+    case_id: dict(env).get(TIMEOUT_ENV, "") for case_id, (_, _, env, _) in _HUB.items()
 }
 #: PyPI cases through the driver: id -> (command, target, exit status).
 _PYPI: dict[str, tuple[str, str, int]] = {

@@ -365,7 +365,7 @@ def generate_model_sbom(
         provenance=cfg.provenance,
         enrichment_results=enrichment_results,
         digest=digest,
-        run_settings=cfg.run_settings,
+        run_settings=cfg.run_settings.asking_hub(is_hf),  # the one place
     )
 
     sbom_json = exporter.to_json(

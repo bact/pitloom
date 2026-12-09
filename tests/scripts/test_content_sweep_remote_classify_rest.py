@@ -52,15 +52,62 @@ def test_a_source_outcome_in_both_formats(remote_sweep: dict[str, ModuleType]) -
     assert {cls for cls, _ in classes(remote_sweep, {}, odd)} == {"UNEXPLAINED"}
 
 
+_HUB_SETTINGS = {
+    ("run", "run.setting", "hub_fetch_limit"): "fixed",
+    ("run", "run.setting", "hub_timeout"): "30 s",
+}
+
+
+def test_the_hub_settings_only_on_a_hub_run(
+    remote_sweep: dict[str, ModuleType],
+) -> None:
+    """Owner, 2026-12-09, "A: only Hub runs": both settings, the limit in
+    force, on a run of a Hub case; on any other run they are unexplained,
+    as is a Hub run that lost them or writes another limit."""
+    hub = "hub-full/annotation-full"
+    # One of the two alone, the other missing or of another value: neither
+    # is explained.
+    for name in ("hub_fetch_limit", "hub_timeout"):
+        one = {k: v for k, v in _HUB_SETTINGS.items() if k[2] == name}
+        assert classes(remote_sweep, {}, one, run=hub) == [("UNEXPLAINED", name)]
+    wrong = {**_HUB_SETTINGS, ("run", "run.setting", "hub_fetch_limit"): "64 B"}
+    assert {c for c, _ in classes(remote_sweep, {}, wrong, run=hub)} == {"UNEXPLAINED"}
+    found = classes(remote_sweep, {}, _HUB_SETTINGS, run=hub)
+    assert found == [
+        ("hub-settings", "hub_fetch_limit"),
+        ("hub-settings", "hub_timeout"),
+    ]
+    short = {**_HUB_SETTINGS, ("run", "run.setting", "hub_timeout"): "0.5 s"}
+    assert {c for c, _ in classes(remote_sweep, {}, short, run="hub-timeout/x")} == {
+        "hub-settings"
+    }
+    assert ("UNEXPLAINED", "hub_timeout") in classes(remote_sweep, {}, short, run=hub)
+    # A Hub case the real command line runs: the default limit.
+    refused = "hub-endpoint-refused/comment-full"
+    assert {c for c, _ in classes(remote_sweep, {}, _HUB_SETTINGS, run=refused)} == {
+        "hub-settings"
+    }
+    for other in ("pypi-project-page/annotation-full", "git-project/comment-full"):
+        found = classes(remote_sweep, {}, _HUB_SETTINGS, run=other)
+        assert {c for c, _ in found} == {"UNEXPLAINED"}
+    lost = classes(remote_sweep, _HUB_SETTINGS, {}, run=hub)
+    assert {c for c, _ in lost} == {"UNEXPLAINED"}
+    reader = {("run", "run.setting", "model_reader"): "all"}
+    lost_other = classes(remote_sweep, reader, {}, run="pypi-project-page/x")
+    assert lost_other == [("UNEXPLAINED", "model_reader")]
+    assert classes(
+        remote_sweep, {}, {("run", "run.setting", "hub_access"): "on"}, run=hub
+    ) == [("UNEXPLAINED", "hub_access")]
+
+
 def test_the_run_records_new_keys(remote_sweep: dict[str, ModuleType]) -> None:
     head = {
-        ("run", "run.setting", "hub_fetch_limit"): "fixed",
-        ("run", "run.setting", "hub_timeout"): "30 s",
         ("run", "run.asked", "target"): "https://pypi.org/project/Demo/",
         ("run", "run.asked", "version"): "1.0",
     }
     found = classes(remote_sweep, {}, head)
     assert found == sorted(("run-record", key[2]) for key in head)
+    head = {**_HUB_SETTINGS, **head}
     # A key of another map, an unknown key, a key lost or changed.
     odd = {
         ("run", "run.setting", "target"): "x",
@@ -72,7 +119,7 @@ def test_the_run_records_new_keys(remote_sweep: dict[str, ModuleType]) -> None:
     assert classes(remote_sweep, head, {**head, **changed}) == [
         ("UNEXPLAINED", "hub_timeout")
     ]
-    assert len(classes(remote_sweep, head, {})) == 4
+    assert len(classes(remote_sweep, head, {})) == 4  # lost: unexplained
     assert {cls for cls, _ in classes(remote_sweep, head, {})} == {"UNEXPLAINED"}
 
 
