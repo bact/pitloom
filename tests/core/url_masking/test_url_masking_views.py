@@ -62,11 +62,35 @@ def test_many_views_take_memory_linear_in_the_text() -> None:
     """At 256 KiB of distinct URLs read as an identifier, the traced peak
     stays under :data:`_BYTES_PER_CHARACTER` times the text's length."""
     assert len(_WITNESS) > 256_000
+    found, peak = _traced_peak(_WITNESS)
+    assert found == 1220
+    assert peak < _BYTES_PER_CHARACTER * len(_WITNESS), peak
+
+
+def _traced_peak(text: str) -> tuple[int, int]:
+    """The findings of *text*, read as an identifier, and the traced peak."""
     tracemalloc.start()
     try:
-        found = find_url_credentials(_WITNESS, embedded=True)
-        peak = tracemalloc.get_traced_memory()[1]
+        found = find_url_credentials(text, embedded=True)
+        return len(found), tracemalloc.get_traced_memory()[1]
     finally:
         tracemalloc.stop()
-    assert len(found) == 1220
-    assert peak < _BYTES_PER_CHARACTER * len(_WITNESS), peak
+
+
+#: A text whose every view a decode made, so each is searched for: URLs
+#: encoded once, each with a value encoded five times deeper.
+_DECODED = "https://h/?" + "".join(
+    f"a=https:%2F%2Fu{i}:p@h%2F" + "%252525252541" * 15 + "&" for i in range(570)
+)
+#: The most traced memory allowed per character of :data:`_DECODED`: the
+#: detector took about 54 bytes (the trie of the views, about 15 bytes per
+#: state, and the decoded views), 906 with a dictionary entry per state.
+_DECODED_BYTES_PER_CHARACTER = 80
+
+
+def test_views_searched_for_take_memory_linear_in_the_text() -> None:
+    """At 125 KB of views each searched for, the traced peak stays under
+    :data:`_DECODED_BYTES_PER_CHARACTER` times the text's length."""
+    found, peak = _traced_peak(_DECODED)
+    assert found == 5701
+    assert peak < _DECODED_BYTES_PER_CHARACTER * len(_DECODED), peak

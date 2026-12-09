@@ -3,11 +3,13 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Which of many strings occur in a text, in time linear in the text and
-the strings and memory of a few bytes per character of the strings: the
-detector asks it of each view a decode or a normalisation made
-(:func:`pitloom.core.url_masking.find_url_credentials`), where one search
-of the text per view would be quadratic.
+"""Which of many strings occur in a text, in time and memory linear in the
+text and the strings: the detector asks it of each view a decode or a
+normalisation made (:func:`pitloom.core.url_masking.find_url_credentials`),
+where one search of the text per view would be quadratic. Measured: about
+15 traced bytes per trie state; on a text whose every view a decode made,
+about 54 traced bytes per character of the text for the whole detector
+(``tests/core/url_masking/test_url_masking_views.py`` bounds it).
 
 See also: :mod:`pitloom.core.url_masking._detect` (its caller). Standard
 library only.
@@ -49,29 +51,28 @@ class _Trie:
         self.fail = array("i", [0])
         #: The last state of each word.
         self.ends: list[tuple[int, str]] = []
-        # The words below each state (a run of *words*) and its depth, while
-        # it is built.
-        low, high, depths = array("i", [0]), array("i", [len(words)]), array("i", [0])
-        state = 0
-        while state < len(low):
-            self.first.append(len(low))
-            i, end, depth = low[state], high[state], depths[state]
-            while i < end and len(words[i]) == depth:
-                self.ends.append((state, words[i]))
-                i += 1
-            while i < end:
-                char = words[i][depth]
-                j = i + 1
-                while j < end and words[j][depth] == char:
-                    j += 1
-                low.append(i)
-                high.append(j)
-                depths.append(depth + 1)
-                self.codes.append(ord(char))
-                self.fail.append(self._link(state, ord(char)))
-                i = j
-            state += 1
-        self.first.append(len(low))
+        # The run of *words* below each state of one depth, in state order:
+        # only one depth is held at a time.
+        level, depth, state = [(0, len(words))], 0, 0
+        while level:
+            below: list[tuple[int, int]] = []
+            for i, end in level:
+                self.first.append(len(self.codes))
+                while i < end and len(words[i]) == depth:
+                    self.ends.append((state, words[i]))
+                    i += 1
+                while i < end:
+                    char = words[i][depth]
+                    j = i + 1
+                    while j < end and words[j][depth] == char:
+                        j += 1
+                    below.append((i, j))
+                    self.codes.append(ord(char))
+                    self.fail.append(self._link(state, ord(char)))
+                    i = j
+                state += 1
+            level, depth = below, depth + 1
+        self.first.append(len(self.codes))
 
     def child(self, state: int, code: int) -> int:
         """The child of *state* by *code*, else -1."""

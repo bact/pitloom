@@ -329,3 +329,15 @@ that hides or causes the failure it is meant to catch.
   or a dropped character made are searched, in a trie of flat arrays:
   7.6 MB and 30.4 MB; the same time as before at 64 KiB (0.03 s). A
   `tracemalloc` peak per character of the text guards it.
+- **Known, accepted: memory on an all-decoded input.** When every view is
+  one a decode made (`"https://h/?" + "a=https:%2F%2Fu<i>:p@h%2F" +
+  "%252525252541" * 15 + "&"` repeated), each is searched for, and the
+  detector's traced peak is linear at about 54 bytes per text character:
+  54.2 MB at 1 MiB, 217 MB at 4 MiB (82.6 MB and 332 MB before the trie
+  kept only one depth's build state). About 17 MB at 1 MiB are the hits and
+  decoded views, the rest the trie (about 15 bytes per state, 2.4 million
+  states). `test_url_masking_views.py` bounds it at 80 bytes per character.
+  The paths that reach the scan with an identifier: a merged fragment has
+  no size cap; a wheel's `METADATA` is capped at 16 MiB.
+  Open item, for a later decision: a size cap on text given to the
+  credential scan.
