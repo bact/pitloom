@@ -34,9 +34,13 @@ pytestmark = pytest.mark.platform
 
 #: The short size given to :func:`tests._linear_time.assert_linear_time`.
 _SHORT = 1_600
-#: The runs of the search before it settles on *_SHORT*: one untimed at the
-#: first size, then the best of three at each size under *_SHORT*.
-_SEARCH = [100, *[100] * 3, *[400] * 3]
+#: The runs of the search of a call of 5 ms per thousand characters: one
+#: untimed at the first size, then the best of three at each size until one
+#: takes the floor (at *_SHORT*).
+_SEARCH = [100, *[100] * 3, *[400] * 3, *[_SHORT] * 3]
+#: The largest short size of a text of "a"s: sixteen times its text stays
+#: within :data:`tests._linear_time.MAX_LONG_BYTES`, four times more would not.
+_CAP = 100 * 4**7
 
 
 class _FakeRun:
@@ -94,7 +98,7 @@ def test_a_ratio_over_twice_the_bound_is_not_tried_again(
     ratio: float, tries: int
 ) -> None:
     """One try (six runs) for a ratio over twice the bound, three for one
-    just under it; each after the search's two runs."""
+    just under it; each after the search."""
     run = _FakeRun(_scaled([ratio]))
     with pytest.raises(AssertionError, match="ratio"):
         _assert(run)
@@ -144,58 +148,79 @@ def test_a_first_call_cost_does_not_hide_a_quadratic_call() -> None:
 def test_the_short_text_is_the_first_size_long_enough_to_time() -> None:
     """A run as long as the floor is timed at that size, never under it."""
     run = _FakeRun(lambda size, _attempt: 0.006 * (size >= 400))
-    assert timed_size(run, lambda n: "a" * n, _SHORT, run.clock) == 400
-    assert run.calls == _SEARCH
+    assert timed_size(run, lambda n: "a" * n, _SHORT, run.clock) == (400, True)
+    assert run.calls == [100, *[100] * 3, *[400] * 3]
     named = _FakeRun(lambda size, _attempt: 0.006 * (size >= 30))
-    assert timed_size(named, lambda n: "a" * n, _SHORT, named.clock, 10) == 40
+    found = timed_size(named, lambda n: "a" * n, _SHORT, named.clock, 10)
+    assert found == (40, True)
     assert named.calls == [10, *[10] * 3, *[40] * 3]
 
 
 @pytest.mark.parametrize(
-    ("long_seconds", "floor_ok", "fails"),
-    [
-        (0.001, True, None),
-        (RATIO_BOUND * 0.005 - 0.001, True, None),
-        (RATIO_BOUND * 0.005 + 0.001, True, "ratio"),
-        (0.001, False, "too fast to time: under 5.0 ms at 1600 characters"),
-    ],
-    ids=["constant", "under", "over", "not-accepted"],
+    ("per_char", "sized"),
+    [(0.006 / 100_000, (102_400, True)), (0.0, (_CAP, False))],
+    ids=["grows-past-the-caller", "stops-at-the-cap"],
 )
-def test_a_call_too_fast_to_time_is_said_and_counts_as_the_floor(
-    long_seconds: float, floor_ok: bool, fails: str | None
+def test_a_fast_call_is_sized_up_to_the_memory_cap(
+    per_char: float, sized: tuple[int, bool]
 ) -> None:
-    """Under the floor even at the short size, the check fails unless the
-    caller accepts it knowingly (*floor_ok*); then the short run counts as
-    the floor: the long run must stay under the floor times the bound."""
+    """Under the floor at the caller's size, the text grows by four times
+    until a run takes the floor, or until sixteen times it would pass the
+    memory cap: there it is untimed. Measured, not listed."""
+    run = _FakeRun(lambda size, _attempt: per_char * size)
+    assert timed_size(run, lambda n: "a" * n, _SHORT, run.clock) == sized
+
+
+def test_a_quadratic_part_starting_above_the_short_size_fails() -> None:
+    """Linear up to 3 000 characters, quadratic past them: timed at the
+    short size, the long run shows the quadratic part."""
 
     def cost(size: int, _attempt: int) -> float:
-        return long_seconds if size == FACTOR * _SHORT else 0.001
+        over = max(0, size - 3_000) / 1_000
+        return 0.005 * size / 1_000 + 0.005 * over * over
 
     run = _FakeRun(cost)
+    with pytest.raises(AssertionError, match="ratio"):
+        assert_linear_time(run, lambda n: "a" * n, _SHORT, run.clock)
 
-    def check() -> None:
-        make: Callable[[int], str] = lambda n: "a" * n  # noqa: E731
-        assert_linear_time(run, make, _SHORT, run.clock, floor_ok=floor_ok)
 
-    if fails is None:
-        check()
-    else:
-        with pytest.raises(AssertionError, match=fails):
-            check()
+@pytest.mark.parametrize(
+    ("long_seconds", "fails"),
+    [
+        (0.001, False),
+        (RATIO_BOUND * 0.005 - 0.001, False),
+        (RATIO_BOUND * 0.005 + 0.001, True),
+    ],
+    ids=["constant", "under", "over"],
+)
+def test_a_call_under_the_floor_at_the_cap_is_held_to_the_absolute_bound(
+    long_seconds: float, fails: bool
+) -> None:
+    """Under the floor even at the size cap, the short run counts as the
+    floor: the long run must stay under the floor times the bound."""
+
+    def cost(size: int, _attempt: int) -> float:
+        return long_seconds if size == FACTOR * _CAP else 0.001
+
+    run = _FakeRun(cost)
+    if not fails:
+        _assert(run)
+        return
+    with pytest.raises(AssertionError, match=f"under the floor at {_CAP} characters"):
+        _assert(run)
 
 
 def test_a_short_run_timed_in_the_search_is_never_floored() -> None:
-    """Sized below *_SHORT* where a run took the floor, a later best just
-    under it is noise: the check does not say "too fast to time"."""
+    """Sized where a run took the floor, a later best just under it is
+    noise: the ratio is the check, not the absolute bound."""
     times = iter([0.005] * 7 + [0.0049] * 3 + [0.0049 * 16] * 3)
     run = _FakeRun(lambda _size, _attempt: next(times))
     assert_linear_time(run, lambda n: "a" * n, 4 * 400, run.clock, first=400)
 
 
 def test_no_try_starts_once_the_budget_is_spent() -> None:
-    """A noisy ratio would be tried again, but the first try took the whole
-    budget (three runs of a third of it at the short size): it fails before
-    a second try."""
+    """The search's three runs at the short size took the whole budget (a
+    third of it each): no try of the ratio starts."""
     noisy = _scaled([RATIO_BOUND + 1])
 
     def cost(size: int, attempt: int) -> float:
@@ -205,7 +230,7 @@ def test_no_try_starts_once_the_budget_is_spent() -> None:
     run = _FakeRun(cost)
     with pytest.raises(AssertionError, match="too slow to measure"):
         _assert(run)
-    assert len(run.calls) == len(_SEARCH) + 6
+    assert len(run.calls) == len(_SEARCH)
 
 
 @pytest.mark.parametrize(
