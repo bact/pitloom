@@ -48,13 +48,13 @@ _OTHER = "https://spdx.org/spdxdocs/frag-2"
 
 
 def test_the_statement_is_the_ruled_one() -> None:
+    """A run that does not ask the Hub writes none of its settings (owner,
+    2026-12-09, "A: only Hub runs")."""
     assert run_statement(RunSettings()) == {
         "schema": "https://bact.github.io/pitloom/provenance/run/1",
         "kind": "run",
         "setting": {
             "dataset_hash_size": "4294967296 B",
-            "hub_fetch_limit": "fixed",
-            "hub_timeout": "30 s",
             "model_extract_size": "536870912 B",
             "model_reader": "all",
             "size_number_limit": "fixed",
@@ -74,7 +74,7 @@ def test_the_statement_is_the_ruled_one() -> None:
 def test_every_name_is_snake_case_and_every_word_kebab_case() -> None:
     """O-14: a key is a property name, a value a word (a size or a time
     keeps its unit); O-16: ``applies_to`` is sorted, from the closed list."""
-    statement = run_statement(RunSettings(model_readers="safe-only"))
+    statement = run_statement(RunSettings(model_readers="safe-only", asks_hub=True))
     settings = statement["setting"]
     assert list(settings) == list(RUN_SETTING_NAMES) == sorted(RUN_SETTING_NAMES)
     default = statement["default"]["verified_using"]
@@ -269,6 +269,16 @@ def test_the_hub_timeout_written_is_the_one_in_force(
     """The run record states the socket time limit every request reads, not
     a copy of its default, and a merge adopts what it writes."""
     monkeypatch.setattr("pitloom.core.run_settings.SOCKET_TIMEOUT_SECONDS", seconds)
-    statement = run_statement(RunSettings(), {})
+    statement = run_statement(RunSettings(asks_hub=True), {})
     assert statement["setting"]["hub_timeout"] == written
     assert run_record_is_valid(statement)
+
+
+@pytest.mark.parametrize("asks_hub", [True, False], ids=["hub-run", "other-run"])
+def test_only_a_run_that_asks_the_hub_writes_its_settings(asks_hub: bool) -> None:
+    """Both Hub settings, or neither, whatever else is in force."""
+    settings = run_statement(RunSettings(asks_hub=asks_hub))["setting"]
+    hub = {"hub_fetch_limit", "hub_timeout"}
+    assert (hub <= set(settings)) == asks_hub
+    assert not (hub & set(settings)) == (not asks_hub)
+    assert list(settings) == sorted(settings)

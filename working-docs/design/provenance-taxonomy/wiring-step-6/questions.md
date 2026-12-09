@@ -10,7 +10,10 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [remote-routes.md](remote-routes.md) (the step page),
 [claims.md](claims.md), [failures-and-limits.md](failures-and-limits.md),
-[git-and-pypi.md](git-and-pypi.md), [pull-requests.md](pull-requests.md).
+[git-and-pypi.md](git-and-pypi.md), [pull-requests.md](pull-requests.md),
+[rulings-after-build.md](rulings-after-build.md) (the rulings and gaps
+found while PR 6.2 was in review: the Hub's settings, an invisible
+character in a target, a cut description, two `version` statements).
 
 Before each question the pages named in the brief were searched
 (`grep` for its words over `source.md`, `method.md`, `basis.md`,

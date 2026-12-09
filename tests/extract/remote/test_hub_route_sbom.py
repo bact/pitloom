@@ -125,3 +125,16 @@ def test_a_name_typed_by_the_user_says_where_on_each_surface(
     expected = _TYPED_NAME[surface] + " | Asserter: sbom-author | Basis: declared"
     assert f"name: {expected}" in sbom
     assert "name: Source: Hugging Face Hub" not in sbom  # no other name entry
+
+
+@pytest.mark.parametrize(("seconds", "written"), [(None, "30 s"), (0.5, "0.5 s")])
+def test_a_hub_run_writes_the_hub_settings_in_force(
+    monkeypatch: pytest.MonkeyPatch, seconds: float | None, written: str
+) -> None:
+    """A run that asks the Hub states its settings, the time limit as in
+    force (owner, 2026-12-09, "A: only Hub runs")."""
+    if seconds is not None:
+        monkeypatch.setattr("pitloom.core.run_settings.SOCKET_TIMEOUT_SECONDS", seconds)
+    (run,) = (s for s in _statements(_generate()) if s.get("kind") == "run")
+    assert run["setting"]["hub_timeout"] == written
+    assert run["setting"]["hub_fetch_limit"] == "fixed"

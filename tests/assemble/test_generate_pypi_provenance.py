@@ -93,6 +93,9 @@ def _asked(sbom: str) -> object:
         if element.get("type") == "Annotation"
     ]
     (run,) = (s for s in statements if isinstance(s, dict) and s.get("kind") == "run")
+    # A PyPI run does not ask the Hub: none of its settings (owner,
+    # 2026-12-09, "A: only Hub runs").
+    assert not {"hub_fetch_limit", "hub_timeout"} & set(run["setting"])
     return run.get("asked")
 
 

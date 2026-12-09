@@ -41,8 +41,6 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   },
   "setting": {
     "dataset_hash_size": "4294967296 B",
-    "hub_fetch_limit": "fixed",
-    "hub_timeout": "30 s",
     "model_extract_size": "536870912 B",
     "model_reader": "all",
     "size_number_limit": "fixed"
@@ -50,13 +48,15 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
 }
 ```
 
-- `setting` lists every setting in every run, also one that cannot act on
+- `setting` lists every setting in every run (but the Hub's, below), also one that cannot act on
   the route (`model_extract_size` in a project SBOM), with what was in force.
   `dataset_hash_size` is `max-dataset-hash-bytes`; `model_extract_size` is
   `max-model-extract-bytes`; `model_reader` is `all` or `safe-only` (a wheel
   or Git route without `--trust-model-files`); `size_number_limit` is `fixed`
-  (2^53-1, not a setting a user can change). `hub_fetch_limit` (`fixed`) and
-  `hub_timeout` (`30 s`) are the Hugging Face Hub route's fixed limits.
+  (2^53-1, not a setting a user can change). A run that reads a Hugging
+  Face Hub model adds the Hub route's two: `hub_fetch_limit` (`fixed`) and
+  `hub_timeout`, the time one request may take as in force (`30 s`); no
+  other run writes them.
 - `asked`, only when the SBOM differs from what was asked for: the address
   asked for (`target`), with the version as it spelled it (`version`); see
   [the download record](#the-download-record-a-file-read-from-a-pypi-url).

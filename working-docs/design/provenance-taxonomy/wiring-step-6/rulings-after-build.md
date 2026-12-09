@@ -1,0 +1,89 @@
+---
+Created: 2026-12-09
+Last-Modified: 2026-12-09
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Wiring step 6: rulings and gaps found while building PR 6.2
+
+See also: [questions.md](questions.md) (Q1 to Q8 and the first later
+rulings), [questions-9-to-11.md](questions-9-to-11.md),
+[claim-form-report.md](claim-form-report.md) (the before and after),
+[pr-701-follow-ups.md](pr-701-follow-ups.md).
+
+Questions put to the owner on 2026-12-09 while GitHub PR 715 was in
+review, after the offline remote sweep (PR 724) read its output.
+
+## The Hub's settings in the run record: ruled "A: only Hub runs"
+
+What was written: `hub_fetch_limit` and `hub_timeout` in every run
+record, also of a PyPI, Git, local model or project run. The two forms
+put to the owner:
+
+- A. Only in a run that asks the Hub, as `hub_access` (Q-c of
+  [questions.md](questions.md), ruled "B").
+- B. In every run record, as the other settings.
+
+**Ruled (owner, 2026-12-09): "A: only Hub runs".** Built: one condition,
+`RunSettings.asks_hub` (`core/run_settings.py`), set at the one place a
+run asks the Hub (the Hub branch of `assemble/_model_generator.py`); the
+same flag is for `hub_access` when it is built. The value written is the
+one in force (`SOCKET_TIMEOUT_SECONDS`, read when the record is written).
+A project, wheel, environment, PyPI URL or Git URL run never asks the Hub
+today (a Hub source is refused for enrichment), so none writes them. A
+Hub target with `--offline` is refused before any request and writes no
+SBOM at all. For the offline sweep's class `run-record`: two lines
+(`hub_fetch_limit`, `hub_timeout`) go from the record of every non-Hub
+run, and stay on every Hub run.
+
+## An invisible character in a typed target: ruled "A" (refuse)
+
+The options: refuse; accept and write it escaped with `Change: escaped`;
+strip it and warn. **Ruled (owner, 2026-12-09): "A", refuse.** Why: the
+typed target goes into the run record (`asked`) and into a claim; a
+look-alike name must not be fetched silently.
+
+Built on the PyPI route: a URL holding a character that is not printable
+(a soft hyphen `­`, a zero-width space `​`, a joiner `‍`,
+a bidi mark `‎`, a BOM `﻿`, a line break) is refused before any
+request, `pypi-url-invalid`, line `URL=<url>: holds an invisible or
+control character; type the address without it`, the character shown as
+an escape in the URL (one predicate, `run_record_text`, for the parser,
+the writer and the merge check). Not built: the character's position in
+the line.
+
+Measured on the other routes (the parsers called alone, nothing
+fetched; 2026-12-09):
+
+| Route | Character in | Today |
+| --- | --- | --- |
+| Hub id or URL (`loom model`, `generate_model_sbom`) | the id or the host | refused before any request, `hf-url-invalid` (the id's pattern), with that code's own wording, not the invisible-character line |
+| Git URL (`loom model`, `loom project`, the library) | the host or the path | not refused by `parse_git_page`: the character is kept in the repository URL (a line break is dropped by `urlsplit`); what the clone then does was not run |
+
+Follow-up, not built here: the Git URL route refuses through the same
+predicate with a line of `git-url-invalid`, with a test per surface; and
+the Hub route says the invisible-character line rather than its generic
+one. Each needs a catalogue line and tests on every surface that takes a
+target, more than a few lines, in files PR 6.3 plans to change.
+
+## A description cut at its limit: a known gap
+
+Plan row (h) of [pull-requests.md](pull-requests.md#pr-62-the-output-change)
+writes a cut description `Change: cut` and a source outcome `partial`
+with `over-reader-field-limit`. Built: `Change: cut`. Not built: the
+outcome `partial` and the reason `over-reader-field-limit` (and its
+setting `reader_field_limit`): neither word is registered.
+
+## Two `version` statements on the PyPI route
+
+The PyPI record's `version` claim is written in an Annotation of its own,
+beside the main package's statement that holds the archive's `version`
+claim. Plan example (j) asks for "a second claim on the package's
+version ... beside the sdist's PKG-INFO claim of step 4", and a field two
+sources state is one list under one key (README, "Keys"): one statement.
+Not built in this round: the record is written last so that no other id
+moves, and folding it into the main package's statement moves the ids of
+later Annotations at `minimal` where that statement was empty; a
+follow-up with its own before and after.

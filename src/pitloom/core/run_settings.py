@@ -21,6 +21,7 @@ clone's model readers).
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass
 from typing import Final, Literal
 
@@ -153,21 +154,34 @@ class RunSettings:
         model_extract_size: ``max-model-extract-bytes``, in bytes.
         model_readers: :data:`MODEL_READERS_ALL` or
             :data:`MODEL_READERS_SAFE_ONLY`.
+        asks_hub: Whether the run asks the Hugging Face Hub: only such a
+            run writes the Hub's settings (owner, 2026-12-09: "A: only Hub
+            runs"; the condition of ``hub_access`` too).
     """
 
     dataset_hash_size: int = DEFAULT_MAX_DATASET_HASH_BYTES
     model_extract_size: int = DEFAULT_MAX_MODEL_EXTRACT_BYTES
     model_readers: ModelReaders = MODEL_READERS_ALL
+    asks_hub: bool = False
+
+    def asking_hub(self, asks: bool) -> RunSettings:
+        """These settings, with :attr:`asks_hub` *asks*: the one place a
+        run says it asked the Hub (the model route's Hub branch)."""
+        return dataclasses.replace(self, asks_hub=asks)
 
     def written(self) -> dict[str, str]:
         """Each setting by name, as the run record writes it: a size in
         bytes or a time in seconds with its unit (the time in force when
-        the record is written), a word, or :data:`SETTING_FIXED`."""
-        return {
+        the record is written), a word, or :data:`SETTING_FIXED`; the
+        Hub's settings only when the run asks the Hub (:attr:`asks_hub`),
+        in the same (RFC 8785) order."""
+        written = {
             SETTING_DATASET_HASH_SIZE: f"{self.dataset_hash_size} B",
-            SETTING_HUB_FETCH_LIMIT: SETTING_FIXED,
-            SETTING_HUB_TIMEOUT: f"{SOCKET_TIMEOUT_SECONDS:g} s",
             SETTING_MODEL_EXTRACT_SIZE: f"{self.model_extract_size} B",
             SETTING_MODEL_READER: self.model_readers,
             SETTING_SIZE_NUMBER_LIMIT: SETTING_FIXED,
         }
+        if self.asks_hub:
+            written[SETTING_HUB_FETCH_LIMIT] = SETTING_FIXED
+            written[SETTING_HUB_TIMEOUT] = f"{SOCKET_TIMEOUT_SECONDS:g} s"
+        return dict(sorted(written.items()))
