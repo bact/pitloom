@@ -23,11 +23,14 @@ the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md
 makes them singular at each output change.
 
 Status (2026-12-09): PR 3.0 (in part) and PR 3.1 built, output-neutral,
-on the branch `model-reader-typed-claims`, not merged: the GGUF,
-Safetensors and ONNX readers and the archive listing build typed claims
-and print today's strings (what was built, what was deferred and the
-proof: [pull-requests.md](pull-requests.md), "Built"). PR 3.0a and PR
-3.2 to PR 3.5 are not built. The rest of this page is the plan, updated
+merged (PR 699): the GGUF, Safetensors and ONNX readers and the archive
+listing build typed claims and print today's strings. PR 3.0a (in part)
+and PR 3.2 (all but X1 and X2) built, output-neutral, on the branch
+`model-reader-claims-rest`, not merged: the HDF5, Keras, NumPy, PyTorch,
+PT2, fastText and CRFsuite readers do the same, and the sweep has a
+reader of every entry (what was built, what was deferred and the proof:
+[pull-requests.md](pull-requests.md), the two "Built" sections). PR 3.3
+to PR 3.5 are not built. The rest of this page is the plan, updated
 to the owner's rulings of 2026-12-08 and 2026-12-09. Step 3 wires the model readers,
 `src/pitloom/extract/ai_model/`, to the claim model: first
 output-neutral, then one change of output for the claims, then the

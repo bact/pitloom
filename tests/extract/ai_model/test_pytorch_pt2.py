@@ -251,7 +251,7 @@ def test_read_pt2_extra_files_read_failure_logs_and_returns_none(
     provenance: dict[str, str] = {}
     with caplog.at_level(logging.DEBUG, logger="pitloom.extract.ai_model.pytorch_pt2"):
         name, description, version, license_expr, tags = _read_pt2_extra_files(
-            mock_zf, "", "Source: model.pt2", properties, provenance
+            mock_zf, "", "model.pt2", properties, provenance
         )
 
     assert name is None
@@ -277,7 +277,7 @@ def test_read_pt2_extra_files_model_version_read_failure_logs_once(
     provenance: dict[str, str] = {}
     with caplog.at_level(logging.DEBUG, logger="pitloom.extract.ai_model.pytorch_pt2"):
         _, _, version, _, _ = _read_pt2_extra_files(
-            mock_zf, "", "Source: model.pt2", properties, provenance
+            mock_zf, "", "model.pt2", properties, provenance
         )
 
     assert version is None
@@ -399,17 +399,17 @@ def test_read_pt2_meta_entry_model_name_and_invalid_json() -> None:
     mock_zf.open.return_value.__enter__.return_value.read.return_value = (
         b'{"model_name": "exec_model"}'
     )
-    name, prov = _read_pt2_meta_entry(mock_zf, "METADATA.json", "Source: test.pt2")
+    prov: dict[str, str] = {}
+    name = _read_pt2_meta_entry(mock_zf, "METADATA.json", "test.pt2", prov)
     assert name == "exec_model"
-    assert prov == "Source: test.pt2 | Field: METADATA.json.model_name"
+    assert prov == {"name": "Source: test.pt2 | Field: METADATA.json.model_name"}
 
     # Non-dict JSON
     mock_zf.open.return_value.__enter__.return_value.read.return_value = (
         b'["not", "a", "dict"]'
     )
-    name2, prov2 = _read_pt2_meta_entry(mock_zf, "METADATA.json", "Source: test.pt2")
-    assert name2 is None
-    assert prov2 is None
+    assert _read_pt2_meta_entry(mock_zf, "METADATA.json", "test.pt2", prov) is None
+    assert list(prov) == ["name"]  # nothing added by the member that names none
 
 
 def test_read_pt2_zip_large_file_list() -> None:
@@ -476,9 +476,9 @@ def test_read_pt2_meta_entry_empty_dict() -> None:
     mock_zf.open.return_value.__enter__.return_value.read.return_value = (
         b'{"other_key": "val"}'
     )
-    name, prov = _read_pt2_meta_entry(mock_zf, "metadata.json", "Source: test.pt2")
-    assert name is None
-    assert prov is None
+    prov: dict[str, str] = {}
+    assert _read_pt2_meta_entry(mock_zf, "metadata.json", "test.pt2", prov) is None
+    assert not prov
 
 
 def test_read_pt2_zip_rich_metadata_combination() -> None:
