@@ -317,42 +317,6 @@ label `Pitloom generator` before PR 3.3; the `hub_dataset_id` row
 for the GGUF route; whether the claim helper is shared with the Hub
 route of step 6.
 
-## Still open
-
-- **OP10. A graph of mixed operators typed from one node** (PR 3.5,
-  726; open since 2026-12-09, not ruled). As built, the first node of
-  `graph.node` whose `ai.onnx.ml` operator is in the table types the
-  whole model, with basis `measured`. The test case `after-others` of
-  `tests/extract/ai_model/test_onnx_ml_type.py` (nodes `Relu`,
-  `Identity` in `ai.onnx.ml`, `Relu`, `LinearRegressor`) gives the
-  model `ai_typeOfModel` `linear model`, `measured`, from node 3 alone.
-  The operator states what that node is, not what the graph is: a
-  neural network feeding an ONNX-ML head would be called `linear
-  model`. Options, none picked:
-  - A. As built: the first `ai.onnx.ml` model operator types the model.
-  - B. A type only when every node that is not pre- or post-processing
-    is of one ML kind; a mixed graph gets no type.
-  - C. The type is written, but as a claim about the node: basis
-    `inferred` for the model (derived from one operator), not
-    `measured`.
-  - D. No type from operators at all.
-
-  The row "two kinds in one graph" of the PR 3.5 open table
-  ([pull-requests-built.md](pull-requests-built.md#built-pr-35-2026-12-09))
-  is the case of two table operators; OP10 is the case of a table
-  operator among other operators.
-- **The operator table of PR 3.5, to confirm in one answer.** OP3
-  ruled that the table is the builder's, shown in the docs and the
-  pull request; the builder's table waits for the owner's word in the
-  first row ("the table and its words") of the PR 3.5 open table
-  ([pull-requests-built.md](pull-requests-built.md#built-pr-35-2026-12-09)).
-  The 7 rows (operator of `ai.onnx.ml` -> type word):
-  `LinearClassifier` -> `linear model`; `LinearRegressor` -> `linear
-  model`; `SVMClassifier` -> `support vector machine`; `SVMRegressor`
-  -> `support vector machine`; `TreeEnsemble` -> `tree ensemble`;
-  `TreeEnsembleClassifier` -> `tree ensemble`; `TreeEnsembleRegressor`
-  -> `tree ensemble`. Every other operator of the domain gives no type.
-
 ## Q-d. The dataset page Pitloom builds from a Hub id
 
 Ruled (owner, 2026-12-09, the word "A"), to the corrected question; it
@@ -424,6 +388,40 @@ owed. Built in PR 3.3 (717): one constant each
   (`src/demo/tiny.safetensors` for a `src/` layout). Check 3 and
   `tests/assemble/test_model_route_provenance.py` pin A today; a ruling
   for B or C changes both.
+
+- **OP10. A graph of mixed operators typed from one node** (PR 3.5,
+  726; open since 2026-12-09, not ruled). As built, the first node of
+  `graph.node` whose `ai.onnx.ml` operator is in the table types the
+  whole model, with basis `measured`. The test case `after-others` of
+  `tests/extract/ai_model/test_onnx_ml_type.py` (nodes `Relu`,
+  `Identity` in `ai.onnx.ml`, `Relu`, `LinearRegressor`) gives the
+  model `ai_typeOfModel` `linear model`, `measured`, from node 3 alone.
+  The operator states what that node is, not what the graph is: a
+  neural network feeding an ONNX-ML head would be called `linear
+  model`. Options, none picked:
+  - A. As built: the first `ai.onnx.ml` model operator types the model.
+  - B. A type only when every node that is not pre- or post-processing
+    is of one ML kind; a mixed graph gets no type.
+  - C. The type is written, but as a claim about the node: basis
+    `inferred` for the model (derived from one operator), not
+    `measured`.
+  - D. No type from operators at all.
+
+  The row "two kinds in one graph" of the PR 3.5 open table
+  ([pull-requests-built.md](pull-requests-built.md#built-pr-35-2026-12-09))
+  is the case of two table operators; OP10 is the case of a table
+  operator among other operators.
+- **The operator table of PR 3.5, to confirm in one answer.** OP3
+  ruled that the table is the builder's, shown in the docs and the
+  pull request; the builder's table waits for the owner's word in the
+  first row ("the table and its words") of the PR 3.5 open table
+  ([pull-requests-built.md](pull-requests-built.md#built-pr-35-2026-12-09)).
+  The 7 rows (operator of `ai.onnx.ml` -> type word):
+  `LinearClassifier` -> `linear model`; `LinearRegressor` -> `linear
+  model`; `SVMClassifier` -> `support vector machine`; `SVMRegressor`
+  -> `support vector machine`; `TreeEnsemble` -> `tree ensemble`;
+  `TreeEnsembleClassifier` -> `tree ensemble`; `TreeEnsembleRegressor`
+  -> `tree ensemble`. Every other operator of the domain gives no type.
 
 ## Not checked
 
