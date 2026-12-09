@@ -54,8 +54,11 @@ def refused_source(
 
 
 def set_paths(info: AiModelFormatInfo, candidate: ModelCandidate) -> None:
-    """Record the candidate's stable names on *info*."""
+    """Record the candidate's stable names on *info*, and how its claims
+    name the file and what holds it."""
     info.file_name = PurePosixPath(candidate.distribution_path).name
+    info.source_label = candidate.source_label
+    info.container = candidate.container
     info.file_path_relative = candidate.distribution_path
     info.physical_path = candidate.physical_path
 

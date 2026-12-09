@@ -32,7 +32,6 @@ from tests.assemble.test_fragments_generated import (  # noqa: F401
     _levels,
     _merge,
     _provenance_fields,
-    _statement_version,  # autouse: both statement versions
 )
 from tests.provenance_helpers import statement_entries
 
@@ -40,7 +39,7 @@ from tests.provenance_helpers import statement_entries
 def test_a_fragment_description_replaces_a_generated_one(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    base = _base({"description": "generated_from_labels", "framework": None})
+    base = _base({"description": "label-summary", "framework": None})
     model, records, annotations = _merge(
         tmp_path, caplog, base, [{"description": "curated"}]
     )
@@ -66,13 +65,13 @@ def test_the_fragments_own_comment_text_is_never_taken_for_provenance(
     """A fragment comment is glued onto the base's provenance line; a part of
     it that reads ``domain: ...`` is the fragment's text, not an entry to drop."""
     base = _base(
-        {"domain": "derived_from_format", "framework": None},
+        {"domain": "format-implied", "framework": None},
         annotation=form == "both",
     )
     fragment = {"ai_domain": ["curated"], "comment": "domain: sports; note", **extra}
     model, records, annotations = _merge(tmp_path, caplog, base, [fragment])
     assert model["ai_domain"] == ["curated"]
-    assert "derived_from_format" not in model["comment"]
+    assert "format-implied" not in model["comment"]
     assert "domain: sports; note" in model["comment"]
     assert "framework: " in model["comment"]
     assert _provenance_fields(model, annotations) >= {"framework"}
@@ -86,7 +85,7 @@ def test_the_fragments_own_comment_text_is_never_taken_for_provenance(
     ("fragment", "provenance"),
     [
         ({"name": "renamed"}, {"name": None}),
-        ({"description": "curated"}, {"description": "generated_from_labels"}),
+        ({"description": "curated"}, {"description": "label-summary"}),
         (
             {"name": "renamed", "description": "curated"},
             {"description": None, "name": None},
@@ -102,7 +101,7 @@ def test_a_fragments_own_provenance_annotation_is_kept(
 ) -> None:
     """Only the base's provenance of a replaced or renamed field goes: the
     fragment says where its own value came from, and that stands."""
-    base = _base({"description": "generated_from_labels", "name": "file_name_stem"})
+    base = _base({"description": "label-summary", "name": "file-name-stem"})
     _, _, annotations = _merge(
         tmp_path, caplog, base, [{**fragment, "_provenance": provenance}]
     )

@@ -308,7 +308,7 @@ def test_wheel_sbom_carries_no_scan_path_and_is_deterministic(
     runs = [_lib_wheel(tmp_path / str(i), monkeypatch, True, None) for i in range(2)]
     assert runs[0] == runs[1]
     assert any(e["type"] == "ai_AIPackage" for e in _graph(runs[0]))
-    assert f"Source: {_MODEL}" in runs[0]  # not the copy's own name
+    assert f"Source: demo/{_MODEL}" in runs[0]  # not the copy's own name
     for forbidden in (
         "pitloom-",
         tempfile.gettempdir(),
@@ -374,10 +374,14 @@ def test_ceiling_comes_from_the_flag_or_the_config(
         r"Container: wheel \| Outcome: refused \| "
         r"Reason: over-model-extract-size"
     )
-    # Nothing was read from the model: its one source is the outcome's.
-    # These wheels have no WHEEL member, so their metadata gives no file
-    # name: the container is the kind word, never the file name as given.
-    assert len(outcome.findall(sbom)) == sbom.count(f"Source: demo/{_MODEL}") == 2
+    # Nothing was read from the model: its sources are the outcome's and
+    # its name's, the file's name (in the statement; the comment line holds
+    # only what ``minimal`` keeps). These wheels have no WHEEL member, so
+    # their metadata gives no file name: the container is the kind word,
+    # never the file name as given.
+    stem = f"Source: demo/{_MODEL} | Kind: artifact-name | Container: wheel"
+    assert len(outcome.findall(sbom)) == 2
+    assert sbom.count(f"Source: demo/{_MODEL}") == 2 + sbom.count(stem)
     assert outcome.search(package["comment"].split("Source outcome/1: ")[1])
     assert package.get("ai_typeOfModel") is None
     (message,) = [m for m in logged_warnings(caplog) if "-extract-bytes cap" in m]

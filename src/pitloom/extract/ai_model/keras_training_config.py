@@ -24,6 +24,7 @@ from typing import Any, NamedTuple
 from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_keys import property_key
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.extract.ai_model._content_claims import (
     pointer_location,
@@ -43,8 +44,8 @@ class TrainingLayout(NamedTuple):
     """Where a training config sits in its file, and what it may hold.
 
     Attributes:
-        where: The key path of the training config, as today's entries and
-            a problem name it (``training_config`` in HDF5,
+        where: The key path of the training config, as a problem names it
+            (``training_config`` in HDF5,
             ``config.compile_config`` in ``.keras``).
         text_optimizer: Whether the optimiser may be a string, its
             identifier (``"adam"``), as Keras 3 keeps the one ``compile()``
@@ -67,8 +68,7 @@ class TrainingLayout(NamedTuple):
         """Record that *field* is read at *keys* of the training config of
         the file *label*."""
         location = pointer_location(self.part, *self.under, *keys)
-        text = ".".join((self.where, *keys))
-        record_model_claim(provenance, field, label, location, text)
+        record_model_claim(provenance, field, label, location)
 
 
 #: The layout of the ``training_config`` root attribute of an HDF5 model.
@@ -114,7 +114,7 @@ def _read_optimizer(
         opt_class = member_text(optimizer, "class_name", f"{part}.class_name")
     if opt_class:
         properties["optimizer"] = opt_class
-        layout.record(provenance, "properties.optimizer", label, *keys)
+        layout.record(provenance, property_key("optimizer"), label, *keys)
 
 
 def _collection_text(value: list[Any] | dict[str, Any]) -> str:
@@ -226,7 +226,7 @@ def parse_training_config_object(
             except ConfigShapeError as exc:
                 errors.append(exc)
                 continue
-            layout.record(provenance, f"properties.{key}", label, key)
+            layout.record(provenance, property_key(key), label, key)
         lost.remove(f"properties.{key}")
 
     if errors:

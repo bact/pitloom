@@ -38,8 +38,7 @@ __all__ = [
     "is_hub_dataset_id",
 ]
 
-#: The provenance method of a dataset named by the Hub id its page names, or
-#: located at the page its Hub id derives.
+#: The provenance method of a dataset named by the Hub id its page names.
 HUB_DATASET_ID_METHOD: Final = "hub_dataset_id"
 #: The provenance ``Field`` of a model card's ``datasets`` list, on the Hub
 #: or in a local card.

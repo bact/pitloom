@@ -73,8 +73,12 @@ def test_hdf5_fixture_input_shape(fixture_hdf5: Any) -> None:
     assert fixture_hdf5.inputs[0]["shape"] == [None, 10]
 
 
-def test_hdf5_fixture_provenance_has_framework_version(fixture_hdf5: Any) -> None:
-    assert "framework_version" in fixture_hdf5.provenance
+def test_hdf5_fixture_framework_version_has_no_entry(fixture_hdf5: Any) -> None:
+    """The SBOM holds no framework or format version: neither has an entry."""
+    assert fixture_hdf5.format_info.framework_version
+    assert fixture_hdf5.format_info.format_version == "v2"
+    assert "framework_version" not in fixture_hdf5.provenance
+    assert "format_version" not in fixture_hdf5.provenance
 
 
 def test_hdf5_fixture_provenance_has_name(fixture_hdf5: Any) -> None:

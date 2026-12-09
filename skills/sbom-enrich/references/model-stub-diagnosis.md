@@ -16,9 +16,10 @@ to tell the user), `deterministic-pass.md` (the stub case in step 2) and
 ## Is the `ai_AIPackage` a stub?
 
 An `ai_AIPackage` is a stub (Pitloom did not read the file) when it has no
-`ai_*` property and no `comment` entry `Source: <the model file> | Field: ...`
-(its `name` is then the file's stem, `Method: file_name_stem`). A read model
-has such entries. A `comment` citing the README (`Source: README.md | Method:
+`ai_*` property and no provenance entry `Source: <the model file> |
+Kind: artifact-content | ...` (a `Source outcome/1:` line is no such
+entry; its `name` is then the file's stem, `Kind: artifact-name`,
+`Technique: file-name-stem`). A read model has such entries. A `comment` citing the README (`Source: README.md | Method:
 yaml_frontmatter`, from `--enrich`) does not make it read.
 
 Two stubs also say why in the SBOM itself, as a source outcome: a
@@ -73,7 +74,7 @@ before inferring them from prose.
 ## A Pitloom cap or escape, not a gap
 
 A name ending `...~<hex>`, a CRFsuite/fastText model with `num_labels` but no
-`labels` or description, or `\uXXXX` in a name or description is a Pitloom cap
+`label` or description, or `\uXXXX` in a name or description is a Pitloom cap
 or escape, not a gap to fill from prose: see `sbom-generate`'s known
 limitations. Never write the cut name, a dropped label or an unescaped control
 back into a fragment.

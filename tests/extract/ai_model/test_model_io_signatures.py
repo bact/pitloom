@@ -54,5 +54,5 @@ def test_only_formats_with_a_signature_have_inputs_or_outputs(path: Path) -> Non
     assert bool(meta.inputs) <= (folder in _INPUTS), meta.inputs[:2]
     assert bool(meta.outputs) <= (folder in _OUTPUTS), meta.outputs[:2]
     # What is recorded says where it came from.
-    assert ("inputs" in meta.provenance) is bool(meta.inputs)
-    assert ("outputs" in meta.provenance) is bool(meta.outputs)
+    assert ("input" in meta.provenance) is bool(meta.inputs)
+    assert ("output" in meta.provenance) is bool(meta.outputs)

@@ -149,7 +149,7 @@ _CASES: dict[str, _Case] = {
     "onnx-input": (
         "m.onnx",
         lambda _: _onnx_input(f"in{_RLO}"),
-        lambda p: json.loads(p["ai_informationAboutApplication"])["inputs"][0]["name"],
+        lambda p: json.loads(p["ai_informationAboutApplication"])["input"][0]["name"],
         "in\\u202e",
         "ai_informationAboutApplication",
     ),

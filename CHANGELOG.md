@@ -51,6 +51,10 @@ and this project adheres to
   ([#712])
 - A renamed config key (`method`, a fragment entry's `role`) is not read: its
   unknown-key warning names the key to use ([#712])
+- AI model readers write their provenance as claims with a location in the
+  file, keys singular (`property.*`, `originator`); no format version entry ([#717])
+- An AI model's `ai_informationAboutApplication` JSON keys are `input`, `output`;
+  its properties `labels`, `archive_contents` are `label`, `archive_content` ([#717])
 
 ### Fixed
 
@@ -66,6 +70,7 @@ and this project adheres to
 [#705]: https://github.com/bact/pitloom/pull/705
 [#707]: https://github.com/bact/pitloom/pull/707
 [#712]: https://github.com/bact/pitloom/pull/712
+[#717]: https://github.com/bact/pitloom/pull/717
 
 ## [0.25.2] - 2026-12-03
 
