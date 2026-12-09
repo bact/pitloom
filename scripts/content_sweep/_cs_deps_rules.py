@@ -15,6 +15,7 @@ See also: ``_cs_deps_classify.py`` (the compare),
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any, NamedTuple
 
 __all__ = [
@@ -72,25 +73,65 @@ RENAMES = {
 }
 #: The renames that only make a key singular (ruled 2026-12-09).
 SINGULAR = frozenset({"locked_dependencies", "dependencies"})
+#: A facet a part's claim must hold with any value, and the facets that
+#: must equal the package named (``Package``) or the bundled library's
+#: file (the ``name`` claim's ``Source``).
+PRESENT = "<present>"
+PACKAGE = "<package>"
+LIBRARY_FILE = "<library file>"
+_PIP = {"source": "pipdeptree", "kind": "environment", "package": PACKAGE}
+_PIP_TOOL = {**_PIP, "tool": PRESENT, "asserter": "sbom-tool"}
+_LIBRARY = {
+    "source": LIBRARY_FILE,
+    "kind": "artifact-name",
+    "asserter": "sbom-tool",
+    "method": "synthesized",
+    "basis": "inferred",
+}
 #: Today's ``package`` entry -> the claim fields that stand for it, by its
-#: text: pipdeptree's package (its name and version), a bundled library
-#: (its name, purpose and, found in a vendoring tool's directory only, edge).
+#: text, each with the facets its ruling gives (a facet ``None``: absent;
+#: several forms: any one): pipdeptree's package (its name, version and
+#: edge: required by another package, else under the root, R-b); a bundled
+#: library (its name, its purpose and, in a vendoring directory only, its
+#: edge, R-a).
 PHANTOM_NOTE = "Phantom dependency bundled in distribution artifact"
-PACKAGE_PARTS = {
-    "pipdeptree (deployed environment)": {
-        "name": ("pipdeptree", (None,)),
-        "version": ("pipdeptree", ("environment-inspection",)),
-        "dependency": ("pipdeptree", (None, "installed-requirement-match")),
+PIPDEPTREE_PACKAGE = "pipdeptree (deployed environment)"
+PACKAGE_PARTS: dict[str, dict[str, tuple[dict[str, Any], ...]]] = {
+    PIPDEPTREE_PACKAGE: {
+        "name": (
+            {
+                **_PIP,
+                "tool": PRESENT,
+                "asserter": "originator",
+                "basis": "declared",
+                "method": None,
+                "technique": None,
+            },
+        ),
+        "version": (
+            {
+                **_PIP_TOOL,
+                "method": "derived",
+                "technique": "environment-inspection",
+                "basis": "measured",
+            },
+        ),
+        "dependency": (
+            {
+                **_PIP_TOOL,
+                "method": "matched",
+                "technique": "installed-requirement-match",
+                "basis": "detected",
+            },
+            {**_PIP_TOOL, "method": "derived", "technique": None, "basis": "measured"},
+        ),
     },
     PHANTOM_NOTE: {
-        "name": (None, ("file-name-stem",)),
-        "primary_purpose": (None, ("library-file-suffix",)),
-        "dependency": (None, ("bundled-library",)),
+        "name": ({**_LIBRARY, "technique": "file-name-stem"},),
+        "primary_purpose": ({**_LIBRARY, "technique": "library-file-suffix"},),
+        "dependency": ({**_LIBRARY, "technique": "bundled-library"},),
     },
 }
-#: The parts a ``package`` entry may stand for without: an edge only in a
-#: vendoring directory (R-a).
-OPTIONAL_PARTS = frozenset({(PHANTOM_NOTE, "dependency")})
 ENVIRONMENT_VERSION_NOTE = (
     "Version resolved: Build-time environment (importlib.metadata)"
 )
@@ -210,30 +251,74 @@ def same_fact(base: dict[str, Any], claims: list[dict[str, Any]], package: str) 
     return True
 
 
+def in_vendor_directory(filename: str) -> bool:
+    """Whether *filename* is in a directory a vendoring tool writes: the
+    rule of ``pitloom.extract.binary.in_vendor_directory``, copied (this
+    module never imports the Pitloom it tests; a test holds the two
+    equal)."""
+    for part in Path(filename).parts[:-1]:
+        if part.endswith(".libs") or part == ".dylibs":
+            return True
+    return False
+
+
+def _facet_ok(value: Any, want: Any, wanted: dict[str, str]) -> bool:
+    """Whether a claim's facet *value* is what the part wants: present,
+    the value a marker names (*wanted*), absent (``None``) or equal."""
+    if want == PRESENT:
+        return value is not None
+    return value == wanted.get(str(want), want)
+
+
+def _fits(
+    claims: list[dict[str, Any]],
+    forms: tuple[dict[str, Any], ...],
+    wanted: dict[str, str],
+) -> bool:
+    """Whether *claims* are one claim of one of the *forms*."""
+    if len(claims) != 1 or not is_claim(claims[0]):
+        return False
+    claim = claims[0]
+    return any(
+        all(_facet_ok(claim.get(k), v, wanted) for k, v in form.items())
+        for form in forms
+    )
+
+
+def _parts(
+    text: str, head: dict[str, list[dict[str, Any]]]
+) -> dict[str, tuple[dict[str, Any], ...]]:
+    """The parts today's entry *text* stands for in *head*: a bundled
+    library's edge only when its file is in a vendoring directory (R-a)."""
+    parts = dict(PACKAGE_PARTS.get(text, {}))
+    if text == PHANTOM_NOTE and not in_vendor_directory(_library_file(head)):
+        del parts["dependency"]
+    return parts
+
+
+def _library_file(head: dict[str, list[dict[str, Any]]]) -> str:
+    names = head.get("name")
+    if not names:
+        return ""
+    return str(names[0].get("source", ""))
+
+
 def package_split(
     base: dict[str, Any], head: dict[str, list[dict[str, Any]]], package: str
 ) -> bool:
     """Whether the claims *head* (by field) stand for today's ``package``
-    entry *base*: each field its text names, of the label (``None``: the
-    package's file) and technique it names, of the package."""
+    entry *base*: each field its text names, in a form its ruling gives,
+    of the package; no field its ruling leaves out."""
     text = str(base.get("source") or base.get("note"))
-    parts = PACKAGE_PARTS.get(text)
-    if parts is None:
+    parts = _parts(text, head)
+    if not parts:
         return False
-    for field, (label, techniques) in parts.items():
-        claims = head.get(field) or []
-        if not claims and (text, field) in OPTIONAL_PARTS:
-            continue
-        if len(claims) != 1 or not is_claim(claims[0]):
-            return False
-        claim = claims[0]
-        if label is not None and claim.get("source") != label:
-            return False
-        if claim.get("technique") not in techniques:
-            return False
-        if label is not None and claim.get("package") != package:
-            return False
-    return True
+    if any(head.get(field) for field in set(PACKAGE_PARTS[text]) - set(parts)):
+        return False
+    wanted = {PACKAGE: package, LIBRARY_FILE: _library_file(head)}
+    return all(
+        _fits(head.get(field) or [], forms, wanted) for field, forms in parts.items()
+    )
 
 
 def transparent(claim: dict[str, Any]) -> bool:

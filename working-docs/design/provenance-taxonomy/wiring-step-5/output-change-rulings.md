@@ -9,6 +9,8 @@ SPDX-License-Identifier: CC0-1.0
 # Wiring step 5: rulings and findings at the output change (PR #721)
 
 See also: [questions.md](questions.md) (Q1 to Q8),
+[questions-output-change.md](questions-output-change.md) (the open
+questions),
 [pull-requests.md](pull-requests.md#pr-52-the-output-change) (what is
 built and what waits), [output-change-examples.md](output-change-examples.md),
 [../../../implementation/dependencies-sweep.md](../../../implementation/dependencies-sweep.md).
@@ -34,9 +36,9 @@ Read in the code at the tree of the change; "run" where marked.
 | --- | --- | --- | --- | --- | --- |
 | D5, a version from the environment | `assemble/spdx3/deps_installed.py:380`, `_resolve_version` | `importlib.metadata.version(dep_name)` in the interpreter Pitloom runs in, when no pin or lock gave one | `version: {"note": "Version resolved: Build-time environment (importlib.metadata)"}` (`flask-3.1.3`, `click`) | `Source: installed metadata \| Kind: environment \| Package: click \| Asserter: sbom-tool \| Method: derived \| Technique: environment-inspection \| Basis: measured` | yes: the value is read from the installed environment's metadata |
 | D9, a package of `loom env` | `extract/env.py:203` runs `python -m pipdeptree --json`; `assemble/spdx3/_document_deployed.py:67`, `:74` read `package_name` and `installed_version` | structured JSON keys of pipdeptree's output; no `name==version` text is split; pipdeptree reads them from the installed distributions | `package: {"source": "pipdeptree (deployed environment)"}` (`pipdeptree`) | `name`: `Source: pipdeptree \| Kind: environment \| Package: pipdeptree \| Asserter: originator \| Tool: pipdeptree 4.2.5 \| Basis: declared`; `version`: `... \| Asserter: sbom-tool \| Method: derived \| Technique: environment-inspection \| Tool: pipdeptree 4.2.5 \| Basis: measured` | yes for the version: read from the installed environment, by the tool named in `Tool`; the name needs no technique |
-| D11, the root's `dependency` | `extract/env.py:230` | the claim that pipdeptree reported the packages and their requirements | `dependency: {"source": "pipdeptree"}` (key singular since this PR) | not converted | **no**: pipdeptree is no resolver; it reports each installed distribution's own `Requires-Dist` |
-| R2, edges between packages | `assemble/spdx3/_document_deployed.py:202` | each node's `dependencies` list in pipdeptree's JSON, which pipdeptree builds from the installed `Requires-Dist` metadata | no entry | not converted | **no**: the edges come from installed metadata through pipdeptree, not from a resolver's tree |
-| R3, edges from the root | `assemble/spdx3/_document_deployed.py:223` | computed by Pitloom: every package no other package requires | no entry | not converted | **no**: the edges are made by Pitloom from the absence of a parent, not taken from any output |
+| D11, the root's `dependency` | `extract/env.py:230` | the claim that pipdeptree reported the packages and their requirements | `dependency: {"source": "pipdeptree"}` (key singular since this PR) | ~~not converted~~ superseded by R-b (below): converted | **no**: pipdeptree is no resolver; it reports each installed distribution's own `Requires-Dist` |
+| R2, edges between packages | `assemble/spdx3/_document_deployed.py:202` | each node's `dependencies` list in pipdeptree's JSON, which pipdeptree builds from the installed `Requires-Dist` metadata | no entry | ~~not converted~~ superseded by R-b (below): converted | **no**: the edges come from installed metadata through pipdeptree, not from a resolver's tree |
+| R3, edges from the root | `assemble/spdx3/_document_deployed.py:223` | computed by Pitloom: every package no other package requires | no entry | ~~not converted~~ superseded by R-b (below): converted | **no**: the edges are made by Pitloom from the absence of a parent, not taken from any output |
 | D10, a bundled library in a vendoring directory | `extract/binary.py:40`, `in_vendor_directory` | a `.so`, `.dylib` or `.dll` that is no extension module, in `<package>.libs/` (auditwheel, delvewheel) or `.dylibs/` (delocate) | `package: {"note": "Phantom dependency bundled in distribution artifact"}` (scratch `s4demo`, `libfoo-1a2b3c`) | `name`: `Source: s4demo.libs/libfoo-1a2b3c.so \| Kind: artifact-name \| ... \| Method: synthesized \| Technique: file-name-stem \| Basis: inferred`; `dependency`: `... \| Technique: bundled-library \| Basis: inferred` | yes: the directory is a vendoring tool's |
 | D10, a library found by its suffix alone | `extract/binary.py:37` (the fallback of `_is_phantom_binary`) | any `.so`, `.dylib` or `.dll` that is no extension module, anywhere in the wheel | as above (scratch `s5demo`, `pkg/libbar.so`) | `name` as above; the edge keeps today's `package` note | **no** for the edge: nothing shows the file was vendored (it may be the project's own library); the name (`file-name-stem`, registered) fits |
 | D10, superseded by R-a (second form, below) | | | | both cases: `primary_purpose` `library-file-suffix`; the note goes; no `dependency` by suffix alone | |
@@ -95,6 +97,16 @@ The three questions the table raised, RULED (owner, 2026-12-09):
    outcome. Not built here: a follow-up PR; today's form kept;
    `template-composition` stays registered.
 
+**OPEN, a suffix-only library's edge** (review of round 4): the SBOM
+holds `dependsOn` from the main package to a library found by its suffix
+alone, with no entry: the old `package` note was the edge's only
+explanation, and R-a gives no `dependency` claim there (the file may be
+the project's own). Options: (A) keep the edge, no entry (as built); (B)
+write `contains` instead of `dependsOn` for a suffix-only library (an own
+extension is content); (C) keep `dependsOn` and give it a `dependency`
+claim with `library-file-suffix`. No pick: the owner's. Example and the
+list of open questions: [questions-output-change.md](questions-output-change.md).
+
 **A package name of `loom env`** (review item): the name written is the
 PEP 503 form of pipdeptree's `package_name`. Measured on the repository's
 environment: `package_name` equals the distribution's own metadata `Name`
@@ -103,6 +115,12 @@ for 174 of 174 packages (`key` is pipdeptree's own normalised form,
 `declared`, and gains `Change: form` where the PEP 503 form differs from
 `package_name` ([../change.md](../change.md): package name, PEP 503,
 `form`; no `Written`). Tested with `A_b` written `a-b`.
+A package with no `package_name` falls back to pipdeptree's `key`,
+already normalised, with no `Change`. Measured: it does not occur with
+pipdeptree 4.2.5 (`package_name` present for 174 of 174 packages of the
+repository's environment); its tree is built in compiled code, so the
+rule is read from its output, not its source. Only a hand-made tree
+(the tests') reaches the fallback.
 
 ## A credential in a dependency's direct URL (Q-e)
 

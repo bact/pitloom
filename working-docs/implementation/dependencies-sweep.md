@@ -145,3 +145,13 @@ packages), `library-purpose-claim` 8 (scratch `s4demo` 4 with the
 suffix-only library's `name` is now counted in its class); every other
 class as above. Every `spdxId` and relationship identical; the same 5 runs
 lost every record, by rulings only.
+
+2026-12-09, base `origin/main` 5700b2e6 against the tree after the review
+of rounds 3 and 4, which made `package-split` and `library-purpose-claim`
+check every facet each ruling gives (asserter, method, technique, basis,
+`Tool`, `Package`, the library's file), require a vendored library's edge
+(the vendoring rule copied from `pitloom.extract.binary`, held equal by a
+test) and refuse a suffix-only library's: 81 inputs, 324 runs per tree,
+11666 differences, none unexplained; every class count as the run above,
+so no real record changed class. The classes and a counter-example each:
+`tests/scripts/test_content_sweep_deps_rules.py`.
