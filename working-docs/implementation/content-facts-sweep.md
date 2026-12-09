@@ -26,6 +26,11 @@ each form apart (`fields`, `field`, `legacy`, `comment`, `comment/2`);
 a repeated key by its `INDEX`;
 stdout `CHANGE=entry-lost|entry-changed|entry-added ...`, exit 0, 1 or 2
 (wiring step 3; tests: `tests/scripts/test_content_sweep_entries.py`).
+`scripts/content_sweep/_cs_entry_classes.py OUT` puts those moves of one
+key together and names each by a class of the model readers' output
+change (`claim-form`, `claim-form-contained`, `claim-form-stem-name`,
+`container-named`, `dropped-ruled`), else `unexplained` (exit 1); its run:
+[output-change.md](../design/provenance-taxonomy/wiring-step-3/output-change.md).
 
 ## What it is for
 

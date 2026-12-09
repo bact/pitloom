@@ -21,9 +21,10 @@ Formats, suffixes and header checks:
 with `GGUF` or `lCRF`), and a Python path-configuration `.pth`, are silently
 not models (other tools use those suffixes).
 
-A **stub** is an `ai_AIPackage` with no `ai_*` property and no `comment`
-entry `Source: <model file> | Field: ...`; its `name` is the file's stem
-(`Method: file_name_stem`). A `comment` citing the README (`--enrich`,
+A **stub** is an `ai_AIPackage` with no `ai_*` property and no provenance
+entry `Source: <model file> | Kind: artifact-content | ...` (a `Source
+outcome/1:` line is no such entry); its `name` is the file's stem
+(`Technique: file-name-stem`). A `comment` citing the README (`--enrich`,
 `Method: yaml_frontmatter`) does not make it read. The stderr line says why
 and ends in its code, which `messages.md` indexes (the page it links says what it means, what
 Pitloom did, what to tell the user):
@@ -178,9 +179,10 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   or YAML `"\ud800"`), which UTF-8 cannot hold: `WARNING: FORMAT=<fmt>
   FILE=<path>: lone surrogates written as \uXXXX [text-malformed]`
   (`messages.md` links the page that says what to tell the user).
-- A CRFsuite or fastText model with no `labels` but a `num_labels` (or an
-  `outputs` shape) had a label over 4 KiB: then none is recorded, and a
-  CRFsuite model gets no generated description. `WARNING: FORMAT=<fmt>
+- A CRFsuite or fastText model with no `label` but a `num_labels` (or a
+  shape in the `output` of `ai_informationAboutApplication`) had a label
+  over 4 KiB: then none is recorded, and a CRFsuite model gets no
+  generated description. `WARNING: FORMAT=<fmt>
   FILE=<path>: larger than the 4096-byte label cap; no label recorded`. A
   CRFsuite description shows at most 20 labels of 64 characters each, by design.
 - `\u202e`, `\ufeff` and the like in a name, description, type,
@@ -213,9 +215,9 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   kind of model that is, so it is left unset, silently. Otherwise it is
   `neural network` (the ONNX-ML opset import alone does not count).
 - Reading values back from the `artifact-metadata` annotation (`/2`):
-  collections (`labels`, shapes) are JSON arrays, scalars are text, and
+  collections (`label`, shapes) are JSON arrays, scalars are text, and
   `valueTypes` names the type of each (`integer`, `float`, `boolean`).
-  fastText `labels` is a JSON array too, so parse it, do not split on
+  fastText `label` is a JSON array too, so parse it, do not split on
   commas. A `truncated` or `maxEntries` key means entries were cut at the
   cap. How to decode: <https://bact.github.io/pitloom/metadata-reading-back/>.
 - After the per-wheel budget is spent, later models are stubbed without a

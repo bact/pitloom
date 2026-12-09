@@ -20,6 +20,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.extract.ai_model.keras import read_keras
+from tests.extract.ai_model.entry_text import stated
 from tests.extract.ai_model.zip_builders import dated_zip, unextractable_zip
 
 # ---------------------------------------------------------------------------
@@ -62,10 +63,13 @@ def test_read_keras_framework_version_from_metadata(tmp_path: Path) -> None:
     assert meta.version is None
 
 
-def test_read_keras_framework_version_in_provenance(tmp_path: Path) -> None:
+def test_read_keras_framework_version_has_no_entry(tmp_path: Path) -> None:
+    """The SBOM holds no framework version: the value has no entry."""
     f = tmp_path / "model.keras"
     f.write_bytes(_make_keras_zip(metadata={"keras_version": "3.5.0"}))
-    assert "framework_version" in read_keras(f).provenance
+    meta = read_keras(f)
+    assert meta.format_info.framework_version == "3.5.0"
+    assert "framework_version" not in meta.provenance
 
 
 def test_read_keras_format_version(tmp_path: Path) -> None:
@@ -176,7 +180,7 @@ def test_read_keras_missing_class_name_and_non_dict_config_sections(
     assert meta.name is None
     assert meta.hyperparameters == {}
     assert meta.inputs == []
-    assert "inputs" not in meta.provenance
+    assert "input" not in meta.provenance
 
 
 @pytest.mark.parametrize(
@@ -337,8 +341,9 @@ def test_keras_fixture_date_saved_in_properties(fixture_keras: Any) -> None:
     assert "date_saved" in fixture_keras.properties
 
 
-def test_keras_fixture_provenance_has_framework_version(fixture_keras: Any) -> None:
-    assert "framework_version" in fixture_keras.provenance
+def test_keras_fixture_framework_version_has_no_entry(fixture_keras: Any) -> None:
+    assert fixture_keras.format_info.framework_version
+    assert "framework_version" not in fixture_keras.provenance
 
 
 def test_keras_fixture_provenance_has_name(fixture_keras: Any) -> None:
@@ -350,14 +355,13 @@ def test_keras_fixture_layers_and_input_layer(fixture_keras: Any) -> None:
     shape the InputLayer states."""
     assert fixture_keras.properties["layer_count"] == "3"
     assert fixture_keras.raw_metadata_types["layer_count"] == "integer"
-    assert fixture_keras.provenance["inputs"] == (
-        "Source: example-model.keras | Field: "
-        "config.config.layers[InputLayer].config.batch_shape"
+    assert fixture_keras.provenance["input"] == stated(
+        "example-model.keras", "config.json#/config/layers/0/config/batch_shape"
     )
 
 
 def test_keras_fixture_archive_structure(fixture_keras: Any) -> None:
-    assert fixture_keras.properties["archive_contents"] == (
+    assert fixture_keras.properties["archive_content"] == (
         "metadata.json, config.json, model.weights.h5"
     )
     assert fixture_keras.properties["archive_member_count"] == "3"

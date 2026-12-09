@@ -54,6 +54,10 @@ and this project adheres to
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
   package's download location is the file fetched; a PyPI URL over 2,048
   characters or with an invisible character is refused ([#715])
+- AI model readers write their provenance as claims with a location in the
+  file, keys singular (`property.*`, `originator`); no format version entry ([#717])
+- An AI model's `ai_informationAboutApplication` JSON keys are `input`, `output`;
+  its properties `labels`, `archive_contents` are `label`, `archive_content` ([#717])
 
 ### Fixed
 
@@ -70,6 +74,7 @@ and this project adheres to
 [#707]: https://github.com/bact/pitloom/pull/707
 [#712]: https://github.com/bact/pitloom/pull/712
 [#715]: https://github.com/bact/pitloom/pull/715
+[#717]: https://github.com/bact/pitloom/pull/717
 
 ## [0.25.2] - 2026-12-03
 

@@ -29,6 +29,7 @@ from pitloom.core.ai_metadata import model_cap
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
 from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
+from pitloom.core.model_keys import DATASET_KEY, HYPERPARAMETER_PREFIX
 from pitloom.extract.dataset.values import stated_texts
 from pitloom.extract.remote._card_description import card_paragraph
 from pitloom.extract.remote._hub_claims import (
@@ -167,7 +168,7 @@ def _parse_config_data(
     # must not change the output bytes.
     for name in sorted(read_at):
         file, key = read_at[name]
-        field = f"hyperparameters.{name}"
+        field = f"{HYPERPARAMETER_PREFIX}.{name}"
         provenance[field] = hub_entry(file_claim(field, file, f"#/{key}", repo))
     return type_of_model, architecture, hyperparameters
 
@@ -300,16 +301,16 @@ def _extract_datasets(
     )
     if card_dataset_ids:
         names = card_dataset_ids
-        source = hub_entry(card_claim("datasets", "#/datasets", repo))
+        source = hub_entry(card_claim(DATASET_KEY, "#/datasets", repo))
         entries = _card_dataset_entries(card_data.get("datasets"), repo)
     elif tag_data.info_dataset_ids:
         names = tag_data.info_dataset_ids
-        source = hub_entry(tag_claim("datasets", "#/tags", note="prefix dataset:"))
+        source = hub_entry(tag_claim(DATASET_KEY, "#/tags", note="prefix dataset:"))
         entries = _tag_dataset_entries(tag_data.dataset_at)
     else:
         return []
     cap = model_cap(CARD_DATASETS_CAP, "huggingface")
-    provenance["datasets"] = source
+    provenance[DATASET_KEY] = source
     card = CardDatasetSource(source, source, locate_ids=True, claims=entries)
     return [
         DatasetReference(relationship_type="trainedOn", metadata=meta)

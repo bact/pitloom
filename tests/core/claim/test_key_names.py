@@ -18,7 +18,10 @@ from pitloom.assemble.spdx3._run_record_check import (
     RUN_RECORD_KEYS,
     SCOPE_KEYS,
 )
+from pitloom.core import model_keys
 from pitloom.core.claim import V2_STATEMENT_KEYS
+from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY
+from pitloom.core.provenance import PROVENANCE_PROPERTY_FIELDS
 
 #: Every key, with the plural form it must never take.
 _SINGULAR: dict[str, str] = {
@@ -45,3 +48,30 @@ def test_every_statement_key_is_singular() -> None:
     keys = set(V2_STATEMENT_KEYS) | RUN_RECORD_KEYS | SCOPE_KEYS | ASKED_KEYS
     assert keys <= set(_SINGULAR)
     assert not keys & set(_SINGULAR.values())
+
+
+def test_every_model_key_is_singular() -> None:
+    """A field key an AI model reader writes, and each prefix of a key it
+    writes, is singular; the merge's map of generated properties uses the
+    same keys."""
+    keys = {
+        model_keys.DATASET_KEY: "datasets",
+        model_keys.INPUT_KEY: "inputs",
+        model_keys.OUTPUT_KEY: "outputs",
+        model_keys.HYPERPARAMETER_PREFIX: "hyperparameters",
+        model_keys.PROPERTY_PREFIX: "properties",
+        ORIGINATORS_PROVENANCE_KEY: "originators",
+    }
+    assert set(keys) == {
+        "dataset",
+        "input",
+        "output",
+        "hyperparameter",
+        "property",
+        "originator",
+    }
+    assert model_keys.property_key("layer_count") == "property.layer_count"
+    assert PROVENANCE_PROPERTY_FIELDS["ai_informationAboutApplication"] == {
+        model_keys.INPUT_KEY,
+        model_keys.OUTPUT_KEY,
+    }

@@ -31,6 +31,7 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
     model_cap,
 )
+from pitloom.core.model_keys import HYPERPARAMETER_PREFIX, PROPERTY_PREFIX
 from pitloom.core.model_name_cap import (
     MODEL_NAME_CAP,
 )
@@ -233,8 +234,18 @@ def warn_name_cut(meta: AiModelMetadata, fmt: str, where: str) -> None:
         warn_over_cap(log, model_cap(MODEL_NAME_CAP, fmt), where, "model name cut")
 
 
+#: A provenance key's prefix -> the field of
+#: :class:`~pitloom.core.ai_metadata.AiModelMetadata` its entries are of;
+#: any other prefix is the field's own name (a route that writes it so).
+_FIELD_OF_PREFIX = {
+    PROPERTY_PREFIX: "properties",
+    HYPERPARAMETER_PREFIX: "hyperparameters",
+}
+
+
 def _provenance_kept(key: str, kept: dict[str, dict[str, object]]) -> bool:
-    """Whether provenance *key* (``"<field>.<entry>"`` or a plain field)
+    """Whether provenance *key* (``"<prefix>.<entry>"`` or a plain field)
     survives the cut recorded in *kept*."""
-    field, dot, entry = key.partition(".")
+    prefix, dot, entry = key.partition(".")
+    field = _FIELD_OF_PREFIX.get(prefix, prefix)
     return not dot or field not in kept or entry in kept[field]

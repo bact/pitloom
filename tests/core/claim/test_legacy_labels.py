@@ -50,6 +50,10 @@ _FIXED = {row.legacy for row in LEGACY_LABELS if not row.pattern}
 _UNMAPPED = {row.legacy for row in UNMAPPED_LABELS}
 #: Labels an AI agent writes by the skills' instructions, not the code.
 _FROM_SKILLS = {"SBOM author", "AI agent", "<agent> (<vendor>)"}
+#: Labels an earlier release wrote and no code writes now (a model's
+#: name from its file's name is a claim of that file): the rows stay, to
+#: read that release's text.
+_READ_ONLY = {"Pitloom generator"}
 
 
 def _sources() -> list[Path]:
@@ -117,7 +121,7 @@ def test_every_fixed_label_is_still_in_the_code() -> None:
     text = "\n".join(p.read_text(encoding="utf-8") for p in _sources())
     stale = [
         label
-        for label in sorted((_FIXED | _UNMAPPED) - _FROM_SKILLS)
+        for label in sorted((_FIXED | _UNMAPPED) - _FROM_SKILLS - _READ_ONLY)
         if label not in text
     ]
     assert not stale

@@ -94,12 +94,12 @@ _MODEL: dict[str, str] = {
     "license": "Source: Hugging Face Hub | Field: model card YAML (license)",
     "type_of_model": _file("config.json", "#/model_type"),
     "architecture": _file("config.json", "#/architectures/0"),
-    "hyperparameters.generation.temperature": _file(
+    "hyperparameter.generation.temperature": _file(
         "generation_config.json", "#/temperature"
     ),
-    "hyperparameters.vocab_size": _file("config.json", "#/vocab_size"),
+    "hyperparameter.vocab_size": _file("config.json", "#/vocab_size"),
     "domain": _card("#/pipeline_tag, #/tags") + " | Note: task names only",
-    "datasets": _card("#/datasets"),
+    "dataset": _card("#/datasets"),
     "base_model": _card("#/base_model/0"),
     "base_model_relation": _API + "#/tags/2" + _TAG_SAYS,
     "doi": _API + "#/tags/1" + _TAG_SAYS,
@@ -123,7 +123,7 @@ _MODEL: dict[str, str] = {
     "extra_list.hf.language": _card("#/language"),
     "extra_list.hf.tags": _card("#/tags") + " | Note: task names left out",
     "extra_list.hf.arxiv": _API + "#/tags" + _TAG_SAYS + " | Note: prefix arxiv:",
-    "originators": _API + "#/author" + _HUB_SAYS,
+    "originator": _API + "#/author" + _HUB_SAYS,
     "supplier": _API + "#/author" + _HUB_SAYS,
     "version": _API + "#/sha" + _OWNER_SAYS + " | Rule: default-branch",
     "release_time": _API + "#/lastModified" + _HUB_SAYS,
@@ -149,9 +149,9 @@ def test_each_model_entry_is_its_claim() -> None:
     provenance = _read().provenance
     assert provenance == _MODEL
     assert list(provenance) == list(_MODEL)
-    # A key the Hub route alone writes is singular (ruled 2026-12-09); the
+    # A key is singular (ruled 2026-12-09); the
     # part after a table's key is the table's own.
-    plural = {"extra_lists"}
+    plural = {"datasets", "originators", "hyperparameters", "extra_lists"}
     assert not {field.split(".")[0] for field in provenance} & plural
     for field, entry in provenance.items():
         if field in ("license", "extra_data"):
@@ -292,7 +292,7 @@ def test_datasets_from_the_tags_the_hub_adds() -> None:
     model's entry is the tag list's, each dataset's name its own tag's."""
     info = {**_INFO, "tags": ["x", "dataset:o/d", "dataset:o/e", "dataset:o/d"]}
     meta = _read(card_data=_make_card_data(), hub_info=info)
-    assert meta.provenance["datasets"] == (
+    assert meta.provenance["dataset"] == (
         _API + "#/tags" + _TAG_SAYS + " | Note: prefix dataset:"
     )
     names = {

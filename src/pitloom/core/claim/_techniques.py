@@ -118,6 +118,15 @@ TECHNIQUE_VCS_TAG: Final = "vcs-tag"
 #: The ``parsed`` technique of a literal keyword argument of a named call
 #: (``setup(name=...)``), found in source without running it.
 TECHNIQUE_CALL_KEYWORD: Final = "call-keyword"
+#: The ``synthesized`` technique of a name made from a file's name.
+TECHNIQUE_FILE_NAME_STEM: Final = "file-name-stem"
+#: The ``synthesized`` technique of a value a file's format implies.
+TECHNIQUE_FORMAT_IMPLIED: Final = "format-implied"
+#: The ``synthesized`` technique of a description written from labels.
+TECHNIQUE_LABEL_SUMMARY: Final = "label-summary"
+#: The ``synthesized`` technique of a value built from an identifier by a
+#: fixed pattern (a Hub dataset's page from its id).
+TECHNIQUE_IDENTIFIER_COMPOSITION: Final = "identifier-composition"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -276,7 +285,7 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "a version a build backend makes from the nearest tag of a repository",
     ),
     _t(
-        "file-name-stem",
+        TECHNIQUE_FILE_NAME_STEM,
         SYNTHESIZED,
         "a name made from the file name",
         "file_name_stem",
@@ -288,16 +297,21 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "extension_guess",
     ),
     _t(
-        "format-implied",
+        TECHNIQUE_FORMAT_IMPLIED,
         SYNTHESIZED,
         "a value the format implies and the file does not state",
         "derived_from_format",
     ),
     _t(
-        "label-summary",
+        TECHNIQUE_LABEL_SUMMARY,
         SYNTHESIZED,
         "a description written from a label list",
         "generated_from_labels",
+    ),
+    _t(
+        TECHNIQUE_IDENTIFIER_COMPOSITION,
+        SYNTHESIZED,
+        "a value built from an identifier by a fixed pattern",
     ),
     _t(
         STAND_IN_ROOT,

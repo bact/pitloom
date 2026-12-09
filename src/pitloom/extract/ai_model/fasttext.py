@@ -21,6 +21,12 @@ from pitloom.core.ai_metadata import (
 )
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_keys import (
+    HYPERPARAMETER_PREFIX,
+    LABEL_PROPERTY,
+    OUTPUT_KEY,
+    property_key,
+)
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
     record_format_implied,
@@ -199,7 +205,7 @@ def _extract_fasttext_args(
                 "hyperparameters",
                 "properties.lossName",
                 "type_of_model",
-                "properties.labels",
+                "properties.label",
                 "outputs",
             ),
         )
@@ -241,7 +247,7 @@ def _extract_fasttext_labels(model: Any) -> list[str]:
             logging.WARNING,
             line=FASTTEXT_LABELS_LINE,
             error=one_line(exc),
-            fields=("properties.labels", "outputs"),
+            fields=("properties.label", "outputs"),
         )
         return []
     return list(labels or ())
@@ -321,8 +327,8 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     collections: dict[str, list[str]] = {}
     outputs: list[dict[str, Any]] = []
     if labels:
-        properties["labels"] = canonical_json(labels)
-        collections["labels"] = labels
+        properties[LABEL_PROPERTY] = canonical_json(labels)
+        collections[LABEL_PROPERTY] = labels
     if read_labels:
         outputs = [{"name": "label_probabilities", "shape": [len(read_labels)]}]
     properties.update(args_properties)
@@ -331,11 +337,10 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     # ``args.<name>`` (the dict key is the arg name here).
     record_key_claims(
         provenance,
-        "hyperparameters",
+        HYPERPARAMETER_PREFIX,
         hyperparameters,
         label,
         location=lambda key: f"args/{key}",
-        text=lambda key: f"args.{key}",
     )
     quantization = _FASTTEXT_QUANTIZATION if quantised else None
     if quantization:
@@ -346,25 +351,19 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     if type_of_model:
         record_looked_up(provenance, "type_of_model", label, "args/model")
     # Not stated in the file: derived from the format and the model kind.
-    record_format_implied(provenance, "domain", label, "args/model", "args.model")
+    record_format_implied(provenance, "domain", label, "args/model")
 
     # Per-property exact provenance (distinct origins: args.loss vs the model's
     # own label list), rather than one shared note.
     if "lossName" in properties:
-        record_looked_up(provenance, "properties.lossName", label, "args/loss")
-    if "labels" in properties:
+        record_looked_up(provenance, property_key("lossName"), label, "args/loss")
+    if LABEL_PROPERTY in properties:
         record_model_claim(
-            provenance, "properties.labels", label, "dictionary", "labels"
+            provenance, property_key(LABEL_PROPERTY), label, "dictionary"
         )
 
     if outputs:
-        record_format_implied(
-            provenance,
-            "outputs",
-            label,
-            "dictionary",
-            "labels (supervised class count)",
-        )
+        record_format_implied(provenance, OUTPUT_KEY, label, "dictionary")
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
             file_name=model_path.name,

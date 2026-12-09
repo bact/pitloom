@@ -146,7 +146,7 @@ old form is read after the switch, so V1 to V6 are plain removals in
 | --- | --- | --- | --- | --- |
 | K1 | `TRANSPARENT_SOURCES`, the labels `minimal` drops, with its helpers `_source_name` and `_names_transparent` | `assemble/spdx3/_provenance_encoders.py:45`, `:159`, `:171-175` | restated by kind in 4.2 (step 4, pull-requests.md:228-236) and 6.2 (ruled 2026-12-09, step 6, Q7); `_source_name` is named in renames-and-migration.md, "Code that goes away" | the label set, the two helpers and the old-entry rule `_is_high_signal` (`:211`), once no old entry is left; `_claim_is_high_signal` (`:184`) stays |
 | K2 | `is_license_concluded`, a licence's slot from "has a source" | `_provenance_encoders.py:229`; `deps_license.py:250` | "replaced by the asserter table" (renames-and-migration.md, "Code that goes away"); no step page names it (`grep`); inferred: 7.2 | whatever 7.2 leaves |
-| K3 | `GENERATED_METHODS` | `core/provenance.py:63` | 3.3 (C3) | the constant |
+| K3 | `GENERATED_METHODS` | `core/provenance.py:63` | 3.3 (C3): done in PR 3.3 (717), replaced by `GENERATED_TECHNIQUES` (`core/claim/technique_names.py`) | the constant |
 | K4 | conflict candidates with `role` and a whole old `source` string | `deps_license.py:281-287`, `deps_installed.py:216-234`, `extract/project/_setuptools_conflicts.py:58`, `_installed_reconcile.py:91-94` | 8.1a to 8.2c | none, if step 8 ends as planned |
 
 ## Labels that belong to no one area
@@ -225,6 +225,7 @@ Each is this plan's, not ruled. Line numbers are as read that day.
 | S5 | the file-size baseline can tighten | `tests/fixtures/file-size/baseline.txt`: `src/pitloom/assemble/spdx3/deps_license.py` 556 listed, 542 lines now; `tests/assemble/test_fragments_generated.py` 587 listed, 531 now (`wc -l`) | measured |
 | S6 | CHANGELOG: whether the `wheel-name-conflict` `INFO:` and the 255-character wheel-name warning of #705 need a bullet of their own | `CHANGELOG.md` | open: the owner or the release notes of step 9 decide |
 | S7 | a `\|` in a claim's `Source` label is written as `/` too: `src/a\|b.py` reads `src/a/b.py`, a file name that may exist (a PDM `tool.pdm.version.path` reaches it; a module path, a `file:` directive) | `core/claim/_string.py:262` (the label passes `sanitize_provenance_text` as every value does) | measured (`claim_string` of a `src/a\|b.py` source prints `Source: src/a/b.py`); found by the review of #707; covered by D13's lossless change ([deferred.md](deferred.md)), which must name the label as well as the value |
+| S8 | a `\|` in a key a model file holds is written as `/` in the claim's `Location`, so a JSON Pointer names another address: a Keras `config.json` key `a\|b` reads `config.json#/config/a/b`, the nested key `{"a": {"b": ...}}` (`json_pointer` escapes `~` and `/` rightly; the sanitiser runs after it) | `extract/ai_model/_content_claims.py` (`json_pointer`, `pointer_location`); `core/claim/_string.py` (the sanitiser) | measured, `tests/extract/ai_model/test_model_reader_claims_hostile.py` (pinned as this known defect); found by the review of #717; cured by Q13's lossless pipe (D13), which must name a location as well as a value and a label |
 
 ## Not an item
 

@@ -3,7 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The claim model and its records: import its public names from here."""
+"""The claim model and its records: import public names from here only (and
+:mod:`~.entry`, :mod:`~.technique_names`)."""
 
 from pitloom.core.claim._check import (
     ALLOWED_PAIRS,

@@ -98,7 +98,7 @@ _CASES = [
     (
         "gguf/stories260K.gguf",
         "gguf",
-        "properties.tokenizer.ggml.tokens.length",
+        "property.tokenizer.ggml.tokens.length",
         f"{_KIND} | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | {_COUNT}",
     ),
     (
@@ -108,9 +108,9 @@ _CASES = [
         f"{_KIND} | Location: data/weights/model_weights_config.json "
         f"tensor_meta.sizes | Asserter: sbom-tool | {_SUM}",
     ),
-    ("pytorch_pt2/example-model.pt2", "", "properties.archive_member_count", _ARCHIVE),
-    ("pytorch/example-model.pt", "", "properties.archive_member_count", _ARCHIVE),
-    ("keras/example-model.keras", "", "properties.archive_member_count", _ARCHIVE),
+    ("pytorch_pt2/example-model.pt2", "", "property.archive_member_count", _ARCHIVE),
+    ("pytorch/example-model.pt", "", "property.archive_member_count", _ARCHIVE),
+    ("keras/example-model.keras", "", "property.archive_member_count", _ARCHIVE),
 ]
 _IDS = [
     f"{Path(rel).suffix[1:]}-{key.rsplit('.', maxsplit=1)[-1]}"
@@ -156,10 +156,10 @@ def test_a_declared_array_length_of_a_hostile_file_name(
     limits = Limits(max_gguf_skipped_elements=3, max_gguf_parsed=40)
     monkeypatch.setattr(_gguf_bounds, "GGUF_LIMITS", limits)
     provenance = _bounded(tmp_path, stem).provenance
-    assert provenance["properties.s.length"] == (
+    assert provenance["property.s.length"] == (
         f"Source: {label}.gguf | {_KIND} | Location: s | Asserter: originator | "
         "Technique: stated-length | Basis: declared"
     )
-    assert provenance["properties.a.length"] == (
+    assert provenance["property.a.length"] == (
         f"Source: {label}.gguf | {_KIND} | Location: a | Asserter: sbom-tool | {_COUNT}"
     )
