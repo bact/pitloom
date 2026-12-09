@@ -6,7 +6,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 9: questions 12 to 18, and what was not checked
+# Wiring step 9: questions 12 to 19, and what was not checked
 
 See also: [questions.md](questions.md) (the header, Q1 to Q6),
 [questions-7-to-11.md](questions-7-to-11.md) (Q7 to Q11),
@@ -262,6 +262,38 @@ accept all three". `over-hub-fetch-limit` is `limit`, `address-refused`
 is `policy`, `entry-unusable` is `unable`, with `unable` defined as "our
 side lacks the means: a needed tool, or support for this shape of
 input". Recorded in [reason.md](../reason.md#ruled-2026-12-09-the-class-names-and-three-classes).
+
+## Q19. Closed lists in a published schema against Q5
+
+New, from the review of the schema generator (9.0c,
+[claim-schema-generator.md](../../../implementation/claim-schema-generator.md)).
+Open. Holds up 9.6, where the schemas are published (this page's
+reading, not ruled). The file keeps its name, `questions-12-to-18.md`,
+so that no link to it moves.
+
+Q5 is ruled (owner, 2026-12-09): "After the release a new setting or
+closed-list word keeps the schema version: an older reader skips it
+with one `INFO:`, and the record is still used." Measured: each closed
+list of the generated schemas is an `enum` (technique, reason, basis,
+the change kinds and the others), and the `setting` map of `run/1` is
+closed (`additionalProperties: false`, one property per setting). So a
+schema published once refuses a word or a setting added after it.
+
+Example: `identifier-composition` was registered by #717, after the
+first schemas of 9.0c were written. A `fields/2` claim with `"technique":
+"identifier-composition"` is valid by the ruling at `fields/2`, and was
+invalid by the `fields/2` schema made before it (its `enum` lacked the
+word). Measured with jsonschema 4.26.0: that claim (`sbom-tool`,
+`synthesized`, `inferred`) is refused by the schema at #723's head
+58a1950f and accepted by the one regenerated after the merge of #717.
+
+| Option | A reader holding a schema of `fields/2` from before the word |
+| --- | --- |
+| A. The schemas are regenerated and republished with each new word; the version is kept; a reader must use the newest schema of that version | rejects the statement until it fetches the newest schema at the same address |
+| B. The lists open in the schema (a `pattern` in place of an `enum`); the closed lists stay in the term pages only | accepts it; the schema no longer says `value-not-in-list` or `technique-unregistered` |
+| C. A new word is a new version after all (reverses Q5, C) | never sees the word at `fields/2`: the statement is `fields/3` |
+
+No pick here: the owner rules.
 
 ## Settled by a page (no question)
 

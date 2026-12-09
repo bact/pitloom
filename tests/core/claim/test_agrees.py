@@ -34,6 +34,12 @@ from pitloom.core.claim import (
     parse_claim_string,
     parse_fields_statement_v2,
 )
+from pitloom.core.claim._agrees import (
+    AGREES_VOCABULARIES,
+    agrees_records,
+    entry_values,
+    parse_agrees,
+)
 
 #: The stated licence of the ruled example (tomli), with nothing agreeing.
 _STATED = Claim(
@@ -335,3 +341,18 @@ def test_record_problem_place_inside_a_statement() -> None:
 def test_check_problems(entry: Agreeing, problems: list[tuple[str, str, str]]) -> None:
     found = claim_problems(_with(_PLAIN, entry))
     assert [(p.code, p.rule, p.place) for p in found] == problems
+
+
+def test_an_entry_record_holds_exactly_the_fields_of_agreeing() -> None:
+    """The keys an entry is written and read with are the fields of
+    :class:`Agreeing`: a field added there is written and read back, not
+    refused as an unknown key."""
+    names = sorted(field.name for field in dataclasses.fields(Agreeing))
+    values: dict[str, Any] = {
+        name: AGREES_VOCABULARIES.get(name, ("x",))[0] for name in names
+    }
+    entry = Agreeing(**values)
+    assert list(entry_values(entry)) == names
+    found: list[Any] = []
+    assert parse_agrees({"agrees": agrees_records((entry,))}, found) == (entry,)
+    assert not found
