@@ -20,11 +20,12 @@ from collections.abc import Callable
 
 import pytest
 
-from pitloom.core.credential_policy import fingerprint
-from pitloom.core.provenance import parse_provenance_value
+from pitloom.core.credential_policy import CredentialPolicy, fingerprint
+from pitloom.core.provenance import parse_provenance_value, unescape_provenance_value
 from pitloom.export._spdx3_credentials import (
     PROVENANCE_COMMENT_PREFIX,
     _find,
+    check_graph_credentials,
     find_graph_credentials,
 )
 from pitloom.export._spdx3_credentials._fields import NOTE_READING
@@ -78,10 +79,9 @@ def test_ten_thousand_notes_give_each_finding_once() -> None:
     assert sorted(f.value for f in found) == sorted(notes[::100])
 
 
-def test_a_note_holding_a_separator_is_read_whole_once() -> None:
-    """A note whose read-back text holds ``" | "`` (an escaped ``|``) does
-    not pair: the notes as written are read once, whole, and only when no
-    note read back was found."""
+def test_a_note_holding_a_separator_is_read_note_by_note() -> None:
+    """A note whose read-back text holds ``" | "`` (an escaped ``|``) reads
+    back as two: each note as written is read alone too, never joined."""
     escaped = "a " + _BS + "u007c b"
     assert not find_graph_credentials(_graph(escaped, "c" + _BS))
     found = find_graph_credentials(_graph(_URL_DEP, escaped))
@@ -93,26 +93,33 @@ _ALPHABET = "ab :/@." + _BS + "u0027hpst"
 
 
 def _alone(notes: list[str]) -> list[str]:
-    """What a check of each note read back, alone, finds, in order, once."""
+    """What a check of each note alone finds, in order, once: of each note
+    read back, its text when it holds a credential, else its text as
+    written when that holds one (the reference, by the finder's own split
+    and per-value check)."""
     line = " | ".join(notes)
-    found: list[str] = []
-    # The finder's own split and per-value check, as the reference.
     # pylint: disable-next=protected-access
-    notes = _find._split_notes(parse_provenance_value(line)["note"])
-    for note in notes:
-        # pylint: disable-next=protected-access
-        hit = _find._read_hit(note, NOTE_READING)
-        if note not in found and hit is not None:
-            found.append(note)
+    reads = _find._split_notes(parse_provenance_value(line)["note"])
+    # pylint: disable-next=protected-access
+    writes = _find._split_notes(parse_provenance_value(line, unescape=False)["note"])
+    by_read = {unescape_provenance_value(w): w for w in reversed(writes)}
+    texts = [*reads, *(w for w in writes if unescape_provenance_value(w) not in reads)]
+    found: list[str] = []
+    for text in texts:
+        for each in (text, by_read.get(text)):
+            # pylint: disable-next=protected-access
+            if each is not None and _find._read_hit(each, NOTE_READING) is not None:
+                if each not in found:
+                    found.append(each)
+                break
     return found
 
 
 @pytest.mark.parametrize("seed", range(5))
 def test_random_lines_find_what_each_note_alone_finds(seed: int) -> None:
     """Of 100 seeded random lines of two to five notes (500 over the
-    seeds), the check finds what a check of each note read back, alone,
-    finds: reading as written adds no finding (a URL across notes, a
-    repeat)."""
+    seeds), the check finds what a check of each note alone finds: no URL
+    across notes, no repeat."""
     rng = random.Random(seed)
     for _ in range(100):
         notes = [
@@ -123,6 +130,77 @@ def test_random_lines_find_what_each_note_alone_finds(seed: int) -> None:
         assert found == _alone(notes), notes
 
 
+_US = "https://us" + _BS + "u0020er"  # as written; read back "us er"
+
+
+@pytest.mark.parametrize(
+    ("notes", "values"),
+    [
+        (
+            [f"foo @ {_US}:PW1@h/x", f"bar @ https://vs{_BS}u0020er:PW2@g/y", "a", "b"],
+            [f"foo @ {_US}:PW1@h/x", f"bar @ https://vs{_BS}u0020er:PW2@g/y"],
+        ),
+        (
+            [_URL_DEP, f"foo @ {_US}:PW@h/x", "a", "b"],
+            [_URL_DEP, f"foo @ {_US}:PW@h/x"],
+        ),
+        (["https:// :u", "t", "foo @ "], []),
+        # A note holding " | " of its own: the notes joined read as a URL
+        # from the first to the last; no note alone holds one.
+        (["https://", f"@h {_BS}u007c @h", "foo @", "at@h"], []),
+        (["x", "", "", f"foo @ {_US}:PW@h/x"], [f"foo @ {_US}:PW@h/x"]),
+    ],
+    ids=[
+        "two-as-written",
+        "plain-and-as-written",
+        "across-notes",
+        "across-a-split-note",
+        "empty-notes",
+    ],
+)
+def test_each_credential_is_found_in_its_own_note(
+    notes: list[str], values: list[str]
+) -> None:
+    """Each credential one finding, of the text it is in (its fingerprint),
+    at the note pointer; none across notes."""
+    found = find_graph_credentials(_graph(*notes))
+    assert [(f.pointer, f.value, f.fingerprint) for f in found] == [
+        ("/comment/f/note", v, fingerprint(v)) for v in values
+    ]
+
+
+def test_accepting_one_finding_leaves_the_other_refused() -> None:
+    """An acceptance names one credential's text: another on the line is
+    still refused."""
+    first = f"foo @ {_US}:PW1@h/x"
+    graph = _graph(first, f"bar @ https://vs{_BS}u0020er:PW2@g/y", "a", "b")
+    policy = CredentialPolicy(refuse=True, accepted=frozenset({fingerprint(first)}))
+    with pytest.raises(ValueError, match="^1 URL value"):
+        check_graph_credentials(graph, policy)
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_planted_credentials_are_each_found(seed: int) -> None:
+    """Seeded lines of one to six notes, some holding ``" | "`` of their
+    own, with none to three credentials planted (as written only, or
+    plain): each found once, with its own fingerprint; none else."""
+    rng = random.Random(seed)
+    for _ in range(100):
+        notes = [
+            rng.choice(["a b", "c " + _BS + "u007c d", "e" + _BS + "f", "g:h"])
+            for _ in range(rng.randint(1, 6))
+        ]
+        planted = []
+        for n in range(rng.randint(0, 3)):
+            text = rng.choice([f"p{n} @ {_US}:S{n}@h/x", f"p{n} @ https://u:S{n}@h/x"])
+            notes.insert(rng.randint(0, len(notes)), text)
+            planted.append(text)
+        found = find_graph_credentials(_graph(*notes))
+        assert sorted((f.value, f.fingerprint) for f in found) == sorted(
+            (p, fingerprint(p)) for p in planted
+        ), notes
+
+
 #: Each long line: its notes of about *n* characters, and the short size
 #: (a run of 5 ms or more there; a note of one value is read faster than
 #: many short ones, so its short size is larger).
@@ -131,6 +209,9 @@ _LONG: dict[str, tuple[Callable[[int], str], int]] = {
     "unpaired": (lambda n: ("a " + _BS + "u007c b | ") * max(1, n // 12), 64 * 1024),
     "one-note": (lambda n: "a" + _BS + "b" * n, 512 * 1024),
 }
+# "one-note" guards one long note read back and as written in linear time
+# (the display escape not read twice); the many-note faults are the other
+# two shapes'.
 
 
 @pytest.mark.parametrize("shape", sorted(_LONG))
