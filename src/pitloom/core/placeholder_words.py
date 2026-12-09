@@ -19,11 +19,15 @@ word).
 
 from __future__ import annotations
 
-from typing import Final, Literal, TypeVar
+from typing import TYPE_CHECKING, Final, Literal, TypeVar
+
+if TYPE_CHECKING:
+    from pitloom.core.project import ProjectMetadata
 
 __all__ = [
     "PlaceholderField",
     "is_placeholder_word",
+    "noted_version",
     "stated_version",
 ]
 
@@ -60,7 +64,17 @@ def stated_version(value: _Read) -> _Read | None:
     ``None`` for a placeholder word of a version (``UNKNOWN``): no claim,
     so a reader takes it as not stated, it gives way to another source's
     version and is never a conflict's candidate. ``0.0.0`` and ``unknown``
-    are versions as stated. Alone it gives no version, and it is set
-    aside with no message: both as built, owner to confirm (step 8 Q15,
-    open points a and b)."""
+    are versions as stated. Alone it gives no version, with one ``INFO:``
+    (ruled 2026-12-09, step 8 Q15 a and b: "A")."""
     return None if is_placeholder_word("version", value) else value
+
+
+def noted_version(metadata: ProjectMetadata, value: _Read, file: str) -> _Read | None:
+    """:func:`stated_version` of *value*, which *file* states as the
+    version of *metadata*'s project, *file* added to
+    :attr:`~pitloom.core.project.ProjectMetadata.version_placeholder_files`
+    when it is the placeholder."""
+    stated = stated_version(value)
+    if stated is None and value is not None:
+        metadata.version_placeholder_files += (file,)
+    return stated

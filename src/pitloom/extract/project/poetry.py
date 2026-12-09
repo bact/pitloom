@@ -209,7 +209,8 @@ def extract_poetry_metadata(
             PROJECT_NAME_MISSING, line=POETRY_NAME_LINE, file=pyproject_path
         )
 
-    version = stated_version((poetry.get("version") or "").strip() or None)
+    stated = (poetry.get("version") or "").strip() or None
+    version = stated_version(stated)
     description = (poetry.get("description") or "").strip() or None
 
     readme = _parse_poetry_readme(poetry.get("readme"))
@@ -257,6 +258,8 @@ def extract_poetry_metadata(
         dependencies=dependencies,
         provenance=prov,
     )
+    if stated and version is None:
+        metadata.version_placeholder_files = (str(pyproject_path),)
     origin = None if deps_ignored else _dependencies_origin(poetry)
     if origin is not None:
         metadata.record_dependencies_origin(origin)

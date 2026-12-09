@@ -69,8 +69,10 @@ and this project adheres to
   requirement text ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
-- A project version stated as `UNKNOWN` is not stated: another source's version
-  is written with no conflict record; alone, none is ([#732])
+- A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
+  metadata) is not one: another source's is written with no conflict ([#732])
+- With no other version, the SBOM has none, with one `INFO:`
+  `[project-version-missing]` naming the file ([#732])
 
 ### Fixed
 

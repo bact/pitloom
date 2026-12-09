@@ -29,6 +29,7 @@ from pitloom.extract.project._setuptools_options import (
     SetupOption,
     SetupOptions,
     build_setuptools_metadata,
+    placeholder_option,
     stated_option,
 )
 from pitloom.messages import CodedValueError, Line, emit
@@ -265,11 +266,12 @@ _NORMALISED = frozenset({"version", "install_requires"})
 def _option(key: str, raw: Any, file: Path, quiet: bool) -> SetupOption | None:
     """*raw*, the value of the ``setup()`` keyword *key* of *file*, as an
     option, or ``None``: quietly for ``None`` (setuptools'
-    own "not set") and a placeholder version (``UNKNOWN``,
-    :func:`~pitloom.core.placeholder_words.is_placeholder_word`), with a
-    ``WARNING:`` when Pitloom cannot use it: of a
+    own "not set"), with a ``WARNING:`` when Pitloom cannot use it: of a
     type it does not read (some setuptools converts, as ``url=1``), or a
-    blank string (setuptools keeps it, stating nothing)."""
+    blank string (setuptools keeps it, stating nothing). A placeholder
+    version (``UNKNOWN``,
+    :func:`~pitloom.core.placeholder_words.is_placeholder_word`) is a
+    :func:`~pitloom.extract.project._setuptools_options.placeholder_option`."""
     if raw is None:
         return None
     label, parse = _OPTIONS[key]
@@ -285,7 +287,7 @@ def _option(key: str, raw: Any, file: Path, quiet: bool) -> SetupOption | None:
     if isinstance(value, str):
         value = value or None
     if key == "version" and is_placeholder_word("version", value):
-        return None  # not stated, as setuptools reads it back
+        return placeholder_option()  # no value, as setuptools reads it back
     # setuptools normalises these before it applies setup.cfg
     given = bool(value) if key in _NORMALISED else bool(raw)
     origin = FieldOrigin("setup.py", f"setup({label}=...)")

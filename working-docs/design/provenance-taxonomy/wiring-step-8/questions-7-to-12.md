@@ -23,8 +23,7 @@ Q13, opened by PR 714 while the typed record was built, is ruled
 Q13, the lossless handling of `|`); the
 second half of Q9 a was superseded later the same day. Step 8 Q14 to
 Q16 come from PR 725 and its review: Q15 is ruled (owner, 2026-12-09:
-C) and built (two points of it, a and b, are open); Q14 and Q16 are
-OPEN. Each
+C, then "A" on its points a and b) and built; Q14 and Q16 are OPEN. Each
 ruling is under its question; what this session reads into a ruling is
 marked "proposed" or "not ruled". The pull request that records the
 answers changes no code.
@@ -407,64 +406,47 @@ valid version that may be meant); the project's version (the sites of
 PR 725). Not chosen: A, B.
 
 Built (2026-12-09): one table of placeholder words for the name, the
-author and the version (`core/placeholder_words.py`; the name's and the
-author's two copies of the word now read it). Each reader of a
-project's version takes `UNKNOWN` (exact, upper case, surrounding white
-space stripped: what setuptools writes and reads back as none, read in
+author and the version (`core/placeholder_words.py`). Each reader of a
+project's own version takes `UNKNOWN` (exact, upper case, surrounding
+white space stripped: what setuptools writes and reads back as none,
 `setuptools._core_metadata` 84.2.1) as not stated: `setup.py`,
-`setup.cfg` (after a directive), the in-tree `PKG-INFO`/`METADATA`, an
-sdist's `PKG-INFO` and archived `[project]` table, `[tool.poetry]`. So
-the other source's version is written, no record is held (typed or
-`conflict/1`) and no `WARNING:` is given; with three sources the record
-holds the real two. Alone it gives no version and it is set aside
-silently: as built, open (Q15 a, b). `[project].version` and the
-Hatchling hook refuse the word (not PEP 440). Before and after:
+`setup.cfg` (after a directive), `[tool.poetry]`, an in-tree
+`.egg-info`/`.dist-info`, an sdist's `PKG-INFO` and archived
+`[project]`, a wheel's `METADATA` (`loom wheel`, `embed-wheel`, a PyPI
+URL's wheel or sdist). The other source's version is written, with no
+record and no line. `[project].version` and the Hatchling hook refuse
+the word (not PEP 440). Before and after:
 [pull-requests.md](pull-requests.md#q15-c-as-built).
 
-Built but not ruled, OPEN for the owner (as built, owner to confirm;
-no pick here). The ruling C, as put, said what happens beside a real
-value, not with nothing better:
+**Ruled (owner, 2026-12-09): "A"** on Q15 a (the word alone) and b
+(silence), as put: "A. Drop it everywhere. `UNKNOWN` is never written as
+a version, in any format: source files, sdist, wheel. When it is dropped
+and nothing better exists, Pitloom prints one `INFO:` line naming the
+file, so the user knows. Result for a consumer: the SBOM has no version,
+and a minimum-elements check reports 'version missing', which is true."
+Not chosen: writing the word when nothing better follows; silence.
 
-- **Q15 a. `UNKNOWN` alone.** Example: `setup.py` `version='UNKNOWN'`,
-  no other source states a version. Measured on `main` (51f218ee,
-  `loom project --offline`): `software_packageVersion` `UNKNOWN`, PURL
-  `pkg:pypi/p@UNKNOWN`, a version claim of `setup.py`. Against each
-  other: CLAUDE.md's "keep it weak in a cascade (emit it only if
-  nothing better)" and the name's path (`stated_name`), which drops it.
-  - A. As built: dropped. The consumer sees no
-    `software_packageVersion`, no `software_packageUrl` at all (not a
-    versionless `pkg:pypi/p`), no version claim, and the document id of
-    no version (stable, not `1.0.0`'s, shared with `version='unknown'`);
-    `--debug` adds nothing; `loom fragment validate` passes offline
-    (measured in review of PR 732). A minimum-elements check that needs
-    a component version (NTIA, CISA 2026, BSI TR-03183-2 COMP-003, G7)
-    reports it missing.
-  - B. Written as on `main` when nothing better: the consumer sees
-    `software_packageVersion` `UNKNOWN`, the PURL `pkg:pypi/p@UNKNOWN`
-    (no valid PEP 440 version) and the claim; such a check finds a
-    version present, though it is no version.
-- **Q15 b. Silence.** A stated value is set aside with no message.
-  - A. As built: silent, as the name's and the author's `UNKNOWN` are
-    today.
-  - B. One coded `INFO:` line naming the source and the word (an
-    existing code first).
-
-Cross-format, open (no pick): an sdist's `PKG-INFO` `Version: UNKNOWN`
-gives no version, a wheel's `METADATA` keeps it (its reader does not
-classify). A: the wheel reader drops it too; B: a built wheel keeps it.
+Built with it: the SBOM has no `software_packageVersion`, no
+`software_packageUrl` and the no-version document id; one
+`INFO: FILE=<file>: version stated as the placeholder UNKNOWN; the SBOM
+states no version [project-version-missing]` (since 0.26.0) per run,
+naming the first file read (`ProjectMetadata.version_placeholder_files`;
+said in `build_main_package`). The wheel's file name and `.dist-info`
+folder keep the word: a name, not a version source; `embed-wheel` puts
+the SBOM under that folder. `verify-wheel` and `embed-wheel --sbom`
+judge such a wheel as before: the gap "not a PEP 440 version", whatever
+the SBOM states (`compare_name_version`).
 
 Found on `main` (859c922e), not built: the PURL and the document id
 treat a stated `unknown` as Pitloom's stand-in, while `UNKNOWN`, no PEP
 440 version, got a PURL; measured in
 [pull-requests.md](pull-requests.md#q15-c-as-built).
 
-Found, not built (not asked): `setup.py` `name='UNKNOWN'` against a
-real `setup.cfg` name is still a conflict, `UNKNOWN` `selected`.
-
-Open, not asked: a dependency's version (an installed distribution's
-`Version: UNKNOWN`, a lock entry's version: read as stated);
-other words (`N/A`, `none`, any case of `unknown`); an empty value
-(Q16).
+Open, not asked: `setup.py` `name='UNKNOWN'` against a real
+`setup.cfg` name (still a conflict, `UNKNOWN` `selected`); a
+dependency's version (`six===UNKNOWN`, an installed distribution's
+`Version: UNKNOWN`, a lock entry: read as stated); other words (`N/A`,
+`none`, any case of `unknown`); an empty value (Q16).
 
 ## Step 8 Q16. An empty stated value as a candidate (open)
 

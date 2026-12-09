@@ -54,7 +54,7 @@ the table of prefixes.
 - [Targets](messages-targets.md): 16 codes
 - [Options](messages-options.md): 6 codes
 - [Configuration](messages-config.md): 6 codes
-- [Project metadata](messages-metadata.md): 9 codes
+- [Project metadata](messages-metadata.md): 10 codes
 - [Authors](messages-authors.md): 3 codes
 - [File discovery](messages-file-discovery.md): 3 codes
 - [Builds and temporary directories](messages-build.md): 7 codes
@@ -221,6 +221,7 @@ the table of prefixes.
 | [`project-not-found/model-files`](messages-targets.md#project-not-foundmodel-files) | ERROR | 0.23.4 |
 | [`project-or-model-not-found`](messages-targets.md#project-or-model-not-found) | ERROR | 0.23.4 |
 | [`project-unreadable`](messages-authors.md#project-unreadable) | WARNING | 0.25.0 |
+| [`project-version-missing`](messages-metadata.md#project-version-missing) | INFO | 0.26.0 |
 | [`pypi-response-invalid`](messages-pypi.md#pypi-response-invalid) | ERROR, WARNING | 0.24.0 |
 | [`pypi-url-invalid`](messages-pypi.md#pypi-url-invalid) | ERROR | 0.24.0 |
 | [`pypi-url-unusable`](messages-pypi.md#pypi-url-unusable) | ERROR | 0.24.0 |

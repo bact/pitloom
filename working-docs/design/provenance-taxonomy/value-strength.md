@@ -75,14 +75,15 @@ the version's word gives way to a real version and is no candidate of
 a conflict. Alone, it is no version: none is written, as for a name the
 archive states as `UNKNOWN` (the stand-in rule, not "kept only when
 nothing better follows"; the class's row above is not yet the code's
-reading for these three fields). For the version this, and that the word
-is set aside with no message, are as built and open for the owner
-([step 8 Q15](wiring-step-8/questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled), a and b). Readers that classify the version:
-`setup.py`, `setup.cfg` (after an `attr:` or `file:` directive), the
-in-tree `PKG-INFO`/`METADATA`, an sdist's `PKG-INFO` and its archived
-`[project]` table, `[tool.poetry]`. `[project].version` and the
-Hatchling hook refuse the word as no PEP 440 version. Not classified:
-a wheel's `METADATA`, a dependency's version (open). The licence keeps
+reading for these three fields), with one `INFO:`
+(`project-version-missing`) naming the file: ruled 2026-12-09
+([step 8 Q15](wiring-step-8/questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled),
+"A": in every format). Readers that classify a project's version:
+`setup.py`, `setup.cfg` (after an `attr:` or `file:` directive),
+`[tool.poetry]`, an in-tree `.egg-info`/`.dist-info`, an sdist's
+`PKG-INFO` and archived `[project]` table, a wheel's `METADATA`.
+`[project].version` and the Hatchling hook refuse the word as no PEP
+440 version. Not classified: a dependency's version (open). The licence keeps
 its own classifier (`is_weak_licence`, any case).
 
 The Hub card's vague licence words (`other`, `custom`, `proprietary`,

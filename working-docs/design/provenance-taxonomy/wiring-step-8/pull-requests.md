@@ -219,10 +219,10 @@ detail = "full"`, `format = "both"` (no row differs):
 | `setup.py` `0.0.0`, `setup.cfg` `UNKNOWN` | `0.0.0`; `0.0.0`, `UNKNOWN` | `0.0.0`; none | 1 -> 0 |
 | `setup.py` `unknown`, `setup.cfg` `1.0.0` | `unknown`; `unknown`, `1.0.0` | unchanged | 1 -> 1 |
 
-A version written or gone also changes the document's id. No message
-was added: the word is set aside silently, as a name's or an author's
-`UNKNOWN` is. The rows "alone" and "both" (no version) and the silence
-are as built, owner to confirm (Q15 a and b, open).
+A version written or gone also changes the document's id. This table
+is of the first build, silent; since the ruling "A" on Q15 a and b the
+rows "alone" and "both" also print one `INFO:`
+(`project-version-missing`): the table of the wheel round below.
 
 Found on `main` (859c922e), not built (step 8 Q15's page): the PURL and the document id
 compare a version with Pitloom's own stand-in spelling `unknown`
@@ -240,6 +240,21 @@ exactly (`assemble/spdx3/_document_main_package.py:166`,
 So on `main` a source's `unknown` is half read as Pitloom's stand-in,
 and `UNKNOWN`, no PEP 440 version, gets a PURL. With Q15 C `UNKNOWN`
 now gives the last row; `unknown` is unchanged.
+
+Wheel round (ruling "A" on Q15 a and b, 2026-12-09), hand-made inputs
+(never built), `main` 859c922e -> the tree, `--offline`; version, PURL,
+stderr codes. `main` wrote `UNKNOWN` and `pkg:pypi/p@UNKNOWN` in every
+"UNKNOWN" row, also beside a real version except `setup.cfg` +
+`setup.py` and `.dist-info` + `setup.cfg` (`metadata-conflict` there):
+
+| Input | Tree: version, PURL | Tree: stderr |
+| --- | --- | --- |
+| `setup.py` / `setup.cfg` / `[tool.poetry]` / sdist `PKG-INFO` / wheel `METADATA` / `.dist-info`, each `UNKNOWN` alone | none, none | one `INFO` `project-version-missing` |
+| `setup.py` `UNKNOWN` + `setup.cfg` `1.0.0` (and the mirror) | `1.0.0`, `@1.0.0` | none (main: `metadata-conflict`) |
+| `[tool.poetry]` `UNKNOWN` + `.dist-info` `1.0.0` | `1.0.0`, `@1.0.0` | none (main: `metadata-conflict`) |
+| sdist `PKG-INFO` `UNKNOWN` + `[project]` `1.0.0` | `1.0.0`, `@1.0.0` | `INFO` `wheel-name-conflict/sdist`: the archive's file name, not `p-1.0.0.tar.gz`, now differs from the name its metadata gives |
+| `.dist-info` `UNKNOWN` + `setup.cfg` `1.0.0` | `1.0.0`, `@1.0.0` | none (main: `metadata-conflict`) |
+| wheel `METADATA` `1.0` (control) | `1.0`, `@1.0` | none, as main |
 
 Proof, `main` at 51f218ee against the tree, offline: `content_sweep`
 151 runs, no difference, no input lost a record;

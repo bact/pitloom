@@ -46,6 +46,7 @@ from pitloom.extract.project._setuptools_options import (
     SetupOption,
     SetupOptions,
     build_setuptools_metadata,
+    placeholder_option,
     stated_option,
 )
 from pitloom.extract.project.setup_cfg_interpolation import (
@@ -166,11 +167,11 @@ def _resolved_options(metadata: dict[str, str], project_dir: Path) -> SetupOptio
         claim = None
         if isinstance(source, ce.ClaimEntry):
             (claim,) = source.claims
-        # A placeholder is not stated: no option, as for a missing key.
-        if not is_placeholder_word("version", version):
-            options["version"] = SetupOption(
-                version, source or "", bool(version), claim=claim
-            )
+        options["version"] = (
+            placeholder_option()
+            if is_placeholder_word("version", version)
+            else SetupOption(version, source or "", bool(version), claim=claim)
+        )
     description = metadata.get("description") or metadata.get("summary")
     if description is not None:
         used = "description" if metadata.get("description") else "summary"

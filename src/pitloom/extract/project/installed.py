@@ -319,8 +319,9 @@ def _parse_installed_metadata(
     if name_declared:
         provenance["name"] = core_metadata_entry("name", source)
     # A placeholder version (UNKNOWN) states none: not declared.
-    version_stated = not is_placeholder_word("version", msg.get("Version"))
-    if field_declared(msg, "Version") and version_stated:
+    if is_placeholder_word("version", msg.get("Version")):
+        metadata.version_placeholder_files = (source.file,)
+    elif field_declared(msg, "Version"):
         # Collapse a declared-but-empty value to None, matching every
         # static producer's convention (`str(x) if x else None`) --
         # provenance still records it as declared either way.
@@ -375,8 +376,10 @@ def read_installed_metadata(
         if not quiet:
             _warn_unread(text, marker_path, marker_path.parent.parent)
         return None
-    msg = email.message_from_string(text)
-    return _parse_installed_metadata(msg, source)
+    metadata = _parse_installed_metadata(email.message_from_string(text), source)
+    if metadata.version_placeholder_files:
+        metadata.version_placeholder_files = (str(marker_path),)
+    return metadata
 
 
 __all__ = [

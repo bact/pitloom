@@ -12,6 +12,8 @@ describe the main package by one rule.
 
 from __future__ import annotations
 
+import logging
+
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.creation_info import (
@@ -24,7 +26,11 @@ from pitloom.core.models import build_pypi_purl, generate_spdx_id
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import Spdx3JsonExporter, agent_key, sha256_hash
 from pitloom.extract.copyright_notices import COPYRIGHT_NOASSERTION
+from pitloom.messages import emit
 from pitloom.messages.config import Parameter
+from pitloom.messages.metadata import PROJECT_VERSION_MISSING
+
+log = logging.getLogger(__name__)
 
 #: Creator Agent types a dependency originator or an author can be.
 _KEYED_CREATORS = (spdx3.Person, spdx3.Organization)
@@ -91,6 +97,19 @@ def add_creation_bundle(
     return spdx_ci, agents
 
 
+def _say_version_placeholder(file: str) -> None:
+    """The one ``INFO:`` that *file*, the first that stated the version,
+    gave only the placeholder ``UNKNOWN`` and no source a version: said
+    once per file in a run."""
+    emit(
+        log,
+        PROJECT_VERSION_MISSING,
+        logging.INFO,
+        once=f"version-placeholder:{file}",
+        file=file,
+    )
+
+
 def build_main_package(
     doc: DocumentModel,
     spdx_ci: spdx3.CreationInfo,
@@ -119,6 +138,8 @@ def build_main_package(
     # up). The document id's own input "unknown" is apart (core.document).
     if metadata.version:
         main_package.software_packageVersion = metadata.version
+    elif metadata.version_placeholder_files:
+        _say_version_placeholder(metadata.version_placeholder_files[0])
     # suppliedBy names who supplied the package, so only assert it for a named
     # person, organisation or generic agent -- not for a software agent (the
     # default "Pitloom", or a service that ran Pitloom), which made the SBOM and
