@@ -23,6 +23,7 @@ import os
 import unicodedata
 from pathlib import PurePath
 
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_below import anchored, below_root, on_disk_parts
 
 __all__ = ["single_file_root", "single_file_source", "source_path"]
@@ -65,7 +66,8 @@ def _opened(path: str | os.PathLike[str]) -> str | os.PathLike[str]:
         return path
     try:
         return os.path.realpath(path)
-    except (OSError, ValueError):
+    except (OSError, ValueError) as exc:
+        reraise_internal(exc)
         return path
 
 

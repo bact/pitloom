@@ -367,8 +367,12 @@ stores decomposed (`e` and a combining accent) and another composed is
 one `Source`; two files of one Linux directory whose names differ only in
 that form share a `Source`. A name's exact form on disk is not recorded
 in this version; on a volume that stores names decomposed, such as older
-macOS volumes, the listed form can differ from what the author typed. The
-escaping of a provenance string applies after the path is made.
+macOS volumes, the listed form can differ from what the author typed.
+
+The escaping of a one-line form ([provenance examples](#provenance-examples))
+applies after the path is made: the file `data/c\d.json` is
+`Source: data/c\\d.json` on a comment line and `data/c\d.json` in the
+JSON.
 
 A file inside a wheel or an sdist is named as Pitloom's archive reader
 lists the member, not by this rule: with `/` between the parts, a member

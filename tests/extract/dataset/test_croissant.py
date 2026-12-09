@@ -27,6 +27,7 @@ from pitloom.core.provenance import (
     provenance_segment,
     provenance_source,
 )
+from pitloom.core.source_path import single_file_source
 from pitloom.extract._extract_utils import to_str_list as _to_str_list
 from pitloom.extract.dataset.croissant import (
     _collect_data_types,
@@ -441,10 +442,11 @@ def test_read_croissant_license_rules(
     assert meta.further_licenses is None
 
 
-@pytest.mark.platform  # the source is the path as the OS writes it
+@pytest.mark.platform  # the source is made from a path on disk
 def test_read_croissant_license_list(tmp_path: Path) -> None:
     """Each licence of a list, in order and once each, the node's ``@id``
-    too, the weak left out; one provenance entry."""
+    too, the weak left out; one provenance entry, naming the file by its
+    path from the current directory, else by its name: never absolute."""
     licence = ["CC-BY-4.0", "unknown", {"@id": "https://example.org/t"}, "cc-by-4.0"]
     path = tmp_path / "ds.json"
     path.write_text(json.dumps({"name": "ds", "license": licence}), encoding="utf-8")
@@ -453,11 +455,13 @@ def test_read_croissant_license_list(tmp_path: Path) -> None:
     assert meta.further_licenses == FurtherLicences(
         ("https://example.org/t",), "Croissant file"
     )
-    # Built by the writer: a Windows path's backslashes are escaped.
+    label = single_file_source(path)
+    assert label.endswith("ds.json") and not Path(label).is_absolute()
+    assert "\\" not in label and label != str(path)
     assert meta.provenance["license"] == provenance_segment(
-        provenance_source(str(path)), "Field", "license"
+        provenance_source(label), "Field", "license"
     )
-    assert parse_provenance_value(meta.provenance["license"])["source"] == str(path)
+    assert parse_provenance_value(meta.provenance["license"])["source"] == label
 
 
 def test_a_windows_label_reads_back_as_given(tmp_path: Path) -> None:

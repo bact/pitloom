@@ -37,7 +37,10 @@ it".
    backslash is a file-name character and stays.
 5. Normalise first, then escape: the provenance escape applies to the
    finished path. Which characters it writes how is the escape's own
-   contract, not this page's.
+   contract (since #736: `\` as `\\` and `|` as `\u007c` in a one-line
+   form, the exact value in JSON), not this page's. RAN: a POSIX file
+   `data/c\d.json` is `Source: data/c\\d.json` and reads back exact
+   (`test_croissant_backslash_file_name_stays`).
 
 Built without a further ruling, as what the rule already means: never a
 `..` part; never empty; "inside the project" is decided by what the file

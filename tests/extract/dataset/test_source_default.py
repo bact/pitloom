@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.dataset_metadata import DatasetMetadata
+from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract.dataset import croissant, read_croissant, read_dataset_card
 
 pytestmark = pytest.mark.platform
@@ -85,7 +86,8 @@ def test_croissant_url_is_named_as_given() -> None:
 
 def test_croissant_backslash_file_name_stays(project: Path) -> None:
     """On POSIX a backslash is a name character: it is neither split off
-    nor turned into ``/``."""
+    nor turned into ``/``. The path is made first, then escaped: doubled
+    in the one-line form, exact when read back (as the JSON holds it)."""
     path = Path(os.path.join(project, "data", "c\\d.json"))
     try:
         path.write_bytes(_DOCUMENT)
@@ -93,7 +95,9 @@ def test_croissant_backslash_file_name_stays(project: Path) -> None:
         pytest.skip("no backslash in a file name on this file system")
     if "c\\d.json" not in os.listdir(project / "data"):
         pytest.skip("a backslash is a separator on this file system")
-    assert _sources(read_croissant(path)) == {"data/c\\d.json"}
+    entry = read_croissant(path).provenance["name"]
+    assert entry == "Source: data/c\\\\d.json | Field: name"
+    assert parse_provenance_value(entry)["source"] == "data/c\\d.json"
 
 
 def test_card_inside_is_relative_and_outside_is_the_directory_name(
