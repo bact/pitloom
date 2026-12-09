@@ -26,6 +26,7 @@ from pitloom.core.config import (
     parse_pitloom_config,
 )
 from pitloom.core.credential_policy import ACCEPT_KEY
+from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project._setup_cfg_directives import (
     _resolve_cfg_file_directive,
@@ -45,6 +46,7 @@ from pitloom.extract.project._setuptools_options import (
     SetupOption,
     SetupOptions,
     build_setuptools_metadata,
+    placeholder_option,
     stated_option,
 )
 from pitloom.extract.project.setup_cfg_interpolation import (
@@ -165,8 +167,10 @@ def _resolved_options(metadata: dict[str, str], project_dir: Path) -> SetupOptio
         claim = None
         if isinstance(source, ce.ClaimEntry):
             (claim,) = source.claims
-        options["version"] = SetupOption(
-            version, source or "", bool(version), claim=claim
+        options["version"] = (
+            placeholder_option()
+            if is_placeholder_word("version", version)
+            else SetupOption(version, source or "", bool(version), claim=claim)
         )
     description = metadata.get("description") or metadata.get("summary")
     if description is not None:

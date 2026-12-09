@@ -49,6 +49,7 @@ import re
 from email.utils import getaddresses, unquote
 from typing import TYPE_CHECKING, NamedTuple
 
+from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.extract._author_parts import (
     ADDRESS_MARK_RE,
     ADDRESS_RE,
@@ -158,8 +159,9 @@ def _capped(field: str, parts: list[str], what: _Field, report: _Report) -> list
 
 def is_unset_placeholder(value: object) -> bool:
     """Whether *value* is the ``UNKNOWN`` placeholder older setuptools
-    writes for an unset author field."""
-    return isinstance(value, str) and value.strip() == "UNKNOWN"
+    writes for an unset author field
+    (:func:`~pitloom.core.placeholder_words.is_placeholder_word`)."""
+    return is_placeholder_word("author", value)
 
 
 def stated_text(value: str | None) -> str:

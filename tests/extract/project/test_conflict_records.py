@@ -74,9 +74,9 @@ def _labels(record: cm.ConflictRecord) -> list[tuple[str, str | None]]:
         ("version", "1.0", "2.0"),
         ("version", _HOSTILE, "2.0"),
         ("version", "1.0", _HOSTILE_LINES),
-        ("version", "1.0", "UNKNOWN"),  # no placeholder word of a version
+        ("version", "1.0", "unknown"),  # the placeholder word is upper case
     ],
-    ids=["name", "version", "cfg-hostile", "py-hostile", "version-unknown-word"],
+    ids=["name", "version", "cfg-hostile", "py-hostile", "version-lower-case"],
 )
 def test_setup_py_over_setup_cfg_is_a_typed_record(
     key: str, cfg: str, py: str, tmp_path: Path
@@ -152,6 +152,104 @@ def test_a_setuptools_licence_conflict_is_left_untyped(
     assert held.candidates[0]["source"] == metadata.provenance["license"]
 
 
+@pytest.mark.parametrize(
+    ("cfg", "py", "kept"),
+    [
+        ("version = 1.0.0", "'UNKNOWN'", "1.0.0"),
+        ("version = UNKNOWN", "'1.0.0'", "1.0.0"),  # the other side
+        # alone: no version (ruled 2026-12-09, Q15 a "A")
+        ("", "'UNKNOWN'", None),
+        ("version = UNKNOWN", None, None),
+        ("version = UNKNOWN", "'UNKNOWN'", None),
+        ("version = 1.0.0", "' UNKNOWN '", "1.0.0"),
+        ("version = UNKNOWN", "'0.0.0'", "0.0.0"),  # 0.0.0 is a version
+        ("version = 0.0.0", "'UNKNOWN'", "0.0.0"),
+        ("version = attr: p.__version__", "'1.0.0'", "1.0.0"),  # resolved
+    ],
+    ids=[
+        "py",
+        "cfg",
+        "py-alone",
+        "cfg-alone",
+        "both",
+        "spaces",
+        "cfg-zero",
+        "py-zero",
+        "cfg-attr",
+    ],
+)
+def test_a_placeholder_version_gives_way_with_no_record(
+    cfg: str, py: str | None, kept: str | None, tmp_path: Path
+) -> None:
+    """``UNKNOWN`` is no candidate (ruled 2026-12-09, step 8 Q15 C): the
+    other file's version is written, no conflict is held, and alone it is
+    no version and no claim."""
+    keyword = "" if py is None else f"version={py}"
+    write_project(tmp_path, f"[metadata]\nname = p\n{cfg}\n", keyword)
+    (tmp_path / "p.py").write_bytes(b"__version__ = 'UNKNOWN'\n")
+    metadata, _ = read_setuptools(tmp_path, quiet=True)
+    assert metadata.version == kept
+    assert ("version" in metadata.provenance) == (kept is not None)
+    assert not metadata.field_conflicts
+
+
+def _installed_project(root: Path, cfg: str, py: str, installed: str) -> Path:
+    """A ``setup.cfg``/``setup.py`` project with an in-tree ``p.egg-info``
+    whose ``PKG-INFO`` holds the *installed* header line."""
+    write_project(root, f"[metadata]\nname = p\n{cfg}\n", py)
+    egg_info = root / "p.egg-info"
+    egg_info.mkdir()
+    pkg_info = f"Metadata-Version: 2.1\nName: p\n{installed}\n"
+    (egg_info / "PKG-INFO").write_bytes(pkg_info.encode())
+    return root
+
+
+@pytest.mark.parametrize(
+    ("cfg", "installed", "kept", "source"),
+    [
+        ("version = 1.0.0", "Version: UNKNOWN", "1.0.0", "setup.cfg"),
+        ("version = UNKNOWN", "Version: 1.0.0", "1.0.0", "PKG-INFO"),
+        ("version = 1.0.0", "Version:  UNKNOWN ", "1.0.0", "setup.cfg"),
+        # alone: no version (ruled 2026-12-09, Q15 a "A")
+        ("version = UNKNOWN", "Version: UNKNOWN", None, None),
+        ("", "Version: UNKNOWN", None, None),
+    ],
+    ids=["installed", "static", "spaces", "both", "installed-alone"],
+)
+def test_a_placeholder_version_gives_way_to_installed_metadata(
+    cfg: str, installed: str, kept: str | None, source: str | None, tmp_path: Path
+) -> None:
+    """Static against in-tree installed metadata: the placeholder on either
+    side gives way, and no conflict is held."""
+    root = _installed_project(tmp_path, cfg, "", installed)
+    metadata = read_project(root, quiet=True)[0]
+    assert metadata.version == kept
+    if source is None:
+        assert "version" not in metadata.provenance
+    else:
+        assert metadata.provenance["version"].startswith(f"Source: {source} |")
+    assert not metadata.field_conflicts
+
+
+def test_a_placeholder_is_not_among_three_sources(tmp_path: Path) -> None:
+    """``setup.py`` states ``UNKNOWN``, ``setup.cfg`` and ``PKG-INFO`` two
+    other versions: the record is of the two real values only."""
+    root = _installed_project(
+        tmp_path, "version = 1.0.0", "version='UNKNOWN'", "Version: 2.0.0"
+    )
+    metadata = read_project(root, quiet=True)[0]
+    assert metadata.version == "1.0.0"
+    record = _the_record(metadata.field_conflicts["version"])
+    assert _labels(record) == [("1.0.0", "setup.cfg"), ("2.0.0", "PKG-INFO")]
+
+
+def test_a_lower_case_installed_unknown_is_a_version(tmp_path: Path) -> None:
+    root = _installed_project(tmp_path, "version = 1.0.0", "", "Version: unknown")
+    metadata = read_project(root, quiet=True)[0]
+    record = _the_record(metadata.field_conflicts["version"])
+    assert _labels(record) == [("1.0.0", "setup.cfg"), ("unknown", "PKG-INFO")]
+
+
 def _pair(
     static_version: str | None, installed_version: str | None
 ) -> tuple[ProjectMetadata, ProjectMetadata]:
@@ -178,7 +276,6 @@ def _pair(
         ("1.0.0", None),
         ("1.0.0", _HOSTILE_LINES),
         (_HOSTILE, "1.0.1"),
-        ("1.0.0", "UNKNOWN"),  # no placeholder word of a version
     ],
     ids=[
         "two-values",
@@ -186,7 +283,6 @@ def _pair(
         "installed-empty",
         "installed-hostile",
         "static-hostile",
-        "version-unknown-word",
     ],
 )
 def test_static_over_installed_is_a_typed_record(

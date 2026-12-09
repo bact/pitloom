@@ -33,6 +33,7 @@ from pitloom.core.document import placeholder_name, stated_name
 from pitloom.core.given_file import read_given_bytes
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
+from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.messages import CodedValueError
 from pitloom.messages.files import SBOM_USE, file_unreadable_error
@@ -250,7 +251,9 @@ def compare_name_version(
     skipped) rather than a mismatch -- "can't compare" is a different
     finding from "compared and differs," and is never silently dropped: a
     missing wheel-side value is a gap exactly like a missing SBOM-side one;
-    a wheel with neither is one gap.
+    a wheel with neither is one gap. A wheel version stated as the
+    placeholder ``UNKNOWN`` (which an SBOM of it states as no version) is
+    the gap of a version that is not PEP 440's, whatever the SBOM states.
     """
     placeholder = placeholder_name(wheel_name)
     wheel_name = stated_name(wheel_name)
@@ -267,7 +270,10 @@ def compare_name_version(
     else:
         gaps.append(_missing_side_gap("name", wheel_name, sbom_name))
 
-    if wheel_version and sbom_version:
+    if is_placeholder_word("version", wheel_version):
+        # The SBOM states none for it: the wheel's own word is the reason.
+        gaps.append(CrossCheckGap(GAP_WHEEL_VERSION_INVALID, value=wheel_version))
+    elif wheel_version and sbom_version:
         wheel_v = parse_version(wheel_version)
         sbom_v = parse_version(sbom_version)
         if wheel_v is None:
