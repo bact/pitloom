@@ -23,7 +23,7 @@ Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
 makes them singular at each output change.
 
-A plan; PR 3.3 built, not merged ([output-change.md](output-change.md)); PR 3.0 (in part) and PR 3.1 built and merged (699; section
+A plan, built: PR 3.3 merged (717; [output-change.md](output-change.md)), PR 3.4 (728) and PR 3.5 (726) merged; PR 3.0 (in part) and PR 3.1 built and merged (699; section
 "Built", below), PR 3.0a (in part) and PR 3.2 built and merged (706;
 [pull-requests-built.md](pull-requests-built.md)). The order follows step 2: every writer first builds
 a typed `Claim` and prints today's exact string, proved by byte
@@ -190,7 +190,7 @@ folders were not checked for one.
 
 ## PR 3.3: the output change of the claims
 
-Built, not merged: [output-change.md](output-change.md). The plan:
+Merged (717): [output-change.md](output-change.md). The plan:
 Before it: the owner's note, a search for a consumer of the dropped
 entries (skills, `--enrich`, tests, the user pages); OP1, OP5 and OP7
 answered (2026-12-09). Owed for OP5: check whether a model's name
@@ -247,7 +247,7 @@ full.
 
 Before it: OP2, OP6 and OP8 answered (2026-12-09).
 
-**State (2026-12-09):** built, in review as a draft pull request (#728): what
+**State (2026-12-09):** merged (#728): what
 was measured and built in
 [limits-built.md](limits-built.md), the open questions in [limits-questions.md](limits-questions.md); the proof in
 [limits-built-proof.md](limits-built-proof.md).
@@ -293,7 +293,7 @@ per E case, made the same way or by hand, outside the hostile folder.
 
 ## PR 3.5: the type of a model, only when observed
 
-Built, not merged (726):
+Merged (726):
 [pull-requests-built.md](pull-requests-built.md#built-pr-35-2026-12-09).
 The plan:
 Before it: OP3 answered (2026-12-09); an ONNX fixture with an `ai.onnx.ml` node

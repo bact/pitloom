@@ -21,7 +21,8 @@ Nineteen questions. Ruled (owner, 2026-12-09): Q1 to Q16
 owner opened beyond the page's two), then Q17 and Q18, which the ruling
 on Q12 added the same day. Not answered: Q19, added by the review of
 the schema generator (9.0c).
-Nothing ruled here is built. The questions of this page are split over
+Nothing ruled here is built but the rows marked built in
+[pull-requests.md](pull-requests.md) (9.0a, 9.0c, 9.2c). The questions of this page are split over
 three files: Q1 to Q6 here, [Q7 to Q11](questions-7-to-11.md), and
 [Q12 to Q19](questions-12-to-18.md) with what was not checked.
 Rulings of 2026-12-09 on step 8

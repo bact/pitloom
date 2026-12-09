@@ -359,34 +359,35 @@ The cut of the list is open: a cut by six classes (fault, limit, policy,
 denied, reference, not able) is put forward in [reason.md](reason.md)
 and not agreed. Until it is, the codes below are the ones written
 today: a closed set in `pitloom.core.evidence.REASON_CODES`
-(`core/evidence.py`, `REASON_CODES`; read at dfa11c14), checked by
+(`core/evidence.py`, `REASON_CODES`; read again at c6f17f99), checked by
 `evidence_segment`.
 
 | Code written today | Why the fact is `not-measured` |
 | --- | --- |
-| `over-cap` | a read or download cap |
+| `over-dataset-hash-size`, `over-size-number-limit` | a read cap, or a number too large to write (each an `over-cap` named for its setting) |
 | `download-timeout` | the wait was too long |
-| `download-network-failed` | the fetch was refused or broke; a gated or private repository read without access (HTTP 401, 403) is here too |
+| `download-network-failed` | the fetch was refused or broke (a Hub API answer of HTTP 401 or 403 is `access-denied` instead, `extract/remote/_hub_api.py:224`; a failed Hub file download stays `download-network-failed`, `_hub_outcomes.py:46`) |
 | `lfs-pointer` | only the pointer arrived, and it states nothing usable |
 | `file-unreadable` | a permission or I/O error |
 | `dir-unlistable` | a directory could not be listed |
 
 `download-timeout` is to be retired for the reason of the setting
 (`over-hub-timeout`; ruled 2026-12-09, [reason.md](reason.md)).
-Two more are ruled and not built (2026-12-08): `source-malformed`
-and `format-unsupported`
-([reason.md](reason.md#ruled-2026-12-08-two-reasons-for-a-source-that-cannot-be-read-as-it-is));
-ruled since: `entry-unusable` (built 2026-12-09, a lock entry, outcome
-`partial`); not built: `tool-incompatible`,
-`over-hub-fetch-limit`, `address-refused` ([reason.md](reason.md)).
+Ruled since and written on `main` (c6f17f99) as reasons of a source
+outcome: `source-malformed`, `format-unsupported`
+([reason.md](reason.md#ruled-2026-12-08-two-reasons-for-a-source-that-cannot-be-read-as-it-is)),
+`tool-incompatible` (`extract/_source_outcomes.py`), `over-hub-fetch-limit`,
+`address-refused`, `access-denied` (`extract/remote/`), `entry-unusable`
+(`core/lock_origin.py`, outcome `partial`).
 
 Neither `download-` code has a writer yet (read at dfa11c14: the
 constants `DOWNLOAD_TIMEOUT` and `DOWNLOAD_FAILED` of
 `pitloom.core.evidence` (`core/evidence.py`) have no writer;
 names of the same spelling in `pitloom.messages.network` are used
-widely). Whether a gated or private repository gets
-`denied` is open ([reason.md](reason.md)); the Hub API answers 404 for
-a private one, so a split by status would miss those
+widely); a Hub source outcome writes `download-network-failed`. `denied`
+is ruled for HTTP 401 and 403 ([reason.md](reason.md)); the code writes
+`access-denied` for a Hub API answer only, not for a file download; the
+Hub API answers 404 for a private one, so the split by status misses those
 ([examples/sbom-tool.md](examples/sbom-tool.md#sbom-tool-not-measured),
 SN-2).
 
@@ -407,17 +408,19 @@ silent: no field gets a mark of its own for the source that failed
 ([value-strength.md](value-strength.md), S1). `not-measured` stays for
 a content fact: it is the case where the source is the artefact itself,
 so the field it would have given is known (ruled 2026-11-28,
-[resweep-rulings.md](resweep-rulings.md), C1). Built for two cases only
-(PR 2.4, [wiring-step-2/flip.md](wiring-step-2/flip.md)): a model file
-`refused` with `over-model-extract-size` or `reader-not-run`, in the list
-`source_outcome` of the model's `fields/2` statement; every other source
-records only the content-fact case, as below.
+[resweep-rulings.md](resweep-rulings.md), C1). Built first for a model
+file `refused` with `over-model-extract-size` or `reader-not-run` (PR
+2.4, [wiring-step-2/flip.md](wiring-step-2/flip.md)), in the list
+`source_outcome` of the model's `fields/2` statement; since then a model
+file's limits and failures (#728), a lock entry `partial` (#721) and the
+Hub route (#715) write one too; every other source records only the
+content-fact case, as below.
 
 | Outcome | Recorded as | Was |
 | --- | --- | --- |
 | `used` | the claim; its `Asserter` and `Basis` say whose value it is and how it was got | `used`, `declared_only` |
 | `unavailable` | nothing | same |
-| `refused` | one record for the source, with its reason; for a content fact, `not-measured` with `over-cap` (written today) | `not-measured` only |
+| `refused` | one record for the source, with its reason; for a content fact, `not-measured` with an `over-` reason (written today) | `not-measured` only |
 | `failed` | one record for the source, with its reason; for a content fact, `not-measured` with `download-timeout`, `download-network-failed`, `file-unreadable` or `dir-unlistable` | `not-measured` only |
 | `inconclusive` | one record for the source, read and giving no claim, with its reason from the second closed list of [reason.md](reason.md) (`several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match`, `names-no-license`); ruled 2026-12-08 | (new) |
 | `partial` | one record for the source, which gave claims while a limit dropped something, with the reason of the limit; ruled 2026-12-08 ([wiring-step-3/rulings.md](wiring-step-3/rulings.md)) | (new) |

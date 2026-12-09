@@ -30,14 +30,15 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 
 No release from `main` in between, as for every step.
 
-Built so far: PR 6.1 (merged, GitHub PR 701) and PR 6.0: the sweep's
+Built so far: PR 6.1 (merged, GitHub PR 701), PR 6.0 (merged, GitHub
+PR 724) and PR 6.2 (merged, GitHub PR 715); PR 6.3 is left. PR 6.0: the sweep's
 remote-route mode (`python scripts/content_sweep --remote`), its corpus
 of 36 cases on loopback servers, its classes and its runs are in
 [remote-routes-sweep.md](../../../implementation/remote-routes-sweep.md)
 (the baseline note: `main` against `main`, no difference; and `main`
 against the branch of GitHub PR 715). PR 701 holds no part of PR 6.0;
 the capture that stood in for the sweep in its proof is not in the
-repository. PR 6.2 is GitHub PR 715 (in review): what it holds, what it
+repository. PR 6.2 is GitHub PR 715 (merged): what it holds, what it
 leaves in today's form or unbuilt and why, and the before and after of
 every entry are in [claim-form-report.md](claim-form-report.md); its
 proof is that page's fixture comparison and the sweep above. A mutation

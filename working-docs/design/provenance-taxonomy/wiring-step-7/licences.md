@@ -20,8 +20,9 @@ step table and the rule of the steps),
 [reconcile-0-25-2.md](../reconcile-0-25-2.md) (D1 to D11).
 
 Status (2026-12-09): PR 7.0 and PR 7.1 are built in two pull
-requests, the first merged, the second not, except for what is listed;
-the rest is a plan.
+requests, both merged (#709, #719): the output-neutral half of step 7,
+except for what is listed. The output change (PR 7.2, PR 7.3) is a
+plan.
 
 - PR 7.0: items 1, 2 and 4 (`agrees`), of item 3 the statement's path
   only, of item 5 the byte comparison and the corpus. Not built: the

@@ -221,7 +221,33 @@ structure are written into the pages.
 - `_check.py`, `_check_conflict.py`: the rules code can check, as
   problem lists (a claim and an outcome; a conflict record).
 - `_problems.py`: the one problem record (code, rule, place) of the
-  checks and of the parser.
+  checks and of the parser. Each problem code names a rule id
+  (`PROBLEM_CODES`); the ids are defined on no other page, so here, read
+  from `_problems.py`, `_check.py`, `_check_conflict.py` and
+  `_outcome.py` on `main` at c6f17f99 (the generated
+  [checks.md](generated/checks.md) lists each code with its id):
+
+  | Id | The rule as the code checks it |
+  | --- | --- |
+  | R1 | a value is in its closed list; a technique, a rule and a vocabulary word are kebab-case; a change kind is written once |
+  | R2 | no value in two vocabularies, nor a value that is a word of another's value (`SHARED_WORDS` let through) |
+  | R3 | the `Asserter`-`Basis` pair is allowed; `sbom-tool`'s `measured`, `detected` or `inferred` follows its method class |
+  | R4 | `measured`, `lower-bound` and `not-measured` are `sbom-tool`'s only; `sbom-tool` is never `declared` |
+  | R5 | no rule has this id in the code |
+  | R6 | a value got by `matched`, `derived` or `synthesized` is `sbom-tool`'s, not an `originator`'s or `other-party`'s; not checked for a source of kind `fragment`; the element's own licence text matched (not from a `linked-document`) stays the `originator`'s |
+  | R7 | `sbom-author` and `ai-agent` carry no method |
+  | R8 | a technique has a method, is registered, is of the method's class and is not a stand-in |
+  | R9 | `Tool` is written for `matched`, for `parsed` by `license-name`, and for a `respelled` or `expanded` change |
+  | R10 | `Source` and `Kind` are written, but a `synthesized` claim of `sbom-tool` may have no source; a `Location` of several keys names two or more |
+  | R11 | `lower-bound` carries a budget; `lower-bound` and `not-measured` carry no value |
+  | R12 | a reason only with `not-measured`, which needs a registered one; a source outcome is written, never `unavailable`, `used` without a reason, any other with a reason of its outcome |
+  | R13 | a change is not empty; `Written` neither for a change of `form` only nor for `matched` |
+  | R14 | a licence candidate sits in the slot its asserter and source kind give |
+  | R15 | the conflict record: slots, statuses, a rule or a no-claim reason, grades, candidates, record kind and schema |
+  | R16 | `Asserter` and `Basis` are always written; `Method: read` never is |
+
+  Beside them: `one-tool` (the claim's and the change's `Tool` agree) and
+  `grammar` (the shape of a claim string, a JSON record or a statement).
 - `_text.py`: `ClaimText`, the type that marks a string in the claim
   form; `_fields.py`: the versions of a `fields` statement and its
   reader.

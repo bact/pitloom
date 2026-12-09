@@ -23,7 +23,8 @@ step applies), [conflicts.md](../wiring-step-8/conflicts.md) (step 8,
 the model for this plan),
 [renames-and-migration.md](../renames-and-migration.md) (the hazards).
 
-Status (2026-12-09): a plan, nothing built. The owner ruled all eighteen
+Status (2026-12-09): a plan; built of it: 9.0a (#716), 9.0c (#723) and
+9.2c (#712) ([pull-requests.md](pull-requests.md)). The owner ruled all eighteen
 questions on 2026-12-09 (Q17 and Q18 last). Each
 ruling is recorded under its question; the text of this page still
 reads some points as proposals where the question page says "ruled"
@@ -67,8 +68,12 @@ the run below and the counts after it are of 75c83e99, not repeated).
 Merged are PR 2.0 to 2.4 (#679 to #683, #694, #705), 3.0 in part and
 3.1 (#699), 4.1 (#691), 5.1 (#693), 6.1 (#701), 8.0b (#702), 8.3a
 (#703, `unification/2`) and the plans and owner answers of steps 3 to 9
-(#704, #708, #710 among them). Not merged: 3.2 to 3.5, 4.2, 5.2, 6.0,
-6.2, 6.3, every PR of step 7, step 8 but 8.0b and 8.3a, and step 9.
+(#704, #708, #710 among them). Not merged at c25f7dd1: 3.2 to 3.5,
+4.2, 5.2, 6.0, 6.2, 6.3, every PR of step 7, step 8 but 8.0b and 8.3a,
+and step 9. Merged since (c6f17f99): 3.2 (#706), 3.3 (#717), 3.4
+(#728), 3.5 (#726), 4.2 (#707), 5.2 in part (#721), 6.0 (#724), 6.2
+(#715), 7.0 and 7.1 (#709, #719), 8.0a's typed side (#714), 8.1a in
+part (#725), 8.1b (#731), 9.0a (#716), 9.0c (#723), 9.2c (#712).
 
 Measured (one run here, `python -m pitloom project <copy of
 tests/fixtures/projects/sampleproject-setuptools> --offline

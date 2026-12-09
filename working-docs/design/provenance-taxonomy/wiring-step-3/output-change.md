@@ -15,10 +15,9 @@ owner's four rulings), [claims.md](claims.md), [locations.md](locations.md),
 same page for step 2), `scripts/content_sweep/_cs_entry_classes.py` (the
 classes below), `docs/metadata-provenance-model-claims.md` (the user page).
 
-Status (2026-12-09): built on the branch `model-readers-claim-form-2`,
-draft pull request 717, not merged. PR 3.4 (limits and failures as source
-records) and PR 3.5 (the type of a model only when observed) are not
-built.
+Status (2026-12-09): merged as #717. PR 3.4 (limits and failures as
+source records, #728) and PR 3.5 (the type of a model only when
+observed, #726) are merged too.
 
 ## What changed
 
