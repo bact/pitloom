@@ -18,6 +18,8 @@ import json
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from _cs_segments import segments
+
 __all__ = [
     "CLASSES",
     "UNEXPLAINED",
@@ -166,13 +168,14 @@ def renamed(field: str) -> str:
 
 def text_entry(text: str) -> dict[str, Any]:
     """The entry of a comment line's text, ``Key: value | ...`` (keys lower
-    case); text with no key is a note."""
+    case), each value read back (:func:`_cs_segments.segments`); text with
+    no key is a note."""
     out: dict[str, Any] = {}
-    for part in text.split(" | "):
-        key, sep, value = part.partition(": ")
+    for key, sep, value in segments(text):
         if sep and key[:1].isupper() and " " not in key.strip():
             out[key.strip().lower()] = value
         else:
+            part = f"{key}{sep}{value}"
             out["note"] = f"{out['note']} | {part}" if "note" in out else part
     return out
 

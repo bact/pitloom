@@ -9,8 +9,10 @@ one text of it.
 :func:`candidate_record` is what the statement holds for a candidate;
 :func:`candidate_text` is the identity of a candidate as written, by
 which the checks tell a repeated candidate and the order breaks a tie.
-Two candidates that differ as records can be written alike (a ``|`` is
-written as ``/``): they are one candidate to a reader of the statement.
+Two candidates that differ only in a display control and its own six
+characters of escape (``\\u202e``) are written alike: they are one
+candidate to a reader of the statement. A ``|`` is kept, so ``a|b.py``
+and ``a/b.py`` are two.
 
 See also: :mod:`pitloom.core.claim._conflict_json` (the statement),
 :mod:`pitloom.core.claim._check_conflict` (the rules of a record).
@@ -23,7 +25,7 @@ from typing import Final
 
 from pitloom.core.claim._records import Candidate, Claim
 from pitloom.core.claim._string import claim_record
-from pitloom.core.provenance import sanitize_provenance_text
+from pitloom.core.provenance import provenance_json_text
 
 __all__ = ["CANDIDATE_OWN_KEYS", "candidate_record", "candidate_text"]
 
@@ -64,7 +66,7 @@ def candidate_record(
     }
     for key, value in own.items():
         if value is not None:
-            found[key] = sanitize_provenance_text(value)
+            found[key] = provenance_json_text(value)
     return dict(sorted(found.items(), key=lambda item: item[0].encode("utf-16-be")))
 
 

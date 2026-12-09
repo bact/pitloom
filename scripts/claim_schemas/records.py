@@ -155,7 +155,17 @@ def _fields() -> Schema:
         "legacy": {
             "type": "object",
             "minProperties": 1,
-            "additionalProperties": {"type": "object"},
+            "additionalProperties": {
+                "type": "object",
+                # The notes, each exact: a list, never joined (ruling 1A).
+                "properties": {
+                    "note": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "minItems": 1,
+                    }
+                },
+            },
         },
         cm.STAND_IN_MAP: {
             "type": "object",

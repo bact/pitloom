@@ -32,6 +32,7 @@ import json
 from typing import Any, NamedTuple
 
 import _cs_constants as k
+from _cs_segments import read_back
 
 
 class Fact(NamedTuple):
@@ -107,7 +108,7 @@ def _outcome_parts(text: str) -> tuple[str, str]:
     """The source of an outcome string *text* and the string from its
     ``Outcome:`` segment on (the whole *text* when it has none)."""
     source, _, _ = text.partition(" | ")
-    source = source.removeprefix("Source: ")
+    source = read_back(source.removeprefix("Source: "))
     _, mark, rest = text.partition(k.OUTCOME_MARK)
     if not mark:
         return source, text

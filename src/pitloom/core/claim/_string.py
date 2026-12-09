@@ -7,10 +7,10 @@
 
 :func:`claim_string` writes a :class:`~pitloom.core.claim._records.Claim`
 as ``Key: value | Key: value``, the keys in the one order of
-:data:`KEY_ORDER`, every segment through
+:data:`KEY_ORDER`, every value through
 :func:`pitloom.core.provenance.sanitize_provenance_text`: a ``|`` in a
-value becomes ``/``, so every ``|`` of the string is a separator and a
-name cannot forge a segment. :func:`parse_claim_string` is its inverse for
+value is written ``\\u007c``, so every ``|`` of the string is a separator
+and a name cannot forge a segment. :func:`parse_claim_string` is its inverse for
 a string it wrote; it reports what it cannot read as
 :class:`~pitloom.core.claim._problems.ClaimProblem` values and never
 raises. :func:`claim_record` is
@@ -33,14 +33,16 @@ The grammar:
 - A tuple ``Location`` (several keys of one source) holds the keys joined
   by ``", "``; the parser reads it back as one string (the record keeps
   the list).
-- The string is one line, and its own escapes can be told apart from
-  the sanitiser's: each value is escaped first, a backslash as two
-  backslashes, an LF as ``\\u000a`` and a CR as ``\\u000d``, and only
-  then sanitised, so every ``\\uXXXX`` the sanitiser writes (a display
-  control, a lone surrogate) follows a single backslash. The parser undoes
-  these three escapes only, left to right; any other backslash stays as
-  it is. This escaping is part of the string form, not a ``Change`` step
-  (the JSON record needs none: JSON escapes the value).
+- The string is one line and no two values read alike: the sanitiser
+  writes a backslash as two backslashes first, then a ``|`` as
+  ``\\u007c``, an LF as ``\\u000a``, a CR as ``\\u000d``, a display
+  control or a lone surrogate as its ``\\uXXXX``, and white space at
+  either end of a value as its ``\\uXXXX``; so every escape follows a
+  single backslash. The parser undoes all but the display escape, left to
+  right (:func:`pitloom.core.provenance.unescape_provenance_value`); any
+  other backslash stays as it is. This escaping is part of the string
+  form, not a ``Change`` step (the JSON record needs none: it keeps the
+  value as given, a display control escaped).
 
 The readers of a provenance map (the ranking of
 :mod:`pitloom.core.evidence`, the fragment merge, the ``minimal`` filter
@@ -58,7 +60,6 @@ See also: :mod:`pitloom.core.claim._records` (the records),
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, TypeVar
@@ -74,7 +75,11 @@ from pitloom.core.claim._vocab import (
     METHOD_CLASSES,
     SOURCE_KINDS,
 )
-from pitloom.core.provenance import sanitize_provenance_text
+from pitloom.core.provenance import (
+    provenance_json_text,
+    sanitize_provenance_text,
+    unescape_provenance_value,
+)
 
 if TYPE_CHECKING:
     from pitloom.core.claim._vocab import ChangeKind
@@ -122,24 +127,6 @@ KEY_ORDER: Final[tuple[str, ...]] = (
 #: The stems written as ``<stem>-<n>``, one segment per value.
 NUMBERED_KEYS: Final[frozenset[str]] = frozenset({"Resolution", "Expansion"})
 
-# The string's own escapes, applied to a value before the sanitiser: LF and
-# CR, which `sanitize_provenance_text` leaves as they are, as `\uXXXX` (the
-# spelling of its display escape), so a claim string is one line; and the
-# backslash itself, so the sanitiser's escapes and a value's own six
-# characters `\u000a` stay apart. Not `escape_provenance_comment_part` (it
-# writes `;` so too, which `Superseded` joins with) nor `loggable()` (it
-# masks and quotes: a log message's, not a value's).
-_ESCAPES: Final[dict[str, str]] = {
-    "\\": "\\\\",
-    "\n": "\\u000a",
-    "\r": "\\u000d",
-}
-_ESCAPE_TABLE: Final = str.maketrans(_ESCAPES)
-_UNESCAPES: Final[dict[str, str]] = {
-    escaped[1:]: char for char, escaped in _ESCAPES.items()
-}
-# One escape of `_ESCAPES`, matched left to right in one pass.
-_ESCAPED: Final = re.compile(r"\\(\\|u000a|u000d)")
 _SEPARATOR: Final = " | "
 _CHANGE_SEPARATOR: Final = ", "
 #: The longest ``n`` of a numbered key the parser reads, in digits.
@@ -229,21 +216,9 @@ def _listed(key: str, location: str | tuple[str, ...] | None) -> bool:
     return isinstance(location, tuple)
 
 
-def _escape(value: str) -> str:
-    """*value* with each backslash, LF and CR written as its escape."""
-    return value.translate(_ESCAPE_TABLE)
-
-
-def _unescape(value: str) -> str:
-    """*value* with each escape :func:`_escape` writes turned back; any
-    other backslash kept as it is."""
-    return _ESCAPED.sub(lambda match: _UNESCAPES[match.group(1)], value)
-
-
 def claim_string(claim: Claim) -> str:
     """*claim* as ``Key: value | Key: value`` on one line, in
-    :data:`KEY_ORDER`: each value with its backslashes, LFs and CRs escaped,
-    then each segment through
+    :data:`KEY_ORDER`, each value through
     :func:`pitloom.core.provenance.sanitize_provenance_text`; ``""`` for a
     claim with nothing to write."""
     return keyed_string(_values(claim))
@@ -258,12 +233,12 @@ def keyed_string(written: Mapping[str, tuple[str, ...]]) -> str:
     (:func:`pitloom.core.claim._outcome.outcome_string`)."""
     segments: list[str] = []
     for key, values in written.items():
-        escaped = [_escape(value) for value in values]
+        escaped = [sanitize_provenance_text(value) for value in values]
         if key in NUMBERED_KEYS:
             segments += [f"{key}-{n}: {v}" for n, v in enumerate(escaped, start=1)]
         else:
             segments.append(f"{key}: {_CHANGE_SEPARATOR.join(escaped)}")
-    return _SEPARATOR.join(sanitize_provenance_text(segment) for segment in segments)
+    return _SEPARATOR.join(segments)
 
 
 def claim_record(claim: Claim) -> dict[str, str | list[str] | list[dict[str, str]]]:
@@ -271,15 +246,15 @@ def claim_record(claim: Claim) -> dict[str, str | list[str] | list[dict[str, str
     sorted; ``change``, ``resolution``, ``expansion`` and a tuple
     ``location`` as lists in order, ``agrees`` as a list of objects
     (:func:`~pitloom.core.claim._agrees.agrees_records`), every other value
-    a string; values through
-    :func:`pitloom.core.provenance.sanitize_provenance_text`, as in
-    :func:`claim_string`, a line break kept (JSON escapes it)."""
+    a string; values as given, but for a display control or lone surrogate
+    (:func:`pitloom.core.provenance.provenance_json_text`): a ``|`` or a
+    line break is kept (JSON escapes what it must)."""
     record: dict[str, str | list[str] | list[dict[str, str]]] = {}
     location = None
     if claim.source is not None:
         location = claim.source.location
     for key, values in sorted(_values(claim).items(), key=lambda kv: kv[0].lower()):
-        shown = [sanitize_provenance_text(value) for value in values]
+        shown = [provenance_json_text(value) for value in values]
         if key == "Agrees":
             record[_agrees.AGREES_KEY] = _agrees.agrees_records(claim.agrees)
         elif _listed(key, location):
@@ -344,7 +319,7 @@ class SegmentReader:
             if not colon or not rest.startswith(" "):
                 self.problem("no-key", index)
                 continue
-            self._key(key, _unescape(rest[1:]), index)
+            self._key(key, unescape_provenance_value(rest[1:]), index)
 
     def _key(self, key: str, value: str, index: int) -> None:
         stem, dash, digits = key.partition("-")
@@ -452,15 +427,14 @@ def parse_claim_string(
     """The :class:`~pitloom.core.claim._records.Claim` for *field* of
     *element* that *text*, a claim string, holds, with the problems met.
 
-    The inverse of :func:`claim_string`: a claim whose values the
-    sanitiser leaves alone (no ``|``, no display control, no lone
-    surrogate) and with :attr:`Claim.tool` holding the one ``Tool`` comes
-    back equal, every LF, CR and backslash of a value included, but for
+    The inverse of :func:`claim_string`: a claim whose values hold no
+    display control and no lone surrogate, and with :attr:`Claim.tool`
+    holding the one ``Tool``, comes back equal, every ``|``, LF, CR,
+    backslash and end space of a value included, but for
     :attr:`Claim.agrees`, of which the string holds the labels alone
-    (:func:`~pitloom.core.claim._agrees.agrees_of_text`). Of a value
-    the sanitiser changed, the sanitised text comes back: a ``|`` as
-    ``/``, a display control or a lone surrogate as the six characters of
-    its ``\\uXXXX`` escape, never the code point.
+    (:func:`~pitloom.core.claim._agrees.agrees_of_text`). A display
+    control or a lone surrogate comes back as the six characters of its
+    ``\\uXXXX`` escape, never the code point.
     Keys are read exactly (case included); a value is read as written,
     spaces kept. A segment that cannot be read is left out and reported
     (:class:`~pitloom.core.claim._problems.ClaimProblem`); an unknown key

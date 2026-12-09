@@ -17,13 +17,18 @@ from __future__ import annotations
 
 import operator
 import re
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 import rfc8785
 
 from pitloom.core.internal_error import InternalError
 from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
-from pitloom.core.untrusted_text import escape_display_controls, escape_lone_surrogates
+from pitloom.core.untrusted_text import (
+    DISPLAY_CONTROLS,
+    escape_display_controls,
+    escape_lone_surrogates,
+)
 from pitloom.messages.config import (
     ConfigPlace,
     Parameter,
@@ -145,6 +150,35 @@ def escape_provenance_comment_part(text: str, *, field: bool = False) -> str:
     return text.translate(_COMMENT_FIELD_ESCAPES if field else _COMMENT_SOURCE_ESCAPES)
 
 
+#: An escaped backslash, else one escape the comment writer may write,
+#: matched left to right in one pass by
+#: :func:`unescape_provenance_comment_part`.
+_COMMENT_ESCAPED = re.compile(r"\\(\\|u003b|u000d|u000a|u003a)")
+#: What the reader undoes in a source: its ``;``. A source a builder wrote
+#: holds no CR or LF of its own (:func:`sanitize_provenance_text` writes
+#: them ``\\u000a``, ``\\u000d``), so their escapes there are the value's
+#: and are left for its parser.
+_COMMENT_SOURCE_UNESCAPES = {"u003b": ";"}
+_COMMENT_FIELD_UNESCAPES = {
+    "u003b": ";",
+    "u000d": "\r",
+    "u000a": "\n",
+    "u003a": ":",
+}
+
+
+def unescape_provenance_comment_part(text: str, *, field: bool = False) -> str:
+    """*text*, one part of a provenance comment entry, with the comment
+    writer's escapes undone (:func:`escape_provenance_comment_part`): of a
+    source its ``;``; of a *field* name its ``;``, CR, LF and ``:``. One
+    scan, left to right: an escaped backslash (``\\\\``) is passed over as
+    it is, so the six characters ``\\u003b`` a value held (written
+    ``\\\\u003b``) stay six characters for the value's own parser, apart
+    from an escaped ``;``. Any other text is kept."""
+    table = _COMMENT_FIELD_UNESCAPES if field else _COMMENT_SOURCE_UNESCAPES
+    return _COMMENT_ESCAPED.sub(lambda match: table.get(match[1], match[0]), text)
+
+
 #: The keys :func:`provenance_segment` writes a value under, as spelled in
 #: the string. ``Source`` is :func:`provenance_source`'s (one per string);
 #: ``Evidence`` and ``Reason`` are
@@ -182,47 +216,97 @@ _KNOWN_KEYS: frozenset[str] = frozenset(
 _NOTE_KEY = "note"
 
 
+#: The escapes written before the display escape, in its ``\\uXXXX``
+#: spelling: the backslash first, so a value's own six characters
+#: ``\\u007c`` stay apart from an escape; ``|``, so no value is read as a
+#: separator; LF and CR, so the text is one line.
+_VALUE_ESCAPES = str.maketrans(
+    {"\\": "\\\\", "|": "\\u007c", "\n": "\\u000a", "\r": "\\u000d"}
+)
+#: One escape :func:`sanitize_provenance_text` writes, matched left to
+#: right in one pass by :func:`unescape_provenance_value`.
+_VALUE_ESCAPED = re.compile(r"\\(\\|u[0-9a-f]{4})")
+_PIPE_ESCAPE = "u007c"
+
+
+def provenance_json_text(text: str) -> str:
+    """*text*, untrusted, as a string of a JSON provenance record (a claim
+    record, a candidate, an ``agrees`` entry, a conflict record): each code
+    point of :data:`~pitloom.core.untrusted_text.DISPLAY_CONTROLS` and each
+    lone surrogate written as ``\\uXXXX``
+    (:func:`~pitloom.core.untrusted_text.escape_display_controls`,
+    :func:`~pitloom.core.untrusted_text.escape_lone_surrogates`); nothing
+    else changed: a ``|`` separates nothing there, so ``a|b`` stays
+    ``a|b``."""
+    return escape_display_controls(escape_lone_surrogates(text))
+
+
+def _escape_spaces(text: str) -> str:
+    """*text* with each code point written as its ``\\uXXXX`` escape (every
+    white space code point is in the Basic Multilingual Plane)."""
+    return "".join(f"\\u{ord(char):04x}" for char in text)
+
+
 def sanitize_provenance_text(text: str) -> str:
-    """*text*, untrusted, made safe to write into a provenance string.
+    """*text*, untrusted, as one value of a one-line provenance string: of
+    today's form (:func:`provenance_source`, :func:`provenance_segment`,
+    :func:`provenance_note`) and of a claim string
+    (:func:`pitloom.core.claim.claim_string`), the one escape of both.
 
-    :func:`parse_provenance_value` splits a provenance string on ``|`` to
-    find its ``Source:``/``Field:``/``Method:`` segments, so a ``|`` in a
-    file name or a key read from a model would forge a segment (an
-    ``Evidence: not_measured`` a merge acts on, a ``Source:`` that drops
-    the entry in minimal detail mode). It becomes ``/``: ``a|b`` and
-    ``a/b`` then read the same in provenance text, which never serves as
-    an identity (registry keys come from
-    :func:`pitloom.id_registry.keys.file_lookup_key`).
+    Each backslash is written ``\\\\``, each ``|`` ``\\u007c`` and each LF
+    and CR ``\\u000a`` and ``\\u000d``; then each code point of
+    :data:`~pitloom.core.untrusted_text.DISPLAY_CONTROLS` and each lone
+    surrogate as ``\\uXXXX`` (:func:`provenance_json_text`); then each white
+    space code point at either end as its ``\\uXXXX``
+    (:func:`parse_provenance_value` strips a segment). The backslash goes
+    first, so every escape follows a single backslash: two values never
+    read alike, none forges a segment and the text is one line;
+    :func:`unescape_provenance_value` gives the value back but for a
+    display control or lone surrogate, which stays escaped. Left as they
+    are: TAB inside the value, ``;``, ``,`` and ``:`` (only the first
+    ``:`` of a segment ends its key). No length cap. Clean text comes back
+    unchanged."""
+    shown = provenance_json_text(text.translate(_VALUE_ESCAPES))
+    end = len(shown.rstrip())
+    start = min(len(shown) - len(shown.lstrip()), end)
+    return (
+        _escape_spaces(shown[:start]) + shown[start:end] + _escape_spaces(shown[end:])
+    )
 
-    The string is shown to a reader (an Annotation ``statement``, the
-    element's ``comment``), so each code point of
-    :data:`~pitloom.core.untrusted_text.DISPLAY_CONTROLS` is written as
-    ``\\uXXXX`` (:func:`~pitloom.core.untrusted_text.escape_display_controls`),
-    and each lone surrogate (a non-UTF-8 POSIX file name, ``b"\\xff"`` read
-    as ``"\\udcff"``), which no UTF-8 output can hold, too
-    (:func:`~pitloom.core.untrusted_text.escape_lone_surrogates`).
 
-    Left as they are: LF, CR and TAB (the comment writer,
-    :func:`escape_provenance_comment_part`, escapes ``;``, CR and LF, and
-    JSON escapes the Annotation); ``;``, ``,`` and ``:`` (a name with a
-    comma reads like a joined source list; only the first ``:`` of a
-    segment ends its key). No length cap. Clean text comes back unchanged.
-    """
-    return escape_display_controls(escape_lone_surrogates(text.replace("|", "/")))
+def _unescaped(match: re.Match[str]) -> str:
+    """The text of one escape matched by :data:`_VALUE_ESCAPED`: a
+    backslash, a pipe or a white space code point; a display escape (or
+    a lone surrogate's) is kept as written."""
+    escape = match[1]
+    if escape == "\\":
+        return escape
+    if escape == _PIPE_ESCAPE:
+        return "|"
+    char = chr(int(escape[1:], 16))
+    return char if char.isspace() and char not in DISPLAY_CONTROLS else match[0]
+
+
+def unescape_provenance_value(text: str) -> str:
+    """*text*, a value :func:`sanitize_provenance_text` wrote, with its
+    backslash, pipe and white space escapes turned back, left to right; any
+    other backslash kept as it is. A display escape (``\\u202e``) stays six
+    characters, as written."""
+    return _VALUE_ESCAPED.sub(_unescaped, text) if "\\" in text else text
 
 
 def provenance_source(label: str, *, file: str | None = None) -> str:
     """``"Source: <label>"``, plus ``" | File: <file>"`` when *file* is
-    given, both through :func:`sanitize_provenance_text`: the first part of
-    a provenance string."""
+    given, both through :func:`sanitize_provenance_text`: the first part of a
+    provenance string."""
     source = f"Source: {sanitize_provenance_text(label)}"
     return source if file is None else provenance_segment(source, "File", file)
 
 
 def provenance_segment(base: str, key: str, value: str) -> str:
     """*base*, a provenance string, with ``" | <key>: <value>"`` appended,
-    *value* through :func:`sanitize_provenance_text`; *base* is taken as
-    built (by :func:`provenance_source` or this function).
+    *value* through :func:`sanitize_provenance_text`; *base* is taken as built (by
+    :func:`provenance_source` or this function).
 
     Raises:
         pitloom.core.internal_error.InternalError: *key* is neither in
@@ -250,15 +334,13 @@ def _is_known_key(key: str) -> bool:
     return key in _KNOWN_KEYS or bool(_NUMBERED_SEGMENT_KEY.fullmatch(key.capitalize()))
 
 
-def parse_provenance_value(value: str) -> dict[str, str]:
-    """Parse ``"Source: X | Field: Y"`` into a structured dict.
-
-    A segment is ``Key: value`` only for a known key (:func:`_is_known_key`),
-    case-insensitive; any other segment, ``:`` or not, is a note, as is the
-    value of a ``Note:`` segment. The notes, in order, are joined by
-    ``" | "`` into ``note``."""
-    parsed: dict[str, str] = {}
-    notes: list[str] = []
+def _segments(value: str) -> Iterator[tuple[str | None, str]]:
+    """Each segment of *value*, a provenance string, split on ``|`` first
+    and only then read: ``(key, value as written)`` for a known key
+    (lower-cased, :func:`_is_known_key`), ``(None, note as written)`` for a
+    note (any other segment, or a ``Note:`` segment's value). An escaped
+    ``|`` (``\\u007c``) is no separator, so a note may end or start with
+    one."""
     for raw in value.split("|"):
         segment = raw.strip()
         if not segment:
@@ -266,14 +348,64 @@ def parse_provenance_value(value: str) -> dict[str, str]:
         key, sep, val = segment.partition(":")
         key = key.strip().lower()
         if not sep or not _is_known_key(key):
-            notes.append(segment)
+            yield None, segment
         elif key == _NOTE_KEY:
-            notes.append(val.strip())
+            yield None, val.strip()
         else:
-            parsed[_KEY_MAP.get(key, key)] = val.strip()
+            yield key, val.strip()
+
+
+def parse_provenance_value(value: str, *, unescape: bool = True) -> dict[str, str]:
+    """Parse ``"Source: X | Field: Y"`` into a structured dict.
+
+    A segment is ``Key: value`` only for a known key (:func:`_is_known_key`),
+    case-insensitive; any other segment, ``:`` or not, is a note, as is the
+    value of a ``Note:`` segment. The notes, in order, are joined by
+    ``" | "`` into ``note`` (:func:`provenance_notes` gives them apart).
+    Each value and note comes back as the builders were given it
+    (:func:`unescape_provenance_value`), but for a display control, which
+    stays escaped; with *unescape* false, as written (a string an earlier
+    Pitloom wrote, which escaped no backslash). The string is split first,
+    each segment read after."""
+    read = unescape_provenance_value if unescape else str
+    parsed: dict[str, str] = {}
+    notes: list[str] = []
+    for key, val in _segments(value):
+        if key is None:
+            notes.append(read(val))
+        else:
+            parsed[_KEY_MAP.get(key, key)] = read(val)
     if notes:
-        parsed[_NOTE_KEY] = " | ".join(notes)
+        parsed[_NOTE_KEY] = joined_notes(notes)
     return parsed
+
+
+def joined_notes(notes: Iterable[object]) -> str:
+    """*notes* joined by ``" | "``, the ``note`` of
+    :func:`parse_provenance_value` and of a record an earlier Pitloom
+    wrote (a list now: :func:`provenance_record`)."""
+    return " | ".join(str(note) for note in notes)
+
+
+def provenance_notes(value: str, *, unescape: bool = True) -> list[str]:
+    """The notes of *value*, a provenance string, in order, each read on
+    its own (with *unescape* false, as written): a note that held a ``|``
+    of its own stays one note, which the ``note`` of
+    :func:`parse_provenance_value`, joined, cannot show."""
+    read = unescape_provenance_value if unescape else str
+    return [read(val) for key, val in _segments(value) if key is None]
+
+
+def provenance_record(value: str) -> dict[str, str | list[str]]:
+    """*value*, a provenance string, as the record of a ``fields``
+    statement's ``legacy`` map holds it: each key's value as
+    :func:`parse_provenance_value` reads it, but ``note`` a list of the
+    notes, each exact (:func:`provenance_notes`), absent when there is
+    none. A list, not the notes joined: a note may hold ``" | "``."""
+    record: dict[str, str | list[str]] = dict(parse_provenance_value(value))
+    if _NOTE_KEY in record:
+        record[_NOTE_KEY] = provenance_notes(value)
+    return record
 
 
 def require_provenance_choices(

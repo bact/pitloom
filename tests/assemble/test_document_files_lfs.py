@@ -268,7 +268,7 @@ def test_a_file_name_forges_no_segment(
     ("odd", "written"),
     [
         ("demo/p.dat", "demo/p.dat"),
-        ("demo/p|q.dat", "demo/p/q.dat"),
+        ("demo/p|q.dat", "demo/p\\u007cq.dat"),
         ("demo/p\nq.dat", "demo/p\\u000aq.dat"),
         ("demo/p\\q.dat", "demo/p\\\\q.dat"),
         ("demo/p" + chr(0x202E) + "q.dat", "demo/p\\u202eq.dat"),

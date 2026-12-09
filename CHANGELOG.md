@@ -108,6 +108,12 @@ and this project adheres to
   `source-malformed`, no longer as a measured `raw pickle` ([#733])
 - Any pyproject-metadata warning (a multi-line description, ...) is a coded
   `[metadata-invalid/kept]` line; `-W error` no longer refuses it ([#734])
+- A `|` in a provenance file or key name stays apart from `/`: one-line
+  form `\u007c`, `\` as `\\`, end spaces as `\uXXXX`; JSON keeps the name ([#736])
+- The notes of a `legacy` provenance entry are a JSON list of exact strings, no longer
+  one string joined by ` | ` ([#736])
+- A credential in a requirement whose password holds `|` or `\` is found and
+  masked in provenance ([#736])
 - A dependency's attribution text no longer says "Fetched from AUTHORS" unless
   fetched: a fetched file is a claim, a failed fetch an outcome ([#739])
 - A credential in a dependency's repository URL is masked in its composed
@@ -131,6 +137,7 @@ and this project adheres to
 [#732]: https://github.com/bact/pitloom/pull/732
 [#733]: https://github.com/bact/pitloom/pull/733
 [#734]: https://github.com/bact/pitloom/pull/734
+[#736]: https://github.com/bact/pitloom/pull/736
 [#739]: https://github.com/bact/pitloom/pull/739
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

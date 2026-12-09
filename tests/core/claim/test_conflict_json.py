@@ -96,7 +96,7 @@ VERSION = ConflictRecord(
 # A `|`, a line break, a display control (BEL), a bidi override and a lone
 # surrogate, and what the claim sanitiser makes of them.
 _HOSTILE = "MIT | Apache\nline\x07\u202e\udc80"
-_HOSTILE_WRITTEN = "MIT / Apache\nline\\u0007\\u202e\\udc80"
+_HOSTILE_WRITTEN = "MIT | Apache\nline\\u0007\\u202e\\udc80"
 _SNAKE = re.compile(r"[a-z]+(_[a-z]+)*")
 
 
@@ -313,9 +313,9 @@ def test_of_a_slot_given_two_rules_the_first_is_written() -> None:
 
 
 def test_a_value_is_sanitised_as_a_claim_s_and_comes_back_sanitised() -> None:
-    """Step 8, Q3: a ``|`` becomes ``/`` (a loss), a line break stays, a
-    display control and a lone surrogate are escaped; the statement is
-    then UTF-8 text, and printing what was read changes nothing."""
+    """Step 9, Q13: a ``|`` and a line break stay, a display control and a
+    lone surrogate are escaped; the statement is then UTF-8 text, and
+    printing what was read changes nothing."""
     hostile = dataclasses.replace(
         _LOCK,
         value=_HOSTILE,
@@ -335,7 +335,7 @@ def test_a_value_is_sanitised_as_a_claim_s_and_comes_back_sanitised() -> None:
     statement = _statement(record)
     text = json.dumps(statement, ensure_ascii=False)
     assert text.encode("utf-8")  # no lone surrogate is left
-    assert "|" not in text
+    assert "MIT | Apache" in text
     assert "\x07" not in text
     assert "\u202e" not in text
     written = statement["candidate"][1]
@@ -348,7 +348,7 @@ def test_a_value_is_sanitised_as_a_claim_s_and_comes_back_sanitised() -> None:
     assert statement["rule"] == {_HOSTILE_WRITTEN: _HOSTILE_WRITTEN}
     back = _round_trip(record)
     assert back.candidates[1].value == _HOSTILE_WRITTEN
-    assert back != _marked(record)  # the input changed: the loss is real
+    assert back != _marked(record)  # the display escape: the input changed
     assert _statement(back) == statement
 
 

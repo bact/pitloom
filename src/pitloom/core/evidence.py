@@ -35,7 +35,6 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import (
     parse_provenance_value,
     provenance_source,
-    sanitize_provenance_text,
 )
 
 T = TypeVar("T")
@@ -179,7 +178,8 @@ class Fact(Generic[T]):
             :data:`DECLARED` or :data:`NOT_MEASURED` (a lower bound needs a
             budget a fact does not carry yet).
         source: What the value was taken from (the provenance
-            ``Source:``), sanitised against a forged segment; ``None``
+            ``Source:``), as named: :meth:`provenance` escapes it
+            (:func:`pitloom.core.provenance.provenance_source`); ``None``
             exactly for ``measured_read``, which writes no provenance.
         reason: Why ``not_measured``, a :data:`REASON_CODES` code; ``None``
             for every other level.
@@ -204,8 +204,6 @@ class Fact(Generic[T]):
             raise InternalError(
                 f"a {self.level} fact: only measured_read has no source"
             )
-        if self.source is not None:
-            object.__setattr__(self, "source", sanitize_provenance_text(self.source))
 
     @classmethod
     def measured_read(cls, value: T) -> Fact[T]:

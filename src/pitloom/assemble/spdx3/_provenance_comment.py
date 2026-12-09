@@ -98,7 +98,8 @@ def build_provenance_comment(
 def source_outcome_line(outcome: SourceOutcome) -> str:
     """The comment line of *outcome*: :data:`SOURCE_OUTCOME_COMMENT_PREFIX`
     and its string (:func:`~pitloom.core.claim.outcome_string`, one line:
-    a line break in a value is written as its escape, a ``|`` as ``/``)."""
+    a line break in a value is written as its escape, a ``|`` as
+    ``\\u007c``)."""
     return SOURCE_OUTCOME_COMMENT_PREFIX + outcome_string(outcome)
 
 

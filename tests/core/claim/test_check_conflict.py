@@ -143,8 +143,9 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
             _COUNT,
             candidates=(
                 _SUM,
-                dataclasses.replace(_HUB, note="a|b"),
-                dataclasses.replace(_HUB, note="a/b"),
+                # a display control and its own six characters of escape
+                dataclasses.replace(_HUB, note=chr(0x202E)),
+                dataclasses.replace(_HUB, note=chr(92) + "u202e"),
             ),
         ),
         (("candidate-repeated", "candidate[2]"),),
@@ -350,6 +351,24 @@ def test_bad_records_break_their_rule(
 ) -> None:
     """Each case breaks exactly the rules it names, at the place named."""
     assert found_in(conflict_problems(record)) == expected
+
+
+def test_two_files_a_bar_apart_are_two_candidates() -> None:
+    """``a|b.py`` and ``a/b.py``, one value: two candidates, not one
+    repeated (a ``|`` is kept in the record)."""
+    record = dataclasses.replace(
+        _COUNT,
+        candidates=(
+            _SUM,
+            dataclasses.replace(
+                _HUB, source=dataclasses.replace(_LICENSE, label="a|b")
+            ),
+            dataclasses.replace(
+                _HUB, source=dataclasses.replace(_LICENSE, label="a/b")
+            ),
+        ),
+    )
+    assert not found_in(conflict_problems(record))
 
 
 def test_repeats_are_named_by_their_second_place_in_slot_order() -> None:
