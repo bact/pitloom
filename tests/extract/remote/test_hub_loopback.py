@@ -5,7 +5,7 @@
 
 """A Hub that answers the API with an error or with nonsense, as
 ``huggingface_hub`` itself meets it (a loopback server behind
-``hf_api.api.endpoint``): a 404, a 401, a 500, a body that is not JSON and
+``hf_api.api.endpoint``): a 404, a 401, a 403, a 500, a body that is not JSON and
 JSON that is no model: each is one coded ``WARNING:`` from
 ``model_info()`` and from ``dataset_info()``, the reader goes on with the
 empty result, and the server's own words (control characters, a token, a
@@ -134,6 +134,7 @@ def _failed(reason: str) -> dict[str, cm.SourceOutcome]:
 _REASONS = {
     404: "download-network-failed",
     401: "access-denied",
+    403: "access-denied",
     500: "download-network-failed",
 }
 
@@ -141,11 +142,12 @@ _REASONS = {
 _ANSWERS = [
     (404, b'{"error": "Repository not found"}', _JSON, DOWNLOAD_FAILED),
     (401, b'{"error": "Invalid credentials"}', _JSON, DOWNLOAD_FAILED),
+    (403, b'{"error": "Access denied"}', _JSON, DOWNLOAD_FAILED),
     (500, b"oops", {}, DOWNLOAD_FAILED),
     (200, b"{not json", _JSON, HUB_RESPONSE_INVALID),
     (200, b"[1, 2]", _JSON, HUB_RESPONSE_INVALID),
 ]
-_ANSWER_IDS = ["404", "401", "500", "malformed", "not-an-object"]
+_ANSWER_IDS = ["404", "401", "403", "500", "malformed", "not-an-object"]
 
 
 def _warnings(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
@@ -233,7 +235,7 @@ def test_the_fetch_keeps_no_hub_info_after_a_failed_request(
 _HOSTILE = f"bad\nWARNING: forged\x1b[2J Bearer {_TOKEN}\t{_TOKEN} [over-cap]"
 
 
-@pytest.mark.parametrize("status", [404, 401, 500])
+@pytest.mark.parametrize("status", [404, 401, 403, 500])
 def test_the_servers_words_reach_the_line_on_one_masked_line(
     hub: _Hub, capsys: pytest.CaptureFixture[str], status: int
 ) -> None:
