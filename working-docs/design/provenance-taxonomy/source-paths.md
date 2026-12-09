@@ -1,0 +1,208 @@
+---
+Created: 2026-12-10
+Last-Modified: 2026-12-10
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Source: how a path on disk is named
+
+See also: [source.md](source.md) (what a source is; its rule 11 points
+here), [README.md](README.md) (the claim model). Code:
+`src/pitloom/core/source_path.py` (the `Source` helper),
+`src/pitloom/core/path_below.py` (the mechanism it shares with an ID
+registry path key), `tests/core/test_source_path.py`,
+`tests/test_provenance_no_machine_paths.py` (the guard).
+
+**Status:** ruled 2026-12-10; first part built (the helper, the dataset
+readers, the guard). What is left is in "Not built" below; the owner
+questions are open.
+
+Evidence words on this page: RAN (run on macOS APFS, Python 3.10, this
+tree), READ (the code was read, not run), DRY (a Windows spelling run
+through `PureWindowsPath`/`ntpath` on macOS; nothing ran on Windows).
+
+## Ruling
+
+Owner, 2026-12-10, to the rule as proposed: "good. keep the rule. document
+it".
+
+1. A `Source` (or `Container`, `Location`) built from a path on disk is
+   project-relative with `/` separators on every OS.
+2. Never an absolute path, never an OS-native one: no drive letter, no UNC
+   share, no home directory, no temporary directory.
+3. A file outside the project is written by its file name only.
+4. Normalise on path objects, never by replacing `\` in text: on POSIX a
+   backslash is a file-name character and stays.
+5. Normalise first, then escape: the provenance escape applies to the
+   finished path. Which characters it writes how is the escape's own
+   contract, not this page's.
+
+Built without a further ruling, as what the rule already means: never a
+`..` part; never empty; "inside the project" is decided by what the file
+is (spelling, else `(st_dev, st_ino)`, else `realpath`), not by how the
+path was typed; each part below the root is spelt as its directory lists
+it. That is what `pitloom.id_registry.keys.path_key(on_disk=True)` does:
+the two share `pitloom.core.path_below`, and differ in one step only (a
+registry key is NFC; a `Source` is not: Q2).
+
+A name read from inside an archive is NOT covered by this rule and is not
+"kept exactly as stored" either: the archive reader
+(`pitloom.core.archive_member_names.normalize_member_name`) reads `\` as
+`/`, drops empty and `.` parts, and leaves out a member whose name is
+absolute, has a drive, a `..` or a NUL, with one `WARNING:`
+(RAN: a wheel member stored as `pk\mod.py` is the file `pk/mod.py`,
+`[archive-member-invalid]`). See Q3.
+
+## Inventory: every place that puts a path into provenance
+
+"Inside", "outside": of the project directory (or, where there is none,
+the current directory). Line numbers: this tree, 2026-12-10.
+
+| Place | What it names | Inside | Outside | Windows (DRY) | Obeys |
+| --- | --- | --- | --- | --- | --- |
+| `extract/dataset/croissant.py:270,292` `read_croissant` default label | the Croissant file (library; `loom` passes its own label) | before: `str(source)` as given, absolute if given absolute (RAN: `Source: /private/tmp/.../proj/data/ds.json`); now `data/ds.json` | before: absolute; now `ds.json` | before: `D:\a\x\ds.json`; now as left | **was a breach; fixed** |
+| `extract/dataset/card.py:68` `read_dataset_card` default label | `<dir>/README.md` of a dataset directory (library) | before: `<dir as given>/README.md` (RAN: absolute); now `data/corpus/README.md` | before: absolute; now `corpus/README.md` (the directory's name, then the card) | before: `D:/a/x/corpus/README.md` (`as_posix`); now as left | **was a breach; fixed** |
+| `assemble/spdx3/_document_files.py:157` | a project file with a header read (`Source:` of a `software_File`) | `physical_path`, project-relative POSIX from the scan (RAN: `src/pk/__init__.py`) | `--allow-build` file: `distribution_path` (READ) | scan paths are made with `as_posix` (READ) | yes |
+| `extract/_license_claims.py:114` | a licence file a statement names | project-relative `as_posix` | absolute: file name | `as_posix` first | yes for absolute; passes a relative `../x` through (not reached: see below) |
+| `extract/project/_pyproject_license.py:93` | `project.license.file` | as the manifest spells it, POSIX | `../LICENSE` is refused before the read (RAN: `[file-unreadable/outside-project]`, no `Source`) | `as_posix` | yes |
+| `extract/project/_setup_cfg_directives.py:178` | `file:`/`attr:` version file | `posixpath.normpath`, as the manifest spells it (RAN: `pk/__init__.py`) | refused before the read (RAN) | `as_posix` | yes |
+| `extract/project/_pyproject_fields.py`, `hatchling.py`, `poetry.py`, `setuptools_py.py`, `_setup_cfg_requirements.py`, `core/lock_origin.py` | a manifest or lock file | a constant name (`pyproject.toml`, `setup.cfg`, `uv.lock`) | n/a | constant | yes |
+| `extract/ai_model/*.py` (`file_name=model_path.name`; `pytorch.py:443`) | a model file, every reader | file name only (RAN: `Source: m.gguf`), CLI and library | file name only | `.name` of a host path | yes |
+| `core/ai_metadata.py:503` | the file a model is named from | `source_label` (a path inside a clone or archive) else the file name | same | POSIX by construction | yes |
+| `extract/scanner_project.py:142,166` `source_label` | a model's path inside a remote clone | `_clone_path`: POSIX below the clone root, with `Container:` the clone URL | `None` (not in a clone): file name | READ | yes |
+| `extract/scanner_wheel.py:338`, `extract/wheel.py:84`, `project/_sdist_scan.py:238` | a wheel or sdist member | the member's name as the reader lists it | n/a | archive names are OS-independent (READ) | yes (archive rule) |
+| `extract/_license_entries.py:85`, `_core_metadata.py:293`, `copyright_notices.py:223`, `assemble/spdx3/_deps_license_files.py:112` | `METADATA`, `PKG-INFO`, a `License-File` entry, in an archive or an installed distribution | the entry name; `Container:` the archive's file name (RAN: `Source: METADATA`) | n/a | entry names | yes |
+| `enrich/readme.py:264,336` | a model card beside a model | `card_path.name` (RAN: `Source: README.md`) | same | `.name` | yes |
+| `_loom_caller.py:125`, `core/invocation.py:81`, `_loom_active_run.py:129` | the calling script | `cwd_relative_label`: POSIX from the current directory (RAN) | bare name | `as_posix` of a `Path` | yes |
+| `_loom_model.py:215`, `_loom_dataset.py:216`, `_loom_dataset_meta.py:153,169` | a `loom` model file, dataset file or directory, Croissant file | `cwd_relative_label` (RAN: `Source: cro.json`) | bare name | as above | yes |
+| `assemble/spdx3/_run_record_write_out.py:75` | the element a hash claim is of | the element's NAME | the element's name | n/a | not a path: see "Identity" |
+| `assemble/spdx3/deps*.py`, `extract/remote/*` | a service, a URL, a file of a Hub repository | a label or URL, no disk path | n/a | n/a | yes |
+
+Messages (`WARNING:`, `INFO:`, `ERROR:`) show the path the user typed or
+the machine's own (`FILE=/tmp/.../m.gguf`): they are not the SBOM, are
+out of this rule, and were not changed. One follows the label: a dataset
+reader's warning about a value names the file by its label, so with no
+label given it now says `ds.json` where it said the path as given. `extract/_license_detect.py:253`
+(`_shown`) and `core/_models_wheel.py:72,475` name a file in a message
+only.
+
+Not reached by any input tried (RAN, five hand-made projects): a manifest
+that names a file outside the project by `..` is refused before the read,
+so `project_relative_or_fallback` never sees `../x` from those routes.
+
+### Identity, not provenance: left alone
+
+- A `loom` dataset's element NAME is the `name` the caller gave
+  (`loom.add_dataset("/abs/dir")` RAN: `"name": "/private/tmp/.../dsdir"`).
+  That is the element's name, not a `Source`; changing it changes
+  identity. Not touched; an owner question if it should change.
+- `id_registry/keys.py:365`, `extract/_usage_attach.py:53`,
+  `enrich/__init__.py:60`, `extract/scanner_project.py:89,136` use
+  `project_relative_or_fallback` or `physical_path` as a PATH or a registry
+  key, not as provenance text. Not touched: no spdxId and no registry key
+  changes in this step (RAN: `tests/id_registry` passes with one import
+  changed; the registry file and four SBOMs of a sample project and model,
+  base against this tree, are byte-identical).
+
+## The helper
+
+`pitloom.core.source_path.source_path(path, root)`:
+
+1. Anchor: `path` made absolute from the current directory, `..` collapsed
+   lexically (`pitloom.core.path_below.anchored`).
+2. Inside: the anchored path, else its `realpath`, has `root` as an
+   ancestor by spelling or by `(st_dev, st_ino)`.
+3. Inside: the parts below the root, each as its directory lists it,
+   joined with `/`; `.` for the root itself.
+4. Outside (another drive or share, a `..` leaving the root, no root): the
+   last part of the anchored path; `.` when it has none.
+
+`single_file_source(path)` is `source_path(path, single_file_root())`.
+
+`project_relative_or_fallback(physical_path, fallback)` does not fit a
+caller that holds only a path: it takes a string that is already
+project-relative, decides nothing about "inside", and returns it unless
+`Path(...).is_absolute()` (RAN: `../outside/a.py`, `src\a.py`, `""` and,
+on POSIX, `C:\Users\me\a.py` all pass through; DRY: on Windows `C:foo\a.py`
+and `\foo\a.py` are not absolute and pass too). Its callers today hand it
+scan paths, which are clean. It was not changed: `keys.py:365` builds a
+registry key from it.
+
+## What differs between the two mechanisms today
+
+`pitloom._loom_caller.cwd_relative_label` (every `loom` label) is an older
+rule with its own pinned tests (`tests/core/test_loom_caller_labels.py`):
+
+| Input (cwd is `link` -> `real`) | `cwd_relative_label` | `single_file_source` |
+| --- | --- | --- |
+| `<abs>/link/sub/x` (through the link) | `x` (lexical: not below the real cwd) | `sub/x` (identity) |
+| `sub/deep/../y`, `deep` a link out of the cwd | `y` (resolved as the OS opens it) | `sub/y` (lexical `..`) |
+| `DATA/t.txt` typed for `data/t.txt` | `DATA/t.txt` | `data/t.txt` |
+
+So a Croissant file named through `loom.add_dataset(croissant=...)` and
+the same file through `read_croissant()` can differ in those three cases.
+Moving `cwd_relative_label` onto `source_path` reverses pinned behaviour:
+it needs the owner's word and a before/after sweep, and is not done.
+
+## Owner questions (open; no pick)
+
+Each is behind one named function, so the answer is a one-line change.
+Tests of today's behaviour say "as built, owner to confirm".
+
+- **Q1. The root of a file given alone** (`single_file_root()`; today the
+  current directory, as `loom` does). `read_croissant("/w/proj/data/ds.json")`
+  from `/w/proj` gives `data/ds.json`; from `/w` gives
+  `proj/data/ds.json`; from `/elsewhere` gives `ds.json`. Options: (a) the
+  current directory; (b) the file's parent (always `ds.json`, and a card
+  `corpus/README.md`); (c) none: the file name only. Only (b) and (c) do
+  not depend on where the process runs. `loom model <file>` and
+  `generate(<file>)` already write the file name only.
+- **Q2. Unicode form of the text** (`_as_written()`; today as the
+  directory lists it). A file stored `cafe\u0301.py` (NFD, as HFS+ and
+  some macOS tools store it) is `Source: cafe\u0301.py` there and
+  `caf\u00e9.py` on Linux for the same commit. Options: (a) NFC always, as
+  an ID registry key already is (`keys._nfc`): one text on every OS, but a
+  Linux directory holding both forms gets one `Source` for two files;
+  (b) as listed (today).
+- **Q3. An archive member's name.** Today (READ) a per-file `Source` of a
+  member is its `physical_path`, the raw stored name
+  (`extract/wheel.py:84`, `_document_files.py:157`), while the element's
+  name is the normalised install name; no route tried writes a per-file
+  `Source` for a wheel member, so the difference was not produced. Options:
+  (a) the install name (`pk/mod.py`, agrees with `software_File.name`);
+  (b) the raw name. No change made.
+- **Q4. A path with no last part** (`NAMELESS`; today `.`): `C:\`,
+  `\\server\share`, `/`. Options: (a) `.` (what a registry key calls the
+  root); (b) a fixed word; (c) refuse the input.
+- **Q6. Two outside files of one name** (`a/config.json`, `b/config.json`)
+  share `Source: config.json`. Options: accept (today, documented as the
+  cost); a `WARNING:` when one run names two; a digest suffix.
+- **Q7. Two names that differ only in case** (`README`, `readme`) are one
+  file on a case-insensitive file system and two on Linux. Options: accept
+  (today); a `WARNING:` when two scanned names fold alike.
+
+## Not built (later steps)
+
+- `cwd_relative_label` onto `source_path` (see "What differs").
+- `project_relative_or_fallback` made to refuse `..`, a drive-relative or
+  rooted-without-drive path and `""` (needs the registry-key before/after:
+  `keys.py:365`).
+- `local_model_candidate` (`extract/scanner_project.py:136`) keeps
+  `str(path)` as typed for the model's `physical_path` (messages and the
+  registry key, not a `Source`): cwd- and OS-dependent.
+- The Windows cases that need a host flavour seam (drive-relative
+  `C:foo\a.py`, rooted `\foo\a.py`, MSYS `/c/Users/...`, `\\?\`, 8.3
+  names, trailing dot or space): `anchored()` uses `os.path` of the host,
+  so they are DRY-run only for the last-part and below-root steps
+  (`test_the_name_of_a_file_outside`, `test_windows_paths_below_the_root`),
+  not end to end.
+- A non-UTF-8 file name under a non-UTF-8 locale (decoded by the locale).
+- **Found, not fixed:** `tarfile.open(sdist_path, "r:*")`
+  (`extract/project/_sdist_scan.py:272`) passes no `encoding`: a GNU-format
+  member name that is not ASCII decodes by the file-system encoding, so by
+  the locale on Linux (READ; the review ran it: Latin-1 `caf\xe9.py` reads
+  `caf\udce9.py` under UTF-8 and `caf\xe9.py` under Latin-1). PAX names are
+  UTF-8 always. The fix is `encoding="utf-8", errors="surrogateescape"`
+  with a test that pins `tarfile`'s default away from UTF-8.

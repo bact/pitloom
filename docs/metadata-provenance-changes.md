@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,8 +21,8 @@ line says so.
 
 The rows were checked by running 0.25.2 and this version on the same
 inputs, except these, read from the code only: `dataset`, `originator`,
-`archive_content`, the fragment entry key `role` and the unification
-record.
+`archive_content`, the fragment entry key `role`, the unification
+record and the `Source` of a dataset file read with no label.
 
 ## Statements, comment lines and settings
 
@@ -37,6 +37,7 @@ record.
 | Conflict candidate `source` (name, version, dependency version) | `Source: setup.py \| Field: setup(name=...)` | `Source: setup.py \| Kind: manifest \| Location: name \| Asserter: originator \| Method: parsed \| Technique: call-keyword \| Basis: declared`; a licence candidate keeps the 0.25.2 form |
 | Unification record | `unification/1`, key `fragments` | `unification/2`, key `fragment` |
 | `Method:` words | `resolved_lockfile`, `pinned_requirements`, ... | a `Kind` or `Technique`: see [what the `method` values mean](metadata-provenance.md#what-the-method-values-mean) |
+| `Source` of a Croissant file, or of a dataset card, read through the library (`read_croissant`, `read_dataset_card`) with no `label` | the path as the caller gave it: `Source: /home/me/proj/data/ds.json`, on Windows `Source: D:\proj\data\ds.json` | its path from the current directory, `/`-separated (`Source: data/ds.json`); outside it, the file name alone (`Source: ds.json`; a card: `Source: corpus/README.md`): see [paths in `Source`](metadata-provenance.md#paths-in-source). A `label` given is written as given, as before |
 
 ## Keys
 

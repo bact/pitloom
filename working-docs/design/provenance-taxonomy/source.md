@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,6 +11,8 @@ SPDX-License-Identifier: CC0-1.0
 See also: [README.md](README.md) (the claim model),
 [source-revision.md](source-revision.md) (a source that can change:
 rules A to D),
+[source-paths.md](source-paths.md) (a source named by a path on disk:
+rule 11),
 [asserter.md](asserter.md),
 [renames-and-migration.md](renames-and-migration.md) (old label to new kind),
 [resweep-rulings.md](resweep-rulings.md) (rulings C7 and C8 of
@@ -150,6 +152,14 @@ No kind for "Pitloom made it up": such a claim has no source. It has
    `artifact-content`; `package-file` holds a header tag only where a
    package's claim is read from it. This settles the two rows of the
    table above.
+
+11. **A source named by a path on disk is project-relative, POSIX, never
+   a machine path** (ruled 2026-12-10: "good. keep the rule. document
+   it"). Below the project its path with `/`; outside it the file name
+   alone; never absolute, never a drive, a share, a home or temporary
+   directory, never `..`; made from path objects, then escaped. The rule,
+   the inventory of every writer, the helper and the open owner questions:
+   [source-paths.md](source-paths.md).
 
 ## A source that can change (rules A to D ruled 2026-11-23)
 
