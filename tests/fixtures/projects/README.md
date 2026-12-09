@@ -74,6 +74,19 @@ see `tests/fixtures/real-world-projects/README.md`), confirming it
 parses identically to the more common inline-table form (`license =
 {text = "..."}`).
 
+`setuptools-conflict/` and `setuptools-installed-conflict/` hold metadata
+that disagrees on purpose, for the conflict records
+(`pitloom.extract.project._setuptools_conflicts`,
+`pitloom.core.field_conflict`); neither has a package directory, and
+their `setup.py` is read, never run:
+
+- `setuptools-conflict/` -- `setup.py` and `setup.cfg` state another
+  `name`, `version` and `license` each; `setup.py`'s is kept, one
+  conflict per field.
+- `setuptools-installed-conflict/` -- `setup.py`, `setup.cfg` and an
+  in-tree `.egg-info` each state another `version` and `license`: three
+  candidates for one field, from two comparisons.
+
 ## Flit
 
 `sampleproject-flit/` is a minimal `src/`-layout Flit-core package that

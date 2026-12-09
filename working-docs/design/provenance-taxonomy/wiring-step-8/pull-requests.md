@@ -32,8 +32,10 @@ was opened 2026-12-09 by PR 714 and is ruled (b: a candidate holds its
 `Claim`; then A: the key `eligibility_rule`; ruled, not built; 8.2c is
 no longer blocked by it). The model change of b comes first, as its own
 output-neutral PR or inside 8.2a: placement to be planned. "Ruled" below
-names the question. Apart from #702, #703 and the typed side of 8.0a
-(its row) nothing of this page is built. The file names and line
+names the question. Apart from #702, #703, the typed side of 8.0a (its
+row) and 8.1a for `name` and `version`
+([as built](#81a-as-built-the-project-metadata-sites)) nothing of this
+page is built. The file names and line
 numbers of the tables were read before those two merges and not read
 again.
 
@@ -63,7 +65,7 @@ output change can follow 4.2.
 | --- | --- | --- | --- | --- |
 | 8.0a | printer and parser of `conflict/2` (`conflict_statement`, `parse_conflict_statement`), the candidate order, the record-level checks; the content sweep reads the four statement kinds; two new fixture projects (a `setup.py` against a `setup.cfg`; a pin and a range against a lock) | none | Q2, Q3 (ruled: the words, the slot words `version`, `declared_license`, `concluded_license`, and a value sanitised as a claim's) | **partly**: new `core/claim/_conflict_json.py`, new `scripts/content_sweep/_cs_statements.py`, new `tests/fixtures/projects/setuptools-conflict/` and `dependency-pin-conflict/` are free; shared: `core/claim/_string.py` (a candidate printer sharing the facet part of `claim_record`, which takes a `Claim`, not a `Candidate`; in progress on two branches), `core/claim/_vocab.py` (the rest of 3.0), `core/claim/__init__.py` (exports; the rest of 3.0, 7.0), `core/claim/_records.py` (the `value-type` docstring; 7.0 adds `agrees` to `Claim`), `core/claim/_check_conflict.py` (place names `no-conclusion`), `scripts/content_sweep/_cs_corpus.py`, `_cs_facts.py`, `_cs_writers.py`, `_cs_constants.py`, `_cs_synthetic.py` (3.0a, 4.0, 5.0, 6.0 each extend the sweep), `tests/fixtures/README.md`. **Built in part** (2026-12-09, the pull request that adds `core/claim/_conflict_json.py`; output-neutral, no writer calls it): `conflict_statement`, `parse_conflict_statement` and `ordered_conflict` (one order whatever order the builder met them in: the candidates by status, slot, value and source label, then by everything else a candidate writes; each `grade` pair moved with them, the lower place first, the grades sorted) in `_conflict_json.py`, a candidate's facets printed by `claim_record` itself (so `_string.py` is not edited); `Candidate.fragment`; the slot constants `declared_license` and `concluded_license` (no writer printed the old values: `core/claim/_defaults.py` and `_check_conflict.py` read them for the checks, and `extract/_license_claims.py` builds typed records with them, which nothing in `src` imports); the checks: the place `no_conclusion`, and four new ones (`passed-over-with-slot`, `slot-not-of-field`, `rule-slot-not-of-field`, `candidate-repeated`: two candidates written alike, also two that differ only by what the sanitiser changes, are one to a reader and would have no one order). The parser (this plan's, not ruled): a statement that cannot be read whole gives no record; one read whole gives its record and the problems of the checks, and a reader takes the record from the one accessor `ParsedConflict.usable_record`, which gives none when there is any problem. **Waits**: the sweep's reader of the four statement kinds and the two fixture projects (both need the shared `scripts/content_sweep/_cs_*.py` and `tests/fixtures/README.md`, and no writer makes a `conflict/2` to sweep before 8.2a); the exports from `core/claim/__init__.py` (shared, and at the size limit: the module is imported by its own name until a writer needs it). **Ruled before 8.2c** (2026-12-09: b, then A; not built; [step 8 Q13](questions-7-to-12.md#step-8-q13-what-a-candidate-holds-of-its-claim-ruled); not step 9's Q13, the lossless `|`): what a candidate holds of its claim |
 | 8.0b | today's `conflict/1` through the display escape, with a regression test (the hostile case of [inventory.md](inventory.md); confirmed on `main` by a probe); **merged** as #702 (2026-12-09); it also fixed a lone-surrogate crash in `display_statement`. This row listed two points as open in it (a project run has no `StatementEscapes` collector, so which warning says the escape; a fragment's `conflict/1` still passes a merge unescaped): not read again against the merged PR | only for a value with a control or bidi character | nothing | **merged** (#702): `assemble/spdx3/provenance.py` (`build_conflict_annotation`), `_provenance_encoders.py` (`display_statement`'s docstring excludes a statement naming elements by spdxId, and C1 has `ref`), `_display_text.py`, `scripts/licence_sweep/_sweep_sbom.py` (it compares raw values), a new test file under `tests/assemble/` |
-| 8.1a | project metadata: `field_conflicts` holds typed records with the winner and rule; printed as today's `conflict/1` | none, proved | PR 4.2 merged | **no**: `extract/project/_installed_reconcile.py`, `_setuptools_conflicts.py`, `_field_agreement.py`, `core/project.py`, `assemble/spdx3/_document_conflicts.py`, `provenance.py` (step 4's files) |
+| 8.1a | project metadata: `field_conflicts` holds typed records with the winner and rule; printed as today's `conflict/1` | none, proved | PR 4.2 merged (#707) | **built in part** (2026-12-09; [as built](#81a-as-built-the-project-metadata-sites)): a conflict on `name` or `version` is a typed `ConflictRecord` (the one kept `selected` in the slot of the field name, the others `passed-over`, `rule` `source-order`), a conflict on `license` is held as today's candidates; one printer writes `conflict/1` from either. New `core/field_conflict.py` (the holder, the one constructor of a candidate from a claim, the printer; `ConflictCandidate` moved there from `core/project.py`, which is at the size limit); edited: `extract/project/_installed_reconcile.py`, `_setuptools_conflicts.py`, `_field_agreement.py`, `core/project.py`, `assemble/spdx3/_document_conflicts.py`; `provenance.py` is not edited (`build_conflict_annotation` takes the candidates printed, as C1 and C3 still give theirs); two fixture projects, `tests/fixtures/projects/setuptools-conflict/` and `setuptools-installed-conflict/` (8.0a's first; its `dependency-pin-conflict/` still waits) |
 | 8.1b | dependency version: typed records at C3; the several versions of one locked package built as a typed record, not written | none, proved | PR 5.2 merged | **no**: `assemble/spdx3/deps_installed.py`, `deps.py`, `_dep_groups.py`, `extract/lock/_pins.py`, `_document_locked_deps.py` (step 5's files) |
 | 8.1c | licences: C1 writes from step 7's typed `ConflictRecord` | none, proved | PR 7.2 merged (it carries the statements to `build_license_elements`; [agreement-conflict.md](../wiring-step-7/agreement-conflict.md#what-each-site-lacks-for-the-ruled-forms)) | **no**: `assemble/spdx3/deps_license.py`, `_deps_license_files.py`, `src/pitloom/_embed_overlay.py` (step 7's files) |
 | 8.2a | `conflict/2` for project metadata (C2), its records under `Annotation-conflict-<n>` (ruled: Q4; so in 8.2b and 8.2c for theirs); docs page section; CHANGELOG. Ruled for 8.2, placed in the first of the three by this plan: a merge-made candidate's key `fragment` (Q9 b), the `sbom-enrich` `SKILL.md` change (Q11). No `WARNING:` for a fragment's old `conflict/1`: that half of Q9 a is superseded (step 9, Q1) | changes | 8.0a, 8.1a; Q1, Q2 (ruled) | **no** (as 8.1a) |
@@ -126,6 +128,61 @@ The sweep reads the records as data: one record per (input, subject,
 kind, field), its candidates as (value, status, slot, facets), keyed
 so that a moved candidate shows. Which `scripts/content_sweep` modules
 the reader joins was not decided (8.0a).
+
+## 8.1a as built: the project-metadata sites
+
+Built 2026-12-09, output-neutral. A site is one branch that records a
+conflict ([inventory.md](inventory.md#the-sites), C2). Both sites call
+one builder, `source_order_conflict` (`core/field_conflict.py`), and
+every candidate is made by `claim_candidate` there, the one place the
+model change of step 8 Q13 b touches.
+
+| Site | Field | Now | Why |
+| --- | --- | --- | --- |
+| C2-setuptools (`_setuptools_conflicts.py`, `_record`) | `name`, `version` | typed: `setup.py`'s value `selected`, slot the field name; `setup.cfg`'s `passed-over`; `rule` `source-order` | conflict.md, rule 5 (`setup.py` over `setup.cfg`); the two are one statement |
+| C2-setuptools | `license` | left: today's candidates, the one kept first | no status fits (below); its sides' entries are today's strings, not claims (step 7's) |
+| C2-installed (`_installed_reconcile.py`, `_reconcile_conflict_checked_field`) | `version` | typed: the static value `selected`, the installed one `passed-over`, `source-order` | conflict.md, rule 5 (static over installed) |
+| C2-installed | `license` | left, as above | as above |
+| both sites on one field | `version` | one record of three candidates when the second comparison has the winner and rule of the record held last; else the second is held apart | a candidate set is every claim for the field (conflict.md, "Definitions"); no record gets a second winner |
+
+Left as today's candidates at either site, whatever the field: a side
+whose value is no text or whose entry does not keep exactly one claim;
+a claim with a facet a candidate has no place for (`package`, `change`,
+its own `rule` or `value`: step 8 Q13 b, not built); a record that
+`conflict_problems` reports. None was met in the sweep's corpus for
+`name` or `version`.
+
+**Not ruled, so not built: the status of a licence that stands over
+another inside one statement.** The rule is ruled (`source-order`,
+"one declared licence": asserter-licence-points.md). The check refuses
+`selected` in `declared_license` (`selected-in-declared-slot`), and
+`coexisting` is defined as "no rule chose between them". Options:
+A. the one kept `coexisting` in `declared_license`, the other
+`passed-over`, `rule: {"declared_license": "source-order"}` (passes the
+checks as they are; `coexisting` then also means "stands in the declared
+slot", whatever chose it); B. `selected` in `declared_license` (the
+check changes); C. no record of a difference inside one statement
+(against "a difference inside one statement is still recorded"). The
+builder's pick, named as the builder's: A.
+
+Also as today, not decided here: a version stated and empty is a
+candidate with the value `""`; `UNKNOWN` as a version is a candidate
+(value-strength.md reads no placeholder word of a version); `role` is
+written `declared` for every candidate; the `WARNING:` line is not
+written from the record; a record keeps the order met (the winner
+first), not `ordered_conflict`'s; it sets no `element`.
+
+Proof: `content_sweep --project`, `main` at 3fcefee9 against the tree,
+offline: 78 inputs, 312 runs per tree (8 the two allow-listed
+failures), no difference; every saved SBOM, stdout, stderr and exit
+status equal (`diff -r` of the two saved trees; the paths in stdout and
+stderr masked by the sweep). 20 of the runs (5 inputs) hold a
+project-metadata conflict: 16 `version` records of two candidates, 4
+of three, 4 on `name`, and the `license` records of the two new
+fixtures. The sweep ends with status 2: its base-coverage check of
+`authors`, `urls`, `readme`, `keywords`, `requires_python` (the classes
+of PR 4.2) finds no base entry since #707. The scratch inputs were not
+run (no `make_scratch.py` in the repository).
 
 ## Docs, skills, CHANGELOG, catalogue
 
