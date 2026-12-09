@@ -75,19 +75,22 @@ def comment_entries(comment: str) -> dict[tuple[str, str], list[str]]:
     for line in comment.split("\n"):
         for name, prefix in COMMENT_LINES:
             if line.startswith(prefix):
-                body = line[len(prefix) :]
-                starts = list(_ENTRY.finditer(body))
-                for index, match in enumerate(starts):
-                    end = starts[index + 1].start() if index + 1 < len(starts) else None
-                    out.setdefault((name, match.group(1)), []).append(
-                        body[match.end() : end]
-                    )
-                if not starts:
-                    out.setdefault((name, ""), []).append(body)
+                _line_entries(name, line[len(prefix) :], out)
                 break
         else:
             out.setdefault(("other", ""), []).append(line)
     return out
+
+
+def _line_entries(name: str, body: str, out: dict[tuple[str, str], list[str]]) -> None:
+    """Add the entries of the provenance line *name*'s *body* to *out*, by
+    field; a body with no entry under ``(name, "")``."""
+    starts = list(_ENTRY.finditer(body))
+    for index, match in enumerate(starts):
+        end = starts[index + 1].start() if index + 1 < len(starts) else None
+        out.setdefault((name, match.group(1)), []).append(body[match.end() : end])
+    if not starts:
+        out.setdefault((name, ""), []).append(body)
 
 
 def _dump(value: Any) -> str:
