@@ -51,7 +51,11 @@ fixed mapping:
 Labels are matched by their exact spelling. So `project_url.Source` stands
 behind the download location when it is there, `project_url.Homepage`
 behind the home page and, with no `Source`, the download location too; no
-other label gets an entry.
+other label gets an entry. A file read from a PyPI URL is the exception:
+its download location is the URL of the file fetched, with the claim of
+[the download record](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url),
+so `project_url.Source` has no entry there (`Homepage` keeps its own for
+the home page).
 
 A project that states no version gets no `software_packageVersion` (an
 earlier release wrote `unknown`). The document's id is made as before.

@@ -200,7 +200,7 @@ things, in this order of segments:
 | `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub's API, a package index), `card` (a Hub model or dataset card), `repository` (another file of a Hub repository, such as `config.json`). |
 | `Location` | Where in the source: `tensor_infos`, `tokenizer.ggml.scores`, `oid`; a JSON pointer into an API answer, a card's YAML or a JSON file (`#/author`, `#/urls/0/url`). Absent when the field says it. |
 | `Container` | What holds the source: the Hub repository's page for a card or a file of it. |
-| `Asserter` | Who brought the value in: `sbom-tool` (Pitloom measured it), `originator` (the file's own claim), `other-party` (a service), `sbom-author` (the user, who typed it: a Hub model's id kept as its name, `Source: command line \| Kind: config \| Location: target`, or through the library the calling script, `Kind: caller`). |
+| `Asserter` | Who brought the value in: `sbom-tool` (Pitloom measured it), `originator` (the file's own claim), `other-party` (a service), `sbom-author` (the user, who typed it: a Hub model's id kept as its name, `Source: command line \| Kind: config \| Location: target`, or through the library the calling script, `Kind: caller`; a notebook cell's file name changes per kernel, so that label can differ between runs, as for `loom`). |
 | `Method`, `Technique` | What Pitloom did to get it (`derived`, `parsed`) and the named technique. |
 | `Basis` | How sure the fact is: see below. |
 | `Reason` | Only with `Basis: not-measured`: why. |

@@ -53,7 +53,7 @@ After, `API` stands for `Source: Hugging Face Hub API | Kind: registry`,
 
 | Entry | Before (`Field:`) | After |
 | --- | --- | --- |
-| `name` | `model_id` | `API \| Location: #/id \| HUB` when the Hub's answer states that id; else (no answer, or a moved model) the id typed: `Source: command line \| Kind: config \| Location: target \| Asserter: sbom-author \| Basis: declared`, or through the library `Source: <calling script> \| Kind: caller \| ...` (ruling "D", which supersedes Q1 B) |
+| `name` | `model_id` | `API \| Location: #/id \| HUB` when the Hub's answer states that id; else (no answer, or a moved model) the id typed: `Source: command line \| Kind: config \| Location: target \| Asserter: sbom-author \| Basis: declared`, or through the library `Source: <calling script> \| Kind: caller \| ...` (ruling "D", which supersedes Q1 B). Known limit, as for `loom` today: a notebook cell's file name changes per kernel, so the caller label can differ between two runs of one notebook |
 | `description` | `model card` | `CARD \| REPO \| Asserter: originator \| Method: parsed \| Technique: first-paragraph \| Basis: declared`, and `\| Change: cut` over 500 characters |
 | `type_of_model` | `config.json (model_type)` | `Source: config.json \| Kind: repository \| Location: #/model_type \| REPO \| ORIG` |
 | `architecture` | `config.json (architectures)` | the same, `#/architectures/0` |
@@ -156,6 +156,15 @@ dropped:
   ([../wiring-step-4/questions.md](../wiring-step-4/questions.md)); this
   step's plan applies it to these six ([git-and-pypi.md](git-and-pypi.md)).
   Not compared through both trees: read from the tests of each tree.
+- `project_url.Source` of a file read from a PyPI URL (since the merge
+  with PR 707, which writes an entry per URL label used): the package's
+  download location is the file fetched, not that label's URL, so no
+  element holds the value the entry is about. It follows from two
+  rulings together, and no ruling names it alone: step 4, Q8 point 2
+  (owner, 2026-12-08, final): "entries for values the SBOM does not hold
+  are dropped"; and step 6, Q6, ruled C (owner, 2026-12-09): "On the PyPI
+  address route ... `software_downloadLocation` is the exact file URL
+  fetched". `project_url.Homepage` keeps its entry for the home page.
 - At `minimal`: none. Plain reads of the card and of a JSON file were
   dropped before too (the label `Hugging Face Hub` was transparent) and
   are dropped after (kinds `card`, `repository`, Q7 A); the comparison
@@ -185,6 +194,14 @@ the merged document's own record by its id
 (`_run_record_merge.RunReach.own`); two records of one namespace were
 ordered by id alone, which the new settings exposed
 (`tests/core/test_fragments_merge_ids.py`).
+
+## History of the branch
+
+Commit 4229d67d ("Write the Hub route's provenance keys singular")
+renamed `datasets`, `originators` and `hyperparameters.<key>` on the Hub
+route as well as `extra_lists`; the merge eaf27b56 reverted the first
+three, which the model readers' pull request (717) renames at their
+shared place. The branch writes `extra_list.<key>` alone singular.
 
 ## Owner questions, as ruled (2026-12-09)
 

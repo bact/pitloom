@@ -8,10 +8,10 @@
 
 Each part has one source (the API answer, the card, the tokenizer's file),
 so each has its own claim and its own entry, under ``extra_data.<key>`` or
-``extra_lists.<key>``.
+``extra_list.<key>`` (a key is singular).
 
 Parts with no claim here: ``hf.url``, which Pitloom composes from the id
-(its run-record default needs a technique not registered yet), and
+(its run-record default is ruled and not built yet), and
 ``hf.license_name`` and ``hf.license_raw``, whose claims are the licence's
 (their entries keep today's form). As every table holds ``hf.url``,
 every table keeps today's one entry beside its parts' (:func:`table_entry`).

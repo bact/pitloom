@@ -194,7 +194,9 @@ of the run record, and the reason is `over-` and its name
 (`over-hub-timeout`), as for a size limit
 ([flip-rulings.md](wiring-step-2/flip-rulings.md#names-and-words-of-the-run-record),
 O-17). Read, not ruled: the class of such a reason is `limit`, as
-`download-timeout`'s is. Not built.
+`download-timeout`'s is. Built for the Hub's API request
+(`extract/remote/_hub_api.py`, a source outcome `failed`); the retirement
+of `download-timeout` (the message catalogue's code) is not built.
 
 ## Ruled 2026-12-08: two reasons for a source that cannot be read as it is
 
@@ -272,8 +274,8 @@ The classes of both were ruled on 2026-12-09
 ([below](#ruled-2026-12-09-the-class-names-and-three-classes)). The same ruling (Q4) adds the run-record setting `hub_access`
 (`on`, `off` for `HF_HUB_OFFLINE`, `endpoint-refused` for a refused
 `HF_ENDPOINT`), at which no reason on an element points, as for
-`network_access`. The three reasons are in `src/pitloom/core/claim/`
-(`_vocab.py`) and written by the Hub route; `hub_access` is not built
+`network_access`. The two reasons are in `src/pitloom/core/claim/`
+(`_vocab.py`), with `over-hub-timeout`, and written by the Hub route; `hub_access` is not built
 (ruled 2026-12-09, "B": written only in a run that asks the Hub).
 
 ## Ruled 2026-12-09: the reason class is written
