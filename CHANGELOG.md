@@ -112,6 +112,11 @@ and this project adheres to
   form `\u007c`, `\` as `\\`, end spaces as `\uXXXX`; JSON keeps the name ([#736])
 - A credential in a requirement whose password holds `|` or `\` is found and
   masked in provenance ([#736])
+- A dependency's attribution text no longer says "Fetched from AUTHORS" unless
+  fetched: a fetched file is a claim, a failed fetch an outcome ([#739])
+- A credential in a dependency's repository URL is masked in its composed
+  attribution text and its provenance ([#739])
+- A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -131,6 +136,7 @@ and this project adheres to
 [#733]: https://github.com/bact/pitloom/pull/733
 [#734]: https://github.com/bact/pitloom/pull/734
 [#736]: https://github.com/bact/pitloom/pull/736
+[#739]: https://github.com/bact/pitloom/pull/739
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

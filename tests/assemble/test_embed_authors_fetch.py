@@ -28,7 +28,7 @@ from urllib.error import URLError
 
 import pytest
 
-from pitloom.assemble.spdx3 import deps_originator
+from pitloom.assemble.spdx3._deps_authors_file import resolve_remote_authors_file
 from tests.assemble.conftest import _FakeMetadata
 from tests.assemble.embed_surfaces_shared import RUNNERS, config_toml
 
@@ -49,15 +49,13 @@ class _Response:
         return b"Jane Doe\n"
 
 
-# The memoised fetch has no public reset.
-# pylint: disable=protected-access
 @pytest.fixture(autouse=True)
 def _fresh_authors_cache() -> Iterator[None]:
     """The fetch is memoised per process: a hit from an earlier test would
     hide a fetch that should have happened."""
-    deps_originator._resolve_remote_authors_file.cache_clear()
+    resolve_remote_authors_file.cache_clear()
     yield
-    deps_originator._resolve_remote_authors_file.cache_clear()
+    resolve_remote_authors_file.cache_clear()
 
 
 @pytest.fixture(name="requests")
