@@ -26,7 +26,7 @@ run's unless they say otherwise.
 ## The outcome sweep
 
 `python scripts/content_sweep --outcome --base MAIN --head TREE --out OUT`:
-45 cases (8 M, 16 F, 11 E, 3 other failures, 7 controls), each as `loom
+45 cases (8 M, 16 F, 11 E, 3 other failures, 7 models read whole), each as `loom
 model FILE` in a child process under each tree, in both provenance forms
 (`annotation`, `comment`), `detail` `full`. A limit case lowers the limit
 in the child (the same patch on both trees) and reads a small fixture; a
@@ -56,10 +56,16 @@ lost every record.
 | F | 32 | 140 | 0 |
 | E | 22 | 66 | 0 |
 | other | 6 | 18 | 0 |
-| control | 14 | 28 | 0 |
+| control (whole model, `main` against this tree) | 14 | 28 | 0 |
 
-A control (a model read whole) differs in the two settings only: 14 runs,
-28 records, all `setting-added`. The sweep fails (exit 2) when a class
+The group the code names `control` is no control: it is a model read
+whole, no limit reached, compared `main` against this tree, and it
+differs in the two settings only (14 runs, 28 records, all
+`setting-added`). The true controls, run on 2026-12-09 after the fix
+round with `--same-tree`: `main` 51f218ee against itself on the seven
+whole-model cases (14 runs, 0 records differ), and this tree against
+itself on every case (90 runs, 0 records differ; exit 2 only because
+the guard below finds no difference of any class). The sweep fails (exit 2) when a class
 has no difference in a whole run, so a class that stopped matching is
 not read as "nothing changed". Each class has a counter-example in
 `test_content_sweep_outcome.py` that must stay `unexplained` (a wrong
