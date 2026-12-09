@@ -6,7 +6,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 3: the proof of PR 3.4 (limits and failures)
+# Wiring step 3: the proof of row 3.4, #728 (limits and failures)
 
 See also: [limits-built.md](limits-built.md) (what was measured and
 built, the open questions), [pull-requests.md](pull-requests.md) (the
@@ -14,9 +14,14 @@ proof the plan asks for), `scripts/content_sweep/_cs_outcome_*.py` (the
 outcome sweep), `tests/scripts/test_content_sweep_outcome*.py` (its
 tests), [content-facts-sweep.md](../../../implementation/content-facts-sweep.md).
 
-Everything below was run once, on 2026-12-09, Linux, Python 3.13, one
-session; base: `main` 1a8691d6 (its `src` as `git archive` gives it),
-head: the tree of the pull request after merging that `main`.
+The two sweeps below were run twice on 2026-12-09: first on Linux,
+Python 3.13, base `main` 1a8691d6; then, after the merge of `main`
+58205a29 (the dependency claims, whose `partial` this pull request
+shares) and the fix round (an I/O error wrapped by a reader, the `Note`
+form), on macOS, Python 3.10, base `main` 58205a29 (its `src` as `git
+archive` gives it), head: this tree. Both runs gave the counts below;
+the `Note` quoted is the second run's. The other gates are the first
+run's unless they say otherwise.
 
 ## The outcome sweep
 
@@ -73,7 +78,7 @@ corpus, `model-gguf-array-over-bound` (a GGUF file over the real bound
 of 4194304 skipped elements), in its four configurations:
 
 ```text
-Outcome: partial | Reason: over-reader-field-limit | Note: GGUF skipped element, limit 4194304 elements
+Outcome: partial | Reason: over-reader-field-limit | Note: GGUF skipped element, element limit 4194304
 Source: big.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: not-measured | Reason: over-reader-field-limit
 ```
 
@@ -84,16 +89,35 @@ Source: big.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: s
   limit and one byte more).
 - The limits and failures with no case: the two decimal limits of M7,
   the nesting bound of F10, a missing or unusable library, an I/O error
-  during the read (unit tests of `failure_of` hold the last three).
+  during the read (unit tests of `failure_of` hold the last three; the
+  I/O error also through the real GGUF and Safetensors readers, their
+  loader patched to raise `PermissionError`).
 - The routes that are not `loom model` on one local file: the wheel scan
   and the project scan are held by unit tests and manual checks 17 and
   22; a Git URL and the hook by the shared code path only.
-- Windows and macOS: Linux only. Read as Windows would run them: the new
+- Windows: not run (the sweeps ran on Linux, then macOS). Read as Windows would run them: the new
   tests name a model by a shown name where a message is compared (no
   drive colon), write bytes, and build no POSIX path; nothing was run.
 - A record of a field no case reaches.
 
 ## The other gates
+
+After the merge of `main` 58205a29 and the fix round (macOS, Python
+3.10, one run each):
+
+- Tests: the same folders and top-level files, the four top-level and six
+  folder files that hold a `network` test left out by name, `-n 2`, `-m
+  "not network"`: 35033 passed, 97 skipped, 0 failed.
+- Branch and line coverage of the 27 `src` files changed against `main`:
+  100%.
+- Every CI linter with CI's command (ruff format and check, flake8,
+  pylint with `tests/*/`, mypy, pyright, pyrefly, bandit on
+  `src/pitloom`): exit 0; the message inventory and reference checks:
+  exit 0.
+- The new regression tests (an I/O error wrapped by a reader, the two
+  `partial` writers) fail on the tree before the fix.
+
+The first run (Linux, Python 3.13, base `main` 1a8691d6):
 
 - Tests: every top-level `tests/test_*.py` and `tests/assemble`,
   `tests/extract`, `tests/core`, `tests/cli`, `tests/export`,

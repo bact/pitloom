@@ -63,7 +63,7 @@ NOT_PROVED = (
     "the routes that are not `loom model` on one local file (a project "
     "scan, a wheel, a Git URL, the Hub, the hook, the library): the unit "
     "tests hold them",
-    "Windows and macOS: the sweep was run on Linux only",
+    "any other operating system than the one this sweep ran on",
     "any record of a field no case reaches",
 )
 

@@ -248,7 +248,7 @@ after   "source_outcome": ["Source: Hugging Face Hub API | Kind: registry | Outc
 ```text
 before  description: Source: Hugging Face Hub | Field: model card   (value cut at 500, nothing said)
 after   description: ... | Technique: first-paragraph | Change: cut | ...
-        "source_outcome": ["Source: README.md | Kind: card | Container: ... | Outcome: partial | Reason: over-reader-field-limit | Note: description, limit 500 characters"]
+        "source_outcome": ["Source: README.md | Kind: card | Container: ... | Outcome: partial | Reason: over-reader-field-limit | Note: description, character limit 500"]
 ```
 
 **(i) A lookup not made** (manydatasets run; each of the 7):

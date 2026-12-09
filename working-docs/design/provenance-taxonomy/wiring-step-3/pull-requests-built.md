@@ -13,7 +13,7 @@ report on, split from it to keep it within its size),
 [output-change.md](output-change.md) (PR 3.3), [claims.md](claims.md),
 [locations.md](locations.md),
 [limits-built.md](limits-built.md) and
-[limits-built-proof.md](limits-built-proof.md) (PR 3.4, in review).
+[limits-built-proof.md](limits-built-proof.md) (row 3.4, #728, in review).
 
 Keys in this page are in their plural form, as written then; PR 3.3 makes
 them singular.

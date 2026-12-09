@@ -128,18 +128,15 @@ def _cycle() -> Exception:
 
 
 def _wrapped(cause: Exception, *, chained: bool = True) -> ValueError:
-    """*cause* re-raised as a reader does: ``raise ValueError(...) from``
-    it, or (``chained=False``) only while handling it."""
-    try:
-        try:
-            raise cause
-        # pylint: disable-next=broad-exception-caught
-        except Exception as exc:
-            if chained:
-                raise ValueError(f"Failed to read: {exc}") from exc
-            raise ValueError(f"Failed to read: {exc}")  # noqa: B904
-    except ValueError as wrapper:
-        return wrapper
+    """*cause* wrapped as a reader re-raises it: ``raise ValueError(...)
+    from`` it (``__cause__``), or (``chained=False``) a ``raise`` while
+    handling it (``__context__`` only)."""
+    wrapper = ValueError(f"Failed to read: {cause}")
+    if chained:
+        wrapper.__cause__ = cause
+    else:
+        wrapper.__context__ = cause
+    return wrapper
 
 
 _NOT_THERE = ModuleNotFoundError("No module named 'gguf'", name="gguf")

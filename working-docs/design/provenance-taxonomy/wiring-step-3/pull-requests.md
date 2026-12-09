@@ -247,7 +247,7 @@ full.
 
 Before it: OP2, OP6 and OP8 answered (2026-12-09).
 
-**State (2026-12-09):** built, in review as a draft pull request (728): what
+**State (2026-12-09):** built, in review as a draft pull request (#728): what
 was measured and built, with the open questions, in
 [limits-built.md](limits-built.md); the proof in
 [limits-built-proof.md](limits-built-proof.md).

@@ -237,7 +237,7 @@ def _check_args(args: argparse.Namespace) -> list[str]:
         problems.append("--remote goes with neither --project nor --network")
     if args.dependencies and (args.remote or args.project):
         problems.append("--dependencies goes with neither --remote nor --project")
-    if args.outcome and (args.remote or args.project or args.dependencies):
+    if args.outcome and any((args.remote, args.project, args.dependencies)):
         problems.append("--outcome goes with no other sweep mode")
     if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
         problems.append(f"--out: {args.out} is not an empty folder")
