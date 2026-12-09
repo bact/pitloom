@@ -57,19 +57,34 @@ def _last_part(path: PurePath) -> str:
     return NAMELESS if name in ("", ".", "..") else name
 
 
+def _opened(path: str | os.PathLike[str]) -> str | os.PathLike[str]:
+    """*path* with a ``..`` part resolved through symbolic links, as the
+    OS opens it; as given with no ``..`` part, or when it cannot be
+    resolved (a NUL, no current directory)."""
+    if ".." not in PurePath(path).parts:
+        return path
+    try:
+        return os.path.realpath(path)
+    except (OSError, ValueError):
+        return path
+
+
 def source_path(path: str | os.PathLike[str], root: PurePath | None) -> str:
     """*path* as a provenance ``Source`` names it. Never raises.
 
     The text is NFC. Below *root* (or *root* itself: :data:`NAMELESS`):
     the parts below it, each spelt as its directory lists it, joined with
-    ``/``. The root is
-    matched as an ID registry path key matches its own
-    (:func:`~pitloom.core.path_below.below_root`): *path* made absolute
-    from the current directory and ``..`` collapsed lexically, the root
-    found by spelling or by file identity, else through
-    ``os.path.realpath``. Anywhere else (another drive or share, a ``..``
-    leaving the root, no *root*): the file's name alone.
+    ``/``. A *path* with a ``..`` part is first resolved as the OS opens
+    it (``os.path.realpath``: a ``..`` after a symbolic link leaves the
+    link's target, not the link's directory), so the file named is the
+    file read. The root is then matched as an ID registry path key matches
+    its own (:func:`~pitloom.core.path_below.below_root`): *path* made
+    absolute from the current directory, the root found by spelling or by
+    file identity, else through ``os.path.realpath``. Anywhere else
+    (another drive or share, a ``..`` leaving the root, no *root*): the
+    file's name alone.
     """
+    path = _opened(path)
     found = None if root is None else below_root(root, path)
     if found is not None:
         ancestor, parts = found

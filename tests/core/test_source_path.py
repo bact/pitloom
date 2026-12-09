@@ -24,6 +24,7 @@ from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 
 import pytest
 
+from pitloom._loom_caller import cwd_relative_label
 from pitloom.core import file_identity
 from pitloom.core import source_path as sp
 from pitloom.core.path_below import below
@@ -278,3 +279,44 @@ def test_no_current_directory_gives_the_name(
 def test_a_name_no_file_can_have_is_still_named(root: Path) -> None:
     """A NUL in the path cannot be resolved: outside, by its name."""
     assert source_path(root.parent / "x" / "a\0b", PurePath(root)) == "a\0b"
+
+
+@pytest.fixture(name="witness")
+def witness_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The current directory with ``dsroot/ds.json``, ``in/ds.json`` (two
+    files) and ``in/lnk``, a link to ``dsroot/elsewhere``: the OS opens
+    ``in/lnk/../ds.json`` as ``dsroot/ds.json``. Skips with no symlinks."""
+    (tmp_path / "dsroot" / "elsewhere").mkdir(parents=True)
+    (tmp_path / "in").mkdir()
+    (tmp_path / "dsroot" / "ds.json").write_bytes(b"read")
+    (tmp_path / "in" / "ds.json").write_bytes(b"other")
+    try:
+        (tmp_path / "in" / "lnk").symlink_to(
+            tmp_path / "dsroot" / "elsewhere", target_is_directory=True
+        )
+    except OSError:
+        pytest.skip("symbolic links unavailable")
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+def test_a_parent_step_after_a_link_names_the_file_read(witness: Path) -> None:
+    """A ``..`` after a symbolic link leaves the link's target: the name
+    is of the file the OS opens, not of its lexical neighbour."""
+    typed = os.path.join("in", "lnk", "..", "ds.json")
+    assert Path(typed).read_bytes() == b"read"
+    root = PurePath(os.path.realpath(witness))
+    assert source_path(typed, root) == "dsroot/ds.json"
+    assert source_path(witness / typed, root) == "dsroot/ds.json"
+    assert single_file_source(typed) == "dsroot/ds.json"
+    assert source_path(typed, PurePath(root, "in")) == "ds.json"  # outside
+
+
+def test_the_loom_label_agrees_on_a_parent_step_after_a_link(witness: Path) -> None:
+    """Two builders of one name: the ``loom`` label and this helper."""
+    for typed in (
+        os.path.join("in", "lnk", "..", "ds.json"),
+        str(witness / "in" / "lnk" / ".." / "ds.json"),
+        os.path.join("in", "..", "dsroot", "ds.json"),
+    ):
+        assert single_file_source(typed) == cwd_relative_label(typed)

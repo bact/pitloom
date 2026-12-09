@@ -109,8 +109,10 @@ so `project_relative_or_fallback` never sees `../x` from those routes.
 
 `pitloom.core.source_path.source_path(path, root)`:
 
-1. Anchor: `path` made absolute from the current directory, `..` collapsed
-   lexically (`pitloom.core.path_below.anchored`).
+1. Anchor: a `path` with a `..` part is resolved with `realpath` (as the
+   OS opens it; a registry path key does not take this step); then made
+   absolute from the current directory, `..` collapsed lexically
+   (`pitloom.core.path_below.anchored`).
 2. Inside: the anchored path, else its `realpath`, has `root` as an
    ancestor by spelling or by `(st_dev, st_ino)`.
 3. Inside: the parts below the root, each as its directory lists it,
@@ -137,11 +139,14 @@ rule with its own pinned tests (`tests/core/test_loom_caller_labels.py`):
 | Input (cwd is `link` -> `real`) | `cwd_relative_label` | `single_file_source` |
 | --- | --- | --- |
 | `<abs>/link/sub/x` (through the link) | `x` (lexical: not below the real cwd) | `sub/x` (identity) |
-| `sub/deep/../y`, `deep` a link out of the cwd | `y` (resolved as the OS opens it) | `sub/y` (lexical `..`) |
+| `sub/deep/../y`, `deep` a link out of the cwd | `y` (resolved as the OS opens it) | `y` (the same: a path with a `..` part is resolved with `realpath` first, so the file named is the file read; `tests/core/test_source_path.py::test_a_parent_step_after_a_link_names_the_file_read`) |
 | `DATA/t.txt` typed for `data/t.txt` | `DATA/t.txt` | `data/t.txt` |
 
 So a Croissant file named through `loom.add_dataset(croissant=...)` and
-the same file through `read_croissant()` can differ in those three cases.
+the same file through `read_croissant()` can differ in the first and the
+third case, and in Unicode form: `source_path` writes NFC,
+`cwd_relative_label` the text as given (RAN by the review:
+`loom.add_dataset(croissant=<NFD name>)` writes NFD).
 Moving `cwd_relative_label` onto `source_path` reverses pinned behaviour:
 it needs the owner's word and a before/after sweep, and is not done.
 
@@ -245,7 +250,9 @@ documented"). `Listed` says what the directory lists, no more.
 
 ## Not built (later steps)
 
-- `cwd_relative_label` onto `source_path` (see "What differs").
+- **Open item: move `cwd_relative_label` onto the shared helper**
+  (`source_path`), so the `loom` route writes NFC and the on-disk spelling
+  too (see "What differs"). Not built here.
 - `project_relative_or_fallback` made to refuse `..`, a drive-relative or
   rooted-without-drive path and `""` (needs the registry-key before/after:
   `keys.py:365`).
