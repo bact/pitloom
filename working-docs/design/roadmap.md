@@ -74,7 +74,8 @@ review before each release tag. See
   with its answers (#710). Not on
   `main`: the rest of step 3; the rest of step 6 (PR 6.0, 6.2, 6.3); any
   PR of step 7; step 4 PR 4.2; the output change of step 5; the rest of
-  step 8; step 9. Start from
+  step 8; step 9. The model on one page:
+  [summary.md](provenance-taxonomy/summary.md). Start from
   [content-facts.md](provenance-taxonomy/wiring-step-2/content-facts.md)
   (the step table), then
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md); ids change
