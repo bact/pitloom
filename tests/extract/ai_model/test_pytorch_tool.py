@@ -57,21 +57,45 @@ def test_fickling_without_distribution_metadata_is_named_alone(
 
 
 @pytest.mark.parametrize("raw", [False, True], ids=["archive", "raw-pickle"])
-def test_a_failure_to_name_the_tool_is_not_a_failure_of_the_read(
+def test_metadata_that_cannot_be_opened_names_the_tool_alone(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     raw: bool,
 ) -> None:
-    """The distribution metadata of fickling that cannot be read is its own
-    error: no "member unreadable" warning, no "failed to read the file"."""
+    """The distribution metadata of fickling that cannot be opened is a
+    version not read: the name alone, nothing said, the file read."""
     pytest.importorskip("fickling.fickle")
 
     def unreadable(name: str) -> str:
         raise OSError(f"cannot read the metadata of {name}")
 
     monkeypatch.setattr(installed_tool, "version", unreadable)
-    with pytest.raises(OSError, match="cannot read the metadata of fickling"):
+    seen = spy_claims(monkeypatch)
+    if raw:
+        _raw_pickle(tmp_path)
+    else:
+        read_pytorch(_PT)
+    assert claim_of(seen, "type_of_model").tool == "fickling"
+    assert caplog.records == []
+
+
+@pytest.mark.parametrize("raw", [False, True], ids=["archive", "raw-pickle"])
+def test_a_failure_to_name_the_tool_is_not_a_failure_of_the_read(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    raw: bool,
+) -> None:
+    """An error of the lookup that is no unreadable version is its own
+    error: no "member unreadable" warning, no "failed to read the file"."""
+    pytest.importorskip("fickling.fickle")
+
+    def broken(name: str) -> str:
+        raise ValueError(f"cannot name {name}")
+
+    monkeypatch.setattr(installed_tool, "version", broken)
+    with pytest.raises(ValueError, match="cannot name fickling"):
         if raw:
             _raw_pickle(tmp_path)
         else:

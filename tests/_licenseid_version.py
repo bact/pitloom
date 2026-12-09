@@ -17,7 +17,7 @@ from collections.abc import Iterator
 from importlib.metadata import PackageNotFoundError
 from unittest import mock
 
-from pitloom.extract import _licenseid_tool as tool_mod
+from pitloom.core import installed_tool as tool_mod
 
 #: What the lookup of a version can give when it cannot be read: each
 #: error the reader names (``importlib.metadata.version`` raises the
