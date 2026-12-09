@@ -247,6 +247,11 @@ full.
 
 Before it: OP2, OP6 and OP8 answered (2026-12-09).
 
+**State (2026-12-09):** built, in review as a draft pull request: what
+was measured and built, with the open questions, in
+[limits-built.md](limits-built.md); the proof in
+[limits-built-proof.md](limits-built-proof.md).
+
 - The run record lists `reader_field_limit` and `reader_model_limit`,
   value `fixed` (ruled; snake_case by O-14).
 - M1 to M8. Read from the plan of PR 2.4

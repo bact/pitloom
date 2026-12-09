@@ -163,16 +163,15 @@ def test_the_extract_limit_and_a_reader_s_limit_are_told_apart(
         cap = Cap(10, "byte", "max-model-extract-bytes", setting=setting)
         _reading(monkeypatch, ModelOverCap(cap, member="data.pkl"))
         with caplog.at_level(logging.WARNING):
-            found += read_model_file(path).source_outcome
+            found += read_model_file(path, shown=_NAME).source_outcome
     assert found == [
         *_outcome("refused", "over-model-extract-size"),
         *_outcome("refused", _MODEL, "max model extract bytes, limit 10 B"),
     ]
     assert _codes(caplog) == ["over-cap/model-extract-size", "over-cap/" + _MODEL[5:]]
-    assert [r.getMessage().partition(":")[0] for r in caplog.records] == [
-        f"FORMAT=safetensors FILE={path}"
-    ] * 2  # the member is named after the file, before the second colon
-    assert all(":data.pkl: larger" in r.getMessage() for r in caplog.records)
+    # The member is named after the file (a shown name: no drive colon).
+    start = f"FORMAT=safetensors FILE={_NAME}:data.pkl: larger than the 10-byte "
+    assert all(r.getMessage().startswith(start) for r in caplog.records)
 
 
 def test_a_refusal_in_a_wheel_names_the_member_and_the_wheel(tmp_path: Path) -> None:

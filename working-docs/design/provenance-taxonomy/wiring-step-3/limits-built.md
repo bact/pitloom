@@ -118,7 +118,7 @@ Sorted when built, as [limits.md](limits.md) leaves it. One function
 | a `ModelLimitExceeded` | as E1 to E11 | the one its raise site names | each of the 11 sites passes it |
 | an `ImportError`, the library not installed | `[library-missing]` | `tool-missing` | the code maps to it already (`CATALOGUE_TO_REASON`) |
 | an `ImportError`, the library present and failing to import | `[library-unusable]` | `tool-incompatible`, `Note: <module>` | the ruled meaning of the word |
-| an `OSError` | `failed to extract metadata; ...` `[model-unreadable]` | `file-unreadable` | "a permission or I/O error" ([../reason.md](../reason.md)) |
+| an `OSError` with an `errno` | `failed to extract metadata; ...` `[model-unreadable]` | `file-unreadable` | "a permission or I/O error" ([../reason.md](../reason.md)); `h5py` raises a bare `OSError` (no `errno`) for a damaged file, which falls to the last row |
 | any error with a `formats.UnsupportedVersion` in its causes | `[model-unreadable]` | `format-unsupported` | measured: `other-gguf-version-1` (`GGUF version 1 is not supported`) |
 | any other error | `[model-unreadable]` | `source-malformed` | measured: `other-safetensors-truncated` (`invalid header length`) |
 
@@ -147,6 +147,18 @@ own (question 1 below).
   `over-model-extract-size` and no `Note` (its value is in the run
   record); a reader's limit has the `Note` because its setting says only
   `fixed`.
+- F8: the warning was logged by `core/dataset_names.py`, a logger the
+  scanner does not relay, so the scan never saw the limit; the reader
+  now passes its own logger (`distinct_datasets(..., say_on=)`), and the
+  line names the model as every other relayed one does
+  (`FORMAT=gguf FILE=...`, as before).
+- F7: the one helper (`parameter_count.derived_parameter_count`) serves
+  Safetensors, ONNX and PT2, so each gets the `not-measured` claim.
+- Each variant has one line of its own (the catalogue lets no two
+  entries share a template): the family's words, the cap's name in a
+  field `reader_cap`; the model limit's line ends `metadata not read`.
+- The relay moved to `extract/_scanner_messages.relog_reader_records`
+  (it returns the limits reached); `scanner.py` stays under its size.
 - `partial` is a whole value of the outcome list and a word of the
   no-claim reason `partial-notice` (provisional): rule 2 of the README
   reports it, and it is let through in `SHARED_WORDS` (question 5).
@@ -167,10 +179,13 @@ lists them with an example.
 | 7 | The Hub route reaches three of the same limits (name, parameter count, originators) and writes no record yet (step 6) | `loom model hf:...` with a name over 1024 characters | its lines keep the bare `[over-cap]` until step 6, so that a variant code always means a record (O-12) | yes (bare) |
 | 8 | Two limits in one file: one record, both in `Note` | F1 and F10 on one GGUF file | `Note: <first>; <second>` | yes |
 | 9 | `tool-missing`: no `Note` naming the library (ruled only for `tool-incompatible`) | `Reason: tool-missing` | add `Note: <module>` | no |
+| 10 | A name a model brings in (base model, dataset, dataset creator, originator, supplier) is cut when the SBOM is assembled, after the read: bare `[over-cap]`, no record | a GGUF `general.base_model.0.name` over 1024 characters | a record `partial` there too, once the assembly can reach the model's outcomes | no (bare) |
+| 11 | A limit reached before the read failed: the line is said, the one record is the failure's | a label over 4096 bytes, then a truncated file | keep one record (`failed`); the limit is on stderr only | yes |
 
 ## Not measured
 
 - M7's decimal limits, F10's nesting bound, the two library rows and the
   `OSError` row: read in the code and held by unit tests, not run
   through the command line.
-- Windows and macOS: nothing here was run on either.
+- Windows and macOS: nothing here was run on either (a dry-run reading
+  only: [limits-built-proof.md](limits-built-proof.md)).

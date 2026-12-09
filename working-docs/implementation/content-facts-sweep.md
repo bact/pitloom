@@ -16,7 +16,9 @@ See also: [wiring-step-2/content-facts.md](../design/provenance-taxonomy/wiring-
 [content-facts-sweep-flip.md](content-facts-sweep-flip.md) (the reading of
 the claim form, and the run of PR 2.3b),
 [project-metadata-sweep.md](project-metadata-sweep.md) (`--project`),
-[remote-routes-sweep.md](remote-routes-sweep.md) (`--remote`).
+[remote-routes-sweep.md](remote-routes-sweep.md) (`--remote`),
+[limits-built-proof.md](../design/provenance-taxonomy/wiring-step-3/limits-built-proof.md)
+(`--outcome`: the model readers' limits and failures, and its run).
 
 **Status:** built (pull request 2.1 of the plan; `--network`, which reaches
 W5 and W9, added after). It changes no behaviour of Pitloom. First run, `main` 4f83029c against the tree of 68625cca,

@@ -61,7 +61,7 @@ _MERGED = "decoder_model_merged.onnx"
 _TOO_DEEP = struct.pack("<IQ", ARRAY, 1) * 4 + struct.pack("<IQ", UINT8, 1) + b"\0"
 _PARTIAL_WARNING = (
     "larger than the 4-level GGUF-array-nesting cap; deep length as declared; "
-    "later fields and the tensor shapes not read [over-cap]"
+    "later fields and the tensor shapes not read [over-cap/reader-field-limit]"
 )
 
 
@@ -207,7 +207,7 @@ def test_issue_514_on_every_route(
     expected = {"Gemma shape": False, "Partly read": True}
     assert _truncated(sboms) == (expected if route in _MODEL_ROUTES else {})
     warnings = stderr_warnings(capsys.readouterr().err)
-    assert [w for w in warnings if "[over-cap]" in w] == [
+    assert [w for w in warnings if "[over-cap" in w] == [
         w for w in warnings if w.endswith(_PARTIAL_WARNING)
     ]
     assert len([w for w in warnings if w.endswith(_PARTIAL_WARNING)]) == 1
