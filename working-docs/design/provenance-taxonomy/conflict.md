@@ -105,10 +105,21 @@ the candidate, as `rule` (an eligibility rule such as `not-comparable`)
 or `reason` (the no-claim reason of the source that named it,
 [reason.md](reason.md)), never both. `note` is free text.
 
+Since (owner, 2026-12-09, step 8 Q13-b: A): on a candidate `rule` and
+`reason` always mean the claim's own (the rule by which its value was
+arrived at, such as `variant-default`; the no-claim reason of its
+source). The "as `rule`" wording above is superseded: the shut-out
+rule (`not-comparable`) sits under its own candidate key
+`eligibility_rule` (one-line form `Eligibility-Rule`). Ruled, not
+built (`CANDIDATE_OWN_KEYS` is unchanged). Open, not ruled: whether
+`eligibility_rule` and a `reason` may stand together. The candidate
+also holds its `Claim` in the model (step 8 Q13, option b; the record stays flat).
+
 **Ruled (owner, 2026-12-08): a value that names no licence**
 (`BSD License`) beside a licence file: the declared licence holds only
 the real licence from the file. The value is kept only in the conflict
-record, as written, `passed-over` with rule `not-comparable`. No
+record, as written, `passed-over` with rule `not-comparable` (since
+2026-12-09 the key is `eligibility_rule`, above). No
 `LicenseRef-` is made for it.
 
 **Ruled (owner, 2026-12-08): why nothing is concluded** is one value on

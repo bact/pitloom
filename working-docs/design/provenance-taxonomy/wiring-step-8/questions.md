@@ -18,8 +18,9 @@ See also: [conflicts.md](conflicts.md) (the plan),
 the size limit).
 
 Status (2026-12-09): twelve questions are ruled; one more,
-[step 8 Q13](questions-7-to-12.md#step-8-q13-what-a-candidate-holds-of-its-claim-open),
-was opened 2026-12-09 by PR 714 and is open. The twelve are ruled (owner,
+[step 8 Q13](questions-7-to-12.md#step-8-q13-what-a-candidate-holds-of-its-claim-ruled),
+was opened 2026-12-09 by PR 714 and is ruled (b, then A, 2026-12-09;
+ruled, not built). The twelve are ruled (owner,
 2026-12-09): Q1 to Q6 here, Q7 to Q12 in
 [questions-7-to-12.md](questions-7-to-12.md). Each ruling is under its
 question, with the options not chosen; what this session reads into a
