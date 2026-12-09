@@ -73,16 +73,21 @@ class _Run:
         self.reference: Records | None = reference
         self.minimal = run.endswith("-minimal")
         self.found: list[Finding] = []
-        #: The head keys a base entry was matched to.
+        #: The head keys a base entry was matched to: each matches one.
         self.matched: set[Key] = set()
+        #: The reference's keys a base entry left out of a comment used.
+        self.used: set[Key] = set()
         #: The elements with an explained entry of a statement.
         self.explained: set[str] = set()
         keys = set(self.base) | set(self.head)
         self.diff = sorted(k for k in keys if self.base.get(k) != self.head.get(k))
-        self.refused = any(
-            key[0] == "stderr" and key not in self.base and r.is_refusal(key[2])
+        #: The head's new refusal lines.
+        self.refusals = [
+            key[2]
             for key in self.diff
-        )
+            if key[0] == "stderr" and key not in self.base and r.is_refusal(key[2])
+        ]
+        self.refused = bool(self.refusals)
 
     def add(self, cls: str, key: Key, detail: str, head_key: Key | None = None) -> None:
         """Record the difference at *key* (its head side at *head_key*
@@ -116,9 +121,14 @@ class _Run:
     def new_claims(
         self, element: str, part: str, fld: str, prefix: bool = False
     ) -> list[tuple[Key, dict[str, Any]]]:
-        """The head's claims of :meth:`claims` that the base lacks."""
+        """The head's claims of :meth:`claims` that the base lacks and no
+        base entry was matched to yet."""
         found = self.claims(self.head, element, part, fld, prefix)
-        return [(key, claim) for key, claim in found if key not in self.base]
+        return [
+            (key, claim)
+            for key, claim in found
+            if key not in self.base and key not in self.matched
+        ]
 
     def written(self, element: str, fld: str) -> bool:
         """Whether the head writes an entry of *fld* on *element*."""
@@ -155,23 +165,41 @@ class _Run:
             self.add(r.DROPPED, key, "entry dropped")
 
     def _list_table(self, key: Key) -> None:
-        """The list table's one entry gone: each part has its own."""
+        """The list table's one entry gone: each part has its own, of the
+        part's own source; where transparent claims are left out, every
+        part of the reference's that the head lacks is transparent."""
         element, part, _ = key
-        parts = self.new_claims(element, LEGACY[part], r.LIST_PARTS, prefix=True)
-        if parts:
+        parts = [
+            (k, claim)
+            for k, claim in self.new_claims(element, LEGACY[part], r.LIST_PARTS, True)
+            if r.part_source(_field(k[2]), claim)
+        ]
+        held = {_field(k[2]) for k, _ in parts}
+        missing = [
+            claim
+            for k, claim in self._reference_keys(element, r.LIST_PARTS, prefix=True)
+            if _field(k[2]) not in held
+        ]
+        if any(not r.is_transparent(claim) for claim in missing):
+            self.add(UNEXPLAINED, key, "a part the full run holds is missing")
+        elif parts:
             self.match(r.SINGULAR, key, "an entry for each part", [k for k, _ in parts])
-        elif self._reference_claims(element, r.LIST_PARTS, prefix=True):
+        elif missing:
             self.add(r.SINGULAR, key, "each part's entry is left out as transparent")
         else:
             self.add(UNEXPLAINED, key, "list table's entry lost, no part's entry")
 
+    def _reference_keys(
+        self, element: str, fld: str, prefix: bool = False
+    ) -> list[tuple[Key, dict[str, Any]]]:
+        if self.reference is None:
+            return []
+        return self.claims(self.reference, element, REFERENCE_PART, fld, prefix)
+
     def _reference_claims(
         self, element: str, fld: str, prefix: bool = False
     ) -> list[dict[str, Any]]:
-        if self.reference is None:
-            return []
-        found = self.claims(self.reference, element, REFERENCE_PART, fld, prefix)
-        return [claim for _, claim in found]
+        return [claim for _, claim in self._reference_keys(element, fld, prefix)]
 
     def _moved(self, key: Key) -> None:
         """A base entry the head lacks in today's form: its claim."""
@@ -179,14 +207,25 @@ class _Run:
         fld = r.CLAIM_KEYS.get(_field(name), _field(name))
         entry = r.claims_of_text(self.base[key])[0]
         found = self.new_claims(element, LEGACY[part], fld)
-        keys = [k for k, _ in found]
-        claims = [claim for _, claim in found]
-        if fld == r.INVOCATION_FIELD and any(r.is_invocation(c) for c in claims):
-            self.match(*self._invocation(key), keys)
-        elif any(r.same_source(entry, claim) for claim in claims):
-            self.match(*self._plain(key, part, claims), keys)
-        elif claims:
-            self.add(UNEXPLAINED, key, "the claim names another source", keys[0])
+        invoked = [
+            k
+            for k, claim in found
+            if fld == r.INVOCATION_FIELD
+            and r.is_invocation(claim)
+            and r.invocation_place(self.run, element, entry)
+        ]
+        same = [
+            k
+            for k, claim in found
+            if r.same_source(entry, claim) and r.is_complete(claim)
+        ]
+        if invoked:
+            self.match(*self._invocation(key), invoked[:1])
+        elif same:
+            claims = [claim for k, claim in found if k == same[0]]
+            self.match(*self._plain(key, part, claims), same[:1])
+        elif found:
+            self.add(UNEXPLAINED, key, "the claim names another source", found[0][0])
         elif self._short(key, entry, fld):
             self.add(r.OMITTED, key, "transparent claim left out of the comment")
         else:
@@ -204,14 +243,21 @@ class _Run:
 
     def _short(self, key: Key, entry: dict[str, Any], fld: str) -> bool:
         """Whether the comment of a ``full`` run leaves the claim of the
-        base entry out: the reference holds it, of the same source, and
-        every claim of the field there is transparent."""
+        base entry out: the reference holds it, of the same source, under
+        a key no other base entry was left out for, and every claim of the
+        field there is transparent."""
         if self.minimal or key[1] not in LEGACY or LEGACY[key[1]] == REFERENCE_PART:
             return False
-        claims = self._reference_claims(key[0], fld)
-        return any(r.same_source(entry, claim) for claim in claims) and all(
-            r.is_transparent(claim) for claim in claims
-        )
+        found = self._reference_keys(key[0], fld)
+        if not all(r.is_transparent(claim) for _, claim in found):
+            return False
+        free = [
+            k
+            for k, claim in found
+            if k not in self.used and r.same_source(entry, claim)
+        ]
+        self.used.update(free[:1])
+        return bool(free)
 
     def _invocation(self, key: Key) -> tuple[str, Key, str]:
         """The class of a ``name`` claim of the invocation: explained
@@ -245,17 +291,22 @@ class _Run:
             for claim in (base[0], head[0])
         ]
         if len(base) == len(head) == 1 and rest[0] == rest[1]:
-            if r.same_source(base[0], head[0]):
+            if r.same_source(base[0], head[0]) and r.is_complete(head[0]):
                 self.add(r.CLAIM_FORM, key, "source label and pointer")
                 return
         self.add(UNEXPLAINED, key, "claim changed")
 
     def _added(self, key: Key, fld: str) -> None:
         claims = r.claims_of_text(self.head[key])
-        if fld == r.INVOCATION_FIELD and any(r.is_invocation(c) for c in claims):
+        if (
+            fld == r.INVOCATION_FIELD
+            and any(r.is_invocation(c) for c in claims)
+            and r.invocation_place(self.run, key[0], None)
+            and not self._base_entry(key[0], fld)
+        ):
             self.add(*self._invocation(key))
-        elif fld.startswith(r.TABLE_PARTS):
-            self._table_part(key)
+        elif fld.startswith((r.TABLE_PARTS, r.LIST_PARTS)):
+            self._part(key, fld, claims)
         elif self.minimal and not self._base_entry(key[0], fld):
             if all(r.is_transparent(claim) for claim in claims):
                 self.add(UNEXPLAINED, key, "transparent claim written at minimal")
@@ -281,10 +332,25 @@ class _Run:
             if _field(key[2]) == fld
         )
 
-    def _table_part(self, key: Key) -> None:
-        """A part of the table with its own entry: the table's is kept."""
-        table = [k for k in self.diff if k[0] == key[0] and _field(k[2]) == r.TABLE]
-        if table:
+    def _part(self, key: Key, fld: str, claims: list[dict[str, Any]]) -> None:
+        """A part of a table with its own entry no base entry was matched
+        to: of the part's own source, written where its run writes it
+        (a transparent one not where those are left out; elsewhere than
+        the reference only as the reference holds it); a part of
+        ``extra_data`` while the table's entry is kept."""
+        left_out = self.minimal or key[1] != REFERENCE_PART
+        if not all(r.part_source(fld, claim) for claim in claims):
+            self.add(UNEXPLAINED, key, "a part's claim of another source")
+        elif left_out and all(r.is_transparent(claim) for claim in claims):
+            self.add(UNEXPLAINED, key, "transparent claim written where left out")
+        elif self.reference is not None and not self._in_reference(key[0], fld, claims):
+            self.add(UNEXPLAINED, key, "a part the full run lacks")
+        elif not fld.startswith(r.TABLE_PARTS):
+            if self.minimal and not self._base_entry(key[0], r.LIST_TABLE):
+                self.add(r.KEPT, key, "claim kept at minimal")
+            else:
+                self.add(UNEXPLAINED, key, "a part with no base entry")
+        elif any(k[0] == key[0] and _field(k[2]) == r.TABLE for k in self.diff):
             self.add(UNEXPLAINED, key, "the table's own entry is not kept")
         else:
             self.add(r.TABLE_PART, key, "an entry for a part of the table")
@@ -330,7 +396,11 @@ class _Run:
             self.add(UNEXPLAINED, key, "output")
 
     def _replaced(self, line: str) -> bool:
-        return self.refused and line.startswith("ERROR: ")
+        """Whether the base's *line* is the error a head refusal replaces:
+        about the same code or address (:func:`_cs_remote_rules.replaces`)."""
+        return line.startswith("ERROR: ") and any(
+            r.replaces(line, refusal) for refusal in self.refusals
+        )
 
     def _ends_refused(self) -> bool:
         return (

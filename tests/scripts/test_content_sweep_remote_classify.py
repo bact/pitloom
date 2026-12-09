@@ -6,8 +6,9 @@
 --remote``): each class on a seeded difference it explains, and beside it
 the nearest difference it must leave unexplained.
 
-See also: ``test_content_sweep_remote_rules.py`` (the tables),
-``test_content_sweep_remote_main.py`` (the mode).
+See also: ``test_content_sweep_remote_classify_match.py`` (which claim
+an entry may be matched to), ``test_content_sweep_remote_rules.py`` (the
+tables), ``test_content_sweep_remote_main.py`` (the mode).
 """
 
 import json
@@ -62,8 +63,21 @@ def test_equal_records_give_no_difference(remote_sweep: dict[str, ModuleType]) -
             "UNEXPLAINED",
         ),
         ("name", "a location no row takes!", api_json("#/id"), "UNEXPLAINED"),
+        # A pointer that holds the row's only as a substring is another.
+        ("name", "model_id", api_json("#/identity"), "UNEXPLAINED"),
+        ("description", "model card", claim_json("README.md", "card", "#/x"), "U"),
     ],
-    ids=["api", "card", "file", "kind", "pointer", "label", "no-row"],
+    ids=[
+        "api",
+        "card",
+        "file",
+        "kind",
+        "pointer",
+        "label",
+        "no-row",
+        "substring",
+        "description-at",
+    ],
 )
 def test_a_base_entry_and_its_claim_are_one_difference(
     remote_sweep: dict[str, ModuleType],
@@ -182,35 +196,84 @@ def test_the_list_table_has_an_entry_for_each_part(
     part = (MODEL, "statement.field", "extra_list.hf.arxiv")
     head = {part: api_json("#/tags")}
     assert classes(remote_sweep, base, head) == [("key-singular", "extra_lists")]
-    # No part's entry: unexplained, unless the reference holds the parts
-    # (a comment leaves a transparent part out).
+    # No part's entry: unexplained, unless every part the reference holds
+    # is transparent (a comment, or minimal, leaves those out).
     assert classes(remote_sweep, base, {}) == [("UNEXPLAINED", "extra_lists")]
     comment = {(MODEL, "comment.v1", "extra_lists"): "Source: x | Field: y"}
-    found = classes(remote_sweep, comment, {}, "case/comment-full", head)
-    assert found == [("key-singular", "extra_lists")]
+    card = (MODEL, "statement.field", "extra_list.hf.language")
+    plain = {card: claim_json("README.md", "card", "#/language")}
+    for run in ("case/comment-full", "case/comment-minimal"):
+        found = classes(remote_sweep, comment, {}, run, plain)
+        assert found == [("key-singular", "extra_lists")]
+    # A registry part (kept at minimal, step 6 Q7 A) the head lacks: lost.
+    for run in ("case/comment-full", "case/comment-minimal"):
+        found = classes(remote_sweep, comment, {}, run, {**plain, **head})
+        assert found == [("UNEXPLAINED", "extra_lists")]
+    found = classes(remote_sweep, base, {}, "case/annotation-minimal", head)
+    assert found == [("UNEXPLAINED", "extra_lists")]
     # The plural key written again is no part.
     plural = {(MODEL, "statement.field", "extra_lists.hf.arxiv"): head[part]}
     assert ("key-singular", "extra_lists") not in classes(remote_sweep, base, plural)
+
+
+HUB_RUN = "hub-moved/annotation-full"
 
 
 def test_a_name_taken_from_the_invocation(remote_sweep: dict[str, ModuleType]) -> None:
     base = {(MODEL, "statement.legacy", "name"): legacy_json("model_id")}
     key = (MODEL, "statement.field", "name")
     head = {key: json.dumps(INVOKED)}
-    assert classes(remote_sweep, base, head) == [("invocation-claim", "name")]
+    found = classes(remote_sweep, base, head, HUB_RUN)
+    assert found == [("invocation-claim", "name")]
     # With no base entry (a minimal run) it is the same class.
-    assert classes(remote_sweep, {}, head) == [("invocation-claim", "name")]
+    assert classes(remote_sweep, {}, head, HUB_RUN) == [("invocation-claim", "name")]
     # Beside the Hub's own id the claim is unexplained, matched or not.
     hub_id = {(MODEL, "statement.field", "extra_data.hf.model_id"): api_json("#/id")}
     for before in (base, {}):
-        found = classes(remote_sweep, before, {**head, **hub_id})
+        found = classes(remote_sweep, before, {**head, **hub_id}, HUB_RUN)
         assert ("UNEXPLAINED", "name") in found
         assert ("invocation-claim", "name") not in found
     # One more facet, or another field: not the invocation's claim.
     more = {key: json.dumps({**INVOKED, "method": "parsed"})}
-    assert classes(remote_sweep, {}, more) == [("UNEXPLAINED", "name")]
+    assert classes(remote_sweep, {}, more, HUB_RUN) == [("UNEXPLAINED", "name")]
     other = {(MODEL, "statement.field", "version"): json.dumps(INVOKED)}
-    assert classes(remote_sweep, {}, other) == [("UNEXPLAINED", "version")]
+    assert classes(remote_sweep, {}, other, HUB_RUN) == [("UNEXPLAINED", "version")]
+
+
+@pytest.mark.parametrize(
+    ("run", "element", "entry"),
+    [
+        ("git-model-file/annotation-full", MODEL, legacy_json("model_id")),
+        ("pypi-yanked/annotation-full", WHEEL, legacy_json("model_id")),
+        (HUB_RUN, DATA, legacy_json("model_id")),
+        (HUB_RUN, MODEL, legacy_json("model card YAML (model_name)")),
+        (HUB_RUN, WHEEL, json.dumps({"source": "PyPI JSON API", "value": "x"})),
+    ],
+    ids=["git-route", "pypi-route", "dataset", "card-entry", "registry-entry"],
+)
+def test_an_invocation_claim_outside_what_pr_715_writes_is_unexplained(
+    remote_sweep: dict[str, ModuleType], run: str, element: str, entry: str
+) -> None:
+    base = {(element, "statement.legacy", "name"): entry}
+    head = {(element, "statement.field", "name"): json.dumps(INVOKED)}
+    found = classes(remote_sweep, base, head, run)
+    assert ("invocation-claim", "name") not in found
+    assert ("UNEXPLAINED", "name") in found
+    # Added with no base entry, off the Hub model: the same.
+    if element != MODEL or not run.startswith("hub-"):
+        assert classes(remote_sweep, {}, head, run) == [("UNEXPLAINED", "name")]
+
+
+def test_a_dataset_keywords_entry_is_dropped(
+    remote_sweep: dict[str, ModuleType],
+) -> None:
+    base = {(DATA, "statement.legacy", "keywords"): legacy_json("dataset card tags")}
+    assert classes(remote_sweep, base, {}) == [("dropped-by-ruling", "keywords")]
+    # Still written: unexplained; on a model the ruling does not name it.
+    still = {(DATA, "statement.field", "keywords"): claim_json("README.md", "card")}
+    assert ("UNEXPLAINED", "keywords") in classes(remote_sweep, base, still)
+    model = {(MODEL, "statement.legacy", "keywords"): legacy_json("tags")}
+    assert classes(remote_sweep, model, {}) == [("UNEXPLAINED", "keywords")]
 
 
 def test_a_part_of_the_table_while_the_tables_entry_is_kept(

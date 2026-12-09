@@ -99,6 +99,112 @@ def test_same_source_of_the_index(remote_sweep: dict[str, ModuleType]) -> None:
     assert not rules.same_source({"source": "wheel filename"}, version)
 
 
+@pytest.mark.parametrize(
+    ("location", "pointer", "expected"),
+    [
+        ("#/id", "#/id", True),
+        ("#/tags/3", "#/tags", True),
+        (["#/pipeline_tag", "#/tags"], "#/tags", True),
+        ("#/pipeline_tag, #/tags/1", "#/tags", True),
+        ("#/urls/0/url", "#/urls", True),
+        (None, "", True),
+        # A pointer that only holds the row's as a substring is another.
+        ("#/identity", "#/id", False),
+        ("#/x#/id", "#/id", False),
+        ("#/tagsx", "#/tags", False),
+        (None, "#/id", False),
+        # A description has no location: a claim that states one is another.
+        ("#/description", "", False),
+    ],
+    ids=[
+        "equal",
+        "below",
+        "list",
+        "comment-list",
+        "urls",
+        "none",
+        "prefix",
+        "inside",
+        "suffix",
+        "absent",
+        "not-none",
+    ],
+)
+def test_a_pointer_is_equal_or_below_never_a_substring(
+    remote_sweep: dict[str, ModuleType], location: Any, pointer: str, expected: bool
+) -> None:
+    assert remote_sweep["_cs_remote_rules"].at_pointer(location, pointer) is expected
+
+
+def test_a_part_of_a_table_has_its_own_source(
+    remote_sweep: dict[str, ModuleType],
+) -> None:
+    rules = remote_sweep["_cs_remote_rules"]
+    api = {"kind": "registry", "source": API}
+    card = {"kind": "card", "source": "README.md"}
+    assert rules.part_source("extra_data.hf.author", {**api, "location": "#/author"})
+    assert rules.part_source("extra_list.hf.arxiv", {**api, "location": "#/tags"})
+    assert rules.part_source(
+        "extra_data.hf.base_model", {**card, "location": "#/base_model/0"}
+    )
+    # Another source, pointer or kind; a part the reader does not write.
+    assert not rules.part_source(
+        "extra_data.hf.author", {**card, "location": "#/author"}
+    )
+    assert not rules.part_source("extra_data.hf.author", {**api, "location": "#/sha"})
+    assert not rules.part_source("extra_list.hf.tags", {**api, "location": "#/tags"})
+    assert not rules.part_source("extra_data.hf.other", {**api, "location": "#/x"})
+
+
+def test_is_complete_needs_asserter_and_basis(
+    remote_sweep: dict[str, ModuleType],
+) -> None:
+    rules = remote_sweep["_cs_remote_rules"]
+    claim = {"asserter": "originator", "basis": "declared", "kind": "card"}
+    assert rules.is_complete(claim)
+    assert not rules.is_complete({k: v for k, v in claim.items() if k != "basis"})
+    assert not rules.is_complete({k: v for k, v in claim.items() if k != "asserter"})
+
+
+def test_the_invocation_claim_is_written_for_a_hub_models_name_only(
+    remote_sweep: dict[str, ModuleType],
+) -> None:
+    place = remote_sweep["_cs_remote_rules"].invocation_place
+    model = "ai_AIPackage sweep/full"
+    hub_id = {"source": HUB, "location": "model_id"}
+    assert place("hub-moved/annotation-full", model, hub_id)
+    assert place("hub-401/comment-minimal", model, None)
+    assert place("hub-401/comment-full", model, {**hub_id, "field": "model_id"})
+    # Another route, another element, another entry replaced.
+    assert not place("git-model-file/annotation-full", model, None)
+    assert not place("pypi-yanked/annotation-full", model, None)
+    assert not place("hub-full/annotation-full", "software_Package demo", None)
+    assert not place("hub-full/annotation-full", model, {"source": "PyPI"})
+    other = {**hub_id, "location": "model card YAML (model_name)"}
+    assert not place("hub-full/annotation-full", model, other)
+
+
+def test_the_error_a_refusal_replaces(remote_sweep: dict[str, ModuleType]) -> None:
+    replaces = remote_sweep["_cs_remote_rules"].replaces
+    page = "https://pypi.org/project/" + "a" * 30 + "/"
+    refusal = f"ERROR: loom wheel: URL={page}: longer than 2048 [pypi-url-invalid]"
+    quoted = f"ERROR: loom wheel: URL='{page}': holds an invisible [pypi-url-invalid]"
+    # The same code, the same URL, or the project of that page.
+    assert replaces("ERROR: loom wheel: URL=x: not valid [pypi-url-invalid]", refusal)
+    assert replaces(
+        f"ERROR: loom wheel: URL='{page}': gone [release-not-found]", quoted
+    )
+    project = "ERROR: loom wheel: PYPI=" + "a" * 30 + ": no such [release-not-found]"
+    assert replaces(project, refusal)
+    # Another code and another address: not replaced.
+    assert not replaces("ERROR: loom wheel: URL=y: gone [release-not-found]", refusal)
+    assert not replaces(
+        "ERROR: loom wheel: PYPI=b: no such [release-not-found]", refusal
+    )
+    assert not replaces("ERROR: something else [hub-unreachable]", refusal)
+    assert not replaces("ERROR: no code at all", "ERROR: no code, no URL")
+
+
 def test_the_invocation_claim_is_exact(remote_sweep: dict[str, ModuleType]) -> None:
     rules = remote_sweep["_cs_remote_rules"]
     claim = dict(rules.INVOCATION_CLAIM)

@@ -25,6 +25,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from _cs_corpus import Case
+from _cs_remote_driver import TIMEOUT_ENV
 from _cs_remote_git import MODEL_PATH, REPOS
 
 __all__ = ["CONFIGS", "DRIVER", "GIT_SKIPPED", "TIMEOUT_ENV", "build_corpus"]
@@ -38,8 +39,6 @@ CONFIGS = (
     ("comment-minimal", "comment", "minimal"),
 )
 DRIVER = Path(__file__).resolve().parent / "_cs_remote_driver.py"
-#: The variable that gives the driver a Hub API time limit, in seconds.
-TIMEOUT_ENV = "CONTENT_SWEEP_HUB_TIMEOUT"
 #: Why the Git cases are left out where they are.
 GIT_SKIPPED = "git or its http-backend is not installed"
 _PAGE = "https://pypi.org/project/"

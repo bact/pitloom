@@ -21,10 +21,12 @@ See also: ``_cs_remote_fake.py`` (the servers), ``_cs_run.py`` (the runs).
 
 from __future__ import annotations
 
+import os
 from collections.abc import Mapping
 from pathlib import Path
 from typing import NamedTuple
 
+from _cs_remote_driver import BASE_ENV
 from _sweep_corpus import SweepError
 
 __all__ = [
@@ -41,8 +43,6 @@ PORT_WORD = "<port>"
 GIT_PORT_WORD = "<git-port>"
 #: The guard's variables (``scripts/licence_sweep/_netguard``).
 GUARD_ALLOW_ENV = "LICENCE_SWEEP_NETGUARD_ALLOW"
-#: The variable that gives the driver the server's base URL.
-BASE_ENV = "CONTENT_SWEEP_REMOTE_BASE"
 #: Variables of the blocked environment a loopback run must not keep, and
 #: the ones that would sign a request in.
 _DROPPED = (
@@ -66,7 +66,9 @@ def loopback_env(env: Mapping[str, str], servers: Servers) -> dict[str, str]:
     """The environment of a loopback run: *env* (the blocked one of a run)
     with the guard letting ``127.0.0.1`` through, the Hub named by
     ``HF_ENDPOINT``, the Hub's offline switch and every token dropped, no
-    stored login read, and no proxy asked for any host."""
+    stored login read, no proxy asked for any host, and no Git
+    configuration of the user's or the system's read (Pitloom passes the
+    settings its fetch needs with ``-c``)."""
     out = {
         name: value
         for name, value in env.items()
@@ -79,6 +81,8 @@ def loopback_env(env: Mapping[str, str], servers: Servers) -> dict[str, str]:
             BASE_ENV: servers.base,
             "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",  # nosec B105
             "HF_HUB_DISABLE_TELEMETRY": "1",
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_CONFIG_NOSYSTEM": "1",
             "no_proxy": "*",
             "NO_PROXY": "*",
         }

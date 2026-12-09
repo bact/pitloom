@@ -29,10 +29,15 @@ from _cs_project_rules import UNEXPLAINED, as_text, claim_of_text, transparent
 __all__ = [
     "CLASSES",
     "RULINGS",
+    "at_pointer",
     "claims_of_text",
+    "invocation_place",
+    "is_complete",
     "is_invocation",
     "is_refusal",
     "is_transparent",
+    "part_source",
+    "replaces",
     "same_source",
 ]
 
@@ -54,14 +59,17 @@ RULINGS = {
     "entry of the Hub and of the PyPI address route in the claim form, its "
     "source kept",
     DROPPED: "step 4 Q8 point 2 (an entry for a value the SBOM does not hold "
-    "is dropped), plan example (j); with step 6 Q6 C for the PyPI `project_url`",
+    "is dropped), plan example (j); with step 6 Q6 C for the PyPI "
+    "`project_url`; a Hub dataset's `keywords`: step 6 questions.md, "
+    '"Later rulings of 2026-12-09" (follow-up R4 of PR 701: "drop for now")',
     OUTCOME: "step 6 plan, PR 6.2 examples (g) and (i), with Q4 A "
     "(`address-refused`) and Q5 B (`over-hub-fetch-limit`)",
     RUN_RECORD: "step 6 Q5 B (`hub_fetch_limit`), plan example (g) "
     "(`hub_timeout`) and Q9 (`asked`)",
     SINGULAR: 'step 5 "Names are singular" (`extra_lists.hf.*` is `extra_list.hf.*`)',
     INVOCATION: 'owner ruling "D" of 2026-12-09, which supersedes step 6 Q1 B '
-    "(a value taken from the invocation gets a claim)",
+    "(a value taken from the invocation gets a claim): built for the `name` of "
+    "a Hub model only (`core/invocation.py`, `_hub_claims.name_entry`)",
     REFUSAL: "step 6 Q9 as GitHub PR 715 builds it (`asked.target` holds at "
     "most 2,048 characters, so a longer PyPI address is refused); the refusal "
     "of an invisible or control character is on no ruling page",
@@ -88,7 +96,8 @@ class Source(NamedTuple):
     """Where a base entry's source is found on the head: the base's
     source label and a pattern its location (``Field:``) matches whole;
     the head claim's kind, source label and JSON pointer (a ``{}`` takes
-    the pattern's last group; ``""``: no pointer is checked)."""
+    the pattern's last group; ``""``: the claim has no location, as a
+    card's description, step 6 Q2 A)."""
 
     label: str
     location: str
@@ -111,13 +120,15 @@ SOURCES = (
     Source(HUB, r"config\.json \((\w+)\)", "repository", "config.json", "#/{}"),
     Source(HUB, r"generation\.(\w+)", "repository", "generation_config.json", "#/{}"),
     Source(HUB, r"(\w+)", "repository", "config.json", "#/{}"),
-    Source("PyPI", r"", "registry", PYPI_API, "#/urls/"),
+    Source("PyPI", r"", "registry", PYPI_API, "#/urls"),
     Source(PYPI_API, r"", "registry", PYPI_API, "#/info/version"),
 )
 #: A base entry's key -> the key of its claim, where the two differ.
 CLAIM_KEYS = {"release_version": "version"}
 #: The entries a ruling dropped, by element type: the SBOM holds no value
-#: of them (step 4 Q8 point 2; ``project_url``: with step 6 Q6 C).
+#: of them (step 4 Q8 point 2; ``project_url``: with step 6 Q6 C). A Hub
+#: dataset's ``keywords``: step 6 ``questions.md#later-rulings-of-2026-12-09``
+#: (on GitHub PR 715's branch; follow-up R4 of ``pr-701-follow-ups.md``).
 DROPPED_FIELDS = {
     "software_Package": (
         "project_url",
@@ -127,6 +138,7 @@ DROPPED_FIELDS = {
         "wheel_tags",
         "compatible_wheels_skipped",
     ),
+    "dataset_DatasetPackage": ("keywords",),
 }
 #: The run record's new keys, by its map.
 RUN_RECORD_KEYS = {
@@ -141,8 +153,13 @@ INVOCATION_CLAIM = {
     "asserter": "sbom-author",
     "basis": "declared",
 }
-#: The one field built with the invocation's claim.
+#: Where GitHub PR 715 writes the invocation's claim, and nowhere else:
+#: the ``name`` of a Hub model (``_hub_claims.name_entry``), on a run of
+#: the Hub route; the entry it replaces is the Hub's ``model_id`` entry.
 INVOCATION_FIELD = "name"
+INVOCATION_TYPE = "ai_AIPackage"
+INVOCATION_ROUTE = "hub-"
+INVOCATION_REPLACES = {"source": HUB, "location": "model_id"}
 #: The claim that says the Hub answered with the id asked for.
 HUB_ID_FIELD = "extra_data.hf.model_id"
 #: The table whose parts each get an entry, and the list table renamed.
@@ -150,6 +167,34 @@ TABLE = "extra_data"
 TABLE_PARTS = "extra_data.hf."
 LIST_TABLE = "extra_lists"
 LIST_PARTS = "extra_list.hf."
+#: Each part's source, as GitHub PR 715's reader writes it
+#: (``_hub_part_claims.py``; the parts that repeat a field of the model:
+#: ``huggingface_field.py``): kind, label and JSON pointer.
+PARTS = {
+    TABLE_PARTS + "model_id": ("registry", HUB_API, "#/id"),
+    TABLE_PARTS + "base_model": ("card", CARD, "#/base_model"),
+    TABLE_PARTS + "base_model_relation": ("registry", HUB_API, "#/tags"),
+    TABLE_PARTS + "doi": ("registry", HUB_API, "#/tags"),
+    TABLE_PARTS + "author": ("registry", HUB_API, "#/author"),
+    TABLE_PARTS + "sha": ("registry", HUB_API, "#/sha"),
+    TABLE_PARTS + "created_at": ("registry", HUB_API, "#/createdAt"),
+    TABLE_PARTS + "last_modified": ("registry", HUB_API, "#/lastModified"),
+    TABLE_PARTS + "library_name": ("card", CARD, "#/library_name"),
+    TABLE_PARTS + "model_index": ("card", CARD, "#/model-index"),
+    TABLE_PARTS + "tokenizer_class": (
+        "repository",
+        "tokenizer_config.json",
+        "#/tokenizer_class",
+    ),
+    TABLE_PARTS + "tokenizer_max_length": (
+        "repository",
+        "tokenizer_config.json",
+        "#/model_max_length",
+    ),
+    LIST_PARTS + "arxiv": ("registry", HUB_API, "#/tags"),
+    LIST_PARTS + "language": ("card", CARD, "#/language"),
+    LIST_PARTS + "tags": ("card", CARD, "#/tags"),
+}
 #: The kinds a ``minimal`` SBOM and a comment line leave a plain read of out.
 TRANSPARENT_KINDS = ("card", "repository")
 #: The new refusals: what the head's ``ERROR:`` line holds.
@@ -199,14 +244,66 @@ def same_source(base: dict[str, Any], head: dict[str, Any]) -> bool:
             return (
                 head.get("kind") == source.kind
                 and head.get("source") == source.source
-                and pointer in as_text(head.get("location", ""))
+                and at_pointer(head.get("location"), pointer)
             )
     return False
+
+
+def _pointers(location: Any) -> list[str]:
+    """The pointers of a claim's *location*: a list's items, or a
+    comment's text split where it joins several."""
+    if location is None or location == "":
+        return []
+    if isinstance(location, list):
+        return [str(item) for item in location]
+    return str(location).split(", ")
+
+
+def at_pointer(location: Any, pointer: str) -> bool:
+    """Whether a claim's *location* is at *pointer*: one of its pointers
+    is *pointer* or lies below it (``#/tags`` takes ``#/tags/3``, never
+    ``#/tagsx``); ``""``: the claim has no location."""
+    found = _pointers(location)
+    if not pointer:
+        return not found
+    return any(item == pointer or item.startswith(pointer + "/") for item in found)
+
+
+def is_complete(claim: dict[str, Any]) -> bool:
+    """Whether *claim* says who asserts it and on what basis."""
+    return bool(claim.get("asserter")) and bool(claim.get("basis"))
+
+
+def part_source(fld: str, claim: dict[str, Any]) -> bool:
+    """Whether the claim of the table part *fld* names the source
+    :data:`PARTS` gives that part (a part not in it: never)."""
+    if fld not in PARTS:
+        return False
+    kind, label, pointer = PARTS[fld]
+    return (
+        claim.get("kind") == kind
+        and claim.get("source") == label
+        and at_pointer(claim.get("location"), pointer)
+    )
 
 
 def is_invocation(claim: dict[str, Any]) -> bool:
     """Whether *claim* is :data:`INVOCATION_CLAIM`, with no other facet."""
     return claim == INVOCATION_CLAIM
+
+
+def invocation_place(run: str, element: str, entry: dict[str, Any] | None) -> bool:
+    """Whether the run *run* (``<case>/<config>``) and *element* are where
+    GitHub PR 715 writes the invocation's claim, in place of *entry* (the
+    base entry; ``None``: the base wrote none)."""
+    return (
+        run.startswith(INVOCATION_ROUTE)
+        and element.split(" ", 1)[0] == INVOCATION_TYPE
+        and (
+            entry is None
+            or all(entry.get(k) == v for k, v in INVOCATION_REPLACES.items())
+        )
+    )
 
 
 def is_transparent(claim: dict[str, Any]) -> bool:
@@ -217,6 +314,27 @@ def is_transparent(claim: dict[str, Any]) -> bool:
 def is_refusal(line: str) -> bool:
     """Whether the stderr *line* is one of the new refusals."""
     return any(pattern.search(line) for pattern in REFUSALS)
+
+
+_CODE = re.compile(r" \[([\w/.-]+)\]$")
+_URL = re.compile(r"URL=(.*?): ")
+_PROJECT = re.compile(r"PYPI=(.*?): ")
+
+
+def replaces(line: str, refusal: str) -> bool:
+    """Whether the base's ``ERROR:`` *line* is about what the head's
+    *refusal* is: the same message code, the same URL, or the project
+    (``PYPI=``) of the PyPI page the refusal's URL names."""
+    code, said = _CODE.search(line), _CODE.search(refusal)
+    if code and said and code.group(1) == said.group(1):
+        return True
+    url, project = _URL.search(refusal), _PROJECT.search(line)
+    if url is None:
+        return False
+    page = url.group(1).strip("'")
+    if (found := _URL.search(line)) is not None:
+        return found.group(1).strip("'") == page
+    return project is not None and f"/project/{project.group(1)}/" in page
 
 
 def is_outcome(text: str) -> bool:

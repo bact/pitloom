@@ -58,7 +58,13 @@ def _seeded(remote_sweep: dict[str, ModuleType], runs: list[Any]) -> dict[str, A
         "name": {"source": "Hugging Face Hub", "location": "model_id"},
         "licence": {"source": "Hugging Face Hub", "location": "model card"},
     }
-    claim = {"source": "Hugging Face Hub API", "kind": "registry", "location": "#/id"}
+    claim = {
+        "source": "Hugging Face Hub API",
+        "kind": "registry",
+        "location": "#/id",
+        "asserter": "other-party",
+        "basis": "declared",
+    }
     base, head = {}, {}
     for _, _, run in runs:
         base[run] = run_files(0, b"", b"", _sbom({"legacy": legacy}))

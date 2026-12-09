@@ -37,7 +37,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 #: The variables the sweep gives a run: the server's base URL, and a Hub
-#: API time limit in seconds.
+#: API time limit in seconds. Defined here alone: the sweep's modules
+#: import them (this module imports nothing of the sweep).
 BASE_ENV = "CONTENT_SWEEP_REMOTE_BASE"
 TIMEOUT_ENV = "CONTENT_SWEEP_HUB_TIMEOUT"
 _TIMEOUT_NAME = "SOCKET_TIMEOUT_SECONDS"

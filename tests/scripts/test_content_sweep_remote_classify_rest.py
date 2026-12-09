@@ -128,6 +128,10 @@ def test_a_new_refusal_and_what_it_replaces(
         ("refusal", "status"),
         ("refusal", "written"),
     ]
+    # A base error of another code and another address is not replaced.
+    other = ("stderr", "line", "ERROR: loom wheel: URL=y: gone [release-not-found]")
+    found = classes(remote_sweep, {**base, other: "present"}, head)
+    assert found.count(("UNEXPLAINED", "line")) == 3
     # With no refusal on the head nothing of the output is explained.
     plain = {key: value for key, value in head.items() if key[0] != "stderr"}
     assert {cls for cls, _ in classes(remote_sweep, base, plain)} == {"UNEXPLAINED"}

@@ -289,6 +289,9 @@ def test_the_environment_of_a_loopback_run(remote_sweep: dict[str, ModuleType]) 
     assert env["HF_ENDPOINT"] == env["CONTENT_SWEEP_REMOTE_BASE"] == servers.base
     assert env["HF_HUB_DISABLE_IMPLICIT_TOKEN"] == "1"
     assert env["no_proxy"] == env["NO_PROXY"] == "*"
+    # No Git configuration of the user's or of the system's is read.
+    assert env["GIT_CONFIG_GLOBAL"] == os.devnull
+    assert env["GIT_CONFIG_NOSYSTEM"] == "1"
     dropped = ("HF_HUB_OFFLINE", "HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "https_proxy")
     assert not [name for name in (*dropped, "ALL_PROXY") if name in env]
     assert "hf_secret" not in json.dumps(env)
