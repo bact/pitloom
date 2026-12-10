@@ -72,12 +72,27 @@ def _names(listed: str) -> SourceNames:
     return SourceNames(label, None if listed == label else listed)
 
 
+#: Whether the OS collapses a ``..`` in the text of a path before it opens
+#: it, so ``in\\lnk\\..\\x`` is ``in\\x`` whatever ``lnk`` links to (Win32).
+#: POSIX walks the path: a ``..`` after a symbolic link is the parent of
+#: the link's target.
+_LEXICAL_PARENT = os.name == "nt"
+
+#: A Win32 path with this prefix is not normalised by the OS: handled as
+#: a walked path.
+_VERBATIM = "\\\\?\\"
+
+
 def _opened(path: str | os.PathLike[str]) -> str | os.PathLike[str]:
-    """*path* with a ``..`` part resolved through symbolic links, as the
-    OS opens it; as given with no ``..`` part, or when it cannot be
-    resolved (a NUL, no current directory)."""
+    """*path* with its ``..`` parts taken as the OS takes them when it
+    opens the file: collapsed in the text where the OS does that
+    (:data:`_LEXICAL_PARENT`), else resolved through symbolic links
+    (``os.path.realpath``); as given with no ``..`` part, or when it
+    cannot be resolved (a NUL, no current directory)."""
     if ".." not in PurePath(path).parts:
         return path
+    if _LEXICAL_PARENT and not os.fspath(path).startswith(_VERBATIM):
+        return os.path.normpath(path)
     try:
         return os.path.realpath(path)
     except (OSError, ValueError) as exc:
@@ -92,9 +107,9 @@ def source_names(path: str | os.PathLike[str], root: PurePath | None) -> SourceN
     The label is NFC. Below *root* (or *root* itself: :data:`NAMELESS`):
     the parts below it, each spelt as its directory lists it, joined with
     ``/``. A *path* with a ``..`` part is first resolved as the OS opens
-    it (``os.path.realpath``: a ``..`` after a symbolic link leaves the
-    link's target, not the link's directory), so the file named is the
-    file read. The root is then matched as an ID registry path key matches
+    it (:func:`_opened`: on POSIX a ``..`` after a symbolic link leaves
+    the link's target, on Windows the link's own directory), so the file
+    named is the file read. The root is then matched as an ID registry path key matches
     its own (:func:`~pitloom.core.path_below.below_root`): *path* made
     absolute from the current directory, the root found by spelling or by
     file identity, else through ``os.path.realpath``. Anywhere else

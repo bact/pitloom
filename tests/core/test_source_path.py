@@ -306,20 +306,54 @@ def witness_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
+_READ = {b"read": "dsroot/ds.json", b"other": "in/ds.json"}
+
+
 def test_a_parent_step_after_a_link_names_the_file_read(witness: Path) -> None:
-    """A ``..`` after a symbolic link leaves the link's target: the name
-    is of the file the OS opens, not of its lexical neighbour."""
+    """The name is of the file the OS opens: after a symbolic link a
+    ``..`` leaves the link's target on POSIX, the link's own directory on
+    Windows. The file is opened here, and its content says which."""
     typed = os.path.join("in", "lnk", "..", "ds.json")
-    assert Path(typed).read_bytes() == b"read"
+    name = _READ[Path(typed).read_bytes()]
+    assert name == ("in/ds.json" if os.name == "nt" else "dsroot/ds.json")
     root = PurePath(os.path.realpath(witness))
-    assert source_path(typed, root) == "dsroot/ds.json"
-    assert source_path(witness / typed, root) == "dsroot/ds.json"
-    assert single_file_source(typed) == "dsroot/ds.json"
-    assert source_path(typed, PurePath(root, "in")) == "ds.json"  # outside
+    assert source_path(typed, root) == name
+    assert source_path(witness / typed, root) == name
+    assert single_file_source(typed) == name
+    inside = PurePath(root, name).parent
+    assert source_path(typed, inside) == "ds.json"
+    other = PurePath(root, "dsroot" if inside.name == "in" else "in")
+    assert source_path(typed, other) == "ds.json"  # outside: the name alone
+
+
+@pytest.mark.parametrize("lexical", [True, False], ids=["text", "walked"])
+def test_both_ways_of_taking_a_parent_step(
+    witness: Path, monkeypatch: pytest.MonkeyPatch, lexical: bool
+) -> None:
+    """Each branch of the platform switch, on any OS."""
+    monkeypatch.setattr(sp, "_LEXICAL_PARENT", lexical)
+    typed = os.path.join("in", "lnk", "..", "ds.json")
+    plain = os.path.join("in", "ds.json")
+    assert sp._opened(plain) == plain  # no parent step: as given
+    if lexical:
+        assert sp._opened(typed) == plain
+        assert sp._opened(Path(typed)) == plain
+        assert source_path(typed, PurePath(os.path.realpath(witness))) == "in/ds.json"
+    else:
+        assert sp._opened(typed) == os.path.realpath(typed)
+    # A verbatim Win32 path is never collapsed in the text.
+    verbatim = os.path.join("\\\\?\\", "..", "ds.json")
+    if ".." in PurePath(verbatim).parts:  # as this OS splits it
+        assert sp._opened(verbatim) == os.path.realpath(verbatim)
+        if os.name != "nt":  # here the two differ for certain
+            assert sp._opened(verbatim) != os.path.normpath(verbatim)
 
 
 def test_the_loom_label_agrees_on_a_parent_step_after_a_link(witness: Path) -> None:
-    """Two builders of one name: the ``loom`` label and this helper."""
+    """Two builders of one name, where both walk the path: the ``loom``
+    label and this helper."""
+    if os.name == "nt":
+        pytest.skip("POSIX: the two helpers take a parent step one way")
     for typed in (
         os.path.join("in", "lnk", "..", "ds.json"),
         str(witness / "in" / "lnk" / ".." / "ds.json"),
