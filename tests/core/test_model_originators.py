@@ -102,24 +102,18 @@ def test_a_string_of_millions_of_commas_is_not_listed() -> None:
     assert originator_names("," * 10**6 + "x", comma_list=True) == ["x"]
 
 
-#: The short size the comma test grows to; a read too fast to time even
-#: there (``floor_ok``: the repeats stop at the parts cap, the blank run is
-#: one ``str.strip``) is checked only for the run at sixteen times taking
-#: under 320 ms (tests/_linear_time.py).
 @pytest.mark.parametrize(
-    ("make", "names", "short", "floor_ok"),
+    ("make", "names"),
     [
-        (lambda n: "," * n, [], 2_000_000, False),
-        # never reaches the distinct-name stop
-        (lambda n: "a," * (n // 2), ["a"], 200_000, True),
-        (lambda n: " ," * (n // 2), [], 200_000, True),
-        # a long blank run is not re-scanned
-        (lambda n: " " * n + ",x", ["x"], 200_000, True),
+        (lambda n: "," * n, []),
+        (lambda n: "a," * (n // 2), ["a"]),  # never reaches the distinct-name stop
+        (lambda n: " ," * (n // 2), []),
+        (lambda n: " " * n + ",x", ["x"]),  # a long blank run is not re-scanned
     ],
     ids=["commas", "repeats", "blank-parts", "blank-run"],
 )
 def test_hostile_comma_lists_are_read_quickly(
-    make: Callable[[int], str], names: list[str], short: int, floor_ok: bool
+    make: Callable[[int], str], names: list[str]
 ) -> None:
     """Sixteen times the text takes about sixteen times as long (a quadratic
     read: 256): the ratio, not a wall-clock bound (tests/_linear_time.py)."""
@@ -127,7 +121,7 @@ def test_hostile_comma_lists_are_read_quickly(
     def read(text: str) -> None:
         assert originator_names(text, comma_list=True) == names
 
-    assert_linear_time(read, make, short, floor_ok=floor_ok)
+    assert_linear_time(read, make, 200_000)
 
 
 @pytest.mark.parametrize(

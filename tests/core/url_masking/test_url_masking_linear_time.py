@@ -17,7 +17,12 @@ from collections.abc import Callable
 import pytest
 
 from pitloom.core.url_masking import masked_given_path
-from tests._linear_time import RATIO_BOUND, assert_linear_time, settled_ratio
+from tests._linear_time import (
+    FACTOR,
+    RATIO_BOUND,
+    assert_linear_time,
+    settled_ratio,
+)
 
 #: Each adversarial text, of about *n* characters.
 _ADVERSARIAL: dict[str, Callable[[int], str]] = {
@@ -100,17 +105,17 @@ _ADVERSARIAL: dict[str, Callable[[int], str]] = {
 @pytest.mark.parametrize(
     ("ratios", "passes"),
     [
-        ([65.0, 16.0], True),
-        ([65.0, 70.0, 16.0], True),
-        ([256.0, 16.0], False),
-        ([65.0, 70.0, 72.0, 16.0], False),
+        ([RATIO_BOUND + 1, 64.0], True),
+        ([RATIO_BOUND + 1, RATIO_BOUND + 6, 64.0], True),
+        ([FACTOR * FACTOR, 64.0], False),
+        ([RATIO_BOUND + 1, RATIO_BOUND + 6, RATIO_BOUND + 8, 64.0], False),
     ],
     ids=["noisy-once", "noisy-twice", "quadratic", "past-the-tries"],
 )
 def test_a_noisy_ratio_is_measured_again_but_a_quadratic_one_fails(
     ratios: list[float], passes: bool
 ) -> None:
-    """One slow run on a shared runner (65 against a bound of 64) must not
+    """One slow run on a shared runner (just over the bound) must not
     fail the linear-time test, three tries over the bound still do, and a
     quadratic ratio fails without a further try."""
     queue = iter(ratios)

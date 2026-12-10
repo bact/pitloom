@@ -164,29 +164,22 @@ def test_an_empty_string_reads_as_an_empty_claim() -> None:
     assert parsed.claim.basis is None
 
 
-#: Each long input, the most its short size grows to, and whether its
-#: parse is too fast to time even there (a scan in C: ``str.find`` and
-#: ``str.split`` over a run of one character), so its check is only that the
-#: parse of sixteen times that size takes under 320 ms (tests/_linear_time.py).
-_LONG_INPUTS: dict[str, tuple[Callable[[int], str], int, bool]] = {
-    "long-note": (lambda n: "Note: " + "a" * n, 100_000, True),
-    "colons": (lambda n: "Note: " + ": " * (n // 2), 100_000, True),
-    "repeats": (lambda n: " | ".join(["Note: x"] * (n // 10)), 100_000, False),
+#: Each long input and the size its short text is sized from (the search
+#: starts at a sixteenth of it; tests/_linear_time.py grows it as needed).
+_LONG_INPUTS: dict[str, tuple[Callable[[int], str], int]] = {
+    "long-note": (lambda n: "Note: " + "a" * n, 100_000),
+    "colons": (lambda n: "Note: " + ": " * (n // 2), 100_000),
+    "repeats": (lambda n: " | ".join(["Note: x"] * (n // 10)), 100_000),
     "numbered": (
         lambda n: " | ".join(f"Resolution-{k}: v" for k in range(1, n // 12)),
         400_000,
-        False,
     ),
-    "pipes": (lambda n: "|" * n, 100_000, True),
-    "half-seps": (lambda n: " |" * (n // 2), 100_000, False),
-    "huge-n": (lambda n: "Resolution-" + "9" * n + ": x", 100_000, True),
-    "change": (lambda n: "Change: " + "form," * (n // 5), 100_000, False),
-    "backslashes": (lambda n: "Note: " + chr(0x5C) * n, 400_000, False),
-    "near-escapes": (
-        lambda n: "Note: " + (chr(0x5C) + "u000") * (n // 5),
-        1_600_000,
-        False,
-    ),
+    "pipes": (lambda n: "|" * n, 100_000),
+    "half-seps": (lambda n: " |" * (n // 2), 100_000),
+    "huge-n": (lambda n: "Resolution-" + "9" * n + ": x", 100_000),
+    "change": (lambda n: "Change: " + "form," * (n // 5), 100_000),
+    "backslashes": (lambda n: "Note: " + chr(0x5C) * n, 400_000),
+    "near-escapes": (lambda n: "Note: " + (chr(0x5C) + "u000") * (n // 5), 400_000),
 }
 
 
@@ -195,14 +188,9 @@ _LONG_INPUTS: dict[str, tuple[Callable[[int], str], int, bool]] = {
 def test_parse_time_is_linear_on_a_long_input(name: str) -> None:
     """Sixteen times the text takes about sixteen times as long (a quadratic
     parse: 256): the ratio, not a wall-clock bound (tests/_linear_time.py)."""
-    make, short, floor_ok = _LONG_INPUTS[name]
+    make, short = _LONG_INPUTS[name]
     assert len(make(100_000)) >= 70_000
-    assert_linear_time(
-        lambda text: parse_claim_string(text, field="f"),
-        make,
-        short,
-        floor_ok=floor_ok,
-    )
+    assert_linear_time(lambda text: parse_claim_string(text, field="f"), make, short)
 
 
 def test_a_six_digit_number_is_read() -> None:

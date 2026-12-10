@@ -345,46 +345,33 @@ def _views(text: str) -> None:
         view(text)
 
 
-#: The first size of the short text, and the most it grows to.
+#: The first size of the short text (tests/_linear_time.py grows it).
 _FIRST = 1 << 10
-_LAST = 1 << 20
-#: The (shape, view index) pairs whose short text starts larger, where a
-#: step in C once quadratic was too small a share at a few KiB to lift the
-#: ratio over the bound: the identifier view compared, per hit, two equal
-#: views as long as the text (6.8 s at 1 MiB, 1.5 s without *embedded*;
-#: seen from 64 KiB of four-byte characters on). On many decoded values
-#: the detector masked the whole text once per value (9.2 s at 16 KiB,
-#: 149 s at 64 KiB), then, that fixed, searched the text once per value
-#: (13.9 to 14.8 s at 1 MiB; seen from 64 KiB on).
+#: The least first size per (shape, view index), where a step in C once
+#: quadratic was too small a share of the time at a few KiB for the ratio
+#: to show it: the identifier view compared, per hit, two equal views as
+#: long as the text (6.8 s at 1 MiB, 1.5 s without *embedded*; shown
+#: with four-byte characters); on many decoded values the detector masked
+#: the whole text once per value (9.2 s at 16 KiB, 149 s at 64 KiB),
+#: then, that fixed, searched the text once per value (13.9 to 14.8 s at
+#: 1 MiB). The helper still grows a start too fast to time.
 _FIRST_AT = {
-    ("many-secrets", 3): 1 << 16,
-    ("path-parameters", 3): 1 << 16,
-    ("decoded-values", 1): 1 << 16,
+    ("many-secrets", 3): 1 << 14,
+    ("path-parameters", 3): 1 << 14,
+    ("decoded-values", 1): 1 << 15,
 }
-#: The (shape, view index) pairs whose scan is in C and stays under the
-#: floor even at 1 MiB: their check is only that the 16 MiB run takes under
-#: 320 ms; every other pair must be timed (tests/_linear_time.py).
-_UNDER_THE_FLOOR = frozenset(
-    {
-        ("late-scheme", 0),
-        ("requirement-space", 1),
-        ("requirement-space", 2),
-        ("requirement-bracket", 1),
-        ("requirement-bracket", 2),
-        ("requirement-extras", 2),
-    }
-)
 
 
+@pytest.mark.parametrize("index", range(len(_VIEWS)), ids=lambda i: f"view{i}")
 @pytest.mark.parametrize("name", list(_SHAPES), ids=list(_SHAPES))
-def test_each_view_is_linear(name: str) -> None:
-    """For each view, 16 times the text takes about 16 times as long,
-    never 256 (a quadratic scan), the short text sized by the clock from
-    1 KiB up, or 64 KiB (:data:`_FIRST_AT`; tests/_linear_time.py)."""
-    for index, view in enumerate(_VIEWS):
-        floor_ok = (name, index) in _UNDER_THE_FLOOR
-        first = _FIRST_AT.get((name, index), _FIRST)
-        assert_linear_time(view, _SHAPES[name], _LAST, first=first, floor_ok=floor_ok)
+def test_each_view_is_linear(name: str, index: int) -> None:
+    """For each view (one test each, so no test runs long), a text 64 times
+    as long (16 near the size cap) takes about as many times as long, never
+    the factor squared (a quadratic scan), the short text sized by the clock
+    from 1 KiB up, or from the start :data:`_FIRST_AT` gives
+    (tests/_linear_time.py)."""
+    first = _FIRST_AT.get((name, index), _FIRST)
+    assert_linear_time(_VIEWS[index], _SHAPES[name], first=first)
 
 
 @pytest.mark.skipif(_COVERED, reason="a coverage tracer slows the scan many times")
