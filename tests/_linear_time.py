@@ -38,6 +38,7 @@ tests/core/test_model_originators.py, which use it; tests/test_linear_time.py
 from __future__ import annotations
 
 import functools
+import math
 import sys
 import time
 from collections.abc import Callable
@@ -113,10 +114,63 @@ def _timed(run: Callable[[str], object], text: str, clock: Clock) -> float:
     return clock() - started
 
 
+class Guard:
+    """The hard stop of a measurement: a run is refused, before it starts,
+    when the time it may take would pass :data:`HANG_SECONDS` since
+    *started*. What it may take: the longest run at the largest size
+    already run no larger than it, times the size ratio to the power the
+    call showed between its two largest sizes, from 1 to 2 (2 before it
+    showed one: the worst a call growing no faster than quadratically
+    takes). A linear call's runs are predicted near their time, so a
+    refusal marks a call growing faster than linearly or a budget spent;
+    a measurement ends within the budget, past it by no more than a run
+    whose prediction fitted."""
+
+    def __init__(self, clock: Clock, started: float) -> None:
+        self.clock = clock
+        self.started = started
+        #: The longest run seen at each size.
+        self.seen: dict[int, float] = {}
+
+    def predicted(self, size: int) -> float:
+        """The most a run at *size* may take; 0 with no smaller run seen."""
+        below = sorted(known for known in self.seen if known <= size)
+        if not below:
+            return 0.0
+        known, power = below[-1], 2.0
+        if len(below) > 1 and min(self.seen[below[-2]], self.seen[known]) > 0:
+            prior = below[-2]
+            grown = math.log(self.seen[known] / self.seen[prior])
+            power = min(2.0, max(1.0, grown / math.log(known / prior)))
+        return self.seen[known] * math.pow(size / max(known, 1), power)
+
+    def timed(self, run: Callable[[str], object], text: str) -> float:
+        """The time of one run of *run* on *text*, refused when it may pass
+        the budget."""
+        size = len(text)
+        predicted = self.predicted(size)
+        spent = self.clock() - self.started
+        if spent + predicted > HANG_SECONDS:
+            raise AssertionError(
+                f"over budget: likely super-linear: a run at {size} characters "
+                f"may take {predicted:.1f} s, {spent:.1f} s of {HANG_SECONDS} s "
+                "spent"
+            )
+        seconds = _timed(run, text, self.clock)
+        self.seen[size] = max(seconds, self.seen.get(size, 0.0))
+        return seconds
+
+
 def best_time(
-    run: Callable[[str], object], text: str, clock: Clock = time.perf_counter
+    run: Callable[[str], object],
+    text: str,
+    clock: Clock = time.perf_counter,
+    guard: Guard | None = None,
 ) -> float:
-    """The shortest of three runs of *run* on *text*."""
+    """The shortest of three runs of *run* on *text*, each through *guard*
+    when given."""
+    if guard is not None:
+        return min(guard.timed(run, text) for _ in range(3))
     return min(_timed(run, text, clock) for _ in range(3))
 
 
@@ -146,7 +200,7 @@ def timed_size(
     short: int,
     clock: Clock = time.perf_counter,
     first: int | None = None,
-    started: float | None = None,
+    guard: Guard | None = None,
 ) -> Sized:
     """The first size, from *first* (default a sixteenth of *short*) up by
     four times, at which the best of three runs of *run* on ``make(size)``
@@ -154,15 +208,19 @@ def timed_size(
     :data:`MIN_FACTOR` times as long, stays within :data:`MAX_LONG_BYTES`,
     untimed.
     One run first, untimed: a cost paid once (an import, a cache filled)
-    would size the text too small. With *started*, the budget
-    (:func:`check_budget`) is checked at each size."""
+    would size the text too small. With *guard*, each run goes through
+    it and its budget (:func:`check_budget`) is checked at each size."""
     floor = floor_seconds(clock)
     size = max(1, short // _SPAN if first is None else first)
-    run(make(size))
+    if guard is None:
+        run(make(size))
+    else:
+        guard.timed(run, make(size))
     while True:
-        check_budget(clock, started)
+        if guard is not None:
+            check_budget(guard.clock, guard.started)
         text = make(size)
-        if best_time(run, text, clock) >= floor:
+        if best_time(run, text, clock, guard) >= floor:
             return Sized(size, True)
         if sys.getsizeof(text) * _STEP * MIN_FACTOR > MAX_LONG_BYTES:
             return Sized(size, False)
@@ -224,24 +282,31 @@ def linear_ratio(
     """The settled ratio of *run*'s best time on ``make(factor * size)`` to
     its best time on ``make(size)`` (at least the floor), *size* from
     :func:`timed_size`, the factor from :func:`factor_for`, within the
-    budget from *started*."""
+    budget from *started*, each run refused by a :class:`Guard` when it may
+    pass the budget."""
+    guard = Guard(clock, started)
     check_budget(clock, started)
-    size, timed = timed_size(run, make, short, clock, first, started)
+    size, timed = timed_size(run, make, short, clock, first, guard)
     floor = floor_seconds(clock)
     factor = factor_for(make(size))
+    if len(guard.seen) < 2:
+        # Timed at its first size: one run at four times it shows the guard
+        # how the call grows before a longer run is predicted.
+        guard.timed(run, make(_STEP * size))
     if factor > MIN_FACTOR:
         # One run at the smaller factor first: a call quadratic there fails
         # now, not after runs sixteen times as long again.
         check_budget(clock, started)
-        small = max(best_time(run, make(size), clock), floor)
-        quick = _timed(run, make(MIN_FACTOR * size), clock) / small
+        small = max(best_time(run, make(size), clock, guard), floor)
+        quick = guard.timed(run, make(MIN_FACTOR * size)) / small
         if quick > 2 * MARGIN * MIN_FACTOR:
             return Timing(quick, size, False, MIN_FACTOR)
     smalls: list[float] = []
 
     def measure() -> float:
-        smalls.append(best_time(run, make(size), clock))
-        return best_time(run, make(factor * size), clock) / max(smalls[-1], floor)
+        smalls.append(best_time(run, make(size), clock, guard))
+        long = best_time(run, make(factor * size), clock, guard)
+        return long / max(smalls[-1], floor)
 
     ratio = settled_ratio(measure, clock=clock, started=started, factor=factor)
     floored = not timed and all(small < floor for small in smalls)
@@ -259,9 +324,9 @@ def assert_linear_time(
     times the factor used.
     A try (the best of three runs at each size) is repeated only for a ratio
     between the bound and :data:`CLEAR_RATIO`; no try starts once
-    :data:`HANG_SECONDS` are spent, and a measurement still running then
-    fails when it ends ("too slow to measure"). So a call failing costs at
-    most the budget and one try. A call under the floor even at the size
+    :data:`HANG_SECONDS` are spent, and no run starts that may pass them
+    (:class:`Guard`: "over budget: likely super-linear"). So a call failing
+    costs at most the budget. A call under the floor even at the size
     cap is held to the absolute bound alone (the module says why)."""
     started = clock()
     timing = linear_ratio(run, make, short, clock, started, first)
