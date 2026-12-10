@@ -264,9 +264,14 @@ def test_a_second_selection_with_the_same_winner_joins_the_record() -> None:
     assert with_conflict((record,), record) == (record,)
 
 
+#: A version holding a display control, and one holding its escape's text.
+_CONTROL = "1" + chr(0x202E)
+_SPELT = "1" + chr(92) + "u202e"
+
+
 def _others() -> dict[str, FieldConflict]:
     """Conflicts that a record of ``setup.py``'s ``2.0`` over
-    ``setup.cfg``'s ``1|0`` must not take in."""
+    ``setup.cfg``'s ``1`` and U+202E must not take in."""
     loser = _side("3.0", _INSTALLED)
     winner_respelt = _record(_side("2.0.0", _PY), loser)
     return {
@@ -278,9 +283,10 @@ def _others() -> dict[str, FieldConflict]:
             _record(_side("2.0", _PY), loser), field="name"
         ),
         "untyped": UntypedConflict(tuple(_as_written(_side("2.0", _PY), loser))),
-        # Written as the loser held is (a pipe is written as a slash): the
-        # record of both would hold one candidate twice to a reader.
-        "repeated-as-written": _record(_side("2.0", _PY), _side("1/0", _CFG)),
+        # Written as the loser held is (a display control and its own six
+        # characters of escape): the record of both would hold one
+        # candidate twice to a reader.
+        "repeated-as-written": _record(_side("2.0", _PY), _side(_SPELT, _CFG)),
     }
 
 
@@ -291,7 +297,7 @@ def _others() -> dict[str, FieldConflict]:
 def test_any_other_conflict_is_held_apart(case: str) -> None:
     """No record is given a second winner, another rule or a candidate it
     cannot hold: the new conflict is held after the first, both whole."""
-    record = _record(_side("2.0", _PY), _side("1|0", _CFG))
+    record = _record(_side("2.0", _PY), _side(_CONTROL, _CFG))
     new = _others()[case]
     assert with_conflict((record,), new) == (record, new)
 

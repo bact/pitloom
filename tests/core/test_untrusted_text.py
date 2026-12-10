@@ -25,7 +25,7 @@ import rfc8785
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.file_names import escape_file_name_part
 from pitloom.core.iri import iri_segment
-from pitloom.core.provenance import sanitize_provenance_text
+from pitloom.core.provenance import provenance_json_text, sanitize_provenance_text
 from pitloom.core.untrusted_text import (
     DISPLAY_CONTROLS,
     escape_display_controls,
@@ -322,7 +322,8 @@ _IRI_OWN = frozenset({0x09, 0x0A, 0x0D, 0x20, 0xFFF8, 0xFFFC, 0xE0080})  # no ip
 _HELPERS: dict[str, tuple[Callable[[str], str], frozenset[int] | None]] = {
     "escape_display_controls": (escape_display_controls, frozenset()),
     "escape_display_controls_in_iri": (escape_display_controls_in_iri, frozenset()),
-    "sanitize_provenance_text": (sanitize_provenance_text, frozenset()),
+    "provenance_json_text": (provenance_json_text, frozenset()),
+    "sanitize_provenance_text": (sanitize_provenance_text, None),
     "iri_segment": (iri_segment, _IRI_OWN),
     "loggable": (loggable, None),
     "escape_file_name_part": (escape_file_name_part, None),

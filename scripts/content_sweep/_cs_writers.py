@@ -25,6 +25,7 @@ from typing import NamedTuple
 
 import _cs_constants as k
 from _cs_facts import Fact
+from _cs_segments import segments
 
 #: The run-id prefix of the cases that call the loom library.
 LOOM_PREFIX = "loom-"
@@ -87,8 +88,7 @@ def entry_words(fact: Fact) -> dict[str, str]:
         if isinstance(loaded, dict):
             words.update({str(key).lower(): str(val) for key, val in loaded.items()})
             continue
-        for part in text.split(" | "):
-            key, sep, value = part.partition(": ")
+        for key, sep, value in segments(text):
             if sep:
                 words[key.strip().lower()] = value.strip()
     return words

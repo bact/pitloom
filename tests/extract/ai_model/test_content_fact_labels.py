@@ -57,7 +57,7 @@ _NAMES = [
     ),
     pytest.param(
         "a|b\nc\\d",
-        "a/b\\u000ac\\\\d",
+        "a\\u007cb\\u000ac\\\\d",
         id="posix",
         marks=pytest.mark.skipif(_NO_POSIX_NAMES, reason="no such name on Windows"),
     ),

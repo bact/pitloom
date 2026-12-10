@@ -145,7 +145,11 @@ def test_ruled_example_string_and_record() -> None:
                 },
             ],
         ),
-        ((Agreeing(source="a|b"),), "Agrees: a/b", [{"source": "a/b"}]),
+        (
+            (Agreeing(source="a|b.py"), Agreeing(source="a/b.py")),
+            "Agrees: a\\u007cb.py, a/b.py",
+            [{"source": "a|b.py"}, {"source": "a/b.py"}],
+        ),
         ((Agreeing(source="a\nb"),), "Agrees: a\\u000ab", [{"source": "a\nb"}]),
         (
             (Agreeing(source="setup.py, setup.cfg"),),
@@ -155,10 +159,10 @@ def test_ruled_example_string_and_record() -> None:
         (
             (Agreeing(source="x", tool="t|u"),),
             "Agrees: x",
-            [{"source": "x", "tool": "t/u"}],
+            [{"source": "x", "tool": "t|u"}],
         ),
     ],
-    ids=["no-match", "two", "bar", "newline", "comma", "facet-sanitised"],
+    ids=["no-match", "two", "bar-and-slash", "newline", "comma", "facet-kept"],
 )
 def test_string_and_record_of_entries(
     agrees: tuple[Agreeing, ...], text: str, records: list[dict[str, str]]

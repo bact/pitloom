@@ -146,11 +146,12 @@ def test_an_ordered_record_breaks_no_rule_and_comes_back(
 
 
 def test_candidates_written_alike_are_reported_in_either_order() -> None:
-    """A ``|`` is written as ``/``: two candidates that differ only so
-    are one to a reader. No order is promised for them; the checks report
-    the record, whichever comes first."""
-    piped = dataclasses.replace(_LOCK, note="a|b")
-    slashed = dataclasses.replace(_LOCK, note="a/b")
+    """A display control is written as its escape: two candidates that
+    differ only in it and its own six characters of escape are one to a
+    reader. No order is promised for them; the checks report the record,
+    whichever comes first."""
+    piped = dataclasses.replace(_LOCK, note=chr(0x202E))
+    slashed = dataclasses.replace(_LOCK, note=chr(92) + "u202e")
     assert piped != slashed
     for pair in ((piped, slashed), (slashed, piped)):
         record = dataclasses.replace(VERSION, candidates=(_PIN, *pair))

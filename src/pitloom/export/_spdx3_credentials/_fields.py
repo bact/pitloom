@@ -14,17 +14,14 @@ reads them) and :mod:`pitloom.export._spdx3_credentials._check` (the check).
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from typing import Final
 
 from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2, SCHEMA_BASE
-from pitloom.core.provenance import escape_provenance_comment_part
 
 __all__ = [
     "ENTRY_SEPARATOR",
     "FIELD_SEPARATOR",
-    "FIELD_UNESCAPES",
     "IDENTIFIER_READING",
     "JSON_CONTENT_TYPE",
     "NOTE_READING",
@@ -36,8 +33,6 @@ __all__ = [
     "CLAIM_COMMENT_PREFIX",
     "REFERENCE_FIELDS",
     "SOURCE_OUTCOME_COMMENT_PREFIX",
-    "SOURCE_UNESCAPES",
-    "UNESCAPE_RE",
     "URL_FIELDS",
     "URL_READING",
     "Reading",
@@ -159,15 +154,3 @@ SOURCE_OUTCOME_COMMENT_PREFIX: Final = "Source outcome/1: "
 #: source (:func:`pitloom.assemble.spdx3.provenance.provenance_comment_line`).
 ENTRY_SEPARATOR: Final = "; "
 FIELD_SEPARATOR: Final = ": "
-#: The writer's escapes
-#: (:func:`pitloom.core.provenance.escape_provenance_comment_part`), each
-#: mapped back to its character: a ``;``, CR or LF in a source, and a ``:``
-#: in a field name too, is written escaped, so each separator above and
-#: each line break is the writer's own.
-SOURCE_UNESCAPES: Final = {
-    escape_provenance_comment_part(char): char for char in ";\r\n"
-}
-FIELD_UNESCAPES: Final = {
-    escape_provenance_comment_part(char, field=True): char for char in ";\r\n:"
-}
-UNESCAPE_RE: Final = re.compile("|".join(map(re.escape, FIELD_UNESCAPES)))

@@ -348,8 +348,10 @@ def test_relabel_entry_of_the_old_form(entry: str, expected: str) -> None:
 
 
 def test_relabel_entry_sanitises_both_labels() -> None:
-    entry = "Source: 0/.pt | Field: a"
-    assert relabel_entry(entry, "0|.pt", "r|n") == "Source: r/n | Field: a"
+    entry = "Source: 0\\u007c.pt | Field: a"
+    assert relabel_entry(entry, "0|.pt", "r|n") == "Source: r\\u007cn | Field: a"
+    # a "/" where the label has a "|" names another file
+    assert relabel_entry("Source: 0/.pt", "0|.pt", "r") == "Source: 0/.pt"
 
 
 def _claim_text(label: str) -> cm.ClaimText:
@@ -365,7 +367,7 @@ def test_relabel_entry_of_a_claim_string_keeps_its_type_and_bytes() -> None:
     relabelled = relabel_entry(_claim_text("0.pt"), "0.pt", "r|n")
     assert isinstance(relabelled, cm.ClaimText)
     assert relabelled == _claim_text("r|n")
-    assert relabelled.startswith("Source: r/n | Kind: artifact-content | ")
+    assert relabelled.startswith("Source: r\\u007cn | Kind: artifact-content | ")
 
 
 @pytest.mark.parametrize(

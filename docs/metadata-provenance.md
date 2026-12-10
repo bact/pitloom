@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -118,6 +118,19 @@ includes `"comment"`, the default `"both"` does):
   "comment": "Metadata provenance: license_concluded: Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.1"
 }
 ```
+
+Both one-line forms, this one and the claim string below, write a value
+the same way: a backslash as `\\` first, then a `|` as `\u007c`, a
+line break as `\u000a` or `\u000d`, and white space at either end
+of a value as its `\uXXXX`. So no value adds a segment, the text is
+one line, and two names never read alike: the files `src/a|b.py` and
+`src/a/b.py` are written `Source: src/a\u007cb.py` and
+`Source: src/a/b.py`. The JSON form (the `legacy` map, a claim record,
+a conflict candidate) holds each value as named (`src/a|b.py`); the
+notes of an entry are a list there, each note exact
+(`"note": ["a |", "b"]`). A
+control character stays escaped in both forms
+([reading back](metadata-reading-back.md)).
 
 A claim is written in the comment on a second line,
 `Metadata provenance/2: `, as `field: <claim string>` entries joined by `; `
@@ -307,6 +320,68 @@ from the `classifiers`; in an old-form string, one with no `Method`,
 location. Anything else is kept, so a claim from a manifest that says how its
 value was got or changed stays, and so does a string that cannot be read
 whole. `detail = "full"` keeps every entry.
+
+## Paths in `Source`
+
+A `Source` (or `Container`) that names a file read from disk never says
+where that file is on the machine that ran Pitloom:
+
+- A file inside the project is named by its path from the project
+  directory, with `/` between the parts on every operating system.
+- A file outside the project is named by its file name alone.
+- It is never an absolute path and never a path as one operating system
+  writes it: no drive letter (`C:\`), no network share (`\\server\share`),
+  no home or temporary directory, no `..`.
+
+With the project directory `D:\work\myproj`:
+
+| File read | `Source` |
+| --- | --- |
+| `D:\work\myproj\src\pk\a.py` | `src/pk/a.py` |
+| `D:\work\myproj\data\ds.json` | `data/ds.json` |
+| `C:\Users\me\Downloads\ds.json` | `ds.json` |
+| `\\server\share\models\m.gguf` | `m.gguf` |
+
+A model file given alone (`loom model m.gguf`, or `generate()` in the
+library) is named by its file name. A file given to a `loom` run, and a
+dataset directory or a Croissant file given to the library's dataset
+readers, has no project directory: the current
+directory stands for it, so a file below the current directory is named by
+its path from there, and any other by its name (a dataset directory by its
+name, its card as `<name>/README.md`). A label the caller gives
+(`read_croissant(..., label=...)`) is written as given.
+
+The path is judged as a path, never as text. A file the project scan
+finds is spelt as its directory lists it; a path a manifest states (a
+licence file, a version file) as the manifest spells it. A Croissant file
+or a dataset directory the library is given is found below the current
+directory by what the file is, not by how its path was typed (a symbolic
+link, another letter case, macOS `/tmp` for `/private/tmp`), and each
+part is spelt as its directory lists it. On Linux and macOS a backslash
+can be part of a file name (`c\d.py`); it stays, and is not read as a
+separator. The dataset readers of the library (`read_croissant`,
+`read_dataset_card`) write the path in Unicode normalisation form C (NFC)
+on every operating system, as an ID registry key is; project files, model
+files and the labels of a `loom` run are not yet NFC in this version: they
+are written as listed or typed. In NFC a name one file system
+stores decomposed (`e` and a combining accent) and another composed is
+one `Source`; two files of one Linux directory whose names differ only in
+that form share a `Source`. A name's exact form on disk is not recorded
+in this version; on a volume that stores names decomposed, such as older
+macOS volumes, the listed form can differ from what the author typed.
+
+The escaping of a one-line form ([provenance examples](#provenance-examples))
+applies after the path is made: the file `data/c\d.json` is
+`Source: data/c\\d.json` on a comment line and `data/c\d.json` in the
+JSON.
+
+A file inside a wheel or an sdist is named as Pitloom's archive reader
+lists the member, not by this rule: with `/` between the parts, a member
+with an absolute name, a drive or a `..` left out with a `WARNING:`.
+
+The cost: two files outside the project with one name (`a/config.json`,
+`b/config.json`) have the same `Source`. The file's own element and its
+hash, where the SBOM has them, tell the two apart; the `Source` does not.
 
 ## A model file not read, or not in full: its source outcome
 

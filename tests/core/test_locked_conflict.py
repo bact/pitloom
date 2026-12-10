@@ -60,6 +60,16 @@ def test_one_order_whatever_order_the_pins_were_met_in() -> None:
     assert ordered_conflict(record) == record
 
 
+def test_two_pins_a_bar_apart_are_two_candidates() -> None:
+    """A ``|`` is kept in the record: ``1|2`` and ``1/2`` are two pins."""
+    records = several_versions_conflicts(
+        _CLAIM, [SeveralVersions("cfgv", ("cfgv==1|2", "cfgv==1/2"))]
+    )
+    assert [[c.value for c in r.candidates] for r in records] == [
+        ["cfgv==1/2", "cfgv==1|2"]
+    ]
+
+
 def test_three_packages_three_records_in_the_order_given() -> None:
     several = [
         SeveralVersions("b", ("b==1", "b==2")),
@@ -71,8 +81,8 @@ def test_three_packages_three_records_in_the_order_given() -> None:
 
 @pytest.mark.parametrize(
     "pins",
-    [("cfgv==3.4.0",), ("cfgv==1|2", "cfgv==1/2")],
-    ids=["one-pin", "alike-once-sanitised"],
+    [("cfgv==3.4.0",), ("cfgv==1" + chr(0x202E), "cfgv==1" + chr(92) + "u202e")],
+    ids=["one-pin", "alike-once-escaped"],
 )
 def test_a_record_that_breaks_a_rule_is_not_held(
     pins: tuple[str, ...], caplog: pytest.LogCaptureFixture

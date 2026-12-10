@@ -356,3 +356,19 @@ def test_a_cut_file_warns_once(
     over = size > AUTHORS_FILE_CAP
     assert caplog.messages == ([expected] if over else [])
     assert all(c is not None and (c.change is not None) is over for c in claims)
+
+
+def test_a_bar_in_the_repository_url_is_kept_in_the_claim() -> None:
+    """A repository URL holding ``|``: escaped in the claim text (never a
+    segment), exact in the JSON record, and kept as it is in the sentence
+    (attribution text, not a provenance value)."""
+    repo = "https://example.invalid/o/a|b"
+    found = attribution(repo, "AUTHORS", AuthorsFile("loc", None, "x"))
+    assert found.claim is not None
+    text = claim_entry(found.claim)
+    assert "Container: https://example.invalid/o/a\\u007cb" in text
+    assert cm.claim_record(found.claim)["container"] == repo
+    parsed = cm.parse_claim_string(text, field="attribution_text")
+    assert parsed.claim.source is not None and parsed.claim.source.container == repo
+    sentence = attribution(repo, "AUTHORS", AuthorsFile("loc", None, None)).text
+    assert sentence.endswith(f"at {repo}.")

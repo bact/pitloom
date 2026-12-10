@@ -104,6 +104,21 @@ def test_a_new_form_that_would_lose_something_is_not_preferred(new: str) -> None
 
 
 @pytest.mark.parametrize(
+    ("notes", "kept"),
+    [(["a", "b"], True), (["a | b"], True), (["a", "c"], False)],
+    ids=["same-notes", "same-when-joined", "other-notes"],
+)
+def test_a_note_list_is_compared_as_the_old_form_joined_it(
+    notes: list[str], kept: bool
+) -> None:
+    """A version 1 entry held its notes joined (``"a | b"``), a version 2
+    one holds a list: compared as the old writer joined it."""
+    old = {**_V1, "name": {"source": "m", "note": "a | b"}}
+    new = _v2({"parameter_count": _CLAIM}, {"name": {"source": "m", "note": notes}})
+    assert (newer_fields_statement(_v1(old), new) == new) is kept
+
+
+@pytest.mark.parametrize(
     "pair",
     [(_NEW, _NEW), (_v1(_V1), _v1(_V1)), ("{}", _NEW), ("not json", _NEW)],
     ids=["two-new", "two-old", "no-fields", "no-json"],

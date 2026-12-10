@@ -34,6 +34,7 @@ from pitloom.assemble.spdx3.run_record_check import run_record_is_valid
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement, parse_conflict_statement
 from pitloom.core.claim.entry import ClaimEntry, stand_in_text
+from pitloom.core.provenance import provenance_note
 from pitloom.core.run_settings import RunSettings
 from tests.scripts import _claim_schemas as cs
 
@@ -480,3 +481,15 @@ def test_the_limits_with_no_code_are_what_the_list_says() -> None:
     narrower["field"]["name"]["resolution"] = []
     assert not cm.parse_fields_statement_v2(narrower).problems
     assert not cs.meets(cs.FIELDS, narrower)
+
+
+def test_a_legacy_entry_holds_its_notes_as_a_list() -> None:
+    """Ruling 1A: ``note`` is a list of exact strings, never one joined
+    string, in the version the generator writes (an older fragment's
+    string is read by the credential check, not by this schema)."""
+    value = " | ".join(provenance_note(n) for n in ("a |", "b"))
+    statement = json.loads(PitloomV2Encoder().encode({"declared_constraint": value}))
+    assert statement["legacy"]["declared_constraint"]["note"] == ["a |", "b"]
+    assert cs.meets(cs.FIELDS, statement)
+    statement["legacy"]["declared_constraint"]["note"] = "a | | b"
+    assert not cs.meets(cs.FIELDS, statement)

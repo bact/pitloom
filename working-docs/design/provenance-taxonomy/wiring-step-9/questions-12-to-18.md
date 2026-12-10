@@ -118,7 +118,44 @@ collision too: two members `a|b.gguf` and `a/b.gguf` of one wheel are
 written with one label today, recorded as a known loss in
 [flip-source-outcome.md](../wiring-step-2/flip-source-outcome.md)
 (wording read there: "a member name with a `|` is written with `/`").
-Not built.
+Built in #736, amending point e (ruled below): ONE sanitiser
+(`sanitize_provenance_text`, `core/provenance.py`) serves both one-line
+forms, today's and the claim string, and `provenance_json_text` every
+JSON record. Point e has the claim form's own sanitiser in `core/claim`
+and the old one leaving with the old builders. As built, today's form
+changed with the claim form: its backslash is now written twice, its `|`
+kept as `\u007c` (not `/`), its line ends and end spaces as `\uXXXX`
+(`src/pk/c\d.py` was `src/pk/c\d.py`, is `src/pk/c\\d.py`). The
+function sits in `core/provenance.py` because `core/claim` imports that
+module (the reverse import is a cycle).
+
+**Ruled (owner, 2026-12-09): "A"**, to the option as put: "A. One
+escape rule (`|` for `|`, `\\` for `\`) in both text styles now; JSON
+holds the true name." Amendment to point e: one sanitiser serves both
+one-line forms, so today's form's text changes now, not at 9.3a. The two
+reasons put to the owner: option B kept a false source on today's lines
+(a licence element naming the other file, `src/pk/a|b.py` read as
+`src/pk/a/b.py`), and a credential URL with a `|` in its password was
+missed on read-back (a real `loom merge` run on `main` warned of the
+`\` case only). Built in #736.
+
+**Ruled (owner, 2026-12-10): "1A"**, to: "A. Store notes as a JSON list:
+`"note": ["x |", "foo @ ..."]`. Exact, nothing to split or escape. The
+shape of `note` in the old-style record changes from string to list."
+The witness: notes `["x |", "foo @ https://u:<pw>@h/x"]` joined into one
+string read back as `x`, `| foo @ ...`, and the credential went unflagged
+in an annotation-only SBOM. Built in #736 (`provenance_record`); an older
+fragment's string is still read, split as its writer joined it.
+
+**Found, not ruled: two field NAMES that read alike on the comment
+line.** The comment writer escapes `;`, CR, LF and `:` in a field name
+but not a backslash, so the field names `a;b` and the six characters
+`a\u003bb` are written alike: both lines read
+`Metadata provenance: a\u003bb: Source: m.gguf` (run on #736).
+Point d covers the values of a claim, not the field name an entry is
+filed under. Options: (1) escape a field name by the same rule as a
+value (a backslash twice first); (2) refuse a `;` in a field name. No
+pick.
 
 ## Q14. The ids of the records: the order of the two id changes
 

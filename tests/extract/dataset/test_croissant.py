@@ -22,6 +22,12 @@ from unittest.mock import patch
 import pytest
 
 from pitloom.core.dataset_metadata import FurtherLicences
+from pitloom.core.provenance import (
+    parse_provenance_value,
+    provenance_segment,
+    provenance_source,
+)
+from pitloom.core.source_path import single_file_source
 from pitloom.extract._extract_utils import to_str_list as _to_str_list
 from pitloom.extract.dataset.croissant import (
     _collect_data_types,
@@ -436,9 +442,11 @@ def test_read_croissant_license_rules(
     assert meta.further_licenses is None
 
 
+@pytest.mark.platform  # the source is made from a path on disk
 def test_read_croissant_license_list(tmp_path: Path) -> None:
     """Each licence of a list, in order and once each, the node's ``@id``
-    too, the weak left out; one provenance entry."""
+    too, the weak left out; one provenance entry, naming the file by its
+    path from the current directory, else by its name: never absolute."""
     licence = ["CC-BY-4.0", "unknown", {"@id": "https://example.org/t"}, "cc-by-4.0"]
     path = tmp_path / "ds.json"
     path.write_text(json.dumps({"name": "ds", "license": licence}), encoding="utf-8")
@@ -447,4 +455,21 @@ def test_read_croissant_license_list(tmp_path: Path) -> None:
     assert meta.further_licenses == FurtherLicences(
         ("https://example.org/t",), "Croissant file"
     )
-    assert meta.provenance["license"] == f"Source: {path} | Field: license"
+    label = single_file_source(path)
+    assert label.endswith("ds.json") and not Path(label).is_absolute()
+    assert "\\" not in label and label != str(path)
+    assert meta.provenance["license"] == provenance_segment(
+        provenance_source(label), "Field", "license"
+    )
+    assert parse_provenance_value(meta.provenance["license"])["source"] == label
+
+
+def test_a_windows_label_reads_back_as_given(tmp_path: Path) -> None:
+    """A label holding backslashes (a Windows path, on any OS) is written
+    with each doubled and read back as given."""
+    label = "D:" + chr(0x5C) + "a" + chr(0x5C) + "x" + chr(0x5C) + "ds.json"
+    path = tmp_path / "ds.json"
+    path.write_text(json.dumps({"name": "ds", "license": "MIT"}), encoding="utf-8")
+    entry = read_croissant(path, label=label).provenance["license"]
+    assert entry.startswith("Source: D:" + chr(0x5C) * 2 + "a")
+    assert parse_provenance_value(entry)["source"] == label

@@ -331,8 +331,10 @@ See [Credentials in a key](id-registry-keys.md#credentials-in-a-key).
 Pitloom reads the shapes above; these are not detected, so keep such
 credentials out of URLs:
 
-- A `/` in a password (`https://u:p/w@host/x`). A `|` in a requirement's
-  password is one too: Pitloom writes it as `/` in the SBOM.
+- A `/` in a password (`https://u:p/w@host/x`). A `|` or a backslash in a
+  password is found: a provenance note holding
+  `foo @ https://user:pa|ss@example.invalid/foo.whl` is read back as written
+  and masked (`URL=foo @ https://***:***@example.invalid/foo.whl`).
 - A password that starts with `?` or `#` right after `user:` and holds `=` or
   `&` (`https://u:?a=b@host/x`): it reads as a host, an empty port and a query.
   Conversely, `https://host:?mirror@cdn/x` is found as a credential, and a

@@ -42,7 +42,7 @@ from pitloom.core.claim import (
 from pitloom.core.claim.entry import ClaimEntry, StandInText, entry_claims
 from pitloom.core.evidence import EVIDENCE_KEY
 from pitloom.core.internal_error import InternalError
-from pitloom.core.provenance import parse_provenance_value
+from pitloom.core.provenance import parse_provenance_value, provenance_record
 from pitloom.core.untrusted_text import (
     escape_display_controls,
     escape_display_controls_in_json,
@@ -367,7 +367,7 @@ def fields_statement(
     (:class:`~pitloom.core.claim.ClaimText`) as its record under
     ``field``, each stand-in mark (:class:`~pitloom.core.claim.StandInText`)
     under ``stand_in``, every other entry parsed
-    (:func:`~pitloom.core.provenance.parse_provenance_value`) under
+    (:func:`~pitloom.core.provenance.provenance_record`: notes a list) under
     ``legacy``, and each of *outcomes*, in order, as its string
     (:func:`~pitloom.core.claim.outcome_string`) in the list
     ``source_outcome``; an empty map or list left out."""
@@ -380,7 +380,7 @@ def fields_statement(
         elif isinstance(src, StandInText):
             stand_ins[field] = src.technique
         else:
-            legacy[field] = parse_provenance_value(src)
+            legacy[field] = provenance_record(src)
     statement: dict[str, Any] = {"schema": schema_url, "kind": FIELDS_KIND}
     if claims:
         statement["field"] = claims

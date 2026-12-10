@@ -62,8 +62,10 @@ log = logging.getLogger(__name__)
 _FIELD: Final = "attribution_text"
 _BRANCH: Final = "HEAD"
 #: A line break or TAB in the sentence, written as ``\\uXXXX`` as the
-#: display controls are. Use the shared sanitiser of provenance text in
-#: its place once it is on main.
+#: display controls are. The sentence is attribution text, not a value of
+#: a provenance string: a ``|`` and a backslash stay as they are there, so
+#: :func:`pitloom.core.provenance.sanitize_provenance_text` (which escapes
+#: both) does not serve it, and no shared helper escapes a TAB.
 _SENTENCE_ESCAPES: Final = str.maketrans(
     {"\n": "\\u000a", "\r": "\\u000d", "\t": "\\u0009"}
 )
