@@ -197,6 +197,19 @@ Tests of today's behaviour say "as built, owner to confirm".
 - **Q7. Two names that differ only in case** (`README`, `readme`) are one
   file on a case-insensitive file system and two on Linux. Options: accept
   (today); a `WARNING:` when two scanned names fold alike.
+- **Q8. Merging two records that differ only in `listed`** (open; no
+  pick). RAN: `safetensors/marian-tiny-random.safetensors` copied as
+  `caf\u00e9.safetensors` and as `cafe\u0301.safetensors`, one SBOM of
+  each (equal `spdxId`s since ruling "A"), merged:
+  `WARNING: Merge: ELEMENT=...#Annotation-1: statement differs; kept
+  '...', dropped '...' [fragment-conflict]`, where the two statements
+  differ only in `"listed":"cafe\u0301.safetensors"`. The first fragment
+  wins: NFC first, the merged statement has no `listed`; NFD first, it
+  has one (in both orders a `Listed:` stays in the merged comment text).
+  Options: (a) as built: first kept, the warning says what was dropped;
+  (b) prefer the record that carries `Listed`; (c) treat records equal
+  but for `listed` as agreeing (no warning; which `listed` is kept still
+  to say). No code changed for it.
 
 ## Ruled: the text is NFC (Q2, 2026-12-10)
 

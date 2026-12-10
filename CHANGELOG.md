@@ -99,10 +99,10 @@ and this project adheres to
   `[project-version-missing]` naming the file ([#732])
 - A Croissant file or dataset card read with no label is named in `Source` from
   the current directory, else by file name, never by an absolute path ([#740])
-- A model file on disk and a version's project file are named in NFC in `Source`,
-  the listed name beside it as `Listed` when it differs; a disk file's element
-  name, a model file's PURL and a name or id made from a disk name are NFC too:
-  ids for a name stored decomposed change once ([#744])
+- A model file on disk and a version's project file are NFC in `Source`, with
+  `Listed`, the directory's spelling, when it differs ([#744])
+- A name taken from disk (file element, model PURL, document namespace, ids) is
+  NFC: ids for a name stored decomposed change once ([#744])
 
 ### Fixed
 
