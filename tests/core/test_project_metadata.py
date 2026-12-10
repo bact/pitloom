@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core.field_conflict import UntypedConflict
 from pitloom.core.internal_error import InternalError
 from pitloom.core.project import (
     ConflictCandidate,
@@ -220,10 +221,14 @@ def test_merge_project_metadata_does_not_alias_field_conflicts() -> None:
     assert merged.field_conflicts is not primary.field_conflicts
     assert merged.field_conflicts is not secondary.field_conflicts
 
-    merged.field_conflicts["version"] = [
-        {"value": "1.0.0", "role": "declared", "source": "Source: a"},
-        {"value": "2.0.0", "role": "declared", "source": "Source: b"},
-    ]
+    merged.field_conflicts["version"] = (
+        UntypedConflict(
+            (
+                {"value": "1.0.0", "role": "declared", "source": "Source: a"},
+                {"value": "2.0.0", "role": "declared", "source": "Source: b"},
+            )
+        ),
+    )
     assert primary.field_conflicts == {}
     assert secondary.field_conflicts == {}
 
@@ -242,19 +247,17 @@ def test_merge_project_metadata_field_conflicts_collision_is_an_internal_error()
         {"value": "9.0.0", "role": "declared", "source": "Source: secondary-static"},
         {"value": "9.0.1", "role": "declared", "source": "Source: secondary-installed"},
     ]
-    primary = ProjectMetadata(
-        name="pkg", field_conflicts={"version": primary_candidates}
-    )
-    secondary = ProjectMetadata(
-        name="pkg", field_conflicts={"version": secondary_candidates}
-    )
+    held = (UntypedConflict(tuple(primary_candidates)),)
+    other = (UntypedConflict(tuple(secondary_candidates)),)
+    primary = ProjectMetadata(name="pkg", field_conflicts={"version": held})
+    secondary = ProjectMetadata(name="pkg", field_conflicts={"version": other})
 
     with pytest.raises(InternalError, match="field_conflicts entry"):
         merge_project_metadata(primary, secondary)
 
     # the inputs are left as they were
-    assert primary.field_conflicts == {"version": primary_candidates}
-    assert secondary.field_conflicts == {"version": secondary_candidates}
+    assert primary.field_conflicts == {"version": held}
+    assert secondary.field_conflicts == {"version": other}
 
 
 def test_merge_project_metadata_field_conflicts_no_collision_no_warning(
@@ -265,13 +268,21 @@ def test_merge_project_metadata_field_conflicts_no_collision_no_warning(
     primary = ProjectMetadata(
         name="pkg",
         field_conflicts={
-            "version": [{"value": "1.0.0", "role": "declared", "source": "Source: a"}]
+            "version": (
+                UntypedConflict(
+                    ({"value": "1.0.0", "role": "declared", "source": "Source: a"},)
+                ),
+            )
         },
     )
     secondary = ProjectMetadata(
         name="pkg",
         field_conflicts={
-            "license": [{"value": "MIT", "role": "declared", "source": "Source: b"}]
+            "license": (
+                UntypedConflict(
+                    ({"value": "MIT", "role": "declared", "source": "Source: b"},)
+                ),
+            )
         },
     )
 

@@ -27,7 +27,7 @@ from spdx_python_model.bindings.v3_0_1 import model as spdx_model
 from pitloom import loom
 from pitloom.assemble import ConfigOverrides, embed_wheel_sbom, generate_merged_sbom
 from pitloom.assemble.spdx3 import provenance as assemble_provenance
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV1Encoder
+from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.provenance import provenance_note
 from pitloom.core.untrusted_text import (
@@ -238,7 +238,7 @@ def test_a_format_character_escaped_in_a_note_hides_no_credential(
 ) -> None:
     note = provenance_note(_ZWSP_DEP)
     assert "\\u200b" in note and "\u200b" not in note
-    statement = PitloomV1Encoder().encode({"declared_constraint": note})
+    statement = PitloomV2Encoder().encode({"declared_constraint": note})
     comment = assemble_provenance.build_provenance_comment(
         {"declared_constraint": note}
     )
@@ -248,7 +248,7 @@ def test_a_format_character_escaped_in_a_note_hides_no_credential(
     ]
     found = find_graph_credentials(graph)
     assert [f.pointer for f in found] == [
-        "/statement/fields/declared_constraint/note",
+        "/statement/legacy/declared_constraint/note/0",
     ]
     # The comment states the same value: one finding, refused in either.
     assert found[0].value == note.removeprefix("Note: ")
@@ -333,7 +333,7 @@ def test_a_note_holding_both_escapes_is_read_with_both_written_back() -> None:
     """A parameter name a client reads as ``token`` once a zero-width
     space written as text and one percent-encoded are both dropped."""
     note = f"https://h.example/x?t\\u200bok%E2%80%8Ben={_SECRET}"
-    statement = PitloomV1Encoder().encode({"declared_constraint": f"Note: {note}"})
+    statement = PitloomV2Encoder().encode({"declared_constraint": f"Note: {note}"})
     found = _one(
         [{"spdxId": "urn:a", "contentType": "application/json", "statement": statement}]
     )
@@ -349,7 +349,7 @@ def test_a_key_that_is_a_url_shows_no_credential_in_a_pointer(
     key = "https://alice:KEYSECRET9@h.example/f"
     statement = json.dumps(
         {
-            "schema": PitloomV1Encoder.schema_url,
+            "schema": PitloomV2Encoder.schema_url,
             "fields": {key: {"note": f"https://h.example/x?token={_SECRET}"}},
         }
     )

@@ -163,7 +163,7 @@ def _never_load(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
         ),
         (
             True,
-            "over-cap",
+            "over-cap/reader-model-limit",
             ": larger than the 10000000000-unit fastText-subword cap; "
             "metadata not read",
         ),
@@ -215,4 +215,4 @@ def test_the_binding_reads_a_built_file_as_the_layout_check_does(
     assert (meta.quantization is not None) is quantised
     assert meta.hyperparameters.get("qout", False) is qout
     assert meta.hyperparameters["dim"] == 2
-    assert meta.properties["labels"] == '["__label__pos"]'
+    assert meta.properties["label"] == '["__label__pos"]'

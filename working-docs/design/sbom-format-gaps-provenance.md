@@ -1,0 +1,277 @@
+---
+Created: 2026-12-09
+Last-Modified: 2026-12-09
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# SBOM format gaps: the provenance claim model
+
+See also: [sbom-format-gaps.md](sbom-format-gaps.md) (the ledger, its
+rules for an entry, and FG-1 to FG-20).
+
+The ledger's entries from FG-21 on: FG-21 and FG-22 about what the
+provenance claim model records that no SPDX 3.0.1 property carries, and
+from FG-23 on others met in the wiring steps, kept here because the
+ledger's main page is near its size limit. The rules of an entry are the
+ledger's.
+
+### FG-21 Nothing records the settings and defaults a run used
+
+- Format and version: SPDX 3.0.1
+- Element or property: `SpdxDocument` (nearest: `CreationInfo` `comment`,
+  `createdUsing`; neither has a structured form)
+- Fact to record: the settings in force in the run that changed what the
+  SBOM holds (`dataset_hash_size`, `model_extract_size`, `model_reader`:
+  `all` or `safe-only`, `size_number_limit`: `fixed`), also those that could
+  not act on the route, and the defaults a value has when it has no entry of
+  its own (a hash with no entry was measured by Pitloom: asserter `sbom-tool`,
+  method `derived`, technique `content-hash`, basis `measured`, for the
+  element types in `applies_to`: `file`, `model`)
+- Pitloom today: one `Annotation` on the `SpdxDocument` in every SBOM built
+  (id `<namespace>#RunRecord-1`), statement kind `run`, schema
+  `https://bact.github.io/pitloom/provenance/run/1`; a merge folds a run
+  record equal to the merged document's and keeps a differing one with a
+  `scope` (`namespace`, `element`); the loom library's fragment has no
+  `SpdxDocument` and none
+- Why imprecise: no property carries run settings or defaults, so a reader
+  of a bare SBOM cannot tell an absent hash from one skipped by a setting,
+  nor the basis of a hash that has no entry
+- Proposal: a way to attach tool settings and per-type defaults to a
+  document or its creation (for example a structured creation property), to
+  SPDX 3.1 [maintainer to add link and wording]
+- Evidence: [wiring-step-2/flip.md](provenance-taxonomy/wiring-step-2/flip.md)
+  (the run record, RR-1 to RR-8)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-22 A value's source outcomes have no place beside it
+
+- Format and version: SPDX 3.0.1
+- Element or property: any element property filled from a source Pitloom
+  tried (nearest: `comment`, an `Annotation`)
+- Fact to record: what became of each source consulted for a value: used,
+  refused, a reader not run (`reader-not-run`, paired with the setting
+  `model_reader`) or over a limit (`over-model-extract-size`), so a missing
+  value says which source was not read and why
+- Pitloom today: written for two cases only (PR 2.4): a model file over
+  `max-model-extract-bytes` and a model file whose reader is not run, as a
+  string in the `source_outcome` list (ruled by the owner, 2026-12-09) of the model's
+  `fields/2` statement and a `Source outcome/1:` line of its comment; on the element, not on a value
+  (every other unread or failed source still records nothing, and no `used`
+  source is listed yet)
+- Why imprecise: no property lists the sources tried and their outcomes;
+  absence of a value cannot state that a source was not read
+- Proposal: with FG-13, a way to record a source outcome on a value or an
+  element, to SPDX 3.1 [maintainer to add link and wording]
+- Evidence: [wiring-step-2/flip.md](provenance-taxonomy/wiring-step-2/flip.md)
+  ("PR 2.4: two source outcomes")
+- Status: noted
+- Date: 2026-12-09
+
+### FG-23 A download location that names a repository or a home page
+
+- Format and version: SPDX 3.0.1, Software profile (perhaps only
+  Pitloom's mapping: unsure whether a format gap, so entered, as the
+  ledger's rules ask; SPDX has `externalRef` of type `vcs` for a
+  repository)
+- Element or property: `software_downloadLocation` of a
+  `software_Package`, an AI package or a `dataset_DatasetPackage`
+- Fact to record: where the artefact the element describes can be
+  downloaded, told apart from where the project's source or home page is
+- Pitloom today (read 2026-12-09): the main package gets the project URL
+  labelled `Source`, else `Homepage`
+  (`src/pitloom/assemble/spdx3/_document_main_package.py`, line 84; set
+  at line 111); an installed dependency its core metadata `Download-URL`,
+  else a project URL labelled `download`
+  (`src/pitloom/assemble/spdx3/deps_installed.py`, lines 430 to 434); a
+  dataset the `download_url` its reader gives
+  (`src/pitloom/assemble/spdx3/dataset.py`, lines 89 and 90): a Hub
+  dataset page stated in a card or composed from a bare id
+  (`src/pitloom/core/hub_dataset_id.py`, lines 114 and 120), a GGUF
+  dataset's repository URL (`extract/ai_model/_gguf_datasets.py`), a
+  Croissant `url` (`extract/dataset/croissant.py`, line 177)
+- Ruled for one route (owner, 2026-12-09, step 6 question Q6 of
+  [wiring-step-6/questions.md](provenance-taxonomy/wiring-step-6/questions.md)):
+  on the PyPI address route the download location is the exact file URL
+  fetched (PR 6.2; not built). The owner's words: "in the end the SBOM
+  has to describe actual artifact". On the Git route it holds the
+  commit (FG-24)
+- Why imprecise: a repository or home page URL is where a project
+  lives, not a download of the artefact the element describes; a reader
+  cannot tell which of the two the property holds
+- Proposal (planned work, not ruled beyond the PyPI address route; the
+  owner asked to note the distinction and a potential update in the
+  other places): review each writer above by the same test (does the URL
+  give the artefact the element describes?); the project `Source` URL
+  could become an `externalRef` of type `vcs`. Related: FG-20 (a
+  package stands for a release; one file's URL, like one file's digest,
+  is of one file of it)
+- Evidence: the code lines above; [roadmap.md](roadmap.md)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-24 SPDX 3 fixes no syntax for a version control download location
+
+- Format and version: SPDX 3.0.1
+- Element or property: `software_downloadLocation`
+- Fact to record: the repository a Git fetch cloned, the commit read and
+  the folder taken
+- Pitloom today: nothing (the commit is resolved and written nowhere).
+  Ruled (owner, 2026-12-09, step 6 question Q8 of
+  [wiring-step-6/questions.md](provenance-taxonomy/wiring-step-6/questions.md)),
+  not built: the Git route writes
+  `git+https://<host>/<path>@<commit>#subdirectory=<folder>` (the PURL
+  Annex B and pip syntax) beside an `externalIdentifier` of type `swhid`
+- Why imprecise: the property's definition gives no format for a
+  version control location, so a reader cannot rely on parsing it; the
+  `swhid` holds the commit and repository in a typed form, not the folder
+- Proposal: a stated syntax for a version control download location, to
+  SPDX
+- Evidence: [source.md](provenance-taxonomy/source-revision.md#where-spdx-3-can-hold-a-git-commit-read-2026-11-22)
+
+### FG-25 A wheel's name has no one spelling
+
+- Format and version: PEP 427 file names, as a source outcome's
+  `Container` (a string in an Annotation)
+- Fact to record: the wheel that holds a model file
+- Pitloom today: the name rebuilt from the wheel's own metadata, its
+  compressed tags sorted (PR 2.4); an index may publish the same wheel
+  with its tags in another order (auditwheel's) or case, or a build tag
+  `07` for `7`, so the two strings differ for one wheel
+- Why imprecise: a compressed tag set is a set written as a string; no
+  rule fixes its order, so string equality does not tell wheels apart
+- Proposal: compare as the ecosystem does (name, version, build, the set
+  of tags); in SBOM terms, a typed reference to the archive rather than
+  its name
+- Evidence: [wiring-step-2/flip-source-outcome.md](provenance-taxonomy/wiring-step-2/flip-source-outcome.md)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-26 Nothing says why a field is absent, or in what class
+
+- Format and version: SPDX 3.0.1 and 3.1 (read in the bindings)
+- Element or property: none general; nearest: `security_justificationType`
+  (closed list `VexJustificationType`) and the free texts
+  `security_impactStatement`, `security_actionStatement` and
+  `security_statusNotes`, all of VEX
+- Fact to record: why a field has no value or no source (a file over a
+  size cap, a library missing, a file outside the project, a host
+  refused), and the class of that reason (`fault`, `limit`, `policy`,
+  `denied`, `reference`, `not-able`; names provisional)
+- Pitloom today: the reason is recorded in the claim and source-outcome
+  records of an Annotation; the class is ruled to be written beside it
+  (owner, 2026-12-09, Q12 of step 9), not built
+- Why imprecise: justification exists in SPDX only for a vulnerability
+  status; no property of the core or software profiles says why a
+  property is absent, so a reader needs the Annotation and Pitloom's own
+  terms
+- Proposal: a general "why this property is absent" with a closed class
+  list, to SPDX [maintainer to add link and wording]
+- Evidence: [wiring-step-9/questions-12-to-18.md](provenance-taxonomy/wiring-step-9/questions-12-to-18.md)
+  (Q12); [reason.md](provenance-taxonomy/reason.md)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-27 A package's Python requirement has no property
+
+- Format and version: SPDX 3.0.1, Software profile
+- Element or property: `software_Package`; nearest: none (a `dependsOn`
+  relationship names packages, not an interpreter range)
+- Fact to record: the Python versions a project declares it supports
+  (`requires-python`, `python_requires`, Core Metadata `Requires-Python`)
+- Pitloom today: read for its own checks and not written; since step 4 of
+  the claim-model wiring no provenance entry and no conflict record names
+  it (an entry is about a value the SBOM holds)
+- Why imprecise: no property
+- Proposal: a property for a runtime or interpreter requirement of a
+  package, to SPDX [maintainer to add link and wording]
+- Evidence: [wiring-step-4/questions.md](provenance-taxonomy/wiring-step-4/questions.md)
+  (Q8, point 2)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-28 A package's keywords have no property
+
+- Format and version: SPDX 3.0.1, Software profile
+- Element or property: `software_Package` (the Dataset profile has
+  `dataset_keyword`; the Software profile has none)
+- Fact to record: the keywords a project declares (`keywords`, Core
+  Metadata `Keywords`)
+- Pitloom today: read and not written, with no provenance entry (step 4 of
+  the claim-model wiring)
+- Why imprecise: no property on a software package
+- Proposal: a keyword property on `software_Package`, as datasets have
+  [maintainer to add link and wording]
+- Evidence: as FG-27
+- Status: noted
+- Date: 2026-12-09
+
+### FG-29 A package's readme has no property
+
+- Format and version: SPDX 3.0.1, Software profile
+- Element or property: `software_Package`; nearest: `description` (a
+  summary), a `software_File` with a documentation purpose
+- Fact to record: the readme a project names (`readme`,
+  `long_description`), its file or its text
+- Pitloom today: read and not written, with no provenance entry (step 4 of
+  the claim-model wiring)
+- Why imprecise: no property for a package's long description; listing the
+  file as documentation loses that it is the project's readme
+- Proposal: a long-description property, or a documentation-file purpose
+  for the readme [maintainer to add link and wording]
+- Evidence: as FG-27
+- Status: noted
+- Date: 2026-12-09
+
+### FG-30 A model file's format version and framework have no property
+
+- Format and version: SPDX 3.0.1, AI and Software profiles (read in the
+  bindings: no `ai_*` or `software_*` property for either; `framework` is
+  only a `SoftwarePurpose` value)
+- Element or property: `ai_AIPackage`; none
+- Fact to record: three values a model reader finds in the file: the
+  file format's version (`format_version`: GGUF header version, ONNX
+  `ir_version`, `.npy` format version, PT2 `archive_version`, CRFsuite
+  version, Keras HDF5 generation), the framework that wrote it
+  (`framework`: Safetensors `format`, CRFsuite magic, Keras) and that
+  framework's version (`framework_version`: Keras `keras_version`, PT2
+  `torch_version`)
+- Pitloom today: kept in `AiModelMetadata`, written nowhere, and with no
+  provenance entry (owner's ruling, question Q3 of wiring step 3: an entry
+  only for a value the SBOM holds); until then each had an entry citing
+  where it was read
+- Why imprecise: no property
+- Proposal: a model file's format and format version, and the framework
+  and its version, on `ai_AIPackage` or a software artefact, to SPDX 3.1
+  [maintainer to add link and wording]
+- Evidence: [wiring-step-3/claims.md](provenance-taxonomy/wiring-step-3/claims.md)
+  ("Goes (question Q3)"); `docs/ai-model-formats-fields.md` (the last table)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-31 A dependency's declared requirement has no property
+
+- Format and version: SPDX 3.0.1, Software profile
+- Element or property: `software_Package` and the `dependsOn` or
+  `hasOptionalDependency` relationship to it (nearest: the relationship's
+  `comment`, which holds the extras only)
+- Fact to record: the requirement a project declares for a dependency, as
+  written: its version range (`requests>=2.0`), its marker
+  (`python_version < "3.11"`), a direct reference's URL
+- Pitloom today: the version chosen (an exact pin, the lock's, the
+  environment's) in `software_packageVersion` with a `version` claim; the
+  extras in the edge's comment; the requirement text itself no longer
+  written (step 5 of the claim-model wiring dropped the
+  `declared_constraint` entry: an entry is about a value the SBOM holds)
+- Why imprecise: no property for a version constraint or an environment
+  marker of a dependency relationship
+- Proposal: a constraint property on a dependency relationship (a version
+  range and a condition), to SPDX [maintainer to add link and wording]
+- Evidence: [wiring-step-5/questions.md](provenance-taxonomy/wiring-step-5/questions.md)
+  ("Settled by a page", `declared_constraint`);
+  [wiring-step-4/questions.md](provenance-taxonomy/wiring-step-4/questions.md)
+  (Q8, point 2, the rule for every area)
+- Status: noted
+- Date: 2026-12-09

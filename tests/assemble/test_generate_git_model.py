@@ -46,6 +46,7 @@ from tests._model_fixtures import (
     has_reader_library,
     spy_readers,
 )
+from tests.assemble._run_record import run_settings, without_run_record
 from tests.warning_helpers import count_naming, logged_warnings
 
 _URL = "https://user:SECRET@git.example.org/o/r/-/blob/main/models/m"
@@ -109,8 +110,10 @@ def test_a_model_file_url_gives_the_local_files_sbom(
     """Byte for byte the SBOM of the same file read locally (in a clone, for
     the gate), from two clones in different directories; no message and no
     field names a clone's directory."""
-    local = _copy(fmt, tmp_path / "local")
-    with reading_remote_clone():
+    # The same file at the same path in a local clone: a source outcome
+    # names it by its path in the repository.
+    local = _copy(fmt, tmp_path / "local" / "models")
+    with reading_remote_clone(str(tmp_path / "local"), url=_URL):
         expected = generate_model_sbom(local, creation_metadata=_FIXED)
     caplog.clear()
     runs = []
@@ -126,6 +129,17 @@ def test_a_model_file_url_gives_the_local_files_sbom(
     assert "SECRET" not in runs[0]
 
 
+def _read_trusted(fmt: AiModelFormat, tmp_path: Path) -> str:
+    """The SBOM of *fmt*'s fixture read with every reader, at the same path
+    of a local clone of the same repository: its claims name the file by
+    that path and the repository as their ``Container``, as a fetch's do."""
+    local = _copy(fmt, tmp_path / "local" / "models")
+    with reading_remote_clone(
+        str(tmp_path / "local"), trust_model_files=True, url=_URL
+    ):
+        return generate_model_sbom(local, creation_metadata=_FIXED)
+
+
 @pytest.mark.parametrize("fmt", FORMATS, ids=[f.value for f in FORMATS])
 def test_a_native_library_reader_never_runs_on_a_downloaded_file(
     fmt: AiModelFormat,
@@ -135,11 +149,10 @@ def test_a_native_library_reader_never_runs_on_a_downloaded_file(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The gated formats' reader is never called: the format-only entry and
-    one ``reader-unsafe/remote`` ``INFO:``; every other format is read as a
-    local file outside a clone is. A spy on the reader decides, not the
+    one ``reader-unsafe/remote`` ``INFO:``; every other format is read as
+    the same file in a trusted local clone is. A spy on the reader decides, not the
     SBOM: without its optional library a local read is a stub too."""
-    local = _copy(fmt, tmp_path / "local")
-    outside = generate_model_sbom(local, creation_metadata=_FIXED)
+    outside = _read_trusted(fmt, tmp_path)
     model = _copy(fmt, tmp_path / "clone" / "models")
     fetched.update(folder=model.parent, file="")
     read = spy_readers(monkeypatch, (fmt,))
@@ -153,8 +166,22 @@ def test_a_native_library_reader_never_runs_on_a_downloaded_file(
     gated = fmt in WHEEL_GATED_FORMATS
     assert len(notes) == int(gated)
     assert read == ([] if gated or not has_reader_library(fmt) else [(fmt, model)])
+    # Its path in the repository; the repository's URL as its container,
+    # its user information dropped.
+    outcome = (
+        f"Source: models/{model.name} | Kind: artifact-content | "
+        f"Container: {_URL.replace('user:SECRET@', '')} | "
+        "Outcome: refused | Reason: reader-not-run"
+    )
+    # A gated model's statement and comment say why; no other has one.
+    assert sbom.count(outcome) == 2 * int(gated)
+    assert ("source_outcome" in sbom) == gated
     if not gated:
-        assert sbom == outside
+        # The clone's readers are the safe ones only: the one setting that
+        # differs from a local read, in the run record.
+        assert without_run_record(sbom) == without_run_record(outside)
+        assert run_settings(outside)["model_reader"] == "all"
+        assert run_settings(sbom)["model_reader"] == "safe-only"
     assert f"FILE=models/{model.name}" in caplog.text  # the folder's one model
 
 
@@ -173,9 +200,7 @@ def test_trust_model_files_runs_a_gated_reader_on_a_downloaded_file(
     """The caller vouches for the repository: the gated reader runs, as on a
     local file, and nothing says ``reader-unsafe/remote``. The same SBOM
     without the option is the format-only entry (the test above)."""
-    outside = generate_model_sbom(
-        _copy(fmt, tmp_path / "local"), creation_metadata=_FIXED
-    )
+    outside = _read_trusted(fmt, tmp_path)
     model = _copy(fmt, tmp_path / "clone" / "models")
     fetched.update(folder=model.parent, file="")
     read = spy_readers(monkeypatch, (fmt,))

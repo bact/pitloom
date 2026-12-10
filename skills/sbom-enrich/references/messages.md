@@ -54,11 +54,11 @@ the table of prefixes.
 - [Targets](messages-targets.md): 16 codes
 - [Options](messages-options.md): 6 codes
 - [Configuration](messages-config.md): 6 codes
-- [Project metadata](messages-metadata.md): 9 codes
+- [Project metadata](messages-metadata.md): 11 codes
 - [Authors](messages-authors.md): 3 codes
 - [File discovery](messages-file-discovery.md): 3 codes
 - [Builds and temporary directories](messages-build.md): 7 codes
-- [Files and size caps](messages-files.md): 10 codes
+- [Files and size caps](messages-files.md): 15 codes
 - [Text and documents](messages-text.md): 6 codes
 - [Lock files](messages-lock-files.md): 7 codes
 - [Dependencies](messages-dependencies.md): 7 codes
@@ -69,8 +69,8 @@ the table of prefixes.
 - [ID registry](messages-id-registry.md): 5 codes
 - [ID registry ids and keys](messages-id-registry-ids.md): 16 codes
 - [Licences](messages-licences.md): 10 codes
-- [SBOM fragments](messages-fragments.md): 14 codes
-- [Wheels](messages-wheels.md): 10 codes
+- [SBOM fragments](messages-fragments.md): 15 codes
+- [Wheels](messages-wheels.md): 12 codes
 - [Embedded SBOMs](messages-wheel-sboms.md): 8 codes
 - [Datasets and loom runs](messages-datasets.md): 6 codes
 - [Values](messages-values.md): what each `<name>` in a line is
@@ -141,6 +141,7 @@ the table of prefixes.
 | [`fragment-hash-conflict`](messages-fragments.md#fragment-hash-conflict) | WARNING | 0.25.0 |
 | [`fragment-id-conflict`](messages-fragments.md#fragment-id-conflict) | WARNING | 0.25.0 |
 | [`fragment-invalid`](messages-fragments.md#fragment-invalid) | WARNING | 0.25.0 |
+| [`fragment-invalid/provenance`](messages-fragments.md#fragment-invalidprovenance) | WARNING | 0.26.0 |
 | [`fragment-missing`](messages-fragments.md#fragment-missing) | ERROR | 0.25.0 |
 | [`fragment-unreadable`](messages-fragments.md#fragment-unreadable) | WARNING | 0.25.0 |
 | [`fragment-unusable`](messages-fragments.md#fragment-unusable) | WARNING | 0.25.0 |
@@ -193,6 +194,7 @@ the table of prefixes.
 | [`lock-file-wrong-format`](messages-lock-files.md#lock-file-wrong-format) | WARNING | 0.25.0 |
 | [`metadata-conflict`](messages-metadata.md#metadata-conflict) | WARNING | 0.25.0 |
 | [`metadata-invalid`](messages-metadata.md#metadata-invalid) | ERROR, WARNING | 0.25.0 |
+| [`metadata-invalid/kept`](messages-metadata.md#metadata-invalidkept) | WARNING | 0.26.0 |
 | [`metadata-malformed`](messages-metadata.md#metadata-malformed) | ERROR, WARNING | 0.25.0 |
 | [`metadata-no-effect`](messages-metadata.md#metadata-no-effect) | WARNING | 0.25.0 |
 | [`model-ambiguous`](messages-targets.md#model-ambiguous) | ERROR, INFO | 0.23.4 |
@@ -211,12 +213,18 @@ the table of prefixes.
 | [`option-missing/project-dir`](messages-options.md#option-missingproject-dir) | INFO | 0.25.0 |
 | [`option-no-effect`](messages-options.md#option-no-effect) | WARNING, INFO | 0.25.0 |
 | [`over-cap`](messages-files.md#over-cap) | ERROR, WARNING | 0.22.0 |
+| [`over-cap/dataset-hash-size`](messages-files.md#over-capdataset-hash-size) | WARNING | 0.26.0 |
+| [`over-cap/model-extract-size`](messages-files.md#over-capmodel-extract-size) | WARNING | 0.26.0 |
+| [`over-cap/reader-field-limit`](messages-files.md#over-capreader-field-limit) | WARNING | 0.26.0 |
+| [`over-cap/reader-model-limit`](messages-files.md#over-capreader-model-limit) | WARNING | 0.26.0 |
+| [`over-cap/size-number-limit`](messages-files.md#over-capsize-number-limit) | WARNING | 0.26.0 |
 | [`parameter-count-invalid`](messages-model-fields.md#parameter-count-invalid) | WARNING | 0.22.0 |
 | [`project-name-missing`](messages-metadata.md#project-name-missing) | ERROR, WARNING | 0.25.0 |
 | [`project-not-found`](messages-targets.md#project-not-found) | ERROR | 0.23.4 |
 | [`project-not-found/model-files`](messages-targets.md#project-not-foundmodel-files) | ERROR | 0.23.4 |
 | [`project-or-model-not-found`](messages-targets.md#project-or-model-not-found) | ERROR | 0.23.4 |
 | [`project-unreadable`](messages-authors.md#project-unreadable) | WARNING | 0.25.0 |
+| [`project-version-missing`](messages-metadata.md#project-version-missing) | INFO | 0.26.0 |
 | [`pypi-response-invalid`](messages-pypi.md#pypi-response-invalid) | ERROR, WARNING | 0.24.0 |
 | [`pypi-url-invalid`](messages-pypi.md#pypi-url-invalid) | ERROR | 0.24.0 |
 | [`pypi-url-unusable`](messages-pypi.md#pypi-url-unusable) | ERROR | 0.24.0 |
@@ -281,6 +289,8 @@ the table of prefixes.
 | [`usage-unparseable/mention`](messages-models.md#usage-unparseablemention) | INFO | 0.22.1 |
 | [`usage-unusable`](messages-models.md#usage-unusable) | WARNING | 0.22.1 |
 | [`wheel-invalid`](messages-wheels.md#wheel-invalid) | ERROR | 0.25.0 |
+| [`wheel-name-conflict`](messages-wheels.md#wheel-name-conflict) | INFO | 0.26.0 |
+| [`wheel-name-conflict/sdist`](messages-wheels.md#wheel-name-conflictsdist) | INFO | 0.26.0 |
 | [`wheel-sbom-ambiguous`](messages-wheel-sboms.md#wheel-sbom-ambiguous) | ERROR | 0.25.0 |
 | [`wheel-sbom-conflict`](messages-wheel-sboms.md#wheel-sbom-conflict) | ERROR, WARNING | 0.25.0 |
 | [`wheel-sbom-conflict/held`](messages-wheel-sboms.md#wheel-sbom-conflictheld) | WARNING, INFO | 0.25.0 |

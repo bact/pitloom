@@ -115,6 +115,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "metadata-malformed",
             "metadata-no-effect",
             "project-name-missing",
+            "project-version-missing",
         ),
         "authors": (
             "author-ambiguous",
@@ -247,6 +248,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "dist-info-conflict",
             "dist-info-missing",
             "wheel-invalid",
+            "wheel-name-conflict",
             "wheel-unreadable",
             "wheel-unusable",
         ),

@@ -9,8 +9,8 @@ A base ``ai_AIPackage`` (the project SBOM a project build, the Hatchling hook
 or ``embed-wheel --project-dir`` merges into) may carry a value Pitloom made
 from the model file's own format, not read from it: the description of a
 CRFsuite model built from its labels, the domain of a fastText model derived
-from its type. Its provenance says so (``Method: generated_from_labels``,
-``Method: derived_from_format``). A fragment's different value for that
+from its type. Its provenance says so, by the technique of its claim
+(``label-summary``, ``format-implied``). A fragment's different value for that
 property replaces it, with one ``INFO:`` per property, and the property's
 provenance is dropped, with that of a fragment that restated the generated
 value: it says nothing of the value kept. Any other conflict is the plain
@@ -37,14 +37,12 @@ from pitloom.assemble.spdx3._fragments_props import (
     merge_value,
 )
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
-from pitloom.assemble.spdx3.provenance import (
-    annotation_fields_statement,
-    provenance_comment_parts,
-)
+from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
+from pitloom.assemble.spdx3.provenance import annotation_fields_statement
+from pitloom.core.claim import ParsedClaim
+from pitloom.core.claim.technique_names import GENERATED_TECHNIQUES
 from pitloom.core.provenance import (
-    GENERATED_METHODS,
     PROVENANCE_PROPERTY_FIELDS,
-    parse_provenance_value,
 )
 from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.messages.fragments import say_generated_value_replaced
@@ -53,28 +51,35 @@ log = logging.getLogger(__name__)
 
 
 def _comment_methods(comment: str | None) -> dict[str, str | None]:
-    """The ``Method`` of each field of the provenance lines in *comment*."""
+    """How each field of the provenance lines in *comment* got its value:
+    the ``Technique`` of a claim string, ``None`` for a claim without one
+    and for an entry of today's form (none says a value was generated)."""
     methods: dict[str, str | None] = {}
     for line in (comment or "").split("\n"):
-        for part in provenance_comment_parts(line) or ():
+        found = read_provenance_comment_line(line)
+        if found is None:
+            continue
+        for part in found.parts:
             name, sep, source = part.partition(": ")
             if sep:
-                methods[name] = parse_provenance_value(source).get("method")
+                methods[name] = _technique(found.entry(source))
     return methods
 
 
+def _technique(entry: str | ParsedClaim) -> str | None:
+    """The technique of *entry*, a claim as read; ``None`` for one without
+    and for an entry of today's form."""
+    if isinstance(entry, ParsedClaim):
+        return entry.claim.technique
+    return None
+
+
 def _annotation_methods(annotation: spdx3.Annotation) -> dict[str, str | None]:
-    """The ``Method`` of each field a Pitloom ``fields`` provenance
-    statement of *annotation* names; empty for any other annotation."""
+    """How each field a Pitloom ``fields`` provenance statement of
+    *annotation* names got its value (its claim's ``Technique``), for
+    either version; empty for any other annotation."""
     parsed = annotation_fields_statement(annotation)
-    if parsed is None:
-        return {}
-    _statement, fields = parsed
-    return {
-        name: entry["method"] if isinstance(entry.get("method"), str) else None
-        for name, entry in fields.items()
-        if isinstance(entry, dict)  # anything else says nothing
-    }
+    return {} if parsed is None else parsed.methods()
 
 
 def _equivalent(old: object, new: object) -> bool:
@@ -111,8 +116,8 @@ def _agreed(sources: list[dict[str, str | None]]) -> dict[str, str | None]:
         for name, method in source.items():
             if name not in methods:
                 methods[name] = method
-            elif method not in GENERATED_METHODS or methods[name] not in (
-                GENERATED_METHODS
+            elif method not in GENERATED_TECHNIQUES or methods[name] not in (
+                GENERATED_TECHNIQUES
             ):
                 methods[name] = None
     return methods
@@ -124,7 +129,7 @@ def generated_properties(methods: dict[str, str | None]) -> frozenset[str]:
     generated: set[str] = set()
     for pyname, fields in PROVENANCE_PROPERTY_FIELDS.items():
         present = [methods[name] for name in fields if name in methods]
-        if present and all(method in GENERATED_METHODS for method in present):
+        if present and all(method in GENERATED_TECHNIQUES for method in present):
             generated.add(pyname)
     return frozenset(generated)
 

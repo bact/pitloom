@@ -26,6 +26,10 @@ import os
 from pathlib import Path
 
 from pitloom.core.ai_metadata import model_cap
+from pitloom.core.claim.outcome_names import (
+    REASON_FORMAT_UNSUPPORTED,
+    REASON_SOURCE_MALFORMED,
+)
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract.ai_model.formats import FormatError, Limits
 from pitloom.extract.ai_model.formats.gguf_header import (
@@ -122,14 +126,21 @@ def _read(data: bytes | mmap.mmap, keep: dict[str, int]) -> GgufHeader:
     try:
         header = read_gguf_header(data, GGUF_LIMITS, keep)
     except DeclaredBeyondFile as exc:
+        broken = REASON_SOURCE_MALFORMED
         if exc.what == "tensors":
-            raise ModelLimitExceeded(LIMIT_GGUF_TENSORS % exc.count) from exc
+            raise ModelLimitExceeded(
+                LIMIT_GGUF_TENSORS % exc.count, fault=broken
+            ) from exc
         if exc.what == "pairs":
-            raise ModelLimitExceeded(LIMIT_GGUF_PAIRS % exc.count) from exc
-        raise ModelLimitExceeded(LIMIT_GGUF_ARRAY % exc.count) from exc
+            raise ModelLimitExceeded(
+                LIMIT_GGUF_PAIRS % exc.count, fault=broken
+            ) from exc
+        raise ModelLimitExceeded(LIMIT_GGUF_ARRAY % exc.count, fault=broken) from exc
     except UnknownVersion as exc:
         if _reader_accepts(exc.version):
-            raise ModelLimitExceeded(LIMIT_GGUF_VERSION % exc.version) from exc
+            raise ModelLimitExceeded(
+                LIMIT_GGUF_VERSION % exc.version, fault=REASON_FORMAT_UNSUPPORTED
+            ) from exc
         raise ValueError(exc.reason) from exc
     except FormatError as exc:
         raise ValueError(exc.reason) from exc

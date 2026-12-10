@@ -90,7 +90,7 @@ class ConfigPlace:
     :data:`TABLES` or :data:`ARRAY_TABLES`, dotted, no brackets), then the
     *key* in it, the *entry* of an array (counted from 0) and the *sub* key
     of that entry, each when given. Written as ``[tool.pitloom] pretty``,
-    ``[tool.pitloom.fragment] files entry 2 role``, ``[[tool.pitloom.creator]]
+    ``[tool.pitloom.fragment] files entry 2 describes``, ``[[tool.pitloom.creator]]
     entry 0 type`` or ``[tool.pitloom.provenance]`` (the table itself);
     *setup_cfg* spells the table ``setup.cfg``'s way
     (``[tool:pitloom:provenance]``).
@@ -98,7 +98,7 @@ class ConfigPlace:
     An array of tables takes no *key*: its entries are tables, so
     ``ConfigPlace("tool.pitloom.creator", entry=0, sub="type")``. A key that
     holds inline tables takes its entry after it:
-    ``ConfigPlace("tool.pitloom.fragment", "files", entry=2, sub="role")``.
+    ``ConfigPlace("tool.pitloom.fragment", "files", entry=2, sub="describes")``.
 
     Raises:
         pitloom.core.internal_error.InternalError: The table is not in the
@@ -250,9 +250,9 @@ EXPECTED: Final[Mapping[str, str]] = MappingProxyType(
         "string-or-array": "a string or an array of strings",
         "one-of-format": "one of annotation, both, comment",
         "one-of-detail": "one of full, minimal",
-        "one-of-schema": "one of pitloom/1",
+        "one-of-schema": "one of pitloom/2",
         "one-of-preserve": "one of always, auto, never",
-        "one-of-method": "one of auto, extension, magika",
+        "one-of-detector": "one of auto, extension, magika",
         "one-of-pypi-kind": "one of sdist, wheel",
         "one-of-sbom-kind": "one of auto, model, project",
         "creator-type": "one of agent, organization, person, software-agent",

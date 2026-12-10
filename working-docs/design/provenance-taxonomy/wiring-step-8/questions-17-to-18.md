@@ -1,0 +1,87 @@
+---
+Created: 2026-12-09
+Last-Modified: 2026-12-09
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Wiring step 8: questions 17 and 18 for the owner
+
+See also: [questions-7-to-12.md](questions-7-to-12.md) (questions 7 to
+16; Q15 and Q16 list the cases row 8.1b met again),
+[questions.md](questions.md) (questions 1 to 6),
+[pull-requests.md](pull-requests.md#81b-as-built-a-dependencys-version)
+(row 8.1b as built), [conflicts.md](conflicts.md) (the plan).
+
+Status (2026-12-09): both OPEN, opened by the pull request of row 8.1b
+(a dependency's version, output-neutral). Nothing is decided here: the
+code holds what it did before, and the record it builds is not written.
+
+Step 8 Q15 is ruled for the project's own version (owner, 2026-12-09:
+C, a placeholder `UNKNOWN` is no candidate; built in #732, merged). That ruling
+does not cover a dependency's version: a declared `six===UNKNOWN`
+standing over the lock's `1.16.0` (`explicit-pin`, met by 8.1b and
+listed under Q15) stays held as today, typed record and `conflict/1`
+alike, until a ruling names the dependency case.
+
+## Step 8 Q17. The value of a `locked_dependency` candidate (open)
+
+Opened by the pull request of row 8.1b, which builds the record of a
+package pinned at several versions and holds it (not written; ruled:
+step 5, Q7 A, the record on the main package's `locked_dependency`).
+
+Question: what does a candidate of that record hold as its value: the
+pin as the list holds it, or the version alone?
+
+Example (measured: `tests/fixtures/projects/dependency-pin-conflict/`,
+`loom project --offline`): its `pylock.toml` pins `cfgv` at `3.4.0` and
+`3.5.0`; the package is left out with a `lock-entry-conflict` line.
+Held (built so, not ruled): two candidates, values `cfgv==3.4.0` and
+`cfgv==3.5.0`, each `passed-over`, no slot, the lock's claim as its
+facets, `rule: {"locked_dependency": "no-rule"}`. A candidate has no
+`package` (step 8 Q13 b gives it the claim's, not built), so the value
+names the package. Two spellings of one release (`3.4` and `3.4.0`)
+are one candidate (agreement), the first by sort.
+
+Options:
+
+- A. the pin as the list holds it (`cfgv==3.4.0`), as built;
+- B. the version alone (`3.4.0`) with `value_type: version`, the
+  package in the candidate's claim (`package`), once step 8 Q13 b is
+  built;
+- C. one record per package with the package as the record's own key.
+
+## Step 8 Q18. A record whose winner is not the element's claim (open)
+
+Opened by the pull request of row 8.1b.
+
+Question: when the strings of one package differ in where their
+version came from, which candidate of the version record is
+`selected`: the lock's (the one that stood over the range that
+conflicts) or the claim the element's entry holds?
+
+Example (measured, hand-made project, `loom project --offline`):
+`dependencies = ["idna==3.6", "idna[x]>=4"]`, a `pylock.toml` with
+`idna 3.6`. The two strings are one package (one release). The range
+conflicts with the lock: one `WARNING: ... [dependency-pin-conflict]`
+and a `conflict/1` of `>=4` and the lock's `3.6`. The element's
+`version` entry is the pin's claim (`Method: parsed`, no `Rule`: the
+pin conflicts with nothing; ruled, step 5, Q2 A). Held: the typed record
+selects the lock's `3.6`, `explicit-pin`, so its `selected` candidate
+is not the element's claim (against conflicts.md, "Its relation to the
+element's own entry", and Q3).
+
+Options:
+
+- A. as held: the lock's candidate `selected`; the record and the entry
+  name different claims of one value;
+- B. the element's claim (the pin) `selected`, the lock's candidate
+  beside it as agreeing, the range `passed-over`, `explicit-pin`;
+- C. no record where the string that conflicts is not the standing one
+  (its `WARNING:` stays).
+
+Also held for 8.2b (no question: Q3 rules it): for a pin over the lock,
+the element's entry is the declared list's claim `parsed`, with
+`Rule: explicit-pin`, while the `selected` candidate is that claim as
+read (no `Method`), so that `conflict/1` is written as today.

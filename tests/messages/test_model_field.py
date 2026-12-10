@@ -29,7 +29,12 @@ from unittest import mock
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
-from pitloom.extract.ai_model import _hdf5_warnings, fasttext, onnx, pytorch
+from pitloom.extract.ai_model import (
+    _hdf5_warnings,
+    _onnx_properties,
+    fasttext,
+    pytorch,
+)
 from pitloom.extract.ai_model import pytorch_pt2 as pt2
 from pitloom.extract.ai_model.hdf5 import read_hdf5
 from pitloom.extract.ai_model.hdf5_config import ConfigProblem, ConfigShapeError
@@ -151,7 +156,7 @@ def _pickle_member(_: Path) -> None:
         pytorch, "_fickling_get_top_class", side_effect=OSError("bad")
     )
     with broken, _zip({"archive/data.pkl": b""}) as zf:
-        pytorch._read_pytorch_zip(zf, "Source: m.pt")
+        pytorch._read_pytorch_zip(zf, "m.pt")
 
 
 def _gguf(tmp_path: Path) -> None:
@@ -190,7 +195,7 @@ _SITES: dict[str, tuple[Callable[[Path], object], str]] = {
     "pt2-tags": (lambda p: _pt2(p, {"mdl/extra/tags": b"not json"}), "u"),
     "pt2-graph": (lambda p: _pt2(p, {"v": b"", "models/model.json": b"{"}), "u"),
     "pt2-version": (
-        lambda _: pt2._read_pt2_format_version(_zip({}), "", ["archive_version"], ""),
+        lambda _: pt2._read_pt2_format_version(_zip({}), "", ["archive_version"]),
         "u",
     ),
     "attribute": (
@@ -229,7 +234,10 @@ _SITES: dict[str, tuple[Callable[[Path], object], str]] = {
         "over-cap",
     ),
     "gguf-length": (_gguf, "c"),
-    "onnx-repeated": (lambda _: onnx._warn_repeated_keys(list("abcd")), "c"),
+    "onnx-repeated": (
+        lambda _: _onnx_properties._warn_repeated_keys(list("abcd")),
+        "c",
+    ),
     "not-recordable": (lambda _: log_unrecordable("gguf", "m", UNRECORDABLE), "n"),
 }
 _CODES = {
@@ -256,7 +264,7 @@ def test_the_onnx_line_names_the_first_keys_and_how_many(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        onnx._warn_repeated_keys(list("abcd"))
+        _onnx_properties._warn_repeated_keys(list("abcd"))
     assert [r.getMessage() for r in caplog.records] == [
         "ONNX metadata_props: 4 key(s) appear more than once; kept the last value "
         "of each: a, b, c, ..."

@@ -92,7 +92,7 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
 - `--content-type` / `--no-content-type` -- per-file content-type/MIME
   detection (`magika`, or a filename-extension guess). Off by default and
   **opt-in only**: add it only when the request implies wanting that data,
-  since it costs ~5ms/file with `magika`. `--content-type-method
+  since it costs ~5ms/file with `magika`. `--content-type-detector
   {auto,extension,magika}` forces a detector (default `auto`).
 - `--build-timeout DURATION` -- with `--allow-build` only; see
   [build-timeout.md](build-timeout.md).

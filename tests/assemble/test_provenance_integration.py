@@ -59,7 +59,7 @@ def _build_integrated_model() -> AiModelMetadata:
         base_model="openai-community/gpt2",
         base_model_relation="finetune",
         # Dataset creator attribution
-        datasets=[DatasetReference(role="trainedOn", metadata=ds_meta)],
+        datasets=[DatasetReference(relationship_type="trainedOn", metadata=ds_meta)],
         # The model card's own licence, read by a detection method.
         provenance={
             "license": (
@@ -335,7 +335,7 @@ def test_provenance_annotations_do_not_duplicate_native_values() -> None:
 
     # The licence detection *method* is residual signal, but the licence value
     # itself lives in the LicenseExpression element.
-    schema_url = "https://pitloom.dev/provenance/fields/1"
+    schema_url = "https://bact.github.io/pitloom/provenance/fields/1"
     license_statements = [
         stmt
         for a in annotations

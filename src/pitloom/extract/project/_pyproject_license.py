@@ -18,18 +18,24 @@ from typing import Any
 
 from pyproject_metadata import License
 
+from pitloom.core.legacy_entry import NO_FIELD
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.project import project_relative_or_fallback
-from pitloom.core.provenance import provenance_source
 from pitloom.extract._core_metadata import license_or_classifier
-from pitloom.extract._license import stated_license, warn_unless_expression
+from pitloom.extract._license import stated_license_entry, warn_unless_expression
 from pitloom.extract._license_detect import decode_text, read_license_file
-from pitloom.extract.project._pyproject_fields import drop_outside_file
+from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
+from pitloom.extract.project._pyproject_fields import (
+    PROJECT_LICENSE_KEY,
+    drop_outside_file,
+    pyproject_licence_origin,
+)
 
-_CLASSIFIER_PROVENANCE = "Source: pyproject.toml | Field: project.classifiers"
+_CLASSIFIERS_FIELD = "project.classifiers"
 _LICENSE_FILE_FIELD = "project.license.file"
+_LICENSE_TEXT_FIELD = "project.license.text"
 #: A ``project.license`` string (PEP 639), as a warning names it.
-PEP_639_LICENSE_FIELD = "project.license"
+PEP_639_LICENSE_FIELD = PROJECT_LICENSE_KEY
 
 
 def confine_license_file(
@@ -47,39 +53,52 @@ def confine_license_file(
 
 
 def _resolve_license_hint(
-    license_obj: Any,
-    project_dir: Path | None,
-) -> tuple[str | None, str, tuple[str | None, str | None]]:
-    """Extract ``(hint, base_prov, fallback)`` from a raw license object.
+    license_obj: Any, project_dir: Path | None, container: str | None = None
+) -> tuple[str | None, LicenceOrigin, str | None]:
+    """Extract ``(hint, origin, fallback)`` from a raw license object.
 
-    *hint* is the text or string to attempt detection on.  *fallback* is the
-    ``(license_id, provenance)`` pair to return when detection finds nothing
-    new: the ``text`` itself, never a file's name. Returns ``hint=None`` when
-    the object format is unrecognised or the referenced file cannot be read
-    (or there is no *project_dir*): the licence is then unstated. A ``text``
-    that is a whole Git LFS pointer is the unpulled ``file`` that
-    ``pyproject-metadata`` read, so it is treated as that unreadable file.
+    *hint* is the text or string to attempt detection on, *origin* where
+    the manifest states it. *fallback* is the licence to return when
+    detection finds nothing new: the ``text`` itself, never a file's name.
+    Returns ``hint=None`` when the object format is unrecognised or the
+    referenced file cannot be read (or there is no *project_dir*): the
+    licence is then unstated. A ``text`` that is a whole Git LFS pointer is
+    the unpulled ``file`` that ``pyproject-metadata`` read, so it is
+    treated as that unreadable file.
+
+    A ``file`` table is one source, the manifest's claim at
+    ``project.license.file``; today's entry names the key
+    ``project.license``, or the file itself when it was read here. The
+    manifest is inside *container* (an sdist) when given.
     """
-    base = "Source: pyproject.toml | Field: project.license"
+    base = pyproject_licence_origin(PEP_639_LICENSE_FIELD, container)
     if isinstance(license_obj, str):
-        return license_obj, base, (None, None)
+        return license_obj, base, None
     text = getattr(license_obj, "text", None)
     if text and not is_pointer_text(text):
         # pyproject-metadata reads a ``file`` table's content into ``text``:
         # only a ``{text = ...}`` table is ``project.license.text``.
-        field = base if getattr(license_obj, "file", None) else f"{base}.text"
-        return text, field, (text, field)
+        if getattr(license_obj, "file", None):
+            origin = pyproject_licence_origin(
+                _LICENSE_FILE_FIELD, container, field=PEP_639_LICENSE_FIELD
+            )
+        else:
+            origin = pyproject_licence_origin(_LICENSE_TEXT_FIELD, container)
+        return text, origin, text
     if text and (project_dir is None or getattr(license_obj, "file", None) is None):
-        return None, base, (None, None)
+        return None, base, None
     if project_dir is not None and getattr(license_obj, "file", None):
         path = _as_written(Path(license_obj.file), project_dir)
         # No absolute path in the SBOM: it differs between checkouts.
         fname = project_relative_or_fallback(path.as_posix(), path.name)
         raw = read_license_file(project_dir / path, project_dir)
         if raw is None:
-            return None, base, (None, None)
-        return decode_text(raw, "replace"), provenance_source(fname), (None, None)
-    return None, base, (str(license_obj), None)
+            return None, base, None
+        origin = pyproject_licence_origin(
+            _LICENSE_FILE_FIELD, container, label=fname, field=NO_FIELD
+        )
+        return decode_text(raw, "replace"), origin, None
+    return None, base, str(license_obj)
 
 
 def _as_written(path: Path, project_dir: Path) -> Path:
@@ -92,9 +111,11 @@ def stated_pyproject_license(
     license_obj: Any,
     classifiers: Iterable[str],
     project_dir: Path | None,
+    container: str | None = None,
 ) -> tuple[str | None, str | None]:
     """Return ``(license_id, provenance_override)`` for the licence a
-    ``[project]`` table states.
+    ``[project]`` table states, the manifest inside *container* (an sdist)
+    when given.
 
     ``project.license`` first (*license_obj*: a PEP 639 string, or a
     ``text``/``file`` table whose text LicenseID may identify), then,
@@ -116,43 +137,50 @@ def stated_pyproject_license(
       default ``pyproject.toml`` field string (e.g. detected from a file).
     """
     license_id, provenance = (
-        _license_from_field(license_obj, project_dir) if license_obj else (None, None)
+        _license_from_field(license_obj, project_dir, container)
+        if license_obj
+        else (None, None)
     )
     license_id, from_classifier = license_or_classifier(license_id, classifiers)
     if from_classifier:
-        return license_id, _CLASSIFIER_PROVENANCE
+        origin = pyproject_licence_origin(_CLASSIFIERS_FIELD, container)
+        return license_id, stated_licence_entry(origin)
     if isinstance(license_obj, str):  # PEP 639: an SPDX expression only
         warn_unless_expression(license_id, PEP_639_LICENSE_FIELD)
     return license_id, provenance
 
 
 def _license_from_field(
-    license_obj: Any, project_dir: Path | None
+    license_obj: Any, project_dir: Path | None, container: str | None
 ) -> tuple[str | None, str | None]:
     """``(license_id, provenance_override)`` from a stated ``project.license``;
     a method is recorded only when LicenseID identified its text."""
-    hint, base_prov, fallback = _resolve_license_hint(license_obj, project_dir)
+    hint, origin, fallback = _resolve_license_hint(license_obj, project_dir, container)
     if hint is None:
-        return fallback
-    detected, prov = stated_license(hint, base_prov)
-    if prov or detected != hint:
-        # Identified text, or an id once stripped: the value read.
-        return detected, prov or base_prov
-    fallback_id, fallback_prov = fallback
-    if fallback_id is not None:
-        return fallback_id, fallback_prov
+        return fallback, None
+    detected, entry = stated_license_entry(hint, origin)
+    if entry is not None:
+        return detected, entry
+    if detected != hint:
+        # An id once stripped: the value read.
+        return detected, stated_licence_entry(origin)
+    if fallback is not None:
+        return fallback, stated_licence_entry(origin)
     return detected, None
 
 
 def license_from_project_table(
-    project: dict[str, Any], read_file: Callable[[str], bytes | None]
+    project: dict[str, Any],
+    read_file: Callable[[str], bytes | None],
+    container: str | None = None,
 ) -> tuple[str | None, str | None]:
     """:func:`stated_pyproject_license` for a raw ``[project]`` table, read
     without ``pyproject-metadata`` (an sdist with no ``PKG-INFO``): a
     ``project.license`` string, or a table with exactly one of ``text`` or
     ``file`` (*read_file* gives that file's bytes, ``None`` when it has
     none), as ``pyproject-metadata`` reads it; any other shape states
-    nothing. ``project.classifiers`` follow as for a directory."""
+    nothing. ``project.classifiers`` follow as for a directory. *container*
+    names the archive the manifest is in."""
     raw = project.get("license")
     license_obj: Any = raw if isinstance(raw, str) else None
     if isinstance(raw, dict) and bool(raw.get("text")) != bool(raw.get("file")):
@@ -169,4 +197,4 @@ def license_from_project_table(
         if isinstance(classifiers, list)
         else []
     )
-    return stated_pyproject_license(license_obj, names, None)
+    return stated_pyproject_license(license_obj, names, None, container)

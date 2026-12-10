@@ -45,10 +45,10 @@ def _codes(caplog: pytest.LogCaptureFixture) -> set[str | None]:
 
 def _said_a_code(caplog: pytest.LogCaptureFixture, warns: bool) -> bool:
     """Whether the check's warnings, if any, carry a dataset code: the
-    field line, or ``over-cap`` for a number over the largest safe one."""
-    return _codes(caplog) <= {"dataset-field-invalid", "over-cap"} and (
-        bool(_codes(caplog)) is warns
-    )
+    field line, ``over-cap/size-number-limit`` for a count over the largest
+    safe number, or ``over-cap`` for any other cap."""
+    codes = {"dataset-field-invalid", "over-cap", "over-cap/size-number-limit"}
+    return _codes(caplog) <= codes and (bool(_codes(caplog)) is warns)
 
 
 @pytest.mark.parametrize(

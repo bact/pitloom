@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,6 +21,133 @@ and this project adheres to
 - Commit history: <https://github.com/bact/pitloom/compare/v0.25.2...HEAD>
 
 ## [Unreleased]
+
+### Changed
+
+- Provenance statement schemas move to
+  `https://bact.github.io/pitloom/provenance/`; an earlier release's statement
+  is not read as Pitloom's ([#683])
+- Content-fact provenance is written as claims (`fields/2`, schema `pitloom/2`)
+  with a run record in every SBOM; `schema = "pitloom/1"` is refused ([#694])
+- `loom merge` checks fragments' run records, warning
+  `[fragment-invalid/provenance]` ([#694])
+- At `detail = "full"` the comment line holds only the entries `minimal`
+  keeps; the others are in the Annotation only ([#694])
+- An `[over-cap]` line takes its run-record setting as a variant:
+  `dataset-hash-size`, `model-extract-size`, `size-number-limit` ([#694])
+- Claims are on a comment line `Metadata provenance/2:`, source outcomes on
+  `Source outcome/1:`; every renamed key: [changes since 0.25.2] ([#694], [#705])
+- A merge's unification record is `unification/2`: its key `fragments` is now
+  `fragment` ([#703])
+- A model file not read, over `max-model-extract-bytes` or its reader not
+  run, records why as a source outcome in its provenance ([#705])
+- A wheel or sdist whose file name is not the one its metadata gives gets one
+  `INFO:` `[wheel-name-conflict]` (`/sdist`) ([#705], [#707])
+- Project-metadata provenance is written as claims, one per URL label used;
+  readme, keywords and Python requirement get no entry, also after a merge ([#707])
+- A main package with no version has no `software_packageVersion`; stand-in
+  values are marked under `stand_in` ([#707])
+- A differing Python requirement is no longer a conflict or warning ([#707])
+- An sdist fills a version, description or URLs `PKG-INFO` lacks from its
+  `pyproject.toml`; a version so found changes the PURL and every id ([#707])
+- `minimal` provenance keeps an sdist's and a wheel's Core Metadata claims;
+  an archive is named by the file name its metadata gives ([#707])
+- Renamed: `DatasetReference.role` to `relationship_type`; fragment key `role`
+  (`ROLE=`) to `describes` (`DESCRIBES=`) ([#712])
+- Renamed to `detector`: `--content-type-method` (flag, Action input), config
+  key `[tool.pitloom.content-type] method`, argument `content_type_method`
+  ([#712])
+- A renamed config key (`method`, a fragment entry's `role`) is not read: its
+  unknown-key warning names the key to use; `--content-type-method` exits 2
+  ([#712])
+- Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
+  package's download location is the file fetched ([#715])
+- A Hub run's record states `hub_fetch_limit` and `hub_timeout`; an address
+  that names a PyPI release otherwise is kept under `asked` ([#715])
+- A PyPI URL over 2,048 characters or holding an invisible character is
+  refused ([#715])
+- Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
+  `originator`, `dependency`, `locked_dependency` ([#715], [#717], [#721])
+- Renamed provenance keys: a dependency's `originatedBy` to `author`,
+  `software_attributionText` to `attribution_text`; no model `framework`
+  ([#717], [#721])
+- AI model readers write their provenance as claims with a location in the
+  file; no format version entry ([#717])
+- An AI model's `ai_informationAboutApplication` JSON keys are `input`, `output`;
+  its properties `labels`, `archive_contents` are `label`, `archive_content` ([#717])
+- Dependency provenance is written as claims; a skipped lock entry is a
+  `partial` outcome; no version where none was found ([#721])
+- A dependency has no `declared_constraint` entry: no element holds its
+  requirement text ([#721])
+- A credential in a dependency's direct URL is no longer written to the SBOM,
+  so no `credentials-unsafe` line fires for it ([#721])
+- A bundled library's provenance is `name` and `primary_purpose` claims, no
+  longer a `package` note ([#721])
+- A name, version or dependency-version conflict candidate's `source` is a
+  claim string, under `conflict/1` still ([#725], [#731])
+- A model's `ai_typeOfModel` is written only when observed: none for NumPy;
+  for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
+- A model file over a reader's limit, or whose read failed, records a source
+  outcome in its provenance: `refused`, `partial` or `failed` ([#728])
+- A model reader's limits are `[over-cap/reader-model-limit]`,
+  `[over-cap/reader-field-limit]` ([#728])
+- One limit note form, `<what>, <unit> limit <n>` (Hub, wheel name too); the
+  run record lists `reader_field_limit`, `reader_model_limit` as `fixed` ([#728])
+- A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
+  metadata) is not one: another source's is written with no conflict ([#732])
+- With no other version, the SBOM has none, with one `INFO:`
+  `[project-version-missing]` naming the file ([#732])
+- A Croissant file or dataset card read with no label is named in `Source` from
+  the current directory, else by file name, never by an absolute path ([#740])
+- A model file on disk and a version's project file are NFC in `Source`, with
+  `Listed`, the directory's spelling, when it differs ([#744])
+- A name taken from disk (file element, model PURL, document namespace, ids) is
+  NFC: ids for a name stored decomposed change once ([#744])
+
+### Fixed
+
+- Invisible and bidi controls in a conflict record's candidate values and
+  sources are escaped as in other provenance statements ([#702])
+- A lone surrogate in a provenance, conflict or enrichment value is written as
+  text, no longer a crash ([#702])
+- A PyTorch classic ZIP archive cut short is recorded as failed,
+  `source-malformed`, no longer as a measured `raw pickle` ([#733])
+- Any pyproject-metadata warning (a multi-line description, ...) is a coded
+  `[metadata-invalid/kept]` line; `-W error` no longer refuses it ([#734])
+- A `|` in a provenance file or key name stays apart from `/`: one-line
+  form `\u007c`, `\` as `\\`, end spaces as `\uXXXX`; JSON keeps the name ([#736])
+- The notes of a `legacy` provenance entry are a JSON list of exact strings, no longer
+  one string joined by ` | ` ([#736])
+- A credential in a requirement whose password holds `|` or `\` is found and
+  masked in provenance ([#736])
+- A dependency's attribution text no longer says "Fetched from AUTHORS" unless
+  fetched: a fetched file is a claim, a failed fetch an outcome ([#739])
+- A credential in a dependency's repository URL is masked in its composed
+  attribution text and its provenance ([#739])
+- A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
+
+[#683]: https://github.com/bact/pitloom/pull/683
+[#694]: https://github.com/bact/pitloom/pull/694
+[#702]: https://github.com/bact/pitloom/pull/702
+[#703]: https://github.com/bact/pitloom/pull/703
+[#705]: https://github.com/bact/pitloom/pull/705
+[#707]: https://github.com/bact/pitloom/pull/707
+[#712]: https://github.com/bact/pitloom/pull/712
+[#715]: https://github.com/bact/pitloom/pull/715
+[#717]: https://github.com/bact/pitloom/pull/717
+[#721]: https://github.com/bact/pitloom/pull/721
+[#725]: https://github.com/bact/pitloom/pull/725
+[#726]: https://github.com/bact/pitloom/pull/726
+[#728]: https://github.com/bact/pitloom/pull/728
+[#731]: https://github.com/bact/pitloom/pull/731
+[#732]: https://github.com/bact/pitloom/pull/732
+[#733]: https://github.com/bact/pitloom/pull/733
+[#734]: https://github.com/bact/pitloom/pull/734
+[#736]: https://github.com/bact/pitloom/pull/736
+[#739]: https://github.com/bact/pitloom/pull/739
+[#740]: https://github.com/bact/pitloom/pull/740
+[#744]: https://github.com/bact/pitloom/pull/744
+[changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
 

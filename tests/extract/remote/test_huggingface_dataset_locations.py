@@ -25,7 +25,11 @@ from pitloom.assemble import generate
 from pitloom.core.hub_dataset_id import hub_dataset_page, is_hub_dataset_id
 from pitloom.extract.remote import huggingface_dataset as hub_dataset
 from pitloom.extract.remote import read_huggingface
-from pitloom.extract.remote.huggingface_field import _extract_datasets
+from pitloom.extract.remote._hub_claims import HubRepo
+from pitloom.extract.remote.huggingface_field import (
+    _extract_datasets,
+    _parse_info_tags,
+)
 from tests._author_routes import CREATED
 from tests.conformance.g7ai_shared import without_licence_database
 from tests.conformance.g7ai_surfaces import MODEL_SURFACES
@@ -35,28 +39,30 @@ from tests.extract.remote.hf_patches._hf_patches_base import (
 )
 
 _DS = "https://huggingface.co/datasets/"
-_SOURCE = "Source: Hugging Face Hub | Field: model card YAML (datasets)"
+_REPO = "https://huggingface.co/o/m"
+_CARD = f"Source: README.md | Kind: card | Location: #/datasets/0 | Container: {_REPO}"
+_SAYS = " | Asserter: originator"
 
-#: Card entry -> (name, download location, name's provenance method).
+#: Card entry -> (name, download location, name's provenance technique).
 _CASES = {
     "o/d": ("o/d", f"{_DS}o/d", None),
     "squad": ("squad", f"{_DS}squad", None),  # a legacy id has no owner
-    f"{_DS}o/e": ("o/e", f"{_DS}o/e", "hub_dataset_id"),
+    f"{_DS}o/e": ("o/e", f"{_DS}o/e", "url-path"),
     " http://huggingface.co/datasets/o/f/ ": (
         "o/f",
         "http://huggingface.co/datasets/o/f/",
-        "hub_dataset_id",
+        "url-path",
     ),
     # every Hub host, in any case, names the dataset
     "https://hf.co/datasets/o/g": (
         "o/g",
         "https://hf.co/datasets/o/g",
-        "hub_dataset_id",
+        "url-path",
     ),
     "HTTPS://WWW.HuggingFace.CO/datasets/o/h": (
         "o/h",
         "HTTPS://WWW.HuggingFace.CO/datasets/o/h",
-        "hub_dataset_id",
+        "url-path",
     ),
     "https://hf.co.example/datasets/o/d": (
         "https://hf.co.example/datasets/o/d",
@@ -81,7 +87,7 @@ _CASES = {
     "http://[::1": ("http://[::1", None, None),  # urlsplit refuses it
     # urlsplit drops a tab or a newline: no page, whatever it reads as
     f"{_DS}o/\td": (f"{_DS}o/\td", None, None),
-    f"{_DS}o/d\n": ("o/d", f"{_DS}o/d", "hub_dataset_id"),  # stripped
+    f"{_DS}o/d\n": ("o/d", f"{_DS}o/d", "url-path"),  # stripped
     f"{_DS}o\n/d": (f"{_DS}o\n/d", None, None),
     "https://u:t@huggingface.co/datasets/o/d": (
         "https://u:t@huggingface.co/datasets/o/d",
@@ -104,13 +110,19 @@ _CASES = {
 @pytest.mark.parametrize("entry", list(_CASES), ids=range(len(_CASES)))
 def test_only_a_hub_dataset_id_is_located(entry: str) -> None:
     name, location, method = _CASES[entry]
-    (ref,) = _extract_datasets({"card_data": {"datasets": [entry]}}, [], {}, "m")
+    (ref,) = _extract_datasets(
+        {"card_data": {"datasets": [entry]}}, _parse_info_tags([]), {}, HubRepo(_REPO)
+    )
     meta = ref.metadata
     assert (meta.name, meta.download_url) == (name, location)
-    named_by = f"{_SOURCE} | Method: {method}" if method else _SOURCE
-    assert meta.provenance["name"] == named_by
     if method:
-        assert meta.provenance["download_url"] == _SOURCE
+        assert meta.provenance["name"] == (
+            f"{_CARD}{_SAYS} | Method: parsed | Technique: {method} | Basis: declared"
+        )
+        assert meta.provenance["download_url"] == f"{_CARD}{_SAYS} | Basis: declared"
+    else:
+        assert meta.provenance["name"] == f"{_CARD}{_SAYS} | Basis: declared"
+        assert "download_url" not in meta.provenance
 
 
 @pytest.mark.parametrize(
@@ -118,7 +130,7 @@ def test_only_a_hub_dataset_id_is_located(entry: str) -> None:
 )
 def test_a_page_and_its_id_are_one_dataset_located_by_the_first(page: str) -> None:
     card = {"card_data": {"datasets": [f"{page}o/d", "O/D"]}}
-    (ref,) = _extract_datasets(card, [], {}, "m")
+    (ref,) = _extract_datasets(card, _parse_info_tags([]), {}, HubRepo(_REPO))
     assert (ref.metadata.name, ref.metadata.download_url) == ("o/d", f"{page}o/d")
 
 

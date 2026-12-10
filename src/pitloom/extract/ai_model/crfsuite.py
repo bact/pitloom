@@ -27,12 +27,19 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.model_parameters import (
-    ONE_WEIGHT_PER_FEATURE_METHOD,
-    PARAMETER_COUNT_PROVENANCE_KEY,
-)
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.claim.technique_names import TECHNIQUE_LABEL_SUMMARY
+from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import LABEL_PROPERTY, OUTPUT_KEY, property_key
 from pitloom.core.quote_source import quote_source
+from pitloom.extract.ai_model._content_claims import (
+    content_source,
+    feature_count_claim,
+    inferred_claim,
+    record_format_implied,
+    record_looked_up,
+    record_model_claim,
+)
+from pitloom.extract.ai_model.coined_words import CONDITIONAL_RANDOM_FIELD
 from pitloom.extract.ai_model.formats import FormatError, Limits
 from pitloom.extract.ai_model.formats.crfsuite import (
     read_crfsuite as read_crfsuite_header,
@@ -53,14 +60,20 @@ _DESCRIPTION_LABELS = 20
 #: Characters of one label shown in the description (a label can be 4 KiB).
 _SHOWN_LABEL_CHARS = 64
 
-# Where each property comes from in the file. Written by hand: the generic
-# helper would cite ``Field: num_features``, the header field that is always 0.
+#: The model type in the header (version 100, the one read: the type is
+#: bytes 8-11 after the magic and the file size, crf1d_model.c header_t).
+_TYPE_AT = "header/type[bytes 8-11]"
+# Where each property comes from in the file: its claim's location (a
+# header field at fixed bytes, a chunk's field, the labels chunk; a chunk
+# lies at an offset the header states, so its field has no fixed bytes).
+# Written by hand: the generic helper would cite ``num_features``, the
+# header field that is always 0.
 _PROPERTY_FIELDS = {
-    "labels": "labels CQDB",
-    "model_type": "header.type",
-    "num_attributes": "header.num_attrs",
-    "num_features": "FEAT.num",
-    "num_labels": "header.num_labels",
+    LABEL_PROPERTY: "labels",
+    "model_type": _TYPE_AT,
+    "num_attributes": "header/num_attrs[bytes 24-27]",
+    "num_features": "FEAT/num",
+    "num_labels": "header/num_labels[bytes 20-23]",
 }
 
 
@@ -122,7 +135,7 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
             f"Failed to read CRFsuite file {quote_source(model_path)}: {exc}"
         ) from exc
 
-    source = provenance_source(model_path.name)
+    label = model_path.name
     count = model.num_labels
     labels: tuple[str, ...] = ()
     if model.labels_unread is not None:
@@ -133,8 +146,8 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
     properties: dict[str, str] = {}
     natives: dict[str, Any] = {}
     if model.labels is not None and len(labels) == count:  # none skipped
-        properties["labels"] = canonical_json(list(labels))
-        natives["labels"] = labels
+        properties[LABEL_PROPERTY] = canonical_json(list(labels))
+        natives[LABEL_PROPERTY] = labels
     properties["model_type"] = model.model_type
     for key, value in (
         ("num_attributes", model.num_attributes),
@@ -142,48 +155,33 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
         ("num_labels", count),
     ):
         record_scalar_property(properties, natives, key, value)
-    provenance = {
-        "framework": provenance_segment(source, "Field", "magic"),
-        "format_version": provenance_segment(source, "Field", "version"),
-        "type_of_model": (
-            provenance_segment(
-                provenance_segment(source, "Field", "header.type"),
-                "Method",
-                "crfsuite_model_type",
-            )
-        ),
-    }
-    for key, location in _PROPERTY_FIELDS.items():
+    provenance: dict[str, str] = {}
+    record_looked_up(provenance, "type_of_model", label, _TYPE_AT)
+    for key, where in _PROPERTY_FIELDS.items():
         if key in properties:
-            provenance[f"properties.{key}"] = provenance_segment(
-                source, "Field", location
-            )
+            record_model_claim(provenance, property_key(key), label, where)
 
     # Each feature the FEAT chunk lists carries one weight (crf1d_model.c
     # crf1dmw_put_feature); a trained model keeps only the non-zero ones.
     parameter_count = model.num_features or None
     if parameter_count:
-        provenance[PARAMETER_COUNT_PROVENANCE_KEY] = provenance_segment(
-            provenance_segment(source, "Field", "FEAT.num"),
-            "Method",
-            ONE_WEIGHT_PER_FEATURE_METHOD,
+        record_claim(
+            provenance,
+            feature_count_claim(content_source(model_path.name, "FEAT.num")),
         )
 
     outputs: list[dict[str, Any]] = []
     if labels:
-        provenance["description"] = provenance_segment(
-            provenance_segment(source, "Field", "labels CQDB"),
-            "Method",
-            "generated_from_labels",
+        record_claim(
+            provenance,
+            inferred_claim(
+                "description", content_source(label, "labels"), TECHNIQUE_LABEL_SUMMARY
+            ),
         )
     if count:
         # One label per input item: the length is the input's, not the
         # label count (that is properties.num_labels).
-        provenance["outputs"] = provenance_segment(
-            provenance_segment(source, "Field", "header.type (one label per item)"),
-            "Method",
-            "derived_from_format",
-        )
+        record_format_implied(provenance, OUTPUT_KEY, label, _TYPE_AT)
         outputs = [{"name": "label_sequence", "shape": ["sequence_length"]}]
 
     return AiModelMetadata(
@@ -194,7 +192,7 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
             framework="crfsuite",
         ),
         description=_description(labels),
-        type_of_model="conditional random field",
+        type_of_model=CONDITIONAL_RANDOM_FIELD,
         parameter_count=parameter_count,
         properties=properties,
         **source_metadata(properties, natives),

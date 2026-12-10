@@ -30,13 +30,13 @@ from pitloom.core.project import (
     is_sdist_archive,
     merge_project_metadata,
 )
-from pitloom.core.provenance import provenance_source
 from pitloom.core.quote_source import quote_source
+from pitloom.extract._core_metadata import folder_metadata_source
 from pitloom.extract.lock import apply_locked_dependencies
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
 from pitloom.extract.project.installed import (
     _discover_candidate,
-    _parse_installed_metadata,
+    parse_marker_file,
 )
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.extract.project.sdist import read_sdist
@@ -310,8 +310,8 @@ def _apply_installed_metadata(
     candidate = _discover_candidate(project_path, metadata.name, quiet=quiet)
     if candidate is None:
         return metadata
-    source_label = provenance_source(candidate.label, file=candidate.marker_path.name)
-    installed = _parse_installed_metadata(candidate.message, source_label)
+    source = folder_metadata_source(candidate.marker_path.name, candidate.label)
+    installed = parse_marker_file(candidate.message, source, candidate.marker_path)
     return reconcile_installed_metadata(metadata, installed, project_path, quiet=quiet)
 
 

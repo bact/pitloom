@@ -119,7 +119,10 @@ def test_the_provenance_names_the_card_fields_and_no_keywords() -> None:
     joined = "\n".join(comments)
     assert "license: Source: Hugging Face Hub | Field: dataset card license" in joined
     assert "Field: dataset card license, license_link" in joined
-    assert "creator: Source: Hugging Face Hub | Field: dataset_info author" in joined
+    assert (
+        "creator: Source: Hugging Face Hub API | Kind: registry | Location: #/author"
+        " | Asserter: other-party | Basis: declared"
+    ) in joined
     assert "keywords" not in joined  # no SPDX 3.0.1 property holds them
 
 

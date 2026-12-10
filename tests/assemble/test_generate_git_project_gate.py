@@ -39,6 +39,7 @@ from pitloom.assemble import (
     generate_project_sbom,
 )
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.config import PitloomConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.fetch_policy import RemoteFetchPolicy
@@ -52,6 +53,7 @@ from tests._model_fixtures import (
     spy_readers,
     write_model_project,
 )
+from tests.assemble._run_record import run_settings, without_run_record
 
 _URL = "https://git.example.org/o/r/-/tree/main/proj"
 _FIXED = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
@@ -94,6 +96,15 @@ def _local(folder: Path) -> str:
     )
 
 
+def _local_clone(folder: Path) -> str:
+    """:func:`_local` of *folder* as a trusted local clone of the same
+    repository: every reader runs, and its claims name a file by its path
+    in the repository and the repository as their ``Container``, as a
+    fetch's do."""
+    with reading_remote_clone(str(folder.parent), trust_model_files=True, url=_URL):
+        return _local(folder)
+
+
 #: Each library route to a Git URL's project.
 _ROUTES: dict[str, Callable[[], str]] = {
     "git-sbom": lambda: generate_git_sbom(
@@ -133,7 +144,7 @@ def test_a_gated_reader_never_runs_on_a_git_urls_project(
 ) -> None:
     """A spy on the readers decides, not the SBOM: without its optional
     library a local read is a format-only entry too."""
-    local = _models_by_file(_local(project))
+    local = _models_by_file(_local_clone(project))
     read = spy_readers(monkeypatch)
     caplog.clear()
     with caplog.at_level(logging.INFO):
@@ -150,12 +161,21 @@ def test_a_gated_reader_never_runs_on_a_git_urls_project(
         name = fixture_path(fmt).name
         if fmt in WHEEL_GATED_FORMATS:
             entry = json.dumps(remote[name])
-            assert "Method: file_name_stem" in entry
-            assert "Field:" not in entry, fmt  # format-only
+            assert "file-name-stem" in entry
+            assert "| Location: " not in entry, fmt  # format-only
+            # Its comment says why: the source outcome, the file named by
+            # its path in the repository (the fetch's folder ``clone`` is
+            # its subdir).
+            assert (
+                f"Source outcome/1: Source: clone/demo/{name} | "
+                f"Kind: artifact-content | Container: {_URL} | "
+                "Outcome: refused | Reason: reader-not-run"
+            ) in entry, fmt
             if has_reader_library(fmt):  # read in full outside a clone
-                assert "Field:" in json.dumps(local[name]), fmt
+                assert "| Location: " in json.dumps(local[name]), fmt
         else:
             assert remote[name] == local[name], fmt
+            assert "source_outcome" not in json.dumps(remote[name]), fmt
 
 
 @pytest.mark.parametrize("route", list(_ROUTES), ids=list(_ROUTES))
@@ -178,7 +198,7 @@ def test_trust_model_files_runs_every_reader_on_a_git_urls_project(
         ),
         "generate": lambda **kw: generate(_URL, creation_metadata=_FIXED, **kw),
     }
-    local = _models_by_file(_local(project))
+    local = _models_by_file(_local_clone(project))
     read = spy_readers(monkeypatch)
     with caplog.at_level(logging.INFO):
         trusted = _models_by_file(trusted_routes[route](trust_model_files=True))
@@ -231,9 +251,12 @@ def test_a_project_without_a_gated_model_says_nothing(
 
     monkeypatch.setattr(_generators_git, "fetch_git_project", fetch)
     with caplog.at_level(logging.INFO):
-        assert generate_git_project_sbom(_URL, creation_metadata=_FIXED) == _local(
-            folder
-        )
+        sbom = generate_git_project_sbom(_URL, creation_metadata=_FIXED)
+    local = _local_clone(folder)
+    # Only the run record differs: the clone's readers are the safe ones.
+    assert without_run_record(sbom) == without_run_record(local)
+    assert run_settings(local)["model_reader"] == "all"
+    assert run_settings(sbom)["model_reader"] == "safe-only"
     assert not remote_gate_infos(caplog)
 
 

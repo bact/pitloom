@@ -1,0 +1,155 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Tests for the reasons of the claim model.
+
+Nothing Pitloom writes reads this module yet.
+
+See also: :mod:`pitloom.core.claim._reasons`, ``test_techniques.py``.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from pitloom.core.claim import _reasons as reasons_module
+from pitloom.core.claim import _vocab
+from pitloom.core.claim._reasons import (
+    CATALOGUE_TO_REASON,
+    REASON_CLASSES,
+    REASON_TO_CLASS,
+    reason_class,
+    reasons_of_class,
+    reasons_of_outcome,
+)
+from pitloom.core.evidence import REASON_CODES
+from pitloom.messages import MESSAGES
+
+
+def test_every_reason_has_one_class_and_every_class_is_used() -> None:
+    assert set(REASON_TO_CLASS) == {*_vocab.REASONS, _vocab.REASON_ENTRY_UNUSABLE}
+    assert set(REASON_TO_CLASS.values()) == set(REASON_CLASSES)
+    assert len(REASON_CLASSES) == 6
+
+
+@pytest.mark.parametrize(
+    ("reason", "expected"),
+    [
+        ("over-dataset-hash-size", "limit"),
+        ("over-size-number-limit", "limit"),
+        ("download-timeout", "limit"),
+        ("over-hub-timeout", "limit"),
+        ("over-hub-fetch-limit", "limit"),
+        ("address-refused", "policy"),
+        ("download-network-failed", "fault"),
+        ("file-unreadable", "fault"),
+        ("dir-unlistable", "fault"),
+        ("lfs-pointer", "reference"),
+        ("reader-not-run", "policy"),
+        ("outside-project", "policy"),
+        ("tool-missing", "not-able"),
+        ("access-denied", "denied"),
+        ("no-match", None),
+        ("", None),
+    ],
+    ids=[
+        "hash-cap",
+        "number-cap",
+        "timeout",
+        "hub-timeout",
+        "hub-fetch-limit",
+        "address",
+        "network",
+        "file",
+        "dir",
+        "lfs",
+        "reader",
+        "outside",
+        "means",
+        "denied",
+        "no-claim-reason",
+        "empty",
+    ],
+)
+def test_reason_class(reason: str, expected: str | None) -> None:
+    assert reason_class(reason) == expected
+
+
+def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
+    assert reasons_of_class("limit") == (
+        "over-dataset-hash-size",
+        "over-model-extract-size",
+        "over-size-number-limit",
+        "download-timeout",
+        "over-hub-timeout",
+        "over-hub-fetch-limit",
+        "over-reader-field-limit",
+        "over-reader-model-limit",
+    )
+    assert reasons_of_class("policy") == (
+        "reader-not-run",
+        "outside-project",
+        "address-refused",
+    )
+    assert reasons_of_class("fault")[-1] == "source-malformed"
+    assert reasons_of_class("not-able")[-1] == "format-unsupported"
+    assert reasons_of_class("denied") == ("access-denied",)
+    assert not reasons_of_class("nope")
+    flat = [r for c in REASON_CLASSES for r in reasons_of_class(c)]
+    assert sorted(flat) == sorted(_vocab.REASONS)
+
+
+def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
+    """They live in the vocabularies, not here."""
+    assert "NO_CLAIM_REASONS" not in reasons_module.__all__
+    assert not set(_vocab.NO_CLAIM_REASONS) & set(_vocab.REASONS)
+    assert not set(_vocab.NO_CLAIM_REASONS) & set(REASON_TO_CLASS)
+
+
+@pytest.mark.parametrize(
+    ("outcome", "expected"),
+    [
+        ("refused", _vocab.REASONS),
+        ("failed", _vocab.REASONS),
+        ("inconclusive", _vocab.NO_CLAIM_REASONS),
+        (
+            "partial",
+            (
+                "over-dataset-hash-size",
+                "over-model-extract-size",
+                "over-size-number-limit",
+                "download-timeout",
+                "over-hub-timeout",
+                "over-hub-fetch-limit",
+                "over-reader-field-limit",
+                "over-reader-model-limit",
+                "entry-unusable",
+            ),
+        ),
+        ("used", ()),
+        ("unavailable", ()),
+        ("other", ()),
+    ],
+)
+def test_reasons_of_outcome(outcome: str, expected: tuple[str, ...]) -> None:
+    assert reasons_of_outcome(outcome) == expected
+
+
+def test_catalogue_codes_exist_and_map_to_reasons() -> None:
+    assert set(CATALOGUE_TO_REASON) <= set(MESSAGES)
+    assert set(CATALOGUE_TO_REASON.values()) <= set(_vocab.REASONS)
+
+
+def test_catalogue_covers_every_reason_written_today() -> None:
+    assert REASON_CODES <= set(CATALOGUE_TO_REASON.values())
+    for code in REASON_CODES:
+        keys = [k for k, v in CATALOGUE_TO_REASON.items() if v == code]
+        assert code in keys or keys == [f"over-cap/{code[len('over-') :]}"]
+
+
+def test_a_family_keeps_its_reason_and_a_variant_may_have_its_own() -> None:
+    assert CATALOGUE_TO_REASON["file-unreadable"] == "file-unreadable"
+    assert CATALOGUE_TO_REASON["file-unreadable/outside-project"] == "outside-project"
+    assert REASON_TO_CLASS["outside-project"] == "policy"

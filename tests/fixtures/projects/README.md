@@ -74,6 +74,32 @@ see `tests/fixtures/real-world-projects/README.md`), confirming it
 parses identically to the more common inline-table form (`license =
 {text = "..."}`).
 
+`setuptools-conflict/` and `setuptools-installed-conflict/` hold metadata
+that disagrees on purpose, for the conflict records
+(`pitloom.extract.project._setuptools_conflicts`,
+`pitloom.core.field_conflict`); neither has a package directory, and
+their `setup.py` is read, never run:
+
+- `setuptools-conflict/` -- `setup.py` and `setup.cfg` state another
+  `name`, `version` and `license` each; `setup.py`'s is kept, one
+  conflict per field.
+- `setuptools-installed-conflict/` -- `setup.py`, `setup.cfg` and an
+  in-tree `.egg-info` each state another `version` and `license`: three
+  candidates for one field, from two comparisons.
+
+## Dependency versions against a lock
+
+`dependency-pin-conflict/` has a hand-written `pylock.toml` (never
+resolved) that disagrees with the declared dependencies on purpose, for
+the dependency-version conflict records
+(`pitloom.assemble.spdx3._dep_version_conflict`) and the record of a
+package pinned at several versions (`pitloom.core.locked_conflict`): the
+pin `six==1.15.0` against the lock's `1.16.0` (the pin is kept), the
+ranges `idna>=4` and `idna[all]>=5` against `3.6` (the lock is kept: one
+record of three candidates), `certifi>=2020` met by `2024.2.2` (no
+conflict), and `cfgv` at `3.4.0` and `3.5.0` (left out, with a
+`lock-entry-conflict` line). Its package directory is never built.
+
 ## Flit
 
 `sampleproject-flit/` is a minimal `src/`-layout Flit-core package that

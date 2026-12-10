@@ -55,8 +55,10 @@ from pitloom.assemble.spdx3._document_model import (
 )
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._main_authors import add_main_package_originators
+from pitloom.assemble.spdx3._main_package_provenance import held_project_provenance
 from pitloom.assemble.spdx3._package_ids import resolve_project_package_ids
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
+from pitloom.assemble.spdx3._run_record import add_run_record
 from pitloom.assemble.spdx3.ai import add_ai_models, resolve_ai_model_entity_hits
 from pitloom.assemble.spdx3.deps import add_dependencies
 from pitloom.assemble.spdx3.deps_license import attach_main_package_license
@@ -66,11 +68,15 @@ from pitloom.assemble.spdx3.provenance import (
     emit_provenance,
     resolve_encoder,
 )
-from pitloom.assemble.spdx3.provenance_acquisition import acquisition_provenance
+from pitloom.assemble.spdx3.provenance_acquisition import (
+    acquisition_provenance,
+    asked_of,
+)
 from pitloom.core.document import DocumentModel, document_uuid
 from pitloom.core.models import _clear_doc_counters, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.requirements import normalize_dependency_specifier
+from pitloom.core.run_settings import RunSettings
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.authors import dependency_author_splits
@@ -130,7 +136,7 @@ def _prepared(doc: DocumentModel) -> DocumentModel:
     return _with_canonical_dependencies(doc)
 
 
-# pylint: disable-next=too-many-arguments,too-many-locals
+# pylint: disable-next=too-many-arguments,too-many-locals,too-many-statements
 def build(
     doc: DocumentModel,
     merkle_root: str | None = None,
@@ -140,8 +146,9 @@ def build(
     provenance: ProvenanceConfig | None = None,
     enrichment_results_by_model: list[list[EnrichmentResult]] | None = None,
     offline: bool = False,
-    content_type_method: str = "auto",
+    content_type_detector: str = "auto",
     identity_info_due: Callable[[], bool] | None = None,
+    run_settings: RunSettings | None = None,
 ) -> Spdx3JsonExporter:
     """Assemble SPDX 3 elements from a :class:`~pitloom.core.document.DocumentModel`.
 
@@ -160,13 +167,16 @@ def build(
     is the ``software_SbomType`` of the ``software_Sbom`` element. *registry*
     supplies stable ids; *provenance* defaults to
     :class:`~pitloom.core.provenance.ProvenanceConfig`'s defaults.
-    *content_type_method* reaches each dependency's originator enrichment.
+    *content_type_detector* reaches each dependency's originator enrichment.
     *identity_info_due* is called before the unknown-identity ``INFO:``
     (given with a *registry*) and returns whether to log it, so a batch logs
     it once. ``doc.acquisition`` (a downloaded archive) adds one provenance
     record on the main package
     (:func:`~pitloom.assemble.spdx3.provenance_acquisition.acquisition_provenance`),
-    written last so that no other element's id changes for it.
+    written last so that no other element's id changes for it. The run
+    record of *run_settings* (default: every default in force) comes after
+    every other Annotation
+    (:func:`~pitloom.assemble.spdx3._run_record.add_run_record`).
     """
     doc = _prepared(doc)
     metadata = doc.project
@@ -180,7 +190,7 @@ def build(
     # in metadata.locked_dependencies must warn exactly once per document,
     # not once per function that would otherwise recompute it, and each
     # entry's pin is parsed once, not once per consumer.
-    deduplicated_locked, locked_versions = _dedup_and_locked_versions(
+    deduplicated_locked, locked_versions, several_versions = _dedup_and_locked_versions(
         metadata.locked_dependencies
     )
     transitive_only = _canonical(
@@ -190,7 +200,9 @@ def build(
     )
     # Resolved and grouped once, before the lookups: the packages looked up
     # are the packages built, and a version conflict warns once.
-    groups = project_dependencies(metadata, transitive_only, locked_versions)
+    groups = project_dependencies(
+        metadata, transitive_only, locked_versions, several_versions
+    )
     # One shared session across files, directories, AI models and packages:
     # a registry hit any of them resolves is claimed by whichever comes
     # first below, so two elements never reuse the same stale id -- see
@@ -248,13 +260,14 @@ def build(
             info_identity_unknown()
     emit_provenance(
         subject=main_package,
-        provenance=metadata.provenance,
+        provenance=held_project_provenance(metadata, main_package),
         creation_info=spdx_ci,
         doc_name=metadata.name,
         doc_uuid=doc_uuid,
         exporter=exporter,
         provenance_config=prov_cfg,
         encoder=encoder,
+        source_outcome=metadata.lock_source_outcomes(),
     )
 
     # --- License ---
@@ -297,7 +310,7 @@ def build(
             offline=offline,
             provenance_config=prov_cfg,
             encoder=encoder,
-            content_type_method=content_type_method,
+            content_type_detector=content_type_detector,
             release_info_cache=release_info_cache,
             locked_versions=locked_versions,
             locked_provenance=groups.locked_provenance,
@@ -320,7 +333,7 @@ def build(
                 offline=offline,
                 provenance_config=prov_cfg,
                 encoder=encoder,
-                content_type_method=content_type_method,
+                content_type_detector=content_type_detector,
                 release_info_cache=release_info_cache,
                 completeness=_locked_dependencies_completeness(metadata),
                 locked_hashes=metadata.locked_dependency_hashes,
@@ -393,7 +406,9 @@ def build(
     # --- How a downloaded archive was obtained: after every other element,
     # so the record shifts no other id and a local file's SBOM is the same
     # but for it ---
+    asked: dict[str, str] | None = None
     if doc.acquisition is not None:
+        asked = asked_of(doc.acquisition)
         emit_provenance(
             subject=main_package,
             provenance=acquisition_provenance(doc.acquisition),
@@ -405,6 +420,15 @@ def build(
             encoder=encoder,
         )
 
+    add_run_record(
+        exporter,
+        require_spdx_id(spdx_doc),
+        spdx_ci,
+        metadata.name,
+        doc_uuid,
+        run_settings,
+        asked=asked,
+    )
     apply_licensing_profiles(spdx_doc, exporter.object_set.objects)
     # Last: after every lookup and record_key of this build.
     return _with_recorded_keys(escape_built_display_text(exporter), session)

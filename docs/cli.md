@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -228,17 +228,23 @@ from setuptools:
   files follow [Dependency sources](dependency-sources.md#extras-and-the-optional-edge).
 - A placeholder licence (`UNKNOWN`, `NOASSERTION`) in `setup()` gives way to
   the licence classifier kept, else to the `license` of `setup.cfg` it
-  overrode; setuptools keeps the placeholder. `NONE` is a statement.
-- When `setup.py` overrides a different real name, licence, version or
-  `python_requires` of `setup.cfg`, Pitloom keeps `setup.py`'s, records the
-  other as a conflict annotation and gives one `WARNING:` per field. For the
+  overrode; setuptools keeps the placeholder. `NONE` is a statement. A
+  version of `UNKNOWN` in either file states none: the other file's is
+  used, with no conflict record; with neither, no version, and one `INFO:`
+  (once per process)
+  ([`project-version-missing`](message-codes-metadata.md#project-version-missing)).
+- When `setup.py` overrides a different real name, licence or version of
+  `setup.cfg`, Pitloom keeps `setup.py`'s, records the other as a conflict
+  annotation and gives one `WARNING:` per field. A different
+  `python_requires` is kept from `setup.py` with no record and no warning: the
+  SBOM holds no Python requirement. For the
   licence, a real `license` field in either file beats a classifier, as in the
   built wheel.
 
 Only a directory is read this way; an sdist or wheel carries the metadata
-setuptools already merged. With `detail = "full"` provenance, an author or URL
-entry built from both files names both, `setup.py` first:
-`Source: setup.py, setup.cfg | Field: setup(author=...), metadata.author/author_email`.
+setuptools already merged. With `detail = "full"` provenance, an author entry
+built from both files has two claims, `setup.py`'s first, each naming the keys
+of its file ([project metadata](metadata-provenance-project.md#claims)).
 
 ### Enrich an SBOM
 
@@ -338,15 +344,15 @@ Options: <target>: <flag> has no effect <reason>` and is dropped, never silently
 | wheel at a PyPI URL | `--enrich`, `--extract-file-header`, `--content-type`, `--use-lockfile`, `--project-dir` |
 | sdist at a PyPI URL | `--enrich`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--use-lockfile`, `--project-dir` |
 | installed environment | `--enrich`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--use-lockfile`, `--project-dir` |
-| local model file | `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-method`, `--offline`, `--use-lockfile`, `--update-id-registry`, `--project-dir` |
-| model file at a Git URL | `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--max-model-extract-bytes`, `--content-type-method`, `--use-lockfile`, `--update-id-registry`, `--project-dir` |
-| Hugging Face model | `--enrich`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--content-type-method`, `--use-lockfile`, `--id-registry`, `--update-id-registry`, `--project-dir` |
-| enrich --project-dir | `--describe-relationship`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-method`, `--max-source-metadata-bytes`, `--update-id-registry` |
-| enrich without --project-dir | `--describe-relationship`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-method`, `--max-source-metadata-bytes`, `--use-lockfile`, `--update-id-registry` |
+| local model file | `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--offline`, `--use-lockfile`, `--update-id-registry`, `--project-dir` |
+| model file at a Git URL | `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--max-model-extract-bytes`, `--content-type-detector`, `--use-lockfile`, `--update-id-registry`, `--project-dir` |
+| Hugging Face model | `--enrich`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--content-type-detector`, `--use-lockfile`, `--id-registry`, `--update-id-registry`, `--project-dir` |
+| enrich --project-dir | `--describe-relationship`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--max-source-metadata-bytes`, `--update-id-registry` |
+| enrich without --project-dir | `--describe-relationship`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--max-source-metadata-bytes`, `--use-lockfile`, `--update-id-registry` |
 | embed-wheel --project-dir | `--pretty`, `--describe-relationship`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--update-id-registry` |
 | embed-wheel without --project-dir | `--pretty`, `--describe-relationship`, `--enrich`, `--extract-file-header`, `--content-type`, `--max-download-bytes`, `--update-id-registry` |
 | Hatchling build hook | `--describe-relationship`, `--update-id-registry` |
-| embed-wheel --sbom | `--pretty`, `--describe-relationship`, `--enrich`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-method`, `--max-source-metadata-bytes`, `--offline`, `--id-registry`, `--update-id-registry`, `--creator-*`, `--config`, `--project-dir` |
+| embed-wheel --sbom | `--pretty`, `--describe-relationship`, `--enrich`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--max-source-metadata-bytes`, `--offline`, `--id-registry`, `--update-id-registry`, `--creator-*`, `--config`, `--project-dir` |
 
 Each `--flag` also covers its `--no-flag` form where one exists (e.g.
 `--no-enrich`); the warning names both, e.g. `--enrich/--no-enrich`.
@@ -378,7 +384,7 @@ line, and the embed record is an `INFO:` line. Others: `verify-wheel`
 `WHEEL=<w> STATUS=ok|failed`; `validate-wheel` `WHEEL=<w>
 STATUS=valid|skipped|failed`; `fragment validate` `FILE=<f> STATUS=valid`
 (only when every check passed, the merged one included);
-`fragment list` one `PATH=<p> ROLE=...` line per fragment ([SBOM
+`fragment list` one `PATH=<p> DESCRIBES=...` line per fragment ([SBOM
 fragments](fragments.md#list-configured-fragments)); `id`
 `PITLOOM_ID_REGISTRY_PATH=<path>`. A
 value with a non-printable character (tab, NBSP, ZWJ) prints quoted,

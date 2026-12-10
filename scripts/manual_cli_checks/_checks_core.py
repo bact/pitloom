@@ -45,6 +45,7 @@ from _harness import (
     run_ok,
     without_creation_info,
 )
+from _model_routes import expect_model_routes_agree
 
 _HF_MODEL = "mistralai/Mistral-7B-v0.1"
 
@@ -145,12 +146,11 @@ def check_embed_parity(ctx: Context) -> None:
         file_names(embedded) == file_names(standalone),
         f"file lists differ: {file_names(embedded)} vs {file_names(standalone)}",
     )
-    # A flat layout: the model found in the project and the one found inside
-    # the wheel are the same AIPackage (ids aside; an Agent in `originatedBy`
-    # is named), and neither has a hasDataFile by default.
-    models = [ai_packages_by_name(graph) for graph in (embedded, standalone)]
-    expect(len(models[0]) == 1, f"expected one AIPackage, got {len(models[0])}")
-    expect(models[0] == models[1], f"AIPackage differs: {models}")
+    # A flat layout: the model in the project and the one in the wheel are one
+    # AIPackage but for the source named (_model_routes.py); no hasDataFile.
+    found = len(ai_packages_by_name(embedded))
+    expect(found == 1, f"expected one AIPackage, got {found}")
+    expect_model_routes_agree(embedded, standalone, copy.name)
     expect(
         not any(
             e.get("relationshipType") == "hasDataFile" for e in (*embedded, *standalone)
@@ -346,8 +346,8 @@ def check_allow_build_parity(ctx: Context) -> None:
     ctx.note(output.strip().splitlines()[-1] if output.strip() else "no output")
 
 
-@check("11", "--content-type-method extension skips the authors-file fetch")
-def check_content_type_method_fetch(ctx: Context) -> None:
+@check("11", "--content-type-detector extension skips the authors-file fetch")
+def check_content_type_detector_fetch(ctx: Context) -> None:
     """A dependency authored by "and others (see AUTHORS.txt)" has its authors
     file fetched from the repository host, except under ``extension``. The
     socket guard blocks that attempt, so ``auto`` shows one more blocked
@@ -383,7 +383,7 @@ def check_content_type_method_fetch(ctx: Context) -> None:
     def run_project(method: str) -> int:
         out = ctx.work / f"project-{method}.json"
         return blocked(
-            "project", str(project), "-o", str(out), "--content-type-method", method
+            "project", str(project), "-o", str(out), "--content-type-detector", method
         )
 
     def run_embed(method: str) -> int:
@@ -395,7 +395,7 @@ def check_content_type_method_fetch(ctx: Context) -> None:
             str(copy),
             "--project-dir",
             str(project),
-            "--content-type-method",
+            "--content-type-detector",
             method,
         )
 

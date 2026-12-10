@@ -29,6 +29,7 @@ from pitloom.messages._config_place import (
     place_text,
     tables_text,
 )
+from pitloom.messages._field_tables import CAP_WORD
 from pitloom.messages._field_type import Field, one_of
 from pitloom.messages._field_writers import free_text, plain_text
 
@@ -48,9 +49,25 @@ def keys_text(value: object) -> str:
     return ", ".join(free_text(key) for key in sorted(map(plain_text, value)))
 
 
-#: The configuration lines' fields.
+#: The configuration lines' fields, and the name of a cap a setting sets.
 CONFIG_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
     {
+        "cap_name": Field(
+            CAP_WORD,
+            plain_text,
+            "<cap>",
+            "the cap's name as the user gives it, a flag's or key's name "
+            "(`max-model-extract-bytes`), or a fixed cap's "
+            "(`canonical-JSON-integer`); the code's variant names the "
+            "run record's setting (`model-extract-size`)",
+        ),
+        "reader_cap": Field(
+            rf"{CAP_WORD}(?: {CAP_WORD}){{0,2}}",
+            plain_text,
+            "<cap>",
+            "the name of a fixed cap of a model reader (`GGUF-header`); the "
+            "code's variant names the run record's setting that stands for it",
+        ),
         "config_key": Field(
             PLACE_PATTERN,
             place_text,
@@ -59,7 +76,7 @@ CONFIG_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "(`[tool.pitloom]`, `[tool:pitloom]` in setup.cfg, "
             "`[[tool.pitloom.creator]]`), then its key, the entry of an array "
             "counted from 0 and the entry's key, each when there is one "
-            "(`[tool.pitloom.fragment] files entry 2 role`)",
+            "(`[tool.pitloom.fragment] files entry 2 describes`)",
         ),
         "destination": Field(
             one_of(DESTINATIONS),

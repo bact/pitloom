@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -196,10 +196,11 @@ The proxy test, with examples:
    in the string and in the JSON record. An entry with none is a
    stand-in: a value Pitloom makes where the format requires one and no
    source gave it. A stand-in is no claim. The stand-ins are one small
-   closed list, each marked as such; `placeholder-root`
-   ([method.md](method.md)) is one, and the other members (the package
-   name `unknown`, a creation time of 1970) are open (ruled 2026-11-28,
-   [resweep-rulings.md](resweep-rulings.md), C7; not built). A default
+   closed list, each marked as such; the four
+   are `stand-in-root`, `stand-in-name`, `stand-in-version` and
+   `stand-in-created` (ruled 2026-11-28 and 2026-12-05,
+   [method.md](method.md), "Stand-ins"; [resweep-rulings.md](resweep-rulings.md),
+   C7; not built in the output). A default
    source label (`Unknown source`) is no stand-in: it stays a fault to
    fix at the reader. Where nothing says otherwise, the value is:
    - `originator`, `sbom-author`: `declared`.
@@ -358,25 +359,35 @@ The cut of the list is open: a cut by six classes (fault, limit, policy,
 denied, reference, not able) is put forward in [reason.md](reason.md)
 and not agreed. Until it is, the codes below are the ones written
 today: a closed set in `pitloom.core.evidence.REASON_CODES`
-(`core/evidence.py:81-90`, read at dfa11c14), checked by
+(`core/evidence.py`, `REASON_CODES`; read again at c6f17f99), checked by
 `evidence_segment`.
 
 | Code written today | Why the fact is `not-measured` |
 | --- | --- |
-| `over-cap` | a read or download cap |
+| `over-dataset-hash-size`, `over-size-number-limit` | a read cap, or a number too large to write (each an `over-cap` named for its setting) |
 | `download-timeout` | the wait was too long |
-| `download-network-failed` | the fetch was refused or broke; a gated or private repository read without access (HTTP 401, 403) is here too |
+| `download-network-failed` | the fetch was refused or broke (a Hub API answer of HTTP 401 or 403 is `access-denied` instead, `extract/remote/_hub_api.py:224`; a failed Hub file download stays `download-network-failed`, `_hub_outcomes.py:46`) |
 | `lfs-pointer` | only the pointer arrived, and it states nothing usable |
 | `file-unreadable` | a permission or I/O error |
 | `dir-unlistable` | a directory could not be listed |
 
+`download-timeout` is to be retired for the reason of the setting
+(`over-hub-timeout`; ruled 2026-12-09, [reason.md](reason.md)).
+Ruled since and written on `main` (c6f17f99) as reasons of a source
+outcome: `source-malformed`, `format-unsupported`
+([reason.md](reason.md#ruled-2026-12-08-two-reasons-for-a-source-that-cannot-be-read-as-it-is)),
+`tool-incompatible` (`extract/_source_outcomes.py`), `over-hub-fetch-limit`,
+`address-refused`, `access-denied` (`extract/remote/`), `entry-unusable`
+(`core/lock_origin.py`, outcome `partial`).
+
 Neither `download-` code has a writer yet (read at dfa11c14: the
 constants `DOWNLOAD_TIMEOUT` and `DOWNLOAD_FAILED` of
-`pitloom.core.evidence` (`core/evidence.py:68-69`) have no writer;
+`pitloom.core.evidence` (`core/evidence.py`) have no writer;
 names of the same spelling in `pitloom.messages.network` are used
-widely). Whether a gated or private repository gets
-`denied` is open ([reason.md](reason.md)); the Hub API answers 404 for
-a private one, so a split by status would miss those
+widely); a Hub source outcome writes `download-network-failed`. `denied`
+is ruled for HTTP 401 and 403 ([reason.md](reason.md)); the code writes
+`access-denied` for a Hub API answer only, not for a file download; the
+Hub API answers 404 for a private one, so the split by status misses those
 ([examples/sbom-tool.md](examples/sbom-tool.md#sbom-tool-not-measured),
 SN-2).
 
@@ -386,7 +397,7 @@ key. A free-text reason moves to `Note`.
 ## Outcome of a source
 
 What happened when Pitloom went to a source, for a field of any kind.
-Three are recorded; `unavailable` stays silent (absent data is not an
+Five are recorded; `unavailable` stays silent (absent data is not an
 error).
 
 The outcome is recorded per source, on the element: a source Pitloom
@@ -397,15 +408,35 @@ silent: no field gets a mark of its own for the source that failed
 ([value-strength.md](value-strength.md), S1). `not-measured` stays for
 a content fact: it is the case where the source is the artefact itself,
 so the field it would have given is known (ruled 2026-11-28,
-[resweep-rulings.md](resweep-rulings.md), C1). Not built: today only
-the content-fact case is written, as below.
+[resweep-rulings.md](resweep-rulings.md), C1). Built first for a model
+file `refused` with `over-model-extract-size` or `reader-not-run` (PR
+2.4, [wiring-step-2/flip.md](wiring-step-2/flip.md)), in the list
+`source_outcome` of the model's `fields/2` statement; since then a model
+file's limits and failures (#728), a lock entry `partial` (#721) and the
+Hub route (#715) write one too; every other source records only the
+content-fact case, as below.
 
 | Outcome | Recorded as | Was |
 | --- | --- | --- |
 | `used` | the claim; its `Asserter` and `Basis` say whose value it is and how it was got | `used`, `declared_only` |
 | `unavailable` | nothing | same |
-| `refused` | one record for the source, with its reason; for a content fact, `not-measured` with `over-cap` (written today) | `not-measured` only |
+| `refused` | one record for the source, with its reason; for a content fact, `not-measured` with an `over-` reason (written today) | `not-measured` only |
 | `failed` | one record for the source, with its reason; for a content fact, `not-measured` with `download-timeout`, `download-network-failed`, `file-unreadable` or `dir-unlistable` | `not-measured` only |
+| `inconclusive` | one record for the source, read and giving no claim, with its reason from the second closed list of [reason.md](reason.md) (`several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match`, `names-no-license`); ruled 2026-12-08 | (new) |
+| `partial` | one record for the source, which gave claims while a limit dropped something, with the reason of the limit; ruled 2026-12-08 ([wiring-step-3/rulings.md](wiring-step-3/rulings.md)) | (new) |
+
+Ruled (owner, 2026-12-09), added to the `partial` row, which is not
+rewritten: `partial` widens from "a limit dropped something" to "a limit
+stopped the reading of something". A limit reached inside a source
+always gives `Outcome: partial` on that source; a field that has a
+claim also says it on the claim (`not-measured` with its reason, or
+`Change: cut`). So the absence of a source record means the source was
+read in full ([wiring-step-3/rulings.md](wiring-step-3/rulings.md)).
+Ruled again the same day (step 5, question Q7 of
+[wiring-step-5/questions.md](wiring-step-5/questions.md)): `partial`
+widens once more: the source gave claims and not all of it was used;
+the reason says why (an `over-...` limit, or `entry-unusable`,
+[reason.md](reason.md)).
 
 No `declared-only` (dropped 2026-11-23): such a source is `used`, as
 `Asserter` and `Basis` say whose value reached Pitloom; the word misled
@@ -447,17 +478,23 @@ page of their own: [basis-mappings.md](basis-mappings.md).
    `Method: matched` and its `Tool` ([asserter-licence.md](asserter-licence.md), "The
    form of a text match"). `Basis: detected` there would say the
    originator detected it.
-3. Under C1 (ruled 2026-11-28): where the record of a source's
-   outcome sits on the element (an Annotation of its own, or a key in
-   an existing one); and whether it is one record per source, or one
-   per source and per element that source fed.
-4. Under C2 (ruled 2026-11-28, [reason.md](reason.md)): the cut of
-   the reason list; whether its class is recorded with the reason;
-   whether `denied` is kept for HTTP 401 and 403.
-5. Under C7 (ruled 2026-11-28): the members of the list of stand-ins
-   beside `placeholder-root` (rule 5).
+3. Closed 2026-12-05 (C1, ruled 2026-11-28): the record of a source's
+   outcome is a record of its own on the element, beside its claims,
+   keyed by the source and not by a field; and it is written once, on
+   the element the source belongs to, not on each element the source
+   would have fed (a source that failed cannot say which). A licence
+   file of a Hub model that times out is one record on the model:
+   the source, `failed`, `download-timeout`. Left to the plan: the
+   carrier (which Annotation holds it).
+4. Closed 2026-12-05 (C2, [reason.md](reason.md)): the six classes as
+   put; `denied` is kept for HTTP 401 and 403. "The class is not
+   recorded" is superseded (owner, 2026-12-09): the class is written
+   beside the reason ([reason.md](reason.md)).
+5. Under C7 (ruled 2026-11-28): the four stand-ins are ruled
+   (rule 5; [method.md](method.md), "Stand-ins"). Left: a trace that
+   each reaches the SBOM, in the plan.
 6. Under C9 (ruled 2026-11-28): whether a GGUF file that states a
    scalar `<key>.length` beside an array `<key>` holds one fact or two
    names that clash. Read at dfa11c14: the name `<key>.length` is the
    one Pitloom gives the derived array length, and the stated scalar
-   is kept (`extract/ai_model/_gguf_fields.py:130-143`).
+   is kept (`extract/ai_model/_gguf_fields.py`, `read_fields`).

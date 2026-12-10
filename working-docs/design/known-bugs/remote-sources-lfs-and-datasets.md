@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -176,6 +176,10 @@ entries stay in the last section for history.
   Related, left as ruled with #561: `https://huggingface.co/gpt2/discussions`
   reads as the model `gpt2/discussions` (`hub-response-invalid`, an SBOM,
   exit 0), since a page kind with nothing after it is a valid model name.
+  *Rechecked 2026-12-10 on `main`: still open, run for the id reading
+  (`parse_hf_model_id("huggingface.co/gpt2")` returns it as the model id;
+  `is_huggingface_source` is true for both inputs); the fetch itself needs
+  the network and was not run.*
 
 ## Fixed
 

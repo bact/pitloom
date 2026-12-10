@@ -25,6 +25,8 @@ from unittest.mock import patch
 import pytest
 import rfc8785
 
+from tests.provenance_helpers import statement_entries
+
 from ..conftest import (
     PYPROJECT_WITH_PRETTY,
     make_hook,
@@ -98,9 +100,9 @@ def test_hook_bundled_binary_produces_phantom_dependency() -> None:
 
         packages = [e for e in graph if e.get("type") == "software_Package"]
         phantom_pkg = next(p for p in packages if p["name"] == "libfoo-abc123")
-        assert phantom_pkg["comment"].startswith(
-            "Metadata provenance: package: Phantom dependency"
-        )
+        # In a vendoring tool's directory: a name and a bundled-library edge.
+        assert phantom_pkg["comment"].startswith("Metadata provenance/2: name: ")
+        assert "Technique: bundled-library" in phantom_pkg["comment"]
 
         main_package = next(p for p in packages if p["name"] == "testpkg")
         relationships = [
@@ -268,7 +270,7 @@ format = "annotation"
         assert main_annotations[0]["contentType"] == "application/json"
         statement = json.loads(main_annotations[0]["statement"])
         # Minimal keeps the copyright found (a method), drops name/version.
-        assert set(statement["fields"]) == {"copyright_text"}
+        assert set(statement_entries(statement)) == {"copyright_text"}
 
         hook.finalize("standard", build_data, "")
 

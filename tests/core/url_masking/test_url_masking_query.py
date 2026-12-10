@@ -19,7 +19,6 @@ from __future__ import annotations
 import ast
 import subprocess  # nosec B404
 import sys
-import time
 from pathlib import Path
 
 import pytest
@@ -31,6 +30,7 @@ from pitloom.core.url_masking import (
     sanitize_url_credentials,
     strip_secret_params,
 )
+from tests._linear_time import assert_linear_time
 
 
 @pytest.mark.parametrize(
@@ -95,10 +95,11 @@ def test_every_secret_name_and_ending_is_redacted(name: str) -> None:
 
 def test_the_query_secret_match_is_linear() -> None:
     """A server's stderr is sanitised after git exits, so its time is not
-    bounded by the git timeout: a 400 KB name must not take quadratic time."""
-    start = time.monotonic()
-    sanitize_url_credentials("https://h/?" + "token" * 80_000)
-    assert time.monotonic() - start < 5
+    bounded by the git timeout: a 400 KB name must not take quadratic time
+    (tests/_linear_time.py)."""
+    assert_linear_time(
+        sanitize_url_credentials, lambda n: "https://h/?" + "token" * (n // 5), 400_000
+    )
 
 
 def test_sanitize_url_credentials_redacts_user_and_password() -> None:

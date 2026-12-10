@@ -159,7 +159,7 @@ def test_a_base_model_named_by_an_escaped_package_reuses_it(
             name="c",
             base_model=f"a{_RLO}b",
             base_model_relation=f"f{_RLO}",
-            datasets=[DatasetReference(role=f"g{_RLO}", metadata=dataset)],
+            datasets=[DatasetReference(relationship_type=f"g{_RLO}", metadata=dataset)],
         ),
     ]
     add_ai_models(models, "urn:main", {}, _make_ci(), _DOC_NAME, _DOC_UUID, exporter)
@@ -208,7 +208,7 @@ _REUSE_CASES: dict[str, tuple[list[AiModelMetadata], list[str]]] = {
                 name=name,
                 datasets=[
                     DatasetReference(
-                        role="training",
+                        relationship_type="training",
                         metadata=DatasetMetadata(
                             name=f"d{name}",
                             license=licence,

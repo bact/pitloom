@@ -54,7 +54,7 @@ def test_read_project_populates_locked_dependencies() -> None:
 
         assert metadata.locked_dependencies == ["requests==2.31.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: uv.lock | Method: resolved_lockfile"
+            "Source: uv.lock | Kind: lock-file | Asserter: originator | Basis: declared"
         )
 
 
@@ -83,7 +83,8 @@ def test_read_project_uv_lock_takes_priority_over_poetry_lock(
 
         assert metadata.locked_dependencies == ["httpx==0.27.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: uv.lock | Method: resolved_lockfile | Note: supersedes poetry.lock"
+            "Source: uv.lock | Kind: lock-file"
+            " | Asserter: originator | Basis: declared | Note: supersedes poetry.lock"
         )
 
 
@@ -110,7 +111,8 @@ def test_read_project_pylock_takes_priority_over_uv_lock() -> None:
 
         assert metadata.locked_dependencies == ["httpx==0.27.0"]
         assert metadata.provenance["locked_dependencies"] == (
-            "Source: pylock.toml | Method: resolved_lockfile"
+            "Source: pylock.toml | Kind: lock-file"
+            " | Asserter: originator | Basis: declared"
         )
 
 
@@ -171,7 +173,7 @@ def test_real_world_flask() -> None:
     assert "typing-extensions" not in names
     assert "click" not in names  # ambiguous (ships two marker-conditional versions)
     assert metadata.provenance["locked_dependencies"] == (
-        "Source: uv.lock | Method: resolved_lockfile"
+        "Source: uv.lock | Kind: lock-file | Asserter: originator | Basis: declared"
     )
 
 

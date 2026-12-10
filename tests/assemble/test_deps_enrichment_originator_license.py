@@ -30,11 +30,11 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3 import deps_installed as deps_mod
 from pitloom.assemble.spdx3 import deps_originator
+from pitloom.assemble.spdx3._deps_authors_file import resolve_remote_authors_file
 from pitloom.assemble.spdx3.deps import _enrich_from_installed
 from pitloom.assemble.spdx3.deps_originator import (
     _find_license_copyright,
     _resolve_author_or_maintainer,
-    _resolve_remote_authors_file,
 )
 from pitloom.assemble.spdx3.deps_pypi import (
     _extract_pypi_license,
@@ -496,7 +496,7 @@ def test_extract_release_hash_validates_hex_sha256() -> None:
 
 
 # ---------------------------------------------------------------------------
-# _resolve_remote_authors_file -- disallowed-scheme defensive raise
+# resolve_remote_authors_file -- disallowed-scheme defensive raise
 # ---------------------------------------------------------------------------
 
 
@@ -506,7 +506,7 @@ def test_resolve_remote_authors_file_disallowed_scheme_falls_back() -> None:
     ``ValueError`` raise inside the fetch's ``try`` block is caught by the
     same ``except`` clause as a genuine network failure, so no real
     network I/O happens."""
-    loc, ctype, text = _resolve_remote_authors_file(
+    loc, ctype, text, *_ = resolve_remote_authors_file(
         "ftp://gitlab.com/group/disallowed-scheme-project",
         "AUTHORS",
         False,

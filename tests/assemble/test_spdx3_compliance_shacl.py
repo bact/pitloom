@@ -359,6 +359,7 @@ dependencies = ["requests>=2.28.0"]
         annotations = [e for e in graph if e.get("type") == "Annotation"]
         assert len(annotations) > 0, "expected at least one provenance Annotation"
 
+        kinds: set[str] = set()
         for ann in annotations:
             assert ann.get("spdxId")
             assert ann.get("annotationType") == "other"
@@ -366,9 +367,15 @@ dependencies = ["requests>=2.28.0"]
             content_type = ann.get("contentType")
             assert content_type is not None
             assert _CONTENT_TYPE_RE.match(content_type)
-            # statement must be valid JSON carrying the pitloom/1 schema marker.
+            # statement must be valid JSON carrying a Pitloom schema marker:
+            # the fields (version 2) of an element, or the run record.
             statement = json.loads(ann["statement"])
-            assert statement["schema"] == "https://pitloom.dev/provenance/fields/1"
+            assert statement["schema"] in (
+                "https://bact.github.io/pitloom/provenance/fields/2",
+                "https://bact.github.io/pitloom/provenance/run/1",
+            )
+            kinds.add(statement["kind"])
+        assert kinds == {"fields", "run"}
 
 
 def test_spdx3_provenance_format_annotation_omits_comment() -> None:

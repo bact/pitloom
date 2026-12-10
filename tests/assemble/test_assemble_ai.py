@@ -23,7 +23,6 @@ from pitloom.assemble.spdx3.ai import (
 )
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import (
-    FILE_NAME_STEM_PROVENANCE,
     AiModelFormat,
     AiModelFormatInfo,
     AiModelMetadata,
@@ -195,4 +194,4 @@ def test_name_provenance_reaches_the_sbom(
     )
     text = _ai_package_sbom_text(model, surface)
     assert "model_version" in text  # provenance is emitted at all
-    assert (FILE_NAME_STEM_PROVENANCE in text) is derived
+    assert ("file-name-stem" in text) is derived

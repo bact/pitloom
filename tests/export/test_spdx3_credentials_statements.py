@@ -25,7 +25,11 @@ import pytest
 
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3 import provenance as assemble_provenance
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV1Encoder
+from pitloom.assemble.spdx3._provenance_artifact_metadata import (
+    ARTIFACT_METADATA_SCHEMA_URL,
+)
+from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
+from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import (
     PITLOOM_SCHEMA_PREFIX,
@@ -39,11 +43,11 @@ _SECRET = "S3CRET"
 _URL = f"https://u:{_SECRET}@h.example/x"
 _A = assemble_provenance
 _SCHEMAS = {
-    "artifact-metadata": _A.ARTIFACT_METADATA_SCHEMA_URL,
+    "artifact-metadata": ARTIFACT_METADATA_SCHEMA_URL,
     "conflict": _A.CONFLICT_SCHEMA_URL,
     "enrichment": _A.ENRICHMENT_SCHEMA_URL,
     "unification": _A.UNIFICATION_SCHEMA_URL,
-    "fields": PitloomV1Encoder.schema_url,
+    "fields": PitloomV2Encoder.schema_url,
 }
 
 
@@ -104,8 +108,8 @@ _STATEMENTS: dict[str, tuple[dict[str, Any], str]] = {
         "/statement/changes/0/before",
     ),
     "unification-fragment": (
-        {"schema": _SCHEMAS["unification"], "fragments": [_URL]},
-        "/statement/fragments/0",
+        {"schema": _SCHEMAS["unification"], "fragment": [_URL]},
+        "/statement/fragment/0",
     ),
     "fields-value-segment": (
         {"schema": _SCHEMAS["fields"], "fields": {"f": {"value": _URL}}},
@@ -143,6 +147,28 @@ def test_prose_a_key_or_another_schema_is_never_read(
     statement: dict[str, Any],
 ) -> None:
     assert not find_graph_credentials([_element(statement)])
+
+
+#: The base of the markers of Pitloom 0.25.x and earlier.
+_OLD_BASE = "https://pitloom.dev/provenance/"
+
+
+@pytest.mark.parametrize("name", sorted(_STATEMENTS))
+def test_a_statement_with_an_earlier_releases_marker_is_not_read(
+    name: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Only the markers of this release are Pitloom's statements: the one
+    with an earlier marker is not read, and nothing says so."""
+    statement, _ = _STATEMENTS[name]
+    kind = statement["schema"].removeprefix(SCHEMA_BASE)
+    old = {**statement, "schema": _OLD_BASE + kind}
+    assert statement["schema"] == SCHEMA_BASE + kind != old["schema"]
+    assert _SECRET in json.dumps(old)  # the input holds the credential
+    assert len(find_graph_credentials([_element(statement)])) == 1
+    with caplog.at_level(logging.DEBUG):
+        assert not find_graph_credentials([_element(old)])
+        check_graph_credentials([_element(old)], CredentialPolicy(refuse=True))
+    assert not caplog.records
 
 
 def test_a_json_text_statement_that_is_not_an_object_is_not_read() -> None:

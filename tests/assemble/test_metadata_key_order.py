@@ -73,7 +73,7 @@ def test_safetensors_metadata_order_does_not_change_the_bytes(
     permuted = _reversed(_METADATA)
     assert list(permuted) != list(_METADATA)  # the input really differs
     first = _safetensors_sbom(tmp_path, _METADATA)
-    assert "__metadata__.zeta" in first  # the keys reach the output
+    assert "#/__metadata__/zeta" in first  # the keys reach the output
     assert first == _safetensors_sbom(tmp_path, permuted)
 
 

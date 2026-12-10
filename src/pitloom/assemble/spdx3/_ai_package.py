@@ -24,17 +24,15 @@ from pitloom.assemble.spdx3._display_text import (
     StatementEscapes,
     escaped_properties,
 )
-from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
-from pitloom.assemble.spdx3.provenance import (
+from pitloom.assemble.spdx3._provenance_artifact_metadata import (
     KeysLeftOut,
     build_source_metadata_annotation,
 )
+from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
 from pitloom.core.ai_metadata import (
-    MODEL_NAME_CAP,
     AiModelFormat,
     AiModelMetadata,
     SourceMetadata,
-    cap_model_name,
     model_cap,
     source_metadata,
     value_text,
@@ -42,12 +40,18 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.creation import iso_datetime_or_none
 from pitloom.core.file_hash import HexDigests
+from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
+from pitloom.core.model_name_cap import (
+    MODEL_NAME_CAP,
+    cap_model_name,
+)
 from pitloom.core.model_parameters import (
     PARAMETER_COUNT_KEY,
     ParameterCountRejected,
     stated_parameter_count,
 )
 from pitloom.core.models import generate_spdx_id
+from pitloom.core.path_below import nfc
 from pitloom.core.purl import build_generic_purl, build_huggingface_purl
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
@@ -202,7 +206,7 @@ def _model_where(ai_model: AiModelMetadata) -> tuple[str, str]:
 def cap_related_name(name: str, label: str, ai_model: AiModelMetadata) -> str:
     """*name*, of an element *ai_model* brings in (its *label*, e.g.
     ``"dataset name"``), cut as a model's own name is
-    (:func:`~pitloom.core.ai_metadata.cap_model_name`), and said so."""
+    (:func:`~pitloom.core.model_name_cap.cap_model_name`), and said so."""
     capped = cap_model_name(name)
     if capped != name:
         warn_related_name_cut(label, ai_model)
@@ -280,12 +284,14 @@ def _populate_ai_pkg_domains_and_safety(
 def _populate_ai_pkg_io_application(
     ai_pkg: spdx3.ai_AIPackage, ai_model: AiModelMetadata
 ) -> None:
-    """Populate informationAboutApplication JSON structure on ai_AIPackage."""
+    """Populate informationAboutApplication JSON structure on ai_AIPackage:
+    its keys singular, as every key Pitloom writes (``input``, ``output``,
+    the provenance keys of the same values; owner, 2026-12-09)."""
     io_parts: dict[str, Any] = {}
     if ai_model.inputs:
-        io_parts["inputs"] = ai_model.inputs
+        io_parts[INPUT_KEY] = ai_model.inputs
     if ai_model.outputs:
-        io_parts["outputs"] = ai_model.outputs
+        io_parts[OUTPUT_KEY] = ai_model.outputs
     if ai_model.usage.intended_use:
         io_parts["intended_use"] = ai_model.usage.intended_use
     if ai_model.usage.unintended_use:
@@ -349,8 +355,11 @@ def _model_purl(ai_model: AiModelMetadata, digest: HexDigests | None) -> str | N
     hub_id = ai_model.extra_data.get("hf.model_id")
     if isinstance(hub_id, str):
         return build_huggingface_purl(hub_id, ai_model.extra_data.get("hf.sha"))
-    file_name = ai_model.format_info.file_name
+    info = ai_model.format_info
+    file_name = info.file_name
     if digest and file_name:
+        if info.source_label == nfc(file_name):  # a file on disk: named in NFC
+            file_name = info.source_label
         return build_generic_purl(file_name, checksum=f"sha256:{digest.sha256}")
     return None
 

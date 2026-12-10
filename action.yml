@@ -98,13 +98,13 @@ inputs:
       given the per-file cost.
     required: false
     default: ""
-  content-type-method:
+  content-type-detector:
     description: >-
       Which detector resolves content-type's values: "auto" (try magika,
       fall back to a filename-extension guess), "magika" (same, but error
       immediately if the magika package isn't installed), or "extension"
       (skip magika entirely, stdlib-only). Empty (default) defers to
-      [tool.pitloom.content-type] method, which is "auto" by default.
+      [tool.pitloom.content-type] detector, which is "auto" by default.
     required: false
     default: ""
   max-source-metadata-bytes:
@@ -318,7 +318,7 @@ runs:
         PL_ID_REGISTRY: ${{ inputs.id-registry }}
         PL_UPDATE_ID_REGISTRY: ${{ inputs.update-id-registry }}
         PL_CONTENT_TYPE: ${{ inputs.content-type }}
-        PL_CONTENT_TYPE_METHOD: ${{ inputs.content-type-method }}
+        PL_CONTENT_TYPE_DETECTOR: ${{ inputs.content-type-detector }}
         PL_MAX_SOURCE_METADATA_BYTES: ${{ inputs.max-source-metadata-bytes }}
         PL_MAX_MODEL_EXTRACT_BYTES: ${{ inputs.max-model-extract-bytes }}
         PL_CONFIG: ${{ inputs.config }}
@@ -419,8 +419,8 @@ runs:
         elif [ "${PL_CONTENT_TYPE}" = "false" ]; then
           loom_args+=("--no-content-type")
         fi
-        if [ -n "${PL_CONTENT_TYPE_METHOD}" ]; then
-          loom_args+=("--content-type-method" "${PL_CONTENT_TYPE_METHOD}")
+        if [ -n "${PL_CONTENT_TYPE_DETECTOR}" ]; then
+          loom_args+=("--content-type-detector" "${PL_CONTENT_TYPE_DETECTOR}")
         fi
         if [ -n "${PL_MAX_SOURCE_METADATA_BYTES}" ]; then
           loom_args+=("--max-source-metadata-bytes" "${PL_MAX_SOURCE_METADATA_BYTES}")

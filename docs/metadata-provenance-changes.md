@@ -1,0 +1,119 @@
+---
+Created: 2026-12-09
+Last-Modified: 2026-12-10
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Metadata provenance: what changed since 0.25.2
+
+See also: [Metadata provenance](metadata-provenance.md) for the statements
+and the claim form, [source outcomes](metadata-provenance-source-outcomes.md)
+and [the run record](metadata-provenance-run-record.md).
+
+The provenance annotations and comment lines of the next release differ from
+those of Pitloom 0.25.2. No backward compatibility is kept: Pitloom writes
+only the new form, and a consumer that reads the 0.25.2 form must change.
+`loom merge` keeps a statement of the old form from an older fragment as it
+is: it is carried into the merged SBOM, neither read nor converted, and no
+line says so. The credential check does read an old comment line, each
+value both as read back and as written, so neither spelling hides a URL.
+
+The rows were checked by running 0.25.2 and this version on the same
+inputs, except these, read from the code only: `dataset`, `originator`,
+`archive_content`, the fragment entry key `role`, the unification
+record and the `Source` of a dataset file read with no label.
+
+## Statements, comment lines and settings
+
+| What | 0.25.2 | Now |
+| --- | --- | --- |
+| Schema address | `https://pitloom.dev/provenance/fields/1` | `https://bact.github.io/pitloom/provenance/fields/2` (`conflict/1`, `artifact-metadata/2` at the new address too) |
+| `[tool.pitloom.provenance] schema` | `"pitloom/1"` | `"pitloom/2"`; `"pitloom/1"` stops the run with `ERROR: ... [config-invalid]` |
+| `fields` statement | one map, `fields`, of entries `source`, `location`, `method`, `note`, `package`, `rule`, `tool` | `field` (claim records: `source`, `kind`, `location`, `container`, `asserter`, `method`, `technique`, `basis`, ...), `legacy` (entries of the 0.25.2 form, such as a licence), `stand_in`, `source_outcome` |
+| Source part `Listed` (`listed` in a claim record) | none | a file's name as its directory lists it, only when it differs from the NFC `Source`: written for a model file read from disk and for the project file a version was read from, whose `Source` is now NFC (a name stored decomposed was written as listed); a name already NFC is unchanged |
+| Name of an element for a file on disk | as its directory lists it | NFC: the `name` of a project file's and directory's `software_File`, and the file name in a model file's `pkg:generic` PURL (`caf%C3%A9.gguf`, was `cafe%CC%81.gguf`); ids and registry keys do not change; a name already NFC and an archive member's name are unchanged |
+| Ids of an SBOM for a file whose name is stored decomposed | made from the name as listed | change once: a model named by its file's stem, a dataset named by its card's directory or by a path given to `loom`, and a `loom` file outside the registry root are named in NFC before the document namespace and ids are made, so one file gives the same ids on every OS; a name already NFC, and a name a file states (`[project] name`, a GGUF `general.name`), are unchanged |
+| Run record | none | a statement of kind `run`, schema `run/1`: one in each generated SBOM; a merged SBOM can hold more than one |
+| Comment line | `Metadata provenance:` | `Metadata provenance/2:` for claims; `Metadata provenance:` for `legacy` entries only; a source not read in full (a model, a lock entry, a Hub file) adds a `Source outcome/1:` line, such as `Source outcome/1: Source: uv.lock \| Kind: lock-file \| Outcome: partial \| Reason: entry-unusable \| Note: packaging` |
+| Comment line at `detail = "full"` | every entry | only the entries `minimal` keeps; the others (at `full`, a project's name, version, author, URLs and `dependency`, a dependency's `dependency`) are in the Annotation only |
+| Conflict candidate `source` (name, version, dependency version) | `Source: setup.py \| Field: setup(name=...)` | `Source: setup.py \| Kind: manifest \| Location: name \| Asserter: originator \| Method: parsed \| Technique: call-keyword \| Basis: declared`; a licence candidate keeps the 0.25.2 form |
+| Unification record | `unification/1`, key `fragments` | `unification/2`, key `fragment` |
+| `Method:` words | `resolved_lockfile`, `pinned_requirements`, ... | a `Kind` or `Technique`: see [what the `method` values mean](metadata-provenance.md#what-the-method-values-mean) |
+| A `\|` or `\` in a value of a comment line (both forms) | `\|` replaced by `/`, so two names could read alike: `src/pk/a\|b.py` and `src/pk/a/b.py` both `Source: src/pk/a/b.py`; `\` written as it is | escaped, not replaced: `\|` as `\u007c`, `\` as `\\`, white space at either end as `\uXXXX`: `Source: src/pk/a\u007cb.py` |
+| The same value in a JSON statement | `\|` replaced by `/` in the `fields` entry (`src/pk/a/b.py`) | the exact value in `legacy`, a claim record and a conflict candidate (`src/pk/a\|b.py`) |
+| The notes of an entry in a JSON statement (`legacy`, `note`) | one string, the notes joined by ` | `: `"note": "a | b"` (two notes, or one holding `\|`, read alike) | a list, each note exact, always a list when there is a note: `"note": ["a |", "b"]`; a string in an older fragment is read as the old notes joined (split on ` | `) |
+| `Source` of a Croissant file, or of a dataset card, read through the library (`read_croissant`, `read_dataset_card`) with no `label` | the path as the caller gave it: `Source: /home/me/proj/data/ds.json`, on Windows `Source: D:\proj\data\ds.json`; a card with `/` on every OS: `Source: D:/proj/data/corpus/README.md` | its path from the current directory, `/`-separated (`Source: data/ds.json`); outside it, the file name alone (`Source: ds.json`; a card: `Source: corpus/README.md`): see [paths in `Source`](metadata-provenance.md#paths-in-source). A `label` given is written as given, as before |
+
+## Keys
+
+| Element | 0.25.2 key | Now |
+| --- | --- | --- |
+| Main package of a wheel or sdist | none | `name`, `version`: Core Metadata claims (`Source: METADATA` or `PKG-INFO`, `Kind: core-metadata`, `Container: <archive>`) |
+| Main package | `authors` | `author` |
+| Main package | `urls` | `project_url.<label>`, one per URL label |
+| Main package | `dependencies`, `locked_dependencies` | `dependency`, `locked_dependency` |
+| Dependency | `originatedBy` | `author` |
+| Dependency | `software_attributionText` (a note) | `attribution_text`, a claim of the authors file read; none for a sentence Pitloom composed |
+| Dependency | `dependencies` | `dependency` |
+| Dependency | `declared_constraint` | none: no element holds the requirement text |
+| Dependency | `version` (a `note`) | `version`, a claim (`Kind: environment`, `lock-file` or `pin-file`) |
+| AI model | `hyperparameters.<key>`, `properties.<key>` | `hyperparameter.<key>`, `property.<key>` |
+| AI model | `inputs`, `outputs`, `datasets`, `originators` | `input`, `output`, `dataset`, `originator` |
+| AI model | `format_version`, `framework` | none |
+| AI model named from its file | `name: Source: Pitloom generator \| Method: file_name_stem` | `name: Source: wdemo/stories260K.gguf \| Kind: artifact-name \| Container: wdemo-1.0.0-py3-none-any.whl \| Asserter: sbom-tool \| Method: synthesized \| Technique: file-name-stem \| Basis: inferred` |
+| Bundled library | `package: Phantom dependency bundled in distribution artifact` (a `note`) | `name` (`Technique: file-name-stem`), `primary_purpose` (`Technique: library-file-suffix`) and, in a vendoring directory, `dependency` (`Technique: bundled-library`) claims |
+| Artefact metadata | `labels`, `archive_contents` | `label`, `archive_content` |
+
+## Example
+
+A dependency's authors, read from the installed environment. 0.25.2:
+
+```json
+{
+  "fields": {
+    "originatedBy": {
+      "package": "requests",
+      "source": "installed metadata"
+    }
+  },
+  "kind": "fields",
+  "schema": "https://pitloom.dev/provenance/fields/1"
+}
+```
+
+```text
+Metadata provenance: originatedBy: Source: installed metadata | Package: requests
+```
+
+Now:
+
+```json
+{
+  "field": {
+    "author": {
+      "asserter": "originator",
+      "basis": "declared",
+      "kind": "environment",
+      "package": "requests",
+      "source": "installed metadata"
+    }
+  },
+  "kind": "fields",
+  "schema": "https://bact.github.io/pitloom/provenance/fields/2"
+}
+```
+
+```text
+Metadata provenance/2: author: Source: installed metadata | Kind: environment | Package: requests | Asserter: originator | Basis: declared
+```
+
+## Options and message codes
+
+| What | 0.25.2 | Now |
+| --- | --- | --- |
+| Flag | `--content-type-method` | `--content-type-detector`; the old flag exits 2 (`unrecognized arguments`) |
+| Config key | `[tool.pitloom.content-type] method` | `detector`; the old key is not read, and its `[config-unknown-key]` warning names the new one |
+| Fragment entry key | `role` | `describes`; as for `method` |
+| Message code of a cap the run record names | `[over-cap]` | `[over-cap/<setting>]`: `dataset-hash-size`, `model-extract-size`, `size-number-limit`, `reader-model-limit`, `reader-field-limit` ([files](message-codes-files.md)); a filter on the bare `[over-cap]` misses them |

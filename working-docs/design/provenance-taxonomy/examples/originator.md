@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -108,8 +108,8 @@ The two forms that were under discussion, on OL-3 (form A is ruled; by
 the gate OL-3 as written names no id):
 
 ```text
-A  Source: LICENSE | Kind: package-file | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid==0.8.4 | Basis: declared
-B  Source: LICENSE | Kind: package-file | Asserter: originator | Written: <the text, by its hash> | Change: <a further step kind, not named yet> | Tool: licenseid==0.8.4 | Basis: declared
+A  Source: LICENSE | Kind: package-file | Asserter: originator | Method: matched | Technique: license-text | Tool: licenseid 0.8.4 | Basis: declared
+B  Source: LICENSE | Kind: package-file | Asserter: originator | Written: <the text, by its hash> | Change: <a further step kind, not named yet> | Tool: licenseid 0.8.4 | Basis: declared
 ```
 
 Form A is the `matched` exception; form B is a change step, for which

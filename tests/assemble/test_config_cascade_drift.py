@@ -69,6 +69,18 @@ _MODEL_REASON = (
     "steer"
 )
 
+_RUN_REASON = (
+    "the run record's settings are derived from the resolved config (the two "
+    "size caps and the model-reader gate), not a setting of their own: the "
+    "generator builds them from its config, and build() takes the result"
+)
+_GENERATORS = (
+    "generate_project_sbom",
+    "generate_wheel_sbom",
+    "generate_env_sbom",
+    "generate_model_sbom",
+)
+
 # (entry point, setting) -> why it cannot act on that setting. Declaring it
 # here is what keeps the missing parameter honest: the guard below fails if
 # such a parameter is ever added anyway, since accepting a setting the callee
@@ -78,8 +90,9 @@ _NOT_APPLICABLE: dict[tuple[str, str], str] = {
         "a standalone model file has no dependency graph to enrich, so nothing "
         "here ever reaches the network"
     ),
-    ("build_model", "content_type_method"): _MODEL_REASON,
-    ("generate_model_sbom", "content_type_method"): _MODEL_REASON,
+    ("build_model", "content_type_detector"): _MODEL_REASON,
+    ("generate_model_sbom", "content_type_detector"): _MODEL_REASON,
+    **{(name, "run_settings"): _RUN_REASON for name in _GENERATORS},
 }
 
 _CASES = [
@@ -151,4 +164,6 @@ def test_config_overrides_can_express_every_assemble_option() -> None:
     read, or a flag has no field to land in and the cascade stops one short
     of the surface that needs it."""
     fields = {f.name for f in dataclasses.fields(ConfigOverrides)}
-    assert set(AssembleOptions.__annotations__) <= fields
+    # run_settings is derived from the config's size caps, not overridden.
+    assert set(AssembleOptions.__annotations__) - {"run_settings"} <= fields
+    assert "max_model_extract_bytes" in fields

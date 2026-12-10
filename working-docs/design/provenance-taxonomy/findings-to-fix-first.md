@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-23
-Last-Modified: 2026-11-29
+Last-Modified: 2026-12-04
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,7 +22,7 @@ code stage, the sweep against `main`),
 Releases 0.25.0 and 0.25.1 are out (2026-11-27 and 2026-11-28), so
 the fixes may start, each on the user's word; none has. The list was
 read again on `main` on 2026-11-28
-([third look](#third-look-on-main-2026-11-28-dfa11c14-release-0251)).
+([third look](findings-to-fix-first-looks.md#third-look-on-main-2026-11-28-dfa11c14-release-0251)).
 These are things the taxonomy work came across
 that a fix in LicenseID or in Pitloom would help, whatever the taxonomy
 says. A change that only the new vocabulary asks for is not here: it is
@@ -111,60 +111,10 @@ PIT-1, PIT-2 (one of its five sites), PIT-3, PIT-4, PIT-7, PIT-8, PIT-9
 and PIT-12. The prompt gives the file and line of
 each, and marks every other item as read at the base or to check.
 
-### Second look on `main` (2026-11-24, 6cb6183f)
-
-No code was changed and nothing was run: the items the prompt marks
-"base" or "check" were read again. "Agent" is a search by a cheaper
-model; every line it quoted that is named here was then read.
-
-| # | State on `main` | How known |
-| --- | --- | --- |
-| PIT-2 | The five sites stand: `_setuptools_options.py:456` (the whole string compared), `_optional_dependencies.py:60-62`, `_setuptools_dynamic.py:286` and `lock/cascade.py:240-242` (each parses the string again), `scanner.py:218` (a prefix test, to rewrite a copied path). More of the kind, so the work is wider than five sites: `core/evidence.py:223` reads the `Evidence` level back, and the encoders decide from the parsed string (`_provenance_encoders.py:87` and `:95`, `deps_license.py:204`, `_license_elements.py:379`) | agent; the five sites read |
-| PIT-5 | Stands, narrower. With no `sha` the revision is none, and the card, the three config files and the licence files are each fetched at `main` (`huggingface_fetch.py:314-324`, `_hub_files.py:150`), with one `WARNING:` (`hub-revision-unpinned`). When `model_info` fails there is no list of licence files, so none is fetched; when it answers without a `sha` they are. Not read: whether the file reader resolves `main` once | agent; three places read |
-| PIT-6 | Stands. The provenance is `Source: PyPI JSON API \| Package: <name>` (`deps_installed.py:83`, `deps.py:142` and `:150`); the version of the release read is in no segment and is not kept (`info["version"]` is not read). The PyPI URL target does record it (`Method: latest-release` with a `Value`): the same shape would do | agent; the builder read |
-| PIT-9 | The test is unchanged (`_provenance_encoders.py:79-87`, used at `deps_license.py:204`). No reader was found that hands over a licence with no source: the main package, a PyPI dependency, an installed dependency, a model and a dataset each pass a `Source:` or a default. Not traced: fragments and enrichment. The branch may be reachable from outside input only | read |
-| PIT-10 | Out of date for GGUF: since #517 a header over a bound is read in part, the fields read are kept, and one `over-cap` warning says where it stopped (`gguf.py`, `_warn_partial`); tensor shapes are then absent. For NumPy, PyTorch, Safetensors and an archive member, `ModelOverCap` gives a stub (the file and its format) and one warning, not an error (`scanner.py:333-342`). Open: whether the stub's file carries its size and digest, and what a parameter count says then | read, not run |
-| PIT-11 | All three stand: `wheel.py:134`, `:136` and `:151` against `sdist.py:101`, `:105` and `:110`; `huggingface_fetch.py:289-292` and `:378` against `_license.py:93`; `onnx.py:444` against `fasttext.py` and `numpy.py:296` | agent; the lines read |
-| PIT-14 | The sentence on the page is corrected (2026-11-24). The same claim stands in the message catalogue: the summary of `license-conflict` (`messages/_license_expression.py:191`) and the pages generated from it in `docs/` and in two skills. That needs a change of source and the reference generated again | read |
-
-### Third look on `main` (2026-11-28, dfa11c14, release 0.25.1)
-
-Every finding was read again by a search agent (238 commits and two
-releases after the second look); nothing was run. The lines named
-here for PIT-2 (`is_license_concluded`), PIT-3, PIT-4, PIT-8, PIT-11
-(the Hub string) and PIT-12 were then read by the session that
-writes this; the others are the agents' reading. **No release fixed
-any finding.** Where a row says "stands", the rows below hold as
-written; the file and line of the prompt may have moved.
-
-| # | State on `main` dfa11c14 |
-| --- | --- |
-| PIT-1 | Stands, no site moved. Counted: 62 strings with an interpolated value and 4 suffix constants (55 of the 62 in `extract/ai_model/`), beside 61 whole literals. Of the 27 values that are not the `Source:` base, 24 come from a fixed list or constant, one from a builder, one is a number, one was not traced: no text of a file or of the network enters a `Field:` or `Method:` segment |
-| PIT-2 | Stands, wider again. Moved: `_setuptools_dynamic.py:288`, `scanner.py:231` (now also each dataset's provenance), `deps_license.py:216`. Changed in 0.25.1: `is_license_concluded` is `return not _source_name(entry)` (`_provenance_encoders.py:79`; `THIRD_PARTY_SOURCES` is gone), and `_license_elements.py:318-326` compares the string and parses it. More sites: `_setuptools_options.py:225` and `:307`, `_fragments_generated.py:61`, `_fragments_model_names.py:89`, `_fragments_evidence.py:62` (a test on the spelling `not_measured`), the key `(value, role, source)` at `deps_installed.py:295`, the credential scan `export/_spdx3_credentials/_find.py:140` (the schema compared with `==`: a new schema version stops its reading of notes, silently) and `scripts/extract_wheel_sbom.py` |
-| PIT-3 | Stands, unchanged: `core/models.py:198-199`. Two routes reach the seed: `assemble/spdx3/document.py:187` and `assemble/_model_generator.py:195`. The tests pin the id through the real reader for `pylock.toml` and `poetry.lock` only; the other locks by a string typed in the test |
-| PIT-4 | Stands. The commit is resolved (`extract/remote/git.py:264`) and nothing outside that module reads it |
-| PIT-5 | Stands as in the second look. New: a model not found is refused, and a revision named in the URL gets a `WARNING:` (`hub-revision-unpinned/url`); the files are still read at the default branch |
-| PIT-6, PIT-7, PIT-12, PIT-13, PIT-21 | Stand. PIT-7 is now at `extract/remote/huggingface_field.py:381-388`. PIT-21: the Hub library is first imported at `extract/remote/huggingface.py:379`, and it reads the variable at import |
-| PIT-8 | Other shape. A check of the name exists (`_embed_overlay.py:119`): when the directory's project is not the wheel's, a `WARNING:` (`metadata-conflict`) and its authors are not taken. It runs only when the project states authors. No check of the version; the directory's licence is still read (`_embed_build_sbom.py:413`) |
-| PIT-9 | Narrower. Since 0.25.1 only a value with no source is concluded, and every reader passes a source. Reached from a library caller's own metadata only (an empty provenance string, or one with no `Source:`) |
-| PIT-10 | As in the second look. A stub carries no size; its file element, with the digest, is separate (`assemble/spdx3/ai.py:243` reads the digests of the files); no size is written for it. Not run |
-| PIT-11 | All three stand (`wheel.py:134-151`; `huggingface_fetch.py:308-313` and `:402`; `onnx.py:448`) |
-| PIT-14 | The page is right; the catalogue is not: `messages/_license_expression.py:191` and the three pages generated from it |
-| PIT-16 | Stands: `Tool: magika==<package version>`, no code reads a model version |
-| PIT-17 | Answered: `model-index` is kept as it is (`hf.model_index` in the package's metadata), and nothing reads it as results |
-| PIT-18 | Stands: a manifest licence against the licence of a licence file writes a conflict Annotation and no warning (`deps_license.py:287-317`) |
-| PIT-19 | `_setuptools_options.py:102-109`: the `setup.py` value wins when it is given (its value is not empty), or when `setup.cfg` lacks the key |
-
-New since the second look, and not a finding of its own: a
-dependency's licence is declared (pull request 569), also when read
-from the licence files of its installed copy; a licence file with
-several texts gives no licence and ends the search (554, 563). Both
-are in [asserter-licence.md](asserter-licence.md).
-
-The rulings of 2026-11-28 on the draft itself:
-[resweep-rulings.md](resweep-rulings.md). Of the prompt for the fixes,
-the groundwork part (PIT-1 to PIT-3) was written again for this look
-on 2026-11-28; the other parts are still as written for dd31412b.
+The second look (2026-11-24, 6cb6183f) and the third (2026-11-28,
+dfa11c14, release 0.25.1), each a table of the state per finding:
+[findings-to-fix-first-looks.md](findings-to-fix-first-looks.md). The
+fourth look is below.
 
 ### Groundwork the code stage needs, with no change of output
 
@@ -253,6 +203,51 @@ Ruled 2026-11-29, for PIT-2:
   `ProjectMetadata` that set a string and no origin: the string is
   parsed as before. The code stage removes the fallbacks with the
   strings.
+
+### Fourth look on `main` (2026-12-04, d60a1473, release 0.25.2)
+
+After 178 pull requests' worth of change since the third look (the
+tech-debt series, the groundwork, releases 0.25.2 and LicenseID 0.10.1).
+Read by the session that writes this; nothing was run but two counting
+scripts over the syntax trees. **The file and line of every older row
+may have moved**: of the 222 `file.py:line` references in this folder,
+a name check confirmed 46; the rows below name functions instead.
+
+| # | State on `main` d60a1473 | How known |
+| --- | --- | --- |
+| PIT-1 | Done for interpolated segments (583). Left: string constants that hold a whole provenance text, 72 in 27 modules by a count of the syntax trees (13 in `extract/remote/huggingface_field.py`, 8 each in `extract/project/_pyproject_fields.py` and `poetry.py`); about 12 of them belong to the builders, the frozen id seed (`core/lock_origin.py`) and two message modules. The earlier "about 61" used another counting rule | counted |
+| PIT-2 | Kind A is on `main` (585, 588, 635): the lock cascade, the setuptools options, the kept licence and the extras note read typed origins; a typed origin holds only while its provenance string is the one recorded with it (`ProjectMetadata.stated_lock_origin`, `stated_dependencies_origin`). Kind B stands: ten calls of `parse_provenance_value`, two of them the kind A fallbacks (`extract/lock/cascade.py`, `extract/project/_optional_dependencies.py`), eight for the code stage (`_fragments_generated.py`, `_fragments_model_names.py`, `_license_elements.py`, `_provenance_encoders.py` twice, `deps_license.py`, `core/evidence.py`, `export/_spdx3_credentials/_find.py`) | counted; the kind A sites read |
+| PIT-3 | Done (582, 635): `ProjectMetadata.locked_dependencies_seed` reads the stated origin; a string a caller set, emptied or removed after the origin seeds as given. The target (typed facts only) is the code stage's | read |
+| PIT-4 | Not settled: `extract/remote/git.py` resolves the commit and one `INFO:` names it; whether any SBOM field or provenance entry carries it was not read again | read in part |
+| PIT-6 | Stands in shape: the dependency fallback (`assemble/spdx3/deps_pypi.py`) does not read the release's version; the PyPI URL target does (`extract/remote/_pypi_release.py`) | read |
+| PIT-7 | Stands: `last_modified` is read in `extract/remote/huggingface_field.py` with the provenance `Field: model_info last_modified` | read |
+| PIT-8 | As in the third look: the name is compared (`_embed_overlay.py`, `canonicalize_name`), no check of the version was found | read |
+| PIT-9 | As in the third look: `is_license_concluded` is `not _source_name(entry)` (`assemble/spdx3/_provenance_encoders.py`) | read |
+| PIT-11 | The wheel reader still records no provenance for `description`, `requires_python`, `urls` (`extract/wheel.py`). The Hub licence detection now writes `Method` and `Rule` through `LicenseTextReading.provenance` and still no `Tool` (the in-package path adds it, `extract/_license._with_tool_tag`). ONNX `type_of_model`: not read again | read |
+| PIT-12 | Stands: `_locked_dependencies_completeness` returns none, by design (its docstring gives the reason) | read |
+| PIT-13 | Stands: nothing sets `simplelicensing_licenseListVersion` | searched |
+| PIT-21 | No `HF_HUB_DISABLE_TELEMETRY` in `src/`: the switch-off ruled on 2026-11-24 is not built | searched |
+| PIT-5, PIT-10, PIT-14 to PIT-19 | Not read again in this look | n/a |
+
+New in 0.25.2, and for the code stage, not findings:
+[handover-0-25-2.md](handover-0-25-2.md) (the licence `Rule` key, the
+rulings of 2026-12-03, nine points to reconcile).
+
+**LicenseID side.** LicenseID 0.10.1 (2026-12-03) is the floor since
+pull request 651. Declared by LicenseID in its reply of 2026-12-03, not
+measured here: LID-1 (a look-alike beside a text held whole is no
+longer listed), LID-5 (`texts` says a file holds more than one text),
+LID-6 (`same_text`), LID-8 (`score` ranks; `similarity` and `exact`
+say closeness) and LID-9 (`coverage` capped at 1) are answered. Left
+by its own word: a short fragment several List texts hold still names
+one at score 1.0 (LID-7's class; Pitloom guards with `coverage` and
+`texts`, `_fragment` in `extract/_license_text_match.py`), licence
+families, an MPL header as a notice, exception texts in a file. What
+Pitloom measured for the adoption:
+[adoption-0-10-1.md](../../implementation/licenseid/adoption-0-10-1.md).
+Pitloom reads `score`, `coverage`, `texts`, `same_text` and
+`variant_stated` of a detection and `category` and `steps` of a
+resolution; it reads no `trust`, `similarity` or `exact`.
 
 ## What is not here
 

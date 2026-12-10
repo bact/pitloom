@@ -12,6 +12,7 @@ that re-exports :func:`_add_package_files`;
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib.metadata import PackageNotFoundError
@@ -27,8 +28,9 @@ from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core.document import DocumentModel
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests
-from pitloom.core.lfs_pointer import LFS_POINTER_METHOD, LfsPointer
+from pitloom.core.lfs_pointer import LfsPointer, pointer_entry
 from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.core.path_below import nfc
 from pitloom.core.project import ProjectFile, project_relative_or_fallback
 from pitloom.core.provenance import (
     ProvenanceConfig,
@@ -42,6 +44,7 @@ from pitloom.export.spdx3_json import (
     require_spdx_id,
 )
 from pitloom.extract._license import warn_unless_expression
+from pitloom.extract._license_entries import file_origin, stated_licence_entry
 
 # SPDX 2.x FileType -> SPDX 3 SoftwarePurpose: only the categories with a
 # clean, identity-shaped equivalent. BINARY/AUDIO/IMAGE/TEXT/VIDEO
@@ -60,11 +63,15 @@ _FILE_TYPE_TO_SOFTWARE_PURPOSE: dict[str, str] = {
     "SPDX": spdx3.software_SoftwarePurpose.bom,
 }
 
+#: The header tag a file states its own licence with, and the location of
+#: that claim.
+_LICENSE_TAG = "SPDX-License-Identifier"
+
 
 def _stand_in_pointer(package_file: ProjectFile) -> LfsPointer | None:
     """The Git LFS pointer of a checkout's *package_file*, recorded by its
     ``oid`` (no SHA-512 read), else ``None``: an archive's pointer keeps
-    its own digests (:func:`~pitloom.core.project.digest_fields`)."""
+    its own digests (:func:`~pitloom.core.file_hash.digest_fields`)."""
     if package_file.digest_sha512 is not None:
         return None
     return package_file.lfs_pointer
@@ -149,11 +156,10 @@ def _emit_file_header_metadata(
     # instead whenever physical_path isn't project-relative.
     # A file name is untrusted text: a "|" in it would forge a segment
     # (an "Evidence: not_measured" that a merge then acts on).
-    source = provenance_source(
-        project_relative_or_fallback(
-            package_file.physical_path, package_file.distribution_path
-        )
+    label = project_relative_or_fallback(
+        package_file.physical_path, package_file.distribution_path
     )
+    source = provenance_source(label)
     field_provenance: dict[str, str] = {}
     summary_entries: list[tuple[str, str]] = []
 
@@ -195,9 +201,7 @@ def _emit_file_header_metadata(
         field_provenance["content_type"] = content_type
 
     if _stand_in_pointer(package_file) is not None:
-        field_provenance[VERIFIED_USING_FIELD] = provenance_segment(
-            source, "Method", LFS_POINTER_METHOD
-        )
+        field_provenance[VERIFIED_USING_FIELD] = pointer_entry(label)
 
     if package_file.file_contributors:
         summary_entries.extend(
@@ -228,7 +232,7 @@ def _emit_file_header_metadata(
     _emit_file_license_relationship(
         package_entry,
         package_file,
-        source,
+        label,
         spdx_ci,
         doc_name,
         doc_uuid,
@@ -242,7 +246,7 @@ def _emit_file_header_metadata(
 def _emit_file_license_relationship(
     package_entry: spdx3.software_File,
     package_file: ProjectFile,
-    source: str,
+    label: str,
     spdx_ci: spdx3.CreationInfo,
     doc_name: str,
     doc_uuid: str,
@@ -252,12 +256,14 @@ def _emit_file_license_relationship(
     encoder: ProvenanceEncoder | None,
 ) -> None:
     """Build *package_entry*'s ``hasDeclaredLicense`` relationship from the
-    file's own ``SPDX-License-Identifier:`` header tag, if it has one."""
+    file's own ``SPDX-License-Identifier:`` header tag, if it has one; its
+    provenance is the entry of the claim that the file, named *label*,
+    states the licence at that tag."""
     license_id = package_file.spdx_license_identifier
     if not license_id:
         return
-    warn_unless_expression(license_id, "SPDX-License-Identifier")
-    license_provenance = provenance_segment(source, "Field", "SPDX-License-Identifier")
+    warn_unless_expression(license_id, _LICENSE_TAG)
+    license_provenance = stated_licence_entry(file_origin(label, field=_LICENSE_TAG))
 
     relationship = build_file_declared_license(
         license_id,
@@ -293,6 +299,7 @@ def _ensure_directory_chain(
     dir_spdx_ids: dict[str, str],
     dir_hits: dict[str, str],
     ctx: _FileAssemblyContext,
+    name_of: Callable[[str], str] = str,
 ) -> None:
     """Ensure a ``software_File``(directory) element and ``contains``
     relationship exist for every not-yet-seen directory in *parent_paths*
@@ -311,7 +318,7 @@ def _ensure_directory_chain(
         directory_file = spdx3.software_File(
             spdxId=dir_hits.get(directory_name)
             or generate_spdx_id("File", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid),
-            name=directory_name,
+            name=name_of(directory_name),
             creationInfo=ctx.spdx_ci,
         )
         directory_file.software_fileKind = spdx3.software_FileKindType.directory
@@ -377,13 +384,14 @@ def _add_package_files(
         dist_path = Path(package_file.distribution_path)
         parent_paths = [p for p in list(dist_path.parents)[::-1] if p.name]
 
-        _ensure_directory_chain(parent_paths, dir_spdx_ids, dir_hits, ctx)
+        name_of = nfc if package_file.on_disk else str
+        _ensure_directory_chain(parent_paths, dir_spdx_ids, dir_hits, ctx, name_of)
 
         registered_id = file_hits.get(package_file.distribution_path)
         package_entry = spdx3.software_File(
             spdxId=registered_id
             or generate_spdx_id("File", doc_name=metadata.name, doc_uuid=doc_uuid),
-            name=package_file.distribution_path,
+            name=package_file.element_name,
             creationInfo=spdx_ci,
         )
         package_entry.software_fileKind = spdx3.software_FileKindType.file

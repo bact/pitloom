@@ -21,7 +21,7 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import provenance as assemble_provenance
-from pitloom.assemble.spdx3._provenance_encoders import PitloomV1Encoder
+from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.core.config import PitloomConfig
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
 from pitloom.core.provenance import provenance_note
@@ -45,7 +45,7 @@ def _comment(*deps: str, field: str = _FIELD) -> str:
     provenance = {field: " | ".join(provenance_note(dep) for dep in deps)}
     comment = assemble_provenance.build_provenance_comment(provenance)
     assert comment is not None
-    return comment
+    return str(comment)
 
 
 def _annotation(*deps: str) -> dict[str, Any]:
@@ -53,8 +53,8 @@ def _annotation(*deps: str) -> dict[str, Any]:
     provenance = {_FIELD: " | ".join(provenance_note(dep) for dep in deps)}
     return {
         "spdxId": "urn:n",
-        "contentType": PitloomV1Encoder.content_type,
-        "statement": PitloomV1Encoder().encode(provenance),
+        "contentType": PitloomV2Encoder.content_type,
+        "statement": PitloomV2Encoder().encode(provenance),
     }
 
 
@@ -141,18 +141,47 @@ def test_every_segment_of_a_provenance_entry_is_read() -> None:
     assert (found.pointer, found.value) == (f"/comment/{_FIELD}/value", _URL)
 
 
-def test_a_literal_escape_in_a_source_reads_back_as_its_character() -> None:
-    """The writer escapes ``;`` but not a backslash, so a source holding the
-    literal text of an escape cannot be told from an escaped ``;``: the
-    comment's value then differs from the annotation's (two fingerprints,
-    each refused); a credential is found in either."""
-    literal = "\\u003b"
-    dep = f"foo @ {_URL}{literal}"
+@pytest.mark.parametrize(
+    "tail", ["\\u003b", ";", "\\;"], ids=["literal", "semi", "both"]
+)
+def test_a_source_reads_back_as_the_annotations_value(tail: str) -> None:
+    """The entry's builder doubles a backslash and the comment's reader
+    passes an escaped one over, so a source holding the text of an escape
+    (``\\u003b``), a ``;`` or a backslash before a ``;`` reads back as the
+    annotation's value: one fingerprint, found in either."""
+    dep = f"foo @ {_URL}{tail}"
     in_comment = _one([{"spdxId": "urn:a", "comment": _comment(dep)}])
     in_annotation = _one([_annotation(dep)])
-    assert in_annotation.value == dep
-    assert in_comment.value == dep.replace(literal, ";")
-    assert in_comment.fingerprint != in_annotation.fingerprint
+    assert in_annotation.value == in_comment.value == dep
+    assert in_comment.fingerprint == in_annotation.fingerprint
+
+
+_AS_WRITTEN = "foo @ https://us\\u0020er:p@example.invalid/x"
+_READ_BACK = "foo @ https://user:pa|ss@example.invalid/x"
+
+
+@pytest.mark.parametrize(
+    ("note", "value"),
+    [
+        # An earlier Pitloom wrote the six characters as they were: read
+        # back they are a space, and only the text as written is a URL.
+        (_AS_WRITTEN, _AS_WRITTEN),
+        # Today's builder: only the text read back is the URL.
+        (provenance_note(_READ_BACK), _READ_BACK),
+    ],
+    ids=["as-written", "read-back"],
+)
+def test_a_comment_value_is_read_both_ways_and_found_once(
+    note: str, value: str
+) -> None:
+    """A value of today's form is checked as read back and as written; a
+    credential either way is one finding, of the text it is in."""
+    if not note.startswith("Note: "):
+        note = f"Note: {note}"
+    comment = f"{PROVENANCE_COMMENT_PREFIX}{_FIELD}: {note}"
+    found = _one([{"spdxId": "urn:a", "comment": comment}])
+    assert (found.pointer, found.value) == (_POINTER, value)
+    assert found.fingerprint == fingerprint(value)
 
 
 @pytest.mark.parametrize(
@@ -182,9 +211,12 @@ def test_an_ordinary_comment_is_never_read(comment: str) -> None:
 
 @pytest.mark.platform
 @pytest.mark.parametrize("provenance_format", ["comment", "annotation", "both"])
-def test_every_provenance_format_is_refused_end_to_end(
+def test_a_direct_reference_is_in_no_provenance_format(
     provenance_format: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """A requirement's text is no entry (no element holds it), so a
+    credential in a direct reference is not written in any format, and
+    the refusing mode has nothing to refuse."""
     proj = tmp_path / "proj"
     (proj / "testpkg").mkdir(parents=True)
     (proj / "testpkg" / "__init__.py").write_bytes(b"")
@@ -196,12 +228,9 @@ def test_every_provenance_format_is_refused_end_to_end(
         provenance_format=provenance_format, url_credentials="refuse"
     )
     out = tmp_path / "o.json"
-    with caplog.at_level(logging.ERROR), pytest.raises(ValueError) as caught:
+    with caplog.at_level(logging.ERROR):
         generate_project_sbom(
             proj, output_path=out, offline=True, pitloom_config=config
         )
-    assert code_of(caught.value) == "credentials-unsafe/refused"
-    assert not out.exists() and _SECRET not in caplog.text
-    # With both, the value is one finding, at the annotation (first in order).
-    pointer = _POINTER if provenance_format == "comment" else "/statement/fields/"
-    assert pointer in caplog.text and caplog.text.count("holds a credential") == 1
+    assert _SECRET not in out.read_text(encoding="utf-8")
+    assert "holds a credential" not in caplog.text

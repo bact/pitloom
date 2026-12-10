@@ -25,6 +25,10 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from pitloom.extract._core_metadata import (
+    archive_metadata_source,
+    folder_metadata_source,
+)
 from pitloom.extract.project import read_project
 from pitloom.extract.project.installed import _parse_installed_metadata
 from pitloom.extract.project.sdist import read_sdist
@@ -35,9 +39,9 @@ from tests._license_graph import (
     license_targets,
     license_value,
     project_graph,
-    provenance_fields,
     two_packages,
 )
+from tests.assemble._license_provenance import provenance_fields
 from tests.assemble.conftest import _DOC_NAME, _DOC_UUID, _make_ci, _make_sdist
 
 _BSD = "License :: OSI Approved :: BSD License"
@@ -64,7 +68,7 @@ def _from_wheel(
         metadata,
         metadata.provenance,
         email.message_from_string(_metadata_text(license_name, classifiers)),
-        "Source: wheel METADATA | File: demo.whl",
+        archive_metadata_source("METADATA", "demo.whl", "wheel METADATA"),
     )
     return metadata
 
@@ -82,7 +86,7 @@ def _from_installed(
 ) -> ProjectMetadata:
     return _parse_installed_metadata(
         email.message_from_string(_metadata_text(license_name, classifiers)),
-        "Source: demo-1.0.0.dist-info | File: METADATA",
+        folder_metadata_source("METADATA", "demo-1.0.0.dist-info"),
     )
 
 

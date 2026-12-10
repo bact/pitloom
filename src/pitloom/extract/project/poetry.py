@@ -86,8 +86,8 @@ from typing import Any
 
 from pitloom.core.field_origin import FieldOrigin, field_provenance
 from pitloom.core.internal_error import InternalError
+from pitloom.core.placeholder_words import stated_version
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract._license import (
     apply_in_package_license_files,
@@ -105,6 +105,12 @@ from pitloom.extract.project._poetry_fields import (
     read_poetry_section,
     warn_wrong_type,
 )
+from pitloom.extract.project._pyproject_fields import (
+    PYPROJECT,
+    pyproject_entry,
+    pyproject_licence_entry,
+    pyproject_urls_entry,
+)
 from pitloom.messages import CodedValueError
 from pitloom.messages.metadata import (
     METADATA_INVALID,
@@ -115,8 +121,19 @@ from pitloom.messages.metadata import (
 
 log = logging.getLogger(__name__)
 
-#: The provenance of authors read from ``[tool.poetry].authors``.
-POETRY_AUTHORS_SOURCE = "Source: pyproject.toml | Field: tool.poetry.authors"
+#: Each ``[tool.poetry]`` URL key, and the label Pitloom gives its URL.
+_POETRY_URL_KEYS = (
+    ("homepage", "Homepage"),
+    ("repository", "Repository"),
+    ("documentation", "Documentation"),
+)
+
+
+def poetry_authors_entry(container: str | None = None) -> str:
+    """The entry of authors read from ``[tool.poetry].authors`` (of the
+    ``pyproject.toml`` in the archive *container*, when given)."""
+    return pyproject_entry("authors", "tool.poetry.authors", container)
+
 
 # Matches "Name <email>", "Name", or "<email>"
 _AUTHOR_RE = re.compile(r"^(?P<name>[^<]*?)\s*(?:<(?P<email>[^>]+)>)?$")
@@ -192,7 +209,8 @@ def extract_poetry_metadata(
             PROJECT_NAME_MISSING, line=POETRY_NAME_LINE, file=pyproject_path
         )
 
-    version = (poetry.get("version") or "").strip() or None
+    stated = (poetry.get("version") or "").strip() or None
+    version = stated_version(stated)
     description = (poetry.get("description") or "").strip() or None
 
     readme = _parse_poetry_readme(poetry.get("readme"))
@@ -223,7 +241,7 @@ def extract_poetry_metadata(
     )
     if deps_ignored:
         prov.pop("dependencies", None)
-    prov = {"name": _pyproject_source(name_field), **prov}
+    prov = {"name": pyproject_entry("name", name_field), **prov}
 
     metadata = ProjectMetadata(
         name=name,
@@ -240,6 +258,8 @@ def extract_poetry_metadata(
         dependencies=dependencies,
         provenance=prov,
     )
+    if stated and version is None:
+        metadata.version_placeholder_files = (str(pyproject_path),)
     origin = None if deps_ignored else _dependencies_origin(poetry)
     if origin is not None:
         metadata.record_dependencies_origin(origin)
@@ -258,11 +278,6 @@ def _project_table_name(data: dict[str, Any]) -> str:
     return name.strip() if isinstance(name, str) else ""
 
 
-def _pyproject_source(field: str) -> str:
-    """``"Source: pyproject.toml | Field: <field>"``."""
-    return provenance_segment(provenance_source("pyproject.toml"), "Field", field)
-
-
 def _dependencies_origin(poetry: dict[str, Any]) -> FieldOrigin | None:
     """Where ``[tool.poetry]`` states its dependencies (its ``extras``
     named too when declared), ``None`` when it does not."""
@@ -271,7 +286,7 @@ def _dependencies_origin(poetry: dict[str, Any]) -> FieldOrigin | None:
     fields = "tool.poetry.dependencies"
     if field_declared(poetry, "extras"):
         fields += ", tool.poetry.extras"
-    return FieldOrigin("pyproject.toml", fields)
+    return FieldOrigin(PYPROJECT, fields)
 
 
 def _build_poetry_provenance(
@@ -286,11 +301,11 @@ def _build_poetry_provenance(
     """Build :func:`extract_poetry_metadata`'s provenance dict."""
     prov: dict[str, str] = {}
     if version:
-        prov["version"] = "Source: pyproject.toml | Field: tool.poetry.version"
+        prov["version"] = pyproject_entry("version", "tool.poetry.version")
     if description:
-        prov["description"] = "Source: pyproject.toml | Field: tool.poetry.description"
+        prov["description"] = pyproject_entry("description", "tool.poetry.description")
     if readme:
-        prov["readme"] = "Source: pyproject.toml | Field: tool.poetry.readme"
+        prov["readme"] = pyproject_entry("readme", "tool.poetry.readme")
     prov.update(license_prov)
     # A container field's provenance is gated on the raw key's *presence*
     # in [tool.poetry], not on whether parsing it produced a non-empty
@@ -299,28 +314,29 @@ def _build_poetry_provenance(
     # silently fill in from a lower-priority source, the same None-vs-[]
     # distinction pyproject.py's [project]-table path already applies.
     if field_declared(poetry, "authors"):
-        prov["authors"] = POETRY_AUTHORS_SOURCE
-    if any(
-        field_declared(poetry, key)
-        for key in ("homepage", "repository", "documentation")
-    ):
-        prov["urls"] = (
-            "Source: pyproject.toml"
-            " | Field: tool.poetry.homepage/repository/documentation"
-        )
+        prov["authors"] = poetry_authors_entry()
+    declared = [key for key, _ in _POETRY_URL_KEYS if field_declared(poetry, key)]
+    if declared:
+        urls = _parse_poetry_urls(poetry)
+        keys = {
+            label: f"tool.poetry.{key}"
+            for key, label in _POETRY_URL_KEYS
+            if label in urls
+        }
+        prov["urls"] = pyproject_urls_entry(f"tool.poetry.{declared[0]}", keys)
     origin = _dependencies_origin(poetry)
     if origin is not None:
         # In place, so the provenance keeps its order; the origin is
         # recorded with it by `record_dependencies_origin` in the caller.
-        prov["dependencies"] = field_provenance(origin)
+        prov["dependencies"] = field_provenance(origin, "dependencies")
     # Presence-gated like the container fields above, not truthy-gated --
     # see AGENTS.md's "``None``/absent vs ``[]``/``{}``" rule.
     if python_declared:
-        prov["requires_python"] = (
-            "Source: pyproject.toml | Field: tool.poetry.dependencies.python"
+        prov["requires_python"] = pyproject_entry(
+            "requires_python", "tool.poetry.dependencies.python"
         )
     if field_declared(poetry, "keywords"):
-        prov["keywords"] = "Source: pyproject.toml | Field: tool.poetry.keywords"
+        prov["keywords"] = pyproject_entry("keywords", "tool.poetry.keywords")
     return prov
 
 
@@ -335,11 +351,7 @@ def _parse_poetry_readme(readme_raw: str | list[str] | None) -> str | None:
 def _parse_poetry_urls(poetry: dict[str, Any]) -> dict[str, str]:
     """Collect ``homepage``/``repository``/``documentation`` into a URL dict."""
     urls: dict[str, str] = {}
-    for toml_key, label in (
-        ("homepage", "Homepage"),
-        ("repository", "Repository"),
-        ("documentation", "Documentation"),
-    ):
+    for toml_key, label in _POETRY_URL_KEYS:
         val = poetry.get(toml_key)
         if isinstance(val, str) and val.strip():
             urls[label] = val.strip()
@@ -360,9 +372,7 @@ def _resolve_poetry_license(
     license_name = (poetry.get("license") or "").strip() or None
     resolved = ProjectMetadata(name="", license_name=license_name)
     if license_name:
-        resolved.provenance["license"] = (
-            "Source: pyproject.toml | Field: tool.poetry.license"
-        )
+        resolved.provenance["license"] = pyproject_licence_entry("tool.poetry.license")
     apply_in_package_license_files(resolved, read_license_members(project_dir))
     return resolved
 

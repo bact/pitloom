@@ -5,7 +5,7 @@
 
 """Two model names that share their first 1024 characters keep different
 names and ids on every surface: the cut name ends with a digest of the
-whole name (:func:`pitloom.core.ai_metadata.cap_model_name`).
+whole name (:func:`pitloom.core.model_name_cap.cap_model_name`).
 
 See also: :mod:`tests.core.test_ai_metadata` (the cut itself) and
 :mod:`tests.extract.ai_model.test_limits` (its warning).
@@ -22,7 +22,10 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import enrich_model, generate_model_sbom, generate_project_sbom
-from pitloom.core.ai_metadata import MAX_MODEL_NAME_CHARS, cap_model_name
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
+    cap_model_name,
+)
 from pitloom.core.models import generate_spdx_id
 from tests.extract.ai_model.gguf_builders import STRING, gguf_file, kv, string
 from tests.id_registry.surfaces_base import demo_project

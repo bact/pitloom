@@ -28,6 +28,7 @@ from pitloom.core._project_toml import load_project_toml
 from pitloom.core.config import PitloomConfig, parse_pitloom_config
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lock_origin import LockOrigin
+from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.core.project import ProjectMetadata, merge_project_metadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract._extract_utils import field_declared
@@ -35,7 +36,13 @@ from pitloom.extract._license import (
     apply_in_package_license_files,
 )
 from pitloom.extract._license_detect import read_license_members
-from pitloom.extract.lock.common import POETRY_LOCK_SOURCE_NAME
+from pitloom.extract.lock.common import (
+    POETRY_LOCK_SOURCE_NAME,
+    several_versions_entries,
+    several_versions_names,
+    unusable_entries,
+    unusable_names,
+)
 from pitloom.extract.lock.poetry import extract_poetry_lock_dependencies
 from pitloom.extract.lock.poetry_hash import extract_poetry_lock_hashes
 from pitloom.extract.project._poetry_extras import (
@@ -51,6 +58,7 @@ from pitloom.extract.project._pyproject_fields import (
     confine_readme_file,
     extract_authors,
     extract_readme,
+    pyproject_entry,
     strip_missing_readme,
 )
 from pitloom.extract.project._pyproject_license import (
@@ -209,8 +217,8 @@ def read_pyproject(
     # vs ``[]``/``{}``" rule: `requires-python = ""` resolves to an empty (falsy)
     # SpecifierSet, PEP 621's equivalent of Poetry's `python = "*"`.
     if field_declared(project_data, "requires-python"):
-        provenance["requires_python"] = (
-            "Source: pyproject.toml | Field: project.requires-python"
+        provenance["requires_python"] = pyproject_entry(
+            "requires_python", "project.requires-python"
         )
 
     metadata = ProjectMetadata(
@@ -331,11 +339,12 @@ def _try_read_poetry(
     poetry = read_poetry_section(data, project_dir / "pyproject.toml", quiet=quiet)
     if poetry is None or poetry == {}:
         return None
-    locked_dependencies = (
-        extract_poetry_lock_dependencies(project_dir)
-        if include_locked_dependencies
-        else None
-    )
+    locked_dependencies: list[str] | None = None
+    skipped: list[str] = []
+    several: list[SeveralVersions] = []
+    if include_locked_dependencies:
+        with unusable_entries() as skipped, several_versions_entries() as several:
+            locked_dependencies = extract_poetry_lock_dependencies(project_dir)
     if not read_fields:
         if locked_dependencies is None:
             return None
@@ -359,7 +368,12 @@ def _try_read_poetry(
     if locked_dependencies is not None:
         metadata.locked_dependencies = locked_dependencies
         metadata.record_lock_origin(
-            LockOrigin(POETRY_LOCK_SOURCE_NAME, "resolved_lockfile")
+            LockOrigin(
+                POETRY_LOCK_SOURCE_NAME,
+                "resolved_lockfile",
+                unusable=unusable_names(skipped),
+                several_versions=several_versions_names(several),
+            )
         )
         hashes = extract_poetry_lock_hashes(project_dir, locked_dependencies)
         metadata.locked_dependency_hashes = hashes or {}

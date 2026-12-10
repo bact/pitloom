@@ -29,7 +29,8 @@ from pitloom.core.evidence import (
     MEASURED_READ,
     MEASURED_STAT,
     NOT_MEASURED,
-    OVER_CAP,
+    OVER_DATASET_HASH_SIZE,
+    OVER_SIZE_NUMBER_LIMIT,
     REASON_CODES,
     REASON_KEY,
     Fact,
@@ -50,9 +51,9 @@ from pitloom.core.provenance import parse_provenance_value
         (LOWER_BOUND, None, "Evidence: lower_bound", {"evidence": "lower_bound"}),
         (
             NOT_MEASURED,
-            "over-cap",
-            "Evidence: not_measured | Reason: over-cap",
-            {"evidence": "not_measured", "reason": "over-cap"},
+            "over-dataset-hash-size",
+            "Evidence: not_measured | Reason: over-dataset-hash-size",
+            {"evidence": "not_measured", "reason": "over-dataset-hash-size"},
         ),
     ],
     ids=["stat", "read", "declared", "lower-bound", "not-measured"],
@@ -72,9 +73,9 @@ def test_segment_is_written_and_parses_back(
         ("", None),
         (NOT_MEASURED, None),
         (NOT_MEASURED, "disk full"),
-        (NOT_MEASURED, "over-cap | Source: x"),
+        (NOT_MEASURED, "over-dataset-hash-size | Source: x"),
         (NOT_MEASURED, ""),
-        (DECLARED, "over-cap"),
+        (DECLARED, "over-dataset-hash-size"),
         (MEASURED_STAT, "timeout"),
     ],
     ids=[
@@ -101,7 +102,8 @@ def test_reason_codes_are_catalogue_style(code: str) -> None:
 
 def test_reason_codes_are_the_starting_set() -> None:
     assert REASON_CODES == {
-        "over-cap",
+        "over-dataset-hash-size",
+        "over-size-number-limit",
         "download-timeout",
         "download-network-failed",
         "lfs-pointer",
@@ -111,7 +113,7 @@ def test_reason_codes_are_the_starting_set() -> None:
 
 
 _STATED = "Source: card.md"
-_UNREAD = "Source: f | Evidence: not_measured | Reason: over-cap"
+_UNREAD = "Source: f | Evidence: not_measured | Reason: over-dataset-hash-size"
 _STAT = "Source: f | Evidence: measured_stat"
 
 
@@ -126,9 +128,9 @@ _STAT = "Source: f | Evidence: measured_stat"
             {"evidence": DECLARED},
         ),
         (
-            Fact.not_measured("f", OVER_CAP),
+            Fact.not_measured("f", OVER_DATASET_HASH_SIZE),
             _UNREAD,
-            {"evidence": NOT_MEASURED, "reason": OVER_CAP},
+            {"evidence": NOT_MEASURED, "reason": OVER_DATASET_HASH_SIZE},
         ),
     ],
     ids=["read", "stat", "declared", "not-measured"],
@@ -150,11 +152,11 @@ def test_a_fact_writes_its_entry_and_it_parses_back(
         (7, MEASURED_READ, "f"),
         (7, MEASURED_STAT),
         (None, DECLARED, "f"),
-        (7, NOT_MEASURED, "f", OVER_CAP),
+        (7, NOT_MEASURED, "f", OVER_DATASET_HASH_SIZE),
         (None, NOT_MEASURED, "f"),
         (None, NOT_MEASURED, "f", "disk full"),
-        (None, NOT_MEASURED, None, OVER_CAP),
-        (7, DECLARED, "f", OVER_CAP),
+        (None, NOT_MEASURED, None, OVER_DATASET_HASH_SIZE),
+        (7, DECLARED, "f", OVER_DATASET_HASH_SIZE),
     ],
     ids=[
         "lower-bound",
@@ -180,7 +182,7 @@ def test_a_fact_refuses_a_misfit(args: tuple[Any, ...]) -> None:
     [
         lambda s: Fact.measured_stat(1, s),
         lambda s: Fact.declared(1, s),
-        lambda s: Fact.not_measured(s, OVER_CAP),
+        lambda s: Fact.not_measured(s, OVER_DATASET_HASH_SIZE),
     ],
     ids=["stat", "declared", "not-measured"],
 )
@@ -189,7 +191,7 @@ def test_an_injected_source_cannot_forge_a_segment(make: Any) -> None:
     stay text, the control escaped."""
     fact = make("a|Evidence: measured_read;b\nc\u202e")
     parsed = parse_provenance_value(fact.provenance())
-    assert parsed["source"] == "a/Evidence: measured_read;b\nc\\u202e"
+    assert parsed["source"] == "a|Evidence: measured_read;b\nc\\u202e"
     assert parsed["evidence"] == fact.level
 
 
@@ -198,8 +200,16 @@ def test_an_injected_source_cannot_forge_a_segment(make: Any) -> None:
     [
         (0, MEASURED_STAT, Fact(0, MEASURED_STAT, "f")),
         (MAX_SAFE_INTEGER, MEASURED_READ, Fact(MAX_SAFE_INTEGER, MEASURED_READ)),
-        (MAX_SAFE_INTEGER + 1, MEASURED_STAT, Fact.not_measured("f", OVER_CAP)),
-        (MAX_SAFE_INTEGER + 1, MEASURED_READ, Fact.not_measured("f", OVER_CAP)),
+        (
+            MAX_SAFE_INTEGER + 1,
+            MEASURED_STAT,
+            Fact.not_measured("f", OVER_SIZE_NUMBER_LIMIT),
+        ),
+        (
+            MAX_SAFE_INTEGER + 1,
+            MEASURED_READ,
+            Fact.not_measured("f", OVER_SIZE_NUMBER_LIMIT),
+        ),
     ],
     ids=["zero", "max-safe", "past-max-stat", "past-max-read"],
 )
@@ -207,7 +217,7 @@ def test_a_count_within_the_bound_is_kept_and_past_it_not_measured(
     caplog: pytest.LogCaptureFixture, value: int, level: str, expected: Fact[int]
 ) -> None:
     """Up to 2^53-1 the count; past it ``not_measured`` with the one
-    over-cap ``WARNING:`` of every byte size."""
+    over-size-number-limit ``WARNING:`` of every byte size."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         assert count_fact(value, level, "f", "byte_size") == expected
     warnings = [r.getMessage() for r in caplog.records]
@@ -236,8 +246,8 @@ _PRECEDENCE: list[tuple[str | None, Fact[int] | None, str | None, int | None]] =
     (_STATED, Fact.measured_read(7), None, 7),
     (_UNREAD, Fact.declared(7, "p"), "Source: p | Evidence: declared", 7),
     (_UNREAD, Fact.measured_stat(7, "f"), _STAT, 7),
-    (_STATED, Fact.not_measured("f", OVER_CAP), _STATED, None),
-    (None, Fact.not_measured("f", OVER_CAP), _UNREAD, None),
+    (_STATED, Fact.not_measured("f", OVER_DATASET_HASH_SIZE), _STATED, None),
+    (None, Fact.not_measured("f", OVER_DATASET_HASH_SIZE), _UNREAD, None),
     (_STATED, Fact.declared(7, "p"), _STATED, None),
     (_STAT, Fact.measured_stat(8, "g"), _STAT, None),
     (_STAT, Fact.declared(7, "p"), _STAT, None),
@@ -285,7 +295,9 @@ def test_record_fact_writes_a_given_entry_for_a_winning_fact() -> None:
     pointer = "Source: p | Method: lfs_pointer"
     provenance: dict[str, str] = {}
     record_fact(provenance, "verified_using", Fact.declared("ab", "p"), entry=pointer)
-    record_fact(provenance, "verified_using", Fact.not_measured("p", OVER_CAP))
+    record_fact(
+        provenance, "verified_using", Fact.not_measured("p", OVER_DATASET_HASH_SIZE)
+    )
     assert provenance == {"verified_using": pointer}
 
 

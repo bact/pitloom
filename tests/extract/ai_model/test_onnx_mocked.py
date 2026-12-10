@@ -23,6 +23,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.extract.ai_model.onnx import _dtype_name, _onnx_tensor_specs, read_onnx
+from tests.extract.ai_model.entry_text import made, stated
 
 _ONNX = Path(__file__).parent.parent.parent / "fixtures" / "aimodels" / "onnx"
 
@@ -170,10 +171,10 @@ def test_onnx_basic_extraction(tmp_path: Path) -> None:
     assert meta.format_info.model_format == AiModelFormat.ONNX
     assert meta.name == "ResNet50"
     assert meta.description == "Image classification model"
-    assert meta.provenance["description"] == "Source: model.onnx | Field: doc_string"
+    assert meta.provenance["description"] == stated("model.onnx", "/doc_string")
     assert meta.version == "2"
     # domain is the owner's namespace, not a model type
-    assert meta.type_of_model == "neural network"
+    assert meta.type_of_model is None
     assert meta.properties["metadata_props.author"] == "test"
     assert meta.properties["metadata_props.task"] == "classification"
     assert meta.properties["domain"] == "org.example"
@@ -254,7 +255,7 @@ def test_onnx_exporter_default_graph_name_is_not_a_name(
     if expected is None:
         assert "name" not in meta.provenance
     else:
-        assert meta.provenance["name"].endswith("Field: graph.name")
+        assert meta.provenance["name"] == stated("model.onnx", "/graph/name")
 
 
 @pytest.mark.parametrize(
@@ -409,13 +410,13 @@ def test_onnx_model_version_semver_bit_packed(
 ) -> None:
     meta = _read_mock(tmp_path, model_version=model_version)
     assert meta.version == expected
+    where = ("model.onnx", "/model_version")
     if expected is None:
         assert "version" not in meta.provenance
-        return
-    assert meta.provenance["version"] == (
-        "Source: model.onnx | Field: model_version"
-        + (" | Method: semver_bit_packed" if semver else "")
-    )
+    elif semver:
+        assert meta.provenance["version"] == made(*where, "packed-version")
+    else:
+        assert meta.provenance["version"] == stated(*where)
 
 
 def test_mocked_model_proto_fields_exist() -> None:
@@ -447,11 +448,11 @@ def test_onnx_metadata_props_never_collide_with_fields(
     assert meta.properties.get("domain") == (field_domain or None)
     assert meta.properties["opset.ai.onnx"] == "17"
     assert len(meta.properties) == 2 + bool(field_domain)
-    assert meta.provenance[f"properties.metadata_props.{key}"].endswith(
-        f"Field: metadata_props.{key}"
+    assert meta.provenance[f"property.metadata_props.{key}"] == stated(  # index
+        "model.onnx", "/metadata_props/0/value"
     )
     if field_domain:
-        assert meta.provenance["properties.domain"].endswith("Field: domain")
+        assert meta.provenance["property.domain"] == stated("model.onnx", "/domain")
     assert not caplog.records
 
 
@@ -508,11 +509,10 @@ def test_onnx_producer_is_the_writing_tool_and_a_property(
     assert (info.writing_tool, info.writing_tool_version) == (tool, version)
     assert info.framework is None  # the writer is not the framework
     assert meta.properties["producer_name"] == producer[0]
-    assert meta.provenance["writing_tool"].endswith("Field: producer_name")
+    assert meta.provenance["writing_tool"] == stated("model.onnx", "/producer_name")
+    entry = meta.provenance.get("writing_tool_version")
     if version is None:
-        assert "writing_tool_version" not in meta.provenance
+        assert entry is None
     else:
         assert meta.properties["producer_version"] == version
-        assert meta.provenance["writing_tool_version"].endswith(
-            "Field: producer_version"
-        )
+        assert entry == stated("model.onnx", "/producer_version")

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-05
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,6 +23,17 @@ ruling; **Today** marks the state of the code, read at dfa11c14 (paths
 under `src/pitloom/`). "Rule n" is a rule of [asserter.md](asserter.md);
 "item n" of the 2026-11-16 ruling is one of
 [asserter-licence.md](asserter-licence.md#ruled-2026-11-16-a-licence-file-is-the-originators-declaration).
+
+**Changed by the rulings of 2026-12-04**
+([reconcile-0-25-2.md](reconcile-0-25-2.md#the-rulings-owner-2026-12-04));
+each point below keeps its text, and these win where they meet: a
+declared licence carries no guessed variant, so the `-only` marked
+`Change: expanded` (2026-11-19) becomes a conclusion by
+`variant-default` (D1); "for now Pitloom does not conclude"
+(2026-11-23) is set aside, for a dependency too (D5); the quoted
+numbers are `exact` and `similarity`, not `score` (D10); the custom text
+is only for a file that matches nothing (D8b). "Pitloom concludes
+neither" of `-only` against "or later" (2026-11-23) stands.
 
 ## The licence work and what LicenseID gives
 
@@ -64,10 +75,10 @@ without its appendix now ranks `Apache-2.0` first.
   redesign. The claim records the file in `Source` and `Location`,
   nothing more. **Today:** the project route reads, at its root,
   `CITATION.cff`, `codemeta.json` and sixteen fixed licence-file names
-  (`extract/_license_detect.py:33-35`, `:99-104`); the dependency route
+  (`extract/_license_detect.py`, `_LICENSE_STEMS`, `_LICENSE_SUFFIXES`, `license_source_names`); the dependency route
   reads the files its `License-File` values name, else its
   `.dist-info` root files by those names
-  (`assemble/spdx3/_deps_license_files.py:78-103`, #569). A
+  (`assemble/spdx3/_deps_license_files.py`, `dist_license_files`, #569). A
   `License-File` value may name a file in a folder (`licenses/hdf5.txt`,
   a vendored `src/.../LICENSE`; commit a918cb87), so a file below the
   root can now be read, as the package's own. **Open:** whether that
@@ -110,7 +121,7 @@ without its appendix now ranks `Apache-2.0` first.
   ([conflict.md](conflict.md)). **Today:** the pick is built, the
   record is not: the first field that states a licence is kept and a
   later one is not compared, so no difference is recorded and nothing
-  is said (`extract/_core_metadata.py:227-243`, read). From the
+  is said (`extract/_core_metadata.py`, `license_cascade`, read). From the
   Core Metadata specification (its source at packaging.python.org,
   read 2026-11-23): since version 2.4 `License` and
   `License-Expression` are mutually exclusive, and a tool that
@@ -136,11 +147,11 @@ without its appendix now ranks `Apache-2.0` first.
 
   | Pair | Relation | Result (ruled) | Today (read at dfa11c14) |
   | --- | --- | --- | --- |
-  | `setup.py`, `setup.cfg` | one setuptools configuration, merged by setuptools | one statement: `source-order`, one declared licence | one kept; `metadata-conflict` `WARNING:` and a conflict Annotation (`extract/project/_setuptools_options.py:393`) |
+  | `setup.py`, `setup.cfg` | one setuptools configuration, merged by setuptools | one statement: `source-order`, one declared licence | one kept; `metadata-conflict` `WARNING:` and a conflict Annotation (`extract/project/_setuptools_conflicts.py`, `_record`) |
   | `PKG-INFO`, archived `pyproject.toml` | the backend writes the first from the second | one statement | not checked |
-  | static, installed metadata | the installed copy relays the same metadata ([asserter.md](asserter.md), rule 2) | one statement | one kept; `metadata-conflict` `WARNING:` and a conflict Annotation (`extract/project/_installed_reconcile.py:107`) |
-  | `CITATION.cff`, `codemeta.json` | two files in two vocabularies, written apart | both declared, `coexisting`, a conflict recorded | the first that gives an id is kept; the other is not read, nothing recorded (`extract/_license.py:110-114`) |
-  | model file header, card | two artefacts; a converter may have written the file | both declared, `coexisting`, a conflict recorded | the local README card only fills a missing licence, nothing recorded (`enrich/readme.py:288-304`; open in known bugs); the Hub card against a model file: not checked |
+  | static, installed metadata | the installed copy relays the same metadata ([asserter.md](asserter.md), rule 2) | one statement | one kept; `metadata-conflict` `WARNING:` and a conflict Annotation (`extract/project/_installed_reconcile.py`, `_reconcile_conflict_checked_field`) |
+  | `CITATION.cff`, `codemeta.json` | two files in two vocabularies, written apart | both declared, `coexisting`, a conflict recorded | the first that gives an id is kept; the other is not read, nothing recorded (`extract/_license.py`, `license_from_candidates`) |
+  | model file header, card | two artefacts; a converter may have written the file | both declared, `coexisting`, a conflict recorded | the local README card only fills a missing licence, nothing recorded (`enrich/readme.py`, `ReadmeEnricher.enrich`; open in known bugs); the Hub card against a model file: not checked |
 
   A difference inside one statement is still recorded, with a
   `WARNING:`; only the number of declared licences differs. Not
@@ -159,11 +170,11 @@ without its appendix now ranks `Apache-2.0` first.
   `sbom-tool`, `detected` and no relationship, which is safe when
   the wrong directory is given and hides a real difference
   otherwise. **Today:** the licence is still concluded
-  (`_embed_overlay.py:71-88`). Since 0.25.0 a directory that names
+  (`_embed_overlay.py`, `add_concluded_license`). Since 0.25.0 a directory that names
   another project than the wheel (by PEP 503 name) gets
   `metadata-conflict` and its authors are not used (the catalogue
-  entry, `messages/_metadata_dynamic.py:184-207`; emitted at
-  `_embed_overlay.py:122`, grep); its licence is read all the same.
+  entry, `messages/_metadata_dynamic.py`, `METADATA_CONFLICT`; emitted at
+  `_embed_overlay.py`, `adopt_project_authors`, grep); its licence is read all the same.
   Whether the version is compared: not checked (hazard 15 of
   [renames-and-migration.md](renames-and-migration.md)).
 - The `matched` exception ([asserter.md](asserter.md), under the
@@ -213,7 +224,13 @@ without its appendix now ranks `Apache-2.0` first.
   licenseid: input: variant not stated: ...` says it, once per text.
   With a stated variant the stated id wins the tie (`:173-193`), but
   for the project it is written as a concluded licence beside the
-  declared one, both to one element, not as one declared id. To
+  declared one, both to one element, not as one declared id.
+  **Since 0.25.2** (#651, #652) the two functions those lines named
+  are gone: twins are told by LicenseID's `same_text` (`_same_text`),
+  the `-only` id with nothing stated carries `Rule: variant-default`,
+  a stated twin wins as `stated-twin`, and a text that states its own
+  variant wins over a stated twin (`text-variant`); see
+  [handover-0-25-2.md](handover-0-25-2.md). To
   reconcile: the design page `licence-variant-evidence.md` on `main`
   (option G, ruled "for now" on the same day, in other work) writes
   the bare text as the retired id `GPL-3.0`, never as `-only`. The two

@@ -13,6 +13,7 @@ See also: :mod:`pitloom.extract.ai_model.pytorch_pt2` (the reader).
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 from collections.abc import Sequence
@@ -20,7 +21,13 @@ from typing import NamedTuple
 from zipfile import ZipFile
 
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment
+from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
+from pitloom.extract.ai_model._content_claims import (
+    content_source,
+    model_claim,
+    pointer_location,
+)
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.extract.ai_model.archive_member import read_archive_member
 from pitloom.extract.ai_model.limits import ModelLimitExceeded
@@ -114,7 +121,7 @@ def _program(raw: bytes) -> tuple[dict[str, object], str | None]:
 def read_pt2_graph(
     zf: ZipFile,
     prefix: str,
-    source: str,
+    label: str,
     provenance: dict[str, str],
 ) -> Pt2Graph:
     """The model's inputs, outputs and ``torch_version`` from
@@ -135,8 +142,12 @@ def read_pt2_graph(
     Args:
         zf: Open ZipFile handle.
         prefix: Common root prefix (e.g. ``"rich_model/"``), or ``""``.
-        source: Provenance source string (e.g. ``"Source: model.pt2"``).
-        provenance: Provenance dict updated in-place with field sources.
+        label: The archive's file name, as read.
+        provenance: Provenance dict updated in-place: the claims of the
+            inputs and outputs, read at the signature's list (the entries
+            taken are told by the claim's note), and the entry of
+            ``torch_version`` (no claim: the SBOM holds no framework
+            version).
     """
     model_json_path = f"{prefix}{MODEL_JSON}"
     if model_json_path not in zf.namelist():
@@ -155,18 +166,17 @@ def read_pt2_graph(
 
     inputs = _spec_tensor_names(signature.get("input_specs"), "user_input")
     outputs = _spec_tensor_names(signature.get("output_specs"), "user_output")
-    if inputs:
-        provenance["inputs"] = provenance_segment(
-            source, "Field", f"{MODEL_JSON} signature.input_specs user_input"
-        )
-    if outputs:
-        provenance["outputs"] = provenance_segment(
-            source, "Field", f"{MODEL_JSON} signature.output_specs user_output"
-        )
-    if torch_version:
-        provenance["framework_version"] = provenance_segment(
-            source, "Field", f"{MODEL_JSON} torch_version"
-        )
+    for field, names, specs, kind in (
+        (INPUT_KEY, inputs, "input_specs", "user_input"),
+        (OUTPUT_KEY, outputs, "output_specs", "user_output"),
+    ):
+        if names:
+            claim = model_claim(
+                field,
+                label,
+                pointer_location(model_json_path, "graph_module", "signature", specs),
+            )
+            record_claim(provenance, dataclasses.replace(claim, note=f"kind {kind}"))
     return Pt2Graph(inputs, outputs, torch_version)
 
 
@@ -222,7 +232,7 @@ def _weight_shapes(raw: bytes) -> list[Sequence[object]]:
 
 
 def read_pt2_parameter_count(
-    zf: ZipFile, prefix: str, source: str, provenance: dict[str, str], where: str
+    zf: ZipFile, prefix: str, label: str, provenance: dict[str, str], where: str
 ) -> int | None:
     """The element sum of the model's stored weights (its weights config:
     parameters and buffers; lifted constants, in their own config, are not
@@ -244,5 +254,8 @@ def read_pt2_parameter_count(
         warn_pt2_unread(log, PT2_VERSION_LINE, exc, ("parameter_count",), entry=path)
         return None
     return derived_parameter_count(
-        shapes, f"{WEIGHTS_CONFIG} tensor_meta.sizes", source, provenance, where
+        shapes,
+        content_source(label, f"{WEIGHTS_CONFIG} tensor_meta.sizes"),
+        provenance,
+        where,
     )

@@ -23,6 +23,7 @@ from pitloom.core.model_parameters import (
     PARAMETER_COUNT_PROVENANCE_KEY,
     ParameterCountRejected,
 )
+from pitloom.extract.ai_model._content_claims import content_source
 from pitloom.extract.ai_model.parameter_count import (
     derived_parameter_count,
     warn_parameter_count,
@@ -100,13 +101,15 @@ def test_the_file_and_the_value_are_escaped(caplog: pytest.LogCaptureFixture) ->
 def test_a_sum_records_its_provenance(caplog: pytest.LogCaptureFixture) -> None:
     provenance: dict[str, str] = {"name": "n"}
     count = derived_parameter_count(
-        [[2, 3], [4]], "tensor_infos", "Source: m.gguf", provenance, "m.gguf"
+        [[2, 3], [4]], content_source("m.gguf", "tensor_infos"), provenance, "m.gguf"
     )
     assert count == 10
     assert provenance == {
         "name": "n",
         PARAMETER_COUNT_PROVENANCE_KEY: (
-            "Source: m.gguf | Field: tensor_infos | Method: tensor_element_sum"
+            "Source: m.gguf | Kind: artifact-content | Location: tensor_infos | "
+            "Asserter: sbom-tool | Method: derived | "
+            "Technique: tensor-element-sum | Basis: measured"
         ),
     }
     assert logged_warnings(caplog) == []
@@ -119,7 +122,10 @@ def test_no_element_is_quiet_and_unrecorded(
     shapes: list[list[int]], caplog: pytest.LogCaptureFixture
 ) -> None:
     provenance: dict[str, str] = {}
-    assert derived_parameter_count(shapes, "f", "Source: m", provenance, "m") is None
+    assert (
+        derived_parameter_count(shapes, content_source("m", "f"), provenance, "m")
+        is None
+    )
     assert not provenance
     assert logged_warnings(caplog) == []
 
@@ -153,8 +159,18 @@ def test_a_rejection_is_one_warning_and_no_count(
     shapes: Any, message: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     provenance: dict[str, str] = {}
-    assert derived_parameter_count(shapes, "f", "Source: m", provenance, "m") is None
-    assert not provenance
+    assert (
+        derived_parameter_count(shapes, content_source("m", "f"), provenance, "m")
+        is None
+    )
+    # Over the cap: the count is claimed not measured, with the reason of
+    # the limit; a dimension that is no count leaves no claim.
+    claims = {
+        PARAMETER_COUNT_PROVENANCE_KEY: "Source: m | Kind: artifact-content | "
+        "Location: f | Asserter: sbom-tool | Method: derived | Technique: "
+        "tensor-element-sum | Basis: not-measured | Reason: over-reader-field-limit"
+    }
+    assert provenance == (claims if "cap;" in message else {})
     assert logged_warnings(caplog) == [message]
     (record,) = caplog.records
     assert getattr(record, CODE_ATTR) == (_CAPPED if "cap;" in message else _INVALID)
@@ -166,4 +182,4 @@ def test_another_error_from_the_shapes_is_not_swallowed() -> None:
         raise ValueError("reader failure")
 
     with pytest.raises(ValueError, match="reader failure"):
-        derived_parameter_count(broken(), "f", "Source: m", {}, "m")
+        derived_parameter_count(broken(), content_source("m", "f"), {}, "m")

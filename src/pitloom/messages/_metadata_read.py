@@ -99,6 +99,14 @@ PROJECT_LINE: Final = Line(
     level="ERROR",
     template="FILE=%(file)s: not valid [project] metadata; %(failure)s",
 )
+#: A pyproject-metadata warning given before it refuses the [project];
+#: the warning's text is its own.
+PROJECT_WARNED_REFUSED_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: [project] value pyproject-metadata warns about "
+    "(%(failure)s)",
+    since="0.26.0",
+)
 #: A [project] version or requires-python with a number too long to parse.
 NUMBER_LINE: Final = Line(
     level="ERROR",
@@ -152,6 +160,7 @@ METADATA_INVALID: Final = Message(
         TYPE_LINE,
         # Twinned: 'loom fragment list' says them as a WARNING and goes on.
         *warning_twins((PROJECT_LINE, NUMBER_LINE)),
+        PROJECT_WARNED_REFUSED_LINE,
         PROJECT_NO_NAME_LINE,
         KEYWORD_UNPACKED_LINE,
         KEYWORD_NOT_LITERAL_LINE,
@@ -176,7 +185,9 @@ METADATA_INVALID: Final = Message(
     "there gives no requirements; a [tool.poetry] relayed from a Poetry read "
     "skips Poetry's gap-fill, while poetry.lock's pins still apply. 'loom "
     "fragment list' says a refused [project] or too long a number as a "
-    "WARNING too, and lists the fragments with SAME_DOCUMENT=-.",
+    "WARNING too, and lists the fragments with SAME_DOCUMENT=-. A warning "
+    "pyproject-metadata gives before it refuses the [project] is said as a "
+    "WARNING ahead of the ERROR, once per file and text per process.",
     effect="not-written",
     actor="user",
     advice="Tell the user which value is refused or ignored and what was "
@@ -249,4 +260,38 @@ PROJECT_NAME_MISSING: Final = Message(
     since=_SINCE,
 )
 
-ENTRIES: Final = (METADATA_MALFORMED, METADATA_INVALID, PROJECT_NAME_MISSING)
+#: [project] metadata pyproject-metadata warns about and accepts; the
+#: warning's text is its own.
+PROJECT_WARNED_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: [project] value pyproject-metadata warns about "
+    "(%(failure)s); kept as written",
+)
+
+METADATA_INVALID_KEPT: Final = Message(
+    code="metadata-invalid/kept",
+    condition="invalid",
+    lines=(PROJECT_WARNED_LINE,),
+    summary="pyproject-metadata warns about a [project] value it still "
+    "accepts (its words): any warning it gives while reading "
+    "pyproject.toml, such as a description of several lines, an invalid "
+    "extra name, or License :: classifiers beside license-files.",
+    did="Kept the value as written, as a build with pyproject-metadata "
+    "keeps it. Said once per file and text per process, whatever Python's "
+    "warning filter is: under -W ignore it is still said, under -W error "
+    "it is said and the run goes on.",
+    effect="none",
+    actor="user",
+    advice="Tell the user what pyproject-metadata warns about, as the line "
+    "says; the SBOM holds the value as written. They may fix the value in "
+    f"the file named and generate again. {_NO_EDIT}",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+ENTRIES: Final = (
+    METADATA_MALFORMED,
+    METADATA_INVALID,
+    METADATA_INVALID_KEPT,
+    PROJECT_NAME_MISSING,
+)

@@ -32,7 +32,9 @@ path, the `model` or `enrich` argument, `id generate PATH`, `-e`) keeps the
 spelling the file has on disk, so `Data/T.txt` typed for `data/t.txt` finds the
 same entry on a case-insensitive file system. Two files whose names differ
 only by NFC/NFD are both skipped by `id generate`, with one `WARNING:`; a key
-read from a registry in NFD loads as NFC.
+read from a registry in NFD loads as NFC. The `software_File` of a project file
+on disk is named in NFC too, as is the file name in a model file's `pkg:generic`
+PURL; a wheel or sdist member keeps the name its archive states.
 
 **One model file is one id on every surface**: `project`, `--allow-build`,
 `wheel`, `embed-wheel`, the Hatchling hook, the library API, `model`,
@@ -95,8 +97,8 @@ registry.
 - The first `@` separates the name from the version; an `@` or `%` in a name
   that is not PEP 508 is written `%40` or `%25` (`%40scope/pkg@1`).
 
-A `project` run of a project whose version is dynamic states `unknown` for
-its own package, so it keys it bare, while a wheel or Hatchling hook run
+A `project` run of a project whose version is dynamic and cannot be read
+states no version for its own package, so it keys it bare, while a wheel or Hatchling hook run
 states the real version: the two runs give the project's own package two ids.
 
 ## Content gates

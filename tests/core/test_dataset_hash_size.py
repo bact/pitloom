@@ -6,7 +6,7 @@
 """Tests for the *size* and *omitted* of a
 :class:`~pitloom.core.dataset_hash.DatasetDigest`: a file's measured size,
 the ``stat()`` size of a file not read, never a Git LFS pointer's own size;
-``"over-cap"`` only for the ceiling, ``"file-unreadable"`` and
+``"over-dataset-hash-size"`` only for the ceiling, ``"file-unreadable"`` and
 ``"dir-unlistable"`` for a file or directory the system refused.
 
 See also: tests/core/test_dataset_hash.py (hashing at large),
@@ -61,19 +61,19 @@ _ROWS: dict[str, tuple[_Row, tuple[str, bool, int | None, str | None]]] = {
     "pointer-under-cap": (_Row(_POINTER, _BIG), ("file", True, None, None)),
     "file-over-at-stat": (
         _Row(_DATA, len(_DATA) - 1, fault="no-read"),
-        ("file", False, len(_DATA), "over-cap"),
+        ("file", False, len(_DATA), "over-dataset-hash-size"),
     ),
     "file-over-at-pointer-max": (
         _Row(_DATA[: _PAST + 1], _PAST, fault="no-read"),
-        ("file", False, _PAST + 1, "over-cap"),
+        ("file", False, _PAST + 1, "over-dataset-hash-size"),
     ),
     "file-over-below-pointer-max": (
         _Row(_DATA[:_PAST], _PAST - 1, fault="no-read"),
-        ("file", False, None, "over-cap"),
+        ("file", False, None, "over-dataset-hash-size"),
     ),
     "file-grown-during-read": (
         _Row(_DATA, _STAT, fault="stat-small"),
-        ("file", False, _STAT, "over-cap"),
+        ("file", False, _STAT, "over-dataset-hash-size"),
     ),
     "file-unreadable": (
         _Row(_DATA, _BIG, fault="deny"),
@@ -86,11 +86,11 @@ _ROWS: dict[str, tuple[_Row, tuple[str, bool, int | None, str | None]]] = {
     "dir-hashed": (_Row(_DATA, _BIG, as_dir=True), ("dir", True, None, None)),
     "dir-over-at-stat": (
         _Row(_DATA, len(_DATA) - 1, as_dir=True, fault="no-read"),
-        ("dir", False, None, "over-cap"),
+        ("dir", False, None, "over-dataset-hash-size"),
     ),
     "dir-grown-during-read": (
         _Row(_DATA, len(_DATA), as_dir=True, fault="grow"),
-        ("dir", False, None, "over-cap"),
+        ("dir", False, None, "over-dataset-hash-size"),
     ),
     "dir-unreadable-leaf": (
         _Row(_DATA, _BIG, as_dir=True, fault="deny"),
@@ -149,7 +149,7 @@ def test_size_and_omitted_reason(
     read (over the ceiling, or refused) the ``stat()`` size, none below a
     pointer's largest size (only the read could tell); a directory has none
     yet. Only the ceiling, at ``stat()`` or in a grown read, is
-    ``"over-cap"``; a refused read or listing is its own reason."""
+    ``"over-dataset-hash-size"``; a refused read or listing is its own reason."""
     top = tmp_path / "d"
     top.mkdir()
     (top / "f.bin").write_bytes(row.data)

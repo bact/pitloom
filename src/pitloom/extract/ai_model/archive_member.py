@@ -27,8 +27,15 @@ from pathlib import Path
 from typing import IO, Any, NamedTuple
 
 from pitloom.core.ai_metadata import record_scalar_property
+from pitloom.core.claim import REASON_TOOL_INCOMPATIBLE
+from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment
+from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import ARCHIVE_CONTENT_PROPERTY
+from pitloom.extract.ai_model._content_claims import (
+    archive_contents_claim,
+    archive_member_count_claim,
+)
 from pitloom.extract.ai_model.limits import (
     ModelLimitExceeded,
     ModelOverCap,
@@ -53,18 +60,18 @@ MAX_ARCHIVE_MEMBER_BYTES = 8 * 1024 * 1024
 #: tensor, a few thousand at most.
 MAX_MODEL_ZIP_ENTRIES = 100_000
 
-#: Member names of a model ZIP shown in ``properties.archive_contents``.
+#: Member names of a model ZIP shown in ``properties.archive_content``.
 ARCHIVE_CONTENTS_SHOWN = 20
 
 
 def record_archive_contents(
     names: list[str],
-    source: str,
+    label: str,
     properties: dict[str, str],
     provenance: dict[str, str],
 ) -> dict[str, Any]:
     """Record an archive whose members are *names* in *properties*: the
-    first :data:`ARCHIVE_CONTENTS_SHOWN` names as ``archive_contents``
+    first :data:`ARCHIVE_CONTENTS_SHOWN` names as ``archive_content``
     (ending ``, ... (<N> total)`` when that cuts the list) and the count of
     members as ``archive_member_count``, each with its *provenance*.
 
@@ -76,14 +83,12 @@ def record_archive_contents(
     text = ", ".join(shown)
     if len(names) > ARCHIVE_CONTENTS_SHOWN:
         text += f", ... ({len(names)} total)"
-    properties["archive_contents"] = text
-    natives: dict[str, Any] = {"archive_contents": shown}
+    properties[ARCHIVE_CONTENT_PROPERTY] = text
+    natives: dict[str, Any] = {ARCHIVE_CONTENT_PROPERTY: shown}
     record_scalar_property(properties, natives, "archive_member_count", len(names))
-    field = provenance_segment(source, "Field", "ZIP archive structure")
-    provenance["properties.archive_contents"] = field
-    provenance["properties.archive_member_count"] = provenance_segment(
-        field, "Method", "member_count"
-    )
+    cut = len(names) > ARCHIVE_CONTENTS_SHOWN
+    record_claim(provenance, archive_contents_claim(label, cut=cut))
+    record_claim(provenance, archive_member_count_claim(label))
     return natives
 
 
@@ -151,6 +156,19 @@ def open_archive_member(zf: zipfile.ZipFile, name: str) -> io.BytesIO:
     return io.BytesIO(read_archive_member(zf, name))
 
 
+def _malformed() -> ModelLimitExceeded:
+    """The archive's central directory is not one (``source-malformed``)."""
+    return ModelLimitExceeded(LIMIT_ZIP_MALFORMED, fault=REASON_SOURCE_MALFORMED)
+
+
+def _uncheckable() -> ModelLimitExceeded:
+    """``zipfile`` does not answer as the bounds here need: a fault of the
+    library (``tool-incompatible``), not of the archive."""
+    return ModelLimitExceeded(
+        LIMIT_ZIP_UNCHECKABLE, fault=REASON_TOOL_INCOMPATIBLE, tool="zipfile"
+    )
+
+
 def _zip64_start_shift(api: _ZipfileApi) -> int:
     """Bytes ``ZipFile`` takes off the directory start for a ZIP64 archive.
 
@@ -183,11 +201,11 @@ def _zip64_start_shift(api: _ZipfileApi) -> int:
         )
     except Exception as exc:
         reraise_internal(exc)
-        raise ModelLimitExceeded(LIMIT_ZIP_UNCHECKABLE) from exc
+        raise _uncheckable() from exc
     signature, size, location = values
     if (signature, size) == (api.zip64_signature, 0) and location in (0, both):
         return both if location else 0
-    raise ModelLimitExceeded(LIMIT_ZIP_UNCHECKABLE)
+    raise _uncheckable()
 
 
 def _directory_start_and_size(fh: IO[bytes]) -> tuple[int, int] | None:
@@ -212,7 +230,7 @@ def _directory_start_and_size(fh: IO[bytes]) -> tuple[int, int] | None:
     try:
         api = _ZipfileApi(*(getattr(zipfile, name) for name in _ZIPFILE_PRIVATES))
     except AttributeError as exc:
-        raise ModelLimitExceeded(LIMIT_ZIP_UNCHECKABLE) from exc
+        raise _uncheckable() from exc
     shift = _zip64_start_shift(api)
     try:
         endrec = api.end_record(fh)
@@ -220,7 +238,7 @@ def _directory_start_and_size(fh: IO[bytes]) -> tuple[int, int] | None:
         return None  # ZipFile turns both into BadZipFile
     except Exception as exc:
         reraise_internal(exc)
-        raise ModelLimitExceeded(LIMIT_ZIP_UNCHECKABLE) from exc
+        raise _uncheckable() from exc
     if not endrec:
         return None
     try:
@@ -228,12 +246,12 @@ def _directory_start_and_size(fh: IO[bytes]) -> tuple[int, int] | None:
         is_zip64 = endrec[api.signature_at] == api.zip64_signature
     except (IndexError, KeyError, TypeError, ValueError) as exc:
         reraise_internal(exc)
-        raise ModelLimitExceeded(LIMIT_ZIP_UNCHECKABLE) from exc
+        raise _uncheckable() from exc
     start = location - size - (shift if is_zip64 else 0)
     if start < 0:
         # zipfile refuses its own negative start, but ours being negative
         # while its is not would be a disagreement: refuse, never bypass.
-        raise ModelLimitExceeded(LIMIT_ZIP_MALFORMED)
+        raise _malformed()
     return start, size
 
 
@@ -260,7 +278,7 @@ def _count_exceeds_cap(fh: IO[bytes], start: int, size: int, cap: int) -> bool:
             or len(header) != _CENTRAL_HEADER.size
             or not header.startswith(_CENTRAL_SIGNATURE)
         ):
-            raise ModelLimitExceeded(LIMIT_ZIP_MALFORMED)
+            raise _malformed()
         count += 1
         if count > cap:
             return True

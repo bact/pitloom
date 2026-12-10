@@ -257,13 +257,13 @@ class FileScanConfig(NamedTuple):
     respective scan (``scan_file_headers``/``detect_content_type``) is
     off -- see :func:`~pitloom.core._models_wheel._resolve_file_header_extras`,
     the sole consumer. ``bytes_as_is``: record a Git LFS pointer's own
-    digests, not its ``oid`` (see :func:`~pitloom.core.project.digest_fields`).
+    digests, not its ``oid`` (see :func:`~pitloom.core.file_hash.digest_fields`).
     """
 
     parse_header: Callable[[bytes, str, str], FileHeaderMetadata | None] | None
     detect_content: Callable[[bytes, str, str], tuple[str | None, str | None]] | None
     content_type_overrides: tuple[ContentTypeOverride, ...]
-    content_type_method: str
+    content_type_detector: str
     bytes_as_is: bool = False
 
 

@@ -23,9 +23,14 @@ from pitloom.assemble.spdx3._ai_package import (
     cap_related_name,
 )
 from pitloom.assemble.spdx3._display_text import BASE_MODEL, BASE_MODEL_RELATIONSHIP
-from pitloom.core.ai_metadata import AiModelMetadata, cap_model_name
+from pitloom.core.ai_metadata import (
+    AiModelMetadata,
+)
 from pitloom.core.hub_areas import HUB_ONE_PART_URL_RE, is_hub_model_id
 from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
+from pitloom.core.model_name_cap import (
+    cap_model_name,
+)
 from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.untrusted_text import escape_display_controls

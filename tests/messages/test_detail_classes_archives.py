@@ -28,7 +28,7 @@ from pitloom.core._models_wheel_setuptools import discover
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.model_parameters import MAX_PARAMETER_COUNT, PARAMETER_COUNT_CAP
 from pitloom.extract import scanner_wheel
-from pitloom.extract.remote.huggingface_field import hub_producer_and_count
+from pitloom.extract.remote.huggingface_hub_info import hub_producer_and_count
 from tests._wheel_fixtures import DIST_INFO, make_wheel
 from tests._wheel_models import safetensors_bytes, write_model_wheel
 from tests.messages.test_detail_classes import (
@@ -226,7 +226,7 @@ CASES = [
         lambda env: _model_wheel(
             env, safetensors_bytes(extra=64), "--max-model-extract-bytes", 16
         ),
-        code="over-cap",
+        code="over-cap/model-extract-size",
         payload=cap_reason,
     ),
     Case(
@@ -235,7 +235,7 @@ CASES = [
         (_SCANNER_WHEEL, "_copy_out"),
         "carrier",
         _grown_copy,
-        code="over-cap",
+        code="over-cap/model-extract-size",
         payload=cap_reason,
     ),
     Case(
@@ -294,14 +294,21 @@ def test_a_detail_class_is_said_by_its_kind(
 _PARAMETERS = "src/pitloom/core/model_parameters.py"
 
 
-def _factory_case(function: str, trigger: Trigger, tag: str) -> Case:
+_FIELD_LIMIT = "over-cap/reader-field-limit"
+
+
+def _factory_case(
+    function: str, trigger: Trigger, tag: str, code: str = _FIELD_LIMIT
+) -> Case:
+    """A count over the cap: a model file's reader says the variant of its
+    setting, a Hub reading (no model file is read) the bare family."""
     return Case(
         "ParameterCountRejected",
         ("pitloom.core.model_parameters", "ParameterCountRejected"),
         (_PARAMETERS, function),
         "carrier",
         trigger,
-        code="over-cap",
+        code=code,
         payload=lambda exc: str(PARAMETER_COUNT_CAP.reason),
         made_in=(_PARAMETERS, "_over_cap"),
         tag=tag,
@@ -318,6 +325,7 @@ FACTORY_CASES = [
             ),
         ),
         "stated",
+        "over-cap",
     ),
     _factory_case(
         "tensor_elements",

@@ -24,7 +24,11 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.ai_model.gguf import read_gguf
-from pitloom.extract.remote.huggingface_field import _extract_datasets
+from pitloom.extract.remote._hub_claims import HubRepo
+from pitloom.extract.remote.huggingface_field import (
+    _extract_datasets,
+    _parse_info_tags,
+)
 from tests.extract.ai_model.gguf_builders import (
     STRING,
     UINT32,
@@ -37,6 +41,7 @@ from tests.extract.ai_model.gguf_builders import (
 pytestmark = pytest.mark.platform
 
 _PAGE = "https://huggingface.co/datasets/o/d"
+_REPO = "https://huggingface.co/o/m"
 _ENTRIES = [_PAGE, "o/d"]
 
 
@@ -72,13 +77,35 @@ def _found(model: AiModelMetadata) -> list[tuple[str, str | None]]:
 def test_each_route_names_and_locates_a_page_and_its_id_alike(
     tmp_path: Path,
 ) -> None:
-    card = _extract_datasets({"card_data": {"datasets": _ENTRIES}}, [], {}, "m")
+    card = _extract_datasets(
+        {"card_data": {"datasets": _ENTRIES}},
+        _parse_info_tags([]),
+        {},
+        HubRepo(_REPO),
+    )
+    enriched = _enriched(tmp_path, AiModelMetadata(name="m"))
     routes = {
         "hub-card": [(r.metadata.name, r.metadata.download_url) for r in card],
         "gguf": _found(_gguf(tmp_path, _ENTRIES)),
-        "enrich": _found(_enriched(tmp_path, AiModelMetadata(name="m"))),
+        "enrich": _found(enriched),
     }
     assert routes == dict.fromkeys(routes, [("o/d", _PAGE)])
+    # Each route records its own provenance: the Hub route in the claim
+    # form, the local card route in the older one.
+    located = (
+        f"Source: README.md | Kind: card | Location: #/datasets/0 | Container: {_REPO}"
+    )
+    says = " | Asserter: originator"
+    assert card[0].metadata.provenance == {
+        "name": f"{located}{says} | Method: parsed | Technique: url-path"
+        " | Basis: declared",
+        "download_url": f"{located}{says} | Basis: declared",
+    }
+    assert enriched.datasets[0].metadata.provenance == {
+        "name": "Source: README.md | Field: model card YAML (datasets)"
+        " | Method: hub_dataset_id",
+        "download_url": "Source: README.md | Method: yaml_frontmatter",
+    }
 
 
 def test_a_gguf_page_and_the_same_page_in_its_card_are_one_dataset(

@@ -116,7 +116,9 @@ def _content_type_methods(graph: list[Any]) -> dict[str, set[str]]:
                 _add_method(methods, element.get("spdxId"), how)
         elif element.get("type") == "Annotation":
             try:
-                recorded = json.loads(element.get("statement", ""))["fields"][
+                statement = json.loads(element.get("statement", ""))
+                # fields/2 keeps today's entries under "legacy".
+                recorded = (statement.get("legacy") or statement["fields"])[
                     "content_type"
                 ]
                 how = (

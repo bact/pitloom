@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,6 +22,16 @@ was released. Built in #651 and #652; ruled by the owner on 2026-12-03.
 Nothing here changes a ruling of this folder; where a 2026-12-03 ruling
 and an older one meet, the point is listed under "To reconcile" and is
 the code stage's to decide.
+
+**Since ruled (owner, 2026-12-04):** every point of "To reconcile" has
+a ruling in
+[reconcile-0-25-2.md](reconcile-0-25-2.md#the-rulings-owner-2026-12-04)
+(D1 to D11). Of the rulings of 2026-12-03 below: 2 is narrowed (`Rule`
+sits on a conclusion only, D2); 4 holds until a notice that is the whole
+file declares its id by itself (D8a); 6 is reversed (a dependency gets a
+concluded licence by default, D5); 7 is extended (the guess is never in
+the declared licence, and the setting has `only`, `or-later` and `none`,
+D1). Rulings 1, 3, 5 and 8 stand.
 
 ## What 0.25.2 built
 
@@ -187,3 +197,110 @@ Read from the PDF the repository cites
   `MIT`. A tag is the originator's `read` statement and probably belongs
   under `stated-in-file`; decide that, and whether the text beside it is
   read at all.
+
+## Built 2026-12-08: the claim model as code
+
+The claim model of this folder exists as code, **not yet changing any
+output**: no SBOM, message or option shows it. The readers of provenance
+know the claim form (679) and the writers of content facts build typed
+claims that print today's strings (PR 2.2,
+[wiring-step-2/typed-claims.md](wiring-step-2/typed-claims.md)). It is
+the reference for the spelling of every token; the owner's rulings of 2026-12-08 on names and
+structure are written into the pages.
+
+- `src/pitloom/core/claim/_vocab.py`: the closed vocabularies and the
+  constants every module shares (asserters, bases, method classes,
+  source kinds, change kinds, rules, outcomes, reasons).
+- `_records.py`: the frozen records (claim, source, change steps,
+  source outcome, conflict record, candidate, grade, stand-in).
+- `_techniques.py`: the technique registry, with the old `Method`
+  values each replaces.
+- `_reasons.py`: the reasons, their six classes (never recorded so
+  far; ruled 2026-12-09 to be written) and the catalogue-code table.
+- `_defaults.py`: default asserter, basis, method and licence slot.
+- `_check.py`, `_check_conflict.py`: the rules code can check, as
+  problem lists (a claim and an outcome; a conflict record).
+- `_problems.py`: the one problem record (code, rule, place) of the
+  checks and of the parser. Each problem code names a rule id
+  (`PROBLEM_CODES`); the ids are defined on no other page, so here, read
+  from `_problems.py`, `_check.py`, `_check_conflict.py` and
+  `_outcome.py` on `main` at c6f17f99 (the generated
+  [checks.md](generated/checks.md) lists each code with its id):
+
+  | Id | The rule as the code checks it |
+  | --- | --- |
+  | R1 | a value is in its closed list; a technique, a rule and a vocabulary word are kebab-case; a change kind is written once |
+  | R2 | no value in two vocabularies, nor a value that is a word of another's value (`SHARED_WORDS` let through) |
+  | R3 | the `Asserter`-`Basis` pair is allowed; `sbom-tool`'s `measured`, `detected` or `inferred` follows its method class |
+  | R4 | `measured`, `lower-bound` and `not-measured` are `sbom-tool`'s only; `sbom-tool` is never `declared` |
+  | R5 | no rule has this id in the code |
+  | R6 | a value got by `matched`, `derived` or `synthesized` is `sbom-tool`'s, not an `originator`'s or `other-party`'s; not checked for a source of kind `fragment`; the element's own licence text matched (not from a `linked-document`) stays the `originator`'s |
+  | R7 | `sbom-author` and `ai-agent` carry no method |
+  | R8 | a technique has a method, is registered, is of the method's class and is not a stand-in |
+  | R9 | `Tool` is written for `matched`, for `parsed` by `license-name`, and for a `respelled` or `expanded` change |
+  | R10 | `Source` and `Kind` are written, but a `synthesized` claim of `sbom-tool` may have no source; a `Location` of several keys names two or more |
+  | R11 | `lower-bound` carries a budget; `lower-bound` and `not-measured` carry no value |
+  | R12 | a reason only with `not-measured`, which needs a registered one; a source outcome is written, never `unavailable`, `used` without a reason, any other with a reason of its outcome |
+  | R13 | a change is not empty; `Written` neither for a change of `form` only nor for `matched` |
+  | R14 | a licence candidate sits in the slot its asserter and source kind give |
+  | R15 | the conflict record: slots, statuses, a rule or a no-claim reason, grades, candidates, record kind and schema |
+  | R16 | `Asserter` and `Basis` are always written; `Method: read` never is |
+
+  Beside them: `one-tool` (the claim's and the change's `Tool` agree) and
+  `grammar` (the shape of a claim string, a JSON record or a statement).
+- `_text.py`: `ClaimText`, the type that marks a string in the claim
+  form; `_fields.py`: the versions of a `fields` statement and its
+  reader.
+- `_string.py`: the claim string, its parser and the JSON record of a
+  claim.
+- `_legacy.py`, `_legacy_labels.py`, `_legacy_methods.py`: today's
+  values mapped to the model. Result: 107 legacy values across eight
+  areas, 94 mapped and 13 unmapped, all 13 source labels.
+- `__init__.py`: the public names; import from here.
+- `src/pitloom/extract/_license_claims.py`: the typed licence results
+  (statement, conclusion) as claims, source outcomes and a conflict
+  record.
+
+Still open:
+
+- `Expansion-<n>` holds the category only, because the typed result does
+  not carry the operand.
+- No string or JSON form for the conflict record, the source outcome and
+  the stand-in; so no written key for why nothing is concluded.
+- The six reason class names (`fault`, `limit`, `policy`, `denied`,
+  `reference`, `not-able`) are provisional.
+  Ruled since (owner, 2026-12-09, step 9 Q12): the class is written in
+  the SBOM (`reason_class`, `Reason-Class`), which reverses the ruling
+  of 2026-12-05; the names are ruled (step 9, Q17: `not-able` is named
+  `unable`), and so are the classes of `over-hub-fetch-limit`,
+  `address-refused` and `entry-unusable` (Q18). Not built. See
+  [reason.md](reason.md).
+- A rule for the wiring step: a `Source` label that is a path is written
+  project-relative in POSIX form, through
+  `pitloom.core.project.project_relative_or_fallback`, never absolute or
+  with backslashes, or the SBOM differs by operating system. Today
+  `_license_claims.statement_source` uses `statement.path` as given.
+- Not ruled: a licence a source names without declaring it, beside a
+  concluded compound expression that holds it (`MIT OR Apache-2.0`
+  stated, a tie of `MIT` and `JSON`). The adapter compares the candidate
+  with the whole concluded expression as spelt, so `MIT` is listed as
+  passed over though it is part of what is concluded; a deprecated id
+  beside its concluded variant is listed the same way. To settle before
+  the licence area is wired: compare with the members of the expression,
+  by canonical id.
+- Before wiring: the candidates passed over keep the order of the
+  statements given, so the caller sorts the statements by a stable key,
+  or the adapter sorts the candidates by source label and value; else
+  the record's order follows the listing order.
+- `_license_claims.py` is at the size limit: the next change moves the
+  conclusion and conflict part (from `_candidate` on) to
+  `_license_claims_conflict.py`, as `_check_conflict.py` does.
+- More in the step plan:
+  [wiring-step-2/content-facts.md](wiring-step-2/content-facts.md); the
+  content-fact writers in
+  [wiring-step-2/typed-claims.md](wiring-step-2/typed-claims.md).
+
+Ruled (owner, 2026-12-08): a licence a source names without declaring it
+is passed over also beside a concluded licence; a tie that a stated id
+breaks lists the tied licence that lost, with the file's reason
+`tie-unbroken`, and the one concluded is not listed as passed over.

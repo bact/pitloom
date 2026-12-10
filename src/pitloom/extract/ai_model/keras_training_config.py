@@ -24,8 +24,12 @@ from typing import Any, NamedTuple
 from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment
+from pitloom.core.model_keys import property_key
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
+from pitloom.extract.ai_model._content_claims import (
+    pointer_location,
+    record_model_claim,
+)
 from pitloom.extract.ai_model.hdf5_config import (
     TRAINING_CONFIG_FIELDS,
     ConfigProblem,
@@ -40,27 +44,47 @@ class TrainingLayout(NamedTuple):
     """Where a training config sits in its file, and what it may hold.
 
     Attributes:
-        where: The key path of the training config, as provenance and a
-            problem name it (``training_config`` in HDF5,
+        where: The key path of the training config, as a problem names it
+            (``training_config`` in HDF5,
             ``config.compile_config`` in ``.keras``).
         text_optimizer: Whether the optimiser may be a string, its
             identifier (``"adam"``), as Keras 3 keeps the one ``compile()``
             was given; else it is an object with a class name.
+        part: The part of the file that holds the training config, as a
+            claim's location names it (``/@training_config`` in HDF5, the
+            root attribute; ``config.json`` in ``.keras``).
+        under: The keys from the part's root to the training config (none
+            in HDF5; ``compile_config`` in ``.keras``).
     """
 
     where: str = "training_config"
     text_optimizer: bool = False
+    part: str = "/@training_config"
+    under: tuple[str, ...] = ()
+
+    def record(
+        self, provenance: dict[str, str], field: str, label: str, *keys: str
+    ) -> None:
+        """Record that *field* is read at *keys* of the training config of
+        the file *label*."""
+        location = pointer_location(self.part, *self.under, *keys)
+        record_model_claim(provenance, field, label, location)
 
 
 #: The layout of the ``training_config`` root attribute of an HDF5 model.
 HDF5_TRAINING_LAYOUT = TrainingLayout()
 #: The layout of the ``compile_config`` of a ``.keras`` archive.
-KERAS_COMPILE_LAYOUT = TrainingLayout("config.compile_config", text_optimizer=True)
+KERAS_COMPILE_LAYOUT = TrainingLayout(
+    "config.compile_config",
+    text_optimizer=True,
+    part="config.json",
+    under=("compile_config",),
+)
 
 
 def _read_optimizer(
     training_config: dict[str, Any],
-    source: str,
+    label: str,
     properties: dict[str, str],
     provenance: dict[str, str],
     layout: TrainingLayout,
@@ -79,17 +103,18 @@ def _read_optimizer(
     )
     part = f"{layout.where}.{opt_key}"
     value = training_config.get(opt_key)
+    keys: tuple[str, ...] = (opt_key,)
     if layout.text_optimizer and isinstance(value, str):
-        opt_class, field = value or None, part
+        opt_class = value or None
     elif layout.text_optimizer and value is not None and not isinstance(value, dict):
         raise ConfigShapeError(part, "is not an object or a string")
     else:
         optimizer = member_object(training_config, opt_key, part)
-        field = f"{part}.class_name"
-        opt_class = member_text(optimizer, "class_name", field)
+        keys = (opt_key, "class_name")
+        opt_class = member_text(optimizer, "class_name", f"{part}.class_name")
     if opt_class:
         properties["optimizer"] = opt_class
-        provenance["properties.optimizer"] = provenance_segment(source, "Field", field)
+        layout.record(provenance, property_key("optimizer"), label, *keys)
 
 
 def _collection_text(value: list[Any] | dict[str, Any]) -> str:
@@ -143,7 +168,7 @@ def _record_json_value(
 
 def parse_training_config_object(
     training_config: dict[str, Any],
-    source: str,
+    label: str,
     properties: dict[str, str],
     provenance: dict[str, str],
     natives: dict[str, Any] | None = None,
@@ -162,13 +187,14 @@ def parse_training_config_object(
     - ``optimizer_config.class_name`` (or ``optimizer.class_name``, or an
       ``optimizer`` string when the layout allows one)
       -> ``properties["optimizer"]`` (updated in-place)
-    - Per-field source paths -> ``provenance`` (updated in-place)
+    - Per-field claims, printed as today's entries -> ``provenance``
+      (updated in-place)
 
     Args:
         training_config: The parsed training config.
-        source: Provenance source string (e.g. ``"Source: model.h5"``).
+        label: The model file's name, as read.
         properties: Updated in-place with optimizer, loss, and metrics entries.
-        provenance: Updated in-place with per-field source descriptions.
+        provenance: Updated in-place with per-field entries.
         natives: Updated in-place with ``loss`` and ``metrics`` as read,
             when not a string, for
             :func:`pitloom.core.ai_metadata.source_metadata`.
@@ -185,7 +211,7 @@ def parse_training_config_object(
     # optimizer must not lose the loss and metrics.
     errors: list[ConfigShapeError] = []
     try:
-        _read_optimizer(training_config, source, properties, provenance, layout)
+        _read_optimizer(training_config, label, properties, provenance, layout)
         lost.remove("properties.optimizer")
     except ConfigShapeError as exc:
         errors.append(exc)
@@ -200,9 +226,7 @@ def parse_training_config_object(
             except ConfigShapeError as exc:
                 errors.append(exc)
                 continue
-            provenance[f"properties.{key}"] = provenance_segment(
-                source, "Field", f"{layout.where}.{key}"
-            )
+            layout.record(provenance, property_key(key), label, key)
         lost.remove(f"properties.{key}")
 
     if errors:
@@ -212,7 +236,7 @@ def parse_training_config_object(
 
 def parse_training_config(
     raw: str,
-    source: str,
+    label: str,
     properties: dict[str, str],
     provenance: dict[str, str],
     natives: dict[str, Any] | None = None,
@@ -230,5 +254,5 @@ def parse_training_config(
     except ConfigShapeError as exc:
         return ConfigProblem.of([exc], TRAINING_CONFIG_FIELDS)
     return parse_training_config_object(
-        training_config, source, properties, provenance, natives
+        training_config, label, properties, provenance, natives
     )

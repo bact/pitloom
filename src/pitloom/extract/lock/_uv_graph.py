@@ -23,10 +23,13 @@ from typing import Any
 from packaging.utils import canonicalize_name
 
 from pitloom.extract.lock.common import (
+    distinct_pins,
     find_first_present_key,
     is_same_version,
     is_usable_name,
     is_usable_version,
+    note_several_versions,
+    note_unusable_entry,
     warn_conflicting_versions,
     warn_malformed_entry_not_table,
     warn_missing_name,
@@ -136,6 +139,16 @@ def find_root_package(
     return None
 
 
+def _note_several(name: str, versions: list[object]) -> None:
+    """Note *name* as pinned at several *versions*
+    (:func:`~pitloom.extract.lock.common.note_several_versions`) when each
+    is text; an entry with no version, or one not text, notes nothing (no
+    record is built: whether an absent version is a candidate is open)."""
+    texts = [version for version in versions if isinstance(version, str)]
+    if len(texts) == len(versions):
+        note_several_versions(name, distinct_pins((name, v) for v in texts))
+
+
 def resolved_package_for_dependency(
     dep_ref: dict[str, Any],
     by_name: dict[str, list[dict[str, Any]]],
@@ -154,6 +167,7 @@ def resolved_package_for_dependency(
         return None
     if "version" in dep_ref:
         # An inline version means a different version per marker.
+        note_unusable_entry(name)
         say_lock_entry(
             log, REFERENCE_VERSION_LINE, file=_LOCK_NAME, package=name, said=said
         )
@@ -178,6 +192,7 @@ def resolved_package_for_dependency(
                 {"no version" if v is None else str(v) for v in versions},
                 said=said,
             )
+            _note_several(name, versions)
             return None
         # All candidates agree (PEP 440): duplicates collapse, as in the
         # sibling formats.

@@ -16,11 +16,20 @@ import logging
 from typing import Any
 
 from pitloom.core.document import UNKNOWN_NAME, stated_name
+from pitloom.core.placeholder_words import noted_version
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract._extract_utils import field_declared
-from pitloom.extract.project._optional_dependencies import add_optional_dependencies
-from pitloom.extract.project._pyproject_fields import PROJECT_DEPENDENCIES_ORIGIN
+from pitloom.extract.project._optional_dependencies import (
+    add_optional_dependencies,
+    extras_table,
+)
+from pitloom.extract.project._pyproject_fields import (
+    PROJECT_DEPENDENCIES_ORIGIN,
+    PROJECT_LICENSE_KEY,
+    pyproject_entry,
+    pyproject_licence_entry,
+)
 from pitloom.extract.project._pyproject_license import license_from_project_table
 from pitloom.extract.project._sdist_scan import PYPROJECT
 from pitloom.messages import emit
@@ -33,8 +42,11 @@ from pitloom.messages.metadata import (
 
 log = logging.getLogger(__name__)
 
-PYPROJECT_NAME_SOURCE = "Source: pyproject.toml | Field: project.name"
-_PYPROJECT_LICENSE_SOURCE = "Source: pyproject.toml | Field: project.license"
+
+def pyproject_name_entry(container: str) -> str:
+    """The entry of the name ``[project].name`` of the archive
+    *container*'s ``pyproject.toml`` states."""
+    return pyproject_entry("name", "project.name", container)
 
 
 def _warn_ignored(where: str, key: str, value: object, expected: str) -> None:
@@ -93,27 +105,30 @@ def _optional_dependencies_table(
 
 
 def metadata_from_pyproject(
-    data: Any, licence: dict[str, bytes], sdist_name: str
+    data: Any, licence: dict[str, bytes], sdist_name: str, container: str
 ) -> ProjectMetadata:
     """Fallback ProjectMetadata from a parsed ``pyproject.toml``; its
     licence as a directory reads it, a ``license.file`` from *licence*.
-    A warning names the member as *sdist_name*:``pyproject.toml``."""
+    A warning names the member as *sdist_name*:``pyproject.toml``; a claim
+    names the archive *container* (its name in the SBOM)."""
     where = f"{sdist_name}:{PYPROJECT}"
     proj = data.get("project", {}) if isinstance(data, dict) else {}
     if not isinstance(proj, dict):
         proj = {}
-    license_name, license_prov = license_from_project_table(proj, licence.get)
+    license_name, license_prov = license_from_project_table(
+        proj, licence.get, container
+    )
     dependencies = _base_dependencies(proj, where)
     name = stated_name(proj.get("name"))
     metadata = ProjectMetadata(
         name=name or UNKNOWN_NAME,
-        version=proj.get("version"),
         description=proj.get("description"),
         license_name=license_name,
         dependencies=dependencies or [],
     )
+    metadata.version = noted_version(metadata, proj.get("version"), PYPROJECT)
     if name:
-        metadata.provenance["name"] = PYPROJECT_NAME_SOURCE
+        metadata.provenance["name"] = pyproject_name_entry(container)
     if dependencies is not None:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     optional = _optional_dependencies_table(proj, where)
@@ -121,10 +136,14 @@ def metadata_from_pyproject(
         metadata,
         optional,
         declared=optional is not None,  # a non-table is ignored: not credited
-        own="pyproject.toml",
+        own=extras_table("pyproject.toml"),
     )
-    if license_prov or field_declared(proj, "license"):
-        metadata.provenance["license"] = license_prov or _PYPROJECT_LICENSE_SOURCE
+    if license_prov:
+        metadata.provenance["license"] = license_prov
+    elif field_declared(proj, "license"):
+        metadata.provenance["license"] = pyproject_licence_entry(
+            PROJECT_LICENSE_KEY, container
+        )
     _warn_dynamic_unresolved(proj, where)
     return metadata
 

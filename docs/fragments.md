@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -42,27 +42,37 @@ project's own, then the earlier fragment, by file name for `loom merge`),
 except that for equal SHA-256 the registry-pinned `spdxId` wins: the one whose
 namespace the most inputs (the project and fragments) use, since a minted
 id's namespace belongs to its one fragment. A tie keeps the earlier. An
-`Annotation` records each unification. A kept licence keeps its own `name`
+`Annotation` records each unification: a JSON statement of schema `https://bact.github.io/pitloom/provenance/unification/2` on the kept element, with `criterion` (why they are one), `unified` (the ids dropped) and `fragment` (the paths, as configured, of the fragments they came from), both lists sorted. The run records fold as [the run record](metadata-provenance-run-record.md#the-run-record) says: records equal in scope become one, a differing one stays with its scope, and an element from a fragment with no record gets no default. A run record is checked when its fragment is opened, and
+it reaches only the elements of that fragment. A record that is not well
+formed (an unknown key or setting, a wrong value, a forged default, an old
+plural key, no `scope`) is not adopted, and a `fields/2` statement with a key
+its schema lacks is unreadable (no entry is read from it); each gives a
+`WARNING:` with `[fragment-invalid/provenance]`. A valid record whose scope
+reaches none of its fragment's hashed files or models (an empty scope, or one
+naming only packages) is adopted but warned the same way. Every such line
+names the fragment's file (`FILE=`) before `ELEMENT=`. A kept licence keeps its own `name`
 and `comment`. Fields merge into the kept element: lists as a union,
 `ai_hyperparameter` and `ai_metric` entries by key (a missing value is
 filled, a differing one is dropped with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> key <entry-key> differs; kept <kept>, dropped <dropped> [fragment-conflict]`),
 a `comment` appended after `; `, or on a new line when either
-side's adjoining line is a `Metadata provenance:` line, and any other field
+side's adjoining line is a `Metadata provenance:` or `Metadata provenance/2:` line, and any other field
 keeps the kept element's value (an empty one takes the fragment's), with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> differs; kept <kept>, dropped <dropped> [fragment-conflict]`
 naming the dropped one. A value is cut to its first 120 characters in the line.
 
+An element can come from a fragment that holds its content facts in the older strings (`fields/1`) and from one that holds them as claims (`fields/2`). The merge keeps one form per element, without loss: the `fields/2` statement stays when it names every field the `fields/1` one names, its legacy entries equal them, and each of its claims states the same fact as the older entry of its field (the same source, and the older `Method` and `Evidence` words fit the claim); otherwise the first statement is kept and the merge says so (`[fragment-conflict]`). For a project's main package the claims are read through the new names (`author` for `authors`, `project_url.<label>` for `urls`) and labels (`PKG-INFO` in its archive for `sdist PKG-INFO`), and an older entry of a field Pitloom no longer writes (`readme`, `keywords`, `requires_python`) is not a loss. In the merged comment, an older entry goes only when a claim of its field states the same fact; an entry of a field Pitloom no longer writes goes from either line of the comment of an element two fragments hold, whichever holds the comment; a duplicate entry is kept once, and two different claims of one field both stay.
+
 A value Pitloom generated for the project's own AI model from its file's
 format, not read from it, is the other exception: the `description` of a
 CRFsuite model built from its labels, the `domain` of a fastText model, the
-outputs a format fixes (their provenance says `Method: generated_from_labels`
-or `derived_from_format`). A fragment's different value for that property
+outputs a format fixes (their claim's technique is `label-summary`
+or `format-implied`). A fragment's different value for that property
 replaces it, with one `INFO: Merge: ELEMENT=<spdx-id>: <property> generated from the model file replaced by a fragment's; kept <kept>, dropped <dropped> [generated-value-conflict]`,
 and the property's provenance is dropped, with what a fragment that restated
 the generated value says of it. A property whose provenance says it
 was not measured, and that a fragment now gives a value, drops that entry with
-one `INFO: Merge: ELEMENT=<spdx-id>: <property> now holds a value; dropped its not_measured provenance of <provenance-field> [generated-value-conflict]`. The first fragment that gives one wins; a later fragment's value
+one `INFO: Merge: ELEMENT=<spdx-id>: <property> now holds a value; dropped its not-measured provenance of <provenance-field> [generated-value-conflict]`. The first fragment that gives one wins; a later fragment's value
 conflicts with it as above. Either provenance form (`annotation`, `comment`,
 `both`) says a value was generated. The value is replaced, not merged: a
 generated `domain` is not unioned with the fragment's, and the text of the
@@ -79,8 +89,9 @@ and `1e2` differ), and an integer past Python's integer-conversion limit (4300
 digits by default) is not folded. This applies to a text property merged field
 by field, not to lists (items are compared as text), a comment (joined) or a
 model's name (a fragment's name that differs replaces it). The input/output
-text counts as generated when its `inputs` and `outputs` are; any other key in
-it (an intended use) is replaced with it. Every AI model of the project SBOM
+text counts as generated when the provenance of its JSON keys `input` and
+`output` (the provenance keys of the same names) says they are; any
+other key in it (an intended use) is replaced with it. Every AI model of the project SBOM
 with generated provenance is covered: in `loom merge` there is no base
 document, a model that `loom model` generated is an earlier fragment's, and
 the earlier file's value wins as for any other field.
@@ -219,10 +230,11 @@ loom fragment list --project-dir path/to/project
 ```
 
 Reads `[tool.pitloom.fragment]` from that directory's `pyproject.toml`
-(default: cwd) and prints one line per configured fragment:
+(default: cwd) and prints one line per configured fragment (`DESCRIBES` is
+the entry's `describes` label; the earlier key `role` is no longer read):
 
 ```text
-PATH=fragments/model.spdx3.json ROLE=ai_model REQUIRED=false EXISTS=true ELEMENTS=42 SHA256=match MODIFIED=2026-09-10T12:00:00+00:00 SAME_DOCUMENT=false
+PATH=fragments/model.spdx3.json DESCRIBES=ai_model REQUIRED=false EXISTS=true ELEMENTS=42 SHA256=match MODIFIED=2026-09-10T12:00:00+00:00 SAME_DOCUMENT=false
 ```
 
 `ELEMENTS` is the fragment's `@graph` entry count -- `0` for valid JSON

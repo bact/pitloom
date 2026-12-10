@@ -1,0 +1,203 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The rules of the claim model that code can check on a conflict record.
+
+:func:`conflict_problems` checks one
+:class:`~pitloom.core.claim._records.ConflictRecord`: each candidate with
+the facet rules of a claim, then its slot and why it was passed over, then
+the record's own keys. Problems are
+:class:`~pitloom.core.claim._problems.ClaimProblem` values in a fixed
+order, as in :mod:`pitloom.core.claim._check`; nothing is raised.
+
+Nothing Pitloom writes reads this module yet.
+
+See also: :mod:`pitloom.core.claim._check` (the rules of one claim, which
+this module applies to each candidate) and
+:mod:`pitloom.core.claim._conflict_json` (the record's JSON statement).
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+from pitloom.core.claim import _vocab as v
+from pitloom.core.claim._candidate_json import candidate_text
+from pitloom.core.claim._check import facet_problems, member_problems, rule_problems
+from pitloom.core.claim._defaults import licence_slot
+from pitloom.core.claim._problems import ClaimProblem, problem
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from pitloom.core.claim._records import Candidate, ConflictRecord
+
+__all__ = ["conflict_problems"]
+
+
+def _slots_of(field: str) -> tuple[str, ...]:
+    """The slot words of *field*: a licence's two, else the field name."""
+    if field == v.LICENSE_FIELD:
+        return (v.DECLARED_LICENSE_SLOT, v.CONCLUDED_LICENSE_SLOT)
+    return (field,)
+
+
+def _slot(record: ConflictRecord, candidate: Candidate) -> list[ClaimProblem]:
+    problems = member_problems("status", candidate.status, v.CANDIDATE_STATUSES)
+    if candidate.slot is None and candidate.status != v.PASSED_OVER:
+        problems.append(problem("slot-missing", "slot"))
+    if candidate.slot is not None and candidate.status == v.PASSED_OVER:
+        problems.append(problem("passed-over-with-slot", "slot"))
+    if record.field != v.LICENSE_FIELD and candidate.slot not in (None, record.field):
+        problems.append(problem("slot-not-of-field", "slot"))
+    if candidate.status == v.COEXISTING and candidate.slot != v.DECLARED_LICENSE_SLOT:
+        problems.append(problem("coexisting-wrong-slot", "slot"))
+    if candidate.status == v.SELECTED and candidate.slot == v.DECLARED_LICENSE_SLOT:
+        problems.append(problem("selected-in-declared-slot", "slot"))
+    if record.field == v.LICENSE_FIELD and candidate.slot is not None:
+        kind = None if candidate.source is None else candidate.source.kind
+        if candidate.slot != licence_slot(candidate.asserter, kind):
+            problems.append(problem("licence-slot-wrong", "slot"))
+    return problems
+
+
+def _why_passed(candidate: Candidate) -> list[ClaimProblem]:
+    rule, reason = candidate.rule, candidate.reason
+    problems: list[ClaimProblem] = []
+    if rule is not None and rule not in v.SELECTION_RULES:
+        problems.append(problem("rule-not-selection", "rule"))
+    if reason is not None and reason not in v.NAMING_NO_CLAIM_REASONS:
+        problems.append(problem("reason-not-naming", "reason"))
+    if (rule, reason) != (None, None) and candidate.status != v.PASSED_OVER:
+        problems.append(problem("why-not-passed-over", "status"))
+    if rule is not None and reason is not None:
+        problems.append(problem("rule-and-reason"))
+    return problems
+
+
+def _candidate(
+    record: ConflictRecord, index: int, candidate: Candidate
+) -> list[ClaimProblem]:
+    """The problems of *candidate*, each at its place under
+    ``candidate[<index>]``."""
+    prefix = f"candidate[{index}]"
+    return [
+        replace(found, place=f"{prefix}.{found.place}" if found.place else prefix)
+        for found in (
+            *facet_problems(candidate, candidate.tool),
+            *_slot(record, candidate),
+            *_why_passed(candidate),
+        )
+    ]
+
+
+def _repeated(places: Iterable[tuple[int, str | None]]) -> list[int]:
+    """Of *places*, ``(index, key)`` pairs, the index of the second place of
+    each key given more than once, in the order of the keys as strings
+    (a tie in the order the keys are first given)."""
+    indices: dict[str | None, list[int]] = {}
+    for index, key in places:
+        indices.setdefault(key, []).append(index)
+    ordered = sorted(indices.items(), key=lambda item: str(item[0]))
+    return [found[1] for _, found in ordered if len(found) > 1]
+
+
+def _selected(record: ConflictRecord) -> list[ClaimProblem]:
+    selected = [
+        (index, candidate.slot)
+        for index, candidate in enumerate(record.candidates)
+        if candidate.status == v.SELECTED
+    ]
+    problems = [
+        problem("selected-repeated", f"candidate[{index}].slot")
+        for index in _repeated(selected)
+    ]
+    if selected and record.no_conclusion is not None:
+        problems.append(problem("no-conclusion-with-selected", "no_conclusion"))
+    return problems
+
+
+def _rules(record: ConflictRecord) -> list[ClaimProblem]:
+    problems = [
+        found
+        for index, (_, rule) in enumerate(record.rules)
+        for found in rule_problems(rule, f"rule[{index}]")
+    ]
+    slots = enumerate(slot for slot, _ in record.rules)
+    problems.extend(
+        problem("rule-repeated", f"rule[{index}]") for index in _repeated(slots)
+    )
+    allowed = _slots_of(record.field)
+    for index, (slot, _) in enumerate(record.rules):
+        if slot not in allowed:
+            problems.append(problem("rule-slot-not-of-field", f"rule[{index}]"))
+    return problems
+
+
+def _grades(record: ConflictRecord) -> list[ClaimProblem]:
+    problems: list[ClaimProblem] = []
+    size = len(record.candidates)
+    seen: set[tuple[int, int]] = set()
+    for index, grade in enumerate(record.grades):
+        place = f"grade[{index}]"
+        first, second = grade.pair
+        key = (min(first, second), max(first, second))
+        if first == second or not (0 <= first < size and 0 <= second < size):
+            problems.append(problem("grade-pair-invalid", place))
+        elif key in seen:
+            problems.append(problem("grade-pair-repeated", place))
+        seen.add(key)
+        problems.extend(member_problems(place, grade.grade, v.GRADES))
+    return problems
+
+
+def _envelope(record: ConflictRecord) -> list[ClaimProblem]:
+    problems: list[ClaimProblem] = []
+    if len(record.candidates) < 2:
+        problems.append(problem("candidates-too-few", "candidate"))
+    seen: set[str] = set()
+    for index, candidate in enumerate(record.candidates):
+        written = candidate_text(record.field, candidate)
+        if written in seen:
+            problems.append(problem("candidate-repeated", f"candidate[{index}]"))
+        seen.add(written)
+    if record.no_conclusion not in (None, *v.NO_CONCLUSION_REASONS):
+        problems.append(problem("no-conclusion-unknown", "no_conclusion"))
+    if record.kind not in (None, v.CONFLICT_KIND):
+        problems.append(problem("record-kind-wrong", "kind"))
+    if record.schema not in (None, v.CONFLICT_SCHEMA):
+        problems.append(problem("record-schema-wrong", "schema"))
+    return problems
+
+
+def conflict_problems(record: ConflictRecord) -> tuple[ClaimProblem, ...]:
+    """The rules a conflict *record* breaks: per candidate (at its place
+    ``candidate[<n>]``, from 0) the facet rules of
+    :func:`~pitloom.core.claim._check.claim_problems`, its status and slot
+    (R15: a slot unless ``passed-over``, then none; the slot word of a
+    field with one slot is the field name), for a licence the slot of its
+    asserter (R14), and its selection rule or a no-claim reason that names
+    a licence (:data:`~pitloom.core.claim._vocab.NAMING_NO_CLAIM_REASONS`),
+    one at most and only when ``passed-over`` (R15); then at most one
+    ``selected`` per slot and no ``no_conclusion`` beside a ``selected``
+    candidate (a value concluded and "nothing concluded" contradict each
+    other), one rule per slot from the registries, each for a slot of the
+    field, the grades, and the record's own keys (R15: two candidates at
+    least, none written as another is, each such one after the first
+    reported: two that differ only by what the sanitiser changes are
+    one candidate to a reader, and have no one order). A place names a
+    key as the statement spells it (``no_conclusion``); ``rule[<n>]`` is
+    the *n*-th pair of :attr:`ConflictRecord.rules`."""
+    problems = [
+        found
+        for index, candidate in enumerate(record.candidates)
+        for found in _candidate(record, index, candidate)
+    ]
+    problems.extend(_selected(record))
+    problems.extend(_rules(record))
+    problems.extend(_grades(record))
+    problems.extend(_envelope(record))
+    return tuple(problems)

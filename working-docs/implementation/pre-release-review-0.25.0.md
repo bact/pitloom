@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -169,6 +169,16 @@ as before (no refusal). A retry as the one-part id was tried and dropped:
 it named the output file and the rewrite `INFO:` after an id the run then
 did not read. An id-shaped target that is a dangling symbolic
 link is a local path (`os.path.lexists`), so "is no local path" stays true.
+
+## Resolved since the 0.25.0 review
+
+Rechecked on `main` 2026-12-10 (read or run, as the known-bugs entry says).
+The other deferred findings are still open; each entry carries its recheck.
+
+| Id | Finding | Resolved by |
+| --- | --- | --- |
+| REG-7 | a test holds a literal combining accent | #657 (escapes in `tests/id_registry/test_registry_nfc.py`) |
+| deferred | the `credentials-unsafe/git-userinfo` summary says "an empty host" | no change found: the summary matches the code (an empty host is refused as this message, run on `main`); the entry is dropped |
 
 ## The full record
 

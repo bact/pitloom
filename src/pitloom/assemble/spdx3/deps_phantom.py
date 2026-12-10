@@ -4,20 +4,29 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Phantom-dependency package and relationship creation for SPDX 3 SBOM
-documents.
+documents, and their provenance (:func:`bundled_library_entries`).
 
 See also: :mod:`pitloom.assemble.spdx3.deps` for declared dependencies.
 """
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Collection, Sequence
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._dep_scope import REQUIRED_EDGE
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
+from pitloom.core import claim as cm
+from pitloom.core.claim.technique_names import (
+    TECHNIQUE_BUNDLED_LIBRARY,
+    TECHNIQUE_FILE_NAME_STEM,
+    TECHNIQUE_LIBRARY_FILE_SUFFIX,
+)
+from pitloom.core.dependency_claims import DEPENDENCY, PRIMARY_PURPOSE
 from pitloom.core.file_hash import HexDigests
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.project import PhantomDependency
 from pitloom.core.provenance import ProvenanceConfig
@@ -28,7 +37,38 @@ from pitloom.export.spdx3_json import (
 )
 from pitloom.extract.copyright_notices import COPYRIGHT_NOASSERTION
 
-__all__ = ["add_phantom_dependencies"]
+__all__ = ["add_phantom_dependencies", "bundled_library_entries"]
+
+
+def bundled_library_entries(dep: PhantomDependency) -> dict[str, str]:
+    """The provenance entries of the bundled library *dep*, each naming its
+    file (kind ``artifact-name``), ``sbom-tool``, ``synthesized``,
+    ``inferred``: its ``name`` made from the file name (``file-name-stem``);
+    its ``primary_purpose`` (``library``) told by the file name's suffix
+    (``library-file-suffix``); and its ``dependency``
+    (``bundled-library``) only when it was found in a vendoring tool's
+    directory."""
+    found = cm.Claim(
+        field="name",
+        source=cm.SourceRef(label=dep.file_path, kind=cm.KIND_ARTIFACT_NAME),
+        asserter=cm.SBOM_TOOL,
+        method=cm.SYNTHESIZED,
+        technique=TECHNIQUE_FILE_NAME_STEM,
+        basis=cm.INFERRED,
+    )
+    purpose = dataclasses.replace(
+        found, field=PRIMARY_PURPOSE, technique=TECHNIQUE_LIBRARY_FILE_SUFFIX
+    )
+    entries: dict[str, str] = {
+        "name": claims_entry(found),
+        PRIMARY_PURPOSE: claims_entry(purpose),
+    }
+    if dep.vendored:
+        edge = dataclasses.replace(
+            found, field=DEPENDENCY, technique=TECHNIQUE_BUNDLED_LIBRARY
+        )
+        entries[DEPENDENCY] = claims_entry(edge)
+    return entries
 
 
 def _add_relationship(
@@ -73,8 +113,6 @@ def add_phantom_dependencies(
             exporter.registry_non_readers.add(require_spdx_id(dep_package))
         if dep.version:
             dep_package.software_packageVersion = dep.version
-        else:
-            dep_package.software_packageVersion = "unknown"
 
         dep_package.software_primaryPurpose = spdx3.software_SoftwarePurpose.library
         dep_package.software_copyrightText = COPYRIGHT_NOASSERTION
@@ -87,9 +125,7 @@ def add_phantom_dependencies(
         exporter.add_package(dep_package)
         emit_provenance(
             subject=dep_package,
-            provenance={
-                "package": "Phantom dependency bundled in distribution artifact"
-            },
+            provenance=bundled_library_entries(dep),
             creation_info=creation_info,
             doc_name=doc_name,
             doc_uuid=doc_uuid,

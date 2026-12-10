@@ -73,7 +73,7 @@ def test_an_unparsed_name_forges_no_provenance_segment() -> None:
     name = _parse_dep_name("| Evidence: not_measured")
     assert "|" in name
     source = deps_mod.package_provenance_source("PyPI JSON API", name)
-    assert source == "Source: PyPI JSON API | Package: / Evidence: not_measured"
+    assert source == ("Source: PyPI JSON API | Package: \\u007c Evidence: not_measured")
     assert "evidence" not in parse_provenance_value(source)
     assert _parse_dep_name("numpy==1.24.0") == "numpy"
     assert _parse_dep_name("click") == "click"
@@ -97,7 +97,7 @@ def test_resolve_version_ignores_marker_equality() -> None:
 def test_resolve_version_extracts_real_pin() -> None:
     version, note = _resolve_version("not-installed-xyz", "not-installed-xyz==2.5.0")
     assert version == "2.5.0"
-    assert note is None
+    assert note == "pin"
 
 
 def test_resolve_version_multi_clause_no_pin_is_unknown() -> None:
@@ -110,7 +110,7 @@ def test_resolve_version_extracts_arbitrary_equality_pin() -> None:
     '==' pins."""
     version, note = _resolve_version("not-installed-xyz", "not-installed-xyz===1.0")
     assert version == "1.0"
-    assert note is None
+    assert note == "pin"
 
 
 def test_resolve_version_falls_back_to_naive_split_for_unparseable_dep() -> None:
@@ -121,13 +121,13 @@ def test_resolve_version_falls_back_to_naive_split_for_unparseable_dep() -> None
     # not being able to parse it doesn't mean a version can't be recovered.
     version, note = _resolve_version("not installed", "not installed==2.0")
     assert version == "2.0"
-    assert note is None
+    assert note == "pin"
 
     version_arb, note_arb = _resolve_version(
         "not installed", "not installed===2021.01.01-legacy"
     )
     assert version_arb == "2021.01.01-legacy"
-    assert note_arb is None
+    assert note_arb == "pin"
 
 
 def test_resolve_version_exact_pin_wins_over_mismatched_installed_version(
@@ -143,7 +143,7 @@ def test_resolve_version_exact_pin_wins_over_mismatched_installed_version(
     version, note = _resolve_version("idna", "idna==3.7")
 
     assert version == "3.7"
-    assert note is None
+    assert note == "pin"
 
 
 def test_resolve_version_falls_back_to_installed_when_unpinned(
@@ -156,7 +156,7 @@ def test_resolve_version_falls_back_to_installed_when_unpinned(
     version, note = _resolve_version("requests", "requests>=2.0")
 
     assert version == "2.32.0"
-    assert note == "Version resolved: Build-time environment (importlib.metadata)"
+    assert note == "environment"
 
 
 def test_resolve_version_uses_locked_version_over_installed_when_unpinned(
@@ -177,7 +177,7 @@ def test_resolve_version_uses_locked_version_over_installed_when_unpinned(
     )
 
     assert version == "2.31.0"
-    assert note == "Version resolved: Project lock file"
+    assert note == "lock"
 
 
 def test_resolve_version_warns_when_locked_version_violates_declared_constraint(
@@ -191,7 +191,7 @@ def test_resolve_version_warns_when_locked_version_violates_declared_constraint(
         )
 
     assert version == "2.31.0"
-    assert note == "Version resolved: Project lock file"
+    assert note == "lock"
     assert "locked version does not satisfy the declared constraint" in caplog.text
     assert "requests<2.0" in caplog.text
 
@@ -208,7 +208,7 @@ def test_resolve_version_exact_pin_wins_over_conflicting_locked_version(
         )
 
     assert version == "2.30.0"
-    assert note is None
+    assert note == "pin"
     assert "kept the declared '2.30.0'" in caplog.text
     assert "'2.31.0'" in caplog.text
 
@@ -224,5 +224,5 @@ def test_resolve_version_exact_pin_matching_locked_version_emits_no_warning(
         )
 
     assert version == "2.30.0"
-    assert note is None
+    assert note == "pin"
     assert "lock and declared exact pin disagree" not in caplog.text

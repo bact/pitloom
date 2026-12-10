@@ -40,12 +40,14 @@ See also: :mod:`pitloom.extract.ai_model.gguf` (the reader) and
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, NamedTuple
 
-from pitloom.core.ai_metadata import model_cap
+from pitloom.core import claim as cm
+from pitloom.core.claim.technique_names import TECHNIQUE_IDENTIFIER_COMPOSITION
 from pitloom.core.dataset_merge import merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.dataset_names import (
@@ -56,12 +58,21 @@ from pitloom.core.dataset_names import (
     distinct_datasets,
 )
 from pitloom.core.hub_dataset_id import (
-    HUB_DATASET_ID_METHOD,
     HUB_DATASETS_PREFIX,
     hub_dataset_page,
     is_hub_dataset_id,
 )
-from pitloom.core.provenance import provenance_segment
+from pitloom.core.legacy_entry import (
+    record_claim,
+)
+from pitloom.core.model_keys import DATASET_KEY
+from pitloom.extract.ai_model._content_claims import (
+    cut_claim,
+    keys_location,
+    model_claim,
+    reader_entry,
+    record_model_claim,
+)
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.extract.dataset.values import stated_url
 from pitloom.messages.datasets import DatasetModel
@@ -75,8 +86,6 @@ DATASETS_KEY = "general.datasets"
 DATASET_COUNT_KEY = "general.dataset.count"
 #: The prefix of a numbered entry's keys: ``general.dataset.<id>.<field>``.
 _ENTRY_PREFIX = "general.dataset."
-#: How the provenance names the numbered entries as one field.
-_NUMBERED_FIELD = _ENTRY_PREFIX + "<id>.*"
 
 #: The most datasets read from one GGUF file, as for a model card.
 GGUF_DATASETS_CAP = Cap(MAX_CARD_DATASETS, "dataset", "GGUF-datasets")
@@ -131,29 +140,57 @@ def _gguf_py_id(repo_url: str, name: str | None) -> GgufPyId | None:
     return GgufPyId(match[1], match[2])
 
 
-def _hub_entry(hub_id: str, page: str | None, url_field: str) -> DatasetMetadata:
-    """The dataset Hub id *hub_id* names, from a ``repo_url`` cited as
-    *url_field*: located at its dataset *page* when that is the URL stated,
-    else at the page derived from the id."""
-    derived = provenance_segment(url_field, "Method", HUB_DATASET_ID_METHOD)
-    return DatasetMetadata(
-        name=hub_id,
-        download_url=page or HUB_DATASETS_PREFIX + hub_id,
-        provenance={"name": derived, "download_url": url_field if page else derived},
+def _read(
+    meta: DatasetMetadata, field: str, label: str, key: str, read: list[str]
+) -> None:
+    """Record on *meta* that *field* is read at *key* of the file *label*,
+    and add *key* to the keys *read*."""
+    record_model_claim(meta.provenance, field, label, key)
+    read.append(key)
+
+
+def _hub_entry(
+    hub_id: str, page: str | None, label: str, url_key: str
+) -> DatasetMetadata:
+    """The dataset Hub id *hub_id* names, from the URL at *url_key* of the
+    file *label*: named by the id picked out of that URL (``parsed``,
+    ``url-path``); located at its dataset *page* when that is the URL
+    stated (read), else at the page built from the id (``synthesized``,
+    ``identifier-composition``, no ``Written``: owner, 2026-12-09, Q-d of
+    wiring step 3)."""
+    meta = DatasetMetadata(
+        name=hub_id, download_url=page or HUB_DATASETS_PREFIX + hub_id
     )
+    named = model_claim("name", label, url_key)
+    named = dataclasses.replace(
+        named, method=cm.PARSED, technique=cm.TECHNIQUE_URL_PATH
+    )
+    record_claim(meta.provenance, named)
+    located = model_claim("download_url", label, url_key)
+    if page:
+        record_claim(meta.provenance, located)
+    else:
+        composed = dataclasses.replace(
+            located,
+            asserter=cm.SBOM_TOOL,
+            method=cm.SYNTHESIZED,
+            technique=TECHNIQUE_IDENTIFIER_COMPOSITION,
+            basis=cm.INFERRED,
+        )
+        record_claim(meta.provenance, composed)
+    return meta
 
 
 def _named_entry(
-    fields: Mapping[str, Any], index: int, source: str, file_name: str
+    fields: Mapping[str, Any], index: int, file_name: str, read: list[str]
 ) -> tuple[DatasetMetadata | None, GgufPyId | None]:
     """Entry *index* named and placed, and the Hub id ``gguf-py`` wrote it
     from (``None`` otherwise): by the Hub id of a dataset-page ``repo_url``
     or of one ``gguf-py`` wrote from an ``owner/name`` id, else by its
     ``name`` (then ``repo_url``, its download location); no dataset
-    (silently) when it states neither."""
+    (silently) when it states neither. The keys used join *read*."""
     url_key = _entry_key(index, "repo_url")
     repo_url = stated_url(fields.get(url_key), file_name, url_key)
-    url_field = provenance_segment(source, "Field", url_key)
     name_key = _entry_key(index, "name")
     name = stated_text(fields.get(name_key))
     if repo_url is None:
@@ -162,21 +199,23 @@ def _named_entry(
         written = _gguf_py_id(repo_url, name)
         page_id = hub_dataset_page(repo_url)
         if page_id is not None:
-            return _hub_entry(page_id, repo_url, url_field), written
+            read.append(url_key)
+            return _hub_entry(page_id, repo_url, file_name, url_key), written
         if written is not None and is_hub_dataset_id(hub_id := "/".join(written)):
-            return _hub_entry(hub_id, None, url_field), written
+            # The stated name is read too: it shows gguf-py wrote the URL.
+            read.extend((url_key, name_key))
+            return _hub_entry(hub_id, None, file_name, url_key), written
     if name is not None:
-        meta = DatasetMetadata(
-            name=name,
-            provenance={"name": provenance_segment(source, "Field", name_key)},
-        )
+        meta = DatasetMetadata(name=name)
+        _read(meta, "name", file_name, name_key, read)
     elif repo_url is not None:
-        meta = DatasetMetadata(name=repo_url, provenance={"name": url_field})
+        meta = DatasetMetadata(name=repo_url)
+        _read(meta, "name", file_name, url_key, read)
     else:
         return None, None
     if repo_url:
         meta.download_url = repo_url
-        meta.provenance["download_url"] = url_field
+        _read(meta, "download_url", file_name, url_key, read)
     return meta, written
 
 
@@ -193,12 +232,12 @@ def _made_up(key: str, text: str, written: GgufPyId | None) -> bool:
 
 
 def _numbered_entry(
-    fields: Mapping[str, Any], index: int, source: str, file_name: str
+    fields: Mapping[str, Any], index: int, file_name: str, read: list[str]
 ) -> DatasetMetadata | None:
     """The dataset of entry *index*, its name and location as
     :func:`_named_entry` gives them and its other stated fields; ``None``
-    (silently) when it names none."""
-    meta, written = _named_entry(fields, index, source, file_name)
+    (silently) when it names none. The keys used join *read*."""
+    meta, written = _named_entry(fields, index, file_name, read)
     if meta is None:
         return None
     for attr, keys in _ENTRY_FIELDS:
@@ -207,9 +246,7 @@ def _numbered_entry(
             text = stated_text(value, scalar=attr == "version")
             if text and not _made_up(key, text, written):
                 setattr(meta, attr, text)
-                meta.provenance[attr] = provenance_segment(
-                    source, "Field", _entry_key(index, key)
-                )
+                _read(meta, attr, file_name, _entry_key(index, key), read)
                 break
     return meta
 
@@ -230,21 +267,22 @@ def _listed_names(listed: Sequence[str] | None) -> Iterator[str]:
         yield from listed
 
 
-def _listed_entry(text: str, source: str, file_name: str) -> DatasetMetadata:
+def _listed_entry(text: str, file_name: str) -> DatasetMetadata:
     """The dataset a ``general.datasets`` element *text* (stripped) names;
     a link is also its download location, and a Hub dataset page names the
     dataset by its Hub id."""
-    entry = provenance_segment(source, "Field", DATASETS_KEY)
     url = None
     if text.lower().startswith(("https://", "http://")):
         url = stated_url(text, file_name, DATASETS_KEY)
     hub_id = hub_dataset_page(url) if url else None
     if hub_id is not None:
-        return _hub_entry(hub_id, url, entry)
-    meta = DatasetMetadata(name=text, provenance={"name": entry})
+        return _hub_entry(hub_id, url, file_name, DATASETS_KEY)
+    read: list[str] = []
+    meta = DatasetMetadata(name=text)
+    _read(meta, "name", file_name, DATASETS_KEY, read)
     if url:
         meta.download_url = url
-        meta.provenance["download_url"] = entry
+        _read(meta, "download_url", file_name, DATASETS_KEY, read)
     return meta
 
 
@@ -253,19 +291,22 @@ def _trained_on(meta: DatasetMetadata, said: set[str] | None) -> DatasetReferenc
     conflict the reader *said* (``None``: none), so the assembler does not
     say them again."""
     return DatasetReference(
-        role="trainedOn", metadata=meta, said_conflicts=frozenset(said or ())
+        relationship_type="trainedOn",
+        metadata=meta,
+        said_conflicts=frozenset(said or ()),
     )
 
 
 def read_gguf_datasets(
     fields: Mapping[str, Any],
     listed: Sequence[str] | None,
-    source: str,
     where: str,
     file_name: str,
 ) -> tuple[list[DatasetReference], str | None]:
     """The ``trainedOn`` datasets of a GGUF file, and the provenance of the
-    model's ``datasets`` field (``None`` with none).
+    model's ``datasets`` field, keyed ``dataset`` (``None`` with none): one
+    claim, read at the keys the datasets kept were read from (one key a
+    string, several a list).
 
     The numbered entries come first, then the ``general.datasets``
     elements; each dataset once by its first spelling, the name and version
@@ -288,15 +329,14 @@ def read_gguf_datasets(
             :func:`~pitloom.extract.ai_model.gguf.read_gguf` reads them.
         listed: The elements of the ``general.datasets`` array of strings,
             or ``None`` when the file has none.
-        source: The ``Source: <file name>`` part of the provenance.
         where: The model's path, for the over-cap warning.
-        file_name: The model's file name, naming it in a URL or a conflict
-            warning (a model scan names it by its stable path).
+        file_name: The model's file name, the source of every claim and
+            naming it in a URL or a conflict warning (a model scan names it
+            by its stable path).
     """
     found: dict[DatasetIdentity, DatasetMetadata] = {}
-    # The field each dataset came from, so the provenance names only the
-    # fields of the datasets kept.
-    origin: dict[DatasetIdentity, str] = {}
+    # The keys each kept dataset was read from, its later spellings too.
+    keys: dict[DatasetIdentity, list[str]] = {}
     # The fields said to conflict, per dataset name: the line names no
     # version, so two releases share one memo.
     warned: dict[str, set[str]] = {}
@@ -305,8 +345,9 @@ def read_gguf_datasets(
     # element, which states none, is another spelling of that entry.
     first_version: dict[str, str | None] = {}
 
-    def keep(meta: DatasetMetadata, version: str | None, field: str) -> None:
+    def keep(meta: DatasetMetadata, version: str | None, read: list[str]) -> None:
         identity = dataset_identity(meta.name, version)
+        keys.setdefault(identity, []).extend(read)
         if identity in found:
             merge_dataset_into(
                 found[identity],
@@ -317,31 +358,41 @@ def read_gguf_datasets(
             )
         else:
             found[identity] = meta
-            origin[identity] = field
 
     def entries() -> Iterator[tuple[str, str | None]]:
         for index in range(_entry_count(fields)):
-            meta = _numbered_entry(fields, index, source, file_name)
+            read: list[str] = []
+            meta = _numbered_entry(fields, index, file_name, read)
             if meta is not None:
                 first_version.setdefault(dataset_key(meta.name), meta.version)
-                keep(meta, meta.version, _NUMBERED_FIELD)
+                keep(meta, meta.version, read)
                 yield meta.name, meta.version
         named: dict[str, tuple[str, str | None]] = {}  # element text -> entry
         for listed_text in _listed_names(listed):
             text = listed_text.strip()
             if text and text not in named:
-                meta = _listed_entry(text, source, file_name)
+                meta = _listed_entry(text, file_name)
                 version = first_version.get(dataset_key(meta.name))
                 named[text] = (meta.name, version)
-                keep(meta, version, DATASETS_KEY)
+                keep(meta, version, [DATASETS_KEY])
             yield named.get(text, (text, None))
+        whole.append(True)
 
-    cap = model_cap(GGUF_DATASETS_CAP, "gguf")
-    kept = [
-        dataset_identity(*entry) for entry in distinct_datasets(entries(), cap, where)
-    ]
+    whole: list[bool] = []  # set once every entry was offered: none cut
+    # On this reader's logger, the model not named: a scan names it.
+    distinct = distinct_datasets(entries(), GGUF_DATASETS_CAP, where, log)
+    kept = [dataset_identity(*entry) for entry in distinct]
     if not kept:
         return [], None
     datasets = [_trained_on(found[i], warned.get(i[0])) for i in kept]
-    used = dict.fromkeys(origin[i] for i in kept)
-    return datasets, provenance_segment(source, "Field", ", ".join(used))
+    read = list(dict.fromkeys(k for i in kept for k in keys[i]))
+    return datasets, _datasets_entry(file_name, read, cut=not whole)
+
+
+def _datasets_entry(label: str, read: list[str], *, cut: bool) -> str:
+    """The entry of the model's ``datasets``, read at the keys *read* of
+    the file *label* (one claim; several keys a list,
+    :func:`~pitloom.extract.ai_model._content_claims.reader_entry`);
+    *cut*: only the first datasets are kept (``Change: cut``)."""
+    claim = model_claim(DATASET_KEY, label, keys_location(read))
+    return reader_entry(cut_claim(claim) if cut else claim)

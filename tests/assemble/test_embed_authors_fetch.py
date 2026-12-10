@@ -3,10 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""``content_type_method`` decides whether the remote authors file is fetched.
+"""``content_type_detector`` decides whether the remote authors file is fetched.
 
 A dependency whose author is "and others (see AUTHORS.txt)" has its authors
-file fetched from the repository host, unless ``content_type_method`` is
+file fetched from the repository host, unless ``content_type_detector`` is
 ``extension`` (stdlib-only, no detector needing the content) or the run is
 offline. The method
 reaches that decision only through the assembler, so a surface that drops it
@@ -28,7 +28,7 @@ from urllib.error import URLError
 
 import pytest
 
-from pitloom.assemble.spdx3 import deps_originator
+from pitloom.assemble.spdx3._deps_authors_file import resolve_remote_authors_file
 from tests.assemble.conftest import _FakeMetadata
 from tests.assemble.embed_surfaces_shared import RUNNERS, config_toml
 
@@ -49,15 +49,13 @@ class _Response:
         return b"Jane Doe\n"
 
 
-# The memoised fetch has no public reset.
-# pylint: disable=protected-access
 @pytest.fixture(autouse=True)
 def _fresh_authors_cache() -> Iterator[None]:
     """The fetch is memoised per process: a hit from an earlier test would
     hide a fetch that should have happened."""
-    deps_originator._resolve_remote_authors_file.cache_clear()
+    resolve_remote_authors_file.cache_clear()
     yield
-    deps_originator._resolve_remote_authors_file.cache_clear()
+    resolve_remote_authors_file.cache_clear()
 
 
 @pytest.fixture(name="requests")
@@ -103,7 +101,7 @@ _CASES = [
 
 @pytest.mark.parametrize("surface", sorted(RUNNERS))
 @pytest.mark.parametrize("case", _CASES)
-def test_authors_file_fetch_follows_content_type_method(
+def test_authors_file_fetch_follows_content_type_detector(
     surface: str,
     case: tuple[str | None, str | None, int],
     tmp_path: Path,

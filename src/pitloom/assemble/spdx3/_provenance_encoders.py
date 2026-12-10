@@ -11,6 +11,8 @@ emission, and :func:`pitloom.core.provenance.parse_provenance_value`.
 
 from __future__ import annotations
 
+import copy
+from collections.abc import Sequence
 from typing import Any, NamedTuple, Protocol, runtime_checkable
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -18,12 +20,33 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._display_text import COMMENT, StatementEscapes
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim import (
+    DECLARED,
+    FIELDS_KIND,
+    FIELDS_SCHEMA_V2,
+    KIND_BUILD_BACKEND,
+    KIND_CARD,
+    KIND_MANIFEST,
+    KIND_REPOSITORY,
+    ORIGINATOR,
+    SOURCE_OUTCOME_KEY,
+    STAND_IN_MAP,
+    Claim,
+    ClaimText,
+    SourceOutcome,
+    claim_record,
+    location_text,
+    outcome_string,
+    parse_claim_string,
+)
+from pitloom.core.claim.entry import ClaimEntry, StandInText, entry_claims
 from pitloom.core.evidence import EVIDENCE_KEY
 from pitloom.core.internal_error import InternalError
-from pitloom.core.provenance import parse_provenance_value
+from pitloom.core.provenance import parse_provenance_value, provenance_record
 from pitloom.core.untrusted_text import (
     escape_display_controls,
     escape_display_controls_in_json,
+    escape_lone_surrogates_in,
     holds_display_escape,
 )
 from pitloom.export.spdx3_json import require_spdx_id
@@ -39,6 +62,17 @@ TRANSPARENT_SOURCES: frozenset[str] = frozenset(
         "sdist pkg-info",
         "hugging face hub",
     }
+)
+
+#: The source kinds of a transparent, re-readable source: a claim of one
+#: of them that says nothing but where its value was stated is dropped at
+#: the ``minimal`` detail (the kind does the work of the labels above for
+#: the claim form; a label of that set still counts for an area not yet
+#: flipped): a manifest, a build backend's reading of it, a repository's
+#: card and its files. Not ``registry``: what a registry's API answers is
+#: kept.
+TRANSPARENT_KINDS: frozenset[str] = frozenset(
+    {KIND_MANIFEST, KIND_BUILD_BACKEND, KIND_CARD, KIND_REPOSITORY}
 )
 
 #: A dependency's installed copy, read for a project SBOM: a record of the
@@ -77,37 +111,71 @@ def display_statement(statement: dict[str, Any]) -> DisplayStatement:
     only. Two keys of one object that escape to the same text are one
     entry, the later in key order (that function's rule).
 
-    For a ``fields`` provenance statement and an enrichment statement
-    only. Never the artifact-metadata statement, which keeps the text as
-    read (it is what undoes this escape), nor a statement naming elements
-    by ``spdxId``."""
-    text = canonical_json(statement)
+    For a ``fields`` provenance statement, an enrichment statement and a
+    conflict record only. Never the artifact-metadata statement, which
+    keeps the text as read (it is what undoes this escape), nor a
+    statement naming elements by an ``spdxId`` a fragment gave (a
+    unification statement): such an id may hold a control, and must stay
+    as the fragment spells it. The escape walks every string, a conflict
+    record's ``ref`` too: that is an id the build minted
+    (:func:`~pitloom.core.models.generate_spdx_id`, its controls
+    percent-encoded) or an SPDX individual's IRI, so it holds no control
+    character and nothing changes.
+
+    A lone surrogate, which no UTF-8 text can hold, is written as text
+    first (:func:`~pitloom.core.untrusted_text.escape_lone_surrogates_in`,
+    on a copy: *statement* is the caller's)."""
+    held, _ = escape_lone_surrogates_in(copy.deepcopy(statement))
+    text = canonical_json(held)
     shown = escape_display_controls_in_json(text)
     return DisplayStatement(shown, shown != text)
 
 
-def provenance_escaped(provenance: dict[str, str]) -> bool:
-    """Whether a source string of *provenance* holds a control escaped
-    when it was built (a file or key name,
-    :func:`~pitloom.core.provenance.sanitize_provenance_text`): the escape
-    a later display pass cannot see, since it finds nothing to change. The
-    one test for the statement and the comment written from it
+def provenance_escaped(
+    provenance: dict[str, str], outcomes: Sequence[SourceOutcome] = ()
+) -> bool:
+    """Whether a source string of *provenance*, or the string of one of
+    *outcomes*, holds a control escaped when it was built (a file or key
+    name, :func:`~pitloom.core.provenance.sanitize_provenance_text`): the
+    escape a later display pass cannot see, since it finds nothing to
+    change. The one test for the statement and the comment written from it
     (:func:`~pitloom.core.untrusted_text.holds_display_escape`)."""
-    return any(holds_display_escape(source) for source in provenance.values())
+    texts = [*provenance.values(), *map(outcome_string, outcomes)]
+    return any(holds_display_escape(text) for text in texts)
+
+
+def comment_provenance(provenance: dict[str, str]) -> dict[str, str]:
+    """The entries of *provenance* the comment form writes: every entry of
+    today's form and every stand-in mark, and of the claim strings only
+    those the ``minimal`` rule keeps (:func:`_claim_is_high_signal`), at
+    every detail level: the
+    ``Metadata provenance/2:`` line is the short form, the Annotation holds
+    the full record."""
+    return {
+        field: src
+        for field, src in provenance.items()
+        if not isinstance(src, ClaimText) or _claim_is_high_signal(src)
+    }
 
 
 def write_provenance_comment(
-    subject: spdx3.Element, provenance: dict[str, str], escapes: StatementEscapes | None
+    subject: spdx3.Element,
+    provenance: dict[str, str],
+    escapes: StatementEscapes | None,
+    outcomes: Sequence[SourceOutcome] = (),
 ) -> None:
-    """Add *provenance* to *subject*'s comment as its provenance line
-    (:func:`~pitloom.assemble.spdx3._provenance_comment.build_provenance_comment`),
-    when it gives one, and note in *escapes* (``None``: nowhere) a comment
-    written from provenance that held an escape (:func:`provenance_escaped`)."""
-    comment = build_provenance_comment(provenance)
+    """Add *provenance* and the source *outcomes* to *subject*'s comment as
+    its provenance lines
+    (:func:`~pitloom.assemble.spdx3._provenance_comment.build_provenance_comment`
+    of :func:`comment_provenance`, every outcome kept), when they give one,
+    and note in *escapes* (``None``: nowhere) a comment written from
+    provenance that held an escape (:func:`provenance_escaped`)."""
+    provenance = comment_provenance(provenance)
+    comment = build_provenance_comment(provenance, outcomes)
     if not comment:
         return
     subject.comment = f"{subject.comment}\n{comment}" if subject.comment else comment
-    if escapes is not None and provenance_escaped(provenance):
+    if escapes is not None and provenance_escaped(provenance, outcomes):
         escapes.note(require_spdx_id(subject), COMMENT)
 
 
@@ -120,8 +188,60 @@ def fields_statement_key(field: str) -> str:
 def _source_name(entry: dict[str, str]) -> str:
     """The lower-case source of a parsed provenance entry, without a
     parenthesised qualifier."""
-    source = entry.get("source", "").strip().lower()
-    return source.split(" (", 1)[0].strip()
+    return _label_name(entry.get("source", ""))
+
+
+def _label_name(label: str) -> str:
+    """*label*, a source label, lower-case and without a parenthesised
+    qualifier."""
+    return label.strip().lower().split(" (", 1)[0].strip()
+
+
+def _names_transparent(source: str) -> bool:
+    """Whether *source* (:func:`_label_name`) names one or more manifests
+    (``setup.py, setup.cfg``), each of :data:`TRANSPARENT_SOURCES`."""
+    return bool(source) and all(
+        name.strip() in TRANSPARENT_SOURCES for name in source.split(",")
+    )
+
+
+def _is_classifier(location: str) -> bool:
+    """Whether a value was read from the ``classifiers``, by its location."""
+    return "classifier" in location.lower()
+
+
+def _claim_is_high_signal(text: ClaimText) -> bool:
+    """Whether the entry *text* in the claim form carries high signal: one
+    of its claims does (:func:`_one_claim_is_high_signal`). A string that
+    cannot be read whole is kept."""
+    claims = entry_claims(text)
+    return claims is None or any(_one_claim_is_high_signal(c) for c in claims)
+
+
+def _one_claim_is_high_signal(found: Claim) -> bool:
+    """Whether *found* carries high signal: anything but a plain statement
+    of a transparent manifest, which is an ``originator`` claim,
+    ``declared``, with no method, technique, change or superseded value, a
+    source of a kind of :data:`TRANSPARENT_KINDS` (or a label of
+    :data:`TRANSPARENT_SOURCES`) and not read from the ``classifiers``."""
+    source = found.source
+    if source is None or _says_how(found):
+        return True
+    if found.asserter != ORIGINATOR or found.basis != DECLARED:
+        return True
+    transparent = source.kind in TRANSPARENT_KINDS or _names_transparent(
+        _label_name(source.label)
+    )
+    return _is_classifier(location_text(source.location) or "") or not transparent
+
+
+def _says_how(found: Claim) -> bool:
+    """Whether *found* records how its value was got or changed: a method,
+    a technique, a change or a superseded value."""
+    return any(
+        facet is not None
+        for facet in (found.method, found.technique, found.change, found.superseded)
+    )
 
 
 def _is_high_signal(entry: dict[str, str]) -> bool:
@@ -136,13 +256,10 @@ def _is_high_signal(entry: dict[str, str]) -> bool:
         or EVIDENCE_KEY in entry
         or entry.get("normalized-from")
         or entry.get("deprecated-license-id")
-        or "classifier" in entry.get("location", "").lower()
+        or _is_classifier(entry.get("location", ""))
     ):
         return True
-    source = _source_name(entry)
-    return not source or any(
-        name.strip() not in TRANSPARENT_SOURCES for name in source.split(",")
-    )
+    return not _names_transparent(_source_name(entry))
 
 
 def is_license_concluded(entry: dict[str, str]) -> bool:
@@ -158,11 +275,19 @@ def is_license_concluded(entry: dict[str, str]) -> bool:
 
 
 def filter_high_signal(provenance: dict[str, str]) -> dict[str, str]:
-    """Return the subset of provenance whose entries are high-signal."""
+    """Return the subset of provenance whose entries are high-signal, by
+    the form of each: a claim string (:class:`pitloom.core.claim.ClaimText`)
+    by :func:`_claim_is_high_signal`, a stand-in mark always (Pitloom made
+    the value), any other string by :func:`_is_high_signal`."""
     return {
         field: src
         for field, src in provenance.items()
-        if _is_high_signal(parse_provenance_value(src))
+        if isinstance(src, StandInText)
+        or (
+            _claim_is_high_signal(src)
+            if isinstance(src, ClaimText)
+            else _is_high_signal(parse_provenance_value(src))
+        )
     }
 
 
@@ -173,8 +298,11 @@ class ProvenanceEncoder(Protocol):
     schema_id: str
     content_type: str
 
-    def encode(self, provenance: dict[str, str]) -> str:
-        """Return the serialised Annotation.statement body."""
+    def encode(
+        self, provenance: dict[str, str], outcomes: Sequence[SourceOutcome] = ()
+    ) -> str:
+        """Return the serialised Annotation.statement body of *provenance*
+        and the element's source *outcomes*."""
         raise NotImplementedError
 
 
@@ -187,50 +315,115 @@ class DisplayEscapingEncoder(Protocol):
     collects. Optional: another encoder's text is its own, never
     escaped."""
 
-    def encode_display(self, provenance: dict[str, str]) -> DisplayStatement:
+    def encode_display(
+        self, provenance: dict[str, str], outcomes: Sequence[SourceOutcome] = ()
+    ) -> DisplayStatement:
         """Return the body ``encode`` writes, and whether its display
         escape changed it."""
         raise NotImplementedError  # pragma: no cover -- a protocol stub
 
 
 def encode_display(
-    encoder: ProvenanceEncoder, provenance: dict[str, str]
+    encoder: ProvenanceEncoder,
+    provenance: dict[str, str],
+    outcomes: Sequence[SourceOutcome] = (),
 ) -> DisplayStatement:
-    """*provenance* as *encoder* writes it, and whether a display escape
-    changed it (``False`` unless *encoder* is a
+    """*provenance* and the source *outcomes* as *encoder* writes them, and
+    whether a display escape changed it (``False`` unless *encoder* is a
     :class:`DisplayEscapingEncoder`)."""
     if isinstance(encoder, DisplayEscapingEncoder):
-        return encoder.encode_display(provenance)
-    return DisplayStatement(encoder.encode(provenance), False)
+        return encoder.encode_display(provenance, outcomes)
+    return DisplayStatement(encoder.encode(provenance, outcomes), False)
+
+
+def _claim_record(field: str, text: ClaimText) -> Any:
+    """The JSON record of *text*, the entry of *field*: the record of each
+    claim a :class:`~pitloom.core.claim.ClaimEntry` keeps (a list for
+    several), else of the claim string parsed.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *text* does not read
+            whole: every claim string is Pitloom's own
+            (:func:`pitloom.core.legacy_entry.claim_entry`).
+    """
+    if isinstance(text, ClaimEntry):
+        records = [claim_record(claim) for claim in text.claims]
+        if len(records) == 1:
+            return records[0]
+        return records
+    parsed = parse_claim_string(text, field=field)
+    if parsed.problems:
+        codes = ", ".join(p.code for p in parsed.problems)
+        raise InternalError(f"a claim string of {field!r} does not read: {codes}")
+    return claim_record(parsed.claim)
+
+
+def fields_statement(
+    schema_url: str,
+    provenance: dict[str, str],
+    outcomes: Sequence[SourceOutcome] = (),
+) -> dict[str, Any]:
+    """*provenance* as a version 2 ``fields`` statement: each claim string
+    (:class:`~pitloom.core.claim.ClaimText`) as its record under
+    ``field``, each stand-in mark (:class:`~pitloom.core.claim.StandInText`)
+    under ``stand_in``, every other entry parsed
+    (:func:`~pitloom.core.provenance.provenance_record`: notes a list) under
+    ``legacy``, and each of *outcomes*, in order, as its string
+    (:func:`~pitloom.core.claim.outcome_string`) in the list
+    ``source_outcome``; an empty map or list left out."""
+    claims: dict[str, Any] = {}
+    legacy: dict[str, Any] = {}
+    stand_ins: dict[str, str] = {}
+    for field, src in provenance.items():
+        if isinstance(src, ClaimText):
+            claims[field] = _claim_record(field, src)
+        elif isinstance(src, StandInText):
+            stand_ins[field] = src.technique
+        else:
+            legacy[field] = provenance_record(src)
+    statement: dict[str, Any] = {"schema": schema_url, "kind": FIELDS_KIND}
+    if claims:
+        statement["field"] = claims
+    if legacy:
+        statement["legacy"] = legacy
+    if stand_ins:
+        statement[STAND_IN_MAP] = stand_ins
+    if outcomes:
+        statement[SOURCE_OUTCOME_KEY] = [outcome_string(o) for o in outcomes]
+    return statement
 
 
 # pylint: disable-next=too-few-public-methods
-class PitloomV1Encoder:
-    """Pitloom's own simple JSON schema (the default)."""
+class PitloomV2Encoder:
+    """Pitloom's own JSON schema (the default): a ``fields/2`` statement,
+    the claims under ``field``, the entries of the areas not yet written
+    in the claim form under ``legacy`` and the source outcomes under
+    ``source_outcome`` (:func:`fields_statement`)."""
 
-    schema_id = "pitloom/1"
-    schema_url = "https://pitloom.dev/provenance/fields/1"
+    schema_id = "pitloom/2"
+    schema_url = FIELDS_SCHEMA_V2
     content_type = "application/json"
 
-    def encode(self, provenance: dict[str, str]) -> str:
-        return self.encode_display(provenance).text
+    def encode(
+        self, provenance: dict[str, str], outcomes: Sequence[SourceOutcome] = ()
+    ) -> str:
+        return self.encode_display(provenance, outcomes).text
 
-    def encode_display(self, provenance: dict[str, str]) -> DisplayStatement:
-        fields = {
-            field: parse_provenance_value(src) for field, src in provenance.items()
-        }
-        envelope = {"schema": self.schema_url, "kind": "fields", "fields": fields}
-        shown = display_statement(envelope)
+    def encode_display(
+        self, provenance: dict[str, str], outcomes: Sequence[SourceOutcome] = ()
+    ) -> DisplayStatement:
+        statement = fields_statement(self.schema_url, provenance, outcomes)
+        shown = display_statement(statement)
         return DisplayStatement(
-            shown.text, shown.escaped or provenance_escaped(provenance)
+            shown.text, shown.escaped or provenance_escaped(provenance, outcomes)
         )
 
 
 _ENCODERS: dict[str, ProvenanceEncoder] = {
-    PitloomV1Encoder.schema_id: PitloomV1Encoder(),
+    PitloomV2Encoder.schema_id: PitloomV2Encoder(),
 }
 
-DEFAULT_SCHEMA_ID = PitloomV1Encoder.schema_id
+DEFAULT_SCHEMA_ID = PitloomV2Encoder.schema_id
 
 
 def resolve_encoder(schema_id: str | None = None) -> ProvenanceEncoder:

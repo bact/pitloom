@@ -18,9 +18,13 @@ See also: :func:`pitloom.core.requirements.flatten_optional_dependencies`.
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Iterable, Mapping
 
-from pitloom.core.field_origin import FieldOrigin
+from pitloom.core import claim as cm
+from pitloom.core.claim.entry import entry_claims
+from pitloom.core.field_origin import FieldOrigin, located, stated_claim
+from pitloom.core.internal_error import InternalError
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.core.requirements import flatten_optional_dependencies
@@ -28,24 +32,38 @@ from pitloom.core.requirements import flatten_optional_dependencies
 OPTIONAL_DEPENDENCIES_FIELD = "project.optional-dependencies"
 
 
+def extras_table(
+    label: str,
+    location: str = OPTIONAL_DEPENDENCIES_FIELD,
+    kind: cm.SourceKind = cm.KIND_MANIFEST,
+) -> cm.SourceRef:
+    """The extras' table *location* of the source *label*, of the kind
+    *kind* (``pyproject.toml``, ``project.optional-dependencies``)."""
+    return cm.SourceRef(label=label, kind=kind, location=location)
+
+
 def add_optional_dependencies(
     metadata: ProjectMetadata,
     optional: Mapping[str, Iterable[str]] | None,
     *,
     declared: bool,
-    own: str,
+    own: cm.SourceRef,
+    claim: cm.Claim | None = None,
     quiet: bool = False,
-    field: str = OPTIONAL_DEPENDENCIES_FIELD,
 ) -> None:
     """Append *optional* to *metadata*'s dependencies, tagged as a built
     wheel's ``Requires-Dist`` has them, self-references expanded.
 
-    *declared*: *field*, the extras' table, is in the raw data, even
-    empty; the ``dependencies`` provenance then names it and *own*, the
-    source it is in (``pyproject.toml``), next to the source and field the
-    base list came from. The ``WARNING:`` for an entry that cannot be used
-    names *field* without its ``project.`` prefix; *quiet* silences it.
+    *own* is the extras' table (:func:`extras_table`). *declared*: it is in
+    the raw data, even empty; the ``dependencies`` provenance then names
+    its location and its source, next to the source and field the base
+    list came from, of *own*'s kind: *claim*, the claim of the extras when
+    it says more than that *own* states them (a ``setup.py`` keyword,
+    ``parsed``); ``None`` for that one. The ``WARNING:`` for an entry that
+    cannot be used names the location without its ``project.`` prefix;
+    *quiet* silences it.
     """
+    field = cm.location_text(own.location) or OPTIONAL_DEPENDENCIES_FIELD
     metadata.dependencies = flatten_optional_dependencies(
         metadata.dependencies,
         optional,
@@ -54,21 +72,82 @@ def add_optional_dependencies(
         quiet=quiet,
     )
     if declared:
-        base = _base_origin(metadata)
-        sources = dict.fromkeys(s for s in (base[0], own) if s)
-        fields = dict.fromkeys(f for f in (base[1], field) if f)
+        kind = own.kind or cm.KIND_MANIFEST
+        mine = claim
+        if mine is None:
+            source = dataclasses.replace(own, kind=kind, location=field)
+            mine = stated_claim("dependencies", source)
+        claims = _joined(_base_claims(metadata), mine)
+        labels = dict.fromkeys(_source(c).label for c in claims)
+        keys = dict.fromkeys(k for c in claims for k in _keys(_source(c)))
         metadata.record_dependencies_origin(
-            FieldOrigin(", ".join(sources), ", ".join(fields))
+            FieldOrigin(", ".join(labels), ", ".join(keys)), kind, claims=claims
         )
 
 
-def _base_origin(metadata: ProjectMetadata) -> tuple[str | None, str | None]:
-    """``(source, field)`` the base list of *metadata* came from: the
-    origin its reader recorded, else (a provenance string set without one)
-    what that string names; ``None`` for what it does not name."""
-    origin = metadata.stated_dependencies_origin()
-    if origin is not None:
-        return origin.file, origin.field
+def _source(claim: cm.Claim) -> cm.SourceRef:
+    """*claim*'s source.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: It has none (every claim
+            of an entry has one).
+    """
+    if claim.source is None:
+        raise InternalError("a dependencies claim with no source")
+    return claim.source
+
+
+def _keys(source: cm.SourceRef) -> tuple[str, ...]:
+    """The keys *source*'s location names, none for no location."""
+    if source.location is None:
+        return ()
+    if isinstance(source.location, str):
+        return (source.location,)
+    return source.location
+
+
+def _same_file(claim: cm.Claim, other: cm.Claim) -> bool:
+    """Whether *claim* and *other* are read from one file by one way: the
+    same source but its location, the same asserter, class and technique."""
+    return dataclasses.replace(_source(claim), location=None) == dataclasses.replace(
+        _source(other), location=None
+    ) and (claim.asserter, claim.method, claim.technique) == (
+        other.asserter,
+        other.method,
+        other.technique,
+    )
+
+
+def _joined(base: tuple[cm.Claim, ...], mine: cm.Claim) -> tuple[cm.Claim, ...]:
+    """*base* with *mine* added: as further keys of the location of a
+    claim of the same file (:func:`_same_file`), else as a claim of its
+    own after them."""
+    for index, claim in enumerate(base):
+        if _same_file(claim, mine):
+            source = _source(claim)
+            keys = located(dict.fromkeys((*_keys(source), *_keys(_source(mine)))))
+            joined = dataclasses.replace(
+                claim, source=dataclasses.replace(source, location=keys)
+            )
+            return (*base[:index], joined, *base[index + 1 :])
+    return (*base, mine)
+
+
+def _base_claims(metadata: ProjectMetadata) -> tuple[cm.Claim, ...]:
+    """The claims of the entry of the base list of *metadata*: those of a
+    claim string (its reader's); for an entry of today's form a caller
+    set, the claim of the source and location it names; none for none."""
     prior = metadata.provenance.get("dependencies")
-    entry = parse_provenance_value(prior) if prior else {}
-    return entry.get("source"), entry.get("location")
+    if not prior:
+        return ()
+    found = entry_claims(prior) if isinstance(prior, cm.ClaimText) else None
+    if found is not None:
+        return found
+    entry = parse_provenance_value(prior)
+    label = entry.get("source")
+    if not label:
+        return ()
+    source = cm.SourceRef(
+        label=label, kind=cm.KIND_MANIFEST, location=entry.get("location")
+    )
+    return (stated_claim("dependencies", source),)

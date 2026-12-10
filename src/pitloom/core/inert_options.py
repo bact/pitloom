@@ -170,7 +170,7 @@ _EMBED_COMMON: dict[str, str] = {
 _MODEL_FILE_ROW: dict[str, str] = {
     **_NO_EXTRACT_ROW,
     **dict.fromkeys(_FILE_SCAN, _NO_FILE_SCAN),
-    "content_type_method": _MODEL_NO_DEPENDENCIES,
+    "content_type_detector": _MODEL_NO_DEPENDENCIES,
     "scan_model_usage": _MODEL_NO_USAGE,
     "update_id_registry": _NO_HARVEST,
 }
@@ -179,7 +179,7 @@ _ENRICH_ROW: dict[str, str] = {
     **_NOT_A_WHEEL_ROW,
     **dict.fromkeys(_FILE_SCAN, _NO_FILE_SCAN),
     "describe_relationship": _FRAGMENT_NO_DESCRIBE,
-    "content_type_method": _MODEL_NO_DEPENDENCIES,
+    "content_type_detector": _MODEL_NO_DEPENDENCIES,
     "max_source_metadata_bytes": _FRAGMENT_NO_SOURCE_METADATA,
     "scan_model_usage": _FRAGMENT_NO_USAGE,
     "update_id_registry": _NO_HARVEST,
@@ -258,7 +258,7 @@ _ROWS: dict[str, dict[str, str]] = {
                 "enrich",
                 "scan_model_usage",
                 *_WHEEL_MODEL_SCAN,
-                "content_type_method",
+                "content_type_detector",
                 "max_source_metadata_bytes",
                 "offline",
                 "id_registry",

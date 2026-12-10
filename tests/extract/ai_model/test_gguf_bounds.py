@@ -248,9 +248,10 @@ def test_a_header_over_a_bound_keeps_what_was_read(
     assert meta.properties["s.length"] == "2"  # declared: its end not reached
     assert "later" not in meta.properties
     assert meta.parameter_count is None
-    assert "Evidence" not in meta.provenance["properties.a.length"]
-    assert meta.provenance["properties.s.length"] == (
-        "Source: m.gguf | Field: s | Method: array_length | Evidence: declared"
+    assert "Basis: declared" not in meta.provenance["property.a.length"]
+    assert meta.provenance["property.s.length"] == (
+        "Source: m.gguf | Kind: artifact-content | Location: s | "
+        "Asserter: originator | Technique: stated-length | Basis: declared"
     )
     (warning,) = logged_warnings(caplog)
     assert warning == (
@@ -268,6 +269,30 @@ def test_a_key_in_the_warning_is_escaped(
     (warning,) = logged_warnings(caplog)
     assert "\n" not in warning
     assert "; 's\\nx' length as declared;" in warning
+
+
+@pytest.mark.usefixtures("_tight")
+@pytest.mark.parametrize(
+    ("n_strings", "rest"),
+    [
+        (
+            1,
+            "Asserter: sbom-tool | Method: derived | Technique: element-count"
+            " | Basis: measured",
+        ),
+        (2, "Asserter: originator | Technique: stated-length | Basis: declared"),
+    ],
+    ids=["whole", "declared"],
+)
+def test_an_array_with_an_empty_key_keeps_its_empty_field(
+    tmp_path: Path, n_strings: int, rest: str
+) -> None:
+    """A key of length 0 is a key read: its ``Location`` segment is written,
+    empty, never dropped."""
+    meta = read_gguf(_write(tmp_path, _partial(b"", n_strings)))
+    assert meta.provenance["property..length"] == (
+        f"Source: m.gguf | Kind: artifact-content | Location:  | {rest}"
+    )
 
 
 @pytest.mark.usefixtures("_tight")

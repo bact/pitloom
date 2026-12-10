@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -99,7 +99,7 @@ it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
 | `identifier`, whatever its `externalIdentifierType` | The same |
 | `locationHint` | The same, but a value that is only scp-shaped is a file path (`meet-10:30@ab:c.json`), not a credential |
 | `spdxId`, `@id`, `externalSpdxId`, `namespace`, and each field that refers to an element, an agent or other object by id (`createdBy`, `suppliedBy`, `creationInfo`, `from`, `to`, `subject`, `rootElement`, `element`, ...) when it holds an id and not the object | An identifier Pitloom or a merged document stores: a URL or an access token anywhere in it counts; an `ssh` or `git` user name alone is warned of, as in a URL field (a model named `ssh://git@github.com/o/m`). An id is also read percent-decoded, each depth as a client reads it (a dataset or model name that is a URL is part of its id, encoded) |
-| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://pitloom.dev/`: field provenance, metadata copied from a model, a conflict's candidates), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` comment line | A URL, a PURL or an scp-style address (a dependency's direct reference, `foo @ https://host/x.whl`, is stated there whole) |
+| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`, both maps), the run record, metadata copied from a model, a conflict's candidates; a statement an earlier version wrote carries another address and is not read), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address (a dependency's direct reference, `foo @ https://host/x.whl`, is not in the SBOM: no element holds a requirement's text) |
 
 ## What is not read
 
@@ -211,8 +211,9 @@ credentials](message-codes-url-credentials.md#credentials-unsafewritten).
 
 ## Fixing it
 
-Remove the credential from the source (the `pyproject.toml` URL, the
-dependency's direct reference, the model card) and generate again. Use `.netrc`,
+Remove the credential from the source (the `pyproject.toml` URL, the model
+card; a dependency's direct reference too, though the SBOM no longer states
+it) and generate again. Use `.netrc`,
 a credential helper or an environment variable instead. A credential that was in
 a project's files is also in its history, and in the `warn` mode in every SBOM
 written since: treat it as exposed and rotate it.
@@ -330,8 +331,10 @@ See [Credentials in a key](id-registry-keys.md#credentials-in-a-key).
 Pitloom reads the shapes above; these are not detected, so keep such
 credentials out of URLs:
 
-- A `/` in a password (`https://u:p/w@host/x`). A `|` in a requirement's
-  password is one too: Pitloom writes it as `/` in the SBOM.
+- A `/` in a password (`https://u:p/w@host/x`). A `|` or a backslash in a
+  password is found: a provenance note holding
+  `foo @ https://user:pa|ss@example.invalid/foo.whl` is read back as written
+  and masked (`URL=foo @ https://***:***@example.invalid/foo.whl`).
 - A password that starts with `?` or `#` right after `user:` and holds `=` or
   `&` (`https://u:?a=b@host/x`): it reads as a host, an empty port and a query.
   Conversely, `https://host:?mirror@cdn/x` is found as a credential, and a

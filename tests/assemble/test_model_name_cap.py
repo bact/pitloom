@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A 1 MiB model name read from a file is cut to
-:data:`~pitloom.core.ai_metadata.MAX_MODEL_NAME_CHARS` code points, with one
+:data:`~pitloom.core.model_name_cap.MAX_MODEL_NAME_CHARS` code points, with one
 ``WARNING:``, the same way on every surface and every run.
 
 See also: :mod:`tests.core.test_ai_metadata` (the cut itself) and
@@ -33,14 +33,16 @@ from pitloom.assemble._model_generator import enrich_model
 from pitloom.assemble.spdx3._document_model import build_model
 from pitloom.assemble.spdx3.ai import model_lookup_key
 from pitloom.core.ai_metadata import (
-    MAX_MODEL_NAME_CHARS,
     AiModelFormat,
     AiModelFormatInfo,
     AiModelMetadata,
-    cap_model_name,
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
+    cap_model_name,
+)
 from pitloom.core.project import ProjectFile
 from pitloom.extract.scanner_project import scan_project_for_ai_models
 from tests._wheel_models import safetensors_bytes
@@ -193,7 +195,7 @@ def test_the_names_a_model_brings_in_are_cut_too(
         base_model=f"org/{_LONG}",
         datasets=[
             DatasetReference(
-                role="trainedOn",
+                relationship_type="trainedOn",
                 metadata=DatasetMetadata(name=_LONG + "d", creator=_LONG + "c"),
             )
         ],

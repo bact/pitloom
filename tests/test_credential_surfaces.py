@@ -233,7 +233,7 @@ def _croissant(
         ),
         encoding="utf-8",
     )
-    dataset = DatasetReference(role="trainedOn", metadata=read_croissant(card))
+    dataset = DatasetReference("trainedOn", read_croissant(card))
     sbom = build_model(AiModelMetadata(name="m", datasets=[dataset]), CREATED)
     config = PitloomConfig(
         accept_url_credentials=tuple(accept), url_credentials=_mode(refusing)
@@ -448,15 +448,15 @@ def run(tmp_path: Path, *args: str) -> subprocess.CompletedProcess[bytes]:
 def test_a_project_with_planted_secrets_is_refused_in_a_real_process(
     tmp_path: Path, verbose: bool
 ) -> None:
-    """Stdout and stderr (also under ``-v``) hold no secret, each value is
-    named once with its fingerprint, and no SBOM is written."""
+    """No secret in any output; only the Homepage named, once; no SBOM."""
     proj = _project(tmp_path, HOME, refusing=True)
     args = ["generate", str(proj), "-o", str(tmp_path / "out.json")]
     done = run(tmp_path, *args, *(["-v"] if verbose else []))
     err = done.stderr.decode()
     assert done.returncode == 1, err
     assert not leaks(done.stdout.decode(), err)
-    assert err.count(f"[{REFUSED}]") == len(offered(err)) + 1 >= 3
+    assert err.count(f"[{REFUSED}]") == len(offered(err)) + 1 == 2
+    assert "e.example" in err and "h.example" not in err
     assert not (tmp_path / "out.json").exists()
 
 

@@ -34,8 +34,11 @@ from dataclasses import dataclass
 from os.path import normcase, realpath
 from typing import Final
 
+from pitloom.core import claim as cm
 from pitloom.core.clone_mark import in_remote_clone
+from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_identity import FileId, file_id
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.path_confine import open_nonblocking
 from pitloom.logging_config import loggable
 from pitloom.messages import (
@@ -64,6 +67,8 @@ __all__ = [
     "log_pointer_not_read",
     "opens_lfs_pointer",
     "parse_lfs_pointer",
+    "pointer_claim",
+    "pointer_entry",
     "read_lfs_pointer",
     "refuse_named_pointer",
     "size_text",
@@ -72,6 +77,25 @@ __all__ = [
 
 #: The provenance method of a hash copied from a pointer's ``oid``.
 LFS_POINTER_METHOD: Final = "lfs_pointer"
+
+
+def pointer_claim(label: str) -> cm.Claim:
+    """The claim of a hash copied from the pointer file *label* names (as
+    read, not cleaned): its ``oid``, declared by the originator, for
+    ``verified_using``."""
+    return cm.Claim(
+        field=VERIFIED_USING_FIELD,
+        source=cm.SourceRef(label=label, kind=cm.KIND_POINTER, location="oid"),
+        asserter=cm.ORIGINATOR,
+        technique=cm.TECHNIQUE_POINTER_OID,
+        basis=cm.DECLARED,
+    )
+
+
+def pointer_entry(label: str) -> str:
+    """The provenance entry of :func:`pointer_claim`, in the claim form."""
+    return claim_entry(pointer_claim(label))
+
 
 #: A pointer is shorter than this many bytes (git-lfs's own cut-off); a
 #: file of this size or larger is content, however it opens.

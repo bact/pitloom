@@ -7,7 +7,9 @@
 (:mod:`pitloom.extract.project.installed`) into the static metadata
 (``pyproject.toml``/``setup.cfg``/``setup.py``) -- static always wins on a
 genuine disagreement (recorded, never silently substituted); installed
-only fills gaps the static source left undeclared.
+only fills gaps the static source left undeclared. The two are one
+statement, so the difference is settled by the order of the sources
+(:func:`~pitloom.core.field_conflict.source_order_conflict`).
 
 See :mod:`pitloom.extract.project.installed` for discovery and parsing;
 see ``working-docs/implementation/installed-dist-info-source.md`` for the full
@@ -20,7 +22,8 @@ import dataclasses
 import logging
 from pathlib import Path
 
-from pitloom.core.project import ConflictCandidate, ProjectMetadata, provenance_key_for
+from pitloom.core.field_conflict import ConflictSide, source_order_conflict
+from pitloom.core.project import ProjectMetadata, provenance_key_for
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract._license import classify_license, is_weak_licence
 from pitloom.extract.project._field_agreement import (
@@ -85,22 +88,22 @@ def _reconcile_conflict_checked_field(
             merged.provenance[provenance_key] = installed.provenance[provenance_key]
         return
 
-    static_source = static.provenance[provenance_key]
-    installed_source = installed.provenance[provenance_key]
-    candidates: list[ConflictCandidate] = [
-        {"value": comparable_static_value, "role": "declared", "source": static_source},
-        {
-            "value": comparable_installed_value,
-            "role": "declared",
-            "source": installed_source,
-        },
-    ]
     # Keyed by provenance_key, not field_name, so license_name's conflict
     # lands under "license" -- matching deps_license.py's own declared-
     # vs-concluded conflict field label for the same underlying concept,
     # rather than a second, inconsistent "license_name" label for what a
     # consumer would otherwise read as two different fields.
-    add_conflict(merged, provenance_key, candidates)
+    add_conflict(
+        merged,
+        provenance_key,
+        source_order_conflict(
+            provenance_key,
+            ConflictSide(comparable_static_value, static.provenance[provenance_key]),
+            ConflictSide(
+                comparable_installed_value, installed.provenance[provenance_key]
+            ),
+        ),
+    )
     if not quiet:
         emit(
             log,
@@ -170,6 +173,9 @@ def reconcile_installed_metadata(
     # leak back into the caller's own *static* object (see
     # working-docs/implementation/installed-dist-info-source.md).
     merged = static.replace_with_fresh_containers()
+    merged.version_placeholder_files = (
+        static.version_placeholder_files + installed.version_placeholder_files
+    )
     for f in dataclasses.fields(ProjectMetadata):
         if f.name in CONFLICT_CHECKED_FIELDS:
             _reconcile_conflict_checked_field(

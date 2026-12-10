@@ -12,6 +12,7 @@ test_models_wheel_flit.py for the sibling wheel-discovery module.
 """
 
 import logging
+from importlib.metadata import version as dist_version
 from pathlib import Path
 
 import pytest
@@ -21,17 +22,32 @@ from pitloom.extract.project.pyproject import read_pyproject
 
 FIXTURES = Path(__file__).parent.parent.parent / "fixtures" / "projects"
 FLIT_FIXTURE = FIXTURES / "sampleproject-flit"
+_TOOL = f"Tool: flit-core {dist_version('flit-core')}"
+
+
+def _flit_entry(source: str, location: str | None, technique: str) -> str:
+    """The claim string of a field flit-core resolved from *source*."""
+    where = f"Location: {location} | " if location else ""
+    return (
+        f"Source: {source} | Kind: package-file | {where}Asserter: originator | "
+        f"Method: parsed | Technique: {technique} | {_TOOL} | Basis: declared"
+    )
 
 
 def test_resolve_flit_dynamic_metadata_version_and_description() -> None:
     result = resolve_flit_dynamic_metadata(
         FLIT_FIXTURE / "pyproject.toml", ["version", "description"]
     )
+    module = "src/sampleproject_flit/__init__.py"
     assert result == {
-        "version": "0.1.0",
+        "version": (
+            "0.1.0",
+            _flit_entry(module, "__version__", "module-attribute"),
+        ),
         "description": (
             "A minimal sample project used for testing Flit metadata and "
-            "wheel file discovery."
+            "wheel file discovery.",
+            _flit_entry(module, None, "module-docstring"),
         ),
     }
 
@@ -133,11 +149,12 @@ def test_read_pyproject_resolves_flit_dynamic_fields() -> None:
         "A minimal sample project used for testing Flit metadata and "
         "wheel file discovery."
     )
-    assert metadata.provenance["version"] == (
-        "Source: pyproject.toml | Method: flit_dynamic_metadata"
+    module = "src/sampleproject_flit/__init__.py"
+    assert metadata.provenance["version"] == _flit_entry(
+        module, "__version__", "module-attribute"
     )
-    assert metadata.provenance["description"] == (
-        "Source: pyproject.toml | Method: flit_dynamic_metadata"
+    assert metadata.provenance["description"] == _flit_entry(
+        module, None, "module-docstring"
     )
 
 
@@ -156,4 +173,7 @@ def test_resolve_flit_dynamic_metadata_reads_a_pep_263_module(tmp_path: Path) ->
     result = resolve_flit_dynamic_metadata(
         tmp_path / "pyproject.toml", ["version", "description"]
     )
-    assert result == {"version": "1.2", "description": "Caf\u00e9 module."}
+    assert {field: value for field, (value, _) in result.items()} == {
+        "version": "1.2",
+        "description": "Caf\u00e9 module.",
+    }

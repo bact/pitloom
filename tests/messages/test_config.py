@@ -82,9 +82,9 @@ def _printed(caplog: pytest.LogCaptureFixture) -> list[str]:
             "[tool:pitloom:creator] entry 0 type",
         ),
         (
-            ConfigPlace("tool.pitloom.fragment", "files").entry_at(2).at("role"),
-            "[tool.pitloom.fragment] files entry 2 role",
-            "[tool:pitloom:fragment] files entry 2 role",
+            ConfigPlace("tool.pitloom.fragment", "files").entry_at(2).at("describes"),
+            "[tool.pitloom.fragment] files entry 2 describes",
+            "[tool:pitloom:fragment] files entry 2 describes",
         ),
         (
             ConfigPlace("tool.pitloom.content-type.override").entry_at(0),
@@ -364,9 +364,13 @@ def test_the_stage_picks_the_code() -> None:
             {"tables": (ConfigPlace("tool.pitloom.provenance"),)},
             "unknown key prety; it belongs in [tool.pitloom.provenance]",
         ),
+        (
+            {"renamed_to": "pretty"},
+            "unknown key prety; renamed to pretty, use that key",
+        ),
         ({}, "unknown key prety"),
     ],
-    ids=["close", "elsewhere", "none"],
+    ids=["close", "elsewhere", "renamed", "none"],
 )
 @pytest.mark.parametrize("file", ["p/pyproject.toml", None], ids=["file", "no-file"])
 def test_an_unknown_key_is_said_once_with_its_hint(
@@ -402,10 +406,32 @@ def test_an_unknown_key_is_escaped(caplog: pytest.LogCaptureFixture) -> None:
     )
 
 
-def test_an_unknown_key_hint_is_one_or_the_other() -> None:
+@pytest.mark.parametrize(
+    "hints",
+    [
+        {"setting": "pretty", "tables": (_TOP,)},
+        {"setting": "pretty", "renamed_to": "pretty"},
+        {"tables": (_TOP,), "renamed_to": "pretty"},
+    ],
+    ids=["close-elsewhere", "close-renamed", "elsewhere-renamed"],
+)
+def test_an_unknown_key_takes_one_hint(hints: dict[str, object]) -> None:
     with pytest.raises(InternalError):
         warn_config_unknown_key(
-            _LOG, _TOP, "x", file=None, setting="pretty", tables=(_TOP,)
+            _LOG,
+            _TOP,
+            "x",
+            file=None,
+            **hints,  # type: ignore[arg-type]
+        )
+
+
+def test_a_renamed_key_hint_goes_through_its_field_writer() -> None:
+    """The key to use is a field of the line, never text put in by
+    hand: a value that is no setting name is refused."""
+    with pytest.raises(ValueError):
+        warn_config_unknown_key(
+            _LOG, _TOP, "x", file=None, renamed_to="a\nb [config-invalid]"
         )
 
 

@@ -48,11 +48,20 @@ class Acquisition:
         tags: A wheel's tags, sorted; empty for an sdist.
         compatible_skipped: How many other wheels matched the environment
             and were not picked; ``None`` for an sdist (no choice was made).
-        chosen_by: How the file was picked (``running-environment``), or
-            ``None`` when nothing was chosen between.
+        chosen_by: How the file was picked, a rule of the claim model
+            (``running-environment``), or ``None`` when nothing was chosen
+            between.
         requested_version: The version the URL named, as spelled there
             (*version* is the index's spelling of the same release), or
             ``None``: the URL named none and the latest release was read.
+        requested_url: The address asked for, without credentials, query
+            or fragment; ``None`` when not kept.
+        name: The project's name as the index was asked for it (PEP 503);
+            ``None`` when not kept.
+        requested_name: The project's name as the address spelled it;
+            ``None`` when not kept.
+        url_index: The file's place in the index's list of the release's
+            files; ``None`` when not kept.
     """
 
     index: str
@@ -69,3 +78,7 @@ class Acquisition:
     compatible_skipped: int | None = None
     chosen_by: str | None = None
     requested_version: str | None = None
+    requested_url: str | None = None
+    url_index: int | None = None
+    name: str | None = None
+    requested_name: str | None = None

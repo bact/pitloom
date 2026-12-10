@@ -14,9 +14,16 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3.document import build_deployed
+from pitloom.core import claim as cm
+from pitloom.extract import env as env_module
 from pitloom.extract.env import read_environment
 from pitloom.messages import code_of
+from tests.id_registry.package_ids_base import make_doc
+
+#: Today's ``package`` entry of each package of an environment.
 
 
 def _fake_pipdeptree_result(
@@ -39,10 +46,11 @@ def test_read_environment_provenance_distinguishes_synthetic_from_tool() -> None
 
     assert metadata.name == "deployed-environment"
     assert returned_tree == tree
-    assert "pipdeptree" not in metadata.provenance["name"]
-    assert "Pitloom generator" in metadata.provenance["name"]
-    assert "pipdeptree" not in metadata.provenance["version"]
-    assert metadata.provenance["dependencies"] == "Source: pipdeptree"
+    for field in ("name", "version", "description"):
+        assert metadata.provenance[field] == "stand-in-root"
+    assert metadata.provenance["dependencies"] == cm.claim_string(
+        env_module.tree_claim()
+    )
 
 
 def test_read_environment_pipdeptree_missing_raises() -> None:
@@ -235,3 +243,56 @@ def test_read_environment_breaks_key_ties_by_version_then_name() -> None:
         ("1", "b"),
         ("2", "A"),
     ]
+
+
+def test_the_tree_and_each_package_are_claims() -> None:
+    """The root's ``dependencies`` is Pitloom's own finding in pipdeptree's
+    report (``sbom-tool``, ``measured``, ``derived``, no technique); each
+    package's ``dependency`` is a matched requirement when another package
+    requires it, else Pitloom's finding (the root's edge), through the
+    real routes."""
+    tree: list[dict[str, Any]] = [
+        {
+            "package": {"key": "a", "package_name": "A_b", "installed_version": "1"},
+            "dependencies": [{"key": "b"}],
+        },
+        {"package": {"key": "b", "package_name": "b", "installed_version": "1"}},
+        {"package": {"key": "c", "installed_version": "1"}},
+    ]
+    with patch("subprocess.run", return_value=_fake_pipdeptree_result(tree)):
+        metadata, _tree = read_environment()
+    exporter = build_deployed(make_doc(name="env"), tree, offline=True)
+
+    root = env_module.tree_claim()
+    assert metadata.provenance["dependencies"] == cm.claim_string(root)
+    assert root.source == cm.SourceRef(label="pipdeptree", kind=cm.KIND_ENVIRONMENT)
+    assert (root.asserter, root.method, root.technique, root.basis) == (
+        cm.SBOM_TOOL,
+        cm.DERIVED,
+        None,
+        cm.MEASURED,
+    )
+    statements = [
+        json.loads(str(o.statement))
+        for o in exporter.object_set.objects
+        if isinstance(o, spdx3.Annotation)
+    ]
+    fields = {
+        s["field"]["name"]["package"]: s["field"]
+        for s in statements
+        if "name" in s.get("field", {})
+    }
+    # A mixed-case name written PEP 503: Change form; the other as read.
+    assert fields["a-b"]["name"]["change"] == ["form"]
+    assert "change" not in fields["b"]["name"]
+    assert "change" not in fields["c"]["name"]  # no package_name: the key
+    assert fields["b"]["dependency"]["technique"] == "installed-requirement-match"
+    assert (
+        fields["b"]["dependency"]["method"],
+        fields["b"]["dependency"]["basis"],
+    ) == (
+        "matched",
+        "detected",
+    )
+    assert "technique" not in fields["a-b"]["dependency"]
+    assert fields["a-b"]["dependency"]["method"] == "derived"

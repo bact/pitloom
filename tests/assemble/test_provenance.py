@@ -84,8 +84,11 @@ path = "src/mypackage/__about__.py"
 
         # Check that provenance tracks the dynamic version source
         assert "version" in metadata.provenance
-        assert "src/mypackage/__about__.py" in metadata.provenance["version"]
-        assert "dynamic_extraction" in metadata.provenance["version"]
+        assert metadata.provenance["version"] == (
+            "Source: src/mypackage/__about__.py | Kind: package-file | "
+            "Location: __version__ | Asserter: originator | Method: parsed | "
+            "Technique: module-attribute | Basis: declared"
+        )
 
 
 def test_provenance_in_sbom_output() -> None:
@@ -154,10 +157,12 @@ dependencies = ["numpy==1.24.0", "pandas>=1.5.0"]
         ]
         assert len(dep_packages) == 2
 
-        for dep_pkg in dep_packages:
-            assert "comment" in dep_pkg
-            assert "Metadata provenance:" in dep_pkg["comment"]
-            assert "declared_constraint:" in dep_pkg["comment"]
+        # numpy's exact pin is parsed from the list (a claim with a method,
+        # kept on the comment line); the requirement text has no entry.
+        comments = {pkg["name"]: pkg.get("comment", "") for pkg in dep_packages}
+        assert comments["numpy"].startswith("Metadata provenance/2: version: ")
+        assert "Method: parsed" in comments["numpy"]
+        assert "declared_constraint" not in "".join(comments.values())
 
 
 def test_provenance_not_recorded_on_relationships() -> None:
@@ -254,9 +259,9 @@ authors = [{name = "Jane Doe"}]
         assert annotations[0]["contentType"] == "application/json"
         statement = json.loads(annotations[0]["statement"])
         # Only the high-signal field (a method) is present in minimal mode.
-        assert set(statement["fields"]) == {"copyright_text"}
+        assert set(statement["legacy"]) == {"copyright_text"}
         assert (
-            statement["fields"]["copyright_text"]["method"] == "copyright_notice_lines"
+            statement["legacy"]["copyright_text"]["method"] == "copyright_notice_lines"
         )
 
         # "both" (the default) writes the comment too.

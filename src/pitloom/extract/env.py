@@ -3,17 +3,34 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Extractor for deployed environments using ``pipdeptree --json``."""
+"""Extractor for deployed environments using ``pipdeptree --json``.
+
+Every entry is a claim naming pipdeptree in ``Tool``: the root's
+``dependencies`` (:func:`tree_claim`, Pitloom's own finding of the
+packages no other requires) and each package's name, version and
+``dependency`` (:func:`package_entries`).
+"""
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import subprocess  # nosec B404
 import sys
+from importlib.metadata import PackageNotFoundError
 from typing import Any
 
+from pitloom.core import claim as cm
+from pitloom.core.claim.technique_names import TECHNIQUE_INSTALLED_REQUIREMENT_MATCH
+from pitloom.core.dependency_claims import DEPENDENCY, environment_version_claim
+from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.legacy_entry import (
+    claims_entry,
+    stand_in_mark,
+)
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.log_masking import masked_lines
 from pitloom.messages.dependencies import (
     NO_DEPENDENCY_KEY,
@@ -25,6 +42,107 @@ from pitloom.messages.dependencies import (
     pipdeptree_not_run,
     pipdeptree_shape,
 )
+
+#: The root package standing for the environment: no source gives it.
+_ROOT_NAME = "deployed-environment"
+_ROOT_VERSION = "0.0.0"
+_ROOT_DESCRIPTION = "Deployed Python environment"
+#: The label of the tree and of each package's claims.
+_PIPDEPTREE = "pipdeptree"
+
+
+def tree_claim() -> cm.Claim:
+    """The claim behind the root's ``dependencies``: the packages no other
+    package of the environment requires, found by Pitloom in pipdeptree's
+    report; ``sbom-tool``, ``measured``, ``derived``, no technique (a word
+    for Pitloom's own walk of the tree is open for step 9)."""
+    return cm.Claim(
+        field="dependencies",
+        source=cm.SourceRef(label=_PIPDEPTREE, kind=cm.KIND_ENVIRONMENT),
+        asserter=cm.SBOM_TOOL,
+        method=cm.DERIVED,
+        tool=pipdeptree_tool(),
+        basis=cm.MEASURED,
+    )
+
+
+def pipdeptree_tool() -> str:
+    """The ``Tool`` of pipdeptree: ``pipdeptree <version>`` as installed,
+    the name alone when its version cannot be read."""
+    try:
+        return backend_tool(_PIPDEPTREE)
+    except PackageNotFoundError:
+        return _PIPDEPTREE
+
+
+def _edge_claim(name: str, tool: str, *, required: bool) -> cm.Claim:
+    """The claim of how the package *name* came to be listed: required by
+    another package (a requirement in its installed metadata matched to
+    *name* by pipdeptree: ``matched``, ``installed-requirement-match``,
+    ``detected``), else listed under the root because no package requires
+    it (Pitloom's own finding: ``derived``, ``measured``, no technique)."""
+    claim = cm.Claim(
+        field=DEPENDENCY,
+        source=cm.SourceRef(label=_PIPDEPTREE, kind=cm.KIND_ENVIRONMENT),
+        package=name,
+        asserter=cm.SBOM_TOOL,
+        method=cm.DERIVED,
+        tool=tool,
+        basis=cm.MEASURED,
+    )
+    if required:
+        claim = dataclasses.replace(
+            claim,
+            method=cm.MATCHED,
+            technique=TECHNIQUE_INSTALLED_REQUIREMENT_MATCH,
+            basis=cm.DETECTED,
+        )
+    return claim
+
+
+def package_entries(
+    written: str, name: str, version: str, *, required: bool
+) -> dict[str, str]:
+    """The ``name``, ``version`` (when pipdeptree gave one: *version* not
+    the stand-in ``unknown``) and ``dependency`` entries of the package
+    *name* of the environment, each naming pipdeptree in ``Tool``. The name
+    is the distribution's own (*written*, pipdeptree's ``package_name``),
+    relayed (``originator``, ``declared``, read) and written as its PEP 503
+    name: ``Change: form`` when that differs from *written*. The version is
+    read from the environment (``environment-inspection``). *required*:
+    another package of the environment requires it (:func:`_edge_claim`)."""
+    tool = pipdeptree_tool()
+    named = cm.Claim(
+        field="name",
+        source=cm.SourceRef(label=_PIPDEPTREE, kind=cm.KIND_ENVIRONMENT),
+        package=name,
+        asserter=cm.ORIGINATOR,
+        tool=tool,
+        basis=cm.DECLARED,
+    )
+    if written != name:
+        named = dataclasses.replace(
+            named, change=cm.ChangeSteps(kinds=(cm.CHANGE_FORM,))
+        )
+    entries: dict[str, str] = {"name": claims_entry(named)}
+    if version != UNKNOWN_VERSION:
+        found = environment_version_claim(name, _PIPDEPTREE, tool)
+        entries["version"] = claims_entry(found)
+    entries[DEPENDENCY] = claims_entry(_edge_claim(name, tool, required=required))
+    return entries
+
+
+def root_stand_ins() -> tuple[cm.StandIn, ...]:
+    """The stand-ins of the environment root, name, version and
+    description, each marked ``stand-in-root``."""
+    return tuple(
+        cm.StandIn(field=field, technique=cm.STAND_IN_ROOT, value=value)
+        for field, value in (
+            ("name", _ROOT_NAME),
+            ("version", _ROOT_VERSION),
+            ("description", _ROOT_DESCRIPTION),
+        )
+    )
 
 
 def _last_line(stderr: bytes | None) -> str:
@@ -122,16 +240,16 @@ def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
     tree = _canonical_order(_validated_node_list(raw))
 
     # Create a synthetic root package representing the environment
-    metadata = ProjectMetadata(name="deployed-environment", version="0.0.0")
-    metadata.description = "Deployed Python environment"
+    metadata = ProjectMetadata(name=_ROOT_NAME, version=_ROOT_VERSION)
+    metadata.description = _ROOT_DESCRIPTION
 
-    # name/version are Pitloom's own placeholder for this synthetic root,
-    # not values pipdeptree reported -- only the package list is.
-    provenance = {
-        "name": "Source: Pitloom generator | Method: synthetic environment root",
-        "version": "Source: Pitloom generator | Method: synthetic environment root",
-        "dependencies": "Source: pipdeptree",
+    # name, version and description are Pitloom's own stand-ins for this
+    # synthetic root, no claim: not values pipdeptree reported -- only the
+    # package list is. Each is marked (the `stand_in` map).
+    provenance: dict[str, str] = {
+        stand_in.field: stand_in_mark(stand_in) for stand_in in root_stand_ins()
     }
+    provenance["dependencies"] = claims_entry(tree_claim())
     metadata.provenance = provenance
 
     # The assembler consumes pipdeptree's flat package list directly.

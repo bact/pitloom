@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-18
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -84,17 +84,18 @@ model, and most of them are missing.
 ## How much the checker finds
 
 Share of the checked rules that are `present`, per cluster, for Pitloom's test
-models (figures of 2026-10-18, unchanged up to 0.23.0; `--`: nothing of that
-kind to check). A tiny test model
+models (figures of 2026-10-18, unchanged up to 0.23.0; the ONNX and NumPy
+rows of 2026-12-09, after their constant type of model went; `--`: nothing of
+that kind to check). A tiny test model
 carries little metadata, so these figures are low by nature; a model with a
 card, an author and a version scores higher.
 
 | SBOM of | Metadata | System | Model | Dataset | All |
 | :------ | -------: | -----: | ----: | ------: | --: |
 | Safetensors file | 86% | 11% | 29% | -- | 34% |
-| ONNX file | 86% | 33% | 62% | -- | 58% |
+| ONNX file | 86% | 33% | 48% | -- | 50% |
 | GGUF file | 86% | 11% | 43% | -- | 42% |
-| NumPy file | 86% | 11% | 38% | -- | 39% |
+| NumPy file | 86% | 11% | 19% | -- | 29% |
 | fastText file | 86% | 44% | 62% | -- | 61% |
 | Hugging Face model | 86% | 56% | 57% | 28% | 50% |
 | Model with a licensed dataset (library) | 86% | 33% | 43% | 44% | 46% |
@@ -112,13 +113,13 @@ The three build backends give the same result for the same project.
 - **A dependency's hash is only what its lock file or index states** (a
   SHA-256), never computed, so a dependency cannot meet a SHA-512 requirement
   such as BSI's. A project's own hash is a SHA-256 Merkle root over its files,
-  not the hash of a built archive.
+  not the hash of a built archive; an sdist's package gets none.
 - **No hash for a Hugging Face model.** A repository has many files; hashing them
   needs a request each. A local file always gets its SHA-256 and SHA-512.
 - **A model's inputs and outputs are only what its format states or implies.**
   ONNX, Keras, HDF5 and PT2 state a signature. A fastText or CRFsuite model has a
   fixed kind of output (label probabilities, a label sequence), which Pitloom
-  names itself; its provenance says `derived_from_format`. Safetensors and NumPy
+  names itself; its provenance says `format-implied`. Safetensors and NumPy
   hold weights and arrays, which are not inputs, so none is written.
 - **A producer is a generic agent**, not a person or an organisation, because a
   name does not say which. A Hugging Face owner is the repository owner, recorded

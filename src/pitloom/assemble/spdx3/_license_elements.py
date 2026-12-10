@@ -401,7 +401,7 @@ def get_or_create_license_element(
     provenance = license_provenance
     if classified.kind in INDIVIDUAL_BY_KIND:
         provenance = tag_license_normalization(
-            provenance, license_id, classified.value, resolver=False
+            provenance, license_id, classified.value, None
         )
         return LicenseElement(
             INDIVIDUAL_BY_KIND[classified.kind].iri,
@@ -412,7 +412,9 @@ def get_or_create_license_element(
         )
     if classified.kind == "expression":
         provenance = tag_deprecated_license_ids(
-            tag_license_normalization(license_provenance, license_id, classified.value),
+            tag_license_normalization(
+                license_provenance, license_id, classified.value, classified.resolution
+            ),
             classified.value,
         )
         return _get_or_create_expression(

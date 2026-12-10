@@ -32,10 +32,17 @@ from pathlib import Path
 from packaging.utils import canonicalize_name
 
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._core_metadata import (
-    core_metadata_license_with_source,
+    CoreMetadataSource,
+    core_metadata_entry,
+    core_metadata_urls_entry,
     parse_project_urls,
+)
+from pitloom.extract._core_metadata_license import (
+    core_metadata_licence_origin,
+    core_metadata_license_with_source,
 )
 from pitloom.extract._extract_utils import field_declared, to_str_list
 from pitloom.messages import emit
@@ -279,10 +286,11 @@ def _parse_installed_urls(msg: email.message.Message) -> dict[str, str]:
 
 
 def _parse_installed_metadata(
-    msg: email.message.Message, source_label: str
+    msg: email.message.Message, source: CoreMetadataSource
 ) -> ProjectMetadata:
     """Map RFC 822 Core Metadata fields from *msg* into a
-    :class:`~pitloom.core.project.ProjectMetadata`.
+    :class:`~pitloom.core.project.ProjectMetadata`, each field's entry a
+    claim of *source*.
 
     Presence is gated via :func:`~pitloom.extract._extract_utils.field_declared`
     (works on :class:`email.message.Message` via ``in``), never via the
@@ -309,24 +317,29 @@ def _parse_installed_metadata(
     provenance = metadata.provenance
 
     if name_declared:
-        provenance["name"] = source_label
-    if field_declared(msg, "Version"):
+        provenance["name"] = core_metadata_entry("name", source)
+    # A placeholder version (UNKNOWN) states none: not declared.
+    if is_placeholder_word("version", msg.get("Version")):
+        metadata.version_placeholder_files = (source.file,)
+    elif field_declared(msg, "Version"):
         # Collapse a declared-but-empty value to None, matching every
         # static producer's convention (`str(x) if x else None`) --
         # provenance still records it as declared either way.
         metadata.version = msg.get("Version", "") or None
-        provenance["version"] = source_label
+        provenance["version"] = core_metadata_entry("version", source)
     if field_declared(msg, "Summary"):
         metadata.description = msg.get("Summary")
-        provenance["description"] = source_label
+        provenance["description"] = core_metadata_entry("description", source)
     if field_declared(msg, "Requires-Python"):
         # Collapse a declared-but-empty value to None, matching every
         # static producer's "no constraint" convention (`str(x) if x else
         # None`) -- provenance still records it as declared either way.
         metadata.requires_python = msg.get("Requires-Python", "") or None
-        provenance["requires_python"] = source_label
+        provenance["requires_python"] = core_metadata_entry("requires_python", source)
 
-    license_name, license_source = core_metadata_license_with_source(msg, source_label)
+    license_name, license_source = core_metadata_license_with_source(
+        msg, core_metadata_licence_origin(source)
+    )
     if license_name is not None:
         # A declared-but-empty header collapses to None; provenance still
         # records it as declared.
@@ -335,18 +348,18 @@ def _parse_installed_metadata(
 
     if field_declared(msg, "Keywords"):
         metadata.keywords = to_str_list(msg.get("Keywords"))
-        provenance["keywords"] = source_label
+        provenance["keywords"] = core_metadata_entry("keywords", source)
 
     urls = _parse_installed_urls(msg)
     if urls:
         metadata.urls = urls
-        provenance["urls"] = source_label
+        provenance["urls"] = core_metadata_urls_entry(msg, source)
 
     return metadata
 
 
 def read_installed_metadata(
-    marker_path: Path, source_label: str, *, quiet: bool = False
+    marker_path: Path, source: CoreMetadataSource, *, quiet: bool = False
 ) -> ProjectMetadata | None:
     """Read and parse *marker_path* (the winning candidate returned by
     :func:`find_installed_metadata_candidate`) into a
@@ -363,11 +376,23 @@ def read_installed_metadata(
         if not quiet:
             _warn_unread(text, marker_path, marker_path.parent.parent)
         return None
-    msg = email.message_from_string(text)
-    return _parse_installed_metadata(msg, source_label)
+    return parse_marker_file(email.message_from_string(text), source, marker_path)
+
+
+def parse_marker_file(
+    msg: email.message.Message, source: CoreMetadataSource, marker_path: Path
+) -> ProjectMetadata:
+    """:func:`_parse_installed_metadata` of *msg*, read from *marker_path*,
+    which a placeholder version names
+    (:attr:`~pitloom.core.project.ProjectMetadata.version_placeholder_files`)."""
+    metadata = _parse_installed_metadata(msg, source)
+    if metadata.version_placeholder_files:
+        metadata.version_placeholder_files = (str(marker_path),)
+    return metadata
 
 
 __all__ = [
     "find_installed_metadata_candidate",
+    "parse_marker_file",
     "read_installed_metadata",
 ]

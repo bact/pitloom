@@ -18,6 +18,7 @@ test_hdf5_integration.py (tests against a real HDF5 fixture file).
 from __future__ import annotations
 
 import json as _json
+import pickle
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -27,10 +28,12 @@ from pitloom.core.ai_metadata import source_metadata
 from pitloom.extract.ai_model import keras_training_config
 from pitloom.extract.ai_model.hdf5 import _decode_h5_attr
 from pitloom.extract.ai_model.hdf5_config import (
+    ConfigShapeError,
     extract_input_from_layers,
     parse_model_config,
 )
 from pitloom.extract.ai_model.keras_training_config import parse_training_config
+from tests.extract.ai_model.entry_text import stated
 
 # ---------------------------------------------------------------------------
 # _decode_h5_attr -- direct unit tests
@@ -82,9 +85,12 @@ def test_extract_input_from_layers_non_input_layer_build_config() -> None:
     # A non-InputLayer entry with a build_config.input_shape is used as a
     # fallback source for the input shape.
     layers = [{"class_name": "Dense", "build_config": {"input_shape": [None, 32]}}]
-    inputs, prov = extract_input_from_layers(layers, "Source: model.h5")
+    prov: dict[str, str] = {}
+    inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == [{"shape": [None, 32]}]
-    assert "layers[0].build_config.input_shape" in prov
+    assert prov["input"] == stated(
+        "model.h5", "/@model_config#/config/layers/0/build_config/input_shape"
+    )
 
 
 def test_extract_input_from_layers_skips_unmatching_then_matches() -> None:
@@ -94,9 +100,13 @@ def test_extract_input_from_layers_skips_unmatching_then_matches() -> None:
         {"class_name": "Dense"},
         {"class_name": "InputLayer", "config": {"batch_shape": [None, 10]}},
     ]
-    inputs, prov = extract_input_from_layers(layers, "Source: model.h5")
+    prov: dict[str, str] = {}
+    inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == [{"shape": [None, 10]}]
-    assert "InputLayer" in prov
+    # the index the reader used, not a selection by class
+    assert prov["input"] == stated(
+        "model.h5", "/@model_config#/config/layers/1/config/batch_shape"
+    )
 
 
 def test_extract_input_from_layers_input_layer_missing_batch_shape_continues() -> None:
@@ -106,16 +116,20 @@ def test_extract_input_from_layers_input_layer_missing_batch_shape_continues() -
         {"class_name": "InputLayer", "config": {}},
         {"class_name": "Dense", "build_config": {"input_shape": [None, 16]}},
     ]
-    inputs, prov = extract_input_from_layers(layers, "Source: model.h5")
+    prov: dict[str, str] = {}
+    inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == [{"shape": [None, 16]}]
-    assert "layers[1].build_config.input_shape" in prov
+    assert prov["input"] == stated(
+        "model.h5", "/@model_config#/config/layers/1/build_config/input_shape"
+    )
 
 
 def test_extract_input_from_layers_no_match_returns_empty() -> None:
     layers = [{"class_name": "Dense"}, {"class_name": "Activation"}]
-    inputs, prov = extract_input_from_layers(layers, "Source: model.h5")
+    prov: dict[str, str] = {}
+    inputs = extract_input_from_layers(layers, "model.h5", prov)
     assert inputs == []
-    assert prov == ""
+    assert not prov
 
 
 # ---------------------------------------------------------------------------
@@ -131,7 +145,7 @@ def test_parse_model_config_no_class_name_skips_provenance() -> None:
     raw = _json.dumps({"config": {"name": "my_model"}})
 
     type_of_model, name, problem = parse_model_config(
-        raw, "Source: m.h5", hyperparameters, inputs, properties, provenance
+        raw, "m.h5", hyperparameters, inputs, properties, provenance
     )
 
     assert type_of_model is None
@@ -148,7 +162,7 @@ def test_parse_model_config_no_name_skips_name_provenance() -> None:
     raw = _json.dumps({"class_name": "Sequential", "config": {"trainable": True}})
 
     type_of_model, name, problem = parse_model_config(
-        raw, "Source: m.h5", hyperparameters, inputs, properties, provenance
+        raw, "m.h5", hyperparameters, inputs, properties, provenance
     )
 
     assert type_of_model == "Sequential"
@@ -172,9 +186,9 @@ def test_parse_model_config_name_provenance_cites_its_field(
     """A name from ``model_name`` is not cited as ``config.name``."""
     provenance: dict[str, str] = {}
     raw = _json.dumps({"class_name": "Sequential", "config": config})
-    _, name, _ = parse_model_config(raw, "Source: m.h5", {}, [], {}, provenance)
+    _, name, _ = parse_model_config(raw, "m.h5", {}, [], {}, provenance)
     assert name == "m"
-    assert provenance["name"] == f"Source: m.h5 | Field: model_config.config.{field}"
+    assert provenance["name"] == stated("m.h5", f"/@model_config#/config/{field}")
 
 
 def test_parse_model_config_config_not_a_dict_is_a_problem() -> None:
@@ -187,7 +201,7 @@ def test_parse_model_config_config_not_a_dict_is_a_problem() -> None:
     raw = _json.dumps({"class_name": "Sequential", "config": "not-a-dict"})
 
     type_of_model, name, problem = parse_model_config(
-        raw, "Source: m.h5", hyperparameters, inputs, properties, provenance
+        raw, "m.h5", hyperparameters, inputs, properties, provenance
     )
 
     assert type_of_model == "Sequential"
@@ -218,13 +232,11 @@ def test_parse_model_config_top_level_build_config_fallback() -> None:
         }
     )
 
-    parse_model_config(
-        raw, "Source: m.h5", hyperparameters, inputs, properties, provenance
-    )
+    parse_model_config(raw, "m.h5", hyperparameters, inputs, properties, provenance)
 
     assert inputs == [{"shape": [None, 4]}]
-    assert provenance["inputs"] == (
-        "Source: m.h5 | Field: model_config.build_config.input_shape"
+    assert provenance["input"] == stated(
+        "m.h5", "/@model_config#/build_config/input_shape"
     )
 
 
@@ -236,7 +248,7 @@ def test_parse_model_config_invalid_json_returns_the_problem() -> None:
 
     type_of_model, name, problem = parse_model_config(
         "not valid json",
-        "Source: m.h5",
+        "m.h5",
         hyperparameters,
         inputs,
         properties,
@@ -259,7 +271,7 @@ def test_parse_training_config_empty_dict_populates_nothing() -> None:
     properties: dict[str, str] = {}
     provenance: dict[str, str] = {}
 
-    parse_training_config(_json.dumps({}), "Source: m.h5", properties, provenance)
+    parse_training_config(_json.dumps({}), "m.h5", properties, provenance)
 
     assert properties == {}
     assert provenance == {}
@@ -300,7 +312,7 @@ def test_parse_training_config_optimizer_without_class_name() -> None:
     provenance: dict[str, str] = {}
     raw = _json.dumps({"optimizer": {}})
 
-    parse_training_config(raw, "Source: m.h5", properties, provenance)
+    parse_training_config(raw, "m.h5", properties, provenance)
 
     assert "optimizer" not in properties
 
@@ -338,12 +350,12 @@ def test_a_valid_config_records_its_fields_in_the_established_order() -> None:
     assert list(prov) == [
         "type_of_model",
         "name",
-        "properties.layer_count",
-        "inputs",
-        "hyperparameters.trainable",
-        "properties.optimizer",
-        "properties.loss",
-        "properties.metrics",
+        "property.layer_count",
+        "input",
+        "hyperparameter.trainable",
+        "property.optimizer",
+        "property.loss",
+        "property.metrics",
     ]
     assert list(props) == ["layer_count", "optimizer", "loss", "metrics"]
 
@@ -365,8 +377,8 @@ def test_a_bad_part_keeps_what_follows_it_in_the_same_order() -> None:
     assert problem is not None and hyper == {"units": 2}
     assert list(prov) == [
         "type_of_model",
-        "properties.layer_count",
-        "hyperparameters.units",
+        "property.layer_count",
+        "hyperparameter.units",
     ]
     problem = parse_training_config(
         '{"loss": "mse", "metrics": ["a"], "optimizer": 5}', "S", props, prov
@@ -402,4 +414,16 @@ def test_metrics_too_deep_to_serialise_is_a_problem_not_a_crash(
     assert problem.text.endswith("training_config.metrics is nested too deeply")
     assert problem.text.count(";") == len(lost) - 1
     assert props["loss"] == "mse" and "metrics" not in props
-    assert "properties.metrics" not in prov
+    assert "property.metrics" not in prov
+
+
+def test_a_config_shape_error_survives_pickling() -> None:
+    """The error keeps its part and reason across a process boundary (a
+    worker of a parallel run reports it to its parent)."""
+    error = ConfigShapeError("model_config.config", "is not an object")
+    copy = pickle.loads(pickle.dumps(error))  # nosec B301: our own object
+    assert (copy.part, copy.reason, str(copy)) == (
+        "model_config.config",
+        "is not an object",
+        "model_config.config is not an object",
+    )

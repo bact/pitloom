@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,9 +21,10 @@ Formats, suffixes and header checks:
 with `GGUF` or `lCRF`), and a Python path-configuration `.pth`, are silently
 not models (other tools use those suffixes).
 
-A **stub** is an `ai_AIPackage` with no `ai_*` property and no `comment`
-entry `Source: <model file> | Field: ...`; its `name` is the file's stem
-(`Method: file_name_stem`). A `comment` citing the README (`--enrich`,
+A **stub** is an `ai_AIPackage` with no `ai_*` property and no provenance
+entry `Source: <model file> | Kind: artifact-content | ...` (a `Source
+outcome/1:` line is no such entry); its `name` is the file's stem
+(`Technique: file-name-stem`). A `comment` citing the README (`--enrich`,
 `Method: yaml_frontmatter`) does not make it read. The stderr line says why
 and ends in its code, which `messages.md` indexes (the page it links says what it means, what
 Pitloom did, what to tell the user):
@@ -33,10 +34,25 @@ Pitloom did, what to tell the user):
   --trust-model-files ...` per scan; `[reader-unsafe/remote]` for a model or
   project from a Git URL or a wheel from a PyPI URL, one per SBOM),
   `[library-missing]`,
-  `[model-unreadable]` or `[over-cap]` (`... max-model-extract-bytes cap;
-  metadata not read` is the 512 MiB ceiling of a wheel scan, `WARNING: ...
-  model-scan budget cap; ...` the per-wheel budget). Lists past 1000 entries
-  are cut with one `WARNING:` ending in `[over-cap]`.
+  `[model-unreadable]` or an `[over-cap]` variant (`... max-model-extract-bytes cap;
+  metadata not read [over-cap/model-extract-size]` is the 512 MiB ceiling of a wheel scan,
+  `... metadata not read [over-cap/reader-model-limit]` a built-in limit of the
+  format's reader, `WARNING: ... model-scan budget cap; ...` the per-wheel
+  budget). A stub's provenance says the same in a source outcome
+  (`Source outcome/1: Source: <path in the wheel> | Kind: artifact-content |
+  Container: <wheel file name> | Outcome: refused | Reason: reader-not-run`,
+  or `over-model-extract-size`, or `over-reader-model-limit | Note: <limit>`;
+  a failed read: `Outcome: failed | Reason: source-malformed`,
+  `format-unsupported`, `file-unreadable`, `tool-missing` or
+  `tool-incompatible`; a Git URL's file: its path in the repository,
+  `Container` the repository's URL); a stub after the per-wheel budget has
+  none.
+- A model that was read with a part left out or cut at a built-in limit
+  (lists past 1000 entries, a long name, a GGUF header over a bound): one
+  `WARNING:` per limit ending in `[over-cap/reader-field-limit]`, and one
+  source outcome for the file (`Outcome: partial | Reason:
+  over-reader-field-limit | Note: per field, entry limit 1000`, each limit
+  reached in the `Note`). It is no stub: its other fields are as read.
 - No `ai_AIPackage`, the file is no model: `[model-wrong-format]`, or a Git
   LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,
   `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder file
@@ -55,12 +71,12 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   whose `graph.name` is a tool's default (`main_graph`, `merged`, ...) or
   its writing tool's name (`spox_graph` from `spox`).
 - A GGUF header over a bound is read in part, with one `WARNING: ... cap;
-  fields from <key> on and the tensor shapes not read [over-cap]` (`pair
+  fields from <key> on and the tensor shapes not read [over-cap/reader-field-limit]` (`pair
   <N>`, counted from 1, when the key is over a bound or empty; `pair <N>
   length as declared` for an array of an empty key): the fields before it
   are recorded, no parameter count, and the artifact-metadata annotation
   is `truncated` when pairs are left unread. An array cut there
-  keeps its length as declared (`Evidence: declared`).
+  keeps its length as declared (`Technique: stated-length | Basis: declared`).
 - Keras v3 (`.keras`) gives the class (`ai_typeOfModel`), name,
   scalar config entries (`ai_hyperparameter`), input shape, the Keras version
   (provenance only) and, as properties in the artifact-metadata annotation,
@@ -112,7 +128,9 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   generic `Agent` (name only) per name a structured field states (ONNX
   `model_author`, split on commas, so `Doe, Jane` becomes two; PT2
   `extra/author`; GGUF `general.author`, `general.organization`; Safetensors
-  `modelspec.author`; the Hub repository owner, `Method: repository_owner`).
+  `modelspec.author`; the Hub repository owner, provenance
+  `Location: #/author | Asserter: other-party`: the Hub's record, not a
+  claim of authorship).
   `suppliedBy` is set only on the Hub route, to the same repository owner
   (the distribution source); no model file format sets it, and a model never
   inherits the main package's. A GGUF `general.organization` is
@@ -123,10 +141,11 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   `ai_hyperparameter` entry `parameters`, a decimal integer, with a `comment`
   line saying it is not a hyperparameter (SPDX 3.0.1 has no model-size
   property): the sum of the elements of the tensors
-  (`Method: tensor_element_sum`) for GGUF, Safetensors, ONNX and PT2 (the
+  (`Technique: tensor-element-sum`) for GGUF, Safetensors, ONNX and PT2 (the
   sizes its weights config states), or the Hub's own sum
-  (`safetensors.total`, else `gguf.total`, same method); for CRFsuite, its
-  feature count (`Method: one_weight_per_feature`). It counts
+  (`safetensors.total`, else `gguf.total`; its provenance says `Asserter:
+  other-party | Basis: detected`); for CRFsuite, its
+  feature count (`Technique: element-count`). It counts
   all stored tensors, so buffers (attention masks, shape constants) and tied
   weights stored twice are in it (PT2 stores and counts a tied weight once),
   and packed or quantised weights (GPTQ, AWQ,
@@ -142,7 +161,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   read. Stderr, one `WARNING: FORMAT=<fmt> FILE=<path>:` line each: a
   hostile or malformed shape, or a count over 10^15, gives no count
   (`... parameter count not recorded`, `[parameter-count-invalid]` or
-  `[over-cap]`); an ONNX `model_author` is cut at
+  `[over-cap/reader-field-limit]`, the count then a `Basis: not-measured |
+  Reason: over-reader-field-limit` claim); an ONNX `model_author` is cut at
   1000 distinct names (`larger than the 1000-entry per-field cap; the first
   1000 kept in originators`) and read to at most 16016 non-empty parts,
   repeats included (`larger than the 16016-part model-author cap; rest of
@@ -170,9 +190,10 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   or YAML `"\ud800"`), which UTF-8 cannot hold: `WARNING: FORMAT=<fmt>
   FILE=<path>: lone surrogates written as \uXXXX [text-malformed]`
   (`messages.md` links the page that says what to tell the user).
-- A CRFsuite or fastText model with no `labels` but a `num_labels` (or an
-  `outputs` shape) had a label over 4 KiB: then none is recorded, and a
-  CRFsuite model gets no generated description. `WARNING: FORMAT=<fmt>
+- A CRFsuite or fastText model with no `label` but a `num_labels` (or a
+  shape in the `output` of `ai_informationAboutApplication`) had a label
+  over 4 KiB: then none is recorded, and a CRFsuite model gets no
+  generated description. `WARNING: FORMAT=<fmt>
   FILE=<path>: larger than the 4096-byte label cap; no label recorded`. A
   CRFsuite description shows at most 20 labels of 64 characters each, by design.
 - `\u202e`, `\ufeff` and the like in a name, description, type,
@@ -200,14 +221,26 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   architecture has no property of its own, so it is recorded beside the model
   type. Expected, not a problem; mention it when the user asks where the
   architecture is.
-- No `ai_typeOfModel` on an ONNX model: a node uses an `ai.onnx.ml`
-  operator (trees, linear models, SVMs), and the file does not say which
-  kind of model that is, so it is left unset, silently. Otherwise it is
-  `neural network` (the ONNX-ML opset import alone does not count).
+- No `ai_typeOfModel` on an ONNX or NumPy model: neither format has a
+  type-of-model field, and a type is written only when it is observed in
+  the file, so it is left unset, silently. An ONNX graph gets one only when
+  it is one ONNX-ML (`ai.onnx.ml`) model and nothing else: its model
+  operators all give one word, `linear model` (`LinearClassifier`,
+  `LinearRegressor`), `support vector machine` (`SVMClassifier`,
+  `SVMRegressor`) or `tree ensemble` (`TreeEnsemble`,
+  `TreeEnsembleClassifier`, `TreeEnsembleRegressor`), and every other node
+  only prepares data (another ONNX-ML operator such as `Scaler` or
+  `ZipMap`, or `Identity`, `Cast`, `Reshape`, `Flatten`, `Squeeze`,
+  `Unsqueeze`, `Concat`, `ArgMax`). A neural network ending in an ONNX-ML
+  head, or two kinds in one graph, gets no type. Its provenance names the
+  first model node (`Location: /graph/node/<i>/op_type`, `Technique:
+  code-lookup`). No architecture is guessed from other operators, and the
+  ONNX-ML opset import alone does not count. To record a type the file
+  does not state, see `sbom-enrich`.
 - Reading values back from the `artifact-metadata` annotation (`/2`):
-  collections (`labels`, shapes) are JSON arrays, scalars are text, and
+  collections (`label`, shapes) are JSON arrays, scalars are text, and
   `valueTypes` names the type of each (`integer`, `float`, `boolean`).
-  fastText `labels` is a JSON array too, so parse it, do not split on
+  fastText `label` is a JSON array too, so parse it, do not split on
   commas. A `truncated` or `maxEntries` key means entries were cut at the
   cap. How to decode: <https://bact.github.io/pitloom/metadata-reading-back/>.
 - After the per-wheel budget is spent, later models are stubbed without a
@@ -219,7 +252,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   `max-dataset-hash-bytes` each change
   what is recorded, so do not compare SBOMs made with different ones. The
   last drops a dataset's hash, with a `WARNING:`, when its bytes pass the
-  cap; the hash's provenance says `not_measured | Reason: over-cap` and a
+  cap; the hash's provenance says `Basis: not-measured | Reason:
+  over-dataset-hash-size` (the `WARNING:` ends `[over-cap/dataset-hash-size]`) and a
   single-file dataset keeps its size, from `stat()`.
 
 Every cap and its value (the single source of truth):

@@ -17,10 +17,12 @@ model cards) and :mod:`pitloom.extract.dataset.licence` (the licence rules).
 from __future__ import annotations
 
 import logging
-from pathlib import Path, PurePath, PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from pitloom.core.dataset_metadata import DatasetMetadata
+from pitloom.core.path_below import nfc
+from pitloom.core.source_path import single_file_source
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.enrich.readme import DATASET_CARD, find_card_file, read_card_frontmatter
 from pitloom.extract.dataset.licence import (
@@ -55,14 +57,17 @@ def read_dataset_card(
     """The metadata the dataset card in *directory* states, or ``None``
     when it has no card or no frontmatter. Named by its ``pretty_name``,
     else by *directory*'s name; each field read is recorded in
-    ``provenance`` (``Source: <label>/README.md | Field: <key>``, *label*
-    by default *directory* as given)."""
+    ``provenance`` (``Source: <label>/README.md | Field: <key>``). *label*
+    is used as given; without one it is *directory*'s POSIX path from the
+    current directory, else (outside it) its name alone
+    (:func:`~pitloom.core.source_path.single_file_source`): never an
+    absolute or OS-native path."""
     card = find_card_file(directory, DATASET_CARD)
     frontmatter = None if card is None else read_card_frontmatter(card, DATASET_CARD)
     if card is None or frontmatter is None:
         return None
-    base: PurePath = directory if label is None else PurePosixPath(label)
-    source = (base / card.name).as_posix()
+    base = single_file_source(directory) if label is None else label
+    source = (PurePosixPath(base) / card.name).as_posix()
     read = {key: frontmatter.get(key) for key in (*_TEXT_KEYS, "version")}
     tags = card_tags(frontmatter.get("tags"), source)
 
@@ -85,7 +90,7 @@ def read_dataset_card(
     if tags:
         provenance["keywords"] = field_provenance(source, "tags")
     meta = DatasetMetadata(
-        name=pretty_name or directory.name,
+        name=pretty_name or nfc(directory.name),  # a disk name: NFC
         version=version,
         keywords=tags,
         provenance=provenance,

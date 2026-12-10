@@ -21,9 +21,24 @@ from pitloom.core.ai_metadata import (
 )
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.model_keys import (
+    HYPERPARAMETER_PREFIX,
+    LABEL_PROPERTY,
+    OUTPUT_KEY,
+    property_key,
+)
 from pitloom.core.quote_source import quote_source
-from pitloom.extract._extract_utils import record_dict_field_provenance
+from pitloom.extract.ai_model._content_claims import (
+    record_format_implied,
+    record_key_claims,
+    record_looked_up,
+    record_model_claim,
+)
+from pitloom.extract.ai_model.coined_words import (
+    NATURAL_LANGUAGE_PROCESSING,
+    PRODUCT_QUANTIZATION,
+    TEXT_CLASSIFICATION,
+)
 from pitloom.extract.ai_model.formats import FormatError, LimitExceeded, Limits
 from pitloom.extract.ai_model.formats.fasttext_layout import (
     MAXN_RESET_VERSION,
@@ -76,7 +91,7 @@ _FASTTEXT_ARGS_HYPERPARAMS: tuple[tuple[str, str], ...] = (
 
 #: fastText's only quantiser (``FastText::quantize``): a quantised model's
 #: input matrix, and with ``args.qout`` its output matrix, are product-quantised.
-_FASTTEXT_QUANTIZATION = "product quantization"
+_FASTTEXT_QUANTIZATION = PRODUCT_QUANTIZATION
 #: Why a load the binding refused for its bytes name failed, said instead of
 #: the binding's own text.
 _NAME_REFUSED = "the fastText binding cannot open this file name"
@@ -195,7 +210,7 @@ def _extract_fasttext_args(
                 "hyperparameters",
                 "properties.lossName",
                 "type_of_model",
-                "properties.labels",
+                "properties.label",
                 "outputs",
             ),
         )
@@ -237,7 +252,7 @@ def _extract_fasttext_labels(model: Any) -> list[str]:
             logging.WARNING,
             line=FASTTEXT_LABELS_LINE,
             error=one_line(exc),
-            fields=("properties.labels", "outputs"),
+            fields=("properties.label", "outputs"),
         )
         return []
     return list(labels or ())
@@ -291,7 +306,7 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     """
     model, version = _load_fasttext_model(model_path)
 
-    source = provenance_source(model_path.name)
+    label = model_path.name
     provenance: dict[str, str] = {}
     quantised = _read_fasttext_quantised(model)
     hyperparameters, args_properties, type_of_model = _extract_fasttext_args(
@@ -305,9 +320,9 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     supervised = type_of_model == "supervised"
     read_labels = _extract_fasttext_labels(model) if supervised else []
     # fastText is a text library; a supervised model classifies text.
-    domain = ["natural language processing"]
+    domain = [NATURAL_LANGUAGE_PROCESSING]
     if supervised:
-        domain.insert(0, "text classification")
+        domain.insert(0, TEXT_CLASSIFICATION)
     labels: list[str] = []
     if len(read_labels) > _LABELS_CAP.limit:
         warn_over_cap(log, _LABELS_CAP, str(model_path), NO_LABEL)
@@ -317,47 +332,43 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     collections: dict[str, list[str]] = {}
     outputs: list[dict[str, Any]] = []
     if labels:
-        properties["labels"] = canonical_json(labels)
-        collections["labels"] = labels
+        properties[LABEL_PROPERTY] = canonical_json(labels)
+        collections[LABEL_PROPERTY] = labels
     if read_labels:
         outputs = [{"name": "label_probabilities", "shape": [len(read_labels)]}]
     properties.update(args_properties)
 
     # Exact per-key provenance: each hyperparameter maps to its own fastText
     # ``args.<name>`` (the dict key is the arg name here).
-    record_dict_field_provenance(
-        provenance, "hyperparameters", hyperparameters, source, location_prefix="args."
+    record_key_claims(
+        provenance,
+        HYPERPARAMETER_PREFIX,
+        hyperparameters,
+        label,
+        location=lambda key: f"args/{key}",
     )
     quantization = _FASTTEXT_QUANTIZATION if quantised else None
     if quantization:
-        # A label for the stored flag, as ``type_of_model`` is for args.model;
+        # A word for the stored flag, as ``type_of_model`` is for args.model;
         # not a generated method, since it is one hyperparameter entry, not a
         # property a fragment may replace.
-        provenance["quantization"] = provenance_segment(source, "Field", "quant_input")
+        record_looked_up(provenance, "quantization", label, "quant_input")
     if type_of_model:
-        provenance["type_of_model"] = provenance_segment(source, "Field", "args.model")
+        record_looked_up(provenance, "type_of_model", label, "args/model")
     # Not stated in the file: derived from the format and the model kind.
-    provenance["domain"] = provenance_segment(
-        provenance_segment(source, "Field", "args.model"),
-        "Method",
-        "derived_from_format",
-    )
+    record_format_implied(provenance, "domain", label, "args/model")
 
     # Per-property exact provenance (distinct origins: args.loss vs the model's
     # own label list), rather than one shared note.
     if "lossName" in properties:
-        provenance["properties.lossName"] = provenance_segment(
-            source, "Field", "args.loss"
+        record_looked_up(provenance, property_key("lossName"), label, "args/loss")
+    if LABEL_PROPERTY in properties:
+        record_model_claim(
+            provenance, property_key(LABEL_PROPERTY), label, "dictionary"
         )
-    if "labels" in properties:
-        provenance["properties.labels"] = provenance_segment(source, "Field", "labels")
 
     if outputs:
-        provenance["outputs"] = provenance_segment(
-            provenance_segment(source, "Field", "labels (supervised class count)"),
-            "Method",
-            "derived_from_format",
-        )
+        record_format_implied(provenance, OUTPUT_KEY, label, "dictionary")
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
             file_name=model_path.name,

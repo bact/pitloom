@@ -13,9 +13,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from pitloom.core.provenance import provenance_segment
 from pitloom.extract._license import warn_unless_expression
 from pitloom.extract._license_classify import is_vague_license_value, is_weak_licence
+from pitloom.extract.ai_model._content_claims import record_licence_claim
 from pitloom.extract.ai_model._stated_text import stated_text
 
 _GGUF_LICENSE_KEY = "general.license"
@@ -23,7 +23,7 @@ _GGUF_LICENSE_NAME_KEY = "general.license.name"
 
 
 def read_gguf_license(
-    fields: dict[str, Any], source: str, provenance: dict[str, str]
+    fields: dict[str, Any], label: str, provenance: dict[str, str]
 ) -> str | None:
     """Return ``general.license`` (an SPDX expression by the GGUF spec), if
     it is a non-blank string; a value of another type stays in
@@ -34,7 +34,8 @@ def read_gguf_license(
     warning) stands in; ``general.license.link`` is not read. A placeholder
     pointing elsewhere (``other``, ``custom``, ``N/A``: not
     ``NOASSERTION``/``UNKNOWN``, which say "not known") with no name is no
-    licence, as on the Hub."""
+    licence, as on the Hub. The claim is read at the key used, in the file
+    *label*; its written form changes with every licence's (wiring step 7)."""
     license_expr = stated_text(fields.get(_GGUF_LICENSE_KEY))
     name = stated_text(fields.get(_GGUF_LICENSE_NAME_KEY))
     # llama.cpp's converter writes a card's ``license: other`` with its
@@ -44,9 +45,9 @@ def read_gguf_license(
     vague = not weak and is_vague_license_value(license_expr)
     if license_expr and not vague and not (name and weak):
         warn_unless_expression(license_expr, _GGUF_LICENSE_KEY)
-        provenance["license"] = provenance_segment(source, "Field", _GGUF_LICENSE_KEY)
+        record_licence_claim(provenance, label, _GGUF_LICENSE_KEY)
         return license_expr
     if not name:
         return None
-    provenance["license"] = provenance_segment(source, "Field", _GGUF_LICENSE_NAME_KEY)
+    record_licence_claim(provenance, label, _GGUF_LICENSE_NAME_KEY)
     return name

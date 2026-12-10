@@ -32,18 +32,11 @@ def root_package(sbom: str) -> tuple[str, str | None]:
 
 def dependency_view(sbom: str) -> list[tuple[Any, ...]]:
     """Each dependency of the root package, sorted: the package's name,
-    PURL and declared constraint, the edge's type, scope and comment.
+    PURL and version (``None``: none), the edge's type, scope and comment.
     What a route reads from (a file name, ``PKG-INFO``) is left out."""
-    graph, by_id, root = _graph(sbom)
-    declared = {
-        node["subject"]: json.loads(node["statement"])["fields"]
-        .get("declared_constraint", {})
-        .get("note")
-        for node in graph
-        if node["type"] == "Annotation" and '"fields"' in node.get("statement", "")
-    }
+    _, by_id, root = _graph(sbom)
     rows = []
-    for edge in graph:
+    for edge in by_id.values():
         if edge.get("from") != root or edge.get("relationshipType") not in (
             "dependsOn",
             "hasOptionalDependency",
@@ -55,7 +48,7 @@ def dependency_view(sbom: str) -> list[tuple[Any, ...]]:
                 (
                     package["name"],
                     package.get("software_packageUrl"),
-                    declared.get(target),
+                    package.get("software_packageVersion"),
                     edge["relationshipType"],
                     edge.get("scope"),
                     edge.get("comment"),

@@ -6,11 +6,13 @@
 """The ``over-cap`` family (an input over one of Pitloom's caps) and
 :class:`Cap`, the limit its lines name.
 
-The code equals the evidence reason ``over-cap``
-(:data:`pitloom.core.evidence.REASON_CODES`), which stays a literal there: a
-reason is SBOM data and a code a stderr token, which may gain variants a
-reason must not. ``tests/messages/test_drift_sources.py`` holds the two
-equal.
+A cap that a setting of the run record sets (:attr:`Cap.setting`) is said
+by the variant named for that setting, ``over-cap/<setting>`` with ``_`` as
+``-`` (:data:`SETTING_VARIANTS`), so a variant on stderr means the reason
+of the same name in the SBOM (``over-<setting>``,
+:data:`pitloom.core.claim.CATALOGUE_TO_REASON`); every other cap keeps the
+bare ``over-cap``. A drift test holds each variant to a setting's name
+(``tests/messages/test_over_cap_variants.py``).
 
 See also: :mod:`pitloom.messages._over_cap_warning` (the one helper every
 cap warns through).
@@ -50,11 +52,16 @@ class Cap:
     #: a setting sets the limit (``"max-model-extract-bytes"``).
     purpose: str
     #: The key naming the input: ``"FILE"``, ``"DIR"``, ``"FIELD"``,
-    #: ``"DATASET"``, ``"MARKER"`` or ``"REQUIREMENT"``.
+    #: ``"DATASET"``, ``"MARKER"``, ``"REQUIREMENT"``, ``"WHEEL"`` or
+    #: ``"SDIST"`` (:data:`~pitloom.messages._field_tables.CAP_KEYS`).
     subject: str = "FILE"
     #: The format of the model whose file is the input (``"gguf"``), named
     #: first (:func:`pitloom.core.ai_metadata.model_cap`); ``None`` otherwise.
     model_format: str | None = None
+    #: The name of the run record's setting that sets the limit
+    #: (``"model_extract_size"``), a key of :data:`SETTING_VARIANTS`;
+    #: ``None`` for a cap no setting of the run record sets.
+    setting: str | None = None
 
     def __post_init__(self) -> None:
         """Check each field against the shape of its value in a line."""
@@ -67,6 +74,9 @@ class Cap:
             raise InternalError(f"not a cap: {exc}") from None
         if self.model_format is not None and self.subject != "FILE":
             raise InternalError(f"a model's cap names its FILE, not {self.subject}")
+        named = self.setting in _VARIANT_PURPOSES or self.setting in READER_SETTINGS
+        if self.setting is not None and not named:
+            raise InternalError(f"no over-cap variant for setting {self.setting!r}")
 
     @classmethod
     def of_model(cls, limit: int, unit: str, purpose: str, model_format: str) -> Cap:
@@ -86,6 +96,27 @@ class Cap:
         in an error's text."""
         return render(REASON, self.reason_values())
 
+    @property
+    def note(self) -> str:
+        """The ``Note`` of a source outcome that names this cap: what it is
+        on, then its *unit*, singular, and its value, as ``Safetensors
+        header, byte limit 16777216``, ``per field, entry limit 1000`` or
+        ``GGUF datasets, dataset limit 1`` (no plural to agree at 1)."""
+        return f"{self.purpose.replace('-', ' ')}, {self.unit} limit {self.limit}"
+
+
+#: The settings of the run record that set a cap, each with the purpose
+#: its lines name it by (the flag's name for a flag the user gives).
+_VARIANT_PURPOSES: Final[dict[str, str]] = {
+    "dataset_hash_size": "max-dataset-hash-bytes",
+    "model_extract_size": "max-model-extract-bytes",
+    "size_number_limit": "canonical-JSON-integer",
+}
+
+#: The two settings of the run record that stand for the fixed limits of
+#: the model readers (one field or part, the whole model): each cap keeps
+#: its own name and unit in its line, which names the model.
+READER_SETTINGS: Final[tuple[str, ...]] = ("reader_field_limit", "reader_model_limit")
 
 #: A cap's warning, the input named by its key (``FILE=``, ``FIELD=``...).
 KEY_LINE: Final = Line(
@@ -202,4 +233,132 @@ OVER_CAP: Final = Message(
     f"{ASK_FIRST}",
 )
 
-ENTRIES: Final = (OVER_CAP,)
+#: The release whose catalogue first holds the variants.
+_VARIANTS_SINCE: Final = "0.26.0"
+
+
+# One value per part of the entry.
+# pylint: disable-next=too-many-arguments
+def _variant(
+    setting: str, line: Line, unit: str, summary: str, did: str, advice: str
+) -> Message:
+    """The ``over-cap`` variant of the run record's *setting*: the one
+    line of the family its cap is said in (*line*), the cap named by the
+    name the user gives it (``cap_name``, :data:`_VARIANT_PURPOSES`) and
+    its *unit* written out, so no two variants share a line."""
+    template = line.template.replace("%(purpose)s", "%(cap_name)s")
+    return Message(
+        code="over-cap/" + setting.replace("_", "-"),
+        condition="over-cap",
+        lines=(
+            Line(
+                level=line.level,
+                template=template.replace("%(unit)s", unit),
+                since=_VARIANTS_SINCE,
+            ),
+        ),
+        summary=summary,
+        did=did,
+        effect="thinner",
+        actor="user",
+        advice=f"{advice} Do not raise a cap or generate again for them; {ASK_FIRST}",
+        since=_VARIANTS_SINCE,
+    )
+
+
+#: What the line of a model over a reader's limit on the whole of it says
+#: was done: nothing of its metadata is read.
+METADATA_NOT_READ: Final = "metadata not read"
+
+
+def _reader_variant(setting: str, summary: str, did: str, advice: str) -> Message:
+    """The ``over-cap`` variant of a model reader's *setting*:
+    :data:`MODEL_LINE` with the cap's own name and unit (``reader_cap``,
+    so no two entries share a line), and, for the whole model, what was
+    done written out."""
+    template = MODEL_LINE.template.replace("%(purpose)s", "%(reader_cap)s")
+    if setting == "reader_model_limit":
+        template = template.replace("%(outcome)s", METADATA_NOT_READ)
+    return Message(
+        code="over-cap/" + setting.replace("_", "-"),
+        condition="over-cap",
+        lines=(Line(level="WARNING", template=template, since=_VARIANTS_SINCE),),
+        summary=summary,
+        did=did,
+        effect="thinner",
+        actor="user",
+        advice=f"{advice} The limit is fixed. Do not look for a flag or generate "
+        f"again for it; {ASK_FIRST}",
+        since=_VARIANTS_SINCE,
+    )
+
+
+#: Each setting of the run record that sets a cap, with its variant.
+SETTING_VARIANTS: Final[dict[str, Message]] = {
+    "dataset_hash_size": _variant(
+        "dataset_hash_size",
+        KEY_LINE,
+        "byte",
+        "A dataset is larger than the max-dataset-hash-bytes cap (the "
+        "setting dataset_hash_size of the run record).",
+        "Did not hash it: its hash, and its size when not known, are "
+        "recorded as not measured, reason over-dataset-hash-size.",
+        "Tell the user which dataset has no hash for it. For a dataset they "
+        "trust they can raise the cap (its key, --max-dataset-hash-bytes of "
+        "loom id generate, or max_dataset_hash_bytes of loom.Run) and "
+        "generate again.",
+    ),
+    "model_extract_size": _variant(
+        "model_extract_size",
+        MODEL_LINE,
+        "byte",
+        "A model file in a wheel is larger than the max-model-extract-bytes "
+        "cap (the setting model_extract_size of the run record).",
+        "Did not read its metadata; the model is kept with what its name "
+        "gives, and the SBOM records the file as a source outcome refused, "
+        "reason over-model-extract-size.",
+        "Tell the user which model has no metadata for it. For a wheel they "
+        "trust they can raise the cap (--max-model-extract-bytes or its "
+        "[tool.pitloom] key) and generate again.",
+    ),
+    "reader_field_limit": _reader_variant(
+        "reader_field_limit",
+        "One field or part of a model file is over a fixed limit of its reader.",
+        "Kept the model; the line says what was left out or cut. The SBOM "
+        "records it: Outcome partial, Reason over-reader-field-limit.",
+        "Tell the user what the line says is missing.",
+    ),
+    "reader_model_limit": _reader_variant(
+        "reader_model_limit",
+        "A model file is over a fixed limit of its reader on the whole of it.",
+        "Kept the model with what its name gives. The SBOM records it: "
+        "Outcome refused, Reason over-reader-model-limit.",
+        "Tell the user which model has no metadata.",
+    ),
+    "size_number_limit": _variant(
+        "size_number_limit",
+        KEY_LINE,
+        "item",
+        "A size or count is larger than the largest integer canonical JSON "
+        "writes, 2**53-1 (the fixed setting size_number_limit of the run "
+        "record).",
+        "Did not write it; a size loom measured is recorded as not measured, "
+        "reason over-size-number-limit.",
+        "Tell the user which value was too large to write; the limit is fixed.",
+    ),
+}
+
+OVER_CAP_DATASET_HASH_SIZE: Final = SETTING_VARIANTS["dataset_hash_size"]
+OVER_CAP_MODEL_EXTRACT_SIZE: Final = SETTING_VARIANTS["model_extract_size"]
+OVER_CAP_READER_FIELD_LIMIT: Final = SETTING_VARIANTS["reader_field_limit"]
+OVER_CAP_READER_MODEL_LIMIT: Final = SETTING_VARIANTS["reader_model_limit"]
+OVER_CAP_SIZE_NUMBER_LIMIT: Final = SETTING_VARIANTS["size_number_limit"]
+
+ENTRIES: Final = (
+    OVER_CAP,
+    OVER_CAP_DATASET_HASH_SIZE,
+    OVER_CAP_MODEL_EXTRACT_SIZE,
+    OVER_CAP_READER_FIELD_LIMIT,
+    OVER_CAP_READER_MODEL_LIMIT,
+    OVER_CAP_SIZE_NUMBER_LIMIT,
+)

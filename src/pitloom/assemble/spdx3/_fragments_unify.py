@@ -42,6 +42,7 @@ from pitloom.assemble.spdx3._fragments_props import (
     _merge_properties,
     _signature,
 )
+from pitloom.assemble.spdx3._run_record_merge import RunReach, element_hashes
 from pitloom.export.hashes import sha256_of
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
@@ -51,7 +52,9 @@ log = logging.getLogger(__name__)
 #: ``{"unified": set of dropped distinct ids, "fragments": set of origin paths}``.
 _UnificationEvents = dict[str, dict[str, dict[str, set[str]]]]
 
-_ENVELOPE_TYPES: tuple[type, ...] = (spdx3.SpdxDocument, spdx3.Bom)
+#: The envelope types of a fragment: kept apart from its elements.
+ENVELOPE_TYPES: tuple[type, ...] = (spdx3.SpdxDocument, spdx3.Bom)
+_ENVELOPE_TYPES = ENVELOPE_TYPES
 
 _HASHABLE_TYPES: tuple[type, ...] = (
     spdx3.software_File,
@@ -147,6 +150,9 @@ class _MergeIndex:
         #: Every element a fragment folded into, by object id: the only ones
         #: whose ``not_measured`` provenance a merge can supersede.
         self.folded: dict[int, spdx3.SHACLObject] = {}
+        #: The elements each run record reaches, through every fold and
+        #: rename (:class:`~pitloom.assemble.spdx3._run_record_merge.RunReach`).
+        self.run_reach = RunReach(exporter.object_set.objects, namespace)
         for obj in sorted(exporter.object_set.objects, key=_canonical_merge_key):
             self._index(obj)
 
@@ -165,7 +171,9 @@ class _MergeIndex:
         self.folded.setdefault(id(survivor), survivor)
         skip = self.model_names.record(survivor, obj)
         self.generated.replace(survivor, obj)
+        before, incoming = element_hashes(survivor), element_hashes(obj)
         _merge_properties(_as_element(survivor), _as_element(obj), skip)
+        self.run_reach.fold(_as_element(survivor), _as_element(obj), before, incoming)
 
     def finish(self) -> None:
         """Settle what needs every fragment folded: the base models' names
@@ -261,11 +269,14 @@ class _MergeIndex:
         return None
 
     def register(self, obj: spdx3.SHACLObject) -> None:
+        """Keep *obj* in the document; one a record of its own run reaches
+        carries values of that run."""
         if isinstance(obj, LICENSE_TYPES):
             register_license(obj, self.exporter)
         else:
             self.exporter.object_set.add(obj)
         self._index(obj)
+        self.run_reach.kept(obj)
 
 
 def _record_unification(
@@ -370,6 +381,7 @@ def _merge_fragment_set(
     holds ids, and the two must compare equal. A kept element is renamed
     in the first pass (:meth:`_MergeIndex.keep_apart`), so the references
     to it follow; its old id stays the other element's."""
+    index.run_reach.open_fragment(fragment_set, fragment_file)
     id_map: dict[str, str] = {}
     folds: list[tuple[spdx3.SHACLObject, spdx3.SHACLObject]] = []
     kept: list[spdx3.SHACLObject] = []

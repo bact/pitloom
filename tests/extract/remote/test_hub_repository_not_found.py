@@ -14,7 +14,7 @@ failure of ``model_info()``, keep their ``WARNING:``.
 
 The answers are ``huggingface_hub``'s own exceptions, raised by its
 ``hf_raise_for_status`` from the responses the Hub was measured to send
-(working-docs/implementation/remote-fetch-policy.md, "Measured"; #561).
+(working-docs/implementation/pre-release-review-0.25.0.md, "CLI-7").
 
 See also: tests/extract/remote/test_hub_api.py (the other failures),
 tests/extract/remote/test_hub_repository_not_found_live.py (the real Hub)
@@ -38,6 +38,7 @@ from huggingface_hub.errors import HfHubHTTPError, HFValidationError
 
 from pitloom import __main__
 from pitloom.assemble import generate, generate_model_sbom
+from pitloom.core import claim as cm
 from pitloom.extract.remote import _hub_api, _hub_files
 from pitloom.extract.remote._hub_api import (
     REPOSITORY_NOT_FOUND,
@@ -172,8 +173,16 @@ def test_a_gated_answer_keeps_its_warning(
 ) -> None:
     configure_logging()
     answer(401, {"X-Error-Code": "GatedRepo"})
-    assert not _load_model_info("h/gated", as_id=True)
+    assert _load_model_info("h/gated", as_id=True) == {"failure": _DENIED}
     assert f"[{DOWNLOAD_FAILED.code}]" in capsys.readouterr().err
+
+
+#: A Hub that answers 401 (as ``_ANONYMOUS`` does) is a request refused.
+_DENIED = cm.SourceOutcome(
+    source=cm.SourceRef(label="Hugging Face Hub API", kind="registry"),
+    outcome="failed",
+    reason="access-denied",
+)
 
 
 @pytest.fixture(name="refusing_hub")
@@ -302,7 +311,7 @@ def test_a_dataset_the_hub_does_not_know_still_warns(
         raise _raised(repo_id, *_ANONYMOUS)
 
     with patch("huggingface_hub.dataset_info", dataset_info):
-        assert _load_dataset_info("o/d") is None
+        assert _load_dataset_info("o/d") == {"failure": _DENIED}
     assert f"[{DOWNLOAD_FAILED.code}]" in capsys.readouterr().err
 
 

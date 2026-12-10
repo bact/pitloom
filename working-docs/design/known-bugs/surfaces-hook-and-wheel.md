@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -87,67 +87,108 @@ entries come first; fixed entries stay in the last section for history.
   `cli/commands/validate_wheel.py:116`, `_embed_wheel_batch.py:71` and
   `fragment.py:80,195-196` (`FILE=`, `PATH=`). Move the path pair last, as
   the CLI output rule asks, and update the skills that parse these lines.
+  *Rechecked 2026-12-10 on `main`: still open, run (`loom verify-wheel "my
+  demo-0.1-py3-none-any.whl"`: `WHEEL=my demo-0.1-py3-none-any.whl
+  STATUS=failed`); also `cli/commands/verify_wheel.py:158`.*
 - [ ] **A configured option a surface cannot act on is dropped silently
   (M).** Found in the 0.25.0 pre-release review (CLI-6, HOOK-1, TRY-5).
   `pretty = true` (`embed-wheel`, hook) and `use-lockfile = true` (hook)
   say nothing: `configured_options()` (`core/inert_options.py:348-362`)
   lists two keys; `--content-type-method` without `--content-type` is
   silent too. Cover every key and dependent flag in the inert table.
+  *Rechecked 2026-12-10 on `main`: still open, read (`configured_options()`
+  at `core/inert_options.py:348-362` still lists `describe_relationship` and
+  `update_id_registry` only) and run (`--content-type-detector extension`
+  without `--content-type`: no line; the flag was `--content-type-method`
+  when found). A config key the settled run record then reports as if it
+  acted is the same family: A2 of
+  [the combined review](../../implementation/combined-review-2026-12-09/routes-findings.md).*
 - [ ] **`loom generate env` ignores a project directory named `env` (S).**
   Found in the 0.25.0 pre-release review (CLI-8). With `./env` a project,
   `loom generate env -o x.json` reads Pitloom's own environment, no
   warning (`assemble/__init__.py:152`); `./env` reads the directory. Warn
   when the keyword shadows an existing path, naming the `./env` spelling.
+  *Rechecked 2026-12-10 on `main`: still open, run (a directory `env` with a
+  `pyproject.toml`, `loom generate env`: the environment is read, no line).*
 - [ ] **`--creator-email` takes any string as an email (S).** Found in the
   0.25.0 pre-release review (CLI-9). `--creator-email notanemail` is
   written as an `email` `ExternalIdentifier` with no word
   (`cli/parser.py:91`). Check the shape at parse (an `@` with text on both
-  sides) and refuse with `option-invalid`, exit 2.
+  sides) and refuse with `option-invalid`, exit 2. *Rechecked 2026-12-10 on
+  `main`: still open, run (`--creator-name n --creator-email notanemail`
+  written, exit 0; the flag now also needs a preceding `--creator-name`).*
 - [ ] **Some CLI values are checked after parsing: exit 1, not 2 (S).**
   Found in the 0.25.0 pre-release review (CLI-12). `embed-wheel
   --sbom-basename a/b` (or `a\nb`, called "not a path") is refused by
   `checked_embed_basename` (`cli/commands/embed_wheel.py:197`), exit 1,
   while `''` exits 2; `--max-download-bytes 1_000` and non-ASCII digits
-  pass `int()` (`cli/options.py:236-241`). Check both as argparse `type=`.
+  pass `int()` (`cli/options.py:234-241`). Check both as argparse `type=`.
+  *Rechecked 2026-12-10 on `main`: still open, run (`--sbom-basename a/b`
+  exit 1, `''` exit 2; `--max-download-bytes 1_000` is accepted).*
 - [ ] **Library generators fail on a wrong-type object argument with a bare
   error (M).** Found in the 0.25.0 pre-release review (LIB-9).
   `generate_wheel_sbom(w, creation_metadata=5)` is `AttributeError`,
   `pitloom_config=5` or `"x"` `TypeError: replace() ...` (`generate()`:
   `AttributeError`); `generate_model_sbom(pitloom_config={})` is accepted
   silently. Check them as `loom.run` does (`check_sdk_arguments`).
+  *Rechecked 2026-12-10 on `main`: still open, run for the wheel generator
+  (`creation_metadata=5`: `AttributeError ... 'creators'`; `pitloom_config=5`
+  and `"x"`: `TypeError: replace() should be called on dataclass
+  instances`); the `generate_model_sbom` case was not re-run (a model file
+  that is not a model gives `model-wrong-format` first).*
 - [ ] **`creation_metadata=` replaces the whole creation block (S).** Found
   in the 0.25.0 pre-release review (LIB-11). A library call passing only a
   date loses the project's `[[tool.pitloom.creator]]`
   (`assemble/_generators.py:395`, `creation_metadata or ...`); the CLI's
   `--creation-datetime` keeps them (`cli/options_resolve.py:141-197`).
-  Merge field by field, as the CLI does.
+  Merge field by field, as the CLI does. *Rechecked 2026-12-10 on `main`:
+  still open, read (`creation_metadata or cfg.creation_metadata` at
+  `assemble/_generators.py:395`, `_generators_env.py:100`,
+  `_generators_wheel.py:336`).*
 - [ ] **An ID registry inside the package is left out of the hook's SBOM
   (S).** Found in the 0.25.0 pre-release review (HOOK-2). With
   `src/demo/ids.json`, the wheel ships the file but the SBOM omits it
   (`plugins/_hatch_document.py:121` `exclude_path`), with a
   `registry-conflict/file-set` warning. The reason (rewritten after the
   SBOM, `core/_models_wheel.py:305-309`) does not hold for the hook: keep it.
+  *Rechecked 2026-12-10 on `main`: still open, read (`exclude_path` at
+  `plugins/_hatch_document.py:121`; the reason is still stated at
+  `core/_models_wheel.py:305`).*
 - [ ] **A staging-directory failure in the hook is an uncoded error (S).**
   Found in the 0.25.0 pre-release review (HOOK-3). `mkdtemp`
   (`plugins/hatch.py:138`) runs outside `coded_write` (`:142`), so an
   unwritable temp dir gives `ERROR: Pitloom build hook: [Errno 13] ...`
   with no code; same at `core/temp_dirs.py:65,88`. Wrap the creation in
-  the coded write path (`file-unwritable`).
+  the coded write path (`file-unwritable`). *Rechecked 2026-12-10 on
+  `main`: still open, read (`mkdtemp` at `plugins/hatch.py:138`,
+  `coded_write` from `:141`; `core/temp_dirs.py:65,88`).*
 - [ ] **The Action counts `embed-wheel` matches unlike loom (S).** Found in
   the 0.25.0 pre-release review (ACT-1). `action.yml:369,613` use
   `glob.glob`; loom reads a pattern matching nothing as a literal path, so
   a wheel at `dist[1]/x.whl` is embedded while the Action warns `matches 0
   wheels` and sets no `sbom-path`. Read the count from loom's stdout.
+  *Rechecked 2026-12-10 on `main`: still open, read (`action.yml:369,613`).*
 - [ ] **The Action's annotation escape is quadratic on bash 3.2 (S).** Found
   in the 0.25.0 pre-release review (ACT-2). `line=${line//'%'/%25}`
   (`action.yml:571`) took 18.5 s on one URL of 10,000 `%`; credential lines
   print whole URLs. Escape with one `sed` or Python pass per stream.
+  *Rechecked 2026-12-10 on `main`: still open, read (`action.yml:571`; the
+  same `${x//'%'/%25}` form is at `scripts/action/url-credentials.sh:55`);
+  the 18.5 s timing was not re-run.*
 - [ ] **Empty library arguments, the leftovers (S).** Found in the 0.25.0
   pre-release review (deferred). `read_wheel("")` gives
   `target-wrong-format FILE=.` where the other readers give
   `input-not-found`; `set_model(path="")` warns at exit instead of refusing;
   `generate_pypi_sbom(project_dir="")` only warns; a blank creator `email`
   (config or `Creator(email="")`) is dropped silently. One non-empty rule.
+  *Rechecked 2026-12-10 on `main`: still open, run, each part but one:
+  `read_wheel("")` is `NotAWheelError FILE=.: not a .whl file`;
+  `loom.run` then `set_model("n", path="")` only warns at exit
+  (`model-file-missing`); `Creator(name="a", email="")` gives `email=None`
+  silently. `generate_pypi_sbom(project_dir="")` was read only (a network
+  fetch follows): `project_dir` goes through `settle_inert` with the other
+  options (`assemble/_generators_pypi.py:300`). `generate_wheel_sbom("")`
+  does give `input-not-found`.*
 
 ### Leads to verify
 

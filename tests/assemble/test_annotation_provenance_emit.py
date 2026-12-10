@@ -218,7 +218,8 @@ def test_swapping_encoder_changes_output_without_changing_wiring() -> None:
         schema_id = "future-schema/1"
         content_type = "application/ld+json"
 
-        def encode(self, provenance: dict[str, str]) -> str:
+        def encode(self, provenance: dict[str, str], outcomes: object = ()) -> str:
+            del outcomes
             return json.dumps({"@context": "future", "data": provenance})
 
     _clear_doc_counters(_DOC_UUID)
@@ -310,7 +311,7 @@ def test_filter_high_signal_keeps_evidence_on_a_transparent_source() -> None:
     """An ``Evidence:`` segment is kept even from a transparent source; the
     same entry without it is dropped."""
     base = "Source: setup.cfg | Field: metadata.name"
-    negative = f"{base} | {evidence_segment(NOT_MEASURED, 'over-cap')}"
+    negative = f"{base} | {evidence_segment(NOT_MEASURED, 'over-dataset-hash-size')}"
     assert filter_high_signal({"name": base}) == {}
     assert filter_high_signal({"name": negative}) == {"name": negative}
 
@@ -329,7 +330,7 @@ def test_filter_high_signal_keeps_nonmanifest_sources() -> None:
     "source",
     [
         classifier_provenance("Source: wheel metadata"),  # wheel, sdist, installed
-        field_provenance(cfg_origin("metadata.classifiers")),
+        field_provenance(cfg_origin("metadata.classifiers"), "license"),
         "Source: setup.py | Field: setup(classifiers=...)",
         "Source: pyproject.toml | Field: project.classifiers",
         "Source: hatchling build backend | Field: project.classifiers",
@@ -376,7 +377,7 @@ def test_emit_provenance_minimal_filters_trivial_fields() -> None:
     assert len(annotations) == 1
     assert annotations[0].statement is not None
     statement = json.loads(annotations[0].statement)
-    assert set(statement["fields"]) == {"copyright_text"}
+    assert set(statement["legacy"]) == {"copyright_text"}
 
 
 def test_emit_provenance_minimal_all_trivial_emits_nothing() -> None:
@@ -421,7 +422,7 @@ def test_emit_provenance_full_keeps_all_fields() -> None:
     ]
     assert annotations[0].statement is not None
     statement = json.loads(annotations[0].statement)
-    assert set(statement["fields"]) == {"name", "version"}
+    assert set(statement["legacy"]) == {"name", "version"}
 
 
 def test_emit_provenance_skips_comment_assignment_when_comment_builder_empty(
@@ -435,7 +436,7 @@ def test_emit_provenance_skips_comment_assignment_when_comment_builder_empty(
     of the module that writes the comment for it to return ``None`` and
     confirm ``subject.comment`` is left untouched."""
     monkeypatch.setattr(
-        _provenance_encoders, "build_provenance_comment", lambda _provenance: None
+        _provenance_encoders, "build_provenance_comment", lambda *_args: None
     )
     _clear_doc_counters(_DOC_UUID)
     exporter = Spdx3JsonExporter()

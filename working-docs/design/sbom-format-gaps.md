@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -14,7 +14,9 @@ See also: [roadmap.md](roadmap.md),
 [g7-honesty-and-non-recordable.md](g7-honesty-and-non-recordable.md) (the G7
 view and the honesty rules),
 [external-references-to-review.md](external-references-to-review.md),
-[AGENTS.md](../../AGENTS.md) ("SPDX / Output Specifics").
+[AGENTS.md](../../AGENTS.md) ("SPDX / Output Specifics"),
+[sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (FG-21
+on: the entries of the provenance claim model, then later entries).
 
 The ledger of places where an SBOM format (SPDX today, CycloneDX when Pitloom
 writes it) or a mapping to a standard cannot record something precisely. It is
@@ -225,7 +227,8 @@ declined or fixed entry with its outcome.
 - Fact to record: the SHA-256 is a Git LFS pointer's `oid`, copied from the
   pointer, not computed from bytes Pitloom read
 - Pitloom today: the `oid` as `hashValue`, the `Hash` `comment`, and
-  provenance `Method: lfs_pointer` on the file; no SHA-512
+  a claim in the `field` map of the provenance Annotation (`Technique:
+  pointer-oid | Basis: declared`) on the file; no SHA-512
 - Why imprecise: no property says whether a hash was computed or stated, and
   by whom
 - Proposal: a hash-origin property (computed / stated by a named source)
@@ -277,8 +280,9 @@ declined or fixed entry with its outcome.
   measured from the file system, declared by metadata, a lower bound, not
   measured), and that a hash was deliberately not computed (a file over the
   read cap) and why
-- Pitloom today: the Pitloom provenance `Annotation` (`fields`) and the
-  element `comment` carry `Evidence:` and `Reason:` segments. An omitted
+- Pitloom today: the Pitloom provenance `Annotation` (`fields/2`, the
+  claim records) and the element `comment` (`Metadata provenance/2` line)
+  carry `Basis:` and `Reason:` segments. An omitted
   hash is no `Hash` at all, so an element without one reads as "no hash
   known", not "hash skipped over the cap"
 - Why imprecise: no property says how a value was obtained, or lets an
@@ -327,14 +331,16 @@ declined or fixed entry with its outcome.
   wheel best matching the running environment, with how many other
   compatible wheels were skipped; the latest release when the URL named
   none), and the release's status (a pre-release, yanked and why)
-- Pitloom today: one provenance record on the main package (the
-  `pitloom/1` `fields` Annotation and the `comment`, as the provenance
-  settings say), with `Value:` segments for the URLs, the digests, the
-  tags and the count, `Evidence: measured_read` beside `Evidence:
-  declared` (`Source: PyPI JSON API`) for the two digests, and the release as
-  `Source: PyPI JSON API | Value: <version>` (`| Normalized-From: <spelling>`
-  when the URL spelled the version differently, `Method: latest-release` when
-  it named none)
+- Pitloom today: the file URL is the package's
+  `software_downloadLocation`, with the index's claim of it and of the
+  version on the main package (`download_location`, `version`; `Rule:
+  latest` when the URL named no version, `Rule: running-environment` for a
+  wheel picked among several); a version the URL spelled otherwise is the
+  run record's `asked`. Not recorded, as no element holds the value: the
+  release page, the archive's file name, its two SHA-256 values (the
+  download is still verified against the declared one), the wheel's tags,
+  the count of wheels passed over, and the release's status and yank
+  reason (said on stderr only, where a line exists)
 - Why imprecise: no property for the archive a package was read from as
   distinct from the package, for a digest's evidence level (see FG-10,
   FG-13) or for the reason a distribution was selected
@@ -427,7 +433,10 @@ declined or fixed entry with its outcome.
 - Pitloom today: names the package `unknown` and writes it no
   `software_packageUrl` (a placeholder is no PyPI project); `loom id import`
   reads a root package named `unknown` (PEP 503) with no PURL as the
-  placeholder and leaves it out (`core.document.placeholder_identity`)
+  placeholder and leaves it out (`core.document.placeholder_identity`);
+  since step 4 of the claim-model wiring the package's provenance marks the
+  name (`"stand_in": {"name": "stand-in-name"}`), a Pitloom record, not a
+  property of the format
 - Why imprecise: no property; the absence of a PURL is the only mark. Any
   root package named `unknown` (as PEP 503 compares it) or with no name,
   and with no PURL, is read as a placeholder and not imported: one that
@@ -439,3 +448,39 @@ declined or fixed entry with its outcome.
 - Evidence: `tests/id_registry/test_registry_import_placeholder.py`
 - Status: noted
 - Date: 2026-12-03
+
+### FG-20 A package element stands for a release while its digest is of one file
+
+- Format and version: SPDX 3.0.1
+- Element or property: `software_Package` `verifiedUsing` (a `Hash`)
+- Fact to record: a dependency package is a release (a name and a
+  version), and a lock or the index lists one digest for each file of
+  it (many wheels and an sdist); the digest is of one of those files
+- Pitloom today: states the digest of one file (a wheel first, then the
+  lowest file name) as the package's; the claim's location names the file
+  entry used (ruled 2026-12-09, no conflict record, no `tie-break`:
+  [wiring-step-5/questions.md](provenance-taxonomy/wiring-step-5/questions.md),
+  question Q3)
+- Why imprecise: no property says which artefact a package's digest is of,
+  or that the package stands for several; a reader takes the digest as
+  the package's, though another file of the release has another digest
+- Proposal: a way to state a digest per file of a release (a file element
+  with its own digest, related to the package), or a note of which file a
+  package's digest is of, to SPDX
+- Evidence: [wiring-step-5/hashes.md](provenance-taxonomy/wiring-step-5/hashes.md)
+  (H1, H2)
+- Status: noted
+- Date: 2026-12-09
+
+### FG-21 to FG-31
+
+New in this change, recorded in
+[sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (the run
+record's settings and defaults; a value's source outcomes), to keep this page
+within its size; the numbering goes on there.
+FG-23 (a download location that names a repository or a home page) and
+FG-24 (no syntax for a version control download location), FG-25 (a wheel's
+name has no one spelling), FG-26 (nothing says why a field is absent) and
+FG-27 to FG-29 (a package's Python requirement, keywords and readme, which
+no property holds) are there too, and FG-30 (a model file's format
+version and framework) and FG-31 (a dependency's declared requirement).

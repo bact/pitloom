@@ -100,7 +100,7 @@ def test_generate_command_default_file_headers_and_content_type_are_none(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """No --extract-file-header/--content-type/--content-type-method
+    """No --extract-file-header/--content-type/--content-type-detector
     flags: all three must reach generate_project_sbom() as None, deferring
     to [tool.pitloom] extract-file-header / [tool.pitloom.content-type]."""
     project_dir = _make_simple_project(tmp_path)
@@ -110,7 +110,7 @@ def test_generate_command_default_file_headers_and_content_type_are_none(
         _ = target
         captured["extract_file_header"] = kwargs.get("extract_file_header")
         captured["content_type"] = kwargs.get("content_type")
-        captured["content_type_method"] = kwargs.get("content_type_method")
+        captured["content_type_detector"] = kwargs.get("content_type_detector")
         return "{}"
 
     output_path = tmp_path / "out.spdx3.json"
@@ -122,7 +122,7 @@ def test_generate_command_default_file_headers_and_content_type_are_none(
     assert __main__.main() == 0
     assert captured["extract_file_header"] is None
     assert captured["content_type"] is None
-    assert captured["content_type_method"] is None
+    assert captured["content_type_detector"] is None
 
 
 @pytest.mark.parametrize(
@@ -165,17 +165,17 @@ def test_generate_command_file_headers_content_type_flags_passed_through(
     assert captured[kwarg] is expected
 
 
-def test_generate_command_content_type_method_flag_passed_through(
+def test_generate_command_content_type_detector_flag_passed_through(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """--content-type-method must reach generate_project_sbom() verbatim."""
+    """--content-type-detector must reach generate_project_sbom() verbatim."""
     project_dir = _make_simple_project(tmp_path)
     captured: dict[str, object] = {}
 
     def _fake_generate(target: object, **kwargs: object) -> str:
         _ = target
-        captured["content_type_method"] = kwargs.get("content_type_method")
+        captured["content_type_detector"] = kwargs.get("content_type_detector")
         return "{}"
 
     output_path = tmp_path / "out.spdx3.json"
@@ -187,7 +187,7 @@ def test_generate_command_content_type_method_flag_passed_through(
             "loom",
             "generate",
             str(project_dir),
-            "--content-type-method",
+            "--content-type-detector",
             "magika",
             "-o",
             str(output_path),
@@ -195,7 +195,7 @@ def test_generate_command_content_type_method_flag_passed_through(
     )
 
     assert __main__.main() == 0
-    assert captured["content_type_method"] == "magika"
+    assert captured["content_type_detector"] == "magika"
 
 
 def test_generate_command_requires_output_flag(

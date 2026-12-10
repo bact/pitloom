@@ -45,6 +45,7 @@ from pitloom.id_registry import (
     IdRegistry,
 )
 from tests._license_graph import license_value, text_behind
+from tests.provenance_helpers import statement_entries
 
 _FRAGMENTS_DIR = Path(__file__).parent.parent / "fixtures" / "fragments"
 
@@ -243,8 +244,9 @@ def _find_file_element(
 def _annotation_fields_for(
     graph: list[dict[str, object]], subject_spdx_id: object
 ) -> dict[str, dict[str, str]] | None:
-    """Return the decoded ``fields`` map of the ``provenance/fields/1``
-    Annotation on *subject_spdx_id*, or ``None`` if there isn't one."""
+    """Return the entries of the ``provenance/fields`` Annotation on
+    *subject_spdx_id* (version 2's two maps merged), or ``None`` if there
+    isn't one."""
     for element in graph:
         if element.get("type") != "Annotation":
             continue
@@ -254,7 +256,7 @@ def _annotation_fields_for(
         assert isinstance(raw_statement, str)
         statement = json.loads(raw_statement)
         if statement.get("kind") == "fields":
-            return cast("dict[str, dict[str, str]]", statement["fields"])
+            return cast("dict[str, dict[str, str]]", statement_entries(statement))
     return None
 
 
@@ -412,7 +414,8 @@ _AI_MODEL_FIXTURES: list[Path] = [
     p
     for d in _AI_MODEL_DIRS
     for p in sorted((_AI_MODEL_ROOT / d).glob("*"))
-    if p.is_file() and p.suffix != ""
+    # A generator script beside the fixtures is no model file.
+    if p.is_file() and p.suffix not in ("", ".py")
 ]
 
 

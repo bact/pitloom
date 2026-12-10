@@ -16,17 +16,18 @@ names), :mod:`pitloom.extract._license_resolve` (the reading) and
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import re
 from dataclasses import dataclass
 from typing import Literal
 
-from pitloom.core.provenance import provenance_segment
+from pitloom.extract._license_change import deprecated_notes, normalization_notes
 from pitloom.extract._license_resolve import (
+    DeclaredResolution,
     Refusal,
     is_licence_id,
     refusal,
-    resolution_notes,
     resolve_value,
     say_resolved,
 )
@@ -49,11 +50,15 @@ LicenseKind = Literal["expression", "text", "noassertion", "none"]
 class ClassifiedLicense:
     """A licence value sorted by what it is. *value* is what to record
     (the canonical expression, the stripped text, or ``NOASSERTION``/``NONE``);
-    *raw* is the input, for provenance."""
+    *raw* is the input, for provenance; *resolution*, LicenseID's reading
+    that made an expression (``None`` for any other kind), not compared."""
 
     kind: LicenseKind
     value: str
     raw: str
+    resolution: DeclaredResolution | None = dataclasses.field(
+        default=None, compare=False
+    )
 
 
 #: Longer or multi-line values are licence text; they are not read (a
@@ -170,7 +175,8 @@ def _expression_or_text(
     if resolved is not None:
         if (warn or field is not None) and resolved.expression != stripped:
             say_resolved(stripped, resolved, field)
-        return ClassifiedLicense("expression", resolved.expression, raw), _NO_REFUSAL
+        read = ClassifiedLicense("expression", resolved.expression, raw, resolved)
+        return read, _NO_REFUSAL
     refused = refusal(stripped)
     if warn and _looks_like_expression(stripped):
         _warn_refused(stripped, refused)
@@ -232,27 +238,20 @@ def is_weak_licence(value: str | None) -> bool:
 
 
 def tag_license_normalization(
-    provenance: str, raw: str, normalized: str, *, resolver: bool = True
+    provenance: str, raw: str, normalized: str, resolved: DeclaredResolution | None
 ) -> str:
     """Append a note to *provenance* when normalisation changed the value:
-    ``Normalized-From``, and the resolver's keys
-    (:func:`~pitloom.extract._license_resolve.resolution_notes`) unless
-    *resolver* is false (no reading was involved, as for ``UNKNOWN`` ->
-    ``NOASSERTION``)."""
-    if raw.strip() == normalized:
-        return provenance
-    note = provenance_segment(provenance, "Normalized-From", raw.strip())
-    return note + resolution_notes(raw, normalized) if resolver else note
+    ``Normalized-From``, and the resolver's keys from *resolved*, its
+    reading of *raw* (:func:`~pitloom.extract._license_change.\
+normalization_notes`; ``None``, which the caller says, when no reading
+    was involved, as for ``UNKNOWN`` -> ``NOASSERTION``)."""
+    return provenance + normalization_notes(raw, normalized, resolved)
 
 
 def tag_deprecated_license_ids(provenance: str, expression: str) -> str:
     """Append a note to *provenance* for each deprecated id of *expression*
     whose successors are ambiguous (``GPL-2.0 (GPL-2.0-only or
-    GPL-2.0-or-later)``, as LicenseID names them). The id itself is kept
-    as written."""
-    resolved = resolve_value(expression)
-    if resolved is None or not resolved.deprecated:
-        return provenance
-    return provenance_segment(
-        provenance, "Deprecated-License-Id", "; ".join(resolved.deprecated)
-    )
+    GPL-2.0-or-later)``, as LicenseID names them), in the order of
+    *expression*, the recorded value: read from it, not from the value as
+    written. The id itself is kept as written."""
+    return provenance + deprecated_notes(resolve_value(expression))

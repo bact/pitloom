@@ -36,7 +36,7 @@ def _messages(caplog: pytest.LogCaptureFixture) -> list[str]:
 
 def test_full_card(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     """Each field the card states, with its provenance naming the card by
-    the directory as given; a tag of no text is left out with one
+    the directory's name; a tag of no text is left out with one
     ``WARNING:``."""
     corpus = _card(
         tmp_path / "corpus",
@@ -47,7 +47,7 @@ def test_full_card(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.DEBUG, logger="pitloom"):
         meta = read_dataset_card(corpus)
     assert meta is not None
-    src = f"{corpus.as_posix()}/README.md"
+    src = "corpus/README.md"
     assert (meta.name, meta.license, meta.version, meta.keywords) == (
         "My Corpus",
         "cc-by-4.0",
@@ -278,8 +278,5 @@ def test_card_licence_list(
     assert meta.further_licenses == (
         FurtherLicences(further, "dataset card") if further else None
     )
-    assert (
-        meta.provenance["license"]
-        == "Source: " + (tmp_path / "ds" / "README.md").as_posix() + " | Field: license"
-    )
+    assert meta.provenance["license"] == "Source: ds/README.md | Field: license"
     assert not _messages(caplog)

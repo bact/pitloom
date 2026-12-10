@@ -21,14 +21,13 @@ from __future__ import annotations
 
 import os
 import posixpath
-import unicodedata
 from enum import Enum
 from pathlib import Path, PurePath, PurePosixPath
 from typing import TYPE_CHECKING, NamedTuple
 
 from pitloom.core.file_identity import file_id, on_disk_name
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.path_confine import inside_ancestor
+from pitloom.core.path_below import below, below_root, nfc, on_disk_parts
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.core.walk_rules import shortened_by
 from pitloom.id_registry._types import (
@@ -94,43 +93,9 @@ class LookupKey(NamedTuple):
     base: str = ""
 
 
-def _nfc(text: str) -> str:
-    """*text* in Unicode normalisation form C."""
-    return unicodedata.normalize("NFC", text)
-
-
 def _listdir(directory: str) -> list[str]:
     """The names in *directory* (a seam for tests)."""
     return os.listdir(directory)
-
-
-def _below(path: PurePath, root: PurePath) -> tuple[PurePath, tuple[str, ...]] | None:
-    """*path*'s ancestor that is *root* (by spelling or identity) and the
-    parts below it; ``None`` outside *root* (another drive included)."""
-    ancestor = inside_ancestor(path, root)
-    return None if ancestor is None else (ancestor, path.relative_to(ancestor).parts)
-
-
-def _below_root(
-    root: PurePath, path: str | os.PathLike[str]
-) -> tuple[PurePath, tuple[str, ...]] | None:
-    """:func:`_below` of *path* lexically (``..`` collapsed, no symlink
-    followed), else through ``os.path.realpath``. A relative *path* is
-    taken from the current directory; ``None`` when that is deleted."""
-    try:
-        base = "" if PurePath(path).is_absolute() else os.getcwd()
-    except OSError:  # the current directory was deleted
-        return None
-    lexical = PurePath(os.path.normpath(os.path.join(base, path)))
-    found = _below(lexical, root)
-    if found is not None:
-        return found
-    try:
-        real = PurePath(os.path.realpath(lexical))
-    except ValueError as exc:  # a NUL: no file to resolve
-        reraise_internal(exc)
-        return None
-    return _below(real, root)
 
 
 def _on_disk_name(directory: str, name: str) -> str:
@@ -141,12 +106,7 @@ def _on_disk_name(directory: str, name: str) -> str:
 
 def _on_disk(ancestor: PurePath, parts: tuple[str, ...]) -> list[str]:
     """*parts* below *ancestor*, each spelt as its directory lists it."""
-    directory, spelt = os.fspath(ancestor), []
-    for part in parts:
-        name = _on_disk_name(directory, part)
-        spelt.append(name)
-        directory = os.path.join(directory, name)
-    return spelt
+    return on_disk_parts(ancestor, parts, _on_disk_name)
 
 
 def path_key(
@@ -172,19 +132,19 @@ def path_key(
         root = PurePath(registry.root_dir())
     except OSError:  # no project root, and the current directory was deleted
         return None
-    found = _below_root(root, path)
+    found = below_root(root, path)
     if found is None:
         return None
     ancestor, parts = found
     spelt = _on_disk(ancestor, parts) if on_disk else parts
-    return _nfc("/".join(spelt) or ".")
+    return nfc("/".join(spelt) or ".")
 
 
 def on_disk_path(root: Path, path: Path) -> Path:
     """*path* (``..`` collapsed lexically) with each part below *root*
     spelt as its directory lists it, the on-disk step of :func:`path_key`
     (no NFC: the result is opened); as given when not below *root*."""
-    found = _below(PurePath(os.path.normpath(path)), PurePath(root))
+    found = below(PurePath(os.path.normpath(path)), PurePath(root))
     if found is None:
         return path
     ancestor, parts = found
@@ -227,7 +187,7 @@ def join_key(prefix: str, rel: str) -> str | None:
     joined = posixpath.normpath(posixpath.join(prefix, rel))
     if joined == ".." or joined.startswith("../"):
         return None
-    return _nfc(joined)
+    return nfc(joined)
 
 
 def artifact_key(
@@ -330,7 +290,7 @@ def alias_candidates(
     none when that raises) is two files, not an alias, and is left out."""
     if sha256 is None:
         return ()
-    wanted, key = sha256.lower(), _nfc(key)
+    wanted, key = sha256.lower(), nfc(key)
     found = []
     for held, shorter in _alias_pairs(key, base):
         entry = registry.get(type_name, held)
@@ -362,7 +322,7 @@ def _distribution_key(distribution_path: str, prefix: str | None) -> LookupKey:
         key = join_key(prefix, distribution_path)
         if key is not None:
             return LookupKey(key, alias, path=True, base=prefix)
-    return LookupKey(_nfc(distribution_path), alias, path=True)
+    return LookupKey(nfc(distribution_path), alias, path=True)
 
 
 def _sdist_key(pf: ProjectFile, prefix: str | None) -> LookupKey:

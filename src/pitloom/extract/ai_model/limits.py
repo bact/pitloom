@@ -22,17 +22,33 @@ import contextlib
 import contextvars
 import logging
 from collections.abc import Callable, Iterator, Sequence
+from dataclasses import replace
 from itertools import islice
 
 from pitloom.core.ai_metadata import (
     MAX_MODEL_ENTRIES,
     MODEL_ENTRIES_CAP,
-    MODEL_NAME_CAP,
     AiModelFormat,
     AiModelMetadata,
     model_cap,
 )
+from pitloom.core.model_keys import (
+    HYPERPARAMETER_PREFIX,
+    INPUT_KEY,
+    OUTPUT_KEY,
+    PROPERTY_PREFIX,
+)
+from pitloom.core.model_name_cap import (
+    MODEL_NAME_CAP,
+)
+from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY
+from pitloom.core.run_settings import (
+    SETTING_READER_FIELD_LIMIT,
+    SETTING_READER_MODEL_LIMIT,
+    setting_reason,
+)
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
+from pitloom.extract.ai_model._content_claims import mark_cut
 from pitloom.extract.ai_model.formats import Limits
 from pitloom.extract.ai_model.unrecordable import notice_unrecordable
 from pitloom.logging_config import loggable
@@ -46,6 +62,7 @@ __all__ = [
     "ScanBudgetExceeded",
     "cap_and_warn",
     "cap_entries",
+    "field_cap",
     "charge_read",
     "charging_reads",
     "recordable_labels",
@@ -65,11 +82,19 @@ class ModelLimitExceeded(Exception):
 
     Attributes:
         reason: What was exceeded, as one short phrase (no path).
+        fault: The reason of the file's source outcome, a word of
+            :data:`pitloom.core.claim.REASONS` its raise site names;
+            ``None`` when the read records none.
+        tool: The library the fault is of (``tool-incompatible``).
     """
 
-    def __init__(self, reason: str) -> None:
+    def __init__(
+        self, reason: str, *, fault: str | None, tool: str | None = None
+    ) -> None:
         super().__init__(reason)
         self.reason = reason
+        self.fault = fault
+        self.tool = tool
 
 
 class ModelOverCap(ModelLimitExceeded):
@@ -77,12 +102,16 @@ class ModelOverCap(ModelLimitExceeded):
     says so through :func:`~pitloom.messages.files.warn_over_cap`.
 
     Attributes:
-        cap: The cap exceeded.
+        cap: The cap exceeded, under the setting of the run record that
+            stands for it: its own, else ``reader_model_limit`` (a
+            reader's fixed limit on the whole model).
         member: The archive member over it, ``None`` for the file itself.
     """
 
     def __init__(self, cap: Cap, member: str | None = None) -> None:
-        super().__init__(cap.reason)
+        if cap.setting is None:
+            cap = replace(cap, setting=SETTING_READER_MODEL_LIMIT)
+        super().__init__(cap.reason, fault=setting_reason(str(cap.setting)))
         self.cap = cap
         self.member = member
 
@@ -90,10 +119,10 @@ class ModelOverCap(ModelLimitExceeded):
 class ScanBudgetExceeded(ModelLimitExceeded):
     """A producer's overall extraction budget is spent. The producer has
     already logged the one warning for it; the scanner keeps a format-only
-    entry, quietly."""
+    entry, quietly, and no source outcome."""
 
     def __init__(self) -> None:
-        super().__init__("scan budget spent")
+        super().__init__("scan budget spent", fault=None)
 
 
 # Called with every byte count an archive-member read returns; raises
@@ -167,9 +196,21 @@ def cap_entries(meta: AiModelMetadata) -> list[str]:
     return sorted(cut)
 
 
-def cap_and_warn(meta: AiModelMetadata, fmt: AiModelFormat, where: str) -> None:
+def field_cap(cap: Cap, fmt: str) -> Cap:
+    """*cap*, a reader's fixed limit on one field or part of a model file,
+    naming the model (:func:`~pitloom.core.ai_metadata.model_cap`) under
+    the setting that stands for it, ``reader_field_limit``; a cap of a
+    setting of its own keeps it."""
+    if cap.setting is None:
+        cap = replace(cap, setting=SETTING_READER_FIELD_LIMIT)
+    return model_cap(cap, fmt)
+
+
+def cap_and_warn(meta: AiModelMetadata, fmt: AiModelFormat, where: str) -> list[Cap]:
     """Apply :func:`cap_entries` to *meta* and say so once, naming *where*
-    (the model's loggable path). Its one call site is
+    (the model's loggable path); returns the limits reached, for the
+    file's source outcome ``partial``. A list that keeps its claim
+    (``inputs``, ``outputs``, ``originators``) is marked cut on it. Its one call site is
     :func:`pitloom.extract.scanner.read_model_candidate`, which every
     surface that reads a local model file goes through (the project and wheel
     scans, ``loom model`` and ``loom enrich``), so it is cut the same way, and
@@ -177,10 +218,16 @@ def cap_and_warn(meta: AiModelMetadata, fmt: AiModelFormat, where: str) -> None:
     (``read_huggingface``) is not cut. Then :func:`settle_read_text`, so
     the text is walked once cut."""
     cut = cap_entries(meta)
-    settle_read_text(meta, fmt, where)
+    reached = settle_read_text(meta, fmt, where, of_file=True)
     if cut:
+        cap = field_cap(MODEL_ENTRIES_CAP, fmt)
+        for name in cut:
+            if name in _LIST_FIELDS:
+                mark_cut(meta.provenance, _LIST_FIELDS[name])
         outcome = f"the first {MAX_MODEL_ENTRIES} kept in {', '.join(cut)}"
-        warn_over_cap(log, model_cap(MODEL_ENTRIES_CAP, fmt), where, outcome)
+        warn_over_cap(log, cap, where, outcome)
+        reached.append(cap)
+    return reached
 
 
 #: What a model whose labels are not recorded keeps: its label count.
@@ -202,7 +249,9 @@ def recordable_labels(
     return tuple(labels)
 
 
-def settle_read_text(meta: AiModelMetadata, fmt: str, where: str) -> None:
+def settle_read_text(
+    meta: AiModelMetadata, fmt: str, where: str, *, of_file: bool = False
+) -> list[Cap]:
     """The text rules for a model as read, each said once naming *where*:
     every lone surrogate, which no UTF-8 output can hold, written as text
     (:func:`~pitloom.core.untrusted_text.escape_lone_surrogates_in`), then
@@ -212,27 +261,57 @@ def settle_read_text(meta: AiModelMetadata, fmt: str, where: str) -> None:
     id, a name): by :func:`cap_and_warn` for a model file, by
     ``read_huggingface`` for a Hugging Face model. A model file's path is
     kept as read for its later warnings first
-    (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.logged_path`)."""
+    (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.logged_path`).
+    Returns the limits reached; *of_file*: as :func:`warn_name_cut`."""
     shown = meta.format_info.shown_path
     if shown is not None:
         meta.format_info.logged_path = loggable(shown)
     if escape_lone_surrogates_in(meta)[1]:
         warn_lone_surrogates(log, file=where, model_format=fmt)
-    warn_name_cut(meta, fmt, where)
+    reached = warn_name_cut(meta, fmt, where, of_file=of_file)
     notice_unrecordable(meta, fmt, where)
+    return reached
 
 
-def warn_name_cut(meta: AiModelMetadata, fmt: str, where: str) -> None:
+def warn_name_cut(
+    meta: AiModelMetadata, fmt: str, where: str, *, of_file: bool = False
+) -> list[Cap]:
     """Say once, naming *where*, that the name *meta* shows was cut to
-    :data:`~pitloom.core.ai_metadata.MODEL_NAME_CAP` code points
+    :data:`~pitloom.core.model_name_cap.MODEL_NAME_CAP` code points
     (:meth:`~pitloom.core.ai_metadata.AiModelMetadata.resolve_name`); quiet
-    when it was not. Called once per model, by :func:`settle_read_text`."""
-    if meta.name_cut_length() is not None:
-        warn_over_cap(log, model_cap(MODEL_NAME_CAP, fmt), where, "model name cut")
+    when it was not. Called once per model, by :func:`settle_read_text`.
+    Returns the limit when reached, else nothing. *of_file*: the model is
+    a file, whose source outcome records the limit, so the line names its
+    setting (``reader_field_limit``); a Hugging Face model's does not, and
+    no outcome is recorded for it."""
+    if meta.name_cut_length() is None:
+        return []
+    cap = model_cap(MODEL_NAME_CAP, fmt)
+    if of_file:
+        cap = field_cap(cap, fmt)
+    warn_over_cap(log, cap, where, "model name cut")
+    return [cap]
+
+
+#: A list :func:`cap_entries` cuts -> the provenance key of its claim.
+_LIST_FIELDS = {
+    "inputs": INPUT_KEY,
+    "outputs": OUTPUT_KEY,
+    "originators": ORIGINATORS_PROVENANCE_KEY,
+}
+
+#: A provenance key's prefix -> the field of
+#: :class:`~pitloom.core.ai_metadata.AiModelMetadata` its entries are of;
+#: any other prefix is the field's own name (a route that writes it so).
+_FIELD_OF_PREFIX = {
+    PROPERTY_PREFIX: "properties",
+    HYPERPARAMETER_PREFIX: "hyperparameters",
+}
 
 
 def _provenance_kept(key: str, kept: dict[str, dict[str, object]]) -> bool:
-    """Whether provenance *key* (``"<field>.<entry>"`` or a plain field)
+    """Whether provenance *key* (``"<prefix>.<entry>"`` or a plain field)
     survives the cut recorded in *kept*."""
-    field, dot, entry = key.partition(".")
+    prefix, dot, entry = key.partition(".")
+    field = _FIELD_OF_PREFIX.get(prefix, prefix)
     return not dot or field not in kept or entry in kept[field]

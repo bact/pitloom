@@ -5,9 +5,9 @@
 
 """Whether a locked version agrees with a dependency's declared constraint.
 
-See also: :mod:`pitloom.assemble.spdx3.deps_installed`
-(``_resolve_version`` and ``build_dependency_version_conflict``, the
-callers).
+See also: :mod:`pitloom.assemble.spdx3.deps_installed` (``_resolve_version``)
+and :mod:`pitloom.assemble.spdx3._dep_version_conflict`
+(``build_dependency_version_conflict``), the callers.
 """
 
 from __future__ import annotations

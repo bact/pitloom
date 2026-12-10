@@ -21,13 +21,13 @@ from pitloom.core._config_read import (
     _require_choice,
 )
 from pitloom.core._config_types import (
-    DEFAULT_MAX_DATASET_HASH_BYTES,
-    DEFAULT_MAX_MODEL_EXTRACT_BYTES,
-    VALID_CONTENT_TYPE_METHODS,
+    VALID_CONTENT_TYPE_DETECTORS,
 )
 from pitloom.core.content_type_config import ContentTypeOverride
 from pitloom.core.model_extract_limit import (
+    DEFAULT_MAX_DATASET_HASH_BYTES,
     DEFAULT_MAX_DOWNLOAD_BYTES,
+    DEFAULT_MAX_MODEL_EXTRACT_BYTES,
     MAX_DOWNLOAD_BYTES_KEY,
     require_max_dataset_hash_bytes,
     require_max_download_bytes,
@@ -131,9 +131,12 @@ def _read_content_type_settings(
     if not isinstance(raw, dict):
         raise config_invalid(_CONTENT_TYPE, "table", got=raw)
     enabled = _read_bool_setting(raw, "enabled", False, _CONTENT_TYPE)
-    method = raw.get("method", "auto")
+    detector = raw.get("detector", "auto")
     _require_choice(
-        method, VALID_CONTENT_TYPE_METHODS, _CONTENT_TYPE.at("method"), "one-of-method"
+        detector,
+        VALID_CONTENT_TYPE_DETECTORS,
+        _CONTENT_TYPE.at("detector"),
+        "one-of-detector",
     )
     overrides = _read_content_type_overrides(raw)
-    return enabled, method, overrides
+    return enabled, detector, overrides

@@ -12,7 +12,6 @@ library, making them easy to test and to consume from any serialiser.
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from enum import Enum
@@ -20,15 +19,14 @@ from pathlib import PurePosixPath
 from typing import Any, TypedDict
 
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
+from pitloom.core.model_name_entry import cut_name_entry, file_name_entry
 from pitloom.core.model_usage import ModelUsage
-from pitloom.core.provenance import provenance_segment
 from pitloom.core.scalar_text import key_text, scalar_text, scalar_type, text_type
 from pitloom.messages.files import Cap
-
-# Provenance of a name derived from the model's file name
-FILE_NAME_STEM_PROVENANCE = "Source: Pitloom generator | Method: file_name_stem"
 
 
 class AiModelFormat(str, Enum):
@@ -95,43 +93,6 @@ def model_file_suffixes() -> frozenset[str]:
     return SHARED_MODEL_SUFFIXES | {
         ext for fmt in AiModelFormat for ext in fmt.extensions
     }
-
-
-#: Most code points of the name shown for a model (:meth:`AiModelMetadata.
-#: resolve_name`), which also seeds its ``spdxId``: a name read from a file
-#: is untrusted and unbounded. A longer name is cut by :func:`cap_model_name`.
-#: The bound applies before the display escape, so the name shown can be
-#: longer: each escaped code point adds five characters.
-MAX_MODEL_NAME_CHARS = 1024
-
-#: :data:`MAX_MODEL_NAME_CHARS` as a model warning names it.
-MODEL_NAME_CAP = Cap(MAX_MODEL_NAME_CHARS, "character", "name")
-
-#: What ends a name :func:`cap_model_name` cut, before its digest.
-MODEL_NAME_CUT_MARK = "..."
-
-#: Hex digits of the SHA-256 of the full name that end a cut name, after
-#: ``~``: two long names sharing their first characters still differ.
-MODEL_NAME_DIGEST_CHARS = 8
-
-#: The ``Note`` added to the ``name`` provenance of a cut name.
-MODEL_NAME_CUT_NOTE = f"cut to {MAX_MODEL_NAME_CHARS} characters"
-
-
-def cap_model_name(name: str) -> str:
-    """*name* as is when it has at most :data:`MAX_MODEL_NAME_CHARS` code
-    points, else its start, :data:`MODEL_NAME_CUT_MARK`, ``~`` and the first
-    :data:`MODEL_NAME_DIGEST_CHARS` hex digits of the SHA-256 of the whole
-    *name* in UTF-8: that many code points in all, and different for two
-    names that differ anywhere. Every identity built from a model's name
-    (its document, its ``spdxId``, the registry key, an enrichment's
-    target) sees the same cut name. The display escape comes after, so
-    the name shown can be longer than :data:`MAX_MODEL_NAME_CHARS`."""
-    if len(name) <= MAX_MODEL_NAME_CHARS:
-        return name
-    digest = hashlib.sha256(name.encode("utf-8", "surrogatepass")).hexdigest()
-    tail = f"{MODEL_NAME_CUT_MARK}~{digest[:MODEL_NAME_DIGEST_CHARS]}"
-    return name[: MAX_MODEL_NAME_CHARS - len(tail)] + tail
 
 
 # Nesting levels of a collection kept as JSON in raw_metadata; a deeper part
@@ -268,11 +229,19 @@ def source_metadata(
 
 
 @dataclass
+# pylint: disable-next=too-many-instance-attributes
 class AiModelFormatInfo:
     """Physical model file and format/framework metadata: *how* the model is
     stored on disk, rather than what the model does."""
 
     file_name: str | None = None  # physical file's basename, no directory
+
+    # How the claims of a file read inside an archive or a repository name
+    # it and what holds it (its path there; the wheel's canonical name, the
+    # repository's URL). None: the file's name, and no container.
+    source_label: str | None = None
+    source_listed: str | None = None  # a file on disk: its name as listed
+    container: str | None = None
 
     # Canonical distribution path of the file inside the project
     file_path_relative: str | None = None
@@ -459,6 +428,12 @@ class AiModelMetadata:
     # Provenance tracking: field name -> source description
     provenance: dict[str, str] = field(default_factory=dict)
 
+    # What happened when Pitloom went to each source of this model, for a
+    # source it did not read (the model file refused); in the order tried.
+    # Written in the provenance statement's list ``source_outcome``. Built
+    # only by pitloom.extract._format_only.source_outcome().
+    source_outcome: list[SourceOutcome] = field(default_factory=list)
+
     # The Python scripts that use this model, each with what it does with the
     # file (read, write, both, or unknown), one entry per script, sorted by
     # distribution path by the scanner
@@ -517,7 +492,8 @@ class AiModelMetadata:
         always a new dict, a copy of :attr:`provenance`, with a ``name``
         entry set for a stem fallback and dropped for the format fallback
         (a reader's entry for a blank name cites nothing shown); a cut name
-        adds :data:`MODEL_NAME_CUT_NOTE` to its entry.
+        says so in its entry
+        (:func:`~pitloom.core.model_name_entry.cut_name_entry`).
         """
         provenance = dict(self.provenance)
         name = self.own_name or self.file_name_stem
@@ -525,9 +501,7 @@ class AiModelMetadata:
             provenance.pop("name", None)
             return str(self.format_info.model_format), provenance
         if not self.own_name:
-            provenance["name"] = FILE_NAME_STEM_PROVENANCE
+            provenance["name"] = file_name_entry(self.format_info)
         if self.name_cut_length() is not None and "name" in provenance:
-            provenance["name"] = provenance_segment(
-                provenance["name"], "Note", MODEL_NAME_CUT_NOTE
-            )
+            provenance["name"] = cut_name_entry(provenance["name"])
         return name, provenance

@@ -32,6 +32,7 @@ from pitloom.extract._license_rules import SINGLE_TEXT
 from pitloom.extract._license_text_match import LicenseTextReading
 from pitloom.extract.remote._card_description import card_description
 from pitloom.extract.remote._hub_files import HUB_JSON_CAP, FileKind, HubFiles
+from pitloom.extract.remote._hub_outcomes import api_outcome
 from pitloom.extract.remote.huggingface_fetch import (
     MODEL_INFO_OUTCOME,
     _detect_license_from_hf_files,
@@ -87,7 +88,7 @@ def test_safe_load_json_with_pinned_revision_succeeds_without_warning(
         "org/model",
         "config.json",
         revision="deadbeef",
-        kind=FileKind(HUB_JSON_CAP, "config.json not read"),
+        kind=FileKind(HUB_JSON_CAP, "config.json not read", "repository"),
     )
 
     assert result == {"model_type": "mistral"}
@@ -125,7 +126,7 @@ def _card(tmp_path: Path, text: bytes) -> tuple[str | None, dict[str, Any]]:
         "org/model",
         "README.md",
         revision="1",
-        kind=FileKind(MODEL_CARD_CAP, "model card not read"),
+        kind=FileKind(MODEL_CARD_CAP, "model card not read", "card"),
     )
     return got
 
@@ -457,13 +458,11 @@ def test_load_model_card_failure_logs_and_returns_empty(
 def test_load_model_info_failure_logs_and_returns_empty(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """One coded ``WARNING:`` naming the model's page and what is lost."""
+    """One coded ``WARNING:`` naming the model's page; only the outcome."""
     with patch("huggingface_hub.model_info", side_effect=OSError("info fetch failed")):
-        with caplog.at_level(
-            logging.DEBUG, logger="pitloom.extract.remote.huggingface_fetch"
-        ):
+        with caplog.at_level(logging.DEBUG, logger=_LOGGER_NAME):
             result = _load_model_info("org/model")
-    assert not result
+    assert result == {"failure": api_outcome("download-network-failed")}
     (record,) = [r for r in caplog.records if r.levelno >= logging.WARNING]
     assert getattr(record, CODE_ATTR) == DOWNLOAD_FAILED.code
     message = record.getMessage()

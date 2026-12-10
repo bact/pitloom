@@ -87,20 +87,14 @@ def prepare_dynamic_version(
         resolved = resolve_flit_dynamic_metadata(
             pyproject_path, dynamic_fields, quiet=quiet
         )
-        for field, value in resolved.items():
+        for field, (value, entry) in resolved.items():
             data, project_data, dynamic_fields = _resolve_field(
                 data, project_data, dynamic_fields, field, value
             )
-            if not value:
-                continue
             if field == "version":
-                version_source = (
-                    "Source: pyproject.toml | Method: flit_dynamic_metadata"
-                )
-            elif field == "description":
-                description_source = (
-                    "Source: pyproject.toml | Method: flit_dynamic_metadata"
-                )
+                version_source = entry
+            else:
+                description_source = entry
 
     if backend == "pdm" and "version" in dynamic_fields:
         version, source = resolve_pdm_dynamic_version(
@@ -238,5 +232,7 @@ def _read_dynamic_version(
             version = value.strip().strip('"').strip("'")
             if not version:
                 return None, None
-            return version, directive_source(name, "dynamic_extraction")
+            return version, directive_source(
+                name, "dynamic_extraction", "__version__", project_dir
+            )
     return None, None

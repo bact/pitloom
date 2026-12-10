@@ -33,6 +33,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from pitloom.core import claim as cm
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import InternalError
 from pitloom.core.model_extract_limit import DEFAULT_MAX_DOWNLOAD_BYTES
@@ -119,8 +120,9 @@ __all__ = [
 #: What a digest was checked against, as its line names it.
 DIGEST_SOURCE: Final = f"the {PYPI_JSON_API}"
 
-#: The wheel's ``chosen_by``: picked for the running environment.
-RUNNING_ENVIRONMENT: Final = "running-environment"
+#: The wheel's ``chosen_by``: picked for the running environment (the
+#: claim model's rule of that name).
+RUNNING_ENVIRONMENT: Final = cm.RULE_RUNNING_ENVIRONMENT
 
 #: How many wheel file names a refusal lists before "and N more".
 _NAMES_SHOWN: Final = 10
@@ -146,7 +148,9 @@ class PypiDownload:
     the environment matched and ``chosen_by`` ``"running-environment"``.
     ``requested_version`` is the version the URL named, as spelled there
     (``1.0`` for a release PyPI lists as ``1.0.0``), or ``None`` when it
-    named none and the latest release was read.
+    named none and the latest release was read. ``url_index`` is the
+    file's place in the answer's file list (``urls``); ``requested_name``
+    the project's name as the URL spelled it.
     """
 
     path: Path
@@ -164,6 +168,8 @@ class PypiDownload:
     compatible_skipped: int = 0
     chosen_by: str | None = None
     requested_version: str | None = None
+    url_index: int | None = None
+    requested_name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -374,6 +380,8 @@ def _download(
         compatible_skipped=pick.candidates - 1 if wheel else 0,
         chosen_by=RUNNING_ENVIRONMENT if wheel else None,
         requested_version=target.version,
+        url_index=file.index,
+        requested_name=target.name,
     )
 
 

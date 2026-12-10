@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-01
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -28,11 +28,11 @@ the project or wheel. A cap reads as every cap Pitloom applies does:
 
 | What you see | Cause | Section |
 | :----------- | :---- | :------ |
-| An `ai_AIPackage` named after its file (`weights` for `weights.gguf`) and nothing else, plus one `INFO:` | Wheel scan, format not read without `--trust-model-files` | [Formats gated in wheels](#formats-gated-in-wheels) |
-| Same, plus `WARNING: ... max-model-extract-bytes cap; metadata not read` | File larger than `max-model-extract-bytes` | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) |
+| An `ai_AIPackage` named after its file (`weights` for `weights.gguf`) and nothing else, plus one `INFO:`; its provenance has a [source outcome](metadata-provenance-source-outcomes.md) `refused`, reason `reader-not-run` | Wheel scan, format not read without `--trust-model-files` | [Formats gated in wheels](#formats-gated-in-wheels) |
+| Same, plus `WARNING: ... max-model-extract-bytes cap; metadata not read [over-cap/model-extract-size]`; the source outcome's reason is `over-model-extract-size` | File larger than `max-model-extract-bytes` | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) |
 | Same, plus `WARNING: FILE=<wheel>: larger than the N-byte per-wheel model-scan budget cap; ...` | The wheel's total budget is spent | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) |
 | Same, plus another `...; metadata not read` line | A bound inside the file was exceeded | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) |
-| A model, or a model listed in a project's build file list, from a Git URL, or a model in a wheel from a PyPI URL: an `ai_AIPackage` with name, format and hash only, plus one `INFO: ... listed without metadata ... [reader-unsafe/remote]` | fastText, GGUF, HDF5, ONNX or PyTorch reader not run on a download | [Formats gated for a download](#formats-gated-for-a-download) |
+| A model, or a model listed in a project's build file list, from a Git URL, or a model in a wheel from a PyPI URL: an `ai_AIPackage` with name, format and hash only, plus one `INFO: ... listed without metadata ... [reader-unsafe/remote]`; a source outcome `refused`, reason `reader-not-run` | fastText, GGUF, HDF5, ONNX or PyTorch reader not run on a download | [Formats gated for a download](#formats-gated-for-a-download) |
 | Only the first 1000 inputs, hyperparameters, ... | Entry cap | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) |
 | No `parameters` hyperparameter, plus `WARNING: ... parameter count not recorded` | A tensor dimension or the count is malformed or over the parameter-count cap | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) (Parameter count) |
 | A format-only stub, plus `WARNING: ... failed to extract metadata; <error>` | The reader could not parse a file whose header is that of a model (truncated, corrupt) | [What cannot be recorded](#what-cannot-be-recorded) |
@@ -48,9 +48,10 @@ entries does not depend on the order of the files, the budget or the
 installed libraries.
 
 The format-only entry has exactly this: an `ai_AIPackage` whose
-`name` is the model file's stem (`comment` entry `name: Source: Pitloom
-generator | Method: file_name_stem`), no `ai_*` property and no `comment`
-entry `Source: <model file> | Field: ...` (a read model has such entries),
+`name` is the model file's stem (its claim `name: Source: <model file> |
+Kind: artifact-name | ... | Technique: file-name-stem | ...`), no `ai_*`
+property and no claim `Source: <model file> | Kind: artifact-content |
+...` (a read model has such claims; a source outcome is no claim),
 a `contains` relationship to the model's `software_File`, and that file's
 SHA-256 and SHA-512 hashes. The hash comes from the file list and does not depend on the
 model being read. With `--enrich` (project scans) a stub can also carry a
@@ -125,8 +126,8 @@ changes the models' entries, except where you asked for the change yourself:
 
 | Setting | What changes | Message |
 | :------ | :----------- | :------ |
-| `--trust-model-files` | Models of the gated formats in a wheel or a Git URL's repository are read, not listed as stubs | Without it, one `INFO:` naming the formats not read (each format once per run) |
-| `--max-model-extract-bytes` | A model over it, and every model after the per-wheel budget (4 times it) is spent, is a stub | One `WARNING:` per stubbed model; one per wheel for the budget |
+| `--trust-model-files` | Models of the gated formats in a wheel or a Git URL's repository are read, not listed as stubs | Without it, one `INFO:` naming the formats not read (each format once per run); each stub's source outcome says `reader-not-run`, and the run record's `model_reader` is `safe-only` |
+| `--max-model-extract-bytes` | A model over it, and every model after the per-wheel budget (4 times it) is spent, is a stub | One `WARNING:` per stubbed model; one per wheel for the budget. A model over it has the source outcome `over-model-extract-size`; one stubbed by the budget has none |
 | `--scan-model-usage` | `hasDataFile` edges from `.py` files to models exist or not | Without the setting given, one `INFO:` naming the flag |
 | `--allow-build` | The file list comes from a real build, so the models found, and their paths, can differ from the static list | None when the build succeeds; a `WARNING:` and the static list when it fails. See [Building a project](allow-build.md) |
 | `max-dataset-hash-bytes` (`loom.Run`; `loom id generate` with `-e`) | A dataset over it has no hash, and its provenance says why; a file's size is still recorded | One `WARNING:` naming the key, per dataset; see [Configuration](configuration.md) |

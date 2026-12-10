@@ -3,7 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for :func:`pitloom.extract._core_metadata.core_metadata_license_with_source`,
+"""Tests for
+:func:`pitloom.extract._core_metadata_license.core_metadata_license_with_source`,
 the one licence-header rule shared by the sdist, wheel, installed-project
 and installed-dependency readers.
 """
@@ -28,10 +29,13 @@ from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._core_metadata import (
-    core_metadata_license_with_source,
+    archive_metadata_source,
     first_license,
+    folder_metadata_source,
     license_or_classifier,
 )
+from pitloom.extract._core_metadata_license import core_metadata_license_with_source
+from pitloom.extract._license_entries import file_origin
 from pitloom.extract.project.installed import _parse_installed_metadata
 from pitloom.extract.project.sdist import _parse_pkg_info, read_sdist
 from pitloom.extract.wheel import _populate_metadata_from_email
@@ -93,14 +97,18 @@ def _msg(extra: str) -> email.message.Message:
 )
 def test_core_metadata_license_is_tri_state(extra: str, expected: str | None) -> None:
     """Absent is ``None``; declared-but-empty is ``""``, not ``None``."""
-    assert core_metadata_license_with_source(_msg(extra), "s")[0] == expected
+    assert (
+        core_metadata_license_with_source(_msg(extra), file_origin("s"))[0] == expected
+    )
 
 
 @pytest.mark.parametrize(("extra", "expected"), _CASES)
 def test_sdist_pkg_info_reads_license_expression(
     extra: str, expected: str | None
 ) -> None:
-    metadata = _parse_pkg_info(_BASE + extra, "Source: PKG-INFO")
+    metadata = _parse_pkg_info(
+        _BASE + extra, folder_metadata_source("PKG-INFO", "x.egg-info")
+    )
     assert metadata.license_name == expected
     assert ("license" in metadata.provenance) is bool(expected)
 
@@ -260,12 +268,20 @@ def test_license_readers_agree(
     classifier in provenance when one was used."""
     msg = _msg(extra)
     readers = {
-        "sdist": _parse_pkg_info(_BASE + extra, "Source: sdist PKG-INFO"),
+        "sdist": _parse_pkg_info(
+            _BASE + extra,
+            archive_metadata_source("PKG-INFO", "a.tgz", "sdist PKG-INFO"),
+        ),
         "wheel": ProjectMetadata(name="pkg"),
-        "installed": _parse_installed_metadata(msg, "Source: x.dist-info"),
+        "installed": _parse_installed_metadata(
+            msg, folder_metadata_source("METADATA", "x.dist-info")
+        ),
     }
     _populate_metadata_from_email(
-        readers["wheel"], readers["wheel"].provenance, msg, "Source: wheel METADATA"
+        readers["wheel"],
+        readers["wheel"].provenance,
+        msg,
+        archive_metadata_source("METADATA", "a.whl", "wheel METADATA"),
     )
     for metadata in readers.values():
         metadata.version = "1.0.0"

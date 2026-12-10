@@ -15,11 +15,12 @@ from pitloom.extract.wheel import read_wheel
 
 
 def _make_wheel(tmp_path: Path, name: str, metadata_body: str | None) -> Path:
-    """Build a minimal .whl containing just a METADATA file (or none)."""
+    """Build a minimal .whl: a METADATA file and a WHEEL file (or neither)."""
     wheel_path = tmp_path / f"{name}-1.0.0-py3-none-any.whl"
     with zipfile.ZipFile(wheel_path, "w") as zf:
         if metadata_body is not None:
             zf.writestr(f"{name}-1.0.0.dist-info/METADATA", metadata_body)
+            zf.writestr(f"{name}-1.0.0.dist-info/WHEEL", "Tag: py3-none-any\n")
         zf.writestr(f"{name}/__init__.py", "")
     return wheel_path
 
@@ -38,7 +39,10 @@ def test_read_wheel_provenance_only_for_present_fields(tmp_path: Path) -> None:
     assert metadata.license_name is None
     assert metadata.dependencies == []
     assert set(metadata.provenance) == {"name", "version"}
-    assert "wheel METADATA" in metadata.provenance["name"]
+    assert metadata.provenance["name"] == (
+        "Source: METADATA | Kind: core-metadata | Location: Name | "
+        f"Container: {wheel_path.name} | Asserter: originator | Basis: declared"
+    )
 
 
 def test_read_wheel_full_provenance(tmp_path: Path) -> None:
@@ -91,7 +95,7 @@ def test_read_wheel_skips_directory_entries(tmp_path: Path) -> None:
 
 def test_read_wheel_summary_and_requires_python(tmp_path: Path) -> None:
     """Summary populates description and Requires-Python populates
-    requires_python -- neither is provenance-tracked."""
+    requires_python; the description is recorded as a claim at ``Summary``."""
     metadata_body = (
         "Metadata-Version: 2.1\n"
         "Name: pkg\n"
@@ -105,7 +109,10 @@ def test_read_wheel_summary_and_requires_python(tmp_path: Path) -> None:
 
     assert metadata.description == "A short description."
     assert metadata.requires_python == ">=3.10"
-    assert "description" not in metadata.provenance
+    assert metadata.provenance["description"] == (
+        "Source: METADATA | Kind: core-metadata | Location: Summary | "
+        f"Container: {wheel_path.name} | Asserter: originator | Basis: declared"
+    )
     assert "requires_python" not in metadata.provenance
 
 
@@ -142,7 +149,8 @@ def test_read_wheel_authors_name_and_email(tmp_path: Path) -> None:
 
     assert metadata.authors == [{"name": "Jane Doe", "email": "jane@example.com"}]
     assert metadata.provenance["authors"] == (
-        f"Source: wheel METADATA | File: {wheel_path.name}"
+        "Source: METADATA | Kind: core-metadata | Location: Author, Author-email | "
+        f"Container: {wheel_path.name} | Asserter: originator | Basis: declared"
     )
 
 
@@ -252,6 +260,7 @@ def test_read_wheel_copyright_from_own_dist_info_licence_files(
     wheel_path = tmp_path / "pkg-1.0.0-py3-none-any.whl"
     with zipfile.ZipFile(wheel_path, "w") as zf:
         zf.writestr("pkg-1.0.0.dist-info/METADATA", "Name: pkg\nVersion: 1.0.0\n")
+        zf.writestr("pkg-1.0.0.dist-info/WHEEL", "Tag: py3-none-any\n")
         info = "pkg-1.0.0.dist-info/"
         zf.writestr(f"{info}licenses/LICENSE", "Copyright (c) 2019 Licenses\n")
         zf.writestr(f"{info}LICENSE", "Copyright (c) 2019 Root\n")

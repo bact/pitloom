@@ -1,6 +1,6 @@
 # Agent instructions
 
-Long-form rationale and examples for the rules below (marked "Why:") are in
+Rationale and examples for rules marked "Why:":
 [agents-md-rationale.md](working-docs/implementation/agents-md-rationale.md).
 
 ## Project context
@@ -10,7 +10,7 @@ Long-form rationale and examples for the rules below (marked "Why:") are in
 - `working-docs/design/`: future work, plans, sketches (not yet built). `working-docs/implementation/`: what WAS built (decisions, why, paths rejected, progress reports). `working-docs/archive/`: evaluations of something wholesale rejected.
 - **`roadmap.md` stays a summary**: an item that outgrows a bullet moves to its own file (`design/` unbuilt, `implementation/` built, `archive/` if worth keeping), leaving 1-2 lines plus a `See [doc.md](doc.md)` link. Why: one copy drifts unnoticed.
 - Paper notes (sourced raw material for a write-up; add findings worth publishing): `working-docs/implementation/sbom-generator-field-notes/README.md` and `working-docs/implementation/ai-model-scan-security-lessons.md`. Test fixtures: `tests/fixtures/README.md`.
-- **Provenance taxonomy redesign** (`working-docs/design/provenance-taxonomy/`, the claim model): resumes after 0.25.2. Start from [handover-0-25-2.md](working-docs/design/provenance-taxonomy/handover-0-25-2.md) (licence `Rule`s built, owner rulings, BSI TR, "To reconcile"); its code stage goes before the mutation backfill (`roadmap.md`).
+- **Provenance taxonomy redesign** (`working-docs/design/provenance-taxonomy/`, the claim model): in progress; code in `src/pitloom/core/claim/`, wired area by area, no release from `main` until the last step. Start from [wiring-step-2/content-facts.md](working-docs/design/provenance-taxonomy/wiring-step-2/content-facts.md) (step plan, owner rulings), then [handover-0-25-2.md](working-docs/design/provenance-taxonomy/handover-0-25-2.md) (licence `Rule`s, BSI TR); its code stage goes before the mutation backfill (`roadmap.md`).
 - `working-docs/` is internal notes only -- content can change without notice. The user-facing website (`docs/`) must never link into it; reference a PR or issue number instead.
 - **Global file size**: soft limit ~400-500 lines, hard limit ~800 lines (~30KB), for ALL files (source, tests, docs). Split before crossing. Filenames: kebab-case, topic-first; 3+ closely related files go in a same-named subfolder; every split or grouped file gets a "See also" pointer near the top. `tests/test_file_size_limits.py` ratchets it.
 - Every commit needs a sign-off line (DCO) in the commit message.
@@ -24,8 +24,9 @@ Long-form rationale and examples for the rules below (marked "Why:") are in
 ### Metadata sources
 
 - The Hatchling hook reads `self.metadata` via `pitloom.extract.project.hatchling.metadata_from_hatchling()`; the CLI and `generate_project_sbom()`'s default path use `pitloom.extract.project.read_project()`. Both converge on `pitloom.assemble.spdx3.document.build()`.
-- **`physical_path` vs `distribution_path`**: on-disk project-relative vs in-package/built path (they diverge for a `src/` layout); `software_File.name` uses `distribution_path`; registry keys come only from `pitloom.id_registry.keys.file_lookup_key`. An `--allow-build` file's `physical_path` is *absolute*: join or embed it only through `pitloom.core.project.project_relative_or_fallback(physical_path, fallback)`. Why: [rationale](working-docs/implementation/agents-md-rationale.md#metadata-sources).
-- **Stage-scoped helpers take an explicit stage flag** when a source-stage caller and a build-stage caller share them, so a source-only artefact (`poetry.lock`) cannot leak into the build.
+- **`physical_path` vs `distribution_path`**: on-disk project-relative vs in-package/built path (differ for a `src/` layout); `software_File.name` uses `distribution_path`; registry keys only from `pitloom.id_registry.keys.file_lookup_key`. An `--allow-build` `physical_path` is *absolute*: join or embed it only via `pitloom.core.project.project_relative_or_fallback()`. Why: [rationale](working-docs/implementation/agents-md-rationale.md#metadata-sources).
+- **A `Source` path** is project-relative with `/`, else the file name: `pitloom.core.source_path`.
+- **Stage-scoped helpers take an explicit stage flag** when source-stage and build-stage callers share them: no source-only artefact (`poetry.lock`) leaks into the build.
 
 ### Usage surfaces
 

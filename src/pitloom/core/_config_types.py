@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TypedDict
 
 from pitloom.core.bool_arguments import check_bool_fields
@@ -25,12 +25,21 @@ from pitloom.core.file_names import (
     is_plain_file_name,
     sbom_base_name,
 )
-from pitloom.core.model_extract_limit import DEFAULT_MAX_DOWNLOAD_BYTES
+from pitloom.core.model_extract_limit import (
+    DEFAULT_MAX_DATASET_HASH_BYTES,
+    DEFAULT_MAX_DOWNLOAD_BYTES,
+    DEFAULT_MAX_MODEL_EXTRACT_BYTES,
+)
 from pitloom.core.provenance import (
     DEFAULT_PROVENANCE_SCHEMA,
     ProvenanceConfig,
     require_max_source_metadata_bytes,
     require_provenance_choices,
+)
+from pitloom.core.run_settings import (
+    ModelReaders,
+    RunSettings,
+    model_readers_in_force,
 )
 from pitloom.logging_config import configure_logging
 from pitloom.messages.config import (
@@ -42,11 +51,9 @@ from pitloom.messages.config import (
 from pitloom.messages.targets import is_empty_input
 
 _DEFAULT_PROVENANCE_SCHEMA = DEFAULT_PROVENANCE_SCHEMA
-VALID_CONTENT_TYPE_METHODS: frozenset[str] = frozenset({"auto", "magika", "extension"})
-#: Default ``max-model-extract-bytes``: 512 MiB.
-DEFAULT_MAX_MODEL_EXTRACT_BYTES = 512 * 1024 * 1024
-#: Default ``max-dataset-hash-bytes``: 4 GiB.
-DEFAULT_MAX_DATASET_HASH_BYTES = 4 * 1024 * 1024 * 1024
+VALID_CONTENT_TYPE_DETECTORS: frozenset[str] = frozenset(
+    {"auto", "magika", "extension"}
+)
 
 #: Every boolean ``[tool.pitloom]`` key, by sub-table (``""`` is
 #: ``[tool.pitloom]`` itself), in both spellings. A ``setup.cfg`` value is a
@@ -77,10 +84,10 @@ INT_KEYS: dict[str, frozenset[str]] = {
 }
 
 
-def _require_valid_content_type_method(value: str) -> None:
-    """Refuse *value* unless it is a valid content-type method.
+def _require_valid_content_type_detector(value: str) -> None:
+    """Refuse *value* unless it is a valid content-type detector.
 
-    The one spelling of this check for every caller that takes a method as
+    The one spelling of this check for every caller that takes a detector as
     a parameter rather than reading it from a ``[tool.pitloom]`` table;
     a table read reports the offending key's own path instead (see
     ``pitloom.core._config_read._require_choice``). Only a library caller
@@ -90,13 +97,13 @@ def _require_valid_content_type_method(value: str) -> None:
         pitloom.messages.CodedTypeError: ``option-invalid``, *value* is
             not a string.
         pitloom.messages.CodedValueError: ``option-invalid``, a string
-            that names no method.
+            that names no detector.
     """
-    where = Parameter("content_type_method")
+    where = Parameter("content_type_detector")
     if not isinstance(value, str):
-        raise invalid_type(where, "one-of-method", value)
-    if value not in VALID_CONTENT_TYPE_METHODS:
-        raise invalid_value(where, "one-of-method", got=value)
+        raise invalid_type(where, "one-of-detector", value)
+    if value not in VALID_CONTENT_TYPE_DETECTORS:
+        raise invalid_value(where, "one-of-detector", got=value)
 
 
 class AssembleOptions(TypedDict):
@@ -107,7 +114,8 @@ class AssembleOptions(TypedDict):
 
     provenance: ProvenanceConfig
     offline: bool
-    content_type_method: str
+    content_type_detector: str
+    run_settings: RunSettings
 
 
 @dataclass
@@ -118,7 +126,7 @@ class FragmentConfig:
     Attributes:
         path: Path to the fragment file, relative to the project directory
             (or to *base_dir*).
-        role: Optional, free-form label for what *part* this fragment's
+        describes: Optional, free-form label for what *part* this fragment's
             root element(s) play in a pipeline/system -- input for a
             *future* decision about which relationship type to emit
             between this fragment and the rest of the graph, when the
@@ -143,11 +151,10 @@ class FragmentConfig:
             ``"data_cleaning_script"``, ``"post_processing_script"``,
             ``"guardrail_safety_function"``.
 
-            Not the ``role`` of ``core.dataset_metadata.DatasetReference``,
-            an SPDX ``RelationshipType`` tag such as ``"trainedOn"``: a
-            different taxonomy. Both names are provisional and are revised
-            with the provenance taxonomy (roadmap: "Provenance and
-            enrichment vocabulary").
+            Not the ``relationship_type`` of
+            ``pitloom.core.dataset_metadata.DatasetReference``, an SPDX
+            ``RelationshipType`` name such as ``"trainedOn"``, and not a
+            provenance term: a different taxonomy.
         description: Human-readable description of what the fragment covers.
         required: If True, a missing or unreadable fragment raises
             ``FragmentMergeError`` instead of the default warn-and-skip.
@@ -165,7 +172,7 @@ class FragmentConfig:
     """
 
     path: str
-    role: str | None = None
+    describes: str | None = None
     description: str | None = None
     required: bool = False
     sha256: str | None = None
@@ -222,7 +229,7 @@ class PitloomConfig:
     #: Ceiling on a release file downloaded from PyPI (a PyPI URL target).
     max_download_bytes: int = DEFAULT_MAX_DOWNLOAD_BYTES
     content_type_enabled: bool = False
-    content_type_method: str = "auto"
+    content_type_detector: str = "auto"
     content_type_overrides: tuple[ContentTypeOverride, ...] = ()
     offline: bool = False
     use_lockfile: bool = True
@@ -329,7 +336,7 @@ class PitloomConfig:
         """Return ContentTypeConfig constructed from current config settings."""
         return ContentTypeConfig(
             enabled=self.content_type_enabled,
-            method=self.content_type_method,
+            detector=self.content_type_detector,
             overrides=self.content_type_overrides,
         )
 
@@ -345,7 +352,31 @@ class PitloomConfig:
         return AssembleOptions(
             provenance=self.provenance,
             offline=self.offline,
-            content_type_method=self.content_type_method,
+            content_type_detector=self.content_type_detector,
+            run_settings=self.run_settings,
+        )
+
+    def wheel_assemble_options(self, model_readers: ModelReaders) -> AssembleOptions:
+        """:attr:`assemble_options` for a wheel's route, whose gate let
+        *model_readers* run
+        (:func:`pitloom.core.run_settings.model_readers_in_force`)."""
+        options = self.assemble_options
+        options["run_settings"] = replace(
+            options["run_settings"], model_readers=model_readers
+        )
+        return options
+
+    @property
+    def run_settings(self) -> RunSettings:
+        """The settings the run record lists
+        (:mod:`pitloom.core.run_settings`): the two size caps as set here,
+        and the model readers that may run, as the reading of a remote
+        clone has them now (:func:`pitloom.core.run_settings.model_readers_in_force`).
+        A wheel's route sets its own (``trust_model_files``)."""
+        return RunSettings(
+            dataset_hash_size=self.max_dataset_hash_bytes,
+            model_extract_size=self.max_model_extract_bytes,
+            model_readers=model_readers_in_force(),
         )
 
     @property

@@ -25,6 +25,7 @@ from pitloom.extract.project.poetry import extract_poetry_metadata
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.logging_config import CODE_ATTR
 from tests._code_records import coded
+from tests._dependencies_entry import entry_keys, stated_text
 
 pytestmark = pytest.mark.platform  # FILE= paths in the lines
 
@@ -233,8 +234,7 @@ def test_quiet_suppresses_warnings(caplog: pytest.LogCaptureFixture) -> None:
     ],
 )
 def test_provenance_keyed_on_extras_presence(extras: Any, expected: str) -> None:
-    _, prov = _extract({"req": "*"}, extras)
-    assert prov == f"Source: pyproject.toml | Field: {expected}"
+    assert _extract({"req": "*"}, extras)[1] == stated_text("pyproject.toml", expected)
 
 
 def test_extras_wrong_type_ignored_with_warning(
@@ -244,7 +244,7 @@ def test_extras_wrong_type_ignored_with_warning(
         got, prov = _extract({"a": "*"}, extras=["a"])
     assert got == ["a"]
     assert "[tool.poetry] 'extras' is an array, expected a table" in caplog.text
-    assert prov.endswith("tool.poetry.dependencies")
+    assert entry_keys(prov) == "tool.poetry.dependencies"
 
 
 def test_groups_not_listed_debug_only(caplog: pytest.LogCaptureFixture) -> None:
@@ -351,7 +351,7 @@ def test_project_and_poetry_tables(
     hook = metadata_from_hatchling(core, tmp_path)
     for meta in (cli, hook):
         assert meta.dependencies == expected
-        assert meta.provenance["dependencies"].rpartition("Field: ")[2] == fields
+        assert entry_keys(meta.provenance["dependencies"]).replace("; ", ", ") == fields
     ignored = [m for m in warned if "[tool.poetry.extras] not read" in m]
     declares = '= ["' in project.replace(_DYNAMIC, "")  # a non-empty list
     assert len(ignored) == ("tool.poetry.extras" in poetry and declares)
@@ -421,7 +421,7 @@ def test_poetry_dependencies_ignored_beside_project_extras(
         ]
         * warned
     )
-    fields = meta.provenance["dependencies"].rpartition("Field: ")[2]
+    fields = entry_keys(meta.provenance["dependencies"])
     assert fields.startswith("tool.poetry.dependencies") == ("pg = []" in project)
 
 

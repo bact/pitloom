@@ -82,5 +82,5 @@ HUB: Final = Requirement("huggingface_hub", "huggingface_hub")
 VALIDATE: Final = Requirement("spdx3_validate", "validate")
 #: PyPA build, for ``--allow-build``.
 BUILD: Final = Requirement("build", "build")
-#: magika, for ``content-type-method = "magika"``.
+#: magika, for ``--content-type-detector magika``.
 MAGIKA: Final = Requirement("magika", "content-type")

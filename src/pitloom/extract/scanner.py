@@ -21,6 +21,13 @@ scan); it is never dropped, so the entry set does not depend on the order of
 the files, the budget or the installed libraries. A file that is not a
 confirmed model gives no entry (:class:`~pitloom.extract.ai_model.NotAModel`).
 
+The file's source outcome says the same in the SBOM: ``refused`` for a
+gated format (``reader-not-run``) and a model over a limit on the whole of
+it (``over-`` and the name of its run-record setting, the variant of its
+``over-cap`` line), ``partial`` for a limit on one field or part,
+``failed`` for a read that raised
+(:mod:`pitloom.extract._source_outcomes`). A spent scan budget records none.
+
 See also: :mod:`pitloom.extract.scanner_project`,
 :mod:`pitloom.extract.scanner_wheel` and :mod:`pitloom.extract._scanner_messages`.
 """
@@ -38,23 +45,24 @@ from typing import IO, TypeVar
 
 from pitloom.core.ai_metadata import (
     AiModelFormat,
-    AiModelFormatInfo,
     AiModelMetadata,
     model_cap,
     model_file_suffixes,
 )
+from pitloom.core.claim import REASON_READER_NOT_RUN, SourceRef
 from pitloom.core.internal_error import InternalError, reraise_internal
+from pitloom.core.legacy_entry import place_entry
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.model_usage import merge_usages
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.core.provenance import provenance_source
+from pitloom.extract._format_only import format_only, own_source, set_paths
 from pitloom.extract._reader_log import capture_reader_logs
-from pitloom.extract._reader_relay import named_stably, relay
 from pitloom.extract._scanner_messages import (
+    relog_reader_records,
     say_not_a_model,
     say_unread,
-    scrub,
 )
+from pitloom.extract._source_outcomes import failed, record_partial, refused
 from pitloom.extract._usage_attach import attach_from_source, usage_models
 from pitloom.extract._usage_parse import decode_python
 from pitloom.extract.ai_model import (
@@ -74,14 +82,13 @@ from pitloom.extract.ai_model.limits import (
 from pitloom.extract.ai_model.reader_requirements import require_library
 from pitloom.logging_config import loggable
 from pitloom.messages import (
-    RELAY_FRAME,
     Message,
     emit,
     say_summary,
 )
 from pitloom.messages.files import (
+    METADATA_NOT_READ,
     Cap,
-    over_cap_of,
     warn_file_unreadable,
     warn_over_cap,
 )
@@ -101,7 +108,6 @@ _T = TypeVar("_T")
 _ALLOWED_EXTS: frozenset[str] = model_file_suffixes() | {".zip"}
 
 # The outcome of a model kept as a format-only entry over a bound.
-_METADATA_NOT_READ = "metadata not read"
 
 # A usage source larger than this is skipped, not read whole.
 _USAGE_SCAN_MAX_BYTES = 1024 * 1024
@@ -186,6 +192,17 @@ class ModelCandidate:
         pointer: Returns the Git LFS pointer the whole file is (reading at
             most the pointer's size), else ``None``; ``None`` here: unknown,
             so a pointer-like header is a defect. Never raises.
+        source_label: The file's path inside :attr:`container` (POSIX), the
+            label of its source outcome; ``None``: its base name.
+        container: The name of what holds the file (a wheel's canonical
+            file name, a Git URL's repository URL), when its source outcome
+            names one;
+            ``None`` otherwise.
+        container_note: The ``Note`` of its source outcome: the limit a
+            name of :attr:`container` reached; ``None``: none reached.
+        disk: Whether :attr:`read_path` is the user's own file on disk
+            (a project's, or one named), not a copy Pitloom made: its
+            claims then name it in NFC, with its ``Listed``.
     """
 
     distribution_path: str
@@ -195,6 +212,10 @@ class ModelCandidate:
     read_path: Path | None = None
     gate: ReaderGate | None = None
     pointer: Callable[[], LfsPointer | None] | None = None
+    source_label: str | None = None
+    container: str | None = None
+    container_note: str | None = None
+    disk: bool = False
 
 
 @dataclass(frozen=True)
@@ -214,79 +235,48 @@ class UsageSource:
     open: Callable[[], AbstractContextManager[IO[bytes]]]
 
 
-def _restore_source_name(meta: AiModelMetadata, path: Path, dist_name: str) -> None:
-    """Rewrite the ``Source: <file name>`` prefix a reader derived from
-    *path* to *dist_name*, when a copy under another name was read: in the
-    model's provenance and in that of each dataset the reader found.
+def _restore_source_name(
+    meta: AiModelMetadata, path: Path, candidate: ModelCandidate
+) -> None:
+    """Name *candidate*'s file in the entries a reader wrote under the name
+    of *path*, the copy it read: in the model's provenance and in that of
+    each dataset the reader found. A claim names the file by its path
+    inside what holds it, with that as its ``Container``
+    (:attr:`ModelCandidate.source_label`, :attr:`ModelCandidate.container`),
+    as its source outcome does; an entry of today's form, and a claim of a
+    file nothing holds, by the file's own name.
 
-    Exact prefix only: a model's own metadata may contain the same text.
+    The source only (:func:`~pitloom.core.legacy_entry.place_entry`): a
+    model's own metadata may contain the same text.
     """
-    if path.name == dist_name:
-        return
-    copied = provenance_source(path.name)
-    real = provenance_source(dist_name)
+    dist_name = PurePosixPath(candidate.distribution_path).name
+    inside: SourceRef | None = None
+    if candidate.source_label is not None:
+        inside = SourceRef(label=candidate.source_label, container=candidate.container)
+    own = None if inside is not None else own_source(candidate)
     maps = [meta.provenance]
     maps.extend(ref.metadata.provenance for ref in meta.datasets)
     for provenance in maps:
         for key, value in provenance.items():
-            if value == copied or value.startswith(copied + " |"):
-                provenance[key] = real + value[len(copied) :]
-
-
-def _set_paths(info: AiModelFormatInfo, candidate: ModelCandidate) -> None:
-    """Record the candidate's stable names on *info*."""
-    info.file_name = PurePosixPath(candidate.distribution_path).name
-    info.file_path_relative = candidate.distribution_path
-    info.physical_path = candidate.physical_path
-
-
-def _stub(fmt: AiModelFormat, candidate: ModelCandidate) -> AiModelMetadata:
-    """A format-only entry: the model's file and format, no metadata read."""
-    stub = AiModelMetadata(format_info=AiModelFormatInfo(model_format=fmt))
-    _set_paths(stub.format_info, candidate)
-    return stub
-
-
-def _relog_reader_records(
-    records: Iterable[logging.LogRecord],
-    fmt: AiModelFormat,
-    candidate: ModelCandidate,
-    path: Path,
-) -> None:
-    """Log what a reader logged, as the scanner's own messages: the stable
-    ``FORMAT=``/``FILE=`` prefix on a warning (the catalogue's
-    :data:`~pitloom.messages.RELAY_FRAME`), the text escaped, the path and
-    name of the file the reader was handed replaced by the model's (a
-    ``FILE=``/``SOURCE=`` value by its physical path,
-    :func:`~pitloom.extract._reader_relay.named_stably`). An over-cap
-    warning is said again through the shared helper, naming the model. A
-    record's catalogued code is kept, unframed when the frame does not
-    allow it (:func:`~pitloom.extract._reader_relay.relay`)."""
-    dist_name = PurePosixPath(candidate.distribution_path).name
-    copied = provenance_source(path.name)
-    prefix = RELAY_FRAME.render({"format": fmt, "file": candidate.physical_path})
-    for record in records:
-        over = over_cap_of(record)
-        if over is not None:  # a reader warns over a cap once per read
-            cap, outcome = over
-            warn_over_cap(log, model_cap(cap, fmt), candidate.physical_path, outcome)
-            continue
-        text = named_stably(record.getMessage(), path.name, candidate.physical_path)
-        if path.name != dist_name:
-            text = text.replace(copied, provenance_source(dist_name))
-        relay(log, record, scrub(text, path, candidate.physical_path), prefix)
+            provenance[key] = place_entry(value, path.name, dist_name, inside, own)
 
 
 def _read_materialized(
     candidate: ModelCandidate, fmt: AiModelFormat, path: Path
 ) -> AiModelMetadata:
-    """Read the file at *path*, relaying the reader's log records."""
+    """Read the file at *path*, relaying the reader's log records; then
+    the cut every surface shares, and the file's outcome ``partial`` when
+    a limit on one field or part was reached."""
+    reached: list[Cap] = []
     with capture_reader_logs() as records:
         try:
             meta = read_ai_model(path, model_format=fmt)
         finally:
-            _relog_reader_records(records, fmt, candidate, path)
-    _restore_source_name(meta, path, PurePosixPath(candidate.distribution_path).name)
+            reached += relog_reader_records(log, records, fmt, candidate, path)
+    _restore_source_name(meta, path, candidate)
+    set_paths(meta.format_info, candidate)
+    reached += cap_and_warn(meta, fmt, loggable(candidate.physical_path))
+    record_partial(meta, candidate, reached)
     return meta
 
 
@@ -326,7 +316,7 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
     where = loggable(candidate.physical_path)
     if candidate.gate is not None and fmt in candidate.gate.formats:
         candidate.gate.met.add(fmt)
-        return _stub(fmt, candidate)
+        return format_only(fmt, candidate, REASON_READER_NOT_RUN)
 
     path: Path | None = None
     try:
@@ -334,8 +324,6 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
         require_library(fmt)
         with candidate.materialize() as path:
             meta = _read_materialized(candidate, fmt, path)
-        _set_paths(meta.format_info, candidate)
-        cap_and_warn(meta, fmt, where)
         log.debug(
             "Discovered AI model: %s (format: %s)",
             loggable(candidate.distribution_path),
@@ -346,7 +334,8 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
         path_in = candidate.physical_path
         if e.member is not None:
             path_in += f":{e.member}"
-        warn_over_cap(log, model_cap(e.cap, fmt), path_in, _METADATA_NOT_READ)
+        warn_over_cap(log, model_cap(e.cap, fmt), path_in, METADATA_NOT_READ)
+        return refused(fmt, candidate, e.cap)
     except ScanBudgetExceeded:
         log.debug("Scan budget spent; %s kept without metadata", where)
     except InternalError:
@@ -354,7 +343,8 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
     # pylint: disable-next=broad-exception-caught
     except Exception as e:
         say_unread(log, fmt, candidate, e, path)
-    return _stub(fmt, candidate)
+        return failed(fmt, candidate, e)
+    return format_only(fmt, candidate)
 
 
 def scan_step(

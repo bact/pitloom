@@ -102,26 +102,34 @@ _HEURISTIC = "classification: a longer value is not that kind of value"
 _SUMMARY = "a summary: the description is a card's opening paragraph, cut short"
 
 #: ``module:constant`` -> why it does not warn through warn_over_cap.
+_DEFAULT = "a setting's default"
 _ALLOWED = {
     "assemble/spdx3/_fragments_equal.py:MAX_JSON_DEPTH": (
         "a comparison: deeper JSON is not read as the same, and the plain merge "
         "reports a differing value"
     ),
     "extract/remote/_card_description.py:MAX_DESCRIPTION_CHARS": _SUMMARY,
+    "core/run_settings.py:RUN_RECORD_TEXT_MAX": (
+        "validity: a scope naming a longer id is malformed, and the record "
+        "is not adopted with its own fragment-invalid/provenance line; a "
+        "longer PyPI address is refused as pypi-url-invalid"
+    ),
     "assemble/spdx3/_license_elements.py:_MAX_NAME_LENGTH": _DISPLAY,
     "assemble/spdx3/deps_pypi.py:_PYPI_LICENSE_FIELD_MAX_LEN": _HEURISTIC,
     "assemble/spdx3/deps_pypi.py:_PYPI_MAX_CONCURRENT_FETCHES": _NOT_INPUT,
     # scanner_wheel.py and dataset_hash.py warn with the configured value's Cap.
-    "core/_config_types.py:DEFAULT_MAX_DATASET_HASH_BYTES": "a setting's default",
-    "core/_config_types.py:DEFAULT_MAX_MODEL_EXTRACT_BYTES": "a setting's default",
+    "core/model_extract_limit.py:DEFAULT_MAX_DATASET_HASH_BYTES": _DEFAULT,
+    "core/model_extract_limit.py:DEFAULT_MAX_MODEL_EXTRACT_BYTES": _DEFAULT,
     "core/_models_wheel_build_kill.py:_GROUP_POLL_MAX_SECONDS": _NOT_INPUT,
     "core/_models_wheel_types.py:MAX_BUILD_TIMEOUT_SECONDS": "over it: ERROR",
     "core/_models_wheel_types.py:_ECHO_LIMIT": _DISPLAY,
     "core/_models_wheel_types.py:_MAX_SIGNIFICANT_DIGITS": "over it: ERROR",
     "core/ai_metadata.py:SOURCE_METADATA_MAX_DEPTH": _SHOWN,
+    "core/claim/_string.py:_MAX_NUMBER_DIGITS": "over it: the parser gives a problem",
     "core/canonical_json.py:MAX_SAFE_INTEGER": _NOT_INPUT,
     "core/given_file.py:FETCH_MAX_BYTES": "over it: the reader's own warning",
     "core/lfs_pointer.py:LFS_POINTER_MAX_BYTES": "a format rule: longer is content",
+    "core/run_settings.py:READER_LIMIT_SETTINGS": "two settings' names, no cap",
     "core/path_probe.py:NAME_MAX_BYTES": (
         "a file system rule: a longer name cannot exist, so the path is missing"
     ),
@@ -140,6 +148,14 @@ _ALLOWED = {
     ),
     "core/scalar_text.py:MAX_INTEGER_DIGITS": _SHOWN,
     "core/wheel_dist_info.py:MAX_NAME_CHARS": _HEURISTIC,
+    # extract/_wheel_container.py and extract/_sdist_container.py warn with
+    # their own Cap of it (wheel-name, sdist-name).
+    "core/wheel_canonical_name.py:MAX_WHEEL_NAME_CHARS": (
+        "warned by its callers, the wheel and sdist containers"
+    ),
+    "core/wheel_canonical_name.py:_MAX_TAGS": (
+        "a format rule: more tags give no canonical name, the kind word"
+    ),
     "extract/ai_model/formats/gguf_header.py:MAX_DIMS": (
         "a format rule: ggml refuses more dimensions"
     ),
@@ -153,6 +169,7 @@ _ALLOWED = {
     ),
     "cli/commands/utils.py:_MAX_LIST_ENDS": "a search bound: the text stays as is",
     "extract/_license_classify.py:_MAX_EXPRESSION_LENGTH": _HEURISTIC,
+    "extract/_license_notice.py:_MAX_NOTICE_LINE": _HEURISTIC,
     "extract/ai_model/_header_confirm.py:_MAX_GGUF_VERSION": _HEURISTIC,
     "extract/ai_model/safetensors.py:SAFETENSORS_FORMAT_MAX_HEADER_BYTES": _HEURISTIC,
     "extract/remote/_git_folder.py:_HINT_LIMIT": _DISPLAY,

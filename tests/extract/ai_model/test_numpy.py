@@ -87,7 +87,9 @@ def test_read_numpy_npy_no_name_description_version(tmp_path: Path) -> None:
     assert meta.version is None
 
 
-def test_read_numpy_npy_type_of_model(tmp_path: Path) -> None:
+def test_read_numpy_npy_has_no_type_of_model(tmp_path: Path) -> None:
+    """An array file states no type of model: none is written, and no
+    entry (the constant ``numpy array`` was no observed value)."""
     model_file = tmp_path / "array.npy"
     model_file.write_bytes(_make_npy_bytes())
     mock_arr = MagicMock()
@@ -97,7 +99,8 @@ def test_read_numpy_npy_type_of_model(tmp_path: Path) -> None:
     mock_np.load.return_value = mock_arr
     with patch.dict("sys.modules", {"numpy": mock_np}):
         meta = read_numpy(model_file)
-    assert meta.type_of_model == "numpy array"
+    assert meta.type_of_model is None
+    assert "type_of_model" not in meta.provenance
 
 
 # ---------------------------------------------------------------------------
@@ -173,7 +176,8 @@ def test_read_numpy_npy_version_in_provenance(tmp_path: Path) -> None:
     mock_np.load.return_value = mock_arr
     with patch.dict("sys.modules", {"numpy": mock_np}):
         meta = read_numpy(model_file)
-    assert "format_version" in meta.provenance
+    assert meta.format_info.format_version == "1.0"
+    assert "format_version" not in meta.provenance  # no value in the SBOM
 
 
 def test_read_numpy_npy_invalid_magic(tmp_path: Path) -> None:
@@ -386,4 +390,4 @@ def test_numpy_sniff_magic_non_standard_extension(tmp_path: Path) -> None:
     meta = read_numpy(bin_file)
     assert meta.format_info.model_format == AiModelFormat.NUMPY
     assert meta.format_info.format_version == "1.0"
-    assert "type_of_model" in meta.provenance
+    assert "property.header_encoding" in meta.provenance

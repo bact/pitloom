@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -90,11 +90,11 @@ prose) is left to [the `sbom-enrich` Skill](agent-skills.md).
 | ONNX | `model_author` metadata property: a comma-separated list | -- | Sum over `graph.initializer` and `graph.sparse_initializer`, subgraphs included |
 | PT2 (`torch.export`) | `extra/author`: one name | -- | Sum over the sizes of every stored weight (parameters and buffers) in `data/weights/model_weights_config.json` |
 | CRFsuite | -- | -- | The feature count of the `FEAT` chunk: each feature stores one weight |
-| Safetensors | `modelspec.author` in `__metadata__` (ModelSpec): one name | -- | Sum over every tensor shape in the header (header only) |
+| Safetensors | `modelspec.author` in `__metadata__` (ModelSpec): one name | -- | Sum over every tensor shape in the header (the tensor shapes in the header) |
 | Hugging Face Hub | The repository owner (`author`): one name | The same name | `safetensors.total`, else `gguf.total`, as the Hub states it |
 
-In the provenance the values are keyed by their field names, `originators`,
-`supplier` and `parameter_count`.
+In the provenance the values are keyed `originator` (singular, as every
+key Pitloom writes), `supplier` and `parameter_count`.
 
 Every other format gives neither: PyTorch classic (no shapes without
 unpickling), Keras and HDF5 (the weights are not read), NumPy (a bare array
@@ -119,10 +119,13 @@ an organisation is not decided here; a [fragment](fragments.md) can add a
 know:
 
 - ONNX defines `model_author` as a comma-separated list, so the text is
-  split on commas, and `Method: comma_list` is recorded when it has one. A
+  split on commas, and its claim says so (`Technique: list-split`,
+  `Change: split`) when it has one. A
   name that itself holds a comma (`Doe, Jane`, `Foo, Inc.`) is split wrongly.
-- The Hub's `author` is the account that owns the repository, recorded with
-  `Method: repository_owner` for both `originators` and `supplier`. A
+- The Hub's `author` is the account that owns the repository, recorded for
+  both `originator` and `supplier` as the Hub's own record
+  (`Location: #/author | Asserter: other-party`): the Hub does not say that
+  account made the model. A
   re-upload, quantisation or fine-tune names the uploader, not the original
   maker; the base model a card names is recorded separately as
   `descendantOf`, which records lineage only.
@@ -161,11 +164,12 @@ it labels that too.
 
 - A count read from the file is the sum of the **element** counts of its
   tensors, not bytes: a `[32, 2]` tensor adds 64 whatever its type. It is
-  recorded with `Method: tensor_element_sum`, as is the Hub's: its
+  recorded with `Technique: tensor-element-sum`; the Hub's: its
   `safetensors.total` (or `gguf.total` when there is no `safetensors` field;
-  `safetensors` wins when both exist) is the same sum, computed by the Hub.
-  The provenance reads `Source: Hugging Face Hub | Field: model_info
-  safetensors.total | Method: tensor_element_sum`.
+  `safetensors` wins when both exist) is the same sum, computed by the Hub,
+  and its provenance says so: `Source: Hugging Face Hub API | Kind:
+  registry | Location: #/safetensors/total | Asserter: other-party | Basis:
+  detected` (or `#/gguf/total`).
 - ONNX counts every tensor in `graph.initializer` and
   `graph.sparse_initializer` and in subgraphs, a tensor stored in an
   external data file by its declared dimensions (the file is not read).
@@ -176,7 +180,7 @@ it labels that too.
   of one blob count each; lifted
   constants, in their own config, are not counted. A symbolic size gives
   none, with the malformed-dimension `WARNING:` below.
-- CRFsuite counts its features (`Method: one_weight_per_feature`): each
+- CRFsuite counts its features (`Technique: element-count`, at `FEAT.num`): each
   stores one weight, and CRFsuite keeps only the features whose weight is
   not zero.
 - A Safetensors file that is one shard of a model gives that file's count,
@@ -259,7 +263,7 @@ output format, so that either grows by one line or one column.
   under `tests/fixtures/aimodels/`. A reader that knows the producer or the
   tensor shapes fills `originators` with `originator_names()`
   (`pitloom.core.model_originators`, which bounds the read; the reader
-  records the `originators` provenance) and `parameter_count` with
+  records the `originator` provenance) and `parameter_count` with
   `derived_parameter_count()` (`pitloom.extract.ai_model.parameter_count`,
   which bounds the sum and records its provenance); it does not build an
   `Agent` or an entry itself.

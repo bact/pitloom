@@ -24,6 +24,12 @@ from packaging.version import Version
 
 from pitloom.core.pep440 import parse_version
 from pitloom.extract.lock._common_warnings import (
+    note_several_versions,
+    note_unusable_entry,
+    several_versions_entries,
+    several_versions_names,
+    unusable_entries,
+    unusable_names,
     warn_conflicting_versions,
     warn_malformed_entry_not_table,
     warn_missing_name,
@@ -41,6 +47,7 @@ from pitloom.extract.lock._lock_io import (
 )
 from pitloom.extract.lock._pins import (
     canonical_name_and_pinned_version,
+    distinct_pins,
     group_by_canonical_name,
     is_same_version,
     parse_exact_pin_requirement,
@@ -56,6 +63,7 @@ __all__ = [
     "POETRY_LOCK_SOURCE_NAME",
     "canonical_name_and_pinned_version",
     "default_group_included",
+    "distinct_pins",
     "find_first_present_key",
     "group_by_canonical_name",
     "has_required_top_level_table",
@@ -65,11 +73,17 @@ __all__ = [
     "is_usable_version",
     "load_lock_json",
     "load_lock_toml",
+    "note_several_versions",
+    "note_unusable_entry",
     "parse_exact_pin_requirement",
     "read_lock_bytes",
     "resolve_pinned_dependencies",
+    "several_versions_entries",
+    "several_versions_names",
     "shape_validated_package",
     "single_exact_pin",
+    "unusable_entries",
+    "unusable_names",
     "version_key",
     "warn_conflicting_versions",
     "warn_malformed_entry_not_table",

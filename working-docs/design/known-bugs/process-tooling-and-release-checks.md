@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -84,10 +84,6 @@ the last section for history.
   `CodedValueError` are named in `docs/python-api*.md` but have no `:::`
   entry, so the test walking `api.md` misses them. Add them, and a test
   that every library name a page cites is in `api.md`.
-- [ ] **A test holds a literal combining accent (S).** Found in the 0.25.0
-  pre-release review (REG-7). `tests/id_registry/test_registry_nfc.py:30-31`
-  write U+0301 and U+00E9 as raw characters. Use the `\u0301` and
-  `\u00e9` escapes, as CLAUDE.md asks.
 
 ## Fixed
 
@@ -104,6 +100,9 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **A test holds a literal combining accent (S).** Fixed by #657:
+  `tests/id_registry/test_registry_nfc.py` writes U+0301 and U+00E9 as
+  escapes. *Found in the 0.25.0 pre-release review (REG-7).*
 - [x] **`test.yml` keeps workflow-level `permissions: read-all` (S).** Fixed
   by #608: the workflow grants `contents: read`; the jobs that need more say
   so. *Found 2026-11-02, cold review of #415.*

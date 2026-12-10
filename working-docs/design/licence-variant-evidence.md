@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-19
-Last-Modified: 2026-11-19
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -9,8 +9,19 @@ SPDX-License-Identifier: CC0-1.0
 # Licence variants (-only, -or-later): declared as read, concluded only on evidence
 
 See also: [licence-resolution-provenance.md](licence-resolution-provenance.md)
-(T14, the per-operand mapping), [evidence-levels.md](evidence-levels.md),
+(the per-operand mapping, T14 until 2026-12-09),
+[evidence-levels.md](evidence-levels.md),
 [roadmap.md](roadmap.md), [sbom-format-gaps.md](sbom-format-gaps.md).
+
+**Changed by the rulings of 2026-12-04**
+([reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md#the-rulings-owner-2026-12-04)):
+option G's first two bullets stand and are now the rule (a declared
+licence is as read, the bare id for a text that states no variant). Two
+bullets are reversed: there is a default conclusion for a variant
+nothing states, by a named rule (`variant-default`) and a setting with
+`only` (the default), `or-later` and `none` (D1); and a dependency's
+licence is concluded by default, by the same rules as the main
+package's (D5).
 
 ## 1. Decision (user, 2026-11-19): option G, for now
 

@@ -23,6 +23,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY
 from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
 from pitloom.extract.ai_model.gguf import read_gguf
+from tests.extract.ai_model.entry_text import stated
 from tests.extract.ai_model.gguf_builders import (
     BOOL,
     STRING,
@@ -35,7 +36,11 @@ from tests.extract.ai_model.gguf_builders import (
 from tests.warning_helpers import logged_warnings
 
 _FIXTURES = Path(__file__).parents[2] / "fixtures" / "aimodels" / "gguf"
-_COUNT_PROVENANCE = "Source: m.gguf | Field: tensor_infos | Method: tensor_element_sum"
+_COUNT_PROVENANCE = (
+    "Source: m.gguf | Kind: artifact-content | Location: tensor_infos | "
+    "Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | "
+    "Basis: measured"
+)
 _AUTHOR = "general.author"
 _ORG = "general.organization"
 # ``ggml_type`` of Q4_0: blocks of 32 elements in 18 bytes
@@ -124,7 +129,11 @@ def test_a_count_over_the_cap_is_one_warning(
     path.write_bytes(gguf_with_tensors([huge]))
     meta = read_gguf(path)
     assert meta.parameter_count is None
-    assert PARAMETER_COUNT_PROVENANCE_KEY not in meta.provenance
+    assert meta.provenance[PARAMETER_COUNT_PROVENANCE_KEY] == (
+        "Source: m.gguf | Kind: artifact-content | Location: tensor_infos | "
+        "Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | "
+        "Basis: not-measured | Reason: over-reader-field-limit"
+    )
     (warning,) = logged_warnings(caplog)
     assert "parameter-count cap" in warning
     assert "parameter count not recorded" in warning
@@ -198,9 +207,10 @@ def test_the_originators(
 ) -> None:
     meta = _read(tmp_path, pairs)
     assert meta.originators == names
-    assert meta.provenance.get(ORIGINATORS_PROVENANCE_KEY) == (
-        None if field is None else f"Source: m.gguf | Field: {field}"
-    )
+    expected = None
+    if field is not None:  # one claim, at the key or keys read
+        expected = stated("m.gguf", field)
+    assert meta.provenance.get(ORIGINATORS_PROVENANCE_KEY) == expected
     assert not logged_warnings(caplog)
 
 
@@ -208,6 +218,4 @@ def test_the_raw_keys_stay_properties(tmp_path: Path) -> None:
     meta = _read(tmp_path, (_text(_AUTHOR, "Jane"), _text(_ORG, "Acme")))
     assert meta.properties[_AUTHOR] == "Jane"
     assert meta.properties[_ORG] == "Acme"
-    assert meta.provenance[f"properties.{_AUTHOR}"] == (
-        f"Source: m.gguf | Field: {_AUTHOR}"
-    )
+    assert meta.provenance[f"property.{_AUTHOR}"] == stated("m.gguf", _AUTHOR)

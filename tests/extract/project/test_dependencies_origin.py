@@ -27,17 +27,21 @@ from hatchling.plugin.manager import PluginManager
 from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.project import ProjectMetadata, merge_project_metadata
 from pitloom.extract.project import _optional_dependencies
-from pitloom.extract.project._optional_dependencies import add_optional_dependencies
+from pitloom.extract.project._optional_dependencies import (
+    add_optional_dependencies,
+    extras_table,
+)
 from pitloom.extract.project.hatchling import metadata_from_hatchling
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.extract.project.sdist import read_sdist
+from tests._dependencies_entry import entry_keys, stated_text
 
 from ..conftest import write_pyproject
 
 pytestmark = pytest.mark.platform  # files
 
 _ORIGIN = FieldOrigin("pyproject.toml", "project.dependencies")
-_TEXT = "Source: pyproject.toml | Field: project.dependencies"
+_TEXT = stated_text("pyproject.toml", "project.dependencies")
 _HEAD = '[project]\nname = "demo"\nversion = "1.0"\n'
 _EXTRAS = '[project.optional-dependencies]\ndev = ["b"]\n'
 
@@ -61,9 +65,15 @@ def test_an_origin_is_not_used_once_its_string_changed(later: str | None) -> Non
     else:
         metadata.provenance["dependencies"] = later
     assert metadata.stated_dependencies_origin() is None
-    add_optional_dependencies(metadata, {}, declared=True, own="setup.cfg", field="x")
-    source = "setup.cfg" if later is None else "wheel metadata, setup.cfg"
-    assert metadata.provenance["dependencies"] == f"Source: {source} | Field: x"
+    add_optional_dependencies(
+        metadata, {}, declared=True, own=extras_table("setup.cfg", "x")
+    )
+    # A string a caller set names a source of its own: one claim each.
+    texts = [stated_text("setup.cfg", "x")]
+    if later is not None:
+        wheel = "Source: wheel metadata | Kind: manifest | Asserter: originator"
+        texts.insert(0, wheel + " | Basis: declared")
+    assert metadata.provenance["dependencies"] == "\n".join(texts)
 
 
 @pytest.mark.parametrize("declared", [True, False])
@@ -179,5 +189,6 @@ def test_no_reader_route_reads_the_string_back(
     metadata = route(tmp_path)
     assert len(metadata.dependencies) == 2  # the base list and the extra
     text = metadata.provenance["dependencies"]
-    assert text.startswith(f"Source: {source} | Field: {fields}, ")
+    assert text.startswith(f"Source: {source} | ")
+    assert entry_keys(text).startswith(f"{fields}, ")
     assert metadata.stated_dependencies_origin() is not None

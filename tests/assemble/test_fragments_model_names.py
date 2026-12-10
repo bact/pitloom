@@ -41,7 +41,7 @@ _PROV = (
     "; inputs: Source: m.safetensors"
 )
 _NAME_ONLY = '{"fields":{"name":{"method":"file_name_stem"}},"kind":"fields",'
-_FIELDS_SCHEMA = '"schema":"https://pitloom.dev/provenance/fields/1"}'
+_FIELDS_SCHEMA = '"schema":"https://bact.github.io/pitloom/provenance/fields/1"}'
 
 
 def _base(name: str, *, with_model: bool = True) -> Spdx3JsonExporter:
@@ -309,6 +309,25 @@ def test_a_comment_of_the_old_name_alone_goes(
     model, _, _ = _merge(tmp_path, caplog, ["loomed"], base, {"comment": None})
     assert model["name"] == "loomed"
     assert "comment" not in model
+
+
+def test_a_claim_line_loses_its_name_entry_on_a_rename(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    base = _base("m")
+    package = base.object_set.find_by_id(_MODEL)
+    assert isinstance(package, spdx3.ai_AIPackage)
+    package.comment = (
+        "hello\nMetadata provenance/2: name: Source: x | Method: derived"
+        "; inputs: Source: m.safetensors"
+    )
+    del package.ai_hyperparameter
+    model, _, _ = _merge(tmp_path, caplog, ["loomed"], base, {"comment": None})
+    assert model["name"] == "loomed"
+    assert (
+        model["comment"]
+        == "hello\nMetadata provenance/2: inputs: Source: m.safetensors"
+    )
 
 
 def test_renamed_base_models_are_said_in_id_order(

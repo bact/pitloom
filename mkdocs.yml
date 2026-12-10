@@ -52,10 +52,16 @@ nav:
       - Credentials in URLs: url-credentials.md
       - Creation metadata: creation-metadata.md
       - Metadata provenance: metadata-provenance.md
+      - Metadata provenance, source outcomes: metadata-provenance-source-outcomes.md
+      - Metadata provenance, run record: metadata-provenance-run-record.md
+      - Metadata provenance, AI model readers: metadata-provenance-model-claims.md
       - Metadata provenance, artefact metadata: metadata-provenance-artifact-metadata.md
       - Metadata provenance, licences and copyright: metadata-provenance-licences.md
       - Licence decision rules: licence-decision-rules.md
       - Metadata provenance, authors: metadata-provenance-authors.md
+      - Metadata provenance, project metadata: metadata-provenance-project.md
+      - Metadata provenance, dependencies: metadata-provenance-dependencies.md
+      - Metadata provenance, changes since 0.25.2: metadata-provenance-changes.md
       - Reading values back: metadata-reading-back.md
       - Messages and codes: messages.md
       - Message codes:

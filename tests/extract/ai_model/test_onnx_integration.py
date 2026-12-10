@@ -23,6 +23,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.extract.ai_model.onnx import read_onnx
+from tests.extract.ai_model.entry_text import made, stated
 
 _ONNX = Path(__file__).parent.parent.parent / "fixtures" / "aimodels" / "onnx"
 
@@ -89,8 +90,8 @@ def test_whisper_encoder_output(whisper_encoder_metadata: AiModelMetadata) -> No
 
 
 def test_whisper_encoder_provenance(whisper_encoder_metadata: AiModelMetadata) -> None:
-    assert "inputs" in whisper_encoder_metadata.provenance
-    assert "outputs" in whisper_encoder_metadata.provenance
+    assert "input" in whisper_encoder_metadata.provenance
+    assert "output" in whisper_encoder_metadata.provenance
 
 
 # ---------------------------------------------------------------------------
@@ -144,8 +145,8 @@ def test_gpt2_decoder_kv_cache_outputs(gpt2_decoder_metadata: AiModelMetadata) -
 
 
 def test_gpt2_decoder_provenance(gpt2_decoder_metadata: AiModelMetadata) -> None:
-    assert "inputs" in gpt2_decoder_metadata.provenance
-    assert "outputs" in gpt2_decoder_metadata.provenance
+    assert "input" in gpt2_decoder_metadata.provenance
+    assert "output" in gpt2_decoder_metadata.provenance
 
 
 # ---------------------------------------------------------------------------
@@ -174,12 +175,15 @@ def test_inception_v2_format(inception_v2_metadata: AiModelMetadata) -> None:
 
 def test_inception_v2_name(inception_v2_metadata: AiModelMetadata) -> None:
     assert inception_v2_metadata.name == "inception_v2"
-    assert "graph.name" in inception_v2_metadata.provenance["name"]
+    assert inception_v2_metadata.provenance["name"] == stated(
+        "light-inception-v2.onnx", "/graph/name"
+    )
 
 
 def test_inception_v2_type_of_model(inception_v2_metadata: AiModelMetadata) -> None:
-    # ONNX has no model-type field: always "neural network"
-    assert inception_v2_metadata.type_of_model == "neural network"
+    # ONNX has no model-type field, and no node uses an ONNX-ML operator
+    assert inception_v2_metadata.type_of_model is None
+    assert "type_of_model" not in inception_v2_metadata.provenance
 
 
 def test_inception_v2_opset(inception_v2_metadata: AiModelMetadata) -> None:
@@ -208,8 +212,8 @@ def test_inception_v2_output(inception_v2_metadata: AiModelMetadata) -> None:
 
 
 def test_inception_v2_provenance(inception_v2_metadata: AiModelMetadata) -> None:
-    assert "inputs" in inception_v2_metadata.provenance
-    assert "outputs" in inception_v2_metadata.provenance
+    assert "input" in inception_v2_metadata.provenance
+    assert "output" in inception_v2_metadata.provenance
 
 
 # ---------------------------------------------------------------------------
@@ -263,8 +267,8 @@ def test_resnet_beans_output(resnet_beans_metadata: AiModelMetadata) -> None:
 
 
 def test_resnet_beans_provenance(resnet_beans_metadata: AiModelMetadata) -> None:
-    assert "inputs" in resnet_beans_metadata.provenance
-    assert "outputs" in resnet_beans_metadata.provenance
+    assert "input" in resnet_beans_metadata.provenance
+    assert "output" in resnet_beans_metadata.provenance
 
 
 # ---------------------------------------------------------------------------
@@ -292,8 +296,9 @@ def test_onnx_integration_format(squeezenet_metadata: AiModelMetadata) -> None:
 def test_onnx_integration_name(squeezenet_metadata: AiModelMetadata) -> None:
     # squeezenet1.1-7.onnx graph name is 'main'
     assert squeezenet_metadata.name == "main"
-    assert "name" in squeezenet_metadata.provenance
-    assert "graph.name" in squeezenet_metadata.provenance["name"]
+    assert squeezenet_metadata.provenance["name"] == stated(
+        "squeezenet1.1-7.onnx", "/graph/name"
+    )
 
 
 def test_onnx_integration_no_description(squeezenet_metadata: AiModelMetadata) -> None:
@@ -307,8 +312,9 @@ def test_onnx_integration_no_version(squeezenet_metadata: AiModelMetadata) -> No
 
 
 def test_onnx_integration_type_of_model(squeezenet_metadata: AiModelMetadata) -> None:
-    # ONNX has no model-type field: always "neural network"
-    assert squeezenet_metadata.type_of_model == "neural network"
+    # ONNX has no model-type field, and no node uses an ONNX-ML operator
+    assert squeezenet_metadata.type_of_model is None
+    assert "type_of_model" not in squeezenet_metadata.provenance
 
 
 def test_onnx_integration_opset(squeezenet_metadata: AiModelMetadata) -> None:
@@ -345,8 +351,8 @@ def test_onnx_integration_outputs(squeezenet_metadata: AiModelMetadata) -> None:
 def test_onnx_integration_provenance_fields(
     squeezenet_metadata: AiModelMetadata,
 ) -> None:
-    assert "inputs" in squeezenet_metadata.provenance
-    assert "outputs" in squeezenet_metadata.provenance
+    assert "input" in squeezenet_metadata.provenance
+    assert "output" in squeezenet_metadata.provenance
 
 
 @pytest.mark.parametrize(
@@ -395,11 +401,11 @@ def test_onnx_real_stamped_model(tmp_path: Path) -> None:
     assert meta.name is None
     assert meta.resolve_name()[0] == "deepcut"
     assert meta.version == "1.2.3"
-    assert meta.provenance["version"] == (
-        "Source: deepcut.onnx | Field: model_version | Method: semver_bit_packed"
+    assert meta.provenance["version"] == made(
+        "deepcut.onnx", "/model_version", "packed-version"
     )
     assert meta.license == "Apache-2.0"
-    assert meta.type_of_model == "neural network"
+    assert meta.type_of_model is None
     assert meta.properties["domain"] == "org.example"
     assert meta.properties["metadata_props.model_author"] == "A, B"
 

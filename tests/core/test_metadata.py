@@ -239,7 +239,7 @@ creation-comment = "Created from config"
 
 def test_extract_pitloom_provenance_settings_default() -> None:
     """Absent ``[tool.pitloom.provenance]`` defaults to format='both' and
-    schema='pitloom/1' (see pitloom.assemble.spdx3.provenance.DEFAULT_SCHEMA_ID)."""
+    schema='pitloom/2' (see pitloom.assemble.spdx3.provenance.DEFAULT_SCHEMA_ID)."""
     pyproject_content = """
 [project]
 name = "test-package"
@@ -254,7 +254,7 @@ version = "1.0.0"
         _, config = read_pyproject(pyproject_path)
 
         assert config.provenance_format == "both"
-        assert config.provenance_schema == "pitloom/1"
+        assert config.provenance_schema == "pitloom/2"
         assert config.provenance_detail == "minimal"
         assert config.provenance_preserve_source_metadata == "auto"
         assert config.provenance_max_source_metadata_bytes == 0

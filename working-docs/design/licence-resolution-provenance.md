@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,6 +20,34 @@ See also: [implementation/licenseid/](../implementation/licenseid/README.md)
 
 Status: design; supersedes PR #384. Facts were read in the code and probed
 with LicenseID (SPDX License List 3.29.0, packaged).
+
+Update 2026-12-09 (owner): the per-operand piece is no longer a roadmap
+item of its own (T14). Wiring step 7 of the provenance taxonomy takes it
+([licences.md](provenance-taxonomy/wiring-step-7/licences.md)). Neither
+piece is built. What stands, from reading the step 7 pages against this
+one (2026-12-09; no code was run for it but the two probes named):
+
+- **Superseded by step 7 and the claim model:** where an entry sits
+  (section 5: on the package only, Q1 of step 7); the key names
+  (`Normalized-From` becomes `Written` and `Change`, `Deprecated-License-Id`
+  becomes `Superseded`: [change.md](provenance-taxonomy/change.md)); the
+  `License-List` segment (not taken: no key for a match's reference data,
+  ruled 2026-11-23, [basis.md](provenance-taxonomy/basis.md)); a stated
+  value that names no licence (a source outcome,
+  [no-record.md](provenance-taxonomy/wiring-step-7/no-record.md), not a
+  `Reason` segment); the wait for `--provenance` (provenance off by
+  default no longer holds: owner, 2026-12-09).
+- **Moved into the step 7 plan (owner, 2026-12-09):** the rules of
+  sections 4 and 6 (one `Resolution-<n>` per operand, `n` its position,
+  lexical kinds left out, `from -> to (kind)`, one `resolve()` answer
+  feeding the writer). Today the typed modules write one for the whole
+  value (`_change` in `src/pitloom/extract/_license_claims.py`, read;
+  `DeclaredResolution` holds no operand, run). Listed there as not ruled:
+  a compound with one operand not read (case 7), and the database list of
+  a text match (section 7, "Value").
+- **Still stands, its own item** (roadmap-backlog.md): `licenseListVersion`
+  (section 7). Not built: no code under `src/pitloom` sets it (searched),
+  and LicenseID 0.10.1 gives the version (`lists`, `3.29.0`; run).
 
 Two pieces, on two schedules:
 

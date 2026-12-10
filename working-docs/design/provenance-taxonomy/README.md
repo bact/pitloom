@@ -1,12 +1,14 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Provenance taxonomy: the claim model
+
+On one page, for a first read: [summary.md](summary.md).
 
 See also: [asserter.md](asserter.md) (with
 [asserter-licence.md](asserter-licence.md) for the licence field, its
@@ -19,19 +21,50 @@ its measurement in
 [reason.md](reason.md) (why a source gave nothing),
 [value-strength.md](value-strength.md), [change.md](change.md),
 [conflict.md](conflict.md),
+[wiring-step-3/model-readers.md](wiring-step-3/model-readers.md) (the
+plan for wiring step 3, model readers) and
+[wiring-step-3/rulings.md](wiring-step-3/rulings.md) (its rulings),
+[wiring-step-4/project-metadata.md](wiring-step-4/project-metadata.md)
+(the plan for wiring step 4, project metadata),
+[wiring-step-5/dependencies.md](wiring-step-5/dependencies.md)
+(the plan for wiring step 5, dependencies and lock files),
+[wiring-step-6/remote-routes.md](wiring-step-6/remote-routes.md)
+(the plan for wiring step 6, the Hub, Git and PyPI address routes),
+[handover-0-25-2.md](handover-0-25-2.md#built-2026-12-08-the-claim-model-as-code)
+(the claim model built as code, 2026-12-08),
+[wiring-step-2/content-facts.md](wiring-step-2/content-facts.md) (the code
+stage, step 2; its flip in [wiring-step-2/flip.md](wiring-step-2/flip.md),
+the rulings on the flip as recorded in
+[wiring-step-2/flip-rulings.md](wiring-step-2/flip-rulings.md)),
+[wiring-step-7/licences.md](wiring-step-7/licences.md) (the plan of
+step 7, licences),
+[wiring-step-8/conflicts.md](wiring-step-8/conflicts.md) (the plan of
+step 8, the conflict record and the other statement kinds),
 [resweep-rulings.md](resweep-rulings.md) (the rulings of 2026-11-28,
 C1 to C10),
+[rulings-2026-12-09-late.md](rulings-2026-12-09-late.md) (four late rulings
+of 2026-12-09, ruled, not built),
 [handover-0-25-2.md](handover-0-25-2.md) (the licence rules 0.25.2
 built, the rulings of 2026-12-03 and what they leave to reconcile),
+[reconcile-0-25-2.md](reconcile-0-25-2.md) (those points, ruled
+2026-12-04: D1 to D11),
+[reconcile-0-25-2-plan-inputs.md](reconcile-0-25-2-plan-inputs.md) (what
+those rulings leave to the plan; the thresholds and rule X, ruled
+2026-12-05 after the sweep),
+[talk-outline.md](talk-outline.md) (a 12-minute talk on the model,
+slides with speaker notes),
 [alignment.md](alignment.md) (the model in PROV-O, SOSA, SSN and SIO;
 ODRL for licence claims),
 [vocabularies-considered.md](vocabularies-considered.md) and
 [vocabularies-considered-sbom.md](vocabularies-considered-sbom.md) (every
 external vocabulary weighed, and how each is used or not),
-[renames-and-migration.md](renames-and-migration.md),
+[renames-and-migration.md](renames-and-migration.md) (its sweeps:
+[renames-and-migration-sweeps.md](renames-and-migration-sweeps.md)),
 [findings-to-fix-first.md](findings-to-fix-first.md) (what to fix in
 LicenseID and Pitloom before the code stage; its hand-over prompts in
-[findings-to-fix-first-prompts.md](findings-to-fix-first-prompts.md)),
+[findings-to-fix-first-prompts.md](findings-to-fix-first-prompts.md),
+its earlier looks in
+[findings-to-fix-first-looks.md](findings-to-fix-first-looks.md)),
 [examples/](examples/README.md) (the Asserter and Basis matrix on real
 inputs),
 [mappings/](mappings/pitloom-provenance.sssom.tsv) (SSSOM), and what this
@@ -43,9 +76,27 @@ replaces: [provenance-enrichment-vocabulary.md](../provenance-enrichment-vocabul
 
 **Status:** agreed as a whole on 2026-11-23 (stage (c): the taxonomies as
 design documents; drafted from 2026-11-14). "Draft" in the status line of
-another page of this folder is from before that day. Not built: the code
-still emits the old vocabulary. Nothing here changes the output until the
-code stage, which is not started and needs its own agreement. Ten
+another page of this folder is from before that day. On `main` at
+c6f17f99 (2026-12-09) the output is in the claim form for content facts
+(#694) and source outcomes (#705, #728), model readers (#717, #726,
+#728), project metadata (#707), dependencies (#721, in part; the
+attribution-text follow-up built in part (#739): the fetched claim and
+the failed outcome; the run-record default is OPEN, see
+[dependencies.md](wiring-step-5/dependencies.md#the-attribution-text-follow-up)) and the remote routes (#715, in part;
+6.3, a Git address's commit and ref, left). Of licences, the
+output-neutral half is built (#709, #719) but for what
+[typed-claims-rest-built.md](wiring-step-7/typed-claims-rest-built.md#not-built)
+lists (W14, W18, W19 not typed; W12, W15 to W17 left to steps 3 and 6);
+the output change 7.2, 7.3 is left; conflicts on a
+project's name and version (#725) and on a dependency's version (#731)
+are held as typed records and still written as `conflict/1`; enrichment
+is in the old form. Since then (38bd8a32) a project version `UNKNOWN`
+is never written (step 8 Q15, #732). Of step 9: three renames (#712), the old-form report
+(#716) and the schema and term-page generator (#723). Nothing is
+released; no release before step 9
+([wiring-step-2/content-facts.md](wiring-step-2/content-facts.md) holds
+the step table; [wiring-step-2/flip.md](wiring-step-2/flip.md) the flip;
+[summary.md](summary.md#status) the status table). Ten
 rulings of 2026-11-28 changed the draft; their open points are in
 [resweep-rulings.md](resweep-rulings.md#open-under-these-rulings).
 
@@ -56,7 +107,8 @@ names stand. They are the facet `Asserter` and its five values;
 six values; the conflict rule `basis-order` and the grades
 `compatible` and `incompatible` ([conflict.md](conflict.md)). Each
 was ruled "for now" before (2026-11-16, 2026-11-18, 2026-11-22).
-The casing of values is ruled (kebab-case, 2026-11-14).
+The casing is ruled: values kebab-case (2026-11-14), property names
+snake_case (2026-12-08; design rule 3 below).
 
 ## Why
 
@@ -134,13 +186,86 @@ mapping targets; none is written into an SBOM.
    `artifact-content`). A `Reason` is a term of the taxonomy's own
    closed list, kebab-case like every value; a message catalogue code
    maps to it, by one table held by a test, and a catalogue variant
-   never enters the SBOM (ruled 2026-11-28,
+   never enters the SBOM; the reason's class is written beside it
+   (the class: ruled 2026-12-09, not built; the rest: ruled 2026-11-28,
    [resweep-rulings.md](resweep-rulings.md), C2;
    [reason.md](reason.md)).
-   Keys are one capitalised word; a key of a JSON record is kebab-case
-   too (`value-type`). A term of another vocabulary keeps its own spelling
+   A term of another vocabulary keeps its own spelling
    (`hasDeclaredLicense`, `trainedOn`). In Python the member name is the
    value with `-` as `_`.
+
+   **A word that names a field, a slot or a setting keeps its key
+   spelling also where it is written as a value** (restated by the
+   owner, 2026-12-09, with: a key name is snake_case and singular, a
+   vocabulary value kebab-case): `"field": "verified_using"`,
+   `"slot": "declared_license"`, because it is a key elsewhere (the
+   `field`, `rule` and `setting` maps). A slot word is Pitloom's own,
+   never a name of SPDX
+   ([wiring-step-8/questions.md](wiring-step-8/questions.md), Q2 g).
+
+   **A fact value is not provenance vocabulary.** Ruled (owner,
+   2026-12-09, "A"): kebab-case is for provenance vocabulary. A fact
+   value keeps the form of its source; a word Pitloom coins for a fact is
+   plain lower-case English, listed in one table (`linear model`,
+   `natural language processing`; the table: the section "Words Pitloom
+   writes" of the user page "AI model formats, fields read",
+   `docs/ai-model-formats-fields.md`; the ruling:
+   [wiring-step-3/questions.md](wiring-step-3/questions.md#ruled-for-pr-35-726)).
+   The claim beside it keeps kebab-case facets.
+
+   **Property names are snake_case** (ruled 2026-12-08; it replaces "a
+   key of a JSON record is kebab-case too", `value-type`): every key of
+   a JSON record (`value_type`, `applies_to`), every field name
+   (`verified_using`, `parameter_count`, as written today) and every
+   setting name of the run record (`dataset_hash_size`). A name is typed
+   as an identifier, where a hyphen reads as a minus (JavaScript, jq,
+   Python); a value is compared as a string. So no hyphen is in a name
+   and no underscore in a value of the taxonomy. Where a value is made
+   from a name, `_` is written as `-`: the reason for the setting
+   `dataset_hash_size` is `over-dataset-hash-size`. A key of the string
+   form stays one capitalised word (`Source`, `Method`), a numbered one
+   as it is (`Resolution-1`). A part of a field name quoted from a source
+   keeps the source's spelling (`properties.tokenizer.ggml.tokens.length`).
+   Settled: the JSON form of a claim has single-word keys (`source`,
+   `technique`, ...) and numbered keys as lists (`resolution: [...]`), so no
+   key needs an underscore; the setting names and `applies_to` are
+   snake_case. Not taken: kebab-case for field names too (the owner's first
+   answer that day, withdrawn by the owner for this rule).
+
+   **A name is singular** (ruled 2026-12-09): a Pitloom key is singular,
+   snake_case, also when it holds a list or a map (`field`, `setting`,
+   `default`, `model_reader`, `scope.element`). The scope is every key
+   Pitloom writes into the SBOM: provenance field keys and the keys of its
+   JSON records. Python attributes are renamed only where a key is taken
+   from the attribute name; config keys, CLI flags and stdout keys stay.
+   Each key changes in its own area's output-change PR, so keys of areas
+   not yet flipped and of `fields/1` keep their spelling until then
+   (`properties.*`, `hyperparameters.*` and `authors` are singular in the
+   SBOM since #707, #717 and #721; the loom library's fragment writer still
+   writes `hyperparameters.`, `_loom_caller.py`, planned in step 9 PR 9.1a). The ruling as recorded:
+   [wiring-step-5/questions.md](wiring-step-5/questions.md), "Names are
+   singular". A value's kebab-case is checked in the code (problem
+   `vocabulary-not-kebab`). The code's two slot constants
+   (`DECLARED_LICENSE_SLOT`, `CONCLUDED_LICENSE_SLOT`, `core/claim/_vocab.py`)
+   hold `declared_license` and `concluded_license` since 2026-12-09
+   (before: the SPDX names `hasDeclaredLicense`, `hasConcludedLicense`).
+
+   The keys written today (read in the code on 2026-12-09, held to it by
+   `tests/core/claim/test_key_names.py`):
+
+   | Statement | Key | Holds |
+   | --- | --- | --- |
+   | `fields/2` | `field` | a map: field to claim record |
+   | `fields/2` | `legacy` | a map: field to today's entry |
+   | `fields/2` | `source_outcome` | a list: outcome strings |
+   | claim record | `change` | a list: step kinds |
+   | run record | `setting` | a map: setting to value |
+   | run record | `default` | a map: field to default record |
+   | run record | `scope.element` | a list: element ids |
+
+   `fields` is the statement kind (`"kind": "fields"`), not a key; a
+   `fields/1` statement of an earlier release keeps its plural map
+   `fields`.
 4. **Closed lists.** Every vocabulary is a closed list, checked by the one
    builder that writes it. Method techniques are a registered list: adding
    one is a code change with a docs row, never free text.
@@ -186,10 +311,25 @@ mapping targets; none is written into an SBOM.
 | `Technique` | registered technique | `Method` |
 | `Tool` | tool and version that did it | `Tool` |
 | `Basis`, `Reason` | how the asserter came to the value; why a source gave nothing ([reason.md](reason.md)) | `Evidence`; `Role` (`declared`, `detected`, `inferred`) |
+| `Reason-Class` | the class of the reason beside it, always written with it (ruled 2026-12-09, step 9 Q12; JSON key `reason_class`; names ruled, Q17; not built) | (new) |
 | `Written`, `Change` | value as written; step kinds | `Normalized-From`; `Resolution-n`, `Expansion-n` stay for licence operands |
 | `Superseded` | a retired identifier the source used, with its successor | `Deprecated-License-Id` |
-| `Rule` | selection rule, when a claim stands because others were passed over | `Method: latest-release`, `Note: supersedes ...` |
+| `Rule` | one key with two groups of values, no value in both (ruled 2026-12-08): selection rules, when a claim stands because others were passed over ([conflict.md](conflict.md)), and the rules of a conclusion (`variant-default`, ...; [asserter-licence.md](asserter-licence.md)) | `Method: latest-release`, `Note: supersedes ...` |
+| `Eligibility-Rule` | the rule by which a candidate was shut out before any selection (`not-comparable`); JSON key `eligibility_rule`; on a candidate `Rule` and `Reason` are the claim's own (ruled 2026-12-09, step 8 Q13-b: A; ruled, not built) | (new) |
 | `Package`, `Value`, `Note`, `Budget`, `Count` | unchanged; `Package` also names a release (`requests==2.32.3`) when the claim was read at a state that is not the element's ([source.md](source.md), B1) | same |
+
+A one-line key is the JSON key with `_` written as `-` and each word
+capitalised (`value_type` is `Value-Type`); JSON keys stay snake_case
+(ruled 2026-12-09, step 9 Q12; not built).
+
+An entry is about a value the SBOM holds (ruled by the owner; recorded
+on the step 4 page under 2026-12-08): a field that no element carries gets no entry, in any area, and
+no conflict record (ruled for `requires_python`, then confirmed for
+any such field, 2026-12-09)
+([wiring-step-4/questions.md](wiring-step-4/questions.md), Q8;
+[wiring-step-3/rulings.md](wiring-step-3/rulings.md)).
+An entry not written, and a run-record default: the two layers and how
+a reader looks a field up are in [default-lookup.md](default-lookup.md).
 
 ## Worked examples
 
@@ -201,13 +341,13 @@ version is an illustration too: `main` at dfa11c14 pins
 | Claim | Old | New |
 | --- | --- | --- |
 | Licence from the manifest | `Source: pyproject.toml \| Field: project.license` | `Source: pyproject.toml \| Kind: manifest \| Location: project.license \| Asserter: originator \| Basis: declared` |
-| Licence matched from `LICENSE` | `Source: LICENSE \| Method: licenseid_detection \| Tool: licenseid==0.10.0` | `Source: LICENSE \| Kind: package-file \| Asserter: originator \| Method: matched \| Technique: license-text \| Tool: licenseid==0.10.0 \| Basis: declared` (form ruled 2026-11-21: [asserter-licence.md](asserter-licence.md)) |
+| Licence matched from `LICENSE` | `Source: LICENSE \| Method: licenseid_detection \| Tool: licenseid==0.10.0` | `Source: LICENSE \| Kind: package-file \| Asserter: originator \| Method: matched \| Technique: license-text \| Tool: licenseid 0.10.0 \| Basis: declared` (form ruled 2026-11-21: [asserter-licence.md](asserter-licence.md)) |
 | Dependency licence from PyPI | `Source: PyPI JSON API \| Package: requests` | `Source: PyPI JSON API \| Kind: registry \| Package: requests \| Asserter: originator \| Basis: declared` |
 | Parameter count summed from tensors | `Source: model.safetensors \| Method: tensor_element_sum` | `Source: model.safetensors \| Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: tensor-element-sum \| Basis: measured` |
 | Hash from a Git LFS pointer | `Source: weights.bin \| Method: lfs_pointer` | `Source: weights.bin \| Kind: pointer \| Location: oid \| Asserter: originator \| Basis: declared` |
-| Hash not computed, file over the cap | `Source: data.bin \| Evidence: not_measured \| Reason: over-cap` | `Source: data.bin \| Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: content-hash \| Basis: not-measured \| Reason: over-cap` |
+| Hash not computed, file over the cap | `Source: data.bin \| Evidence: not_measured \| Reason: over-cap` | `Source: data.bin \| Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: content-hash \| Basis: not-measured \| Reason: over-<setting>` (`over-cap` is today's code; the reason is `over-` and the setting's name, for a dataset's hash `over-dataset-hash-size`: [reason.md](reason.md), `core/claim/_vocab.py`) |
 | Dataset named by an agent from README prose | `Source: AI agent \| Role: inferred` | `Source: README.md \| Kind: card \| Asserter: ai-agent \| Tool: <agent> <version> \| Basis: inferred` |
-| Parameter total the Hub reports | `Source: Hugging Face Hub \| Field: model_info safetensors.total \| Method: tensor_element_sum` (read at dfa11c14: `extract/remote/huggingface_field.py:350-363`) | `Source: Hugging Face Hub API \| Kind: registry \| Location: safetensors.total \| Asserter: other-party \| Basis: detected` (the Hub computed it; Pitloom did not) |
+| Parameter total the Hub reports | `Source: Hugging Face Hub \| Field: model_info safetensors.total \| Method: tensor_element_sum` (`hub_producer_and_count` in `extract/remote/huggingface_hub_info.py`) | `Source: Hugging Face Hub API \| Kind: registry \| Location: safetensors.total \| Asserter: other-party \| Basis: detected` (the Hub computed it; Pitloom did not) |
 | Content type from `[tool.pitloom]` | `Source: a.bin \| Role: sbomAuthorSupplied` | `Source: pyproject.toml \| Kind: config \| Location: tool.pitloom.content-type.override \| Asserter: sbom-author \| Basis: declared` |
 
 ## Use cases the model serves
@@ -220,10 +360,12 @@ version is an illustration too: `main` at dfa11c14 pins
 - **Merge rules:** a fragment replaces a `synthesized` value; a value drops a
   `not-measured` entry. The code branches on a closed class, not on a list of
   method names.
-- **Detail levels:** `minimal` keeps an entry whose asserter is not
-  `originator`, or whose basis is not `declared`, or that has a
-  `Method`, `Change` or `Rule`. No
-  list of "transparent" source labels.
+- **Detail levels:** the present rule (parity with the old one; to
+  revisit after step 9, ruled 2026-12-08): `minimal` drops a claim entry
+  only when its asserter is `originator`, its basis is `declared`, it
+  has no method, technique, change step or superseded value, its source
+  is a transparent source and it is not read from the `classifiers`;
+  it keeps every other entry.
 - **Skills:** read `Asserter` and `Basis` to choose what to enrich; write
   `Asserter: ai-agent` or `sbom-author`.
 - **Minimum-elements reports:** a known unknown that says why:
@@ -265,7 +407,8 @@ deferred; [conflict.md](conflict.md) reserves its slot.
    always written) and that of
    [renames-and-migration.md](renames-and-migration.md) (three names).
 5. Closed 2026-11-23: the grade of a conflict (`compatible`,
-   `incompatible`; [conflict.md](conflict.md)) is written as `grades`, a
+   `incompatible`; [conflict.md](conflict.md)) is written as `grades` (the key is
+   `grade` since the ruling of 2026-12-09, [conflict.md](conflict.md), G1), a
    list of pairs on the record, and Pitloom decides it for a licence
    pair by a closed test.
 6. Closed 2026-11-23: the field-table rows that "acting on behalf of"

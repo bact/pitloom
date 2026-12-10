@@ -19,9 +19,14 @@ import pytest
 
 from pitloom.core._models_wheel import _same_bytes
 from pitloom.core._models_wheel_types import IncludedFile
-from pitloom.core.file_hash import file_digests, sha256_digest, stated_sha256_hex
+from pitloom.core.file_hash import (
+    digest_fields,
+    file_digests,
+    sha256_digest,
+    stated_sha256_hex,
+)
 from pitloom.core.models import get_wheel_files
-from pitloom.core.project import ProjectFile, digest_fields
+from pitloom.core.project import ProjectFile
 from pitloom.id_registry import sha256_file
 from tests._lfs import lfs_pointer_bytes, pointers, tree, write_project
 

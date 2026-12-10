@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -170,7 +170,17 @@ entries stay in the last section for history.
   or key with `\u202e` there is written `\u202e` and no `text-unsafe` line
   names it. Pre-existing; the catalogue summary states the scope. Give
   each such subject a collector and one line (`PACKAGE=`, `FILE=`).
+  The conflict records of those routes are escaped the same way, with
+  no line too (#702; only `build_license_elements` passes a collector),
+  and a lone surrogate `display_statement` writes as text is said by no
+  `text-malformed` line.
   *Found 2026-12-02, review of #630.*
+- [ ] **A conflict de-duplicates candidates on raw text (S).**
+  `merge_conflict_candidates` (`deps_installed.py`) and `add_conflict`
+  compare values before the display escape, so a raw U+202E and the six
+  characters `\u202e` are two candidates that read the same once
+  escaped. Compare the escaped text, or say which was kept.
+  *Found 2026-12-09, review of #702.*
 
 - [ ] **`loom enrich a/..` names the path absolute (S).** Found in the
   0.25.2 docs sweep: its `model-wrong-format` error quotes the resolved
@@ -182,40 +192,57 @@ entries stay in the last section for history.
   (`cli/commands/project.py:141`), `generate` as `'emptyd'`, with no `DIR=`;
   `PITLOOM_SBOM_OUTPUT_PATH` and `WARNING: Build:` are absolute for
   `model`/`env` (`model.py:97`). One "as typed" helper; fold `enrich a/..`.
+  *Rechecked 2026-12-10 on `main`: still open, run (`loom project emptyd` is
+  `'/abs/emptyd'`, `loom generate emptyd` is `'emptyd'`).*
 - [ ] **`-v` misreports option sources and omits options (S).** Found in
   the 0.25.0 pre-release review (CLI-5). With `SOURCE_DATE_EPOCH` set it
   prints `OPTION=creation_datetime SOURCE=default VALUE=None`; a found
   `pyproject.toml` is `config_file SOURCE=command-line`
   (`cli/verbose.py:67-69,107-108`); no rows for credentials, `offline`,
   `use_lockfile` or the caps. List every effective option with its source.
+  *Rechecked 2026-12-10 on `main`: still open, run (`SOURCE_DATE_EPOCH=100
+  loom project . -v`: `creation_datetime SOURCE=default VALUE=None`,
+  `config_file SOURCE=command-line`).*
 - [ ] **Config and basename messages leak internals or blur causes (S).**
   Found in the 0.25.0 pre-release review (HOOK-5, TRY-12). The hook says
   `unknown keys colour` for one key (`messages/_config.py:136`), names a
   `hatch.toml` table `[tool.hatch.build.hooks.pitloom]` (`_hatch_config.py`)
   and raises the private `ConfigError`; `sbom-name-invalid` names both
   causes. Pluralise by count, name the file's table, say the one cause.
+  *Rechecked 2026-12-10 on `main`: still open, read: the line is at
+  `messages/_config.py:150-154` (`unknown keys %(entries)s`), raised by
+  `hook_unknown_keys` (`messages/_config_say.py:138`, from
+  `plugins/_hatch_config.py:72-74`); `sbom-name-invalid`'s `_NOT_BARE`
+  (`messages/_sbom_name.py:21-24`) still names both causes.*
 - [ ] **loom SDK refusals are inconsistent (S).** Found in the 0.25.0
   pre-release review (LIB-13, LIB-14). `loom.run(pitloom_config=5)` and
   `max_dataset_hash_bytes=True` lack the `loom SDK:` prefix that
   `output_file` has; `set_model()` outside a run is an uncoded
   `RuntimeError` (`loom.py:201`); `CredentialPolicy(accepted="sha256:...")`
-  splits the string and does not name `accepted`.
+  splits the string and does not name `accepted`. *Rechecked 2026-12-10 on
+  `main`: still open, run (`loom.run(o, pitloom_config=5)` says
+  `pitloom_config: must be ...`, `set_model` outside a run is a bare
+  `RuntimeError`, `CredentialPolicy(accepted="sha256:abcd")` says `not a
+  fingerprint`).*
 - [ ] **An argument the subcommand does not take is framed `loom:` (S).**
   Found in the 0.25.0 pre-release review (CLI-12, DOC-3). `loom model x
   --debug` prints `ERROR: loom: unrecognized arguments: --debug`: the
   top-level `parse_args()` (`__main__.py:103`) reports a subcommand's
   leftovers. Parse known args per subcommand and frame as `loom model:`.
+  *Rechecked 2026-12-10 on `main`: still open, run (`loom model x --debug`).*
 - [ ] **Action users are advised in CLI flag names (S).** Found in the
   0.25.0 pre-release review (MSG-7). `messages/_surface.py:10-13` treats
   the Action as the CLI, so advice names `--trust-model-files`, not the
   `trust-model-files` input. By design today; decide whether an Action
-  surface earns its own wording.
+  surface earns its own wording. *Rechecked 2026-12-10 on `main`: still
+  open, read (the module docstring, `messages/_surface.py:9-12`, still says
+  the Action runs the command line).*
 - [ ] **`fetch_pypi_file` does not configure logging (S).** Found in the
   0.25.0 pre-release review (deferred): the public entry point never
   calls `configure_logging()`, which every library entry point must.
-- [ ] **The `credentials-unsafe/git-userinfo` summary says "an empty host"
-  (S).** Found in the 0.25.0 pre-release review (deferred):
-  `messages/_url_credentials_git.py:95` no longer matches the condition.
+  *Rechecked 2026-12-10 on `main`: still open, read (`fetch_pypi_file` is at
+  `extract/remote/pypi.py:423`; no `configure_logging` in that module,
+  while the `assemble` generators call it).*
 
 ## Fixed
 

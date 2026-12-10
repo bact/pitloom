@@ -19,8 +19,11 @@ import json
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3.provenance import (
+from pitloom.assemble.spdx3._provenance_artifact_metadata import (
     ARTIFACT_METADATA_SCHEMA_URL,
+    build_source_metadata_annotation,
+)
+from pitloom.assemble.spdx3.provenance import (
     CONFLICT_SCHEMA_URL,
     ENRICHMENT_SCHEMA_URL,
     UNIFICATION_SCHEMA_URL,
@@ -28,7 +31,6 @@ from pitloom.assemble.spdx3.provenance import (
     EnrichedFieldEntry,
     build_conflict_annotation,
     build_enrichment_annotation,
-    build_source_metadata_annotation,
     build_unification_annotation,
 )
 from pitloom.core.models import _clear_doc_counters
@@ -60,7 +62,10 @@ def test_build_unification_annotation_shape_and_determinism() -> None:
     assert statement["criterion"] == "sha256"
     # Lists are sorted for byte-stability.
     assert statement["unified"] == ["urn:doc#File-4", "urn:doc#File-9"]
-    assert statement["fragments"] == ["a/frag.json", "b/frag.json"]
+    assert statement["fragment"] == ["a/frag.json", "b/frag.json"]
+    # The whole record: version 2, and no key beside these five.
+    assert UNIFICATION_SCHEMA_URL.endswith("/provenance/unification/2")
+    assert sorted(statement) == ["criterion", "fragment", "kind", "schema", "unified"]
 
 
 # ---------------------------------------------------------------------------

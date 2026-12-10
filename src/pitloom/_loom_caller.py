@@ -27,7 +27,7 @@ from pitloom.__about__ import __version__
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.lfs_pointer import LFS_POINTER_METHOD, LfsPointer
+from pitloom.core.lfs_pointer import LfsPointer, pointer_entry
 from pitloom.core.provenance import (
     ProvenanceConfig,
     provenance_segment,
@@ -370,4 +370,4 @@ def pointer_provenance(label: str) -> str:
     """The provenance of a hash copied from the Git LFS pointer *label*
     names (:func:`cwd_relative_label`, taken when the path was given), for
     :data:`HASH_PROVENANCE_FIELD`."""
-    return provenance_segment(provenance_source(label), "Method", LFS_POINTER_METHOD)
+    return pointer_entry(label)

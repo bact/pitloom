@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -265,7 +265,7 @@ this):
   `comment`; say in the package's own provenance `comment` that the entry is
   the card's figure, not a sum of tensor elements. A `comment` on a restated package is appended to the base's after
   a `;` and a space, or on a new line when either side's adjoining line is a
-  `Metadata provenance:` line.
+  `Metadata provenance:` or `Metadata provenance/2:` line.
 - A restated `spdxId` the base no longer has (the source changed after the
   fragment was drafted) adds a second `ai_AIPackage`, with no warning, and
   the result still validates. Before registering the fragment, list its
@@ -316,7 +316,7 @@ files = [
 (`ERROR: <number> required SBOM fragment(s) not merged: <files>; fix each as
 its WARNING says [fragment-missing]`) instead of being skipped with a
 `WARNING:` that ends `; not merged`. Check the registration from the
-project directory: `loom fragment list` prints one `PATH=... ROLE=...
+project directory: `loom fragment list` prints one `PATH=... DESCRIBES=...
 REQUIRED=... EXISTS=... ELEMENTS=... SHA256=... MODIFIED=... SAME_DOCUMENT=...`
 line per registered fragment
 (`EXISTS=false` is a wrong path; none registered is `INFO: fragment list: no

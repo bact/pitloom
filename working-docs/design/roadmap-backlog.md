@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -51,7 +51,9 @@ Highest priority first.
 - [ ] **Docker container action** (`using: docker`) for hermetic or
   self-hosted runners. See [adoption-surfaces.md](adoption-surfaces.md).
 - [ ] **Record the SPDX License List version on licence elements
-  (`licenseListVersion`)**: small, not blocked by the provenance flags. See
+  (`licenseListVersion`)**: small, not built, in no wiring step; the place
+  for a match's reference data (ruled 2026-11-23,
+  [basis.md](provenance-taxonomy/basis.md)). See
   [licence-resolution-provenance.md](licence-resolution-provenance.md#7-licenselistversion-ships-independently).
 - [ ] **SBOM format gaps ledger**: every mismatch or gap that makes a fact
   impossible to record precisely is noted in
@@ -91,7 +93,8 @@ unless the linked doc says so.
   [metadata-quality.md](metadata-quality.md).
 - [ ] **Licence resolution categories** (which changes to trust, log and
   record): built on LicenseID 0.7's `Resolution` (#437, #440). Open:
-  per-operand provenance (T14, not scheduled) and Q5 (the list version), both in
+  per-operand provenance (T14 until 2026-12-09; now in the plan of
+  wiring step 7) and Q5 (the list version, above), both in
   [licence-resolution-provenance.md](licence-resolution-provenance.md), and
   Q4 (a cross-field indicator). See
   [license-resolution-categories.md](license-resolution-categories.md).

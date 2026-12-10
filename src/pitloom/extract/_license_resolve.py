@@ -16,7 +16,7 @@ A resolution that rewrites more than the form of the text (a re-spelling, a
 listed name, a stated "or later", a renamed id) is the resolver's decision,
 not the author's words: one ``INFO:`` line per value
 (``license-expression-invalid/resolved``), and ``Resolution-1`` in the
-provenance.
+provenance (:mod:`pitloom.extract._license_change`).
 
 See also: :mod:`pitloom.extract._license_classify` and
 :func:`pitloom.extract._core_metadata.license_from_classifiers` (the callers)
@@ -34,8 +34,8 @@ from dataclasses import dataclass
 
 from licenseid import DatabaseNotReadyError, Operand, Resolution, Step, resolve
 
+from pitloom.core.installed_tool import versioned_tool
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings, say
 from pitloom.logging_config import loggable
 from pitloom.messages.licences import say_license_resolved
@@ -94,13 +94,32 @@ def resolve_declared_value(value: str) -> Resolution | None:
 
 
 @dataclass(frozen=True)
+class ResolvedOperand:
+    """One operand of a declared value, as LicenseID read it: its text as
+    *written*, the *expression* it is (``None`` when LicenseID names none
+    for it), its *category*, the *steps* it took and its qualifier steps
+    (*expansions*) apart, each kind once in the order applied, and whether
+    it was *decided* beyond its form."""
+
+    written: str
+    expression: str | None
+    category: str
+    steps: tuple[str, ...]
+    expansions: tuple[str, ...]
+    decided: bool
+
+
+@dataclass(frozen=True)
+# pylint: disable-next=too-many-instance-attributes
 class DeclaredResolution:
     """What LicenseID read in a declared value: the *expression* to record,
     its *category*, the *steps* it took (``separator``, ``version_spelling``,
     ...), the qualifier steps (*expansions*) apart, whether it *decided*
-    something beyond form, the *tool* that read it (``licenseid==0.10.1``),
-    and each *deprecated* id whose successors are ambiguous, as
-    ``ID (ID-only or ID-or-later)``."""
+    something beyond form, the *tool* that read it (``licenseid 0.10.1``),
+    each *deprecated* id whose successors are ambiguous, as
+    ``ID (ID-only or ID-or-later)``, and its *operands* in the order
+    written, so that a writer renders each from the answer that made the
+    value."""
 
     expression: str
     category: str
@@ -109,6 +128,7 @@ class DeclaredResolution:
     decided: bool
     tool: str
     deprecated: tuple[str, ...]
+    operands: tuple[ResolvedOperand, ...] = ()
 
 
 def _kinds(steps: Sequence[Step]) -> tuple[str, ...]:
@@ -173,6 +193,21 @@ def _ambiguous(operands: Sequence[Operand]) -> tuple[str, ...]:
     return tuple(found)
 
 
+def _operands(operands: Sequence[Operand]) -> tuple[ResolvedOperand, ...]:
+    """Each of *operands* as a typed record, in the order written."""
+    return tuple(
+        ResolvedOperand(
+            operand["text"],
+            operand["expression"],
+            operand["category"],
+            _kinds(operand["steps"]),
+            _kinds(operand["expansions"]),
+            _operand_decided(operand),
+        )
+        for operand in operands
+    )
+
+
 def resolve_value(value: str) -> DeclaredResolution | None:
     """The reading of the licence *value*, or ``None`` when LicenseID names
     no expression for it (a value with a line break, a lone CR or U+2028
@@ -187,8 +222,9 @@ def resolve_value(value: str) -> DeclaredResolution | None:
         _kinds(found["steps"]),
         _kinds(found["expansions"]),
         _decided(found),
-        f"{resolver['name']}=={resolver['version']}",
+        versioned_tool(resolver["name"], resolver["version"]),
         _ambiguous(found["operands"]),
+        _operands(found["operands"]),
     )
 
 
@@ -252,26 +288,3 @@ def say_resolved(value: str, resolved: DeclaredResolution, field: str | None) ->
         steps=", ".join(resolved.steps + resolved.expansions) or resolved.category,
         **where,
     )
-
-
-def resolution_notes(raw: str, expression: str) -> str:
-    """The provenance keys that name the resolver's reading of *raw*, each
-    led by `` | ``; empty when it reads no expression in *raw*.
-
-    ``Method: licenseid_resolution`` and ``Resolution-1`` (value, result and
-    steps) when it decided beyond form; ``Expansion-1`` for a qualifier
-    (``+`` to ``-or-later``, a stated "or later") apart; ``Tool`` names the
-    resolver, which did the rewrite (``mit`` -> ``MIT`` too)."""
-    resolved = resolve_value(raw.strip())
-    if resolved is None:
-        return ""
-    notes = ""
-    if resolved.decided:
-        steps = ", ".join(resolved.steps) or resolved.category
-        notes = provenance_segment(notes, "Method", "licenseid_resolution")
-        notes = provenance_segment(
-            notes, "Resolution-1", f"{raw.strip()} -> {expression} ({steps})"
-        )
-    if resolved.expansions:
-        notes = provenance_segment(notes, "Expansion-1", ", ".join(resolved.expansions))
-    return provenance_segment(notes, "Tool", resolved.tool)

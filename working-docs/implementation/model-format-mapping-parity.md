@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-28
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -28,7 +28,7 @@ way for every format that can express it, through the shared helper:
 | `originators` | `originator_names()` (`core/model_originators.py`) | One name per key unless the spec says a list (ONNX `model_author` is comma-separated) |
 | `parameter_count` | `derived_parameter_count()` (`ai_model/parameter_count.py`) | Elements of stored tensors, from shapes; never dtype-filtered |
 | `name`, `description`, `version` | the reader | A name that is an exporter default is no name |
-| `architecture`, `type_of_model` | the reader | `type_of_model` is a fixed fact or the format's own field, `architecture` the producer's |
+| `architecture`, `type_of_model` | the reader | `type_of_model` is what the file states or what a lookup of a stored value gives, never a constant of the format (ONNX, NumPy: none unless observed), `architecture` the producer's |
 | `quantization`, `hyperparameters` | the reader | Scalars only; arrays by length |
 | `inputs`, `outputs` | the reader | Only what the file states; a derived one says `Method: derived_from_format` |
 | `properties`, `raw_metadata` | `source_metadata()` | Every format keeps its verbatim metadata under the same caps |

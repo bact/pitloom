@@ -79,7 +79,7 @@ def config_toml(method: str | None, max_bytes: int | None) -> str:
     """``[tool.pitloom...]`` tables for the given config-file values."""
     toml = ""
     if method is not None:
-        toml += f'\n[tool.pitloom.content-type]\nmethod = "{method}"\n'
+        toml += f'\n[tool.pitloom.content-type]\ndetector = "{method}"\n'
     if max_bytes is not None:
         toml += (
             f"\n[tool.pitloom.provenance]\nmax-source-metadata-bytes = {max_bytes}\n"
@@ -117,7 +117,7 @@ def _lib_project(
 ) -> None:
     generate_project_sbom(
         demo_project(tmp, toml),
-        content_type_method=method,
+        content_type_detector=method,
         provenance=ProvenanceConfig(max_source_metadata_bytes=size)
         if size is not None
         else None,
@@ -138,7 +138,7 @@ def _lib_embed(
         demo_wheel(tmp),
         project_dir=demo_project(tmp, toml),
         overrides=ConfigOverrides(
-            content_type_method=method,
+            content_type_detector=method,
             provenance=(
                 ProvenanceConfig(max_source_metadata_bytes=size)
                 if size is not None
@@ -163,7 +163,7 @@ def _lib_wheel(
     wheel = demo_wheel(tmp)
     generate_wheel_sbom(
         wheel,
-        content_type_method=method,
+        content_type_detector=method,
         max_source_metadata_bytes=size,
         offline=offline,
         pitloom_config=_explicit_config(tmp, toml),
@@ -200,7 +200,7 @@ def _lib_env(
         ),
     )
     generate_env_sbom(
-        content_type_method=method,
+        content_type_detector=method,
         max_source_metadata_bytes=size,
         offline=offline,
         pitloom_config=config,
@@ -224,7 +224,7 @@ def cli_embed(
     ]
     argv.append("--offline" if offline else "--no-offline")
     if method is not None:
-        argv += ["--content-type-method", method]
+        argv += ["--content-type-detector", method]
     if size is not None:
         argv += ["--max-source-metadata-bytes", str(size)]
     run_cli(argv, mp)

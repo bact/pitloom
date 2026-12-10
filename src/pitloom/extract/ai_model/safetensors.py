@@ -22,11 +22,17 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_keys import PROPERTY_PREFIX
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY, originator_names
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
-from pitloom.extract._extract_utils import record_dict_field_provenance
-from pitloom.extract.ai_model._stated_text import first_stated_text, stated_text
+from pitloom.extract.ai_model._content_claims import (
+    content_source,
+    json_pointer,
+    record_key_claims,
+    record_licence_claim,
+    record_model_claim,
+)
+from pitloom.extract.ai_model._stated_text import first_stated_text
 from pitloom.extract.ai_model.limits import ModelLimitExceeded, ModelOverCap
 from pitloom.extract.ai_model.parameter_count import derived_parameter_count
 from pitloom.extract.ai_model.reader_requirements import missing_library
@@ -40,6 +46,10 @@ log = logging.getLogger(__name__)
 #: plain ``license`` key Lightricks LTX-Video and LTX-2 write (a name, or
 #: the whole licence text). The format defines neither.
 _LICENSE_KEYS = ("modelspec.license", "license")
+#: The ModelSpec key of the one author.
+_AUTHOR_KEY = "modelspec.author"
+#: The JSON header's key of the free-form string map.
+_METADATA = "__metadata__"
 
 #: Longest JSON header the format allows: ``safetensors``' own
 #: ``MAX_HEADER_SIZE``, inclusive. It decides whether a file is Safetensors
@@ -108,7 +118,7 @@ def _stable_metadata(raw: dict[str, str]) -> dict[str, str]:
 
 
 def _read_header(
-    model_path: Path, safe_open: Any, source: str, provenance: dict[str, str]
+    model_path: Path, safe_open: Any, provenance: dict[str, str]
 ) -> tuple[dict[str, str], int | None]:
     """The ``__metadata__`` map and the parameter count (its provenance set in
     *provenance*) of *model_path*, read with *safe_open*.
@@ -129,8 +139,7 @@ def _read_header(
             # is read.
             parameter_count = derived_parameter_count(
                 (f.get_slice(k).get_shape() for k in f.keys()),
-                "tensor shapes (header only)",
-                source,
+                content_source(model_path.name, "tensor shapes"),
                 provenance,
                 str(model_path),
             )
@@ -149,21 +158,31 @@ def _read_header(
     return metadata, parameter_count
 
 
+def _location(key: str) -> str:
+    """Where the ``__metadata__`` key *key* is: ``#`` and a JSON Pointer into
+    the JSON header (ruled), ``#/__metadata__/modelspec.author``."""
+    return "#" + json_pointer(_METADATA, key)
+
+
+def _record_key(provenance: dict[str, str], field: str, label: str, key: str) -> None:
+    """Record that *field* is read at the ``__metadata__`` key *key* of the
+    file *label*."""
+    record_model_claim(provenance, field, label, _location(key))
+
+
 def _originators(
-    metadata: dict[str, str], source: str, provenance: dict[str, str]
+    metadata: dict[str, str], label: str, provenance: dict[str, str]
 ) -> list[str]:
     """The one originator of ``modelspec.author``: a name may hold a comma,
     so it is not split."""
-    names = originator_names(metadata.get("modelspec.author"))
+    names = originator_names(metadata.get(_AUTHOR_KEY))
     if names:
-        provenance[ORIGINATORS_PROVENANCE_KEY] = provenance_segment(
-            source, "Field", "__metadata__.modelspec.author"
-        )
+        _record_key(provenance, ORIGINATORS_PROVENANCE_KEY, label, _AUTHOR_KEY)
     return names
 
 
 def _license(
-    metadata: dict[str, str], source: str, provenance: dict[str, str]
+    metadata: dict[str, str], label: str, provenance: dict[str, str]
 ) -> str | None:
     """The model licence of the first of :data:`_LICENSE_KEYS` that is not
     blank (a licence name, an SPDX expression or a licence text, as
@@ -173,9 +192,8 @@ def _license(
     found = first_stated_text(metadata, _LICENSE_KEYS)
     if found is None:
         return None
-    provenance["license"] = provenance_segment(
-        source, "Field", f"__metadata__.{found[0]}"
-    )
+    key = found[0]
+    record_licence_claim(provenance, label, _location(key), f"{_METADATA}.{key}")
     return found[1]
 
 
@@ -183,15 +201,27 @@ def _stated_field(
     metadata: dict[str, str],
     field: str,
     keys: tuple[str, ...],
-    source: str,
+    label: str,
     provenance: dict[str, str],
 ) -> str | None:
     """The text of the first of *keys* in *metadata* that is not blank, with
-    *field*'s provenance naming that key."""
+    *field*'s claim read at that key."""
     found = first_stated_text(metadata, keys)
     if found is None:
         return None
-    provenance[field] = provenance_segment(source, "Field", f"__metadata__.{found[0]}")
+    _record_key(provenance, field, label, found[0])
+    return found[1]
+
+
+def _framework(metadata: dict[str, str]) -> str | None:
+    """The framework of the first of :data:`_FRAMEWORK_KEYS` that is not
+    blank, a ``format`` token as sibling readers spell it. No entry: the
+    SBOM holds no framework."""
+    found = first_stated_text(metadata, _FRAMEWORK_KEYS)
+    if found is None:
+        return None
+    if found[0] == "format":
+        return _FORMAT_FRAMEWORKS.get(found[1], found[1])
     return found[1]
 
 
@@ -241,22 +271,18 @@ def read_safetensors(model_path: Path) -> AiModelMetadata:
         reraise_internal(exc)
         raise missing_library(AiModelFormat.SAFETENSORS, exc) from exc
 
-    source = provenance_source(model_path.name)
+    label = model_path.name
     provenance: dict[str, str] = {}
-    metadata, parameter_count = _read_header(model_path, safe_open, source, provenance)
+    metadata, parameter_count = _read_header(model_path, safe_open, provenance)
 
     # Some Safetensors files record the originating framework under "format"
     # (e.g. "pt" for PyTorch) or "modelspec.implementation".
-    framework = _stated_field(
-        metadata, "framework", _FRAMEWORK_KEYS, source, provenance
-    )
-    if framework is not None and framework == stated_text(metadata.get("format")):
-        framework = _FORMAT_FRAMEWORKS.get(framework, framework)
+    framework = _framework(metadata)
 
     # Well-known keys of __metadata__; a blank value reads as absent and
     # gives way to the next key.
     name, description, version, architecture, quantization = (
-        _stated_field(metadata, field, keys, source, provenance)
+        _stated_field(metadata, field, keys, label, provenance)
         for field, keys in _STATED_KEYS
     )
 
@@ -265,8 +291,8 @@ def read_safetensors(model_path: Path) -> AiModelMetadata:
     # own ``__metadata__`` key.
     raw = source_metadata(_stable_metadata(metadata))
     properties = dict(raw["raw_metadata"])  # every value is text
-    record_dict_field_provenance(
-        provenance, "properties", properties, source, location_prefix="__metadata__."
+    record_key_claims(
+        provenance, PROPERTY_PREFIX, properties, label, location=_location
     )
 
     # No inputs or outputs: a Safetensors file holds weights, not a model
@@ -284,8 +310,8 @@ def read_safetensors(model_path: Path) -> AiModelMetadata:
         architecture=architecture,
         quantization=quantization,
         parameter_count=parameter_count,
-        originators=_originators(metadata, source, provenance),
-        license=_license(metadata, source, provenance),
+        originators=_originators(metadata, label, provenance),
+        license=_license(metadata, label, provenance),
         properties=properties,
         **raw,
         # The keys _stable_metadata cut (every value is a string, so

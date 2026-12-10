@@ -33,7 +33,11 @@ import zipfile
 from dataclasses import dataclass, field
 from typing import Any
 
-from pitloom.core.provenance import provenance_segment
+from pitloom.core.model_keys import property_key
+from pitloom.extract.ai_model._content_claims import (
+    pointer_location,
+    record_model_claim,
+)
 from pitloom.extract.ai_model._hdf5_warnings import (
     log_config_kept,
     log_member_problem,
@@ -73,7 +77,10 @@ CONFIG_FIELDS = (*MODEL_CONFIG_FIELDS, *TRAINING_CONFIG_FIELDS)
 #: ``config``. ``dtype`` (a dtype policy in Keras 3) is no hyperparameter,
 #: and a class or model name that is not a string is skipped alone.
 KERAS_LAYOUT = ConfigLayout(
-    "config", skipped_keys=("name", "layers", "dtype"), skip_bad_names=True
+    "config",
+    skipped_keys=("name", "layers", "dtype"),
+    skip_bad_names=True,
+    part=CONFIG_MEMBER,
 )
 
 
@@ -82,7 +89,7 @@ class KerasFields:
     """What the members of a ``.keras`` archive state, filled in place.
 
     Attributes:
-        source: Provenance source string.
+        label: The archive's file name, as read.
         framework_version: The Keras version that saved the model.
         type_of_model: The model class.
         name: The model name.
@@ -94,7 +101,7 @@ class KerasFields:
         provenance: Per-field source descriptions.
     """
 
-    source: str
+    label: str
     framework_version: str | None = None
     type_of_model: str | None = None
     name: str | None = None
@@ -129,7 +136,8 @@ def member_json(
 
 def read_metadata(meta: dict[str, Any], fields: KerasFields) -> None:
     """``keras_version`` (the Keras library version, not the model's) ->
-    ``framework_version``; ``date_saved`` -> ``properties["date_saved"]``,
+    ``framework_version``, with no entry (the SBOM holds no framework
+    version); ``date_saved`` -> ``properties["date_saved"]``,
     as stated (no time zone, so no release time). A value that is not a
     string is not recorded: one ``WARNING:`` for the member names it."""
     problems: list[ConfigShapeError] = []
@@ -145,11 +153,10 @@ def read_metadata(meta: dict[str, Any], fields: KerasFields) -> None:
             continue
         if key == "keras_version":
             fields.framework_version = value
-        else:
-            fields.properties[key] = value
-        fields.provenance[field_name] = provenance_segment(
-            fields.source, "Field", f"{METADATA_MEMBER} {key}"
-        )
+            continue
+        fields.properties[key] = value
+        location = pointer_location(METADATA_MEMBER, key)
+        record_model_claim(fields.provenance, property_key(key), fields.label, location)
     if problems:
         log_config_kept(ConfigProblem.of(problems, lost))
 
@@ -161,7 +168,7 @@ def read_config(config_data: dict[str, Any], fields: KerasFields) -> None:
     one ``WARNING:`` naming what it could not read."""
     fields.type_of_model, fields.name, problem = parse_model_config_object(
         config_data,
-        fields.source,
+        fields.label,
         fields.hyperparameters,
         fields.inputs,
         fields.properties,
@@ -181,7 +188,7 @@ def read_config(config_data: dict[str, Any], fields: KerasFields) -> None:
     log_training_config_problem(
         parse_training_config_object(
             compile_config,
-            fields.source,
+            fields.label,
             fields.properties,
             fields.provenance,
             fields.natives,

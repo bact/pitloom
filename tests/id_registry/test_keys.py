@@ -23,6 +23,7 @@ from types import SimpleNamespace
 import pytest
 
 from pitloom.core.file_identity import FileId
+from pitloom.core.path_below import below
 from pitloom.id_registry import (
     Alias,
     LookupKey,
@@ -111,8 +112,7 @@ def test_windows_paths_below_the_root(
 ) -> None:
     """As Windows spells paths: case-insensitive root, kept tail spelling;
     another drive or UNC share is outside. The parts join with ``/``."""
-    # pylint: disable-next=protected-access
-    found = keys._below(PureWindowsPath(path), PureWindowsPath(root))
+    found = below(PureWindowsPath(path), PureWindowsPath(root))
     assert (None if found is None else found[1]) == parts
 
 

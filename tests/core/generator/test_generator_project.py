@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for pitloom.assemble.generate_project_sbom / build(): basic
-generation, main-package PURL, output path, and content-type method validation.
+generation, main-package PURL, output path, and content-type detector validation.
 
 See also:
 - :mod:`tests.core.generator.test_generator_project_creators` for
@@ -122,8 +122,8 @@ description = "A test package"
         assert main_package["software_packageUrl"] == "pkg:pypi/test-package@1.0.0"
 
 
-def test_generate_project_sbom_invalid_content_type_method_raises() -> None:
-    """An explicit content_type_method outside auto/magika/extension must
+def test_generate_project_sbom_invalid_content_type_detector_raises() -> None:
+    """An explicit content_type_detector outside auto/magika/extension must
     raise immediately, matching the TOML/CLI paths' own validation --
     not silently fall through to guess_content_type's "auto" behaviour."""
     pyproject_content = """
@@ -140,8 +140,8 @@ version = "1.0.0"
         tmppath = Path(tmpdir)
         (tmppath / "pyproject.toml").write_text(pyproject_content)
 
-        with pytest.raises(ValueError, match="^content_type_method: must be one of"):
-            generate_project_sbom(tmppath, content_type_method="mimetypes")
+        with pytest.raises(ValueError, match="^content_type_detector: must be one of"):
+            generate_project_sbom(tmppath, content_type_detector="mimetypes")
 
 
 @pytest.mark.parametrize("version", [None, "unknown"], ids=["absent", "unknown"])

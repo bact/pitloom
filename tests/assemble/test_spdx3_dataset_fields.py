@@ -134,7 +134,7 @@ def test_byte_size_reaches_dataset_size_when_it_is_a_count(
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         add_datasets_for_model(
             generate_spdx_id("AIPackage", doc_name=_DOC_NAME, doc_uuid=_DOC_UUID),
-            [DatasetReference(role="trainedOn", metadata=meta)],
+            [DatasetReference(relationship_type="trainedOn", metadata=meta)],
             _make_ci(),
             _DOC_NAME,
             _DOC_UUID,
@@ -158,7 +158,8 @@ def test_a_croissant_count_gives_a_valid_deterministic_sbom_without_size(
     SPDX 3 and is the same bytes when built again."""
     meta = read_croissant(Path(__file__).parents[1] / "fixtures" / "croissant" / name)
     model = AiModelMetadata(
-        name="m", datasets=[DatasetReference(role="trainedOn", metadata=meta)]
+        name="m",
+        datasets=[DatasetReference(relationship_type="trainedOn", metadata=meta)],
     )
     first, second = (build_model(model, CREATED).to_json() for _ in range(2))
     assert first == second
@@ -320,7 +321,7 @@ def test_add_datasets_provenance_annotation_and_comment() -> None:
 
     datasets = [
         DatasetReference(
-            role="trainedOn",
+            relationship_type="trainedOn",
             metadata=_make_meta(provenance={"name": "Source: test.json | Field: name"}),
         )
     ]
@@ -347,5 +348,5 @@ def test_add_datasets_provenance_annotation_and_comment() -> None:
     assert len(dataset_annotations) == 1
     assert dataset_annotations[0]["contentType"] == "application/json"
     statement = json.loads(dataset_annotations[0]["statement"])
-    assert statement["schema"] == "https://pitloom.dev/provenance/fields/1"
-    assert statement["fields"]["name"]["source"] == "test.json"
+    assert statement["schema"] == "https://bact.github.io/pitloom/provenance/fields/2"
+    assert statement["legacy"]["name"]["source"] == "test.json"

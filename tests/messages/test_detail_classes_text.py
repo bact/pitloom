@@ -31,7 +31,7 @@ from pitloom.core.pep440 import MAX_VERSION_NUMBER_DIGITS
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock import apply_locked_dependencies
 from pitloom.extract.project import read_project
-from pitloom.extract.remote.huggingface_field import hub_producer_and_count
+from pitloom.extract.remote.huggingface_hub_info import hub_producer_and_count
 from tests._deep_marker import nested_marker
 from tests.messages.test_detail_classes import (
     Case,

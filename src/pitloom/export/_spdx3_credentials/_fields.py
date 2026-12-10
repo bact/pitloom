@@ -14,16 +14,14 @@ reads them) and :mod:`pitloom.export._spdx3_credentials._check` (the check).
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from typing import Final
 
-from pitloom.core.provenance import escape_provenance_comment_part
+from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2, SCHEMA_BASE
 
 __all__ = [
     "ENTRY_SEPARATOR",
     "FIELD_SEPARATOR",
-    "FIELD_UNESCAPES",
     "IDENTIFIER_READING",
     "JSON_CONTENT_TYPE",
     "NOTE_READING",
@@ -31,10 +29,10 @@ __all__ = [
     "NOT_READ",
     "PITLOOM_SCHEMA_PREFIX",
     "PROVENANCE_COMMENT_PREFIX",
-    "PROVENANCE_SCHEMA",
+    "NOTE_MAPS",
+    "CLAIM_COMMENT_PREFIX",
     "REFERENCE_FIELDS",
-    "SOURCE_UNESCAPES",
-    "UNESCAPE_RE",
+    "SOURCE_OUTCOME_COMMENT_PREFIX",
     "URL_FIELDS",
     "URL_READING",
     "Reading",
@@ -119,14 +117,19 @@ URL_FIELDS: Final[dict[str, Reading]] = {
 NOT_READ: Final[dict[str, str]] = {}
 
 #: How every ``schema`` of a JSON statement Pitloom writes starts
-#: (:mod:`pitloom.assemble.spdx3.provenance`,
-#: :class:`pitloom.assemble.spdx3._provenance_encoders.PitloomV1Encoder`; a
-#: test keeps them under it). A statement of another schema is not read.
-PITLOOM_SCHEMA_PREFIX: Final = "https://pitloom.dev/"
+#: (:data:`pitloom.core.claim.SCHEMA_BASE`; a test keeps every marker under
+#: it). A statement of another schema, a marker of an earlier Pitloom
+#: release among them, is not read.
+PITLOOM_SCHEMA_PREFIX: Final = SCHEMA_BASE
 JSON_CONTENT_TYPE: Final = "application/json"
-#: Pitloom's field provenance statement, whose notes are joined
-#: (:data:`NOTE_SEPARATOR`).
-PROVENANCE_SCHEMA: Final = "https://pitloom.dev/provenance/fields/1"
+#: Pitloom's field provenance statements, each with the pointer of the map
+#: whose entries of today's form join their notes (:data:`NOTE_SEPARATOR`):
+#: version 1 ``fields`` (a statement of a fragment written before the claim
+#: form), version 2 ``legacy`` (a claim record's ``note`` is one value).
+NOTE_MAPS: Final[dict[str, str]] = {
+    FIELDS_SCHEMA_V1: "/fields/",
+    FIELDS_SCHEMA_V2: "/legacy/",
+}
 #: A string of Pitloom's statement or provenance comment is read as a URL
 #: field: a dependency's direct reference (``foo @ https://h/x``) is stated
 #: whole in a note, a model's ``source_url`` in its artifact metadata.
@@ -139,19 +142,15 @@ NOTE_SEPARATOR: Final = " | "
 #: imported, since ``assemble`` imports this package; a test keeps the two
 #: equal). A comment line that does not start with it is prose, never read.
 PROVENANCE_COMMENT_PREFIX: Final = "Metadata provenance: "
+#: How its line of claim strings starts
+#: (:data:`pitloom.assemble.spdx3._provenance_comment.CLAIM_COMMENT_PREFIX`;
+#: a test keeps the two equal).
+CLAIM_COMMENT_PREFIX: Final = "Metadata provenance/2: "
+#: How the comment line of one source outcome starts
+#: (:data:`pitloom.assemble.spdx3._provenance_comment.SOURCE_OUTCOME_COMMENT_PREFIX`;
+#: a test keeps the two equal).
+SOURCE_OUTCOME_COMMENT_PREFIX: Final = "Source outcome/1: "
 #: How that line joins its ``field: source`` entries, and each field to its
 #: source (:func:`pitloom.assemble.spdx3.provenance.provenance_comment_line`).
 ENTRY_SEPARATOR: Final = "; "
 FIELD_SEPARATOR: Final = ": "
-#: The writer's escapes
-#: (:func:`pitloom.core.provenance.escape_provenance_comment_part`), each
-#: mapped back to its character: a ``;``, CR or LF in a source, and a ``:``
-#: in a field name too, is written escaped, so each separator above and
-#: each line break is the writer's own.
-SOURCE_UNESCAPES: Final = {
-    escape_provenance_comment_part(char): char for char in ";\r\n"
-}
-FIELD_UNESCAPES: Final = {
-    escape_provenance_comment_part(char, field=True): char for char in ";\r\n:"
-}
-UNESCAPE_RE: Final = re.compile("|".join(map(re.escape, FIELD_UNESCAPES)))

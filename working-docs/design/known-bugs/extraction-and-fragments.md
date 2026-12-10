@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -107,6 +107,10 @@ the one list.
   a blank node referenced twice within one document stays one node, and
   leave single-document validation unchanged. Ruled 2026-11-27: the merged
   check stays, with the caveat in `docs/fragments.md` (`--no-merge`).
+  *Rechecked 2026-12-10 on `main`: still open, run (`loom project` of one
+  project twice with two `--creation-datetime` values, then `loom fragment
+  validate A B`: `Focus Node: _:CreationInfo0`, `[sbom-invalid]`); the pin
+  is still `0e2e3562`.*
 - [ ] **Non-directory targets ignore configured fragments.** `loom model`
   (and `generate` on a model file), Hugging Face, `wheel`, `env` and sdist
   runs never call `merge_fragments()`, so fragments in `--config` or
@@ -302,10 +306,34 @@ the one list.
   `file-unreadable/not-utf8` warning. Follow-up of #645.
 - [ ] **`Homepage` becomes the download location (S).** Found in the
   0.25.0 pre-release review (TRY-8; ruled 2026-11-27: next release). With
-  no `Source` in `[project.urls]`, `Homepage` is written as `software_downloadLocation` too
-  (`assemble/spdx3/_document_main_package.py:83`). A home page is no
-  download location: leave it unset (or `NOASSERTION`) without `Source`
-  or a `Download` URL.
+  no `Source` in `[project.urls]`, `Homepage` is written as
+  `software_downloadLocation` (`DOWNLOAD_LOCATION_LABELS = ("Source",
+  "Homepage")`, `assemble/spdx3/_document_main_package.py:41`) and, since
+  the claim-model wiring, also as `software_homePage`. The mapping is now
+  documented as fixed (`docs/metadata-provenance-project.md`, "Source, else
+  Homepage"; ruled 2026-12-08, Q8 point 1), so this rules against it: owner
+  to confirm which ruling stands. A home page is no download location:
+  leave it unset (or `NOASSERTION`) without `Source` or a `Download` URL.
+  *Rechecked 2026-12-10 on `main`: changed, read.*
+- [ ] **Merge: the graph's bytes depend on the configured fragment order
+  (S-M).** `merge_fragments()` (library route, an explicit list of
+  `FragmentConfig`) with the same two fragments in both orders gives two
+  graphs; the first difference is `_:CreationInfo1`, whose `createdBy` names
+  the agent of whichever fragment came first. The unification record is the
+  same bytes in both orders
+  (`tests/core/test_fragments_unification_record.py`). Run on the branch of
+  #703, which changes none of this code; `loom merge` (a directory, read by
+  file name) was not tested. Whether an explicit order may decide the bytes
+  is not ruled.
+  *Found 2026-12-09, building #703.*
+- [ ] **Merge: an absolute configured fragment path is written as given
+  (S).** `frag.path` goes as configured into the unification record's
+  `fragment` list (run: a fragment configured by an absolute temp path gives
+  that path in the record) and into `ExternalMap.locationHint`
+  (`assemble/spdx3/fragments.py`; read, not run), against the rule "no
+  absolute temp paths" for deterministic output. Run on the branch of #703,
+  which changes none of this code.
+  *Found 2026-12-09, building #703.*
 
 ## Fixed
 

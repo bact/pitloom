@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-05
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -147,3 +147,44 @@ exists in 0.9.4.
 7. How should narrowing be reported, so a consumer can record it? On the
    Pitloom side that might be a `Relation: narrowing` provenance note
    instead of a conflict annotation; that is not decided.
+
+## Added 2026-12-04: exceptions, and where Pitloom would use the relation
+
+Not yet handed over; checked with LicenseID 0.10.1 (no `in_family`,
+`family_of` or `relation`; `BSD License` and `Apache Software License`
+are `unresolved`).
+
+- **A fifth relation, `exception`:** two statements name the same core
+  licence and differ in a `WITH` amendment (`GPL-2.0-only` against
+  `GPL-2.0-only WITH Classpath-exception-2.0`). It is neither narrowing
+  (the exception changes what is granted) nor a plain disagreement.
+  Should `relation()` return it, and which way round when only one side
+  has an exception?
+- **Variants are question 5 in practice:** a bare `GPL-2.0` (what
+  `GPLv2` resolves to, `assumed_only`) against `GPL-2.0-or-later` is
+  narrowing; `-only` against `-or-later`, each spelled out, is widening.
+- **Two senses in `narrowing` and `widening`** (owner, 2026-12-04): a
+  family against its member (one side says less), and `-only` against
+  `-or-later` (both sides are specific and differ). Pitloom's proposal
+  names instead the first level at which two statements part (family,
+  member, variant, exception) and how: `silent` (one side says nothing
+  there) or `differs`; beside `same` and `unknown`. So the first bullet's
+  case is "exception, `differs`", and the table's rows read: narrowing
+  is "member, `silent`", widening is "variant, `differs`", disagree is
+  "family, `differs`". Could `relation()` answer in these terms, or
+  give the level and leave the rest to the caller? Two members of one
+  family (`BSD-2-Clause`, `BSD-3-Clause`) are "member, `differs`".
+- **A loose mapping to SKOS** follows: `same` is `skos:exactMatch`,
+  `silent` is `skos:narrowMatch` or `skos:broadMatch` by its direction,
+  `differs` has none.
+- **A tag over a text** (a separate ask; run on 0.10.1): for a licence
+  file that holds an `SPDX-License-Identifier` line and a licence text,
+  `detect()` returns the tag's row only (`method` `tag`, `exact` true,
+  `texts` None), also when the tag says `Apache-2.0` and the text is
+  MIT's. Could a tag row carry `texts` (or the text's own row follow
+  it), so that a caller can see that the two disagree? Pitloom does not
+  cut the tag line out and read the rest itself (ruled 2026-12-04).
+- **Use in Pitloom** (ruled 2026-12-04, D3 and D4): the relation decides
+  whether two licence statements conflict and whether Pitloom may
+  conclude a licence from them;
+  [reconcile-0-25-2.md](../../design/provenance-taxonomy/reconcile-0-25-2.md#how-two-licence-statements-relate).

@@ -31,7 +31,7 @@ from pitloom.assemble.spdx3._fragments_model_names import (
     drop_annotation_provenance,
 )
 from pitloom.assemble.spdx3._provenance_encoders import (
-    PitloomV1Encoder,
+    PitloomV2Encoder,
     fields_statement_key,
 )
 from pitloom.assemble.spdx3.creation_info import build_enrichment_elements
@@ -41,7 +41,10 @@ from pitloom.assemble.spdx3.provenance import (
     build_enrichment_annotation,
     build_provenance_annotation,
 )
-from pitloom.core.ai_metadata import MAX_MODEL_NAME_CHARS, cap_model_name
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
+    cap_model_name,
+)
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
@@ -96,13 +99,13 @@ def test_a_fields_key_is_escaped_and_still_found(key: str, shown: str) -> None:
     assert _has_control(key)
     field = f"hyperparameters.{key}"
     annotation = _annotation({field: _SOURCE, "name": _SOURCE})
-    assert set(_decoded(annotation)["fields"]) == {f"hyperparameters.{shown}", "name"}
+    assert set(_decoded(annotation)["legacy"]) == {f"hyperparameters.{shown}", "name"}
     assert fields_statement_key(field) == f"hyperparameters.{shown}"
     # Read back, the entry is dropped by its name as read; the other stays.
     emptied: set[spdx3.Annotation] = set()
     assert drop_annotation_provenance([annotation], _SUBJECT, field, emptied)
     parsed = annotation_fields_statement(annotation)
-    assert parsed is not None and set(parsed[1]) == {"name"} and not emptied
+    assert parsed is not None and set(parsed.entries()) == {"name"} and not emptied
     assert not drop_annotation_provenance([annotation], _SUBJECT, field, emptied)
     assert drop_annotation_provenance([annotation], _SUBJECT, "name", emptied)
     assert emptied == {annotation}
@@ -110,8 +113,8 @@ def test_a_fields_key_is_escaped_and_still_found(key: str, shown: str) -> None:
 
 def test_a_statement_without_a_control_is_unchanged() -> None:
     provenance = {"hyperparameters.a\\u202e": _SOURCE, "na\u00efve": _SOURCE}
-    statement = PitloomV1Encoder().encode(provenance)
-    assert set(json.loads(statement)["fields"]) == set(provenance)
+    statement = PitloomV2Encoder().encode(provenance)
+    assert set(json.loads(statement)["legacy"]) == set(provenance)
 
 
 @pytest.mark.parametrize("order", [(0, 1), (1, 0)], ids=["read-first", "read-last"])
@@ -126,7 +129,7 @@ def test_two_keys_escaping_alike_are_one_entry_in_any_order(
     items = [("a" + control, "Source: control"), ("a" + shown, "Source: literal")]
     provenance = dict(items[index] for index in order)
     assert len(provenance) == 2
-    fields = json.loads(PitloomV1Encoder().encode(provenance))["fields"]
+    fields = json.loads(PitloomV2Encoder().encode(provenance))["legacy"]
     # The later in RFC 8785 key order stays, whatever the order read: the
     # key with U+202E sorts after a backslash, the one with a C0 control
     # before it. Silent: an open known-bugs entry.
@@ -169,6 +172,22 @@ def test_an_enriched_dataset_is_named_as_its_package(name: str) -> None:
     assert (capped != name) == (len(name) > MAX_MODEL_NAME_CHARS)
     assert (dataset["field"], dataset["after"]) == (f"datasets:{capped}", capped)
     assert licence["after"] == "x" * 2000  # a name cap, for dataset names only
+
+
+def test_an_enriched_dataset_value_other_than_text_is_kept() -> None:
+    """Only a name is capped: a dataset entry whose value is not text keeps
+    it as it is; its field still names the capped name."""
+    name = "n" * (MAX_MODEL_NAME_CHARS + 1)
+    after = {"name": name}
+    result = EnrichmentResult(
+        source_name="readme",
+        fields=[EnrichedField(f"datasets:{name}", None, after, "detected", _SOURCE)],
+    )
+    _, ((_, (dataset,)),) = build_enrichment_elements(
+        [result], _make_ci(), _DOC_NAME, _DOC_UUID, Spdx3JsonExporter()
+    )
+    assert dataset["field"] == f"datasets:{cap_model_name(name)}"
+    assert dataset["after"] == after
 
 
 @pytest.mark.platform

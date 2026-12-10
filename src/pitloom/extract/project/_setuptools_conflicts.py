@@ -9,23 +9,29 @@ built from them.
 
 See also: :mod:`pitloom.extract.project._setuptools_options` (the options
 and the metadata), :mod:`pitloom.extract.project._field_agreement` (the
-conflict rule).
+conflict rule), :mod:`pitloom.core.field_conflict` (what is held for a
+conflict).
 """
 
 from __future__ import annotations
 
 import logging
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
+from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.field_origin import FieldOrigin
-from pitloom.core.project import ConflictCandidate, ProjectMetadata, provenance_key_for
+from pitloom.core.project import ProjectMetadata, provenance_key_for
 from pitloom.extract._core_metadata import first_license, license_from_classifiers
 from pitloom.extract.project._field_agreement import (
     add_conflict,
     conflict_text,
     values_agree,
 )
-from pitloom.extract.project._setuptools_options import SetupOption, SetupOptions
+from pitloom.extract.project._setuptools_options import (
+    SetupOption,
+    SetupOptions,
+    option_claim_entry,
+)
 from pitloom.messages import emit
 from pitloom.messages.metadata import (
     METADATA_CONFLICT,
@@ -46,22 +52,18 @@ class ConflictReport(NamedTuple):
 def _record(
     metadata: ProjectMetadata,
     field_name: str,
-    sides: tuple[tuple[Any, str], tuple[Any, str]],
+    sides: tuple[ConflictSide, ConflictSide],
     py_wins: bool,
     report: ConflictReport,
 ) -> None:
-    """Record the ``(value, source)`` *sides* (``setup.py``'s first) as a
-    conflict on *field_name*, the winner first, with one ``WARNING:``."""
+    """Record the *sides* (``setup.py``'s first) as a conflict on
+    *field_name*, the one kept first, with one ``WARNING:``. The two files
+    are one statement: the order of the sources settles it."""
     py_side, cfg_side = sides
-    ordered = (py_side, cfg_side) if py_wins else (cfg_side, py_side)
-    candidates: list[ConflictCandidate] = [
-        {"value": value, "role": "declared", "source": source}
-        for value, source in ordered
-    ]
+    kept, dropped = (py_side, cfg_side) if py_wins else (cfg_side, py_side)
     key = provenance_key_for(field_name)
-    add_conflict(metadata, key, candidates)
+    add_conflict(metadata, key, source_order_conflict(key, kept, dropped))
     if not report.quiet:
-        kept, dropped = ordered
         emit(
             log,
             METADATA_CONFLICT,
@@ -69,8 +71,8 @@ def _record(
             line=SETUP_PY_KEPT_LINE if py_wins else SETUP_CFG_KEPT_LINE,
             dir=report.subject,
             field=key,
-            kept=conflict_text(kept[0]),
-            dropped=conflict_text(dropped[0]),
+            kept=conflict_text(kept.value),
+            dropped=conflict_text(dropped.value),
         )
 
 
@@ -89,11 +91,12 @@ def own_licence(options: SetupOptions) -> tuple[str | None, SetupOption | None]:
     return candidates[index], field if index == 0 else classifiers
 
 
-#: ProjectMetadata field -> option, checked for a real value overridden.
+#: ProjectMetadata field -> option, checked for a real value overridden
+#: (``python_requires`` is not: no element holds its value, so no conflict
+#: is recorded for it; ruled 2026-12-08, Q8).
 _OVERRIDE_CHECKED = (
     ("name", "name"),
     ("version", "version"),
-    ("requires_python", "python_requires"),
 )
 
 
@@ -105,8 +108,8 @@ def record_setuptools_conflicts(
     *,
     licence_from: FieldOrigin | None,
 ) -> None:
-    """Record where the two files state different real values: the name,
-    version and ``python_requires`` ``setup.py`` overrides, and the licence each
+    """Record where the two files state different real values: the name
+    and version ``setup.py`` overrides, and the licence each
     file states on its own (:func:`own_licence`), whichever file's is kept
     (a ``license`` field beats a classifier): ``setup.py``'s when
     *licence_from*, where the kept licence is stated
@@ -121,8 +124,8 @@ def record_setuptools_conflicts(
         if values_agree(field_name, py_option.value, cfg_option.value):
             continue
         sides = (
-            (py_option.value, py_option.source),
-            (cfg_option.value, cfg_option.source),
+            ConflictSide(py_option.value, option_claim_entry(py_option, field_name)),
+            ConflictSide(cfg_option.value, option_claim_entry(cfg_option, field_name)),
         )
         _record(metadata, field_name, sides, True, report)
     py_licence, py_option = own_licence(py)
@@ -133,5 +136,8 @@ def record_setuptools_conflicts(
     ):
         return
     py_wins = licence_from is not None and licence_from == py_option.origin
-    sides = ((py_licence, py_option.source), (cfg_licence, cfg_option.source))
-    _record(metadata, "license_name", sides, py_wins, report)
+    licence_sides = (
+        ConflictSide(py_licence, py_option.source),
+        ConflictSide(cfg_licence, cfg_option.source),
+    )
+    _record(metadata, "license_name", licence_sides, py_wins, report)

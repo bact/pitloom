@@ -104,7 +104,7 @@ def test_url_refusal(url: str, refused: bool) -> None:
 def _fake(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakePypi]:
     """A fake server, http allowed, small caps and deadlines."""
     monkeypatch.setattr(_http_fetch, "ALLOWED_SCHEMES", frozenset({"http", "https"}))
-    monkeypatch.setattr(_http_fetch, "SOCKET_TIMEOUT_SECONDS", 10.0)
+    monkeypatch.setattr("pitloom.core.run_settings.SOCKET_TIMEOUT_SECONDS", 10.0)
     monkeypatch.setattr(_http_fetch, "JSON_MAX_BYTES", 1000)
     with serving() as fake:
         yield fake
@@ -288,7 +288,7 @@ def test_a_slow_drip_stops_at_the_deadline(
 def test_a_stalled_socket_times_out(
     fake: FakePypi, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(_http_fetch, "SOCKET_TIMEOUT_SECONDS", 0.2)
+    monkeypatch.setattr("pitloom.core.run_settings.SOCKET_TIMEOUT_SECONDS", 0.2)
     fake.routes["/a"] = Route(body=b"{}", drip=5.0)
     with pytest.raises(RemoteSourceError) as info:
         fetch_json(fake.url("/a"), _policy(fake))
@@ -489,7 +489,7 @@ def test_a_socket_timeout_is_reported_as_it_was(
 ) -> None:
     """The seconds named are the timeout the socket had: less than the
     per-operation timeout when the deadline was nearer."""
-    monkeypatch.setattr(_http_fetch, "SOCKET_TIMEOUT_SECONDS", 0.3)
+    monkeypatch.setattr("pitloom.core.run_settings.SOCKET_TIMEOUT_SECONDS", 0.3)
     fake.routes["/a"] = Route(body=b"{}", drip=5.0)
     with pytest.raises(RemoteSourceError, match="within 1 second;"):
         fetch_json(fake.url("/a"), _policy(fake))

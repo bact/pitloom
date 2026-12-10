@@ -176,12 +176,45 @@ def test_a_lazy_fixture_keeps_the_watch(tmp_path: Path) -> None:
     assert "the setup of fixture 'lazy_printing' (module" in out
 
 
+_CHILD_GUARD = """
+from pathlib import Path
+
+_HERE = Path(__file__).parent
+
+
+def pytest_ignore_collect(collection_path):
+    # Raised for an entry that pytest considers outside the child's directory.
+    if _HERE not in collection_path.parents:
+        raise RuntimeError(f"visited outside the child: {collection_path.name}")
+"""
+
+
+def test_the_child_collects_only_its_own_directory(tmp_path: Path) -> None:
+    """The child does not visit an entry beside its directory: on Windows
+    pytest stats every sibling of each directory it collects, so one that
+    another test removes meanwhile (the shared temporary directory) is a
+    collection error."""
+    work = tmp_path / "work"
+    work.mkdir()
+    (tmp_path / "pitloom-hf-sibling").mkdir()
+    out = _run_child(work, "def test_ok():\n    pass\n")
+    assert "visited outside the child" not in out, out
+    assert "1 passed" in out, out
+
+
 def _run_child(tmp_path: Path, source: str) -> str:
     """Run *source* as a child pytest with the repository's configuration
-    and fixtures; its stdout."""
+    and fixtures; its stdout. A plugin fails the collection when it visits
+    an entry outside *tmp_path*.
+
+    ``--confcutdir`` stops the collection at *tmp_path*: without it pytest
+    collects every ancestor directory up to the first one that also holds
+    the configuration file, the system temporary directory among them.
+    """
     (tmp_path / "test_child.py").write_text(textwrap.dedent(source))
+    (tmp_path / "child_guard.py").write_text(textwrap.dedent(_CHILD_GUARD))
     env = dict(os.environ)
-    env["PYTHONPATH"] = os.pathsep.join([str(_REPO / "src"), str(_REPO)])
+    env["PYTHONPATH"] = os.pathsep.join([str(_REPO / "src"), str(_REPO), str(tmp_path)])
     done = subprocess.run(  # nosec B603
         [
             sys.executable,
@@ -191,8 +224,12 @@ def _run_child(tmp_path: Path, source: str) -> str:
             str(_REPO / "pyproject.toml"),
             "--rootdir",
             str(tmp_path),
+            "--confcutdir",
+            str(tmp_path),
             "-p",
             "tests.conftest",
+            "-p",
+            "child_guard",
             "-p",
             "no:cacheprovider",
             "-n",

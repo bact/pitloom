@@ -54,7 +54,9 @@ SAMPLES: dict[str, object] = {
     "claimant": "src/a.txt",
     "command": "clone",
     "command_line": "git clone --depth 1 https://example.org/r.git",
-    "config_key": ConfigPlace("tool.pitloom.fragment", "files", entry=2, sub="role"),
+    "config_key": ConfigPlace(
+        "tool.pitloom.fragment", "files", entry=2, sub="describes"
+    ),
     "count": 2,
     "datetime": datetime(1970, 1, 1, tzinfo=timezone.utc),
     "declared": "b" * 64,
@@ -145,6 +147,8 @@ SAMPLES: dict[str, object] = {
     "sbom_value": "other-project",
     "project_value": "other",
     "purpose": "per-wheel model-scan budget",
+    "cap_name": "max-model-extract-bytes",
+    "reader_cap": "GGUF-header",
     "python": "3.10",
     "reason": "GGUF header declares 1000000 tensors",
     "ref": "v1.0",

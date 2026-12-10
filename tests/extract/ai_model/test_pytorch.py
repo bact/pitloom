@@ -31,6 +31,7 @@ from pitloom.extract.ai_model.pytorch import (
     _read_pytorch_zip,
     read_pytorch,
 )
+from tests.extract.ai_model.entry_text import made
 
 # ---------------------------------------------------------------------------
 # Classic PyTorch extractor (mocked / stdlib ZIP)
@@ -85,8 +86,8 @@ def test_read_pytorch_archive_contents_in_properties(tmp_path: Path) -> None:
     )
     with patch.dict("sys.modules", {"fickling": None, "fickling.fickle": None}):
         meta = read_pytorch(model_file)
-    assert "archive_contents" in meta.properties
-    assert "archive/data.pkl" in meta.properties["archive_contents"]
+    assert "archive_content" in meta.properties
+    assert "archive/data.pkl" in meta.properties["archive_content"]
 
 
 def test_read_pytorch_pth_format(tmp_path: Path) -> None:
@@ -98,15 +99,15 @@ def test_read_pytorch_pth_format(tmp_path: Path) -> None:
 
 
 def test_read_pytorch_raw_pickle_format_detail(tmp_path: Path) -> None:
-    # A file that is NOT a ZIP is treated as raw pickle.
+    # A file that opens with a pickle's PROTO opcode is a raw pickle.
     model_file = tmp_path / "model.pt"
     model_file.write_bytes(b"\x80\x02}q\x00.")  # minimal raw pickle (empty dict)
     with patch.dict("sys.modules", {"fickling": None, "fickling.fickle": None}):
         meta = read_pytorch(model_file)
     assert meta.format_info.model_format == AiModelFormat.PYTORCH
     assert meta.properties.get("format_detail") == "raw pickle"
-    assert meta.provenance["properties.format_detail"] == (
-        "Source: model.pt | Field: raw pickle format"
+    assert meta.provenance["property.format_detail"] == made(
+        "model.pt", None, "format-signature"
     )
 
 
@@ -161,13 +162,13 @@ def test_read_pytorch_zip_inspect_failure_logs_and_continues(
     mock_zf.open.side_effect = RuntimeError("bad CRC-32")
 
     with caplog.at_level(logging.DEBUG, logger="pitloom.extract.ai_model.pytorch"):
-        type_of_model, properties, _, provenance = _read_pytorch_zip(
-            mock_zf, "Source: model.pt"
+        type_of_model, properties, _, provenance, _ = _read_pytorch_zip(
+            mock_zf, "model.pt"
         )
 
     assert type_of_model is None
     assert "type_of_model" not in provenance
-    assert "archive_contents" in properties
+    assert "archive_content" in properties
     assert any("archive/data.pkl" in r.message for r in caplog.records)
 
 
@@ -194,43 +195,28 @@ def test_read_pytorch_zip_large_file_list() -> None:
     mock_zf = MagicMock()
     mock_zf.namelist.return_value = [f"file_{i}.bin" for i in range(25)]
 
-    _, properties, raw_metadata, provenance = _read_pytorch_zip(
-        mock_zf, "Source: model.pt"
-    )
-    assert "... (25 total)" in properties["archive_contents"]
+    _, properties, raw_metadata, provenance, _ = _read_pytorch_zip(mock_zf, "model.pt")
+    assert "... (25 total)" in properties["archive_content"]
     raw = raw_metadata["raw_metadata"]
-    assert raw["archive_contents"] == [f"file_{i}.bin" for i in range(20)]
+    assert raw["archive_content"] == [f"file_{i}.bin" for i in range(20)]
     assert properties["archive_member_count"] == "25"
     assert raw["archive_member_count"] == "25"
     assert raw_metadata["raw_metadata_types"] == {"archive_member_count": "integer"}
-    assert "properties.archive_member_count" in provenance
-
-
-def test_read_pytorch_is_zipfile_oserror(tmp_path: Path) -> None:
-    """read_pytorch treats files raising OSError on zip check as raw pickle."""
-    fake_pt = tmp_path / "corrupt.pt"
-    fake_pt.write_bytes(b"\x80\x04\x95\x00\x00\x00\x00\x00\x00\x00\x00.")
-
-    with patch("zipfile.is_zipfile", side_effect=OSError("disk read error")):
-        meta = read_pytorch(fake_pt)
-        assert meta.properties.get("format_detail") == "raw pickle"
+    assert "property.archive_member_count" in provenance
 
 
 def test_read_pytorch_corrupt_zip_raises_value_error(tmp_path: Path) -> None:
-    """A file that passes the ``zipfile.is_zipfile()`` signature check but
-    fails to actually open (truncated/corrupt central directory) must
+    """A file that opens with a ZIP signature but fails to actually open
+    (truncated/corrupt central directory) must
     raise ValueError, not propagate a bare zipfile.BadZipFile -- the same
     "Raises: ValueError" contract every sibling extractor honours for a
     whole-file-open failure."""
     fake_pt = tmp_path / "corrupt_zip.pt"
     fake_pt.write_bytes(b"PK\x03\x04truncated")
 
-    with patch("zipfile.is_zipfile", return_value=True):
-        with patch(
-            "zipfile.ZipFile", side_effect=_zipfile.BadZipFile("truncated archive")
-        ):
-            with pytest.raises(ValueError, match="Failed to read PyTorch"):
-                read_pytorch(fake_pt)
+    with patch("zipfile.ZipFile", side_effect=_zipfile.BadZipFile("truncated archive")):
+        with pytest.raises(ValueError, match="Failed to read PyTorch"):
+            read_pytorch(fake_pt)
 
 
 def test_read_pytorch_raw_pickle_open_oserror(tmp_path: Path) -> None:
@@ -243,10 +229,9 @@ def test_read_pytorch_raw_pickle_open_oserror(tmp_path: Path) -> None:
     fake_pt = tmp_path / "unreadable.pt"
     fake_pt.write_bytes(b"dummy")
 
-    with patch("zipfile.is_zipfile", return_value=False):
-        with patch.object(Path, "open", side_effect=OSError("permission denied")):
-            with pytest.raises(ValueError, match="Failed to read PyTorch"):
-                read_pytorch(fake_pt)
+    with patch.object(Path, "open", side_effect=OSError("permission denied")):
+        with pytest.raises(ValueError, match="Failed to read PyTorch"):
+            read_pytorch(fake_pt)
 
 
 def test_dotted_name_unrecognized_ast_node() -> None:
@@ -257,18 +242,20 @@ def test_dotted_name_unrecognized_ast_node() -> None:
 def test_read_pytorch_raw_pickle_with_class(tmp_path: Path) -> None:
     """read_pytorch records type_of_model from raw pickle with class name."""
     fake_pt = tmp_path / "model.pt"
-    fake_pt.write_bytes(b"dummy_bytes")
+    fake_pt.write_bytes(b"\x80\x02}q\x00.")  # a pickle opening: never loaded
 
-    with patch("zipfile.is_zipfile", return_value=False):
-        with patch(
-            "pitloom.extract.ai_model.pytorch._fickling_get_top_class",
-            return_value="torch.nn.Linear",
-        ):
-            meta = read_pytorch(fake_pt)
-            assert meta.type_of_model == "torch.nn.Linear"
-            assert meta.provenance["type_of_model"] == (
-                "Source: model.pt | Field: raw pickle (fickling)"
-            )
+    with patch(
+        "pitloom.extract.ai_model.pytorch._fickling_get_top_class",
+        return_value="torch.nn.Linear",
+    ):
+        meta = read_pytorch(fake_pt)
+    assert meta.type_of_model == "torch.nn.Linear"
+    entry = meta.provenance["type_of_model"]
+    assert entry.startswith(
+        "Source: model.pt | Kind: artifact-content | Asserter: originator"
+        " | Method: parsed | Tool: fickling"
+    )
+    assert entry.endswith(" | Basis: declared")
 
 
 def test_fickling_get_top_class_no_title_case_returns_none() -> None:

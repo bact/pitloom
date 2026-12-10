@@ -11,7 +11,9 @@ not_measured | Reason: over-cap`` would otherwise add the ``Evidence`` and
 ``Reason`` keys a merge acts on. Each surface runs once with a benign name
 and once with a hostile one over the same content: every provenance entry
 keeps the key set the benign run has, and the hostile text is written
-escaped (``|`` as ``/``, display controls as ``\\uXXXX``).
+escaped (``|`` as ``/``, display controls as ``\\uXXXX``). A wheel's or
+an sdist's file name reaches no provenance at all: its provenance names the
+file name the archive's metadata gives.
 
 The pipe and the line break cannot be in a file name on Windows
 (``_POSIX``); the rows that need such a file are skipped there. The rows
@@ -36,10 +38,11 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
 from pitloom.core.provenance import ProvenanceConfig, sanitize_provenance_text
-from pitloom.extract import _license_resolve
+from pitloom.extract._license_change import normalization_notes
 from pitloom.extract._license_classify import tag_license_normalization
 from pitloom.extract._license_detect import license_candidates_from_members
-from pitloom.extract._license_resolve import DeclaredResolution, resolution_notes
+from pitloom.extract._license_entries import stated_licence_entry
+from pitloom.extract._license_resolve import DeclaredResolution
 from pitloom.extract.copyright_notices import copyright_from_members
 from tests.provenance_helpers import (
     assert_escaped,
@@ -235,9 +238,6 @@ def _hatch_version(root: Path, token: str) -> str:
 
 #: surface -> (builder, a field whose provenance names the token).
 _NAME_SURFACES: dict[str, tuple[Callable[[Path, str], str], str]] = {
-    "wheel-file": (_wheel, "copyright_text"),
-    "sdist-zip": (_sdist, "copyright_text"),
-    "sdist-tar": (_sdist_tar, "copyright_text"),
     "dist-info-dir": (_dist_info, "description"),
     "license-file": (_license_file, "license"),
     "hatch-version-path": (_hatch_version, "version"),
@@ -269,6 +269,28 @@ def test_hostile_file_name_keeps_the_keys(
     _check(tmp_path, build, field, hostile)
 
 
+#: An archive's file name: its provenance names the file name its metadata
+#: gives, so the given one reaches no provenance text.
+_ARCHIVE_SURFACES: dict[str, Callable[[Path, str], str]] = {
+    "wheel-file": _wheel,
+    "sdist-zip": _sdist,
+    "sdist-tar": _sdist_tar,
+}
+
+
+@pytest.mark.parametrize("hostile", _NAMES)
+@pytest.mark.parametrize("surface", sorted(_ARCHIVE_SURFACES))
+def test_hostile_archive_file_name_reaches_no_provenance(
+    tmp_path: Path, surface: str, hostile: str
+) -> None:
+    build = _ARCHIVE_SURFACES[surface]
+    benign = provenance_texts(build(tmp_path / "benign", "ok"))
+    texts = provenance_texts(build(tmp_path / "hostile", hostile))
+    assert any("copyright_notice_lines" in text for text in benign), benign
+    assert texts == benign
+    assert not any(sanitize_provenance_text(hostile) in text for text in texts)
+
+
 @pytest.mark.parametrize("hostile", _CFG_NAMES)
 @pytest.mark.parametrize("surface", sorted(_CFG_SURFACES))
 def test_hostile_setup_cfg_directive_keeps_the_keys(
@@ -291,7 +313,7 @@ def test_hostile_archive_name_in_licence_and_copyright_sources(hostile: str) -> 
 
     def sources(archive: str) -> list[str]:
         found = [
-            candidate.source
+            stated_licence_entry(candidate.origin)
             for candidate in license_candidates_from_members(members, archive)
         ]
         copyright_ = copyright_from_members(members, archive)
@@ -308,17 +330,15 @@ def test_hostile_archive_name_in_licence_and_copyright_sources(hostile: str) -> 
 @pytest.mark.parametrize("hostile", [_PIPE, _SEMI, _LINE_BREAK, _RLO], ids=_ID.get)
 def test_hostile_licence_text_in_normalized_from(hostile: str) -> None:
     base = "Source: pyproject.toml | Field: project.license"
-    benign = tag_license_normalization(base, "mit x", "MIT")  # read by none
-    note = tag_license_normalization(base, f"mit {hostile}", "MIT")
+    benign = tag_license_normalization(base, "mit x", "MIT", None)  # read by none
+    note = tag_license_normalization(base, f"mit {hostile}", "MIT", None)
     assert keys_of([note]) == keys_of([benign])
     assert "normalized-from" in keys_of([note])[0]
     assert_escaped([note], sanitize_provenance_text(f"mit {hostile}"))
 
 
 @pytest.mark.parametrize("hostile", [_PIPE, _SEMI, _LINE_BREAK, _RLO], ids=_ID.get)
-def test_hostile_licence_text_in_resolution_keys(
-    monkeypatch: pytest.MonkeyPatch, hostile: str
-) -> None:
+def test_hostile_licence_text_in_resolution_keys(hostile: str) -> None:
     # The resolver reads only plain spellings, so it is stood in for: the
     # keys are written whatever it answers.
     answer = DeclaredResolution(
@@ -330,13 +350,11 @@ def test_hostile_licence_text_in_resolution_keys(
         tool=f"licenseid=={hostile}",
         deprecated=(),
     )
-    monkeypatch.setattr(_license_resolve, "resolve_value", lambda _value: answer)
-    notes = resolution_notes(f"Apache2 {hostile}", "Apache-2.0")
+    notes = normalization_notes(f"Apache2 {hostile}", "Apache-2.0", answer)
     benign_answer = DeclaredResolution(
         "Apache-2.0", "separator", ("separator",), ("x",), True, "licenseid==x", ()
     )
-    monkeypatch.setattr(_license_resolve, "resolve_value", lambda _value: benign_answer)
-    benign = resolution_notes("Apache2", "Apache-2.0")
+    benign = normalization_notes("Apache2", "Apache-2.0", benign_answer)
     assert keys_of([f"Source: x{notes}"]) == keys_of([f"Source: x{benign}"])
     assert "resolution-1" in keys_of([f"Source: x{notes}"])[0]
     assert_escaped([notes], sanitize_provenance_text(f"Apache2 {hostile}"))

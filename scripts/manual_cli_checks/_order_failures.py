@@ -93,6 +93,17 @@ def injected(cap: Captured) -> list[tuple[str, str]]:
     return found
 
 
+def _one_save_line(saves: list[str], level: str, id_command: bool) -> bool:
+    """Whether *saves* is one failed-save line, coded, at *level*, and
+    framed by its command (``loom id ...: ``) exactly when *id_command*."""
+    if len(saves) != 1 or not saves[0].endswith(_SAVE_CODE):
+        return False
+    head = saves[0].partition("FILE=")[0]
+    if id_command:
+        return head.startswith(level) and head.endswith(": ")
+    return head == level
+
+
 def read_only(cap: Captured, prev: Captured | None) -> list[tuple[str, str]]:
     """(code, message) for each way *cap*, run against a read-only
     registry, broke H."""
@@ -103,14 +114,7 @@ def read_only(cap: Captured, prev: Captured | None) -> list[tuple[str, str]]:
     # A command's ERROR line starts with its frame (``loom id generate: ``).
     level = "ERROR: loom id " if id_command else "WARNING: "
     saves = [ln for ln in cap.stderr_lines if _FAILED_SAVE in ln]
-    head = saves[0].partition("FILE=")[0] if saves else ""
-    if (
-        len(saves) != 1
-        or not saves[0].endswith(_SAVE_CODE)
-        or not head.startswith(level)
-        or (id_command and not head.endswith(": "))
-        or (not id_command and head != level)
-    ):
+    if not _one_save_line(saves, level, id_command):
         found.append(("H/message", f"not one {level}...{_FAILED_SAVE}: {saves}"))
     errors = [ln for ln in cap.stderr_lines if ln.startswith("ERROR: ")]
     if errors != (saves if id_command else []):

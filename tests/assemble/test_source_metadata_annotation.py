@@ -73,11 +73,11 @@ _LIBRARIES = {
 
 # Keys whose value is a collection in the file, per fixture folder.
 _FOLDER_LISTS = {
-    "crfsuite": {"labels"},
-    "fasttext": {"labels"},
-    "keras": {"archive_contents"},
-    "pytorch": {"archive_contents"},
-    "pytorch_pt2": {"archive_contents", "tags"},
+    "crfsuite": {"label"},
+    "fasttext": {"label"},
+    "keras": {"archive_content"},
+    "pytorch": {"archive_content"},
+    "pytorch_pt2": {"archive_content", "tags"},
 }
 
 _TRAINING_CONFIG = {
@@ -193,15 +193,15 @@ _CRAFTED = {
     "pytorch-25-members": _Case(
         AiModelFormat.PYTORCH,
         _zip(".pt", _MEMBERS),
-        frozenset({"archive_contents"}),
-        {"archive_contents": _MEMBERS[:20], "archive_member_count": "25"},
+        frozenset({"archive_content"}),
+        {"archive_content": _MEMBERS[:20], "archive_member_count": "25"},
     ),
     "pt2-25-members-tags": _Case(
         AiModelFormat.PYTORCH_PT2,
         _zip(".pt2", ["version", "extra/tags", *_MEMBERS[2:]]),
-        frozenset({"archive_contents", "tags"}),
+        frozenset({"archive_content", "tags"}),
         {
-            "archive_contents": ["version", "extra/tags", *_MEMBERS[2:20]],
+            "archive_content": ["version", "extra/tags", *_MEMBERS[2:20]],
             "archive_member_count": "25",
             "tags": ["x", "true", "null", "1", "0.5"],
         },

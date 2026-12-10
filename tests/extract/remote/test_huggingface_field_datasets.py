@@ -12,7 +12,13 @@ import logging
 
 import pytest
 
-from pitloom.extract.remote.huggingface_field import _extract_datasets
+from pitloom.extract.remote._hub_claims import HubRepo
+from pitloom.extract.remote.huggingface_field import (
+    _extract_datasets,
+    _parse_info_tags,
+)
+
+_REPO = "https://huggingface.co/o/m"
 
 
 @pytest.mark.parametrize(
@@ -35,6 +41,11 @@ def test_card_datasets_read_as_text(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.WARNING):
-        refs = _extract_datasets({"card_data": {"datasets": value}}, [], {}, "m")
+        refs = _extract_datasets(
+            {"card_data": {"datasets": value}},
+            _parse_info_tags([]),
+            {},
+            HubRepo(_REPO),
+        )
     assert [r.metadata.name for r in refs] == names
     assert bool(caplog.records) is warned

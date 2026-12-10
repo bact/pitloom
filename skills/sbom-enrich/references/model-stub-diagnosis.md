@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,10 +16,24 @@ to tell the user), `deterministic-pass.md` (the stub case in step 2) and
 ## Is the `ai_AIPackage` a stub?
 
 An `ai_AIPackage` is a stub (Pitloom did not read the file) when it has no
-`ai_*` property and no `comment` entry `Source: <the model file> | Field: ...`
-(its `name` is then the file's stem, `Method: file_name_stem`). A read model
-has such entries. A `comment` citing the README (`Source: README.md | Method:
+`ai_*` property and no provenance entry `Source: <the model file> |
+Kind: artifact-content | ...` (a `Source outcome/1:` line is no such
+entry; its `name` is then the file's stem, `Kind: artifact-name`,
+`Technique: file-name-stem`). A read model has such entries. A `comment` citing the README (`Source: README.md | Method:
 yaml_frontmatter`, from `--enrich`) does not make it read.
+
+Two stubs also say why in the SBOM itself, as a source outcome: a
+`Source outcome/1:` line of the comment and a string of the list
+`source_outcome` in the model's `fields/2` Annotation
+(each where `provenance.format` writes that form),
+`Source: <path in the wheel> | Kind: artifact-content | Container: <wheel
+file name> | Outcome: refused | Reason: reader-not-run` (a Git URL's file:
+its path in the repository, `Container` the repository's URL) for a gated
+format (`[reader-unsafe]`,
+`[reader-unsafe/remote]`), `Reason: over-model-extract-size` for a wheel's
+file over `max-model-extract-bytes` (`[over-cap/model-extract-size]`). Use it
+when the base run's stderr is not at hand; any other stub has none, so its
+absence proves nothing.
 
 The base run's stderr says why, in a line that ends in its code: its section
 (`messages.md` names the page) says what Pitloom did and what to tell the
@@ -60,7 +74,7 @@ before inferring them from prose.
 ## A Pitloom cap or escape, not a gap
 
 A name ending `...~<hex>`, a CRFsuite/fastText model with `num_labels` but no
-`labels` or description, or `\uXXXX` in a name or description is a Pitloom cap
+`label` or description, or `\uXXXX` in a name or description is a Pitloom cap
 or escape, not a gap to fill from prose: see `sbom-generate`'s known
 limitations. Never write the cut name, a dropped label or an unescaped control
 back into a fragment.

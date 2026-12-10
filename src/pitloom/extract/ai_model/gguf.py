@@ -18,17 +18,27 @@ from pitloom.core.ai_metadata import (
     source_metadata,
     value_text,
 )
+from pitloom.core.claim import TECHNIQUE_CODE_LOOKUP, Claim
 from pitloom.core.dataset_metadata import DatasetReference
-from pitloom.core.evidence import DECLARED, evidence_segment
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import DATASET_KEY, HYPERPARAMETER_PREFIX, PROPERTY_PREFIX
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names,
 )
-from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.core.scalar_text import scalar_text
-from pitloom.extract._extract_utils import record_dict_field_provenance
+from pitloom.extract.ai_model._content_claims import (
+    array_length_claim,
+    content_source,
+    keys_location,
+    measured_claim,
+    model_claim,
+    not_measured_count_claim,
+    record_key_claims,
+    record_model_claim,
+)
 from pitloom.extract.ai_model._gguf_bounds import load_gguf_header, stop_cap
 from pitloom.extract.ai_model._gguf_datasets import (
     DATASETS_KEY,
@@ -36,6 +46,7 @@ from pitloom.extract.ai_model._gguf_datasets import (
 )
 from pitloom.extract.ai_model._gguf_fields import (
     FORMAT_VERSION_KEY,
+    HEADER_LOCATIONS,
     listed_strings,
     read_fields,
 )
@@ -139,11 +150,11 @@ def _first_stated(
     fields: dict[str, Any],
     keys: tuple[str, ...],
     field: str,
-    source: str,
+    label: str,
     provenance: dict[str, str],
 ) -> str | None:
     """The first of *keys* stating text (a blank value reads as absent),
-    with its provenance under *field*."""
+    with its claim under *field*: read at that key of the file *label*."""
     for key in keys:
         value = fields.get(key)
         # A string must state something; any other scalar is its own text,
@@ -153,49 +164,60 @@ def _first_stated(
         else:
             text = None if value is None else value_text(value)
         if text:
-            provenance[field] = provenance_segment(source, "Field", key)
+            record_model_claim(provenance, field, label, key)
             return text
     return None
 
 
+def _quantization_claim(label: str, quantization: str, code: Any) -> Claim:
+    """The claim of *quantization*: the name ``general.file_type``'s *code*
+    stands for (``derived``, ``code-lookup``), or the code itself, read,
+    when the enum does not know it."""
+    if quantization == str(code):
+        return model_claim("quantization", label, _GGUF_FILE_TYPE_KEY)
+    source = content_source(label, _GGUF_FILE_TYPE_KEY)
+    return measured_claim("quantization", source, TECHNIQUE_CODE_LOOKUP)
+
+
 def _extract_gguf_core_fields(
-    fields: dict[str, Any], source: str, provenance: dict[str, str]
+    fields: dict[str, Any], label: str, provenance: dict[str, str]
 ) -> tuple[str | None, str | None, str | None, str | None, str | None]:
     """Extract core model identification fields from GGUF fields dictionary."""
-    name = _first_stated(fields, _GGUF_NAME_KEYS, "name", source, provenance)
+    name = _first_stated(fields, _GGUF_NAME_KEYS, "name", label, provenance)
     description = _first_stated(
-        fields, _GGUF_DESCRIPTION_KEYS, "description", source, provenance
+        fields, _GGUF_DESCRIPTION_KEYS, "description", label, provenance
     )
     architecture = _first_stated(
-        fields, (_GGUF_ARCH_KEY,), "architecture", source, provenance
+        fields, (_GGUF_ARCH_KEY,), "architecture", label, provenance
     )
 
     version = stated_text(fields.get(_GGUF_VERSION_KEY), scalar=True)
     if version:
-        provenance["version"] = provenance_segment(source, "Field", _GGUF_VERSION_KEY)
+        record_model_claim(provenance, "version", label, _GGUF_VERSION_KEY)
 
     quantization: str | None = None
     if _GGUF_FILE_TYPE_KEY in fields:
-        quantization = _resolve_quantization(fields[_GGUF_FILE_TYPE_KEY])
+        code = fields[_GGUF_FILE_TYPE_KEY]
+        quantization = _resolve_quantization(code)
         if quantization:
-            provenance["quantization"] = provenance_segment(
-                source, "Field", _GGUF_FILE_TYPE_KEY
-            )
+            record_claim(provenance, _quantization_claim(label, quantization, code))
 
     return name, description, architecture, version, quantization
 
 
 def _originators(
-    fields: dict[str, Any], source: str, provenance: dict[str, str]
+    fields: dict[str, Any], label: str, provenance: dict[str, str]
 ) -> list[str]:
     """The producer names of ``general.author`` then ``general.organization``,
     each one name (not split); a value that is no string stays in
-    ``properties`` only."""
+    ``properties`` only. One claim, at the keys read (both keys: an entry
+    of today's form,
+    :func:`~pitloom.extract.ai_model._content_claims.reader_entry`)."""
     used = [k for k in _GGUF_ORIGINATOR_KEYS if stated_text(fields.get(k))]
     names = originator_names(*(fields.get(k) for k in used))
     if names:
-        provenance[ORIGINATORS_PROVENANCE_KEY] = provenance_segment(
-            source, "Field", ", ".join(used)
+        record_model_claim(
+            provenance, ORIGINATORS_PROVENANCE_KEY, label, keys_location(used)
         )
     return names
 
@@ -203,28 +225,41 @@ def _originators(
 def _parameter_count(
     shapes: list[list[int]] | None,
     fields: dict[str, Any],
-    source: str,
+    label: str,
     provenance: dict[str, str],
     where: str,
 ) -> int | None:
     """The sum of the tensor elements, ``None`` for a split file (it holds
     its own shard of the tensors, so its sum would understate the model)
-    or with no tensor infos read (*shapes* ``None``)."""
+    or with no tensor infos read (*shapes* ``None``: the header read
+    stopped at a limit before them, so the count is claimed
+    ``not-measured``)."""
     split_count = fields.get(_GGUF_SPLIT_COUNT_KEY)
-    if shapes is None or (isinstance(split_count, int) and split_count > 1):
+    if isinstance(split_count, int) and split_count > 1:
         return None
-    return derived_parameter_count(shapes, "tensor_infos", source, provenance, where)
+    source = content_source(label, "tensor_infos")
+    if shapes is None:
+        record_claim(provenance, not_measured_count_claim(source))
+        return None
+    return derived_parameter_count(shapes, source, provenance, where)
+
+
+def _location(key: str) -> str:
+    """Where *key* is in the file: a header field's own place, else the key
+    as written."""
+    return HEADER_LOCATIONS.get(key, key)
 
 
 def _categorize_gguf_fields(
-    loaded: _Loaded, source: str, provenance: dict[str, str]
+    loaded: _Loaded, label: str, provenance: dict[str, str]
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Separate hyperparameters from general properties and record provenance.
 
     A derived key (an array's length, see
     :func:`~pitloom.extract.ai_model._gguf_fields.read_fields`) is always a
-    property, recorded as derived from the array's own key, and as
-    ``Evidence: declared`` when the read did not reach the array's end.
+    property, recorded as counted at the array's own key, or as the length
+    its header states (``declared``) when the read did not reach the
+    array's end.
     """
     fields, derived = loaded.fields, loaded.derived
     hyperparameters: dict[str, Any] = {}
@@ -237,16 +272,20 @@ def _categorize_gguf_fields(
         else:
             properties[key] = scalar_text(value)
 
-    record_dict_field_provenance(provenance, "hyperparameters", hyperparameters, source)
-    record_dict_field_provenance(provenance, "properties", properties, source)
+    record_key_claims(
+        provenance, HYPERPARAMETER_PREFIX, hyperparameters, label, location=_location
+    )
+    record_key_claims(
+        provenance, PROPERTY_PREFIX, properties, label, location=_location
+    )
     # Overwritten in place, so the entries keep their sorted order.
     for length_key, array_key in derived.items():
-        entry = provenance_segment(
-            provenance_segment(source, "Field", array_key), "Method", "array_length"
+        claim = array_length_claim(
+            length_key,
+            content_source(label, array_key),
+            declared=length_key in loaded.declared,
         )
-        if length_key in loaded.declared:
-            entry = f"{entry} | {evidence_segment(DECLARED)}"
-        provenance[f"properties.{length_key}"] = entry
+        record_claim(provenance, claim)
     return hyperparameters, properties
 
 
@@ -285,11 +324,11 @@ def _warn_partial(stop: GgufStop, where: str) -> None:
     warn_over_cap(log, stop_cap(stop), where, outcome)
 
 
-def _load_fields(model_path: Path, source: str) -> _Loaded:
+def _load_fields(model_path: Path) -> _Loaded:
     """The fields of the GGUF file at *model_path* (its header read by
     :func:`~pitloom.extract.ai_model._gguf_bounds.load_gguf_header`), the
     shape of every tensor and the datasets it names
-    (:func:`read_gguf_datasets`, *source* their provenance). A header read
+    (:func:`read_gguf_datasets`, the file's name their source). A header read
     in part is said once (``over-cap``).
 
     Raises:
@@ -318,7 +357,6 @@ def _load_fields(model_path: Path, source: str) -> _Loaded:
     datasets, datasets_provenance = read_gguf_datasets(
         read.fields,
         listed_strings(header, DATASETS_KEY),
-        source,
         str(model_path),
         model_path.name,
     )
@@ -349,17 +387,14 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
             declares more than the file holds
             (:func:`~pitloom.extract.ai_model._gguf_bounds.load_gguf_header`).
     """
-    source = provenance_source(model_path.name)
-    loaded = _load_fields(model_path, source)
+    label = model_path.name
+    loaded = _load_fields(model_path)
     fields = loaded.fields
     provenance: dict[str, str] = {}
     if loaded.datasets_provenance:
-        provenance["datasets"] = loaded.datasets_provenance
+        provenance[DATASET_KEY] = loaded.datasets_provenance
     # The header version is always read (2 or 3).
     format_version = stated_text(fields.get(FORMAT_VERSION_KEY), scalar=True)
-    provenance["format_version"] = provenance_segment(
-        source, "Field", FORMAT_VERSION_KEY
-    )
 
     (
         name,
@@ -367,10 +402,10 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         architecture,
         version,
         quantization,
-    ) = _extract_gguf_core_fields(fields, source, provenance)
+    ) = _extract_gguf_core_fields(fields, label, provenance)
 
-    hyperparameters, properties = _categorize_gguf_fields(loaded, source, provenance)
-    license_expr = read_gguf_license(fields, source, provenance)
+    hyperparameters, properties = _categorize_gguf_fields(loaded, label, provenance)
+    license_expr = read_gguf_license(fields, label, provenance)
 
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
@@ -385,10 +420,10 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         architecture=architecture,
         quantization=quantization,
         parameter_count=_parameter_count(
-            loaded.shapes, fields, source, provenance, str(model_path)
+            loaded.shapes, fields, model_path.name, provenance, str(model_path)
         ),
         license=license_expr,
-        originators=_originators(fields, source, provenance),
+        originators=_originators(fields, label, provenance),
         hyperparameters=hyperparameters,
         properties=properties,
         **source_metadata(loaded.raw_metadata),

@@ -35,6 +35,7 @@ _ALLOWED: Final = {
     ("model-field-unreadable", "%(number)s characters"): "a text longer than "
     "its cap (limit)",
     ("option-invalid", "%(limit)s seconds"): _CAP,
+    ("pypi-url-invalid", "%(limit)s characters"): _CAP,
     ("registry-key-ambiguous", "%(number)s files"): _TWO_OR_MORE,
     ("url-unsafe", "%(number)s redirects"): _CAP,
     ("wheel-sbom-ambiguous", "%(number)s SBOMs"): _TWO_OR_MORE,

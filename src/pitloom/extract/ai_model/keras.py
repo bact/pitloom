@@ -40,7 +40,6 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_source
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model.archive_member import (
     open_model_zip,
@@ -69,7 +68,7 @@ def _read_members(zf: zipfile.ZipFile, fields: KerasFields) -> None:
     names = zf.namelist()
     fields.natives.update(
         record_archive_contents(
-            names, fields.source, fields.properties, fields.provenance
+            names, fields.label, fields.properties, fields.provenance
         )
     )
     if METADATA_MEMBER in names:
@@ -90,7 +89,7 @@ def read_keras(model_path: Path) -> AiModelMetadata:
 
     Reads:
 
-    - The ZIP structure: member names -> ``properties["archive_contents"]``,
+    - The ZIP structure: member names -> ``properties["archive_content"]``,
       their number -> ``properties["archive_member_count"]``.
     - ``metadata.json``: ``keras_version`` ->
       :attr:`~AiModelMetadata.framework_version`; ``date_saved`` -> properties.
@@ -115,7 +114,7 @@ def read_keras(model_path: Path) -> AiModelMetadata:
         pitloom.extract.ai_model.limits.ModelLimitExceeded: The archive or one
             of its members is over a bound.
     """
-    fields = KerasFields(provenance_source(model_path.name))
+    fields = KerasFields(model_path.name)
     try:
         with open_model_zip(model_path) as zf:
             _read_members(zf, fields)

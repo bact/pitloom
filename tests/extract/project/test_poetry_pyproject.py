@@ -158,7 +158,7 @@ def test_read_pyproject_explicit_empty_keywords_not_filled_from_poetry() -> None
     """`[project] keywords = []` is an explicit declaration of zero keywords:
     `[tool.poetry] keywords` does not fill it back in via
     `merge_project_metadata()`'s empty-container gap-fill (see
-    `_pyproject_fields.FIELD_PROVENANCE`'s `"keywords"` entry)."""
+    `_pyproject_fields.build_provenance`'s `"keywords"` entry)."""
     content = """
 [project]
 name = "project-name"

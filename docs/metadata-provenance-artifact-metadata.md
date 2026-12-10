@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-08
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -69,10 +69,10 @@ A fastText classifier:
   "format": "fasttext",
   "kind": "artifact-metadata",
   "metadata": {
-    "labels": ["__label__q", "__label__pos", "__label__neu", "__label__neg"],
+    "label": ["__label__q", "__label__pos", "__label__neu", "__label__neg"],
     "lossName": "softmax"
   },
-  "schema": "https://pitloom.dev/provenance/artifact-metadata/2"
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/2"
 }
 ```
 
@@ -83,13 +83,13 @@ A CRFsuite tagger:
   "format": "crfsuite",
   "kind": "artifact-metadata",
   "metadata": {
-    "labels": ["I", "E"],
+    "label": ["I", "E"],
     "model_type": "FOMC",
     "num_attributes": "2",
     "num_features": "4",
     "num_labels": "2"
   },
-  "schema": "https://pitloom.dev/provenance/artifact-metadata/2",
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/2",
   "valueTypes": {
     "num_attributes": "integer",
     "num_features": "integer",
@@ -113,7 +113,7 @@ A GGUF model (`stories260K.gguf`, some keys left out here), whose
     "tokenizer.ggml.model": "llama",
     "tokenizer.ggml.tokens": {"length": "512", "type": "STRING"}
   },
-  "schema": "https://pitloom.dev/provenance/artifact-metadata/2",
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/2",
   "valueTypes": {
     "llama.attention.layer_norm_rms_epsilon": "float",
     "llama.block_count": "integer"
@@ -125,7 +125,7 @@ A Hugging Face model, which is no model file, follows the same rules
 (`"format": "huggingface"`): its Hub and `config.json` scalars are text,
 typed in `valueTypes`, its lists and objects arrays and objects.
 
-An archive listing (`archive_contents` of a PyTorch or PT2 archive) holds
+An archive listing (`archive_content` of a PyTorch or PT2 archive) holds
 the first 20 member names, the same ones the property text shows;
 `archive_member_count` beside it is the number of members in the archive.
 
@@ -151,7 +151,7 @@ always marked explicitly in the same envelope, never silent:
   "kind": "artifact-metadata",
   "maxMetadataBytes": 500,
   "metadata": {"general.architecture": "llama", "llama.block_count": "32"},
-  "schema": "https://pitloom.dev/provenance/artifact-metadata/2",
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/2",
   "truncated": true,
   "truncatedKeyCount": 1,
   "truncatedKeys": ["tokenizer.chat_template"],
@@ -190,7 +190,7 @@ adds the pairs it did not reach to `truncatedKeyCount`, without
 
 Every JSON text Pitloom writes -- each `Annotation.statement`,
 `ai_informationAboutApplication`, and the text of a model property holding
-a list or an object (fastText and CRFsuite `labels`, HDF5
+a list or an object (fastText and CRFsuite `label`, HDF5
 `loss`/`metrics`) -- is serialised via RFC 8785 (JSON Canonicalization
 Scheme, JCS), the same canonicalisation the whole SBOM document uses: no
 insignificant whitespace and a deterministic key order, so byte-for-byte

@@ -66,9 +66,15 @@ from pitloom.core.ai_metadata import (
     value_text,
 )
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import property_key
 from pitloom.core.quote_source import quote_source
 from pitloom.core.scalar_text import scalar_type
+from pitloom.extract.ai_model._content_claims import (
+    cut_claim,
+    model_claim,
+    record_model_claim,
+)
 from pitloom.extract.ai_model._hdf5_warnings import (
     log_attribute_problem,
     log_model_config_problem,
@@ -174,25 +180,28 @@ def _read_attr(attrs: Any, name: str) -> _Attribute:
     return _Attribute(text, value if scalar_type(value) is not None else None)
 
 
-def _keras_format_version(
-    keras_version: str, source: str, provenance: dict[str, str]
-) -> str:
+def _keras_format_version(keras_version: str) -> str:
     """The Keras HDF5 format generation, ``v1`` for Keras 1.x and ``v2``
-    for any later (or unparsable) version, recording the provenance of
-    ``keras_version`` (the Keras library version, e.g. ``2.15.0``, not the
-    model's) as the framework version too."""
-    provenance["framework_version"] = provenance_segment(
-        source, "Field", "keras_version attribute"
-    )
+    for any later (or unparsable) version of ``keras_version`` (the Keras
+    library version, e.g. ``2.15.0``, not the model's). No entry: the SBOM
+    holds neither the format version nor the framework's."""
     try:
         keras_major = int(keras_version.split(".")[0])
     except (ValueError, IndexError) as exc:
         reraise_internal(exc)
         keras_major = 2
-    provenance["format_version"] = provenance_segment(
-        source, "Field", "keras_version attribute (major version)"
-    )
     return "v1" if keras_major == 1 else "v2"
+
+
+def _record_raw_config(raw: str, label: str, provenance: dict[str, str]) -> str:
+    """The start of *raw*, a ``model_config`` no class or name was read
+    from, kept as it is; its claim, read at the attribute, says ``Change:
+    cut`` when *raw* is longer than what is kept."""
+    claim = model_claim(property_key(RAW_CONFIG_KEY), label, "/@model_config")
+    if len(raw) > RAW_CONFIG_CHARS:
+        claim = cut_claim(claim)
+    record_claim(provenance, claim)
+    return raw[:RAW_CONFIG_CHARS]
 
 
 # pylint: disable-next=too-many-locals
@@ -244,7 +253,7 @@ def read_hdf5(model_path: Path) -> AiModelMetadata:
         ) from exc
 
     with hf:
-        source = provenance_source(model_path.name)
+        label = model_path.name
         format_version: str | None = None
         framework: str | None = None
         framework_version: str | None = None
@@ -266,20 +275,16 @@ def read_hdf5(model_path: Path) -> AiModelMetadata:
         if keras_version_raw:
             framework = "keras"
             framework_version = keras_version_raw
-            format_version = _keras_format_version(
-                keras_version_raw, source, provenance
-            )
+            format_version = _keras_format_version(keras_version_raw)
 
         if backend.text:
             properties["backend"] = backend.text
-            provenance["properties.backend"] = provenance_segment(
-                source, "Field", "backend attribute"
-            )
+            record_model_claim(provenance, property_key("backend"), label, "/@backend")
 
         if model_config_raw:
             type_of_model, name, problem = parse_model_config(
                 model_config_raw,
-                source,
+                label,
                 hyperparameters,
                 inputs,
                 properties,
@@ -288,9 +293,8 @@ def read_hdf5(model_path: Path) -> AiModelMetadata:
             )
             kept_raw = not type_of_model and not name
             if kept_raw:
-                properties[RAW_CONFIG_KEY] = model_config_raw[:RAW_CONFIG_CHARS]
-                provenance[f"properties.{RAW_CONFIG_KEY}"] = provenance_segment(
-                    source, "Field", "model_config attribute (unparsed)"
+                properties[RAW_CONFIG_KEY] = _record_raw_config(
+                    model_config_raw, label, provenance
                 )
             log_model_config_problem(
                 problem, model_config_raw, kept_raw, fmt, str(model_path)
@@ -299,7 +303,7 @@ def read_hdf5(model_path: Path) -> AiModelMetadata:
         if training_config_raw:
             log_training_config_problem(
                 parse_training_config(
-                    training_config_raw, source, properties, provenance, natives
+                    training_config_raw, label, properties, provenance, natives
                 )
             )
 

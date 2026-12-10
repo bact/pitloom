@@ -13,7 +13,12 @@ from __future__ import annotations
 
 import pytest
 
-from pitloom.core.project import ConflictCandidate, ProjectMetadata
+from pitloom.core.field_conflict import (
+    ConflictCandidate,
+    UntypedConflict,
+    conflict_candidates,
+)
+from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project._field_agreement import (
     add_conflict,
     conflict_text,
@@ -36,12 +41,6 @@ def test_conflict_text(value: object, text: str) -> None:
     [
         ("version", "1.0", "1.0.0", True),  # PEP 440, not SemVer
         ("version", "2.0", "1.0", False),
-        ("requires_python", ">=3.9", ">= 3.9", True),
-        ("requires_python", ">=3.9", ">=3.10", False),
-        # never raise on an unparseable specifier: stripped strings compared
-        ("requires_python", " not-a-specifier ", "not-a-specifier", True),
-        ("requires_python", "not-a-specifier", "also-not-one", False),
-        ("requires_python", None, "", True),
         ("license_name", "MIT License", "MIT", True),
         ("license_name", "UNKNOWN", "Apache-2.0", True),  # weak agrees
         ("license_name", "NONE", "MIT", False),  # NONE is a statement
@@ -87,17 +86,29 @@ def test_an_only_list_name_is_the_only_id_not_the_bare_one(version: str) -> None
     assert not values_agree("license_name", f"{version}-only", version)
 
 
-def _candidate(value: str, source: str) -> ConflictCandidate:
-    return {"value": value, "role": "declared", "source": source}
+def _conflict(*sides: tuple[str, str]) -> UntypedConflict:
+    candidates: list[ConflictCandidate] = [
+        {"value": value, "role": "declared", "source": source}
+        for value, source in sides
+    ]
+    return UntypedConflict(tuple(candidates))
 
 
 def test_add_conflict_keeps_earlier_and_records_each_once() -> None:
     """A second producer adds after the first; a candidate both name is
-    recorded once; the shared list of a shallow copy is not changed."""
-    first = [_candidate("MIT", "a"), _candidate("Apache-2.0", "b")]
-    original = ProjectMetadata(name="p", field_conflicts={"license": first})
+    written once; the tuple a shallow copy shares is not changed."""
+    first = _conflict(("MIT", "a"), ("Apache-2.0", "b"))
+    second = _conflict(("MIT", "a"), ("BSD", "c"))
+    original = ProjectMetadata(name="p", field_conflicts={"license": (first,)})
     copy = original.replace_with_fresh_containers()
-    add_conflict(copy, "license", [_candidate("MIT", "a"), _candidate("BSD", "c")])
-    assert copy.field_conflicts["license"] == [*first, _candidate("BSD", "c")]
-    assert original.field_conflicts["license"] == first
-    assert len(first) == 2
+    add_conflict(copy, "license", second)
+    add_conflict(copy, "license", second)  # one held already: not twice
+    assert copy.field_conflicts["license"] == (first, second)
+    assert conflict_candidates(copy.field_conflicts["license"]) == [
+        *first.candidates,
+        second.candidates[1],
+    ]
+    assert original.field_conflicts["license"] == (first,)
+    add_conflict(copy, "version", first)  # a key with none held
+    assert copy.field_conflicts["version"] == (first,)
+    assert "version" not in original.field_conflicts

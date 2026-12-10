@@ -28,11 +28,14 @@ from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY
 from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
 from pitloom.extract.ai_model.limits import cap_entries
 from pitloom.extract.ai_model.safetensors import read_safetensors
+from tests.extract.ai_model.entry_text import stated
 
 _ST = Path(__file__).parent.parent.parent / "fixtures" / "aimodels" / "safetensors"
 _KEY = PARAMETER_COUNT_PROVENANCE_KEY
 _PROVENANCE = (
-    "Source: {} | Field: tensor shapes (header only) | Method: tensor_element_sum"
+    "Source: {} | Kind: artifact-content | Location: tensor shapes | "
+    "Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | "
+    "Basis: measured"
 )
 
 
@@ -131,7 +134,10 @@ def test_a_rejected_shape_gives_one_warning_and_no_count(
     assert "parameter count not recorded" in warnings[0].getMessage()
     assert text in warnings[0].getMessage()
     assert meta.parameter_count is None  # never a partial sum
-    assert _KEY not in meta.provenance
+    entry = meta.provenance.get(_KEY, "")
+    not_measured = "Basis: not-measured | Reason: over-reader-field-limit"
+    assert entry.endswith(not_measured) == ("cap" in text)
+    assert bool(entry) == ("cap" in text)
     assert not meta.inputs  # tensor keys are not model inputs
 
 
@@ -170,7 +176,7 @@ def test_the_count_covers_every_tensor_however_many(
 
 
 _AUTHOR = "modelspec.author"
-_AUTHOR_PROVENANCE = "Source: m.safetensors | Field: __metadata__.modelspec.author"
+_AUTHOR_PROVENANCE = stated("m.safetensors", "#/__metadata__/modelspec.author")
 
 
 @pytest.mark.parametrize(

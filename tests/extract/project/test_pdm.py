@@ -13,6 +13,7 @@ test_models_wheel_pdm.py for the sibling wheel-discovery module.
 
 import logging
 import subprocess
+from importlib.metadata import version as dist_version
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,16 @@ from pitloom.extract.project.pyproject import read_pyproject
 
 FIXTURES = Path(__file__).parent.parent.parent / "fixtures" / "projects"
 PDM_FIXTURE = FIXTURES / "sampleproject-pdm"
+_TOOL = f"Tool: pdm-backend {dist_version('pdm-backend')}"
+_FILE_ENTRY = (
+    "Source: src/sampleproject_pdm/__init__.py | Kind: package-file | "
+    "Location: __version__ | Asserter: originator | Method: parsed | "
+    f"Technique: module-attribute | {_TOOL} | Basis: declared"
+)
+_SCM_ENTRY = (
+    "Source: scm | Kind: repository | Asserter: sbom-tool | Method: synthesized | "
+    f"Technique: vcs-tag | {_TOOL} | Basis: inferred"
+)
 
 
 def test_resolve_pdm_dynamic_version_from_file() -> None:
@@ -38,7 +49,7 @@ def test_resolve_pdm_dynamic_version_from_file() -> None:
     version, source = resolve_pdm_dynamic_version(PDM_FIXTURE, data, ["version"])
 
     assert version == "0.1.0"
-    assert source == "Source: pyproject.toml | Method: pdm_dynamic_version(file)"
+    assert source == _FILE_ENTRY
 
 
 def test_resolve_pdm_dynamic_version_source_inferred_from_path() -> None:
@@ -49,7 +60,7 @@ def test_resolve_pdm_dynamic_version_source_inferred_from_path() -> None:
     version, source = resolve_pdm_dynamic_version(PDM_FIXTURE, data, ["version"])
 
     assert version == "0.1.0"
-    assert source == "Source: pyproject.toml | Method: pdm_dynamic_version(file)"
+    assert source == _FILE_ENTRY
 
 
 def test_resolve_pdm_dynamic_version_source_unresolvable_without_path() -> None:
@@ -140,7 +151,7 @@ def test_resolve_pdm_dynamic_version_scm_with_write_to(tmp_path: Path) -> None:
     version, source = resolve_pdm_dynamic_version(project_dir, data, ["version"])
 
     assert version == "1.0.0"
-    assert source == "Source: pyproject.toml | Method: pdm_dynamic_version(scm)"
+    assert source == _SCM_ENTRY
     assert not (project_dir / ".pdm-build").exists()
     assert not (project_dir / "pkg" / "_version.py").exists()
 
@@ -169,9 +180,7 @@ def test_read_pyproject_resolves_pdm_dynamic_version() -> None:
     metadata, _config = read_pyproject(PDM_FIXTURE / "pyproject.toml")
 
     assert metadata.version == "0.1.0"
-    assert metadata.provenance["version"] == (
-        "Source: pyproject.toml | Method: pdm_dynamic_version(file)"
-    )
+    assert metadata.provenance["version"] == _FILE_ENTRY
 
 
 def test_resolve_pdm_dynamic_version_quiet_unresolvable_source(

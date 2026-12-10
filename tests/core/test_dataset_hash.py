@@ -324,7 +324,7 @@ def test_excluded_registry_is_reported_without_a_root(
         found = hash_dataset(
             top, max_bytes=1 if case == "over-cap" else _BIG, exclude=top / "ids.json"
         )
-    omitted = {"over-cap": "over-cap", "only-registry": None}.get(
+    omitted = {"over-cap": "over-dataset-hash-size", "only-registry": None}.get(
         case, "file-unreadable"
     )
     assert found == DatasetDigest("dir", excluded=True, omitted=omitted)

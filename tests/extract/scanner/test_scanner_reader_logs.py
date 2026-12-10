@@ -35,7 +35,6 @@ from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.scanner import (
     ModelCandidate,
     UsageSource,
-    _restore_source_name,
     attach_usage_references,
     discover_ai_models,
 )
@@ -55,7 +54,7 @@ from tests.extract.ai_model.gguf_builders import (
 from tests.warning_helpers import logged_warnings
 
 _READ = "pitloom.extract.scanner.read_ai_model"
-_RELAY = "pitloom.extract.scanner.relay"
+_RELAY = "pitloom.extract._scanner_messages.relay"
 _PT = b"\x80\x02N."  # a raw-pickle body: the extension alone decides the format
 _TMP_WIN = PureWindowsPath("C:/Users/x/AppData/Local/Temp/pitloom-model-scan-ab/0.pt")
 
@@ -329,24 +328,6 @@ def test_a_reader_debug_record_is_relogged_scrubbed_and_unprefixed(
         if r.levelno == logging.DEBUG and r.name == "pitloom.extract.scanner"
     ]
     assert record.getMessage() == "read demo/real.pt"
-
-
-def test_source_name_is_restored_by_exact_prefix_only() -> None:
-    meta = AiModelMetadata(
-        provenance={
-            "a": "Source: 0.pt",
-            "b": "Source: 0.pt | more",
-            "c": "Source: 0.pt2",
-            "d": "unrelated",
-        }
-    )
-    _restore_source_name(meta, Path("0.pt"), "real.pt")
-    assert meta.provenance == {
-        "a": "Source: real.pt",
-        "b": "Source: real.pt | more",
-        "c": "Source: 0.pt2",
-        "d": "unrelated",
-    }
 
 
 def _hostile_zip(

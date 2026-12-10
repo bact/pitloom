@@ -29,18 +29,45 @@ from pitloom._loom_dataset_meta import DatasetSources
 from pitloom.core import dataset_hash
 from pitloom.core.dataset_hash import DatasetDigest
 from pitloom.core.dataset_metadata import DatasetMetadata
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.logging_config import CODE_ATTR
 from tests._lfs import lfs_pointer_bytes
 from tests._spdx3_validate import assert_spdx3_valid
 from tests.hash_helpers import file_hashes_json
+from tests.provenance_helpers import statement_entries
 
 #: The hash ceiling of these runs, and the byte counts of the files.
 _CAP = 1024
 _BIG = 2000
 _SMALL = b"one line\n"
-_NOT_MEASURED = {"evidence": "not_measured", "reason": "over-cap"}
-_UNREAD = "Evidence: not_measured | Reason: over-cap"
+_OVER = "over-dataset-hash-size"
+_BYTE_COUNT = "Technique: byte-count | Basis: measured"
+_STAT = "Technique: file-stat | Basis: measured"
+_FROM = "Kind: artifact-content | Asserter: sbom-tool | Method: derived | "
+
+
+def _record(technique: str, basis: str, reason: str | None = None) -> dict[str, str]:
+    """The claim record of a fact Pitloom derived from a file's bytes or
+    ``stat()``, without its ``source``."""
+    found = {
+        "kind": "artifact-content",
+        "asserter": "sbom-tool",
+        "method": "derived",
+        "technique": technique,
+        "basis": basis,
+    }
+    return found if reason is None else {**found, "reason": reason}
+
+
+def _unread(technique: str, source: str, reason: str = _OVER) -> dict[str, str]:
+    """A fact not measured, as the Annotation records it."""
+    return {"source": source, **_record(technique, "not-measured", reason)}
+
+
+def _unread_claim(technique: str, reason: str = _OVER) -> str:
+    """The same as a claim string, without its ``Source``."""
+    return f"{_FROM}Technique: {technique} | Basis: not-measured | Reason: {reason}"
+
+
 _MAX_SAFE = 2**53 - 1
 _POSIX = os.name != "nt"
 
@@ -89,7 +116,7 @@ def _fields(graph: Graph, name: str) -> dict[str, dict[str, str]]:
         for e in graph
         if e["type"] == "Annotation" and e["subject"] == subject
     )
-    fields: dict[str, dict[str, str]] = json.loads(statement)["fields"]
+    fields: dict[str, dict[str, str]] = statement_entries(json.loads(statement))
     return fields
 
 
@@ -115,10 +142,12 @@ def test_over_the_cap_the_size_is_from_stat_and_the_hash_says_why(
     assert "verifiedUsing" not in package
     assert package["dataset_datasetSize"] == _BIG
     fields = _fields(graph, name)
-    assert fields["verified_using"] == {"source": name, **_NOT_MEASURED}
-    assert fields["byte_size"] == {"source": name, "evidence": "measured_stat"}
-    assert f"verified_using: Source: {name} | {_UNREAD}" in package["comment"]
-    assert f"byte_size: Source: {name} | Evidence: measured_stat" in package["comment"]
+    assert fields["verified_using"] == _unread("content-hash", name)
+    assert fields["byte_size"] == {"source": name, **_record("file-stat", "measured")}
+    comment = package["comment"]
+    hash_claim = f"Source: {name} | {_unread_claim('content-hash')}"
+    assert f"verified_using: {hash_claim}" in comment
+    assert f"byte_size: Source: {name} | {_FROM}{_STAT}" in comment
     assert_spdx3_valid(project / "o.json")
 
 
@@ -138,8 +167,12 @@ def test_a_size_past_canonical_json_is_not_measured_with_one_warning(
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         graph = _run(project / "o.json", "big.bin", "big.bin")
     assert _package(graph, "big.bin").get("dataset_datasetSize") == recorded
-    expected = {"evidence": "measured_stat"} if recorded is not None else _NOT_MEASURED
-    assert _fields(graph, "big.bin")["byte_size"] == {"source": "big.bin", **expected}
+    expected = (
+        {"source": "big.bin", **_record("file-stat", "measured")}
+        if recorded is not None
+        else _unread("file-stat", "big.bin", "over-size-number-limit")
+    )
+    assert _fields(graph, "big.bin")["byte_size"] == expected
     assert len(_size_warnings(caplog)) == int(recorded is None)
 
 
@@ -151,19 +184,32 @@ def test_a_size_past_canonical_json_is_not_measured_with_one_warning(
 def test_within_the_cap_only_a_file_read_states_its_size(
     project: Path, name: str, size: int | None
 ) -> None:
-    """A file read: its hash as before and the bytes read, with no
-    ``byte_size`` entry. A pointer (its own size is not the content's) and
-    a directory: no size; the pointer's provenance as before."""
+    """A file read: its hash (no entry: the run record's default) and the
+    bytes read, with a ``byte-count`` ``byte_size`` entry. A pointer (its own
+    size is not the content's) and a directory: no size and no entry; the
+    pointer's hash entry is declared."""
     graph = _run(project / "o.json", name)
     package = _package(graph, name)
     assert package.get("dataset_datasetSize") == size
     fields = _fields(graph, name)
-    assert "byte_size" not in fields
     if name == "t.txt":
         assert package["verifiedUsing"] == file_hashes_json(_SMALL)
-        assert set(fields) == {"package"}
-    elif name == "p.bin":
-        assert fields["verified_using"] == {"source": name, "method": "lfs_pointer"}
+        assert set(fields) == {"package", "byte_size"}
+        assert fields["byte_size"] == {
+            "source": name,
+            **_record("byte-count", "measured"),
+        }
+        return
+    assert "byte_size" not in fields
+    if name == "p.bin":
+        assert fields["verified_using"] == {
+            "source": name,
+            "kind": "pointer",
+            "location": "oid",
+            "asserter": "originator",
+            "technique": "pointer-oid",
+            "basis": "declared",
+        }
 
 
 def test_a_directory_over_the_cap_says_why_and_states_no_size(
@@ -174,7 +220,7 @@ def test_a_directory_over_the_cap_says_why_and_states_no_size(
     graph = _run(project / "o.json", "corpus")
     assert "dataset_datasetSize" not in _package(graph, "corpus")
     fields = _fields(graph, "corpus")
-    assert fields["verified_using"] == {"source": "corpus", **_NOT_MEASURED}
+    assert fields["verified_using"] == _unread("content-hash", "corpus")
     assert "byte_size" not in fields
 
 
@@ -187,8 +233,8 @@ def test_a_small_file_over_the_cap_says_why_it_has_no_size(project: Path) -> Non
     graph: Graph = json.loads((project / "o.json").read_text("utf-8"))["@graph"]
     assert "dataset_datasetSize" not in _package(graph, "s.bin")
     fields = _fields(graph, "s.bin")
-    assert fields["verified_using"] == {"source": "s.bin", **_NOT_MEASURED}
-    assert fields["byte_size"] == {"source": "s.bin", **_NOT_MEASURED}
+    assert fields["verified_using"] == _unread("content-hash", "s.bin")
+    assert fields["byte_size"] == _unread("file-stat", "s.bin")
     assert_spdx3_valid(project / "o.json")
 
 
@@ -206,8 +252,12 @@ def test_a_repeat_declaration_keeps_the_first_size(project: Path) -> None:
 @pytest.mark.parametrize(
     ("name", "size", "entry"),
     [
-        ("big.bin", _BIG, {"source": "big.bin", "evidence": "measured_stat"}),
-        ("t.txt", len(_SMALL), None),
+        ("big.bin", _BIG, {"source": "big.bin", **_record("file-stat", "measured")}),
+        (
+            "t.txt",
+            len(_SMALL),
+            {"source": "t.txt", **_record("byte-count", "measured")},
+        ),
         ("p.bin", 5, {"source": "card.md"}),
         ("huge", 5, {"source": "card.md"}),
     ],
@@ -221,8 +271,8 @@ def test_a_stated_size_loses_to_a_measured_one(
     entry: dict[str, str] | None,
 ) -> None:
     """A source stating 5 bytes (none in loom does yet): the measured size
-    and its provenance replace it; with none measured (a pointer, a size
-    past 2^53-1) it stands, with its own."""
+    and its provenance replace it (a read one has an entry too); with none
+    measured (a pointer, a size past 2^53-1) it stands, with its own."""
 
     def merged(_: DatasetSources, named: str) -> DatasetMetadata:
         return DatasetMetadata(
@@ -264,28 +314,21 @@ def test_two_runs_and_two_orders_record_the_same(project: Path) -> None:
 def test_an_injected_label_cannot_forge_a_segment() -> None:
     """``|`` in the label cannot add a segment; ``;`` and a line break stay
     text (the comment encoder escapes them)."""
-    found = DatasetDigest("file", size=_BIG, omitted="over-cap")
-    evidence = digest_evidence(found, "a|Evidence: measured_read;b\nc")
-    source = {"source": "a/Evidence: measured_read;b\nc"}
-    assert evidence.hash_provenance is not None
-    assert evidence.size_provenance is not None
-    assert parse_provenance_value(evidence.hash_provenance) == {
-        **source,
-        **_NOT_MEASURED,
-    }
-    assert parse_provenance_value(evidence.size_provenance) == {
-        **source,
-        "evidence": "measured_stat",
-    }
+    found = DatasetDigest("file", size=_BIG, omitted=_OVER)
+    evidence = digest_evidence(found, "a|Basis: measured;b\nc")
+    source = "Source: a\\u007cBasis: measured;b\\u000ac | "
+    assert evidence.hash_provenance == source + _unread_claim("content-hash")
+    assert evidence.size_provenance == f"{source}{_FROM}{_STAT}"
 
 
 @pytest.mark.skipif(not _POSIX, reason="'|' and a line break in a file name")
 def test_an_injected_file_name_is_escaped_in_the_comment(project: Path) -> None:
-    """In the comment ``;`` and the line break are escaped, ``|`` replaced."""
+    """In the comment ``;`` and the line break are escaped, ``|`` too."""
     name = "a|b;c\nd"
     (project / "big.bin").rename(project / name)
     package = _package(_run(project / "o.json", name), name)
-    assert f"Source: a/b\\u003bc\\u000ad | {_UNREAD}" in package["comment"]
+    source = "Source: a\\u007cb\\u003bc\\u000ad"
+    assert f"{source} | {_unread_claim('content-hash')}" in package["comment"]
 
 
 def test_nothing_is_recorded_for_a_digest_with_no_hash_or_reason() -> None:
@@ -313,11 +356,11 @@ def test_a_refused_read_is_not_measured_with_its_own_reason(
     ``not_measured`` with the same reason when none is known."""
     assert found.omitted is not None
     evidence = digest_evidence(found, "x")
-    reason = f"Source: x | Evidence: not_measured | Reason: {found.omitted}"
-    assert evidence.hash_provenance == reason
+    hash_claim = "Source: x | " + _unread_claim("content-hash", found.omitted)
+    assert evidence.hash_provenance == hash_claim
     expected = {
-        "stat": "Source: x | Evidence: measured_stat",
-        "not_measured": reason,
+        "stat": f"Source: x | {_FROM}{_STAT}",
+        "not_measured": "Source: x | " + _unread_claim("file-stat", found.omitted),
         None: None,
     }[size]
     assert evidence.size_provenance == expected
@@ -344,13 +387,11 @@ def test_an_unreadable_dataset_file_says_why_in_the_sbom(
     )
     package = _package(graph, "t.txt")
     assert "verifiedUsing" not in package and "dataset_datasetSize" not in package
-    unread = {
-        "source": "t.txt",
-        "evidence": "not_measured",
-        "reason": "file-unreadable",
-    }
     fields = _fields(graph, "t.txt")
-    assert (fields["verified_using"], fields["byte_size"]) == (unread, unread)
+    assert (fields["verified_using"], fields["byte_size"]) == (
+        _unread("content-hash", "t.txt", "file-unreadable"),
+        _unread("file-stat", "t.txt", "file-unreadable"),
+    )
     assert_spdx3_valid(project / "o.json")
 
 
@@ -358,11 +399,13 @@ def test_a_size_read_past_canonical_json_is_not_measured() -> None:
     """The bytes read go through the same bound as a ``stat()`` size."""
     found = DatasetDigest("file", "ab" * 32, 1, size=_MAX_SAFE + 1)
     evidence = digest_evidence(found, "x")
-    assert evidence.size_provenance == f"Source: x | {_UNREAD}"
+    assert evidence.size_provenance == "Source: x | " + _unread_claim(
+        "file-stat", "over-size-number-limit"
+    )
     assert evidence.hash_provenance is None
 
 
-@pytest.mark.parametrize("name", ["big.bin", "p.bin"], ids=["over-cap", "pointer"])
+@pytest.mark.parametrize("name", ["big.bin", "p.bin"], ids=["over-size", "pointer"])
 def test_a_stated_entry_never_replaces_the_hash_evidence(
     project: Path, monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
@@ -380,3 +423,4 @@ def test_a_stated_entry_never_replaces_the_hash_evidence(
     fields = _fields(_run(project / "o.json", name), name)
     assert fields["version"] == {"source": "c"}
     assert fields["verified_using"]["source"] == name
+    assert fields["verified_using"]["basis"] in {"not-measured", "declared"}

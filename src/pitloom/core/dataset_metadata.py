@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from pitloom.core.claim import SourceOutcome
+
 #: Package comment for a dataset whose source lists several licences.
 #: Argument: the source (``dataset card``, ``Croissant file``, ...).
 SEVERAL_LICENCES_COMMENT = (
@@ -132,23 +134,27 @@ class DatasetMetadata:
     # Provenance tracking: field name -> source description
     provenance: dict[str, str] = field(default_factory=dict)
 
+    # What happened at each source of this dataset that gave nothing (a
+    # request that failed, a lookup not made), in the order tried; written
+    # in the provenance statement's list ``source_outcome``.
+    source_outcome: list[SourceOutcome] = field(default_factory=list)
+
 
 @dataclass
 class DatasetReference:
-    """A dataset linked to an AI model with a typed role.
+    """A dataset linked to an AI model by a typed relationship.
 
-    ``role`` is a provisional name, revised with the provenance taxonomy
-    (roadmap: "Provenance and enrichment vocabulary"). It maps to an SPDX 3
-    ``RelationshipType`` where supported.
-    ``"trainedOn"`` and ``"testedOn"`` map directly to the corresponding
-    SPDX 3.0.1 relationship types.  Other roles (``"finetunedOn"``,
-    ``"validatedOn"``, ``"pretrainedOn"``) fall back to
+    ``relationship_type`` is the name of an SPDX 3 ``RelationshipType``,
+    a plain string. ``"trainedOn"`` and ``"testedOn"`` map directly to the
+    corresponding SPDX 3.0.1 relationship types.  Other names
+    (``"finetunedOn"``, ``"validatedOn"``, ``"pretrainedOn"``) fall back to
     ``RelationshipType.other`` with a comment, pending SPDX 3.1 support.
 
     Attributes:
-        role: Semantic role string.  Recognised values: ``"trainedOn"``,
-            ``"testedOn"``, ``"finetunedOn"``, ``"validatedOn"``,
-            ``"pretrainedOn"``.  Any other value falls back to ``other``.
+        relationship_type: The type of the model-to-dataset relationship.
+            Recognised values: ``"trainedOn"``, ``"testedOn"``,
+            ``"finetunedOn"``, ``"validatedOn"``, ``"pretrainedOn"``.  Any
+            other value falls back to ``other``.
         metadata: Extracted dataset metadata.
         said_conflicts: The fields whose ``dataset-conflict`` warning the
             route that built this reference already said for its dataset
@@ -157,7 +163,7 @@ class DatasetReference:
             route that said none.
     """
 
-    role: str
+    relationship_type: str
     metadata: DatasetMetadata
     said_conflicts: frozenset[str] = frozenset()
 

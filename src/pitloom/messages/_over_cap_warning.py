@@ -26,15 +26,59 @@ from pitloom.messages._over_cap import (
     FILE_BUDGET_NO_FIT_LINE,
     FILE_BUDGET_NO_KEY_LINE,
     KEY_LINE,
+    METADATA_NOT_READ,
     MODEL_LINE,
     OVER_CAP,
+    OVER_CAP_DATASET_HASH_SIZE,
+    OVER_CAP_MODEL_EXTRACT_SIZE,
+    OVER_CAP_READER_FIELD_LIMIT,
+    OVER_CAP_READER_MODEL_LIMIT,
+    OVER_CAP_SIZE_NUMBER_LIMIT,
     PACKAGE_KEY_LINE,
+    READER_SETTINGS,
     Cap,
 )
-from pitloom.messages._types import Line
+from pitloom.messages._types import Line, Message
+
+#: The variant a cap set by a setting of the run record is said by
+#: (:attr:`~pitloom.messages.files.Cap.setting`).
+_VARIANTS: dict[str, Message] = {
+    "dataset_hash_size": OVER_CAP_DATASET_HASH_SIZE,
+    "model_extract_size": OVER_CAP_MODEL_EXTRACT_SIZE,
+    "size_number_limit": OVER_CAP_SIZE_NUMBER_LIMIT,
+}
+
+#: The variant a fixed limit of a model reader is said by.
+_READER_VARIANTS: dict[str, Message] = {
+    "reader_field_limit": OVER_CAP_READER_FIELD_LIMIT,
+    "reader_model_limit": OVER_CAP_READER_MODEL_LIMIT,
+}
 
 #: The LogRecord attribute holding the (cap, outcome) of an over-cap warning.
 _OVER_CAP_ATTR = "pitloom_over_cap"
+_REACHED_ATTR = "pitloom_reached_cap"
+
+
+def _reader_line(
+    cap: Cap, line: Line, values: dict[str, object]
+) -> tuple[Message, Line]:
+    """The variant of a model reader's *cap* and its line, *values* made
+    the line's: the cap's name as ``reader_cap``; a limit on the whole
+    model says what was done itself.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: The cap names no model,
+            or a limit on the whole model is given another outcome.
+    """
+    message = _READER_VARIANTS[str(cap.setting)]
+    whole = message is OVER_CAP_READER_MODEL_LIMIT
+    if line is not MODEL_LINE or (whole and values["outcome"] != METADATA_NOT_READ):
+        raise InternalError(f"the cap of {cap.setting!r} is said in another line")
+    values["reader_cap"] = values.pop("purpose")
+    if whole:
+        del values["outcome"]  # written out in the variant's line
+    (variant,) = message.lines
+    return message, variant
 
 
 def _cap_line(
@@ -69,7 +113,9 @@ def warn_over_cap(
     key: str | None = None,
     package: str | None = None,
 ) -> None:
-    """The one ``WARNING:`` for an input over *cap*, ``[over-cap]``:
+    """The one ``WARNING:`` for an input over *cap*, ``[over-cap]`` (the
+    variant of its setting, :attr:`Cap.setting`; a model reader's cap in
+    the family's own words, purpose and unit kept):
     *where* names the input (escaped), after its key, after *package* and
     its key (a dependency's input; never a model's), or after the model's
     format (:attr:`Cap.model_format`); *outcome* says what was read and
@@ -84,12 +130,24 @@ def warn_over_cap(
     """
     line, values = _cap_line(cap, where, package)
     values.update(cap.reason_values(), outcome=outcome)
+    message = OVER_CAP
+    if cap.setting in READER_SETTINGS:
+        message, line = _reader_line(cap, line, values)
+    elif cap.setting is not None:
+        message = _VARIANTS[cap.setting]
+        (variant,) = message.lines
+        shape = variant.template.replace("%(cap_name)s", "%(purpose)s")
+        if shape.replace(f"-{cap.unit} ", "-%(unit)s ") != line.template:
+            raise InternalError(f"the cap of {cap.setting!r} is said in another line")
+        line = variant
+        values["cap_name"] = values.pop("purpose")
+        del values["unit"]  # written out in the variant's line
     if key is None:
         key = where if package is None else f"{package}\n{where}"
     seen = f"over-cap:{cap.purpose}:{key}" if once else None
     emit(
         log,
-        OVER_CAP,
+        message,
         logging.WARNING,
         line=line,
         once=seen,
@@ -148,6 +206,20 @@ def warn_archive_member_over_cap(
         once=True,
         key=f"{archive}:{member}",
     )
+
+
+def reached_cap(cap: Cap) -> dict[str, object]:
+    """The ``extra`` of a line of another family that says an input was cut
+    at *cap* (a ``model-field-unreadable`` line that names the cut), for
+    :func:`reached_cap_of`."""
+    return {_REACHED_ATTR: cap}
+
+
+def reached_cap_of(record: logging.LogRecord) -> Cap | None:
+    """The cap a record of another family says it cut at
+    (:func:`reached_cap`); else ``None``."""
+    found: Cap | None = getattr(record, _REACHED_ATTR, None)
+    return found
 
 
 def over_cap_of(record: logging.LogRecord) -> tuple[Cap, str] | None:

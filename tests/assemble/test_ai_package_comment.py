@@ -26,12 +26,14 @@ from pitloom.assemble.spdx3._ai_package_comment import (
 )
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import (
-    MAX_MODEL_NAME_CHARS,
     AiModelFormat,
     AiModelFormatInfo,
     AiModelMetadata,
 )
 from pitloom.core.creation import CreationMetadata
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
+)
 from pitloom.core.model_parameters import PARAMETER_COUNT_NOTE
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract.ai_model.onnx import read_onnx
@@ -113,7 +115,10 @@ def test_an_onnx_producer_is_written_as_the_writing_tool(tmp_path: Path) -> None
     lines = package["comment"].split("\n")
     assert "Model file written by: mytool 1.0" in lines
     # cited, as the field it is: not the framework, nor the producer
-    assert "writing_tool: Source: m.onnx | Field: producer_name" in package["comment"]
+    assert (
+        "writing_tool: Source: m.onnx | Kind: artifact-content | "
+        "Location: /producer_name | Asserter: originator | Basis: declared"
+    ) in package["comment"]
     assert "originatedBy" not in package
 
 

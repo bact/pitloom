@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -45,6 +45,16 @@ entries come first; fixed entries stay in the last section for history.
 
 ### P3: after 0.20.0
 
+- [ ] **An empty `project.license` table gives the object's `repr` as
+  the licence (S).** `_resolve_license_hint`
+  (`extract/project/_pyproject_license.py`) ends in `str(license_obj)`
+  for an object with no text and no file read, so
+  `stated_pyproject_license(License(text="", file=None), [], None)`
+  returns `"License(text='', file=None)"` as the licence, with no
+  entry. Same on `main`. Not checked: whether `pyproject-metadata`
+  hands such an object over for a real `pyproject.toml`. The test of
+  the case holds only that no entry is written.
+  *Found 2026-12-09, #709 review.*
 - [ ] **Hugging Face and classifier names state no licence to detection
   (S).** `huggingface_fetch` and `stated_license()` call
   `detect_license_from_text` without `stated=`, so a repo `LICENSE` with a
@@ -64,8 +74,10 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **Per-operand licence provenance is not built (S).** A compound with one
   respelt part (`Apache2 OR MIT`) is read as an expression (#437, #440); the
   design's per-operand results (`Resolution-n`,
-  `Expansion-n`) wait for the licence provenance mapping (T14, not scheduled;
-  [licence-resolution-provenance.md](../licence-resolution-provenance.md)).
+  `Expansion-n`) are designed in
+  [licence-resolution-provenance.md](../licence-resolution-provenance.md)
+  (T14 until 2026-12-09: now in the plan of wiring step 7,
+  [licences.md](../provenance-taxonomy/wiring-step-7/licences.md)).
   Decision Q5 (the licence list version into
   `simplelicensing_licenseListVersion`) is not built either: the version is in
   `Resolution["lists"][0]["version"]` but not yet used. The

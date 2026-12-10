@@ -25,15 +25,17 @@ import pytest
 
 from pitloom.assemble.spdx3.document import build, build_model
 from pitloom.core.ai_metadata import (
-    MAX_MODEL_NAME_CHARS,
     AiModelFormat,
     AiModelFormatInfo,
     AiModelMetadata,
-    cap_model_name,
 )
 from pitloom.core.creation import CreationMetadata, Creator
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.document import DocumentModel
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
+    cap_model_name,
+)
 from pitloom.core.project import ProjectMetadata
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from tests.warning_helpers import logged_warnings
@@ -206,7 +208,8 @@ def test_a_main_author_and_a_model_originator_of_one_name_are_two_agents() -> No
 
 def _dataset(creator: str, name: str = "d") -> DatasetReference:
     return DatasetReference(
-        role="trainedOn", metadata=DatasetMetadata(name=name, creator=creator)
+        relationship_type="trainedOn",
+        metadata=DatasetMetadata(name=name, creator=creator),
     )
 
 
@@ -301,7 +304,8 @@ def test_adding_an_originator_adds_one_agent_and_shifts_no_other_id() -> None:
             license="MIT",
             datasets=[
                 DatasetReference(
-                    role="trainedOn", metadata=DatasetMetadata(name="d", creator="Ann")
+                    relationship_type="trainedOn",
+                    metadata=DatasetMetadata(name="d", creator="Ann"),
                 )
             ],
         )
@@ -452,7 +456,7 @@ def test_a_shared_agent_has_the_documents_creation_info_whoever_builds_it_first(
             name="a",
             datasets=[
                 DatasetReference(
-                    role="trainedOn",
+                    relationship_type="trainedOn",
                     metadata=DatasetMetadata(name="ds", creator="Alice"),
                 )
             ],

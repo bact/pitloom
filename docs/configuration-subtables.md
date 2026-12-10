@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,10 +26,11 @@ to every file, text or binary).
 | Key | Type | Default | CLI flag | Action input | API param | Meaning |
 | :-- | :--- | :------ | :------- | :------------ | :-------- | :------ |
 | `enabled` | bool | `false` | `--content-type` / `--no-content-type` | `content-type` | `content_type` | Detect each file's real IANA media type. Off by default -- `magika` inference is a real per-file cost (~5ms/file). |
-| `method` | `"auto"` \| `"magika"` \| `"extension"` | `"auto"` | `--content-type-method` | `content-type-method` | `content_type_method` | Which detector resolves a value: `"auto"` tries `magika`, falling back to a filename-extension guess when `magika` isn't installed or its result is inconclusive; `"magika"` behaves identically per-file but raises immediately if the package isn't installed at all; `"extension"` skips `magika` entirely. |
+| `detector` | `"auto"` \| `"magika"` \| `"extension"` | `"auto"` | `--content-type-detector` | `content-type-detector` | `content_type_detector` | Which detector resolves a value: `"auto"` tries `magika`, falling back to a filename-extension guess when `magika` isn't installed or its result is inconclusive; `"magika"` behaves identically per-file but raises immediately if the package isn't installed at all; `"extension"` skips `magika` entirely. |
 
 **Invalid values / fallback behaviour:** a non-boolean `enabled`, or a
-`method` outside the three listed, is `config-invalid`. `method = "magika"`
+`detector` outside the three listed, is `config-invalid`. The earlier key
+`method` is no longer read (an unknown key: its warning names `detector`). `detector = "magika"`
 with the `magika` package not installed raises `ImportError` (coded
 `library-missing`, naming `pitloom[content-type]`; `library-unusable` when it
 is installed but fails to import) at
@@ -60,7 +61,7 @@ own `PitloomConfig`.
 ```toml
 [tool.pitloom.content-type]
 enabled = true
-method = "auto"
+detector = "auto"
 
 [[tool.pitloom.content-type.override]]
 pattern = "*.woff2"
@@ -92,7 +93,7 @@ key) since it's expected to grow more fragment-related settings.
 | Key | Type | Default | Meaning |
 | :-- | :--- | :------ | :------ |
 | `path` | string | *(required)* | Path to the fragment file, relative to the directory of the file that sets it (the project directory for its own `pyproject.toml`). |
-| `role` | string | `null` | Free-form, unvalidated label for what *part* this fragment plays in a pipeline (e.g. `input_dataset`, `output_dataset`, `ai_model`, `software_package`, `source`, `training_script`, `data_cleaning_script`, `post_processing_script`, `guardrail_safety_function`) -- not enforced, and not read by the merge itself yet; informational only, shown by `loom fragment list`. |
+| `describes` | string | `null` | Free-form, unvalidated label for what *part* this fragment plays in a pipeline (e.g. `input_dataset`, `output_dataset`, `ai_model`, `software_package`, `source`, `training_script`, `data_cleaning_script`, `post_processing_script`, `guardrail_safety_function`) -- not enforced, and not read by the merge itself yet; informational only, shown by `loom fragment list`. The earlier key `role` is no longer read (an unknown key: its warning names `describes`). |
 | `description` | string | `null` | Human-readable description of what the fragment covers. |
 | `required` | boolean | `false` | If `true`, a missing, unreadable or unmergeable fragment fails the build (`FragmentMergeError`, code `fragment-missing`) instead of the default warn-and-skip. |
 | `sha256` | string | `null` | Expected SHA-256 hex digest of the fragment file: 64 hex digits, in either case. Anything else is a `config-invalid` error. Currently checked for display only by `loom fragment list` -- not yet enforced before merge (planned: `loom fragment sign`). |
@@ -102,7 +103,7 @@ key) since it's expected to grow more fragment-related settings.
 [tool.pitloom.fragment]
 files = [
     "fragments/legacy.spdx3.json",
-    { path = "fragments/model.spdx3.json", role = "ai_model", required = true, sha256 = "a3f1..." },
+    { path = "fragments/model.spdx3.json", describes = "ai_model", required = true, sha256 = "a3f1..." },
 ]
 ```
 
@@ -173,7 +174,7 @@ changes in the generated SBOM's Annotations.
 | Key | Type | Default | CLI flag | Action input | API param | Meaning |
 | :-- | :--- | :------ | :------- | :------------ | :-------- | :------ |
 | `format` | `"annotation"` \| `"comment"` \| `"both"` | `"both"` | -- | -- | -- | How metadata provenance is recorded: SPDX Core `Annotation` elements, legacy `Element.comment` strings, or both. |
-| `schema` | string | `"pitloom/1"` | -- | -- | -- | Which statement schema encodes provenance Annotations. |
+| `schema` | string | `"pitloom/2"` | -- | -- | -- | Which statement schema encodes provenance Annotations. |
 | `detail` | `"minimal"` \| `"full"` | `"minimal"` | -- | -- | -- | `"minimal"` emits a field-source Annotation only when the source adds signal the native value can't convey; `"full"` emits the per-field source map for every field. |
 | `preserve-source-metadata` | `"auto"` \| `"always"` \| `"never"` | `"auto"` | -- | -- | -- | Whether to embed an artefact's verbatim original metadata blob. `"auto"` does so only when the artefact isn't shipped with the distribution (and so can't be re-extracted later). |
 | `max-source-metadata-bytes` | `0` or an integer >= 8 | `0` | `--max-source-metadata-bytes` | `max-source-metadata-bytes` | `max_source_metadata_bytes` | Byte budget for the serialised artifact-metadata `Annotation.statement`. `0` means unlimited. When exceeded, the largest metadata entries are dropped first and the result is marked `truncated`/`truncatedKeys`/`truncatedKeyCount`/`maxMetadataBytes` -- see [Metadata provenance](metadata-provenance-artifact-metadata.md#size-bounded-preservation). Unlike its siblings above, this one has a CLI flag, an Action input and an API parameter (`generate()`, `generate_*_sbom()`; `ConfigOverrides` for `embed_wheel_sbom()`): a byte cap is an operational knob someone may want to override per-run without editing `pyproject.toml`. |
@@ -181,7 +182,7 @@ changes in the generated SBOM's Annotations.
 **Invalid values / fallback behaviour:** a non-string value, or a
 `format`/`detail`/`preserve-source-metadata` outside its listed set,
 is `config-invalid`, and so is an unknown `schema` id (`must be one of
-pitloom/1`), when the config is read. `max-source-metadata-bytes`: only `0` (unlimited) or
+pitloom/2`), when the config is read; `pitloom/1` is refused. `max-source-metadata-bytes`: only `0` (unlimited) or
 at least 8 bytes -- the smallest JSON object it could ever hold -- is
 valid. A non-integer, a `bool`, a negative value or 1 to 7 is an error,
 never "unlimited": at config-read time, on `--max-source-metadata-bytes`

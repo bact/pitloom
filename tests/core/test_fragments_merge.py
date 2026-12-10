@@ -285,13 +285,14 @@ def test_unification_annotation_records_sha256_merge() -> None:
             a
             for a in graph
             if a.get("type") == "Annotation"
-            and "provenance/unification/1" in a.get("statement", "")
+            and "provenance/unification/2" in a.get("statement", "")
         ]
         assert len(unification) == 1
         statement = json.loads(unification[0]["statement"])
         assert statement["criterion"] == "sha256"
         assert statement["unified"] == ["https://frag/doc#File-99"]
-        assert statement["fragments"] == ["frag.spdx3.json"]
+        assert statement["fragment"] == ["frag.spdx3.json"]
+        assert "fragments" not in statement
 
 
 def test_merge_fragments_populates_spdx_document_imports(tmp_path: Path) -> None:

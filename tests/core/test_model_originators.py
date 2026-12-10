@@ -12,7 +12,7 @@ See also: :mod:`tests.core.test_model_parameters` (the sibling for the count).
 
 from __future__ import annotations
 
-import time
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -25,6 +25,11 @@ from pitloom.core.model_originators import (
     originator_names,
     originator_names_cut,
 )
+from tests._linear_time import assert_linear_time
+
+#: The time a run takes depends on the operating system's clock and
+#: scheduler (tests/_linear_time.py): run on every OS.
+pytestmark = pytest.mark.platform
 
 
 @pytest.mark.parametrize(
@@ -97,20 +102,32 @@ def test_a_string_of_millions_of_commas_is_not_listed() -> None:
     assert originator_names("," * 10**6 + "x", comma_list=True) == ["x"]
 
 
+#: The short size the comma test grows to; a read too fast to time even
+#: there (``floor_ok``: the repeats stop at the parts cap, the blank run is
+#: one ``str.strip``) is checked only for the run at sixteen times taking
+#: under 320 ms (tests/_linear_time.py).
 @pytest.mark.parametrize(
-    ("text", "names"),
+    ("make", "names", "short", "floor_ok"),
     [
-        ("," * 10**7, []),
-        ("a," * 10**7, ["a"]),  # repeats never reach the distinct-name stop
-        (" ," * 10**7, []),
-        (" " * 10**7 + ",x", ["x"]),  # a long blank run is not re-scanned
+        (lambda n: "," * n, [], 2_000_000, False),
+        # never reaches the distinct-name stop
+        (lambda n: "a," * (n // 2), ["a"], 200_000, True),
+        (lambda n: " ," * (n // 2), [], 200_000, True),
+        # a long blank run is not re-scanned
+        (lambda n: " " * n + ",x", ["x"], 200_000, True),
     ],
     ids=["commas", "repeats", "blank-parts", "blank-run"],
 )
-def test_hostile_comma_lists_are_read_quickly(text: str, names: list[str]) -> None:
-    start = time.monotonic()
-    assert originator_names(text, comma_list=True) == names
-    assert time.monotonic() - start < 5  # generous: about 0.1 s
+def test_hostile_comma_lists_are_read_quickly(
+    make: Callable[[int], str], names: list[str], short: int, floor_ok: bool
+) -> None:
+    """Sixteen times the text takes about sixteen times as long (a quadratic
+    read: 256): the ratio, not a wall-clock bound (tests/_linear_time.py)."""
+
+    def read(text: str) -> None:
+        assert originator_names(text, comma_list=True) == names
+
+    assert_linear_time(read, make, short, floor_ok=floor_ok)
 
 
 @pytest.mark.parametrize(

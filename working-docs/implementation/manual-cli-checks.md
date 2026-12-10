@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-09
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,7 +24,12 @@ never the repo tree, for generated output.
 
 The full run takes minutes; pytest already runs a slice of it in CI
 (`tests/scripts/test_manual_cli_checks.py`: `M/completeness`, check 1,
-`B7` and the `M/project/debug/*` cells). So:
+`B7` and the `M/project/debug/*` cells). No CI workflow runs the other
+checks, so a change that breaks one goes unseen until someone runs them.
+The runner makes `PYTHONPATH` absolute for its child processes
+(`_harness.child_env()`); pytest gives no such help (see
+[testing-and-review-policy.md](testing-and-review-policy.md#local-parallelism)).
+So:
 
 - Docs-, tests- or `working-docs/`-only change: skip.
 - Gate A (see
@@ -131,9 +136,18 @@ diff <(files /tmp/embedded.json) <(files /tmp/standalone.json)
 ```
 
 For a project that ships a model (flat layout), also compare the
-`ai_AIPackage` elements with `spdxId` removed: they must be equal (the
-model found in the project directory and the one found in the wheel), and
-neither SBOM has a `hasDataFile` by default.
+`ai_AIPackage` elements with `spdxId` removed (the model found in the
+project directory and the one found in the wheel), and neither SBOM has a
+`hasDataFile` by default. The two routes read different sources, so their
+provenance differs, and only there: the wheel route names the model by its
+member path (`Source: demo/tiny.safetensors`) with the wheel as
+`Container`; the project route by its file name (`Source:
+tiny.safetensors`), with no `Container`. With the provenance lines taken
+out of `comment` the elements are equal, and each pair of entries for one
+field is equal in every other part (Kind, Location, Asserter, Method,
+Technique, Basis, Tool). The script's comparison is
+`scripts/manual_cli_checks/_model_routes.py`; a pytest makes the same
+comparison on a hand-made wheel (`tests/assemble/test_model_route_provenance.py`).
 
 **4. Round trip: embed -> verify -> validate**
 
@@ -217,12 +231,12 @@ project directory, an sdist archive, or a vendored fixture via
 
 **11. A setting reaches the assembler on `project` and `embed-wheel`**: a byte-for-byte
 diff cannot see a setting that changes no bytes in an offline fixture
-(with `--content-type` off, `--content-type-method` only decides whether
+(with `--content-type` off, `--content-type-detector` only decides whether
 a dependency's remote authors file is fetched), so count the fetch instead. Put a fake
 `fakedep-1.0.dist-info` (author `and others (see AUTHORS.txt)`, a GitHub
 `Project-URL`) on `PYTHONPATH`, declare `fakedep==1.0`, and run
 `loom project` and `loom embed-wheel --project-dir` with
-`--content-type-method auto` and `extension` behind the socket guard: `auto`
+`--content-type-detector auto` and `extension` behind the socket guard: `auto`
 must show one more blocked connection than `extension` on each surface
 (automated as check 11; found `embed-wheel` ignoring the flag). The
 argument-level counterpart is `tests/assemble/test_embed_build_seam.py`,

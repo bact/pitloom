@@ -29,8 +29,8 @@ import functools
 import hashlib
 import logging
 import re
-from collections.abc import Sequence
-from typing import NamedTuple
+from collections.abc import Callable, Sequence
+from typing import NamedTuple, TypeVar
 
 from licenseid import DatabaseNotReadyError, Detection, LicenseDetector
 
@@ -58,6 +58,8 @@ from pitloom.messages.licences import (
 )
 
 _logger = logging.getLogger(__name__)
+
+_Answer = TypeVar("_Answer")
 
 __all__ = [
     "LicenseTextReading",
@@ -138,6 +140,30 @@ def _detector(*, declared: bool = False) -> LicenseDetector | None:
         reraise_internal(exc)
         _database_unusable(exc, declared=declared)
         return None
+
+
+def _ask_detector(
+    ask: Callable[[LicenseDetector], _Answer], *, declared: bool = False
+) -> _Answer | None:
+    """What *ask* reads with the shared detector, or ``None`` when the
+    database cannot be used (:func:`_detector`, *declared* as there) or the
+    reading fails: a database that fails after the detector was built
+    (deleted, truncated, corrupted: LicenseID raises
+    :class:`licenseid.DatabaseNotReadyError` for any failed read) is said
+    as an unusable one (:func:`_database_unusable`); any other failure is
+    a ``DEBUG`` line."""
+    detector = _detector(declared=declared)
+    if detector is None:
+        return None
+    try:
+        return ask(detector)
+    except DatabaseNotReadyError as exc:
+        _database_unusable(exc, declared=declared)
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
+        reraise_internal(exc)
+        _logger.debug("licenseid detection failed: %s", exc)
+    return None
 
 
 _MIN_LICENSE_TEXT_LENGTH = 100
@@ -404,11 +430,8 @@ def read_license_text(
     # the database is looked up, so a short label never reports one missing.
     if len(text.strip()) < _MIN_LICENSE_TEXT_LENGTH:
         return _NO_READING
-    declared = bool(stated and stated.strip())
-    detector = _detector(declared=declared)
-    if detector is None:
-        return _NO_READING
-    try:
+
+    def read(detector: LicenseDetector) -> LicenseTextReading:
         with relay_licenseid_warnings():
             results = detector.detect(text)
         several = _several_licences(detector, text, results, threshold)
@@ -418,15 +441,9 @@ def read_license_text(
         return LicenseTextReading(
             decision.expression, notice=decision.notice, rule=decision.rule
         )
-    # The database failed after the detector was built (deleted, truncated,
-    # corrupted): LicenseID raises this for any failed read.
-    except DatabaseNotReadyError as exc:
-        _database_unusable(exc, declared=declared)
-    # pylint: disable-next=broad-exception-caught
-    except Exception as exc:
-        reraise_internal(exc)
-        _logger.debug("licenseid detection failed: %s", exc)
-    return _NO_READING
+
+    reading = _ask_detector(read, declared=bool(stated and stated.strip()))
+    return _NO_READING if reading is None else reading
 
 
 def detect_license_from_text(

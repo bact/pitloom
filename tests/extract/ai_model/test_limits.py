@@ -19,9 +19,11 @@ from typing import Any
 import pytest
 
 from pitloom.core.ai_metadata import (
-    MAX_MODEL_NAME_CHARS,
     AiModelFormatInfo,
     AiModelMetadata,
+)
+from pitloom.core.model_name_cap import (
+    MAX_MODEL_NAME_CHARS,
 )
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY as ORIGINATORS_KEY
 from pitloom.core.model_originators import SUPPLIER_PROVENANCE_KEY as SUPPLIER_KEY
@@ -87,17 +89,19 @@ def test_nothing_is_cut_within_the_cap() -> None:
 
 def test_provenance_follows_its_own_field_and_dotted_entry_names() -> None:
     """One map is capped and another is not; keys contain dots, as
-    ``modelspec.title`` does: a field's provenance is cut by its own map."""
+    ``modelspec.title`` does: a field's provenance is cut by its own map,
+    keyed ``property.`` as a model reader writes it or by the field's own
+    name (``hyperparameters.``, as the Hub route does)."""
     meta = AiModelMetadata()
     meta.properties = {f"modelspec.k{i}": "v" for i in range(MAX_MODEL_ENTRIES + 1)}
     meta.hyperparameters = {"a.b": 1}
-    meta.provenance = {f"properties.{key}": "p" for key in meta.properties}
+    meta.provenance = {f"property.{key}": "p" for key in meta.properties}
     meta.provenance["hyperparameters.a.b"] = "h"  # a map within the cap
     meta.provenance["name"] = "n"  # no entry: a plain field
     assert cap_entries(meta) == ["properties"]
     assert meta.raw_metadata_dropped == 0  # only raw_metadata counts
-    assert f"properties.modelspec.k{MAX_MODEL_ENTRIES}" not in meta.provenance
-    assert "properties.modelspec.k0" in meta.provenance
+    assert f"property.modelspec.k{MAX_MODEL_ENTRIES}" not in meta.provenance
+    assert "property.modelspec.k0" in meta.provenance
     assert (meta.provenance["hyperparameters.a.b"], meta.provenance["name"]) == (
         "h",
         "n",
