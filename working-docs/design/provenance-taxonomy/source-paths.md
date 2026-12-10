@@ -297,11 +297,11 @@ Measured before and after (base `source-path-project-relative`):
 - The NFD-named input: every `spdxId`, element `name` and PURL the same;
   the registry file byte-identical (its keys were NFC already:
   `src/pk/caf\u00e9.gguf`); only `comment` and `statement` differ.
-- Found, not changed here (identity): a file's element `name`
-  (`pk/cafe\u0301.py`), the model's `name` when it is the file's stem and
-  its PURL (`pkg:generic/cafe%CC%81.gguf`) hold the name as listed, NOT
-  NFC. `source_names` of a file that is not there gives the typed text as
-  `Listed` (no directory lists it); no wired writer names a missing file.
+- Found then: a file's element `name`, the model's `name` when it is the
+  file's stem and its PURL held the name as listed, NOT NFC: see "Ruled:
+  an element's name is NFC" below. `source_names` of a file that is not
+  there gives the typed text as `Listed` (no directory lists it); no
+  wired writer names a missing file.
 
 Not wired, and why:
 
@@ -318,6 +318,58 @@ decomposed in one and composed in the other (RAN before and after, the
 same): one `ai_AIPackage`, one `software_File`, no conflict record; the
 merge goes by content and registry key, not by the form of a label
 (`tests/extract/test_model_listed.py`).
+
+## Ruled: an element's name is NFC (2026-12-10)
+
+On the finding above the owner ruled: "Used NFC". The coordinator's
+READING of those words (a reading, not the owner's text): an element
+`name` and a PURL built from the name of a file on disk are NFC too.
+`Listed` keeps the disk spelling in provenance, so nothing is lost.
+
+One shared step: `pitloom.core.path_below.nfc`, the function the registry
+key (`id_registry.keys`) and `source_names` now call too.
+
+Inventory (RAN, a file stored `cafe\u0301.*`; "id" = does a generated
+`spdxId` hold the text):
+
+| Place | Before | After | id |
+| --- | --- | --- | --- |
+| `software_File.name` of a project file (`_document_files.py`, `ProjectFile.element_name`, set for `on_disk` files by the scan in `core/_models_wheel.py`) | `pk/cafe\u0301.py` | `pk/caf\u00e9.py` | no (`File-N`) |
+| `software_File.name` of a directory above it (`_ensure_directory_chain`) | `pk/dcafe\u0301` | `pk/dcaf\u00e9` | no |
+| model file's `pkg:generic` PURL (`_ai_package._model_purl`) | `cafe%CC%81.gguf` | `caf%C3%A9.gguf` | no |
+| model `name` from the file's stem (`AiModelMetadata.resolve_name`) | `cafe\u0301` | STOPPED, unchanged | YES |
+| dataset `name` from a card's directory (`dataset/card.py`, `directory.name`, as typed) | as typed | STOPPED, unchanged | YES (`loom`) |
+| `loom` file element outside the registry root (`_loom_dataset._file_name`) | the name given | STOPPED, unchanged | YES |
+| `loom` file element inside the root | the path key, NFC already | same | no |
+
+Measured: ASCII- and NFC-named inputs byte-identical (projects and models,
+with and without a registry; the registry files too). The NFD-named
+input: every `spdxId` the same, the registry file byte-identical; only
+`name` and `software_packageUrl` differ.
+
+STOPPED, for the owner (no pick): a model with no name of its own is
+named by its file's stem, and that text is in the document's namespace
+and in every `spdxId` of a model SBOM
+(`https://spdx.org/spdxdocs/cafe\u0301-<uuid>#AIPackage-cafe\u0301-1`,
+RAN with `safetensors/marian-tiny-random.safetensors` stored under that
+name). NFC there moves every id of such an SBOM made without a registry.
+The same holds for a `loom` document named after a dataset or a file.
+Either the ids move once (NFD-named inputs only), or the id keeps the
+listed text while the name is NFC.
+
+An archive member (wheel, sdist): `archive_member_names` normalises the
+member's path (separators, `.` parts), not its Unicode form; the name is
+written as the archive states it. Not changed (`on_disk` is false).
+
+**Open item: two files of one directory whose names differ only in
+form** (`cafe\u0301.txt` and `caf\u00e9.txt`; possible on Linux, not on
+APFS). Both keep their element; the two elements now have ONE name
+(`pk/caf\u00e9.txt`), as their registry key already was one (both
+skipped, `registry-key-ambiguous`). Nothing fails and none is dropped
+(`tests/assemble/test_file_element_names.py`: at the document builder on
+every OS, through the scan where the file system holds both: not run on
+this macOS machine). A claim's `Listed` tells them apart; the element's
+`name` does not. No rule made.
 
 ## Not built (later steps)
 

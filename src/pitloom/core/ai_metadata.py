@@ -228,8 +228,8 @@ def source_metadata(
     return SourceMetadata(raw_metadata=metadata, raw_metadata_types=value_types)
 
 
-# pylint: disable-next=too-many-instance-attributes
 @dataclass
+# pylint: disable-next=too-many-instance-attributes
 class AiModelFormatInfo:
     """Physical model file and format/framework metadata: *how* the model is
     stored on disk, rather than what the model does."""

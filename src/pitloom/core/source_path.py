@@ -20,12 +20,11 @@ project-relative path the caller already holds).
 from __future__ import annotations
 
 import os
-import unicodedata
 from pathlib import PurePath
 from typing import NamedTuple
 
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.path_below import anchored, below_root, on_disk_parts
+from pitloom.core.path_below import anchored, below_root, nfc, on_disk_parts
 
 __all__ = [
     "SourceNames",
@@ -52,14 +51,6 @@ def single_file_root() -> PurePath | None:
         return None
 
 
-def _nfc(text: str) -> str:
-    """The text of a ``Source`` for the path *text*: in Unicode
-    normalisation form C, as an ID registry path key is, so one file has
-    one name on every file system. A lone surrogate (an undecodable byte
-    of a name) stays as it is."""
-    return unicodedata.normalize("NFC", text)
-
-
 def _last_part(path: PurePath) -> str:
     """The file name of *path* (``..`` already collapsed), or
     :data:`NAMELESS` when it has none (a root) or only a parent step."""
@@ -77,7 +68,7 @@ class SourceNames(NamedTuple):
 
 
 def _names(listed: str) -> SourceNames:
-    label = _nfc(listed)
+    label = nfc(listed)
     return SourceNames(label, None if listed == label else listed)
 
 
@@ -135,7 +126,7 @@ def label_names(
     listed form of its own."""
     if label.isascii():
         return SourceNames(label)
-    composed = _nfc(label)
+    composed = nfc(label)
     names = source_names(path, root)
     return SourceNames(composed, names.listed if names.label == composed else None)
 

@@ -6,7 +6,7 @@
 """The claim of a version read from a project file whose name is stored
 decomposed: ``Source`` in NFC, ``Listed`` as its directory lists it, in
 the comment line and in the JSON record; a composed or an ASCII name has
-no ``Listed``; a file's own element keeps its name.
+no ``Listed``; the file's own element is named in NFC too.
 
 See also: tests/extract/test_model_listed.py (a model file),
 tests/core/test_source_path.py (``label_names``).
@@ -80,8 +80,8 @@ def test_a_decomposed_name_is_written_composed_with_its_listed_form(
     assert record["listed"] == f"src/pk/{_NFD}"
     assert f"Source: src/pk/{_NFC} | " in line
     assert f" | Listed: src/pk/{_NFD} | " in line
-    # The file's own element is named as before: as its directory lists it.
-    assert f"pk/{_NFD}" in names and f"pk/{_NFC}" not in names
+    # The file's own element is named in NFC, as its registry key is.
+    assert f"pk/{_NFC}" in names and f"pk/{_NFD}" not in names
 
 
 @pytest.mark.parametrize("name", [_NFC, "plain.py"], ids=["composed", "ascii"])

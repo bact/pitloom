@@ -12,6 +12,7 @@ that re-exports :func:`_add_package_files`;
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib.metadata import PackageNotFoundError
@@ -29,6 +30,7 @@ from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.lfs_pointer import LfsPointer, pointer_entry
 from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.core.path_below import nfc
 from pitloom.core.project import ProjectFile, project_relative_or_fallback
 from pitloom.core.provenance import (
     ProvenanceConfig,
@@ -297,6 +299,7 @@ def _ensure_directory_chain(
     dir_spdx_ids: dict[str, str],
     dir_hits: dict[str, str],
     ctx: _FileAssemblyContext,
+    name_of: Callable[[str], str] = str,
 ) -> None:
     """Ensure a ``software_File``(directory) element and ``contains``
     relationship exist for every not-yet-seen directory in *parent_paths*
@@ -315,7 +318,7 @@ def _ensure_directory_chain(
         directory_file = spdx3.software_File(
             spdxId=dir_hits.get(directory_name)
             or generate_spdx_id("File", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid),
-            name=directory_name,
+            name=name_of(directory_name),
             creationInfo=ctx.spdx_ci,
         )
         directory_file.software_fileKind = spdx3.software_FileKindType.directory
@@ -381,13 +384,14 @@ def _add_package_files(
         dist_path = Path(package_file.distribution_path)
         parent_paths = [p for p in list(dist_path.parents)[::-1] if p.name]
 
-        _ensure_directory_chain(parent_paths, dir_spdx_ids, dir_hits, ctx)
+        name_of = nfc if package_file.on_disk else str
+        _ensure_directory_chain(parent_paths, dir_spdx_ids, dir_hits, ctx, name_of)
 
         registered_id = file_hits.get(package_file.distribution_path)
         package_entry = spdx3.software_File(
             spdxId=registered_id
             or generate_spdx_id("File", doc_name=metadata.name, doc_uuid=doc_uuid),
-            name=package_file.distribution_path,
+            name=package_file.element_name,
             creationInfo=spdx_ci,
         )
         package_entry.software_fileKind = spdx3.software_FileKindType.file

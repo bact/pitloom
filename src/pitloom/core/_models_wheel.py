@@ -181,6 +181,7 @@ def _build_project_file_entry(
         physical_path=rel_path,
         distribution_path=distribution_path,
         built=included_file.built,
+        on_disk=not included_file.built,
         **extras,
     )
     if digests is None:

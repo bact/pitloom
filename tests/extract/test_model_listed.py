@@ -6,8 +6,8 @@
 """A model file on disk whose name is stored decomposed: every claim of
 it names it in NFC (``Source``), with the name as its directory lists it
 beside (``Listed``), in the comment line and in the JSON record; a file
-with a composed or an ASCII name has no ``Listed`` at all. The element's
-own name and its PURL are not changed.
+with a composed or an ASCII name has no ``Listed`` at all. The file's
+element name and the model's PURL are NFC too.
 
 See also: tests/core/claim/test_listed.py (the key and its rules),
 tests/core/test_source_path.py (the two names of a path).
@@ -16,17 +16,20 @@ tests/core/test_source_path.py (the two names of a path).
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 import os
 import shutil
 import unicodedata
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 import pytest
 
 from pitloom import generate, generate_merged_sbom, loom
 from pitloom.core import claim as cm
+from pitloom.core.purl import build_generic_purl
 from pitloom.extract._format_only import candidate_outcome, own_source
 from pitloom.extract.scanner_project import local_model_candidate
 
@@ -90,7 +93,9 @@ def _sbom(tmp_path: Path, route: str, name: str) -> str:
 def test_a_decomposed_name_is_written_composed_with_its_listed_form(
     tmp_path: Path, route: str
 ) -> None:
-    model, records, line = _model_parts(_sbom(tmp_path, route, _NFD))
+    sbom = _sbom(tmp_path, route, _NFD)
+    model, records, line = _model_parts(sbom)
+    graph = json.loads(sbom)["@graph"]
     assert _NFD != _NFC and records
     sources = [r for r in records if "source" in r]
     assert sources
@@ -100,8 +105,14 @@ def test_a_decomposed_name_is_written_composed_with_its_listed_form(
         assert unicodedata.normalize("NFC", record["listed"]) == record["source"]
     assert f"Source: {_NFC} | " in line and f" | Listed: {_NFD} | " in line
     assert f"Source: {_NFD}" not in line
-    # Identity is not touched: the PURL holds the name as listed.
-    assert "cafe%CC%81.gguf" in model["software_packageUrl"]
+    # The PURL names the file in NFC too, encoded as the PURL builder does.
+    digest = hashlib.sha256(_MODEL.read_bytes()).hexdigest()
+    purl = model["software_packageUrl"]
+    assert purl == build_generic_purl(_NFC, checksum=f"sha256:{digest}")
+    assert unquote(purl.split("/", 1)[1].split("?")[0]) == _NFC
+    files = [e["name"] for e in graph if e["type"] == "software_File"]
+    if route == "project":  # the file's own element: NFC as well
+        assert f"pk/{_NFC}" in files and f"pk/{_NFD}" not in files
 
 
 @pytest.mark.parametrize("route", ["file", "project"])
@@ -114,6 +125,8 @@ def test_a_name_in_nfc_has_no_listed_form_at_all(
     assert {r["source"] for r in records if "source" in r} == {name}
     assert not any("listed" in record for record in records)
     assert "Listed" not in line and '\\"listed\\"' not in sbom
+    model = _model_parts(sbom)[0]
+    assert unquote(model["software_packageUrl"]).startswith(f"pkg:generic/{name}?")
 
 
 def test_a_source_outcome_names_the_file_the_same_way(tmp_path: Path) -> None:

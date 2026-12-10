@@ -27,7 +27,7 @@ import pytest
 from pitloom._loom_caller import cwd_relative_label
 from pitloom.core import file_identity
 from pitloom.core import source_path as sp
-from pitloom.core.path_below import below
+from pitloom.core.path_below import below, nfc
 from pitloom.core.source_path import (
     label_names,
     single_file_names,
@@ -172,7 +172,7 @@ def test_the_text_is_nfc_and_agrees_with_the_registry_key(root: Path) -> None:
     listed = next(n for n in os.listdir(root) if n != "src")
     if listed != _NFD:  # the file system stored another form: text level
         # pylint: disable-next=protected-access
-        assert sp._nfc(_NFD) == _NFC
+        assert nfc(_NFD) == _NFC
     assert _NFD != _NFC
     registry = make_registry(project_root=root)
     for typed in (_NFD, _NFC, listed):
