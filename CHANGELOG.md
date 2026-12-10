@@ -102,7 +102,7 @@ and this project adheres to
 - A model file on disk and a version's project file are named in NFC in `Source`,
   the listed name beside it as `Listed` when it differs; a disk file's element
   name, a model file's PURL and a name or id made from a disk name are NFC too:
-  ids for a name stored decomposed change once ([#NNN])
+  ids for a name stored decomposed change once ([#744])
 
 ### Fixed
 
@@ -146,6 +146,7 @@ and this project adheres to
 [#736]: https://github.com/bact/pitloom/pull/736
 [#739]: https://github.com/bact/pitloom/pull/739
 [#740]: https://github.com/bact/pitloom/pull/740
+[#744]: https://github.com/bact/pitloom/pull/744
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
