@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -111,9 +111,8 @@ review before each release tag. See
   here, for later: a local cache of the stated id and the licence files by
   package and version, so that network access for dependencies can be
   managed.
-- [ ] **Pre-existing bugs from the 0.25.2 review**: a held id renumbered
-  for a name with a control, a Hub `.whl` URL taken for a wheel, a `.pyw`
-  coding cookie, `loom enrich a/..` quoting an absolute path; in
+- [ ] **Open findings of the 0.25.0 and 0.25.2 pre-release reviews**: 0.25.2's
+  pre-existing bugs and 0.25.0's deferred findings, in
   [known-bugs.md](known-bugs.md) ("Found in review rounds").
 - [ ] **Escape statements a fragment brings**: a merge escapes an
   `Annotation`'s `creationInfo` only, so a fragment's `conflict/1` and
@@ -198,11 +197,6 @@ merged (now in roadmap-completed.md). Each item is its own PR; the order
 and counts are in
 [message-catalogue-migration-plan.md](message-catalogue-migration-plan.md).
 
-- [ ] **Pre-release review 0.25.0**: its fixes for 0.25.0 are merged
-  (#559 to #562, and the bump); the
-  next-release items (CLI paths as typed, `-v` sources, hook inert keys,
-  Action glob count, spdx3-validate blank nodes, ...) are listed there. See
-  [pre-release-review-0.25.0.md](../implementation/pre-release-review-0.25.0.md#next-release).
 - [ ] **LLMSC 2027 paper camera-ready** (user, 2026-11-23): the submitted
   paper reports Pitloom 0.24.0; keep its structure, update only the data.
   Re-run its observations on the current release (0.25.2, LicenseID
@@ -229,8 +223,7 @@ and counts are in
   a revision (`/tree/<rev>`, `/blob/<rev>/<file>`, `/commit/<sha>`) is read
   at the default branch and warned of (`hub-revision-unpinned/url`, 0.25.1);
   read it at that revision instead (`model_info(revision=)` and the file
-  downloads), then drop the warning. See
-  [pre-release-review-0.25.0.md](../implementation/pre-release-review-0.25.0.md#next-release).
+  downloads), then drop the warning.
   Step 6, PR 6.3, only records the revision asked for (the run record's
   `asked`, Q9).
 - [ ] **The hook accepts an `sbom-basename` that cannot be a file on Windows**
