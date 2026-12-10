@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-24
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -302,3 +302,42 @@ that hides or causes the failure it is meant to catch.
 - **Mark only the tests that touch files `platform`, not a whole slow
   module.** Marking `test_license_detection_corpus.py` added 41 tests of about
   1 s each to every Windows and macOS PR leg; #563 narrowed it to the Hub test.
+
+## From the credential-detector timing fix (2026-12)
+
+- **A ratio check at small sizes passes a step that turns super-linear above
+  them.** `find_url_credentials(..., embedded=True)` compared, per hit, two
+  equal views as long as the text (a C `memcmp`, in a `dict` lookup and a
+  dataclass `__eq__`): `"https://h/x?" + "token=a&" * (n // 8)` took
+  0.14 / 0.85 / 6.8 s at 64 KiB / 256 KiB / 1 MiB and over 40 s at 4 MiB
+  (1.5 s at 1 MiB without `embedded`). `tests/_linear_time.py` sized the
+  short text by the clock to about 4 KiB, where that part was under a quarter
+  of the linear part, so the ratio stayed under 64. A check that must see a
+  fast quadratic part starts larger (`first=`) and, for a compare of equal
+  strings, uses four-byte characters: at 64 KiB the base gave a ratio of 131
+  or ran out of the budget. A Python call over the whole text per decoded
+  value (the masker: 9.2 s at 16 KiB, 149 s at 64 KiB) showed at 1 KiB
+  already (ratio 250). With that fixed, a search of the text per distinct
+  decoded value or token (`in`, C: 13.9 to 14.8 s and 1.8 s at 1 MiB)
+  passed at a few KiB too and showed from 64 KiB.
+- **A fix for time can trade it for memory on the same input.** One
+  Aho-Corasick pass over a trie of every view (a `dict` entry per
+  character) took about 210 traced bytes per view character: 225 MB at
+  1 MiB and 903 MB at 4 MiB on `"urn:x:" + "https://u<i>:p@h/<200 b>:"
+  * k`, against 7.5 MB and 30 MB before. A view sliced from the text is in
+  it by construction, so the hit now says so and only the views a decode
+  or a dropped character made are searched, in a trie of flat arrays:
+  7.6 MB and 30.4 MB; the same time as before at 64 KiB (0.03 s). A
+  `tracemalloc` peak per character of the text guards it.
+- **Known, accepted: memory on an all-decoded input.** When every view is
+  one a decode made (`"https://h/?" + "a=https:%2F%2Fu<i>:p@h%2F" +
+  "%252525252541" * 15 + "&"` repeated), each is searched for, and the
+  detector's traced peak is linear at about 54 bytes per text character:
+  54.2 MB at 1 MiB, 217 MB at 4 MiB (82.6 MB and 332 MB before the trie
+  kept only one depth's build state). About 17 MB at 1 MiB are the hits and
+  decoded views, the rest the trie (about 15 bytes per state, 2.4 million
+  states). `test_url_masking_views.py` bounds it at 80 bytes per character.
+  The paths that reach the scan with an identifier: a merged fragment has
+  no size cap; a wheel's `METADATA` is capped at 16 MiB.
+  Open item, for a later decision: a size cap on text given to the
+  credential scan.

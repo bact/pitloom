@@ -17,7 +17,12 @@ from collections.abc import Callable
 import pytest
 
 from pitloom.core.url_masking import masked_given_path
-from tests._linear_time import RATIO_BOUND, assert_linear_time, settled_ratio
+from tests._linear_time import (
+    FACTOR,
+    RATIO_BOUND,
+    assert_linear_time,
+    settled_ratio,
+)
 
 #: Each adversarial text, of about *n* characters.
 _ADVERSARIAL: dict[str, Callable[[int], str]] = {
@@ -100,28 +105,41 @@ _ADVERSARIAL: dict[str, Callable[[int], str]] = {
 @pytest.mark.parametrize(
     ("ratios", "passes"),
     [
-        ([65.0, 16.0], True),
-        ([65.0, 70.0, 16.0], True),
-        ([256.0, 16.0], False),
-        ([65.0, 70.0, 72.0, 16.0], False),
+        ([RATIO_BOUND + 1, 64.0], True),
+        ([RATIO_BOUND + 1, RATIO_BOUND + 6, 64.0], True),
+        ([FACTOR * FACTOR, 64.0], False),
+        ([RATIO_BOUND + 1, RATIO_BOUND + 6, RATIO_BOUND + 8, 64.0], False),
     ],
     ids=["noisy-once", "noisy-twice", "quadratic", "past-the-tries"],
 )
 def test_a_noisy_ratio_is_measured_again_but_a_quadratic_one_fails(
     ratios: list[float], passes: bool
 ) -> None:
-    """One slow run on a shared runner (65 against a bound of 64) must not
+    """One slow run on a shared runner (just over the bound) must not
     fail the linear-time test, three tries over the bound still do, and a
     quadratic ratio fails without a further try."""
     queue = iter(ratios)
     assert (settled_ratio(lambda: next(queue)) < RATIO_BOUND) is passes
 
 
+#: The first short size of each shape, a sixteenth of 400k characters
+#: unless named here: the run of header names grows in steps of four from
+#: 8k, so it is timed at about 128k on a runner four times slower than a
+#: 2026 laptop, not 400k (51.8 s for its test there).
+_FIRST = {"header-name-run": 8_000}
+
+
 @pytest.mark.parametrize("line", [False, True], ids=["path", "line"])
 @pytest.mark.parametrize("shape", sorted(_ADVERSARIAL))
 def test_a_given_path_is_masked_in_linear_time(shape: str, line: bool) -> None:
-    """Masking an adversarial text sixteen times as long takes about sixteen
-    times as long (a quadratic masker: 256). The ratio, not a wall-clock
-    bound (tests/_linear_time.py)."""
+    """Masking an adversarial text 64 times as long (16 near the size cap)
+    takes about as many times as long, never the factor squared (a
+    quadratic masker). The ratio, not a wall-clock bound
+    (tests/_linear_time.py)."""
     make = _ADVERSARIAL[shape]
-    assert_linear_time(lambda text: masked_given_path(text, line=line), make, 400_000)
+    assert_linear_time(
+        lambda text: masked_given_path(text, line=line),
+        make,
+        400_000,
+        first=_FIRST.get(shape),
+    )

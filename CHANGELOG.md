@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -121,6 +121,8 @@ and this project adheres to
 - A credential in a dependency's repository URL is masked in its composed
   attribution text and its provenance ([#739])
 - A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
+- The credential check of an id, registry key, namespace or URL no longer
+  slows quadratically on a value with many secret or encoded parameters ([#741])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -142,6 +144,7 @@ and this project adheres to
 [#736]: https://github.com/bact/pitloom/pull/736
 [#739]: https://github.com/bact/pitloom/pull/739
 [#740]: https://github.com/bact/pitloom/pull/740
+[#741]: https://github.com/bact/pitloom/pull/741
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
