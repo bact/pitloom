@@ -47,6 +47,8 @@ _MANIFEST = SourceRef(label="pyproject.toml", kind="manifest", location="license
 _LICENSE = SourceRef(label="LICENSE", kind="package-file")
 _LINKED = SourceRef(label="https://example.org/l", kind="linked-document")
 _MODEL = SourceRef(label="model.gguf", kind="artifact-content")
+# A name in Unicode form NFD: "e" then a combining acute accent.
+_NFD = "cafe\u0301.py"
 # Values outside a closed list, as a parsed fragment can hold them.
 _BAD: dict[str, Any] = {"kind": "website", "change": "renamed"}
 
@@ -250,6 +252,21 @@ BAD_CLAIMS: dict[str, tuple[Claim, dict[str, Any], tuple[str, ...]]] = {
         ORIG,
         {"source": SourceRef(label="m", kind="manifest", location=("k",))},
         ("location-not-several",),
+    ),
+    "listed-same": (
+        ORIG,
+        {"source": SourceRef(label="a.py", kind="manifest", listed="a.py")},
+        ("listed-same-as-source",),
+    ),
+    "listed-other-name": (
+        ORIG,
+        {"source": SourceRef(label="a.py", kind="manifest", listed="b.py")},
+        ("listed-not-of-source",),
+    ),
+    "listed-of-unnormalised-source": (
+        ORIG,
+        {"source": SourceRef(label=_NFD, kind="manifest", listed=_NFD)},
+        ("listed-same-as-source",),
     ),
     "no-source-orig": (ORIG, {"source": None}, ("source-missing",)),
     "no-source-derived": (HASH, {"source": None}, ("source-missing",)),

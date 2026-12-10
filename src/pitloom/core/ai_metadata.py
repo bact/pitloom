@@ -23,7 +23,7 @@ from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
-from pitloom.core.model_name_entry import cut_name_entry, stem_name_entry
+from pitloom.core.model_name_entry import cut_name_entry, file_name_entry
 from pitloom.core.model_usage import ModelUsage
 from pitloom.core.scalar_text import key_text, scalar_text, scalar_type, text_type
 from pitloom.messages.files import Cap
@@ -229,6 +229,7 @@ def source_metadata(
 
 
 @dataclass
+# pylint: disable-next=too-many-instance-attributes
 class AiModelFormatInfo:
     """Physical model file and format/framework metadata: *how* the model is
     stored on disk, rather than what the model does."""
@@ -239,6 +240,7 @@ class AiModelFormatInfo:
     # it and what holds it (its path there; the wheel's canonical name, the
     # repository's URL). None: the file's name, and no container.
     source_label: str | None = None
+    source_listed: str | None = None  # a file on disk: its name as listed
     container: str | None = None
 
     # Canonical distribution path of the file inside the project
@@ -498,10 +500,8 @@ class AiModelMetadata:
         if not name:
             provenance.pop("name", None)
             return str(self.format_info.model_format), provenance
-        info = self.format_info
         if not self.own_name:
-            label = info.source_label or info.file_name or ""
-            provenance["name"] = stem_name_entry(label, info.container)
+            provenance["name"] = file_name_entry(self.format_info)
         if self.name_cut_length() is not None and "name" in provenance:
             provenance["name"] = cut_name_entry(provenance["name"])
         return name, provenance

@@ -26,6 +26,7 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.path_confine import open_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback
+from pitloom.core.source_path import SourceNames, label_names
 from pitloom.extract._license_detect import decode_text
 from pitloom.messages import emit
 from pitloom.messages.files import (
@@ -129,7 +130,7 @@ def _resolve_cfg_version_file_directive(
     _, text = read_listed_file(project_dir, value, what)
     content = (text or "").strip()
     if content and "\n" not in content and not content.startswith("#"):
-        return content, directive_source(value, "file_directive")
+        return content, directive_source(value, "file_directive", None, project_dir)
     return None, None
 
 
@@ -153,7 +154,8 @@ def resolve_attr_directive(
         _, text = read_listed_file(project_dir, name, what)
         version = _read_version_attr(text, attr_name, name, what) if text else None
         if version:
-            return version, directive_source(name, "attr_directive", attr_name)
+            source = directive_source(name, "attr_directive", attr_name, project_dir)
+            return version, source
     return None, None
 
 
@@ -167,19 +169,44 @@ _VERSION_READS: dict[str, tuple[cm.MethodClass | None, str]] = {
 }
 
 
-def version_file_claim(name: str, method: str, location: str | None = None) -> cm.Claim:
+def project_file_source(
+    label: str, project_dir: Path | None, location: str | None = None
+) -> cm.SourceRef:
+    """The source a claim names the project file *label* by
+    (``package-file``, at *location*): the label in NFC, with the name as
+    its directory lists it when that differs
+    (:func:`pitloom.core.source_path.label_names`); as given when
+    *project_dir* is not known."""
+    names = SourceNames(label)
+    if project_dir is not None:
+        names = label_names(label, project_dir / label, project_dir)
+    return cm.SourceRef(
+        label=names.label,
+        kind=cm.KIND_PACKAGE_FILE,
+        location=location,
+        listed=names.listed,
+    )
+
+
+def version_file_claim(
+    name: str,
+    method: str,
+    location: str | None = None,
+    project_dir: Path | None = None,
+) -> cm.Claim:
     """The claim that the project file *name* states the version at
     *location* (the attribute, ``__version__``; ``None`` for a whole
     file), read by the old *method* (``attr_directive``,
     ``dynamic_extraction``, ``file_directive``). *name* is project-relative
     in POSIX form, or its base name when written absolute
-    (:func:`~pitloom.core.project.project_relative_or_fallback`)."""
+    (:func:`~pitloom.core.project.project_relative_or_fallback`); named as
+    :func:`project_file_source` names a file of *project_dir*."""
     path = Path(name)
     label = project_relative_or_fallback(posixpath.normpath(path.as_posix()), path.name)
     method_class, technique = _VERSION_READS[method]
     return cm.Claim(
         field="version",
-        source=cm.SourceRef(label=label, kind=cm.KIND_PACKAGE_FILE, location=location),
+        source=project_file_source(label, project_dir, location),
         asserter=cm.ORIGINATOR,
         method=method_class,
         technique=technique,
@@ -187,10 +214,15 @@ def version_file_claim(name: str, method: str, location: str | None = None) -> c
     )
 
 
-def directive_source(name: str, method: str, location: str | None = None) -> str:
+def directive_source(
+    name: str,
+    method: str,
+    location: str | None = None,
+    project_dir: Path | None = None,
+) -> str:
     """The provenance of a version read by *method* from the file *name*,
-    inside the project: :func:`version_file_claim` in the claim form."""
-    return claims_entry(version_file_claim(name, method, location))
+    inside *project_dir*: :func:`version_file_claim` in the claim form."""
+    return claims_entry(version_file_claim(name, method, location, project_dir))
 
 
 def _resolve_cfg_version(

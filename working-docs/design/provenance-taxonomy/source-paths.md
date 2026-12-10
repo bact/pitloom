@@ -99,7 +99,8 @@ so `project_relative_or_fallback` never sees `../x` from those routes.
 - A `loom` dataset's element NAME is the `name` the caller gave
   (`loom.add_dataset("/abs/dir")` RAN: `"name": "/private/tmp/.../dsdir"`).
   That is the element's name, not a `Source`; changing it changes
-  identity. Not touched; an owner question if it should change.
+  identity. Only its Unicode form is touched (NFC when it is a path on
+  disk, ruled "A" below); an owner question if the rest should change.
 - `id_registry/keys.py:365`, `extract/_usage_attach.py:53`,
   `enrich/__init__.py:60`, `extract/scanner_project.py:89,136` use
   `project_relative_or_fallback` or `physical_path` as a PATH or a registry
@@ -178,7 +179,8 @@ Tests of today's behaviour say "as built, owner to confirm".
   not depend on where the process runs. `loom model <file>` and
   `generate(<file>)` already write the file name only.
 - **Q2. Unicode form of the text: RULED 2026-12-10, "2A"**, see "Ruled:
-  the text is NFC" below. Ruled beside it, not built: the original form as `Listed`.
+  the text is NFC" below. Ruled beside it: the original form as `Listed` (wired for two
+  writers, see "Wired and not wired").
 - **Q3. An archive member's name.** Today (READ) a per-file `Source` of a
   member is its `physical_path`, the raw stored name
   (`extract/wheel.py:84`, `_document_files.py:157`), while the element's
@@ -195,6 +197,19 @@ Tests of today's behaviour say "as built, owner to confirm".
 - **Q7. Two names that differ only in case** (`README`, `readme`) are one
   file on a case-insensitive file system and two on Linux. Options: accept
   (today); a `WARNING:` when two scanned names fold alike.
+- **Q8. Merging two records that differ only in `listed`** (open; no
+  pick). RAN: `safetensors/marian-tiny-random.safetensors` copied as
+  `caf\u00e9.safetensors` and as `cafe\u0301.safetensors`, one SBOM of
+  each (equal `spdxId`s since ruling "A"), merged:
+  `WARNING: Merge: ELEMENT=...#Annotation-1: statement differs; kept
+  '...', dropped '...' [fragment-conflict]`, where the two statements
+  differ only in `"listed":"cafe\u0301.safetensors"`. The first fragment
+  wins: NFC first, the merged statement has no `listed`; NFD first, it
+  has one (in both orders a `Listed:` stays in the merged comment text).
+  Options: (a) as built: first kept, the warning says what was dropped;
+  (b) prefer the record that carries `Listed`; (c) treat records equal
+  but for `listed` as agreeing (no warning; which `listed` is kept still
+  to say). No code changed for it.
 
 ## Ruled: the text is NFC (Q2, 2026-12-10)
 
@@ -212,16 +227,16 @@ surrogate (an undecodable byte of a name) has no composed form and stays
 (RAN). The stated cost holds: one Linux directory with both forms of a
 name gives one `Source` for two files.
 
-NFC in this version: the two dataset readers only. Not yet NFC (RAN, a
-file stored `cafe\u0301.*`: each writes that text): project files (the
-scan's `physical_path`, `project_relative_or_fallback` callers), model
-files (`model_path.name`) and the `loom` labels (`cwd_relative_label`).
+NFC in this version (RAN, a file stored `cafe\u0301.*`): the two dataset
+readers; a model file read from disk; the project file a version was read
+from. Not yet NFC, each writes the stored or typed text: the entries of
+today's one-line form of a project file, a licence statement's file and
+the `loom` labels (`cwd_relative_label`). See "Wired and not wired".
 
 ## Ruled: the listed form is kept as `Listed`, only when it differs (2026-12-10)
 
-**Status: ruled, not built: own PR after #736 and #740** (it changes
-`core/claim` files that #736 edits). Today the on-disk form is not
-recorded where it differs from the NFC text.
+**Status: built; wired for a model file on disk and a version's project
+file** (see "Wired and not wired" below).
 
 The owner asked to keep the original form for traceability: "the
 normalized form is used for search, the original form is used in case we
@@ -233,7 +248,8 @@ need to find exact file in disk". Ruled 2026-12-10:
   "`Listed`: says what it is: the name as the directory lists it; also
   true on old macOS volumes, where it may not be what the author typed").
 - Shape, as proposed to the owner: `SourceRef.listed`; text key
-  `Listed:`; JSON `"listed"` beside `"label"`.
+  `Listed:`; JSON `"listed"` beside `"label"` (in a claim record the
+  label's key is `source`, so `listed` is beside `source`).
 - Checker rules: a `Listed` without a `Source` is dropped, as the other
   source parts are; a `Listed` equal to its `Source` is a problem; the NFC
   of `Listed` must equal `Source`.
@@ -247,11 +263,11 @@ U+0301). `Source` is NFC (`\u00e9`); `Listed` is the name as the directory
 lists it (`e\u0301`):
 
 ```text
-Source: src/pk/caf\u00e9.py | Listed: src/pk/cafe\u0301.py | Kind: artifact-content | ...
+Source: src/pk/caf\u00e9.py | Kind: artifact-content | Listed: src/pk/cafe\u0301.py | ...
 ```
 
 ```json
-{"label": "src/pk/caf\u00e9.py", "listed": "src/pk/cafe\u0301.py", "kind": "artifact-content"}
+{"kind": "artifact-content", "listed": "src/pk/cafe\u0301.py", "source": "src/pk/caf\u00e9.py"}
 ```
 
 (The escapes stand for the characters, to show the difference on this
@@ -263,6 +279,152 @@ volume reports every name decomposed (NFD), whatever the author typed, so
 there `Listed` is the directory's form and may not be the author's
 (owner: "we have to accept the old macos volume as limitation,
 documented"). `Listed` says what the directory lists, no more.
+
+### Wired and not wired (2026-12-10)
+
+The model (RAN, `tests/core/claim/test_listed.py`,
+`tests/core/test_source_path.py`):
+
+- `SourceRef.listed`; the key `Listed` of a claim string and of a source
+  outcome string, written after `Container` (`Source`, `Kind` stay the
+  first two keys); `listed` in a claim record and among a conflict
+  candidate's keys; the generated schemas. Absent, there is no key.
+- Checks, rule R10: `listed-same-as-source` (a `Listed` equal to its
+  `Source`), `listed-not-of-source` (the NFC of `Listed` is not `Source`);
+  a `Listed` with no `Source` is `no-source` and dropped.
+- Two helpers in `pitloom.core.source_path`: `source_names(path, root)`
+  gives `SourceNames(label, listed)`, `listed` `None` when the listed
+  path is already NFC (a file outside the root is also named as its
+  directory lists it: its typed case does not reach the text);
+  `label_names(label, path, root)` keeps the label a writer already has,
+  in NFC, with the listed form only when `source_names` gives that very
+  label. An ASCII label never asks the disk, so an ASCII-named input is
+  written byte for byte as before.
+- A renamed source takes the new name's `Listed` or none, by one rule:
+  `core/legacy_entry._placed` (a kept claim) and
+  `pitloom.core.claim.relabel_claim_text(text, old, new, listed)` (a
+  claim string; the old name's `Listed` never stays).
+
+Wired (RAN, `tests/extract/test_model_listed.py`,
+`tests/extract/project/test_version_listed.py`):
+
+| Writer | Where | A file stored `cafe\u0301.*` |
+| --- | --- | --- |
+| model readers, a file on disk (named alone, or a project's own file; `ModelCandidate.disk`) | `extract/_format_only.own_source`: the reader's claims (`scanner._restore_source_name`), the stem name's entry (`model_name_entry.file_name_entry`), the source outcome (`candidate_outcome`) | `Source: caf\u00e9.gguf`, `Listed: cafe\u0301.gguf` |
+| the project file a version was read from (`attr:`/`file:` directives, a dynamic version file, flit, pdm) | `extract/project/_setup_cfg_directives.project_file_source` | `Source: src/pk/caf\u00e9.py`, `Listed: src/pk/cafe\u0301.py` |
+
+Measured before and after (base `source-path-project-relative`):
+
+- ASCII-named and NFC-named inputs (a hand-made project with a version
+  file and a GGUF model, that model alone, the fixture
+  `gguf/stories260K.gguf`; each with and without an ID registry): 12
+  outputs, byte-identical.
+- The NFD-named input: every `spdxId`, element `name` and PURL the same;
+  the registry file byte-identical (its keys were NFC already:
+  `src/pk/caf\u00e9.gguf`); only `comment` and `statement` differ.
+- Found then: a file's element `name`, the model's `name` when it is the
+  file's stem and its PURL held the name as listed, NOT NFC: see "Ruled:
+  an element's name is NFC" below. `source_names` of a file that is not
+  there gives the typed text as `Listed` (no directory lists it); no
+  wired writer names a missing file.
+
+Not wired, and why:
+
+| Writer | `Source` of a file stored `cafe\u0301.py` (RAN) | Why not wired |
+| --- | --- | --- |
+| a project file's entries of today's one-line form (`_document_files.py`, a file header's licence and copyright) | as listed, NOT NFC | old form (`Source: x \| Field: y`): no `SourceRef`, no `Listed` key (step work) |
+| a licence statement's file (`_license_claims.statement_source`, `_pyproject_license.py`) | as written, NOT NFC | the builder has the path as text and no project directory; with the licence step |
+| `loom` labels (`cwd_relative_label`) | as typed, NOT NFC | its rule differs from the helper's beyond NFC and `Listed` (RAN: a path through a linked current directory `x` vs `sub/x`; a typed letter case `DATA/t.txt` vs `data/t.txt`): moving it changes ASCII output, so the open item stays |
+| dataset readers (`read_croissant`, `read_dataset_card`) | NFC | old form: no `SourceRef`, no `Listed` (step work) |
+| a model inside a wheel, an sdist or a Git URL's clone | the member's or repository's path | not a path of the user's disk: named by `source_label` in its `Container` |
+
+A merge of two `loom` fragments that name one model file, typed
+decomposed in one and composed in the other (RAN before and after, the
+same): one `ai_AIPackage`, one `software_File`, no conflict record; the
+merge goes by content and registry key, not by the form of a label
+(`tests/extract/test_model_listed.py`).
+
+## Ruled: an element's name is NFC (2026-12-10)
+
+On the finding above the owner ruled: "Used NFC". The coordinator's
+READING of those words (a reading, not the owner's text): an element
+`name` and a PURL built from the name of a file on disk are NFC too.
+`Listed` keeps the disk spelling in provenance, so nothing is lost.
+
+One shared step: `pitloom.core.path_below.nfc`, the function the registry
+key (`id_registry.keys`) and `source_names` now call too.
+
+Inventory (RAN, a file stored `cafe\u0301.*`; "id" = does a generated
+`spdxId` hold the text):
+
+| Place | Before | After | id |
+| --- | --- | --- | --- |
+| `software_File.name` of a project file (`_document_files.py`, `ProjectFile.element_name`, set for `on_disk` files by the scan in `core/_models_wheel.py`) | `pk/cafe\u0301.py` | `pk/caf\u00e9.py` | no (`File-N`) |
+| `software_File.name` of a directory above it (`_ensure_directory_chain`) | `pk/dcafe\u0301` | `pk/dcaf\u00e9` | no |
+| model file's `pkg:generic` PURL (`_ai_package._model_purl`) | `cafe%CC%81.gguf` | `caf%C3%A9.gguf` | no |
+| model `name` from the file's stem (`AiModelFormatInfo.file_name`, set NFC by `_format_only.set_paths` for a file on disk) | `cafe\u0301` | `caf\u00e9` | YES: ruled "A" |
+| dataset `name` from a card's directory (`dataset/card.py`, `directory.name`) | as typed | NFC | YES: ruled "A" |
+| `loom` file element outside the registry root, or with no registry (`_loom_dataset._file_name`) | the path given | NFC | YES: ruled "A" |
+| `loom` dataset package named by a path that is on disk (`_loom_dataset.add`, `os.path.lexists`) | the path given | NFC | YES: ruled "A" |
+| a wheel's or sdist's own FILE name seeding the document UUID (`core/document.archive_identity`) | as listed | NFC | YES (seed) |
+| a new registry's minted namespace from the project directory's name (`IdRegistry.new`) | as typed | NFC | YES (name part; its UUID is random) |
+| `loom` file element inside the root | the path key, NFC already | same | no |
+
+Measured: ASCII- and NFC-named inputs byte-identical (projects and models,
+with and without a registry; the registry files too). The NFD-named
+input: every `spdxId` the same, the registry file byte-identical; only
+`name` and `software_packageUrl` differ.
+
+**Ruled 2026-12-10, "A"** (the three places first stopped on): "A. Use
+NFC there too. Ids become the same on every OS for the same file, which
+is the purpose of the rule. Cost: a one-time id change, only for
+decomposed names." Built: the name is NFC BEFORE it reaches
+`generate_spdx_id(..., doc_name=...)`, the namespace or an id seed;
+`Listed` keeps the disk spelling where a `SourceRef` exists.
+
+The example (RAN, `safetensors/marian-tiny-random.safetensors` stored as
+`cafe\u0301.safetensors`, no registry): before
+`https://spdx.org/spdxdocs/cafe\u0301-<uuid>#AIPackage-cafe\u0301-1`,
+after `https://spdx.org/spdxdocs/caf\u00e9-<uuid2>#AIPackage-caf\u00e9-1`,
+which is exactly what the same file stored as `caf\u00e9.safetensors`
+gives (the UUID too).
+
+Pair of runs, one file under each form of its name
+(`tests/assemble/test_decomposed_name_ids.py`, RAN on APFS): model by
+stem: every `spdxId` and name equal; dataset card: name equal; `loom`
+run (a dataset directory, a dataset file, no registry): ids (the run's
+random UUID masked) and names equal. ASCII- and NFC-named inputs: 18
+outputs byte-identical before and after (project, models, stem-named
+model, card, `loom` run with UUID and time masked, registry files).
+
+A name from DISK against a name from CONTENT: only a name a directory
+lists or a user types as a path is made NFC. A name a file STATES is
+data and stays exactly as read: `[project] name`, a GGUF `general.name`,
+a card's `pretty_name`, a Croissant `name`, and the name a caller gives
+`loom` for a dataset that is no path on disk
+(`loom.add_dataset("my-data")`).
+
+Other routes read (callers of `generate_spdx_id`, `doc_namespace`,
+`compute_doc_uuid`): a project's document is named by `[project] name`
+(content; no fallback to the directory's name: a project with no name
+has `""`); a merged document by the constant `MERGED_DOC_NAME`, not by a
+fragment file's name; the registry file's own path reaches no id; `id
+import` names a new registry by the SBOM file's stem (through
+`IdRegistry.new`, NFC as above).
+
+An archive member (wheel, sdist): `archive_member_names` normalises the
+member's path (separators, `.` parts), not its Unicode form; the name is
+written as the archive states it. Not changed (`on_disk` is false).
+
+**Open item: two files of one directory whose names differ only in
+form** (`cafe\u0301.txt` and `caf\u00e9.txt`; possible on Linux, not on
+APFS). Both keep their element; the two elements now have ONE name
+(`pk/caf\u00e9.txt`), as their registry key already was one (both
+skipped, `registry-key-ambiguous`). Nothing fails and none is dropped
+(`tests/assemble/test_file_element_names.py`: at the document builder on
+every OS, through the scan where the file system holds both: not run on
+this macOS machine). A claim's `Listed` tells them apart; the element's
+`name` does not. No rule made.
 
 ## Not built (later steps)
 

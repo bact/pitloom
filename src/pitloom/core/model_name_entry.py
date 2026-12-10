@@ -12,6 +12,8 @@ and :mod:`pitloom.core.model_name_cap` (the cut).
 
 from __future__ import annotations
 
+from typing import Protocol
+
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_FILE_NAME_STEM
 from pitloom.core.claim.text_edit import cut_claim_text
@@ -19,15 +21,39 @@ from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_name_cap import MODEL_NAME_CUT_NOTE
 from pitloom.core.provenance import provenance_segment
 
-__all__ = ["cut_name_entry", "stem_name_entry"]
+__all__ = ["cut_name_entry", "file_name_entry", "stem_name_entry"]
 
 
-def stem_name_entry(label: str, container: str | None) -> cm.ClaimText:
+# pylint: disable-next=too-few-public-methods
+class _NamedFile(Protocol):
+    """What of :class:`pitloom.core.ai_metadata.AiModelFormatInfo` names
+    its file as a source."""
+
+    file_name: str | None
+    source_label: str | None
+    source_listed: str | None
+    container: str | None
+
+
+def file_name_entry(info: _NamedFile) -> cm.ClaimText:
+    """:func:`stem_name_entry` of the file *info* is of: by its source
+    label (its path inside what holds it, or its NFC name on disk), else
+    by its file name."""
+    label = info.source_label or info.file_name or ""
+    return stem_name_entry(label, info.container, info.source_listed)
+
+
+def stem_name_entry(
+    label: str, container: str | None, listed: str | None = None
+) -> cm.ClaimText:
     """The entry of a name Pitloom made from the stem of the model file's
     name: ``sbom-tool``, ``synthesized``, ``file-name-stem``, ``inferred``;
     its source the name of the file *label* (``artifact-name``) in
-    *container*, what holds the file (``None``: nothing known)."""
-    source = cm.SourceRef(label=label, kind=cm.KIND_ARTIFACT_NAME, container=container)
+    *container*, what holds the file (``None``: nothing known), *listed*
+    its name as its directory lists it, when that differs."""
+    source = cm.SourceRef(
+        label=label, kind=cm.KIND_ARTIFACT_NAME, container=container, listed=listed
+    )
     return claim_entry(
         cm.Claim(
             field="name",

@@ -32,6 +32,7 @@ from pitloom.core.claim import (
     SourceOutcome,
     SourceRef,
 )
+from pitloom.core.source_path import label_names
 
 if TYPE_CHECKING:
     from pitloom.extract.scanner import ModelCandidate
@@ -50,16 +51,35 @@ def source_outcome(
     reason: str,
     container: str | None = None,
     note: str | None = None,
+    *,
+    listed: str | None = None,
 ) -> SourceOutcome:
     """The source outcome of a model file Pitloom did not read, or not in
     full, for *reason*: the file, named *label* (its path inside
     *container*, the wheel or repository that holds it, when there is
     one), as its own content (``artifact-content``), *outcome*
     (``refused``, ``partial``, ``failed``); *note*, a limit reached or the
-    library at fault. The one builder of
+    library at fault; *listed*, the name of a file on disk as its
+    directory lists it, when that differs. The one builder of
     :attr:`pitloom.core.ai_metadata.AiModelMetadata.source_outcome`."""
-    source = SourceRef(label=label, kind=KIND_ARTIFACT_CONTENT, container=container)
+    source = SourceRef(
+        label=label, kind=KIND_ARTIFACT_CONTENT, container=container, listed=listed
+    )
     return SourceOutcome(source=source, outcome=outcome, reason=reason, note=note)
+
+
+def own_source(candidate: ModelCandidate) -> SourceRef:
+    """How a claim names *candidate*'s file when nothing holds it: by its
+    name. Of the user's own file on disk
+    (:attr:`~pitloom.extract.scanner.ModelCandidate.disk`) the name is
+    NFC, with the name as its directory lists it when that differs
+    (:func:`pitloom.core.source_path.label_names`); a file read under
+    another name (a typed letter case) has no listed form of this one."""
+    name = PurePosixPath(candidate.distribution_path).name
+    if not candidate.disk or candidate.read_path is None:
+        return SourceRef(label=name)
+    names = label_names(name, candidate.read_path, None)
+    return SourceRef(label=names.label, listed=names.listed)
 
 
 def candidate_outcome(
@@ -69,12 +89,17 @@ def candidate_outcome(
     :attr:`~pitloom.extract.scanner.ModelCandidate.source_label` (none:
     the file's name) in its ``container``; *note* after its
     ``container_note``, when both are there."""
-    label = candidate.source_label
-    if label is None:  # no path inside a container known: its name
-        label = PurePosixPath(candidate.distribution_path).name
+    own = SourceRef(label=candidate.source_label or "")
+    if candidate.source_label is None:  # no path inside a container: its name
+        own = own_source(candidate)
     notes = [text for text in (candidate.container_note, note) if text]
     return source_outcome(
-        label, outcome, reason, candidate.container, "; ".join(notes) or None
+        own.label,
+        outcome,
+        reason,
+        candidate.container,
+        "; ".join(notes) or None,
+        listed=own.listed,
     )
 
 
@@ -83,6 +108,11 @@ def set_paths(info: AiModelFormatInfo, candidate: ModelCandidate) -> None:
     name the file and what holds it."""
     info.file_name = PurePosixPath(candidate.distribution_path).name
     info.source_label = candidate.source_label
+    if candidate.source_label is None and candidate.disk:
+        own = own_source(candidate)
+        if own.label != info.file_name:  # a name not in NFC: its NFC label
+            info.source_label, info.source_listed = own.label, own.listed
+            info.file_name = own.label  # the name a stem, an id or a PURL is of
     info.container = candidate.container
     info.file_path_relative = candidate.distribution_path
     info.physical_path = candidate.physical_path

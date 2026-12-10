@@ -142,3 +142,36 @@ def test_an_agreeing_source_is_read_in_either_form() -> None:
     ]
     assert [(f.pointer, f.value) for f in line] == [("/comment/license/agrees", _URL)]
     assert [f.fingerprint for f in record] == [f.fingerprint for f in line]
+
+
+def test_a_listed_name_is_read_in_either_form() -> None:
+    """``Listed`` is a name a file system gave: read as any other value,
+    in the record and on the comment line (a fragment's own, unchecked)."""
+    found = cm.Claim(
+        field=_FIELD,
+        source=cm.SourceRef(label="m.gguf", kind=cm.KIND_ARTIFACT_CONTENT, listed=_URL),
+        asserter=cm.SBOM_TOOL,
+        method=cm.DERIVED,
+        technique=cm.TECHNIQUE_ELEMENT_COUNT,
+        basis=cm.MEASURED,
+    )
+    statement = {
+        "schema": cm.FIELDS_SCHEMA_V2,
+        "kind": "fields",
+        "field": {_FIELD: cm.claim_record(found)},
+    }
+    record = {
+        "spdxId": "urn:a",
+        "contentType": "application/json",
+        "statement": json.dumps(statement),
+    }
+    line = {
+        "spdxId": "urn:c",
+        "comment": f"{CLAIM_COMMENT_PREFIX}{_FIELD}: {cm.claim_string(found)}",
+    }
+    assert [(f.pointer, f.value) for f in find_graph_credentials([record])] == [
+        (f"/statement/field/{_FIELD}/listed", _URL)
+    ]
+    assert [(f.pointer, f.value) for f in find_graph_credentials([line])] == [
+        (f"/comment/{_FIELD}/listed", _URL)
+    ]

@@ -21,14 +21,13 @@ from __future__ import annotations
 
 import os
 import posixpath
-import unicodedata
 from enum import Enum
 from pathlib import Path, PurePath, PurePosixPath
 from typing import TYPE_CHECKING, NamedTuple
 
 from pitloom.core.file_identity import file_id, on_disk_name
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.path_below import below, below_root, on_disk_parts
+from pitloom.core.path_below import below, below_root, nfc, on_disk_parts
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.core.walk_rules import shortened_by
 from pitloom.id_registry._types import (
@@ -94,11 +93,6 @@ class LookupKey(NamedTuple):
     base: str = ""
 
 
-def _nfc(text: str) -> str:
-    """*text* in Unicode normalisation form C."""
-    return unicodedata.normalize("NFC", text)
-
-
 def _listdir(directory: str) -> list[str]:
     """The names in *directory* (a seam for tests)."""
     return os.listdir(directory)
@@ -143,7 +137,7 @@ def path_key(
         return None
     ancestor, parts = found
     spelt = _on_disk(ancestor, parts) if on_disk else parts
-    return _nfc("/".join(spelt) or ".")
+    return nfc("/".join(spelt) or ".")
 
 
 def on_disk_path(root: Path, path: Path) -> Path:
@@ -193,7 +187,7 @@ def join_key(prefix: str, rel: str) -> str | None:
     joined = posixpath.normpath(posixpath.join(prefix, rel))
     if joined == ".." or joined.startswith("../"):
         return None
-    return _nfc(joined)
+    return nfc(joined)
 
 
 def artifact_key(
@@ -296,7 +290,7 @@ def alias_candidates(
     none when that raises) is two files, not an alias, and is left out."""
     if sha256 is None:
         return ()
-    wanted, key = sha256.lower(), _nfc(key)
+    wanted, key = sha256.lower(), nfc(key)
     found = []
     for held, shorter in _alias_pairs(key, base):
         entry = registry.get(type_name, held)
@@ -328,7 +322,7 @@ def _distribution_key(distribution_path: str, prefix: str | None) -> LookupKey:
         key = join_key(prefix, distribution_path)
         if key is not None:
             return LookupKey(key, alias, path=True, base=prefix)
-    return LookupKey(_nfc(distribution_path), alias, path=True)
+    return LookupKey(nfc(distribution_path), alias, path=True)
 
 
 def _sdist_key(pf: ProjectFile, prefix: str | None) -> LookupKey:

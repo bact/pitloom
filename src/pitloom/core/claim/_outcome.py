@@ -32,7 +32,11 @@ from typing import Final
 from pitloom.core.claim._check import outcome_problems
 from pitloom.core.claim._problems import ClaimProblem
 from pitloom.core.claim._records import SourceOutcome, SourceRef
-from pitloom.core.claim._source_keys import optional_values, source_values
+from pitloom.core.claim._source_keys import (
+    SOURCE_KEYS,
+    optional_values,
+    source_values,
+)
 from pitloom.core.claim._string import SegmentReader, keyed_string
 from pitloom.core.claim._vocab import OUTCOMES
 
@@ -48,10 +52,7 @@ __all__ = [
 #: The keys of an outcome string, in the order they are written: the
 #: source's, as in a claim, then ``Outcome``, ``Reason`` and ``Note``.
 OUTCOME_KEY_ORDER: Final[tuple[str, ...]] = (
-    "Source",
-    "Kind",
-    "Location",
-    "Container",
+    *SOURCE_KEYS,
     "Outcome",
     "Reason",
     "Note",

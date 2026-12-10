@@ -83,6 +83,7 @@ CONFLICT_STATEMENT_KEYS: Final[frozenset[str]] = frozenset(
 CANDIDATE_CLAIM_KEYS: Final[frozenset[str]] = frozenset(
     {
         "source",
+        "listed",
         "kind",
         "location",
         "container",

@@ -55,7 +55,7 @@ from pitloom.core.legacy_entry import place_entry
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.model_usage import merge_usages
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.extract._format_only import format_only, set_paths
+from pitloom.extract._format_only import format_only, own_source, set_paths
 from pitloom.extract._reader_log import capture_reader_logs
 from pitloom.extract._scanner_messages import (
     relog_reader_records,
@@ -200,6 +200,9 @@ class ModelCandidate:
             ``None`` otherwise.
         container_note: The ``Note`` of its source outcome: the limit a
             name of :attr:`container` reached; ``None``: none reached.
+        disk: Whether :attr:`read_path` is the user's own file on disk
+            (a project's, or one named), not a copy Pitloom made: its
+            claims then name it in NFC, with its ``Listed``.
     """
 
     distribution_path: str
@@ -212,6 +215,7 @@ class ModelCandidate:
     source_label: str | None = None
     container: str | None = None
     container_note: str | None = None
+    disk: bool = False
 
 
 @dataclass(frozen=True)
@@ -249,11 +253,12 @@ def _restore_source_name(
     inside: SourceRef | None = None
     if candidate.source_label is not None:
         inside = SourceRef(label=candidate.source_label, container=candidate.container)
+    own = None if inside is not None else own_source(candidate)
     maps = [meta.provenance]
     maps.extend(ref.metadata.provenance for ref in meta.datasets)
     for provenance in maps:
         for key, value in provenance.items():
-            provenance[key] = place_entry(value, path.name, dist_name, inside)
+            provenance[key] = place_entry(value, path.name, dist_name, inside, own)
 
 
 def _read_materialized(

@@ -26,6 +26,7 @@ from pitloom.core.lock_origin import (
     lock_provenance,
     lock_seed_text,
 )
+from pitloom.core.path_below import nfc
 
 # The archive extensions an sdist is distributed as.
 SDIST_EXTENSIONS = (".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".zip")
@@ -107,6 +108,8 @@ class ProjectFile:
         built: Extracted from a just-built wheel (``--allow-build``), so
             ``physical_path`` is an absolute temp path and there is no
             project path.
+        on_disk: Found by the project scan in the user's own tree (not
+            an archive member, not a built copy): see :attr:`element_name`.
         lfs_pointer: What the file states when its bytes are a Git LFS
             pointer (an LFS-tracked file in a checkout made with LFS off),
             on every route, whichever digests were recorded; ``None`` for
@@ -128,6 +131,14 @@ class ProjectFile:
     content_type_method: str | None = None
     built: bool = False
     lfs_pointer: LfsPointer | None = None
+    on_disk: bool = False
+
+    @property
+    def element_name(self) -> str:
+        """The name of the file's element: ``distribution_path``, in NFC
+        for a file on disk, as an ID registry key and a ``Source`` are; an
+        archive member's name is as the archive states it."""
+        return nfc(self.distribution_path) if self.on_disk else self.distribution_path
 
     def hex_digests(self) -> HexDigests | None:
         """This file's digests as its ``verifiedUsing`` states them;

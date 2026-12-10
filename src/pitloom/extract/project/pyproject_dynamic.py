@@ -232,5 +232,7 @@ def _read_dynamic_version(
             version = value.strip().strip('"').strip("'")
             if not version:
                 return None, None
-            return version, directive_source(name, "dynamic_extraction", "__version__")
+            return version, directive_source(
+                name, "dynamic_extraction", "__version__", project_dir
+            )
     return None, None

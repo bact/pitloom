@@ -51,6 +51,7 @@ from pitloom.core.model_parameters import (
     stated_parameter_count,
 )
 from pitloom.core.models import generate_spdx_id
+from pitloom.core.path_below import nfc
 from pitloom.core.purl import build_generic_purl, build_huggingface_purl
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
@@ -354,8 +355,11 @@ def _model_purl(ai_model: AiModelMetadata, digest: HexDigests | None) -> str | N
     hub_id = ai_model.extra_data.get("hf.model_id")
     if isinstance(hub_id, str):
         return build_huggingface_purl(hub_id, ai_model.extra_data.get("hf.sha"))
-    file_name = ai_model.format_info.file_name
+    info = ai_model.format_info
+    file_name = info.file_name
     if digest and file_name:
+        if info.source_label == nfc(file_name):  # a file on disk: named in NFC
+            file_name = info.source_label
         return build_generic_purl(file_name, checksum=f"sha256:{digest.sha256}")
     return None
 

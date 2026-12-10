@@ -56,6 +56,7 @@ __all__ = [
 #: type in :func:`claim_properties` stops the generator.
 PLAIN_KEYS: Final[tuple[str, ...]] = (
     "source",
+    "listed",
     "container",
     "package",
     "tool",
@@ -259,6 +260,7 @@ def _tool_and_source_rules(source: bool) -> list[Rule]:
                     "kind": ["source"],
                     "location": ["source"],
                     "container": ["source"],
+                    "listed": ["source"],
                 }
             },
         ),
