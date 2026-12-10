@@ -101,7 +101,8 @@ and this project adheres to
   the current directory, else by file name, never by an absolute path ([#740])
 - A model file on disk and a version's project file are named in NFC in `Source`,
   the listed name beside it as `Listed` when it differs; a disk file's element
-  name and a model file's PURL are NFC too ([#NNN])
+  name, a model file's PURL and a name or id made from a disk name are NFC too:
+  ids for a name stored decomposed change once ([#NNN])
 
 ### Fixed
 

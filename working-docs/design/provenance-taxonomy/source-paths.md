@@ -99,7 +99,8 @@ so `project_relative_or_fallback` never sees `../x` from those routes.
 - A `loom` dataset's element NAME is the `name` the caller gave
   (`loom.add_dataset("/abs/dir")` RAN: `"name": "/private/tmp/.../dsdir"`).
   That is the element's name, not a `Source`; changing it changes
-  identity. Not touched; an owner question if it should change.
+  identity. Only its Unicode form is touched (NFC when it is a path on
+  disk, ruled "A" below); an owner question if the rest should change.
 - `id_registry/keys.py:365`, `extract/_usage_attach.py:53`,
   `enrich/__init__.py:60`, `extract/scanner_project.py:89,136` use
   `project_relative_or_fallback` or `physical_path` as a PATH or a registry
@@ -348,9 +349,12 @@ Inventory (RAN, a file stored `cafe\u0301.*`; "id" = does a generated
 | `software_File.name` of a project file (`_document_files.py`, `ProjectFile.element_name`, set for `on_disk` files by the scan in `core/_models_wheel.py`) | `pk/cafe\u0301.py` | `pk/caf\u00e9.py` | no (`File-N`) |
 | `software_File.name` of a directory above it (`_ensure_directory_chain`) | `pk/dcafe\u0301` | `pk/dcaf\u00e9` | no |
 | model file's `pkg:generic` PURL (`_ai_package._model_purl`) | `cafe%CC%81.gguf` | `caf%C3%A9.gguf` | no |
-| model `name` from the file's stem (`AiModelMetadata.resolve_name`) | `cafe\u0301` | STOPPED, unchanged | YES |
-| dataset `name` from a card's directory (`dataset/card.py`, `directory.name`, as typed) | as typed | STOPPED, unchanged | YES (`loom`) |
-| `loom` file element outside the registry root (`_loom_dataset._file_name`) | the name given | STOPPED, unchanged | YES |
+| model `name` from the file's stem (`AiModelFormatInfo.file_name`, set NFC by `_format_only.set_paths` for a file on disk) | `cafe\u0301` | `caf\u00e9` | YES: ruled "A" |
+| dataset `name` from a card's directory (`dataset/card.py`, `directory.name`) | as typed | NFC | YES: ruled "A" |
+| `loom` file element outside the registry root, or with no registry (`_loom_dataset._file_name`) | the path given | NFC | YES: ruled "A" |
+| `loom` dataset package named by a path that is on disk (`_loom_dataset.add`, `os.path.lexists`) | the path given | NFC | YES: ruled "A" |
+| a wheel's or sdist's own FILE name seeding the document UUID (`core/document.archive_identity`) | as listed | NFC | YES (seed) |
+| a new registry's minted namespace from the project directory's name (`IdRegistry.new`) | as typed | NFC | YES (name part; its UUID is random) |
 | `loom` file element inside the root | the path key, NFC already | same | no |
 
 Measured: ASCII- and NFC-named inputs byte-identical (projects and models,
@@ -358,15 +362,42 @@ with and without a registry; the registry files too). The NFD-named
 input: every `spdxId` the same, the registry file byte-identical; only
 `name` and `software_packageUrl` differ.
 
-STOPPED, for the owner (no pick): a model with no name of its own is
-named by its file's stem, and that text is in the document's namespace
-and in every `spdxId` of a model SBOM
-(`https://spdx.org/spdxdocs/cafe\u0301-<uuid>#AIPackage-cafe\u0301-1`,
-RAN with `safetensors/marian-tiny-random.safetensors` stored under that
-name). NFC there moves every id of such an SBOM made without a registry.
-The same holds for a `loom` document named after a dataset or a file.
-Either the ids move once (NFD-named inputs only), or the id keeps the
-listed text while the name is NFC.
+**Ruled 2026-12-10, "A"** (the three places first stopped on): "A. Use
+NFC there too. Ids become the same on every OS for the same file, which
+is the purpose of the rule. Cost: a one-time id change, only for
+decomposed names." Built: the name is NFC BEFORE it reaches
+`generate_spdx_id(..., doc_name=...)`, the namespace or an id seed;
+`Listed` keeps the disk spelling where a `SourceRef` exists.
+
+The example (RAN, `safetensors/marian-tiny-random.safetensors` stored as
+`cafe\u0301.safetensors`, no registry): before
+`https://spdx.org/spdxdocs/cafe\u0301-<uuid>#AIPackage-cafe\u0301-1`,
+after `https://spdx.org/spdxdocs/caf\u00e9-<uuid2>#AIPackage-caf\u00e9-1`,
+which is exactly what the same file stored as `caf\u00e9.safetensors`
+gives (the UUID too).
+
+Pair of runs, one file under each form of its name
+(`tests/assemble/test_decomposed_name_ids.py`, RAN on APFS): model by
+stem: every `spdxId` and name equal; dataset card: name equal; `loom`
+run (a dataset directory, a dataset file, no registry): ids (the run's
+random UUID masked) and names equal. ASCII- and NFC-named inputs: 18
+outputs byte-identical before and after (project, models, stem-named
+model, card, `loom` run with UUID and time masked, registry files).
+
+A name from DISK against a name from CONTENT: only a name a directory
+lists or a user types as a path is made NFC. A name a file STATES is
+data and stays exactly as read: `[project] name`, a GGUF `general.name`,
+a card's `pretty_name`, a Croissant `name`, and the name a caller gives
+`loom` for a dataset that is no path on disk
+(`loom.add_dataset("my-data")`).
+
+Other routes read (callers of `generate_spdx_id`, `doc_namespace`,
+`compute_doc_uuid`): a project's document is named by `[project] name`
+(content; no fallback to the directory's name: a project with no name
+has `""`); a merged document by the constant `MERGED_DOC_NAME`, not by a
+fragment file's name; the registry file's own path reaches no id; `id
+import` names a new registry by the SBOM file's stem (through
+`IdRegistry.new`, NFC as above).
 
 An archive member (wheel, sdist): `archive_member_names` normalises the
 member's path (separators, `.` parts), not its Unicode form; the name is

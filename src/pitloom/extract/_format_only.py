@@ -112,6 +112,7 @@ def set_paths(info: AiModelFormatInfo, candidate: ModelCandidate) -> None:
         own = own_source(candidate)
         if own.label != info.file_name:  # a name not in NFC: its NFC label
             info.source_label, info.source_listed = own.label, own.listed
+            info.file_name = own.label  # the name a stem, an id or a PURL is of
     info.container = candidate.container
     info.file_path_relative = candidate.distribution_path
     info.physical_path = candidate.physical_path

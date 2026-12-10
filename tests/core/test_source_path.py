@@ -171,7 +171,6 @@ def test_the_text_is_nfc_and_agrees_with_the_registry_key(root: Path) -> None:
     (root.parent / "other" / _NFD).write_bytes(b"")
     listed = next(n for n in os.listdir(root) if n != "src")
     if listed != _NFD:  # the file system stored another form: text level
-        # pylint: disable-next=protected-access
         assert nfc(_NFD) == _NFC
     assert _NFD != _NFC
     registry = make_registry(project_root=root)
@@ -334,19 +333,20 @@ def test_both_ways_of_taking_a_parent_step(
     monkeypatch.setattr(sp, "_LEXICAL_PARENT", lexical)
     typed = os.path.join("in", "lnk", "..", "ds.json")
     plain = os.path.join("in", "ds.json")
-    assert sp._opened(plain) == plain  # no parent step: as given
+    opened = sp._opened  # pylint: disable=protected-access
+    assert opened(plain) == plain  # no parent step: as given
     if lexical:
-        assert sp._opened(typed) == plain
-        assert sp._opened(Path(typed)) == plain
+        assert opened(typed) == plain
+        assert opened(Path(typed)) == plain
         assert source_path(typed, PurePath(os.path.realpath(witness))) == "in/ds.json"
     else:
-        assert sp._opened(typed) == os.path.realpath(typed)
+        assert opened(typed) == os.path.realpath(typed)
     # A verbatim Win32 path is never collapsed in the text.
     verbatim = os.path.join("\\\\?\\", "..", "ds.json")
     if ".." in PurePath(verbatim).parts:  # as this OS splits it
-        assert sp._opened(verbatim) == os.path.realpath(verbatim)
+        assert opened(verbatim) == os.path.realpath(verbatim)
         if os.name != "nt":  # here the two differ for certain
-            assert sp._opened(verbatim) != os.path.normpath(verbatim)
+            assert opened(verbatim) != os.path.normpath(verbatim)
 
 
 def test_the_loom_label_agrees_on_a_parent_step_after_a_link(witness: Path) -> None:
