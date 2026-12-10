@@ -112,8 +112,10 @@ so `project_relative_or_fallback` never sees `../x` from those routes.
 
 `pitloom.core.source_path.source_path(path, root)`:
 
-1. Anchor: a `path` with a `..` part is resolved with `realpath` (as the
-   OS opens it; a registry path key does not take this step); then made
+1. Anchor: a `path` with a `..` part is taken as the OS opens it
+   (`source_path._opened`, one platform switch: POSIX walks the path, so
+   `realpath`; Win32 collapses `..` in the text before the open, so
+   `normpath`; a registry path key does not take this step); then made
    absolute from the current directory, `..` collapsed lexically
    (`pitloom.core.path_below.anchored`).
 2. Inside: the anchored path, else its `realpath`, has `root` as an
@@ -142,7 +144,7 @@ rule with its own pinned tests (`tests/core/test_loom_caller_labels.py`):
 | Input (cwd is `link` -> `real`) | `cwd_relative_label` | `single_file_source` |
 | --- | --- | --- |
 | `<abs>/link/sub/x` (through the link) | `x` (lexical: not below the real cwd) | `sub/x` (identity) |
-| `sub/deep/../y`, `deep` a link out of the cwd | `y` (resolved as the OS opens it) | `y` (the same: a path with a `..` part is resolved with `realpath` first, so the file named is the file read; `tests/core/test_source_path.py::test_a_parent_step_after_a_link_names_the_file_read`) |
+| `sub/deep/../y`, `deep` a link out of the cwd | `y` (resolved as the OS opens it) | `y` on POSIX (the same: a path with a `..` part is resolved with `realpath` first); on Windows the file is `sub/y`, as Win32 opens it, and is named so. The file named is the file read; `tests/core/test_source_path.py::test_a_parent_step_after_a_link_names_the_file_read`) |
 | `DATA/t.txt` typed for `data/t.txt` | `DATA/t.txt` | `data/t.txt` |
 
 So a Croissant file named through `loom.add_dataset(croissant=...)` and
@@ -152,6 +154,15 @@ third case, and in Unicode form: `source_path` writes NFC,
 `loom.add_dataset(croissant=<NFD name>)` writes NFD).
 Moving `cwd_relative_label` onto `source_path` reverses pinned behaviour:
 it needs the owner's word and a before/after sweep, and is not done.
+
+Found on Windows CI (#740, `assert b'other' == b'read'`): Win32 opens
+`in\\lnk\\..\\ds.json` as `in\\ds.json` whatever `lnk` links to. READ, not
+run: `cwd_relative_label` calls `os.path.realpath` for a `..` on every
+OS; `ntpath.realpath` begins with `normpath`, so on Windows it too
+collapses the `..` in the text and names the file Win32 opens. A path
+with the verbatim prefix `\\\\?\\` is not normalised by Win32 (a `..` there
+is no parent step): `_opened` leaves it to `realpath`; not run on
+Windows.
 
 ## Owner questions (open; no pick)
 
