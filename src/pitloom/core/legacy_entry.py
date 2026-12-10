@@ -334,14 +334,19 @@ def stand_in_mark(stand_in: cm.StandIn) -> ce.StandInText:
     return ce.stand_in_text(stand_in)
 
 
-def relabel_entry(entry: str, old: str, new: str) -> str:
+def relabel_entry(
+    entry: str, old: str, new: str, own: cm.SourceRef | None = None
+) -> str:
     """*entry* with its source label *old* written as *new*: a claim string
     (:class:`pitloom.core.claim.ClaimText`) through
-    :func:`pitloom.core.claim.relabel_claim_text`, a string of today's form
+    :func:`pitloom.core.claim.relabel_claim_text` (as *own* names the
+    file, label and ``Listed``, when given), a string of today's form
     when it is ``Source: <old>`` exactly or starts with it and ``" |"``.
     Any other entry comes back unchanged: text inside a value that looks
     like the label is never touched."""
     if isinstance(entry, cm.ClaimText):
+        if own is not None:
+            return cm.relabel_claim_text(entry, old, own.label, own.listed)
         return cm.relabel_claim_text(entry, old, new)
     copied = provenance_source(old)
     if entry == copied or entry.startswith(copied + " |"):
@@ -349,18 +354,25 @@ def relabel_entry(entry: str, old: str, new: str) -> str:
     return entry
 
 
-def place_entry(entry: str, old: str, name: str, inside: cm.SourceRef | None) -> str:
+def place_entry(
+    entry: str,
+    old: str,
+    name: str,
+    inside: cm.SourceRef | None,
+    own: cm.SourceRef | None = None,
+) -> str:
     """*entry* of a file read under the label *old*, named as its form
     names a file: a claim string by *inside* (its path inside what holds
-    it as the label, that as the ``Container``), else by *name*; an entry
-    of today's form by *name*, the file's own (:func:`relabel_entry`). An
+    it as the label, that as the ``Container``), else by *own* (a file on
+    disk: its NFC name and its ``Listed``), else by *name*; an entry of
+    today's form by *name*, the file's own (:func:`relabel_entry`). An
     entry that keeps its claims (:class:`pitloom.core.claim.ClaimEntry`)
     keeps them, each of *old* named so."""
     if isinstance(entry, ce.ClaimEntry):
-        target = inside or cm.SourceRef(label=name)
+        target = inside or own or cm.SourceRef(label=name)
         return ce.ClaimEntry.of(tuple(_placed(c, old, target) for c in entry.claims))
     if inside is None or not isinstance(entry, cm.ClaimText):
-        return relabel_entry(entry, old, name)
+        return relabel_entry(entry, old, name, own)
     moved = cm.relabel_claim_text(entry, old, inside.label)
     if inside.container is None:
         return moved

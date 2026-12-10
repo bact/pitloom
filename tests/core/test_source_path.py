@@ -29,6 +29,7 @@ from pitloom.core import file_identity
 from pitloom.core import source_path as sp
 from pitloom.core.path_below import below
 from pitloom.core.source_path import (
+    label_names,
     single_file_names,
     single_file_source,
     source_names,
@@ -378,3 +379,28 @@ def test_a_file_outside_is_named_as_its_directory_lists_it(
         file_identity, "_listdir", lambda d: [n for n in real(d) if n != "A.py"]
     )
     assert source_path(typed, PurePath(root)) == "a.py"
+
+
+def test_a_writer_s_own_label_in_nfc_with_its_listed_form(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``label_names``: the label a writer already has, composed; the
+    listed form only of that very label. An ASCII label never asks the
+    disk; a label that names the file another way has no listed form."""
+    (root / "src" / _NFD).write_bytes(b"")
+    if _NFD not in os.listdir(root / "src"):
+        pytest.skip("the file system does not keep a decomposed name")
+    base = PurePath(root)
+    for typed in (_NFD, _NFC):
+        if not (root / "src" / typed).is_file():
+            continue  # a file system that opens only the stored form
+        found = label_names(f"src/{typed}", root / "src" / typed, base)
+        assert found == (f"src/{_NFC}", f"src/{_NFD}")
+    # Named by its name alone though it is below the root: not its listed form.
+    assert label_names(_NFD, root / "src" / _NFD, base) == (_NFC, None)
+    assert label_names(_NFD, root / "src" / _NFD, None) == (_NFC, _NFD)
+    monkeypatch.setattr(sp, "source_names", None)  # never called
+    assert label_names("src/pk/a.py", root / "src" / _NFD, base) == (
+        "src/pk/a.py",
+        None,
+    )

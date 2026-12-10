@@ -141,6 +141,7 @@ def local_model_candidate(
         pointer=_pointer_reader(path),
         source_label=_clone_path(path),
         container=remote_clone_url(),
+        disk=not in_remote_clone(),
     )
 
 
@@ -165,6 +166,7 @@ def project_candidates(
             pointer=_pointer_reader(path),
             source_label=_clone_path(path),
             container=remote_clone_url(),
+            disk=not (in_remote_clone() or Path(pf.physical_path).is_absolute()),
         )
 
 

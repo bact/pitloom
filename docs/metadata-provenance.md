@@ -360,19 +360,20 @@ directory by what the file is, not by how its path was typed (a symbolic
 link, another letter case, macOS `/tmp` for `/private/tmp`), and each
 part is spelt as its directory lists it. On Linux and macOS a backslash
 can be part of a file name (`c\d.py`); it stays, and is not read as a
-separator. The dataset readers of the library (`read_croissant`,
-`read_dataset_card`) write the path in Unicode normalisation form C (NFC)
-on every operating system, as an ID registry key is; project files, model
-files and the labels of a `loom` run are not yet NFC in this version: they
-are written as listed or typed. In NFC a name one file system
-stores decomposed (`e` and a combining accent) and another composed is
-one `Source`; two files of one Linux directory whose names differ only in
-that form share a `Source`. The claim form keeps the name as the
-directory lists it beside it, as `Listed`, only when the two differ:
-`"source": "caf\u00e9.py", "listed": "cafe\u0301.py"`. No writer of
-this version sets it yet. On a volume that stores names decomposed, as
-older macOS volumes do, the listed form is the volume's and may not be
-what the author typed.
+separator. A `Source` is in Unicode normalisation form C (NFC), as an ID
+registry key is, when it names a model file read from disk, the project
+file a version was read from, or what a dataset reader of the library
+(`read_croissant`, `read_dataset_card`) was given; other entries of a
+project file and the labels of a `loom` run are not yet: they are written
+as listed or typed. In NFC a name one file system stores decomposed (`e`
+and a combining accent) and another composed is one `Source`; two files
+of one Linux directory whose names differ only in that form share a
+`Source`. A claim keeps the name as the directory lists it beside it, as
+`Listed`, only when the two differ:
+`"source": "caf\u00e9.py", "listed": "cafe\u0301.py"` (the dataset
+readers write none). On a volume that stores names decomposed, as older
+macOS volumes do, the listed form is the volume's and may not be what
+the author typed.
 
 The escaping of a one-line form ([provenance examples](#provenance-examples))
 applies after the path is made: the file `data/c\d.json` is

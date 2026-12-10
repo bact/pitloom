@@ -32,6 +32,7 @@ __all__ = [
     "single_file_names",
     "single_file_root",
     "single_file_source",
+    "label_names",
     "source_names",
     "source_path",
 ]
@@ -121,6 +122,22 @@ def source_names(path: str | os.PathLike[str], root: PurePath | None) -> SourceN
     if name == NAMELESS:
         return SourceNames(name)
     return _names(on_disk_parts(lexical.parent, (name,))[0])
+
+
+def label_names(
+    label: str, path: str | os.PathLike[str], root: PurePath | None
+) -> SourceNames:
+    """*label*, the name a writer already gives the file at *path*, in
+    NFC, with the listed form :func:`source_names` finds for *path* below
+    *root* when that is the listed form of this very label. An ASCII
+    label is its own NFC and listed form: the disk is not asked. A label
+    that names the file another way (a typed letter case, a link) has no
+    listed form of its own."""
+    if label.isascii():
+        return SourceNames(label)
+    composed = _nfc(label)
+    names = source_names(path, root)
+    return SourceNames(composed, names.listed if names.label == composed else None)
 
 
 def source_path(path: str | os.PathLike[str], root: PurePath | None) -> str:

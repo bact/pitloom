@@ -167,8 +167,8 @@ Tests of today's behaviour say "as built, owner to confirm".
   not depend on where the process runs. `loom model <file>` and
   `generate(<file>)` already write the file name only.
 - **Q2. Unicode form of the text: RULED 2026-12-10, "2A"**, see "Ruled:
-  the text is NFC" below. Ruled beside it: the original form as `Listed` (model built, no writer
-  wired).
+  the text is NFC" below. Ruled beside it: the original form as `Listed` (wired for two
+  writers, see "Wired and not wired").
 - **Q3. An archive member's name.** Today (READ) a per-file `Source` of a
   member is its `physical_path`, the raw stored name
   (`extract/wheel.py:84`, `_document_files.py:157`), while the element's
@@ -202,15 +202,16 @@ surrogate (an undecodable byte of a name) has no composed form and stays
 (RAN). The stated cost holds: one Linux directory with both forms of a
 name gives one `Source` for two files.
 
-NFC in this version: the two dataset readers only. Not yet NFC (RAN, a
-file stored `cafe\u0301.*`: each writes that text): project files (the
-scan's `physical_path`, `project_relative_or_fallback` callers), model
-files (`model_path.name`) and the `loom` labels (`cwd_relative_label`).
+NFC in this version (RAN, a file stored `cafe\u0301.*`): the two dataset
+readers; a model file read from disk; the project file a version was read
+from. Not yet NFC, each writes the stored or typed text: the entries of
+today's one-line form of a project file, a licence statement's file and
+the `loom` labels (`cwd_relative_label`). See "Wired and not wired".
 
 ## Ruled: the listed form is kept as `Listed`, only when it differs (2026-12-10)
 
-**Status: the model is built; no writer is wired** (see "Built and not
-wired" below). Today no SBOM holds a `Listed`.
+**Status: built; wired for a model file on disk and a version's project
+file** (see "Wired and not wired" below).
 
 The owner asked to keep the original form for traceability: "the
 normalized form is used for search, the original form is used in case we
@@ -254,9 +255,10 @@ there `Listed` is the directory's form and may not be the author's
 (owner: "we have to accept the old macos volume as limitation,
 documented"). `Listed` says what the directory lists, no more.
 
-### Built and not wired (2026-12-10)
+### Wired and not wired (2026-12-10)
 
-Built (RAN, `tests/core/claim/test_listed.py`, `tests/core/test_source_path.py`):
+The model (RAN, `tests/core/claim/test_listed.py`,
+`tests/core/test_source_path.py`):
 
 - `SourceRef.listed`; the key `Listed` of a claim string and of a source
   outcome string, written after `Container` (`Source`, `Kind` stay the
@@ -265,31 +267,57 @@ Built (RAN, `tests/core/claim/test_listed.py`, `tests/core/test_source_path.py`)
 - Checks, rule R10: `listed-same-as-source` (a `Listed` equal to its
   `Source`), `listed-not-of-source` (the NFC of `Listed` is not `Source`);
   a `Listed` with no `Source` is `no-source` and dropped.
-- One helper for both names:
-  `pitloom.core.source_path.source_names(path, root)` gives
-  `SourceNames(label, listed)`, `listed` `None` when the listed path is
-  already NFC. A file outside the root is now also named as its directory
-  lists it (its typed case no longer reaches the text).
-- Every other constructor of `SourceRef` leaves `listed` unset; the one
-  place that renames a source (`core/legacy_entry._placed`) takes the new
-  name's.
+- Two helpers in `pitloom.core.source_path`: `source_names(path, root)`
+  gives `SourceNames(label, listed)`, `listed` `None` when the listed
+  path is already NFC (a file outside the root is also named as its
+  directory lists it: its typed case does not reach the text);
+  `label_names(label, path, root)` keeps the label a writer already has,
+  in NFC, with the listed form only when `source_names` gives that very
+  label. An ASCII label never asks the disk, so an ASCII-named input is
+  written byte for byte as before.
+- A renamed source takes the new name's `Listed` or none, by one rule:
+  `core/legacy_entry._placed` (a kept claim) and
+  `pitloom.core.claim.relabel_claim_text(text, old, new, listed)` (a
+  claim string; the old name's `Listed` never stays).
 
-For the wiring step: `pitloom.core.claim.relabel_claim_text` renames the
-`Source` of a claim STRING and would leave the old name's `Listed` beside
-it; it must drop or replace it once a writer sets one (no string has one
-today).
+Wired (RAN, `tests/extract/test_model_listed.py`,
+`tests/extract/project/test_version_listed.py`):
 
-Not wired, and why (STOPPED for the owner; no pick):
-
-| Writer | `Source` of a file stored `cafe\u0301.py` today (RAN) | Why not wired |
+| Writer | Where | A file stored `cafe\u0301.*` |
 | --- | --- | --- |
-| project files (`_document_files.py:157`, the scan's `physical_path`) | `cafe\u0301.py`: as listed, NOT NFC | its `Source` must become NFC first; the element's name is the same listed text, so this is next to identity |
-| model readers (`file_name=model_path.name`) | `cafe\u0301.gguf`: as typed or listed, NOT NFC | the same; the model's name and PURL come from that text |
-| `loom` labels (`cwd_relative_label`) | `cafe\u0301.json`: NOT NFC | open item: move onto the shared helper |
-| dataset readers (`read_croissant`, `read_dataset_card`) | `caf\u00e9.json`: NFC | they write the old one-line form (`Source: x \| Field: y`), which has no `SourceRef` and no `Listed` key; adding the key to the old form, or moving these readers to claims, is a decision |
+| model readers, a file on disk (named alone, or a project's own file; `ModelCandidate.disk`) | `extract/_format_only.own_source`: the reader's claims (`scanner._restore_source_name`), the stem name's entry (`model_name_entry.file_name_entry`), the source outcome (`candidate_outcome`) | `Source: caf\u00e9.gguf`, `Listed: cafe\u0301.gguf` |
+| the project file a version was read from (`attr:`/`file:` directives, a dynamic version file, flit, pdm) | `extract/project/_setup_cfg_directives.project_file_source` | `Source: src/pk/caf\u00e9.py`, `Listed: src/pk/cafe\u0301.py` |
 
-So the only writers whose `Source` is NFC today build no `SourceRef`, and
-every writer that builds one from a disk path is not NFC yet.
+Measured before and after (base `source-path-project-relative`):
+
+- ASCII-named and NFC-named inputs (a hand-made project with a version
+  file and a GGUF model, that model alone, the fixture
+  `gguf/stories260K.gguf`; each with and without an ID registry): 12
+  outputs, byte-identical.
+- The NFD-named input: every `spdxId`, element `name` and PURL the same;
+  the registry file byte-identical (its keys were NFC already:
+  `src/pk/caf\u00e9.gguf`); only `comment` and `statement` differ.
+- Found, not changed here (identity): a file's element `name`
+  (`pk/cafe\u0301.py`), the model's `name` when it is the file's stem and
+  its PURL (`pkg:generic/cafe%CC%81.gguf`) hold the name as listed, NOT
+  NFC. `source_names` of a file that is not there gives the typed text as
+  `Listed` (no directory lists it); no wired writer names a missing file.
+
+Not wired, and why:
+
+| Writer | `Source` of a file stored `cafe\u0301.py` (RAN) | Why not wired |
+| --- | --- | --- |
+| a project file's entries of today's one-line form (`_document_files.py`, a file header's licence and copyright) | as listed, NOT NFC | old form (`Source: x \| Field: y`): no `SourceRef`, no `Listed` key (step work) |
+| a licence statement's file (`_license_claims.statement_source`, `_pyproject_license.py`) | as written, NOT NFC | the builder has the path as text and no project directory; with the licence step |
+| `loom` labels (`cwd_relative_label`) | as typed, NOT NFC | its rule differs from the helper's beyond NFC and `Listed` (RAN: a path through a linked current directory `x` vs `sub/x`; a typed letter case `DATA/t.txt` vs `data/t.txt`): moving it changes ASCII output, so the open item stays |
+| dataset readers (`read_croissant`, `read_dataset_card`) | NFC | old form: no `SourceRef`, no `Listed` (step work) |
+| a model inside a wheel, an sdist or a Git URL's clone | the member's or repository's path | not a path of the user's disk: named by `source_label` in its `Container` |
+
+A merge of two `loom` fragments that name one model file, typed
+decomposed in one and composed in the other (RAN before and after, the
+same): one `ai_AIPackage`, one `software_File`, no conflict record; the
+merge goes by content and registry key, not by the form of a label
+(`tests/extract/test_model_listed.py`).
 
 ## Not built (later steps)
 

@@ -164,3 +164,43 @@ def test_a_renamed_source_takes_the_new_name_s_listed_form() -> None:
     held = place_entry(entry, _NFC, "x", inside)
     assert isinstance(held, ClaimEntry)
     assert held.claims[0].source == dataclasses.replace(_WITH, container="pk.whl")
+
+
+@pytest.mark.parametrize("listed", [None, "new-listed.py"], ids=["none", "its-own"])
+def test_a_renamed_claim_string_takes_the_new_name_s_listed_form(
+    listed: str | None,
+) -> None:
+    """One rule with a kept claim: the old name's ``Listed`` never stays
+    beside the new name; the new name's own is written in its place, after
+    the other parts of the source."""
+    source = dataclasses.replace(_WITH, location="l", container="c")
+    text = cm.claim_text(dataclasses.replace(_claim(source), note="n"))
+    moved = cm.relabel_claim_text(text, _NFC, "new.py", listed)
+    parsed = cm.parse_claim_string(moved, field="license")
+    assert not parsed.problems
+    assert parsed.claim.source == dataclasses.replace(
+        source, label="new.py", listed=listed
+    )
+    assert parsed.claim.note == "n"
+    assert _NFD not in moved
+    # A string with no Listed gets the new name's too, and nothing else moves.
+    plain = cm.claim_text(_claim(_WITHOUT))
+    again = cm.relabel_claim_text(plain, _NFC, "new.py", listed)
+    assert cm.parse_claim_string(again, field="license").claim.source == (
+        dataclasses.replace(_WITHOUT, label="new.py", listed=listed)
+    )
+    assert cm.relabel_claim_text(plain, "another", "new.py", listed) == plain
+
+
+def test_place_entry_names_a_claim_string_by_the_file_s_own_source() -> None:
+    read = cm.SourceRef(label="tmp123.gguf", kind=cm.KIND_ARTIFACT_CONTENT)
+    own = cm.SourceRef(label=_NFC, listed=_NFD)
+    placed = place_entry(cm.claim_text(_claim(read)), "tmp123.gguf", _NFD, None, own)
+    assert cm.parse_claim_string(placed, field="license").claim.source == _WITH
+    old_form = "Source: tmp123.gguf | Field: x"
+    assert place_entry(old_form, "tmp123.gguf", _NFD, None, own) == (
+        f"Source: {_NFD} | Field: x"
+    )
+    kept = place_entry(ClaimEntry.of((_claim(read),)), "tmp123.gguf", _NFD, None, own)
+    assert isinstance(kept, ClaimEntry)
+    assert [c.source for c in kept.claims] == [_WITH]
