@@ -1,6 +1,6 @@
 # Agent instructions
 
-Long-form rationale and examples for the rules below (marked "Why:") are in
+Rationale and examples for rules marked "Why:":
 [agents-md-rationale.md](working-docs/implementation/agents-md-rationale.md).
 
 ## Project context
@@ -24,8 +24,9 @@ Long-form rationale and examples for the rules below (marked "Why:") are in
 ### Metadata sources
 
 - The Hatchling hook reads `self.metadata` via `pitloom.extract.project.hatchling.metadata_from_hatchling()`; the CLI and `generate_project_sbom()`'s default path use `pitloom.extract.project.read_project()`. Both converge on `pitloom.assemble.spdx3.document.build()`.
-- **`physical_path` vs `distribution_path`**: on-disk project-relative vs in-package/built path (they diverge for a `src/` layout); `software_File.name` uses `distribution_path`; registry keys come only from `pitloom.id_registry.keys.file_lookup_key`. An `--allow-build` file's `physical_path` is *absolute*: join or embed it only through `pitloom.core.project.project_relative_or_fallback(physical_path, fallback)`. Why: [rationale](working-docs/implementation/agents-md-rationale.md#metadata-sources).
-- **Stage-scoped helpers take an explicit stage flag** when a source-stage caller and a build-stage caller share them, so a source-only artefact (`poetry.lock`) cannot leak into the build.
+- **`physical_path` vs `distribution_path`**: on-disk project-relative vs in-package/built path (differ for a `src/` layout); `software_File.name` uses `distribution_path`; registry keys only from `pitloom.id_registry.keys.file_lookup_key`. An `--allow-build` `physical_path` is *absolute*: join or embed it only via `pitloom.core.project.project_relative_or_fallback()`. Why: [rationale](working-docs/implementation/agents-md-rationale.md#metadata-sources).
+- **A `Source` path** is project-relative with `/`, else the file name: `pitloom.core.source_path`.
+- **Stage-scoped helpers take an explicit stage flag** when source-stage and build-stage callers share them: no source-only artefact (`poetry.lock`) leaks into the build.
 
 ### Usage surfaces
 

@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from pitloom.core.file_identity import file_id, on_disk_name
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.path_confine import inside_ancestor
+from pitloom.core.path_below import below, below_root, on_disk_parts
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.core.walk_rules import shortened_by
 from pitloom.id_registry._types import (
@@ -104,35 +104,6 @@ def _listdir(directory: str) -> list[str]:
     return os.listdir(directory)
 
 
-def _below(path: PurePath, root: PurePath) -> tuple[PurePath, tuple[str, ...]] | None:
-    """*path*'s ancestor that is *root* (by spelling or identity) and the
-    parts below it; ``None`` outside *root* (another drive included)."""
-    ancestor = inside_ancestor(path, root)
-    return None if ancestor is None else (ancestor, path.relative_to(ancestor).parts)
-
-
-def _below_root(
-    root: PurePath, path: str | os.PathLike[str]
-) -> tuple[PurePath, tuple[str, ...]] | None:
-    """:func:`_below` of *path* lexically (``..`` collapsed, no symlink
-    followed), else through ``os.path.realpath``. A relative *path* is
-    taken from the current directory; ``None`` when that is deleted."""
-    try:
-        base = "" if PurePath(path).is_absolute() else os.getcwd()
-    except OSError:  # the current directory was deleted
-        return None
-    lexical = PurePath(os.path.normpath(os.path.join(base, path)))
-    found = _below(lexical, root)
-    if found is not None:
-        return found
-    try:
-        real = PurePath(os.path.realpath(lexical))
-    except ValueError as exc:  # a NUL: no file to resolve
-        reraise_internal(exc)
-        return None
-    return _below(real, root)
-
-
 def _on_disk_name(directory: str, name: str) -> str:
     """:func:`~pitloom.core.file_identity.on_disk_name` of *name* in
     *directory*, through this module's :func:`_listdir` and ``file_id``."""
@@ -141,12 +112,7 @@ def _on_disk_name(directory: str, name: str) -> str:
 
 def _on_disk(ancestor: PurePath, parts: tuple[str, ...]) -> list[str]:
     """*parts* below *ancestor*, each spelt as its directory lists it."""
-    directory, spelt = os.fspath(ancestor), []
-    for part in parts:
-        name = _on_disk_name(directory, part)
-        spelt.append(name)
-        directory = os.path.join(directory, name)
-    return spelt
+    return on_disk_parts(ancestor, parts, _on_disk_name)
 
 
 def path_key(
@@ -172,7 +138,7 @@ def path_key(
         root = PurePath(registry.root_dir())
     except OSError:  # no project root, and the current directory was deleted
         return None
-    found = _below_root(root, path)
+    found = below_root(root, path)
     if found is None:
         return None
     ancestor, parts = found
@@ -184,7 +150,7 @@ def on_disk_path(root: Path, path: Path) -> Path:
     """*path* (``..`` collapsed lexically) with each part below *root*
     spelt as its directory lists it, the on-disk step of :func:`path_key`
     (no NFC: the result is opened); as given when not below *root*."""
-    found = _below(PurePath(os.path.normpath(path)), PurePath(root))
+    found = below(PurePath(os.path.normpath(path)), PurePath(root))
     if found is None:
         return path
     ancestor, parts = found

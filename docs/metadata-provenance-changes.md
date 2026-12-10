@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,8 +22,8 @@ value both as read back and as written, so neither spelling hides a URL.
 
 The rows were checked by running 0.25.2 and this version on the same
 inputs, except these, read from the code only: `dataset`, `originator`,
-`archive_content`, the fragment entry key `role` and the unification
-record.
+`archive_content`, the fragment entry key `role`, the unification
+record and the `Source` of a dataset file read with no label.
 
 ## Statements, comment lines and settings
 
@@ -41,6 +41,7 @@ record.
 | A `\|` or `\` in a value of a comment line (both forms) | `\|` replaced by `/`, so two names could read alike: `src/pk/a\|b.py` and `src/pk/a/b.py` both `Source: src/pk/a/b.py`; `\` written as it is | escaped, not replaced: `\|` as `\u007c`, `\` as `\\`, white space at either end as `\uXXXX`: `Source: src/pk/a\u007cb.py` |
 | The same value in a JSON statement | `\|` replaced by `/` in the `fields` entry (`src/pk/a/b.py`) | the exact value in `legacy`, a claim record and a conflict candidate (`src/pk/a\|b.py`) |
 | The notes of an entry in a JSON statement (`legacy`, `note`) | one string, the notes joined by ` | `: `"note": "a | b"` (two notes, or one holding `\|`, read alike) | a list, each note exact, always a list when there is a note: `"note": ["a |", "b"]`; a string in an older fragment is read as the old notes joined (split on ` | `) |
+| `Source` of a Croissant file, or of a dataset card, read through the library (`read_croissant`, `read_dataset_card`) with no `label` | the path as the caller gave it: `Source: /home/me/proj/data/ds.json`, on Windows `Source: D:\proj\data\ds.json`; a card with `/` on every OS: `Source: D:/proj/data/corpus/README.md` | its path from the current directory, `/`-separated (`Source: data/ds.json`); outside it, the file name alone (`Source: ds.json`; a card: `Source: corpus/README.md`): see [paths in `Source`](metadata-provenance.md#paths-in-source). A `label` given is written as given, as before |
 
 ## Keys
 

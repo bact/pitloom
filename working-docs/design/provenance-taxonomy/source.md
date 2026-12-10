@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,6 +11,8 @@ SPDX-License-Identifier: CC0-1.0
 See also: [README.md](README.md) (the claim model),
 [source-revision.md](source-revision.md) (a source that can change:
 rules A to D),
+[source-paths.md](source-paths.md) (a source named by a path on disk:
+rule 11),
 [asserter.md](asserter.md),
 [renames-and-migration.md](renames-and-migration.md) (old label to new kind),
 [resweep-rulings.md](resweep-rulings.md) (rulings C7 and C8 of
@@ -40,6 +42,13 @@ A source has four parts:
 | kind | `Kind` | one value of the closed list below | `manifest` |
 | location | `Location` | where inside the source: a key, a field, a tag | `project.license`, `License-Expression`, `general.name` |
 | container | `Container` | the archive, repository or directory that holds the source, when the label alone does not find it | `pkg-1.0-py3-none-any.whl`, `pkg.egg-info` |
+
+A fifth part is ruled (2026-12-10) and not built: listed, key `Listed`,
+the name of a file on disk as its directory lists it, present only when
+it differs from the NFC label (`Source: caf\u00e9.py`,
+`Listed: cafe\u0301.py`). It is not `Written`, which is the claim's value
+as written. Shape, checker rules and the accepted limitation of old macOS
+volumes: [source-paths.md](source-paths.md).
 
 Today the label does the kind's work: the code lower-cases it and looks it
 up in one set, `TRANSPARENT_SOURCES` (`assemble/spdx3/_provenance_encoders.py`,
@@ -150,6 +159,15 @@ No kind for "Pitloom made it up": such a claim has no source. It has
    `artifact-content`; `package-file` holds a header tag only where a
    package's claim is read from it. This settles the two rows of the
    table above.
+
+11. **A source named by a path on disk is project-relative, POSIX, never
+   a machine path** (ruled 2026-12-10: "good. keep the rule. document
+   it"). Below the project its path with `/`; outside it the file name
+   alone; never absolute, never a drive, a share, a home or temporary
+   directory, never `..`; made from path objects, then escaped. The rule,
+   the text is NFC (ruled the same day); the inventory of every writer,
+   the helper, `Listed` and the open owner questions:
+   [source-paths.md](source-paths.md).
 
 ## A source that can change (rules A to D ruled 2026-11-23)
 

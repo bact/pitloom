@@ -97,6 +97,8 @@ and this project adheres to
   metadata) is not one: another source's is written with no conflict ([#732])
 - With no other version, the SBOM has none, with one `INFO:`
   `[project-version-missing]` naming the file ([#732])
+- A Croissant file or dataset card read with no label is named in `Source` from
+  the current directory, else by file name, never by an absolute path ([#740])
 
 ### Fixed
 
@@ -139,6 +141,7 @@ and this project adheres to
 [#734]: https://github.com/bact/pitloom/pull/734
 [#736]: https://github.com/bact/pitloom/pull/736
 [#739]: https://github.com/bact/pitloom/pull/739
+[#740]: https://github.com/bact/pitloom/pull/740
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

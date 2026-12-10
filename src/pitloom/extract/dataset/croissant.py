@@ -30,6 +30,7 @@ from typing import Any
 from pitloom.core.dataset_metadata import DatasetMetadata
 from pitloom.core.internal_error import InternalError
 from pitloom.core.quote_source import quote_source
+from pitloom.core.source_path import single_file_source
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.extract._extract_utils import fetch_json, get_first
 from pitloom.extract.dataset.croissant_key import (
@@ -241,7 +242,11 @@ def _extract_croissant_rai_fields(
 
 def read_croissant(source: str | Path, *, label: str | None = None) -> DatasetMetadata:
     """Extract metadata from a Croissant JSON-LD document, named *label*
-    (default: *source* as given) in its provenance. A lone surrogate (a
+    in its provenance, as given. Without one a URL is named as given and a
+    file by its POSIX path from the current directory, else (outside it)
+    by its file name alone
+    (:func:`~pitloom.core.source_path.single_file_source`): never by an
+    absolute or OS-native path. A lone surrogate (a
     JSON ``\\ud800``) in its text is written as ``\\uXXXX``, with one
     ``WARNING:``.
 
@@ -262,7 +267,7 @@ def read_croissant(source: str | Path, *, label: str | None = None) -> DatasetMe
         use="for the Croissant document",
         input_kind="Croissant document",
     )
-    src_label = str(source) if label is None else label
+    src_label = _default_label(source) if label is None else label
     try:
         return _metadata(data, source, src_label)
     except ValueError:
@@ -275,6 +280,16 @@ def read_croissant(source: str | Path, *, label: str | None = None) -> DatasetMe
             f"reading Croissant source {quote_source(source)} raised "
             f"{type(exc).__name__}"
         ) from exc
+
+
+def _is_url(source: str | Path) -> bool:
+    """Whether *source* is fetched as a URL, not opened as a file."""
+    return isinstance(source, str) and source.startswith(("http://", "https://"))
+
+
+def _default_label(source: str | Path) -> str:
+    """How provenance names *source* when the caller gave no label."""
+    return str(source) if _is_url(source) else single_file_source(source)
 
 
 def _name(data: dict[str, Any], source: str | Path) -> str:
@@ -329,9 +344,7 @@ def _metadata(
         has_sensitive,
     ) = _extract_croissant_rai_fields(data, src_label, provenance)
 
-    croissant_url: str | None = None
-    if isinstance(source, str) and source.startswith(("http://", "https://")):
-        croissant_url = source
+    croissant_url = str(source) if _is_url(source) else None
 
     meta = DatasetMetadata(
         name=name,
