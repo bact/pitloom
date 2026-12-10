@@ -38,7 +38,6 @@ tests/core/test_model_originators.py, which use it; tests/test_linear_time.py
 from __future__ import annotations
 
 import functools
-import math
 import sys
 import time
 from collections.abc import Callable
@@ -62,6 +61,10 @@ MARGIN = 5
 #: repeated (a quadratic call: the factor squared).
 RATIO_BOUND = MARGIN * FACTOR
 CLEAR_RATIO = 2 * RATIO_BOUND
+
+#: How many times a linear prediction a run may take before
+#: :class:`Guard` refuses it.
+GUARD_MARGIN = 2
 
 #: Seconds a measurement may spend: no try starts after them (a linear
 #: call's whole measurement takes about a second); the ratio carries the
@@ -116,33 +119,27 @@ def _timed(run: Callable[[str], object], text: str, clock: Clock) -> float:
 
 class Guard:
     """The hard stop of a measurement: a run is refused, before it starts,
-    when the time it may take would pass :data:`HANG_SECONDS` since
-    *started*. What it may take: the longest run at the largest size
-    already run no larger than it, times the size ratio to the power the
-    call showed between its two largest sizes, from 1 to 2 (2 before it
-    showed one: the worst a call growing no faster than quadratically
-    takes). A linear call's runs are predicted near their time, so a
-    refusal marks a call growing faster than linearly or a budget spent;
-    a measurement ends within the budget, past it by no more than a run
-    whose prediction fitted."""
+    when it would pass :data:`HANG_SECONDS` since *started* even if the call
+    were linear: predicted from the last run at the largest size already
+    run no larger than it, times the size ratio, times
+    :data:`GUARD_MARGIN`. A refused run marks a call slower than linear (or
+    a budget spent); a call super-linear past the prediction overruns by
+    that one run only."""
 
     def __init__(self, clock: Clock, started: float) -> None:
         self.clock = clock
         self.started = started
-        #: The longest run seen at each size.
+        #: The last run's time at each size.
         self.seen: dict[int, float] = {}
 
     def predicted(self, size: int) -> float:
-        """The most a run at *size* may take; 0 with no smaller run seen."""
-        below = sorted(known for known in self.seen if known <= size)
+        """What a run at *size* may take if the call is linear, with the
+        margin; 0 with no run seen at a size no larger."""
+        below = [known for known in self.seen if known <= size]
         if not below:
             return 0.0
-        known, power = below[-1], 2.0
-        if len(below) > 1 and min(self.seen[below[-2]], self.seen[known]) > 0:
-            prior = below[-2]
-            grown = math.log(self.seen[known] / self.seen[prior])
-            power = min(2.0, max(1.0, grown / math.log(known / prior)))
-        return self.seen[known] * math.pow(size / max(known, 1), power)
+        known = max(below)
+        return self.seen[known] * size / max(known, 1) * GUARD_MARGIN
 
     def timed(self, run: Callable[[str], object], text: str) -> float:
         """The time of one run of *run* on *text*, refused when it may pass
@@ -157,7 +154,7 @@ class Guard:
                 "spent"
             )
         seconds = _timed(run, text, self.clock)
-        self.seen[size] = max(seconds, self.seen.get(size, 0.0))
+        self.seen[size] = seconds
         return seconds
 
 
@@ -289,10 +286,6 @@ def linear_ratio(
     size, timed = timed_size(run, make, short, clock, first, guard)
     floor = floor_seconds(clock)
     factor = factor_for(make(size))
-    if len(guard.seen) < 2:
-        # Timed at its first size: one run at four times it shows the guard
-        # how the call grows before a longer run is predicted.
-        guard.timed(run, make(_STEP * size))
     if factor > MIN_FACTOR:
         # One run at the smaller factor first: a call quadratic there fails
         # now, not after runs sixteen times as long again.
