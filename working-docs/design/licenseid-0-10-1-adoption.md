@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-02
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-11
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -28,7 +28,9 @@ Declared by LicenseID (its replies of 2026-12-02), not measured here:
 - With no row: prefer the licence the package states when `texts` holds
   it; never read the first id of a file named `NOTICE` or `*third-party*`.
 - Not in 0.10.1: an MPL-2.0 header notice in a licence block (certifi),
-  exception texts (numpy), licence families.
+  exception texts (numpy), licence families. Since 0.10.2 (2026-12-10):
+  exception texts and families; certifi still gives no answer
+  ([licenseid-0-10-2-adoption.md](licenseid-0-10-2-adoption.md)).
 
 ## LicenseID's proposal (not adopted)
 
