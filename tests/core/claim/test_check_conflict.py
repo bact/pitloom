@@ -23,6 +23,7 @@ from typing import Any
 import pytest
 
 from pitloom.core.claim import _vocab as v
+from pitloom.core.claim import _vocab_outcome as vo
 from pitloom.core.claim._check_conflict import conflict_problems
 from pitloom.core.claim._problems import ClaimProblem
 from pitloom.core.claim._records import (
@@ -102,7 +103,7 @@ def _with(record: ConflictRecord, place: int, **changes: Any) -> ConflictRecord:
     return dataclasses.replace(record, candidates=tuple(candidates))
 
 
-_NC, _NEAR = v.RULE_NOT_COMPARABLE, v.NO_CLAIM_NEAR_MISS
+_NC, _NEAR = v.RULE_NOT_COMPARABLE, vo.NO_CLAIM_NEAR_MISS
 
 
 def _grades(*grades: Grade) -> ConflictRecord:
@@ -222,7 +223,7 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
         (("no-conclusion-unknown", "no_conclusion"),),
     ),
     "selected-and-no-conclusion": (
-        dataclasses.replace(_COUNT, no_conclusion=v.NO_CONCLUSION_RELATION_UNKNOWN),
+        dataclasses.replace(_COUNT, no_conclusion=vo.NO_CONCLUSION_RELATION_UNKNOWN),
         (("no-conclusion-with-selected", "no_conclusion"),),
     ),
     "grade-negative-second": (
@@ -230,11 +231,11 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
         (("grade-pair-invalid", "grade[0]"),),
     ),
     "reason-no-match": (
-        _with(_COUNT, 1, reason=v.NO_CLAIM_NO_MATCH),
+        _with(_COUNT, 1, reason=vo.NO_CLAIM_NO_MATCH),
         (("reason-not-naming", "candidate[1].reason"),),
     ),
     "reason-names-no-license": (
-        _with(_COUNT, 1, reason=v.NO_CLAIM_NAMES_NO_LICENSE),
+        _with(_COUNT, 1, reason=vo.NO_CLAIM_NAMES_NO_LICENSE),
         (("reason-not-naming", "candidate[1].reason"),),
     ),
     "kind": (
@@ -250,7 +251,7 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
         (("rule-not-selection", "candidate[1].rule"),),
     ),
     "reason-not-no-claim": (
-        _with(_COUNT, 1, reason=v.NO_CONCLUSION_DIFFERS),
+        _with(_COUNT, 1, reason=vo.NO_CONCLUSION_DIFFERS),
         (("reason-not-naming", "candidate[1].reason"),),
     ),
     "rule-selected": (
@@ -282,7 +283,7 @@ def test_good_records_break_no_rule() -> None:
     assert not conflict_problems(_grades(Grade((1, 0), "compatible")))
 
 
-@pytest.mark.parametrize("reason", v.NAMING_NO_CLAIM_REASONS, ids=str)
+@pytest.mark.parametrize("reason", vo.NAMING_NO_CLAIM_REASONS, ids=str)
 def test_a_passed_over_candidate_takes_a_reason_that_names_a_licence(
     reason: str,
 ) -> None:
@@ -322,13 +323,17 @@ def test_a_concluded_value_and_passed_over_names_break_no_rule() -> None:
 
 @pytest.mark.parametrize(
     "reason",
-    [v.NO_CLAIM_SEVERAL_TEXTS, v.NO_CONCLUSION_DIFFERS, v.NO_CONCLUSION_NO_STATEMENT],
+    [
+        vo.NO_CLAIM_SEVERAL_TEXTS,
+        vo.NO_CONCLUSION_DIFFERS,
+        vo.NO_CONCLUSION_NO_STATEMENT,
+    ],
     ids=["no-claim", "own", "own-first"],
 )
 def test_no_conclusion_takes_a_no_claim_or_its_own_reason(reason: str) -> None:
     """R15: the key holds a source's no-claim reason or a conclusion's own."""
     assert not conflict_problems(dataclasses.replace(_PAGE, no_conclusion=reason))
-    assert reason in v.NO_CONCLUSION_REASONS
+    assert reason in vo.NO_CONCLUSION_REASONS
 
 
 def test_licence_slot_is_checked_for_a_licence_with_a_slot_only() -> None:

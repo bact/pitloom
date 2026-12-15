@@ -15,7 +15,7 @@ from __future__ import annotations
 import pytest
 
 from pitloom.core.claim import _reasons as reasons_module
-from pitloom.core.claim import _vocab
+from pitloom.core.claim import _vocab_outcome
 from pitloom.core.claim._reasons import (
     CATALOGUE_TO_REASON,
     REASON_CLASSES,
@@ -29,7 +29,10 @@ from pitloom.messages import MESSAGES
 
 
 def test_every_reason_has_one_class_and_every_class_is_used() -> None:
-    assert set(REASON_TO_CLASS) == {*_vocab.REASONS, _vocab.REASON_ENTRY_UNUSABLE}
+    assert set(REASON_TO_CLASS) == {
+        *_vocab_outcome.REASONS,
+        _vocab_outcome.REASON_ENTRY_UNUSABLE,
+    }
     assert set(REASON_TO_CLASS.values()) == set(REASON_CLASSES)
     assert len(REASON_CLASSES) == 6
 
@@ -50,7 +53,8 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         ("reader-not-run", "policy"),
         ("outside-project", "policy"),
         ("tool-missing", "not-able"),
-        ("weights-unread", "not-able"),
+        ("weights-undecoded", "not-able"),
+        ("reader-absent", "not-able"),
         ("access-denied", "denied"),
         ("no-match", None),
         ("", None),
@@ -70,6 +74,7 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         "outside",
         "means",
         "weights",
+        "no-reader",
         "denied",
         "no-claim-reason",
         "empty",
@@ -96,31 +101,38 @@ def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
         "address-refused",
     )
     assert reasons_of_class("fault")[-1] == "source-malformed"
-    assert reasons_of_class("not-able")[-2:] == ("format-unsupported", "weights-unread")
+    assert reasons_of_class("not-able")[-3:] == (
+        "format-unsupported",
+        "weights-undecoded",
+        "reader-absent",
+    )
     assert reasons_of_class("denied") == ("access-denied",)
     assert not reasons_of_class("nope")
     flat = [r for c in REASON_CLASSES for r in reasons_of_class(c)]
-    assert sorted(flat) == sorted(_vocab.REASONS)
+    assert sorted(flat) == sorted(_vocab_outcome.REASONS)
 
 
 def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
     """They live in the vocabularies, not here."""
     assert "NO_CLAIM_REASONS" not in reasons_module.__all__
-    assert not set(_vocab.NO_CLAIM_REASONS) & set(_vocab.REASONS)
-    assert not set(_vocab.NO_CLAIM_REASONS) & set(REASON_TO_CLASS)
+    assert not set(_vocab_outcome.NO_CLAIM_REASONS) & set(_vocab_outcome.REASONS)
+    assert not set(_vocab_outcome.NO_CLAIM_REASONS) & set(REASON_TO_CLASS)
 
 
 #: The reasons of a source that gave nothing: a model file whose weights
-#: were not read was read, so its reason is not one.
-_GAVE_NOTHING = tuple(r for r in _vocab.REASONS if r != "weights-unread")
+#: are not decoded was read, so its reason is not one. With no reader
+#: nothing was tried, so that reason is one of ``refused`` and not of
+#: ``failed``.
+_REFUSED = tuple(r for r in _vocab_outcome.REASONS if r != "weights-undecoded")
+_FAILED = tuple(r for r in _REFUSED if r != "reader-absent")
 
 
 @pytest.mark.parametrize(
     ("outcome", "expected"),
     [
-        ("refused", _GAVE_NOTHING),
-        ("failed", _GAVE_NOTHING),
-        ("inconclusive", _vocab.NO_CLAIM_REASONS),
+        ("refused", _REFUSED),
+        ("failed", _FAILED),
+        ("inconclusive", _vocab_outcome.NO_CLAIM_REASONS),
         (
             "partial",
             (
@@ -133,7 +145,7 @@ _GAVE_NOTHING = tuple(r for r in _vocab.REASONS if r != "weights-unread")
                 "over-reader-field-limit",
                 "over-reader-model-limit",
                 "entry-unusable",
-                "weights-unread",
+                "weights-undecoded",
             ),
         ),
         ("used", ()),
@@ -143,12 +155,15 @@ _GAVE_NOTHING = tuple(r for r in _vocab.REASONS if r != "weights-unread")
 )
 def test_reasons_of_outcome(outcome: str, expected: tuple[str, ...]) -> None:
     assert reasons_of_outcome(outcome) == expected
-    assert len(_GAVE_NOTHING) == len(_vocab.REASONS) - 1  # the word is registered
+    # both words are registered, and each is left out where it should be
+    assert len(_REFUSED) == len(_vocab_outcome.REASONS) - 1
+    assert len(_FAILED) == len(_REFUSED) - 1
+    assert "reader-absent" in _REFUSED
 
 
 def test_catalogue_codes_exist_and_map_to_reasons() -> None:
     assert set(CATALOGUE_TO_REASON) <= set(MESSAGES)
-    assert set(CATALOGUE_TO_REASON.values()) <= set(_vocab.REASONS)
+    assert set(CATALOGUE_TO_REASON.values()) <= set(_vocab_outcome.REASONS)
 
 
 def test_catalogue_covers_every_reason_written_today() -> None:

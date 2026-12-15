@@ -282,44 +282,88 @@ The classes of both were ruled on 2026-12-09
 (`_vocab.py`), with `over-hub-timeout`, and written by the Hub route; `hub_access` is not built
 (ruled 2026-12-09, "B": written only in a run that asks the Hub).
 
-## Provisional (2026-12-15): a model's weights that were not read
+## Provisional (2026-12-15): two reasons of model provenance
 
 Added for the replay of the model provenance work
 ([model-claims-replay.md](../../implementation/model-claims-replay.md));
-the name is provisional (`PROVISIONAL`), the word is registered in
-`core/claim/_vocab.py` and no writer uses it yet.
+both names are provisional (`PROVISIONAL`), the words are registered in
+`core/claim/_vocab_outcome.py` and no writer uses them yet.
 
 | Reason | Class | Meaning |
 | --- | --- | --- |
-| `weights-unread` | `not-able` (the code's spelling of `unable`) | a model file was read and the bytes of its weights were not: they are in a weight file outside the file read, or stored in a form the reader does not decode (compressed); nothing was counted from them |
+| `weights-undecoded` | `not-able` (the code's spelling of `unable`) | the model file was read, and the weights it holds are in a form Pitloom does not decode, so nothing was counted from them |
+| `reader-absent` | `not-able` | Pitloom recognises the format of a model file or directory and has no reader for it: the file is listed with its digests and no fact is taken from its content (owner, 2026-12-15) |
 
-`Source: m.mlmodel | Kind: artifact-content | Outcome: partial | Reason: weights-unread`
+`Source: m.mlmodel | Kind: artifact-content | Outcome: partial | Reason: weights-undecoded`
 
-Where it may stand (`reasons_of_outcome`, `claim_problems`): on a
-source outcome `partial` (the source gave claims and not all of it was
-used) and on a `not-measured` claim (a parameter count not summed).
-Never on `refused` or `failed`: the file was read.
+`Source: Model.mlpackage | Kind: artifact-content | Outcome: refused | Reason: reader-absent`
 
-The existing reasons were read first, and none says it:
+Both are one cause in one class: Pitloom has no means. The cases of
+`weights-undecoded` the later readers need: a Core ML model type whose
+weight layout the reader does not decode (a neural network, a tree
+ensemble, a GLM, a pipeline), and a Core ML ML Program whose weights
+are stored compressed (`constexpr_*`). Weights kept in a file outside
+the file read are not this reason: that is a `reference` cause and has
+no word yet (dropped from the first definition, which put two causes
+under one class).
+
+**Where each may stand** (`reasons_of_outcome`, `claim_problems`).
+`weights-undecoded`: on a source outcome `partial` (the source gave
+claims and not all of it was used) and on a `not-measured` claim (a
+parameter count not summed); never on `refused` or `failed`, the file
+was read. `reader-absent`: on a source outcome `refused` only. The
+outcome rules do not make `refused` a policy outcome: it is the source
+Pitloom "would not read" ([basis.md](basis.md#outcome-of-a-source)),
+"did not read" (above, 2026-11-28), and its reasons today are of the
+classes `limit` (`over-reader-model-limit`) and `policy`; `failed` is
+"tried and could not read". With no reader nothing was tried, so
+nothing failed, and no part was read, so it is not `partial`. The
+general rule lets any reason stand on a `not-measured` claim; none is
+planned for `reader-absent` (a fact that cannot be computed gets no
+claim). The user docs say `refused` as "Pitloom chose not to read the
+file": to be widened with the first writer.
+
+**Three neighbours, told apart by what was read.**
+
+| Reason | Class | The file | Outcome | An input |
+| --- | --- | --- | --- | --- |
+| `reader-not-run` | `policy` | a reader exists; a gate held it back, and an option could run it | `refused` | a `model.pth` in a wheel, the run's `model_reader` being `safe-only` |
+| `reader-absent` | `not-able` | no reader exists; no option reads it | `refused` | a `Model.mlpackage` bundle, an OpenVINO IR `model.xml`, a `flax_model.msgpack`, a `rust_model.ot`, a SavedModel or Orbax directory |
+| `format-unsupported` | `not-able` | a reader exists, ran, and cannot read this version or feature of the format: the file gave no fact | `failed` | a GGUF file of a version the reader does not know |
+| `weights-undecoded` | `not-able` | a reader exists, ran and took facts; only the weights were not counted | `partial` | a Core ML `.mlmodel` that holds a tree ensemble, or an ML Program with `constexpr_lut_to_dense` weights |
+
+No input has two of them: a file either has a reader or has none; a
+reader either was held back or ran; a file that was read either gave
+facts (`partial`) or gave none (`failed`). The checks hold it: no
+outcome takes both `weights-undecoded` and `format-unsupported`, or
+both `weights-undecoded` and `reader-absent`.
+
+The other existing reasons were read first, and none says either:
 
 | Reason | Its definition | Why it does not say this |
 | --- | --- | --- |
-| `reader-not-run` (`policy`) | a reader was not run, by Pitloom's policy; an option could | the reader ran; no option reads the weights |
-| `format-unsupported` (`not-able`) | the content may be sound; Pitloom cannot read this version or feature of the format | nearest. It says the compressed case, not a weight file that lies outside the file read (no feature of the format is unread there); it is written for a whole file whose read failed (`failed`: an unknown GGUF version) and is no reason of `partial`, so a reader who filters on it gets stubs today |
 | `entry-unusable` (`not-able`) | an entry of a source (a lock entry) cannot be used; `Note` names it | weights are no entry of a list, and the word may not stand on a claim |
 | `over-reader-field-limit` (`limit`) | a fixed limit stopped the reading of a field or part | no limit was reached: the means is missing |
-| `tool-missing`, `tool-incompatible` (`not-able`) | a library Pitloom needs is absent, or does not behave | no library is missing |
+| `tool-missing`, `tool-incompatible` (`not-able`) | a library Pitloom needs is absent, or does not behave | no library is at fault: installing one changes nothing |
 | `lfs-pointer` (`reference`) | what was read points to the content and is not it | a Git LFS pointer file only |
 
-Not taken: `format-unsupported` widened to `partial`, with the case in
-`Note` (one word fewer; it would change what the released word selects
-and still not say the outside-file case). **The name asked for was
-`weights-not-read`; check R2 refuses it** (`vocabulary_problems`:
+Not taken: `format-unsupported` widened to `partial` and to `refused`,
+with the case in `Note` (two words fewer; it would change what the
+released word selects, and a reader who filters on it could no longer
+tell a file that failed from one that was read).
+
+**Names.** `weights-undecoded` was first asked for as
+`weights-not-read`, which check R2 refuses (`vocabulary_problems`:
 `read` is a method class, and a whole value of one vocabulary may not
-be a word of another's value). `weights-unread` is the nearest name
-that passes; the other way, letting `read` through `SHARED_WORDS`, was
-not taken, since that list waits for a review. Open for the owner: the
-name, and whether one word should serve both causes.
+be a word of another's value), then registered as `weights-unread`,
+which passed and still carried that word and said the wrong thing (the
+file was read). `reader-absent` is the owner's name; **R2 refuses it
+too** (`absent` is a value strength), and it is let through by an entry
+in `SHARED_WORDS`, since a value strength is internal and never
+written, so no reader of an SBOM meets `absent` as a value. Names that
+pass with no exception: `no-reader`, `reader-missing` (the old stack's
+word; near `tool-missing`, which a user can fix). Open for the owner:
+both names, and the exception.
 
 ## Ruled 2026-12-09: the reason class is written
 

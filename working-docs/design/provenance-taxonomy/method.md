@@ -168,9 +168,9 @@ format or product name; no basis word (`detected`, `declared`,
 | `synthesized` | `label-summary` | a description written from a label list | `generated_from_labels` |
 | `synthesized` | `identifier-composition` | a value built from an identifier by a fixed pattern (ruled 2026-12-09, step 6 Q-a; a Hub dataset's page from its id, step 3 Q-d) | -- |
 | `synthesized` | `relation-implied` | a value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation (the datasets of a model this one is fine-tuned from). Provisional (2026-12-15, [below](#provisional-2026-12-15-four-techniques-of-model-provenance)); no writer yet | (none on `main`; the old stack's `dataset_role_from_base_model_relation`) |
-| `synthesized` | `same-folder-grouping` | several files taken as parts or serialisations of one model, by their names in one folder. Provisional (as above); no writer yet | (none) |
-| `matched` | `weight-comparison` | the weights of two models compared by a tool; `Tool` names it. Provisional (as above); no writer yet | (none) |
-| `matched` | `architecture-comparison` | the stated structure or configuration of two models compared by a tool; `Tool` names it. Provisional (as above); no writer yet | (none) |
+| `synthesized` | `same-folder-grouping` | several model files taken as serialisations of one model, because they lie in one folder whose configuration file describes a model. Provisional (as above); no writer yet | (none) |
+| `matched` | `weight-comparison` | the model, among a reference set, whose weights best match this one's, by a tool's similarity measure; `Tool` names it. Provisional (as above); no writer yet | (none) |
+| `matched` | `architecture-comparison` | the model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure; `Tool` names it. Provisional (as above); no writer yet | (none) |
 | `synthesized` | `stand-in-root` | a root package standing for an environment | `synthetic environment root` |
 
 Not registered: `dependency-tree` (ruled 2026-12-09 and withdrawn the same day, owner "B": no site uses it; a true resolver's tree gets a word when a site needs one; owner to confirm).
@@ -320,21 +320,22 @@ Added for the replay of the model provenance work
 ([model-claims-replay.md](../../implementation/model-claims-replay.md));
 registered in `core/claim/_techniques.py`, each name in `PROVISIONAL`
 until the owner rules it, no writer yet. Each was checked against the
-39 registered techniques first ("Adding a technique", above): none is
+38 techniques registered on `main` (34 and the four stand-ins) first ("Adding a technique", above): none is
 the same operation.
 
 | Technique | Class, basis | Nearest existing | Why not that one |
 | --- | --- | --- | --- |
 | `relation-implied` | `synthesized`, `inferred` | `format-implied` | its proxy is the file's format; here the proxy is the kind of a relationship another claim states. `code-lookup` (`derived`) maps a code the content holds and has one right answer; a role taken from a relation can be wrong |
-| `same-folder-grouping` | `synthesized`, `inferred` | `bundled-library`, `library-file-suffix`, `file-name-stem` | each makes one value about one file from its place or name; this one says several files are one model, from their names in one folder |
-| `weight-comparison` | `matched`, `detected` | `license-text`, `content-type` | each matches one content to a reference set of texts or types; this one compares the weights of two models |
-| `architecture-comparison` | `matched`, `detected` | `installed-requirement-match` | that one matches a requirement to a package by name; this one compares what two models state of their structure |
+| `same-folder-grouping` | `synthesized`, `inferred` | `bundled-library`, `library-file-suffix`, `file-name-stem` | each makes one value about one file from its place or name; this one says several files are one model. The folder decides: only files directly in one folder whose `config.json` is a model's are grouped, each of another format; a like file name is one more condition for a variant, never enough alone (the old stack's `_model_grouping.py`, `_model_variants.py`), so the name stays |
+| `weight-comparison` | `matched`, `detected` | `license-text`, `content-type` | each names the best match of one content in a reference set of texts or types; here the set is of models and what is matched is the weights |
+| `architecture-comparison` | `matched`, `detected` | `installed-requirement-match` | that one matches a requirement to a package by name; here what is matched is the configuration a model states |
 
 Why two comparison techniques and not one: they examine different
 things (the weights; the stated configuration), a tool can run one
 without the other, and agreement of stated structure says less than
-agreement of weights. Why `matched`: the value names the best match
-among other models by similarity (step 1 of "Choosing the class"), so
+agreement of weights. Why `matched`: the value names its best match
+in a reference set, of models, by similarity (the class's definition;
+step 1 of "Choosing the class"), so
 the claim carries `Tool` (owner, 2026-12-15: a finding of the Model
 Provenance Kit, which Pitloom runs, is `sbom-tool`, `matched`,
 `detected`, `Tool: cisco-ai-provenance-kit <version>`; asserter.md,

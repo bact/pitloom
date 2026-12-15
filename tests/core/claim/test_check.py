@@ -25,6 +25,7 @@ import pytest
 
 from pitloom.core.claim import _check
 from pitloom.core.claim import _vocab as v
+from pitloom.core.claim import _vocab_outcome as vo
 from pitloom.core.claim._check import (
     SHARED_WORDS,
     claim_problems,
@@ -375,7 +376,7 @@ def test_a_default_has_no_source_and_still_breaks_the_other_rules() -> None:
     + ["no-reason", "wrong-list", "wrong-list-2", "no-kind"],
 )
 def test_outcome_problems(
-    outcome: v.Outcome,
+    outcome: vo.Outcome,
     reason: str | None,
     kind: v.SourceKind | None,
     expected: tuple[str, ...],

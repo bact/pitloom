@@ -9,17 +9,22 @@ One ``Literal`` type, one ``Final`` constant per value and one ``Final``
 tuple of every value, in the order of the design page that defines the
 vocabulary, for: Asserter, Basis, method class, source kind, change step
 kind, value strength, candidate status, grade of a conflict, selection
-rule, licence conclusion rule, outcome of a source, reason, the reasons
-of a reading that gives no claim, the reasons nothing is concluded, and
-the stand-in techniques; then the licence field, slots and techniques and
-the conflict record's kind and schema, shared by every module. A name
-the owner has not ruled yet is listed in :data:`PROVISIONAL` and kept
-behind one constant, so a rename is one line.
+rule, licence conclusion rule and the stand-in techniques; then the
+licence field, slots and techniques and the conflict record's kind and
+schema, shared by every module. A name the owner has not ruled yet is
+listed in :data:`PROVISIONAL` and kept behind one constant, so a rename
+is one line. :data:`PROVISIONAL` and :data:`VOCABULARIES` cover the
+vocabularies of the sibling module too.
 
-The technique registry and the table from reason to class are not here
-(:mod:`pitloom.core.claim._techniques`, :mod:`pitloom.core.claim._reasons`).
+The outcome of a source, the reasons, the reasons of a reading that gives
+no claim and the reasons nothing is concluded are in
+:mod:`pitloom.core.claim._vocab_outcome` (split off for size): import
+those names from there. The technique registry and the table from reason
+to class are not here (:mod:`pitloom.core.claim._techniques`,
+:mod:`pitloom.core.claim._reasons`).
 
-See also: :mod:`pitloom.core.claim._records` (the records typed by these
+See also: :mod:`pitloom.core.claim._vocab_outcome`,
+:mod:`pitloom.core.claim._records` (the records typed by these
 vocabularies) and the design pages of the claim model.
 """
 
@@ -28,6 +33,21 @@ from __future__ import annotations
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final, Literal
+
+from pitloom.core.claim._vocab_outcome import (
+    NO_CLAIM_REASONS,
+    NO_CONCLUSION_OWN,
+    OUTCOME_INCONCLUSIVE,
+    OUTCOMES,
+    REASON_ACCESS_DENIED,
+    REASON_ENTRY_UNUSABLE,
+    REASON_OUTSIDE_PROJECT,
+    REASON_READER_ABSENT,
+    REASON_READER_NOT_RUN,
+    REASON_TOOL_MISSING,
+    REASON_WEIGHTS_UNDECODED,
+    REASONS,
+)
 
 # Asserter: who brought the value in (asserter.md, "Values").
 Asserter = Literal["originator", "sbom-tool", "other-party", "ai-agent", "sbom-author"]
@@ -115,7 +135,10 @@ KIND_ARTIFACT_NAME: Final = "artifact-name"
 KIND_POINTER: Final = "pointer"
 KIND_CARD: Final = "card"
 KIND_REPOSITORY: Final = "repository"
-#: Provisional: a file that travels beside the artefact, not part of it.
+#: Provisional: a file beside the artefact on disk, not part of it, in a
+#: folder with no address. Inside a wheel or sdist the kind is
+#: ``package-file``; in a checkout fetched from a Git or Hub address,
+#: ``repository``; a model card (``README.md``) is ``card`` wherever it is.
 KIND_COMPANION_FILE: Final = "companion-file"
 KIND_LINKED_DOCUMENT: Final = "linked-document"
 KIND_REGISTRY: Final = "registry"
@@ -250,130 +273,6 @@ CONCLUSION_RULES: Final[tuple[str, ...]] = (
     CONCLUSION_SOLE_STATEMENT,
 )
 
-# Outcome of a source (basis.md, "Outcome of a source"); the provisional
-# fifth, a source read that gave no claim (reason.md, 2026-12-08), then a
-# source that gave claims and not all of it was used (ruled 2026-12-08,
-# widened 2026-12-09).
-Outcome = Literal["used", "unavailable", "refused", "failed", "inconclusive", "partial"]
-OUTCOME_USED: Final = "used"
-#: Never recorded.
-OUTCOME_UNAVAILABLE: Final = "unavailable"
-OUTCOME_REFUSED: Final = "refused"
-OUTCOME_FAILED: Final = "failed"
-#: Provisional.
-OUTCOME_INCONCLUSIVE: Final = "inconclusive"
-#: The source gave claims and not all of it was used: a limit stopped the
-#: reading of a field or part, or an entry of it could not be used.
-OUTCOME_PARTIAL: Final = "partial"
-OUTCOMES: Final[tuple[Outcome, ...]] = (
-    OUTCOME_USED,
-    OUTCOME_UNAVAILABLE,
-    OUTCOME_REFUSED,
-    OUTCOME_FAILED,
-    OUTCOME_INCONCLUSIVE,
-    OUTCOME_PARTIAL,
-)
-
-# Reason why a source gave nothing (basis.md, "Reason codes"; reason.md):
-# the limits, each `over-` and the name of its setting in the run record
-# with `_` as `-` (flip-rulings.md, O-14), then the five other reasons
-# written today, then the provisional names of the cases that have none
-# yet (a reader not run, a file outside the project, a missing library or
-# licence database, access denied), then the ruled names of the model
-# readers (wiring step 3).
-REASON_OVER_DATASET_HASH_SIZE: Final = "over-dataset-hash-size"
-REASON_OVER_MODEL_EXTRACT_SIZE: Final = "over-model-extract-size"
-REASON_OVER_SIZE_NUMBER_LIMIT: Final = "over-size-number-limit"
-REASON_DOWNLOAD_TIMEOUT: Final = "download-timeout"
-REASON_DOWNLOAD_NETWORK_FAILED: Final = "download-network-failed"
-REASON_LFS_POINTER: Final = "lfs-pointer"
-REASON_FILE_UNREADABLE: Final = "file-unreadable"
-REASON_DIR_UNLISTABLE: Final = "dir-unlistable"
-#: Provisional.
-REASON_READER_NOT_RUN: Final = "reader-not-run"
-#: Provisional.
-REASON_OUTSIDE_PROJECT: Final = "outside-project"
-#: Provisional.
-REASON_TOOL_MISSING: Final = "tool-missing"
-#: Provisional.
-REASON_ACCESS_DENIED: Final = "access-denied"
-#: A library Pitloom needs is present and does not behave as Pitloom
-#: requires (ruled 2026-12-09); ``Note`` names the library.
-REASON_TOOL_INCOMPATIBLE: Final = "tool-incompatible"
-#: The Hub route's limits (wiring step 6, ruled 2026-12-09): one socket
-#: operation of a request to the Hub past the setting ``hub_timeout`` (not
-#: the overall deadlines, nor the library's own request); a fixed cap of
-#: the route (a file over the cap of its kind, a dataset past the lookups
-#: made; the limit in ``Note``), setting ``hub_fetch_limit``.
-REASON_OVER_HUB_TIMEOUT: Final = "over-hub-timeout"
-REASON_OVER_HUB_FETCH_LIMIT: Final = "over-hub-fetch-limit"
-#: A download redirected to a host that is not allowed (ruled 2026-12-09).
-REASON_ADDRESS_REFUSED: Final = "address-refused"
-#: A fixed limit of a model reader on one field or part; the model is kept.
-REASON_OVER_READER_FIELD_LIMIT: Final = "over-reader-field-limit"
-#: A fixed limit of a model reader on the whole model.
-REASON_OVER_READER_MODEL_LIMIT: Final = "over-reader-model-limit"
-#: The content was read and is not what its format requires.
-REASON_SOURCE_MALFORMED: Final = "source-malformed"
-#: The content may be sound; Pitloom cannot read this version or feature
-#: of the format.
-REASON_FORMAT_UNSUPPORTED: Final = "format-unsupported"
-#: Provisional: a model file was read and the bytes of its weights were
-#: not, so nothing was counted from them; the source is ``partial``.
-REASON_WEIGHTS_UNREAD: Final = "weights-unread"
-REASONS: Final[tuple[str, ...]] = (
-    REASON_OVER_DATASET_HASH_SIZE,
-    REASON_OVER_MODEL_EXTRACT_SIZE,
-    REASON_OVER_SIZE_NUMBER_LIMIT,
-    REASON_DOWNLOAD_TIMEOUT,
-    REASON_DOWNLOAD_NETWORK_FAILED,
-    REASON_LFS_POINTER,
-    REASON_FILE_UNREADABLE,
-    REASON_DIR_UNLISTABLE,
-    REASON_READER_NOT_RUN,
-    REASON_OUTSIDE_PROJECT,
-    REASON_TOOL_MISSING,
-    REASON_ACCESS_DENIED,
-    REASON_TOOL_INCOMPATIBLE,
-    REASON_OVER_HUB_TIMEOUT,
-    REASON_OVER_HUB_FETCH_LIMIT,
-    REASON_ADDRESS_REFUSED,
-    REASON_OVER_READER_FIELD_LIMIT,
-    REASON_OVER_READER_MODEL_LIMIT,
-    REASON_SOURCE_MALFORMED,
-    REASON_FORMAT_UNSUPPORTED,
-    REASON_WEIGHTS_UNREAD,
-)
-#: An entry of a source that cannot be used (a lock entry with a directory,
-#: path or VCS source, or a version per marker), so the source is
-#: ``partial``; ``Note`` names the entry (ruled 2026-12-09).
-REASON_ENTRY_UNUSABLE: Final = "entry-unusable"
-
-# Reasons of the fifth outcome, a source read that gave no claim
-# (reason.md, 2026-12-08, in the order of its table); all provisional.
-NO_CLAIM_SEVERAL_TEXTS: Final = "several-texts"
-NO_CLAIM_PARTIAL_NOTICE: Final = "partial-notice"
-NO_CLAIM_NEAR_MISS: Final = "near-miss"
-NO_CLAIM_TIE_UNBROKEN: Final = "tie-unbroken"
-NO_CLAIM_NO_MATCH: Final = "no-match"
-NO_CLAIM_NAMES_NO_LICENSE: Final = "names-no-license"
-NO_CLAIM_REASONS: Final[tuple[str, ...]] = (
-    NO_CLAIM_SEVERAL_TEXTS,
-    NO_CLAIM_PARTIAL_NOTICE,
-    NO_CLAIM_NEAR_MISS,
-    NO_CLAIM_TIE_UNBROKEN,
-    NO_CLAIM_NO_MATCH,
-    NO_CLAIM_NAMES_NO_LICENSE,
-)
-#: The no-claim reasons of a source that names a licence without declaring
-#: it, so that the licence is a ``passed-over`` candidate (conflict.md,
-#: ruled 2026-12-08): the only reasons a candidate may carry.
-NAMING_NO_CLAIM_REASONS: Final[tuple[str, ...]] = (
-    NO_CLAIM_SEVERAL_TEXTS,
-    NO_CLAIM_PARTIAL_NOTICE,
-    NO_CLAIM_NEAR_MISS,
-    NO_CLAIM_TIE_UNBROKEN,
-)
 
 # Stand-in techniques, a closed list of four (method.md, "Stand-ins").
 StandInTechnique = Literal[
@@ -390,30 +289,6 @@ STAND_IN_TECHNIQUES: Final[tuple[StandInTechnique, ...]] = (
     STAND_IN_CREATED,
 )
 
-# Why nothing is concluded, the conflict record's own key
-# (:attr:`pitloom.core.claim._records.ConflictRecord.no_conclusion`), not a
-# ``Reason``; all provisional. A source's own no-claim reason carried up
-# (``several-texts``, ``tie-unbroken``) is the same concept and keeps its
-# :data:`NO_CLAIM_REASONS` constant; these are the values only a conclusion
-# has, in the order of ``pitloom.extract._license_conclude``; the relation
-# ``unknown`` is spelt ``relation-unknown``.
-NO_CONCLUSION_NO_STATEMENT: Final = "no-statement"
-NO_CONCLUSION_DIFFERS: Final = "differs"
-NO_CONCLUSION_RELATION_UNKNOWN: Final = "relation-unknown"
-NO_CONCLUSION_NOTICE_NOT_AGREED: Final = "notice-not-agreed"
-NO_CONCLUSION_NOT_COMBINED: Final = "not-combined"
-NO_CONCLUSION_STATEMENT_BLOCKS: Final = "statement-blocks"
-NO_CONCLUSION_OWN: Final[tuple[str, ...]] = (
-    NO_CONCLUSION_NO_STATEMENT,
-    NO_CONCLUSION_DIFFERS,
-    NO_CONCLUSION_RELATION_UNKNOWN,
-    NO_CONCLUSION_NOTICE_NOT_AGREED,
-    NO_CONCLUSION_NOT_COMBINED,
-    NO_CONCLUSION_STATEMENT_BLOCKS,
-)
-#: Every value the conflict record's no-conclusion key may hold: a
-#: source's no-claim reason, then a conclusion's own.
-NO_CONCLUSION_REASONS: Final[tuple[str, ...]] = NO_CLAIM_REASONS + NO_CONCLUSION_OWN
 
 #: Provisional technique, class ``parsed``, of a licence named in prose;
 #: its registry entry is :mod:`pitloom.core.claim._techniques`'.
@@ -467,7 +342,8 @@ PROVISIONAL: Final[frozenset[str]] = frozenset(
         REASON_TOOL_MISSING,
         REASON_ACCESS_DENIED,
         KIND_COMPANION_FILE,
-        REASON_WEIGHTS_UNREAD,
+        REASON_WEIGHTS_UNDECODED,
+        REASON_READER_ABSENT,
         TECHNIQUE_RELATION_IMPLIED,
         TECHNIQUE_SAME_FOLDER_GROUPING,
         TECHNIQUE_WEIGHT_COMPARISON,

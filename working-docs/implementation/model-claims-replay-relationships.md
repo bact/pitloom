@@ -1,0 +1,86 @@
+---
+Created: 2026-12-15
+Last-Modified: 2026-12-15
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Model claims replay: provenance of a relationship on `main`
+
+See also: [model-claims-replay.md](model-claims-replay.md) (the decision
+log this page was split from, for size).
+
+Asked for the later slices (lineage, datasets, variants, kit): how does
+`main` state the provenance of a relationship, such as the
+`descendantOf` link to a base model or `trainedOn` to a dataset?
+
+**There is no key form for a relationship, and the Relationship element
+carries no claim. The claim sits on an element, under an ordinary field
+key that names what the relationship says.**
+
+- Base model: the model's package carries `base_model` and
+  `base_model_relation` (and the same claims for the parts
+  `extra_data.hf.base_model`, `extra_data.hf.base_model_relation`):
+
+  ```python
+  shared["hf.base_model"] = card_claim("base_model", pointer, repo)
+  shared["hf.base_model_relation"] = tag_claim(
+      "base_model_relation", f"#/tags/{tag_data.relation_at}"
+  )
+  ```
+
+  (`extract/remote/huggingface_field.py`, `_repeated_parts`; the entries
+  expected in `tests/extract/remote/test_hub_route_claims.py`:
+  `"base_model": _card("#/base_model/0")`). The `descendantOf`
+  Relationship itself gets only a comment, `base_model_relation:<relation>`
+  (`assemble/spdx3/_ai_base_model.py`, `_add_base_model_lineage`:
+  `rel.comment = f"base_model_relation:{rel_relation}"`), no claim.
+- Datasets: the model's package carries one claim, field `dataset`, for
+  the list; each dataset package carries the claims of its own fields
+  (`name`, `download_url`, ...). The `trainedOn` Relationship has
+  neither comment nor Annotation (`assemble/spdx3/dataset.py` writes a
+  comment only for a role SPDX has no type for).
+- Dependencies: ruled 2026-12-09 (wiring step 5, Q1, option A): the
+  claim for an edge sits on the dependency package, field
+  `dependencies`. Option B, "on the relationship element", was put and
+  not chosen.
+- The one place `emit_provenance` is called with a Relationship as its
+  subject is a licence relationship whose value was normalised
+  (`assemble/spdx3/deps_license.py`, `_build_license_relationship`,
+  field `license`, still in the old form until step 7). So an entry on a
+  Relationship can be written; no claim in the claim form is.
+
+A real serialised example (run on this branch: `loom model m.gguf` on a
+GGUF file with `general.name` and one `general.dataset.0` entry). The
+model's package comment (the property entries left out here):
+
+```text
+Metadata provenance/2: dataset: Source: m.gguf | Kind: artifact-content | Location: general.dataset.0.name, general.dataset.0.repo_url | Asserter: originator | Basis: declared; name: Source: m.gguf | Kind: artifact-content | Location: general.name | Asserter: originator | Basis: declared
+```
+
+and in its `fields/2` Annotation:
+
+```json
+"dataset":{"asserter":"originator","basis":"declared","kind":"artifact-content","location":["general.dataset.0.name","general.dataset.0.repo_url"],"source":"m.gguf"}
+```
+
+The dataset package's comment is `Metadata provenance/2: name: Source:
+m.gguf | Kind: artifact-content | Location: general.dataset.0.name |
+Asserter: originator | Basis: declared; download_url: ...`; the
+`trainedOn` Relationship between the two has no `comment`.
+
+What follows for the later slices:
+
+- A kit finding about a base model is a second claim of the field
+  `base_model` on the model's package (`claims_entry(*claims)` holds
+  several claims of one field), not an entry on the Relationship.
+- A dataset role taken from a base model's relation (`relation-implied`)
+  needs a field on an element. A dataset package can be shared by two
+  relationships of different types (`core/dataset_merge.py` keeps
+  `relationship_types` as a list), so the dataset's own
+  `relationship_type` cannot always carry it. Open for slice 6.
+- Several base models: the Hub route claims one, by index
+  (`#/base_model/0`). Slice 5 needs one claim per base under one field
+  (a claims entry) or a field per base; `main` has no example of either
+  for a relationship.

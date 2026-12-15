@@ -93,18 +93,19 @@ count's location is aligned.
 
 ## Words registered, not written yet
 
-Six words are part of the vocabulary and no reader writes them in this
+Seven words are part of the vocabulary and no reader writes them in this
 version. Each name is provisional: it can change before a version writes
 it.
 
 | Key | Word | Meaning |
 | --- | --- | --- |
-| `Kind` | `companion-file` | A file that travels beside a model and is not part of it (a `config.json` or `tokenizer.json` in a local model folder): `Source` the file, `Container` the folder that holds both, `Location` a pointer into the file. Read as stated it is `Asserter: originator`, `Basis: declared`. `detail = "minimal"` keeps such an entry: the file is not in the model's hash and has no address to read it again from. The same file read from a Hugging Face Hub repository is `Kind: repository`. |
-| `Reason` | `weights-unread` | A model file was read and the bytes of its weights were not (a weight file outside the file read, or weights stored in a compressed form the reader does not decode), so nothing was counted from them: on a [source outcome](metadata-provenance-source-outcomes.md) `partial`, or with `Basis: not-measured`. |
+| `Kind` | `companion-file` | A file found beside a model on disk, in a folder with no address, and not part of the model (a `config.json` or `tokenizer.json` in a local model folder): `Source` the file, `Container` the folder that holds both, `Location` a pointer into the file. Read as stated it is `Asserter: originator`, `Basis: declared`. `detail = "minimal"` keeps such an entry: the file is not in the model's hash and has no address to read it again from. The same file has another kind elsewhere: `package-file` inside a wheel or sdist, `repository` in a checkout fetched from a Git or Hugging Face Hub address; a model card (`README.md`) is `card` wherever it is. |
+| `Reason` | `weights-undecoded` | The model file was read, and the weights it holds are in a form Pitloom does not decode, so nothing was counted from them: on a [source outcome](metadata-provenance-source-outcomes.md) `partial`, or with `Basis: not-measured`. |
+| `Reason` | `reader-absent` | Pitloom recognises the format of a model file or directory and has no reader for it: the file is listed with its digests and no fact is taken from its content. On a source outcome `refused`. It differs from `reader-not-run` (a reader exists and a setting held it back) and from `format-unsupported` (a reader ran and could not read the file: `failed`). |
 | `Technique` | `relation-implied` | (`Method: synthesized`, `Basis: inferred`) A value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation. |
-| `Technique` | `same-folder-grouping` | (`Method: synthesized`, `Basis: inferred`) Several files taken as parts or serialisations of one model, by their names in one folder. |
-| `Technique` | `weight-comparison` | (`Method: matched`, `Basis: detected`, with `Tool`) The weights of two models compared by a tool. |
-| `Technique` | `architecture-comparison` | (`Method: matched`, `Basis: detected`, with `Tool`) The stated structure or configuration of two models compared by a tool. |
+| `Technique` | `same-folder-grouping` | (`Method: synthesized`, `Basis: inferred`) Several model files taken as serialisations of one model, because they lie in one folder whose configuration file describes a model. |
+| `Technique` | `weight-comparison` | (`Method: matched`, `Basis: detected`, with `Tool`) The model, among a reference set, whose weights best match this one's, by a tool's similarity measure. |
+| `Technique` | `architecture-comparison` | (`Method: matched`, `Basis: detected`, with `Tool`) The model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure. |
 
 ## Entries kept in the older form
 

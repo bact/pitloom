@@ -436,7 +436,7 @@ Ruled again the same day (step 5, question Q7 of
 [wiring-step-5/questions.md](wiring-step-5/questions.md)): `partial`
 widens once more: the source gave claims and not all of it was used;
 the reason says why (an `over-...` limit, `entry-unusable`, or the
-provisional `weights-unread`: [reason.md](reason.md)).
+provisional `weights-undecoded`: [reason.md](reason.md)).
 
 No `declared-only` (dropped 2026-11-23): such a source is `used`, as
 `Asserter` and `Basis` say whose value reached Pitloom; the word misled

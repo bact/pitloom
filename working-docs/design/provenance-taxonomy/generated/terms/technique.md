@@ -50,6 +50,6 @@ See also: [../README.md](../README.md) (every generated file) and
 | `label-summary` | `synthesized` | a description written from a label list |  |
 | `identifier-composition` | `synthesized` | a value built from an identifier by a fixed pattern |  |
 | `relation-implied` | `synthesized` | a value set from the kind of relationship another claim states (provisional name) | provisional |
-| `same-folder-grouping` | `synthesized` | several files taken as parts or serialisations of one model, by their names in one folder (provisional name) | provisional |
-| `weight-comparison` | `matched` | the weights of two models compared by a tool (provisional name) | provisional |
-| `architecture-comparison` | `matched` | the stated structure or configuration of two models compared by a tool (provisional name) | provisional |
+| `same-folder-grouping` | `synthesized` | several model files taken as serialisations of one model, because they lie in one folder whose configuration file describes a model (provisional name) | provisional |
+| `weight-comparison` | `matched` | the model, among a reference set, whose weights best match this one's, by a tool's similarity measure (provisional name) | provisional |
+| `architecture-comparison` | `matched` | the model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure (provisional name) | provisional |

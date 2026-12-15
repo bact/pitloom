@@ -4,9 +4,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The provisional words of model provenance (the source kind
-``companion-file``, the reason ``weights-unread`` and four techniques):
-each reaches the comment line and the ``fields/2`` Annotation and reads
-back, the checks take a correct claim and refuse a wrong pairing, and the
+``companion-file``, the reasons ``weights-undecoded`` and
+``reader-absent`` and four techniques): each reaches the comment line
+and the ``fields/2`` Annotation, or a source outcome, and reads back, the
+checks take a correct claim and refuse a wrong pairing, and the
 ``minimal`` detail keeps a plain statement of a companion file. No writer
 uses the words yet.
 
@@ -74,7 +75,7 @@ _GOOD: dict[str, tuple[cm.Claim, str]] = {
         "Source: config.json | Kind: companion-file | Location: #/model_type | "
         "Container: my-model | Asserter: originator | Basis: declared",
     ),
-    "weights-unread": (
+    "weights-undecoded": (
         cm.Claim(
             field="parameter_count",
             source=_MODEL,
@@ -82,11 +83,11 @@ _GOOD: dict[str, tuple[cm.Claim, str]] = {
             method="derived",
             technique="tensor-element-sum",
             basis="not-measured",
-            reason=outcome_names.REASON_WEIGHTS_UNREAD,
+            reason=outcome_names.REASON_WEIGHTS_UNDECODED,
         ),
         "Source: model.safetensors | Kind: artifact-content | Asserter: sbom-tool | "
         "Method: derived | Technique: tensor-element-sum | Basis: not-measured | "
-        "Reason: weights-unread",
+        "Reason: weights-undecoded",
     ),
     "relation-implied": (
         _tool("dataset", "synthesized", technique_names.TECHNIQUE_RELATION_IMPLIED),
@@ -149,9 +150,20 @@ def _emitted(claim: cm.Claim, detail: str) -> tuple[str | None, dict[str, object
     return package.comment, statements[0]["field"] if statements else {}
 
 
+#: The seven words; ``reader-absent`` has no claim of its own (with no
+#: reader no fact is taken), so its cases are the source outcome's, below.
+_WORDS = frozenset({*_GOOD, "reader-absent"})
+
+
 def test_every_word_with_a_case_is_provisional() -> None:
-    assert len(_GOOD) == 6
-    assert set(_GOOD) <= cm.PROVISIONAL  # the owner has not ruled the names
+    assert len(_GOOD) == 6 and len(_WORDS) == 7
+    assert _WORDS <= cm.PROVISIONAL  # the owner has not ruled the names
+    assert outcome_names.REASON_READER_ABSENT == "reader-absent"
+    for word in ("reader-absent", "weights-undecoded"):
+        assert word in cm.REASONS and cm.reason_class(word) == "not-able"
+    assert kind_names.KIND_COMPANION_FILE in cm.SOURCE_KINDS
+    for name in _WORDS - {"reader-absent", "weights-undecoded", "companion-file"}:
+        assert cm.TECHNIQUES_BY_NAME[name].name == name
 
 
 @pytest.mark.parametrize("word", sorted(_GOOD))
@@ -217,12 +229,12 @@ def _of(word: str, **changes: Any) -> cm.Claim:
         ),
         # the reason goes with not-measured only, and a count is not shown
         (
-            _of("weights-unread", basis="measured"),
+            _of("weights-undecoded", basis="measured"),
             ["reason-not-allowed"],
         ),
-        (_of("weights-unread", reason=None), ["reason-missing"]),
-        (_of("weights-unread", reason="weights-not-read"), ["reason-unknown"]),
-        (_of("weights-unread", value="12"), ["value-not-allowed"]),
+        (_of("weights-undecoded", reason=None), ["reason-missing"]),
+        (_of("weights-undecoded", reason="weights-unread"), ["reason-unknown"]),
+        (_of("weights-undecoded", value="12"), ["value-not-allowed"]),
     ],
     ids=[
         "weights-no-tool",
@@ -261,33 +273,62 @@ def test_a_count_made_from_a_companion_file_is_the_tools() -> None:
     assert cm.default_asserter(kind_names.KIND_COMPANION_FILE, None) == "originator"
 
 
+_BUNDLE = cm.SourceRef(label="Model.mlpackage", kind="artifact-content")
+
+
 @pytest.mark.parametrize(
-    ("outcome", "codes"),
+    ("reason", "source", "outcome", "codes"),
     [
-        ("partial", []),
-        ("failed", ["reason-not-of-outcome"]),
-        ("refused", ["reason-not-of-outcome"]),
-        ("inconclusive", ["reason-not-of-outcome"]),
-        ("used", ["reason-not-allowed"]),
+        ("weights-undecoded", _MODEL, "partial", []),
+        ("weights-undecoded", _MODEL, "failed", ["reason-not-of-outcome"]),
+        ("weights-undecoded", _MODEL, "refused", ["reason-not-of-outcome"]),
+        ("weights-undecoded", _MODEL, "inconclusive", ["reason-not-of-outcome"]),
+        ("weights-undecoded", _MODEL, "used", ["reason-not-allowed"]),
+        ("reader-absent", _BUNDLE, "refused", []),
+        ("reader-absent", _BUNDLE, "failed", ["reason-not-of-outcome"]),
+        ("reader-absent", _BUNDLE, "partial", ["reason-not-of-outcome"]),
+        ("reader-absent", _BUNDLE, "inconclusive", ["reason-not-of-outcome"]),
+        ("reader-absent", _BUNDLE, "used", ["reason-not-allowed"]),
+        # the neighbours stay where they were: a reader held back, a file
+        # the reader could not read
+        ("reader-not-run", _MODEL, "refused", []),
+        ("format-unsupported", _MODEL, "failed", []),
+        ("format-unsupported", _MODEL, "partial", ["reason-not-of-outcome"]),
     ],
 )
-def test_weights_unread_is_the_reason_of_a_partial_source_only(
-    outcome: cm.Outcome, codes: list[str]
+def test_each_reason_stands_on_its_own_outcome_only(
+    reason: str, source: cm.SourceRef, outcome: cm.Outcome, codes: list[str]
 ) -> None:
-    """The model file was read, so it neither failed nor was refused."""
-    said = cm.SourceOutcome(
-        source=_MODEL, outcome=outcome, reason=outcome_names.REASON_WEIGHTS_UNREAD
-    )
+    """A model file whose weights are not decoded was read (``partial``:
+    it neither failed nor was refused); a format with no reader was not
+    read and nothing was tried (``refused``: nothing failed, and no part
+    was read)."""
+    said = cm.SourceOutcome(source=source, outcome=outcome, reason=reason)
     assert [found.code for found in cm.outcome_problems(said)] == codes
     if not codes:
         text = cm.outcome_string(said)
         assert text == (
-            "Source: model.safetensors | Kind: artifact-content | "
-            "Outcome: partial | Reason: weights-unread"
+            f"Source: {source.label} | Kind: artifact-content | "
+            f"Outcome: {outcome} | Reason: {reason}"
         )
         back = cm.parse_outcome_string(text)
         assert (back.outcome, back.problems) == (said, ())
-    assert cm.reason_class(outcome_names.REASON_WEIGHTS_UNREAD) == "not-able"
+
+
+def test_the_two_reasons_are_not_able_and_no_other_reasons_class() -> None:
+    assert cm.reason_class(outcome_names.REASON_WEIGHTS_UNDECODED) == "not-able"
+    assert cm.reason_class(outcome_names.REASON_READER_ABSENT) == "not-able"
+    assert cm.reason_class("reader-not-run") == "policy"  # a gate, not a lack
+    # no input has both: one is of a file read, the other of a file not read
+    homes = {
+        reason: {o for o in cm.OUTCOMES if reason in cm.reasons_of_outcome(o)}
+        for reason in ("weights-undecoded", "format-unsupported", "reader-absent")
+    }
+    assert homes == {
+        "weights-undecoded": {"partial"},
+        "format-unsupported": {"refused", "failed"},
+        "reader-absent": {"refused"},
+    }
 
 
 def test_minimal_keeps_a_plain_statement_of_a_companion_file() -> None:

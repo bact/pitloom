@@ -73,13 +73,6 @@ from pitloom.core.claim._vocab import (
     OTHER_PARTY,
     PARSED,
     READ,
-    REASON_DIR_UNLISTABLE,
-    REASON_DOWNLOAD_NETWORK_FAILED,
-    REASON_DOWNLOAD_TIMEOUT,
-    REASON_FILE_UNREADABLE,
-    REASON_LFS_POINTER,
-    REASON_OVER_DATASET_HASH_SIZE,
-    REASON_OVER_SIZE_NUMBER_LIMIT,
     RULE_LATEST,
     RULE_RUNNING_ENVIRONMENT,
     SBOM_AUTHOR,
@@ -89,6 +82,15 @@ from pitloom.core.claim._vocab import (
     Asserter,
     Basis,
     MethodClass,
+)
+from pitloom.core.claim._vocab_outcome import (
+    REASON_DIR_UNLISTABLE,
+    REASON_DOWNLOAD_NETWORK_FAILED,
+    REASON_DOWNLOAD_TIMEOUT,
+    REASON_FILE_UNREADABLE,
+    REASON_LFS_POINTER,
+    REASON_OVER_DATASET_HASH_SIZE,
+    REASON_OVER_SIZE_NUMBER_LIMIT,
 )
 
 __all__ = [

@@ -40,6 +40,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from pitloom.core.claim import _vocab as v
+from pitloom.core.claim import _vocab_outcome as vo
 from pitloom.core.claim._agrees import AGREES_KEY, AGREES_VOCABULARIES, entry_values
 from pitloom.core.claim._defaults import default_basis, effective_method
 from pitloom.core.claim._problems import ClaimProblem, problem
@@ -96,7 +97,8 @@ _TOOL_METHODS: Final = frozenset({v.MATCHED, v.DERIVED, v.SYNTHESIZED})
 
 #: Words that are a whole value of one vocabulary and a hyphen-separated
 #: word of a value of another (rule R2), each with why it is let through.
-#: All were found by :func:`vocabulary_problems` and wait for a review.
+#: All but ``absent`` were found by :func:`vocabulary_problems`; all wait
+#: for a review.
 SHARED_WORDS: Final[Mapping[str, str]] = MappingProxyType(
     {
         "synthesized": "found: method class, in the rule synthesized-yields",
@@ -109,6 +111,8 @@ SHARED_WORDS: Final[Mapping[str, str]] = MappingProxyType(
         "incompatible": "found: grade, in the reason tool-incompatible",
         "refused": "found: outcome, in the reason address-refused",
         "partial": "found: outcome, in the no-claim reason partial-notice",
+        "absent": "let through: value strength (never written), in the reason "
+        "reader-absent (provisional; the owner's name, 2026-12-15)",
     }
 )
 
@@ -304,7 +308,7 @@ def _bounds(claim: Claim) -> list[ClaimProblem]:
         problems.append(problem("reason-not-allowed", "reason"))
     elif claim.basis == v.NOT_MEASURED and claim.reason is None:
         problems.append(problem("reason-missing", "reason"))
-    elif claim.reason is not None and claim.reason not in v.REASONS:
+    elif claim.reason is not None and claim.reason not in vo.REASONS:
         problems.append(problem("reason-unknown", "reason"))
     return problems
 
@@ -406,11 +410,11 @@ def outcome_problems(outcome: SourceOutcome) -> tuple[ClaimProblem, ...]:
     a ``Location`` of several keys has at least two (R10)."""
     problems: list[ClaimProblem] = []
     allowed = reasons_of_outcome(outcome.outcome)
-    if outcome.outcome == v.OUTCOME_UNAVAILABLE:
+    if outcome.outcome == vo.OUTCOME_UNAVAILABLE:
         problems.append(problem("outcome-unavailable", "outcome"))
-    elif outcome.outcome == v.OUTCOME_USED and outcome.reason is not None:
+    elif outcome.outcome == vo.OUTCOME_USED and outcome.reason is not None:
         problems.append(problem("reason-not-allowed", "reason"))
-    elif outcome.outcome != v.OUTCOME_USED and outcome.reason not in allowed:
+    elif outcome.outcome != vo.OUTCOME_USED and outcome.reason not in allowed:
         problems.append(problem("reason-not-of-outcome", "reason"))
     if outcome.source.kind is None:
         problems.append(problem("kind-missing", "kind"))

@@ -17,8 +17,8 @@ Nothing Pitloom writes reads this module but the check of a source
 outcome (:func:`reasons_of_outcome`) and a test that holds the
 catalogue's ``over-cap`` variants to their reasons.
 
-See also: :mod:`pitloom.core.claim._vocab` (the reason and outcome
-lists) and ``working-docs/design/provenance-taxonomy/reason.md``.
+See also: :mod:`pitloom.core.claim._vocab_outcome` (the reason and
+outcome lists) and ``working-docs/design/provenance-taxonomy/reason.md``.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final, Literal
 
-from pitloom.core.claim._vocab import (
+from pitloom.core.claim._vocab_outcome import (
     NO_CLAIM_REASONS,
     OUTCOME_FAILED,
     OUTCOME_INCONCLUSIVE,
@@ -50,11 +50,12 @@ from pitloom.core.claim._vocab import (
     REASON_OVER_READER_FIELD_LIMIT,
     REASON_OVER_READER_MODEL_LIMIT,
     REASON_OVER_SIZE_NUMBER_LIMIT,
+    REASON_READER_ABSENT,
     REASON_READER_NOT_RUN,
     REASON_SOURCE_MALFORMED,
     REASON_TOOL_INCOMPATIBLE,
     REASON_TOOL_MISSING,
-    REASON_WEIGHTS_UNREAD,
+    REASON_WEIGHTS_UNDECODED,
     REASONS,
 )
 
@@ -104,9 +105,10 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_OVER_READER_MODEL_LIMIT: "limit",
         REASON_SOURCE_MALFORMED: "fault",
         REASON_FORMAT_UNSUPPORTED: "not-able",
-        # Provisional (model provenance): the reader lacks the means to
-        # read the weights where they are, or as they are stored.
-        REASON_WEIGHTS_UNREAD: "not-able",
+        # Provisional (model provenance): Pitloom has no means to decode
+        # the weights as they are stored; it has no reader for the format.
+        REASON_WEIGHTS_UNDECODED: "not-able",
+        REASON_READER_ABSENT: "not-able",
         REASON_ENTRY_UNUSABLE: "not-able",
     }
 )
@@ -147,22 +149,31 @@ def reasons_of_class(class_name: str) -> tuple[str, ...]:
     return tuple(r for r in REASONS if REASON_TO_CLASS.get(r) == class_name)
 
 
+#: The reasons of a source that was read: never of one that gave nothing.
+_READ_ONLY: Final = frozenset({REASON_WEIGHTS_UNDECODED})
+
+
 def reasons_of_outcome(outcome: str) -> tuple[str, ...]:
     """The reasons an outcome may carry: ``refused`` and ``failed`` the
-    reasons of a source that gave nothing (so not ``weights-unread``, of
-    a model file that was read), ``inconclusive`` those of a source read
-    that gave no claim, ``partial`` a limit's (the class ``limit``, a
-    model reader's field limit among them), an entry's that could not be
-    used or a model's weights that were not read (basis.md, "Outcome of
-    a source"), any other outcome none."""
-    if outcome in (OUTCOME_REFUSED, OUTCOME_FAILED):
-        return tuple(r for r in REASONS if r != REASON_WEIGHTS_UNREAD)
+    reasons of a source that gave nothing (so not ``weights-undecoded``,
+    of a model file that was read; and ``reader-absent`` on ``refused``
+    alone: with no reader nothing was tried, so nothing failed),
+    ``inconclusive`` those of a source read that gave no claim,
+    ``partial`` a limit's (the class ``limit``, a model reader's field
+    limit among them), an entry's that could not be used or a model's
+    weights that Pitloom does not decode (basis.md, "Outcome of a
+    source"), any other outcome none."""
+    if outcome == OUTCOME_REFUSED:
+        return tuple(r for r in REASONS if r not in _READ_ONLY)
+    if outcome == OUTCOME_FAILED:
+        not_failed = _READ_ONLY | {REASON_READER_ABSENT}
+        return tuple(r for r in REASONS if r not in not_failed)
     if outcome == OUTCOME_INCONCLUSIVE:
         return NO_CLAIM_REASONS
     if outcome == OUTCOME_PARTIAL:
         return (
             *reasons_of_class("limit"),
             REASON_ENTRY_UNUSABLE,
-            REASON_WEIGHTS_UNREAD,
+            REASON_WEIGHTS_UNDECODED,
         )
     return ()

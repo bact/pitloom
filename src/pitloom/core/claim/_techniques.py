@@ -376,19 +376,21 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
     _t(
         TECHNIQUE_SAME_FOLDER_GROUPING,
         SYNTHESIZED,
-        "several files taken as parts or serialisations of one model, by "
-        "their names in one folder (provisional name)",
+        "several model files taken as serialisations of one model, because "
+        "they lie in one folder whose configuration file describes a model "
+        "(provisional name)",
     ),
     _t(
         TECHNIQUE_WEIGHT_COMPARISON,
         MATCHED,
-        "the weights of two models compared by a tool (provisional name)",
+        "the model, among a reference set, whose weights best match this "
+        "one's, by a tool's similarity measure (provisional name)",
     ),
     _t(
         TECHNIQUE_ARCHITECTURE_COMPARISON,
         MATCHED,
-        "the stated structure or configuration of two models compared by a "
-        "tool (provisional name)",
+        "the model, among a reference set, whose stated configuration best "
+        "matches this one's, by a tool's similarity measure (provisional name)",
     ),
     _t(
         STAND_IN_ROOT,

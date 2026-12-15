@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core.claim import _vocab
+from pitloom.core.claim import _vocab, _vocab_outcome
 from pitloom.core.claim._legacy import (
     LEGACY_EVIDENCE,
     LEGACY_MAPPINGS,
@@ -108,7 +108,7 @@ def test_every_row_is_well_formed() -> None:
         assert row.method_class is None or row.method_class in _vocab.METHOD_CLASSES
         assert row.source_kind is None or row.source_kind in _vocab.SOURCE_KINDS
         assert row.rule is None or row.rule in _vocab.SELECTION_RULES
-        assert row.reason is None or row.reason in _vocab.REASONS
+        assert row.reason is None or row.reason in _vocab_outcome.REASONS
         assert (
             row.technique is None
             or row.lands_on != "stand-in"

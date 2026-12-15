@@ -73,7 +73,7 @@ produced it.
 | `pointer` | A small file that stands in for content stored elsewhere. | a Git LFS pointer |
 | `card` | A model or dataset card, or a dataset description file. | `README.md` front matter, a Croissant file |
 | `repository` | The hosting repository: a file of it that is not part of the described artefact, or its refs (a branch or tag that names a commit; widened 2026-11-23, rule C). | Hub repository config files, `AUTHORS` |
-| `companion-file` | A file that travels beside the artefact the claim is about and is not part of it: it sits in the folder that holds the artefact, on disk (provisional, 2026-12-15; [below](#the-kind-companion-file-provisional-2026-12-15)). The label is the file's name, `Container:` the folder that holds both, `Location:` a pointer into the file. | (none written yet) a `config.json`, `tokenizer.json` or `tokenizer_config.json` beside a local model file |
+| `companion-file` | A file that travels beside the artefact the claim is about and is not part of it: it sits in the folder that holds the artefact, on disk, and the folder has no address (provisional, 2026-12-15; [below](#the-kind-companion-file-provisional-2026-12-15)). The label is the file's name, `Container:` the folder that holds both, `Location:` a pointer into the file. | (none written yet) a `config.json`, `tokenizer.json` or `tokenizer_config.json` beside a local model file |
 | `linked-document` | A document outside the element and its hosting repository, reached by a link a source gives (added 2026-11-23). The label is the URL, or the file's name with `Container:` naming the other repository. | (none today in Pitloom; the enrichment skill's agent reads a card's `license_link` page) |
 | `registry` | The API or index of a package or model registry. | `PyPI JSON API`, `PyPI`, `Hugging Face Hub` (API fields) |
 | `environment` | The Python environment Pitloom runs in or inspects, also when the element described is a package installed there. | `installed metadata`, `deployed package metadata`, `pipdeptree`; on `main` since 075195ea also a licence file of an installed `.dist-info`, written `Source: installed metadata \| Package: <name> \| File: <RECORD entry>` (`assemble/spdx3/_deps_license_files.py`, `license_from_dist_files`; read at dfa11c14); its kind is `package-file` (ruled 2026-12-08, below, "Open points") |
@@ -184,6 +184,18 @@ file, `Container` the folder that holds the file and the model (named
 by rule 11: never a machine path), `Location` a pointer into the file
 (`#` and a JSON Pointer, as for a file of a Hub repository).
 
+**Which kind a file beside a model gets (precedence, the first that
+holds).** The kind says where the file was read, so the same
+`config.json` has another kind in another place:
+
+1. a model card (`README.md`) is `card`, wherever it is;
+2. inside a wheel or sdist it is `package-file` (shipped inside the
+   package, whose archive is `Container`);
+3. in a checkout fetched from a Git or Hub address it is `repository`
+   (the address, at a commit, is `Container`);
+4. else, beside a model on disk in a folder with no address, it is
+   `companion-file`.
+
 **Why no existing kind.**
 
 | Kind looked at | Why it does not fit |
@@ -218,6 +230,7 @@ when its source is a transparent, re-readable one
 | Kind | At `minimal` | Why |
 | --- | --- | --- |
 | `repository` | dropped | the file has an address (`Container` is the repository's URL, at a commit), so a reader of the SBOM can read it again |
+| `card` | dropped | in `TRANSPARENT_KINDS` as "a repository's card": ruled for a card with an address. By rule 1 above a `README.md` in a local folder is `card` too, so it is dropped where the `config.json` beside it is kept (open for the owner, below) |
 | `package-file` | kept | where inside the package a value was stated is not implied by the field |
 | `artifact-content` | kept | a model's header value says which key gave it |
 | `companion-file` | kept | below |
@@ -237,7 +250,10 @@ analogy with `repository` (fewer entries for a local folder; rejected
 for the reason above). `tests/assemble/test_provenance_model_words.py`
 holds the three cases side by side.
 
-Open for the owner: the name; whether a licence file beside a model
+Open for the owner: the name; whether a local model card, with no
+address either, should be kept at `minimal` as its neighbours are
+(measured: [model-claims-replay.md](../../implementation/model-claims-replay.md#open-for-the-owner));
+whether a licence file beside a model
 keeps `originator` when its text is matched (the code's exception
 covers every kind but `linked-document`, so it does today:
 `default_asserter`, `own_licence_text`).
