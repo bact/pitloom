@@ -31,13 +31,11 @@ must warn zero times. So deleting a row in ``INERT``, dropping an option
 silently inside an entry point, or warning about an option while still
 forwarding it, fails here.
 
-The last test runs a few commands end to end, with no spies, to count an
-option crossing several layers (CLI, :func:`pitloom.assemble.generate`, the
-delegate) or a multi-wheel batch: still one warning each.
-
-See also: :mod:`tests.cli.test_cli_no_implicit_config` for ``--config``,
-and :mod:`tests.test_build_flag_warnings` for the build flags, which sit
-outside this matrix.
+See also: :mod:`tests.cli.test_cli_option_once` (a few commands end to end,
+with no spies), :mod:`tests.cli._option_reach_targets` (the target kinds
+and the files they read), :mod:`tests.cli.test_cli_no_implicit_config` for
+``--config``, and :mod:`tests.test_build_flag_warnings` for the build
+flags, which sit outside this matrix.
 """
 
 from __future__ import annotations
@@ -45,7 +43,6 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import functools
-import shutil
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -55,7 +52,6 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import (
-    _model_generator,
     embed_wheel_sbom,
     enrich_model,
     generate_env_sbom,
@@ -72,9 +68,12 @@ from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.inert_options import PARAM_TO_FLAG
 from pitloom.core.project import ProjectMetadata
 from pitloom.id_registry import IdRegistry
-from tests.assemble.conftest import _make_dummy_wheel, _make_sdist
-from tests.assemble.embed_surfaces_shared import demo_project, demo_wheel
-from tests.cli.shared import SAFETENSORS_FIXTURE
+from tests.cli._option_reach_targets import CONFIG as _CONFIG
+from tests.cli._option_reach_targets import MARKER as _MARKER
+from tests.cli._option_reach_targets import REGISTRY as _REGISTRY
+from tests.cli._option_reach_targets import TARGETS as _TARGETS
+from tests.cli._option_reach_targets import fill as _fill
+from tests.cli._option_reach_targets import target_paths as _paths
 from tests.core.test_inert_options import documented_rows
 from tests.warning_helpers import (
     count_naming,
@@ -84,8 +83,6 @@ from tests.warning_helpers import (
     stderr_warnings,
 )
 
-HF_URL = "https://huggingface.co/acme/demo-model"
-_MARKER = "reach-marker"
 _CREATOR = "Reach Creator"
 _EMAIL = "reach@example.invalid"
 _TOOL = "reach-tool"
@@ -111,8 +108,6 @@ _OUTSIDE: dict[str, str] = {
 }
 
 # Placeholders in a form's argv, filled per run.
-_CONFIG = "<config>"
-_REGISTRY = "<registry>"
 
 #: Value for an option that is neither boolean, int nor a choice.
 _VALUES: dict[str, tuple[str, ...]] = {
@@ -227,28 +222,6 @@ def _options(parser: argparse.ArgumentParser) -> list[argparse.Action]:
     return [a for a in parser._actions if a.option_strings and a.dest != "help"]
 
 
-#: Target id -> (subcommand, argv after the subcommand name). ``{name}``
-#: fields are filled per run by :func:`_paths`.
-_TARGETS: dict[str, tuple[str, tuple[str, ...]]] = {
-    "generate:wheel": ("generate", ("{wheel}", "-o", "{out}")),
-    "generate:env": ("generate", ("env", "-o", "{out}")),
-    "generate:model_file": ("generate", ("{model}", "-o", "{out}")),
-    "generate:hf": ("generate", (HF_URL, "-o", "{out}")),
-    "generate:project": ("generate", ("{project}", "-o", "{out}")),
-    "generate:sdist": ("generate", ("{sdist}", "-o", "{out}")),
-    "project:project": ("project", ("{project}",)),
-    "project:sdist": ("project", ("{sdist}",)),
-    "wheel": ("wheel", ("{wheel}",)),
-    "env": ("env", ()),
-    "model:model_file": ("model", ("{model}",)),
-    "model:hf": ("model", (HF_URL,)),
-    "enrich": ("enrich", ("{model}",)),
-    "embed-wheel:sbom": ("embed-wheel", ("{wheel}", "--sbom", "{sbom}")),
-    "embed-wheel:project": ("embed-wheel", ("{wheel}", "--project-dir", "{project}")),
-    "embed-wheel:standalone": ("embed-wheel", ("{wheel}",)),
-}
-
-
 #: Target id -> its row in the docs "Options with no effect" table.
 _DOC_ROWS = {
     "generate:wheel": "wheel",
@@ -294,37 +267,6 @@ def _cells() -> list[Any]:
     return cells
 
 
-def _paths(tmp: Path) -> dict[str, str]:
-    """Build every target file once; return the ``{name}`` fields."""
-    model = tmp / "model.safetensors"
-    shutil.copyfile(SAFETENSORS_FIXTURE, model)
-    sbom = tmp / "external.spdx3.json"
-    sbom.write_text('{"@context": "x", "@graph": []}', encoding="utf-8")
-    config = tmp / "reach-config.toml"
-    config.write_text(f'[tool.pitloom]\nsbom-basename = "{_MARKER}"\n', "utf-8")
-    # A declared registry must load (a missing/broken one is an ERROR,
-    # not a silent no-op) -- a real, empty, valid registry is enough for
-    # this module's own purpose of checking the flag/kwarg reaches the
-    # library, not that anything in it is looked up.
-    registry_path = tmp / "reach-ids.json"
-    IdRegistry.new("reach", path=registry_path).save()
-    return {
-        "wheel": str(demo_wheel(tmp)),
-        "model": str(model),
-        "project": str(demo_project(tmp)),
-        "sdist": str(_make_sdist(tmp)),
-        "sbom": str(sbom),
-        "out": str(tmp / "out.spdx3.json"),
-        _CONFIG: str(config),
-        _REGISTRY: str(tmp / "reach-ids.json"),
-    }
-
-
-def _fill(arg: str, paths: dict[str, str]) -> str:
-    """*arg* with its ``<placeholder>`` or ``{name}`` fields filled."""
-    return paths[arg] if arg.startswith("<") else arg.format(**paths)
-
-
 class _Stop(Exception):
     """Raised at a stop point: the entry point has settled its options."""
 
@@ -339,6 +281,7 @@ _STOP_POINTS = (
     "pitloom.assemble._generators_wheel.read_wheel",
     "pitloom.assemble._generators_env.read_environment",
     "pitloom.assemble._model_generator.resolve_standalone_config",
+    "pitloom.assemble._model_enrich.resolve_standalone_config",
     "pitloom._embed_generate.resolve_standalone_config",
     "pitloom._embed_generate.apply_overrides",
     "pitloom.embed._enforce_sbom_name_version",
@@ -501,82 +444,3 @@ def test_matrix_accounts_for_every_option() -> None:
     assert set(_OUTSIDE) <= seen, set(_OUTSIDE) - seen
     assert all(reason.strip() for reason in _OUTSIDE.values())
     assert set(_REACH) <= seen
-
-
-# pylint: disable-next=too-few-public-methods
-class _FakeExporter:
-    def to_json(
-        self, *, pretty: bool, describe_relationship: bool, credentials: object
-    ) -> str:
-        del pretty, describe_relationship, credentials
-        return "{}"
-
-
-#: (argv with ``{name}`` fields, the option given, the option to count).
-_ONCE_CASES = [
-    pytest.param(
-        ("generate", "{wheel}", "-o", "{out}", "--offline", "--content-type"),
-        "--content-type",
-        id="generate-wheel:cli+generate()",
-    ),
-    pytest.param(
-        ("generate", "{wheel}", "-o", "{out}", "--offline", "--no-content-type"),
-        "--no-content-type",
-        id="generate-wheel:negative-form-counts-as-given",
-    ),
-    pytest.param(
-        ("generate", "{model}", "-o", "{out}", "--offline"),
-        "--offline",
-        id="generate-model:delegate-settles",
-    ),
-    pytest.param(
-        ("embed-wheel", "{wheel}", "{wheel2}", "--offline", "--pretty"),
-        "--pretty",
-        id="embed-wheel-batch:once-per-batch",
-    ),
-    pytest.param(
-        ("embed-wheel", "{wheel}", "{wheel2}", "--offline", "--no-content-type"),
-        "--no-content-type",
-        id="embed-wheel-batch:no-project-dir",
-    ),
-    pytest.param(
-        ("model", HF_URL, "--no-offline", "--id-registry", "<registry>"),
-        "--id-registry",
-        id="model-hf:dropped-inside-generate_model_sbom",
-    ),
-    pytest.param(
-        ("enrich", "{model}", "--describe-relationship"),
-        "--describe-relationship",
-        id="enrich:cli",
-    ),
-]
-
-
-@pytest.mark.parametrize(("argv", "option"), _ONCE_CASES)
-def test_ignored_option_warns_exactly_once_end_to_end(
-    argv: tuple[str, ...],
-    option: str,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """No spies: every layer runs for real, and the one ignored option is
-    named once on the log and once on stderr, whichever layer drops it."""
-    monkeypatch.chdir(tmp_path)
-    paths = _paths(tmp_path)
-    paths["wheel2"] = str(_make_dummy_wheel(tmp_path / "dist2", "other", "2.0.0"))
-    # The Hugging Face fetch is the only network step; stand in for it.
-    monkeypatch.setattr(_model_generator, "read_huggingface", lambda _s, **_k: object())
-    monkeypatch.setattr(
-        _model_generator, "build_model", lambda *_a, **_k: _FakeExporter()
-    )
-    filled = [_fill(a, paths) for a in argv]
-    monkeypatch.setattr(sys, "argv", ["loom", *filled])
-
-    assert __main__.main() == 0
-    logged = logged_warnings(caplog)
-    printed = stderr_warnings(capsys.readouterr().err)
-    assert count_naming(logged, option) == 1, logged
-    assert count_naming(printed, option) == 1, printed
-    assert all(names_option(s, option) for s in option_warning_spellings(logged))

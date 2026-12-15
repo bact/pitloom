@@ -6,11 +6,9 @@
 515 scripts/manual_cli_checks/_checks_core.py
 522 scripts/manual_cli_checks/_order_invariants.py
 511 src/pitloom/_loom_active_run.py
-504 src/pitloom/assemble/_model_generator.py
 517 src/pitloom/assemble/spdx3/deps.py
 556 src/pitloom/assemble/spdx3/deps_license.py
 505 src/pitloom/core/_models_wheel.py
-507 src/pitloom/core/ai_metadata.py
 516 src/pitloom/core/requirements.py
 525 src/pitloom/core/wheel_dist_info.py
 533 src/pitloom/extract/ai_model/pytorch_pt2.py
@@ -23,7 +21,6 @@
 587 tests/assemble/test_fragments_generated.py
 506 tests/assemble/test_verify_wheel_cli.py
 527 tests/cli/test_cli_fragment_list.py
-582 tests/cli/test_cli_option_reach.py
 514 tests/core/models_wheel/test_models_wheel_build_subprocess.py
 595 tests/core/models_wheel/test_models_wheel_dispatch.py
 582 tests/core/models_wheel/test_models_wheel_setuptools.py
@@ -54,7 +51,6 @@
 524 tests/extract/remote/test_huggingface_fetch.py
 531 tests/extract/scanner/test_scanner.py
 689 tests/extract/test_license_resolve.py
-507 tests/extract/test_model_target.py
 502 tests/messages/test_fragments.py
 515 tests/messages/test_generated_reference.py
 515 tests/messages/test_git.py

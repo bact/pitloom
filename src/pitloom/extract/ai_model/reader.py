@@ -18,6 +18,10 @@ Some formats require optional dependencies to read metadata:
     pip install pitloom[onnx]        # for ONNX support
     pip install pitloom[pytorch]     # for PyTorch support
     pip install pitloom[safetensors] # for Safetensors support
+
+See also: :mod:`pitloom.extract.ai_model._reader_registry` for
+:class:`FormatInfo` and :data:`REGISTRY`, each format's reader (re-exported
+here).
 """
 
 from __future__ import annotations
@@ -25,7 +29,6 @@ from __future__ import annotations
 import os
 import stat
 from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import NoReturn
 
@@ -36,19 +39,9 @@ from pitloom.core.lfs_pointer import (
     refuse_named_pointer,
 )
 from pitloom.extract.ai_model._header_confirm import MAGIC_CONFIRMS
-from pitloom.extract.ai_model.crfsuite import read_crfsuite
-from pitloom.extract.ai_model.fasttext import read_fasttext
-from pitloom.extract.ai_model.gguf import read_gguf
-from pitloom.extract.ai_model.hdf5 import read_hdf5
-from pitloom.extract.ai_model.keras import read_keras
-from pitloom.extract.ai_model.numpy import read_numpy
-from pitloom.extract.ai_model.onnx import read_onnx
-from pitloom.extract.ai_model.pytorch import opens_pickle, opens_zip, read_pytorch
-from pitloom.extract.ai_model.pytorch_pt2 import read_pytorch_pt2
-from pitloom.extract.ai_model.safetensors import (
-    SAFETENSORS_FORMAT_MAX_HEADER_BYTES,
-    read_safetensors,
-)
+from pitloom.extract.ai_model._reader_registry import REGISTRY, FormatInfo
+from pitloom.extract.ai_model.pytorch import opens_pickle, opens_zip
+from pitloom.extract.ai_model.safetensors import SAFETENSORS_FORMAT_MAX_HEADER_BYTES
 from pitloom.messages import (
     CodedValueError,
 )
@@ -81,41 +74,6 @@ __all__ = [
     "read_ai_model_header",
 ]
 
-
-@dataclass(frozen=True)
-class FormatInfo:
-    """Associates an :class:`AiModelFormat` with its metadata reader function.
-
-    Format identification metadata (extensions, magic bytes) lives on the
-    :class:`AiModelFormat` enum member itself.  :class:`FormatInfo` only
-    registers the reader/extractor for a given format.
-
-    Attributes:
-        format: The :class:`~pitloom.core.ai_metadata.AiModelFormat` value.
-        reader: Callable that extracts :class:`AiModelMetadata` from a file
-            of this format, or ``None`` if no reader is registered.
-    """
-
-    format: AiModelFormat
-    reader: Callable[[Path], AiModelMetadata] | None = None
-
-
-# Registry of all supported AI model formats - ordered alphabetically by name.
-# Format identification metadata (extensions, magic bytes) is on AiModelFormat.
-# Safetensors has no fixed magic: it uses an 8-byte LE uint64 header-size
-# followed by an opening '{'; this heuristic lives in _match_magic.
-REGISTRY: tuple[FormatInfo, ...] = (
-    FormatInfo(format=AiModelFormat.CRFSUITE, reader=read_crfsuite),
-    FormatInfo(format=AiModelFormat.FASTTEXT, reader=read_fasttext),
-    FormatInfo(format=AiModelFormat.GGUF, reader=read_gguf),
-    FormatInfo(format=AiModelFormat.HDF5, reader=read_hdf5),
-    FormatInfo(format=AiModelFormat.KERAS, reader=read_keras),
-    FormatInfo(format=AiModelFormat.NUMPY, reader=read_numpy),
-    FormatInfo(format=AiModelFormat.ONNX, reader=read_onnx),
-    FormatInfo(format=AiModelFormat.PYTORCH, reader=read_pytorch),
-    FormatInfo(format=AiModelFormat.PYTORCH_PT2, reader=read_pytorch_pt2),
-    FormatInfo(format=AiModelFormat.SAFETENSORS, reader=read_safetensors),
-)
 
 # Number of bytes needed to run all header checks: the longest Git LFS
 # opening line; the magic checks (8-byte HDF5 + 1 for Safetensors) need fewer.

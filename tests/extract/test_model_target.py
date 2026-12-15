@@ -6,11 +6,12 @@
 """The one resolver of a path, a folder, or a folder and a named file to an
 SBOM target (:mod:`pitloom.extract.model_target`), for every model format
 alike: a named file by its content, a folder's one model, several or none
-refused, Git LFS pointers, project vs model mode, the candidate cap, the
-silent classifier and the Git URL reader gate.
+refused, Git LFS pointers, project vs model mode, the silent classifier and
+the Git URL reader gate.
 
-See also: tests/_model_fixtures.py (one fixture per format) and
-tests/core/test_project_markers.py (what makes a project).
+See also: tests/_model_fixtures.py (one fixture per format),
+tests/core/test_project_markers.py (what makes a project) and
+tests/extract/test_model_target_folder.py (the candidate cap).
 """
 
 from __future__ import annotations
@@ -47,10 +48,6 @@ from pitloom.extract.model_target import (
 from pitloom.extract.scanner_wheel import WHEEL_GATED_FORMATS
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import code_of
-from pitloom.messages.files import (
-    Cap,
-    over_cap_of,
-)
 from pitloom.messages.models import (
     LFS_CLONE_ERROR_LINE,
     LFS_PULL_ERROR_LINE,
@@ -343,34 +340,6 @@ def test_a_folder_with_neither_is_refused(
     assert (code_of(caught.value), str(caught.value)) == (code, text)
 
 
-def test_a_folder_over_the_candidate_cap_is_refused_unread(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    monkeypatch.setattr(model_target, "MAX_FOLDER_CANDIDATES", 2)
-    for name in ("a.bin", "b.bin"):
-        (tmp_path / name).write_bytes(b"x")
-    (tmp_path / "c.txt").write_bytes(b"x")  # not a candidate: not counted
-    assert not model_files_in(tmp_path)
-    (tmp_path / "c.bin").write_bytes(b"x")
-    caplog.clear()
-    with caplog.at_level(logging.WARNING, logger="pitloom"):
-        with pytest.raises(ValueError) as caught:
-            model_files_in(tmp_path, subject="d")
-    assert code_of(caught.value) == "model-ambiguous/over-cap"
-    assert str(caught.value) == (
-        "'d': more than 2 files that could be AI models, none read; name one file"
-    )
-    (record,) = caplog.records
-    assert record.getMessage() == (
-        "DIR=d: larger than the 2-entry model-candidate cap; no file read"
-    )
-    assert getattr(record, CODE_ATTR) == "over-cap"
-    assert over_cap_of(record) == (
-        Cap(2, "entry", "model-candidate", "DIR"),
-        "no file read",
-    )
-
-
 def test_an_unknown_mode_is_a_programming_error(tmp_path: Path) -> None:
     with pytest.raises(InternalError, match="unknown SBOM target mode"):
         resolve_sbom_target(tmp_path, subject="d", mode="dataset")
@@ -407,23 +376,6 @@ def test_a_link_in_a_git_url_s_folder_is_not_followed(tmp_path: Path) -> None:
     assert [m.shown for m in model_files_in(folder)] == ["linked.safetensors"]
     with reading_remote_clone():
         assert not model_files_in(folder)
-
-
-def test_the_cap_names_the_folder_by_default(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    monkeypatch.setattr(model_target, "MAX_FOLDER_CANDIDATES", 0)
-    (tmp_path / "a.bin").write_bytes(b"x")
-    with caplog.at_level(logging.WARNING, logger="pitloom"):
-        with pytest.raises(ValueError) as caught:
-            model_files_in(tmp_path)
-    where = quote_source(str(tmp_path))
-    assert str(caught.value) == (
-        f"{where}: more than 0 files that could be AI models, none read; name one file"
-    )
-    assert caplog.messages == [
-        f"DIR={tmp_path}: larger than the 0-entry model-candidate cap; no file read"
-    ]
 
 
 def test_the_classifier_falls_back_to_the_suffix_on_a_read_error(
