@@ -54,6 +54,7 @@ from pitloom.core.claim._vocab import (
     REASON_SOURCE_MALFORMED,
     REASON_TOOL_INCOMPATIBLE,
     REASON_TOOL_MISSING,
+    REASON_WEIGHTS_UNREAD,
     REASONS,
 )
 
@@ -103,6 +104,9 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_OVER_READER_MODEL_LIMIT: "limit",
         REASON_SOURCE_MALFORMED: "fault",
         REASON_FORMAT_UNSUPPORTED: "not-able",
+        # Provisional (model provenance): the reader lacks the means to
+        # read the weights where they are, or as they are stored.
+        REASON_WEIGHTS_UNREAD: "not-able",
         REASON_ENTRY_UNUSABLE: "not-able",
     }
 )
@@ -145,15 +149,20 @@ def reasons_of_class(class_name: str) -> tuple[str, ...]:
 
 def reasons_of_outcome(outcome: str) -> tuple[str, ...]:
     """The reasons an outcome may carry: ``refused`` and ``failed`` the
-    reasons of a source that gave nothing, ``inconclusive`` those of a
-    source read that gave no claim, ``partial`` a limit's (the class
-    ``limit``, a model reader's field limit among them) or an entry's that
-    could not be used (basis.md, "Outcome of a source"), any other outcome
-    none."""
+    reasons of a source that gave nothing (so not ``weights-unread``, of
+    a model file that was read), ``inconclusive`` those of a source read
+    that gave no claim, ``partial`` a limit's (the class ``limit``, a
+    model reader's field limit among them), an entry's that could not be
+    used or a model's weights that were not read (basis.md, "Outcome of
+    a source"), any other outcome none."""
     if outcome in (OUTCOME_REFUSED, OUTCOME_FAILED):
-        return REASONS
+        return tuple(r for r in REASONS if r != REASON_WEIGHTS_UNREAD)
     if outcome == OUTCOME_INCONCLUSIVE:
         return NO_CLAIM_REASONS
     if outcome == OUTCOME_PARTIAL:
-        return (*reasons_of_class("limit"), REASON_ENTRY_UNUSABLE)
+        return (
+            *reasons_of_class("limit"),
+            REASON_ENTRY_UNUSABLE,
+            REASON_WEIGHTS_UNREAD,
+        )
     return ()

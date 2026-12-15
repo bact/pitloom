@@ -50,6 +50,7 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         ("reader-not-run", "policy"),
         ("outside-project", "policy"),
         ("tool-missing", "not-able"),
+        ("weights-unread", "not-able"),
         ("access-denied", "denied"),
         ("no-match", None),
         ("", None),
@@ -68,6 +69,7 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         "reader",
         "outside",
         "means",
+        "weights",
         "denied",
         "no-claim-reason",
         "empty",
@@ -94,7 +96,7 @@ def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
         "address-refused",
     )
     assert reasons_of_class("fault")[-1] == "source-malformed"
-    assert reasons_of_class("not-able")[-1] == "format-unsupported"
+    assert reasons_of_class("not-able")[-2:] == ("format-unsupported", "weights-unread")
     assert reasons_of_class("denied") == ("access-denied",)
     assert not reasons_of_class("nope")
     flat = [r for c in REASON_CLASSES for r in reasons_of_class(c)]
@@ -108,11 +110,16 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
     assert not set(_vocab.NO_CLAIM_REASONS) & set(REASON_TO_CLASS)
 
 
+#: The reasons of a source that gave nothing: a model file whose weights
+#: were not read was read, so its reason is not one.
+_GAVE_NOTHING = tuple(r for r in _vocab.REASONS if r != "weights-unread")
+
+
 @pytest.mark.parametrize(
     ("outcome", "expected"),
     [
-        ("refused", _vocab.REASONS),
-        ("failed", _vocab.REASONS),
+        ("refused", _GAVE_NOTHING),
+        ("failed", _GAVE_NOTHING),
         ("inconclusive", _vocab.NO_CLAIM_REASONS),
         (
             "partial",
@@ -126,6 +133,7 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
                 "over-reader-field-limit",
                 "over-reader-model-limit",
                 "entry-unusable",
+                "weights-unread",
             ),
         ),
         ("used", ()),
@@ -135,6 +143,7 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
 )
 def test_reasons_of_outcome(outcome: str, expected: tuple[str, ...]) -> None:
     assert reasons_of_outcome(outcome) == expected
+    assert len(_GAVE_NOTHING) == len(_vocab.REASONS) - 1  # the word is registered
 
 
 def test_catalogue_codes_exist_and_map_to_reasons() -> None:

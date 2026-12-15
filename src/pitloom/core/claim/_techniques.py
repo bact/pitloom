@@ -11,8 +11,9 @@ a new technique is a new entry here. It holds the registered techniques
 of the design page (``pointer-oid``, a pointer file's digest, and
 ``stated-length``, an array length a header states;
 ``format-signature``, for the model readers),
-the provisional ``license-name`` (a licence named in prose) and the four
-``stand-in-`` stand-ins.
+the provisional ``license-name`` (a licence named in prose), the four
+provisional techniques of model provenance and the four ``stand-in-``
+stand-ins.
 Each entry keeps the old provenance ``Method`` values it replaces in
 :attr:`Technique.was`.
 
@@ -43,8 +44,12 @@ from pitloom.core.claim._vocab import (
     STAND_IN_ROOT,
     STAND_IN_VERSION,
     SYNTHESIZED,
+    TECHNIQUE_ARCHITECTURE_COMPARISON,
     TECHNIQUE_LICENSE_NAME,
     TECHNIQUE_LICENSE_TEXT,
+    TECHNIQUE_RELATION_IMPLIED,
+    TECHNIQUE_SAME_FOLDER_GROUPING,
+    TECHNIQUE_WEIGHT_COMPARISON,
     MethodClass,
 )
 
@@ -360,6 +365,30 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         TECHNIQUE_IDENTIFIER_COMPOSITION,
         SYNTHESIZED,
         "a value built from an identifier by a fixed pattern",
+    ),
+    # Model provenance: provisional names, no writer yet.
+    _t(
+        TECHNIQUE_RELATION_IMPLIED,
+        SYNTHESIZED,
+        "a value set from the kind of relationship another claim states "
+        "(provisional name)",
+    ),
+    _t(
+        TECHNIQUE_SAME_FOLDER_GROUPING,
+        SYNTHESIZED,
+        "several files taken as parts or serialisations of one model, by "
+        "their names in one folder (provisional name)",
+    ),
+    _t(
+        TECHNIQUE_WEIGHT_COMPARISON,
+        MATCHED,
+        "the weights of two models compared by a tool (provisional name)",
+    ),
+    _t(
+        TECHNIQUE_ARCHITECTURE_COMPARISON,
+        MATCHED,
+        "the stated structure or configuration of two models compared by a "
+        "tool (provisional name)",
     ),
     _t(
         STAND_IN_ROOT,

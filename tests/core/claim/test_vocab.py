@@ -18,7 +18,7 @@ import typing
 import pytest
 
 import pitloom.core.claim as claim_pkg
-from pitloom.core.claim import _vocab, outcome_names
+from pitloom.core.claim import _vocab, kind_names, outcome_names, technique_names
 from pitloom.extract._license_conclude import (
     CONCLUSION_RULES as EXTRACT_CONCLUSION_RULES,
 )
@@ -42,6 +42,13 @@ _PINNED_PROVISIONAL = frozenset(
         "outside-project",
         "tool-missing",
         "access-denied",
+        # Model provenance (model-claims-replay.md): no writer yet.
+        "companion-file",
+        "weights-unread",
+        "relation-implied",
+        "same-folder-grouping",
+        "weight-comparison",
+        "architecture-comparison",
         "no-statement",
         "differs",
         "relation-unknown",
@@ -59,6 +66,10 @@ _SLOTS: dict[str, frozenset[str]] = {
         {
             _vocab.TECHNIQUE_LICENSE_NAME,
             _vocab.TECHNIQUE_LICENSE_TEXT,
+            _vocab.TECHNIQUE_RELATION_IMPLIED,
+            _vocab.TECHNIQUE_SAME_FOLDER_GROUPING,
+            _vocab.TECHNIQUE_WEIGHT_COMPARISON,
+            _vocab.TECHNIQUE_ARCHITECTURE_COMPARISON,
         }
     ),
     "field": frozenset({_vocab.LICENSE_FIELD}),
@@ -177,11 +188,16 @@ def test_package_reexports_every_vocab_name() -> None:
     assert claim_pkg.__all__ == sorted(claim_pkg.__all__)
     imported = {"Final", "Literal", "Mapping", "MappingProxyType"}
     public = {n for n in dir(_vocab) if n[0].isupper()} - imported
-    # The package's own list is at the file size limit: the reader outcome names
-    # are public through ``outcome_names``, and through one place only.
-    assert not set(outcome_names.__all__) & set(claim_pkg.__all__)
-    assert public <= set(claim_pkg.__all__) | set(outcome_names.__all__)
-    for name in outcome_names.__all__:
-        assert getattr(outcome_names, name) is getattr(_vocab, name)
+    # The package's own list is at the file size limit: the reader outcome
+    # names and the words of model provenance are public through a
+    # ``*_names`` module, and through one place only.
+    elsewhere = {*outcome_names.__all__, *kind_names.__all__}
+    elsewhere |= {n for n in technique_names.__all__ if hasattr(_vocab, n)}
+    assert {"KIND_COMPANION_FILE", "TECHNIQUE_RELATION_IMPLIED"} <= elsewhere
+    assert not elsewhere & set(claim_pkg.__all__)
+    assert public <= set(claim_pkg.__all__) | elsewhere
+    for module in (outcome_names, kind_names, technique_names):
+        for name in elsewhere & set(module.__all__):
+            assert getattr(module, name) is getattr(_vocab, name)
     for name in claim_pkg.__all__:
         assert hasattr(claim_pkg, name)

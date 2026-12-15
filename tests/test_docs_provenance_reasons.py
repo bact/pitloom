@@ -64,6 +64,7 @@ UNWRITTEN_LISTED: frozenset[str] = frozenset(
 UNWRITTEN_UNLISTED: frozenset[str] = frozenset(
     {
         "outside-project",  # no writer; no row
+        "weights-unread",  # provisional, no writer; its row is on the model page
     }
 )
 #: The claim-package constant of each unwritten reason: a message code
@@ -71,6 +72,7 @@ UNWRITTEN_UNLISTED: frozenset[str] = frozenset(
 _CONSTANTS = {
     "lfs-pointer": "REASON_LFS_POINTER",
     "outside-project": "REASON_OUTSIDE_PROJECT",
+    "weights-unread": "REASON_WEIGHTS_UNREAD",
 }
 
 

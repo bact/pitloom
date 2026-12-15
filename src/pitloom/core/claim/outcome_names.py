@@ -3,7 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The reasons of a model reader's limits and failures, from the one
+"""The reasons of a model reader's limits and failures, and the
+provisional one of weights not read (no writer yet), from the one
 vocabulary (:mod:`pitloom.core.claim._vocab`), for a caller outside
 :mod:`pitloom.core.claim` (the outcome ``partial`` is public there).
 
@@ -18,6 +19,7 @@ from pitloom.core.claim._vocab import (
     REASON_OVER_READER_FIELD_LIMIT,
     REASON_OVER_READER_MODEL_LIMIT,
     REASON_SOURCE_MALFORMED,
+    REASON_WEIGHTS_UNREAD,
 )
 
 __all__ = [
@@ -25,4 +27,5 @@ __all__ = [
     "REASON_OVER_READER_FIELD_LIMIT",
     "REASON_OVER_READER_MODEL_LIMIT",
     "REASON_SOURCE_MALFORMED",
+    "REASON_WEIGHTS_UNREAD",
 ]

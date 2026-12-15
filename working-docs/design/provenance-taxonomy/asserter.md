@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-15
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -108,7 +108,7 @@ names each party with a noun; those three words go to
 
 | Source kind | `read`, `parsed` | `matched`, `derived`, `synthesized` |
 | --- | --- | --- |
-| `manifest`, `build-backend`, `core-metadata`, `lock-file`, `pin-file`, `package-file`, `artifact-content`, `artifact-name`, `pointer`, `card`, `repository` | `originator` | `sbom-tool` |
+| `manifest`, `build-backend`, `core-metadata`, `lock-file`, `pin-file`, `package-file`, `artifact-content`, `artifact-name`, `pointer`, `card`, `repository`, `companion-file` (provisional, 2026-12-15; why: [source.md](source.md#the-kind-companion-file-provisional-2026-12-15)) | `originator` | `sbom-tool` |
 | `registry`, `environment` | by field: `originator` or `other-party` (table below) | `sbom-tool` |
 | `linked-document` | `other-party` (ruled 2026-11-23; [source.md](source.md), rule 9) | `sbom-tool`; the licence exception below does not reach it |
 | `config`, `session` | `sbom-author` | `sbom-tool` |

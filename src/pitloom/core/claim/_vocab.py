@@ -19,10 +19,6 @@ behind one constant, so a rename is one line.
 The technique registry and the table from reason to class are not here
 (:mod:`pitloom.core.claim._techniques`, :mod:`pitloom.core.claim._reasons`).
 
-The writers of content facts (:mod:`pitloom.core.legacy_entry`) and the
-readers of a claim string use these values. No output is in the claim
-form yet.
-
 See also: :mod:`pitloom.core.claim._records` (the records typed by these
 vocabularies) and the design pages of the claim model.
 """
@@ -99,6 +95,7 @@ SourceKind = Literal[
     "pointer",
     "card",
     "repository",
+    "companion-file",
     "linked-document",
     "registry",
     "environment",
@@ -118,6 +115,8 @@ KIND_ARTIFACT_NAME: Final = "artifact-name"
 KIND_POINTER: Final = "pointer"
 KIND_CARD: Final = "card"
 KIND_REPOSITORY: Final = "repository"
+#: Provisional: a file that travels beside the artefact, not part of it.
+KIND_COMPANION_FILE: Final = "companion-file"
 KIND_LINKED_DOCUMENT: Final = "linked-document"
 KIND_REGISTRY: Final = "registry"
 KIND_ENVIRONMENT: Final = "environment"
@@ -137,6 +136,7 @@ SOURCE_KINDS: Final[tuple[SourceKind, ...]] = (
     KIND_POINTER,
     KIND_CARD,
     KIND_REPOSITORY,
+    KIND_COMPANION_FILE,
     KIND_LINKED_DOCUMENT,
     KIND_REGISTRY,
     KIND_ENVIRONMENT,
@@ -318,6 +318,9 @@ REASON_SOURCE_MALFORMED: Final = "source-malformed"
 #: The content may be sound; Pitloom cannot read this version or feature
 #: of the format.
 REASON_FORMAT_UNSUPPORTED: Final = "format-unsupported"
+#: Provisional: a model file was read and the bytes of its weights were
+#: not, so nothing was counted from them; the source is ``partial``.
+REASON_WEIGHTS_UNREAD: Final = "weights-unread"
 REASONS: Final[tuple[str, ...]] = (
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_MODEL_EXTRACT_SIZE,
@@ -339,6 +342,7 @@ REASONS: Final[tuple[str, ...]] = (
     REASON_OVER_READER_MODEL_LIMIT,
     REASON_SOURCE_MALFORMED,
     REASON_FORMAT_UNSUPPORTED,
+    REASON_WEIGHTS_UNREAD,
 )
 #: An entry of a source that cannot be used (a lock entry with a directory,
 #: path or VCS source, or a version per marker), so the source is
@@ -416,6 +420,12 @@ NO_CONCLUSION_REASONS: Final[tuple[str, ...]] = NO_CLAIM_REASONS + NO_CONCLUSION
 TECHNIQUE_LICENSE_NAME: Final = "license-name"
 #: The technique, class ``matched``, of a licence text matched to an id.
 TECHNIQUE_LICENSE_TEXT: Final = "license-text"
+#: Provisional techniques of model provenance, ``synthesized`` then
+#: ``matched``; their registry entries say what each does.
+TECHNIQUE_RELATION_IMPLIED: Final = "relation-implied"
+TECHNIQUE_SAME_FOLDER_GROUPING: Final = "same-folder-grouping"
+TECHNIQUE_WEIGHT_COMPARISON: Final = "weight-comparison"
+TECHNIQUE_ARCHITECTURE_COMPARISON: Final = "architecture-comparison"
 
 #: The field name of a licence claim, whose candidates fill a licence slot.
 LICENSE_FIELD: Final = "license"
@@ -456,6 +466,12 @@ PROVISIONAL: Final[frozenset[str]] = frozenset(
         REASON_OUTSIDE_PROJECT,
         REASON_TOOL_MISSING,
         REASON_ACCESS_DENIED,
+        KIND_COMPANION_FILE,
+        REASON_WEIGHTS_UNREAD,
+        TECHNIQUE_RELATION_IMPLIED,
+        TECHNIQUE_SAME_FOLDER_GROUPING,
+        TECHNIQUE_WEIGHT_COMPARISON,
+        TECHNIQUE_ARCHITECTURE_COMPARISON,
     }
 )
 

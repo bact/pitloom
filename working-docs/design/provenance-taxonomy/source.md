@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-10
+Last-Modified: 2026-12-15
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -73,6 +73,7 @@ produced it.
 | `pointer` | A small file that stands in for content stored elsewhere. | a Git LFS pointer |
 | `card` | A model or dataset card, or a dataset description file. | `README.md` front matter, a Croissant file |
 | `repository` | The hosting repository: a file of it that is not part of the described artefact, or its refs (a branch or tag that names a commit; widened 2026-11-23, rule C). | Hub repository config files, `AUTHORS` |
+| `companion-file` | A file that travels beside the artefact the claim is about and is not part of it: it sits in the folder that holds the artefact, on disk (provisional, 2026-12-15; [below](#the-kind-companion-file-provisional-2026-12-15)). The label is the file's name, `Container:` the folder that holds both, `Location:` a pointer into the file. | (none written yet) a `config.json`, `tokenizer.json` or `tokenizer_config.json` beside a local model file |
 | `linked-document` | A document outside the element and its hosting repository, reached by a link a source gives (added 2026-11-23). The label is the URL, or the file's name with `Container:` naming the other repository. | (none today in Pitloom; the enrichment skill's agent reads a card's `license_link` page) |
 | `registry` | The API or index of a package or model registry. | `PyPI JSON API`, `PyPI`, `Hugging Face Hub` (API fields) |
 | `environment` | The Python environment Pitloom runs in or inspects, also when the element described is a package installed there. | `installed metadata`, `deployed package metadata`, `pipdeptree`; on `main` since 075195ea also a licence file of an installed `.dist-info`, written `Source: installed metadata \| Package: <name> \| File: <RECORD entry>` (`assemble/spdx3/_deps_license_files.py`, `license_from_dist_files`; read at dfa11c14); its kind is `package-file` (ruled 2026-12-08, below, "Open points") |
@@ -168,6 +169,78 @@ No kind for "Pitloom made it up": such a claim has no source. It has
    the text is NFC (ruled the same day); the inventory of every writer,
    the helper, `Listed` and the open owner questions:
    [source-paths.md](source-paths.md).
+
+## The kind `companion-file` (provisional, 2026-12-15)
+
+Added for the replay of the model provenance work
+([model-claims-replay.md](../../implementation/model-claims-replay.md));
+the owner decided the kind, its name is provisional (`PROVISIONAL` in
+`core/claim/_vocab.py`). The word is registered; no writer uses it yet.
+
+**What it is.** A file found beside a model on disk: the Hugging Face
+files of a local model folder (`config.json`, `tokenizer.json`,
+`tokenizer_config.json`, `generation_config.json`). `Source` is the
+file, `Container` the folder that holds the file and the model (named
+by rule 11: never a machine path), `Location` a pointer into the file
+(`#` and a JSON Pointer, as for a file of a Hub repository).
+
+**Why no existing kind.**
+
+| Kind looked at | Why it does not fit |
+| --- | --- |
+| `artifact-content` | the bytes of the one file the element is; a sidecar is another file, outside the model's digest |
+| `package-file` | a file shipped inside the package the claim is about (the ruling of 2026-12-08: "shipped inside"); a model file is one file, with no inside for a sidecar to be in |
+| `repository` | the hosting repository's file, with the repository as `Container` and a commit that fixes it; a local folder has no address and no revision, and the same `config.json` fetched from the Hub stays `repository` |
+| `card` | a model or dataset card; a configuration file describes no model in prose |
+| `linked-document` | reached by a link a source gives, and read as `other-party`; nothing links to a sidecar, it is found by its place |
+
+**Default asserter: `originator`, basis `declared`** for `read` and
+`parsed`; `sbom-tool` for `matched`, `derived` and `synthesized`, as
+for every file kind ([asserter.md](asserter.md), the default table).
+Why `originator`: by the convention of the format the party that saved
+the model wrote these files with it (`save_pretrained` writes them in
+one act), so what a sidecar states is the statement of the model's
+maker, as a card's front matter is. Why not `other-party`: that is for
+a party known to be another one (a registry's own record), and a
+relay does not change the asserter (asserter.md, rule 2). The doubt
+that is left (a folder can be assembled by hand, and nothing binds the
+sidecar to the model's bytes) is what the kind itself says: a reader
+who wants only facts the model file carries filters on `Kind`. A count
+Pitloom makes from such a file (the entries of a tokenizer's
+vocabulary) is `sbom-tool`, `derived`, `measured`.
+
+**Detail `minimal`: kept; the kind is not in `TRANSPARENT_KINDS`.**
+The `minimal` rule drops a plain `originator`/`declared` claim only
+when its source is a transparent, re-readable one
+(`assemble/spdx3/_provenance_encoders.py`: `manifest`, `build-backend`,
+`card`, `repository`). How its neighbours are treated:
+
+| Kind | At `minimal` | Why |
+| --- | --- | --- |
+| `repository` | dropped | the file has an address (`Container` is the repository's URL, at a commit), so a reader of the SBOM can read it again |
+| `package-file` | kept | where inside the package a value was stated is not implied by the field |
+| `artifact-content` | kept | a model's header value says which key gave it |
+| `companion-file` | kept | below |
+
+A sidecar is the weakest bound of these: it is not in the model's
+digest, the folder has no address a reader can go to, and the same
+field can also come from the model file's header. A reader of a model's
+SBOM at `minimal` sees the header's claims; dropping the sidecar's
+would leave exactly the facts that are not in the hashed file with no
+source at all, which reads as if the model file stated them. So at
+`minimal` a sidecar fact keeps its entry in both forms, for example
+`type_of_model: Source: config.json | Kind: companion-file | Location:
+#/model_type | Container: my-model | Asserter: originator | Basis:
+declared`, and the same fact read from a Hub repository
+(`Kind: repository`) has none, as today. Not taken: transparent, by
+analogy with `repository` (fewer entries for a local folder; rejected
+for the reason above). `tests/assemble/test_provenance_model_words.py`
+holds the three cases side by side.
+
+Open for the owner: the name; whether a licence file beside a model
+keeps `originator` when its text is matched (the code's exception
+covers every kind but `linked-document`, so it does today:
+`default_asserter`, `own_licence_text`).
 
 ## A source that can change (rules A to D ruled 2026-11-23)
 

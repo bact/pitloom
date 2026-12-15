@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-15
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -281,6 +281,45 @@ The classes of both were ruled on 2026-12-09
 `network_access`. The two reasons are in `src/pitloom/core/claim/`
 (`_vocab.py`), with `over-hub-timeout`, and written by the Hub route; `hub_access` is not built
 (ruled 2026-12-09, "B": written only in a run that asks the Hub).
+
+## Provisional (2026-12-15): a model's weights that were not read
+
+Added for the replay of the model provenance work
+([model-claims-replay.md](../../implementation/model-claims-replay.md));
+the name is provisional (`PROVISIONAL`), the word is registered in
+`core/claim/_vocab.py` and no writer uses it yet.
+
+| Reason | Class | Meaning |
+| --- | --- | --- |
+| `weights-unread` | `not-able` (the code's spelling of `unable`) | a model file was read and the bytes of its weights were not: they are in a weight file outside the file read, or stored in a form the reader does not decode (compressed); nothing was counted from them |
+
+`Source: m.mlmodel | Kind: artifact-content | Outcome: partial | Reason: weights-unread`
+
+Where it may stand (`reasons_of_outcome`, `claim_problems`): on a
+source outcome `partial` (the source gave claims and not all of it was
+used) and on a `not-measured` claim (a parameter count not summed).
+Never on `refused` or `failed`: the file was read.
+
+The existing reasons were read first, and none says it:
+
+| Reason | Its definition | Why it does not say this |
+| --- | --- | --- |
+| `reader-not-run` (`policy`) | a reader was not run, by Pitloom's policy; an option could | the reader ran; no option reads the weights |
+| `format-unsupported` (`not-able`) | the content may be sound; Pitloom cannot read this version or feature of the format | nearest. It says the compressed case, not a weight file that lies outside the file read (no feature of the format is unread there); it is written for a whole file whose read failed (`failed`: an unknown GGUF version) and is no reason of `partial`, so a reader who filters on it gets stubs today |
+| `entry-unusable` (`not-able`) | an entry of a source (a lock entry) cannot be used; `Note` names it | weights are no entry of a list, and the word may not stand on a claim |
+| `over-reader-field-limit` (`limit`) | a fixed limit stopped the reading of a field or part | no limit was reached: the means is missing |
+| `tool-missing`, `tool-incompatible` (`not-able`) | a library Pitloom needs is absent, or does not behave | no library is missing |
+| `lfs-pointer` (`reference`) | what was read points to the content and is not it | a Git LFS pointer file only |
+
+Not taken: `format-unsupported` widened to `partial`, with the case in
+`Note` (one word fewer; it would change what the released word selects
+and still not say the outside-file case). **The name asked for was
+`weights-not-read`; check R2 refuses it** (`vocabulary_problems`:
+`read` is a method class, and a whole value of one vocabulary may not
+be a word of another's value). `weights-unread` is the nearest name
+that passes; the other way, letting `read` through `SHARED_WORDS`, was
+not taken, since that list waits for a review. Open for the owner: the
+name, and whether one word should serve both causes.
 
 ## Ruled 2026-12-09: the reason class is written
 

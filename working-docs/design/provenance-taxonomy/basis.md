@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-15
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -435,8 +435,8 @@ read in full ([wiring-step-3/rulings.md](wiring-step-3/rulings.md)).
 Ruled again the same day (step 5, question Q7 of
 [wiring-step-5/questions.md](wiring-step-5/questions.md)): `partial`
 widens once more: the source gave claims and not all of it was used;
-the reason says why (an `over-...` limit, or `entry-unusable`,
-[reason.md](reason.md)).
+the reason says why (an `over-...` limit, `entry-unusable`, or the
+provisional `weights-unread`: [reason.md](reason.md)).
 
 No `declared-only` (dropped 2026-11-23): such a source is `used`, as
 `Asserter` and `Basis` say whose value reached Pitloom; the word misled

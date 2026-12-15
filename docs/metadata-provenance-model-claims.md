@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-15
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -90,6 +90,21 @@ record holds it as read (`a|b`).
 The step-2 count of a CRFsuite model's parameters reads `FEAT.num` (a
 dot), the feature count `FEAT/num`: one field, two spellings, until that
 count's location is aligned.
+
+## Words registered, not written yet
+
+Six words are part of the vocabulary and no reader writes them in this
+version. Each name is provisional: it can change before a version writes
+it.
+
+| Key | Word | Meaning |
+| --- | --- | --- |
+| `Kind` | `companion-file` | A file that travels beside a model and is not part of it (a `config.json` or `tokenizer.json` in a local model folder): `Source` the file, `Container` the folder that holds both, `Location` a pointer into the file. Read as stated it is `Asserter: originator`, `Basis: declared`. `detail = "minimal"` keeps such an entry: the file is not in the model's hash and has no address to read it again from. The same file read from a Hugging Face Hub repository is `Kind: repository`. |
+| `Reason` | `weights-unread` | A model file was read and the bytes of its weights were not (a weight file outside the file read, or weights stored in a compressed form the reader does not decode), so nothing was counted from them: on a [source outcome](metadata-provenance-source-outcomes.md) `partial`, or with `Basis: not-measured`. |
+| `Technique` | `relation-implied` | (`Method: synthesized`, `Basis: inferred`) A value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation. |
+| `Technique` | `same-folder-grouping` | (`Method: synthesized`, `Basis: inferred`) Several files taken as parts or serialisations of one model, by their names in one folder. |
+| `Technique` | `weight-comparison` | (`Method: matched`, `Basis: detected`, with `Tool`) The weights of two models compared by a tool. |
+| `Technique` | `architecture-comparison` | (`Method: matched`, `Basis: detected`, with `Tool`) The stated structure or configuration of two models compared by a tool. |
 
 ## Entries kept in the older form
 
