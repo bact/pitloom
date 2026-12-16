@@ -340,10 +340,11 @@ REASONS: Final[tuple[str, ...]] = (
     REASON_SOURCE_MALFORMED,
     REASON_FORMAT_UNSUPPORTED,
 )
-#: An entry of a source that cannot be used (a lock entry with a directory,
-#: path or VCS source, or a version per marker), so the source is
-#: ``partial``; ``Note`` names the entry (ruled 2026-12-09).
-REASON_ENTRY_UNUSABLE: Final = "entry-unusable"
+#: An entry of a source that Pitloom does not support: the entry is there
+#: and readable, and Pitloom cannot interpret its shape (a lock entry with
+#: a directory, path or VCS source, or a version per marker), so the source
+#: is ``partial``; ``Note`` names the entry (ruled 2026-12-09).
+REASON_ENTRY_UNSUPPORTED: Final = "entry-unsupported"
 
 # Reasons of the fifth outcome, a source read that gave no claim
 # (reason.md, 2026-12-08, in the order of its table); all provisional.
@@ -475,7 +476,7 @@ VOCABULARIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "selection-rule": SELECTION_RULES,
         "conclusion-rule": CONCLUSION_RULES,
         "outcome": OUTCOMES,
-        "reason": (*REASONS, REASON_ENTRY_UNUSABLE),
+        "reason": (*REASONS, REASON_ENTRY_UNSUPPORTED),
         "no-claim-reason": NO_CLAIM_REASONS,
         "no-conclusion-reason": NO_CONCLUSION_OWN,
         "stand-in-technique": STAND_IN_TECHNIQUES,

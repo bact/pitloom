@@ -110,7 +110,7 @@ def lock_provenance(origin: LockOrigin) -> ClaimEntry:
 
 def lock_outcomes(origin: LockOrigin) -> tuple[cm.SourceOutcome, ...]:
     """The outcome of *origin*'s source for each entry it could not use:
-    ``partial``, reason ``entry-unusable``, the package in ``Note``; none
+    ``partial``, reason ``entry-unsupported``, the package in ``Note``; none
     when every entry was used.
 
     Raises:
@@ -121,7 +121,7 @@ def lock_outcomes(origin: LockOrigin) -> tuple[cm.SourceOutcome, ...]:
         cm.SourceOutcome(
             source=source,
             outcome=cm.OUTCOME_PARTIAL,
-            reason=cm.REASON_ENTRY_UNUSABLE,
+            reason=cm.REASON_ENTRY_UNSUPPORTED,
             note=package,
         )
         for package in origin.unusable

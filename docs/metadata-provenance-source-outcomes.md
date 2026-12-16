@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-16
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -170,12 +170,12 @@ the rest of the statement and says so once per fragment
 A lock or pin file whose entries were read while some could not be used (a
 directory, path, VCS or URL source, a version per marker, a `Pipfile.lock`
 version that is no exact pin; each said by `WARNING: ...
-[lock-entry-unusable]`) records one outcome per package on the main
-package, `Outcome: partial`, `Reason: entry-unusable`, the package in
+[lock-entry-unsupported]`) records one outcome per package on the main
+package, `Outcome: partial`, `Reason: entry-unsupported`, the package in
 `Note` (see [dependencies](metadata-provenance-dependencies.md)):
 
 ```text
-Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unusable | Note: click
+Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Note: click
 ```
 
 Nothing else writes one yet: a model after a wheel's scan budget is

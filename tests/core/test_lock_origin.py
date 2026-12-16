@@ -158,7 +158,7 @@ def test_the_unusable_entries_are_partial_outcomes_and_no_id_input() -> None:
     outcomes = lock_outcomes(origin)
     assert [cm.outcome_string(o) for o in outcomes] == [
         f"Source: uv.lock | Kind: lock-file | Outcome: partial"
-        f" | Reason: entry-unusable | Note: {name}"
+        f" | Reason: entry-unsupported | Note: {name}"
         for name in ("a", "b")
     ]
     assert not lock_outcomes(origin._replace(unusable=()))

@@ -6,7 +6,7 @@
 """One entry of a lock file Pitloom records no pin for: a package entry, a
 dependency reference or a ``requirements.txt`` line of the wrong shape, or
 naming what the lock does not hold (``lock-entry-malformed``); one with no
-exact registry pin to record (``lock-entry-unusable``); and a package the
+exact registry pin to record (``lock-entry-unsupported``); and a package the
 lock states at several versions (``lock-entry-conflict``).
 
 A ``requirements.txt`` is read as a lock only when every line is one exact
@@ -195,9 +195,9 @@ NOT_EXACT_LINE: Final = _package(
     f"version %(lock_value)s is not one exact version; {SKIPPED}"
 )
 
-LOCK_ENTRY_UNUSABLE: Final = Message(
-    code="lock-entry-unusable",
-    condition="unusable",
+LOCK_ENTRY_UNSUPPORTED: Final = Message(
+    code="lock-entry-unsupported",
+    condition="unsupported",
     lines=(
         OPTION_LINE,
         DIRECT_LINE,
@@ -224,7 +224,7 @@ LOCK_ENTRY_UNUSABLE: Final = Message(
     "--generate-hashes output and -r includes are not read). Do not edit "
     f"the file for them; {ASK_FIRST}",
     subject_key="FILE",
-    since=_SINCE,
+    since="0.26.0",
 )
 
 #: A package at several versions in one lock: left out.
@@ -269,4 +269,4 @@ LOCK_ENTRY_CONFLICT: Final = Message(
     since=_SINCE,
 )
 
-ENTRIES: Final = (LOCK_ENTRY_MALFORMED, LOCK_ENTRY_UNUSABLE, LOCK_ENTRY_CONFLICT)
+ENTRIES: Final = (LOCK_ENTRY_MALFORMED, LOCK_ENTRY_UNSUPPORTED, LOCK_ENTRY_CONFLICT)

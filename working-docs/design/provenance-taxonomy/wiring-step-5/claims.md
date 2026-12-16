@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-16
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -115,7 +115,8 @@ feeds the dependency packages too and no page says which element.
 
 A lock entry that cannot be used (a directory or path source, a version
 per marker) gives `Outcome: partial` on the lock source with the reason
-`entry-unusable` and the package in `Note`; a package pinned at several
+`entry-unsupported` (`entry-unusable` until 2026-12-16,
+[../reason.md](../reason.md)) and the package in `Note`; a package pinned at several
 versions is the conflict record of step 8 on the main package's
 `locked_dependency` field (Q7, ruled 2026-12-09;
 [../reason.md](../reason.md)). H4's root is written only when every

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-16
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -88,7 +88,7 @@ Each chooses one of several candidates and records nothing in the SBOM.
 | the first lock of the cascade | `extract/lock/cascade.py`, `apply_locked_dependencies` | the first usable source wins; a lower one present is not mentioned, except `poetry.lock` already read (`Note: supersedes poetry.lock`, with `lock-file-conflict` on stderr) | scratch `s2` | no rule: [conflict.md](../conflict.md), item 3, writes nothing for a `source-order` cascade whose later sources agree or are absent; here the lower lock was present and its list was not compared with the winner's. Equal lists are agreement; differing lists are a conflict (item 1), whose record is step 8's. Until then the claim keeps `Note: supersedes <file>` (this plan's reading; README's "Keys" lists the note only as what `Rule` replaces) |
 | a lock file over its cap, then the next source | `_lock_io.py`, `read_lock_bytes` | `WARNING: ... [over-cap]`; the next lock, or the environment, gives the versions | scratch `s3` | the lock file's outcome `refused` with the reason of its setting, `over-lock-file-size` (Q6, ruled 2026-12-09) |
 | a package pinned at several versions in a lock | `_pins.py`, `_document_locked_deps.py`, `_dedup_and_locked_versions` | `WARNING: ... [lock-entry-conflict]`; the package is left out | corpus 7, scratch 14 | `no-rule`, and a conflict record to write ([conflict.md](../conflict.md), "Sites of rules 9 and 10", under item 1); the package is in no element, so the record can sit only on the held field `locked_dependency` of the main package (`locked_dependencies` in older text): Q7, ruled 2026-12-09, A |
-| a lock entry with a directory, path or per-marker source | the lock readers | `WARNING: ... [lock-entry-unusable]`; left out | corpus 3, scratch 1 | `Outcome: partial` on the lock source, `Reason: entry-unusable`, the package in `Note` (Q7, ruled 2026-12-09) |
+| a lock entry with a directory, path or per-marker source | the lock readers | `WARNING: ... [lock-entry-unusable]`; left out | corpus 3, scratch 1 | `Outcome: partial` on the lock source, `Reason: entry-unsupported`, the package in `Note` (Q7, ruled 2026-12-09; the reason renamed from `entry-unusable` 2026-12-16) |
 | one artefact's hash of several | `select_sha256_hash` | the first by a fixed order; nothing said | every hashed package | no rule, no conflict record: the digests are of different files; the claim's location names the file entry used (Q3, ruled 2026-12-09, A) |
 | an author or a maintainer | `extract/dependency_authors.py`, `dependency_originator_pairs` | authors first, maintainers when there are none (read) | | `source-order` within one Core Metadata file: no record ([conflict.md](../conflict.md), "What is recorded", item 3) |
 | `Source`, else `Homepage`, for a download location; the homepage labels | `deps_originator.py`, `_resolve_metadata_url` (called from `deps_installed.py` and `deps.py`) | the first label present (read) | | step 4's ruling Q8, point 1: a fixed mapping in the user page; no record |

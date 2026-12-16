@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-16
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -180,7 +180,8 @@ written here. The 114:
   `access-denied`, `tool-incompatible`, `over-hub-timeout`,
   `over-hub-fetch-limit`, `address-refused`, `over-reader-field-limit`,
   `over-reader-model-limit`, `source-malformed`, `format-unsupported`,
-  `entry-unusable` (the four reader reasons since #728)
+  `entry-unsupported` (the four reader reasons since #728;
+  `entry-unsupported` was `entry-unusable` until 2026-12-16)
 - `reason-class` (6): `fault`, `limit`, `policy`, `denied`, `reference`,
   `not-able`
 - `selection-rule` (11): `strength`, `synthesized-yields`, `basis-order`,

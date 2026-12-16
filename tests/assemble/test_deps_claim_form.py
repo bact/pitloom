@@ -133,7 +133,7 @@ def test_a_lock_entry_that_cannot_be_used_is_a_partial_outcome(
     }  # fmt: skip
     assert _fields(sbom)["demo"]["source_outcome"] == [
         "Source: uv.lock | Kind: lock-file | Outcome: partial"
-        " | Reason: entry-unusable | Note: six"
+        " | Reason: entry-unsupported | Note: six"
     ]
     again = _sbom(tmp_path / "q", files)
     # Determinism: the ids differ by nothing but the run's path.

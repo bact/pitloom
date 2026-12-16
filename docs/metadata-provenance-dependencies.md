@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-16
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -127,10 +127,10 @@ Source SBOM and the hook's Build SBOM of one directory differ here.
 
 A lock entry with no registry pin to record (a directory, path, VCS or URL
 source, a version per marker, a `Pipfile.lock` version that is no exact pin)
-is skipped with its `WARNING:` (`lock-entry-unusable`), and the lock source
+is skipped with its `WARNING:` (`lock-entry-unsupported`), and the lock source
 records it on the main package: one `partial` [source
 outcome](metadata-provenance-source-outcomes.md) per package (by its PEP 503
-name), reason `entry-unusable`, the package in `Note`. A
+name), reason `entry-unsupported`, the package in `Note`. A
 `requirements.txt` with such a line is not read at all, so it records none.
 A package pinned at several versions in one lock is not this outcome.
 
@@ -142,7 +142,7 @@ From the offline run of `real-world-locks/uv/flask-3.1.3` (`uv.lock`),
 ```json
 "dependency": {"asserter": "originator", "basis": "declared", "kind": "manifest", "location": ["project.dependencies", "project.optional-dependencies"], "source": "pyproject.toml"},
 "locked_dependency": {"asserter": "originator", "basis": "declared", "kind": "lock-file", "source": "uv.lock"}
-"source_outcome": ["Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unusable | Note: click"]
+"source_outcome": ["Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Note: click"]
 ```
 
 Its dependency `jinja2`, declared `jinja2>=3.1.2`, its version from the

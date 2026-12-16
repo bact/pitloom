@@ -348,7 +348,7 @@ def test_marker_conditional_root_dependency_skipped_and_warns(
             result = extract_uv_lock_dependencies(tmp_path)
 
         assert not result
-        said(caplog, "lock-entry-unusable", "PACKAGE=click", "version per marker")
+        said(caplog, "lock-entry-unsupported", "PACKAGE=click", "version per marker")
 
 
 def test_dependency_not_found_in_package_table_skipped_and_warns(
@@ -443,7 +443,7 @@ def test_non_registry_sourced_dependency_excluded(
             result = extract_uv_lock_dependencies(tmp_path)
 
         assert not result
-        said(caplog, "lock-entry-unusable", "PACKAGE=local-dep", f"{source_key} source")
+        said(caplog, "lock-entry-unsupported", f"PACKAGE=local-dep: a {source_key}")
 
 
 def test_dependency_missing_version_skipped_and_warns(
@@ -489,7 +489,7 @@ def test_dependency_with_malformed_scalar_extra_warns_and_skips(
 @pytest.mark.parametrize(
     ("entry", "code"),
     [
-        ('source = { git = "https://example.org/baz" }\n', "lock-entry-unusable"),
+        ('source = { git = "https://example.org/baz" }\n', "lock-entry-unsupported"),
         ("", "lock-entry-malformed"),
     ],
     ids=["git-source", "no-version"],

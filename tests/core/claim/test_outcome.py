@@ -176,7 +176,7 @@ def test_the_problems_of_an_outcome_text_are_its_grammar_s_and_rules() -> None:
     [
         (
             "Source: uv.lock | Kind: lock-file | Outcome: partial | "
-            "Reason: entry-unusable | Note: click",
+            "Reason: entry-unsupported | Note: click",
             [],
         ),
         (

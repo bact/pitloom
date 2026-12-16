@@ -269,7 +269,7 @@ def test_unpinned_bare_name_disqualifies_whole_file(
         assert result is None
         said(
             caplog,
-            "lock-entry-unusable",
+            "lock-entry-unsupported",
             "FILE=requirements.txt",
             "not one exact version",
         )
@@ -291,7 +291,7 @@ def test_ranged_specifier_disqualifies_whole_file(
         assert result is None
         said(
             caplog,
-            "lock-entry-unusable",
+            "lock-entry-unsupported",
             "FILE=requirements.txt",
             "not one exact version",
         )
@@ -310,7 +310,7 @@ def test_prefix_match_specifier_disqualifies_whole_file(
         assert result is None
         said(
             caplog,
-            "lock-entry-unusable",
+            "lock-entry-unsupported",
             "FILE=requirements.txt",
             "not one exact version",
         )
@@ -337,7 +337,7 @@ def test_url_requirement_disqualifies_whole_file_even_when_tag_shaped(
             result = extract_pinned_requirements_dependencies(tmp_path)
 
         assert result is None
-        said(caplog, "lock-entry-unusable", "LINE=2", "name is a direct reference")
+        said(caplog, "lock-entry-unsupported", "LINE=2", "name is a direct reference")
         assert "https://" not in caplog.text
 
 
@@ -356,7 +356,7 @@ def test_option_line_disqualifies_whole_file(
             result = extract_pinned_requirements_dependencies(tmp_path)
 
         assert result is None
-        said(caplog, "lock-entry-unusable", "LINE=2", "pip option")
+        said(caplog, "lock-entry-unsupported", "LINE=2", "pip option")
 
 
 @pytest.mark.parametrize(
@@ -383,7 +383,7 @@ def test_option_line_with_credentials_redacts_line_in_log(
             result = extract_pinned_requirements_dependencies(tmp_path)
 
         assert result is None
-        said(caplog, "lock-entry-unusable", "pip option '--extra-index-url'")
+        said(caplog, "lock-entry-unsupported", "pip option '--extra-index-url'")
         assert "secret_token" not in caplog.text
         assert "user" not in caplog.text
 
@@ -459,7 +459,7 @@ def test_first_disqualifying_line_named_in_warning(
             extract_pinned_requirements_dependencies(tmp_path)
 
         said_once(
-            caplog, "lock-entry-unusable", "FILE=requirements.txt LINE=2", "requests"
+            caplog, "lock-entry-unsupported", "FILE=requirements.txt LINE=2", "requests"
         )
         assert "urllib3" not in caplog.text
 
@@ -524,7 +524,7 @@ def test_real_world_home_assistant_core_rejects_partially_pinned_file(
 
     assert metadata.locked_dependencies == []
     assert "locked_dependencies" not in metadata.provenance
-    said(caplog, "lock-entry-unusable", "FILE=requirements.txt", "pip option '-c'")
+    said(caplog, "lock-entry-unsupported", "FILE=requirements.txt", "pip option '-c'")
 
 
 @pytest.mark.parametrize(

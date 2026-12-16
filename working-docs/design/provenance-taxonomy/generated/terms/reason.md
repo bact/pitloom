@@ -35,4 +35,4 @@ See also: [../README.md](../README.md) (every generated file) and
 | `over-reader-model-limit` | `limit` | none in the code |  |
 | `source-malformed` | `fault` | none in the code |  |
 | `format-unsupported` | `not-able` | none in the code |  |
-| `entry-unusable` | `not-able` | none in the code |  |
+| `entry-unsupported` | `not-able` | none in the code |  |
