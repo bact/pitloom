@@ -3,11 +3,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for the closed vocabularies of the claim model.
+"""Tests for the closed vocabularies of the claim model, in their two
+modules: :mod:`pitloom.core.claim._vocab` and, for the outcome of a
+source and the reasons, :mod:`pitloom.core.claim._vocab_outcome`.
 
-Nothing Pitloom writes reads this module yet.
-
-See also: :mod:`pitloom.core.claim._vocab`, ``test_records.py``.
+See also: ``test_records.py``.
 """
 
 from __future__ import annotations
@@ -18,7 +18,13 @@ import typing
 import pytest
 
 import pitloom.core.claim as claim_pkg
-from pitloom.core.claim import _vocab, outcome_names
+from pitloom.core.claim import (
+    _vocab,
+    _vocab_outcome,
+    kind_names,
+    outcome_names,
+    technique_names,
+)
 from pitloom.extract._license_conclude import (
     CONCLUSION_RULES as EXTRACT_CONCLUSION_RULES,
 )
@@ -42,6 +48,14 @@ _PINNED_PROVISIONAL = frozenset(
         "outside-project",
         "tool-missing",
         "access-denied",
+        # Model provenance (model-claims-replay/README.md): no writer yet.
+        "companion-file",
+        "weights-undecoded",
+        "no-reader",
+        "relation-implied",
+        "same-folder-grouping",
+        "weight-comparison",
+        "architecture-comparison",
         "no-statement",
         "differs",
         "relation-unknown",
@@ -59,6 +73,10 @@ _SLOTS: dict[str, frozenset[str]] = {
         {
             _vocab.TECHNIQUE_LICENSE_NAME,
             _vocab.TECHNIQUE_LICENSE_TEXT,
+            _vocab.TECHNIQUE_RELATION_IMPLIED,
+            _vocab.TECHNIQUE_SAME_FOLDER_GROUPING,
+            _vocab.TECHNIQUE_WEIGHT_COMPARISON,
+            _vocab.TECHNIQUE_ARCHITECTURE_COMPARISON,
         }
     ),
     "field": frozenset({_vocab.LICENSE_FIELD}),
@@ -85,7 +103,7 @@ _CONSTANTS: tuple[tuple[str, str, object], ...] = (
     ("grade", "", _vocab.ConflictGrade),
     ("selection-rule", "RULE_", None),
     ("conclusion-rule", "CONCLUSION_", None),
-    ("outcome", "OUTCOME_", _vocab.Outcome),
+    ("outcome", "OUTCOME_", _vocab_outcome.Outcome),
     ("reason", "REASON_", None),
     ("no-claim-reason", "NO_CLAIM_", None),
     ("no-conclusion-reason", "NO_CONCLUSION_", None),
@@ -94,8 +112,36 @@ _CONSTANTS: tuple[tuple[str, str, object], ...] = (
 )
 
 
+#: The vocabulary names whose constants live in the second module.
+_OUTCOME_MODULE = frozenset(
+    {"outcome", "reason", "no-claim-reason", "no-conclusion-reason"}
+)
+_IMPORTED = frozenset({"Final", "Literal", "Mapping", "MappingProxyType"})
+
+
 def _constant_name(prefix: str, value: str) -> str:
     return prefix + value.upper().replace("-", "_")
+
+
+def _public(module: object) -> set[str]:
+    """The names *module* defines or imports, less the typing helpers."""
+    return {n for n in dir(module) if n[0].isupper()} - _IMPORTED
+
+
+def test_the_two_modules_define_each_name_once() -> None:
+    """A name of the second module seen in the first is the same object,
+    imported for ``PROVISIONAL`` and ``VOCABULARIES``, never a second
+    definition; and the second module holds its four vocabularies whole."""
+    shared = _public(_vocab) & _public(_vocab_outcome)
+    assert {"REASONS", "OUTCOMES", "NO_CLAIM_REASONS"} <= shared
+    for name in shared:
+        assert getattr(_vocab, name) is getattr(_vocab_outcome, name)
+    assert "Outcome" not in _public(_vocab)
+    assert _vocab.VOCABULARIES["reason"] == (
+        *_vocab_outcome.REASONS,
+        _vocab_outcome.REASON_ENTRY_UNSUPPORTED,
+    )
+    assert _vocab.VOCABULARIES["outcome"] == _vocab_outcome.OUTCOMES
 
 
 @pytest.mark.parametrize("name", sorted(_vocab.VOCABULARIES), ids=str)
@@ -113,8 +159,9 @@ def test_every_value_has_its_constant_and_literal(
     name: str, prefix: str, literal: object
 ) -> None:
     values = _vocab.VOCABULARIES[name]
+    home = _vocab_outcome if name in _OUTCOME_MODULE else _vocab
     for value in values:
-        assert getattr(_vocab, _constant_name(prefix, value)) == value
+        assert getattr(home, _constant_name(prefix, value)) == value
     if literal is not None:
         assert typing.get_args(literal) == values
 
@@ -128,11 +175,13 @@ def test_every_string_constant_is_in_a_vocabulary_or_slot() -> None:
     known |= {v for slot in _SLOTS.values() for v in slot}
     strays = {
         name
-        for name in dir(_vocab)
+        for module in (_vocab, _vocab_outcome)
+        for name in dir(module)
         if name.isupper()
-        if isinstance(getattr(_vocab, name), str) and getattr(_vocab, name) not in known
+        if isinstance(getattr(module, name), str) and getattr(module, name) not in known
     }
     assert not strays
+    assert "REASON_NO_READER" in dir(_vocab_outcome)  # the module is walked
 
 
 def test_a_marker_of_the_claim_model_is_the_base_a_kind_and_a_version() -> None:
@@ -167,21 +216,34 @@ def test_conclusion_rules_match_the_licence_module() -> None:
 
 
 def test_no_conclusion_reasons_are_the_no_claim_reasons_then_its_own() -> None:
-    assert _vocab.NO_CONCLUSION_REASONS == (
-        _vocab.NO_CLAIM_REASONS + _vocab.NO_CONCLUSION_OWN
+    assert _vocab_outcome.NO_CONCLUSION_REASONS == (
+        _vocab_outcome.NO_CLAIM_REASONS + _vocab_outcome.NO_CONCLUSION_OWN
     )
-    assert not set(_vocab.NO_CONCLUSION_OWN) & set(_vocab.NO_CLAIM_REASONS)
+    assert not set(_vocab_outcome.NO_CONCLUSION_OWN) & set(
+        _vocab_outcome.NO_CLAIM_REASONS
+    )
 
 
 def test_package_reexports_every_vocab_name() -> None:
     assert claim_pkg.__all__ == sorted(claim_pkg.__all__)
-    imported = {"Final", "Literal", "Mapping", "MappingProxyType"}
-    public = {n for n in dir(_vocab) if n[0].isupper()} - imported
-    # The package's own list is at the file size limit: the reader outcome names
-    # are public through ``outcome_names``, and through one place only.
-    assert not set(outcome_names.__all__) & set(claim_pkg.__all__)
-    assert public <= set(claim_pkg.__all__) | set(outcome_names.__all__)
-    for name in outcome_names.__all__:
-        assert getattr(outcome_names, name) is getattr(_vocab, name)
+    public = _public(_vocab) | _public(_vocab_outcome)
+    assert {"KIND_MANIFEST", "REASON_NO_READER", "Outcome"} <= public
+    # The package's own list is near the file size limit: the reader outcome
+    # names and the words of model provenance are public through a
+    # ``*_names`` module, and through one place only.
+    elsewhere = {*outcome_names.__all__, *kind_names.__all__}
+    elsewhere |= {n for n in technique_names.__all__ if hasattr(_vocab, n)}
+    assert {
+        "KIND_COMPANION_FILE",
+        "TECHNIQUE_RELATION_IMPLIED",
+        "REASON_NO_READER",
+        "REASON_WEIGHTS_UNDECODED",
+    } <= elsewhere
+    assert not elsewhere & set(claim_pkg.__all__)
+    assert public <= set(claim_pkg.__all__) | elsewhere
+    for module in (outcome_names, kind_names, technique_names):
+        for name in elsewhere & set(module.__all__):
+            home = _vocab_outcome if hasattr(_vocab_outcome, name) else _vocab
+            assert getattr(module, name) is getattr(home, name)
     for name in claim_pkg.__all__:
         assert hasattr(claim_pkg, name)

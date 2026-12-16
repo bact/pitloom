@@ -15,7 +15,7 @@ from __future__ import annotations
 import pytest
 
 from pitloom.core.claim import _reasons as reasons_module
-from pitloom.core.claim import _vocab
+from pitloom.core.claim import _vocab_outcome
 from pitloom.core.claim._reasons import (
     CATALOGUE_TO_REASON,
     REASON_CLASSES,
@@ -29,7 +29,10 @@ from pitloom.messages import MESSAGES
 
 
 def test_every_reason_has_one_class_and_every_class_is_used() -> None:
-    assert set(REASON_TO_CLASS) == {*_vocab.REASONS, _vocab.REASON_ENTRY_UNSUPPORTED}
+    assert set(REASON_TO_CLASS) == {
+        *_vocab_outcome.REASONS,
+        _vocab_outcome.REASON_ENTRY_UNSUPPORTED,
+    }
     assert set(REASON_TO_CLASS.values()) == set(REASON_CLASSES)
     assert len(REASON_CLASSES) == 6
 
@@ -50,6 +53,8 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         ("reader-not-run", "policy"),
         ("outside-project", "policy"),
         ("tool-missing", "not-able"),
+        ("weights-undecoded", "not-able"),
+        ("no-reader", "not-able"),
         ("access-denied", "denied"),
         ("no-match", None),
         ("", None),
@@ -68,6 +73,8 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         "reader",
         "outside",
         "means",
+        "weights",
+        "no-reader",
         "denied",
         "no-claim-reason",
         "empty",
@@ -94,26 +101,30 @@ def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
         "address-refused",
     )
     assert reasons_of_class("fault")[-1] == "source-malformed"
-    assert reasons_of_class("not-able")[-1] == "format-unsupported"
+    assert reasons_of_class("not-able")[-3:] == (
+        "format-unsupported",
+        "weights-undecoded",
+        "no-reader",
+    )
     assert reasons_of_class("denied") == ("access-denied",)
     assert not reasons_of_class("nope")
     flat = [r for c in REASON_CLASSES for r in reasons_of_class(c)]
-    assert sorted(flat) == sorted(_vocab.REASONS)
+    assert sorted(flat) == sorted(_vocab_outcome.REASONS)
 
 
 def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
     """They live in the vocabularies, not here."""
     assert "NO_CLAIM_REASONS" not in reasons_module.__all__
-    assert not set(_vocab.NO_CLAIM_REASONS) & set(_vocab.REASONS)
-    assert not set(_vocab.NO_CLAIM_REASONS) & set(REASON_TO_CLASS)
+    assert not set(_vocab_outcome.NO_CLAIM_REASONS) & set(_vocab_outcome.REASONS)
+    assert not set(_vocab_outcome.NO_CLAIM_REASONS) & set(REASON_TO_CLASS)
 
 
 @pytest.mark.parametrize(
     ("outcome", "expected"),
     [
-        ("refused", _vocab.REASONS),
-        ("failed", _vocab.REASONS),
-        ("inconclusive", _vocab.NO_CLAIM_REASONS),
+        ("refused", _vocab_outcome.REASONS),
+        ("failed", _vocab_outcome.REASONS),
+        ("inconclusive", _vocab_outcome.NO_CLAIM_REASONS),
         (
             "partial",
             (
@@ -126,6 +137,8 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
                 "over-reader-field-limit",
                 "over-reader-model-limit",
                 "entry-unsupported",
+                "format-unsupported",
+                "weights-undecoded",
             ),
         ),
         ("used", ()),
@@ -135,11 +148,15 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
 )
 def test_reasons_of_outcome(outcome: str, expected: tuple[str, ...]) -> None:
     assert reasons_of_outcome(outcome) == expected
+    # both provisional words are of the one list ``refused`` and ``failed``
+    # take; of the two only ``weights-undecoded`` is one of ``partial``
+    assert {"no-reader", "weights-undecoded"} <= set(_vocab_outcome.REASONS)
+    assert "no-reader" not in reasons_of_outcome("partial")
 
 
 def test_catalogue_codes_exist_and_map_to_reasons() -> None:
     assert set(CATALOGUE_TO_REASON) <= set(MESSAGES)
-    assert set(CATALOGUE_TO_REASON.values()) <= set(_vocab.REASONS)
+    assert set(CATALOGUE_TO_REASON.values()) <= set(_vocab_outcome.REASONS)
 
 
 def test_catalogue_covers_every_reason_written_today() -> None:

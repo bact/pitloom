@@ -11,8 +11,9 @@ a new technique is a new entry here. It holds the registered techniques
 of the design page (``pointer-oid``, a pointer file's digest, and
 ``stated-length``, an array length a header states;
 ``format-signature``, for the model readers),
-the provisional ``license-name`` (a licence named in prose) and the four
-``stand-in-`` stand-ins.
+the provisional ``license-name`` (a licence named in prose), the four
+provisional techniques of model provenance and the four ``stand-in-``
+stand-ins.
 Each entry keeps the old provenance ``Method`` values it replaces in
 :attr:`Technique.was`.
 
@@ -43,8 +44,12 @@ from pitloom.core.claim._vocab import (
     STAND_IN_ROOT,
     STAND_IN_VERSION,
     SYNTHESIZED,
+    TECHNIQUE_ARCHITECTURE_COMPARISON,
     TECHNIQUE_LICENSE_NAME,
     TECHNIQUE_LICENSE_TEXT,
+    TECHNIQUE_RELATION_IMPLIED,
+    TECHNIQUE_SAME_FOLDER_GROUPING,
+    TECHNIQUE_WEIGHT_COMPARISON,
     MethodClass,
 )
 
@@ -360,6 +365,34 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         TECHNIQUE_IDENTIFIER_COMPOSITION,
         SYNTHESIZED,
         "a value built from an identifier by a fixed pattern",
+    ),
+    # Model provenance: provisional names, no writer yet.
+    _t(
+        TECHNIQUE_RELATION_IMPLIED,
+        SYNTHESIZED,
+        "a value set from the kind of relationship another claim states "
+        "(provisional name)",
+    ),
+    _t(
+        TECHNIQUE_SAME_FOLDER_GROUPING,
+        SYNTHESIZED,
+        "several model files judged to be one model, because they lie in one "
+        "folder whose configuration file describes a model; a listing of a "
+        "directory's files is no judgement and has no claim (provisional name)",
+    ),
+    _t(
+        TECHNIQUE_WEIGHT_COMPARISON,
+        MATCHED,
+        "the model, among a reference set, whose weights best match this "
+        "one's, by a tool's similarity measure: a scan's result, never a "
+        "comparison with one named model (provisional name)",
+    ),
+    _t(
+        TECHNIQUE_ARCHITECTURE_COMPARISON,
+        MATCHED,
+        "the model, among a reference set, whose stated configuration best "
+        "matches this one's, by a tool's similarity measure: a scan's result, "
+        "never a comparison with one named model (provisional name)",
     ),
     _t(
         STAND_IN_ROOT,

@@ -25,6 +25,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from pitloom.core.claim import _vocab as v
+from pitloom.core.claim import _vocab_outcome as vo
 from pitloom.core.claim._candidate_json import candidate_text
 from pitloom.core.claim._check import facet_problems, member_problems, rule_problems
 from pitloom.core.claim._defaults import licence_slot
@@ -69,7 +70,7 @@ def _why_passed(candidate: Candidate) -> list[ClaimProblem]:
     problems: list[ClaimProblem] = []
     if rule is not None and rule not in v.SELECTION_RULES:
         problems.append(problem("rule-not-selection", "rule"))
-    if reason is not None and reason not in v.NAMING_NO_CLAIM_REASONS:
+    if reason is not None and reason not in vo.NAMING_NO_CLAIM_REASONS:
         problems.append(problem("reason-not-naming", "reason"))
     if (rule, reason) != (None, None) and candidate.status != v.PASSED_OVER:
         problems.append(problem("why-not-passed-over", "status"))
@@ -164,7 +165,7 @@ def _envelope(record: ConflictRecord) -> list[ClaimProblem]:
         if written in seen:
             problems.append(problem("candidate-repeated", f"candidate[{index}]"))
         seen.add(written)
-    if record.no_conclusion not in (None, *v.NO_CONCLUSION_REASONS):
+    if record.no_conclusion not in (None, *vo.NO_CONCLUSION_REASONS):
         problems.append(problem("no-conclusion-unknown", "no_conclusion"))
     if record.kind not in (None, v.CONFLICT_KIND):
         problems.append(problem("record-kind-wrong", "kind"))
@@ -180,7 +181,7 @@ def conflict_problems(record: ConflictRecord) -> tuple[ClaimProblem, ...]:
     (R15: a slot unless ``passed-over``, then none; the slot word of a
     field with one slot is the field name), for a licence the slot of its
     asserter (R14), and its selection rule or a no-claim reason that names
-    a licence (:data:`~pitloom.core.claim._vocab.NAMING_NO_CLAIM_REASONS`),
+    a licence (:data:`~pitloom.core.claim._vocab_outcome.NAMING_NO_CLAIM_REASONS`),
     one at most and only when ``passed-over`` (R15); then at most one
     ``selected`` per slot and no ``no_conclusion`` beside a ``selected``
     candidate (a value concluded and "nothing concluded" contradict each

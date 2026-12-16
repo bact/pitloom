@@ -1,0 +1,83 @@
+---
+Created: 2026-12-16
+Last-Modified: 2026-12-16
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Method: four techniques of model provenance (provisional)
+
+See also: [method.md](method.md) (the classes, the registry table and
+"Adding a technique"; this section was moved out of it on 2026-12-16,
+for the size of the page, and narrowed the same day),
+[model-claims-replay](../../implementation/model-claims-replay/README.md)
+(the decision log) and its
+[mapping.md](../../implementation/model-claims-replay/mapping.md) (what
+the Model Provenance Kit's outputs map to).
+
+Added for the replay of the model provenance work; registered in
+`core/claim/_techniques.py`, each name in `PROVISIONAL` until the owner
+rules it, no writer yet. Each was checked against the 38 techniques
+registered on `main` (34 and the four stand-ins) first
+([method.md](method.md), "Adding a technique"): none is the same
+operation.
+
+| Technique | Class, basis | Nearest existing | Why not that one |
+| --- | --- | --- | --- |
+| `relation-implied` | `synthesized`, `inferred` | `format-implied` | its proxy is the file's format; here the proxy is the kind of a relationship another claim states. `code-lookup` (`derived`) maps a code the content holds and has one right answer; a role taken from a relation can be wrong |
+| `same-folder-grouping` | `synthesized`, `inferred` | `bundled-library`, `library-file-suffix`, `file-name-stem` | each makes one value about one file from its place or name; this one says several files are one model. The folder decides: only files directly in one folder whose `config.json` is a model's are grouped, each of another format; a like file name is one more condition for a variant, never enough alone (the old stack's `_model_grouping.py`, `_model_variants.py`), so the name stays |
+| `weight-comparison` | `matched`, `detected` | `license-text`, `content-type` | each names the best match of one content in a reference set of texts or types; here the set is of models and what is matched is the weights |
+| `architecture-comparison` | `matched`, `detected` | `installed-requirement-match` | that one matches a requirement to a package by name; here what is matched is the configuration a model states |
+
+## `same-folder-grouping`: a judgement only (narrowed 2026-12-16)
+
+The technique is for one statement: "these files are one model". That
+is a judgement Pitloom makes from where the files lie, it can be wrong
+(two unrelated models saved into one folder), so it needs a claim:
+`synthesized`, `inferred`.
+
+"The files of the model directory" is not that. The files a directory
+holds are a listing, read from the file system; nothing is judged, so
+it gets no claim and no technique (a fact with no judgement and no
+value on an element has no entry, as on `main`). The first definition
+covered both; the listing is dropped from it.
+
+## The two comparisons: a scan's best match only (narrowed 2026-12-16)
+
+Why two techniques and not one: they examine different things (the
+weights; the stated configuration), a tool can run one without the
+other, and agreement of stated structure says less than agreement of
+weights. Why `matched`: the value names its best match in a reference
+set, of models, by similarity (the class's definition; step 1 of
+"Choosing the class"), so the claim carries `Tool` (owner, 2026-12-15:
+a finding of the Model Provenance Kit, which Pitloom runs, is
+`sbom-tool`, `matched`, `detected`, `Tool: cisco-ai-provenance-kit
+<version>`; asserter.md, rule 3). The names hold no tool, format or
+product name and no basis word; `relation-implied` follows
+`format-implied`.
+
+`matched` is a best match in a reference set, so the two techniques
+are for the kit's **scan** mode only (the model, among a reference
+set, that best matches). What they do not cover:
+
+| The kit's output | Is | Written as |
+| --- | --- | --- |
+| compare mode: does model A agree with a named model B | agreement of two values, no best match in a set | the existing key `agrees` on the card's claim of the base model (`core/claim/_agrees.py`); no writer sets it yet |
+| a value relayed from `config.json` (`model_info.*`) | the file's own statement, passed on (a relay does not change the asserter) | `originator`, `declared`, source that file; no match |
+| the command line of the run | no method | the run is `Tool` |
+| the score of a match | no facet | `Note` |
+| the identity of the reference set | no key: `Reference` was tried and withdrawn ([basis.md](basis.md), "What a reader can check again") | `Note`, for now; open for the owner before 0.26.0 |
+| a scan that ran and matched nothing | a source read that gave no claim | outcome `inconclusive`, reason `no-match` (existing) |
+| a kit that could not run | a source that gave nothing | outcome `failed`, reason `tool-missing` or `tool-incompatible` (existing) |
+
+## A note for the readers that count (slices 9 and 10)
+
+`tensor-element-sum` is defined in [method.md](method.md) by the tables
+it sums (a safetensors header, GGUF `tensor_infos`, ONNX initializers,
+PT2 `model_weights_config.json`). A reader that adds a table (TF Lite
+tensors, a Core ML ML Program's `weight.bin` index) must name the new
+table and its counting rule in that row, in the same change: a count
+summed from shapes a file states is `measured` only because the
+technique names the part that was read in full
+([basis.md](basis.md), "The part that carries the fact").

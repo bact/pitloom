@@ -17,8 +17,8 @@ Nothing Pitloom writes reads this module but the check of a source
 outcome (:func:`reasons_of_outcome`) and a test that holds the
 catalogue's ``over-cap`` variants to their reasons.
 
-See also: :mod:`pitloom.core.claim._vocab` (the reason and outcome
-lists) and ``working-docs/design/provenance-taxonomy/reason.md``.
+See also: :mod:`pitloom.core.claim._vocab_outcome` (the reason and
+outcome lists) and ``working-docs/design/provenance-taxonomy/reason.md``.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final, Literal
 
-from pitloom.core.claim._vocab import (
+from pitloom.core.claim._vocab_outcome import (
     NO_CLAIM_REASONS,
     OUTCOME_FAILED,
     OUTCOME_INCONCLUSIVE,
@@ -42,6 +42,7 @@ from pitloom.core.claim._vocab import (
     REASON_FILE_UNREADABLE,
     REASON_FORMAT_UNSUPPORTED,
     REASON_LFS_POINTER,
+    REASON_NO_READER,
     REASON_OUTSIDE_PROJECT,
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_HUB_FETCH_LIMIT,
@@ -54,6 +55,7 @@ from pitloom.core.claim._vocab import (
     REASON_SOURCE_MALFORMED,
     REASON_TOOL_INCOMPATIBLE,
     REASON_TOOL_MISSING,
+    REASON_WEIGHTS_UNDECODED,
     REASONS,
 )
 
@@ -103,6 +105,11 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_OVER_READER_MODEL_LIMIT: "limit",
         REASON_SOURCE_MALFORMED: "fault",
         REASON_FORMAT_UNSUPPORTED: "not-able",
+        # Provisional (model provenance): Pitloom does not perform the
+        # operation that turns the stored bytes into the weights; it has
+        # no reader for the format.
+        REASON_WEIGHTS_UNDECODED: "not-able",
+        REASON_NO_READER: "not-able",
         REASON_ENTRY_UNSUPPORTED: "not-able",
     }
 )
@@ -147,13 +154,25 @@ def reasons_of_outcome(outcome: str) -> tuple[str, ...]:
     """The reasons an outcome may carry: ``refused`` and ``failed`` the
     reasons of a source that gave nothing, ``inconclusive`` those of a
     source read that gave no claim, ``partial`` a limit's (the class
-    ``limit``, a model reader's field limit among them) or that of an entry
-    Pitloom does not support (basis.md, "Outcome of a source"), any other
-    outcome none."""
+    ``limit``, a model reader's field limit among them), that of an entry
+    Pitloom does not support, a part in a form Pitloom does not interpret
+    (``format-unsupported``) or weights whose stored bytes Pitloom does
+    not turn into the weights (``weights-undecoded``; basis.md, "Outcome
+    of a source"), any other outcome none.
+
+    ``refused`` and ``failed`` take one list, so the check tells no
+    reason of it to one of the two: a writer gives ``no-reader`` on
+    ``failed`` and ``weights-undecoded`` on ``partial``
+    (reason-model-provenance.md)."""
     if outcome in (OUTCOME_REFUSED, OUTCOME_FAILED):
         return REASONS
     if outcome == OUTCOME_INCONCLUSIVE:
         return NO_CLAIM_REASONS
     if outcome == OUTCOME_PARTIAL:
-        return (*reasons_of_class("limit"), REASON_ENTRY_UNSUPPORTED)
+        return (
+            *reasons_of_class("limit"),
+            REASON_ENTRY_UNSUPPORTED,
+            REASON_FORMAT_UNSUPPORTED,
+            REASON_WEIGHTS_UNDECODED,
+        )
     return ()

@@ -71,6 +71,15 @@ _PAGE = {
 }
 
 
+#: The provisional techniques of model provenance, each with its class.
+_MODEL_PROVISIONAL = {
+    "relation-implied": "synthesized",
+    "same-folder-grouping": "synthesized",
+    "weight-comparison": "matched",
+    "architecture-comparison": "matched",
+}
+
+
 def test_names_are_unique_kebab_and_use_no_basis_word() -> None:
     names = [t.name for t in TECHNIQUES]
     assert len(names) == len(set(names))
@@ -102,7 +111,12 @@ def test_registry_is_the_page_plus_provisional_and_stand_ins() -> None:
         "stand-in-name",
         "stand-in-version",
         "stand-in-created",
+        *_MODEL_PROVISIONAL,
     }
+    for name, method_class in _MODEL_PROVISIONAL.items():
+        assert TECHNIQUES_BY_NAME[name].method_class == method_class
+        assert name in _vocab.PROVISIONAL  # the owner has not ruled the name
+        assert not TECHNIQUES_BY_NAME[name].was  # no released word to replace
     for name in (_vocab.TECHNIQUE_LICENSE_NAME, "tag-prefix", "first-paragraph"):
         assert TECHNIQUES_BY_NAME[name].method_class == "parsed"
     for name in (TECHNIQUE_POINTER_OID, TECHNIQUE_STATED_LENGTH):

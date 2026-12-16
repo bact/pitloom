@@ -16,8 +16,10 @@ points in [asserter-licence-points.md](asserter-licence-points.md) and
 its measurement in
 [asserter-licence-measurement.md](asserter-licence-measurement.md)),
 [source.md](source.md),
-[method.md](method.md), [basis.md](basis.md) (with
-[basis-mappings.md](basis-mappings.md)),
+[method.md](method.md) (with
+[method-model-techniques.md](method-model-techniques.md)),
+[basis.md](basis.md) (with [basis-mappings.md](basis-mappings.md) and
+[basis-open-points.md](basis-open-points.md)),
 [reason.md](reason.md) (why a source gave nothing),
 [value-strength.md](value-strength.md), [change.md](change.md),
 [conflict.md](conflict.md),

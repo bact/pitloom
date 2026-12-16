@@ -40,6 +40,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from pitloom.core.claim import _vocab as v
+from pitloom.core.claim import _vocab_outcome as vo
 from pitloom.core.claim._agrees import AGREES_KEY, AGREES_VOCABULARIES, entry_values
 from pitloom.core.claim._defaults import default_basis, effective_method
 from pitloom.core.claim._problems import ClaimProblem, problem
@@ -304,7 +305,7 @@ def _bounds(claim: Claim) -> list[ClaimProblem]:
         problems.append(problem("reason-not-allowed", "reason"))
     elif claim.basis == v.NOT_MEASURED and claim.reason is None:
         problems.append(problem("reason-missing", "reason"))
-    elif claim.reason is not None and claim.reason not in v.REASONS:
+    elif claim.reason is not None and claim.reason not in vo.REASONS:
         problems.append(problem("reason-unknown", "reason"))
     return problems
 
@@ -406,11 +407,11 @@ def outcome_problems(outcome: SourceOutcome) -> tuple[ClaimProblem, ...]:
     a ``Location`` of several keys has at least two (R10)."""
     problems: list[ClaimProblem] = []
     allowed = reasons_of_outcome(outcome.outcome)
-    if outcome.outcome == v.OUTCOME_UNAVAILABLE:
+    if outcome.outcome == vo.OUTCOME_UNAVAILABLE:
         problems.append(problem("outcome-unavailable", "outcome"))
-    elif outcome.outcome == v.OUTCOME_USED and outcome.reason is not None:
+    elif outcome.outcome == vo.OUTCOME_USED and outcome.reason is not None:
         problems.append(problem("reason-not-allowed", "reason"))
-    elif outcome.outcome != v.OUTCOME_USED and outcome.reason not in allowed:
+    elif outcome.outcome != vo.OUTCOME_USED and outcome.reason not in allowed:
         problems.append(problem("reason-not-of-outcome", "reason"))
     if outcome.source.kind is None:
         problems.append(problem("kind-missing", "kind"))

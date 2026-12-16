@@ -362,7 +362,7 @@ the asserter, B to choose `Change` over `Method`. B saves no decision.
 No facet says a false thing in A. `Basis` is how the asserter came
 to the value: the originator said so by placing the file, `declared`.
 `Method` is what Pitloom did to the source: `matched`. The objection in
-[basis.md](basis.md) (open point 2) is to `Basis: detected` on
+[basis-open-points.md](basis-open-points.md) (open point 2) is to `Basis: detected` on
 this claim, which A does not write.
 
 What weighed against A in the examples was a weak match read as the

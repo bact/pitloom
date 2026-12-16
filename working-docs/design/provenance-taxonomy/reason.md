@@ -85,7 +85,7 @@ both places").
   (one table from reason to class) holds. The spellings kept are
   superseded in part: `over-cap` becomes `over-` and the setting's name
   (O-14 of [flip-rulings.md](wiring-step-2/flip-rulings.md); built in
-  `core/claim/_vocab.py` as `over-dataset-hash-size`, `over-model-extract-size`,
+  `core/claim/_vocab_outcome.py` as `over-dataset-hash-size`, `over-model-extract-size`,
   `over-size-number-limit`) and `download-timeout` is to be retired (O-17,
   2026-12-09, [below](#ruled-2026-12-09-a-time-limit-is-named-for-its-setting)).
   `lfs-pointer`, `download-network-failed`, `file-unreadable` and
@@ -223,7 +223,7 @@ manifest that does not parse too).
 
 Not chosen: `file-unreadable` for all (its meaning would widen from
 access to content); nothing until a later step. Not built: neither word
-is in `core/claim/_vocab.py`. Not checked: which of the two each of the
+is in `core/claim/_vocab_outcome.py`. Not checked: which of the two each of the
 five `zipfile` cases is; each is sorted when the step is built.
 
 ## Ruled 2026-12-09: a library that is present and does not behave
@@ -243,7 +243,7 @@ for a library that is absent).
 `tool-missing` keeps its meaning (absent). The other options put to
 the owner, not chosen: widening `tool-missing`; an internal error that
 stops the run. Built as a word: it is
-`REASON_TOOL_INCOMPATIBLE` in `core/claim/_vocab.py` (`grep` finds no writer of it in `src`).
+`REASON_TOOL_INCOMPATIBLE` in `core/claim/_vocab_outcome.py` (`grep` finds no writer of it in `src`).
 
 ## Ruled 2026-12-09: a lock entry that cannot be used
 
@@ -260,7 +260,7 @@ Its class, `unable`, was ruled on 2026-12-09 ([below](#ruled-2026-12-09-the-clas
 A package pinned at several versions is not this reason: it is
 a conflict record (step 8). Built (2026-12-09, the first output change of
 step 5): the word `REASON_ENTRY_UNUSABLE` and the outcome `partial` in
-`core/claim/_vocab.py`; its class is in `REASON_TO_CLASS` as `not-able`
+`core/claim/_vocab_outcome.py`; its class is in `REASON_TO_CLASS` as `not-able`
 (the code's spelling of `unable`) and written nowhere (the class is not
 written yet, 9.2d). **Renamed (owner, 2026-12-16): `entry-unsupported`**,
 in the code `REASON_ENTRY_UNSUPPORTED`
@@ -283,8 +283,13 @@ The classes of both were ruled on 2026-12-09
 (`on`, `off` for `HF_HUB_OFFLINE`, `endpoint-refused` for a refused
 `HF_ENDPOINT`), at which no reason on an element points, as for
 `network_access`. The two reasons are in `src/pitloom/core/claim/`
-(`_vocab.py`), with `over-hub-timeout`, and written by the Hub route; `hub_access` is not built
+(`_vocab_outcome.py`), with `over-hub-timeout`, and written by the Hub route; `hub_access` is not built
 (ruled 2026-12-09, "B": written only in a run that asks the Hub).
+
+## Provisional (2026-12-15): two reasons of model provenance
+
+`no-reader` and `weights-undecoded`, and `partial` widened by two
+reasons: see [reason-model-provenance.md](reason-model-provenance.md).
 
 ## Ruled 2026-12-09: the reason class is written
 

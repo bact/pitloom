@@ -145,7 +145,7 @@
           "then": {
             "properties": {
               "technique": {
-                "enum": ["license-text", "content-type", "installed-requirement-match"],
+                "enum": ["license-text", "content-type", "installed-requirement-match", "weight-comparison", "architecture-comparison"],
                 "type": "string"
               }
             }
@@ -170,7 +170,7 @@
           "then": {
             "properties": {
               "technique": {
-                "enum": ["bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition"],
+                "enum": ["bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping"],
                 "type": "string"
               }
             }
@@ -252,7 +252,7 @@
         "container": {"type": "string"},
         "fragment": {"type": "string"},
         "kind": {
-          "enum": ["manifest", "build-backend", "core-metadata", "lock-file", "pin-file", "package-file", "artifact-content", "artifact-name", "pointer", "card", "repository", "linked-document", "registry", "environment", "config", "caller", "session", "fragment"],
+          "enum": ["manifest", "build-backend", "core-metadata", "lock-file", "pin-file", "package-file", "artifact-content", "artifact-name", "pointer", "card", "repository", "companion-file", "linked-document", "registry", "environment", "config", "caller", "session", "fragment"],
           "type": "string"
         },
         "listed": {"type": "string"},
@@ -280,7 +280,7 @@
         "source": {"type": "string"},
         "status": {"enum": ["selected", "coexisting", "passed-over"], "type": "string"},
         "technique": {
-          "enum": ["file-directive", "pointer-oid", "stated-length", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition"],
+          "enum": ["file-directive", "pointer-oid", "stated-length", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison"],
           "type": "string"
         },
         "tool": {"type": "string"},

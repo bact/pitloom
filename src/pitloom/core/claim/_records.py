@@ -43,10 +43,10 @@ from pitloom.core.claim._vocab import (
     ChangeKind,
     ConflictGrade,
     MethodClass,
-    Outcome,
     SourceKind,
     StandInTechnique,
 )
+from pitloom.core.claim._vocab_outcome import Outcome
 from pitloom.core.internal_error import InternalError
 
 __all__ = [

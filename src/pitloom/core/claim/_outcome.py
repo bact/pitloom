@@ -38,7 +38,7 @@ from pitloom.core.claim._source_keys import (
     source_values,
 )
 from pitloom.core.claim._string import SegmentReader, keyed_string
-from pitloom.core.claim._vocab import OUTCOMES
+from pitloom.core.claim._vocab_outcome import OUTCOMES
 
 __all__ = [
     "OUTCOME_KEY_ORDER",
