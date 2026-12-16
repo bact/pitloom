@@ -77,7 +77,7 @@ def _edited(
     return [*graph, *added]
 
 
-def _element(graph: list[Any], spdx_id: str) -> dict[str, Any]:
+def _element(graph: list[dict[str, Any]], spdx_id: str) -> dict[str, Any]:
     return next(e for e in graph if e.get("spdxId") == spdx_id)
 
 
