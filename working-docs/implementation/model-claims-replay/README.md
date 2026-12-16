@@ -338,9 +338,6 @@ Split before adding, along the seam named.
   ([slice-3.md](slice-3.md#awaiting-the-owner)); the other five have
   none, and the four technique names are not ruled. One line each to
   lift.
-- **A model found in a local project scan: its sidecars are
-  `companion-file`** (source.md, precedence step 5; this slice's
-  reading, with `package-file` the alternative not taken).
 - **The identity of the kit's reference set** goes in `Note` for now:
   the key `Reference` was tried and withdrawn (basis.md, "What a reader
   can check again"). To rule before 0.26.0.
@@ -374,3 +371,15 @@ Split before adding, along the seam named.
 
 Closed on 2026-12-16: the name `reader-absent` and its exception (R1);
 a local card dropped at `minimal` beside a kept `config.json` (R3).
+
+Accepted by the owner on 2026-12-16, as the log proposed them:
+
+- a model directory is the outcome's source, kind `artifact-content`
+  (mapping d6), and a member file of a directory model is
+  `artifact-content` (d1);
+- the sidecars of a model found in a local project scan are
+  `companion-file` (source.md, precedence step 5);
+- a parameter count a sidecar declares beside a measured one is a
+  `basis-order` conflict, the measured one first;
+- a Core ML model type that holds no weights gets no count claim and no
+  outcome for it.

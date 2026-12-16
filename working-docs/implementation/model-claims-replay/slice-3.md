@@ -65,11 +65,11 @@ owner has not ruled; all are listed again under
   Reason: reader-missing`. A fact that cannot be computed gets no
   claim; the source outcome says why once.
 - **A model directory is the outcome's source** (mapping d6;
-  provisional): `Source` its name, `Kind: artifact-content`. *Not
+  accepted by the owner, 2026-12-16): `Source` its name, `Kind: artifact-content`. *Not
   taken*: the marker file as the source (it names one member, and the
   outcome is about the whole artefact).
 - **A member file of a directory model is `artifact-content`** (mapping
-  d1; provisional). **No writer in this slice**: the only facts the old
+  d1; accepted by the owner, 2026-12-16). **No writer in this slice**: the only facts the old
   stack read from a member were those of `.mlmodelc/metadata.json`
   (`compiled_metadata_facts`: the writing tool and its version), and
   they are content facts of the Core ML reader, slice 10. The rule is
@@ -217,9 +217,6 @@ outcome's source kind `artifact-name`.
 
 ## Awaiting the owner
 
-- **Provisional readings**, implemented as ruled for now: a model
-  directory is the outcome's source; a member file of a directory model
-  is `artifact-content` (no writer yet).
 - **The grouping claim's source and kind** (`artifact-name`, the
   primary's file), its field key `other_serialisation`, and the use of
   `same-folder-grouping` before slice 7.
