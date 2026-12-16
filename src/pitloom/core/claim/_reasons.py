@@ -42,6 +42,7 @@ from pitloom.core.claim._vocab_outcome import (
     REASON_FILE_UNREADABLE,
     REASON_FORMAT_UNSUPPORTED,
     REASON_LFS_POINTER,
+    REASON_NO_READER,
     REASON_OUTSIDE_PROJECT,
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_HUB_FETCH_LIMIT,
@@ -50,7 +51,6 @@ from pitloom.core.claim._vocab_outcome import (
     REASON_OVER_READER_FIELD_LIMIT,
     REASON_OVER_READER_MODEL_LIMIT,
     REASON_OVER_SIZE_NUMBER_LIMIT,
-    REASON_READER_ABSENT,
     REASON_READER_NOT_RUN,
     REASON_SOURCE_MALFORMED,
     REASON_TOOL_INCOMPATIBLE,
@@ -105,10 +105,11 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_OVER_READER_MODEL_LIMIT: "limit",
         REASON_SOURCE_MALFORMED: "fault",
         REASON_FORMAT_UNSUPPORTED: "not-able",
-        # Provisional (model provenance): Pitloom has no means to decode
-        # the weights as they are stored; it has no reader for the format.
+        # Provisional (model provenance): Pitloom does not perform the
+        # operation that turns the stored bytes into the weights; it has
+        # no reader for the format.
         REASON_WEIGHTS_UNDECODED: "not-able",
-        REASON_READER_ABSENT: "not-able",
+        REASON_NO_READER: "not-able",
         REASON_ENTRY_UNUSABLE: "not-able",
     }
 )
@@ -149,31 +150,28 @@ def reasons_of_class(class_name: str) -> tuple[str, ...]:
     return tuple(r for r in REASONS if REASON_TO_CLASS.get(r) == class_name)
 
 
-#: The reasons of a source that was read: never of one that gave nothing.
-_READ_ONLY: Final = frozenset({REASON_WEIGHTS_UNDECODED})
-
-
 def reasons_of_outcome(outcome: str) -> tuple[str, ...]:
     """The reasons an outcome may carry: ``refused`` and ``failed`` the
-    reasons of a source that gave nothing (so not ``weights-undecoded``,
-    of a model file that was read; and ``reader-absent`` on ``refused``
-    alone: with no reader nothing was tried, so nothing failed),
-    ``inconclusive`` those of a source read that gave no claim,
-    ``partial`` a limit's (the class ``limit``, a model reader's field
-    limit among them), an entry's that could not be used or a model's
-    weights that Pitloom does not decode (basis.md, "Outcome of a
-    source"), any other outcome none."""
-    if outcome == OUTCOME_REFUSED:
-        return tuple(r for r in REASONS if r not in _READ_ONLY)
-    if outcome == OUTCOME_FAILED:
-        not_failed = _READ_ONLY | {REASON_READER_ABSENT}
-        return tuple(r for r in REASONS if r not in not_failed)
+    reasons of a source that gave nothing, ``inconclusive`` those of a
+    source read that gave no claim, ``partial`` a limit's (the class
+    ``limit``, a model reader's field limit among them), an entry's that
+    could not be used, a part in a form Pitloom does not interpret
+    (``format-unsupported``) or weights whose stored bytes Pitloom does
+    not turn into the weights (``weights-undecoded``; basis.md, "Outcome
+    of a source"), any other outcome none.
+
+    ``refused`` and ``failed`` take one list, so the check tells no
+    reason of it to one of the two: a writer gives ``no-reader`` on
+    ``failed`` and ``weights-undecoded`` on ``partial`` (reason.md)."""
+    if outcome in (OUTCOME_REFUSED, OUTCOME_FAILED):
+        return REASONS
     if outcome == OUTCOME_INCONCLUSIVE:
         return NO_CLAIM_REASONS
     if outcome == OUTCOME_PARTIAL:
         return (
             *reasons_of_class("limit"),
             REASON_ENTRY_UNUSABLE,
+            REASON_FORMAT_UNSUPPORTED,
             REASON_WEIGHTS_UNDECODED,
         )
     return ()

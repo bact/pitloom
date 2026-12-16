@@ -4,15 +4,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The provisional words of model provenance (the source kind
-``companion-file``, the reasons ``weights-undecoded`` and
-``reader-absent`` and four techniques): each reaches the comment line
-and the ``fields/2`` Annotation, or a source outcome, and reads back, the
-checks take a correct claim and refuse a wrong pairing, and the
-``minimal`` detail keeps a plain statement of a companion file. No writer
-uses the words yet.
+``companion-file``, the reasons ``weights-undecoded`` and ``no-reader``
+and four techniques): each reaches the comment line and the ``fields/2``
+Annotation, or a source outcome, and reads back, the checks take a
+correct claim and refuse a wrong pairing, and the ``minimal`` detail
+drops a plain statement of a companion file and keeps a value Pitloom
+made from one. No writer uses the words yet.
 
 See also: tests/core/claim/test_check.py (the rules),
-``working-docs/implementation/model-claims-replay.md`` (the words).
+``working-docs/implementation/model-claims-replay/README.md`` (the words).
 """
 
 # pylint: disable=missing-function-docstring
@@ -150,19 +150,19 @@ def _emitted(claim: cm.Claim, detail: str) -> tuple[str | None, dict[str, object
     return package.comment, statements[0]["field"] if statements else {}
 
 
-#: The seven words; ``reader-absent`` has no claim of its own (with no
-#: reader no fact is taken), so its cases are the source outcome's, below.
-_WORDS = frozenset({*_GOOD, "reader-absent"})
+#: The seven words; ``no-reader`` has no claim of its own (with no reader
+#: no fact is taken), so its cases are the source outcome's, below.
+_WORDS = frozenset({*_GOOD, "no-reader"})
 
 
 def test_every_word_with_a_case_is_provisional() -> None:
     assert len(_GOOD) == 6 and len(_WORDS) == 7
     assert _WORDS <= cm.PROVISIONAL  # the owner has not ruled the names
-    assert outcome_names.REASON_READER_ABSENT == "reader-absent"
-    for word in ("reader-absent", "weights-undecoded"):
+    assert outcome_names.REASON_NO_READER == "no-reader"
+    for word in ("no-reader", "weights-undecoded"):
         assert word in cm.REASONS and cm.reason_class(word) == "not-able"
     assert kind_names.KIND_COMPANION_FILE in cm.SOURCE_KINDS
-    for name in _WORDS - {"reader-absent", "weights-undecoded", "companion-file"}:
+    for name in _WORDS - {"no-reader", "weights-undecoded", "companion-file"}:
         assert cm.TECHNIQUES_BY_NAME[name].name == name
 
 
@@ -175,7 +175,10 @@ def test_a_word_reaches_the_comment_and_the_annotation_and_reads_back(
     assert not cm.claim_problems(claim)
     assert cm.claim_string(claim) == text
     comment, fields = _emitted(claim, "full")
-    assert comment == f"Metadata provenance/2: {claim.field}: {text}"
+    # the comment line holds what ``minimal`` keeps, at every detail: a
+    # plain statement of a companion file is in the Annotation only
+    line = f"Metadata provenance/2: {claim.field}: {text}"
+    assert comment == (None if word == "companion-file" else line)
     record = fields[claim.field]
     assert record == cm.claim_record(claim)
     assert word in json.dumps(record)
@@ -233,7 +236,7 @@ def _of(word: str, **changes: Any) -> cm.Claim:
             ["reason-not-allowed"],
         ),
         (_of("weights-undecoded", reason=None), ["reason-missing"]),
-        (_of("weights-undecoded", reason="weights-unread"), ["reason-unknown"]),
+        (_of("weights-undecoded", reason="weights-elsewhere"), ["reason-unknown"]),
         (_of("weights-undecoded", value="12"), ["value-not-allowed"]),
     ],
     ids=[
@@ -250,7 +253,7 @@ def _of(word: str, **changes: Any) -> cm.Claim:
         "sidecar-derived-originator",
         "reason-on-measured",
         "no-reason",
-        "old-spelling",
+        "unknown-reason",
         "reason-with-value",
     ],
 )
@@ -280,29 +283,34 @@ _BUNDLE = cm.SourceRef(label="Model.mlpackage", kind="artifact-content")
     ("reason", "source", "outcome", "codes"),
     [
         ("weights-undecoded", _MODEL, "partial", []),
-        ("weights-undecoded", _MODEL, "failed", ["reason-not-of-outcome"]),
-        ("weights-undecoded", _MODEL, "refused", ["reason-not-of-outcome"]),
         ("weights-undecoded", _MODEL, "inconclusive", ["reason-not-of-outcome"]),
         ("weights-undecoded", _MODEL, "used", ["reason-not-allowed"]),
-        ("reader-absent", _BUNDLE, "refused", []),
-        ("reader-absent", _BUNDLE, "failed", ["reason-not-of-outcome"]),
-        ("reader-absent", _BUNDLE, "partial", ["reason-not-of-outcome"]),
-        ("reader-absent", _BUNDLE, "inconclusive", ["reason-not-of-outcome"]),
-        ("reader-absent", _BUNDLE, "used", ["reason-not-allowed"]),
-        # the neighbours stay where they were: a reader held back, a file
-        # the reader could not read
-        ("reader-not-run", _MODEL, "refused", []),
+        ("no-reader", _BUNDLE, "failed", []),
+        ("no-reader", _BUNDLE, "partial", ["reason-not-of-outcome"]),
+        ("no-reader", _BUNDLE, "inconclusive", ["reason-not-of-outcome"]),
+        ("no-reader", _BUNDLE, "used", ["reason-not-allowed"]),
+        ("no-such-reason", _BUNDLE, "failed", ["reason-not-of-outcome"]),
+        # a file the reader could not read, or one read whose one part is
+        # in a form Pitloom does not interpret
         ("format-unsupported", _MODEL, "failed", []),
-        ("format-unsupported", _MODEL, "partial", ["reason-not-of-outcome"]),
+        ("format-unsupported", _MODEL, "partial", []),
+        ("format-unsupported", _MODEL, "inconclusive", ["reason-not-of-outcome"]),
+        # the neighbours stay where they were: a reader held back, a
+        # library not installed, a file that is not what its format asks
+        ("reader-not-run", _MODEL, "refused", []),
+        ("reader-not-run", _MODEL, "partial", ["reason-not-of-outcome"]),
+        ("source-malformed", _MODEL, "partial", ["reason-not-of-outcome"]),
+        ("tool-missing", _MODEL, "failed", []),
+        ("tool-missing", _MODEL, "partial", ["reason-not-of-outcome"]),
     ],
 )
-def test_each_reason_stands_on_its_own_outcome_only(
+def test_each_reason_stands_on_its_own_outcome(
     reason: str, source: cm.SourceRef, outcome: cm.Outcome, codes: list[str]
 ) -> None:
-    """A model file whose weights are not decoded was read (``partial``:
-    it neither failed nor was refused); a format with no reader was not
-    read and nothing was tried (``refused``: nothing failed, and no part
-    was read)."""
+    """A model file read that gave claims is ``partial`` when the stored
+    bytes of its weights are not turned into the weights, or when one part
+    of it is in a form Pitloom does not interpret; a format with no reader
+    gave nothing (``failed``)."""
     said = cm.SourceOutcome(source=source, outcome=outcome, reason=reason)
     assert [found.code for found in cm.outcome_problems(said)] == codes
     if not codes:
@@ -315,27 +323,38 @@ def test_each_reason_stands_on_its_own_outcome_only(
         assert (back.outcome, back.problems) == (said, ())
 
 
-def test_the_two_reasons_are_not_able_and_no_other_reasons_class() -> None:
+def test_the_two_reasons_are_not_able_and_partial_widens_by_two() -> None:
     assert cm.reason_class(outcome_names.REASON_WEIGHTS_UNDECODED) == "not-able"
-    assert cm.reason_class(outcome_names.REASON_READER_ABSENT) == "not-able"
+    assert cm.reason_class(outcome_names.REASON_NO_READER) == "not-able"
     assert cm.reason_class("reader-not-run") == "policy"  # a gate, not a lack
-    # no input has both: one is of a file read, the other of a file not read
+    # ``partial`` takes two reasons of the class's list (and an entry's,
+    # which is of no list a claim may carry); ``refused`` and ``failed``
+    # take one list, so the check cannot hold a reason of it to one of the
+    # two: the outcome a writer gives is documented (reason.md), ``failed``
+    # for ``no-reader``
+    not_able = set(cm.reasons_of_class("not-able"))
+    assert not_able & set(cm.reasons_of_outcome("partial")) == {
+        "weights-undecoded",
+        "format-unsupported",
+    }
+    assert cm.reasons_of_outcome("refused") == cm.reasons_of_outcome("failed")
     homes = {
         reason: {o for o in cm.OUTCOMES if reason in cm.reasons_of_outcome(o)}
-        for reason in ("weights-undecoded", "format-unsupported", "reader-absent")
+        for reason in ("weights-undecoded", "format-unsupported", "no-reader")
     }
     assert homes == {
-        "weights-undecoded": {"partial"},
-        "format-unsupported": {"refused", "failed"},
-        "reader-absent": {"refused"},
+        "weights-undecoded": {"refused", "failed", "partial"},
+        "format-unsupported": {"refused", "failed", "partial"},
+        "no-reader": {"refused", "failed"},
     }
 
 
-def test_minimal_keeps_a_plain_statement_of_a_companion_file() -> None:
-    """A file beside a local model is not a transparent source: its plain
-    statement stays at ``minimal``, as a model file's own does and unlike
-    the same file read from a Hub repository."""
-    assert kind_names.KIND_COMPANION_FILE not in TRANSPARENT_KINDS
+def test_minimal_drops_a_plain_statement_of_a_companion_file() -> None:
+    """A file beside a local model is a transparent source: its plain
+    statement is dropped at ``minimal``, as the same file read from a Hub
+    repository is and unlike a model file's own; a value Pitloom made from
+    it (a counted vocabulary) is kept."""
+    assert kind_names.KIND_COMPANION_FILE in TRANSPARENT_KINDS
     plain = _GOOD["companion-file"][0]
     assert plain.source is not None
     hub = dataclasses.replace(
@@ -345,12 +364,39 @@ def test_minimal_keeps_a_plain_statement_of_a_companion_file() -> None:
         ),
     )
     header = dataclasses.replace(plain, source=_MODEL)
+    counted = dataclasses.replace(
+        plain,
+        field="vocabulary_size",
+        source=dataclasses.replace(
+            plain.source, label="tokenizer.json", location="#/model/vocab"
+        ),
+        asserter="sbom-tool",
+        method="derived",
+        technique="element-count",
+        basis="measured",
+    )
+    assert not cm.claim_problems(counted)
     kept = {
         name: bool(filter_high_signal({"f": claim_entry(claim)}))
-        for name, claim in (("companion", plain), ("hub", hub), ("header", header))
+        for name, claim in (
+            ("companion", plain),
+            ("hub", hub),
+            ("header", header),
+            ("counted", counted),
+        )
     }
-    assert kept == {"companion": True, "hub": False, "header": True}
-    comment, fields = _emitted(plain, "minimal")
-    assert comment is not None and "Kind: companion-file" in comment
-    assert fields["type_of_model"] == cm.claim_record(plain)
+    assert kept == {
+        "companion": False,
+        "hub": False,
+        "header": True,
+        "counted": True,
+    }
+    assert _emitted(plain, "minimal") == (None, {})
     assert _emitted(hub, "minimal") == (None, {})
+    comment, fields = _emitted(counted, "minimal")
+    assert comment is not None and "Kind: companion-file" in comment
+    assert "Technique: element-count" in comment
+    assert fields["vocabulary_size"] == cm.claim_record(counted)
+    # ``full`` keeps the plain statement, in the Annotation
+    record = cm.claim_record(plain)
+    assert _emitted(plain, "full") == (None, {"type_of_model": record})

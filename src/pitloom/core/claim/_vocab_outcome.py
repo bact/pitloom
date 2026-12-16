@@ -88,16 +88,19 @@ REASON_OVER_READER_MODEL_LIMIT: Final = "over-reader-model-limit"
 #: The content was read and is not what its format requires.
 REASON_SOURCE_MALFORMED: Final = "source-malformed"
 #: The content may be sound; Pitloom cannot read this version or feature
-#: of the format.
+#: of the format. On ``failed`` the reader could not read the file; on
+#: ``partial`` the source gave claims and one part of it, named in
+#: ``Note``, is in a form Pitloom does not interpret.
 REASON_FORMAT_UNSUPPORTED: Final = "format-unsupported"
-#: Provisional: the model file was read, and the weights it holds are in
-#: a form Pitloom does not decode, so nothing was counted from them; the
-#: source is ``partial``.
+#: Provisional: the model file was read, and the stored bytes of its
+#: weights are not the weights yet: an operation Pitloom does not perform
+#: (decompression, de-quantisation, a lookup-table expansion) stands
+#: between, so nothing was counted from them; the source is ``partial``.
 REASON_WEIGHTS_UNDECODED: Final = "weights-undecoded"
 #: Provisional: Pitloom recognises the format of a model file or directory
-#: and has no reader for it, so no fact is taken from its content; the
-#: source is ``refused`` (not read: nothing was tried).
-REASON_READER_ABSENT: Final = "reader-absent"
+#: and has no reader for it, so no fact is taken from its content; no
+#: install and no option changes that. The source is ``failed``.
+REASON_NO_READER: Final = "no-reader"
 REASONS: Final[tuple[str, ...]] = (
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_MODEL_EXTRACT_SIZE,
@@ -120,7 +123,7 @@ REASONS: Final[tuple[str, ...]] = (
     REASON_SOURCE_MALFORMED,
     REASON_FORMAT_UNSUPPORTED,
     REASON_WEIGHTS_UNDECODED,
-    REASON_READER_ABSENT,
+    REASON_NO_READER,
 )
 #: An entry of a source that cannot be used (a lock entry with a directory,
 #: path or VCS source, or a version per marker), so the source is

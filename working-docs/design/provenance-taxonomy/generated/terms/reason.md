@@ -36,5 +36,5 @@ See also: [../README.md](../README.md) (every generated file) and
 | `source-malformed` | `fault` | none in the code |  |
 | `format-unsupported` | `not-able` | none in the code |  |
 | `weights-undecoded` | `not-able` | none in the code | provisional |
-| `reader-absent` | `not-able` | none in the code | provisional |
+| `no-reader` | `not-able` | none in the code | provisional |
 | `entry-unusable` | `not-able` | none in the code |  |

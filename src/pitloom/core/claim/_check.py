@@ -97,8 +97,7 @@ _TOOL_METHODS: Final = frozenset({v.MATCHED, v.DERIVED, v.SYNTHESIZED})
 
 #: Words that are a whole value of one vocabulary and a hyphen-separated
 #: word of a value of another (rule R2), each with why it is let through.
-#: All but ``absent`` were found by :func:`vocabulary_problems`; all wait
-#: for a review.
+#: All were found by :func:`vocabulary_problems` and wait for a review.
 SHARED_WORDS: Final[Mapping[str, str]] = MappingProxyType(
     {
         "synthesized": "found: method class, in the rule synthesized-yields",
@@ -111,8 +110,6 @@ SHARED_WORDS: Final[Mapping[str, str]] = MappingProxyType(
         "incompatible": "found: grade, in the reason tool-incompatible",
         "refused": "found: outcome, in the reason address-refused",
         "partial": "found: outcome, in the no-claim reason partial-notice",
-        "absent": "let through: value strength (never written), in the reason "
-        "reader-absent (provisional; the owner's name, 2026-12-15)",
     }
 )
 

@@ -48,10 +48,10 @@ _PINNED_PROVISIONAL = frozenset(
         "outside-project",
         "tool-missing",
         "access-denied",
-        # Model provenance (model-claims-replay.md): no writer yet.
+        # Model provenance (model-claims-replay/README.md): no writer yet.
         "companion-file",
         "weights-undecoded",
-        "reader-absent",
+        "no-reader",
         "relation-implied",
         "same-folder-grouping",
         "weight-comparison",
@@ -181,7 +181,7 @@ def test_every_string_constant_is_in_a_vocabulary_or_slot() -> None:
         if isinstance(getattr(module, name), str) and getattr(module, name) not in known
     }
     assert not strays
-    assert "REASON_READER_ABSENT" in dir(_vocab_outcome)  # the module is walked
+    assert "REASON_NO_READER" in dir(_vocab_outcome)  # the module is walked
 
 
 def test_a_marker_of_the_claim_model_is_the_base_a_kind_and_a_version() -> None:
@@ -227,7 +227,7 @@ def test_no_conclusion_reasons_are_the_no_claim_reasons_then_its_own() -> None:
 def test_package_reexports_every_vocab_name() -> None:
     assert claim_pkg.__all__ == sorted(claim_pkg.__all__)
     public = _public(_vocab) | _public(_vocab_outcome)
-    assert {"KIND_MANIFEST", "REASON_READER_ABSENT", "Outcome"} <= public
+    assert {"KIND_MANIFEST", "REASON_NO_READER", "Outcome"} <= public
     # The package's own list is near the file size limit: the reader outcome
     # names and the words of model provenance are public through a
     # ``*_names`` module, and through one place only.
@@ -236,7 +236,7 @@ def test_package_reexports_every_vocab_name() -> None:
     assert {
         "KIND_COMPANION_FILE",
         "TECHNIQUE_RELATION_IMPLIED",
-        "REASON_READER_ABSENT",
+        "REASON_NO_READER",
         "REASON_WEIGHTS_UNDECODED",
     } <= elsewhere
     assert not elsewhere & set(claim_pkg.__all__)

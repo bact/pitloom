@@ -54,7 +54,7 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         ("outside-project", "policy"),
         ("tool-missing", "not-able"),
         ("weights-undecoded", "not-able"),
-        ("reader-absent", "not-able"),
+        ("no-reader", "not-able"),
         ("access-denied", "denied"),
         ("no-match", None),
         ("", None),
@@ -104,7 +104,7 @@ def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
     assert reasons_of_class("not-able")[-3:] == (
         "format-unsupported",
         "weights-undecoded",
-        "reader-absent",
+        "no-reader",
     )
     assert reasons_of_class("denied") == ("access-denied",)
     assert not reasons_of_class("nope")
@@ -119,19 +119,11 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
     assert not set(_vocab_outcome.NO_CLAIM_REASONS) & set(REASON_TO_CLASS)
 
 
-#: The reasons of a source that gave nothing: a model file whose weights
-#: are not decoded was read, so its reason is not one. With no reader
-#: nothing was tried, so that reason is one of ``refused`` and not of
-#: ``failed``.
-_REFUSED = tuple(r for r in _vocab_outcome.REASONS if r != "weights-undecoded")
-_FAILED = tuple(r for r in _REFUSED if r != "reader-absent")
-
-
 @pytest.mark.parametrize(
     ("outcome", "expected"),
     [
-        ("refused", _REFUSED),
-        ("failed", _FAILED),
+        ("refused", _vocab_outcome.REASONS),
+        ("failed", _vocab_outcome.REASONS),
         ("inconclusive", _vocab_outcome.NO_CLAIM_REASONS),
         (
             "partial",
@@ -145,6 +137,7 @@ _FAILED = tuple(r for r in _REFUSED if r != "reader-absent")
                 "over-reader-field-limit",
                 "over-reader-model-limit",
                 "entry-unusable",
+                "format-unsupported",
                 "weights-undecoded",
             ),
         ),
@@ -155,10 +148,10 @@ _FAILED = tuple(r for r in _REFUSED if r != "reader-absent")
 )
 def test_reasons_of_outcome(outcome: str, expected: tuple[str, ...]) -> None:
     assert reasons_of_outcome(outcome) == expected
-    # both words are registered, and each is left out where it should be
-    assert len(_REFUSED) == len(_vocab_outcome.REASONS) - 1
-    assert len(_FAILED) == len(_REFUSED) - 1
-    assert "reader-absent" in _REFUSED
+    # both provisional words are of the one list ``refused`` and ``failed``
+    # take; of the two only ``weights-undecoded`` is one of ``partial``
+    assert {"no-reader", "weights-undecoded"} <= set(_vocab_outcome.REASONS)
+    assert "no-reader" not in reasons_of_outcome("partial")
 
 
 def test_catalogue_codes_exist_and_map_to_reasons() -> None:

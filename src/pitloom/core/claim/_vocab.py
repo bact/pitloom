@@ -41,8 +41,8 @@ from pitloom.core.claim._vocab_outcome import (
     OUTCOMES,
     REASON_ACCESS_DENIED,
     REASON_ENTRY_UNUSABLE,
+    REASON_NO_READER,
     REASON_OUTSIDE_PROJECT,
-    REASON_READER_ABSENT,
     REASON_READER_NOT_RUN,
     REASON_TOOL_MISSING,
     REASON_WEIGHTS_UNDECODED,
@@ -136,7 +136,8 @@ KIND_POINTER: Final = "pointer"
 KIND_CARD: Final = "card"
 KIND_REPOSITORY: Final = "repository"
 #: Provisional: a file beside the artefact on disk, not part of it, in a
-#: folder with no address. Inside a wheel or sdist the kind is
+#: folder with no address. A member of a directory-format model is
+#: ``artifact-content``; inside a wheel or sdist the kind is
 #: ``package-file``; in a checkout fetched from a Git or Hub address,
 #: ``repository``; a model card (``README.md``) is ``card`` wherever it is.
 KIND_COMPANION_FILE: Final = "companion-file"
@@ -343,7 +344,7 @@ PROVISIONAL: Final[frozenset[str]] = frozenset(
         REASON_ACCESS_DENIED,
         KIND_COMPANION_FILE,
         REASON_WEIGHTS_UNDECODED,
-        REASON_READER_ABSENT,
+        REASON_NO_READER,
         TECHNIQUE_RELATION_IMPLIED,
         TECHNIQUE_SAME_FOLDER_GROUPING,
         TECHNIQUE_WEIGHT_COMPARISON,
