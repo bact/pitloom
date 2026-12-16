@@ -335,7 +335,7 @@ def _missing(_argv: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[by
 @pytest.mark.parametrize(
     ("taskkill", "answer"),
     [
-        ("taskkill.exe", lambda argv, **_: subprocess.CompletedProcess(argv, 0)),
+        pytest.param("taskkill.exe", lambda a, **_: subprocess.CompletedProcess(a, 0)),
         ("taskkill.exe", _gone),
         ("taskkill.exe", _hangs),
         ("taskkill.exe", _missing),

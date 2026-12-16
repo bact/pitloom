@@ -139,7 +139,7 @@ def _reached(graph: list[Any]) -> set[str]:
     return found
 
 
-def _by_name(graph: list[Any], kind: str, name: str) -> dict[str, Any]:
+def _by_name(graph: list[dict[str, Any]], kind: str, name: str) -> dict[str, Any]:
     return next(e for e in graph if e["type"] == kind and e.get("name") == name)
 
 
