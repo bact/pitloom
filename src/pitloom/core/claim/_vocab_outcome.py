@@ -34,8 +34,8 @@ OUTCOME_FAILED: Final = "failed"
 #: Provisional.
 OUTCOME_INCONCLUSIVE: Final = "inconclusive"
 #: The source gave claims and not all of it was used: a limit stopped the
-#: reading of a field or part, an entry of it could not be used, or a part
-#: of it is in a form Pitloom does not interpret or decode.
+#: reading of a field or part, Pitloom does not support an entry of it, or
+#: a part of it is in a form Pitloom does not interpret or decode.
 OUTCOME_PARTIAL: Final = "partial"
 OUTCOMES: Final[tuple[Outcome, ...]] = (
     OUTCOME_USED,
@@ -127,10 +127,11 @@ REASONS: Final[tuple[str, ...]] = (
     REASON_WEIGHTS_UNDECODED,
     REASON_NO_READER,
 )
-#: An entry of a source that cannot be used (a lock entry with a directory,
-#: path or VCS source, or a version per marker), so the source is
-#: ``partial``; ``Note`` names the entry (ruled 2026-12-09).
-REASON_ENTRY_UNUSABLE: Final = "entry-unusable"
+#: An entry of a source that Pitloom does not support: the entry is there
+#: and readable, and Pitloom cannot interpret its shape (a lock entry with
+#: a directory, path or VCS source, or a version per marker), so the source
+#: is ``partial``; ``Note`` names the entry (ruled 2026-12-09).
+REASON_ENTRY_UNSUPPORTED: Final = "entry-unsupported"
 
 # Reasons of the fifth outcome, a source read that gave no claim
 # (reason.md, 2026-12-08, in the order of its table); all provisional.

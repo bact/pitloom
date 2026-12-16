@@ -244,7 +244,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     ),
     "lock-entry-conflict": ("pinned to several versions",),
     "lock-entry-malformed": ("referenced but not in the lock",),
-    "lock-entry-unusable": ("not a registry version",),
+    "lock-entry-unsupported": ("not a registry version",),
     "lock-file-conflict": ("two lock files hold resolved dependencies",),
     "lock-file-malformed": ("does not parse: ",),
     "lock-file-unusable": ("no entry for the project",),

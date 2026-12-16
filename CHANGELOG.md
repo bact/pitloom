@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-16
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -103,6 +103,8 @@ and this project adheres to
   `Listed`, the directory's spelling, when it differs ([#744])
 - A name taken from disk (file element, model PURL, document namespace, ids) is
   NFC: ids for a name stored decomposed change once ([#744])
+- Message code `[lock-entry-unusable]` is renamed `[lock-entry-unsupported]`
+  (a lock entry Pitloom does not support), with no alias ([#751])
 
 ### Fixed
 
@@ -147,6 +149,7 @@ and this project adheres to
 [#739]: https://github.com/bact/pitloom/pull/739
 [#740]: https://github.com/bact/pitloom/pull/740
 [#744]: https://github.com/bact/pitloom/pull/744
+[#751]: https://github.com/bact/pitloom/pull/751
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

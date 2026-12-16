@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-16
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -98,7 +98,7 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
 | (role `detected`) | `detected`: the default of a `matched` claim |
 | (role `inferred`) | `inferred`: the default of `ai-agent` and of a `synthesized` claim |
 | outcome `declared_only` | dropped: the outcome is `used`; the claim's `Asserter` and `Basis` say the rest |
-| reason codes | the taxonomy's own closed list, which a catalogue code maps to (ruled 2026-11-28, C2; [reason.md](reason.md); the list itself is not agreed). `main` renamed two since the inventory (`timeout` to `download-timeout`, `network-failed` to `download-network-failed`) |
+| reason codes | the taxonomy's own closed list, which a catalogue code maps to (ruled 2026-11-28, C2; [reason.md](reason.md); the list itself is not agreed). `main` renamed two since the inventory (`timeout` to `download-timeout`, `network-failed` to `download-network-failed`); the owner renamed one never released, `entry-unusable` to `entry-unsupported` (2026-12-16, [reason.md](reason.md#ruled-2026-12-16-entry-unusable-is-renamed-entry-unsupported)) |
 | skills' `Reason: <free text>` | `Note: <free text>` |
 
 ## Source labels

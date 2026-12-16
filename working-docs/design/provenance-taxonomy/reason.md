@@ -16,7 +16,8 @@ the same day), [conflict.md](conflict.md),
 
 **Status:** a ruling of 2026-11-28, the answers of 2026-12-05 to its
 three questions (one of them superseded on 2026-12-09: the class is
-now written in the SBOM) and the names ruled 2026-12-08. Built in part: a
+now written in the SBOM), the names ruled 2026-12-08 and one rename of
+2026-12-16 (`entry-unusable` is `entry-unsupported`). Built in part: a
 reason is written on a not-measured content fact (#694, for example
 `Reason: over-dataset-hash-size`, `docs/metadata-provenance.md`) and on a
 source outcome (#705, `over-model-extract-size`); the reasons of the other
@@ -261,7 +262,10 @@ a conflict record (step 8). Built (2026-12-09, the first output change of
 step 5): the word `REASON_ENTRY_UNUSABLE` and the outcome `partial` in
 `core/claim/_vocab_outcome.py`; its class is in `REASON_TO_CLASS` as `not-able`
 (the code's spelling of `unable`) and written nowhere (the class is not
-written yet, 9.2d).
+written yet, 9.2d). **Renamed (owner, 2026-12-16): `entry-unsupported`**,
+in the code `REASON_ENTRY_UNSUPPORTED`
+([below](#ruled-2026-12-16-entry-unusable-is-renamed-entry-unsupported)).
+The words of 2026-12-09 stay here as they were ruled.
 
 ## Ruled 2026-12-09: the Hub route's fetch limits and a refused address
 
@@ -284,116 +288,8 @@ The classes of both were ruled on 2026-12-09
 
 ## Provisional (2026-12-15): two reasons of model provenance
 
-Added for the replay of the model provenance work
-([model-claims-replay](../../implementation/model-claims-replay/README.md));
-the owner ruled both on 2026-12-16 (name, class, outcome) and widened
-`format-unsupported` to `partial` the same day. The two words are
-registered in `core/claim/_vocab_outcome.py`, still listed in
-`PROVISIONAL`, and no writer uses them yet.
-
-| Reason | Class | Meaning |
-| --- | --- | --- |
-| `weights-undecoded` | `not-able` (the code's spelling of `unable`) | the model file was read and gave claims; the stored bytes of its weights were readable too, but they are not the weights yet: an operation Pitloom does not perform stands between (decompression, de-quantisation, a lookup-table expansion), so nothing was counted from them |
-| `no-reader` | `not-able` | Pitloom recognises the format of a model file or directory and has no reader for it: the file is listed with its digests and no fact is taken from its content. No install and no option changes that |
-
-`Source: m.mlpackage | Kind: artifact-content | Outcome: partial | Reason: weights-undecoded`
-
-`Source: model.xml | Kind: artifact-content | Outcome: failed | Reason: no-reader`
-
-### Not interpreted, or not yet the weights (owner, 2026-12-16)
-
-The owner's distinction, in this page's words. With
-`format-unsupported` the content is there and its bytes can be read;
-what is missing is the knowledge of what they mean: Pitloom has no rule
-for this version, feature or part of the format. `entry-unusable` is
-alike in that (an entry that is there, read, and of a shape Pitloom has
-no rule for). With `weights-undecoded` Pitloom knows what the bytes
-are, and that is the point: they are an encoded form of the weights,
-and a further operation has to run before there are weights to count.
-Pitloom does not perform that operation. So one reason says "not
-interpreted", the other "interpreted, and one step short of the
-thing". Three cases follow:
-
-| Case | Outcome | Reason |
-| --- | --- | --- |
-| a Core ML ML Program whose weights are stored compressed (`constexpr_*`: sparse, palettised by a lookup table, quantised) | `partial` | `weights-undecoded` |
-| a model type whose weights Pitloom has no rule to count (a Core ML neural network, tree ensemble, GLM, pipeline, ...) | `partial` | `format-unsupported` (the existing word), with a `Note` naming the part |
-| a recognised format with no reader at all | `failed` | `no-reader` |
-
-**`format-unsupported` on two outcomes.** On `failed` it keeps its
-meaning of 2026-12-08: the reader could not read the file (a GGUF file
-of a version the reader does not know), and the file gave no fact. On
-`partial` (widened 2026-12-16) the source was read and gave claims
-while one part of it is in a form Pitloom does not interpret; `Note`
-names the part. The outcome tells the two apart, so a reader who
-filters on the reason alone must read the outcome with it. Weights
-kept in a file outside the file read are neither reason: that is a
-`reference` cause and has no word yet.
-
-**`no-reader` (it replaces `reader-absent`, the name of 2026-12-15,
-which is removed everywhere).** On the outcome `failed`, not `refused`.
-Three contrasts make the word:
-
-- **`tool-missing`**: a library, database or program outside Pitloom is
-  absent and can be installed; after the install the source is read.
-  With `no-reader` nothing outside Pitloom is missing: the reader
-  itself does not exist, so no install changes the result.
-- **`reader-not-run`** (`policy`): a reader exists and a gate held it
-  back (the run's `model_reader` being `safe-only`); an option runs it.
-  With `no-reader` no option does.
-- **`format-unsupported`**: a reader exists, ran, and has no rule for
-  this version, feature or part of the format. With `no-reader` no
-  reader ran.
-
-**`partial`, widened by two reasons.** `partial` took only the `limit`
-reasons and `entry-unusable`; the owner widened it by
-`weights-undecoded` and `format-unsupported`, each for a source that
-was read and gave claims ([basis.md](basis.md#outcome-of-a-source)).
-`weights-undecoded` may also stand on a `not-measured` claim (a
-parameter count not summed).
-
-**What the check holds, and what a writer must do.**
-`reasons_of_outcome` gives `refused` and `failed` one list, every
-reason of `REASONS`, as before this change; so the check cannot refuse
-`no-reader` on `refused`, nor `weights-undecoded` on `failed` or
-`refused`, and no restriction was added for either. The outcome is the
-writer's duty: `no-reader` on `failed`, `weights-undecoded` on
-`partial`. The check does refuse `no-reader` on `partial` and all
-three on `inconclusive` (`reason-not-of-outcome`), and
-`weights-undecoded` with a basis other than `not-measured`
-(`reason-not-allowed`). The general rule lets any reason of `REASONS`
-stand on a `not-measured` claim; none is planned for `no-reader` (a
-fact that cannot be computed gets no claim).
-
-**The neighbours, told apart by what exists and what ran.**
-
-| Reason | Class | The case | Outcome | An input |
-| --- | --- | --- | --- | --- |
-| `reader-not-run` | `policy` | a reader exists; a gate held it back, and an option could run it | `refused` | a `model.pth` in a wheel, the run's `model_reader` being `safe-only` |
-| `tool-missing` | `not-able` | a reader exists; a library, database or program it needs, outside Pitloom, is absent and can be installed | `failed` | an ONNX file read with the `onnx` package not installed |
-| `no-reader` | `not-able` | no reader exists; no install and no option reads it | `failed` | an OpenVINO IR `model.xml`, a `flax_model.msgpack`, a `rust_model.ot`, a SavedModel or Orbax directory |
-| `format-unsupported` | `not-able` | a reader exists, ran, and has no rule for this version or feature: the file gave no fact | `failed` | a GGUF file of a version the reader does not know |
-| `format-unsupported` | `not-able` | a reader exists, ran and took facts; one part is in a form it has no rule for | `partial` | a Core ML `.mlmodel` that holds a tree ensemble: its weights are not counted |
-| `weights-undecoded` | `not-able` | a reader exists, ran and took facts; the weights' bytes are an encoded form it does not expand | `partial` | a Core ML ML Program with `constexpr_lut_to_dense` weights |
-
-The other existing reasons were read first, and none says either:
-
-| Reason | Its definition | Why it does not say this |
-| --- | --- | --- |
-| `entry-unusable` (`not-able`) | an entry of a source (a lock entry) cannot be used; `Note` names it | weights are no entry of a list, and the word may not stand on a claim |
-| `over-reader-field-limit` (`limit`) | a fixed limit stopped the reading of a field or part | no limit was reached: the means is missing |
-| `tool-incompatible` (`not-able`) | a library Pitloom needs is present and does not behave | no library is at fault |
-| `lfs-pointer` (`reference`) | what was read points to the content and is not it | a Git LFS pointer file only |
-
-**Names.** `weights-undecoded` was first asked for as
-`weights-not-read`, which check R2 refuses (`vocabulary_problems`:
-`read` is a method class), then registered as `weights-unread`, which
-passed, still carried that word and said the wrong thing (the file was
-read). `reader-absent` was refused by R2 too (`absent` is a value
-strength) and needed an entry in `SHARED_WORDS`; `no-reader` passes
-with no exception, and that entry is removed. The record of names
-considered is here and in the decision log only: no code names an old
-spelling.
+`no-reader` and `weights-undecoded`, and `partial` widened by two
+reasons: see [reason-model-provenance.md](reason-model-provenance.md).
 
 ## Ruled 2026-12-09: the reason class is written
 
@@ -463,7 +359,48 @@ their mixed parts of speech.
 `over-hub-fetch-limit` is `limit`, `address-refused` is `policy`,
 `entry-unusable` is `unable`, with `unable` defined as "our side lacks
 the means: a needed tool, or support for this shape of input".
+(`entry-unusable` is `entry-unsupported` since 2026-12-16,
+[below](#ruled-2026-12-16-entry-unusable-is-renamed-entry-unsupported).)
 
 Not built: the code still spells the class `not-able`
 (`REASON_TO_CLASS` in `src/pitloom/core/claim/_reasons.py`); the rename
 belongs to step 9's reason-class pull request, not to this change.
+
+## Ruled 2026-12-16: `entry-unusable` is renamed `entry-unsupported`
+
+**Ruled (owner, 2026-12-16):** the reason `entry-unusable` (ruled
+2026-12-09, [above](#ruled-2026-12-09-a-lock-entry-that-cannot-be-used))
+is renamed `entry-unsupported`, on the pattern of its sibling
+`format-unsupported`. Its meaning and its class (`unable`, `not-able`
+in the code) stay.
+
+| Reason | Class | Meaning |
+| --- | --- | --- |
+| `entry-unsupported` (was `entry-unusable`) | `unable` | an entry of the source that Pitloom does not support (a package of a lock file with a directory or path source, or a version per marker); `Note` names the package |
+
+Why (the owner's): `entry-unusable` reads as if the entry were at
+fault, when the shortcoming is Pitloom's, as `unable` says ("our side
+lacks the means"). `format-unsupported` and `entry-unsupported` are
+alike: the content is there and its bytes can be read, but Pitloom
+does not know how to interpret it.
+
+No migration: the reason was never released. It was added on
+2026-12-09 (edfcf285, #721); release 0.25.2 (2026-12-03, tag `v0.25.2`)
+does not contain that commit and holds no reason of that spelling, so
+rule 10 of [README.md](README.md) ("A released term is never renamed or
+reused") does not apply yet, and no marker or schema version changes.
+
+**With it (owner, 2026-12-16: "don't worry about backward
+compatibility; do a clean rename"):** the message catalogue code the
+lock readers say with this outcome, `lock-entry-unusable`, is renamed
+`lock-entry-unsupported`, with a new condition word `unsupported` in
+the catalogue's closed vocabulary (26 words). That code was released
+(since 0.25.0, in 0.25.0 to 0.25.2); it has no alias. The entry's
+`since` is now 0.26.0, as the released-lines snapshot
+(`tests/fixtures/message-catalogue/released-lines.tsv`, 0.25.2's lines,
+not edited) requires of a line no release printed. The two strings are
+linked by the reader (`note_unsupported_entry`, then
+`core/lock_origin.py`), not by `CATALOGUE_TO_REASON`.
+Built: `REASON_ENTRY_UNSUPPORTED` in `core/claim/_vocab.py`, written
+by `core/lock_origin.py`; `LOCK_ENTRY_UNSUPPORTED` in
+`messages/_lock_entry.py`.

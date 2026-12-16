@@ -63,6 +63,7 @@ CONDITIONS: Final = frozenset(
         "unpinned",
         "unreadable",
         "unsafe",
+        "unsupported",
         "unusable",
         "unwritable",
         "wrong-format",

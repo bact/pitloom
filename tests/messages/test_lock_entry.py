@@ -23,7 +23,7 @@ from pitloom.messages import trusted_message
 from pitloom.messages.lock_files import (
     LOCK_ENTRY_CONFLICT,
     LOCK_ENTRY_MALFORMED,
-    LOCK_ENTRY_UNUSABLE,
+    LOCK_ENTRY_UNSUPPORTED,
     MARKER_LINE,
     NOT_IN_TABLE_LINE,
     RANGE_LINE,
@@ -56,9 +56,9 @@ def test_a_requirements_line_is_named_by_its_number(
     (line,) = _printed(caplog)
     assert line == (
         "WARNING: FILE=requirements.txt LINE=3: flask is not one exact version; "
-        "no pins read from it [lock-entry-unusable]"
+        "no pins read from it [lock-entry-unsupported]"
     )
-    assert trusted_message(line) is LOCK_ENTRY_UNUSABLE
+    assert trusted_message(line) is LOCK_ENTRY_UNSUPPORTED
 
 
 @pytest.mark.parametrize("number", [0, -1, True, 1.0, "3"])

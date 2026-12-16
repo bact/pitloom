@@ -298,7 +298,7 @@ def test_non_registry_sourced_package_excluded(
             result = extract_pdm_lock_dependencies(tmp_path)
 
         assert not result
-        said(caplog, "lock-entry-unusable", "PACKAGE=local-dep", f"{source_key} source")
+        said(caplog, "lock-entry-unsupported", f"PACKAGE=local-dep: a {source_key}")
 
 
 def test_same_name_same_version_duplicate_entries_deduped() -> None:

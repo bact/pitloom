@@ -187,7 +187,7 @@ the table of prefixes.
 | [`license-relationship-invalid`](messages-licences.md#license-relationship-invalid) | ERROR, WARNING | 0.24.0 |
 | [`lock-entry-conflict`](messages-lock-files.md#lock-entry-conflict) | WARNING | 0.25.0 |
 | [`lock-entry-malformed`](messages-lock-files.md#lock-entry-malformed) | WARNING | 0.25.0 |
-| [`lock-entry-unusable`](messages-lock-files.md#lock-entry-unusable) | WARNING | 0.25.0 |
+| [`lock-entry-unsupported`](messages-lock-files.md#lock-entry-unsupported) | WARNING | 0.26.0 |
 | [`lock-file-conflict`](messages-lock-files.md#lock-file-conflict) | WARNING | 0.25.0 |
 | [`lock-file-malformed`](messages-lock-files.md#lock-file-malformed) | WARNING | 0.25.0 |
 | [`lock-file-unusable`](messages-lock-files.md#lock-file-unusable) | WARNING | 0.25.0 |

@@ -404,7 +404,7 @@ def test_non_registry_sourced_package_excluded(
             result = extract_pylock_dependencies(tmp_path)
 
         assert not result
-        said(caplog, "lock-entry-unusable", "PACKAGE=local-dep", f"{source_key} source")
+        said(caplog, "lock-entry-unsupported", f"PACKAGE=local-dep: a {source_key}")
 
 
 @pytest.mark.parametrize("source_key", ["vcs", "directory", "archive"])

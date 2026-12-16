@@ -113,8 +113,7 @@ Corrected on 2026-12-16, by the design review (C4):
 ## Weights not counted: three cases (R2b)
 
 Ruled by the owner (2026-12-16). `format-unsupported` (and
-`entry-unusable`, to be `entry-unsupported` once its rename on another
-branch is merged) are alike: the content is there, its bytes can be
+`entry-unsupported`) are alike: the content is there, its bytes can be
 read, and Pitloom does not know how to interpret it.
 `weights-undecoded` differs: the bytes of the weights can be read too,
 but they are not the weights yet; a further operation stands between

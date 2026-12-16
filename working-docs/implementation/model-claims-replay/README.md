@@ -16,7 +16,7 @@ provenance of a relationship),
 (the claim model), and the words added here, each with its reasons:
 [source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-provisional-2026-12-15),
 [method-model-techniques.md](../../design/provenance-taxonomy/method-model-techniques.md),
-[reason.md](../../design/provenance-taxonomy/reason.md#provisional-2026-12-15-two-reasons-of-model-provenance).
+[reason.md](../../design/provenance-taxonomy/reason-model-provenance.md).
 
 The model provenance work of pull requests 589 and 618 to 621 (base
 models, sidecar files, tokenizer facts, the Model Provenance Kit, TF Lite
@@ -82,7 +82,7 @@ against the code before it was applied; "held" says what was found.
 - **R2. Weights not counted: reason `weights-undecoded`** (class
   `not-able`), on the outcome `partial` and on a `not-measured` claim.
   Refined the same day (R2b, below): `partial` accepted only the
-  `limit` reasons and `entry-unusable`; it is widened by two reasons,
+  `limit` reasons and `entry-unsupported`; it is widened by two reasons,
   `weights-undecoded` and the existing `format-unsupported`, recorded
   in basis.md ("Outcome of a source") with its date.
   *Held:* the branch had already widened `partial`, and had also added
@@ -93,7 +93,7 @@ against the code before it was applied; "held" says what was found.
   `failed` and `refused` as it takes every reason of `REASONS`; a
   writer gives it on `partial`.
 - **R2b. The split for uncounted weights.** `format-unsupported` (and
-  `entry-unusable`) say: the content is there, its bytes can be read,
+  `entry-unsupported`) say: the content is there, its bytes can be read,
   and Pitloom does not know how to interpret it. `weights-undecoded`
   says: the bytes of the weights can be read too, but they are not the
   weights yet; an operation Pitloom does not perform (decompression,
@@ -103,14 +103,12 @@ against the code before it was applied; "held" says what was found.
   `weights-undecoded` is narrowed to compressed weights. The three
   cases: [mapping.md](mapping.md#weights-not-counted-three-cases-r2b).
   `format-unsupported` on `failed` keeps its meaning.
-  *Held:* `reasons_of_outcome("partial")` now ends `entry-unusable`,
+  *Held:* `reasons_of_outcome("partial")` now ends `entry-unsupported`,
   `format-unsupported`, `weights-undecoded`; tests hold
   `format-unsupported` on `partial` and still on `failed`.
-- **R2c. `entry-unusable` is not touched here.** Its rename to
-  `entry-unsupported` is a separate change from `main`. reason.md names
-  it by its present name; the sentence of reason.md that sets it beside
-  `format-unsupported` ("Not interpreted, or not yet the weights") and
-  the bullet above need the new name once that branch is merged.
+- **R2c. `entry-unsupported` came from `main`.** The reason was renamed
+  from `entry-unusable` in a separate change (#751), merged into this
+  branch; the pages here use the new name.
 - **R5. Clean names, no history in code.** A replaced word
   (`reader-absent`; `weights-unread`, `weights-not-read`) has no shim
   and no alias, and no comment, docstring, test name or id in a `.py`
@@ -170,7 +168,7 @@ Seven words, registered and documented, with no writer yet. Each is in
 | Word | Vocabulary | Definition | Existing words considered, and why not | Alternative not taken |
 | --- | --- | --- | --- | --- |
 | `companion-file` | source kind | a file beside the artefact the claim is about, on disk, not part of it, in a folder with no address; `Source` the file, `Container` the folder that holds both, `Location` a pointer into the file; transparent at `minimal` (R3). By precedence: a member of a directory-format model is `artifact-content`; a model card is `card` wherever it is; inside a wheel or sdist `package-file`; in a checkout fetched from a Git or Hub address `repository`; else this | `artifact-content` (the element's own bytes; a sidecar is outside its digest); `package-file` (shipped inside the package; a model file has no inside); `repository` (a hosting repository with an address and a commit; a local folder has neither); `card`; `linked-document` (reached by a link, read as `other-party`) | `repository` with the folder as `Container` (the local and the Hub file would look alike) |
-| `weights-undecoded` | reason, class `not-able` | the model file was read and gave claims; the stored bytes of its weights are not the weights yet, and Pitloom does not perform the operation between (decompression, de-quantisation, a lookup-table expansion), so nothing was counted from them (a Core ML ML Program with compressed, `constexpr_*`, weights); on `partial` and on a `not-measured` claim (R2, R2b) | `format-unsupported` (content Pitloom does not interpret: here it is interpreted, and one operation short of the weights); `reader-not-run` (`policy`: an option could read; here none can); `entry-unusable` (an entry of a list; may not stand on a claim); `over-reader-field-limit` (no limit was reached); `tool-missing`, `tool-incompatible` (no library is at fault); `lfs-pointer` (a Git LFS pointer only) | one word for both uncounted cases (the owner split them, R2b); the names `weights-not-read` and `weights-unread` (below) |
+| `weights-undecoded` | reason, class `not-able` | the model file was read and gave claims; the stored bytes of its weights are not the weights yet, and Pitloom does not perform the operation between (decompression, de-quantisation, a lookup-table expansion), so nothing was counted from them (a Core ML ML Program with compressed, `constexpr_*`, weights); on `partial` and on a `not-measured` claim (R2, R2b) | `format-unsupported` (content Pitloom does not interpret: here it is interpreted, and one operation short of the weights); `reader-not-run` (`policy`: an option could read; here none can); `entry-unsupported` (an entry of a list; may not stand on a claim); `over-reader-field-limit` (no limit was reached); `tool-missing`, `tool-incompatible` (no library is at fault); `lfs-pointer` (a Git LFS pointer only) | one word for both uncounted cases (the owner split them, R2b); the names `weights-not-read` and `weights-unread` (below) |
 | `no-reader` | reason, class `not-able` | Pitloom recognises the format of a model file or directory and has no reader for it; the file is listed with its digests and no fact is taken from its content; no install and no option changes that; on `failed` (R1) | `tool-missing` (a library, database or program outside Pitloom, absent, which a user can install); `reader-not-run` (`policy`: a reader exists and a gate held it back; an option runs it); `format-unsupported` (a reader exists, ran and could not read the file) | `format-unsupported` widened; the names `reader-absent` (first registered; refused by R2 without an exception) and `reader-missing` (the old stack's word) |
 | `relation-implied` | technique, `synthesized` | a value set from the kind of relationship another claim states (a dataset's role taken from the base model's relation) | `format-implied` (its proxy is the format); `code-lookup` (`derived`: one right answer from a code the content holds) | a `derived` lookup (a role taken from a relation can be wrong, so it is no measurement) |
 | `same-folder-grouping` | technique, `synthesized` | several model files judged to be one model, because they lie in one folder whose configuration file describes a model; a listing of a model directory's files is no judgement and gets no claim (C2) | `bundled-library`, `library-file-suffix`, `file-name-stem` (each one value about one file) | no technique, the grouping said in a comment only (the old branches' form: not a claim); the name `name-grouping` (below) |

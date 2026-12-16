@@ -40,8 +40,8 @@ from pitloom.extract.lock.common import (
     POETRY_LOCK_SOURCE_NAME,
     several_versions_entries,
     several_versions_names,
-    unusable_entries,
-    unusable_names,
+    unsupported_entries,
+    unsupported_names,
 )
 from pitloom.extract.lock.pdm import (
     extract_pdm_lock_dependencies,
@@ -281,7 +281,7 @@ def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> N
     for source in sources_to_try:
         if _declares_dependencies(metadata, project_dir, source.name):
             continue
-        with unusable_entries() as skipped, several_versions_entries() as several:
+        with unsupported_entries() as skipped, several_versions_entries() as several:
             dependencies = source.extractor(project_dir, metadata.name, said)
         if dependencies is None:
             continue
@@ -296,7 +296,7 @@ def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> N
                 source.name,
                 source.method,
                 superseded,
-                unusable_names(skipped),
+                unsupported_names(skipped),
                 several_versions_names(several),
             )
         )

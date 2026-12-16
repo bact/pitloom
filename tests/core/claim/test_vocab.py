@@ -139,7 +139,7 @@ def test_the_two_modules_define_each_name_once() -> None:
     assert "Outcome" not in _public(_vocab)
     assert _vocab.VOCABULARIES["reason"] == (
         *_vocab_outcome.REASONS,
-        _vocab_outcome.REASON_ENTRY_UNUSABLE,
+        _vocab_outcome.REASON_ENTRY_UNSUPPORTED,
     )
     assert _vocab.VOCABULARIES["outcome"] == _vocab_outcome.OUTCOMES
 

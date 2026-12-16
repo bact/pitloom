@@ -378,8 +378,8 @@ Ruled since and written on `main` (c6f17f99) as reasons of a source
 outcome: `source-malformed`, `format-unsupported`
 ([reason.md](reason.md#ruled-2026-12-08-two-reasons-for-a-source-that-cannot-be-read-as-it-is)),
 `tool-incompatible` (`extract/_source_outcomes.py`), `over-hub-fetch-limit`,
-`address-refused`, `access-denied` (`extract/remote/`), `entry-unusable`
-(`core/lock_origin.py`, outcome `partial`).
+`address-refused`, `access-denied` (`extract/remote/`), `entry-unsupported`
+(`core/lock_origin.py`, outcome `partial`; `entry-unusable` until 2026-12-16).
 
 Neither `download-` code has a writer yet (read at dfa11c14: the
 constants `DOWNLOAD_TIMEOUT` and `DOWNLOAD_FAILED` of
@@ -437,7 +437,7 @@ Ruled again the same day (step 5, question Q7 of
 [wiring-step-5/questions.md](wiring-step-5/questions.md)): `partial`
 widens once more: the source gave claims and not all of it was used;
 the reason says why (an `over-...` limit, or `entry-unusable`,
-[reason.md](reason.md)).
+[reason.md](reason.md); `entry-unsupported` since 2026-12-16).
 
 Ruled (owner, 2026-12-16): `partial` widens by two reasons, for a
 source that was read and gave claims: `format-unsupported` (the existing

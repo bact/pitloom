@@ -38,7 +38,7 @@ from pitloom.core.claim._vocab_outcome import (
     REASON_DIR_UNLISTABLE,
     REASON_DOWNLOAD_NETWORK_FAILED,
     REASON_DOWNLOAD_TIMEOUT,
-    REASON_ENTRY_UNUSABLE,
+    REASON_ENTRY_UNSUPPORTED,
     REASON_FILE_UNREADABLE,
     REASON_FORMAT_UNSUPPORTED,
     REASON_LFS_POINTER,
@@ -110,7 +110,7 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         # no reader for the format.
         REASON_WEIGHTS_UNDECODED: "not-able",
         REASON_NO_READER: "not-able",
-        REASON_ENTRY_UNUSABLE: "not-able",
+        REASON_ENTRY_UNSUPPORTED: "not-able",
     }
 )
 
@@ -154,15 +154,16 @@ def reasons_of_outcome(outcome: str) -> tuple[str, ...]:
     """The reasons an outcome may carry: ``refused`` and ``failed`` the
     reasons of a source that gave nothing, ``inconclusive`` those of a
     source read that gave no claim, ``partial`` a limit's (the class
-    ``limit``, a model reader's field limit among them), an entry's that
-    could not be used, a part in a form Pitloom does not interpret
+    ``limit``, a model reader's field limit among them), that of an entry
+    Pitloom does not support, a part in a form Pitloom does not interpret
     (``format-unsupported``) or weights whose stored bytes Pitloom does
     not turn into the weights (``weights-undecoded``; basis.md, "Outcome
     of a source"), any other outcome none.
 
     ``refused`` and ``failed`` take one list, so the check tells no
     reason of it to one of the two: a writer gives ``no-reader`` on
-    ``failed`` and ``weights-undecoded`` on ``partial`` (reason.md)."""
+    ``failed`` and ``weights-undecoded`` on ``partial``
+    (reason-model-provenance.md)."""
     if outcome in (OUTCOME_REFUSED, OUTCOME_FAILED):
         return REASONS
     if outcome == OUTCOME_INCONCLUSIVE:
@@ -170,7 +171,7 @@ def reasons_of_outcome(outcome: str) -> tuple[str, ...]:
     if outcome == OUTCOME_PARTIAL:
         return (
             *reasons_of_class("limit"),
-            REASON_ENTRY_UNUSABLE,
+            REASON_ENTRY_UNSUPPORTED,
             REASON_FORMAT_UNSUPPORTED,
             REASON_WEIGHTS_UNDECODED,
         )

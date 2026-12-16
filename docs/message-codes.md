@@ -164,7 +164,7 @@ the table of prefixes.
 | [`license-relationship-invalid`](message-codes-licences.md#license-relationship-invalid) | ERROR, WARNING | 0.24.0 |
 | [`lock-entry-conflict`](message-codes-lock-files.md#lock-entry-conflict) | WARNING | 0.25.0 |
 | [`lock-entry-malformed`](message-codes-lock-files.md#lock-entry-malformed) | WARNING | 0.25.0 |
-| [`lock-entry-unusable`](message-codes-lock-files.md#lock-entry-unusable) | WARNING | 0.25.0 |
+| [`lock-entry-unsupported`](message-codes-lock-files.md#lock-entry-unsupported) | WARNING | 0.26.0 |
 | [`lock-file-conflict`](message-codes-lock-files.md#lock-file-conflict) | WARNING | 0.25.0 |
 | [`lock-file-malformed`](message-codes-lock-files.md#lock-file-malformed) | WARNING | 0.25.0 |
 | [`lock-file-unusable`](message-codes-lock-files.md#lock-file-unusable) | WARNING | 0.25.0 |

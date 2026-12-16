@@ -29,7 +29,7 @@ from pitloom.extract.lock.common import (
     is_usable_name,
     is_usable_version,
     note_several_versions,
-    note_unusable_entry,
+    note_unsupported_entry,
     warn_conflicting_versions,
     warn_malformed_entry_not_table,
     warn_missing_name,
@@ -167,7 +167,7 @@ def resolved_package_for_dependency(
         return None
     if "version" in dep_ref:
         # An inline version means a different version per marker.
-        note_unusable_entry(name)
+        note_unsupported_entry(name)
         say_lock_entry(
             log, REFERENCE_VERSION_LINE, file=_LOCK_NAME, package=name, said=said
         )

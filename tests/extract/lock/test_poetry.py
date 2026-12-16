@@ -400,7 +400,7 @@ def test_non_pep508_sourced_package_excluded(
             result = extract_poetry_lock_dependencies(tmp_path)
 
         assert not result
-        said(caplog, "lock-entry-unusable", "PACKAGE=local-dep")
+        said(caplog, "lock-entry-unsupported", "PACKAGE=local-dep")
 
 
 def test_legacy_source_package_still_included() -> None:
