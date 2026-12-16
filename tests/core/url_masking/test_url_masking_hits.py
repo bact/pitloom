@@ -339,7 +339,8 @@ def _views(text: str) -> None:
 _FIRST = 1 << 10
 _LAST = 1 << 20
 #: The (shape, view index) pairs whose scan is in C and stays under the
-#: floor even at 1 MiB: their check is only that the 16 MiB run takes under
+#: floor even at 1 MiB, the last of them on a fast runner only (about 13 ms
+#: on a slow one): their check is then only that the 16 MiB run takes under
 #: 320 ms; every other pair must be timed (tests/_linear_time.py).
 _UNDER_THE_FLOOR = frozenset(
     {
@@ -349,6 +350,7 @@ _UNDER_THE_FLOOR = frozenset(
         ("requirement-bracket", 1),
         ("requirement-bracket", 2),
         ("requirement-extras", 2),
+        ("requirement-extras", 1),
     }
 )
 
