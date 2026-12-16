@@ -9,6 +9,11 @@ SPDX-License-Identifier: CC0-1.0
 The `crfsuite/`, `fasttext/`, `gguf/`, `hdf5/`, `keras/`, `numpy/`, `onnx/`,
 `pytorch/`, `pytorch_pt2/`, and `safetensors/` subdirectories
 contain small AI model files used as integration test fixtures.
+The `coreml/`, `flax/`, `openvino/`, `rust_ot/` and `tflite/` subdirectories
+hold files of a few bytes in formats Pitloom recognises and has no reader
+for, and the `coreml_compiled/`, `coreml_package/`, `orbax/` and
+`tf_savedmodel/` subdirectories a model directory each, a few small files
+([how each was made](details/unread-formats.md)).
 The files are committed to the repository because they are small enough
 (all under 6 MB) and stable enough to serve as reliable test inputs.
 
@@ -74,6 +79,15 @@ recognised under another suffix.
 | `pytorch/example-model.pt` | PyTorch classic | Linear layer (10 features -> 2 outputs) - full model save | CC0-1.0 |
 | `pytorch/example-model.pth` | PyTorch classic | Linear layer (10 features -> 2 outputs) - weights-only save | CC0-1.0 |
 | `pytorch_pt2/example-model.pt2` | PyTorch PT2 Archive | Linear regression (10 features -> 1 output) | CC0-1.0 |
+| `coreml/tiny.mlmodel` | Core ML (no reader) | 4 bytes: `specificationVersion` 4, empty description | CC0-1.0 |
+| `flax/flax_model.msgpack` | Flax (no reader) | 12-byte MessagePack map `{"params": {"w": 1}}` | CC0-1.0 |
+| `openvino/openvino_model.xml`, `openvino/openvino_model.bin` | OpenVINO IR (no reader) | XML graph with a `net` root, and 16 zero bytes of placeholder weights | CC0-1.0 |
+| `rust_ot/rust_model.ot` | `rust_model.ot` (no reader) | Stored ZIP with two entries under `archive/` | CC0-1.0 |
+| `tflite/tiny.tflite` | TensorFlow Lite (no reader) | 32 bytes: `TFL3` at offset 4 | CC0-1.0 |
+| `coreml_package/tiny.mlpackage/` | Core ML package (a directory, no reader) | `Manifest.json`, a 4-byte `model.mlmodel` and 16 zero bytes of weights | CC0-1.0 |
+| `coreml_compiled/tiny.mlmodelc/` | Compiled Core ML (a directory, no reader) | `metadata.json` (specification version 7, coremltools 7.1), `coremldata.bin`, `model.mil`, a nested `model.mlmodel`, placeholder weights | CC0-1.0 |
+| `tf_savedmodel/tiny_savedmodel/` | TensorFlow SavedModel (a directory, no reader) | `saved_model.pb` of 4 bytes (`08 01 12 00`) and placeholder `variables/` | CC0-1.0 |
+| `orbax/1/` | Orbax checkpoint step (a directory, no reader) | `_CHECKPOINT_METADATA` with `item_handlers`, placeholder `default/` item | CC0-1.0 |
 | `safetensors/marian-tiny-random.safetensors` | Safetensors | Machine translation - MarianMT (random weights) | MIT |
 | `safetensors/phi-tiny-random.safetensors` | Safetensors | Text generation - Phi (random weights) | Apache-2.0 |
 | `safetensors/speech2text-tiny-random.safetensors` | Safetensors | Speech recognition - Speech2Text (random weights) | Apache-2.0 |
@@ -94,3 +108,6 @@ One file per format, with source, licence and notable extracted metadata:
 - [PyTorch classic](details/pytorch.md) (`pytorch/`)
 - [PyTorch PT2](details/pytorch-pt2.md) (`pytorch_pt2/`)
 - [Safetensors](details/safetensors.md) (`safetensors/`)
+- [Formats with no reader](details/unread-formats.md) (`coreml/`, `flax/`,
+  `openvino/`, `rust_ot/`, `tflite/`; the directories `coreml_compiled/`,
+  `coreml_package/`, `orbax/`, `tf_savedmodel/`)
