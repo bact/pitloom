@@ -326,7 +326,7 @@ Split before adding, along the seam named.
 | `src/pitloom/core/claim/_check.py` | 469 lines | `vocabulary_problems`, `SHARED_WORDS` and `is_kebab_case` (the checks of the vocabularies, not of a claim) to `_check_vocab.py` |
 | `src/pitloom/core/claim/_string.py` | 472 lines | the parsing half (`SegmentReader`, `parse_claim_string` and their helpers) from the writing half (`claim_string`, `claim_record`) |
 | `src/pitloom/core/claim/_techniques.py` | 441 lines | the registry tuple from the lookups and `Technique` (a new technique is four to six lines) |
-| `src/pitloom/assemble/spdx3/_provenance_encoders.py` | 452 lines | the `minimal` filter (`TRANSPARENT_*`, the high-signal rules) from the encoders |
+| `src/pitloom/assemble/spdx3/_provenance_encoders.py` | 451 lines | the `minimal` filter (`TRANSPARENT_*`, the high-signal rules) from the encoders |
 | `src/pitloom/core/claim/_fields.py`, `_conflict_json.py`, `_legacy.py` | 456, 456 and 448 lines | not touched by the plan; listed so a slice that does touch one splits first |
 
 ## Open for the owner
