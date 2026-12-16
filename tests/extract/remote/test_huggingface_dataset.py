@@ -39,6 +39,7 @@ from pitloom.extract.remote.huggingface_dataset import (
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.network import DOWNLOAD_FAILED
 from tests._code_records import coded
+from tests._yaml_limits import HUGE_BASE_60, YAML_LOADS_HUGE_BASE_60
 from tests.conformance.g7ai_shared import without_licence_database
 from tests.extract.remote.hf_patches._hf_patches_base import (
     HubDataset,
@@ -391,7 +392,7 @@ def test_only_a_repository_id_is_looked_up(name: str, looked_up: bool) -> None:
         ("last_updated: 2024-02-30\n", None),
         ("version: " + "1" * 5000 + "\n", None),
         ("v: 0x" + "f" * 5000 + "\n", "mit"),
-        ("v: " + ":".join(["1"] * 3000) + "\n", "mit"),
+        (f"v: {HUGE_BASE_60}\n", "mit" if YAML_LOADS_HUGE_BASE_60 else None),
     ],
     ids=["impossible-date", "huge-int", "huge-hex", "huge-base-60"],
 )
