@@ -185,9 +185,9 @@ elements, relationships with both ends by name, comments.
   "written by" comment.
 - No run differs in files, relationships, names, hashes or exit code.
 
-The script, inputs and output are in the session's scratch
-(`replay/s3/sweep/`: `mk_inputs.py`, `sweep.sh`, `compare.py`,
-`sweep-diff.txt`), not in the repository.
+The script, inputs and output are kept outside the repository, in a
+scratch folder (`replay/s3/sweep/`: `mk_inputs.py`, `sweep.sh`,
+`compare.py`, `sweep-diff.txt`).
 
 ## Mutants tried by hand
 
