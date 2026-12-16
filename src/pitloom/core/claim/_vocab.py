@@ -138,8 +138,9 @@ KIND_REPOSITORY: Final = "repository"
 #: Provisional: a file beside the artefact on disk, not part of it, in a
 #: folder with no address. A member of a directory-format model is
 #: ``artifact-content``; inside a wheel or sdist the kind is
-#: ``package-file``; in a checkout fetched from a Git or Hub address,
-#: ``repository``; a model card (``README.md``) is ``card`` wherever it is.
+#: ``package-file``; in a checkout Pitloom fetched in this run from a Git
+#: or Hub address, ``repository``; a model card (``README.md``) is ``card``
+#: wherever it is.
 KIND_COMPANION_FILE: Final = "companion-file"
 KIND_LINKED_DOCUMENT: Final = "linked-document"
 KIND_REGISTRY: Final = "registry"

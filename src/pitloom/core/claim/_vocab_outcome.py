@@ -8,9 +8,8 @@ a source, the reasons a source gave nothing or not all, the reasons of a
 reading that gives no claim and the reasons nothing is concluded.
 
 One ``Final`` constant per value and one ``Final`` tuple of every value,
-in the order of the design page that defines the vocabulary. Every name
-is imported from :mod:`pitloom.core.claim._vocab`, which re-exports this
-module whole: import from there, not from here.
+in the order of the design page that defines the vocabulary. Import these
+names from here.
 
 See also: :mod:`pitloom.core.claim._vocab` (the other vocabularies, and
 ``PROVISIONAL`` and ``VOCABULARIES``, which list these too),
@@ -35,7 +34,8 @@ OUTCOME_FAILED: Final = "failed"
 #: Provisional.
 OUTCOME_INCONCLUSIVE: Final = "inconclusive"
 #: The source gave claims and not all of it was used: a limit stopped the
-#: reading of a field or part, or an entry of it could not be used.
+#: reading of a field or part, an entry of it could not be used, or a part
+#: of it is in a form Pitloom does not interpret or decode.
 OUTCOME_PARTIAL: Final = "partial"
 OUTCOMES: Final[tuple[Outcome, ...]] = (
     OUTCOME_USED,
@@ -96,6 +96,8 @@ REASON_FORMAT_UNSUPPORTED: Final = "format-unsupported"
 #: weights are not the weights yet: an operation Pitloom does not perform
 #: (decompression, de-quantisation, a lookup-table expansion) stands
 #: between, so nothing was counted from them; the source is ``partial``.
+#: Only for a model type whose weights Pitloom has a rule to count; else
+#: ``format-unsupported``.
 REASON_WEIGHTS_UNDECODED: Final = "weights-undecoded"
 #: Provisional: Pitloom recognises the format of a model file or directory
 #: and has no reader for it, so no fact is taken from its content; no

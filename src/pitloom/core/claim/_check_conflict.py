@@ -181,7 +181,7 @@ def conflict_problems(record: ConflictRecord) -> tuple[ClaimProblem, ...]:
     (R15: a slot unless ``passed-over``, then none; the slot word of a
     field with one slot is the field name), for a licence the slot of its
     asserter (R14), and its selection rule or a no-claim reason that names
-    a licence (:data:`~pitloom.core.claim._vocab.NAMING_NO_CLAIM_REASONS`),
+    a licence (:data:`~pitloom.core.claim._vocab_outcome.NAMING_NO_CLAIM_REASONS`),
     one at most and only when ``passed-over`` (R15); then at most one
     ``selected`` per slot and no ``no_conclusion`` beside a ``selected``
     candidate (a value concluded and "nothing concluded" contradict each

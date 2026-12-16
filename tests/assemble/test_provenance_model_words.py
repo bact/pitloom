@@ -101,7 +101,7 @@ _GOOD: dict[str, tuple[cm.Claim, str]] = {
     ),
     "weight-comparison": (
         _tool(
-            "base_model",
+            "base_model_match",
             "matched",
             technique_names.TECHNIQUE_WEIGHT_COMPARISON,
             tool=_KIT,
@@ -112,7 +112,7 @@ _GOOD: dict[str, tuple[cm.Claim, str]] = {
     ),
     "architecture-comparison": (
         _tool(
-            "base_model",
+            "base_model_match",
             "matched",
             technique_names.TECHNIQUE_ARCHITECTURE_COMPARISON,
             tool=_KIT,

@@ -208,7 +208,8 @@ holds).** The kind says where the file was read, so the same
    `linked-document`, read as `other-party` (rule 9), not `card`;
 3. inside a wheel or sdist it is `package-file` (shipped inside the
    package, whose archive is `Container`);
-4. in a checkout fetched from a Git or Hub address it is `repository`
+4. in a checkout Pitloom fetched in this run from a Git or Hub address
+   it is `repository`
    (the address, at a commit, is `Container`);
 5. else, beside a model on disk in a folder with no address, it is
    `companion-file`. A model found in a scan of a local project (a
