@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-15
+Last-Modified: 2026-12-16
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,6 +23,8 @@ pitloom/
 │       │   ├── spdx3/  # SPDX 3 specific (future: spdx23, cyclonedx)
 │       │   │   ├── _agents.py  # The one generic Agent per name (originators, supplier, dataset creators)
 │       │   │   ├── _ai_base_model.py  # Base-model stub and descendantOf lineage
+│       │   │   ├── _ai_batches.py  # AI models of a project document in two batches: read, then formats with no reader
+│       │   │   ├── _ai_member_files.py  # Member files of an AI model: File elements and contains / hasMetadata edges
 │       │   │   ├── _ai_originators.py  # Model originators and supplier as Agents
 │       │   │   ├── _ai_package.py  # AIPackage creation and optional field mapping
 │       │   │   ├── _ai_registry_hits.py  # Each AI model's ai_AIPackage ID registry lookup and a document's hits
@@ -162,6 +164,7 @@ pitloom/
 │       │   ├── model_extract_limit.py  # Validation of max-model-extract-bytes and max-dataset-hash-bytes
 │       │   ├── model_originators.py  # A model's originators: the names a source states
 │       │   ├── model_parameters.py  # A model's parameter count: derived from shapes or stated
+│       │   ├── model_member.py  # MemberFile: one file a model consists of or is published with
 │       │   ├── model_stub.py  # The mark of a base-model stub, read by the ID registry
 │       │   ├── model_usage.py  # How a Python file uses an AI model file (UsageAccess)
 │       │   ├── models.py  # Deterministic UUIDs, Merkle root, SPDX ID generation facade
@@ -195,7 +198,7 @@ pitloom/
 │       │   ├── spdx3_describe.py  # One way to name an SPDX 3 element or value in a message
 │       │   └── spdx3_json.py  # SPDX 3 JSON-LD serialiser
 │       ├── extract/                # Layer 1 -- read sources
-│       │   ├── ai_model/  # AI model extractors (crfsuite, fasttext, gguf, hdf5, hdf5_config, keras, keras_config, keras_training_config, numpy, onnx, pytorch, pytorch_pt2, safetensors, reader, _reader_registry)
+│       │   ├── ai_model/  # AI model extractors (crfsuite, fasttext, gguf, hdf5, hdf5_config, keras, keras_config, keras_training_config, numpy, onnx, pytorch, pytorch_pt2, safetensors, reader, _reader_registry; unread_formats, directory_formats, format_roles, hf_config: formats recognised with no reader)
 │       │   │   └── formats/  # Metadata-only format readers, stdlib only, no Pitloom import (pickle_walk, crfsuite)
 │       │   ├── dataset/  # Dataset extractors (card, croissant, croissant_key, licence, reader)
 │       │   ├── lock/  # Lockfile extractors (cascade, poetry, pdm, uv, pylock, pipfile, requirements, _common, _hash, etc.)
@@ -222,6 +225,9 @@ pitloom/
 │       │   ├── binary.py  # Bundled third-party binary ("phantom dependency") detection
 │       │   ├── env.py  # Deployed SBOM: installed-environment dependency tree
 │       │   ├── license_refs.py  # Several License:: classifiers as one licence expression
+│       │   ├── _beside.py, scan_candidates.py, _unread_entry.py  # Files beside a model; the scanner's candidate types; the entry of a format with no reader
+│       │   ├── _model_directory.py, _model_directory_disk.py, _model_directory_walk.py, _scanner_wheel_directories.py  # A model that is a directory: recognition, bounded listing, wheel members
+│       │   ├── _model_grouping.py, _model_grouping_attach.py, _model_scan_plan.py, _model_evidence.py, _model_folder.py  # Files of one folder judged to be one model, and the claim that says so
 │       │   ├── model_target.py  # What a path, folder or Git folder names: a project or one model file (resolve_sbom_target)
 │       │   ├── scanner.py  # AI model discovery policy: ModelCandidate, discover/attach passes
 │       │   ├── scanner_project.py  # Project-directory producer for the AI model scanner

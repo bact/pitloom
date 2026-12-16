@@ -11,7 +11,8 @@ SPDX-License-Identifier: CC0-1.0
 See also: [mapping.md](mapping.md) (the old stack's words and the Model
 Provenance Kit's outputs in the claim model; what `main` ruled and did
 not build), [relationships.md](relationships.md) (how `main` states the
-provenance of a relationship),
+provenance of a relationship), [slice-3.md](slice-3.md) (slice 3: formats
+with no reader, model directories, the grouping of one folder's files),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:
 [source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-provisional-2026-12-15),
@@ -26,7 +27,8 @@ provenance as typed claims (`src/pitloom/core/claim/`). This log records
 how that work is replayed on `main`, slice by slice: each mapping choice
 with the alternative not taken, every new vocabulary word, and what a
 user of the old branches would see change. It starts with slice 2, the
-vocabulary; later slices add to it. It was one page
+vocabulary; later slices add to it, each on a page of its own
+(slice 3: [slice-3.md](slice-3.md)). It was one page
 (`model-claims-replay.md`) and a second on relationships until
 2026-12-16; at three pages it became this folder. The replay plan in
 the session's scratch (`PLAN.md`) is older than the rulings of
@@ -331,9 +333,11 @@ Split before adding, along the seam named.
 
 - Whether the seven words leave `PROVISIONAL`. The owner named
   `no-reader` and `weights-undecoded` on 2026-12-16 and decided
-  `companion-file` on 2026-12-15; all seven are still listed, since
-  none has a writer and the four technique names are not ruled. One
-  line each to lift.
+  `companion-file` on 2026-12-15; all seven are still listed. Since
+  slice 3 `no-reader` and `same-folder-grouping` have a writer
+  ([slice-3.md](slice-3.md#awaiting-the-owner)); the other five have
+  none, and the four technique names are not ruled. One line each to
+  lift.
 - **A model found in a local project scan: its sidecars are
   `companion-file`** (source.md, precedence step 5; this slice's
   reading, with `package-file` the alternative not taken).

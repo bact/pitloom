@@ -18,7 +18,8 @@ the Model Provenance Kit's outputs map to).
 
 Added for the replay of the model provenance work; registered in
 `core/claim/_techniques.py`, each name in `PROVISIONAL` until the owner
-rules it, no writer yet. Each was checked against the 38 techniques
+rules it. `same-folder-grouping` has a writer since slice 3 of the replay
+(`extract/_model_grouping_attach.py`); the other three have none yet. Each was checked against the 38 techniques
 registered on `main` (34 and the four stand-ins) first
 ([method.md](method.md), "Adding a technique"): none is the same
 operation.
