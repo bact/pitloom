@@ -30,6 +30,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.extract.ai_model import detect_ai_model_format, read_ai_model
+from pitloom.extract.ai_model.format_roles import UNREAD_FORMATS
 from pitloom.extract.ai_model.reader_requirements import REQUIREMENTS
 
 pytestmark = pytest.mark.platform  # files, a memory map
@@ -45,15 +46,25 @@ _TOOL = "Tool: fickling <version>"
 _OPTIONAL = {AiModelFormat.PYTORCH: "fickling"}
 
 
+#: The formats of a file that pins nothing: none, or one with no reader.
+_NOTHING_TO_PIN = UNREAD_FORMATS | {AiModelFormat.UNKNOWN}
+
+
 def _fixtures() -> list[str]:
-    """The model fixtures (the files of each format's folder), as POSIX
-    paths relative to the fixture folder."""
+    """The model fixtures (the files of each format's folder that are a
+    model file of a format Pitloom reads), as POSIX paths relative to the
+    fixture folder. A file of a format with no reader gives no entry to
+    pin, and a file beside a model (the weights of an OpenVINO IR, a member
+    of a model directory, a script that makes a fixture) is no model
+    file."""
     return sorted(
         path.relative_to(_ROOT).as_posix()
         for folder in sorted(_ROOT.iterdir())
         if folder.is_dir() and folder.name not in _SKIPPED_DIRS
         for path in folder.rglob("*")
-        if path.is_file() and path.name not in _SKIPPED_NAMES
+        if path.is_file()
+        and path.name not in _SKIPPED_NAMES
+        and detect_ai_model_format(path) not in _NOTHING_TO_PIN
     )
 
 

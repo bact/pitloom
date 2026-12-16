@@ -20,6 +20,7 @@ See also: :mod:`pitloom.extract.scanner` (the shared policy),
 from __future__ import annotations
 
 import contextlib
+import functools
 import logging
 import os
 import zipfile
@@ -46,23 +47,35 @@ from pitloom.core.wheel_dist_info import (
     resolve_own_dist_info,
     wheel_members,
 )
+from pitloom.extract._model_evidence import (
+    CONFIG_READ_BYTES,
+    config_read_by,
+    listed_beside,
+)
+from pitloom.extract._scanner_wheel_directories import (
+    BesideBudget,
+    member_bytes,
+    wheel_directories,
+)
 from pitloom.extract._wheel_container import (
     WheelContainer,
     say_container,
     wheel_container,
 )
 from pitloom.extract.ai_model import SNIFF_BYTES
+from pitloom.extract.ai_model.hf_config import CONFIG_FILE
 from pitloom.extract.ai_model.limits import (
     ModelOverCap,
     ScanBudgetExceeded,
     charging_reads,
 )
-from pitloom.extract.scanner import (
+from pitloom.extract.scan_candidates import (
+    BesideFiles,
     ModelCandidate,
     ReaderGate,
     UsageSource,
-    scan_ai_models,
 )
+from pitloom.extract.scanner import scan_ai_models
 from pitloom.messages import SCAN_FRAME, Message
 from pitloom.messages.config import Parameter
 from pitloom.messages.files import (
@@ -121,9 +134,9 @@ def reader_gate(
     scan, a Git URL's clone and a wheel downloaded from a PyPI URL alike:
     ``None`` (every format read) when the user vouches for the model files
     (*trusted*, ``--trust-model-files``), else a
-    :class:`~pitloom.extract.scanner.ReaderGate` saying *message*, naming
+    :class:`~pitloom.extract.scan_candidates.ReaderGate` saying *message*, naming
     *file* when given. *announce* is the gate's own (see
-    :class:`~pitloom.extract.scanner.ReaderGate`)."""
+    :class:`~pitloom.extract.scan_candidates.ReaderGate`)."""
     if trusted:
         return None
     return ReaderGate(WHEEL_GATED_FORMATS, announce, message=message, file=file)
@@ -155,7 +168,11 @@ class _Scratch:
     """What one wheel scan copies into: a temporary directory made on first
     use (a wheel without models creates none and arms no signal handler),
     and the budget of bytes it may copy and read in all (the bounded reads
-    of archive members inside a model count too)."""
+    of archive members inside a model count too). The reads of a
+    ``config.json`` and of a model directory's marker
+    (:func:`~pitloom.extract._scanner_wheel_directories.member_bytes`) have
+    a budget of their own, :attr:`beside`, of the same size: they never take
+    from what the models may copy."""
 
     def __init__(self, guard: TerminationGuard, max_bytes: int, wheel: str) -> None:
         self.guard = guard
@@ -173,6 +190,7 @@ class _Scratch:
         self.budget = self.budget_cap.limit
         self.spent = 0
         self.exhausted = False
+        self.beside = BesideBudget(self.budget_cap.limit, wheel)
         self._path: Path | None = None
         self._remove: Callable[[], None] | None = None
 
@@ -326,8 +344,12 @@ def _wheel_candidates(
     the wheel, the wheel by *container*
     (:func:`~pitloom.extract._wheel_container.wheel_container`), never by the
     file name as given or a local path."""
+    by_name = dict(members)
+    names = frozenset(by_name)
     for index, member in enumerate(members):
         name, info = member
+        listed = listed_beside(names, name)
+        config = (PurePosixPath(name).parent / CONFIG_FILE).as_posix()
         yield ModelCandidate(
             distribution_path=name,
             physical_path=info.orig_filename,
@@ -335,6 +357,20 @@ def _wheel_candidates(
             materialize=_materializer(zf, member, index, scratch),
             gate=gate,
             pointer=_pointer_reader(zf, info),
+            beside=BesideFiles(
+                sibling=listed,
+                model_config=config_read_by(
+                    listed,
+                    functools.partial(
+                        member_bytes,
+                        zf,
+                        by_name,
+                        config,
+                        CONFIG_READ_BYTES,
+                        scratch.beside,
+                    ),
+                ),
+            ),
             source_label=name,
             container=container.name,
             container_note=container.note,
@@ -432,6 +468,7 @@ def scan_wheel_for_ai_models(
                 scan_usage=scan_usage,
                 usage_hint=usage_hint,
                 usage_target=USAGE_TARGET_WHEEL,
+                directories=wheel_directories(zf, members, scratch.beside, container),
             )
         finally:
             scratch.remove()

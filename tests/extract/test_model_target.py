@@ -29,6 +29,7 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.core.internal_error import InternalError
 from pitloom.core.quote_source import quote_source
 from pitloom.extract import model_target
+from pitloom.extract._model_directory_disk import recognise_on_disk
 from pitloom.extract.ai_model import (
     detect_ai_model_format_from_header,
     read_ai_model_header,
@@ -53,7 +54,15 @@ from pitloom.messages.models import (
     LFS_PULL_ERROR_LINE,
 )
 from tests._lfs import lfs_pointer_bytes
-from tests._model_fixtures import FORMAT_FIXTURES, FORMATS, NEEDS_SUFFIX, fixture_path
+from tests._model_fixtures import (
+    DIRECTORY_FIXTURES,
+    FORMAT_FIXTURES,
+    FORMATS,
+    NEEDS_SUFFIX,
+    UNREAD_FIXTURES,
+    directory_fixture,
+    fixture_path,
+)
 from tests._symlink import CAN_SYMLINK
 
 _PINNED = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
@@ -76,7 +85,13 @@ def _codes(caplog: pytest.LogCaptureFixture, level: int) -> list[str | None]:
 def test_every_format_has_a_fixture_that_sniffs_as_it() -> None:
     """A new format fails here until it has a fixture; the formats a copy
     named ``x.dat`` loses are exactly :data:`NEEDS_SUFFIX`."""
-    assert set(FORMAT_FIXTURES) == set(AiModelFormat) - {AiModelFormat.UNKNOWN}
+    assert not set(FORMAT_FIXTURES) & set(UNREAD_FIXTURES)
+    assert not (set(FORMAT_FIXTURES) | set(UNREAD_FIXTURES)) & set(DIRECTORY_FIXTURES)
+    assert set(FORMAT_FIXTURES) | set(UNREAD_FIXTURES) | set(DIRECTORY_FIXTURES) == (
+        set(AiModelFormat) - {AiModelFormat.UNKNOWN}
+    )
+    for fmt in DIRECTORY_FIXTURES:
+        assert recognise_on_disk(directory_fixture(fmt), "x") == fmt
     by_content = set()
     for fmt in FORMATS:
         header = read_ai_model_header(fixture_path(fmt))
@@ -324,7 +339,8 @@ def test_a_named_file_that_is_no_model_reads_the_folder_under_auto_only(
         (
             MODEL,
             "model-wrong-format",
-            "'d': not an AI model file of a supported format",
+            "'d': neither an AI model directory of a supported format nor "
+            "holding an AI model file of one",
         ),
     ],
     ids=["auto", "model"],

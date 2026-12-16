@@ -6,7 +6,9 @@
 """Format detection and reader dispatch for AI model files.
 
 Supports CRFsuite, fastText, GGUF, HDF5, Keras, NumPy, ONNX, PyTorch,
-PyTorch PT2, and Safetensors formats.
+PyTorch PT2, and Safetensors formats, and recognises TensorFlow Lite, Flax,
+Core ML ``.mlmodel``, OpenVINO IR and ``rust_model.ot``, which it has no
+reader for (:mod:`pitloom.extract.ai_model.unread_formats`).
 
 Some formats require optional dependencies to read metadata:
 
@@ -42,6 +44,13 @@ from pitloom.extract.ai_model._header_confirm import MAGIC_CONFIRMS
 from pitloom.extract.ai_model._reader_registry import REGISTRY, FormatInfo
 from pitloom.extract.ai_model.pytorch import opens_pickle, opens_zip
 from pitloom.extract.ai_model.safetensors import SAFETENSORS_FORMAT_MAX_HEADER_BYTES
+from pitloom.extract.ai_model.unread_formats import (
+    NEEDS_PAIR,
+    PREFIX_BYTES,
+    beside,
+    pair_name,
+    recognise,
+)
 from pitloom.messages import (
     CodedValueError,
 )
@@ -77,7 +86,7 @@ __all__ = [
 
 # Number of bytes needed to run all header checks: the longest Git LFS
 # opening line; the magic checks (8-byte HDF5 + 1 for Safetensors) need fewer.
-SNIFF_BYTES: int = LFS_OPENING_BYTES
+SNIFF_BYTES: int = max(LFS_OPENING_BYTES, PREFIX_BYTES)
 
 # Derived lookups - built from AiModelFormat enum members and REGISTRY.
 _EXTENSION_TO_FORMAT: dict[str, AiModelFormat] = {
@@ -193,7 +202,9 @@ def detect_ai_model_format_from_name(name: str) -> AiModelFormat:
     )
 
 
-def detect_ai_model_format_from_header(header: bytes, name: str) -> AiModelFormat:
+def detect_ai_model_format_from_header(
+    header: bytes, name: str, *, sibling: Callable[[str], bool] | None = None
+) -> AiModelFormat:
     """Detect a model format from its leading bytes and its file name.
 
     A file is a model of the format its header proves, or of the format its
@@ -215,6 +226,17 @@ def detect_ai_model_format_from_header(header: bytes, name: str) -> AiModelForma
        (no signature at offset 0). A suffix whose format has a magic
        (GGUF, fastText ``.ftz``, NumPy ``.npy``, Safetensors) is not a
        model without it: a Git LFS pointer is text.
+    3. **Recognised, no reader** - between the two, and only for a name
+       whose suffix names no format Pitloom reads (``x.onnx`` with ``TFL3``
+       at offset 4 is decided by step 2, an ONNX model whose read fails):
+       a file of a format of
+       :mod:`pitloom.extract.ai_model.unread_formats` (TensorFlow Lite, Flax,
+       Core ML, OpenVINO IR, ``rust_model.ot``) by its leading bytes and
+       name: TensorFlow Lite by its magic alone, whatever else its name;
+       Flax and ``rust_model.ot`` by their exact names, Core ML by its
+       ``.mlmodel`` suffix and OpenVINO IR by its ``.xml`` suffix (and the
+       ``.bin`` beside it), each also by its bytes; no name admits a file
+       alone.
 
     An empty *header* (an absent, empty or non-regular file) and a Git LFS
     pointer (see :func:`is_git_lfs_pointer`) are never a model, whatever the
@@ -222,7 +244,11 @@ def detect_ai_model_format_from_header(header: bytes, name: str) -> AiModelForma
 
     Args:
         header: Up to :data:`SNIFF_BYTES` leading bytes of the file.
-        name: A file name or POSIX archive name; only its suffix is used.
+        name: A file name or POSIX archive name; its suffix, and for a
+            format with no reader its name.
+        sibling: Whether a file of a given name is beside the file (an
+            OpenVINO IR needs its ``.bin``: without this, none is found, so
+            such an ``.xml`` is no model).
 
     Returns:
         Detected :class:`AiModelFormat`, or :attr:`AiModelFormat.UNKNOWN`.
@@ -239,7 +265,15 @@ def detect_ai_model_format_from_header(header: bytes, name: str) -> AiModelForma
         fmt = AiModelFormat.UNKNOWN
     if fmt != AiModelFormat.UNKNOWN or not header:
         return fmt
-    admits = _EXTENSION_ADMITS.get(PurePosixPath(name).suffix.lower())
+    suffix = PurePosixPath(name).suffix.lower()
+    if suffix not in _EXTENSION_TO_FORMAT:  # a read format's suffix decides
+        recognised = recognise(header, name)
+        if recognised is not None and (
+            recognised not in NEEDS_PAIR
+            or (sibling is not None and sibling(pair_name(name)))
+        ):
+            return recognised
+    admits = _EXTENSION_ADMITS.get(suffix)
     if admits is not None and admits(header):
         return detect_ai_model_format_from_name(name)
     return AiModelFormat.UNKNOWN
@@ -374,7 +408,9 @@ def detect_ai_model_format(model_path: Path) -> AiModelFormat:
         return detect_ai_model_format_from_name(model_path.name)
     if not header and not os.path.isfile(model_path):
         return detect_ai_model_format_from_name(model_path.name)
-    return detect_ai_model_format_from_header(header, model_path.name)
+    return detect_ai_model_format_from_header(
+        header, model_path.name, sibling=beside(model_path)
+    )
 
 
 def read_ai_model(

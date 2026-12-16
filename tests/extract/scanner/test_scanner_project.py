@@ -268,8 +268,8 @@ def test_project_candidates_and_sources_shape(tmp_path: Path) -> None:
     rel_pf = _pf("src/m.bin", "pkg/m.bin")
     project_dir = tmp_path / "unrelated"  # an absolute path must not join onto it
 
-    rel_c, abs_c = project_candidates(project_dir, [rel_pf, abs_pf])
-    rel_s, abs_s = project_sources(project_dir, [rel_pf, abs_pf])
+    rel_c, abs_c = list(project_candidates(project_dir, [rel_pf, abs_pf]))
+    rel_s, abs_s = list(project_sources(project_dir, [rel_pf, abs_pf]))
     assert (rel_c.physical_path, abs_c.physical_path) == ("src/m.bin", "pkg/n.bin")
     assert (rel_c.distribution_path, abs_c.distribution_path) == (
         "pkg/m.bin",
@@ -287,8 +287,8 @@ def test_project_candidates_and_sources_shape(tmp_path: Path) -> None:
 
     # Relative: joined onto the project directory; nothing is read until used.
     project_dir = tmp_path
-    (rel_c,) = project_candidates(project_dir, [rel_pf])
-    (rel_s,) = project_sources(project_dir, [rel_pf])
+    (rel_c,) = list(project_candidates(project_dir, [rel_pf]))
+    (rel_s,) = list(project_sources(project_dir, [rel_pf]))
     assert rel_c.sniff() == data[:SNIFF_BYTES]
     with rel_c.materialize() as path, rel_s.open() as fh:
         assert path == tmp_path / "src" / "m.bin"

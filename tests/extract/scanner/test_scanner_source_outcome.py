@@ -24,12 +24,11 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import SourceOutcome, SourceRef, outcome_string
-from pitloom.core.clone_mark import reading_remote_clone
+from pitloom.core.clone_mark import path_inside, reading_remote_clone
 from pitloom.extract import _wheel_container, scanner
 from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.ai_model.limits import ScanBudgetExceeded
-from pitloom.extract.scanner_project import path_inside
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.files import Cap

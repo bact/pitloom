@@ -91,9 +91,26 @@ The step-2 count of a CRFsuite model's parameters reads `FEAT.num` (a
 dot), the feature count `FEAT/num`: one field, two spellings, until that
 count's location is aligned.
 
+## Files judged to be one model
+
+A model file read beside files of formats Pitloom has no reader for, in a
+folder whose `config.json` describes a model, has those files listed under
+its package ([the rule](ai-model-formats-unread.md#beside-a-model-pitloom-reads)).
+That they are one model is a judgement Pitloom makes from where the files
+lie, and it can be wrong (two unrelated models saved into one folder), so
+it has a claim, under the key `other_serialisation`. Real entry:
+
+```text
+other_serialisation: Source: model.safetensors | Kind: artifact-name | Asserter: sbom-tool | Method: synthesized | Technique: same-folder-grouping | Basis: inferred
+```
+
+`Source` is the model file, by its name: its place is what the judgement
+is made from. The list of the files of a model directory is no judgement
+and has no entry.
+
 ## Words registered, not written yet
 
-Seven words are part of the vocabulary and no reader writes them in this
+Five words are part of the vocabulary and no reader writes them in this
 version. Each name is provisional: it can change before a version writes
 it.
 
@@ -101,9 +118,7 @@ it.
 | --- | --- | --- |
 | `Kind` | `companion-file` | A file found beside a model on disk, in a folder with no address, and not part of the model (a `config.json` or `tokenizer.json` in a local model folder): `Source` the file, `Container` the folder that holds both (its path in the project, else its name), `Location` a pointer into the file. Read as stated it is `Asserter: originator`, `Basis: declared`. `detail = "minimal"` leaves such an entry out, as it does for the same file read from a Hugging Face Hub repository, and `detail = "full"` keeps it; an entry that says how its value was got (a count Pitloom made from the file: `Method: derived`) is kept at `minimal`. The same file has another kind elsewhere: `package-file` inside a wheel or sdist, `repository` in a checkout Pitloom fetched in this run from a Git or Hugging Face Hub address; a model card (`README.md`) is `card` wherever it is; a file inside a model that is a directory is part of the model (`artifact-content`). |
 | `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. On a [source outcome](metadata-provenance-source-outcomes.md) `partial`, or with `Basis: not-measured`. |
-| `Reason` | `no-reader` | Pitloom recognises the format of a model file or directory and has no reader for it: the file is listed with its digests and no fact is taken from its content. On a source outcome `failed`. No install and no option changes it. It differs from `tool-missing` (a library, database or program outside Pitloom is absent and can be installed), from `reader-not-run` (a reader exists and a setting held it back) and from `format-unsupported` (a reader ran and could not read the file, or a part of it). |
 | `Technique` | `relation-implied` | (`Method: synthesized`, `Basis: inferred`) A value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation. |
-| `Technique` | `same-folder-grouping` | (`Method: synthesized`, `Basis: inferred`) Several model files judged to be one model (serialisations of it), because they lie in one folder whose configuration file describes a model. A list of the files of a model directory is no judgement and has no entry. |
 | `Technique` | `weight-comparison` | (`Method: matched`, `Basis: detected`, with `Tool`) The model, among a reference set, whose weights best match this one's, by a tool's similarity measure (a scan; not a comparison with one named model). |
 | `Technique` | `architecture-comparison` | (`Method: matched`, `Basis: detected`, with `Tool`) The model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure (a scan, as above). |
 

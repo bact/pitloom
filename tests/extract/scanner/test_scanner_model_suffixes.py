@@ -28,7 +28,7 @@ from pitloom.core.ai_metadata import (
     model_file_suffixes,
 )
 from pitloom.core.project import ProjectFile
-from pitloom.extract.scanner import _ALLOWED_EXTS, is_model_candidate_name
+from pitloom.extract.scan_candidates import _ALLOWED_EXTS, is_model_candidate_name
 from pitloom.extract.scanner_project import scan_project_for_ai_models
 
 _MINIMAL = (

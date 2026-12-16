@@ -41,7 +41,7 @@ from pitloom.messages.files import Cap
 from pitloom.messages.models import LIBRARY_MISSING
 
 if TYPE_CHECKING:
-    from pitloom.extract.scanner import ModelCandidate
+    from pitloom.extract.scan_candidates import ModelCandidate
 
 __all__ = [
     "failed",

@@ -23,7 +23,8 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
-from pitloom.extract.scanner import ModelCandidate, _restore_source_name
+from pitloom.extract.scan_candidates import ModelCandidate
+from pitloom.extract.scanner import _restore_source_name
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
 from tests._wheel_models import write_model_wheel
 from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string

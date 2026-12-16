@@ -22,27 +22,38 @@ See also: :mod:`pitloom.extract.scanner` (the caller) and
 from __future__ import annotations
 
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.claim import (
     KIND_ARTIFACT_CONTENT,
+    OUTCOME_FAILED,
     OUTCOME_REFUSED,
     Outcome,
     SourceOutcome,
     SourceRef,
 )
+from pitloom.core.claim.outcome_names import REASON_NO_READER
 from pitloom.core.source_path import label_names
 
 if TYPE_CHECKING:
-    from pitloom.extract.scanner import ModelCandidate
+    from pitloom.extract.scan_candidates import ModelCandidate
 
 __all__ = [
+    "NO_READER",
     "candidate_outcome",
     "format_only",
+    "no_reader",
+    "no_reader_outcome",
     "set_paths",
     "source_outcome",
 ]
+
+
+#: The outcome and the reason of a model in a recognised format Pitloom has
+#: no reader for: Pitloom went to the source and took no fact from it, and
+#: no install and no option changes that. The one place that pairs them.
+NO_READER: Final[tuple[Outcome, str]] = (OUTCOME_FAILED, REASON_NO_READER)
 
 
 def source_outcome(
@@ -71,7 +82,7 @@ def source_outcome(
 def own_source(candidate: ModelCandidate) -> SourceRef:
     """How a claim names *candidate*'s file when nothing holds it: by its
     name. Of the user's own file on disk
-    (:attr:`~pitloom.extract.scanner.ModelCandidate.disk`) the name is
+    (:attr:`~pitloom.extract.scan_candidates.ModelCandidate.disk`) the name is
     NFC, with the name as its directory lists it when that differs
     (:func:`pitloom.core.source_path.label_names`); a file read under
     another name (a typed letter case) has no listed form of this one."""
@@ -86,7 +97,7 @@ def candidate_outcome(
     candidate: ModelCandidate, outcome: Outcome, reason: str, note: str | None = None
 ) -> SourceOutcome:
     """:func:`source_outcome` of *candidate*'s file: labelled by its
-    :attr:`~pitloom.extract.scanner.ModelCandidate.source_label` (none:
+    :attr:`~pitloom.extract.scan_candidates.ModelCandidate.source_label` (none:
     the file's name) in its ``container``; *note* after its
     ``container_note``, when both are there."""
     own = SourceRef(label=candidate.source_label or "")
@@ -134,3 +145,26 @@ def format_only(
     if reason is not None:
         stub.source_outcome.append(candidate_outcome(candidate, outcome, reason, note))
     return stub
+
+
+def no_reader_outcome(
+    label: str,
+    container: str | None = None,
+    note: str | None = None,
+    *,
+    listed: str | None = None,
+) -> SourceOutcome:
+    """:func:`source_outcome` of a model in a recognised format Pitloom has
+    no reader for (:data:`NO_READER`), named *label*: a model file, or the
+    directory that is the model (a directory is then the source)."""
+    outcome, reason = NO_READER
+    return source_outcome(label, outcome, reason, container, note, listed=listed)
+
+
+def no_reader(fmt: AiModelFormat, candidate: ModelCandidate) -> AiModelMetadata:
+    """The format-only entry of *candidate*'s file, of the recognised format
+    *fmt* Pitloom has no reader for, with its source outcome
+    (:data:`NO_READER`): the file is listed, and no fact is taken from its
+    content."""
+    outcome, reason = NO_READER
+    return format_only(fmt, candidate, reason, outcome=outcome)

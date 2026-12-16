@@ -48,7 +48,8 @@ _PINNED_PROVISIONAL = frozenset(
         "outside-project",
         "tool-missing",
         "access-denied",
-        # Model provenance (model-claims-replay/README.md): no writer yet.
+        # Model provenance: provisional (no-reader and same-folder-grouping
+        # have a writer).
         "companion-file",
         "weights-undecoded",
         "no-reader",

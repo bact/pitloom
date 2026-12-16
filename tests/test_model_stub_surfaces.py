@@ -164,7 +164,8 @@ def test_a_directory_named_as_a_model_is_refused(tmp_path: Path) -> None:
     assert list(coded.values()) == ["model-wrong-format"]
     line = next(iter(coded))
     assert line.endswith(
-        ": not an AI model file of a supported format [model-wrong-format]"
+        ": neither an AI model directory of a supported format nor holding an"
+        " AI model file of one [model-wrong-format]"
     )
     assert line.startswith("ERROR: loom model: '")
 

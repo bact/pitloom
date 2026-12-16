@@ -111,13 +111,15 @@ def test_a_refused_file_has_the_same_reason_on_every_surface(
 def test_a_directory_is_refused_as_the_single_file_commands_do(
     tmp_path: Path, name: str
 ) -> None:
-    """A directory named ``d.onnx`` does not run the ONNX reader."""
+    """A directory named ``d.onnx`` does not run the ONNX reader: the
+    per-file reader says it is no model file, the model command that it is
+    no model directory and holds no model file."""
     (tmp_path / name).mkdir()
     for fmt in (None, AiModelFormat.ONNX):
         with pytest.raises(ValueError, match=_NOT_A_MODEL) as lib:
             read_ai_model(tmp_path / name, model_format=fmt)
         assert code_of(lib.value) == _WRONG
-    with pytest.raises(ValueError, match=_NOT_A_MODEL) as single:
+    with pytest.raises(ValueError, match="neither an AI model directory") as single:
         generate_model_sbom(tmp_path / name)
     assert "empty" not in str(single.value)  # a directory is not an empty file
     assert code_of(single.value) == _WRONG

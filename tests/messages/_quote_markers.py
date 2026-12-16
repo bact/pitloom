@@ -349,6 +349,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "the query and fragment have no effect",
         "the version names no branch",
     ),
+    "reader-missing": ("no reader for this format",),
     "reader-unsafe": ("pass --trust-model-files", "run on a downloaded file"),
     "reference-not-found": (
         "which is not in the merged document",
@@ -437,6 +438,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     ),
     "sbom-name-conflict": ("also the name, ignoring case",),
     "sbom-wrong-format": ("named .spdx3.json but not SPDX 3",),
+    "serialization-ambiguous": ("other serialisation(s) of this model",),
     "source-date-epoch-invalid": (
         "of seconds since the Unix epoch",
         "out of range for a date",

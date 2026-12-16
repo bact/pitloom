@@ -21,7 +21,8 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.model_usage import ModelUsage, UsageAccess
 from pitloom.extract._usage_parse import decode_python
-from pitloom.extract.scanner import UsageSource, attach_usage_references
+from pitloom.extract.scan_candidates import UsageSource
+from pitloom.extract.scanner import attach_usage_references
 from tests.extract.scanner._usage_helpers import accesses
 
 pytestmark = pytest.mark.platform

@@ -34,7 +34,7 @@ from pitloom.messages.models import (
 )
 
 if TYPE_CHECKING:
-    from pitloom.extract.scanner import UsageSource
+    from pitloom.extract.scan_candidates import UsageSource
 
 log = logging.getLogger("pitloom.extract.scanner")
 
