@@ -494,7 +494,7 @@ def test_dependency_with_malformed_scalar_extra_warns_and_skips(
     ],
     ids=["git-source", "no-version"],
 )
-def test_unusable_entry_said_once_across_runtime_and_extras_pass(
+def test_a_skipped_entry_said_once_across_runtime_and_extras_pass(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, entry: str, code: str
 ) -> None:
     """A package the runtime walk and an extra both reach is said once

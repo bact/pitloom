@@ -70,7 +70,7 @@ def test_a_hostile_version_is_one_escaped_line(
     _write_pipfile(tmp_path, {"pkg": {"version": version}})
     with caplog.at_level(logging.WARNING):
         assert extract_pipfile_lock_dependencies(tmp_path) == []
-    # A version that is no specifier is malformed; a range is unusable.
+    # A version that is no specifier is malformed; a range is not supported.
     text = _only_line(caplog, "lock-entry-malformed", "lock-entry-unsupported")
     assert has_parts(text, "FILE=Pipfile.lock", "PACKAGE=pkg")
 

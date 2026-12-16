@@ -151,8 +151,8 @@ def test_lock_provenance_is_the_claim_form(origin: LockOrigin, text: str) -> Non
     assert lock_provenance(origin) == text
 
 
-def test_the_unusable_entries_are_partial_outcomes_and_no_id_input() -> None:
-    """Each entry the lock could not use is one ``partial`` outcome, in
+def test_the_unsupported_entries_are_partial_outcomes_and_no_id_input() -> None:
+    """Each entry Pitloom does not support is one ``partial`` outcome, in
     order; none for none. They seed no id."""
     origin = LockOrigin("uv.lock", "resolved_lockfile", None, ("a", "b"))
     outcomes = lock_outcomes(origin)
@@ -161,8 +161,8 @@ def test_the_unusable_entries_are_partial_outcomes_and_no_id_input() -> None:
         f" | Reason: entry-unsupported | Note: {name}"
         for name in ("a", "b")
     ]
-    assert not lock_outcomes(origin._replace(unusable=()))
-    assert lock_seed_text(origin) == lock_seed_text(origin._replace(unusable=()))
+    assert not lock_outcomes(origin._replace(unsupported=()))
+    assert lock_seed_text(origin) == lock_seed_text(origin._replace(unsupported=()))
     metadata = ProjectMetadata(name="demo")
     metadata.record_lock_origin(origin)
     assert metadata.lock_source_outcomes() == outcomes

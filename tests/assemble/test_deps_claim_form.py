@@ -121,7 +121,7 @@ _UV = (
 )
 
 
-def test_a_lock_entry_that_cannot_be_used_is_a_partial_outcome(
+def test_an_unsupported_lock_entry_is_a_partial_outcome(
     tmp_path: Path,
 ) -> None:
     project = '[project]\nname = "demo"\nversion = "1.0"\ndependencies = ["idna"]\n'

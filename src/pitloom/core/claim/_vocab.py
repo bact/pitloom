@@ -263,7 +263,7 @@ OUTCOME_FAILED: Final = "failed"
 #: Provisional.
 OUTCOME_INCONCLUSIVE: Final = "inconclusive"
 #: The source gave claims and not all of it was used: a limit stopped the
-#: reading of a field or part, or an entry of it could not be used.
+#: reading of a field or part, or Pitloom does not support an entry of it.
 OUTCOME_PARTIAL: Final = "partial"
 OUTCOMES: Final[tuple[Outcome, ...]] = (
     OUTCOME_USED,

@@ -167,9 +167,9 @@ keeps it with the model's provenance. A merge drops a fragment's
 the rest of the statement and says so once per fragment
 (`WARNING: ... [fragment-invalid/provenance]`).
 
-A lock or pin file whose entries were read while some could not be used (a
-directory, path, VCS or URL source, a version per marker, a `Pipfile.lock`
-version that is no exact pin; each said by `WARNING: ...
+A lock or pin file whose entries were read while Pitloom does not support
+some of them (a directory, path, VCS or URL source, a version per marker, a
+`Pipfile.lock` version that is no exact pin; each said by `WARNING: ...
 [lock-entry-unsupported]`) records one outcome per package on the main
 package, `Outcome: partial`, `Reason: entry-unsupported`, the package in
 `Note` (see [dependencies](metadata-provenance-dependencies.md)):

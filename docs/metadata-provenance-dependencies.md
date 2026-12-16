@@ -123,7 +123,7 @@ directory or an sdist do not add them: there the shared library is a file
 only, so a
 Source SBOM and the hook's Build SBOM of one directory differ here.
 
-## A lock entry that cannot be used
+## A lock entry Pitloom does not support
 
 A lock entry with no registry pin to record (a directory, path, VCS or URL
 source, a version per marker, a `Pipfile.lock` version that is no exact pin)

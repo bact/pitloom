@@ -394,7 +394,7 @@ the catalogue's closed vocabulary (26 words). That code was released
 `since` is now 0.26.0, as the released-lines snapshot
 (`tests/fixtures/message-catalogue/released-lines.tsv`, 0.25.2's lines,
 not edited) requires of a line no release printed. The two strings are
-linked by the reader (`note_unusable_entry`, then
+linked by the reader (`note_unsupported_entry`, then
 `core/lock_origin.py`), not by `CATALOGUE_TO_REASON`.
 Built: `REASON_ENTRY_UNSUPPORTED` in `core/claim/_vocab.py`, written
 by `core/lock_origin.py`; `LOCK_ENTRY_UNSUPPORTED` in

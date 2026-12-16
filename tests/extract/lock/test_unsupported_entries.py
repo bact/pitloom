@@ -3,8 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for the lock entries a reader could not use
-(:func:`pitloom.extract.lock.common.unusable_entries`): noted by package
+"""Tests for the lock entries Pitloom does not support
+(:func:`pitloom.extract.lock.common.unsupported_entries`): noted by package
 while the cascade reads a lock, kept on its
 :class:`~pitloom.core.lock_origin.LockOrigin` and written as ``partial``
 outcomes of the lock source.
@@ -24,9 +24,9 @@ import pytest
 
 from pitloom.core.lock_origin import LockOrigin, lock_outcomes
 from pitloom.extract.lock.common import (
-    note_unusable_entry,
-    unusable_entries,
-    unusable_names,
+    note_unsupported_entry,
+    unsupported_entries,
+    unsupported_names,
 )
 from pitloom.extract.project import read_project
 
@@ -43,7 +43,7 @@ def _copy(tmp_path: Path, fmt: str, name: str) -> Path:
 
 
 @pytest.mark.parametrize(
-    ("fmt", "name", "unusable"),
+    ("fmt", "name", "unsupported"),
     [
         ("uv", "flask-3.1.3", ("click",)),
         ("pylock", "pdfly-1612f426", ("pdfly",)),
@@ -52,13 +52,13 @@ def _copy(tmp_path: Path, fmt: str, name: str) -> Path:
     ],
     ids=["uv-marker", "pylock-directory", "pipfile-path", "none"],
 )
-def test_the_cascade_keeps_the_unusable_entries(
-    tmp_path: Path, fmt: str, name: str, unusable: tuple[str, ...]
+def test_the_cascade_keeps_the_unsupported_entries(
+    tmp_path: Path, fmt: str, name: str, unsupported: tuple[str, ...]
 ) -> None:
     metadata = read_project(_copy(tmp_path, fmt, name))[0]
     origin = metadata.locked_dependencies_origin
-    assert origin is not None and origin.unusable == unusable
-    assert [o.note for o in metadata.lock_source_outcomes()] == list(unusable)
+    assert origin is not None and origin.unsupported == unsupported
+    assert [o.note for o in metadata.lock_source_outcomes()] == list(unsupported)
 
 
 def _pipfile(tmp_path: Path, default: dict[str, object]) -> Path:
@@ -70,14 +70,14 @@ def _pipfile(tmp_path: Path, default: dict[str, object]) -> Path:
     return root
 
 
-def test_a_version_that_is_no_exact_pin_is_unusable(tmp_path: Path) -> None:
+def test_a_version_that_is_no_exact_pin_is_unsupported(tmp_path: Path) -> None:
     root = _pipfile(
         tmp_path, {"idna": {"version": ">=3"}, "six": {"version": "==1.16.0"}}
     )
     metadata = read_project(root)[0]
     assert metadata.locked_dependencies == ["six==1.16.0"]
     assert metadata.locked_dependencies_origin == LockOrigin(
-        "Pipfile.lock", "resolved_lockfile", unusable=("idna",)
+        "Pipfile.lock", "resolved_lockfile", unsupported=("idna",)
     )
 
 
@@ -108,7 +108,7 @@ def test_a_pin_file_refused_whole_gives_no_partial(tmp_path: Path) -> None:
     assert metadata.lock_source_outcomes() == ()
 
 
-def test_a_poetry_lock_read_first_keeps_its_unusable_entries(tmp_path: Path) -> None:
+def test_a_poetry_lock_read_first_keeps_its_unsupported_entries(tmp_path: Path) -> None:
     root = tmp_path / "proj"
     root.mkdir()
     (root / "pyproject.toml").write_bytes(
@@ -122,25 +122,25 @@ def test_a_poetry_lock_read_first_keeps_its_unusable_entries(tmp_path: Path) -> 
     )
     metadata = read_project(root)[0]
     assert metadata.locked_dependencies_origin == LockOrigin(
-        "poetry.lock", "resolved_lockfile", unusable=("local",)
+        "poetry.lock", "resolved_lockfile", unsupported=("local",)
     )
 
 
 def test_names_are_noted_only_while_a_list_is_open() -> None:
-    note_unusable_entry("outside")
-    with unusable_entries() as found:
-        note_unusable_entry("Foo_Bar")
-        note_unusable_entry("foo-bar")
-        note_unusable_entry("Abc")
-    note_unusable_entry("after")
+    note_unsupported_entry("outside")
+    with unsupported_entries() as found:
+        note_unsupported_entry("Foo_Bar")
+        note_unsupported_entry("foo-bar")
+        note_unsupported_entry("Abc")
+    note_unsupported_entry("after")
     assert found == ["Foo_Bar", "foo-bar", "Abc"]
-    assert unusable_names(found) == ("Abc", "Foo_Bar")
+    assert unsupported_names(found) == ("Abc", "Foo_Bar")
 
 
 def test_a_new_list_each_time() -> None:
-    with unusable_entries() as first:
-        note_unusable_entry("a")
-    with unusable_entries() as second:
+    with unsupported_entries() as first:
+        note_unsupported_entry("a")
+    with unsupported_entries() as second:
         pass
     assert (first, second) == (["a"], [])
 
