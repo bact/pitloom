@@ -5,7 +5,7 @@
 
 """Which lock/pin source gave a project's locked dependencies, as typed
 facts, the claim made from them (:func:`lock_claim`), the outcomes of its
-entries that could not be used (:func:`lock_outcomes`), the conflict
+entries Pitloom does not support (:func:`lock_outcomes`), the conflict
 records of its packages pinned at several versions (:func:`lock_conflicts`,
 held, not written) and the two texts:
 the provenance entry (:func:`lock_provenance`, the claim form) and the
@@ -55,7 +55,7 @@ class LockOrigin(NamedTuple):
             ``"pinned_requirements"``).
         supersedes: The lower-priority source whose result this one
             replaced, ``None`` when there was none.
-        unusable: The packages of its entries that could not be used (a
+        unsupported: The packages of its entries Pitloom does not support (a
             directory, path or VCS source, a version per marker), sorted,
             each once; empty when every entry was used.
         several_versions: Its packages pinned at several releases (no pin
@@ -65,7 +65,7 @@ class LockOrigin(NamedTuple):
     source: str
     method: str
     supersedes: str | None = None
-    unusable: tuple[str, ...] = ()
+    unsupported: tuple[str, ...] = ()
     several_versions: tuple[SeveralVersions, ...] = ()
 
 
@@ -109,9 +109,9 @@ def lock_provenance(origin: LockOrigin) -> ClaimEntry:
 
 
 def lock_outcomes(origin: LockOrigin) -> tuple[cm.SourceOutcome, ...]:
-    """The outcome of *origin*'s source for each entry it could not use:
-    ``partial``, reason ``entry-unusable``, the package in ``Note``; none
-    when every entry was used.
+    """The outcome of *origin*'s source for each entry Pitloom does not
+    support: ``partial``, reason ``entry-unsupported``, the package in
+    ``Note``; none when every entry was used.
 
     Raises:
         pitloom.core.internal_error.InternalError: As :func:`_lock_source`.
@@ -121,10 +121,10 @@ def lock_outcomes(origin: LockOrigin) -> tuple[cm.SourceOutcome, ...]:
         cm.SourceOutcome(
             source=source,
             outcome=cm.OUTCOME_PARTIAL,
-            reason=cm.REASON_ENTRY_UNUSABLE,
+            reason=cm.REASON_ENTRY_UNSUPPORTED,
             note=package,
         )
-        for package in origin.unusable
+        for package in origin.unsupported
     )
 
 

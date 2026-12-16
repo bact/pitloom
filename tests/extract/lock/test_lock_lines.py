@@ -70,8 +70,8 @@ def test_a_hostile_version_is_one_escaped_line(
     _write_pipfile(tmp_path, {"pkg": {"version": version}})
     with caplog.at_level(logging.WARNING):
         assert extract_pipfile_lock_dependencies(tmp_path) == []
-    # A version that is no specifier is malformed; a range is unusable.
-    text = _only_line(caplog, "lock-entry-malformed", "lock-entry-unusable")
+    # A version that is no specifier is malformed; a range is not supported.
+    text = _only_line(caplog, "lock-entry-malformed", "lock-entry-unsupported")
     assert has_parts(text, "FILE=Pipfile.lock", "PACKAGE=pkg")
 
 
@@ -104,7 +104,7 @@ def test_a_10_kb_version_is_cut_to_the_excerpt_length(
     with caplog.at_level(logging.WARNING):
         assert extract_pipfile_lock_dependencies(tmp_path) == []
     # An overlong number is no specifier (see parse_specifier_set).
-    text = _only_line(caplog, "lock-entry-malformed", "lock-entry-unusable")
+    text = _only_line(caplog, "lock-entry-malformed", "lock-entry-unsupported")
     assert has_parts(text, "PACKAGE=pkg", "...")
     assert len(text) < 2 * EXCERPT_CHARS + 100
 
@@ -147,7 +147,7 @@ def test_a_requirements_line_is_counted_as_pip_counts_it(
     (tmp_path / "requirements.txt").write_bytes(raw)
     with caplog.at_level(logging.WARNING):
         assert extract_pinned_requirements_dependencies(tmp_path) is None
-    text = _only_line(caplog, "lock-entry-unusable")
+    text = _only_line(caplog, "lock-entry-unsupported")
     assert has_parts(text, f"FILE=requirements.txt LINE={line}", "requests")
 
 
@@ -174,7 +174,7 @@ def test_a_direct_reference_prints_its_name_never_its_url(
     )
     with caplog.at_level(logging.WARNING):
         assert extract_pinned_requirements_dependencies(tmp_path) is None
-    text = _only_line(caplog, "lock-entry-unusable")
+    text = _only_line(caplog, "lock-entry-unsupported")
     assert has_parts(text, "LINE=1", "pkg is a direct reference")
     assert "example.com" not in text
     assert "example.com" not in repr([r.args for r in caplog.records])

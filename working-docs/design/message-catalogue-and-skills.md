@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-16
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -288,7 +288,9 @@ recommendations"; SARIF and LicenseID codes get room only, no scheme):
   never renamed, reused or removed while its condition can occur; variants
   may appear in any release; a code that can no longer occur is marked
   retired and stays; after a release a rename carries `replaces` for one
-  minor release. Tool names are reserved family names (`pitloom`,
+  minor release. Ruled 2026-12-16: the guarantee starts at release 1.0;
+  before it a rename is clean (no alias, no `replaces`) and the CHANGELOG
+  names it, with no **Breaking** mark (first use: #751). Tool names are reserved family names (`pitloom`,
   `licenseid`, `lumina`, `spdx`, `sbom`, `sarif`, `bom`); no producer prefix
   in a printed code.
 - **M. A trusted line proves its code, not its values** (decided after #390

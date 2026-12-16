@@ -13,10 +13,11 @@ avoiding. Each one says a catalogued line of
 :mod:`pitloom.messages.lock_files`, the lock named by its file name. Every
 name here is re-exported from :mod:`pitloom.extract.lock.common`.
 
-An entry skipped because it cannot be used (a source no registry pin
-states, a version per marker, a version that is not one exact version) is
-also noted, by its package, in the list :func:`unusable_entries` opens
-around one read of a lock (the cascade's): the lock's ``partial`` outcomes.
+An entry skipped because Pitloom does not support it (a source no
+registry pin states, a version per marker, a version that is not one exact
+version) is also noted, by its package, in the list
+:func:`unsupported_entries` opens around one read of a lock (the
+cascade's): the lock's ``partial`` outcomes.
 A package pinned at several versions is noted, with its pins, in the list
 :func:`several_versions_entries` opens the same way: the lock's held
 conflict records (:func:`pitloom.core.lock_origin.lock_conflicts`).
@@ -52,11 +53,11 @@ log = logging.getLogger(__name__)
 
 __all__ = [
     "note_several_versions",
-    "note_unusable_entry",
+    "note_unsupported_entry",
     "several_versions_entries",
     "several_versions_names",
-    "unusable_entries",
-    "unusable_names",
+    "unsupported_entries",
+    "unsupported_names",
     "warn_conflicting_versions",
     "warn_malformed_entry_not_table",
     "warn_missing_name",
@@ -66,27 +67,29 @@ __all__ = [
     "warn_top_level_key_wrong_type",
 ]
 
-#: The packages of the entries a read could not use, while
-#: :func:`unusable_entries` is open; ``None`` outside one.
-_UNUSABLE: ContextVar[list[str] | None] = ContextVar("unusable_lock", default=None)
+#: The packages of the entries of a read that Pitloom does not support, while
+#: :func:`unsupported_entries` is open; ``None`` outside one.
+_UNSUPPORTED: ContextVar[list[str] | None] = ContextVar(
+    "unsupported_entries", default=None
+)
 
 
 @contextmanager
-def unusable_entries() -> Generator[list[str], None, None]:
+def unsupported_entries() -> Generator[list[str], None, None]:
     """A list that collects, in the order said, the package of each lock
-    entry skipped as unusable (:func:`note_unusable_entry`) while it is
+    entry skipped as unsupported (:func:`note_unsupported_entry`) while it is
     open, in this thread; a new list each time, so a read interrupted
     before leaves nothing in the next."""
     found: list[str] = []
-    token = _UNUSABLE.set(found)
+    token = _UNSUPPORTED.set(found)
     try:
         yield found
     finally:
-        _UNUSABLE.reset(token)
+        _UNSUPPORTED.reset(token)
 
 
-def unusable_names(found: Iterable[str]) -> tuple[str, ...]:
-    """The packages of *found* (:func:`unusable_entries`), each once by its
+def unsupported_names(found: Iterable[str]) -> tuple[str, ...]:
+    """The packages of *found* (:func:`unsupported_entries`), each once by its
     PEP 503 name (the first spelling met), sorted by that name."""
     first: dict[str, str] = {}
     for name in found:
@@ -94,10 +97,10 @@ def unusable_names(found: Iterable[str]) -> tuple[str, ...]:
     return tuple(first[key] for key in sorted(first))
 
 
-def note_unusable_entry(name: str) -> None:
-    """Note the package *name* of a lock entry skipped as unusable in the
-    list :func:`unusable_entries` opened; nothing when none is open."""
-    found = _UNUSABLE.get()
+def note_unsupported_entry(name: str) -> None:
+    """Note the package *name* of a lock entry skipped as unsupported in the
+    list :func:`unsupported_entries` opened; nothing when none is open."""
+    found = _UNSUPPORTED.get()
     if found is not None:
         found.append(name)
 
@@ -113,7 +116,7 @@ _SEVERAL: ContextVar[list[SeveralVersions] | None] = ContextVar(
 def several_versions_entries() -> Generator[list[SeveralVersions], None, None]:
     """A list that collects, in the order noted, each package a lock pins
     at several versions (:func:`note_several_versions`) while it is open,
-    in this thread; a new list each time, as :func:`unusable_entries`."""
+    in this thread; a new list each time, as :func:`unsupported_entries`."""
     found: list[SeveralVersions] = []
     token = _SEVERAL.set(found)
     try:
@@ -180,9 +183,9 @@ def warn_non_registry_source(
     was found). Shared by every extractor that has a non-registry-source
     concept (`poetry.py`, `pylock.py`, `uv.py`, `pdm.py`, `pipfile.py`)
     so the wording stays identical across formats. The entry is noted as
-    unusable (:func:`note_unusable_entry`).
+    unsupported (:func:`note_unsupported_entry`).
     """
-    note_unusable_entry(name)
+    note_unsupported_entry(name)
     say_lock_entry(
         log,
         SOURCE_LINE,

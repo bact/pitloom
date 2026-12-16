@@ -280,7 +280,7 @@ def test_non_registry_sourced_dependency_excluded(
             result = extract_pipfile_lock_dependencies(tmp_path)
 
         assert result == ["requests==2.31.0"]
-        said(caplog, "lock-entry-unusable", "FILE=Pipfile.lock", "PACKAGE=local-dep")
+        said(caplog, "lock-entry-unsupported", "FILE=Pipfile.lock", "PACKAGE=local-dep")
 
 
 def test_editable_false_not_treated_as_non_registry_source() -> None:
@@ -363,7 +363,7 @@ def test_prefix_match_specifier_skipped_and_warns(
         assert result == ["requests==2.31.0"]
         said(
             caplog,
-            "lock-entry-unusable",
+            "lock-entry-unsupported",
             "PACKAGE=wildcard",
             "==2.31.*",
             "not one exact",
@@ -414,7 +414,7 @@ def test_non_exact_pin_skipped_and_warns(
         assert result == ["requests==2.31.0"]
         said(
             caplog,
-            "lock-entry-unusable",
+            "lock-entry-unsupported",
             "PACKAGE=ranged",
             f"{version}",
             "not one exact",

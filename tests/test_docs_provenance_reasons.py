@@ -47,7 +47,7 @@ WRITTEN: frozenset[str] = frozenset(
         "over-hub-fetch-limit",  # a Hub file or lookup over a cap
         "access-denied",  # Hub or authors-file HTTP 401 or 403
         "address-refused",  # a Hub download address refused
-        "entry-unusable",  # a lock entry that cannot be used
+        "entry-unsupported",  # a lock entry Pitloom does not support
         "file-unreadable",  # the system refused the read
         "dir-unlistable",  # the system refused the listing
         "download-network-failed",  # a Hub or authors-file request failed

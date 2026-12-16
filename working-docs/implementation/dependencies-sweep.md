@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-16
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -67,7 +67,7 @@ document id that changed) or a changed relationship is unexplained.
 | `version-unknown-gone` | `software_packageVersion: "unknown"` absent on the head |
 | `version-claim-added` | a head `version` claim where the base had no entry: an exact pin, a version of a lock-only package; classed by its kind only |
 | `entry-added` | another head entry the base has none of (at `minimal`, a Core Metadata `dependencies` claim) |
-| `outcome-added` | a head `partial` source outcome, reason `entry-unusable` |
+| `outcome-added` | a head `partial` source outcome, reason `entry-unsupported` (`entry-unusable` until 2026-12-16) |
 | `comment-short-form` | a base comment entry whose head claims (in the head's `annotation-full` run) are all transparent, so not on the comment line |
 | `conflict-source-claim-form` | conflict candidates that differ only in `source`, the head's a claim string |
 

@@ -22,7 +22,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | --- | --- | --- | --- |
 | [`lock-entry-conflict`](#lock-entry-conflict) | WARNING | One lock file states one package at several versions; or (no FILE= on the line) the locked dependencies a document is assembled from do, as when two lock formats are layered by hand. Often legitimate: pylock.toml may hold one entry per marker, uv.lock one per Python version, and Pitloom evaluates no marker. Two spellings of one version (1.0 and 1.0.0) are one version and say nothing. | 0.25.0 |
 | [`lock-entry-malformed`](#lock-entry-malformed) | WARNING | One entry of a lock file, one dependency reference in it or one line of requirements.txt has the wrong shape (no name, no version, a key of the wrong type, a marker that does not parse, a line that is not PEP 508), or names what the lock does not hold (a package missing from its table, an extra the package does not have). Most often a stale or hand-edited lock. | 0.25.0 |
-| [`lock-entry-unusable`](#lock-entry-unusable) | WARNING | A well-formed lock entry or requirements.txt line has no exact registry version to record: a VCS, path, URL or editable source, a range, a version per marker (Pitloom evaluates no marker), or a pip option. A requirements.txt is read as a lock only when every line is one exact pin. | 0.25.0 |
+| [`lock-entry-unsupported`](#lock-entry-unsupported) | WARNING | A well-formed lock entry or requirements.txt line has no exact registry version to record: a VCS, path, URL or editable source, a range, a version per marker (Pitloom evaluates no marker), or a pip option. A requirements.txt is read as a lock only when every line is one exact pin. | 0.26.0 |
 | [`lock-file-conflict`](#lock-file-conflict) | WARNING | Two lock files hold the project's resolved dependencies: a poetry.lock read with pyproject.toml, and a lock earlier in the fixed order (pylock.toml, uv.lock, poetry.lock, pdm.lock, Pipfile.lock, then a requirements.txt that pins every line) found after it. Two locks where the first one tried applies say nothing. | 0.25.0 |
 | [`lock-file-malformed`](#lock-file-malformed) | WARNING | A lock file was read and decoded, but does not parse, or lacks the shape its format has at the top level or in the project's own entry: a key missing, or of the wrong type. Most often a hand edit, a merge of two versions, or a lock written by a tool's version Pitloom does not know. | 0.25.0 |
 | [`lock-file-unusable`](#lock-file-unusable) | WARNING | A well-formed uv.lock holds no entry Pitloom can tell is this project's own: no editable or virtual entry, or a workspace's entries of which none has the project's name, or several and no name to choose by. Taking another member's entry would credit its dependencies to this project. | 0.25.0 |
@@ -106,7 +106,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: FILE=<file> PACKAGE=<package>: marker <lock-value> does not parse: <failure>; kept, its marker read as true [lock-entry-malformed]
   ```
 
-### `lock-entry-unusable`
+### `lock-entry-unsupported`
 
 - **Level**: WARNING.
 - **Means**: A well-formed lock entry or requirements.txt line has no exact
@@ -130,12 +130,12 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Lines**:
 
   ```text
-  WARNING: FILE=<file> LINE=<line>: pip option <lock-value>, not a pin; no pins read from it [lock-entry-unusable]
-  WARNING: FILE=<file> LINE=<line>: <package> is a direct reference, not a pin; no pins read from it [lock-entry-unusable]
-  WARNING: FILE=<file> LINE=<line>: <package> is not one exact version; no pins read from it [lock-entry-unusable]
-  WARNING: FILE=<file> PACKAGE=<package>: a <source-kind> source, not a registry version; skipped [lock-entry-unusable]
-  WARNING: FILE=<file> PACKAGE=<package>: its reference states a version per marker; skipped [lock-entry-unusable]
-  WARNING: FILE=<file> PACKAGE=<package>: version <lock-value> is not one exact version; skipped [lock-entry-unusable]
+  WARNING: FILE=<file> LINE=<line>: pip option <lock-value>, not a pin; no pins read from it [lock-entry-unsupported]
+  WARNING: FILE=<file> LINE=<line>: <package> is a direct reference, not a pin; no pins read from it [lock-entry-unsupported]
+  WARNING: FILE=<file> LINE=<line>: <package> is not one exact version; no pins read from it [lock-entry-unsupported]
+  WARNING: FILE=<file> PACKAGE=<package>: a <source-kind> source, not a registry version; skipped [lock-entry-unsupported]
+  WARNING: FILE=<file> PACKAGE=<package>: its reference states a version per marker; skipped [lock-entry-unsupported]
+  WARNING: FILE=<file> PACKAGE=<package>: version <lock-value> is not one exact version; skipped [lock-entry-unsupported]
   ```
 
 ### `lock-file-conflict`

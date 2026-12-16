@@ -152,7 +152,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "lock-files": (
             "lock-entry-conflict",
             "lock-entry-malformed",
-            "lock-entry-unusable",
+            "lock-entry-unsupported",
             "lock-file-conflict",
             "lock-file-malformed",
             "lock-file-unusable",

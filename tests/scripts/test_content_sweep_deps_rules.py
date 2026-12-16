@@ -155,7 +155,7 @@ _DEP_CLAIM = {**_DEP, "asserter": "originator", "basis": "declared"}
         ({}, _claim("dependency", _DEP_CLAIM), ["entry-added"]),
         (
             {},
-            {"statement": {("source_outcome", ""): ["partial entry-unusable"]}},
+            {"statement": {("source_outcome", ""): ["partial entry-unsupported"]}},
             ["outcome-added"],
         ),
         ({}, {"statement": {("source_outcome", ""): ["failed"]}}, ["UNEXPLAINED"]),
@@ -246,7 +246,7 @@ def test_a_package_on_one_side_only(mods: dict[str, ModuleType]) -> None:
 
 
 def test_the_comment_lines_and_an_outcome_line(mods: dict[str, ModuleType]) -> None:
-    lines = {("other", ""): ["Source outcome/1: x | partial entry-unusable", "z"]}
+    lines = {("other", ""): ["Source outcome/1: x | partial entry-unsupported", "z"]}
     base = {"comment": {("other", ""): ["z"]}}
     assert _classes(mods, base, {"comment": lines}) == ["outcome-added"]
 
