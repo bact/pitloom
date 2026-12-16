@@ -339,9 +339,8 @@ def _views(text: str) -> None:
 _FIRST = 1 << 10
 _LAST = 1 << 20
 #: The (shape, view index) pairs whose scan is in C and stays under the
-#: floor even at 1 MiB, the last of them on a fast runner only (about 13 ms
-#: on a slow one): their check is then only that the 16 MiB run takes under
-#: 320 ms; every other pair must be timed (tests/_linear_time.py).
+#: floor even at 1 MiB: their check is then only that the 16 MiB run takes
+#: under 320 ms; every other pair must be timed (tests/_linear_time.py).
 _UNDER_THE_FLOOR = frozenset(
     {
         ("late-scheme", 0),
@@ -350,7 +349,21 @@ _UNDER_THE_FLOOR = frozenset(
         ("requirement-bracket", 1),
         ("requirement-bracket", 2),
         ("requirement-extras", 2),
+    }
+)
+#: The pairs within about three times the floor at 1 MiB on a slow machine
+#: (5 to 13 ms; the next is 17 ms), so under it on a fast runner only:
+#: timed where the run is slow enough, checked as the pairs above where it
+#: is not.
+_NEAR_THE_FLOOR = frozenset(
+    {
+        ("requirement", 1),
         ("requirement-extras", 1),
+        ("tabs", 0),
+        ("late-at", 0),
+        ("ats", 0),
+        ("scp-value", 0),
+        ("openai", 0),
     }
 )
 
@@ -361,7 +374,7 @@ def test_each_view_is_linear(name: str) -> None:
     never 256 (a quadratic scan), the short text sized by the clock from
     1 KiB up (tests/_linear_time.py)."""
     for index, view in enumerate(_VIEWS):
-        floor_ok = (name, index) in _UNDER_THE_FLOOR
+        floor_ok = (name, index) in _UNDER_THE_FLOOR | _NEAR_THE_FLOOR
         assert_linear_time(view, _SHAPES[name], _LAST, first=_FIRST, floor_ok=floor_ok)
 
 
