@@ -199,9 +199,10 @@ def test_a_model_readers_raise_reaches_a_user_only_through_the_scan(
 ) -> None:
     """Why a raise in ``extract/ai_model/`` (its dispatch aside) is detail,
     out of scope: only the scanner calls the dispatch, ``read_ai_model``, and
-    only the dispatch's registry names a reader, so what a reader raises is
-    the ``<error>`` of the scanner's ``model-unreadable`` line (or turned
-    into ``library-missing``)."""
+    only the dispatch's registry (``_reader_registry.py``, which only the
+    dispatch imports) names a reader, so what a reader raises is the
+    ``<error>`` of the scanner's ``model-unreadable`` line (or turned into
+    ``library-missing``)."""
     assert _calls_of("read_ai_model") == {"extract/scanner.py"}
     readers = {
         f"read_{name}"
@@ -220,13 +221,13 @@ def test_a_model_readers_raise_reaches_a_user_only_through_the_scan(
     }
     root = REPO_ROOT / "src" / "pitloom"
     for path in sorted(root.rglob("*.py")):
-        names = {
-            n.id
-            for n in ast.walk(ast.parse(path.read_bytes()))
-            if isinstance(n, ast.Name)
-        }
+        tree = ast.parse(path.read_bytes())
+        names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+        imported = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
         rel = path.relative_to(root).as_posix()
         if names & readers:
+            assert rel == "extract/ai_model/_reader_registry.py", rel
+        if "pitloom.extract.ai_model._reader_registry" in imported:
             assert rel == "extract/ai_model/reader.py", rel
     mi = load()
     sites = [r for r in records if r["file"].startswith(mi.READER_PACKAGE)]

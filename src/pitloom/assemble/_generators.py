@@ -13,6 +13,8 @@ See also:
   generator.
 - :mod:`pitloom.assemble._generators_pypi` for an sdist named by a PyPI URL,
   which it delegates to and which reads the download here.
+- :mod:`pitloom.assemble._generators_project_options` for the options it
+  settles before it resolves its config.
 """
 
 from __future__ import annotations
@@ -26,6 +28,9 @@ from pitloom._sbom_io import (
     refuse_empty_output,
     refuse_empty_path,
     write_sbom_output,
+)
+from pitloom.assemble._generators_project_options import (
+    warn_if_metadata_without_config,
 )
 from pitloom.assemble._generators_pypi import generate_pypi_sbom
 from pitloom.assemble._generators_shared import _sync_registry, archive_project_dir
@@ -73,27 +78,6 @@ from pitloom.id_registry import (
 from pitloom.logging_config import configure_logging
 from pitloom.messages.config import require_path_argument
 from pitloom.messages.targets import refuse_empty_input
-
-
-def _warn_if_metadata_without_config(
-    project_metadata: ProjectMetadata | None,
-    pitloom_config: PitloomConfig | None,
-    target_path: Path,
-) -> None:
-    """Warn when *project_metadata* is pre-supplied without *pitloom_config*
-    -- the metadata is re-read from *target_path* and the supplied value
-    discarded, so silently doing so would violate "no silent deviations".
-
-    *pitloom_config* alone is supported: it replaces the target's own
-    ``[tool.pitloom]`` (an explicit ``--config``).
-    """
-    if project_metadata is None or pitloom_config is not None:
-        return
-    warn_no_effect(
-        target_path,
-        ["project_metadata"],
-        "without pitloom_config (the project's metadata is read again from it)",
-    )
 
 
 @checked_bools
@@ -292,7 +276,7 @@ def generate_project_sbom(
         )
 
     if project_metadata is None or pitloom_config is None:
-        _warn_if_metadata_without_config(project_metadata, pitloom_config, target_path)
+        warn_if_metadata_without_config(project_metadata, pitloom_config, target_path)
         project_metadata, pitloom_config, _ = resolve_project_with_lockfile(
             target_path, use_lockfile, pitloom_config
         )
