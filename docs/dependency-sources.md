@@ -195,8 +195,9 @@ one file; Pitloom doesn't evaluate environment markers to pick one, so
 such a dependency is simply omitted from the additional (transitive)
 list rather than added with a possibly-wrong version. Check stderr for a
 `WARNING:` naming the skipped package (`lock-entry-conflict`, or
-`lock-entry-malformed` or `lock-entry-unsupported` for an entry that cannot be
-read) if a dependency you expected is missing; see [What Pitloom says about
+`lock-entry-malformed` for an entry that cannot be read, or
+`lock-entry-unsupported` for one Pitloom does not support) if a dependency
+you expected is missing; see [What Pitloom says about
 a lock file or a requirement](#what-pitloom-says-about-a-lock-file-or-a-requirement).
 
 ## Version comparison: PEP 440, not SemVer

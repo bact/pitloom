@@ -122,15 +122,21 @@ hyphens, `[a-z][a-z0-9]*(-[a-z0-9]+)*`, and a code has at most 40 characters.
 
 ## What a code guarantees
 
-A code is stable from the release that first prints it (its "Since" below):
+Pitloom is in alpha. Until release 1.0 a code may be renamed; the
+[changelog](https://github.com/bact/pitloom/blob/main/CHANGELOG.md) names
+each rename, and the catalogue keeps no alias for the old code. From 1.0 a
+code is stable from the release that first prints it (its "Since" below):
 
 - It is never renamed, reused for another condition or removed while its
-  condition can occur. Its wording may change: match the code, not the words.
-- New variants may appear in any release.
+  condition can occur.
 - A code whose condition can no longer occur is marked retired and stays in
   the catalogue.
-- Should a released code be renamed, the catalogue names the code it replaces
-  for one minor release.
+
+In every release:
+
+- A code is never reused for another condition.
+- Its wording may change: match the code, not the words.
+- New variants may appear.
 
 Trusting a code:
 

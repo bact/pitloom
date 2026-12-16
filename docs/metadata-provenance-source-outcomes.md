@@ -134,7 +134,7 @@ by `loom model FILE`, is named by its file name alone, in its claims and
 in its source outcome.
 
 `Outcome` is `refused` (Pitloom chose not to read the file), `partial` (it
-read the source and left out or cut a part, or could not use an entry) or
+read the source and left out or cut a part, or does not support an entry) or
 `failed` (it tried and could not).
 
 The Hugging Face Hub route records a source that gave nothing the same way,
