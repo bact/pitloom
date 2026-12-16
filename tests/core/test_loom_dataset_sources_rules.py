@@ -36,6 +36,7 @@ from pitloom.extract.dataset.croissant import CROISSANT_MAX_NESTING, read_croiss
 from pitloom.messages import code_of
 from tests._spdx3_validate import assert_spdx3_valid
 from tests._symlink import CAN_SYMLINK
+from tests._yaml_limits import HUGE_BASE_60, YAML_LOADS_HUGE_BASE_60
 from tests.core._loom_dataset_sources_shared import (
     EXPRESSION,
     Graph,
@@ -272,7 +273,10 @@ def test_a_long_creator_name_is_cut(
         ("last_updated: 2024-02-30\n", []),
         ("version: " + "1" * 5000 + "\n", []),
         ("version: 0x" + "f" * 5000 + "\n", [(EXPRESSION, "MIT")]),
-        ("version: " + ":".join(["1"] * 3000) + "\n", [(EXPRESSION, "MIT")]),
+        (
+            f"version: {HUGE_BASE_60}\n",
+            [(EXPRESSION, "MIT")] if YAML_LOADS_HUGE_BASE_60 else [],
+        ),
         ("version: 1:1:1\n", [(EXPRESSION, "MIT")]),
         ("x: " + "[" * 5000 + "]" * 5000 + "\n", []),
         ("x: " + "{a: " * 3000 + "1" + "}" * 3000 + "\n", []),
