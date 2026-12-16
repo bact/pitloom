@@ -14,8 +14,9 @@ See also: :mod:`pitloom.extract.remote.huggingface` (public facade),
 :mod:`pitloom.extract.remote.huggingface_fetch` (Hugging Face Hub I/O and license
 resolution), :mod:`pitloom.extract.remote.huggingface_hub_info` (the owner,
 parameter count and revision the Hub states),
-:mod:`pitloom.extract.remote._hub_claims` (the typed claim behind each entry)
-and :mod:`pitloom.extract.remote._hub_domain_tags` (the task names).
+:mod:`pitloom.extract.remote._hub_claims` (the typed claim behind each entry),
+:mod:`pitloom.extract.remote._hub_domain_tags` (the task names) and
+:mod:`pitloom.extract.remote._hub_config_fields` (the config files' fields).
 """
 
 from __future__ import annotations
@@ -29,15 +30,12 @@ from pitloom.core.ai_metadata import model_cap
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
 from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
-from pitloom.core.model_keys import DATASET_KEY, HYPERPARAMETER_PREFIX
+from pitloom.core.model_keys import DATASET_KEY
 from pitloom.extract.dataset.values import stated_texts
 from pitloom.extract.remote._card_description import card_paragraph
 from pitloom.extract.remote._hub_claims import (
-    CONFIG_FILE,
-    GENERATION_CONFIG_FILE,
     HubRepo,
     card_claim,
-    file_claim,
     hub_entry,
     name_claim,
     tag_claim,
@@ -48,31 +46,6 @@ from pitloom.extract.remote._hub_part_claims import (
     extra_data_claims,
     extra_lists_claims,
     table_entry,
-)
-
-# config.json keys that map directly to SPDX AI hyperparameters
-_HYPER_KEYS: tuple[str, ...] = (
-    "vocab_size",
-    "hidden_size",
-    "num_hidden_layers",
-    "num_attention_heads",
-    "num_key_value_heads",
-    "head_dim",
-    "intermediate_size",
-    "max_position_embeddings",
-    "torch_dtype",
-    "rope_theta",
-    "sliding_window",
-    "seq_length",
-)
-
-# generation_config.json keys included as hyperparameters
-_GEN_HYPER_KEYS: tuple[str, ...] = (
-    "temperature",
-    "top_p",
-    "top_k",
-    "repetition_penalty",
-    "max_new_tokens",
 )
 
 # Sentinel used by some tokenizers for "unlimited" context length
@@ -121,56 +94,6 @@ def _extract_description(
         )
     )
     return found.text
-
-
-def _parse_config_data(
-    hf_data: dict[str, Any],
-    provenance: dict[str, str],
-    repo: HubRepo,
-) -> tuple[str | None, str | None, dict[str, Any]]:
-    """Extract model type, architecture, and hyperparameters from the config
-    files of *repo*."""
-    config: dict[str, Any] | None = hf_data.get("config")
-    generation_config: dict[str, Any] | None = hf_data.get("generation_config")
-
-    type_of_model: str | None = None
-    architecture: str | None = None
-    if config:
-        model_type = config.get("model_type")
-        if model_type:
-            type_of_model = str(model_type)
-            provenance["type_of_model"] = hub_entry(
-                file_claim("type_of_model", CONFIG_FILE, "#/model_type", repo)
-            )
-        architectures = config.get("architectures")
-        if isinstance(architectures, list) and architectures:
-            architecture = str(architectures[0])
-            provenance["architecture"] = hub_entry(
-                file_claim("architecture", CONFIG_FILE, "#/architectures/0", repo)
-            )
-
-    hyperparameters: dict[str, Any] = {}
-    # Where each hyperparameter was read: its file and its key there.
-    read_at: dict[str, tuple[str, str]] = {}
-    if config:
-        for key in _HYPER_KEYS:
-            val = config.get(key)
-            if val is not None:
-                hyperparameters[key] = val
-                read_at[key] = (CONFIG_FILE, key)
-    if generation_config:
-        for key in _GEN_HYPER_KEYS:
-            val = generation_config.get(key)
-            if val is not None:
-                hyperparameters[f"generation.{key}"] = val
-                read_at[f"generation.{key}"] = (GENERATION_CONFIG_FILE, key)
-    # One entry per hyperparameter, in sorted order: the files' own key order
-    # must not change the output bytes.
-    for name in sorted(read_at):
-        file, key = read_at[name]
-        field = f"{HYPERPARAMETER_PREFIX}.{name}"
-        provenance[field] = hub_entry(file_claim(field, file, f"#/{key}", repo))
-    return type_of_model, architecture, hyperparameters
 
 
 def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:

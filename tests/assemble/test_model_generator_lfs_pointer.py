@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble import _model_generator, enrich_model, generate_model_sbom
+from pitloom.assemble import _model_local, enrich_model, generate_model_sbom
 from pitloom.core import lfs_pointer
 from pitloom.id_registry import IdRegistry
 from pitloom.messages import code_of
@@ -42,7 +42,7 @@ def test_a_pointer_is_refused_and_never_hashed(
         raise AssertionError("hashed a refused pointer")
 
     for reader in ("file_digests", "sha256_digest"):
-        monkeypatch.setattr(_model_generator, reader, hashed)
+        monkeypatch.setattr(_model_local, reader, hashed)
     with pytest.raises(ValueError, match="Git LFS"):
         api(path, id_registry=registry)
 

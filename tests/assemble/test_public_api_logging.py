@@ -126,7 +126,7 @@ def test_enrich_model_configures_logging(
 ) -> None:
     calls = []
     monkeypatch.setattr(
-        "pitloom.assemble._model_generator.configure_logging",
+        "pitloom.assemble._model_enrich.configure_logging",
         lambda: calls.append(True),
     )
     with pytest.raises(FileNotFoundError):
@@ -186,7 +186,7 @@ def test_project_document_id_configures_logging(
 ) -> None:
     calls = []
     monkeypatch.setattr(
-        "pitloom.assemble._model_generator.configure_logging",
+        "pitloom.assemble._model_enrich.configure_logging",
         lambda: calls.append(True),
     )
     with pytest.raises(FileNotFoundError):

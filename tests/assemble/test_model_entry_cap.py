@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from pitloom import __main__
-from pitloom.assemble import _model_generator
+from pitloom.assemble import _model_local
 from pitloom.assemble._model_generator import enrich_model, generate_model_sbom
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.project import ProjectFile
@@ -74,7 +74,7 @@ def test_a_model_file_is_capped_like_a_scan_with_one_warning(
     assert kept(scanned) == expected
     caplog.clear()
 
-    local = _model_generator._read_local_model(path)
+    local = _model_local.read_local_model(path)
     assert kept(local) == expected
     assert local.provenance == scanned.provenance
     (local_message,) = logged_warnings(caplog)
