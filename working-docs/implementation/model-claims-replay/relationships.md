@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-15
-Last-Modified: 2026-12-15
+Last-Modified: 2026-12-16
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -8,8 +8,9 @@ SPDX-License-Identifier: CC0-1.0
 
 # Model claims replay: provenance of a relationship on `main`
 
-See also: [model-claims-replay.md](model-claims-replay.md) (the decision
-log this page was split from, for size).
+See also: [README.md](README.md) (the decision log this page was split
+from, for size), [mapping.md](mapping.md) (the kit's finding, ruling
+R4).
 
 Asked for the later slices (lineage, datasets, variants, kit): how does
 `main` state the provenance of a relationship, such as the
@@ -72,9 +73,13 @@ Asserter: originator | Basis: declared; download_url: ...`; the
 
 What follows for the later slices:
 
-- A kit finding about a base model is a second claim of the field
-  `base_model` on the model's package (`claims_entry(*claims)` holds
-  several claims of one field), not an entry on the Relationship.
+- A kit finding about a base model is a claim on the model's package,
+  not an entry on the Relationship, and not a second claim of the
+  field `base_model`: by the owner's ruling R4 (2026-12-16) it has a
+  field key of its own, and a difference from the card is a
+  `conflict/1` record ([mapping.md](mapping.md#the-kits-finding-and-the-model-card-r4)).
+  The first form of this page said "a second claim of `base_model`
+  (`claims_entry(*claims)`)"; reversed.
 - A dataset role taken from a base model's relation (`relation-implied`)
   needs a field on an element. A dataset package can be shared by two
   relationships of different types (`core/dataset_merge.py` keeps
