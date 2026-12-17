@@ -16,7 +16,7 @@ with no reader, model directories, the grouping of one folder's files),
 [slice-4.md](slice-4.md) (slice 4: the files beside a model),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:
-[source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-provisional-2026-12-15),
+[source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-final-2026-12-17),
 [method-model-techniques.md](../../design/provenance-taxonomy/method-model-techniques.md),
 [reason.md](../../design/provenance-taxonomy/reason-model-provenance.md).
 
@@ -163,11 +163,13 @@ owner, below.
 
 ## Slice 2: the vocabulary
 
-Seven words, registered and documented, with no writer yet. Each is in
-`PROVISIONAL` (`core/claim/_vocab.py`) and in `_PINNED_PROVISIONAL`
-(`tests/core/claim/test_vocab.py`); the generated term pages mark each
-`provisional`. For each word the existing words were read first
-(definition and uses); none says the same.
+Seven words, registered and documented, with no writer when the slice
+landed. Each was put in `PROVISIONAL` (`core/claim/_vocab.py`) and in
+`_PINNED_PROVISIONAL` (`tests/core/claim/test_vocab.py`), and the
+generated term pages mark such a word `provisional`; four are final
+since 2026-12-17 ([below](#open-for-the-owner)). For each word the
+existing words were read first (definition and uses); none says the
+same.
 
 | Word | Vocabulary | Definition | Existing words considered, and why not | Alternative not taken |
 | --- | --- | --- | --- | --- |
@@ -333,14 +335,10 @@ Split before adding, along the seam named.
 
 ## Open for the owner
 
-- Whether the seven words leave `PROVISIONAL`. The owner named
-  `no-reader` and `weights-undecoded` on 2026-12-16 and decided
-  `companion-file` on 2026-12-15; all seven are still listed. Since
-  slice 3 `no-reader` and `same-folder-grouping` have a writer
-  ([slice-3.md](slice-3.md#awaiting-the-owner)), since slice 4
-  `companion-file` has one; the other four have
-  none, and the four technique names are not ruled. One line each to
-  lift.
+- Whether the three techniques `relation-implied`, `weight-comparison`
+  and `architecture-comparison` leave `PROVISIONAL`: none has a
+  writer, and no name is ruled. One line each to lift. (`companion-file`
+  has had a writer since slice 4.)
 - Whether the check should hold `no-reader` to `failed` and
   `weights-undecoded` to `partial`. `main`'s rule gives `refused` and
   `failed` one list; this slice added no restriction.
@@ -380,6 +378,11 @@ Accepted by the owner on 2026-12-16, as the log proposed them:
 
 Ruled by the owner on 2026-12-17:
 
+- four words leave `PROVISIONAL` and are final under their names:
+  the kind `companion-file`, the reasons `no-reader` and
+  `weights-undecoded`, the technique `same-folder-grouping`. Their
+  rows are in the user tables; the other three techniques stay
+  provisional;
 - the field key of the kit's finding is `base_model_match`
   ([mapping.md](mapping.md#the-kits-finding-and-the-model-card-r4));
 - a count not made for `weights-undecoded`, or for a part that is

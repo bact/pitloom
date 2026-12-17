@@ -41,11 +41,9 @@ from pitloom.core.claim._vocab_outcome import (
     OUTCOMES,
     REASON_ACCESS_DENIED,
     REASON_ENTRY_UNSUPPORTED,
-    REASON_NO_READER,
     REASON_OUTSIDE_PROJECT,
     REASON_READER_NOT_RUN,
     REASON_TOOL_MISSING,
-    REASON_WEIGHTS_UNDECODED,
     REASONS,
 )
 
@@ -135,7 +133,7 @@ KIND_ARTIFACT_NAME: Final = "artifact-name"
 KIND_POINTER: Final = "pointer"
 KIND_CARD: Final = "card"
 KIND_REPOSITORY: Final = "repository"
-#: Provisional: a file beside the artefact on disk, not part of it, in a
+#: A file beside the artefact on disk, not part of it, in a
 #: folder with no address. A member of a directory-format model is
 #: ``artifact-content``; inside a wheel or sdist the kind is
 #: ``package-file``; in a checkout Pitloom fetched in this run from a Git
@@ -297,8 +295,9 @@ STAND_IN_TECHNIQUES: Final[tuple[StandInTechnique, ...]] = (
 TECHNIQUE_LICENSE_NAME: Final = "license-name"
 #: The technique, class ``matched``, of a licence text matched to an id.
 TECHNIQUE_LICENSE_TEXT: Final = "license-text"
-#: Provisional techniques of model provenance, ``synthesized`` then
-#: ``matched``; their registry entries say what each does.
+#: Techniques of model provenance, ``synthesized`` then ``matched``;
+#: their registry entries say what each does. Provisional, but for
+#: ``same-folder-grouping``.
 TECHNIQUE_RELATION_IMPLIED: Final = "relation-implied"
 TECHNIQUE_SAME_FOLDER_GROUPING: Final = "same-folder-grouping"
 TECHNIQUE_WEIGHT_COMPARISON: Final = "weight-comparison"
@@ -343,11 +342,7 @@ PROVISIONAL: Final[frozenset[str]] = frozenset(
         REASON_OUTSIDE_PROJECT,
         REASON_TOOL_MISSING,
         REASON_ACCESS_DENIED,
-        KIND_COMPANION_FILE,
-        REASON_WEIGHTS_UNDECODED,
-        REASON_NO_READER,
         TECHNIQUE_RELATION_IMPLIED,
-        TECHNIQUE_SAME_FOLDER_GROUPING,
         TECHNIQUE_WEIGHT_COMPARISON,
         TECHNIQUE_ARCHITECTURE_COMPARISON,
     }

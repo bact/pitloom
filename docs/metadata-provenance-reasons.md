@@ -14,7 +14,7 @@ SPDX-License-Identifier: CC0-1.0
 paired with the
 [run-record](metadata-provenance-run-record.md#the-run-record) setting that
 caused it, where there is one.
-The table lists the reasons this version can write, plus one it registers
+The table lists the reasons this version can write, plus two it registers
 but does not write, marked so:
 
 | `Reason` | Setting | Meaning |
@@ -26,6 +26,7 @@ but does not write, marked so:
 | `over-reader-field-limit` | `reader_field_limit` | A built-in limit of a model reader on one field or part of the file: a [source outcome](metadata-provenance-source-outcomes.md) `partial`, and the reason of a parameter count not summed. |
 | `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed (`source-malformed` also: a config or tokenizer file beside a model that is no JSON object): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
 | `no-reader` | -- | A model file or model directory in a format Pitloom recognises and has no reader for ([the formats](ai-model-formats-unread.md)): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. No install and no option changes it. |
+| `weights-undecoded` | -- | A model file that was read, whose stored weights need an operation Pitloom does not perform before they can be counted ([in full](metadata-provenance-model-claims.md#words-registered-not-written-yet)): a [source outcome](metadata-provenance-source-outcomes.md) `partial`. Registered; not written by this version. |
 | `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `over-hub-timeout`, `over-hub-fetch-limit` | `hub_timeout`, `hub_fetch_limit` | A Hugging Face Hub request or file past the route's fixed limits: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `access-denied` | -- | The Hugging Face Hub's API, or the host of a dependency's authors file, refused the request (HTTP 401 or 403): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
@@ -52,4 +53,4 @@ the plain `[over-cap]`, in a line that names the file.
 - [Source outcomes](metadata-provenance-source-outcomes.md) -- a source
   not read, or not in full.
 - [What a model reader records](metadata-provenance-model-claims.md#words-registered-not-written-yet)
-  -- reasons registered and not written yet.
+  -- `weights-undecoded` in full.

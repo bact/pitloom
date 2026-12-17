@@ -59,14 +59,13 @@ WRITTEN: frozenset[str] = frozenset(
 UNWRITTEN_LISTED: frozenset[str] = frozenset(
     {
         "lfs-pointer",  # row kept from before; no writer
+        "weights-undecoded",  # no writer; in full on the model page
     }
 )
 #: Registered, not written, and not in the table.
 UNWRITTEN_UNLISTED: frozenset[str] = frozenset(
     {
         "outside-project",  # no writer; no row
-        # provisional, no writer; its row is on the model page
-        "weights-undecoded",
     }
 )
 #: The claim-package constant of each unwritten reason: a message code

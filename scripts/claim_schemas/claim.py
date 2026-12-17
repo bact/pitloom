@@ -160,10 +160,11 @@ def claim_properties() -> Schema:
 
 def _pair_rules() -> list[Rule]:
     """R3, R4: the bases of each asserter, and of ``sbom-tool`` by its
-    method class."""
+    method class; ``declared`` is ``sbom-tool``'s for a ``derived`` value
+    only."""
     rules = [
         Rule(
-            ("asserter-basis-pair", "basis-tool-only", "tool-declared"),
+            ("asserter-basis-pair", "basis-tool-only"),
             when(
                 holds(asserter=asserter),
                 {"properties": {"basis": words(ordered(allowed, cm.BASES))}},
@@ -171,6 +172,15 @@ def _pair_rules() -> list[Rule]:
         )
         for asserter, allowed in cm.ALLOWED_PAIRS.items()
     ]
+    rules.append(
+        Rule(
+            ("tool-declared",),
+            when(
+                holds(asserter=cm.SBOM_TOOL, basis=cm.DECLARED),
+                holds(method=cm.DERIVED),
+            ),
+        )
+    )
     by_method = {
         method: cm.default_basis(cm.SBOM_TOOL, method) for method in own_methods()
     }

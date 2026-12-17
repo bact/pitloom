@@ -63,7 +63,9 @@ _NAMES = [
     ),
 ]
 _COUNT = "Method: derived | Technique: element-count | Basis: measured"
-_SUM = "Method: derived | Technique: tensor-element-sum | Basis: measured"
+#: A count a header states, taken as it is.
+_STATED_COUNT = "Asserter: originator | Technique: stated-count | Basis: declared"
+_SUM = "Method: derived | Technique: tensor-element-sum | Basis: declared"
 _KIND = "Kind: artifact-content"
 _ARCHIVE = f"{_KIND} | Asserter: sbom-tool | {_COUNT}"
 
@@ -74,7 +76,7 @@ _CASES = [
         "crfsuite/complete.crfsuite",
         "",
         "parameter_count",
-        f"{_KIND} | Location: FEAT.num | Asserter: sbom-tool | {_COUNT}",
+        f"{_KIND} | Location: FEAT.num | {_STATED_COUNT}",
     ),
     (
         "onnx/light-inception-v2.onnx",
@@ -157,8 +159,7 @@ def test_a_declared_array_length_of_a_hostile_file_name(
     monkeypatch.setattr(_gguf_bounds, "GGUF_LIMITS", limits)
     provenance = _bounded(tmp_path, stem).provenance
     assert provenance["property.s.length"] == (
-        f"Source: {label}.gguf | {_KIND} | Location: s | Asserter: originator | "
-        "Technique: stated-length | Basis: declared"
+        f"Source: {label}.gguf | {_KIND} | Location: s | {_STATED_COUNT}"
     )
     assert provenance["property.a.length"] == (
         f"Source: {label}.gguf | {_KIND} | Location: a | Asserter: sbom-tool | {_COUNT}"

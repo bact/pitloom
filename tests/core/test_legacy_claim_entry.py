@@ -78,6 +78,12 @@ def _measured(
     )
 
 
+def _from_stated(field: str, source: cm.SourceRef, technique: str) -> cm.Claim:
+    """A claim Pitloom worked out from what the file states: ``sbom-tool``,
+    ``derived``, ``declared``."""
+    return dataclasses.replace(_measured(field, source, technique), basis=cm.DECLARED)
+
+
 def _field_method(label: str, field: str, method: str) -> str:
     """``Source | Field | Method``, as every model reader and the Hub
     reader built it: ``provenance_segment(provenance_segment(source,
@@ -91,7 +97,7 @@ def _field_method(label: str, field: str, method: str) -> str:
 def _w1(label: str) -> tuple[cm.Claim, LegacyForm, str]:
     """W1, a Safetensors file: ``parameter_count.derived_parameter_count``
     with the ``Field`` text ``safetensors._read_header`` gave it."""
-    found = _measured(
+    found = _from_stated(
         "parameter_count",
         _content(label, "tensor shapes"),
         cm.TECHNIQUE_TENSOR_ELEMENT_SUM,
@@ -104,7 +110,13 @@ def _w1(label: str) -> tuple[cm.Claim, LegacyForm, str]:
 def _w2(label: str) -> tuple[cm.Claim, LegacyForm, str]:
     """W2: ``crfsuite.read_crfsuite``."""
     location = _content(label, "FEAT.num")
-    found = _measured("parameter_count", location, cm.TECHNIQUE_ELEMENT_COUNT)
+    found = cm.Claim(
+        field="parameter_count",
+        source=location,
+        asserter=cm.ORIGINATOR,
+        technique=cm.TECHNIQUE_STATED_COUNT,
+        basis=cm.DECLARED,
+    )
     expected = _field_method(label, "FEAT.num", "one_weight_per_feature")
     return found, LegacyForm(method="one_weight_per_feature"), expected
 
@@ -128,7 +140,7 @@ def _w3_bounded(label: str) -> tuple[cm.Claim, LegacyForm, str]:
         field="properties.x.length",
         source=_content(label, key),
         asserter=cm.ORIGINATOR,
-        technique=cm.TECHNIQUE_STATED_LENGTH,
+        technique=cm.TECHNIQUE_STATED_COUNT,
         basis=cm.DECLARED,
     )
     base = _field_method(label, key, "array_length")
@@ -316,18 +328,25 @@ def test_no_field_drops_the_location(location: str | None) -> None:
     assert legacy_claim_entry(found, LegacyForm(field="")) == "Source: p.bin | Field: "
 
 
-@pytest.mark.parametrize("declared", [False, True], ids=["whole", "declared"])
+@pytest.mark.parametrize(
+    ("cut", "walked"),
+    [(False, True), (False, False), (True, False)],
+    ids=["walked", "one-block", "cut"],
+)
 @pytest.mark.parametrize("key", ["", " ", "a"], ids=["empty", "blank", "plain"])
-def test_an_array_key_of_any_text_is_its_field(key: str, declared: bool) -> None:
+def test_an_array_key_of_any_text_is_its_field(
+    key: str, cut: bool, walked: bool
+) -> None:
     """W3 through its claim builder: a key of length 0 (the GGUF header
     reader accepts one) keeps its ``Field`` segment, as
-    ``gguf._categorize_gguf_fields`` wrote it."""
-    found = array_length_claim(
-        f"{key}.length", content_source("m.gguf", key), declared=declared
-    )
-    form = LegacyForm(method="array_length", evidence="declared" if declared else None)
+    ``gguf._categorize_gguf_fields`` wrote it; the count an array's head
+    states has the old word too, with the old ``Evidence`` when the read
+    stopped inside the array (*cut*) and without."""
+    source = content_source("m.gguf", key)
+    found = array_length_claim(f"{key}.length", source, walked=walked)
+    form = LegacyForm(method="array_length", evidence="declared" if cut else None)
     expected = _field_method("m.gguf", key, "array_length")
-    if declared:
+    if cut:
         expected = f"{expected} | {evidence_segment('declared')}"
     assert legacy_claim_entry(found, form) == expected
 
@@ -378,7 +397,7 @@ _MISFITS: dict[str, tuple[_Shape, dict[str, object], LegacyForm | None]] = {
     "asserter": (_w5, {"asserter": cm.ORIGINATOR, "basis": cm.DECLARED}, None),
     "basis": (_w5, {"basis": cm.DECLARED}, None),
     "method": (_w5, {"method": cm.PARSED}, None),
-    "technique": (_w1, {"technique": cm.TECHNIQUE_ELEMENT_COUNT}, None),
+    "technique": (_w1, {"technique": cm.TECHNIQUE_CODE_LOOKUP}, None),
     "kind": (_w2, {"source": cm.SourceRef(label="m", kind=cm.KIND_REGISTRY)}, None),
     "evidence": (_w9_measured, {}, LegacyForm(evidence="measured_stat")),
     "unknown": (_w2, {}, LegacyForm(method="no_such_method")),

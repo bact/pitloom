@@ -52,7 +52,7 @@ OUTCOMES: Final[tuple[Outcome, ...]] = (
 # written today, then the provisional names of the cases that have none
 # yet (a reader not run, a file outside the project, a missing library or
 # licence database, access denied), then the ruled names of the model
-# readers (wiring step 3), then the provisional two of model provenance.
+# readers (wiring step 3), then the two of model provenance.
 REASON_OVER_DATASET_HASH_SIZE: Final = "over-dataset-hash-size"
 REASON_OVER_MODEL_EXTRACT_SIZE: Final = "over-model-extract-size"
 REASON_OVER_SIZE_NUMBER_LIMIT: Final = "over-size-number-limit"
@@ -92,14 +92,14 @@ REASON_SOURCE_MALFORMED: Final = "source-malformed"
 #: ``partial`` the source gave claims and one part of it, named in
 #: ``Note``, is in a form Pitloom does not interpret.
 REASON_FORMAT_UNSUPPORTED: Final = "format-unsupported"
-#: Provisional: the model file was read, and the stored bytes of its
+#: The model file was read, and the stored bytes of its
 #: weights are not the weights yet: an operation Pitloom does not perform
 #: (decompression, de-quantisation, a lookup-table expansion) stands
 #: between, so nothing was counted from them; the source is ``partial``.
 #: Only for a model type whose weights Pitloom has a rule to count; else
 #: ``format-unsupported``.
 REASON_WEIGHTS_UNDECODED: Final = "weights-undecoded"
-#: Provisional: Pitloom recognises the format of a model file or directory
+#: Pitloom recognises the format of a model file or directory
 #: and has no reader for it, so no fact is taken from its content; no
 #: install and no option changes that. The source is ``failed``.
 REASON_NO_READER: Final = "no-reader"

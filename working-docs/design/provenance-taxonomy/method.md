@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [README.md](README.md) (the claim model),
 [basis.md](basis.md), [change.md](change.md),
 [method-model-techniques.md](method-model-techniques.md) (four
-provisional techniques of model provenance),
+techniques of model provenance, three of them provisional),
 [renames-and-migration.md](renames-and-migration.md) (every old `Method`
 value), [resweep-rulings.md](resweep-rulings.md) (rulings C4 and C7 of
 2026-11-28, written in here). Replaces section 1 of
@@ -51,7 +51,7 @@ which candidate was picked (`latest-release`). Only the first is a method.
 | `read` | The source states a value for this field, and the value is that statement: one key, field, tag or attribute of the source. | the source's | the asserter's default ([basis.md](basis.md), rule 5) |
 | `parsed` | The source states a value for this field inside a larger text; the value is a part picked out or split off, nothing added. | the source's | the asserter's default |
 | `matched` | The source holds a text or content; the value names its best match in a reference set. | `sbom-tool`; `originator` for the element's own licence text ([asserter.md](asserter.md), rule 5) | `detected`; for the originator's own licence text, `declared` (ruled 2026-11-21; [asserter-licence.md](asserter-licence.md), "The form of a text match") |
-| `derived` | The source states no value for this field; the value is counted, measured or decoded from the thing itself by a documented rule with one right answer. | `sbom-tool` | `measured` |
+| `derived` | The source states no value for this field; the value is counted, measured or decoded from the thing itself, or worked out from what the source states, by a documented rule with one right answer. | `sbom-tool` | the weakest basis among its inputs: `measured` where Pitloom read the things themselves, `declared` where it took a statement as it is (ruled 2026-12-17, [basis-who-says.md](basis-who-says.md)) |
 | `synthesized` | The source states no value for this field; Pitloom concludes one from a proxy (something that stands for the property and is not it) or composes one, and another tool could give a different one. | `sbom-tool` | `inferred` |
 
 `read` is the default and is not written. A claim by `sbom-author` or
@@ -137,7 +137,7 @@ format or product name; no basis word (`detected`, `declared`,
 | --- | --- | --- | --- |
 | `read` | `file-directive` | content of the file a `file:` directive names | `file_directive` |
 | `read` | `pointer-oid` | the digest a pointer file (a Git LFS pointer) states for the content it stands for, from `Kind: pointer`, `Location: oid`, `Asserter: originator` (name ruled 2026-12-08, PR 2.2 of [wiring-step-2/typed-claims.md](wiring-step-2/typed-claims.md)) | `lfs_pointer` |
-| `read` | `stated-length` | an array length as the header states it, the array not read to its end (name ruled 2026-12-08, as above) | `array_length` with `Evidence: declared` |
+| `read` | `stated-count` | a count as a header states it (an array's length, a number of records), taken as it is: Pitloom did not count the things. `Asserter: originator`, no `Method` written. For the length of a GGUF array whose elements were not each met (fixed-size elements passed as one block, or the array not read to its end) and for a CRFsuite model's parameter count, the feature count of the `FEAT` chunk (`FEAT.num`), each feature storing one weight. The name was `stated-length`, ruled 2026-12-08 for an array not read to its end; renamed and widened to every stated count on 2026-12-17 ([basis-who-says.md](basis-who-says.md)), with no alias: the word was in no release | `array_length` (with `Evidence: declared` for the array not read to its end), `one_weight_per_feature` |
 | `parsed` | `module-attribute` | the string assigned to a named attribute of a module, found in its source without running it; the same name for every backend, who read in `Tool` (renamed from `assignment-scan`: ruled 2026-12-08, Q1 of [wiring-step-4/questions.md](wiring-step-4/questions.md)) | `attr_directive`, `dynamic_extraction`; after PR 4.2 also `flit_dynamic_metadata` for a version and `pdm_dynamic_version(file)` |
 | `parsed` | `module-docstring` | the first line of a module's docstring, found in its source without running it (registered in PR 4.2) | `flit_dynamic_metadata` for a description |
 | `parsed` | `call-keyword` | a literal keyword argument of a named call (`setup(name=...)`), found in source without running it (ruled `parsed`, Q7; registered in PR 4.2) | (none: a `setup.py` entry had no method word) |
@@ -152,10 +152,10 @@ format or product name; no basis word (`detected`, `declared`,
 | `derived` | `content-hash` | digest of the bytes read | (no entry today) |
 | `derived` | `file-stat` | a size from the file system, content not read | `Evidence: measured_stat` |
 | `derived` | `byte-count` | size counted from the bytes read (ruled 2026-12-08: beside `file-stat`, a size asked of the file system; `Evidence: measured_read` is written for a digest and for such a size, so the old value stays on neither technique) | (no entry today) |
-| `derived` | `tensor-element-sum` | the sum, over every tensor the file lists (a safetensors header, GGUF `tensor_infos`, ONNX initializers; on `main` also PT2 `model_weights_config.json`) and of every data type, of the product of its shape; a file that is one part of a split model gives no count | `tensor_element_sum` (file route) |
-| `derived` | `element-count` | count of array elements, archive members, layers or labels, as the part that holds them gives it; for a CRFsuite model's parameter count, the feature count of the `FEAT` chunk (`FEAT.num`), each feature storing one weight (ruled 2026-11-23) | `array_length`, `member_count`; on `main` also `one_weight_per_feature` |
-| `derived` | `packed-version` | integer decoded as a packed version | `semver_bit_packed` |
-| `derived` | `code-lookup` | a header code mapped to its documented meaning | `crfsuite_model_type` |
+| `derived` | `tensor-element-sum` | the sum, over every tensor the file lists (a safetensors header, GGUF `tensor_infos`, ONNX initializers; on `main` also PT2 `model_weights_config.json`) and of every data type, of the product of its shape; a file that is one part of a split model gives no count; `declared`, as a shape is a statement | `tensor_element_sum` (file route) |
+| `derived` | `element-count` | count of array elements, archive members, layers or labels, each met by Pitloom's read of the part that holds them: always `measured`. A count a header states and Pitloom takes as it is is not this technique but `stated-count` (ruled 2026-12-17): a CRFsuite feature count, a GGUF array of fixed-size elements | `array_length` (an array whose elements were each met), `member_count` |
+| `derived` | `packed-version` | integer decoded as a packed version; `declared`, as it rests on the integer the file states | `semver_bit_packed` |
+| `derived` | `code-lookup` | a header code mapped to its documented meaning; `declared`, as it rests on the code the file states | `crfsuite_model_type` |
 | `derived` | `format-signature` | a file's format or container told from its signature bytes (taken for wiring step 3, not ruled; registered in PR 3.0, first used by site Y3 in PR 3.2) | (none: Y3 writes no `Method` today) |
 | `derived` | `caller-frame` | the calling script found by stack inspection | `inspect_caller (tool: ..., function: ...)` |
 | `derived` | `environment-inspection` | a value read from an installed environment (ruled 2026-12-09, step 5; in place of the proposed `installed-version`; class from the step 5 claims page) | the note `Version resolved: Build-time environment (importlib.metadata)` |
@@ -169,10 +169,10 @@ format or product name; no basis word (`detected`, `declared`,
 | `synthesized` | `format-implied` | a value the format implies and the file does not state | `derived_from_format` |
 | `synthesized` | `label-summary` | a description written from a label list | `generated_from_labels` |
 | `synthesized` | `identifier-composition` | a value built from an identifier by a fixed pattern (ruled 2026-12-09, step 6 Q-a; a Hub dataset's page from its id, step 3 Q-d) | -- |
-| `synthesized` | `relation-implied` | a value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation (the datasets of a model this one is fine-tuned from). Provisional (2026-12-15, [below](#provisional-2026-12-15-four-techniques-of-model-provenance)); no writer yet | (none on `main`; the old stack's `dataset_role_from_base_model_relation`) |
-| `synthesized` | `same-folder-grouping` | several model files judged to be one model (serialisations of it), because they lie in one folder whose configuration file describes a model; a listing of a model directory's files is no judgement and gets no claim. Provisional (as above); written since slice 3 of the replay, on a primary's entry under the key `other_serialization` | `extract/_model_grouping_attach.py` |
-| `matched` | `weight-comparison` | the model, among a reference set, whose weights best match this one's, by a tool's similarity measure (a scan; a comparison with one named model is no best match); `Tool` names it. Provisional (as above); no writer yet | (none) |
-| `matched` | `architecture-comparison` | the model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure (a scan, as above); `Tool` names it. Provisional (as above); no writer yet | (none) |
+| `synthesized` | `relation-implied` | a value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation (the datasets of a model this one is fine-tuned from). Provisional (2026-12-15, [below](#model-provenance-four-techniques-one-final-2026-12-17)); no writer yet | (none on `main`; the old stack's `dataset_role_from_base_model_relation`) |
+| `synthesized` | `same-folder-grouping` | several model files judged to be one model (serialisations of it), because they lie in one folder whose configuration file describes a model; a listing of a model directory's files is no judgement and gets no claim. Final (2026-12-17); written since slice 3 of the replay, on a primary's entry under the key `other_serialization` | `extract/_model_grouping_attach.py` |
+| `matched` | `weight-comparison` | the model, among a reference set, whose weights best match this one's, by a tool's similarity measure (a scan; a comparison with one named model is no best match); `Tool` names it. Provisional (as `relation-implied`); no writer yet | (none) |
+| `matched` | `architecture-comparison` | the model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure (a scan, as above); `Tool` names it. Provisional (as `relation-implied`); no writer yet | (none) |
 | `synthesized` | `stand-in-root` | a root package standing for an environment | `synthetic environment root` |
 
 Not registered: `dependency-tree` (ruled 2026-12-09 and withdrawn the same day, owner "B": no site uses it; a true resolver's tree gets a word when a site needs one; owner to confirm).
@@ -316,12 +316,14 @@ matches no licence text; a negation, or several names with no "either"
 or "or", gives no id (the outcome `inconclusive`, [reason.md](reason.md)); how the names of an
 "either ... or" sentence become one expression.
 
-## Provisional (2026-12-15): four techniques of model provenance
+## Model provenance: four techniques (one final, 2026-12-17)
 
 Moved for size to [method-model-techniques.md](method-model-techniques.md):
 `relation-implied`, `same-folder-grouping`, `weight-comparison` and
 `architecture-comparison`, each against its nearest existing technique,
 and what the two comparisons do not cover (narrowed 2026-12-16).
+`same-folder-grouping` is final (owner, 2026-12-17); the other three
+are provisional (2026-12-15).
 
 ## Mappings (loose)
 

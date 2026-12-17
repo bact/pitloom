@@ -70,8 +70,8 @@ EXPECTED: tuple[tuple[str, str | None, tuple[str, ...]], ...] = (
 #: claim form (any one of the names: ``over-cap`` was split in two reasons).
 CLAIM_NAMES: dict[str, tuple[str, ...]] = {
     "W1:tensor_element_sum": ("W1:tensor-element-sum",),
-    "W2:one_weight_per_feature": ("W2:element-count",),
-    "W3:declared": ("W3:stated-length",),
+    "W2:one_weight_per_feature": ("W2:stated-count",),
+    "W3:declared": ("W3:stated-count",),
     "W4:member_count": ("W4:element-count",),
     "W5:tensor_element_sum": ("W5:detected",),
     "W6:lfs_pointer": ("W6:pointer-oid",),

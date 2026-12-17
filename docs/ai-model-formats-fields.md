@@ -148,7 +148,8 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     neural network ending in `LinearRegressor` (a `Relu` beside it), or a
     graph with both a tree ensemble and a linear model, has no type. The
     provenance names the first model node
-    (`Location: /graph/node/<i>/op_type`, `Technique: code-lookup`). Any
+    (`Location: /graph/node/<i>/op_type`, `Technique: code-lookup`,
+    `Basis: declared`). Any
     other graph has no type of model: no architecture is guessed from its
     operators, and the opset import alone does not count (tf2onnx adds it
     to plain networks). A node holding a subgraph (`If`, `Loop`) or of a

@@ -36,11 +36,11 @@ from pitloom.core.model_originators import (
 )
 from pitloom.extract.ai_model._content_claims import (
     content_source,
+    from_stated_claim,
     mark_cut,
     model_claim,
     record_key_claims,
     record_licence_claim,
-    record_measured_claim,
     record_model_claim,
 )
 from pitloom.logging_config import one_line
@@ -186,9 +186,13 @@ def resolve_onnx_originators(
 
 def record_version(provenance: dict[str, str], label: str, *, is_semver: bool) -> None:
     """Record the claim of ``model_version``: decoded from a bit-packed
-    SemVer (``derived``, ``packed-version``), else read as it is."""
+    SemVer (``derived``, ``packed-version``; ``declared``, as it rests on
+    the integer the file states), else read as it is."""
     if not is_semver:
         record_model_claim(provenance, "version", label, "/model_version")
         return
     source = content_source(label, "/model_version")
-    record_measured_claim(provenance, "version", source, cm.TECHNIQUE_PACKED_VERSION)
+    record_claim(
+        provenance,
+        from_stated_claim("version", source, cm.TECHNIQUE_PACKED_VERSION),
+    )

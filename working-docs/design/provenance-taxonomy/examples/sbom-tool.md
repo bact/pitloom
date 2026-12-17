@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -13,8 +13,9 @@ row, the matrix), [../basis.md](../basis.md),
 [../method.md](../method.md).
 
 Pitloom worked the value out. The method class gives the default basis
-(`derived` gives `measured`, `matched` gives `detected`, `synthesized`
-gives `inferred`), and `Basis` is written with it.
+(`derived` gives `measured`, or `declared` by its inputs; `matched` gives
+`detected`, `synthesized` gives `inferred`), and `Basis` is written
+with it.
 
 ## sbom-tool, measured
 
@@ -31,13 +32,18 @@ One right answer; any correct tool gives the same.
 ```text
 SM-1  Source: aiofiles-25.1.0.tar.gz | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured
 SM-2  Source: aiofiles-25.1.0.tar.gz | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: file-stat | Basis: measured
-SM-3  Source: model.safetensors | Kind: artifact-content | Location: tensor shapes | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured
-SM-4  Source: model.onnx | Kind: artifact-content | Location: graph.initializer, graph.sparse_initializer | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured
-SM-5  Source: Qwen3.8-27B-AP-IQ2_S.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured
+SM-3  Source: model.safetensors | Kind: artifact-content | Location: tensor shapes | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared
+SM-4  Source: model.onnx | Kind: artifact-content | Location: graph.initializer, graph.sparse_initializer | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared
+SM-5  Source: Qwen3.8-27B-AP-IQ2_S.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared
 ```
 
 Notes:
 
+- **SM-3, SM-4, SM-5** are `declared` since 2026-12-17
+  ([../basis-who-says.md](../basis-who-says.md)): each is summed from
+  shapes the file states, and no tensor is read. They keep their
+  numbers and their place in this table; the two notes on them below
+  record the reading of 2026-11-23.
 - **SM-2**, read at dfa11c14 (2026-11-28): the technique exists, for a
   dataset of `loom` only (`count_fact(found.size, MEASURED_STAT, ...)`,
   `_loom_dataset_keys.py:183`, written `Evidence: measured_stat`). The

@@ -35,7 +35,7 @@ _KEY = PARAMETER_COUNT_PROVENANCE_KEY
 _PROVENANCE = (
     "Source: {} | Kind: artifact-content | Location: tensor shapes | "
     "Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | "
-    "Basis: measured"
+    "Basis: declared"
 )
 
 

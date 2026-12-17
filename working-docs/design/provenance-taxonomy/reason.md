@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -286,7 +286,7 @@ The classes of both were ruled on 2026-12-09
 (`_vocab_outcome.py`), with `over-hub-timeout`, and written by the Hub route; `hub_access` is not built
 (ruled 2026-12-09, "B": written only in a run that asks the Hub).
 
-## Provisional (2026-12-15): two reasons of model provenance
+## Final (2026-12-17): two reasons of model provenance
 
 `no-reader` and `weights-undecoded`, and `partial` widened by two
 reasons: see [reason-model-provenance.md](reason-model-provenance.md).

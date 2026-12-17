@@ -12,7 +12,7 @@ See also: [README.md](README.md) (the decision log this page is part of),
 [slice-4-verification.md](slice-4-verification.md) (the parity sweep, the
 mutants and the measurements), [slice-3.md](slice-3.md) (the member files
 and the grouping this slice builds on), [mapping.md](mapping.md),
-[../../design/provenance-taxonomy/source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-provisional-2026-12-15)
+[../../design/provenance-taxonomy/source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-final-2026-12-17)
 (the kind `companion-file` and its precedence),
 [../../design/sbom-format-gaps-ai-models.md](../../design/sbom-format-gaps-ai-models.md)
 (FG-34), and the user pages `docs/ai-model-formats-companion-files.md` and
@@ -105,13 +105,15 @@ again under [Awaiting the owner](#awaiting-the-owner).
   it is: `stated_claim` (`originator`, `declared`). The vocabulary size:
   `measured_claim` with `TECHNIQUE_ELEMENT_COUNT` (`sbom-tool`, `derived`,
   `measured`). This is the one derived value of the slice and it has one
-  input, which Pitloom read in full, so "the weakest basis of its inputs"
-  is `measured` by inspection; the spot is `_fill_vocabulary` in
-  `extract/_model_sidecar_facts.py`, where a helper that computes the
-  weakest basis belongs once `main` has one. The count is Pitloom's own
-  walk of the entries, not a number the file states, so the ruling of
-  2026-12-17 on a count taken as stated (`originator`, `stated-count`,
-  `declared`) does not reach it: it stays `element-count`, `measured`.
+  input, which Pitloom read in full; `measured_claim` gets its basis
+  from `main`'s `core/claim/derived_basis.py` (#756), the weakest of its
+  inputs, so `measured`. The count is Pitloom's own walk of the entries,
+  not a number the file states, so the rule of #756 on a count taken as
+  stated (`originator`, `stated-count`, `declared`) does not reach it: it
+  stays `element-count`, `measured`. No file beside a model gives a
+  count taken as it is: every other value is a stated value
+  (`stated_claim`; a hyperparameter such as `vocab_size` is the value the
+  config states, as on every reader's route).
 - **The kind by place** is decided once, in `sidecar_folder`
   (`extract/_model_sidecar_folder.py`; the kind `companion-file` is final by
   the owner's ruling of 2026-12-17): `repository` inside
