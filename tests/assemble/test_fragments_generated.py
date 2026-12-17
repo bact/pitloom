@@ -48,7 +48,7 @@ _READ = "Source: m.crfsuite | Field: doc_string"
 #: Technique -> the method class and the basis of its claim; any other
 #: technique is one of a value Pitloom composed.
 _FACETS: dict[str, tuple[cm.MethodClass, cm.Basis]] = {
-    "packed-version": (cm.DERIVED, cm.MEASURED)
+    "packed-version": (cm.DERIVED, cm.DECLARED)
 }
 
 

@@ -63,7 +63,9 @@ _NAMES = [
     ),
 ]
 _COUNT = "Method: derived | Technique: element-count | Basis: measured"
-_SUM = "Method: derived | Technique: tensor-element-sum | Basis: measured"
+#: A count a header states, the entries not read.
+_STATED_COUNT = "Method: derived | Technique: element-count | Basis: declared"
+_SUM = "Method: derived | Technique: tensor-element-sum | Basis: declared"
 _KIND = "Kind: artifact-content"
 _ARCHIVE = f"{_KIND} | Asserter: sbom-tool | {_COUNT}"
 
@@ -74,7 +76,7 @@ _CASES = [
         "crfsuite/complete.crfsuite",
         "",
         "parameter_count",
-        f"{_KIND} | Location: FEAT.num | Asserter: sbom-tool | {_COUNT}",
+        f"{_KIND} | Location: FEAT.num | Asserter: sbom-tool | {_STATED_COUNT}",
     ),
     (
         "onnx/light-inception-v2.onnx",

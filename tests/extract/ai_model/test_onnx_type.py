@@ -85,7 +85,7 @@ def _claim_string(label: str, index: int) -> str:
             "Asserter: sbom-tool",
             "Method: derived",
             "Technique: code-lookup",
-            "Basis: measured",
+            "Basis: declared",
         ]
     )
 
@@ -95,7 +95,7 @@ def test_the_claim_of_a_type_read_from_an_operator(
 ) -> None:
     """Claim O12, facet by facet: the model file as read, the node's
     ``op_type`` as a real pointer, ``sbom-tool``, ``derived``,
-    ``code-lookup``, ``measured``; no tool, note or change; and the claim
+    ``code-lookup``, ``declared``; no tool, note or change; and the claim
     passes the claim model's rules."""
     seen = spy_claims(monkeypatch)
     meta = read_onnx(_save(tmp_path / "m.onnx", ("LinearRegressor", _ML)))
@@ -108,7 +108,7 @@ def test_the_claim_of_a_type_read_from_an_operator(
     assert claim.asserter == "sbom-tool"
     assert claim.method == "derived"
     assert claim.technique == "code-lookup"
-    assert claim.basis == "measured"
+    assert claim.basis == "declared"
     assert (claim.tool, claim.note, claim.change) == (None, None, None)
 
 

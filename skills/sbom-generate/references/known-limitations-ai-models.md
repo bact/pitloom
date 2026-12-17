@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -141,11 +141,12 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   `ai_hyperparameter` entry `parameters`, a decimal integer, with a `comment`
   line saying it is not a hyperparameter (SPDX 3.0.1 has no model-size
   property): the sum of the elements of the tensors
-  (`Technique: tensor-element-sum`) for GGUF, Safetensors, ONNX and PT2 (the
+  (`Technique: tensor-element-sum | Basis: declared`: summed from the shapes
+  the file states, no tensor read) for GGUF, Safetensors, ONNX and PT2 (the
   sizes its weights config states), or the Hub's own sum
   (`safetensors.total`, else `gguf.total`; its provenance says `Asserter:
   other-party | Basis: detected`); for CRFsuite, its
-  feature count (`Technique: element-count`). It counts
+  feature count (`Technique: element-count | Basis: declared`). It counts
   all stored tensors, so buffers (attention masks, shape constants) and tied
   weights stored twice are in it (PT2 stores and counts a tied weight once),
   and packed or quantised weights (GPTQ, AWQ,
@@ -234,7 +235,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   `Unsqueeze`, `Concat`, `ArgMax`). A neural network ending in an ONNX-ML
   head, or two kinds in one graph, gets no type. Its provenance names the
   first model node (`Location: /graph/node/<i>/op_type`, `Technique:
-  code-lookup`). No architecture is guessed from other operators, and the
+  code-lookup`, `Basis: declared`). No architecture is guessed from other operators, and the
   ONNX-ML opset import alone does not count. To record a type the file
   does not state, see `sbom-enrich`.
 - Reading values back from the `artifact-metadata` annotation (`/2`):

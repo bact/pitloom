@@ -23,7 +23,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.extract.ai_model.onnx import read_onnx
-from tests.extract.ai_model.entry_text import made, stated
+from tests.extract.ai_model.entry_text import from_stated, stated
 
 _ONNX = Path(__file__).parent.parent.parent / "fixtures" / "aimodels" / "onnx"
 
@@ -401,7 +401,7 @@ def test_onnx_real_stamped_model(tmp_path: Path) -> None:
     assert meta.name is None
     assert meta.resolve_name()[0] == "deepcut"
     assert meta.version == "1.2.3"
-    assert meta.provenance["version"] == made(
+    assert meta.provenance["version"] == from_stated(
         "deepcut.onnx", "/model_version", "packed-version"
     )
     assert meta.license == "Apache-2.0"

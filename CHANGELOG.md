@@ -105,6 +105,10 @@ and this project adheres to
   NFC: ids for a name stored decomposed change once ([#744])
 - Message code `[lock-entry-unusable]` is renamed `[lock-entry-unsupported]`
   (a lock entry Pitloom does not support), with no alias ([#751])
+- A model's parameter count, summed from stated tensor shapes or taken from a
+  CRFsuite header, has `Basis: declared`, no longer `measured` ([#000])
+- So have a word looked up for a stored code (`code-lookup`) and a decoded ONNX
+  version (`packed-version`): an `sbom-tool` claim may be `declared` ([#000])
 
 ### Fixed
 
@@ -150,6 +154,7 @@ and this project adheres to
 [#740]: https://github.com/bact/pitloom/pull/740
 [#744]: https://github.com/bact/pitloom/pull/744
 [#751]: https://github.com/bact/pitloom/pull/751
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

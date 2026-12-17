@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -176,16 +176,16 @@ Time: 1.5 min
 The same value, new form (#694; cut):
 
 ```text
-parameter_count: ... | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured
+parameter_count: ... | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared
 ```
 
 Notes: A value is now a claim: one value for one field of one element.
 Six facets describe it. Each answers one question, with one closed
 list. Reason is the sixth facet: the owner ruled it today. Asserter,
 Basis and Kind are always written. The same parameter count now says:
-the SBOM tool derived it, by a sum of the tensor elements, and it is
-measured. A claim is written twice by default: as JSON in an SPDX
-Annotation, and as one line in the element's comment. The six reason
+the SBOM tool derived it, by a sum of the tensor elements, and it rests
+on the shapes the file declares. A claim is written twice by default: as
+JSON in an SPDX Annotation, and one line in the element's comment. The six reason
 classes are fault, limit, policy, denied, reference and unable. They
 are ruled, not written yet. Sources: summary.md; flip-example.md, run
 (iii); rulings-2026-12-09-late.md, item 4.

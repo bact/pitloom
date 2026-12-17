@@ -19,7 +19,7 @@
           "then": {
             "properties": {
               "basis": {
-                "enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"],
+                "enum": ["declared", "measured", "detected", "inferred", "lower-bound", "not-measured"],
                 "type": "string"
               }
             }
@@ -52,6 +52,19 @@
             "properties": {
               "basis": {"enum": ["declared", "inferred"], "type": "string"}
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "asserter": {"const": "sbom-tool"},
+              "basis": {"const": "declared"}
+            },
+            "required": ["asserter", "basis"]
+          },
+          "then": {
+            "properties": {"method": {"const": "derived"}},
+            "required": ["method"]
           }
         },
         {

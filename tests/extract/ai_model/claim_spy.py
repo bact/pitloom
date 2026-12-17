@@ -116,8 +116,9 @@ def row(field: str, label: str, location: object, *rest: object) -> tuple[object
     return (field, label, "artifact-content", location, *(rest or stated))
 
 
-#: The facets, after the location, of a value Pitloom looked up for a code.
-LOOKED_UP = ("sbom-tool", "derived", "code-lookup", "measured", ())
+#: The facets, after the location, of a value Pitloom looked up for a code
+#: the file states.
+LOOKED_UP = ("sbom-tool", "derived", "code-lookup", "declared", ())
 #: The same of a count Pitloom made.
 COUNTED = ("sbom-tool", "derived", "element-count", "measured", ())
 #: The same of a value the format's rules imply.

@@ -64,9 +64,15 @@ def _measured(
     )
 
 
+def _from_stated(field: str, source: cm.SourceRef, technique: str) -> cm.Claim:
+    """A claim Pitloom worked out from what the file states: ``sbom-tool``,
+    ``derived``, ``declared``."""
+    return dataclasses.replace(_measured(field, source, technique), basis=cm.DECLARED)
+
+
 def _w1(label: str) -> cm.Claim:
     """W1, a Safetensors file."""
-    return _measured(
+    return _from_stated(
         "parameter_count",
         _content(label, "tensor shapes"),
         cm.TECHNIQUE_TENSOR_ELEMENT_SUM,
@@ -75,7 +81,7 @@ def _w1(label: str) -> cm.Claim:
 
 def _w2(label: str) -> cm.Claim:
     """W2, a CRFsuite file."""
-    return _measured(
+    return _from_stated(
         "parameter_count", _content(label, "FEAT.num"), cm.TECHNIQUE_ELEMENT_COUNT
     )
 
@@ -218,9 +224,9 @@ _DIGEST = f"Value: {_HEX}"
 #: The claim string of each shape for the plain label ``model.gguf``.
 _EXPECTED = {
     "w1": f"{_SRC} | Location: tensor shapes | {_TOOL} | "
-    "Technique: tensor-element-sum | Basis: measured",
+    "Technique: tensor-element-sum | Basis: declared",
     "w2": f"{_SRC} | Location: FEAT.num | {_TOOL} | "
-    "Technique: element-count | Basis: measured",
+    "Technique: element-count | Basis: declared",
     "w3": f"{_SRC} | Location: tokenizer.model.gguf | {_TOOL} | "
     "Technique: element-count | Basis: measured",
     "w3-bound": f"{_SRC} | Location: tokenizer.model.gguf | Asserter: originator | "
@@ -271,7 +277,7 @@ def test_a_label_forges_no_segment(label: str) -> None:
     """The ``Basis`` of the claim is the one written, whatever the label."""
     entry = claim_entry(_w2(label))
     assert entry.count(" | Basis: ") == 1
-    assert entry.endswith(" | Basis: measured")
+    assert entry.endswith(" | Basis: declared")
 
 
 def test_an_empty_value_is_written() -> None:

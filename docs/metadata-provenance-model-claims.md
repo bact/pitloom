@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -32,14 +32,15 @@ property, kept as the property is named), `input`, `output`,
 
 A value read as the file states it is `Asserter: originator`, `Basis:
 declared`, with no `Method`. A value Pitloom made has `Asserter:
-sbom-tool`, a `Method` and a `Technique`:
+sbom-tool`, a `Method` and a `Technique`; the `Basis` of a `derived` one
+is in [Measured or declared](#measured-or-declared):
 
 | `Technique` | `Method` | Meaning |
 | --- | --- | --- |
-| `code-lookup` | `derived` | The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, the type of model an ONNX-ML operator is, when the graph is one model of one kind (`Location: /graph/node/<i>/op_type`, the first model node; the rule and table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17). |
-| `element-count` | `derived` | A count Pitloom made by counting: a Keras model's layers (`layer_count`), a `.npz` archive's arrays (`array_count`). |
-| `packed-version` | `derived` | An ONNX integer `model_version` decoded as bit-packed SemVer. |
-| `format-signature` | `derived` | A PyTorch file told to be a raw pickle, not a ZIP, by its first bytes. |
+| `code-lookup` | `derived` | (`Basis: declared`) The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, the type of model an ONNX-ML operator is, when the graph is one model of one kind (`Location: /graph/node/<i>/op_type`, the first model node; the rule and table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17). |
+| `element-count` | `derived` | (`Basis: measured`) A count Pitloom made by counting: a Keras model's layers (`layer_count`), a `.npz` archive's arrays (`array_count`). |
+| `packed-version` | `derived` | (`Basis: declared`) An ONNX integer `model_version` decoded as bit-packed SemVer. |
+| `format-signature` | `derived` | (`Basis: measured`) A PyTorch file told to be a raw pickle, not a ZIP, by its first bytes. |
 | `list-split` | `parsed` | An ONNX `model_author` split on its commas; with `Change: split`. A name that holds a comma (`Doe, Jane`) is split too. |
 | `url-path` | `parsed` | A GGUF training dataset's name, the Hugging Face Hub id in its `repo_url`. |
 | `identifier-composition` | `synthesized` | A GGUF training dataset's download location, its Hub page built from the Hub id taken from the model-path URL its `repo_url` holds (`Basis: inferred`; the location is that key). A `repo_url` that is already the page is read as stated. |
@@ -58,6 +59,25 @@ characters, a name past 1024 characters.
 A file inside a wheel or a Git URL's repository is named as its source
 outcome names it: `Source` is its path there, `Container` the wheel's file
 name (as its own metadata gives it) or the repository's URL.
+
+## Measured or declared
+
+`Method: derived` says that Pitloom did the work. `Basis` says what the
+value rests on:
+
+- `Basis: measured`: Pitloom read or counted the things themselves. The
+  entries of a GGUF array read to its end, the members a ZIP archive
+  lists, the layers of a Keras configuration, a file's first bytes.
+- `Basis: declared`: Pitloom worked the value out from what the file
+  states, and did not read what the statement is about. A parameter count
+  summed from tensor shapes (`tensor-element-sum`: no tensor is read) or
+  taken from a CRFsuite `FEAT` chunk's feature count (`element-count`),
+  the word for a stored code (`code-lookup`), a version decoded from a
+  packed integer (`packed-version`).
+
+A value derived from several things is no stronger than the weakest of
+them. So `Basis: measured` marks only what Pitloom saw of the file
+itself; a parameter count is as right as the shapes the file states.
 
 ## Where in the file: `Location`
 

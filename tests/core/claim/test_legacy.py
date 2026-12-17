@@ -44,9 +44,9 @@ pytestmark = pytest.mark.platform
 _SRC = Path(__file__).parents[3] / "src" / "pitloom"
 _FAMILIES = ("method", "role", "evidence", "reason", "label", "key")
 _BY_CLASS = {
-    _vocab.DERIVED: _vocab.MEASURED,
-    _vocab.MATCHED: _vocab.DETECTED,
-    _vocab.SYNTHESIZED: _vocab.INFERRED,
+    _vocab.DERIVED: (_vocab.MEASURED, _vocab.DECLARED),
+    _vocab.MATCHED: (_vocab.DETECTED,),
+    _vocab.SYNTHESIZED: (_vocab.INFERRED,),
 }
 _TOOL_ONLY = (_vocab.MEASURED, _vocab.LOWER_BOUND, _vocab.NOT_MEASURED)
 
@@ -57,11 +57,14 @@ def _pair_problem(row: LegacyMapping) -> str | None:
     asserter, basis, cls = row.asserter, row.basis, row.method_class
     tool = asserter == _vocab.SBOM_TOOL
     problems = [
-        (tool and basis == _vocab.DECLARED, "sbom-tool never declares"),
+        (
+            tool and basis == _vocab.DECLARED and cls != _vocab.DERIVED,
+            "sbom-tool has declared for a derived value only",
+        ),
         (tool and cls in (_vocab.READ, _vocab.PARSED), "sbom-tool states nothing"),
         (
-            tool and cls in _BY_CLASS and basis != _BY_CLASS.get(cls),
-            "basis is not the default of the class",
+            tool and cls in _BY_CLASS and basis not in _BY_CLASS[cls],
+            "basis is not one of the class",
         ),
         (not tool and basis in _TOOL_ONLY, "this basis is the tool's only"),
         (
@@ -209,6 +212,7 @@ def test_roles_found_in_the_code_are_mapped() -> None:
             "detected",
             {
                 ("sbom-tool", "measured"),
+                ("sbom-tool", "declared"),
                 ("sbom-tool", "detected"),
                 ("sbom-tool", "inferred"),
                 ("originator", "declared"),

@@ -110,7 +110,7 @@ def onnx_type_of_model(
     domain) or other. The type is written if and only if there is at
     least one model node, every model node gives the same word, and no
     node is other; the claim then points at the first model node's
-    ``op_type`` (``code-lookup``, ``measured``). Otherwise ``None`` and no
+    ``op_type`` (``code-lookup``, ``declared``). Otherwise ``None`` and no
     claim: no type is guessed. A node with a subgraph attribute (``If``,
     ``Loop``) or of a custom domain (a call of a local function among
     them) is other; subgraphs and ``model.functions`` are not walked. The

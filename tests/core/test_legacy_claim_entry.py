@@ -78,6 +78,12 @@ def _measured(
     )
 
 
+def _from_stated(field: str, source: cm.SourceRef, technique: str) -> cm.Claim:
+    """A claim Pitloom worked out from what the file states: ``sbom-tool``,
+    ``derived``, ``declared``."""
+    return dataclasses.replace(_measured(field, source, technique), basis=cm.DECLARED)
+
+
 def _field_method(label: str, field: str, method: str) -> str:
     """``Source | Field | Method``, as every model reader and the Hub
     reader built it: ``provenance_segment(provenance_segment(source,
@@ -91,7 +97,7 @@ def _field_method(label: str, field: str, method: str) -> str:
 def _w1(label: str) -> tuple[cm.Claim, LegacyForm, str]:
     """W1, a Safetensors file: ``parameter_count.derived_parameter_count``
     with the ``Field`` text ``safetensors._read_header`` gave it."""
-    found = _measured(
+    found = _from_stated(
         "parameter_count",
         _content(label, "tensor shapes"),
         cm.TECHNIQUE_TENSOR_ELEMENT_SUM,
@@ -104,7 +110,7 @@ def _w1(label: str) -> tuple[cm.Claim, LegacyForm, str]:
 def _w2(label: str) -> tuple[cm.Claim, LegacyForm, str]:
     """W2: ``crfsuite.read_crfsuite``."""
     location = _content(label, "FEAT.num")
-    found = _measured("parameter_count", location, cm.TECHNIQUE_ELEMENT_COUNT)
+    found = _from_stated("parameter_count", location, cm.TECHNIQUE_ELEMENT_COUNT)
     expected = _field_method(label, "FEAT.num", "one_weight_per_feature")
     return found, LegacyForm(method="one_weight_per_feature"), expected
 

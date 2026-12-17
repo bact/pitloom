@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -164,7 +164,8 @@ it labels that too.
 
 - A count read from the file is the sum of the **element** counts of its
   tensors, not bytes: a `[32, 2]` tensor adds 64 whatever its type. It is
-  recorded with `Technique: tensor-element-sum`; the Hub's: its
+  recorded with `Technique: tensor-element-sum | Basis: declared` (it rests
+  on the shapes the file states; no tensor is read); the Hub's: its
   `safetensors.total` (or `gguf.total` when there is no `safetensors` field;
   `safetensors` wins when both exist) is the same sum, computed by the Hub,
   and its provenance says so: `Source: Hugging Face Hub API | Kind:
@@ -180,7 +181,8 @@ it labels that too.
   of one blob count each; lifted
   constants, in their own config, are not counted. A symbolic size gives
   none, with the malformed-dimension `WARNING:` below.
-- CRFsuite counts its features (`Technique: element-count`, at `FEAT.num`): each
+- CRFsuite takes its feature count (`Technique: element-count | Basis:
+  declared`, at `FEAT.num`, which states it): each feature
   stores one weight, and CRFsuite keeps only the features whose weight is
   not zero.
 - A Safetensors file that is one shard of a model gives that file's count,

@@ -32,8 +32,8 @@ from pitloom.core.scalar_text import scalar_text
 from pitloom.extract.ai_model._content_claims import (
     array_length_claim,
     content_source,
+    from_stated_claim,
     keys_location,
-    measured_claim,
     model_claim,
     not_measured_count_claim,
     record_key_claims,
@@ -176,7 +176,7 @@ def _quantization_claim(label: str, quantization: str, code: Any) -> Claim:
     if quantization == str(code):
         return model_claim("quantization", label, _GGUF_FILE_TYPE_KEY)
     source = content_source(label, _GGUF_FILE_TYPE_KEY)
-    return measured_claim("quantization", source, TECHNIQUE_CODE_LOOKUP)
+    return from_stated_claim("quantization", source, TECHNIQUE_CODE_LOOKUP)
 
 
 def _extract_gguf_core_fields(

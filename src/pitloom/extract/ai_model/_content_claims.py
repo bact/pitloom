@@ -14,6 +14,13 @@ several keys keeps its claim, so its record holds them as a list
 (:func:`reader_entry`). A licence's entry keeps today's form
 (:func:`record_licence_claim`). Each facet is spelt here once.
 
+A value Pitloom derived is ``measured`` when Pitloom read or counted the
+things themselves (:func:`measured_claim`: the entries of an array, the
+members an archive lists, a file's first bytes) and ``declared`` when it
+worked the value out from what the file states (:func:`from_stated_claim`:
+tensor shapes, a header's count, a code, a packed integer); one helper
+decides (:func:`~pitloom.core.claim.derived_basis.derived_basis`).
+
 See also: :mod:`pitloom.core.legacy_entry` and
 :mod:`pitloom.extract.ai_model.parameter_count`.
 """
@@ -24,6 +31,7 @@ import dataclasses
 from collections.abc import Callable, Iterable, Sequence
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.derived_basis import derived_basis
 from pitloom.core.claim.outcome_names import REASON_OVER_READER_FIELD_LIMIT
 from pitloom.core.claim.technique_names import TECHNIQUE_FORMAT_IMPLIED
 from pitloom.core.claim.text_edit import cut_claim_text
@@ -46,6 +54,7 @@ __all__ = [
     "content_source",
     "cut_claim",
     "feature_count_claim",
+    "from_stated_claim",
     "inferred_claim",
     "json_pointer",
     "keys_location",
@@ -182,16 +191,33 @@ def record_key_claims(
         record_model_claim(provenance, f"{field_name}.{key}", label, location(key))
 
 
-def measured_claim(field: str, source: cm.SourceRef, technique: str) -> cm.Claim:
-    """A claim Pitloom measured: ``sbom-tool``, ``derived``, ``measured``."""
+def _derived_claim(
+    field: str, source: cm.SourceRef, technique: str, inputs: Iterable[str]
+) -> cm.Claim:
+    """A claim of a value Pitloom derived (``sbom-tool``, ``derived``) from
+    things of the bases *inputs*: its basis is the weakest of them."""
     return cm.Claim(
         field=field,
         source=source,
         asserter=cm.SBOM_TOOL,
         method=cm.DERIVED,
         technique=technique,
-        basis=cm.MEASURED,
+        basis=derived_basis(inputs),
     )
+
+
+def measured_claim(field: str, source: cm.SourceRef, technique: str) -> cm.Claim:
+    """A claim of what Pitloom itself read or counted at *source*, the
+    things and not a statement of them: ``sbom-tool``, ``derived``,
+    ``measured``."""
+    return _derived_claim(field, source, technique, (cm.MEASURED,))
+
+
+def from_stated_claim(field: str, source: cm.SourceRef, technique: str) -> cm.Claim:
+    """A claim of a value Pitloom worked out from what the file states at
+    *source* and took as it is (what the statement is about was not
+    read): ``sbom-tool``, ``derived``, ``declared``."""
+    return _derived_claim(field, source, technique, (cm.DECLARED,))
 
 
 def record_measured_claim(
@@ -211,14 +237,15 @@ def record_looked_up(
     provenance: dict[str, str], field: str, label: str, location: str
 ) -> None:
     """Record that *field* is the word for a code the file *label* stores
-    at *location* (``args/model``): looked up, not read as written.
+    at *location* (``args/model``): looked up, not read as written, and
+    resting on the code the file states (``declared``).
 
     Raises:
         pitloom.core.internal_error.InternalError: As
             :func:`~pitloom.core.legacy_entry.claim_entry`.
     """
     source = content_source(label, location)
-    record_measured_claim(provenance, field, source, cm.TECHNIQUE_CODE_LOOKUP)
+    record_claim(provenance, from_stated_claim(field, source, cm.TECHNIQUE_CODE_LOOKUP))
 
 
 def record_format_implied(
@@ -250,15 +277,17 @@ def inferred_claim(field: str, source: cm.SourceRef, technique: str) -> cm.Claim
 
 def tensor_sum_claim(source: cm.SourceRef) -> cm.Claim:
     """The parameter count as the sum of the elements of the tensor shapes
-    read at *source*."""
-    return measured_claim(
+    the file states at *source*: the tensors themselves are not read, so
+    the count rests on the shapes (``declared``)."""
+    return from_stated_claim(
         PARAMETER_COUNT_PROVENANCE_KEY, source, cm.TECHNIQUE_TENSOR_ELEMENT_SUM
     )
 
 
 def feature_count_claim(source: cm.SourceRef) -> cm.Claim:
-    """The parameter count as one weight per feature listed at *source*."""
-    return measured_claim(
+    """The parameter count as one weight per feature, of the feature count
+    a header states at *source*: the features are not read (``declared``)."""
+    return from_stated_claim(
         PARAMETER_COUNT_PROVENANCE_KEY, source, cm.TECHNIQUE_ELEMENT_COUNT
     )
 

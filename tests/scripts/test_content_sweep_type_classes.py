@@ -35,7 +35,7 @@ _AT = "/graph/node/1/op_type"
 def _o12(source: str = "m.onnx", **over: str) -> dict[str, str]:
     claim = {
         "asserter": "sbom-tool",
-        "basis": "measured",
+        "basis": "declared",
         "kind": "artifact-content",
         "location": _AT,
         "method": "derived",
@@ -49,7 +49,7 @@ def _o12_line(location: str = _AT) -> str:
     return (
         "Metadata provenance/2: type_of_model: Source: m.onnx | Kind: "
         f"artifact-content | Location: {location} | Asserter: sbom-tool"
-        " | Method: derived | Technique: code-lookup | Basis: measured"
+        " | Method: derived | Technique: code-lookup | Basis: declared"
     )
 
 

@@ -39,7 +39,7 @@ _V1 = {
 }
 _CLAIM = {
     "asserter": "sbom-tool",
-    "basis": "measured",
+    "basis": "declared",
     "kind": "artifact-content",
     "method": "derived",
     "source": "m",
@@ -134,8 +134,8 @@ def test_the_comment_keeps_one_form_per_field_and_each_entry_once() -> None:
             "Metadata provenance: name: Source: m; parameter_count: Source: m",
             "A note",
             "Metadata provenance: name: Source: m",
-            "Metadata provenance/2: parameter_count: Source: m | Basis: measured",
-            "Metadata provenance/2: parameter_count: Source: m | Basis: measured",
+            "Metadata provenance/2: parameter_count: Source: m | Basis: declared",
+            "Metadata provenance/2: parameter_count: Source: m | Basis: declared",
         ]
     )
     assert one_comment_form(comment) == "\n".join(
@@ -143,7 +143,7 @@ def test_the_comment_keeps_one_form_per_field_and_each_entry_once() -> None:
             "A note",
             "Metadata provenance: name: Source: m",
             "A note",
-            "Metadata provenance/2: parameter_count: Source: m | Basis: measured",
+            "Metadata provenance/2: parameter_count: Source: m | Basis: declared",
         ]
     )
 
@@ -244,6 +244,6 @@ def test_an_old_entry_of_another_fact_stays_beside_the_claim() -> None:
     old = "Metadata provenance: parameter_count: Source: other | Method: x"
     claim = "Metadata provenance/2: parameter_count: " + (
         "Source: m | Kind: artifact-content | Asserter: sbom-tool | "
-        "Method: derived | Technique: tensor-element-sum | Basis: measured"
+        "Method: derived | Technique: tensor-element-sum | Basis: declared"
     )
     assert one_comment_form(f"{old}\n{claim}") == f"{old}\n{claim}"

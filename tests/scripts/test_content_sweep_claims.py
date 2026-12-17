@@ -22,7 +22,7 @@ EL = "https://x/d#P-1"
 LEGACY = {"method": "tensor_element_sum", "source": "m"}
 CLAIM = {
     "asserter": "sbom-tool",
-    "basis": "measured",
+    "basis": "declared",
     "kind": "artifact-content",
     "source": "m",
     "technique": "tensor-element-sum",

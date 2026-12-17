@@ -92,7 +92,7 @@ def test_fixture_provenance_exact() -> None:
         " | Kind: artifact-content"
         " | Location: graph.initializer, graph.sparse_initializer"
         " | Asserter: sbom-tool | Method: derived"
-        " | Technique: tensor-element-sum | Basis: measured"
+        " | Technique: tensor-element-sum | Basis: declared"
     )
     assert ORIGINATORS_PROVENANCE_KEY not in meta.provenance
 
