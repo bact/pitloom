@@ -39,7 +39,9 @@ KIT_MARKERS: dict[str, tuple[str, ...]] = {
         "not scanned with provenancekit",
         "by provenancekit: ",
     ),
+    "provenance-scan-unsafe": ("may still be running; report read",),
     "provenance-scan-unusable": (
+        "loaded no weights of the model",
         "the time allowed; no report read",
         "; no report read",
         "wrote no report; nothing read",

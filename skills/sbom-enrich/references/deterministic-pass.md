@@ -50,8 +50,10 @@ start). Relay the line. Each `WARNING:` lets the command go on:
 `provenance-report-malformed` (output that is no report),
 `provenance-kit-unsupported` (a kit version not tested: findings still
 recorded, the claim's `Note` says so), `provenance-scan-no-effect` (a model
-or base model the kit was not run on, and why: among them a folder of
-several weight files, where the file the kit loads cannot be told).
+or base model the kit was not run on, and why: among them a weight file
+the kit does not load, as it loads only `model.safetensors`,
+`pytorch_model.bin` or the shards their index lists),
+`provenance-scan-unsafe` (a process the kit started may still be running).
 
 Only a match the weights confirm is recorded: a claim under
 `base_model_match` (`Method: matched`, the kit as `Tool`; `Agrees` when it

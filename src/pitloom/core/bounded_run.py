@@ -107,12 +107,17 @@ class Captured(NamedTuple):
         stderr_dropped: How many bytes of its standard error were past the
             cap (read and dropped: after the first ones kept, or before
             the last ones).
+        held_open: Whether, :data:`AFTER_EXIT_SECONDS` after its own exit,
+            an output was still held open: by a process it started outside
+            its process group (or, on Windows, any process it started),
+            which may still be running.
     """
 
     status: int | None
     stdout: bytes | None
     stderr: bytes
     stderr_dropped: int = 0
+    held_open: bool = False
 
 
 def _quietly(read: Callable[[IO[bytes]], None], stream: IO[bytes]) -> None:
@@ -331,6 +336,7 @@ def capture_started(
         for reader in readers:
             reader.start()
         ended = _await_end(proc, out, readers, deadline, watch)
+        held_open = ended and any(reader.is_alive() for reader in readers)
         if ended:
             status: int | None = proc.wait()  # its exit was seen
         else:
@@ -348,4 +354,4 @@ def capture_started(
         _release(proc, {"stdout": readers[0], "stderr": readers[1]})
     if not ended:
         return Captured(status, None, errors.data(), errors.dropped)
-    return Captured(status, out.data(), errors.data(), errors.dropped)
+    return Captured(status, out.data(), errors.data(), errors.dropped, held_open)

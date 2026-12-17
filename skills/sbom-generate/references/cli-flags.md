@@ -100,9 +100,9 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   a `WARNING:` (`provenance-scan-unusable`), recorded as a source that
   failed, and the command goes on; so is a kit version not tested
   (`provenance-kit-unsupported`). A finding is recorded of the one file the
-  kit loads of a folder (`model.safetensors`, else `pytorch_model.bin`); a
-  folder of several weight files where that cannot be told is not scanned
-  (`provenance-scan-no-effect`). Where the flag has
+  kit loads of a folder (`model.safetensors`, `pytorch_model.bin`, or the
+  one shard their index lists); any other weight file, or a folder where
+  that is not one file, is not scanned (`provenance-scan-no-effect`). Where the flag has
   no effect (Hub model, wheel, sdist, env, Git or PyPI URL) no kit is
   looked for and one `WARNING:` says so. What is recorded: a claim under
   `base_model_match` and, for a model that is not the declared base, an

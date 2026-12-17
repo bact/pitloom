@@ -34,10 +34,13 @@ from pitloom.messages._provenance_scan import (
     PROVENANCE_KIT_UNSUPPORTED,
     PROVENANCE_SCAN_NO_EFFECT,
     PROVENANCE_SCAN_START_UNUSABLE,
+    PROVENANCE_SCAN_UNSAFE,
     PROVENANCE_SCAN_UNUSABLE,
     SCAN_BROKEN_LINE,
     SCAN_EMPTY_LINE,
     SCAN_EXIT_LINE,
+    SCAN_HELD_OPEN_LINE,
+    SCAN_NO_WEIGHTS_LINE,
     SCAN_NOT_STOPPED_LINE,
     SCAN_TIMEOUT_LINE,
 )
@@ -55,6 +58,8 @@ __all__ = [
     "warn_scan_broken",
     "warn_scan_empty",
     "warn_scan_exit",
+    "warn_scan_held_open",
+    "warn_scan_no_weights",
     "warn_scan_not_stopped",
     "warn_scan_timeout",
 ]
@@ -202,6 +207,31 @@ def warn_scan_not_stopped(log: logging.Logger, file: str, failure: OSError) -> N
         line=SCAN_NOT_STOPPED_LINE,
         file=file,
         failure=failure,
+    )
+
+
+def warn_scan_no_weights(log: logging.Logger, file: str) -> None:
+    """The ``WARNING:`` for the scan *file* whose report says the kit
+    loaded no weights."""
+    emit(
+        log,
+        PROVENANCE_SCAN_UNUSABLE,
+        logging.WARNING,
+        line=SCAN_NO_WEIGHTS_LINE,
+        file=file,
+    )
+
+
+def warn_scan_held_open(log: logging.Logger, file: str, seconds: float) -> None:
+    """The ``WARNING:`` for the run *file* whose output a process it started
+    still held *seconds* after its exit."""
+    emit(
+        log,
+        PROVENANCE_SCAN_UNSAFE,
+        logging.WARNING,
+        line=SCAN_HELD_OPEN_LINE,
+        file=file,
+        duration=whole_seconds(seconds),
     )
 
 

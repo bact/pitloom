@@ -131,20 +131,26 @@ Hugging Face model id. Each run starts with an
 `INFO: Model Provenance Kit: $ <command line>` line.
 
 The kit is given a directory, not a file, and its report names no file. It
-loads the weights under the name it knows: `model.safetensors`, else
-`pytorch_model.bin` (or the shards an index file beside them lists). Pitloom
-records a run as a claim about one file's content, so it records it only of
-a file it can tell the kit loaded:
+loads the weights under the names it knows, the first that loads:
+`model.safetensors`, the shards `model.safetensors.index.json` lists (of any
+name, in a subdirectory too), `pytorch_model.bin`, then the shards
+`pytorch_model.bin.index.json` lists. A weight file of another name is never
+loaded. Pitloom records a run as a claim about one file's content, so it
+records it only of the file the kit loads:
 
-| The directory holds | The kit runs for |
+| The directory lists | The kit runs for |
 | --- | --- |
-| One of `model.safetensors` and `pytorch_model.bin`, and no shard index | That file. Another weight file beside it is not what the kit scans: `not scanned`, said once for it |
-| Neither name, both, or a shard index, and one weight file only | That one file |
-| Neither name, both, or a shard index, and several weight files | No file: the kit is not run for the directory, said once per weight file. Which file it would load cannot be told from the names (when the first fails to load, the kit goes on to the next without saying so) |
+| Exactly one of the four names, naming this file alone (the file itself, or an index whose `weight_map` lists it and nothing else) | That file. Another weight file beside it is not what the kit scans: `not scanned`, said once for it |
+| One of the four, naming other files, or this one among other shards | No run for this file: `not scanned`, said once for it |
+| None of the four (for example `weights.safetensors` alone), or several | No file: the kit is not run for the directory, said once per weight file |
 
-A weight file here is one named `*.safetensors`, `*.pt`, `*.pth` or `*.bin`.
-To scan one model of a directory that holds several, put it in a directory
-of its own.
+A name counts only as the directory lists it, letter case included
+(`Model.safetensors` is none of them). An index is read as a regular file
+of at most 8 MiB; one that cannot be read, or holds no `weight_map` object
+of file names, gives no run, and says why. A directory whose absolute path
+ends in white space gives none either: the kit strips the path it is
+given. To scan one model of a directory that holds several, put it in a
+directory of its own, as `model.safetensors`.
 
 - **Operands are checked before anything starts.** The model directory must
   exist and hold a regular `config.json`, and is passed as an absolute path
@@ -173,7 +179,10 @@ of its own.
   (`WARNING: Model Provenance Kit: received <signal> during <activity>; exiting after cleanup [interrupted]`).
   A kit that has exited ends its run: what it left running in its group is
   killed, and its report is read (a helper that still holds its output open
-  is waited for 5 seconds at most). A kill the system refuses is waited for
+  is waited for 5 seconds at most; one that left the group may still be
+  running, and is said:
+  `WARNING: FILE=<file>: a process it started still held its output <duration> after it exited, and may still be running; report read [provenance-scan-unsafe]`).
+  A kill the system refuses is waited for
   5 seconds, then said, and the run goes on.
 - **A private place.** Each run gets a new temporary directory, readable by
   you only: an empty working directory, the kit's `--cache-dir` and its
@@ -212,6 +221,9 @@ change:
 - `WARNING: FILE=<file>: wrote no report; nothing read [provenance-scan-unusable]`
 - `WARNING: FILE=<file>: failed while it ran: <failure>; no report read [provenance-scan-unusable]`
 - `WARNING: FILE=<file>: could not be stopped: <failure>; no report read [provenance-scan-unusable]`
+- a report saying the kit loaded no weights (`has_weight_signals` false),
+  whose matches say nothing of the file; a `compare` is then not run:
+  `WARNING: FILE=<file>: loaded no weights of the model, as its report says; no match read [provenance-scan-unusable]`
 - output that is no report, one of:
   `WARNING: FILE=<file>: output could not be parsed as JSON; <failure>; nothing read [provenance-report-malformed]`,
   `WARNING: FILE=<file>: output nests objects and lists deeper than <number> levels; nothing read [provenance-report-malformed]`,
@@ -264,7 +276,7 @@ the relationship `descendantOf`). What the kit adds beside it:
 | A `compare` against the declared base model that is `Not Matched` | No claim and no conflict record: the declared `descendantOf` stays, and the disagreement is said by a `WARNING:` only. The source outcome below is written when no other run confirms a match |
 | Nothing confirmed | No claim; a source outcome `inconclusive`, reason `no-match` |
 | A confirmed match that is not recorded (named by no Hugging Face model id, or by the model's own name) and no other | No claim, and no `no-match` outcome either: the runs did match |
-| A run that gave no report | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words |
+| A run that gave no report, or a report of no weights loaded | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words |
 
 A disagreement is said, never resolved for you; both records stay and the
 exit status does not change:

@@ -7,7 +7,8 @@
 ``provenance-kit-missing`` and ``provenance-scan-unusable/kit-command`` (no
 kit Pitloom runs: the run stops), ``provenance-scan-unusable/start`` (the
 kit could not be started: the run stops), ``provenance-scan-unusable`` (a
-run that gave no report: a warning), ``provenance-kit-unsupported`` (a kit
+run that gave no report: a warning), ``provenance-scan-unsafe`` (a process
+a run started may still be running), ``provenance-kit-unsupported`` (a kit
 of a version outside the range Pitloom supports),
 ``provenance-scan-no-effect``, the command line of each run, the kit's own
 standard error after ``provenancekit: `` (the frame of the run's temporary
@@ -100,6 +101,12 @@ SCAN_NOT_STOPPED_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: could not be stopped: %(failure)s; no report read",
 )
+#: A scan whose report says the kit loaded no weights of the model.
+SCAN_NO_WEIGHTS_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: loaded no weights of the model, as its report "
+    "says; no match read",
+)
 PROVENANCE_SCAN_UNUSABLE: Final = Message(
     code="provenance-scan-unusable",
     condition="unusable",
@@ -109,6 +116,7 @@ PROVENANCE_SCAN_UNUSABLE: Final = Message(
         SCAN_EMPTY_LINE,
         SCAN_BROKEN_LINE,
         SCAN_NOT_STOPPED_LINE,
+        SCAN_NO_WEIGHTS_LINE,
     ),
     summary="A run of the Model Provenance Kit (--provenance-scan) gave no "
     "report: it did not finish in the time allowed "
@@ -119,9 +127,14 @@ PROVENANCE_SCAN_UNUSABLE: Final = Message(
     "wrote nothing, it failed after it started (the system refused a "
     "read of its output), or it was killed and was still running 5 seconds "
     "later (the system refused the kill: it is left running, and its "
-    "temporary directory may stay). The line names the run: provenancekit, "
-    "its subcommand and its operands.",
-    did="Read nothing of that run and removed its temporary directory; the "
+    "temporary directory may stay). Or a scan's report says the kit loaded "
+    "no weights of the model (model_info.has_weight_signals false: none "
+    "under the names it loads, or none that loaded), so no match it lists "
+    "rests on the weights. The line names the run: provenancekit, its "
+    "subcommand and its operands.",
+    did="Read nothing of that run (after a scan that loaded no weights, "
+    "the model's compare is not run) and removed its temporary "
+    "directory; the "
     "model is still listed, with what any other run found, and the SBOM "
     "records the run as a source that failed (source outcome failed, "
     "reason tool-incompatible). The exit status does not change.",
@@ -133,6 +146,34 @@ PROVENANCE_SCAN_UNUSABLE: Final = Message(
     "time. They can raise --provenance-scan-timeout and generate again; a "
     "run that could not be stopped is theirs to end. Do not run the kit or "
     f"end a process for them; {ASK_FIRST}",
+    subject_key="FILE",
+    since=_SINCE,
+)
+
+#: A run whose output a process it started still held after its exit.
+SCAN_HELD_OPEN_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: a process it started still held its output "
+    "%(duration)s after it exited, and may still be running; report read",
+)
+
+#: A run that left a process running outside its process group.
+PROVENANCE_SCAN_UNSAFE: Final = Message(
+    code="provenance-scan-unsafe",
+    condition="unsafe",
+    lines=(SCAN_HELD_OPEN_LINE,),
+    summary="A run of the Model Provenance Kit (--provenance-scan) exited, and "
+    "a process it started still held its output open after a short wait: "
+    "one that left the run's process group (its own session), or on Windows "
+    "any process it started. Pitloom killed the group; that process is "
+    "outside it and may still be running.",
+    did="Read the report the kit wrote before it exited, as usual, and "
+    "removed the run's temporary directory; the process is left as it is.",
+    effect="none",
+    actor="user",
+    advice="Tell the user that a process the kit started may still be "
+    "running after the scan, and that they check for it and stop it. Do "
+    f"not stop processes for them; {ASK_FIRST}",
     subject_key="FILE",
     since=_SINCE,
 )
@@ -282,12 +323,12 @@ PROVENANCE_SCAN_NO_EFFECT: Final = Message(
     "Hugging Face-style directory holding config.json and safetensors or "
     "PyTorch weights (not a GGUF or ONNX file, nor a file with no "
     "config.json beside it), and it is given the directory, not a file: it "
-    "loads the weights under the name it knows (model.safetensors or "
-    "pytorch_model.bin), so another weight file beside that one is not what "
-    "it scans, and where the directory holds several weight files and the "
-    "one it loads cannot be told from their names (none or more than one of "
-    "those names, or an index of shards), it is not run for that directory "
-    "at all: its report could be recorded of no one file. A declared base "
+    "loads only model.safetensors, pytorch_model.bin or the shards an index "
+    "of either name lists, by the exact name the directory lists, so "
+    "another weight file is not what it scans; where what it loads is none, "
+    "several, or not this one file (an index that lists other shards too, "
+    "or cannot be read), or the directory's path ends in white space, it is "
+    "not run for that file: its report would not be of it. A declared base "
     "model is compared by its "
     "Hugging Face model id only, and never with offline mode on (--offline, "
     "offline in the --config file or [tool.pitloom]) or with an HF_ENDPOINT "
@@ -301,8 +342,9 @@ PROVENANCE_SCAN_NO_EFFECT: Final = Message(
     effect="thinner",
     actor="user",
     advice="Tell the user which model or base model the kit did not check "
-    "and why, as the line says. For a directory of several weight files, "
-    "they scan a directory that holds the one model. For an offline run, "
+    "and why, as the line says. For a weight file the kit does not load, "
+    "they put the model alone in a directory, as model.safetensors. For an "
+    "offline run, "
     "they run again without --offline; for a refused HF_ENDPOINT, they set "
     "it to an https URL without credentials, or unset it. Do not turn "
     f"offline mode off or change HF_ENDPOINT for them; {ASK_FIRST}",
@@ -323,6 +365,7 @@ ENTRIES: Final = (
     PROVENANCE_KIT_MISSING,
     PROVENANCE_KIT_UNSUPPORTED,
     PROVENANCE_SCAN_UNUSABLE,
+    PROVENANCE_SCAN_UNSAFE,
     PROVENANCE_KIT_COMMAND_UNUSABLE,
     PROVENANCE_SCAN_START_UNUSABLE,
     PROVENANCE_SCAN_NO_EFFECT,

@@ -80,6 +80,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
+from pitloom.core import bounded_run
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.bounded_run import NotStopped, capture_started
 from pitloom.core.hub_repo_id import is_hub_repo_id
@@ -119,6 +120,8 @@ from pitloom.messages.provenance_kit import (
     warn_scan_broken,
     warn_scan_empty,
     warn_scan_exit,
+    warn_scan_held_open,
+    warn_scan_no_weights,
     warn_scan_not_stopped,
     warn_scan_timeout,
 )
@@ -139,6 +142,7 @@ FAILED_EMPTY: Final = "empty output"
 FAILED_BROKEN: Final = "run broke off"
 FAILED_NOT_STOPPED: Final = "left running after its kill"
 FAILED_NO_REPORT: Final = "output is no report"
+FAILED_NO_WEIGHTS: Final = "loaded no weights"
 
 #: Why a base model is not compared.
 _OFFLINE: Final = "offline mode is on, and the kit would fetch it from the Hub"
@@ -299,7 +303,12 @@ class KitRunner:
             warn_not_compared(log, shown, base, why)
         elif base:
             runs.append(_Run("compare", folder, base))
-        return [self._result(run) for run in runs]
+        results: list[RunResult] = []
+        for run in runs:
+            results.append(self._result(run))
+            if results[-1].failure == FAILED_NO_WEIGHTS:
+                break  # a compare would load the same weights: not run
+        return results
 
     def _result(self, run: _Run) -> RunResult:
         """What *run* gave, run once per runner."""
@@ -347,6 +356,8 @@ class KitRunner:
                 except OSError as exc:  # started: the run failed, not the kit
                     warn_scan_broken(log, run.shown(), exc)
                     return RunResult(run.kind, run.base, failure=FAILED_BROKEN)
+        if captured.held_open:
+            warn_scan_held_open(log, run.shown(), bounded_run.AFTER_EXIT_SECONDS)
         err = whole_lines(captured.stderr, captured.stderr_dropped)
         failure = self._failure(run, captured.status, captured.stdout, err)
         report = None
@@ -354,6 +365,9 @@ class KitRunner:
             report = read_report(captured.stdout, run.shown(), base=run.base)
             if report is None:
                 failure = FAILED_NO_REPORT
+            elif report.weights_loaded is False:
+                warn_scan_no_weights(log, run.shown())
+                report, failure = None, FAILED_NO_WEIGHTS
         return RunResult(run.kind, run.base, report, failure)
 
     def _failure(

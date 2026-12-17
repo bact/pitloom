@@ -95,6 +95,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "provenance-kit-unsupported",
             "provenance-report-malformed",
             "provenance-scan-no-effect",
+            "provenance-scan-unsafe",
             "provenance-scan-unusable",
         ),
         "targets": (

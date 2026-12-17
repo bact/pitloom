@@ -18,6 +18,8 @@ around a build) and :mod:`tests.core.test_bounded_run` (the bounded run).
 
 from __future__ import annotations
 
+import contextlib
+import os
 import signal
 import subprocess  # nosec B404
 import sys
@@ -137,7 +139,10 @@ def test_the_start_probe_and_a_run_hold_the_same_activity(tmp_path: Path) -> Non
 
 @pytest.mark.skipif(not _POSIX, reason="an exited process anchors no tree on Windows")
 def test_a_kit_that_exits_leaving_its_output_held_still_gives_its_report(
-    tmp_path: Path, kit_dir: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    kit_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A report written, exit status 0, and a child of the kit's group
     still holding the pipe: the run ends at the kit's exit, not at the
@@ -159,3 +164,44 @@ def test_a_kit_that_exits_leaving_its_output_held_still_gives_its_report(
     assert pids is not None
     # Killed, not ended: the child sleeps 20 seconds from its start.
     assert wait_pid_gone(pids[1], 5)
+    assert not _unsafe(caplog)
+
+
+def _unsafe(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", None) == "provenance-scan-unsafe"
+    ]
+
+
+@pytest.mark.skipif(not _POSIX, reason="a session of its own is POSIX")
+def test_a_helper_out_of_the_group_still_holding_the_output_is_said(
+    tmp_path: Path,
+    kit_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A child in a session of its own, which the group kill does not
+    reach, holds the pipe: the report is read at the bound, and one
+    ``WARNING:`` says a process the kit started may still be running."""
+    monkeypatch.setattr(bounded_run, "AFTER_EXIT_SECONDS", 0.5)
+    folder = make_hf_folder(tmp_path / "ft")
+    runner = KitRunner.create(
+        ProvenanceScanOptions(command=write_fake_kit(kit_dir, "escaped"), timeout=15),
+        offline=False,
+    )
+    try:
+        (result,) = runner.results_for(scanned_model(), folder)
+    finally:
+        pids = kit_pids(kit_dir)
+        if pids is not None:
+            with contextlib.suppress(OSError):
+                os.kill(pids[1], signal.SIGKILL)
+    assert pids is not None and wait_pid_gone(pids[1], 10)
+    assert result.failure is None and result.report is not None
+    assert _unsafe(caplog) == [
+        f"FILE=provenancekit scan {folder}: a process it started still held its "
+        "output 1 second after it exited, and may still be running; "
+        "report read"
+    ]

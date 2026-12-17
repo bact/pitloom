@@ -99,11 +99,18 @@ _SOURCE = textwrap.dedent(
                                "stdin": sys.stdin.read(64)}}) + "\\n")
     kind, operands = sys.argv[1], sys.argv[sys.argv.index("--") + 1:]
     sys.stderr.write("\\x1b[2K\\x1b[31m\\u2705 loading weights\\x1b[0m\\n")
-    if SCENARIO in ("report", "surrogate", "held"):
+    if SCENARIO in ("report", "surrogate", "held", "escaped", "noweights",
+                    "inconsistent"):
         if kind == "scan":
             with open(os.path.join(FIXTURES, SCAN), "rb") as f:
                 data = json.load(f)
             data["model_info"]["model_path"] = operands[0]
+            if SCENARIO == "noweights":
+                data["model_info"]["has_weight_signals"] = False
+            if SCENARIO == "inconsistent":
+                data["model_info"]["config_inconsistent"] = [
+                    {{"field": "vocab_size", "declared": 51200,
+                      "observed": [1024]}}]
             if SCENARIO == "surrogate":
                 data["model_info"]["model_type"] = "\\ud800"
                 data["model_info"]["param_bucket"] = "<=1B\\ud800"
@@ -114,9 +121,12 @@ _SOURCE = textwrap.dedent(
             data["model_a"], data["model_b"] = operands[0], operands[1]
             data["time_seconds"] = time.time()
         sys.stdout.write(json.dumps(data))
-        if SCENARIO == "held":
+        if SCENARIO in ("held", "escaped"):
+            # escaped: out of the kit's process group, which a kill of it
+            # does not reach.
             child = subprocess.Popen(
-                [sys.executable, "-c", "import time; time.sleep(20)"])
+                [sys.executable, "-c", "import time; time.sleep(20)"],
+                start_new_session=SCENARIO == "escaped")
             with open(RECORD + ".pids", "w", encoding="utf-8") as out:
                 out.write(f"{{os.getpid()}} {{child.pid}}")
     elif SCENARIO == "fail":

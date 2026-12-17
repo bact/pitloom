@@ -4,60 +4,82 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Which model of a folder a run of the Model Provenance Kit is of: the kit
-is given the folder and loads the weight file it knows by name, so its
-report is recorded of that one file, of the only weight file where no name
-tells, and of none where several are there and the one loaded cannot be
-told. The kit is a fake (:mod:`tests._fake_kit`); the folders are real.
+is given the folder and loads ``model.safetensors``, ``pytorch_model.bin``
+or the shards an index of either lists, so its report is recorded of the
+one file that is all it loads, and of none where it loads another file,
+several, or nothing. The folders are real.
 
-See also: :mod:`tests.enrich.provenance_kit.test_runner` (the runs).
+See also: :mod:`tests.enrich.provenance_kit.test_kit_folder_runs` (the
+same through the enricher and a fake kit).
 """
 
 # pylint: disable=missing-function-docstring
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
 
-from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
-from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.enrich.provenance_kit import (
-    MATCH_FIELD,
-    ProvenanceKitEnricher,
-    _kit_folder,
-)
+from pitloom.enrich.provenance_kit import _kit_folder
 from pitloom.enrich.provenance_kit._kit_folder import LOADED_NAMES, kit_folder
-from pitloom.enrich.provenance_kit._runner import KitRunner
-from tests._fake_kit import kit_record, write_fake_kit
 from tests._provenance_kit import make_hf_folder, scanned_model
 
-pytestmark = pytest.mark.platform  # processes, paths, file names
+pytestmark = pytest.mark.platform  # paths, file names
 
-_SEVERAL = (
-    "its directory holds several weight files, and which of them the kit "
-    "loads cannot be told from their names"
+NOTHING = (
+    "its directory lists no file the kit loads (one named exactly "
+    "model.safetensors or pytorch_model.bin, or the shards an index of that "
+    "name lists)"
 )
+_ST_INDEX = "model.safetensors.index.json"
+_BIN_INDEX = "pytorch_model.bin.index.json"
+#: A file's bytes: a copy of a small safetensors file.
+_ONE = None
 
 
-def _folder(tmp_path: Path, *names: str) -> Path:
-    """A model folder holding ``config.json`` and each of *names* (and not
-    ``model.safetensors`` unless it is one of them)."""
-    folder = make_hf_folder(tmp_path / "ft")
+def _several(*names: str) -> str:
+    return (
+        f"its directory lists several of what the kit loads ({', '.join(names)}),"
+        " and which of them loaded cannot be told"
+    )
+
+
+def not_loaded(loaded: str) -> str:
+    return f"the kit is given the directory and loads {loaded}, not this file"
+
+
+def index_of(*shards: str) -> bytes:
+    """An index whose ``weight_map`` maps a tensor to each of *shards*."""
+    weight_map = {f"t{i}": shard for i, shard in enumerate(shards)}
+    return json.dumps({"metadata": {}, "weight_map": weight_map}).encode()
+
+
+def folder_of(dest: Path, files: dict[str, bytes | None]) -> Path:
+    """A model folder holding ``config.json`` and *files*, each name with
+    its bytes (:data:`_ONE`: a small safetensors file), and not
+    ``model.safetensors`` unless it is one of them."""
+    folder = make_hf_folder(dest)
     weights = folder / "model.safetensors"
-    for name in names:
-        if name != weights.name:
+    for name, data in files.items():
+        if name == weights.name:
+            continue
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        if data is None:
             shutil.copyfile(weights, folder / name)
-    if weights.name not in names:
+        else:
+            (folder / name).write_bytes(data)
+    if weights.name not in files:
         weights.unlink()
     return folder
 
 
-def _model(name: str) -> AiModelMetadata:
+def model_of(name: str) -> AiModelMetadata:
     fmt = AiModelFormat.SAFETENSORS
     if name.endswith((".bin", ".pt")):
         fmt = AiModelFormat.PYTORCH
@@ -66,189 +88,210 @@ def _model(name: str) -> AiModelMetadata:
     return scanned_model(fmt=fmt, file_name=name)
 
 
-def _why(tmp_path: Path, held: tuple[str, ...], name: str) -> str | None:
-    folder, why = kit_folder(_model(name), _folder(tmp_path, *held))
+def _why(dest: Path, files: dict[str, bytes | None], name: str) -> str | None:
+    folder, why = kit_folder(model_of(name), folder_of(dest, files))
     assert (folder is None) == (why is not None)
     assert folder is None or os.path.isabs(folder)
     return why
 
 
 def test_the_names_the_kit_loads_are_those_of_its_loader() -> None:
-    """Kit 1.2.0, ``services/model_loader.py``."""
-    assert LOADED_NAMES == ("model.safetensors", "pytorch_model.bin")
+    """Kit 1.2.0, ``services/model_loader.py``, in the order it tries them."""
+    assert LOADED_NAMES == (
+        "model.safetensors",
+        _ST_INDEX,
+        "pytorch_model.bin",
+        _BIN_INDEX,
+    )
+
+
+_BY_INDEX = not_loaded(f"the files {_ST_INDEX} lists")
 
 
 @pytest.mark.parametrize(
-    ("held", "name", "why"),
+    ("files", "name", "why"),
     [
-        (("model.safetensors",), "model.safetensors", None),
-        (("pytorch_model.bin",), "pytorch_model.bin", None),
-        (("weights.safetensors",), "weights.safetensors", None),
+        ({"model.safetensors": _ONE}, "model.safetensors", None),
+        ({"pytorch_model.bin": _ONE}, "pytorch_model.bin", None),
+        ({"weights.safetensors": _ONE}, "weights.safetensors", NOTHING),
         (
-            ("model.safetensors", "other-unrelated.safetensors", "model.onnx"),
+            {"model.safetensors": _ONE, "other.safetensors": _ONE, "m.onnx": _ONE},
             "model.safetensors",
             None,
         ),
         (
-            ("model.safetensors", "other-unrelated.safetensors"),
-            "other-unrelated.safetensors",
-            "the kit is given the directory and loads model.safetensors of it, "
-            "not this file",
+            {"model.safetensors": _ONE, "other.safetensors": _ONE},
+            "other.safetensors",
+            not_loaded("model.safetensors of it"),
         ),
         (
-            ("pytorch_model.bin", "training_args.bin"),
+            {"pytorch_model.bin": _ONE, "training_args.bin": _ONE},
             "training_args.bin",
-            "the kit is given the directory and loads pytorch_model.bin of it, "
-            "not this file",
+            not_loaded("pytorch_model.bin of it"),
         ),
-        (("a.safetensors", "b.safetensors"), "a.safetensors", _SEVERAL),
-        (("a.safetensors", "b.pt"), "a.safetensors", _SEVERAL),
-        (("model.safetensors", "pytorch_model.bin"), "model.safetensors", _SEVERAL),
-        (("model.safetensors", "pytorch_model.bin"), "pytorch_model.bin", _SEVERAL),
+        ({"a.safetensors": _ONE, "b.safetensors": _ONE}, "a.safetensors", NOTHING),
         (
-            ("model.safetensors", "model.safetensors.index.json", "s.safetensors"),
+            {"model.safetensors": _ONE, "pytorch_model.bin": _ONE},
+            "pytorch_model.bin",
+            _several("model.safetensors", "pytorch_model.bin"),
+        ),
+        (
+            {
+                "model.safetensors": _ONE,
+                _ST_INDEX: index_of("s.safetensors"),
+                "s.safetensors": _ONE,
+            },
             "model.safetensors",
-            _SEVERAL,
+            _several("model.safetensors", _ST_INDEX),
         ),
         (
-            ("model.safetensors.index.json", "shard-1.safetensors"),
-            "shard-1.safetensors",
+            {
+                _ST_INDEX: index_of("x.safetensors", "./x.safetensors"),
+                "x.safetensors": _ONE,
+            },
+            "x.safetensors",
             None,
         ),
         (
-            ("pytorch_model.bin.index.json", "p-1.bin", "p-2.bin"),
-            "p-1.bin",
-            _SEVERAL,
+            {
+                _ST_INDEX: index_of("w/part1.safetensors"),
+                "w/part1.safetensors": _ONE,
+                "x.safetensors": _ONE,
+            },
+            "x.safetensors",
+            _BY_INDEX,
         ),
-        (("a.safetensors", "notes.txt", "model.onnx"), "a.safetensors", None),
-        (("a.safetensors", "training_args.BIN"), "a.safetensors", _SEVERAL),
-        (("a.safetensors", "b.PTH"), "a.safetensors", _SEVERAL),
+        (
+            {
+                _ST_INDEX: index_of("part-1.data"),
+                "part-1.data": _ONE,
+                "x.safetensors": _ONE,
+            },
+            "x.safetensors",
+            _BY_INDEX,
+        ),
+        (
+            {
+                _BIN_INDEX: index_of("p-1.bin", "p-2.bin"),
+                "p-1.bin": _ONE,
+                "p-2.bin": _ONE,
+            },
+            "p-1.bin",
+            f"the kit loads it with the other shards {_BIN_INDEX} lists, as one model",
+        ),
+        (
+            {_BIN_INDEX: index_of("p-1.bin"), "p-1.bin": _ONE},
+            "p-1.bin",
+            None,
+        ),
     ],
     ids=[
         "one-file",
         "one-bin",
-        "one-file-of-another-name",
+        "another-name-alone",
         "primary-with-others",
         "beside-the-loaded-file",
         "beside-the-loaded-bin",
         "two-unrelated-files",
-        "two-formats",
-        "both-names-first",
-        "both-names-second",
+        "both-names",
         "name-and-index",
-        "index-one-shard",
-        "index-two-shards",
-        "other-formats-do-not-count",
-        "any-bin-counts",
-        "suffix-in-any-case",
+        "index-of-this-file",
+        "index-of-a-subfolder-shard",
+        "index-of-a-shard-of-any-name",
+        "index-of-two-shards",
+        "bin-index-of-this-file",
     ],
 )
-def test_a_run_is_of_the_file_the_kit_loads_or_of_none(
-    tmp_path: Path, held: tuple[str, ...], name: str, why: str | None
+def test_a_run_is_of_the_one_file_the_kit_loads_or_of_none(
+    tmp_path: Path, files: dict[str, bytes | None], name: str, why: str | None
 ) -> None:
-    assert _why(tmp_path, held, name) == why
+    assert _why(tmp_path / "ft", files, name) == why
 
 
-def test_only_one_of_the_two_names_tells_when_only_one_is_there(
+def test_a_name_is_the_kit_s_only_as_the_directory_lists_it(
     tmp_path: Path,
 ) -> None:
-    """``A and B`` of the rule, each failing alone: one name and no index
-    tells; one name with an index does not; no name does not."""
-    one = ("model.safetensors", "x.safetensors")
-    assert _why(tmp_path / "a", one, "model.safetensors") is None
-    indexed = (*one, "pytorch_model.bin.index.json")
-    assert _why(tmp_path / "b", indexed, "model.safetensors") == _SEVERAL
-    none = ("x.safetensors", "y.safetensors")
-    assert _why(tmp_path / "c", none, "x.safetensors") == _SEVERAL
+    """``Model.safetensors`` is judged by its listed name, on a file system
+    with letter case or without: the line is true either way."""
+    files: dict[str, bytes | None] = {"Model.safetensors": _ONE}
+    assert _why(tmp_path / "ft", files, "Model.safetensors") == NOTHING
+
+
+def _unread(why: str) -> str:
+    return f"{_ST_INDEX} of its directory cannot be read ({why})"
+
+
+_SHAPE = "no weight_map object of file names"
+
+
+@pytest.mark.parametrize(
+    ("index", "why"),
+    [
+        (b"{", "not JSON"),
+        (b"[" * 100000 + b"]" * 100000, "not JSON"),
+        (b"[]", _SHAPE),
+        (b'{"metadata": {}}', _SHAPE),
+        (b'{"weight_map": {}}', _SHAPE),
+        (b'{"weight_map": ["x.safetensors"]}', _SHAPE),
+        (b'{"weight_map": {"t": "x.safetensors", "u": 1}}', _SHAPE),
+        (b'{"weight_map": {"t": ""}}', _SHAPE),
+    ],
+    ids=["not-json", "deep", "list", "no-map", "empty", "map-list", "int", "blank"],
+)
+def test_an_index_that_gives_no_shards_gives_no_run(
+    tmp_path: Path, index: bytes, why: str
+) -> None:
+    files = {_ST_INDEX: index, "x.safetensors": _ONE}
+    assert _why(tmp_path / "ft", files, "x.safetensors") == _unread(why)
+
+
+def test_an_index_over_its_cap_gives_no_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    index = index_of("x.safetensors")
+    files = {_ST_INDEX: index, "x.safetensors": _ONE}
+    monkeypatch.setattr(_kit_folder, "INDEX_MAX_BYTES", len(index) - 1)
+    assert _why(tmp_path / "over", files, "x.safetensors") == _unread(
+        f"larger than {len(index) - 1} bytes"
+    )
+    monkeypatch.setattr(_kit_folder, "INDEX_MAX_BYTES", len(index))
+    assert _why(tmp_path / "at", files, "x.safetensors") is None
+
+
+def test_what_is_no_regular_file_is_not_what_the_kit_loads(
+    tmp_path: Path,
+) -> None:
+    folder = folder_of(tmp_path / "ft", {"x.safetensors": _ONE})
+    (folder / _ST_INDEX).mkdir()
+    (folder / "model.safetensors").mkdir()
+    assert kit_folder(model_of("x.safetensors"), folder) == (None, NOTHING)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a name ending in a space")
+@pytest.mark.parametrize("name", ["ft ", "ft\t"], ids=["space", "tab"])
+def test_a_directory_whose_path_ends_in_white_space_is_not_scanned(
+    tmp_path: Path, name: str
+) -> None:
+    """The kit strips the path it is given, so it would read another (an
+    absolute path's white space can only end it)."""
+    folder = folder_of(tmp_path / name, {"model.safetensors": _ONE})
+    assert kit_folder(model_of("model.safetensors"), folder) == (
+        None,
+        "its directory's path starts or ends with white space, which the kit "
+        "strips from the path it is given",
+    )
 
 
 def test_a_directory_that_cannot_be_listed_is_not_scanned(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def refuse(_path: str) -> None:
+    def refuse(_path: str) -> list[str]:
         raise PermissionError(13, "Permission denied")
 
-    folder = _folder(tmp_path, "a.safetensors")
-    # The module's own name: os.scandir is every thread's.
-    monkeypatch.setattr(_kit_folder, "scandir", refuse)
-    assert kit_folder(_model("a.safetensors"), folder) == (
+    folder = folder_of(tmp_path / "ft", {"model.safetensors": _ONE})
+    # The module's own name: os.listdir is every thread's.
+    monkeypatch.setattr(_kit_folder, "listdir", refuse)
+    assert kit_folder(model_of("model.safetensors"), folder) == (
         None,
         "its directory cannot be listed, so the file the kit loads cannot be told",
     )
-
-
-def _enriched(
-    tmp_path: Path, kit_dir: Path, held: tuple[str, ...]
-) -> dict[str, AiModelMetadata]:
-    """Each weight file of a folder holding *held*, enriched with one
-    runner of a fake kit that confirms ``gpt2``."""
-    folder = _folder(tmp_path, *held)
-    runner = KitRunner.create(
-        ProvenanceScanOptions(command=write_fake_kit(kit_dir)), offline=False
-    )
-    enricher = ProvenanceKitEnricher(runner)
-    models = {name: _model(name) for name in held}
-    for model in models.values():
-        enricher.enrich(model, model_dir=folder)
-    return models
-
-
-def _not_scanned(caplog: pytest.LogCaptureFixture) -> list[str]:
-    return [
-        r.getMessage()
-        for r in caplog.records
-        if getattr(r, "pitloom_code", None) == "provenance-scan-no-effect"
-    ]
-
-
-def test_one_file_is_scanned_and_claimed(
-    tmp_path: Path, kit_dir: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    models = _enriched(tmp_path, kit_dir, ("model.safetensors",))
-    assert len(kit_record(kit_dir)) == 1 and not _not_scanned(caplog)
-    assert MATCH_FIELD in models["model.safetensors"].provenance
-
-
-def test_a_folder_scan_is_claimed_of_the_loaded_file_only(
-    tmp_path: Path, kit_dir: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    """The primary with another weight file and another serialisation
-    beside it: one run, its claims on ``model.safetensors`` alone, each
-    naming that file as its source; each other file is said not scanned,
-    and gets no claim and no outcome."""
-    held = ("model.safetensors", "other-unrelated.safetensors", "model.onnx")
-    models = _enriched(tmp_path, kit_dir, held)
-    assert len(kit_record(kit_dir)) == 1
-    claimed = {name for name, model in models.items() if model.provenance}
-    assert claimed == {"model.safetensors"}
-    entry = models["model.safetensors"].provenance[MATCH_FIELD]
-    assert isinstance(entry, ClaimEntry)
-    assert {c.source.label for c in entry.claims if c.source} == {"model.safetensors"}
-    assert all(
-        c.source and c.source.kind == cm.KIND_ARTIFACT_CONTENT for c in entry.claims
-    )
-    for name in held[1:]:
-        assert not models[name].source_outcome and not models[name].weight_matches
-    assert _not_scanned(caplog) == [
-        "FILE=ft/other-unrelated.safetensors: not scanned with provenancekit: "
-        "the kit is given the directory and loads model.safetensors of it, not "
-        "this file",
-        "FILE=ft/model.onnx: not scanned with provenancekit: the kit reads "
-        "safetensors and PyTorch weights only, not onnx",
-    ]
-
-
-def test_two_unrelated_files_are_not_scanned_and_get_no_claim(
-    tmp_path: Path, kit_dir: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    """No name tells which the kit loads: no run, no claim, no outcome, and
-    one coded ``WARNING:`` per file saying why."""
-    held = ("a.safetensors", "b.safetensors")
-    models = _enriched(tmp_path, kit_dir, held)
-    assert kit_record(kit_dir) == []
-    for model in models.values():
-        assert not model.provenance and not model.source_outcome
-    assert _not_scanned(caplog) == [
-        f"FILE=ft/{name}: not scanned with provenancekit: {_SEVERAL}" for name in held
-    ]
-    assert all(r.levelname == "WARNING" for r in caplog.records)

@@ -226,6 +226,16 @@ class Table:
             self.refuse(key)
         return value
 
+    def flag(self, key: str) -> bool | None:
+        """The ``true`` or ``false`` at *key*; ``None`` for ``null`` or
+        absent."""
+        value = self._data.get(key)
+        if value is None:
+            return None
+        if not isinstance(value, bool):
+            self.refuse(key)
+        return value
+
     def number(self, key: str, *, most: int) -> str | None:
         """The number at *key*, as spelt; ``None`` for one spelt with over
         *most* characters. One no float holds (``1e999``) is refused: the

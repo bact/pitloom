@@ -136,6 +136,7 @@ def _scan(top: Table, shown: str) -> KitReport:
             for index, entry in enumerate(matches)
         ),
         config_inconsistent=_inconsistencies(info),
+        weights_loaded=info.flag("has_weight_signals"),
     )
 
 
