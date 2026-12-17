@@ -43,6 +43,7 @@ from pitloom.core.claim import (
     Claim,
     claim_record,
 )
+from pitloom.core.claim.derived_basis import derived_basis
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.models import generate_spdx_id
@@ -96,7 +97,7 @@ def hash_default() -> dict[str, Any]:
         asserter=SBOM_TOOL,
         method=DERIVED,
         technique=TECHNIQUE_CONTENT_HASH,
-        basis=MEASURED,
+        basis=derived_basis((MEASURED,)),  # the bytes hashed
     )
     record: dict[str, Any] = dict(claim_record(default))
     record[_APPLIES_TO] = list(HASH_DEFAULT_APPLIES_TO)

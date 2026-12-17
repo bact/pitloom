@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.derived_basis import derived_basis
 from pitloom.core.claim.technique_names import TECHNIQUE_ENVIRONMENT_INSPECTION
 
 __all__ = ["DEPENDENCY", "PRIMARY_PURPOSE", "environment_version_claim"]
@@ -43,5 +44,6 @@ def environment_version_claim(
         method=cm.DERIVED,
         technique=TECHNIQUE_ENVIRONMENT_INSPECTION,
         tool=tool,
-        basis=cm.MEASURED,
+        # Which distribution is installed is Pitloom's own observation.
+        basis=derived_basis((cm.MEASURED,)),
     )

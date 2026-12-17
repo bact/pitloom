@@ -322,14 +322,22 @@ def test_no_field_drops_the_location(location: str | None) -> None:
     assert legacy_claim_entry(found, LegacyForm(field="")) == "Source: p.bin | Field: "
 
 
-@pytest.mark.parametrize("declared", [False, True], ids=["whole", "declared"])
+@pytest.mark.parametrize(
+    ("declared", "walked"),
+    [(False, True), (False, False), (True, False)],
+    ids=["walked", "one-block", "declared"],
+)
 @pytest.mark.parametrize("key", ["", " ", "a"], ids=["empty", "blank", "plain"])
-def test_an_array_key_of_any_text_is_its_field(key: str, declared: bool) -> None:
+def test_an_array_key_of_any_text_is_its_field(
+    key: str, declared: bool, walked: bool
+) -> None:
     """W3 through its claim builder: a key of length 0 (the GGUF header
     reader accepts one) keeps its ``Field`` segment, as
-    ``gguf._categorize_gguf_fields`` wrote it."""
+    ``gguf._categorize_gguf_fields`` wrote it; an array passed as one
+    block has the old word too."""
+    source = content_source("m.gguf", key)
     found = array_length_claim(
-        f"{key}.length", content_source("m.gguf", key), declared=declared
+        f"{key}.length", source, declared=declared, walked=walked
     )
     form = LegacyForm(method="array_length", evidence="declared" if declared else None)
     expected = _field_method("m.gguf", key, "array_length")

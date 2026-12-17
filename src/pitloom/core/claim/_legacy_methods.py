@@ -274,6 +274,17 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
     claim_row(
         _MR,
         "array_length",
+        SBOM_TOOL,
+        DECLARED,
+        DERIVED,
+        technique="element-count",
+        kind=KIND_ARTIFACT_CONTENT,
+        variant="whole array, passed as one block",
+        note="elements of a fixed size: the count the array's head states",
+    ),
+    claim_row(
+        _MR,
+        "array_length",
         ORIGINATOR,
         DECLARED,
         READ,

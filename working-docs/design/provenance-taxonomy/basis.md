@@ -140,8 +140,8 @@ Pitloom itself observes, reads or counts of the artefact is `measured`.
 a derived value takes the weakest basis among its inputs. A tensor's
 shape is a statement, so a parameter count summed from the shapes is
 `derived`, `tensor-element-sum`, `declared`: the tensors were not read.
-The entries of an array, the rows of a listing and the bytes hashed
-were read: `measured`. Two limits stand:
+The entries of an array the read met one by one, the rows of a listing
+and the bytes hashed were read: `measured`. Two limits stand:
 
 - A size or count a header states for another part stays `declared`
   (rule 2), taken as it is or summed.
@@ -157,7 +157,8 @@ The proxy test, with examples:
 | model name | the file name stem | `inferred` |
 | hash | the file's bytes | `measured` |
 | parameter count | every tensor's shape, as the file states it | `declared`: the shapes are statements; the tensors were not read |
-| array length | every entry of the array | `measured` |
+| array length | every entry of the array, each met by the read (a GGUF array of strings) | `measured` |
+| array length | the count the array's head states, the fixed-size entries passed as one block | `declared` |
 
 ## Rules
 
@@ -328,7 +329,7 @@ them (a PyPI download), acts before any claim exists and is outside it:
 no claim is written, and so no conflict.
 
 A count is a content fact when Pitloom read the things counted (the
-entries of an array, the members an archive lists): `measured`, and the
+entries of an array met one by one, the members an archive lists): `measured`, and the
 precedence applies. A parameter count summed from stated shapes is
 `declared` (ruled 2026-12-17; it was `measured` from 2026-11-23), so
 this precedence does not reach it: the conflict rules do, and two

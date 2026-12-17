@@ -65,12 +65,17 @@ class GgufFields(NamedTuple):
         derived: Each length key mapped back to its array's key.
         declared: The length keys of arrays whose end the read did not
             reach: their length is declared, not measured.
+        walked: The length keys of arrays whose every element the read met
+            (:attr:`~pitloom.extract.ai_model.formats.gguf_header.GgufArray.walked`):
+            their length is a count of entries; any other array read to
+            its end has the count its head states.
     """
 
     fields: dict[str, Any]
     raw_metadata: dict[str, Any]
     derived: dict[str, str]
     declared: frozenset[str]
+    walked: frozenset[str]
 
 
 def _float32_double(value: float) -> float:
@@ -138,6 +143,7 @@ def read_fields(header: GgufHeader) -> GgufFields:
     raw_metadata: dict[str, Any] = {}
     derived: dict[str, str] = {}
     declared: set[str] = set()
+    walked: set[str] = set()
     for field in every:
         key = field.key
         if not isinstance(field.value, GgufArray):
@@ -159,7 +165,11 @@ def read_fields(header: GgufHeader) -> GgufFields:
         derived[length_key] = key
         if not field.value.complete:
             declared.add(length_key)
-    return GgufFields(fields, raw_metadata, derived, frozenset(declared))
+        elif field.value.walked:
+            walked.add(length_key)
+    return GgufFields(
+        fields, raw_metadata, derived, frozenset(declared), frozenset(walked)
+    )
 
 
 def listed_strings(header: GgufHeader, key: str) -> tuple[str, ...] | None:

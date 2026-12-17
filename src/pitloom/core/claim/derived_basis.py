@@ -36,12 +36,14 @@ def derived_basis(inputs: Iterable[str]) -> Basis:
 
     Raises:
         pitloom.core.internal_error.InternalError: No input, or one whose
-            basis is not of :data:`DERIVED_BASES` (each is a constant of
-            the writer).
+            basis is not of :data:`DERIVED_BASES`, ``None`` or another
+            type too (each is a constant of the writer).
     """
     found = set(inputs)
     if found.issubset(DERIVED_BASES):
         for basis in reversed(DERIVED_BASES):  # the weakest first
             if basis in found:
                 return basis
-    raise InternalError(f"a derived value rests on no such inputs: {sorted(found)}")
+    # By its repr: an input may be of any type (a claim with no basis).
+    named = sorted(map(repr, found))
+    raise InternalError(f"a derived value rests on no such inputs: {named}")

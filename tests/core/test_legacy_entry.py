@@ -26,7 +26,12 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.evidence import Fact, record_fact
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claim_entry, record_claim, relabel_entry
+from pitloom.core.legacy_entry import (
+    claim_entry,
+    record_claim,
+    relabel_entry,
+    states_same_fact,
+)
 
 pytestmark = pytest.mark.platform  # lone surrogates and file-name text
 
@@ -389,3 +394,32 @@ def test_relabel_entry_leaves_another_or_unreadable_claim_string(
     text: cm.ClaimText,
 ) -> None:
     assert relabel_entry(text, "0.pt", "real.pt") is text
+
+
+@pytest.mark.parametrize(
+    ("method", "technique", "also_measured"),
+    [
+        ("tensor_element_sum", cm.TECHNIQUE_TENSOR_ELEMENT_SUM, False),
+        ("one_weight_per_feature", cm.TECHNIQUE_ELEMENT_COUNT, False),
+        ("semver_bit_packed", cm.TECHNIQUE_PACKED_VERSION, False),
+        ("crfsuite_model_type", cm.TECHNIQUE_CODE_LOOKUP, False),
+        ("array_length", cm.TECHNIQUE_ELEMENT_COUNT, True),
+    ],
+    ids=["sum", "features", "version", "code", "array"],
+)
+def test_an_old_entry_is_the_fact_of_a_claim_resting_on_a_statement(
+    method: str, technique: str, also_measured: bool
+) -> None:
+    """An entry of the old form with *method* and the claim of a value
+    worked out from what the file states (``declared``) are one fact, so a
+    merge keeps the claim alone; the same claim as ``measured`` is another
+    fact, but for an array's length, which has both."""
+    read = _measured("f", _content("m", "at"), technique)
+    stated = _from_stated("f", _content("m", "at"), technique)
+    entry = {"source": "m", "method": method}
+    assert not cm.claim_problems(stated)
+    assert states_same_fact(entry, stated)
+    assert states_same_fact(entry, read) is also_measured
+    assert not states_same_fact({**entry, "source": "n"}, stated)
+    other = dataclasses.replace(stated, technique=cm.TECHNIQUE_CONTENT_HASH)
+    assert not states_same_fact(entry, other)

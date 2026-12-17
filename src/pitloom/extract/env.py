@@ -55,7 +55,12 @@ def tree_claim() -> cm.Claim:
     """The claim behind the root's ``dependencies``: the packages no other
     package of the environment requires, found by Pitloom in pipdeptree's
     report; ``sbom-tool``, ``measured``, ``derived``, no technique (a word
-    for Pitloom's own walk of the tree is open for step 9)."""
+    for Pitloom's own walk of the tree is open for step 9).
+
+    The basis is spelt here and in :func:`_edge_claim`: the report's edges
+    are ``detected``, an input
+    :func:`~pitloom.core.claim.derived_basis.derived_basis` has no order
+    for."""
     return cm.Claim(
         field="dependencies",
         source=cm.SourceRef(label=_PIPDEPTREE, kind=cm.KIND_ENVIRONMENT),

@@ -32,12 +32,20 @@ def test_the_weakest_input_gives_the_basis(inputs: tuple[str, ...], basis: str) 
 
 @pytest.mark.parametrize(
     "inputs",
-    [(), ("detected",), ("measured", "inferred"), ("not-measured",), ("Declared",)],
-    ids=["none", "detected", "inferred", "not-measured", "case"],
+    [
+        (),
+        ("detected",),
+        ("measured", "inferred"),
+        ("not-measured",),
+        ("Declared",),
+        (None, "measured"),  # a claim with no basis: not ordered with a str
+        ("declared", 1),
+    ],
+    ids=["none", "detected", "inferred", "not-measured", "case", "no-basis", "int"],
 )
-def test_no_input_or_an_unruled_one_is_refused(inputs: tuple[str, ...]) -> None:
+def test_no_input_or_an_unruled_one_is_refused(inputs: tuple[object, ...]) -> None:
     with pytest.raises(InternalError, match="rests on no such inputs"):
-        derived_basis(inputs)
+        derived_basis(inputs)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize("basis", DERIVED_BASES)

@@ -317,6 +317,27 @@ def test_a_fixed_size_array_is_passed_without_cost() -> None:
     assert _array_field(header, "k").length == 10**7
 
 
+@pytest.mark.parametrize(
+    ("element", "count", "body", "walked"),
+    [
+        (STRING, 2, _strings("a", "b"), True),
+        (ARRAY, 1, struct.pack("<IQ", UINT8, 2) + b"\0\0", True),
+        (UINT8, 2, b"\0\0", False),
+        (UINT32, 1, b"\0\0\0\0", False),
+        (STRING, 0, b"", True),
+        (UINT8, 0, b"", False),
+    ],
+    ids=["strings", "nested", "bytes", "uint32", "no-strings", "no-bytes"],
+)
+def test_an_array_says_whether_its_elements_were_walked(
+    element: int, count: int, body: bytes, walked: bool
+) -> None:
+    """A string or a nested array is met one by one; elements of a fixed
+    size are passed in one step, on the count the head states."""
+    found = _array_field(_read(gguf_file(0, 1, array(element, count, body))), "k")
+    assert (found.length, found.complete, found.walked) == (count, True, walked)
+
+
 # -- bounds: a partial read ------------------------------------------------
 
 
@@ -361,7 +382,7 @@ def _cut(header: GgufHeader, key: str, bound: str) -> None:
         True,
     )
     cut = _array_field(header, key)
-    assert (cut.complete, cut.values) == (False, None)
+    assert (cut.complete, cut.walked, cut.values) == (False, False, None)
 
 
 @pytest.mark.parametrize(("n", "stopped"), [(3, False), (4, True)])

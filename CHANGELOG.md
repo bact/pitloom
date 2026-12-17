@@ -105,10 +105,8 @@ and this project adheres to
   NFC: ids for a name stored decomposed change once ([#744])
 - Message code `[lock-entry-unusable]` is renamed `[lock-entry-unsupported]`
   (a lock entry Pitloom does not support), with no alias ([#751])
-- A model's parameter count, summed from stated tensor shapes or taken from a
-  CRFsuite header, has `Basis: declared`, no longer `measured` ([#000])
-- So have a word looked up for a stored code (`code-lookup`) and a decoded ONNX
-  version (`packed-version`): an `sbom-tool` claim may be `declared` ([#000])
+- A value derived from what a model file states (parameter count, a header's
+  count, a stored code's word) has `Basis: declared`, not `measured` ([#000])
 
 ### Fixed
 

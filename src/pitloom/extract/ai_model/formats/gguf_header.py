@@ -21,12 +21,13 @@ infos and their dimensions, array elements asked for) counts against
 caps. A bound reached stops the walk where it is: the pairs read so far are
 returned, with the bound in :attr:`GgufHeader.stop`, and no tensor infos. An
 array whose end the walk did not reach keeps its declared length and type
-(:attr:`GgufArray.complete` false).
+(:attr:`GgufArray.complete` false); :attr:`GgufArray.walked` says whether
+the walk met each element or took the declared count for them.
 
-A declaration that cannot fit in the file, an unknown type code, a
-duplicate key or tensor name, a tensor of more than :data:`MAX_DIMS`
-dimensions, a key that is no UTF-8, a bad
-``general.alignment`` or a structure cut short raise :class:`Malformed`.
+A declaration that cannot fit in the file, an unknown type code, a duplicate
+key or tensor name, a tensor of more than :data:`MAX_DIMS` dimensions, a key
+that is no UTF-8, a bad ``general.alignment`` or a structure cut short raise
+:class:`Malformed`.
 
 See also: :mod:`pitloom.extract.ai_model._gguf_bounds` (Pitloom's adapter).
 """
@@ -110,14 +111,19 @@ class GgufArray(NamedTuple):
         length: The declared element count.
         values: The first elements, for a key the caller asked for (strings
             decoded with ``surrogateescape``); ``None`` otherwise.
-        complete: Whether the walk reached the array's end, so its length
-            is measured; false when a bound stopped the walk inside it.
+        complete: Whether the walk reached the array's end; false when a
+            bound stopped the walk inside it.
+        walked: Whether the walk met every element (a string's length
+            prefix, a nested array's head), so *length* is a count of them;
+            false for elements of a fixed size, passed in one offset step
+            on the declared count, and for an array not *complete*.
     """
 
     element_type: int
     length: int
     values: tuple[Scalar, ...] | None
     complete: bool
+    walked: bool
 
 
 class GgufField(NamedTuple):
@@ -332,7 +338,7 @@ class _Walker:
             rest = count - taken
         offset = self.pass_over(elem, rest, offset, 1)
         self.current_array = None
-        return GgufArray(elem, count, values, True), offset
+        return GgufArray(elem, count, values, True, elem in (STRING, ARRAY)), offset
 
     def pass_over(self, elem: int, count: int, offset: int, depth: int) -> int:
         """The offset after *count* elements of type *elem* at *offset*,
@@ -402,7 +408,7 @@ def _read_pairs(
         except _Stop as stop:
             current = walker.current_array if known is not None else None
             if known is not None and current is not None:
-                cut = GgufArray(current[0], current[1], None, False)
+                cut = GgufArray(current[0], current[1], None, False, False)
                 fields.append(GgufField(known, ARRAY, cut))
             found = GgufStop(stop.bound, stop.limit, known, index, current is not None)
             return fields, offset, found
@@ -488,13 +494,5 @@ def read_gguf_header(
             alignment = _alignment(fields)
             tensors = tuple(read)
             data_offset = offset + (-offset % alignment)
-    return GgufHeader(
-        version,
-        endian == ">",
-        tensor_count,
-        kv_count,
-        tuple(fields),
-        tensors,
-        data_offset,
-        stop,
-    )
+    counts = (version, endian == ">", tensor_count, kv_count)
+    return GgufHeader(*counts, tuple(fields), tensors, data_offset, stop)

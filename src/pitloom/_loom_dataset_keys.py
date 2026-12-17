@@ -22,6 +22,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom._loom_caller import HASH_PROVENANCE_FIELD
 from pitloom.core import claim as cm
+from pitloom.core.claim.derived_basis import derived_basis
 from pitloom.core.dataset_hash import DatasetDigest, hash_dataset
 from pitloom.core.evidence import (
     BYTE_SIZE_FIELD,
@@ -218,7 +219,9 @@ def _size_entry(size: Fact[int], label: str) -> str:
         if size.level == MEASURED_READ
         else cm.TECHNIQUE_FILE_STAT
     )
-    return claim_entry(_derived_claim(BYTE_SIZE_FIELD, label, technique, cm.MEASURED))
+    # The bytes counted, or the file system asked: Pitloom's own reading.
+    basis = derived_basis((cm.MEASURED,))
+    return claim_entry(_derived_claim(BYTE_SIZE_FIELD, label, technique, basis))
 
 
 def digest_evidence(found: DatasetDigest, label: str) -> DigestEvidence:

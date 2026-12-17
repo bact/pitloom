@@ -54,11 +54,15 @@ def _read(tmp_path: Path, n_kv: int, body: bytes) -> AiModelMetadata:
     return read_gguf(path)
 
 
-def _provenance(key: str, source: str = "m.gguf") -> str:
+def _provenance(key: str, element: str, source: str = "m.gguf") -> str:
+    """The claim of the length of the array *key* of *element* type: its
+    elements each met by the read (a string, a nested array), else passed
+    as one block on the count the array's head states."""
+    basis = "measured" if element in ("STRING", "ARRAY") else "declared"
     return (
         f"Source: {source} | Kind: artifact-content | Location: {key} | "
         "Asserter: sbom-tool | Method: derived | Technique: element-count | "
-        "Basis: measured"
+        f"Basis: {basis}"
     )
 
 
@@ -73,6 +77,7 @@ def test_every_array_of_a_real_file_is_its_length(fixture: Path) -> None:
         if f.types[0] == gguf.GGUFValueType.ARRAY
     }
     assert arrays  # non-vacuous: every fixture has a vocabulary or tags
+    assert {element for _, element in arrays.values()} & {"STRING"}
     meta = read_gguf(fixture)
     for key, (length, element) in arrays.items():
         assert key not in meta.properties
@@ -80,7 +85,7 @@ def test_every_array_of_a_real_file_is_its_length(fixture: Path) -> None:
         assert meta.properties[f"{key}.length"] == str(length)
         assert meta.raw_metadata[key] == {"length": str(length), "type": element}
         assert meta.provenance[f"property.{key}.length"] == _provenance(
-            key, fixture.name
+            key, element, fixture.name
         )
 
 
@@ -128,14 +133,16 @@ def test_an_array_of_any_shape_is_its_top_level_length(
 ) -> None:
     """An empty array is a length of 0, not absent, with the element type
     its header declares; a nested one counts its rows, not its leaves; a
-    per-layer hyperparameter is a property; an array is never a name."""
+    per-layer hyperparameter is a property; an array is never a name. The
+    length is ``measured`` for strings and nested arrays only."""
     meta = _read(tmp_path, 1, body)
     assert meta.properties[f"{key}.length"] == raw["length"]
     assert meta.raw_metadata[key] == raw
     assert key not in meta.properties
     assert not meta.hyperparameters
     assert meta.name is None
-    assert meta.provenance[f"property.{key}.length"] == _provenance(key)
+    element = raw.get("type", "")
+    assert meta.provenance[f"property.{key}.length"] == _provenance(key, element)
 
 
 def test_an_array_length_is_never_a_hyperparameter(
@@ -176,7 +183,7 @@ def test_hostile_array_key_text_is_escaped(
         key + b".length", UINT32, struct.pack("<I", 7)
     )
     meta = _read(tmp_path, 3, body + array(UINT8, 1, b"\0", key=b"b|c"))
-    assert meta.provenance["property.b|c.length"] == _provenance("b\\u007cc")
+    assert meta.provenance["property.b|c.length"] == _provenance("b\\u007cc", "UINT8")
     (message,) = logged_warnings(caplog)
     assert "\x1b" not in message
     assert "\\x1b" in message
@@ -258,7 +265,8 @@ def test_loom_model_and_a_project_scan_record_the_same_lengths(tmp_path: Path) -
         assert "[226, 128, 138]" not in sbom
     assert _model_view(scanned) == _model_view(single)
     comment, statement = _model_view(single)
-    assert _provenance("tokenizer.ggml.tokens", fixture.name) in comment
+    assert _provenance("tokenizer.ggml.tokens", "STRING", fixture.name) in comment
+    assert _provenance("tokenizer.ggml.scores", "FLOAT32", fixture.name) in comment
     assert statement["metadata"]["tokenizer.ggml.tokens"] == {
         "length": "512",
         "type": "STRING",

@@ -37,6 +37,7 @@ from pitloom.assemble.spdx3._provenance_comment import (
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim.derived_basis import derived_basis
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import claim_entry
@@ -80,7 +81,7 @@ def _claim(element: object, hashes: Iterable[tuple[str, str]]) -> cm.ClaimText:
             asserter=cm.SBOM_TOOL,
             method=cm.DERIVED,
             technique=cm.TECHNIQUE_CONTENT_HASH,
-            basis=cm.MEASURED,
+            basis=derived_basis((cm.MEASURED,)),  # the bytes hashed
             value=", ".join(f"{a}:{v}" for a, v in sorted(hashes)),
         )
     )

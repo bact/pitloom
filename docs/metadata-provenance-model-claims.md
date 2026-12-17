@@ -38,7 +38,7 @@ is in [Measured or declared](#measured-or-declared):
 | `Technique` | `Method` | Meaning |
 | --- | --- | --- |
 | `code-lookup` | `derived` | (`Basis: declared`) The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, the type of model an ONNX-ML operator is, when the graph is one model of one kind (`Location: /graph/node/<i>/op_type`, the first model node; the rule and table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17). |
-| `element-count` | `derived` | (`Basis: measured`) A count Pitloom made by counting: a Keras model's layers (`layer_count`), a `.npz` archive's arrays (`array_count`). |
+| `element-count` | `derived` | A count. `Basis: measured` where Pitloom met each entry: a Keras model's layers (`layer_count`), a `.npz` archive's arrays (`array_count`), a ZIP archive's members (`archive_member_count`), the length of a GGUF array of strings or of arrays (`<key>.length`). `Basis: declared` where a header states the count and the entries were not read: the length of a GGUF array of fixed-size elements (numbers, booleans), a CRFsuite model's parameter count (its `FEAT` feature count). |
 | `packed-version` | `derived` | (`Basis: declared`) An ONNX integer `model_version` decoded as bit-packed SemVer. |
 | `format-signature` | `derived` | (`Basis: measured`) A PyTorch file told to be a raw pickle, not a ZIP, by its first bytes. |
 | `list-split` | `parsed` | An ONNX `model_author` split on its commas; with `Change: split`. A name that holds a comma (`Doe, Jane`) is split too. |
@@ -66,14 +66,17 @@ name (as its own metadata gives it) or the repository's URL.
 value rests on:
 
 - `Basis: measured`: Pitloom read or counted the things themselves. The
-  entries of a GGUF array read to its end, the members a ZIP archive
-  lists, the layers of a Keras configuration, a file's first bytes.
+  entries of a GGUF array of strings or of arrays (each entry's length
+  is read to reach the next), the members a ZIP archive lists, the
+  layers of a Keras configuration, a file's first bytes.
 - `Basis: declared`: Pitloom worked the value out from what the file
   states, and did not read what the statement is about. A parameter count
   summed from tensor shapes (`tensor-element-sum`: no tensor is read) or
   taken from a CRFsuite `FEAT` chunk's feature count (`element-count`),
-  the word for a stored code (`code-lookup`), a version decoded from a
-  packed integer (`packed-version`).
+  the length of a GGUF array of fixed-size elements (numbers, booleans:
+  the count the array states, checked only to fit in the file; no
+  element is read), the word for a stored code (`code-lookup`), a
+  version decoded from a packed integer (`packed-version`).
 
 A value derived from several things is no stronger than the weakest of
 them. So `Basis: measured` marks only what Pitloom saw of the file

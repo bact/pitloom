@@ -15,10 +15,11 @@ several keys keeps its claim, so its record holds them as a list
 (:func:`record_licence_claim`). Each facet is spelt here once.
 
 A value Pitloom derived is ``measured`` when Pitloom read or counted the
-things themselves (:func:`measured_claim`: the entries of an array, the
-members an archive lists, a file's first bytes) and ``declared`` when it
-worked the value out from what the file states (:func:`from_stated_claim`:
-tensor shapes, a header's count, a code, a packed integer); one helper
+things themselves (:func:`measured_claim`: the entries of an array each
+met by the read, the members an archive lists, a file's first bytes) and
+``declared`` when it worked the value out from what the file states
+(:func:`from_stated_claim`: tensor shapes, a header's count, the count of
+an array passed as one block, a code, a packed integer); one helper
 decides (:func:`~pitloom.core.claim.derived_basis.derived_basis`).
 
 See also: :mod:`pitloom.core.legacy_entry` and
@@ -293,11 +294,16 @@ def feature_count_claim(source: cm.SourceRef) -> cm.Claim:
 
 
 def array_length_claim(
-    length_key: str, source: cm.SourceRef, *, declared: bool
+    length_key: str, source: cm.SourceRef, *, declared: bool, walked: bool
 ) -> cm.Claim:
-    """The length of the array at *source* as the property *length_key*:
-    counted when the read reached the array's end, else (*declared*) the
-    length its header states."""
+    """The length of the array at *source* as the property *length_key*.
+
+    Counted (``measured``) when the read met every element (*walked*). An
+    array read to its end whose elements were passed as one block has the
+    count its head states, checked only to fit in the file: Pitloom's
+    reading of a statement (``declared``, as :func:`feature_count_claim`).
+    When the read did not reach the array's end (*declared*), the length
+    is the head's own statement, taken as it is (``originator``)."""
     field = property_key(length_key)
     if declared:
         return cm.Claim(
@@ -307,7 +313,8 @@ def array_length_claim(
             technique=cm.TECHNIQUE_STATED_LENGTH,
             basis=cm.DECLARED,
         )
-    return measured_claim(field, source, cm.TECHNIQUE_ELEMENT_COUNT)
+    maker = measured_claim if walked else from_stated_claim
+    return maker(field, source, cm.TECHNIQUE_ELEMENT_COUNT)
 
 
 def cut_claim(claim: cm.Claim) -> cm.Claim:
