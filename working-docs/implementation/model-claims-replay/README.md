@@ -338,9 +338,6 @@ Split before adding, along the seam named.
   ([slice-3.md](slice-3.md#awaiting-the-owner)); the other five have
   none, and the four technique names are not ruled. One line each to
   lift.
-- **The identity of the kit's reference set** goes in `Note` for now:
-  the key `Reference` was tried and withdrawn (basis.md, "What a reader
-  can check again"). To rule before 0.26.0.
 - Whether the check should hold `no-reader` to `failed` and
   `weights-undecoded` to `partial`. `main`'s rule gives `refused` and
   `failed` one list; this slice added no restriction.
@@ -391,4 +388,16 @@ Ruled by the owner on 2026-12-17:
   claim, is a change of its own, for every format, in a later pull
   request;
 - a base model's card, read for the derived model's datasets, is
-  `linked-document`, asserter `other-party` (mapping d7).
+  `linked-document`, asserter `other-party` (mapping d7);
+- sidecars (slice 4): each sidecar read (`config.json`,
+  `tokenizer.json`, `tokenizer_config.json`) is listed as a file of the
+  model, with its hash; the tokenizer's class and vocabulary size stay
+  as facts; the count of special entries is not written, since the
+  listed file holds it;
+- the kit (slice 8): in compare mode its claim carries `Agrees` for
+  the card's `base_model` claim; the similarity score goes in `Note`;
+  no match is the outcome `inconclusive` / `no-match`; a kit that
+  cannot run is `failed` with `tool-missing` or `tool-incompatible`;
+  the identity of its reference set is written under the key
+  `Reference`, looked at again as basis.md foresaw for a match whose
+  data ships apart from its tool and has no property in the format.
