@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -82,3 +82,37 @@ limit. The rules of an entry are the ledger's.
 - Evidence: `tests/extract/model_directory/test_model_directory_surfaces.py`
 - Status: noted
 - Date: 2026-12-16
+
+### FG-34 No relationship marks a configuration or tokenizer file of a model
+
+- Format and version: SPDX 3.0.1, Core, Software and AI profiles (the 3.1
+  development model not checked)
+- Element or property: `Relationship` `contains` from an `ai_AIPackage`
+  to the `software_File` of a `config.json`, `generation_config.json`,
+  `tokenizer_config.json`, `tokenizer.json` or another tokenizer file
+  beside the model. Nearest unused: `hasMetadata` (direction and meaning
+  are of an element that *is* metadata about another, which fits a
+  config file and not a vocabulary), `dependsOn` (a model does need its
+  tokenizer; it does not need a config file whose facts it states itself)
+- Fact to record: that the file is the model's configuration, or its
+  tokenizer (or a part of it), saved with the model and not part of the
+  model file; and three facts those files state that have no property: the
+  model family (`model_type`), the tokenizer's class and the size of its
+  vocabulary
+- Pitloom today: one `contains` (comment `Configuration and tokenizer
+  files of the model`) to each file, with its digests; the three facts are
+  properties of the model under Pitloom's own names (`model_family`,
+  `tokenizer_class`, `tokenizer_vocabulary_size`), kept in the
+  `artifact-metadata` annotation, each with a claim. The precise record
+  keeps each file's role (`pitloom.core.model_member`, role `companion`)
+  and each fact's file and JSON Pointer
+- Why imprecise: `contains` says the package holds the file, where the
+  file lies beside the model's file; one comment covers two roles
+  (configuration, tokenizer); a consumer finds the tokenizer's class only
+  by reading an annotation in Pitloom's own schema
+- Proposal: relationship types for a model's configuration and its
+  tokenizer, and tokenizer properties on `ai_AIPackage`, to SPDX 3.1
+  [maintainer to add link and wording]
+- Evidence: `tests/extract/model_sidecars/test_model_sidecar_surfaces.py`
+- Status: noted
+- Date: 2026-12-17
