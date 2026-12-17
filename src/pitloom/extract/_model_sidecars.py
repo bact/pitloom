@@ -9,18 +9,22 @@ and one scan's memory of what each gave (:class:`SidecarCache`).
 
 A sidecar is a file in the model file's own directory (for a model
 directory, in its parent): never one of a parent or of a subdirectory,
-which commonly holds another export (``onnx/``). Four are parsed
-(:data:`PARSED_FILES`: ``config.json``, ``generation_config.json``,
-``tokenizer_config.json``, ``tokenizer.json``); the other tokenizer files
+which commonly holds another export (``onnx/``). Four are read as JSON
+(:data:`PARSED_FILES`): ``config.json``, ``generation_config.json`` and
+``tokenizer_config.json`` parsed, ``tokenizer.json`` walked for the count
+of its vocabulary, never parsed
+(:func:`~pitloom.extract.ai_model.hf_tokenizer.count_vocabulary`); the
+other tokenizer files
 (:data:`~pitloom.extract.ai_model.hf_tokenizer.TOKENIZER_FILE_NAMES`) are
 only hashed, to be listed as files of the model.
 
 What a sidecar holds is the text of whoever made the folder: each is read
 up to its limit and no further, never whole when over it, and hashed in
 chunks whatever its size (the limit bounds what is parsed, never what is
-listed; hashing has no ceiling of its own). The parsed document does not
+listed; hashing has no ceiling of its own). A parsed document does not
 outlive the read: only what the file's own mapping keeps of it
-(:attr:`Limits.keep`: the fields, a count) is returned and remembered. A
+(:attr:`JsonObject.keep`: the fields) or the count is returned and
+remembered. A
 file is there when the model's producer says so: on disk, a
 regular file of that exact name (a directory, a FIFO or a dangling link
 under the name is no file there); in a project scan, a file of the
@@ -28,7 +32,7 @@ build's list. A file that is not there is quiet; so is a Git LFS pointer
 in the file's place (its text is not the content it stands for: listed
 without a digest, nothing parsed). One that cannot be read (or is no
 regular file by the time it is opened: never opened to wait), is over a
-limit, does not parse as JSON or holds no JSON object says one
+limit, is not JSON its read can follow or holds no JSON object says one
 ``WARNING:`` per read and gives no fact (:class:`Problem`); the model is
 still read. A scan reads each file once (:class:`SidecarCache`), so it
 says the line once; a second run in one process says it again. In a Git
@@ -88,8 +92,9 @@ from pitloom.extract.ai_model.hf_tokenizer import (
     TOKENIZER_FILE_NAMES,
     TOKENIZER_JSON,
     TOKENIZER_JSON_CAP,
-    TOKENIZER_JSON_CONTAINERS_CAP,
-    vocabulary_size,
+    NotAnObject,
+    TokenizerMalformed,
+    count_vocabulary,
 )
 from pitloom.messages import emit
 from pitloom.messages.files import (
@@ -103,6 +108,7 @@ from pitloom.messages.text import JSON_MALFORMED
 __all__ = [
     "CONFIG_USE",
     "LIMITS",
+    "JsonObject",
     "Limits",
     "PARSED_FILES",
     "SIDECAR_FILES",
@@ -126,18 +132,27 @@ TOKENIZER_USE: Final = "for the tokenizer"
 _NOT_READ: Final = "no fact read from it"
 
 
+class JsonObject(NamedTuple):
+    """How a file parsed into the JSON object it holds is read: the limit
+    on the arrays and objects it opens, and what is kept of the object."""
+
+    #: On the arrays and objects it opens.
+    containers: Cap
+    #: What is kept of the object it holds: the facts, never the object.
+    keep: Callable[[Mapping[str, Any]], object]
+
+
 class Limits(NamedTuple):
-    """The limits on a file parsed as JSON, what it is read for and what
-    is kept of it."""
+    """The limit on a file read as JSON, what it is read for and how."""
 
     #: On its bytes.
     size: Cap
-    #: On the arrays and objects it opens.
-    containers: Cap
     #: What it is read for, as its lines say it.
     use: str
-    #: What is kept of the object it holds: the facts, never the object.
-    keep: Callable[[Mapping[str, Any]], object]
+    #: How it is parsed; ``None``: never parsed, its bytes walked for the
+    #: count of its vocabulary
+    #: (:func:`~pitloom.extract.ai_model.hf_tokenizer.count_vocabulary`).
+    parse: JsonObject | None
 
 
 def _config(data: Mapping[str, Any]) -> ConfigFields:
@@ -152,25 +167,23 @@ def _tokenizer_config(data: Mapping[str, Any]) -> ConfigFields:
     return config_fields(None, None, data)
 
 
-_CONFIG_LIMITS: Final = Limits(
-    MODEL_CONFIG_CAP, MODEL_CONFIG_CONTAINERS_CAP, use=CONFIG_USE, keep=_config
-)
-#: The files parsed as JSON, each with its limits and what is kept of it:
+def _config_limits(keep: Callable[[Mapping[str, Any]], object]) -> Limits:
+    return Limits(
+        MODEL_CONFIG_CAP, CONFIG_USE, JsonObject(MODEL_CONFIG_CONTAINERS_CAP, keep)
+    )
+
+
+#: The files read as JSON, each with its limits and what is kept of it:
 #: of a config file its fields
 #: (:class:`~pitloom.extract.ai_model.hf_config.ConfigFields`), of
 #: ``tokenizer.json`` the size of its vocabulary.
 LIMITS: Final = {
-    CONFIG_FILE: _CONFIG_LIMITS,
-    GENERATION_CONFIG_FILE: _CONFIG_LIMITS._replace(keep=_generation),
-    TOKENIZER_CONFIG_FILE: _CONFIG_LIMITS._replace(keep=_tokenizer_config),
-    TOKENIZER_JSON: Limits(
-        TOKENIZER_JSON_CAP,
-        TOKENIZER_JSON_CONTAINERS_CAP,
-        use=TOKENIZER_USE,
-        keep=vocabulary_size,
-    ),
+    CONFIG_FILE: _config_limits(_config),
+    GENERATION_CONFIG_FILE: _config_limits(_generation),
+    TOKENIZER_CONFIG_FILE: _config_limits(_tokenizer_config),
+    TOKENIZER_JSON: Limits(TOKENIZER_JSON_CAP, TOKENIZER_USE, None),
 }
-#: The files parsed as JSON.
+#: The files read as JSON.
 PARSED_FILES: Final = tuple(LIMITS)
 #: Every file looked for beside a model, each once, in name order.
 SIDECAR_FILES: Final = tuple(sorted({*PARSED_FILES, *TOKENIZER_FILE_NAMES}))
@@ -189,7 +202,8 @@ class SidecarRead(NamedTuple):
     """What one sidecar gave."""
 
     #: What its mapping kept of the JSON object it holds
-    #: (:attr:`Limits.keep`); ``None`` when it is not parsed, or gave none.
+    #: (:attr:`JsonObject.keep`), or the count of the vocabulary; ``None``
+    #: when it is not read as JSON, or gave none.
     facts: object = None
     #: Its record as a file of the model, with its digests when measured;
     #: ``None`` when it is no file to list (absent, a directory, a FIFO).
@@ -308,7 +322,7 @@ def _opened(path: Path, name: str, shown: str, hashed: bool) -> _Bytes | Problem
     :class:`Problem` with one ``WARNING:`` when it cannot be read. A link
     out of a Git URL's clone is said, and gives neither: it is the host's
     file, no file of the model."""
-    limit, _, use, _ = LIMITS[name]
+    limit, use, _ = LIMITS[name]
     try:
         with open_regular(path) as handle:
             return _consume(handle, limit.limit, name, hashed)
@@ -334,14 +348,37 @@ def _said(exc: Exception) -> Exception:
     return ValueError("an integer of too many digits")
 
 
+def _malformed() -> SidecarRead:
+    """What a sidecar that is not the JSON its read needs gives."""
+    return SidecarRead(problem=Problem(cm.OUTCOME_FAILED, REASON_SOURCE_MALFORMED))
+
+
+def _counted(raw: bytes, shown: str, use: str) -> SidecarRead:
+    """The size of the vocabulary of ``tokenizer.json`` (named *shown*),
+    whose bytes are *raw*, counted by a walk of them: never parsed. A
+    :class:`Problem` with one ``WARNING:`` (``json-malformed``) when the
+    walk cannot follow it or its top level is no object."""
+    try:
+        return SidecarRead(count_vocabulary(raw))
+    except NotAnObject:
+        emit(log, JSON_MALFORMED, logging.WARNING, file=shown, use=use)
+    except TokenizerMalformed as exc:
+        emit(log, JSON_MALFORMED, logging.WARNING, file=shown, use=use, failure=exc)
+    return _malformed()
+
+
 def _parsed(raw: bytes, name: str, shown: str) -> SidecarRead:
     """What the mapping of the sidecar *name* (named *shown*) keeps of the
     JSON object *raw*, its bytes, holds: the object itself is dropped
-    here. A :class:`Problem` with one ``WARNING:`` when the file is over
-    its limit of arrays and objects (``over-cap``), does not parse
+    here (``tokenizer.json`` is walked instead: :func:`_counted`). A
+    :class:`Problem` with one ``WARNING:`` when the file is over its limit
+    of arrays and objects (``over-cap``), does not parse
     (``json-malformed``; a UTF-8 byte order mark is allowed, as the
     parsers of the format accept it) or holds no object."""
-    _, containers, use, keep = LIMITS[name]
+    _, use, parse = LIMITS[name]
+    if parse is None:
+        return _counted(raw, shown, use)
+    containers, keep = parse
     if over_containers(raw, containers.limit):
         warn_over_cap(log, containers, shown, _NOT_READ)
         return SidecarRead(problem=_over(containers.note))
@@ -360,10 +397,10 @@ def _parsed(raw: bytes, name: str, shown: str) -> SidecarRead:
             use=use,
             failure=_said(exc),
         )
-        return SidecarRead(problem=Problem(cm.OUTCOME_FAILED, REASON_SOURCE_MALFORMED))
+        return _malformed()
     if not isinstance(data, dict):
         emit(log, JSON_MALFORMED, logging.WARNING, file=shown, use=use)
-        return SidecarRead(problem=Problem(cm.OUTCOME_FAILED, REASON_SOURCE_MALFORMED))
+        return _malformed()
     return SidecarRead(keep(data))
 
 
@@ -378,7 +415,7 @@ def read_sidecar(
 ) -> SidecarRead:
     """Read the sidecar *name* at *path* (named *shown* in messages), once:
     what its mapping keeps of it when it is one of :data:`PARSED_FILES`,
-    parsed up to its limits, and its record as a file of the model (its
+    read up to its limits, and its record as a file of the model (its
     digests *known*, else measured here in chunks; none for a file that is
     no regular file). See the module docstring for what is said."""
     record: ListedFile | None = None

@@ -39,6 +39,7 @@ from pitloom.extract._model_sidecars import (
     LIMITS,
     PARSED_FILES,
     SIDECAR_FILES,
+    JsonObject,
     Limits,
     Problem,
     SidecarCache,
@@ -79,11 +80,10 @@ def _small_limits(
     limits = {
         name: Limits(
             Cap(size, "byte", "small"),
-            Cap(containers, "item", "nested"),
-            use=use,
-            keep=dict,
+            use,
+            parse and JsonObject(Cap(containers, "item", "nested"), dict),
         )
-        for name, (_, _, use, _) in LIMITS.items()
+        for name, (_, use, parse) in LIMITS.items()
     }
     monkeypatch.setattr(_model_sidecars, "LIMITS", limits)
 
@@ -132,46 +132,75 @@ def test_what_is_kept_of_each_file_is_its_facts_never_its_object() -> None:
     kept = {name: read_sidecar(folder / name, name, name).facts for name in LIMITS}
     assert kept.pop("tokenizer.json") == 14  # the count, not the vocabulary
     assert all(isinstance(fields, ConfigFields) for fields in kept.values())
-    assert kept["config.json"] == _GPT2._replace(
+    config = kept["config.json"]
+    assert isinstance(config, ConfigFields)
+    assert config == _GPT2._replace(
         architecture=Stated("GPT2LMHeadModel", "config.json", "/architectures/0"),
-        hyperparameters=kept["config.json"].hyperparameters,
+        hyperparameters=config.hyperparameters,
     )
     assert set(kept) | {"tokenizer.json"} == set(PARSED_FILES)
 
 
 @pytest.mark.parametrize(
-    ("content", "detail"),
+    ("name", "content", "detail"),
     [
-        (b"", "not valid JSON"),
-        (b"{", "not valid JSON"),
-        (b"\xff\xfe{}", "not valid JSON"),
+        ("tokenizer.json", b"", "not valid JSON for the tokenizer; no JSON value"),
+        ("tokenizer.json", b"{", "not valid JSON for the tokenizer; it ends inside"),
+        ("config.json", b"{", "not valid JSON for the model config; Expecting"),
         (
-            b'{"a": ' + b"9" * 5000 + b"}",
-            "not valid JSON for the tokenizer; an integer of too many digits",
+            "tokenizer.json",
+            b'{"a": "\xff"}',
+            "not valid JSON for the tokenizer; not UTF-8: invalid start byte",
         ),
         (
+            "tokenizer.json",
+            b"\xff\xfe{\x00}\x00",
+            "not valid JSON for the tokenizer; encoded as utf-16; JSON text "
+            "exchanged must be UTF-8",
+        ),
+        (
+            "config.json",
+            b'{"a": ' + b"9" * 5000 + b"}",
+            "not valid JSON for the model config; an integer of too many digits",
+        ),
+        (
+            "config.json",
+            b"[" * 50_000,
+            "not valid JSON for the model config; arrays and objects nested too deeply",
+        ),
+        (
+            "tokenizer.json",
             b"[" * 50_000,
             "not valid JSON for the tokenizer; arrays and objects nested too deeply",
         ),
-        (b"[1]", "not a JSON object"),
-        (b'"text"', "not a JSON object"),
-        (b"null", "not a JSON object"),
+        ("tokenizer.json", b"[1]", "not a JSON object for the tokenizer"),
+        ("config.json", b"[1]", "not a JSON object for the model config"),
+        ("tokenizer.json", b'"text"', "not a JSON object"),
+        ("tokenizer.json", b"null", "not a JSON object"),
     ],
     ids=[
         "empty",
         "cut",
+        "config-cut",
         "not-utf-8",
+        "utf-16",
         "huge-integer",
         "deep",
+        "deep-tokenizer",
         "array",
+        "config-array",
         "string",
         "null",
     ],
 )
 def test_a_file_that_is_no_json_object_fails_with_a_warning_at_each_read(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, content: bytes, detail: str
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    name: str,
+    content: bytes,
+    detail: str,
 ) -> None:
-    path = tmp_path / "tokenizer.json"
+    path = tmp_path / name
     path.write_bytes(content)
     with caplog.at_level(logging.INFO, logger="pitloom"):
         read = _read(path)
@@ -184,8 +213,8 @@ def test_a_file_that_is_no_json_object_fails_with_a_warning_at_each_read(
     assert _said(caplog) == [("WARNING", "json-malformed")] * 2
     line = caplog.records[0].getMessage()
     assert line == caplog.records[1].getMessage()
-    assert line.startswith(f"FILE=shown/tokenizer.json: {detail}")
-    assert "for the tokenizer" in line and str(tmp_path) not in line
+    assert line.startswith(f"FILE=shown/{name}: {detail}")
+    assert str(tmp_path) not in line
     # the interpreter's own advice is never the line's text
     assert "recursion" not in line and "sys." not in line
 

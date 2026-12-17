@@ -14,6 +14,7 @@ that asks).
 from __future__ import annotations
 
 import json
+import random
 from typing import Any
 
 import pytest
@@ -220,3 +221,61 @@ def test_a_tokenizer_config_of_real_size_is_a_model_s_file_within_the_limits() -
     assert len(raw) < MODEL_CONFIG_MAX_BYTES
     assert not over_containers(raw, MODEL_CONFIG_MAX_CONTAINERS)
     assert over_containers(raw, 8_001) and not over_containers(raw, 8_002)
+
+
+def _containers(document: Any) -> int:
+    """The arrays and objects a parse of *document* built."""
+    if isinstance(document, dict):
+        return 1 + sum(_containers(value) for value in document.values())
+    if isinstance(document, list):
+        return 1 + sum(_containers(value) for value in document)
+    return 0
+
+
+#: The pieces of a random string: what a walk could take for structure.
+_PIECES = ("[", "{", "]", "}", '"', "\\", "\\\\", "a", "\u00e9", "\U0001f600")
+
+
+def _random_value(rng: random.Random, depth: int = 0) -> Any:
+    pick = rng.random()
+    if depth > 4 or pick < 0.4:
+        return "".join(rng.choice(_PIECES) for _ in range(rng.randrange(8)))
+    if pick < 0.7:
+        return [_random_value(rng, depth + 1) for _ in range(rng.randrange(4))]
+    return {
+        str(i) + rng.choice(_PIECES): _random_value(rng, depth + 1) for i in range(3)
+    }
+
+
+def test_in_utf_8_the_count_is_a_parse_s() -> None:
+    """Seeded: the arrays and objects outside the strings of a valid UTF-8
+    document, with or without a byte order mark, escaped or not, are
+    exactly those a parse builds."""
+    rng = random.Random(20261217)
+    for _ in range(2000):
+        document = {"a": _random_value(rng)}
+        raw = json.dumps(document, ensure_ascii=rng.random() < 0.5).encode()
+        raw = _BOM + raw if rng.random() < 0.2 else raw
+        opened = _containers(json.loads(raw))
+        assert not over_containers(raw, opened), raw
+        assert over_containers(raw, opened - 1), raw
+
+
+@pytest.mark.parametrize(
+    "encoding", ["utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be"]
+)
+@pytest.mark.parametrize("bom", [False, True], ids=["no-bom", "bom"])
+def test_in_another_encoding_every_bracket_byte_counts(
+    encoding: str, bom: bool
+) -> None:
+    """A parser reads UTF-16 and UTF-32 too, where the byte ``"`` occurs
+    inside characters: the strings are not walked, and the plain count,
+    never under the true one, stands. A file of many arrays is refused
+    however its strings fall."""
+    many = '{"model_type": "gpt2", "a": "\u2200\u2222", "x": [' + "[]," * 300 + "0]}"
+    raw = (("\ufeff" if bom else "") + many).encode(encoding)
+    assert _containers(json.loads(raw)) == 302
+    assert over_containers(raw, 301) and not over_containers(raw, 400)
+    # a bracket inside a string is counted: the plain count stands
+    quoted = (("\ufeff" if bom else "") + '{"a": "[[[["}').encode(encoding)
+    assert over_containers(quoted, 4) and not over_containers(quoted, 5)

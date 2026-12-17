@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable, Mapping
-from json import loads
+from json import detect_encoding, loads
 from typing import Any, Final, NamedTuple
 
 from pitloom.core.internal_error import reraise_internal
@@ -50,6 +50,7 @@ __all__ = [
     "Stated",
     "config_fields",
     "is_model_config",
+    "is_utf8_json",
     "merge_fields",
     "over_containers",
 ]
@@ -116,23 +117,50 @@ GENERATION_KEYS: Final = (
 GENERATION_PREFIX: Final = "generation."
 
 
+#: The encodings whose bytes are walked as text: in every other one a JSON
+#: parser accepts (UTF-16, UTF-32) the byte ``"`` occurs inside characters.
+_BYTE_ENCODINGS: Final = frozenset({"utf-8", "utf-8-sig"})
+#: How far back a closing quote's backslashes are first looked for.
+_BACKSLASH_WINDOW: Final = 64
+
+
+def is_utf8_json(raw: bytes) -> bool:
+    """Whether a JSON parser reads *raw* as UTF-8 (with or without a byte
+    order mark), told as the parser tells it, from the first bytes."""
+    return detect_encoding(raw) in _BYTE_ENCODINGS
+
+
+def _backslashes_before(raw: bytes, low: int, at: int) -> int:
+    """How many backslashes end right before *at* in *raw*, none looked for
+    before *low*: the string is never copied, only a window of
+    :data:`_BACKSLASH_WINDOW` bytes before *at*, doubled while it holds
+    nothing but backslashes (so at most twice the run, and the window)."""
+    window = _BACKSLASH_WINDOW
+    while True:
+        start = max(low, at - window)
+        text = raw[start:at]
+        run = len(text) - len(text.rstrip(b"\\"))
+        if run < len(text) or start == low:
+            return run
+        window *= 2
+
+
 def _string_end(raw: bytes, at: int) -> int:
-    """Where the JSON string whose text starts at *at* in *raw* ends: the
-    index after its closing quote (one an odd number of backslashes does
-    not escape), or the end of *raw* for a string never closed."""
+    """Where the JSON string whose text starts at *at* in *raw* (UTF-8)
+    ends: the index after its closing quote (one an odd number of
+    backslashes does not escape), or ``-1`` for a string never closed."""
     while True:
         close = raw.find(b'"', at)
         if close < 0:
-            return len(raw)
-        text = raw[at:close]
-        if (len(text) - len(text.rstrip(b"\\"))) % 2 == 0:
+            return -1
+        if _backslashes_before(raw, at, close) % 2 == 0:
             return close + 1
         at = close + 1
 
 
 def _opened_outside_strings(raw: bytes, limit: int) -> int:
-    """How many ``[`` and ``{`` bytes of *raw* are outside its strings,
-    counted until the count is over *limit*."""
+    """How many ``[`` and ``{`` bytes of *raw* (UTF-8) are outside its
+    strings, counted until the count is over *limit*."""
     count = at = 0
     while count <= limit:
         quote = raw.find(b'"', at)
@@ -141,6 +169,8 @@ def _opened_outside_strings(raw: bytes, limit: int) -> int:
         if quote < 0:
             break
         at = _string_end(raw, quote + 1)
+        if at < 0:
+            break
     return count
 
 
@@ -148,11 +178,16 @@ def over_containers(raw: bytes, limit: int) -> bool:
     """Whether *raw* opens more than *limit* arrays and objects, told
     before any parse: its ``[`` and ``{`` bytes, those inside a string left
     out (a chat template, a vocabulary's ``[PAD]``). The strings are walked
-    only when the plain count of the bytes, which is never under the true
-    one, is over *limit*; they are told as a JSON parser tells them, so up
-    to the first byte a parser would refuse the count is the parser's."""
+    only when the plain count of the bytes is over *limit*, and only in
+    UTF-8 (:func:`is_utf8_json`), where they are told as a JSON parser
+    tells them, so up to the first byte a parser would refuse the count is
+    the parser's. In UTF-16 or UTF-32, which a parser also accepts, the
+    plain count stands: every ``[`` and ``{`` character holds that byte, so
+    it is never under the true count."""
     if raw.count(b"[") + raw.count(b"{") <= limit:
         return False
+    if not is_utf8_json(raw):
+        return True
     return _opened_outside_strings(raw, limit) > limit
 
 

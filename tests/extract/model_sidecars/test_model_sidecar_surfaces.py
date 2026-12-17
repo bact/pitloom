@@ -38,6 +38,7 @@ from pitloom.assemble import (
 )
 from pitloom.core.config import PitloomConfig
 from pitloom.extract import _model_sidecars
+from pitloom.extract.ai_model.hf_config import MODEL_CONFIG_MAX_CONTAINERS
 from pitloom.extract.remote import git_url
 from tests._git_http_server import git
 from tests._loom_child import run_loom
@@ -270,7 +271,8 @@ def test_each_run_in_one_process_says_its_warnings(
     its stderr says them."""
     folder = make_hf_model_folder(tmp_path / "hf")
     (folder / "config.json").write_bytes(b"{")
-    (folder / "tokenizer.json").write_bytes(b"[" * 5_000_000)
+    deep = b"[" * (MODEL_CONFIG_MAX_CONTAINERS + 1)
+    (folder / "generation_config.json").write_bytes(deep)
     said = []
     for _ in range(2):
         text = generate_model_sbom(folder / "model.safetensors")
