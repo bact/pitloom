@@ -24,16 +24,16 @@ and this project adheres to
 
 ### Added
 
-- `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder
-  and records weight matches as claims; a missing kit is an error ([#000])
-- `--enrich` reads a local model card's `base_model` (the first of several)
-  where the model file names none ([#000])
 - TensorFlow Lite, Flax, Core ML, OpenVINO IR and `rust_model.ot` files are
   listed as models by file and hashes, with source outcome `no-reader` ([#755])
 - A Core ML `.mlpackage` or `.mlmodelc`, a TensorFlow SavedModel or an Orbax
   checkpoint step is one model that `contains` its files: `loom model DIR` ([#755])
 - Files of such formats beside a read model, with a Hugging Face `config.json`,
   are files of that model, with a `same-folder-grouping` claim ([#755])
+- `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder
+  and records weight matches as claims; a missing kit is an error ([#758])
+- `--enrich` reads a local model card's `base_model` (the first of several)
+  where the model file names none ([#758])
 
 ### Changed
 
@@ -167,7 +167,7 @@ and this project adheres to
 [#751]: https://github.com/bact/pitloom/pull/751
 [#755]: https://github.com/bact/pitloom/pull/755
 [#756]: https://github.com/bact/pitloom/pull/756
-[#000]: https://github.com/bact/pitloom/pull/000
+[#758]: https://github.com/bact/pitloom/pull/758
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
