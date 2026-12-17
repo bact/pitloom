@@ -56,8 +56,9 @@ TOKENIZER_JSON: Final = "tokenizer.json"
 #: process peak, the interpreter's 56 MiB and the file's bytes included):
 #: 73 MiB and 0.8 s for a file of real shape (15 MB: 256,000 entries,
 #: 500,000 merges as pairs); 122 MiB for any file at the limit; at most
-#: 27 s at the limit, for the shape with the most tokens per byte (empty
-#: arrays side by side, ``[][]``), 1 s for 64 MiB of vocabulary entries.
+#: 27 s at the limit, for the shapes with the most tokens per byte (empty
+#: arrays side by side, ``[][]``, or nested 60 deep in a list), 1 s for
+#: 64 MiB of vocabulary entries.
 TOKENIZER_JSON_MAX_BYTES: Final = 64 * 1024 * 1024
 #: The limit as an ``over-cap`` line names it.
 TOKENIZER_JSON_CAP: Final = Cap(TOKENIZER_JSON_MAX_BYTES, "byte", "tokenizer-json")
@@ -113,7 +114,6 @@ _CONTENT: Final = re.compile(
     _PLAIN + rb"*(?:" + _ESCAPE + _PLAIN + rb"*){0,%d}" % _ESCAPES_AT_ONCE
 )
 _NOT_SPACE: Final = re.compile(rb"[^ \t\n\r]")
-_COLON: Final = re.compile(rb"[ \t\n\r]*:[ \t\n\r]*")
 #: Most bytes of a key that can spell ``model`` or ``vocab``: its two
 #: quotes and each of five characters as a ``\uXXXX`` escape.
 _KEY_BYTES: Final = 32
@@ -152,7 +152,8 @@ def _string_end(raw: bytes, head: int) -> int:
 class _Walk:
     """Where a walk of a ``tokenizer.json`` is: the arrays and objects
     open, the last string met in the top-level object and in the one under
-    it (a key, when a colon follows), and the vocabulary's count."""
+    it (the key of the value that opens next), and the vocabulary's
+    count."""
 
     def __init__(self, raw: bytes) -> None:
         self.raw = raw
@@ -160,6 +161,8 @@ class _Walk:
         self.stack = bytearray()
         #: The span of the last string met at depth 1 and at depth 2.
         self.strings: list[tuple[int, int] | None] = [None, None, None]
+        #: Whether the value of the top level open now is ``model``'s, an
+        #: object (set as each value of the top level opens).
         self.in_model = False
         #: Where the vocabulary opened; ``-1`` outside it.
         self.opened = -1
@@ -167,14 +170,12 @@ class _Walk:
         self.commas = 0
         self.count: int | None = None
 
-    def _key(self, depth: int, at: int) -> str | None:
-        """The key whose value opens at *at*, in the object at *depth*:
-        the last string there, when only a colon lies between the two and
-        it is short enough to spell a name looked for."""
+    def _key(self, depth: int) -> str | None:
+        """The key of the value that opens now in the object at *depth*:
+        the last string there (in an object, a key comes right before its
+        value), when it is short enough to spell a name looked for."""
         span = self.strings[depth]
         if span is None or span[1] - span[0] > _KEY_BYTES:
-            return None
-        if _COLON.fullmatch(self.raw, span[1], at) is None:
             return None
         key = loads(self.raw[span[0] : span[1]])  # checked as it was walked
         return key if isinstance(key, str) else None
@@ -191,11 +192,11 @@ class _Walk:
         if depth >= MAX_DEPTH:
             raise TokenizerMalformed("arrays and objects nested too deeply")
         if depth == 1:
-            model = self._key(1, at) == "model"
+            model = self._key(1) == "model"
             self.in_model = model and kind == _OPENING[1]
             if model:  # a second ``model`` key replaces the first
                 self.count = None
-        elif depth == 2 and self.in_model and self._key(2, at) == "vocab":
+        elif depth == 2 and self.in_model and self._key(2) == "vocab":
             self.opened = at
             self.commas = 0
         self.stack.append(kind)
@@ -211,8 +212,6 @@ class _Walk:
             empty = _NOT_SPACE.search(self.raw, self.opened + 1, at) is None
             self.count = 0 if empty else self.commas + 1
             self.opened = -1
-        elif depth == 1:
-            self.in_model = False
         elif depth == 0 and _NOT_SPACE.search(self.raw, at + 1) is not None:
             raise TokenizerMalformed("text after the end of its top level")
         return depth == 0

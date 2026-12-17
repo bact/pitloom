@@ -102,7 +102,7 @@ def test_with_no_current_directory_the_name_given_stands(
         raise FileNotFoundError("no current directory")
 
     monkeypatch.setattr(_model_sidecar_folder, "getcwd", gone)
-    there = sidecar_folder(tmp_path / "hf", "repo/hf/m", lambda _: True)
+    there = sidecar_folder(tmp_path / "tmpk2x9", "repo/hf/m", lambda _: True)
     assert there.container == "hf"
 
 
