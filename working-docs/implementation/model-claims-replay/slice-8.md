@@ -114,28 +114,52 @@ members of a primary. So a folder with two safetensors files is two
 models, and one scan of the folder was written as a claim on each.
 
 As built (`_kit_folder.kit_folder`), provisional (open point 16), with
-"the four" the names above, matched as `os.listdir` spells them (no case
-folding: `Model.safetensors` is none of them) and each a regular file:
+"the four" the names above. The kit tests each with `os.path.isfile`
+(`model_loader.py`), which matches any letter case on APFS or NTFS; the
+rule takes a name as there by that same test, and needs it spelled so in
+`os.listdir` too. Exactly one must be there, so the order of the loader
+(which also prefers `pytorch_model.bin.index.json` over
+`pytorch_model.bin`, and on its streaming path the safetensors index over
+`model.safetensors`) does not matter:
 
-| The folder lists | The run is of |
+| The folder has | The run is of |
 | --- | --- |
-| exactly one of the four, and what it names is the model's file alone (the file itself, or an index whose `weight_map` lists only it) | that file's model; any other model of the folder is `provenance-scan-no-effect` (`the kit is given the directory and loads <name> of it` or `the files <index> lists`, `not this file`) |
+| exactly one of the four, spelled so, naming the model's file alone (the file itself, or an index whose `weight_map` lists only it) | that file's model; any other model of the folder is `provenance-scan-no-effect` (`the kit is given the directory and loads <name> of it` or `the files <index> lists`, `not this file`) |
+| exactly one, spelled otherwise in the listing | no model (`spelled otherwise in the directory`) |
 | exactly one, naming the model's file among other shards | no model (`the kit loads it with the other shards <index> lists, as one model`) |
 | none of the four (`weights.safetensors` alone), or several | no model: the kit is not run for the folder, `provenance-scan-no-effect` per model |
 
-An index is read through `open_regular_file` within 8 MiB, its
-`weight_map` values `isinstance`-checked strings, normalised as paths
-(`./x` is `x`); an index that cannot be read, is over the cap, no JSON, or
-of another shape gives no run, said with why. Several of the four is no
-run because the kit falls through from one that fails to load to the
-next silently. A folder whose absolute path ends in white space gives no
-run (the kit's `resolve_hf_model_ref` strips it). A model not scanned by
-this rule gets the `WARNING:` and no outcome (open point 3). A report
-whose `model_info.has_weight_signals` (`bool`, `core/scanner.py`: whether
-weight signals were extracted) is `false` gives no claim and no
-`no-match`: outcome `failed`, note `loaded no weights`, a
-`provenance-scan-unusable` `WARNING:`, and the compare is not run (open
-point 22).
+Pitloom reads no `.bin` file as a model (`loom model dir/pytorch_model.bin`
+is `model-wrong-format`), so the `pytorch_model.bin` row never gives a
+run; a PyTorch model is scanned only as a `.pt` or `.pth` file that
+`pytorch_model.bin.index.json` lists alone.
+
+An index and `config.json` are read through `open_regular_file` within a
+cap (8 MiB; `hf_config.MODEL_CONFIG_MAX_BYTES`) and decoded as strict
+UTF-8, as the kit opens them: `json.loads(bytes)` would take a BOM, UTF-16
+and UTF-32, which the kit fails on and then falls back to `AutoModel`.
+That fall back (transformers 5.5.4, `modeling_utils.py`) honours
+`config.json`'s `transformers_weights`, any `*.safetensors` file. No run,
+said with why, for: an index or `config.json` that cannot be read, is over
+its cap, no UTF-8, no JSON or of another shape; a `weight_map` value
+ending in `.`, a space or a separator, absolute, with a drive or a `..`
+part (Windows drops a trailing dot or space: `x.safetensors.` loads
+`x.safetensors` there); a `transformers_weights` other than `null` that
+is not the model's file name (open point 26); a folder whose absolute
+path ends in white space (the kit's `resolve_hf_model_ref` strips it).
+Several of the four is no run because the kit falls through from one that
+fails to load to the next silently. A model not scanned by this rule gets
+the `WARNING:` and no outcome (open point 3).
+
+A report whose `model_info.has_weight_signals` (`bool`; kit
+`core/scanner.py:417`, `data.ws is not None`) is `false` gives no claim
+and no `no-match`: outcome `failed`, note `no weight signals`, a
+`provenance-scan-unusable` `WARNING:` (`its report says it computed no
+weight signals for the model`), and the compare is not run (open point
+22). `ws` is `None` when the load failed, when signal extraction raised
+(`scanner.py:676`), or for FP8 or MLX quantisation the kit skips
+(`weight_signals.py:111-122`), so the line does not say the weights were
+not loaded.
 
 The card's `base_model` claim stands. A match that differs gives one
 `conflict/1` record of `base_model`, the card first
@@ -177,7 +201,7 @@ place a claim key is (`_records`, `_string`, `_fields`, `_problems`,
 
 ## What differs from the old stack
 
-Checked by the sweep below. A user of the old stack tip sees:
+Checked by the parity sweep ([slice-8-review.md](slice-8-review.md)). A user of the old stack tip sees:
 
 1. provenance in claim form, and the rows of the table above;
 2. the code `provenance-kit-untested` is `provenance-kit-unsupported`
@@ -198,110 +222,11 @@ Checked by the sweep below. A user of the old stack tip sees:
 9. a local card's `base_model` is read with `--enrich` only, the first of
    a list (several: slice 5).
 
-## The parity sweep
+## Checks and the reviews
 
-26 runs through the old stack tip (`kit-required-when-asked`) and this
-tree, each side with one fake kit (the script of `tests/_fake_kit.py`,
-printing the captured reports): `loom model`, `project` and `enrich`; a
-match, no match, a metadata-only scan, a match differing from the card,
-a scan that is the card's base, a compare that confirms it, config
-values contradicted, offline, a base given as a URL, no kit, an untested
-version, no version, a timeout, hostile standard error, output that is
-garbage, shapeless, empty or without end, exit 127, a lone surrogate.
-Compared per run: exit code, the codes of the stderr lines, the kit's
-command lines, AI packages, relationships with both ends by name and
-their comments.
-
-- Exit codes: equal in all 26 (the kit absent: 1 on both sides,
-  `provenance-kit-missing`; every other run 0).
-- The kit's command lines: equal in 25; `base-is-url` runs no `compare`
-  here (difference 5).
-- 11 runs equal on every point compared (no match, metadata only, the
-  compare without `--enrich`, no kit, timeout, hostile, chatty,
-  shapeless, empty, flood, exit 127); the garbage run but for its code.
-- The others differ only in the points 1 to 9 above. Hostile text is
-  relayed the same on both sides (`hf_***`, `\x5b` for a forged code).
-- The old stack reached the network in the `--enrich` runs (the base
-  model's card on the Hub); this tree did not.
-- One difference is the fake's, not the trees': its
-  `config_inconsistent` entries name a model `tampered`, which the old
-  reader tied to no model (no line) and this one takes as the scanned
-  model's (every entry that does not name the base), so
-  `model-config-conflict` is said here.
-
-The script and its output are kept outside the repository, in a scratch
-folder (`replay/s8/sweep/`: `sweep.py`, `cmp.py`, `sweep.json`,
-`sweep-diff.txt`).
-
-## Checks
-
-Run on 2026-12-17, Linux, Python 3.13:
-
-- Full suite once (`-n 4`, without `tests/scripts/action`): 38,644
-  passed, 182 skipped, 7 failed. Two of the seven were this slice's (the
-  CHANGELOG order, the size of `sbom-generate`'s body), fixed and run
-  again; four are signal and timing tests that pass alone (the machine
-  was shared); one is the live-network sweep.
-- Linters: ruff, pylint (10.00), mypy (two versions), bandit, flake8
-  clean; pyright and pyrefly report only what the base tree reports
-  (one and four errors, none in a file of this slice).
-- `scripts.message_inventory --check`, `generate_message_reference.py
-  --check`, `generate_claim_schemas.py --check`: clean.
-- `scripts/manual_cli_checks -j 4`: 662 pass, 0 fail, 22 known, 44 skip.
-- Branch coverage of the changed lines: every one covered, read from two
-  runs (the full suite's data lost import-time lines under load; a run
-  of the slice's own tests filled them). One line pair had no test
-  (`bounded_run._quietly`'s handler); a test was added.
-- Hand mutations in a scratch copy, 14 of 14 killed: `--trust-remote-code`
-  added; the trust variable set to `true`; the download subcommand run;
-  no `--` before the operands; a missing kit returning nothing; the
-  conflict's order swapped; the kill a no-op; `ESRCH` not caught; `EPERM`
-  not caught; an unbounded wait after a refused kill; the patience not
-  clamped; the unsupported note dropped; the scan kept in a Git URL's
-  configuration; the scan kept in the hook. Three tests were tightened
-  for them: the hook mutant survived until a test gave the hook a
-  configuration that asks for a scan, and two mutants were found only by
-  a hang (a child's 600 seconds, a wait without end), said here as "now
-  a failure within a minute" (corrected below).
-- Windows: by reading only (`.exe` rule, `Scripts/` and `Lib/` layout,
-  `taskkill`, no process group, the placeholder fake). Not run.
-
-The independent review of this tip then found that two lines said more
-than the checks proved:
-
-- The "attacker text" row of the rulings table named tests that held a
-  hostile report's strings, not its shape: a report nested a few hundred
-  levels deep (2.4 KB) ended the command with a `RecursionError`, and
-  `NaN` reached a claim's `Note`. The row now names what is refused and
-  the tests that were written for it.
-- "Now a failure within a minute" held for the kill mutants, not for a
-  time limit that is not applied: the sleepers of `test_bounded_run.py`
-  and `test_runner.py` slept 600 seconds, so that mutant stalled the run
-  instead of failing it. They sleep 20 seconds now, under an elapsed
-  bound (as `test_output_over_its_cap_stops_the_program`), and three
-  other mutants that survived (standard input not the null device,
-  `terminal_text()` or `masked_lines()` left out of the relay of
-  standard error) each have a test that kills it
-  ([slice-8-review.md](slice-8-review.md)).
-
-## Merge of `main` (6c2f5801)
-
-Merged after the slice was written; no conflict. `main` renamed the
-message code `reader-missing` to `no-reader`; nothing of this slice
-named it. `--provenance-report` stays out of the slice (point 7).
-
-Checks on the merged tree: the full suite, 38,576 passed, 177 skipped,
-6 failed, none of this slice: the live-network sweep, one linear-time
-test under load, and four signal tests that fail whenever the suite is
-started under `nohup` (it leaves `SIGHUP` ignored in the children; run
-directly, all pass). Linters and the three generator checks as before;
-the manual CLI checks, 662 pass, 0 fail, 22 known, 44 skip. Branch
-coverage of the source files this slice changed, from one run of
-`tests/enrich`, `tests/core`, `tests/assemble`, `tests/cli` and
-`tests/messages`: 59 files at 100%; four below it
-(`_embed_build_sbom.py` 97.45, `assemble/__init__.py` 98.69,
-`assemble/_generators.py` 98.06, `core/_config_types.py` 94.29), each
-only by lines `main` wrote that tests outside that run cover.
+The parity sweep with the old stack, the checks of each round, the merge
+of `main` and what was found on the way are in
+[slice-8-review.md](slice-8-review.md).
 
 ## Left for other slices
 
@@ -322,7 +247,7 @@ alternative.
    cause in `Note` in fixed words (`stopped at the time limit`, `output
    over the cap`, `exited with an error status`, `empty output`, `run
    broke off`, `left running after its kill`, `output is no report`,
-   `loaded no weights`).
+   `no weight signals`).
    `tool-missing` has no writer, since a missing kit stops the command.
    *Missing words*: a reason for a run cut at its time limit (nearest on
    `main`: the `over-*` reasons, each tied to a run-record setting; a
@@ -433,28 +358,30 @@ alternative.
     *Alternatives*: refuse a list over the cap as malformed instead of
     cutting it; a range of [0, 1]; `pipeline_score` on the claim of the
     technique its tier says.
-
-Found on the way, not fixed here:
-
-- `main`: an empty `HF_ENDPOINT` (set, blank) makes
-  `extract/remote/_hub_files.hub_base()` raise `InternalError` from
-  `url_text('')`; this slice only avoids the call for a blank value.
-- The Git runner (`extract/remote/_git_run.py`) has its own copy of the
-  bounded read and is not moved onto `core/bounded_run`; a Git
-  checkout's removal has no patience. Both are refactors outside this
-  slice. Its kill is shared now (the review fix round).
-22. **A report of no weights loaded** (`has_weight_signals` false) is
-    outcome `failed`, reason `tool-incompatible`, note `loaded no
-    weights`; no claim, no compare. *Alternative*: a new reason word
-    (`no-weights-read`), or no outcome.
+22. **A report of no weight signals** (`has_weight_signals` false) is
+    outcome `failed`, reason `tool-incompatible`, note `no weight
+    signals`; no claim, no compare. *Alternative*: a new reason word
+    (`no-weight-signals`), or no outcome.
 23. **A helper still holding the kit's output at the bound**
     (`AFTER_EXIT_SECONDS`, 5 s after the kit exits, as one that left the
     process group does) is said with a new code, `provenance-scan-unsafe`
     (`WARNING`, effect `none`): `a process it started still held its
-    output <duration> after it exited, and may still be running; report
-    read`. Only when the pipe was still held then. *Alternative*: a
-    variant of `provenance-scan-unusable` (but the report is read).
+    output <duration> after it exited, and may still be running`, said
+    before whatever the run then gives. Only when the pipe was still held
+    then. *Alternative*: a variant of `provenance-scan-unusable` (but a
+    report may still be read).
 24. **A folder path ending in white space is not scanned**, said as
     `provenance-scan-no-effect`; on POSIX only an absolute path's last
     character can be white space. *Alternative*: pass a path the kit does
     not strip (none exists: `resolve_hf_model_ref` strips any).
+25. **A snapshot with both `model.safetensors` and `pytorch_model.bin`**
+    (gpt2, bert-base) is never scanned: several of the four are there.
+    *Alternative*: record a run of `model.safetensors` when Pitloom read
+    it, as the kit tries it first; the risk is a silent fall back to the
+    `.bin` when the safetensors file fails to load.
+26. **`transformers_weights`** in `config.json` other than `null` and the
+    model's own file name gives no run (a value that is no string too).
+    *Alternative*: no run whenever the key is there.
+27. **A model Pitloom could not read** (`model-unreadable`) is still
+    scanned, so it can carry two `failed` outcomes. *Alternative*: do not
+    scan it.
