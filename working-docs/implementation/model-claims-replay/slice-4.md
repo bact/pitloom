@@ -48,7 +48,8 @@ Hugging Face files beside a local model (old pull requests 589 and 620:
 The old stack read these files only for a model file on disk
 (`loom model`, a project scan, a Git URL's clone), never for a GGUF file
 and never for a member of a wheel or an sdist. This slice keeps that
-reach.
+reach, less the files a folder's config does not describe
+([below](#which-file-a-folder-describes)) and less `loom enrich`.
 
 | Old fact (source) | Old home | Now |
 | --- | --- | --- |
@@ -94,7 +95,11 @@ again under [Awaiting the owner](#awaiting-the-owner).
   stays. No claim is made for a value the folder did not give, and no
   conflict is recorded between the two: no fact of this slice is one the
   ruling wants written twice. *Not taken*: a conflict record whenever
-  both state a type.
+  both state a type. The folder's `model_type` is still written as the
+  property `model_family`, with its claim, when the model file states a
+  type of its own: one SBOM can then hold `ai_typeOfModel: bert` (the
+  model file's) and `model_family: gpt2` (the folder's). The disagreement
+  itself has no record ([Awaiting the owner](#awaiting-the-owner)).
 - **One claim per fact, built with `main`'s helpers.** A value taken as
   it is: `stated_claim` (`originator`, `declared`). The vocabulary size:
   `measured_claim` with `TECHNIQUE_ELEMENT_COUNT` (`sbom-tool`, `derived`,
@@ -148,14 +153,56 @@ again under [Awaiting the owner](#awaiting-the-owner).
   its format and says "metadata not read", which is not true of a model
   whose config was too large.
 - **Limits.** The three config files: slice 3's 4 MiB and 100,000 arrays
-  and objects (the old stack: 16 MiB, no count). `tokenizer.json`: the old
-  64 MiB, and 4,000,000 arrays and objects, new. Measured before choosing:
-  64 MiB of empty arrays (22 million) peaks at 1.5 GiB in the parse; with
-  4,000,000 of them and short strings, about 400 MiB; a real vocabulary
-  of 3 million entries, 190 MiB. The file is hashed in chunks whatever its
-  size.
+  and objects (the old stack: 16 MiB, no count), sized on `config.json`
+  and binding the other two as well; a `tokenizer_config.json` built at a
+  real size (8,000 added tokens, a 1.1 MB chat template holding 120,000
+  brackets) is within them
+  (`test_a_tokenizer_config_of_real_size_is_a_model_s_file_within_the_limits`).
+  `tokenizer.json`: the old 64 MiB, and 4,000,000 arrays and objects,
+  new. The file is hashed in chunks whatever its size; hashing has no
+  ceiling, as slice 3's `measure_file` has none.
+- **What the parse of `tokenizer.json` costs** (process peak, CPython
+  3.13, Linux, through `read_sidecar`; scripts in the scratch folder
+  `replay/s4/mem/`): 236 MiB for a file of real shape (18 MB: 256,000
+  entries, 500,000 merges); 861 MiB for a file at both limits (4,000,000
+  arrays of two short strings, the rest vocabulary); 1,031 MiB for 64 MiB
+  of the shortest distinct entries (6.2 million). The count of arrays and
+  objects keeps a file of empty arrays (1.5 GiB) under that; it does not
+  bound a file of entries. The first cut of this page said "about
+  400 MiB", which was the parse's own allocation without the file's
+  bytes and the interpreter, on a lighter shape.
 - **Read once per scan** (`SidecarCache`), so a checkpoint of many shards
-  in one folder opens each file once.
+  in one folder opens each file once and says a line about it once. The
+  cache holds what a read returns: the facts kept (`Limits.keep`: a
+  `ConfigFields`, the vocabulary's count), the digests and the outcome,
+  never the parsed document, which is dropped inside `_parsed`. A scan of
+  20 folders with a 10.6 MiB `tokenizer.json` each peaked at 1,664 MiB
+  while the cache held the documents; its peak is now that of one folder
+  (`test_a_scan_s_memory_does_not_grow_with_the_folders_it_reads`).
+- **No line is said once per process.** The warnings carry no `once` key:
+  the cache gives one line per file and scan, and a second library or
+  hook run in one process says its own
+  (`test_each_run_in_one_process_says_its_warnings`).
+- **`loom enrich` reads none of the files.** Its fragment holds no file
+  and no fact of the model, so a read could only warn about a file whose
+  content reaches nothing. `listed=False` (its one caller) now means no
+  file beside the model is opened. *Not taken*: read and warn, write
+  nothing (the first cut of this slice, and the old stack).
+- **A bracket inside a string is not counted** toward the limit of arrays
+  and objects (`hf_config.over_containers`, shared with slice 3's
+  `is_model_config`). The plain count of the `[` and `{` bytes is kept as
+  the fast path: it is never under the true count, so the strings are
+  walked only when it is over the limit (worst case measured: 1.7 s for
+  64 MiB of short strings). A chat template or a vocabulary of `[PAD]`
+  tokens therefore refuses no file.
+- **Two parse failures have Pitloom's own words**: a nesting over the
+  interpreter's recursion limit ("arrays and objects nested too deeply")
+  and an integer over its digit limit ("an integer of too many digits"),
+  whose own text is advice about `sys` settings.
+- **The `no-reader` line says what is true at every exit**: "listed by
+  its file and hashes; no fact taken from its content". A wheel's member
+  takes nothing from a folder, so "and the files beside it only" was
+  untrue there, and "only" is untrue where the folder gave facts.
 - **A model with no reader, and a model directory, take the facts too**
   (the old stack did), and their text is then settled by the rules of a
   read model's (`settle_read_text`: a lone surrogate, the
@@ -166,6 +213,39 @@ again under [Awaiting the owner](#awaiting-the-owner).
   (`HYPERPARAMETER_KEYS`, `GENERATION_KEYS`), and a drift test holds them
   to the same values and places on well-typed files
   (`test_the_hub_and_a_local_folder_keep_the_same_fields`).
+
+## Which file a folder describes
+
+The first cut gave the folder's facts to every file of a model format in
+it, GGUF excepted, as the old stack did: a NumPy `labels.npy` beside
+`config.json` became `ai_typeOfModel: gpt2`, the originator's declared
+statement, and so would a trainer's `optimizer.pt`.
+
+- **What exists on `main`**: `format_roles.may_anchor` with
+  `SELF_DESCRIBING_FORMATS` (through `_model_grouping.anchors`) says which
+  *read* file the unread files of a folder are listed under. It admits
+  every read format but GGUF, NumPy included, and it excludes the unread
+  formats, of which `flax_model.msgpack` is plainly a model its folder's
+  config describes. It cannot carry this rule without changing what
+  grouping does, so it was not reused.
+- **Built: the smallest true narrowing**, one predicate,
+  `_model_sidecar_facts.config_describes(format, name)`: not a format of
+  `NOT_DESCRIBED_FORMATS` (`SELF_DESCRIBING_FORMATS` and NumPy), nor a
+  name of `TRAINING_STATE_NAMES` (`optimizer.pt`, `scheduler.pt`,
+  `scaler.pt`, `rng_state.pth`, `training_args.bin`, exact names). Such a
+  file takes no fact and lists no file of the folder, and nothing is
+  said, as for GGUF.
+- **Before and after** (`replay/s4/q1/probe.py`: every fixture model file
+  copied beside the fixture folder's files, the five trainer names, and
+  every model file of the sweep's and the review's inputs): 133 files, of
+  which 98 took facts before. Ten lost every fact and every listed file,
+  and no other file changed: the four NumPy fixtures
+  (`numpy/example-model-bundle.npz`, `example-model-v1.npy`, `-v2.npy`,
+  `-v3.npy`), the review's `labels.npy`, and the five trainer names.
+- Not narrowed: two checkpoints in one folder both take the facts; a
+  pickle or joblib file beside a config does too; grouping still lets a
+  NumPy file or `optimizer.pt` be the primary an unread file is listed
+  under.
 
 ## Names
 
@@ -192,12 +272,17 @@ A user of the old stack tip sees, on the same inputs:
 5. **A config file between 4 MiB and 16 MiB**, or of more than 100,000
    arrays and objects, gives no fact and says `[over-cap]`.
 6. **A Git LFS pointer in the place of a parsed file** is quiet and
-   listed without hashes; the old stack said `[json-malformed]`.
+   listed without hashes (in a project scan the project's own element
+   of the file has the pointer text's); the old stack said
+   `[json-malformed]`.
 7. **A directory under a file's name** is quiet; the old stack said
    `[file-unreadable]` ("not a regular file").
-8. **The `no-reader` line** has the old stack's words again
-   ("listed by its file, hashes and the files beside it only"), which
-   slice 3 had shortened while no file beside the model was read.
+8. **A NumPy file and a trainer's state files** take nothing from the
+   folder ([above](#which-file-a-folder-describes)).
+9. **`loom enrich`** reads no file beside the model; the old stack read
+   them, could warn, and wrote nothing of them.
+10. **A bracket inside a string** no longer counts toward the limit of
+    arrays and objects, in `is_model_config` too.
 
 Unchanged, and checked by the sweep: which files are models, names,
 hashes, purls, `ai_typeOfModel`, the kept hyperparameters with their
@@ -218,13 +303,21 @@ these folders; two runs at `detail = "full"`. Compared per run: exit code,
 stderr codes by file, each AI package's facts with its hyperparameters key
 by key, file elements, relationships.
 
-- 3 runs equal on every point: the folder with no file, the wheel (its
-  members' files are not read by either tree) and `enrich` (its fragment
-  holds no model fact on either tree).
-- 30 runs differ, each only in the points 1 to 8 above. Beyond points 1
+- 1 run is equal on every point: the folder with no file.
+- The wheel differs only in the code of its two `INFO:` lines, which
+  `main` renamed (`reader-missing` to `no-reader`; so do the other seven
+  runs with a model that has no reader): its members' files are read by
+  neither tree. `enrich` differs only in one `INFO: [field-not-recordable]`
+  the old stack said for an architecture its fragment did not hold (point
+  9): the fragment is the same.
+- 30 runs differ, each only in the points 1 to 7 above. Beyond points 1
   to 3, which every run with a file shows: the two over-limit configs
   (point 5: no `ai_typeOfModel`, one more `WARNING:`), the pointer (6),
   the directory (7), and the runs with a failed file (4).
+- Re-run after the review's fixes: the output is the earlier one but for
+  the renamed code and the `enrich` line. No sweep input holds a NumPy
+  file or a trainer's file; those are in the before-and-after probe
+  ([above](#which-file-a-folder-describes)).
 - `loom model` on the GGUF folder differs by the GGUF file's own
   `tokenizer.*` hyperparameters, which are `main`'s reader's and not this
   slice's (table above).
@@ -272,6 +365,24 @@ scratch folder (`replay/s4/sweep/`: `mk_inputs.py`, `sweep.sh`,
   read in `SidecarCache.read`; the read of a name that is not there is
   quiet by itself (`test_an_absent_file_is_quiet`).
 
+After the review, 26 more (run with `-o pythonpath=<copy>/src`, which
+the repository's `pythonpath = ["src"]` otherwise overrides):
+
+- **The review's eight**, five of which had survived: a truthy first
+  `architectures` entry that is no string; the cache keyed by name; the
+  text settling removed on the no-reader file and on the directory
+  route; digests taken from a producer that holds no SHA-512; the LFS
+  check in the hash removed; the fill moved after the cut; a directory's
+  own folder read for its parent's. All die now.
+- **Eighteen on the fixes**: NumPy and the trainer names described;
+  `enrich` reading on each of three routes; the interpreter's text in
+  the two parse failures; the document kept in place of its facts; the
+  strings counted; an escaped quote closing a string; a pointer asked of
+  any length; a problem listing a directory; `once` given back to two
+  lines; one file's hyperparameters replacing another's; a buffer of the
+  limit's size; a file that grew not read on. 17 died at once; the walk
+  that does not stop at the limit survived and its test was corrected.
+
 ## Left for later slices
 
 - Slices 5 and 6: the model card beside a local model, base models and
@@ -299,9 +410,35 @@ scratch folder (`replay/s4/sweep/`: `mk_inputs.py`, `sweep.sh`,
   must be split first), or a reason of its own.
 - **`refused` for a file over a limit.** The ruling allows `partial` or
   `refused`; nothing of the file is parsed, so `refused` was taken.
-- **A model's own type against the folder's.** When both state one, the
-  model file's is written and the folder's is dropped without a record.
-  *Alternative*: a conflict record on the model.
+- **A model's own type against the folder's.** When both state one,
+  `ai_typeOfModel` is the model file's and the property `model_family` is
+  still the folder's, each with its claim; nothing records that they
+  disagree. *Alternatives*: a conflict record on the model; no
+  `model_family` when the model file states a type.
+- **Which file a folder describes** is a provisional rule
+  ([above](#which-file-a-folder-describes)): NumPy and five trainer file
+  names take nothing. *Alternative*: one rule shared with grouping (a
+  change to `may_anchor`, which would also stop such a file being a
+  primary), or only the folder's primary taking the facts.
+- **A link under a file's name is followed wherever it leads** outside a
+  clone (`merges.txt -> /etc/passwd` is listed with that file's hashes):
+  the open point of slice 3's `measure_file`, unchanged here.
+- **`loom enrich` reads none of the files** (was: read, warn, write
+  nothing).
+- **The memory a `tokenizer.json` at its limits takes** (up to about
+  1 GiB while parsed, measured above). *Alternatives*: a lower byte limit
+  (40 MiB still holds the largest real file, about 33 MB); a count of the
+  vocabulary without a full parse.
+- **The entries of the files share the model's per-field limits** and
+  its `partial` outcome: a hyperparameter cut there is said in the
+  model's own `over-cap` line. *Alternative*: an outcome on the file.
+- **A blank hyperparameter string is kept** (a scalar as stated), where a
+  blank name is no name. **Duplicate vocabulary keys collapse** in the
+  parse before the count.
+- **`config.json` is opened twice in a project scan**: once by slice 3's
+  grouping evidence (`is_model_config`, a yes or no) and once here. The
+  two reads share no bytes; sharing them means the evidence keeping the
+  parsed fields, which was left.
 - **A wheel's or sdist's members** are not read as files beside a model
   (the old stack did not either), so the precedence's `package-file` case
   has no writer.
