@@ -6,7 +6,7 @@
 """The entry of a model file in a format Pitloom recognises and has no
 reader for (:mod:`pitloom.extract.ai_model.unread_formats`): the format-only
 entry with its source outcome (``failed``, reason ``no-reader``), the
-weights file of an OpenVINO IR pair and the one ``reader-missing`` line; and
+weights file of an OpenVINO IR pair and the one ``no-reader`` line; and
 the record of such a file as another serialisation of a model beside it
 (:func:`serialisation_files`).
 
@@ -157,7 +157,7 @@ def unread_entry(
     """The entry of the *candidate* file of *fmt*, a format with no reader:
     its format-only entry and source outcome
     (:func:`~pitloom.extract._format_only.no_reader`), its member files
-    (the weights of an OpenVINO IR pair), then the one ``reader-missing``
+    (the weights of an OpenVINO IR pair), then the one ``no-reader``
     line. With ``listed=False`` (a caller that writes no file of the model)
     no member file is recorded, so none is hashed, and the line says so."""
     meta = no_reader(fmt, candidate)

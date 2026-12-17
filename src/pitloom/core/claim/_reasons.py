@@ -135,7 +135,7 @@ CATALOGUE_TO_REASON: Final[Mapping[str, str]] = MappingProxyType(
         "dir-unlistable": REASON_DIR_UNLISTABLE,
         "library-missing": REASON_TOOL_MISSING,
         "license-db-missing": REASON_TOOL_MISSING,
-        "reader-missing": REASON_NO_READER,
+        "no-reader": REASON_NO_READER,
     }
 )
 

@@ -172,11 +172,11 @@ def _tflite_as(folder: Path, name: str) -> Path:
 
 
 def _unread(folder: Path, caplog: pytest.LogCaptureFixture) -> object:
-    """A lone ``.tflite`` named: whether it says ``reader-missing``."""
+    """A lone ``.tflite`` named: whether it says ``no-reader``."""
     path = put_unread(_F.TFLITE, folder)
     caplog.clear()
     read_model_file(path)
-    return "reader-missing" in codes(caplog.records)
+    return "no-reader" in codes(caplog.records)
 
 
 def _inner(folder: Path, _: pytest.LogCaptureFixture) -> object:

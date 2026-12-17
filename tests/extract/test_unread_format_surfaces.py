@@ -199,7 +199,7 @@ def test_a_project_scan_says_the_no_reader_line_once_per_model(
     with caplog.at_level("INFO"):
         generate_project_sbom(project, output_path=out, offline=True)
     codes = [getattr(r, CODE_ATTR) for r in caplog.records if hasattr(r, CODE_ATTR)]
-    assert codes.count("reader-missing") == len(_MODELS)
+    assert codes.count("no-reader") == len(_MODELS)
 
 
 def test_a_beside_file_with_known_digests_has_a_size_only_when_it_is_there(

@@ -165,7 +165,7 @@ def test_a_git_urls_root_that_is_the_model_is_named_by_its_repository(
         with caplog.at_level(logging.INFO, logger="pitloom"):
             texts.append(generate_git_sbom(f"file://{root}{tail}", sbom_kind="model"))
     said = [r.getMessage() for r in caplog.records]
-    assert [line for line in said if "reader-missing" in line or "no reader" in line]
+    assert [line for line in said if "no-reader" in line or "no reader" in line]
     assert not [line for line in said if "safetensors" in line or "outside" in line]
     assert "serialization-ambiguous" not in {
         getattr(r, CODE_ATTR, None) for r in caplog.records

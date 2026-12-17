@@ -6,7 +6,7 @@
 """The entry of a model file in a format Pitloom recognises and has no
 reader for (TensorFlow Lite, Flax, Core ML, OpenVINO IR, ``rust_model.ot``):
 its format and digests, the one ``failed`` / ``no-reader`` source outcome,
-the one ``reader-missing`` line per model, and a file that fails its second
+the one ``no-reader`` line per model, and a file that fails its second
 check, which is no model.
 
 See also: tests/extract/ai_model/test_unread_formats.py (the recogniser) and
@@ -105,7 +105,7 @@ def test_a_lone_file_is_listed_by_its_format_with_one_outcome_and_no_fact(
     assert meta.parameter_count is None and meta.quantization is None
     assert not meta.raw_metadata and not meta.properties
     assert meta.type_of_model is None and not meta.hyperparameters
-    assert _codes(caplog) == ["reader-missing"]
+    assert _codes(caplog) == ["no-reader"]
 
 
 @_FORMATS
@@ -133,9 +133,9 @@ def test_the_line_is_said_once_per_model_not_once_per_field(
     other = _copy(fmt, tmp_path / "b")
     with caplog.at_level(logging.INFO):
         read_model_file(first)
-        assert _codes(caplog).count("reader-missing") == 1
+        assert _codes(caplog).count("no-reader") == 1
         read_model_file(other)
-    assert _codes(caplog).count("reader-missing") == 2  # one per model
+    assert _codes(caplog).count("no-reader") == 2  # one per model
 
 
 def test_two_models_in_a_scan_are_listed_and_said_once_each(
@@ -149,7 +149,7 @@ def test_two_models_in_a_scan_are_listed_and_said_once_each(
         AiModelFormat.FLAX,  # the scan's order: by path
         AiModelFormat.TFLITE,
     ]
-    assert _codes(caplog) == ["reader-missing", "reader-missing"]
+    assert _codes(caplog) == ["no-reader", "no-reader"]
 
 
 _FAILING = [
@@ -243,7 +243,7 @@ def test_a_bin_that_cannot_be_hashed_is_listed_without_digests_and_warned_of(
         None,
         None,
     )
-    assert _codes(caplog) == ["file-unreadable", "reader-missing"]
+    assert _codes(caplog) == ["file-unreadable", "no-reader"]
     message = caplog.records[0].getMessage()
     assert "openvino_model.bin" in message
 
@@ -262,7 +262,7 @@ def test_a_bin_that_is_a_git_lfs_pointer_says_so_as_a_directory_file_does(
     with caplog.at_level(logging.INFO):
         (bin_file,) = read_model_file(xml).member_files
     assert (bin_file.sha256, bin_file.unmeasured) == (None, LFS_POINTER)
-    assert _codes(caplog) == ["reader-missing"]
+    assert _codes(caplog) == ["no-reader"]
 
 
 def _wheel_models(tmp_path: Path, members: dict[str, bytes]) -> list[AiModelMetadata]:
@@ -288,7 +288,7 @@ def test_a_wheel_lists_each_format_and_pairs_an_openvino_xml_with_its_bin(
     assert sorted(str(m.format_info.model_format) for m in models) == sorted(
         str(f) for f in _FIXTURE_FILES
     )
-    assert _codes(caplog).count("reader-missing") == len(_FIXTURE_FILES)
+    assert _codes(caplog).count("no-reader") == len(_FIXTURE_FILES)
     [ov] = [m for m in models if m.format_info.model_format is AiModelFormat.OPENVINO]
     # a wheel member is not read here: its digest comes from the wheel's files
     assert [(f.name, f.sha256) for f in ov.member_files] == [

@@ -212,7 +212,7 @@ def read_model_candidate(
     listed through no reader, gate or library
     (:func:`~pitloom.extract._unread_entry.unread_entry`): a format-only
     entry, its source outcome ``failed`` with the reason ``no-reader``, one
-    ``reader-missing`` line. With ``listed=False`` (a caller that writes no
+    ``no-reader`` line. With ``listed=False`` (a caller that writes no
     file of the model) that entry holds no member file and hashes none.
 
     Raises:

@@ -349,7 +349,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "the query and fragment have no effect",
         "the version names no branch",
     ),
-    "reader-missing": ("no reader for this format",),
+    "no-reader": ("no reader for this format",),
     "reader-unsafe": ("pass --trust-model-files", "run on a downloaded file"),
     "reference-not-found": (
         "which is not in the merged document",

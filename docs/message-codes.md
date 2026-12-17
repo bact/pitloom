@@ -188,6 +188,7 @@ the table of prefixes.
 | [`model-file-missing`](message-codes-datasets.md#model-file-missing) | WARNING | 0.25.0 |
 | [`model-unreadable`](message-codes-models.md#model-unreadable) | WARNING | 0.22.0 |
 | [`model-wrong-format`](message-codes-models.md#model-wrong-format) | ERROR, WARNING | 0.22.0 |
+| [`no-reader`](message-codes-model-formats.md#no-reader) | INFO | 0.26.0 |
 | [`offline-unusable`](message-codes-network.md#offline-unusable) | ERROR, WARNING | 0.24.0 |
 | [`option-conflict`](message-codes-options.md#option-conflict) | ERROR | 0.25.0 |
 | [`option-invalid`](message-codes-options.md#option-invalid) | ERROR | 0.25.0 |
@@ -218,7 +219,6 @@ the table of prefixes.
 | [`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid) | ERROR | 0.24.0 |
 | [`pypi-url-unusable`](message-codes-pypi.md#pypi-url-unusable) | ERROR | 0.24.0 |
 | [`query-no-effect`](message-codes-network.md#query-no-effect) | INFO | 0.24.0 |
-| [`reader-missing`](message-codes-model-formats.md#reader-missing) | INFO | 0.26.0 |
 | [`reader-unsafe`](message-codes-models.md#reader-unsafe) | INFO | 0.22.0 |
 | [`reader-unsafe/remote`](message-codes-models.md#reader-unsaferemote) | INFO | 0.23.4 |
 | [`reference-not-found`](message-codes-fragments.md#reference-not-found) | ERROR, WARNING | 0.25.0 |

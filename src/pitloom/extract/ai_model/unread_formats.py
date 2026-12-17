@@ -44,7 +44,7 @@ digested, which the model package ``contains``.
 See also: :mod:`pitloom.extract.ai_model.reader` (detection),
 :mod:`pitloom.extract.ai_model.format_roles` (what each ruling decides for
 these formats) and :func:`pitloom.extract.scanner.read_model_candidate` (the
-entry, its source outcome and its one ``reader-missing`` line).
+entry, its source outcome and its one ``no-reader`` line).
 """
 
 from __future__ import annotations

@@ -7,7 +7,7 @@
 model file named on its own, a folder target and the ID registry's walk give
 one entry per model, its unread serialisations recorded on it (format, how
 recognised, why grouped, measured digests and size), one ``INFO:`` per model
-and no ``reader-missing`` line for those files.
+and no ``no-reader`` line for those files.
 
 See also: test_model_grouping.py (the rule) and
 test_model_grouping_surfaces.py (the SBOM of every surface).
@@ -109,7 +109,7 @@ def test_an_unread_file_beside_a_read_model_is_a_file_of_it(
         " | Method: synthesized | Technique: same-folder-grouping"
         " | Basis: inferred"
     )
-    assert "reader-missing" not in codes(caplog.records)
+    assert "no-reader" not in codes(caplog.records)
     assert _info(caplog) == [
         "FILE=model.safetensors: 1 other serialisation(s) of this model beside it, "
         "not read (flax); listed as files of its package"
@@ -139,7 +139,7 @@ def test_several_unread_files_each_say_their_format(
         data = (folder / name).read_bytes()
         assert (file.sha256, file.size) == (hashlib.sha256(data).hexdigest(), len(data))
     assert codes(caplog.records).count(CODE) == 1
-    assert "reader-missing" not in codes(caplog.records)
+    assert "no-reader" not in codes(caplog.records)
     assert "3 other serialisation(s)" in _info(caplog)[0]
 
 
@@ -210,7 +210,7 @@ def test_unread_files_alone_with_a_config_are_one_model_under_the_first_by_forma
         meta = _one(scan(folder))
     assert meta.format_info.model_format is _F.FLAX
     assert [n for n, _, _ in _members(meta)] == ["rust_model.ot", "tiny.tflite"]
-    assert codes(caplog.records).count("reader-missing") == 1  # the model's own
+    assert codes(caplog.records).count("no-reader") == 1  # the model's own
     assert codes(caplog.records).count(CODE) == 1
 
 
@@ -233,7 +233,7 @@ def test_without_a_config_or_with_one_unread_file_nothing_is_grouped(
         models = scan(folder)
     assert sorted(m.format_info.model_format for m in models) == sorted(unread)
     assert all(not m.member_files for m in models)
-    assert codes(caplog.records).count("reader-missing") == len(unread)
+    assert codes(caplog.records).count("no-reader") == len(unread)
     assert CODE not in codes(caplog.records)
 
 
@@ -317,7 +317,7 @@ def test_an_unread_file_named_on_its_own_is_its_own_model_as_named(
         meta = read_model_file(folder / "tiny.tflite", shown=shown)
     assert meta.format_info.model_format is _F.TFLITE
     assert not meta.member_files
-    assert codes(caplog.records)[-2:] == ["reader-missing", CODE]
+    assert codes(caplog.records)[-2:] == ["no-reader", CODE]
     assert _info(caplog) == [
         "FILE=hf/tiny.tflite: another serialisation of this model, "
         "hf/model.safetensors, is its directory's model; listed as its own model, "

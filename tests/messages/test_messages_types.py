@@ -52,10 +52,10 @@ def test_every_entry_is_keyed_by_its_own_code() -> None:
     )
 
 
-def test_the_vocabulary_is_closed_at_26_cause_words() -> None:
+def test_the_vocabulary_is_closed_at_27_cause_words() -> None:
     """Causes only: a response (``skipped``), a kind of message
     (``summary``), a domain (``licence``) or a merged synonym is not one."""
-    assert len(CONDITIONS) == 26
+    assert len(CONDITIONS) == 27
     assert {m.condition for m in MESSAGES.values()} <= CONDITIONS
     assert {
         "ambiguous",

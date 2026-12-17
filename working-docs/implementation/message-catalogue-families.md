@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-05
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -459,3 +459,11 @@ and takes `unusable` from the closed vocabulary (no word says "forbidden"). See
   readable, and Pitloom does not know how to interpret its shape.
 - The entry's `since` is 0.26.0: the released-lines snapshot keeps
   0.25.2's lines under the old code, so the renamed lines are new.
+
+## `no-reader` (2026-12-17)
+
+- New family `no-reader`, said for a model format Pitloom recognises and
+  has no reader for. Its code is the provenance reason's own word
+  (owner, 2026-12-17), as `lfs-pointer` is.
+- New condition `no-reader` (27 words now): the cause does not depend
+  on the subject, so the family is the bare condition.
