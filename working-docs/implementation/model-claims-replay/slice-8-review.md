@@ -179,6 +179,16 @@ No blockers. What was done:
   run. **N-f** points 22 to 27 are one list. **N-g** the stderr tests are
   `platform`.
 
+## Fourth review (`3f8b6f9f`)
+
+- `configuration_files` in `config.json` (any value) and an
+  `adapter_config.json` in the folder each give no run, with their own
+  reason (open points 28, 29; `test_kit_folder_files.py`).
+- The tests' `folder_of` read the weights and removed `model.safetensors`
+  before writing names, so a name in another letter case no longer meets
+  `SameFileError` on APFS or NTFS; one unpatched test checks the real
+  `isfile` against a probe of the file system's letter case.
+
 ## The parity sweep
 
 26 runs through the old stack tip (`kit-required-when-asked`) and this

@@ -139,8 +139,11 @@ cap (8 MiB; `hf_config.MODEL_CONFIG_MAX_BYTES`) and decoded as strict
 UTF-8, as the kit opens them: `json.loads(bytes)` would take a BOM, UTF-16
 and UTF-32, which the kit fails on and then falls back to `AutoModel`.
 That fall back (transformers 5.5.4, `modeling_utils.py`) honours
-`config.json`'s `transformers_weights`, any `*.safetensors` file. No run,
-said with why, for: an index or `config.json` that cannot be read, is over
+`config.json`'s `transformers_weights` (a `*.safetensors` file, a
+`*.safetensors.index.json` or `adapter_model.bin`), read from another file
+when `configuration_files` is set (open point 28), and adds adapter
+weights for an `adapter_config.json` (open point 29). No run, said with
+why, for: an index or `config.json` that cannot be read, is over
 its cap, no UTF-8, no JSON or of another shape; a `weight_map` value
 ending in `.`, a space or a separator, absolute, with a drive or a `..`
 part (Windows drops a trailing dot or space: `x.safetensors.` loads
@@ -385,3 +388,12 @@ alternative.
 27. **A model Pitloom could not read** (`model-unreadable`) is still
     scanned, so it can carry two `failed` outcomes. *Alternative*: do not
     scan it.
+28. **`configuration_files` in `config.json`**, whatever its value, gives
+    no run: transformers 5.5.4 (`PreTrainedConfig.get_config_dict`) then
+    reads the newest `config.<version>.json`, which may set
+    `transformers_weights` (review 4's `exp/redir`). *Alternative*:
+    resolve the file as transformers does and apply open point 26 to it.
+29. **An `adapter_config.json` in the folder** gives no run: with `peft`
+    in the kit's environment its `AutoModel` fall back adds the adapter's
+    weights. *Alternative*: allow it when `peft` is absent from the kit's
+    environment.
