@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -111,7 +111,8 @@ owner has not ruled; all are listed again under
   project that gains one moves no existing id. Same as the old stack.
 - **Enrichment**: `model_folder()` gives the folder the enrichers read;
   a clone's root gives none and no enricher runs; `loom enrich` reads
-  without grouping (`group=False`).
+  without grouping and without listing (`group=False`): no member file
+  is recorded, so none is walked or hashed.
 
 ## Names
 
@@ -185,9 +186,101 @@ elements, relationships with both ends by name, comments.
   "written by" comment.
 - No run differs in files, relationships, names, hashes or exit code.
 
+Run again after the review's changes (below): the same three runs equal
+and the same 21 differing, in the same points; against the first run of
+this tree every document is byte-identical, and only the two `enrich`
+runs' `reader-missing` line reads differently (its code is the same).
+
 The script, inputs and output are kept outside the repository, in a
 scratch folder (`replay/s3/sweep/`: `mk_inputs.py`, `sweep.sh`,
 `compare.py`, `sweep-diff.txt`).
+
+## Changes after the review
+
+A review of the five commits (its report and repro scripts are kept in the
+scratch folder, `replay/s3/review/`) found the points below. Each is an
+intended change of behaviour against the first state of this slice; a
+user of the old stack sees them too.
+
+1. **A clone root is never named by its temporary directory.** The name
+   is the repository's, from the URL's last path segment less `.git`;
+   `.`, `..`, `.git` and an empty segment name none (so do `...git` and
+   `.git.git`), and the root is then `model-directory`
+   (`ROOT_DIRECTORY_NAME`, the name a file system's root has). The name
+   is also what a bundle's suffix is asked of, so the root of
+   `.../x.mlpackage.git` is recognised. Before: `pitloom-git-<random>` in
+   the package name, the member file names and the outcome's `Source`,
+   different on each run. *Not taken*: the URL's host as the fallback (two
+   repositories of one host would share a name that looks like a claim).
+2. **A project lists a model directory as its wheel does.** The marker is
+   the file the build's list places at `DIR/<marker>`, read where that
+   file is on disk, not the marker of one shared source directory
+   (`scanner_project._listed_marker`). A directory a `force-include`
+   assembles from several source directories is then the model, named
+   by its distribution path (it has no one place on disk), and the unread
+   model file in it is a file of it. A directory whose marker the build
+   leaves out is no model, as in the wheel. *A path listed twice under a
+   model directory* (a `force-include` onto a file the package holds):
+   Hatchling refuses to build such a list, so there is no wheel to agree
+   with; the last listed is taken, the one the document's file element
+   of that path is, said in one `WARNING:` with the existing code
+   `file-discovery-conflict` (its line unchanged, its summary extended).
+3. **One listing for a model directory on every route.** Beside a read
+   model whose folder's `config.json` groups them, a directory is walked
+   as on its own (`_model_directory.listed_files`): the files read up to
+   a cap are listed, a file that could not be read is listed with why,
+   and the walk's own `WARNING:` (`over-cap`, `file-unreadable`,
+   `dir-unlistable`) is said. Before: none of its files was listed and one
+   `INFO: ... [serialization-ambiguous]` said why. The quiet walk
+   (`walk_quietly`, `DirectoryCandidate.quiet_files`) and the line
+   `SERIALISATION_NOT_LISTED_LINE` are gone. This reverses the earlier
+   reading "a directory under a read model adds no `WARNING:`".
+4. **`loom enrich` lists nothing of the model.** On a model directory no
+   file is walked or hashed; on an OpenVINO IR its `.bin` is not hashed.
+   `reader-missing` has two more lines for that route: `...; no fact
+   taken from its content` and `..., a directory; no fact taken from its
+   content, the files in it not read`.
+5. **`config.json` as evidence.** Read up to 4 MiB (before: 16 MiB). The
+   largest found on the Hugging Face Hub are 1,666,324 to 1,666,570 bytes
+   (`facebook/convnext-large-224-22k`,
+   `microsoft/beit-base-patch16-224-pt22k-ft22k`,
+   `microsoft/swin-large-patch4-window12-384-in22k`: 21,841 labels in
+   `id2label` and in `label2id`), so the reviewer's 1 MiB would have
+   lost real ones; others measured hold 665 to 82,540 bytes. A file
+   that opens more than 100,000 arrays and objects (counted as bytes,
+   before any parse) is no evidence either: 4 MiB of `[[]],` peaked at
+   126 MiB in `json.loads`, and the count bounds that. `"model_type":
+   ""` and `"architectures": []` (or a list with no non-empty string)
+   are placeholders, not evidence.
+6. **One name rule for a scan and a folder target.** A project or wheel
+   scan and the ID registry's walk look at a file by
+   `scan_candidates.is_scan_candidate`, the rule of
+   `plausible_model_names`: an `.xml` only beside its same-stem `.bin`
+   in the producer's list. Before, a scan sniffed every `.xml`, so
+   TensorFlow Lite bytes named `x.xml` with no `x.bin` were a model for
+   `loom project` and none for `loom model FOLDER`. Now none on both;
+   `loom model FOLDER/x.xml` still reads it by its content.
+   `is_scan_candidate_name` is gone.
+7. **A wheel reads of a marker its own limit.** `saved_model.pb` is read
+   to 4 KiB, as on disk (before: 256 KiB + 1, charged to the wheel's
+   marker budget). No document effect.
+8. **A file listed beside a model is measured where the list places it**
+   (`BesideFiles.located`): under a `force-include` the weights of an
+   OpenVINO IR can lie in another directory than its `.xml`. Before, the
+   file beside the `.xml` on disk was read when the list held no digest
+   (a Git LFS pointer). No document effect was found: a project reuses
+   the list's own file element.
+
+Three tests the review's mutants passed through were repaired. The
+outermost rule is now tested on a project and a wheel (an `.mlmodelc`
+inside an `.mlpackage`); the link rule with the link's target inside the
+clone; the clone root's parent by a unit test of `parent_folder()`. For
+the last, the end-to-end test now puts its decoy model, `config.json` and
+model card beside the clone, yet the mutant still writes the same bytes
+there: every read out of the clone is refused further down
+(`open_regular`), so only the unit test tells it apart.
+
+The parity sweep was run again after these changes (above).
 
 ## Mutants tried by hand
 
@@ -226,16 +319,43 @@ outcome's source kind `artifact-name`.
   user tables (`docs/metadata-provenance-model-claims.md` lists only
   provisional words without a writer; the `no-reader` row is in
   `docs/metadata-provenance-reasons.md`).
-- **A listing that stops at a cap** (members of a directory, files
-  beside a model) says a `WARNING:` and the outcome stays `failed` /
-  `no-reader`. Whether the members left out make it `partial` with a
+- **A listing that stops at a cap** (members of a directory on its own
+  or under a read model, files beside a model) says a `WARNING:` and the
+  outcome stays `failed` / `no-reader` (under a read model: that model's
+  own outcome). Whether the members left out make it `partial` with a
   second reason is open; the evidence-level rule would say the count is
   a lower bound.
-- **A `config.json` over 16 MiB** is no evidence that a folder holds
-  one model, and nothing says so: the grouping reads it quietly, as the
-  old stack did, where the old stack's sidecar reading said the
-  over-cap `WARNING:`. That reading is slice 4; until then the cap is
-  listed as an exception in `tests/test_cap_warnings.py`.
+- **A `config.json` over 4 MiB, or of more than 100,000 arrays and
+  objects,** is no evidence that a folder holds one model, and nothing
+  says so: the grouping reads it quietly, as the old stack did (at
+  16 MiB), where the old stack's sidecar reading said the over-cap
+  `WARNING:`. That reading is slice 4; until then both caps are listed
+  as exceptions in `tests/test_cap_warnings.py`.
+- **A container inside a model directory puts files under two
+  packages.** An `.mlpackage` holding a SavedModel's files, a read
+  model file and a model `config.json`: the container's files are
+  contained by the directory's package ("Files of the model directory")
+  and by the read model's ("Other serialisations of the model"), and the
+  shared file element's comment says "Another serialisation of the
+  model", which is false for the directory's package. Options: no
+  grouping inside a model directory (its files are its own only); or
+  keep both and word the comment per relationship, not per file.
+- **A link to a file is hashed wherever it leads; a project's list
+  follows a link to a directory.** `m.mlpackage/outlink ->
+  /etc/hostname` puts that file's SHA-256 and SHA-512 in the SBOM
+  (documented, as the old stack; never in a clone), so a hostile
+  directory can confirm the content of any file the user can read. And
+  `loom model DIR` does not follow a link to a directory where the
+  project's file list (`main`'s) does: a project listed 1,285 files of
+  `/etc` as files of a model. Options: hash a link's file only when it
+  resolves inside the model directory or a known cache layout; make the
+  project's member list drop what lies under a linked directory; or
+  leave both and say so on the user page.
+- **`loom model DIR --id-registry` mints `File-member-N`** for files the
+  registry already holds an id for; a project with the same registry
+  reuses the registry's ids. The package id is the registry's on both
+  routes. Options: look a member file up in the registry by its key
+  before minting; or keep the member series apart on purpose and say so.
 - **A member file that could not be hashed** keeps a free-text comment
   "not measured: ..." on its `software_File`, as the old stack wrote
   it. A file element has no claim entry today; whether it gets a
