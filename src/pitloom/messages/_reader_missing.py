@@ -30,10 +30,28 @@ NO_READER_DIRECTORY_LINE: Final = Line(
     template="FORMAT=%(format)s FILE=%(file)s: no reader for this format, a "
     "directory; listed by the files in it and their hashes only",
 )
+#: A model file of such a format where no file is listed (``loom enrich``,
+#: whose fragment holds no file of the model).
+NO_READER_FILE_UNLISTED_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: no reader for this format; no "
+    "fact taken from its content",
+)
+#: The same, for a model that is a directory: no file in it is read.
+NO_READER_DIRECTORY_UNLISTED_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: no reader for this format, a "
+    "directory; no fact taken from its content, the files in it not read",
+)
 NO_READER: Final = Message(
     code="reader-missing",
     condition="missing",
-    lines=(NO_READER_FILE_LINE, NO_READER_DIRECTORY_LINE),
+    lines=(
+        NO_READER_FILE_LINE,
+        NO_READER_DIRECTORY_LINE,
+        NO_READER_FILE_UNLISTED_LINE,
+        NO_READER_DIRECTORY_UNLISTED_LINE,
+    ),
     summary="A model file is in a format Pitloom recognises (TensorFlow Lite, "
     "Flax, Core ML, OpenVINO IR, rust_model.ot) and has no reader for, or a "
     "model is a directory in such a format (a Core ML .mlpackage or compiled "
@@ -43,7 +61,10 @@ NO_READER: Final = Message(
     "directory: by its name, format and each file in it with its measured "
     "hashes), and took no fact from its content. Its source outcome in the "
     "SBOM is failed, with the reason no-reader. No install and no option "
-    "changes that. One line per model.",
+    "changes that. One line per model. loom enrich, whose fragment holds no "
+    "file of the model, lists none: it reads and hashes no file of a model "
+    "directory and no file beside the model, and its line says no fact was "
+    "taken.",
     effect="none",
     actor="none",
     advice="The model is listed without what only its content states "

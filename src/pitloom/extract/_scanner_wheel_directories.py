@@ -134,22 +134,18 @@ def _member_reader(
     by_name: dict[str, zipfile.ZipInfo],
     prefix: str,
     budget: ReadBudget | None,
-) -> Callable[[str], bytes | None]:
-    """At most a marker's bytes of the member *name* directly under the
-    directory *prefix*, ``None`` when there is none, it cannot be read or
-    *budget* is spent."""
+) -> Callable[[Marker], bytes | None]:
+    """At most the marker's own limit of bytes
+    (:attr:`~pitloom.extract.ai_model.directory_formats.Marker.limit`: the
+    opening of a ``saved_model.pb``, never the whole of it) of the member a
+    marker names directly under the directory *prefix*, ``None`` when there
+    is none, it cannot be read or *budget* is spent."""
 
-    def read(name: str) -> bytes | None:
-        return member_bytes(
-            zf, by_name, f"{prefix}/{name}", Marker(name, True).limit, budget
-        )
+    def read(marker: Marker) -> bytes | None:
+        name = f"{prefix}/{marker.name}"
+        return member_bytes(zf, by_name, name, marker.limit, budget)
 
     return read
-
-
-def _marker_of(read: Callable[[str], bytes | None], marker: Marker) -> bytes | None:
-    """*read* of the marker *marker*, by its name."""
-    return read(marker.name)
 
 
 def _raw_directory(prefix: str, name: str, info: zipfile.ZipInfo) -> str:
@@ -181,7 +177,7 @@ def wheel_directories(
     for prefix, paths in sorted(under.items()):
         shown = _raw_directory(prefix, paths[0], by_name[paths[0]])
         read = _member_reader(zf, by_name, prefix, budget)
-        fmt = recognise_said(prefix, functools.partial(_marker_of, read), shown)
+        fmt = recognise_said(prefix, read, shown)
         if fmt is None:
             continue
         rows = [ListedFile(path[len(prefix) + 1 :]) for path in paths]

@@ -123,17 +123,27 @@ def remote_clone_url() -> str | None:
     return blocks[-1].url
 
 
+#: Last path segments of a URL that name no repository: empty, the
+#: directory itself, its parent, and a non-bare repository's ``.git``.
+_NO_NAME: Final = frozenset({"", ".", "..", ".git"})
+
+
 def remote_clone_name() -> str | None:
     """The name of the repository of the last entered
     :func:`reading_remote_clone` block still open: the last path segment of
     its URL, without ``.git``, which names what the clone's root directory
     would otherwise be named by, its temporary name; ``None`` outside one,
-    or when its URL is not given or has no path."""
+    or when its URL is not given, has no path, or ends in a segment that
+    names no repository (``.``, ``..``, ``.git``, with or without a
+    ``.git`` after it)."""
     url = remote_clone_url()
     if url is None:
         return None
     parts = [part for part in urlsplit(url).path.split("/") if part]
-    return (parts[-1].removesuffix(".git") or None) if parts else None
+    if not parts or parts[-1] in _NO_NAME:
+        return None
+    name = parts[-1].removesuffix(".git")
+    return None if name in _NO_NAME else name
 
 
 def path_inside(root: PurePath, path: PurePath) -> str | None:

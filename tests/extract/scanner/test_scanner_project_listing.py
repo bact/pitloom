@@ -6,7 +6,8 @@
 """Edges of the project producer's file list
 (:mod:`pitloom.extract.scanner_project`): the ``config.json`` beside a model
 file when the list or the disk disagrees with it, and a model directory whose
-files the list places apart, renames or leaves out.
+files the list places apart, renames, lists twice or leaves out, each
+compared with the wheel that holds the same files.
 
 See also: tests/extract/scanner/test_scanner_project.py (the layouts),
 tests/extract/model_directory/test_model_directory_naming.py.
@@ -14,22 +15,32 @@ tests/extract/model_directory/test_model_directory_naming.py.
 
 from __future__ import annotations
 
+import hashlib
+import logging
 import shutil
 from pathlib import Path
 
 import pytest
 
-from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.project import ProjectFile
 from pitloom.extract._model_directory_walk import LFS_POINTER
-from pitloom.extract.scanner_project import project_candidates, project_directories
-from tests._model_fixtures import directory_fixture
+from pitloom.extract.scanner_project import (
+    project_candidates,
+    project_directories,
+    scan_project_for_ai_models,
+)
+from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
+from pitloom.logging_config import CODE_ATTR
+from tests._model_fixtures import directory_fixture, unread_files
+from tests._wheel_models import write_model_wheel
 
 pytestmark = pytest.mark.platform
 
 _CONFIG = b'{"model_type": "gpt2"}'
 _PACKAGE = AiModelFormat.COREML_PACKAGE
+_OPENVINO = AiModelFormat.OPENVINO
 
 
 def _model_config(files: list[ProjectFile], root: Path) -> bool:
@@ -125,20 +136,142 @@ def test_a_directory_member_gone_or_a_pointer_is_listed_as_such(
     assert rows[plain].size == (tmp_path / "assets" / "m" / plain).stat().st_size
 
 
-def test_a_directory_the_list_places_in_two_ways_is_not_found(tmp_path: Path) -> None:
-    """One member renamed on its own (its path is not its directory's plus its
-    name below it), or two mapped from different folders: no one place on
-    disk, so no directory (and no guess)."""
-    rels = _package(tmp_path)
-    assert len(project_directories(tmp_path, _listing(rels))) == 1  # control
-    # Renamed to a name of the same length: cutting it off the path would still
-    # leave the real directory, so only the name check tells it is not there.
-    renamed = _listing(rels)
-    last = "Y" if rels[0].endswith("X") else "X"
-    renamed[0] = ProjectFile(
-        renamed[0].physical_path, f"pkg/m.mlpackage/{rels[0][:-1]}{last}"
+def _digested(root: Path, files: list[ProjectFile]) -> list[ProjectFile]:
+    """*files* with the digests of their content on disk under *root*."""
+    found = []
+    for pf in files:
+        data = (root / pf.physical_path).read_bytes()
+        digests = hashlib.sha256(data).hexdigest(), hashlib.sha512(data).hexdigest()
+        found.append(ProjectFile(pf.physical_path, pf.distribution_path, *digests))
+    return found
+
+
+def _routes(
+    root: Path, files: list[ProjectFile]
+) -> tuple[list[AiModelMetadata], list[AiModelMetadata]]:
+    """The models of the project *files* under *root*, and of a wheel that
+    holds each of them at its distribution path."""
+    members = {
+        pf.distribution_path: (root / pf.physical_path).read_bytes() for pf in files
+    }
+    wheel = write_model_wheel(root / "dist", members)
+    return (
+        scan_project_for_ai_models(
+            root, files, scan_usage=False, usage_hint=lambda: False
+        ),
+        scan_wheel_for_ai_models(
+            wheel, scan_usage=False, usage_hint=lambda: False, max_bytes=1 << 20
+        ),
     )
-    assert not project_directories(tmp_path, renamed)
-    apart = _listing(rels)
-    apart[0] = ProjectFile(f"elsewhere/{rels[0]}", apart[0].distribution_path)
-    assert not project_directories(tmp_path, apart)
+
+
+def _said(model: AiModelMetadata) -> tuple[object, ...]:
+    """What a route says of *model*: its place, format and files."""
+    info = model.format_info
+    return (
+        info.file_path_relative,
+        info.model_format,
+        sorted((f.name, f.role) for f in model.member_files),
+    )
+
+
+@pytest.mark.parametrize("layout", ["one-place", "two-places", "member-renamed"])
+def test_a_project_and_its_wheel_list_an_assembled_directory_alike(
+    tmp_path: Path, layout: str
+) -> None:
+    """A force-include that assembles ``pkg/m.mlpackage`` from two source
+    directories, or renames one member: the list says which file is the
+    marker, as the wheel's member list does, so both routes list one model,
+    the directory, and the unread model file in it is a file of it."""
+    rels = _package(tmp_path)
+    files = _listing(rels)
+    marker = next(i for i, rel in enumerate(rels) if rel == "Manifest.json")
+    inner = next(i for i, rel in enumerate(rels) if rel.endswith(".mlmodel"))
+    if layout == "two-places":
+        _write(tmp_path, "elsewhere/Manifest.json", b"")
+        shutil.move(
+            tmp_path / "assets" / "m" / "Manifest.json",
+            tmp_path / "elsewhere" / "Manifest.json",
+        )
+        files[marker] = ProjectFile(
+            "elsewhere/Manifest.json", files[marker].distribution_path
+        )
+    elif layout == "member-renamed":
+        files[inner] = ProjectFile(files[inner].physical_path, "pkg/m.mlpackage/w.bin")
+    project, wheel = _routes(tmp_path, _digested(tmp_path, files))
+    assert [_said(model) for model in project] == [_said(model) for model in wheel]
+    [model] = project
+    assert model.format_info.model_format is _PACKAGE
+    assert model.format_info.file_path_relative == "pkg/m.mlpackage"
+    assert len(model.member_files) == len(rels)
+    found = project_directories(tmp_path, files)
+    placed = layout == "one-place"  # else no one directory on disk is it
+    shown = "assets/m" if placed else "pkg/m.mlpackage"
+    assert [d.physical_path for d in found] == [shown]
+    assert [d.read_path is not None for d in found] == [placed]
+
+
+def test_a_directory_whose_marker_the_list_leaves_out_is_no_model(
+    tmp_path: Path,
+) -> None:
+    """The marker is on disk and the build leaves it out: the wheel holds no
+    model directory, so the project lists none."""
+    rels = _package(tmp_path)
+    kept = [rel for rel in rels if rel != "Manifest.json"]
+    assert len(project_directories(tmp_path, _listing(rels))) == 1  # control
+    assert not project_directories(tmp_path, _listing(kept))
+
+
+def test_a_path_listed_twice_in_a_model_directory_keeps_the_last_and_says_so(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A force-include onto a file of the directory (a list no build
+    writes): the directory is still the model, by the last listed marker,
+    the one the document's file of that path is, said in one ``WARNING:``."""
+    rels = _package(tmp_path)
+    _write(tmp_path, "other/Manifest.json", b"not a manifest")
+    over = ProjectFile("other/Manifest.json", "pkg/m.mlpackage/Manifest.json")
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        assert len(project_directories(tmp_path, [over, *_listing(rels)])) == 1
+    [said] = caplog.records
+    assert getattr(said, CODE_ATTR, None) == "file-discovery-conflict"
+    assert said.getMessage().startswith("DIR=")
+    assert said.getMessage().endswith(
+        ": two files map to wheel path pkg/m.mlpackage/Manifest.json; "
+        "kept 'assets/m/Manifest.json', dropped 'other/Manifest.json'"
+    )
+    caplog.clear()
+    # The last listed is no manifest: no model directory, by the same rule.
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        assert not project_directories(tmp_path, [*_listing(rels), over])
+    assert len(caplog.records) == 1
+
+
+def test_a_listed_file_beside_a_model_is_measured_where_the_list_places_it(
+    tmp_path: Path,
+) -> None:
+    """A force-include maps an OpenVINO IR's weights from another directory
+    than its ``.xml``: the file the list places beside it is the one
+    measured (here a Git LFS pointer, so not measured), never the file
+    that happens to lie beside the ``.xml`` on disk."""
+    pair = unread_files(_OPENVINO)
+    pointer = (
+        f"version https://git-lfs.github.com/spec/v1\noid sha256:{'3' * 64}\nsize 7\n"
+    )
+    _write(tmp_path, "a/openvino_model.xml", pair["openvino_model.xml"].read_bytes())
+    _write(tmp_path, "a/openvino_model.bin", b"another file, not the listed one")
+    _write(tmp_path, "b/weights.bin", pointer.encode())
+    files = [
+        ProjectFile("a/openvino_model.xml", "pkg/openvino_model.xml"),
+        ProjectFile(
+            "b/weights.bin",
+            "pkg/openvino_model.bin",
+            lfs_pointer=LfsPointer("3" * 64, 7),
+        ),
+    ]
+    [model] = scan_project_for_ai_models(
+        tmp_path, files, scan_usage=False, usage_hint=lambda: False
+    )
+    [weights] = model.member_files
+    assert (weights.name, weights.sha256) == ("openvino_model.bin", None)
+    assert weights.unmeasured == LFS_POINTER

@@ -8,7 +8,7 @@ and a file in it: a Python project or one AI model file. The one rule of
 ``loom model``, :func:`pitloom.assemble.generate` and a Git URL, for every
 model format: a file is a model by its content (the scan's header sniff),
 a folder's candidates are chosen by the scan's name filter
-(:func:`~pitloom.extract.scan_candidates.is_scan_candidate_name`), and a
+(:func:`~pitloom.extract.scan_candidates.plausible_model_names`), and a
 refusal is worded as for a model file named on its own.
 
 A folder is read non-recursively. Under :data:`AUTO` a named model file

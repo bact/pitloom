@@ -175,7 +175,7 @@ def _listed_models(
     from pitloom.extract._model_scan_plan import plan_scan, quiet_format
 
     # pylint: disable-next=import-outside-toplevel,cyclic-import
-    from pitloom.extract.scan_candidates import is_scan_candidate_name
+    from pitloom.extract.scan_candidates import is_scan_candidate
 
     # pylint: disable-next=import-outside-toplevel,cyclic-import
     from pitloom.extract.scanner_project import (
@@ -191,7 +191,7 @@ def _listed_models(
         [
             candidate
             for candidate in project_candidates(project_root, files)
-            if is_scan_candidate_name(candidate.distribution_path)
+            if is_scan_candidate(candidate)
         ],
         directories=project_directories(project_root, files),
     )

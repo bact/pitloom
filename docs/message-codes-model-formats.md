@@ -37,7 +37,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   (a directory: by its name, format and each file in it with its measured
   hashes), and took no fact from its content. Its source outcome in the SBOM is
   failed, with the reason no-reader. No install and no option changes that. One
-  line per model.
+  line per model. loom enrich, whose fragment holds no file of the model, lists
+  none: it reads and hashes no file of a model directory and no file beside the
+  model, and its line says no fact was taken.
 - **Nothing to do**: The model is listed without what only its content states
   (parameter count, tensor types, the format's own metadata), and its source
   outcome says so. Mention it only when the user asks why those facts are
@@ -47,6 +49,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   INFO: FORMAT=<format> FILE=<file>: no reader for this format; listed by its file and hashes only [reader-missing]
   INFO: FORMAT=<format> FILE=<file>: no reader for this format, a directory; listed by the files in it and their hashes only [reader-missing]
+  INFO: FORMAT=<format> FILE=<file>: no reader for this format; no fact taken from its content [reader-missing]
+  INFO: FORMAT=<format> FILE=<file>: no reader for this format, a directory; no fact taken from its content, the files in it not read [reader-missing]
   ```
 
 ### `serialization-ambiguous`
@@ -64,22 +68,22 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   primary of the others), and each other serialisation not read as a file that
   package contains, with its measured hashes and its format in the file's
   comment; said once per model, with no reader-missing line for those files. A
-  model directory or container whose files could not all be listed (more files
-  or levels than a walk lists, a file that could not be read) is not listed at
-  all, its files left as they are, said in its own line with why. A
-  serialisation that Pitloom reads stays its own model. A file named on its own
-  that is not its directory's model is listed as its own model, as named, and
-  the line names the directory's model.
+  model directory or container is listed by the files a walk of it read, as a
+  model directory of its own is: more files or levels than a walk lists, a
+  directory that could not be listed or a file that could not be read is said in
+  its own WARNING: (over-cap, dir-unlistable, file-unreadable), and the files
+  read are listed. A serialisation that Pitloom reads stays its own model. A
+  file named on its own that is not its directory's model is listed as its own
+  model, as named, and the line names the directory's model.
 - **Nothing to do**: The model's facts come from the serialisation that was read
   (or, with none read, from the files beside it), and its other serialisations
-  are listed as its files; nothing is missing. Mention it only when the user
-  asks why a file is not its own model; a file named on its own is always listed
-  as its own model.
+  are listed as its files; nothing is missing unless a WARNING: of the same run
+  says a listing was cut. Mention it only when the user asks why a file is not
+  its own model; a file named on its own is always listed as its own model.
 - **Lines**:
 
   ```text
   INFO: FILE=<file>: <number> other serialisation(s) of this model beside it, not read (<formats>); listed as files of its package [serialization-ambiguous]
-  INFO: FILE=<file>: not listed as files of the model of <files>, its files left as they are: <why> [serialization-ambiguous]
   INFO: FILE=<file>: another serialisation of this model, <files>, is its directory's model; listed as its own model, as named [serialization-ambiguous]
   ```
 

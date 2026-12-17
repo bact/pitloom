@@ -17,6 +17,7 @@ grouping on each surface).
 
 from __future__ import annotations
 
+import json
 import logging
 import shutil
 from pathlib import Path
@@ -32,6 +33,7 @@ from pitloom.extract._beside import open_regular
 from pitloom.extract.model_target import resolve_sbom_target
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
 from pitloom.id_registry import AI_PACKAGE_TYPE
+from pitloom.logging_config import CODE_ATTR
 from tests._model_fixtures import (
     copy_directory_fixture,
     directory_fixture,
@@ -322,8 +324,8 @@ def test_a_container_beside_a_read_model_is_walked_once(
 ) -> None:
     """``loom model kr`` and ``loom model kr/model.onnx`` beside a SavedModel
     and a Hugging Face config: each file of the SavedModel is read once, and
-    its walk's cap is said once: as an ``INFO:`` (the SavedModel is not
-    listed), never as a ``WARNING:`` beside a model that was read."""
+    its walk's cap is said once, in the ``WARNING:`` a model directory's
+    own listing says, and the files read up to it are listed."""
     folder = tmp_path / "kr"
     _saved_model_in(folder)
     put_read(_F.ONNX, folder, "model.onnx")
@@ -339,16 +341,24 @@ def test_a_container_beside_a_read_model_is_walked_once(
     monkeypatch.setattr(_model_directory_walk, "MAX_DIRECTORY_FILES", 2)
     target = folder if named == "folder" else folder / "model.onnx"
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        generate_model_sbom(target, output_path=tmp_path / "out.json")
+        text = generate_model_sbom(target, output_path=tmp_path / "out.json")
     assert opened and len(opened) == len(set(opened)) == 2
-    assert "over-cap" not in codes(caplog.records)
-    said = [
-        r.getMessage()
-        for r in caplog.records
-        if "not listed as files" in r.getMessage()
+    said = [r for r in caplog.records if getattr(r, CODE_ATTR, "") == "over-cap"]
+    assert [r.levelname for r in said] == ["WARNING"]
+    assert (
+        said[0]
+        .getMessage()
+        .endswith(
+            "larger than the 2-entry model-directory-files cap; 2 files listed "
+            "(by name, depth first), the rest not"
+        )
+    )
+    listed = [
+        e["name"]
+        for e in json.loads(text)["@graph"]
+        if e.get("type") == "software_File"
     ]
-    assert len(said) == 1
-    assert said[0].endswith(", its files left as they are: more than 2 files")
+    assert len(listed) == 2  # what the walk read, never none
 
 
 def _container_lines(caplog: pytest.LogCaptureFixture) -> list[str]:

@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import logging
 import os
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
@@ -44,7 +44,11 @@ from pitloom.extract._model_directory_walk import ListedFile, measure_file
 from pitloom.extract.ai_model.unread_formats import NEEDS_PAIR, pair_name
 from pitloom.logging_config import loggable
 from pitloom.messages import emit
-from pitloom.messages.model_formats import NO_READER, NO_READER_FILE_LINE
+from pitloom.messages.model_formats import (
+    NO_READER,
+    NO_READER_FILE_LINE,
+    NO_READER_FILE_UNLISTED_LINE,
+)
 
 if TYPE_CHECKING:
     from pitloom.extract.scan_candidates import ModelCandidate
@@ -71,16 +75,23 @@ def measure_beside(
     candidate: ModelCandidate, name: str, *, quiet: bool = False
 ) -> ListedFile:
     """The record of the file *name* in the directory of *candidate*'s file:
-    nothing measured for an archive member; the producer's digests when it
+    nothing measured for an archive member, nor for a name the producer's
+    list does not hold; the producer's digests when it
     measured both (:attr:`~pitloom.extract.scan_candidates.BesideFiles.measured`),
-    else one chunked read here
+    else one chunked read here, of the file where the producer's list places
+    it (:attr:`~pitloom.extract.scan_candidates.BesideFiles.located`; none:
+    beside the model file on disk)
     (:func:`~pitloom.extract._model_directory_walk.measure_file`, the rule a
     model directory's files are measured by: a Git LFS pointer, a file that
     cannot be read, one out of a Git URL's clone get no digest and the
     reason; *quiet*: the record says it, no ``WARNING:`` does)."""
     if candidate.read_path is None:
         return ListedFile(name)
-    path = candidate.read_path.with_name(name)
+    path: Path | None = candidate.read_path.with_name(name)
+    if candidate.beside.located is not None:
+        path = candidate.beside.located(name)
+    if path is None:
+        return ListedFile(name)
     measured = candidate.beside.measured
     known = None if measured is None else measured(name)
     if known is not None and known.sha512 is not None:
@@ -140,20 +151,23 @@ def serialisation_files(
     return files
 
 
-def unread_entry(fmt: AiModelFormat, candidate: ModelCandidate) -> AiModelMetadata:
+def unread_entry(
+    fmt: AiModelFormat, candidate: ModelCandidate, *, listed: bool = True
+) -> AiModelMetadata:
     """The entry of the *candidate* file of *fmt*, a format with no reader:
     its format-only entry and source outcome
     (:func:`~pitloom.extract._format_only.no_reader`), its member files
     (the weights of an OpenVINO IR pair), then the one ``reader-missing``
-    line."""
+    line. With ``listed=False`` (a caller that writes no file of the model)
+    no member file is recorded, so none is hashed, and the line says so."""
     meta = no_reader(fmt, candidate)
-    if fmt in NEEDS_PAIR:
+    if listed and fmt in NEEDS_PAIR:
         meta.member_files = [_weights_file(candidate)]
     emit(
         log,
         NO_READER,
         logging.INFO,
-        line=NO_READER_FILE_LINE,
+        line=NO_READER_FILE_LINE if listed else NO_READER_FILE_UNLISTED_LINE,
         format=fmt,
         file=candidate.physical_path,
     )

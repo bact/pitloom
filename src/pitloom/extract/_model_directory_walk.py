@@ -21,10 +21,9 @@ it (a Hugging Face cache's ``snapshots/`` links into ``blobs/``:
 clone; any other link, a dangling one included, is listed with no digest
 and why (:class:`ListedFile`): no digest is not no file.
 
-A quiet walk (:func:`walk_quietly`, for a directory listed as another
-serialisation of a model Pitloom reads) says none of that: it gives the first
-problem it met (:data:`QUIET_PROBLEMS`), and its caller lists none of the
-files, saying why in one ``INFO:``.
+The walk is the same for a directory that is a model of its own and for
+one listed as another serialisation of a model Pitloom reads: what was read
+is listed, and each cap or problem is said.
 
 See also: :mod:`pitloom.extract._model_directory` (the model directory and
 its entry).
@@ -57,7 +56,6 @@ from pitloom.messages.files import (
 
 __all__ = [
     "DANGLING",
-    "QUIET_PROBLEMS",
     "JUNCTION",
     "LFS_POINTER",
     "LINK_IN_CLONE",
@@ -68,7 +66,6 @@ __all__ = [
     "ListedFile",
     "measure_file",
     "walk_directory",
-    "walk_quietly",
 ]
 
 # The model directory's: its lines are the directory's.
@@ -96,24 +93,6 @@ OUTSIDE_CLONE: Final = "outside the repository, not read"
 LINK_IN_CLONE: Final = "symbolic link, not followed in a Git URL's clone"
 LFS_POINTER: Final = "Git LFS pointer, its content not fetched"
 
-#: What a quiet walk gives for the first problem it met, in place of the line
-#: a walk says: fixed words, never a path (a cap's, by :func:`_problem`).
-QUIET_PROBLEMS: Final = {
-    "unlistable": "a directory in it could not be listed",
-    UNREADABLE: "a file in it could not be read",
-    OUTSIDE_CLONE: "a link in it leads out of the repository",
-}
-
-
-def _problem(key: str) -> str:
-    """The words of the quiet walk's problem *key*: a cap's (``full``,
-    ``deep``) with its current limit, else :data:`QUIET_PROBLEMS`'."""
-    if key == "full":
-        return f"more than {MAX_DIRECTORY_FILES} files"
-    if key == "deep":
-        return f"more than {MAX_DIRECTORY_DEPTH} levels of directories"
-    return QUIET_PROBLEMS[key]
-
 
 class ListedFile(NamedTuple):
     """A file of a model directory: its POSIX path from the directory, its
@@ -136,23 +115,15 @@ class _Walk:
         shown: str,
         measured: Callable[[str], HexDigests | None] | None,
         select: Callable[[str], bool] | None,
-        quiet: bool = False,
     ) -> None:
         self.root = root
         self.shown = shown.rstrip("/\\")
         self.measured = measured
         self.select = select
-        self.quiet = quiet
         self.real_root = os.path.normcase(realpath(root))
         self.files: list[ListedFile] = []
         self.full = False
         self.too_deep: str | None = None
-        self.problem: str | None = None
-
-    def note(self, problem: str) -> None:
-        """Keep *problem* (a key of :data:`QUIET_PROBLEMS`, or ``full`` or
-        ``deep``), the first only."""
-        self.problem = self.problem or _problem(problem)
 
     def shown_of(self, rel: str) -> str:
         """How messages name the file *rel* of the directory."""
@@ -181,10 +152,7 @@ class _Walk:
 
     def unlistable(self, exc: OSError, rel: str) -> None:
         """Say that the directory *rel* (from the root) could not be listed
-        (*exc*); a quiet walk keeps it as its problem instead."""
-        if self.quiet:
-            self.note("unlistable")
-            return
+        (*exc*)."""
         warn_dir_unlistable(
             log,
             exc,
@@ -247,10 +215,7 @@ class _Walk:
     def hashed(self, path: Path, name: str) -> ListedFile:
         """The record of the file *path*, its digests read here in chunks
         (:func:`measure_file`)."""
-        listed = measure_file(path, name, self.shown_of(name), log, quiet=self.quiet)
-        if self.quiet and listed.unmeasured in QUIET_PROBLEMS:
-            self.note(listed.unmeasured)
-        return listed
+        return measure_file(path, name, self.shown_of(name), log)
 
 
 def measure_file(
@@ -330,22 +295,3 @@ def walk_directory(
             "the files in it and in every directory as deep not listed",
         )
     return sorted(walk.files)
-
-
-def walk_quietly(
-    root: Path,
-    shown: str,
-    measured: Callable[[str], HexDigests | None] | None = None,
-    select: Callable[[str], bool] | None = None,
-) -> tuple[list[ListedFile], str | None]:
-    """:func:`walk_directory`, saying nothing: its files, and the first
-    problem met (:data:`QUIET_PROBLEMS`: a cap reached, a directory that
-    could not be listed, a file that could not be read or leads out of a Git
-    URL's clone), else ``None``."""
-    walk = _Walk(root, shown, measured, select, quiet=True)
-    walk.walk(root, "", 0)
-    if walk.full:
-        walk.note("full")
-    if walk.too_deep is not None:
-        walk.note("deep")
-    return sorted(walk.files), walk.problem

@@ -11,9 +11,10 @@ folder (:func:`child_directories`).
 A directory is resolved where it is named (:func:`os.path.abspath`,
 lexically), so the same directory spelt ``.``, by its name or absolute is one
 model: its name is its own (:func:`model_directory_name`; a Git URL's clone
-root by its repository's name, never the temporary directory's), and the
-files beside it are those of its parent (:func:`parent_folder`; none for a
-clone root, whose parent is no part of the repository).
+root by its repository's name or one fixed name, never the temporary
+directory's), and the files beside it are those of its parent
+(:func:`parent_folder`; none for a clone root, whose parent is no part of
+the repository).
 
 See also: :mod:`pitloom.extract._model_directory_walk` (its files) and
 :mod:`pitloom.extract.model_target` (``loom model DIR``).
@@ -21,7 +22,6 @@ See also: :mod:`pitloom.extract._model_directory_walk` (its files) and
 
 from __future__ import annotations
 
-import functools
 import logging
 import os
 from collections.abc import Callable
@@ -47,7 +47,6 @@ from pitloom.extract._model_directory import (
 from pitloom.extract._model_directory_walk import (
     ListedFile,
     walk_directory,
-    walk_quietly,
 )
 from pitloom.extract.ai_model.directory_formats import (
     bundle_format,
@@ -106,14 +105,15 @@ def recognise_on_disk(
     (:func:`~pitloom.extract._model_directory.recognise_said`). A bundle's
     suffix is asked of *name*, its name in the distribution, when given (a
     force-include can map ``assets/m`` to ``pkg/m.mlpackage``), else of its
-    own name."""
+    own name (:func:`model_directory_name`: a Git URL's clone root is asked
+    by its repository's name, ``x.mlpackage.git``)."""
     if in_remote_clone() and os.path.islink(path):
         return None
     if not os.path.isdir(path):
         return None
     path = Path(os.path.abspath(path))
     return recognise_said(
-        path.name if name is None else name,
+        model_directory_name(path) if name is None else name,
         lambda marker: read_on_disk(path, marker.name, marker.limit),
         shown,
     )
@@ -131,30 +131,37 @@ def _clone_root(path: str) -> bool:
 
 
 #: The name of a model directory that has none of its own: a file system's
-#: or a drive's root (``/``, ``C:\\``).
+#: or a drive's root (``/``, ``C:\\``), and a Git URL's clone root whose URL
+#: names no repository (``https://host/proj/.git``).
 ROOT_DIRECTORY_NAME: Final = "model-directory"
+
+
+def _clone_root_name() -> str:
+    """The name of the root of the Git URL's clone being read: its
+    repository's (:func:`~pitloom.core.clone_mark.remote_clone_name`), else
+    :data:`ROOT_DIRECTORY_NAME`. Never the clone's own name, which is a
+    temporary one that differs from run to run."""
+    return remote_clone_name() or ROOT_DIRECTORY_NAME
 
 
 def model_directory_name(path: Path) -> str:
     """The name of the model directory *path*: its own, resolved lexically
     (``.`` is the current directory's name); a Git URL's clone root's is its
-    repository's (:func:`~pitloom.core.clone_mark.remote_clone_name`),
-    never the temporary directory's; a root's, which has none,
-    :data:`ROOT_DIRECTORY_NAME`."""
+    repository's (:func:`_clone_root_name`), never the temporary
+    directory's; a root's, which has none, :data:`ROOT_DIRECTORY_NAME`."""
     absolute = os.path.abspath(path)
-    name = remote_clone_name()
-    if name and _clone_root(absolute):
-        return name
+    if _clone_root(absolute):
+        return _clone_root_name()
     return os.path.basename(absolute) or ROOT_DIRECTORY_NAME
 
 
 def _clone_label(path: str) -> str | None:
     """The label of the source outcome of the directory *path* in a Git
     URL's clone: its path in the repository
-    (:func:`~pitloom.core.clone_mark.clone_path`), the clone's root by the
-    repository's name; ``None`` outside a clone."""
+    (:func:`~pitloom.core.clone_mark.clone_path`), the clone's root by
+    :func:`_clone_root_name`; ``None`` outside a clone."""
     found = clone_path(path)
-    return remote_clone_name() if found == "." else found
+    return _clone_root_name() if found == "." else found
 
 
 def shown_from_parent(shown: str, path: Path) -> str:
@@ -226,7 +233,6 @@ def local_directory_candidate(
         source_label=_clone_label(str(path)),
         container=remote_clone_url(),
         disk=not in_remote_clone(),
-        quiet_files=functools.partial(walk_quietly, path, shown, measured),
     )
 
 

@@ -17,6 +17,7 @@ tests/extract/test_unread_format_surfaces.py (every surface).
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import logging
 from pathlib import Path
@@ -27,12 +28,19 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.project import ProjectFile
 from pitloom.extract._model_directory_walk import LFS_POINTER
-from pitloom.extract.model_target import read_model_file
+from pitloom.extract._model_named import scan_candidate_names
+from pitloom.extract.model_target import MODEL, read_model_file, resolve_sbom_target
 from pitloom.extract.scan_candidates import (
+    BesideFiles,
     is_model_candidate_name,
-    is_scan_candidate_name,
+    is_scan_candidate,
+    plausible_model_names,
 )
-from pitloom.extract.scanner_project import scan_project_for_ai_models
+from pitloom.extract.scanner_project import (
+    local_model_candidate,
+    project_candidates,
+    scan_project_for_ai_models,
+)
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
 from pitloom.logging_config import CODE_ATTR
 from tests._wheel_models import write_model_wheel
@@ -304,22 +312,66 @@ def test_a_wheel_xml_without_its_bin_in_the_same_folder_is_no_model(
     assert not _wheel_models(tmp_path, members)
 
 
-@pytest.mark.parametrize(
-    ("name", "scan", "folder"),
-    [
-        ("a.safetensors", True, True),
-        ("a.bin", True, True),
-        ("a.tflite", True, False),
-        ("a.MLMODEL", True, False),
-        ("flax_model.msgpack", True, False),
-        ("rust_model.ot", True, False),
-        ("a.xml", True, False),
-        ("a.txt", False, False),
-        ("a.tflite.bak", False, False),
-    ],
-)
-def test_a_scan_sniffs_the_suffixes_of_an_unread_format_and_a_git_hint_does_not(
-    name: str, scan: bool, folder: bool
+_NAMES = [
+    "a.safetensors",
+    "a.bin",
+    "a.tflite",
+    "a.MLMODEL",
+    "flax_model.msgpack",
+    "rust_model.ot",
+    "a.xml",
+    "lone.xml",
+    "a.txt",
+    "a.tflite.bak",
+]
+
+
+def test_a_scan_and_a_folder_target_look_at_the_same_names(tmp_path: Path) -> None:
+    """One name rule on every route: the candidates of a project scan of a
+    folder's files are the names a folder target sniffs; an ``.xml`` only
+    beside its ``.bin``. A Git hint asks less: the read formats only."""
+    for name in _NAMES:
+        (tmp_path / name).write_bytes(b"")
+    files = [ProjectFile(name, name) for name in _NAMES]
+    scanned = sorted(
+        candidate.distribution_path
+        for candidate in project_candidates(tmp_path, files)
+        if is_scan_candidate(candidate)
+    )
+    assert scanned == scan_candidate_names(tmp_path) == plausible_model_names(_NAMES)
+    assert set(_NAMES) - set(scanned) == {"lone.xml", "a.txt", "a.tflite.bak"}
+    assert [n for n in _NAMES if is_model_candidate_name(n)] == _NAMES[:2]
+    unknown = local_model_candidate(tmp_path / "a.xml")
+    unknown = dataclasses.replace(unknown, beside=BesideFiles())
+    assert not is_scan_candidate(unknown)  # nothing known beside it: no pair
+
+
+@pytest.mark.parametrize("pair", [False, True], ids=["alone", "beside-a-bin"])
+def test_a_project_and_a_folder_target_agree_on_an_xml_of_another_format(
+    tmp_path: Path, pair: bool
 ) -> None:
-    assert is_scan_candidate_name(name) is scan
-    assert is_model_candidate_name(name) is folder
+    """TensorFlow Lite bytes named ``x.xml``: no model for a project scan
+    and for a folder target alike when no ``x.bin`` is beside it, and the
+    same one model for both when one is. Named on its own it is read by its
+    content either way."""
+    folder = tmp_path / "f"
+    folder.mkdir()
+    lite = (_FIXTURES / _FIXTURE_FILES[AiModelFormat.TFLITE]).read_bytes()
+    (folder / "x.xml").write_bytes(lite)
+    if pair:
+        (folder / "x.bin").write_bytes(b"weights")
+    files = [ProjectFile(p.name, p.name) for p in sorted(folder.iterdir())]
+    project = scan_project_for_ai_models(
+        folder, files, scan_usage=False, usage_hint=lambda: False
+    )
+    found = [str(m.format_info.model_format) for m in project]
+    assert found == (["tflite"] if pair else [])
+    if pair:
+        target = resolve_sbom_target(folder, subject="f", mode=MODEL)
+        assert target.model is not None and target.model.path.name == "x.xml"
+        assert str(target.model.model_format) == "tflite"
+    else:
+        with pytest.raises(ValueError, match="nor holding an AI model file"):
+            resolve_sbom_target(folder, subject="f", mode=MODEL)
+    named = read_model_file(folder / "x.xml")
+    assert named.format_info.model_format is AiModelFormat.TFLITE

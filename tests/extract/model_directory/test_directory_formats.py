@@ -19,6 +19,7 @@ test_model_directory_walk.py (the files of a directory).
 from __future__ import annotations
 
 import json
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 
@@ -28,6 +29,7 @@ from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.extract._model_directory import read_directory_candidate
 from pitloom.extract._model_directory_disk import (
+    ROOT_DIRECTORY_NAME,
     child_directories,
     listed_names,
     local_directory_candidate,
@@ -42,7 +44,11 @@ from pitloom.extract.ai_model.directory_formats import (
     recognise_directory,
 )
 from pitloom.logging_config import CODE_ATTR
-from tests._model_fixtures import DIRECTORY_FORMATS, directory_fixture
+from tests._model_fixtures import (
+    DIRECTORY_FORMATS,
+    copy_directory_fixture,
+    directory_fixture,
+)
 from tests._symlink import CAN_SYMLINK
 
 pytestmark = pytest.mark.platform
@@ -256,28 +262,81 @@ def test_an_unlistable_folder_lists_no_names(tmp_path: Path) -> None:
 def test_a_linked_directory_is_recognised_except_in_a_git_urls_clone(
     tmp_path: Path,
 ) -> None:
+    """The link's target is inside the clone, so only the rule for a link
+    refuses it: the directory it leads to is recognised there by its own
+    name."""
+    real = copy_directory_fixture(_F.COREML_PACKAGE, tmp_path)
     link = tmp_path / "link.mlpackage"
-    link.symlink_to(directory_fixture(_F.COREML_PACKAGE), target_is_directory=True)
+    link.symlink_to(real, target_is_directory=True)
     assert recognise_on_disk(link, "link.mlpackage") == _F.COREML_PACKAGE
     with reading_remote_clone(str(tmp_path)):
+        assert recognise_on_disk(real, real.name) == _F.COREML_PACKAGE
         assert recognise_on_disk(link, "link.mlpackage") is None
 
 
+_URL = "https://git.example/org/"
+
+
 @pytest.mark.parametrize(
-    ("root_is_path", "name_is_set", "expected"),
-    [(True, True, "repo"), (False, True, "d"), (True, False, "d")],
-    ids=["clone-root", "root-unknown", "no-name"],
+    ("root_is_path", "url", "expected"),
+    [
+        (True, f"{_URL}repo.git", "repo"),
+        (True, f"{_URL}repo/", "repo"),
+        (False, f"{_URL}repo.git", "d"),
+        (True, None, ROOT_DIRECTORY_NAME),
+        (True, f"{_URL}.git", ROOT_DIRECTORY_NAME),
+        (True, f"{_URL}repo/.git", ROOT_DIRECTORY_NAME),
+        (True, f"{_URL}..", ROOT_DIRECTORY_NAME),
+        (True, f"{_URL}...git", ROOT_DIRECTORY_NAME),
+        (True, f"{_URL}.", ROOT_DIRECTORY_NAME),
+        (True, f"{_URL}.git.git", ROOT_DIRECTORY_NAME),
+        (True, "https://git.example/", ROOT_DIRECTORY_NAME),
+        (True, "https://git.example", ROOT_DIRECTORY_NAME),
+    ],
+    ids=[
+        "clone-root",
+        "slash-at-end",
+        "root-unknown",
+        "no-url",
+        "dot-git",
+        "repo-dot-git",
+        "parent",
+        "parent-git",
+        "dot",
+        "git-git",
+        "no-path",
+        "host-only",
+    ],
 )
-def test_only_a_known_clone_root_takes_the_repositorys_name(
-    tmp_path: Path, root_is_path: bool, name_is_set: bool, expected: str
+def test_a_known_clone_root_takes_the_repositorys_name_or_one_fixed_name(
+    tmp_path: Path, root_is_path: bool, url: str | None, expected: str
 ) -> None:
-    path = tmp_path / "d"
-    path.mkdir()
-    with reading_remote_clone(
-        str(path) if root_is_path else None,
-        url="https://git.example/org/repo.git" if name_is_set else None,
-    ):
+    """Never the clone's own name, which is temporary: a URL that names no
+    repository gives the fixed name, in the name and the outcome's source."""
+    path = tmp_path / "pitloom-git-abc"
+    shutil.copytree(directory_fixture(_F.TF_SAVEDMODEL), path)
+    if not root_is_path:
+        expected = path.name  # the directory is not known to be the root
+    with reading_remote_clone(str(path) if root_is_path else None, url=url):
         assert model_directory_name(path) == expected
+        candidate = local_directory_candidate(path, "x", _F.TF_SAVEDMODEL)
+    assert candidate.distribution_path == expected
+    if root_is_path:
+        assert candidate.source_label == expected
+
+
+def test_a_clone_root_that_is_a_bundle_is_asked_by_its_repositorys_name(
+    tmp_path: Path,
+) -> None:
+    """``.../x.mlpackage.git``: the suffix is the repository's, since the
+    clone's temporary name has none."""
+    path = tmp_path / "pitloom-git-abc"
+    shutil.copytree(directory_fixture(_F.COREML_PACKAGE), path)
+    assert recognise_on_disk(path, "x") is None
+    with reading_remote_clone(str(path), url=f"{_URL}x.mlpackage.git"):
+        assert recognise_on_disk(path, "x") == _F.COREML_PACKAGE
+    with reading_remote_clone(str(path), url=f"{_URL}plain.git"):
+        assert recognise_on_disk(path, "x") is None
 
 
 def _bundles(folder: Path, names: list[str]) -> Path:

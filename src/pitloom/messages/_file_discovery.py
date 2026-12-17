@@ -7,7 +7,8 @@
 its static configuration, without a build: a discoverer that failed
 (``file-discovery-unusable``), a list only a build can give
 (``file-discovery-needs-build``) and two files that map to one wheel path
-(``file-discovery-conflict``). Each is a ``WARNING``; the SBOM is written.
+(``file-discovery-conflict``: a setuptools project's list, and any
+project's files under a model directory). Each is a ``WARNING``; the SBOM is written.
 
 See also: :mod:`pitloom.messages.file_discovery` (the public names),
 :mod:`pitloom.messages._metadata_say` (:func:`warn_discovery`) and
@@ -176,8 +177,14 @@ FILE_DISCOVERY_CONFLICT: Final = Message(
     lines=(WHEEL_PATH_LINE,),
     summary="Two different source files of a setuptools project map to the "
     "same path in the wheel (overlapping package_dir entries, for "
-    "instance), so a build would keep only one of them.",
-    did="Listed the first file found for that path and left the other out.",
+    "instance), so a build would keep only one of them; or two files of "
+    "any project's list map to one path under a model directory (a "
+    "force-include onto a file the package holds), a list no build writes.",
+    did="A setuptools project: listed the first file found for that path "
+    "and left the other out. Under a model directory: took the last listed "
+    "(the line's kept) as the directory's file of that path, to tell "
+    "whether the directory is a model and which files it lists; the "
+    "document's file list is as the project lists it.",
     effect="thinner",
     actor="user",
     advice="Tell the user which wheel path two files map to, which was kept "

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -36,7 +36,10 @@ model file or model directory of a format Pitloom recognises and has no
 reader for (TensorFlow Lite, Flax, Core ML, OpenVINO IR, `rust_model.ot`, a
 SavedModel, an Orbax checkpoint step; `[reader-missing]`) says `Outcome:
 failed | Reason: no-reader`: no install and no flag reads it, so say it was
-listed, not read, and never present a fact as read from it. Use the
+listed, not read, and never present a fact as read from it. `loom enrich`
+on such a model says `no fact taken from its content` in that line (a
+directory: `the files in it not read`): its fragment holds no file of the
+model, so it lists and hashes none. Use the
 outcome when the base run's stderr is not at hand; a stub with none proves
 nothing by its absence.
 

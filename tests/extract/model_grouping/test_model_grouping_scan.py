@@ -244,23 +244,34 @@ def test_without_a_config_or_with_one_unread_file_nothing_is_grouped(
         b'{"theme": "dark", "apiUrl": "x"}',
         b'{"model_type": 7}',
         b'{"architectures": "BertModel"}',
+        b'{"model_type": "", "architectures": []}',
         b"[1, 2]",
         b'{"model_type": "bert"',
         b"\xff\xfe",
     ],
-    ids=["empty", "app", "type-not-text", "arch-not-list", "array", "cut", "bytes"],
+    ids=[
+        "empty",
+        "app",
+        "type-not-text",
+        "arch-not-list",
+        "placeholders",
+        "array",
+        "cut",
+        "bytes",
+    ],
 )
 def test_a_read_model_and_an_unread_file_without_a_model_config_are_two_models(
     tmp_path: Path, config: bytes
 ) -> None:
-    """Only a Hugging Face model config groups: a JSON object with a string
-    ``model_type`` or a list ``architectures``; an app's ``config.json``,
-    or one that does not parse, is no evidence."""
+    """Only a Hugging Face model config groups: a JSON object with a
+    ``model_type`` or an ``architectures`` that states something; an app's
+    ``config.json``, an empty value, or one that does not parse, is no
+    evidence."""
     folder = hf_folder(tmp_path / "hf", _F.FLAX, config=False)
     assert len(scan(folder)) == 2
     (folder / "config.json").write_bytes(config)
     assert len(scan(folder)) == 2
-    for found in (b'{"model_type": "bert"}', b'{"architectures": []}'):
+    for found in (b'{"model_type": "bert"}', b'{"architectures": ["Bert"]}'):
         (folder / "config.json").write_bytes(found)  # the one thing that groups
         assert len(scan(folder)) == 1
 

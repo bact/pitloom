@@ -30,13 +30,6 @@ SERIALISATIONS_LISTED_LINE: Final = Line(
     template="FILE=%(file)s: %(number)s other serialisation(s) of this model "
     "beside it, not read (%(formats)s); listed as files of its package",
 )
-#: A model directory, or a container's files, that would be listed as another
-#: serialisation of a read model, whose listing met a problem: none listed.
-SERIALISATION_NOT_LISTED_LINE: Final = Line(
-    level="INFO",
-    template="FILE=%(file)s: not listed as files of the model of %(files)s, its "
-    "files left as they are: %(why)s",
-)
 #: A file named on its own that is not its directory's model: listed as named.
 SERIALISATIONS_NAMED_LINE: Final = Line(
     level="INFO",
@@ -76,11 +69,7 @@ CONTAINER_IN_PACKAGE_LINE: Final = Line(
 SERIALISATION_AMBIGUOUS: Final = Message(
     code="serialization-ambiguous",
     condition="ambiguous",
-    lines=(
-        SERIALISATIONS_LISTED_LINE,
-        SERIALISATION_NOT_LISTED_LINE,
-        SERIALISATIONS_NAMED_LINE,
-    ),
+    lines=(SERIALISATIONS_LISTED_LINE, SERIALISATIONS_NAMED_LINE),
     summary="A directory holds one model in several serialisations (model files "
     "of different formats in one directory whose config.json is a Hugging "
     "Face model config), some in a format Pitloom recognises but does not "
@@ -92,17 +81,20 @@ SERIALISATION_AMBIGUOUS: Final = Message(
     "primary of the others), and each other serialisation not read as a file "
     "that package contains, with its measured hashes and its format in the "
     "file's comment; said once per model, with no reader-missing line for "
-    "those files. A model directory or container whose files could not all "
-    "be listed (more files or levels than a walk lists, a file that could not "
-    "be read) is not listed at all, its files left as they are, said in its "
-    "own line with why. A serialisation that Pitloom reads stays its own model. A file "
+    "those files. A model directory or container is listed by the files a "
+    "walk of it read, as a model directory of its own is: more files or "
+    "levels than a walk lists, a directory that could not be listed or a "
+    "file that could not be read is said in its own WARNING: (over-cap, "
+    "dir-unlistable, file-unreadable), and the files read are listed. A "
+    "serialisation that Pitloom reads stays its own model. A file "
     "named on its own that is not its directory's model is listed as its own "
     "model, as named, and the line names the directory's model.",
     effect="none",
     actor="none",
     advice="The model's facts come from the serialisation that was read (or, "
     "with none read, from the files beside it), and its other serialisations "
-    "are listed as its files; nothing is missing. Mention it only when the user "
+    "are listed as its files; nothing is missing unless a WARNING: of the "
+    "same run says a listing was cut. Mention it only when the user "
     "asks why a file is not its own model; a file named on its own is always "
     "listed as its own model.",
     subject_key="FILE",

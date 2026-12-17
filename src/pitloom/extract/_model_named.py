@@ -49,7 +49,7 @@ from pitloom.extract._model_directory_disk import (
     recognise_on_disk,
     shown_from_parent,
 )
-from pitloom.extract._model_directory_walk import walk_directory, walk_quietly
+from pitloom.extract._model_directory_walk import walk_directory
 from pitloom.extract._model_grouping import (
     ScanPlan,
     key_of,
@@ -173,7 +173,8 @@ def read_model_file(
     model would list, it is still the model, as named, said in one
     ``INFO:``. With ``group=False`` (``loom enrich``: its fragment lists no
     file of the model) none of that: nothing beside the file is looked at,
-    attached or said.
+    attached or said, and no file of the model is hashed (an OpenVINO IR's
+    weights file).
 
     A directory is read by :func:`read_model_directory`.
 
@@ -189,7 +190,7 @@ def read_model_file(
     gate = remote_reader_gate()
     candidate = local_model_candidate(path, shown=shown, gate=gate)
     try:
-        model = read_model_candidate(candidate)
+        model = read_model_candidate(candidate, listed=group)
     except NotAModel as exc:
         refuse_not_a_model(path, exc, shown=shown)
     if group:
@@ -212,7 +213,9 @@ def read_model_directory(
     (:func:`~pitloom.extract._model_directory_disk.local_directory_candidate`).
     When it is another serialisation of the model beside it (a read model
     file and a Hugging Face ``config.json`` in its parent), it is still the
-    model, as named, said in one ``INFO:``.
+    model, as named, said in one ``INFO:``. With ``group=False`` (``loom
+    enrich``: its fragment lists no file of the model) the files in it are
+    not listed: none is walked or hashed.
 
     Raises:
         pitloom.messages.CodedValueError: ``model-wrong-format``: it is no
@@ -225,7 +228,7 @@ def read_model_directory(
             MODEL_WRONG_FORMAT, line=NOT_A_MODEL_DIRECTORY_LINE, path=named
         )
     candidate = local_directory_candidate(path, named, fmt)
-    model = read_directory_candidate(candidate)
+    model = read_directory_candidate(candidate, listed=group)
     if group and candidate.sibling is not None and candidate.sibling(CONFIG_FILE):
         # Named from its parent, so it and the files beside it are in one
         # folder (``.`` names the directory from inside it).
@@ -328,9 +331,7 @@ def own_container(folder: Path, shown: str) -> DirectoryCandidate | None:
         return container_part(fmt, rel, lambda name: os.path.isfile(root / name))
 
     return dataclasses.replace(
-        candidate,
-        files=functools.partial(walk_directory, root, shown, None, own),
-        quiet_files=functools.partial(walk_quietly, root, shown, None, own),
+        candidate, files=functools.partial(walk_directory, root, shown, None, own)
     )
 
 

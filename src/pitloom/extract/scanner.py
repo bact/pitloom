@@ -100,7 +100,7 @@ from pitloom.extract.ai_model.reader_requirements import require_library
 from pitloom.extract.scan_candidates import (
     ModelCandidate,
     UsageSource,
-    is_scan_candidate_name,
+    is_scan_candidate,
 )
 from pitloom.logging_config import loggable
 from pitloom.messages import emit, say_summary
@@ -198,7 +198,9 @@ def sniff_model_format(candidate: ModelCandidate) -> AiModelFormat:
     )
 
 
-def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
+def read_model_candidate(
+    candidate: ModelCandidate, *, listed: bool = True
+) -> AiModelMetadata:
     """Detect and read one candidate, the one rule for every surface.
 
     Returns the model, or, when it is a confirmed model whose read fails or is
@@ -210,20 +212,23 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
     listed through no reader, gate or library
     (:func:`~pitloom.extract._unread_entry.unread_entry`): a format-only
     entry, its source outcome ``failed`` with the reason ``no-reader``, one
-    ``reader-missing`` line.
+    ``reader-missing`` line. With ``listed=False`` (a caller that writes no
+    file of the model) that entry holds no member file and hashes none.
 
     Raises:
         NotAModel: The header does not confirm a model format.
         OSError: The header cannot be read, so the format is not known.
     """
-    return _read_confirmed(candidate, sniff_model_format(candidate))
+    return _read_confirmed(candidate, sniff_model_format(candidate), listed=listed)
 
 
-def _read_confirmed(candidate: ModelCandidate, fmt: AiModelFormat) -> AiModelMetadata:
+def _read_confirmed(
+    candidate: ModelCandidate, fmt: AiModelFormat, *, listed: bool = True
+) -> AiModelMetadata:
     """:func:`read_model_candidate` of *candidate*, whose header confirmed
     *fmt*."""
     if is_unread(fmt):  # nothing is read: no gate, no library
-        return unread_entry(fmt, candidate)
+        return unread_entry(fmt, candidate, listed=listed)
     where = loggable(candidate.physical_path)
     if candidate.gate is not None and fmt in candidate.gate.formats:
         candidate.gate.met.add(fmt)
@@ -331,7 +336,7 @@ def discover_ai_models(
     what becomes an entry.
     """
     plan = plan_scan(
-        [c for c in candidates if is_scan_candidate_name(c.distribution_path)],
+        [c for c in candidates if is_scan_candidate(c)],
         directories=list(directories),
     )
     say_unlisted_containers(plan.demoted)

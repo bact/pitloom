@@ -37,7 +37,6 @@ from pitloom.extract._unread_entry import serialisation_files
 from pitloom.messages import emit
 from pitloom.messages.model_formats import (
     SERIALISATION_AMBIGUOUS,
-    SERIALISATION_NOT_LISTED_LINE,
     SERIALISATIONS_LISTED_LINE,
 )
 
@@ -62,8 +61,9 @@ def attach_planned(
     its own directory (each file measured, its format kept), sorted with
     its other member files by role then name, with the claim that they
     are one model (:data:`GROUPED_FIELD`), and say so in one ``INFO:``;
-    nothing for a candidate with none. A directory whose listing met a
-    problem is not listed, said in its own ``INFO:``."""
+    nothing for a candidate with none. A directory is listed as one that
+    is a model of its own is: what its listing read, each cap or problem
+    said by the listing."""
     key = key_of(candidate)
     others = plan.grouping.attached.get(key, ())
     if not others and key not in plan.directories and not plan.containers_of(key):
@@ -117,24 +117,9 @@ def _listed_directories(
     candidate: ModelCandidate, plan: ScanPlan
 ) -> list[tuple[DirectoryCandidate, list[MemberFile]]]:
     """The model directories and the container that *plan* lists under
-    *candidate*, each with its files; one whose listing met a problem is
-    left out, said in one ``INFO:`` naming why."""
+    *candidate*, each with its files as its listing gave them."""
     key = key_of(candidate)
-    found: list[tuple[DirectoryCandidate, list[MemberFile]]] = []
-    for directory, (listed, problem) in [
+    return [
         *((d, directory_serialisation_files(d)) for d in plan.directories.get(key, ())),
         *((c, container_serialisation_files(c)) for c in plan.containers_of(key)),
-    ]:
-        if problem is None:
-            found.append((directory, listed))
-            continue
-        emit(
-            log,
-            SERIALISATION_AMBIGUOUS,
-            logging.INFO,
-            line=SERIALISATION_NOT_LISTED_LINE,
-            file=directory.physical_path,
-            files=candidate.physical_path,
-            why=problem,
-        )
-    return found
+    ]

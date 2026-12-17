@@ -70,7 +70,7 @@ written, and pins every set).
   ``unread_formats.recognise`` only for a name whose suffix is no read
   format's; ``unread_formats.NEEDS_PAIR`` (an OpenVINO ``.xml`` needs its
   ``.bin``), ``CANDIDATE_SUFFIXES`` and ``CANDIDATE_NAMES`` (what a scan
-  and the ID registry's walk look at: ``is_scan_candidate_name``) decide
+  and the ID registry's walk look at: ``is_scan_candidate``) decide
   what is found at all.
 - *A named target's strictness.* ``_model_named.has_model_suffix`` (the
   suffixes of ``AiModelFormat.extensions``) decides whether a named file

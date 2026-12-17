@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import errno
 import hashlib
+import logging
 import os
 from pathlib import Path
 from typing import Any
@@ -29,7 +30,10 @@ from pitloom.core.file_hash import HexDigests
 from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
 from pitloom.extract import _model_directory_walk as walk_module
 from pitloom.extract._beside import open_regular
-from pitloom.extract._model_directory import directory_serialisation_files
+from pitloom.extract._model_directory import (
+    directory_serialisation_files,
+    read_directory_candidate,
+)
 from pitloom.extract._model_directory_disk import local_directory_candidate
 from pitloom.extract._model_directory_walk import (
     DANGLING,
@@ -38,7 +42,6 @@ from pitloom.extract._model_directory_walk import (
     LINK_TO_DIRECTORY,
     ListedFile,
     walk_directory,
-    walk_quietly,
 )
 from pitloom.logging_config import CODE_ATTR
 from tests._symlink import CAN_SYMLINK
@@ -232,31 +235,6 @@ def test_an_unlistable_subdirectory_is_said_and_passed_over(
     monkeypatch.setattr(walk_module, "scandir", scandir)  # never the shared os's
     assert [f.name for f in walk_directory(root, "d")] == ["b"]
     assert _codes(caplog) == ["dir-unlistable"]
-    caplog.clear()
-    # A quiet walk (another serialisation of a read model) says nothing and
-    # gives why.
-    assert walk_quietly(root, "d") == (
-        [ListedFile("b", *_hex(b""), 0)],
-        "a directory in it could not be listed",
-    )
-    assert not caplog.records
-
-
-def test_a_quiet_walk_gives_its_first_problem_and_says_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    root = _tree(tmp_path / "d", {"a": b"1", "b": b"2", "c": b"3"})
-    assert walk_quietly(root, "d")[1] is None
-    monkeypatch.setattr(walk_module, "MAX_DIRECTORY_FILES", 2)
-    files, problem = walk_quietly(root, "d")
-    assert ([f.name for f in files], problem) == (["a", "b"], "more than 2 files")
-
-    def denied(_path: Path) -> Any:
-        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
-
-    monkeypatch.setattr(walk_module, "open_regular", denied)
-    assert walk_quietly(root, "d")[1] == "a file in it could not be read"
-    assert not caplog.records
 
 
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no FIFO here")
@@ -265,17 +243,6 @@ def test_a_fifo_is_listed_not_opened(tmp_path: Path) -> None:
     os.mkfifo(root / "pipe")  # an open would wait for a writer
     listed = {f.name: f for f in walk_directory(root, "d")}
     assert listed["pipe"] == ListedFile("pipe", unmeasured=walk_module.NOT_REGULAR)
-
-
-def test_a_deep_quiet_walk_gives_the_depth_as_its_problem(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    monkeypatch.setattr(walk_module, "MAX_DIRECTORY_DEPTH", 1)
-    root = _tree(tmp_path / "d", {"top": b"", "a/b/deep": b""})
-    files, problem = walk_quietly(root, "d")
-    assert [f.name for f in files] == ["top"]
-    assert problem == "more than 1 levels of directories"
-    assert not caplog.records
 
 
 def test_the_file_cap_reached_in_a_subdirectory_stops_the_parent_too(
@@ -302,7 +269,6 @@ def test_a_directory_gone_since_it_was_found_is_absent_not_unlistable(
     monkeypatch.setattr(walk_module, "scandir", scandir)
     assert [f.name for f in walk_directory(root, "d")] == ["b"]
     assert not caplog.records
-    assert walk_quietly(root, "d")[1] is None  # not a problem either
 
 
 @pytest.mark.parametrize(
@@ -338,11 +304,6 @@ def test_a_file_the_open_refuses_is_listed_with_why(
     monkeypatch.setattr(walk_module, "open_regular", refused)
     assert walk_directory(root, "d") == [ListedFile("f", unmeasured=unmeasured)]
     assert _codes(caplog) == ([code] if code else [])
-    caplog.clear()
-    quiet = walk_quietly(root, "d")  # says nothing, gives the first problem
-    assert quiet[0] == [ListedFile("f", unmeasured=unmeasured)]
-    assert (quiet[1] is not None) == (unmeasured == walk_module.OUTSIDE_CLONE)
-    assert not caplog.records
 
 
 def test_a_file_that_vanishes_after_its_digest_is_known_has_no_size(
@@ -357,23 +318,52 @@ def test_a_file_that_vanishes_after_its_digest_is_known_has_no_size(
     assert walk_directory(root, "d", measured) == [ListedFile("x", "a" * 64, "b" * 128)]
 
 
-def test_a_serialisation_directory_with_a_listing_problem_lists_no_file(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+def _warnings(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str]]:
+    """The code and text of each ``WARNING:`` said, then forgotten."""
+    said = [
+        (getattr(r, CODE_ATTR, ""), r.getMessage())
+        for r in caplog.records
+        if r.levelno == logging.WARNING
+    ]
+    caplog.clear()
+    return said
+
+
+@pytest.mark.parametrize("problem", ["cap", "unreadable"])
+def test_a_directory_is_listed_alike_on_its_own_and_under_a_read_model(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    problem: str,
 ) -> None:
-    root = _tree(tmp_path / "m.mlpackage", {"a": b"1", "b": b"2"})
+    """A model directory on its own and one listed as another serialisation
+    of a model Pitloom reads: the same files (what a cap let through, a
+    file that could not be read with why) and the same ``WARNING:`` lines."""
+    root = _tree(tmp_path / "m.mlpackage", {"a": b"1", "b": b"2", "c": b"3"})
     candidate = local_directory_candidate(
         root, "m.mlpackage", AiModelFormat.COREML_PACKAGE
     )
-    files, problem = directory_serialisation_files(candidate)
-    assert problem is None
-    assert [f.name for f in files] == ["m.mlpackage/a", "m.mlpackage/b"]
+    whole = directory_serialisation_files(candidate)
+    assert [f.name for f in whole] == [f"m.mlpackage/{name}" for name in "abc"]
+    assert not _warnings(caplog)
 
     def denied(_path: Path) -> Any:
         raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
 
-    monkeypatch.setattr(walk_module, "open_regular", denied)
-    assert directory_serialisation_files(candidate) == (
-        [],
-        "a file in it could not be read",
-    )
-    assert not caplog.records  # said by the caller, not here
+    expected: list[tuple[str, str | None, str | None]]
+    if problem == "cap":
+        monkeypatch.setattr(walk_module, "MAX_DIRECTORY_FILES", 2)
+        expected = [(f.name, f.sha256, None) for f in whole[:2]]
+        codes = ["over-cap"]
+    else:
+        monkeypatch.setattr(walk_module, "open_regular", denied)
+        expected = [(f.name, None, walk_module.UNREADABLE) for f in whole]
+        codes = ["file-unreadable"] * 3
+    alone = read_directory_candidate(candidate).member_files
+    said_alone = _warnings(caplog)
+    beside = directory_serialisation_files(candidate)
+    said_beside = _warnings(caplog)
+    assert [(f.name, f.sha256, f.unmeasured) for f in beside] == expected
+    assert [(f.name, f.sha256, f.unmeasured) for f in alone] == expected
+    assert said_beside == said_alone
+    assert [code for code, _ in said_beside] == codes

@@ -79,18 +79,22 @@ from pitloom.extract.ai_model.directory_formats import (
 )
 from pitloom.messages import emit
 from pitloom.messages.files import warn_over_cap
-from pitloom.messages.model_formats import NO_READER, NO_READER_DIRECTORY_LINE
+from pitloom.messages.model_formats import (
+    NO_READER,
+    NO_READER_DIRECTORY_LINE,
+    NO_READER_DIRECTORY_UNLISTED_LINE,
+)
 
 __all__ = [
     "PACKAGE_MARKER",
     "DirectoryCandidate",
-    "Listed",
     "container_serialisation_files",
     "directory_paths",
     "directory_serialisation_files",
     "is_container",
     "directory_source",
     "is_package_root",
+    "listed_files",
     "members_by_directory",
     "outermost",
     "read_directory_candidate",
@@ -136,11 +140,6 @@ class DirectoryCandidate:
         disk: Whether :attr:`read_path` is the user's own directory on
             disk, not a copy Pitloom made: its source outcome then names
             it in NFC, with its ``Listed``.
-        quiet_files: Its files listed saying nothing, with the first problem
-            that listing met (a cap, a file that could not be read), else
-            ``None``: a walk on disk only
-            (:func:`~pitloom.extract._model_directory_walk.walk_quietly`);
-            ``None`` where *files* says nothing (a project's, a wheel's).
     """
 
     distribution_path: str
@@ -154,7 +153,6 @@ class DirectoryCandidate:
     container: str | None = None
     container_note: str | None = None
     disk: bool = False
-    quiet_files: Callable[[], tuple[list[ListedFile], str | None]] | None = None
 
 
 def is_package_root(names: Collection[str]) -> bool:
@@ -242,6 +240,16 @@ def _name_of(candidate: DirectoryCandidate) -> str:
     return PurePosixPath(candidate.distribution_path).name
 
 
+def listed_files(candidate: DirectoryCandidate) -> list[ListedFile]:
+    """The files of the model directory *candidate*, listed once: the one
+    listing of every route that records them, a model directory of its own
+    and one listed under a model Pitloom reads alike. A cap bounds what is
+    read, never what is said: the files read up to it are listed, and the
+    listing says each cap and each file it could not read in its own
+    ``WARNING:``."""
+    return candidate.files()
+
+
 def _members(
     files: Iterable[ListedFile],
     name: str,
@@ -281,33 +289,39 @@ def directory_source(candidate: DirectoryCandidate) -> tuple[str, str | None]:
     return names.label, names.listed
 
 
-def read_directory_candidate(candidate: DirectoryCandidate) -> AiModelMetadata:
+def read_directory_candidate(
+    candidate: DirectoryCandidate, *, listed: bool = True
+) -> AiModelMetadata:
     """The entry of the model directory *candidate*: its name and format,
     its files (role ``directory``) and its source outcome, the directory
     as the source (``failed``, reason ``no-reader``); then one
-    ``reader-missing`` line. No fact is taken from a file in it."""
+    ``reader-missing`` line. No fact is taken from a file in it. With
+    ``listed=False`` (a caller that writes no file of the model) its files
+    are not listed: none is walked or hashed, and the line says so."""
     fmt = candidate.model_format
-    label, listed = directory_source(candidate)
+    label, listed_as = directory_source(candidate)
     name = _name_of(candidate)
     info = AiModelFormatInfo(model_format=fmt, file_name=name)
     info.source_label = candidate.source_label
     info.container = candidate.container
     if candidate.source_label is None and label != name:  # its NFC label
-        info.source_label, info.source_listed, info.file_name = label, listed, label
+        info.source_label, info.source_listed, info.file_name = label, listed_as, label
     info.file_path_relative = candidate.distribution_path
     info.physical_path = candidate.physical_path
     meta = AiModelMetadata(format_info=info)
     meta.source_outcome.append(
         no_reader_outcome(
-            label, candidate.container, candidate.container_note, listed=listed
+            label, candidate.container, candidate.container_note, listed=listed_as
         )
     )
-    meta.member_files = _members(candidate.files(), name, DIRECTORY_ROLE, None)
+    if listed:
+        files = listed_files(candidate)
+        meta.member_files = _members(files, name, DIRECTORY_ROLE, None)
     emit(
         log,
         NO_READER,
         logging.INFO,
-        line=NO_READER_DIRECTORY_LINE,
+        line=NO_READER_DIRECTORY_LINE if listed else NO_READER_DIRECTORY_UNLISTED_LINE,
         format=fmt,
         file=candidate.physical_path,
     )
@@ -320,48 +334,30 @@ def _recognised(fmt: AiModelFormat, directory: str | None) -> Serialisation:
     return Serialisation(str(fmt), directory=directory)
 
 
-#: The record of a serialisation listed under a read model: its files, else
-#: none and why (a problem its quiet listing met).
-Listed = tuple[list[MemberFile], str | None]
-
-
-def _quietly(candidate: DirectoryCandidate) -> tuple[list[ListedFile], str | None]:
-    """The files of *candidate*, listed once, saying nothing: it is listed
-    under a model Pitloom reads, which says nothing new of its own."""
-    if candidate.quiet_files is not None:
-        return candidate.quiet_files()
-    return candidate.files(), None
-
-
-def directory_serialisation_files(candidate: DirectoryCandidate) -> Listed:
+def directory_serialisation_files(candidate: DirectoryCandidate) -> list[MemberFile]:
     """The record of *candidate* as another serialisation of the model
     beside it: each file of it, measured, with the directory's format and
-    the directory's name; none and why when its
-    listing met a problem (:func:`_quietly`)."""
-    files, problem = _quietly(candidate)
-    if problem is not None:
-        return [], problem
+    the directory's name. Its files are listed as those of a model
+    directory of its own are (:func:`listed_files`: what a cap let through,
+    a file that could not be read with why, each said in its line)."""
     name = _name_of(candidate)
     found = _recognised(candidate.model_format, name)
-    return _members(files, name, SERIALISATION_ROLE, found), None
+    return _members(listed_files(candidate), name, SERIALISATION_ROLE, found)
 
 
-def container_serialisation_files(candidate: DirectoryCandidate) -> Listed:
+def container_serialisation_files(candidate: DirectoryCandidate) -> list[MemberFile]:
     """The record of the container *candidate* (a SavedModel, an Orbax step)
     whose directory is the model file's own as another serialisation of
     that model: only the files that are the container's own
     (:func:`~pitloom.extract.ai_model.directory_formats.container_part`),
-    named by their path from the directory, measured, with the format;
-    none and why as
-    :func:`directory_serialisation_files`. Its files are listed once (each
-    read once)."""
-    files, problem = _quietly(candidate)
-    if problem is not None:
-        return [], problem
+    named by their path from the directory, measured, with the format.
+    Its files are listed once (each read once), as
+    :func:`directory_serialisation_files` lists them."""
+    files = listed_files(candidate)
     listed = {file.name for file in files}
     fmt = candidate.model_format
     own = [f for f in files if container_part(fmt, f.name, listed.__contains__)]
-    return _members(own, "", SERIALISATION_ROLE, _recognised(fmt, None)), None
+    return _members(own, "", SERIALISATION_ROLE, _recognised(fmt, None))
 
 
 def sorted_candidates(

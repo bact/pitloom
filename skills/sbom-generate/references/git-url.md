@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -167,7 +167,8 @@ generate <url>`. Rules to state:
   one model: every file under it is listed with its hashes and none is read
   (`INFO: ... no reader for this format, a directory ... [reader-missing]`;
   source outcome `failed`, reason `no-reader`). A root is named by its
-  repository.
+  repository; a URL that names none (it ends in `/.git` or `/..`, or has no
+  path) gives the fixed name `model-directory`, the same on every run.
 - In a model SBOM, and in a project SBOM (`loom project`, or `loom generate`
   on a folder with a project config) for the model files in its build file
   list, fastText, GGUF, HDF5, ONNX and PyTorch `.pt`/`.pth` files are listed

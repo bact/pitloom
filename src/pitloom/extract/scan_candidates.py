@@ -26,11 +26,7 @@ from typing import IO
 from pitloom.core.ai_metadata import AiModelFormat, model_file_suffixes
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.lfs_pointer import LfsPointer
-from pitloom.extract.ai_model.unread_formats import (
-    CANDIDATE_NAMES,
-    CANDIDATE_SUFFIXES,
-    could_be_unread_model,
-)
+from pitloom.extract.ai_model.unread_formats import could_be_unread_model
 from pitloom.messages import Message, emit
 from pitloom.messages.models import READER_UNSAFE, READER_UNSAFE_TWINS
 
@@ -40,7 +36,7 @@ __all__ = [
     "ReaderGate",
     "UsageSource",
     "is_model_candidate_name",
-    "is_scan_candidate_name",
+    "is_scan_candidate",
     "plausible_model_names",
 ]
 
@@ -49,9 +45,6 @@ log = logging.getLogger("pitloom.extract.scanner")
 
 # Extensions that might genuinely be AI models.
 _ALLOWED_EXTS: frozenset[str] = model_file_suffixes() | {".zip"}
-# What a project or wheel scan sniffs: those, and the suffixes of the formats
-# with no reader.
-_SCAN_EXTS: frozenset[str] = _ALLOWED_EXTS | CANDIDATE_SUFFIXES
 
 
 def is_model_candidate_name(distribution_path: str) -> bool:
@@ -60,32 +53,23 @@ def is_model_candidate_name(distribution_path: str) -> bool:
     return PurePosixPath(distribution_path).suffix.lower() in _ALLOWED_EXTS
 
 
-def is_scan_candidate_name(distribution_path: str) -> bool:
-    """Whether a project or wheel scan looks at the file *distribution_path*:
-    :func:`is_model_candidate_name`, or a name or suffix of a format with
-    no reader
-    (:data:`~pitloom.extract.ai_model.unread_formats.CANDIDATE_NAMES`,
-    :data:`~pitloom.extract.ai_model.unread_formats.CANDIDATE_SUFFIXES`),
-    which its content then confirms."""
-    pure = PurePosixPath(distribution_path)
-    return pure.suffix.lower() in _SCAN_EXTS or pure.name in CANDIDATE_NAMES
+def _plausible(name: str, listed: Callable[[str], bool]) -> bool:
+    """Whether the file *name* (a bare name) could be an AI model file by
+    its name alone, *listed* saying which bare names are beside it:
+    :func:`is_model_candidate_name`, or a format with no reader
+    (:func:`~pitloom.extract.ai_model.unread_formats.could_be_unread_model`:
+    an ``.xml`` only beside its ``.bin``). The one name rule of a project
+    or wheel scan, the ID registry's walk and a folder target."""
+    return is_model_candidate_name(name) or could_be_unread_model(name, listed)
 
 
 def plausible_model_names(names: Iterable[str]) -> list[str]:
     """The *names* (the bare names of a folder's files, the folder's whole
     listing) that could be AI model files by their names alone, sorted as
-    plain ``str``: :func:`is_model_candidate_name`, or a format with no
-    reader
-    (:func:`~pitloom.extract.ai_model.unread_formats.could_be_unread_model`:
-    an ``.xml`` only beside its ``.bin``). What a folder target counts
-    toward its cap and sniffs; nothing is read here."""
+    plain ``str`` (:func:`_plausible`). What a folder target counts toward
+    its cap and sniffs; nothing is read here."""
     listed = frozenset(names)
-    return sorted(
-        name
-        for name in listed
-        if is_model_candidate_name(name)
-        or could_be_unread_model(name, listed.__contains__)
-    )
+    return sorted(name for name in listed if _plausible(name, listed.__contains__))
 
 
 @dataclass(frozen=True)
@@ -148,6 +132,11 @@ class BesideFiles:
             of the model beside it is hashed when it is listed
             (:func:`~pitloom.extract._unread_entry.measure_beside`).
             Never raises.
+        located: Where the file of a given name (a bare name) in the file's
+            directory is on disk, by the producer's list (a project's, where
+            a force-include can place it in another directory than the
+            model file's), ``None`` for a name the list does not hold;
+            ``None`` here: beside the model file on disk. Never raises.
         model_config: Whether the file's directory holds a ``config.json``
             that is a Hugging Face model's
             (:func:`~pitloom.extract.ai_model.hf_config.is_model_config`),
@@ -159,6 +148,7 @@ class BesideFiles:
 
     sibling: Callable[[str], bool] | None = None
     measured: Callable[[str], HexDigests | None] | None = None
+    located: Callable[[str], Path | None] | None = None
     model_config: Callable[[], bool] | None = None
 
 
@@ -230,3 +220,16 @@ class UsageSource:
     distribution_path: str
     physical_path: str
     open: Callable[[], AbstractContextManager[IO[bytes]]]
+
+
+def is_scan_candidate(candidate: ModelCandidate) -> bool:
+    """Whether a project or wheel scan, or the ID registry's walk, looks at
+    *candidate*: by its name, the rule a folder target applies
+    (:func:`plausible_model_names`), asked of the files its producer lists
+    beside it (:attr:`BesideFiles.sibling`; unknown: none), so the same
+    file is a candidate on every route. Its content then confirms it."""
+    listed = candidate.beside.sibling
+    return _plausible(
+        PurePosixPath(candidate.distribution_path).name,
+        (lambda _name: False) if listed is None else listed,
+    )

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -33,8 +33,10 @@ second check is not of the format and is treated as any other file.
 | OpenVINO IR | `.xml` and a same-stem `.bin` | the `.xml` root element is `net` with a whole-number `version`, a `layers` element follows within the first 4 KiB, and the `.bin` is beside it |
 | `rust_model.ot` | `rust_model.ot` | exactly that name, and the ZIP signature |
 
-A file whose suffix names a format Pitloom reads (`x.onnx`) is never one
-of these, whatever its bytes.
+A file whose suffix names one format Pitloom reads (`x.onnx`, `x.pt`,
+`x.safetensors`, `x.gguf`) is never one of these, whatever its bytes. A
+suffix that formats share (`.bin`, `.model`, `.zip`) decides nothing: such
+a file with the TensorFlow Lite bytes is a TensorFlow Lite model.
 
 What the SBOM holds for such a model:
 
@@ -56,8 +58,14 @@ On stderr, one `INFO:` line per model says so
 
 A project or wheel scan, and `loom model` on a folder, find these models
 by the names above (`flax_model.msgpack` and `rust_model.ot` exactly,
-`.tflite`, `.mlmodel`, and an `.xml` only beside its same-stem `.bin`).
-`loom model FILE` recognises a TensorFlow Lite file under any name.
+`.tflite`, `.mlmodel`, and an `.xml` only beside its same-stem `.bin`),
+and by the suffixes of the formats Pitloom reads. The rule is the same on
+each of them: an `.xml` with no same-stem `.bin` beside it is not looked
+at. `loom model FILE` recognises a TensorFlow Lite file under any name.
+
+`loom enrich FILE` writes a fragment that holds no file of the model, so
+it lists none: it hashes no weights file of an OpenVINO IR, and its
+`reader-missing` line says `no fact taken from its content`.
 
 ## Beside a model Pitloom reads
 
@@ -67,8 +75,12 @@ A model folder often holds one model in several serialisations
 
 - they are in the same directory;
 - that directory's `config.json` is a Hugging Face model config: a JSON
-  object with a string `model_type` or a list `architectures` (an
-  application's `config.json` is not, nor one that does not parse);
+  object with a `model_type` that is a string, or an `architectures` that
+  is a list holding one, not empty (an application's `config.json` is not,
+  nor `"model_type": ""` or `"architectures": []`, nor one that does not
+  parse). It is read up to 4 MiB (the largest on the Hugging Face Hub,
+  those of ImageNet-22k classifiers, are about 1.7 MB) and may open
+  100,000 arrays and objects; a larger one is no evidence, quietly;
 - they are of different formats: two files of one format (a detector and
   a classifier, both `.tflite`) are two models.
 
@@ -155,26 +167,39 @@ GGUF), else left as they are, said in one
   [`over-cap`](message-codes-files.md#over-cap) line), spelt exactly, and
   only as a regular file.
 - **Its files**: `loom model DIR` lists at most 10,000 files and 16 levels
-  down; past either, one `over-cap` line names what was not listed. A link
-  to a directory, or a Windows junction, is not followed, nor a version
-  control directory (`.git`, `.hg`, `.svn`). A link to a file is hashed
+  down; past either, the files read are listed and one `WARNING:`
+  ([`over-cap`](message-codes-files.md#over-cap)) names what was not. A
+  link to a directory, or a Windows junction, is not followed. A version
+  control directory (`.git`, `.hg`, `.svn`) directly in the model
+  directory is not listed; one deeper in it (`sub/.git`) is, as any other
+  directory. A link to a file is hashed
   wherever its file is (a Hugging Face cache's `snapshots/` link into
   `blobs/`), and never in a Git URL's clone. Any other link, a dangling
   one included, a file that cannot be read and a Git LFS pointer are
   listed with no hash, and the element's `comment` says why. A project or
-  wheel lists the files its own file list holds under the directory.
+  wheel lists the files its own file list holds under the directory, and
+  reads the marker that list places in it: a directory a Hatchling
+  `force-include` assembles from several source directories is the model
+  its wheel holds; a path the list holds twice under it (a list no build
+  writes) is taken from the last, said in one
+  [`file-discovery-conflict`](message-codes-file-discovery.md#file-discovery-conflict)
+  `WARNING:`. `loom enrich DIR` lists none of them and reads and
+  hashes none: its `reader-missing` line says `the files in it not read`.
 - **Its name** is its own, however it is named: `loom model .`, by name or
   by absolute path give one SBOM. A Git URL whose repository root is the
-  model names it by the repository.
+  model names it by the repository (`.../x.mlpackage.git` is the bundle
+  `x.mlpackage`); a URL that names none (`https://host/proj/.git`,
+  `https://host/`) by the fixed name `model-directory`, never by the
+  temporary clone's.
 - **Beside a model file Pitloom reads**, with a Hugging Face
   `config.json`, the directory is another serialisation of that model: its
   files are files of that model's package, each `comment` naming the
   directory and its format. Beside no such model file it is its own model,
   also beside other directories (the encoder and decoder `.mlmodelc` of
-  one pipeline are two models). Listed this way a directory adds no
-  `WARNING:`: when a file cannot be read, or more files or levels lie
-  there than a walk lists, none of them is listed, and one `INFO:` says
-  why.
+  one pipeline are two models). Listed this way a directory is walked as
+  on its own: the files read are listed, and a file that cannot be read,
+  or more files or levels than a walk lists, is said in the same
+  `WARNING:`.
 - **Found**: `loom model DIR` on the directory, `loom model FOLDER` on the
   folder holding it (one model among its files and subdirectories, when no
   model file Pitloom reads is in the folder), a project, the Hatchling

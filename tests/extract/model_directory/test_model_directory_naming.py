@@ -30,6 +30,7 @@ import pytest
 
 from pitloom.assemble import generate_git_sbom, generate_model_sbom
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.project import ProjectFile
 from pitloom.extract import _model_directory
 from pitloom.extract._model_directory_disk import (
@@ -52,6 +53,7 @@ from tests.extract.model_grouping._grouping_fixtures import make_hf_folder
 
 _F = AiModelFormat
 _HF_CONFIG = b'{"model_type": "bert"}\n'
+_OUTSIDE_CARD = "---\nlicense: mit\nbase_model: org/outside\n---\n# outside\n"
 
 
 def _names(text: str) -> tuple[list[str], list[str]]:
@@ -124,18 +126,32 @@ def _local_git(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 @pytest.mark.skipif(sys.platform == "win32", reason="file:// URLs of POSIX paths")
 @pytest.mark.usefixtures("local_git")
+@pytest.mark.parametrize(
+    ("tail", "name"),
+    [
+        ("", "gitrepo"),
+        ("/.git", ROOT_DIRECTORY_NAME),
+        ("/variables/..", ROOT_DIRECTORY_NAME),
+    ],
+    ids=["named", "dot-git", "parent"],
+)
 def test_a_git_urls_root_that_is_the_model_is_named_by_its_repository(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    tail: str,
+    name: str,
 ) -> None:
-    """A repository whose root is a SavedModel: named by the repository,
-    the same bytes from two clones in two temporary directories, no
-    temporary name anywhere, no ``.git`` file, and nothing beside the clone
-    root (out of the repository) read."""
+    """A repository whose root is a SavedModel: named by the repository (a
+    URL that names none: by one fixed name), the same bytes from two clones
+    in two temporary directories, no temporary name anywhere, no ``.git``
+    file, and nothing beside the clone root (out of the repository) read
+    or named: not the model file, its ``config.json`` and the model card
+    there, which would make the directory "another serialisation"."""
     root = tmp_path / "gitrepo"
     shutil.copytree(directory_fixture(_F.TF_SAVEDMODEL), root)
     (root / "README.md").write_text("---\nlicense: mit\n---\n# card\n", "utf-8")
     (root / "config.json").write_bytes(_HF_CONFIG)
-    (tmp_path / "config.json").write_bytes(b'{"model_type": "outside"}\n')
     git(root, "init", "-q")
     git(root, "checkout", "-q", "-b", "main")
     git(root, "add", ".")
@@ -143,15 +159,38 @@ def test_a_git_urls_root_that_is_the_model_is_named_by_its_repository(
     texts = []
     for place in ("first", "second"):
         scratch = tmp_path / place
-        scratch.mkdir()
+        make_hf_folder(scratch)  # beside the clone: a model and its config
+        (scratch / "README.md").write_text(_OUTSIDE_CARD, "utf-8")
         monkeypatch.setattr(tempfile, "tempdir", str(scratch))
-        texts.append(generate_git_sbom(f"file://{root}", sbom_kind="model"))
+        with caplog.at_level(logging.INFO, logger="pitloom"):
+            texts.append(generate_git_sbom(f"file://{root}{tail}", sbom_kind="model"))
+    said = [r.getMessage() for r in caplog.records]
+    assert [line for line in said if "reader-missing" in line or "no reader" in line]
+    assert not [line for line in said if "safetensors" in line or "outside" in line]
+    assert "serialization-ambiguous" not in {
+        getattr(r, CODE_ATTR, None) for r in caplog.records
+    }
     assert texts[0] == texts[1]
     packages, files = _names(texts[0])
-    assert packages == ["gitrepo"]
-    assert "gitrepo/saved_model.pb" in files and "gitrepo/config.json" in files
+    assert packages == [name]
+    assert f"{name}/saved_model.pb" in files and f"{name}/config.json" in files
     assert not [f for f in files if "/.git" in f]
-    assert "pitloom-git-" not in texts[0] and "outside" not in texts[0]
+    assert "pitloom-git-" not in texts[0]
+    assert "outside" not in texts[0] and "safetensors" not in texts[0]
+
+
+@pytest.mark.platform
+def test_a_clone_roots_parent_is_no_folder_beside_it(tmp_path: Path) -> None:
+    """The parent of a Git URL's clone root is out of the repository: no
+    folder whose files are beside the model. A directory inside the clone
+    has its parent, and so has the same root outside a clone."""
+    root = tmp_path / "clone"
+    inner = root / "sub" / "m.mlpackage"
+    inner.mkdir(parents=True)
+    with reading_remote_clone(str(root), url="https://git.example/o/r.git"):
+        assert parent_folder(root) is None
+        assert parent_folder(inner) == inner.parent
+    assert parent_folder(root) == tmp_path
 
 
 # pylint: disable-next=too-few-public-methods

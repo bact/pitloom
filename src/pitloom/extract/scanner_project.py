@@ -11,10 +11,12 @@ user vouches for the model files (``--trust-model-files``); a local
 project, the Hatchling hook and ``embed-wheel`` read every format.
 
 A directory of the project that is a model (:func:`project_directories`) is
-found from the file list, confirmed by its marker on disk, and its files are
-the list's files under it, with the list's digests. The files beside a model
-file are the list's too, as in the wheel built from the project (a file the
-build leaves out is not there for the grouping or an OpenVINO IR's pair).
+found from the file list, confirmed by the marker the list places in it, and
+its files are the list's files under it, with the list's digests: the list
+decides, as a wheel's member list does, not one directory on disk. The files
+beside a model file are the list's too, as in the wheel built from the
+project (a file the build leaves out is not there for the grouping or an
+OpenVINO IR's pair).
 
 See also: :mod:`pitloom.extract.scanner`.
 """
@@ -23,6 +25,8 @@ from __future__ import annotations
 
 import contextlib
 import functools
+import logging
+import operator
 import os
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import AbstractContextManager
@@ -46,8 +50,8 @@ from pitloom.extract._model_directory import (
     directory_paths,
     is_package_root,
     members_by_directory,
+    recognise_said,
 )
-from pitloom.extract._model_directory_disk import recognise_on_disk
 from pitloom.extract._model_directory_walk import LFS_POINTER, ListedFile
 from pitloom.extract._model_evidence import (
     CONFIG_READ_BYTES,
@@ -56,6 +60,7 @@ from pitloom.extract._model_evidence import (
     listed_beside,
 )
 from pitloom.extract.ai_model import read_ai_model_header
+from pitloom.extract.ai_model.directory_formats import Marker
 from pitloom.extract.ai_model.hf_config import CONFIG_FILE
 from pitloom.extract.ai_model.unread_formats import beside
 from pitloom.extract.scan_candidates import (
@@ -66,7 +71,10 @@ from pitloom.extract.scan_candidates import (
 )
 from pitloom.extract.scanner import scan_ai_models
 from pitloom.extract.scanner_wheel import reader_gate
+from pitloom.messages.file_discovery import WHEEL_PATH_LINE, warn_discovery
 from pitloom.messages.models import READER_UNSAFE_REMOTE
+
+log = logging.getLogger(__name__)
 
 
 def remote_reader_gate() -> ReaderGate | None:
@@ -182,6 +190,18 @@ class _Listed:
         # An absolute physical_path (--allow-build) drops project_dir here.
         return self.project_dir / pf.physical_path
 
+    def place_beside(self, distribution_path: str) -> Callable[[str], Path | None]:
+        """:attr:`~pitloom.extract.scan_candidates.BesideFiles.located` of
+        the listed file *distribution_path*: where the list places the file
+        of a name beside it (of a path listed twice, the last)."""
+        folder = PurePosixPath(distribution_path).parent
+
+        def located(name: str) -> Path | None:
+            found = self.by_name.get((folder / name).as_posix())
+            return self.on_disk(found[-1]) if found else None
+
+        return located
+
     def config_of(self, distribution_path: str) -> Callable[[], bool]:
         """:attr:`~pitloom.extract.scan_candidates.BesideFiles.model_config`
         of the listed file *distribution_path*: the listed ``config.json``
@@ -238,6 +258,7 @@ def project_candidates(
             beside=BesideFiles(
                 sibling=listed_beside(listed.names, pf.distribution_path),
                 measured=_measured_in(digests, pf.distribution_path),
+                located=listed.place_beside(pf.distribution_path),
                 model_config=listed.config_of(pf.distribution_path),
             ),
         )
@@ -263,8 +284,8 @@ def _directory_on_disk(
     *prefix*, as each of its *members* (the files under it) places it: their
     physical paths less their path below *prefix*; ``None`` when two place
     it apart (a force-include that maps files of one package directory from
-    several source directories), as its raw physical spelling and its
-    stable one."""
+    several source directories: the directory is then one in the
+    distribution only), as its raw physical spelling and its stable one."""
     found: set[str] = set()
     for pf in members:
         tail = pf.distribution_path[len(prefix) + 1 :]
@@ -278,50 +299,115 @@ def _directory_on_disk(
     return raw, project_relative_or_fallback(raw, prefix)
 
 
+def _one_per_path(
+    listed: _Listed, paths: Iterable[str], project_dir: Path
+) -> list[ProjectFile]:
+    """The listed file of each of the distribution *paths*, in their order:
+    of a path the list holds twice (a force-include onto a file the package
+    holds, which a build refuses) the last, the one the document's file of
+    that path is, said in one ``WARNING:`` (``file-discovery-conflict``)
+    naming the one kept and the one left."""
+    found: list[ProjectFile] = []
+    for path in paths:
+        *others, last = listed.by_name[path]
+        found.append(last)
+        for other in others:
+            warn_discovery(
+                log,
+                WHEEL_PATH_LINE,
+                dir=project_dir,
+                entry=path,
+                kept=last.physical_path,
+                dropped=other.physical_path,
+            )
+    return found
+
+
+def _listed_marker(
+    listed: _Listed, members: Iterable[ProjectFile], prefix: str
+) -> Callable[[Marker], bytes | None]:
+    """A marker of the directory *prefix* read as the list places it: the
+    one of *members* directly under *prefix* by the marker's name, spelt
+    exactly, read bounded where it is on disk; ``None`` when the list holds
+    none or it cannot be read. The list says which file is the marker, as a
+    wheel's member list does, so a directory a force-include assembles
+    from several source directories is the model its wheel holds."""
+    by_path = {pf.distribution_path: pf for pf in members}
+
+    def read(marker: Marker) -> bytes | None:
+        found = by_path.get(f"{prefix}/{marker.name}")
+        if found is None:
+            return None
+        try:
+            with open_regular(listed.on_disk(found)) as handle:
+                return handle.read(marker.limit)
+        except OSError:
+            return None
+
+    return read
+
+
+def _project_directory(
+    listed: _Listed, prefix: str, members: list[ProjectFile]
+) -> DirectoryCandidate | None:
+    """The directory *prefix* of a project's list, whose files under it are
+    *members* (one per path), as a model directory when its listed marker
+    shows a format, else ``None``. Where its members place it in one
+    directory on disk it is named by that one (in a Git URL's clone a link
+    is no model directory); where they do not, by its distribution path."""
+    placed = _directory_on_disk(prefix, members)
+    raw, shown = (None, prefix) if placed is None else placed
+    path = None if raw is None else listed.project_dir / raw
+    if path is not None and in_remote_clone() and os.path.islink(path):
+        return None
+    # By its name in the distribution: a force-include may rename it.
+    name = PurePosixPath(prefix).name
+    fmt = recognise_said(name, _listed_marker(listed, members, prefix), shown)
+    if fmt is None:
+        return None
+    rows = sorted(
+        (
+            _listed_file(
+                pf, pf.distribution_path[len(prefix) + 1 :], listed.on_disk(pf)
+            )
+            for pf in members
+        ),
+        key=operator.attrgetter("name"),
+    )
+    direct = {row.name for row in rows if "/" not in row.name}
+    return DirectoryCandidate(
+        distribution_path=prefix,
+        physical_path=shown,
+        model_format=fmt,
+        files=functools.partial(list, rows),
+        package_root=is_package_root(direct),
+        read_path=path,  # an absolute raw (--allow-build) drops project_dir
+        sibling=listed_beside(listed.names, prefix),
+        source_label=None if path is None else clone_path(path),
+        container=remote_clone_url(),
+        disk=raw is not None and not (in_remote_clone() or Path(raw).is_absolute()),
+    )
+
+
 def project_directories(
     project_dir: Path, files: Iterable[ProjectFile]
 ) -> list[DirectoryCandidate]:
     """The directories of the project's *files* that are models
     (:func:`~pitloom.extract._model_directory.directory_paths`), each
-    confirmed by its marker on disk; its files are *files* under it,
-    gathered in one pass
-    (:func:`~pitloom.extract._model_directory.members_by_directory`)."""
+    confirmed by its marker as the list places it
+    (:func:`_listed_marker`); its files are *files* under it, gathered in
+    one pass
+    (:func:`~pitloom.extract._model_directory.members_by_directory`), one
+    per distribution path (:func:`_one_per_path`)."""
     listed = _Listed(project_dir, list(files))
     names = sorted(listed.names)
     found: list[DirectoryCandidate] = []
     under = members_by_directory(names, directory_paths(names))
     for prefix, paths in sorted(under.items()):
-        members = [pf for path in paths for pf in listed.by_name[path]]
-        placed = _directory_on_disk(prefix, members)
-        if placed is None:
-            continue
-        raw, shown = placed
-        path = project_dir / raw  # an absolute one (--allow-build) drops project_dir
-        # By its name in the distribution: a force-include may rename it.
-        fmt = recognise_on_disk(path, shown, PurePosixPath(prefix).name)
-        if fmt is None:
-            continue
-        rows = sorted(
-            _listed_file(
-                pf, pf.distribution_path[len(prefix) + 1 :], listed.on_disk(pf)
-            )
-            for pf in members
-        )
-        direct = {row.name for row in rows if "/" not in row.name}
-        found.append(
-            DirectoryCandidate(
-                distribution_path=prefix,
-                physical_path=shown,
-                model_format=fmt,
-                files=functools.partial(list, rows),
-                package_root=is_package_root(direct),
-                read_path=path,
-                sibling=listed_beside(listed.names, prefix),
-                source_label=clone_path(path),
-                container=remote_clone_url(),
-                disk=not (in_remote_clone() or Path(raw).is_absolute()),
-            )
-        )
+        members = _one_per_path(listed, paths, project_dir)
+        candidate = _project_directory(listed, prefix, members)
+        if candidate is not None:
+            found.append(candidate)
     return found
 
 
