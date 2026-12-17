@@ -106,7 +106,7 @@ and this project adheres to
 - Message code `[lock-entry-unusable]` is renamed `[lock-entry-unsupported]`
   (a lock entry Pitloom does not support), with no alias ([#751])
 - A value derived from what a model file states (parameter count, a header's
-  count, a stored code's word) has `Basis: declared`, not `measured` ([#000])
+  count, a stored code's word) has `Basis: declared`, not `measured` ([#756])
 
 ### Fixed
 
@@ -152,7 +152,7 @@ and this project adheres to
 [#740]: https://github.com/bact/pitloom/pull/740
 [#744]: https://github.com/bact/pitloom/pull/744
 [#751]: https://github.com/bact/pitloom/pull/751
-[#000]: https://github.com/bact/pitloom/pull/000
+[#756]: https://github.com/bact/pitloom/pull/756
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
