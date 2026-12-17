@@ -157,11 +157,9 @@ def _add_role(
             if own is not None:
                 _comment_on(file_spdx_ids[name], own, exporter)
         ids.append(file_spdx_ids[name])
-    if not ids:
-        return
     creation_info, doc_name, doc_uuid = doc
     relationship = build_relationship(
-        from_id=ai_pkg_id,
+        from_id=ai_pkg_id if ids else None,  # no file: no relationship, no id
         to_ids=ids,
         rel_type=spdx3.RelationshipType.contains,
         doc_name=doc_name,

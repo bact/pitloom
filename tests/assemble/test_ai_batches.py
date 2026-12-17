@@ -16,16 +16,28 @@ every element left has the id and content it has with them.
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
 from pitloom.assemble.spdx3 import _document_model
 from pitloom.assemble.spdx3._ai_batches import is_unread
+from pitloom.assemble.spdx3._ai_member_files import (
+    add_member_files,
+    member_comment,
+)
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
-from pitloom.core.model_member import MemberFile
+from pitloom.core.model_member import (
+    SERIALISATION_ROLE,
+    WEIGHTS_ROLE,
+    MemberFile,
+    Serialisation,
+)
+from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract import scanner
 from pitloom.extract._model_grouping_attach import GROUPED_FIELD
 from tests._model_fixtures import copy_directory_fixture, write_model_project
@@ -157,20 +169,53 @@ def test_a_project_lists_no_member_file_it_does_not_hold(
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
     project = _project(tmp_path)
     found = scanner.discover_ai_models
+    plain, out = tmp_path / "plain.json", tmp_path / "o.json"
+    generate_project_sbom(project, output_path=plain, offline=True)
 
     def with_ghost(*args: Any, **kwargs: Any) -> list[AiModelMetadata]:
+        """Each model with a ghost of a role it has, else of a role alone."""
         models = found(*args, **kwargs)
+        assert {bool(model.member_files) for model in models} == {True, False}
         for model in models:
-            if model.member_files:
-                role = model.member_files[0].role
-                model.member_files.append(MemberFile("ghost.bin", role, "0" * 64))
+            roles = [f.role for f in model.member_files[:1]] or [WEIGHTS_ROLE]
+            model.member_files.append(MemberFile("ghost.bin", roles[0], "0" * 64))
         return models
 
     monkeypatch.setattr(scanner, "discover_ai_models", with_ghost)
-    out = tmp_path / "o.json"
     generate_project_sbom(project, output_path=out, offline=True)
+    # Nor a relationship or an id: a role of ghosts only adds nothing.
+    assert out.read_bytes() == plain.read_bytes()
     elements = _by_id(out).values()
     files = [str(e.get("name")) for e in elements if e["type"] == "software_File"]
     assert any(n.endswith("flax_model.msgpack") for n in files)  # members listed
     assert any("tiny.mlpackage/" in n for n in files)
     assert [n for n in files if n.endswith("ghost.bin")] == []
+
+
+def test_a_file_element_listed_twice_keeps_the_comment_it_has() -> None:
+    """One file name under two roles is one element, in each role's
+    ``contains``; the comment the first gave it stays."""
+    files = [
+        MemberFile("w.bin", SERIALISATION_ROLE, serialisation=Serialisation("flax")),
+        MemberFile("w.bin", WEIGHTS_ROLE, unmeasured="dangling symbolic link"),
+    ]
+    first, second = (member_comment(file) for file in files)
+    assert first and second and first != second  # each would set its own
+    model = AiModelMetadata(name="m", member_files=list(files))
+    created = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    doc = (
+        spdx3.CreationInfo(specVersion="3.0.1", created=created, createdBy=["urn:a"]),
+        "member-files",
+        "0" * 8,
+    )
+    exporter = Spdx3JsonExporter()
+    ids: dict[str, str] = {}
+    add_member_files(model, "urn:model", ids, doc, exporter, mint=True)
+    relationships = [
+        e for e in exporter.object_set.objects if isinstance(e, spdx3.Relationship)
+    ]
+    assert [r.to for r in relationships] == [[ids["w.bin"]], [ids["w.bin"]]]
+    [element] = [
+        e for e in exporter.object_set.objects if isinstance(e, spdx3.software_File)
+    ]
+    assert element.comment == first

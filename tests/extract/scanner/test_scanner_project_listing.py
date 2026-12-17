@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.project import ProjectFile
 from pitloom.extract._model_directory_walk import LFS_POINTER
@@ -34,6 +35,7 @@ from pitloom.extract.scanner_project import (
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
 from pitloom.logging_config import CODE_ATTR
 from tests._model_fixtures import directory_fixture, unread_files
+from tests._symlink import CAN_SYMLINK
 from tests._wheel_models import write_model_wheel
 
 pytestmark = pytest.mark.platform
@@ -211,15 +213,35 @@ def test_a_project_and_its_wheel_list_an_assembled_directory_alike(
     assert [d.read_path is not None for d in found] == [placed]
 
 
-def test_a_directory_whose_marker_the_list_leaves_out_is_no_model(
-    tmp_path: Path,
+@pytest.mark.parametrize("marker", ["left-out", "gone", "a-directory"])
+def test_a_directory_whose_marker_is_left_out_or_cannot_be_read_is_no_model(
+    tmp_path: Path, marker: str
 ) -> None:
     """The marker is on disk and the build leaves it out: the wheel holds no
-    model directory, so the project lists none."""
+    model directory, so the project lists none; nor does it when the listed
+    marker is gone from the disk, or is no file there."""
     rels = _package(tmp_path)
-    kept = [rel for rel in rels if rel != "Manifest.json"]
     assert len(project_directories(tmp_path, _listing(rels))) == 1  # control
-    assert not project_directories(tmp_path, _listing(kept))
+    if marker == "left-out":
+        rels = [rel for rel in rels if rel != "Manifest.json"]
+    else:
+        (tmp_path / "assets" / "m" / "Manifest.json").unlink()
+    if marker == "a-directory":
+        (tmp_path / "assets" / "m" / "Manifest.json").mkdir()
+    assert not project_directories(tmp_path, _listing(rels))
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
+def test_a_linked_directory_is_no_model_directory_in_a_git_urls_clone(
+    tmp_path: Path,
+) -> None:
+    rels = _package(tmp_path)
+    (tmp_path / "link").symlink_to(tmp_path / "assets" / "m", target_is_directory=True)
+    linked = _listing(rels, "link")
+    assert len(project_directories(tmp_path, linked)) == 1  # a project's own link
+    with reading_remote_clone(str(tmp_path)):
+        assert not project_directories(tmp_path, linked)
+        assert len(project_directories(tmp_path, _listing(rels))) == 1  # the real one
 
 
 def test_a_path_listed_twice_in_a_model_directory_keeps_the_last_and_says_so(

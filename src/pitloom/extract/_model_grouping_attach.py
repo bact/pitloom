@@ -66,8 +66,6 @@ def attach_planned(
     said by the listing."""
     key = key_of(candidate)
     others = plan.grouping.attached.get(key, ())
-    if not others and key not in plan.directories and not plan.containers_of(key):
-        return
     files = list(meta.member_files)
     for other in others:
         files.extend(serialisation_files(plan.candidates[other], plan.formats[other]))

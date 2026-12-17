@@ -28,6 +28,7 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
+from pitloom.extract import _beside as beside_module
 from pitloom.extract import _model_directory_walk as walk_module
 from pitloom.extract._beside import open_regular
 from pitloom.extract._model_directory import (
@@ -41,6 +42,7 @@ from pitloom.extract._model_directory_walk import (
     LINK_IN_CLONE,
     LINK_TO_DIRECTORY,
     ListedFile,
+    measure_file,
     walk_directory,
 )
 from pitloom.logging_config import CODE_ATTR
@@ -245,6 +247,24 @@ def test_a_fifo_is_listed_not_opened(tmp_path: Path) -> None:
     assert listed["pipe"] == ListedFile("pipe", unmeasured=walk_module.NOT_REGULAR)
 
 
+def test_a_file_that_opens_as_a_pipe_after_the_look_is_refused_and_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A regular file by its path that is a pipe once opened (replaced in
+    between) is refused before any read, and what was opened is closed."""
+    path = tmp_path / "f"
+    path.write_bytes(b"x")
+    read_end, write_end = os.pipe()
+    monkeypatch.setattr(beside_module, "open_nonblocking", lambda _path, _f: read_end)
+    try:
+        with pytest.raises(NotRegularFileError):
+            open_regular(path)
+        with pytest.raises(OSError):
+            os.write(write_end, b"x")  # no reader is left: the pipe was closed
+    finally:
+        os.close(write_end)
+
+
 def test_the_file_cap_reached_in_a_subdirectory_stops_the_parent_too(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -285,8 +305,13 @@ def test_a_directory_gone_since_it_was_found_is_absent_not_unlistable(
             walk_module.DANGLING,
             None,
         ),
+        (
+            PermissionError(errno.EACCES, os.strerror(errno.EACCES)),
+            walk_module.UNREADABLE,
+            "file-unreadable",
+        ),
     ],
-    ids=["not-regular", "outside-root", "gone"],
+    ids=["not-regular", "outside-root", "gone", "denied"],
 )
 def test_a_file_the_open_refuses_is_listed_with_why(
     tmp_path: Path,
@@ -304,6 +329,12 @@ def test_a_file_the_open_refuses_is_listed_with_why(
     monkeypatch.setattr(walk_module, "open_regular", refused)
     assert walk_directory(root, "d") == [ListedFile("f", unmeasured=unmeasured)]
     assert _codes(caplog) == ([code] if code else [])
+    caplog.clear()
+    # Asked quietly, the record says why and no line does.
+    logger = logging.getLogger("pitloom")
+    quiet = measure_file(root / "f", "f", "d/f", logger, quiet=True)
+    assert quiet == ListedFile("f", unmeasured=unmeasured)
+    assert not caplog.records
 
 
 def test_a_file_that_vanishes_after_its_digest_is_known_has_no_size(

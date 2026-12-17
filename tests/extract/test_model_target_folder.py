@@ -6,7 +6,8 @@
 """The models of one folder (:func:`pitloom.extract.model_target.model_files_in`):
 the models of other formats beside its one model are named only while they
 are few, several models of a format Pitloom reads are all listed, and a
-folder whose only candidate cannot be read is refused as that file.
+folder whose only candidate cannot be read is refused as that file, and a
+folder of more candidates than the cap is refused unread.
 
 See also: tests/extract/test_model_target.py (the rule).
 """
@@ -22,10 +23,12 @@ from typing import Any
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.quote_source import quote_source
 from pitloom.extract import _model_folder
 from pitloom.extract.model_target import model_files_in, resolve_model_file
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import code_of
+from pitloom.messages.files import Cap, over_cap_of
 from tests._model_fixtures import copy_directory_fixture, fixture_path, unread_files
 
 pytestmark = pytest.mark.platform
@@ -55,6 +58,42 @@ def test_other_models_are_named_only_while_they_are_few(
         assert [m.shown for m in model_files_in(tmp_path)] == [gguf.name]
     assert not _unlisted(caplog)  # over the cap: the model is read as it was
     assert "over 1 other model files: none named" in caplog.text
+
+
+@pytest.mark.parametrize("suffix", [".bin", ".tflite"], ids=["read", "unread"])
+def test_a_folder_over_the_candidate_cap_is_refused_unread(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    suffix: str,
+) -> None:
+    """Files that could be models of a format Pitloom reads, or of one it
+    does not: over the cap of either, no file is read."""
+    monkeypatch.setattr(_model_folder, "MAX_FOLDER_CANDIDATES", 2)
+    for name in ("a", "b"):
+        (tmp_path / f"{name}{suffix}").write_bytes(b"x")
+    (tmp_path / "c.txt").write_bytes(b"x")  # not a candidate: not counted
+    assert not model_files_in(tmp_path)  # at the cap: read, none a model
+    (tmp_path / f"c{suffix}").write_bytes(b"x")
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        with pytest.raises(ValueError) as caught:
+            model_files_in(tmp_path, subject="d")
+    assert code_of(caught.value) == "model-ambiguous/over-cap"
+    assert str(caught.value) == (
+        "'d': more than 2 files that could be AI models, none read; name one file"
+    )
+    (record,) = caplog.records
+    assert record.getMessage() == (
+        "DIR=d: larger than the 2-entry model-candidate cap; no file read"
+    )
+    assert over_cap_of(record) == (
+        Cap(2, "entry", "model-candidate", "DIR"),
+        "no file read",
+    )
+    with pytest.raises(ValueError) as caught:  # no subject: the folder as given
+        model_files_in(tmp_path)
+    assert str(caught.value).startswith(f"{quote_source(str(tmp_path))}: more than 2 ")
 
 
 def test_several_models_of_a_read_format_are_all_listed_and_none_named(

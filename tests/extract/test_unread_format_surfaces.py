@@ -17,6 +17,7 @@ See also: tests/extract/scanner/test_scanner_unread_formats.py (the entries).
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -31,10 +32,11 @@ from pitloom.assemble import (
 )
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.file_hash import HexDigests
+from pitloom.core.project import ProjectFile
 from pitloom.extract._model_directory_walk import ListedFile
 from pitloom.extract._unread_entry import measure_beside
 from pitloom.extract.scan_candidates import BesideFiles
-from pitloom.extract.scanner_project import local_model_candidate
+from pitloom.extract.scanner_project import local_model_candidate, project_candidates
 from pitloom.logging_config import CODE_ATTR
 from tests._loom_child import run_loom
 from tests._model_fixtures import write_model_project
@@ -216,3 +218,15 @@ def test_a_beside_file_with_known_digests_has_a_size_only_when_it_is_there(
     assert measure_beside(candidate, "gone.bin") == ListedFile(
         "gone.bin", "a" * 64, "b" * 128, None
     )
+
+
+def test_a_file_on_disk_that_the_projects_list_does_not_hold_is_not_measured(
+    tmp_path: Path,
+) -> None:
+    for name in ("m.tflite", "listed.bin", "unlisted.bin"):
+        (tmp_path / name).write_bytes(b"1234")
+    files = [ProjectFile(name, f"pkg/{name}") for name in ("m.tflite", "listed.bin")]
+    candidate = next(iter(project_candidates(tmp_path, files)))
+    digest = hashlib.sha256(b"1234").hexdigest()
+    assert measure_beside(candidate, "listed.bin").sha256 == digest  # the control
+    assert measure_beside(candidate, "unlisted.bin") == ListedFile("unlisted.bin")

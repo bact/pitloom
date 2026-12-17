@@ -5,8 +5,9 @@
 
 """Edges of a model named on its own (:mod:`pitloom.extract._model_named`): a
 file that cannot be looked at, a folder that is no model, a listing or a
-sub-listing that fails, a sibling spelt in another case, and a read file
-under a name no model has.
+sub-listing that fails, a sibling spelt in another case, a read file
+under a name no model has, and a ``config.json`` beside it that cannot be
+read.
 
 See also: tests/extract/model_grouping/test_model_grouping_scan.py (the
 grouping), tests/extract/model_directory/test_model_directory_naming.py.
@@ -24,7 +25,9 @@ from unittest import mock
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
-from pitloom.extract import _model_named
+from pitloom.core.path_confine import OutsideRootError
+from pitloom.extract import _model_evidence, _model_named
+from pitloom.extract._beside import open_regular
 from pitloom.extract._model_grouping import ScanPlan
 from pitloom.extract._model_named import (
     named_plan,
@@ -214,3 +217,27 @@ def test_a_read_file_under_an_odd_name_is_grouped_as_under_its_own(
         f.serialisation.model_format for f in model.member_files if f.serialisation
     }
     assert lines == twin_lines
+
+
+@pytest.mark.parametrize(
+    "raised",
+    [PermissionError(13, "Permission denied"), OutsideRootError()],
+    ids=["denied", "outside-clone"],
+)
+def test_a_config_beside_a_named_file_that_cannot_be_read_is_no_models(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, raised: OSError
+) -> None:
+    model = tmp_path / "model.safetensors"
+    model.write_bytes(b"")
+    (tmp_path / "config.json").write_bytes(b'{"model_type": "gpt2"}')
+
+    def configured() -> bool:
+        ask = local_model_candidate(model).beside.model_config
+        assert ask is not None
+        return ask()
+
+    assert configured()  # the control: read, it is a model's
+    refused = mock.create_autospec(open_regular, side_effect=raised)
+    monkeypatch.setattr(_model_evidence, "open_regular", refused)
+    assert not configured()
+    refused.assert_called_once_with(tmp_path / "config.json")

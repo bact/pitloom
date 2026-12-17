@@ -6,7 +6,8 @@
 """What each route does with a model directory beyond listing it: a scan
 lists only the outermost of nested ones, ``loom enrich`` (whose fragment
 holds no file of the model) reads and hashes no file and says so, and a
-wheel reads of a marker no more than the marker's own limit.
+wheel reads of a marker no more than the marker's own limit, none once its
+marker budget is spent, and takes a marker it cannot read for none.
 
 See also: tests/extract/model_directory/test_model_directory_surfaces.py
 (every surface lists a directory as one model) and
@@ -16,6 +17,7 @@ against its wheel).
 
 from __future__ import annotations
 
+import json
 import logging
 import shutil
 import zipfile
@@ -29,17 +31,22 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.project import ProjectFile
 from pitloom.extract import _model_directory_walk, _unread_entry
 from pitloom.extract._scanner_wheel_directories import BesideBudget, wheel_directories
+from pitloom.extract.ai_model.limits import ScanBudgetExceeded
 from pitloom.extract.model_target import read_model_file
 from pitloom.extract.scanner_project import scan_project_for_ai_models
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
+from pitloom.id_registry import AI_PACKAGE_TYPE
 from pitloom.logging_config import CODE_ATTR
 from tests._loom_child import run_loom
 from tests._model_fixtures import (
     copy_directory_fixture,
     directory_fixture,
     unread_files,
+    write_model_project,
 )
+from tests._wheel_damage import bad_crc
 from tests._wheel_models import write_model_wheel
+from tests.registry_helpers import make_registry
 
 pytestmark = pytest.mark.platform
 
@@ -188,3 +195,63 @@ def test_a_wheel_reads_of_a_marker_no_more_than_its_own_limit(
         found = wheel_directories(zf, members, budget)
     assert [d.model_format for d in found] == [_F.TF_SAVEDMODEL]
     assert 0 < budget.spent <= 4096
+
+
+def test_enrich_names_a_registered_model_directory_by_its_registry_id(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A model directory has no digest to gate the registry lookup with:
+    its id is the registry's all the same, and nothing is said unreadable."""
+    project = write_model_project(tmp_path / "proj", [])
+    directory = copy_directory_fixture(_F.COREML_PACKAGE, project / "demo")
+    (project / "demo" / "README.md").write_bytes(b"---\nlicense: mit\n---\n")
+    registry = make_registry(project_root=project)
+    registry.generate([project / "demo"], project)
+    held = registry.get(AI_PACKAGE_TYPE, f"demo/{directory.name}")
+    assert held is not None
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        graph = json.loads(enrich_model(directory, id_registry=registry))["@graph"]
+    subjects = {e["subject"] for e in graph if e["type"] == "Annotation"}
+    assert subjects == {held.spdx_id}
+    assert not caplog.records
+
+
+def _saved_models(folder: Path, *names: str) -> Path:
+    """A wheel holding a SavedModel directory ``demo/<name>`` per name."""
+    marker = directory_fixture(_F.TF_SAVEDMODEL).joinpath("saved_model.pb").read_bytes()
+    return write_model_wheel(
+        folder, {f"demo/{name}/saved_model.pb": marker for name in names}
+    )
+
+
+def _directories(wheel: Path, budget: BesideBudget | None = None) -> list[str]:
+    with zipfile.ZipFile(wheel) as zf:
+        members = [(info.filename, info) for info in zf.infolist()]
+        return [d.distribution_path for d in wheel_directories(zf, members, budget)]
+
+
+def test_a_spent_marker_budget_reads_no_further_marker_and_says_so_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The read that spends the budget is still used; the directories after
+    it are read no marker of, so are no models, and one line says so."""
+    wheel = _saved_models(tmp_path, "a", "b", "c")
+    assert _directories(wheel) == ["demo/a", "demo/b", "demo/c"]  # no budget: all
+    budget = BesideBudget(1, wheel.name)
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        assert _directories(wheel, budget) == ["demo/a"]
+        with pytest.raises(ScanBudgetExceeded):
+            budget.spend(1)  # spent already: refused, not said again
+    [said] = caplog.records
+    assert getattr(said, CODE_ATTR, None) == "over-cap"
+    assert said.getMessage().startswith(
+        f"FILE={wheel.name}: larger than the 1-byte per-wheel model-marker budget cap;"
+    )
+
+
+def test_a_marker_a_wheel_cannot_read_makes_its_directory_no_model(
+    tmp_path: Path,
+) -> None:
+    wheel = _saved_models(tmp_path, "a", "b")
+    bad_crc(wheel, "demo/a/saved_model.pb")
+    assert _directories(wheel) == ["demo/b"]
