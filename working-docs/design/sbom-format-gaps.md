@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -488,3 +488,5 @@ version and framework) and FG-31 (a dependency's declared requirement).
 FG-32 (no relationship marks a file as another serialisation of a model)
 and FG-33 (no element says a directory is the model) are in
 [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md).
+FG-40 to FG-42 (what a comparison of model weights finds) are in
+[sbom-format-gaps-model-provenance.md](sbom-format-gaps-model-provenance.md).

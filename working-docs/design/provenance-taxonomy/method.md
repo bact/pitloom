@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -171,8 +171,8 @@ format or product name; no basis word (`detected`, `declared`,
 | `synthesized` | `identifier-composition` | a value built from an identifier by a fixed pattern (ruled 2026-12-09, step 6 Q-a; a Hub dataset's page from its id, step 3 Q-d) | -- |
 | `synthesized` | `relation-implied` | a value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation (the datasets of a model this one is fine-tuned from). Provisional (2026-12-15, [below](#provisional-2026-12-15-four-techniques-of-model-provenance)); no writer yet | (none on `main`; the old stack's `dataset_role_from_base_model_relation`) |
 | `synthesized` | `same-folder-grouping` | several model files judged to be one model (serialisations of it), because they lie in one folder whose configuration file describes a model; a listing of a model directory's files is no judgement and gets no claim. Provisional (as above); written since slice 3 of the replay, on a primary's entry under the key `other_serialization` | `extract/_model_grouping_attach.py` |
-| `matched` | `weight-comparison` | the model, among a reference set, whose weights best match this one's, by a tool's similarity measure (a scan; a comparison with one named model is no best match); `Tool` names it. Provisional (as above); no writer yet | (none) |
-| `matched` | `architecture-comparison` | the model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure (a scan, as above); `Tool` names it. Provisional (as above); no writer yet | (none) |
+| `matched` | `weight-comparison` | the model, among a reference set, whose weights best match this one's, by a tool's similarity measure (a scan; a comparison with one named model is no best match); `Tool` names it. Provisional (as above); written by `enrich/provenance_kit/_enricher.py` | (none) |
+| `matched` | `architecture-comparison` | the model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure (a scan, as above); `Tool` names it. Provisional (as above); written by `enrich/provenance_kit/_enricher.py` | (none) |
 | `synthesized` | `stand-in-root` | a root package standing for an environment | `synthetic environment root` |
 
 Not registered: `dependency-tree` (ruled 2026-12-09 and withdrawn the same day, owner "B": no site uses it; a true resolver's tree gets a word when a site needs one; owner to confirm).

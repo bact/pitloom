@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,7 +19,10 @@ the Model Provenance Kit's outputs map to).
 Added for the replay of the model provenance work; registered in
 `core/claim/_techniques.py`, each name in `PROVISIONAL` until the owner
 rules it. `same-folder-grouping` has a writer since slice 3 of the replay
-(`extract/_model_grouping_attach.py`); the other three have none yet. Each was checked against the 38 techniques
+(`extract/_model_grouping_attach.py`), the two comparisons since slice 8
+(`enrich/provenance_kit/_enricher.py`;
+[slice-8.md](../../implementation/model-claims-replay/slice-8.md));
+`relation-implied` has none yet. Each was checked against the 38 techniques
 registered on `main` (34 and the four stand-ins) first
 ([method.md](method.md), "Adding a technique"): none is the same
 operation.
@@ -64,13 +67,13 @@ set, that best matches). What they do not cover:
 
 | The kit's output | Is | Written as |
 | --- | --- | --- |
-| compare mode: does model A agree with a named model B | agreement of two values, no best match in a set | the existing key `agrees` on the card's claim of the base model (`core/claim/_agrees.py`); no writer sets it yet |
+| compare mode: does model A agree with a named model B | agreement of two values, no best match in a set | the kit's own claim under `base_model_match`, `Method: matched` with no technique and no value, carrying the existing key `Agrees`, which points at the card's claim of `base_model` (owner, slice 8; the class for a comparison with one named model is provisional: slice-8.md) |
 | a value relayed from `config.json` (`model_info.*`) | the file's own statement, passed on (a relay does not change the asserter) | `originator`, `declared`, source that file; no match |
 | the command line of the run | no method | the run is `Tool` |
 | the score of a match | no facet | `Note` |
-| the identity of the reference set | no key: `Reference` was tried and withdrawn ([basis.md](basis.md), "What a reader can check again") | `Note`, for now; open for the owner before 0.26.0 |
+| the identity of the reference set | the claim key `Reference` (owner, slice 8; [basis.md](basis.md), "What a reader can check again": the kit's data ships apart from the tool and the format has no property for it) | `Reference: <set name> sha256:<hex>`, on a scan's claim only; what names the set: slice-8.md |
 | a scan that ran and matched nothing | a source read that gave no claim | outcome `inconclusive`, reason `no-match` (existing) |
-| a kit that could not run | a source that gave nothing | outcome `failed`, reason `tool-missing` or `tool-incompatible` (existing) |
+| a kit that could not run | a source that gave nothing | a kit that is not there stops the command (owner, slice 8), so `tool-missing` has no writer; a run that gave no report is outcome `failed`, reason `tool-incompatible` (existing; provisional for a timeout: slice-8.md) |
 
 ## A note for the readers that count (slices 9 and 10)
 
