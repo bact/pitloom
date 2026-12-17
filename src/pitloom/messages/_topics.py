@@ -83,7 +83,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "parameter-count-invalid",
         ),
         "model-formats": (
-            "reader-missing",
+            "no-reader",
             "serialization-ambiguous",
         ),
         "targets": (

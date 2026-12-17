@@ -252,7 +252,7 @@ def test_files_grouped_under_a_primary_with_no_entry_are_listed_on_their_own(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         models = scan(folder)
     assert [n for n, _, _ in _summary(models)] == ["flax_model.msgpack"]
-    assert "reader-missing" in codes(caplog.records)
+    assert "no-reader" in codes(caplog.records)
 
 
 def test_files_under_a_primary_that_also_give_no_entry_are_dropped_not_repeated(

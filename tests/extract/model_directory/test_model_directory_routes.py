@@ -120,11 +120,11 @@ def _spy_hashing(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return measured
 
 
-def _reader_missing(caplog: pytest.LogCaptureFixture) -> list[str]:
+def _no_reader(caplog: pytest.LogCaptureFixture) -> list[str]:
     return [
         r.getMessage()
         for r in caplog.records
-        if getattr(r, CODE_ATTR, None) == "reader-missing"
+        if getattr(r, CODE_ATTR, None) == "no-reader"
     ]
 
 
@@ -151,7 +151,7 @@ def test_enrich_measures_no_file_of_the_model_and_says_what_it_did(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         fragment = enrich_model(target, enrich=False)
     assert not measured
-    [line] = _reader_missing(caplog)
+    [line] = _no_reader(caplog)
     assert line.endswith(f"no reader for this format{tail}")
     assert "listed" not in line
     assert "software_File" not in fragment
@@ -159,7 +159,7 @@ def test_enrich_measures_no_file_of_the_model_and_says_what_it_did(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         generate_model_sbom(target, enrich=False)
     assert measured  # the route that writes the files measures them
-    [line] = _reader_missing(caplog)
+    [line] = _no_reader(caplog)
     assert "listed by" in line
 
 
@@ -170,11 +170,11 @@ def test_loom_enrich_on_a_model_directory_says_no_file_was_read(
     done = run_loom(["enrich", directory.name, "-o", "f.json"], tmp_path)
     assert done.returncode == 0, done.stderr
     said = done.stderr.decode("utf-8").splitlines()
-    lines = [line for line in said if "[reader-missing]" in line]
+    lines = [line for line in said if "[no-reader]" in line]
     assert lines == [
         f"INFO: FORMAT=tf_savedmodel FILE={directory.name}: no reader for this "
         "format, a directory; no fact taken from its content, the files in it "
-        "not read [reader-missing]"
+        "not read [no-reader]"
     ]
 
 

@@ -9,8 +9,8 @@ replaced: ``library-missing``, ``library-unusable``, ``reader-unsafe`` (and
 its Git URL variant), ``model-unreadable``, ``model-wrong-format``,
 ``parameter-count-invalid`` and ``hyperparameter-conflict``. An input over
 a cap is ``over-cap``; a Git LFS pointer is ``lfs-pointer``; a recognised
-format with no reader is ``reader-missing``
-(:mod:`pitloom.messages._reader_missing`).
+format with no reader is ``no-reader``
+(:mod:`pitloom.messages._no_reader`).
 
 See also: :mod:`pitloom.extract.scanner` (the one read rule every surface
 applies), :mod:`pitloom.messages._model_limits` (the bound-check reasons) and

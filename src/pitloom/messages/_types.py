@@ -53,6 +53,7 @@ CONDITIONS: Final = frozenset(
         "needs-build",
         "network-failed",
         "no-effect",
+        "no-reader",
         "not-found",
         "not-recordable",
         "over-cap",

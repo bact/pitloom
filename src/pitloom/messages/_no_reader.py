@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A model in a format Pitloom recognises and has no reader for:
-``reader-missing``. Its source outcome in the SBOM is ``failed`` with the
+``no-reader``. Its source outcome in the SBOM is ``failed`` with the
 reason ``no-reader``.
 
 See also: :mod:`pitloom.extract._unread_entry` and
@@ -45,8 +45,8 @@ NO_READER_DIRECTORY_UNLISTED_LINE: Final = Line(
     "directory; no fact taken from its content, the files in it not read",
 )
 NO_READER: Final = Message(
-    code="reader-missing",
-    condition="missing",
+    code="no-reader",
+    condition="no-reader",
     lines=(
         NO_READER_FILE_LINE,
         NO_READER_DIRECTORY_LINE,

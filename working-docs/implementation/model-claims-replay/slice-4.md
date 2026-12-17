@@ -102,9 +102,13 @@ again under [Awaiting the owner](#awaiting-the-owner).
   input, which Pitloom read in full, so "the weakest basis of its inputs"
   is `measured` by inspection; the spot is `_fill_vocabulary` in
   `extract/_model_sidecar_facts.py`, where a helper that computes the
-  weakest basis belongs once `main` has one.
+  weakest basis belongs once `main` has one. The count is Pitloom's own
+  walk of the entries, not a number the file states, so the ruling of
+  2026-12-17 on a count taken as stated (`originator`, `stated-count`,
+  `declared`) does not reach it: it stays `element-count`, `measured`.
 - **The kind by place** is decided once, in `sidecar_folder`
-  (`extract/_model_sidecars.py`): `repository` inside
+  (`extract/_model_sidecars.py`; the kind `companion-file` is final by
+  the owner's ruling of 2026-12-17): `repository` inside
   `reading_remote_clone()`, else `companion-file`. A member of a
   directory-format model is not read by this slice (it is the directory's
   own content, slices 9 and 10), a wheel's or sdist's member is not read
@@ -191,7 +195,7 @@ A user of the old stack tip sees, on the same inputs:
    listed without hashes; the old stack said `[json-malformed]`.
 7. **A directory under a file's name** is quiet; the old stack said
    `[file-unreadable]` ("not a regular file").
-8. **The `reader-missing` line** has the old stack's words again
+8. **The `no-reader` line** has the old stack's words again
    ("listed by its file, hashes and the files beside it only"), which
    slice 3 had shortened while no file beside the model was read.
 
@@ -309,7 +313,5 @@ scratch folder (`replay/s4/sweep/`: `mk_inputs.py`, `sweep.sh`,
 - **`contains` for a config file.** SPDX 3.0.1 has `hasMetadata`, whose
   meaning fits `config.json` and not a vocabulary; one relationship type
   for all nine files was kept (FG-34).
-- **`companion-file` is still in `PROVISIONAL`**, with its first writer.
-  Not lifted here, by instruction.
 - **The limits on `tokenizer.json`** (64 MiB; 4,000,000 arrays and
   objects) are chosen from the measurements above, not ruled.

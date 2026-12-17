@@ -14,7 +14,7 @@ See also: :mod:`pitloom.messages` (the mechanism),
 
 from __future__ import annotations
 
-from pitloom.messages._reader_missing import (
+from pitloom.messages._no_reader import (
     NO_READER,
     NO_READER_DIRECTORY_LINE,
     NO_READER_DIRECTORY_UNLISTED_LINE,

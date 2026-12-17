@@ -33,7 +33,7 @@ and the links it does not follow, are there).
 **Its entry** (:func:`read_directory_candidate`): the directory's name and
 format, its files as member files (role ``directory``) that the model
 package ``contains``, its source outcome (``failed``, reason ``no-reader``:
-the directory is the source) and one ``reader-missing`` line. No fact is
+the directory is the source) and one ``no-reader`` line. No fact is
 taken from a file in it, and the listing of its files is no judgement, so
 neither gets a claim. Beside a model file of a format Pitloom reads,
 in a directory whose ``config.json`` is a Hugging Face model config, it is
@@ -312,7 +312,7 @@ def read_directory_candidate(
     files beside it state (on disk only;
     :func:`~pitloom.extract._model_sidecar_facts.fill_from_sidecars`,
     through the scan's *sidecars*), settled by the text rules; then
-    one ``reader-missing`` line. No fact is taken from a file in it. With
+    one ``no-reader`` line. No fact is taken from a file in it. With
     ``listed=False`` (a caller that writes no file of the model) its files
     are not listed: none is walked or hashed, and the line says so."""
     fmt = candidate.model_format
