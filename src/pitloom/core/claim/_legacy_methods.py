@@ -34,7 +34,7 @@ from pitloom.core.claim._techniques import (
     TECHNIQUE_FILE_DIRECTIVE,
     TECHNIQUE_MODULE_ATTRIBUTE,
     TECHNIQUE_POINTER_OID,
-    TECHNIQUE_STATED_LENGTH,
+    TECHNIQUE_STATED_COUNT,
 )
 from pitloom.core.claim._vocab import (
     DECLARED,
@@ -274,25 +274,15 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
     claim_row(
         _MR,
         "array_length",
-        SBOM_TOOL,
-        DECLARED,
-        DERIVED,
-        technique="element-count",
-        kind=KIND_ARTIFACT_CONTENT,
-        variant="whole array, passed as one block",
-        note="elements of a fixed size: the count the array's head states",
-    ),
-    claim_row(
-        _MR,
-        "array_length",
         ORIGINATOR,
         DECLARED,
         READ,
-        technique=TECHNIQUE_STATED_LENGTH,
+        technique=TECHNIQUE_STATED_COUNT,
         kind=KIND_ARTIFACT_CONTENT,
-        variant="header budget",
-        note="the read stopped inside the array: the length the header "
-        "states (written with Evidence: declared)",
+        variant="stated by the head",
+        note="the length the array's head states, its elements not each "
+        "met: passed as one block, or the read stopped inside the array "
+        "(then written with Evidence: declared)",
     ),
     claim_row(
         _MR,
@@ -306,11 +296,12 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
     claim_row(
         _MR,
         "one_weight_per_feature",
-        SBOM_TOOL,
+        ORIGINATOR,
         DECLARED,
-        DERIVED,
-        technique="element-count",
+        READ,
+        technique=TECHNIQUE_STATED_COUNT,
         kind=KIND_ARTIFACT_CONTENT,
+        note="the feature count a header states, taken as it is",
     ),
     claim_row(
         _MR,

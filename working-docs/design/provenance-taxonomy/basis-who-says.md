@@ -42,17 +42,15 @@ value rests on.
    | --- | --- | --- | --- |
    | file hash, file size | the bytes | yes (or the file system was asked) | `measured` |
    | the entry count of an array whose entries the read meets one by one (a GGUF array of strings: each entry's length prefix is read to reach the next) | the entries present in the file | yes | `measured` |
-   | the entry count of an array of fixed-size elements (a GGUF tokenizer's scores or token types) | the entries | no: only the count the array's head states, checked to fit in the file | `declared` |
+   | the entry count of an array of fixed-size elements (a GGUF tokenizer's scores or token types) | the entries | no: only the count the array's head states, checked to fit in the file | `declared`, the originator's (point 6) |
    | number of tensors | the rows of the tensor table | yes | `measured` |
    | parameter count from shapes | the parameters | no: only the shapes | `declared` |
 
    The table as ruled had one row for "a tokenizer's or an array's
    entry count", read: yes. The code reads no entry of an array of
    fixed-size elements (it steps over `count * size` bytes), so by the
-   test that row is two (review of the change, 2026-12-17; the owner
-   to confirm:
-   [basis-of-derived-values.md](../../implementation/basis-of-derived-values.md),
-   "For the owner", 11).
+   test that row is two (review of the change, 2026-12-17; confirmed
+   by point 6).
 
 5. **A tie between two claims of one basis goes by source order.**
    Where two claims of one field have the same basis (a parameter count
@@ -60,6 +58,20 @@ value rests on.
    `declared`), the field's order of sources decides: the model file's
    own table before a sidecar. This is `source-order`
    ([conflict.md](conflict.md), rule 5), not `basis-order`.
+
+6. **A count the artefact states and Pitloom takes as it is, is the
+   originator's** (ruled 2026-12-17, after the review of the change):
+   `Asserter: originator`, `Technique: stated-count`, `Basis:
+   declared`, no `Method`. Pitloom counted nothing, so the originator
+   says the fact. `sbom-tool` with `declared` and `Method: derived`
+   stays only for a value Pitloom really computes from statements: a
+   parameter count summed from stated shapes, a word looked up from a
+   stored code, a version unpacked from a stored integer.
+
+   The technique was named `stated-length` (ruled 2026-12-08, for a
+   GGUF array not read to its end). It is renamed `stated-count` on
+   2026-12-17, one word for every stated count, an array's length
+   included; no alias, as the word was in no release.
 
 ## What follows
 
@@ -70,22 +82,22 @@ value rests on.
   the value out (`Asserter`, `Method`) from what the source says
   (`Basis`, `Source`, `Location`).
 - **The asserter does not change.** The file states shapes, not a
-  parameter count, so the count is not the originator's. A value the
-  file states for the field itself and Pitloom takes as it is stays
-  `Asserter: originator`, with no `Method` (an array length a header
-  states: `stated-length`).
+  parameter count, so a count summed from them is not the
+  originator's. A value the file states for the field itself and
+  Pitloom takes as it is stays `Asserter: originator`, with no `Method`
+  (a count a header states: `stated-count`, point 6).
 - **"Weakest" is ruled for two values**: `measured` over `declared`.
   The order of a `detected` or an `inferred` input is not ruled. One
   writer has such an input and keeps the basis ruled for it on
   2026-12-09 (`extract/env.py`: which packages no other requires, from
   pipdeptree's `detected` edges, `measured`).
-- **One technique can have either basis.** `element-count` is
-  `measured` where Pitloom counted the entries (a GGUF array of
-  strings or of arrays, each entry met by the read; the members an
-  archive lists; the layers of a Keras configuration) and `declared`
-  where a header states the count and the entries were not read (a
-  CRFsuite `FEAT` chunk's feature count; a GGUF array of fixed-size
-  elements, passed as one block).
+- **`element-count` has one basis, `measured`**: Pitloom counted the
+  entries (a GGUF array of strings or of arrays, each entry met by the
+  read; the members an archive lists; the layers of a Keras
+  configuration). Where a header states the count and the entries were
+  not read, the claim is the originator's `stated-count` (a CRFsuite
+  `FEAT` chunk's feature count; a GGUF array of fixed-size elements,
+  passed as one block; a GGUF array the read did not reach the end of).
 - **The rule reaches every value derived from a statement**, not only
   a count: the word for a code the file stores (`code-lookup`) and a
   version decoded from a packed integer (`packed-version`) rest on the

@@ -144,7 +144,8 @@ The entries of an array the read met one by one, the rows of a listing
 and the bytes hashed were read: `measured`. Two limits stand:
 
 - A size or count a header states for another part stays `declared`
-  (rule 2), taken as it is or summed.
+  (rule 2): taken as it is, it is the originator's (`stated-count`, no
+  `Method`); summed or otherwise computed, it is Pitloom's `derived`.
 - A cap that stops the read inside the things counted gives
   `lower-bound`, as before.
 
@@ -158,7 +159,7 @@ The proxy test, with examples:
 | hash | the file's bytes | `measured` |
 | parameter count | every tensor's shape, as the file states it | `declared`: the shapes are statements; the tensors were not read |
 | array length | every entry of the array, each met by the read (a GGUF array of strings) | `measured` |
-| array length | the count the array's head states, the fixed-size entries passed as one block | `declared` |
+| array length | the count the array's head states, the fixed-size entries passed as one block | `declared`, the originator's (`stated-count`): Pitloom counted nothing |
 
 ## Rules
 

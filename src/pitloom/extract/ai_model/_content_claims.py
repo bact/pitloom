@@ -5,10 +5,11 @@
 
 """The typed claims of a model reader, written in the claim form.
 
-The content facts a reader derives (a parameter count, a sum of tensor
-elements or one weight per feature; an array's length; an archive's member
-count) and every other value it records (a key of the file read as it is,
-a code looked up, a version decoded) are typed claims written by
+The content facts of a reader (a parameter count, a sum of tensor
+elements or the feature count a header states; an array's length; an
+archive's member count) and every other value it records (a key of the
+file read as it is, a code looked up, a version decoded) are typed claims
+written by
 :func:`~pitloom.core.legacy_entry.record_claim`; one whose location is
 several keys keeps its claim, so its record holds them as a list
 (:func:`reader_entry`). A licence's entry keeps today's form
@@ -17,10 +18,12 @@ several keys keeps its claim, so its record holds them as a list
 A value Pitloom derived is ``measured`` when Pitloom read or counted the
 things themselves (:func:`measured_claim`: the entries of an array each
 met by the read, the members an archive lists, a file's first bytes) and
-``declared`` when it worked the value out from what the file states
-(:func:`from_stated_claim`: tensor shapes, a header's count, the count of
-an array passed as one block, a code, a packed integer); one helper
-decides (:func:`~pitloom.core.claim.derived_basis.derived_basis`).
+``declared`` when it computed the value from what the file states
+(:func:`from_stated_claim`: tensor shapes, a code, a packed integer); one
+helper decides (:func:`~pitloom.core.claim.derived_basis.derived_basis`).
+A count the file states and Pitloom takes as it is, counting nothing, is
+the file's own statement (:func:`stated_count_claim`: ``originator``,
+``stated-count``, ``declared``).
 
 See also: :mod:`pitloom.core.legacy_entry` and
 :mod:`pitloom.extract.ai_model.parameter_count`.
@@ -72,6 +75,7 @@ __all__ = [
     "record_measured_claim",
     "record_model_claim",
     "record_reader_claim",
+    "stated_count_claim",
     "tensor_sum_claim",
 ]
 
@@ -215,10 +219,25 @@ def measured_claim(field: str, source: cm.SourceRef, technique: str) -> cm.Claim
 
 
 def from_stated_claim(field: str, source: cm.SourceRef, technique: str) -> cm.Claim:
-    """A claim of a value Pitloom worked out from what the file states at
-    *source* and took as it is (what the statement is about was not
-    read): ``sbom-tool``, ``derived``, ``declared``."""
+    """A claim of a value Pitloom computed from what the file states at
+    *source* (a sum of stated shapes, the word for a stored code, a
+    version unpacked from a stored integer; what the statement is about
+    was not read): ``sbom-tool``, ``derived``, ``declared``. A stated
+    count taken as it is is no computation: :func:`stated_count_claim`."""
     return _derived_claim(field, source, technique, (cm.DECLARED,))
+
+
+def stated_count_claim(field: str, source: cm.SourceRef) -> cm.Claim:
+    """A claim of a count the file states at *source* and Pitloom takes
+    as it is, the things counted not read: the file's own statement
+    (``originator``, ``stated-count``, ``declared``, no method)."""
+    return cm.Claim(
+        field=field,
+        source=source,
+        asserter=cm.ORIGINATOR,
+        technique=cm.TECHNIQUE_STATED_COUNT,
+        basis=cm.DECLARED,
+    )
 
 
 def record_measured_claim(
@@ -286,35 +305,26 @@ def tensor_sum_claim(source: cm.SourceRef) -> cm.Claim:
 
 
 def feature_count_claim(source: cm.SourceRef) -> cm.Claim:
-    """The parameter count as one weight per feature, of the feature count
-    a header states at *source*: the features are not read (``declared``)."""
-    return from_stated_claim(
-        PARAMETER_COUNT_PROVENANCE_KEY, source, cm.TECHNIQUE_ELEMENT_COUNT
-    )
+    """The parameter count as the feature count a header states at
+    *source*, one weight per feature: the features are not read and
+    nothing is counted (:func:`stated_count_claim`)."""
+    return stated_count_claim(PARAMETER_COUNT_PROVENANCE_KEY, source)
 
 
 def array_length_claim(
-    length_key: str, source: cm.SourceRef, *, declared: bool, walked: bool
+    length_key: str, source: cm.SourceRef, *, walked: bool
 ) -> cm.Claim:
     """The length of the array at *source* as the property *length_key*.
 
-    Counted (``measured``) when the read met every element (*walked*). An
-    array read to its end whose elements were passed as one block has the
-    count its head states, checked only to fit in the file: Pitloom's
-    reading of a statement (``declared``, as :func:`feature_count_claim`).
-    When the read did not reach the array's end (*declared*), the length
-    is the head's own statement, taken as it is (``originator``)."""
+    Counted by Pitloom (``sbom-tool``, ``element-count``, ``measured``)
+    when the read met every element (*walked*). Any other length is the
+    count the array's head states, taken as it is
+    (:func:`stated_count_claim`): elements passed as one block, or a read
+    that did not reach the array's end."""
     field = property_key(length_key)
-    if declared:
-        return cm.Claim(
-            field=field,
-            source=source,
-            asserter=cm.ORIGINATOR,
-            technique=cm.TECHNIQUE_STATED_LENGTH,
-            basis=cm.DECLARED,
-        )
-    maker = measured_claim if walked else from_stated_claim
-    return maker(field, source, cm.TECHNIQUE_ELEMENT_COUNT)
+    if walked:
+        return measured_claim(field, source, cm.TECHNIQUE_ELEMENT_COUNT)
+    return stated_count_claim(field, source)
 
 
 def cut_claim(claim: cm.Claim) -> cm.Claim:

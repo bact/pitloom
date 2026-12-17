@@ -22,7 +22,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.extract.ai_model._header_confirm import MAGIC_CONFIRMS
-from pitloom.extract.ai_model.formats import Limits, Malformed
+from pitloom.extract.ai_model.formats import Limits, Malformed, gguf_header
 from pitloom.extract.ai_model.formats.gguf_header import (
     DeclaredBeyondFile,
     GgufArray,
@@ -317,23 +317,45 @@ def test_a_fixed_size_array_is_passed_without_cost() -> None:
     assert _array_field(header, "k").length == 10**7
 
 
+#: Every GGUF type of a fixed size, by its code, with the size in bytes.
+_FIXED_SIZES = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+
+
+def test_every_fixed_size_type_is_listed() -> None:
+    """The table the cases below run over is the reader's own."""
+    # pylint: disable-next=protected-access
+    formats = gguf_header._SCALAR_FORMATS
+    sizes = {code: struct.calcsize("<" + fmt) for code, fmt in formats.items()}
+    assert sizes == _FIXED_SIZES
+
+
 @pytest.mark.parametrize(
     ("element", "count", "body", "walked"),
     [
         (STRING, 2, _strings("a", "b"), True),
         (ARRAY, 1, struct.pack("<IQ", UINT8, 2) + b"\0\0", True),
-        (UINT8, 2, b"\0\0", False),
-        (UINT32, 1, b"\0\0\0\0", False),
         (STRING, 0, b"", True),
-        (UINT8, 0, b"", False),
+        (ARRAY, 0, b"", True),
+        *((code, 3, b"\0" * (3 * size), False) for code, size in _FIXED_SIZES.items()),
+        *((code, 0, b"", False) for code in _FIXED_SIZES),
+        (99, 0, b"", False),  # no GGUF type: nothing to walk
     ],
-    ids=["strings", "nested", "bytes", "uint32", "no-strings", "no-bytes"],
+    ids=[
+        "strings",
+        "nested",
+        "no-strings",
+        "no-rows",
+        *(f"type-{code}" for code in _FIXED_SIZES),
+        *(f"empty-type-{code}" for code in _FIXED_SIZES),
+        "empty-unknown-type",
+    ],
 )
 def test_an_array_says_whether_its_elements_were_walked(
     element: int, count: int, body: bytes, walked: bool
 ) -> None:
     """A string or a nested array is met one by one; elements of a fixed
-    size are passed in one step, on the count the head states."""
+    size, of every such type, are passed in one step, on the count the
+    head states."""
     found = _array_field(_read(gguf_file(0, 1, array(element, count, body))), "k")
     assert (found.length, found.complete, found.walked) == (count, True, walked)
 

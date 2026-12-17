@@ -26,7 +26,13 @@ from pitloom.extract.ai_model import REGISTRY, crfsuite, read_ai_model
 from pitloom.extract.ai_model.formats import Limits
 from pitloom.extract.ai_model.formats.crfsuite import CrfsuiteModel, read_crfsuite
 from pitloom.extract.ai_model.limits import MAX_MODEL_ENTRIES
-from tests.extract.ai_model.entry_text import from_stated, implied, stated, stem_name
+from tests.extract.ai_model.entry_text import (
+    from_stated,
+    implied,
+    stated,
+    stated_count,
+    stem_name,
+)
 from tests.warning_helpers import logged_warnings
 
 _FIXTURES = Path(__file__).parents[2] / "fixtures" / "aimodels" / "crfsuite"
@@ -122,7 +128,7 @@ def test_provenance_cites_where_each_value_came_from(
         # the header's own num_features is always 0
         "property.num_features": stated(name, "FEAT/num"),
         "property.num_labels": stated(name, "header/num_labels[bytes 20-23]"),
-        "parameter_count": from_stated(name, "FEAT.num", "element-count"),
+        "parameter_count": stated_count(name, "FEAT.num"),
     }
 
 

@@ -110,7 +110,13 @@ def _w1(label: str) -> tuple[cm.Claim, LegacyForm, str]:
 def _w2(label: str) -> tuple[cm.Claim, LegacyForm, str]:
     """W2: ``crfsuite.read_crfsuite``."""
     location = _content(label, "FEAT.num")
-    found = _from_stated("parameter_count", location, cm.TECHNIQUE_ELEMENT_COUNT)
+    found = cm.Claim(
+        field="parameter_count",
+        source=location,
+        asserter=cm.ORIGINATOR,
+        technique=cm.TECHNIQUE_STATED_COUNT,
+        basis=cm.DECLARED,
+    )
     expected = _field_method(label, "FEAT.num", "one_weight_per_feature")
     return found, LegacyForm(method="one_weight_per_feature"), expected
 
@@ -134,7 +140,7 @@ def _w3_bounded(label: str) -> tuple[cm.Claim, LegacyForm, str]:
         field="properties.x.length",
         source=_content(label, key),
         asserter=cm.ORIGINATOR,
-        technique=cm.TECHNIQUE_STATED_LENGTH,
+        technique=cm.TECHNIQUE_STATED_COUNT,
         basis=cm.DECLARED,
     )
     base = _field_method(label, key, "array_length")
@@ -323,25 +329,24 @@ def test_no_field_drops_the_location(location: str | None) -> None:
 
 
 @pytest.mark.parametrize(
-    ("declared", "walked"),
+    ("cut", "walked"),
     [(False, True), (False, False), (True, False)],
-    ids=["walked", "one-block", "declared"],
+    ids=["walked", "one-block", "cut"],
 )
 @pytest.mark.parametrize("key", ["", " ", "a"], ids=["empty", "blank", "plain"])
 def test_an_array_key_of_any_text_is_its_field(
-    key: str, declared: bool, walked: bool
+    key: str, cut: bool, walked: bool
 ) -> None:
     """W3 through its claim builder: a key of length 0 (the GGUF header
     reader accepts one) keeps its ``Field`` segment, as
-    ``gguf._categorize_gguf_fields`` wrote it; an array passed as one
-    block has the old word too."""
+    ``gguf._categorize_gguf_fields`` wrote it; the count an array's head
+    states has the old word too, with the old ``Evidence`` when the read
+    stopped inside the array (*cut*) and without."""
     source = content_source("m.gguf", key)
-    found = array_length_claim(
-        f"{key}.length", source, declared=declared, walked=walked
-    )
-    form = LegacyForm(method="array_length", evidence="declared" if declared else None)
+    found = array_length_claim(f"{key}.length", source, walked=walked)
+    form = LegacyForm(method="array_length", evidence="declared" if cut else None)
     expected = _field_method("m.gguf", key, "array_length")
-    if declared:
+    if cut:
         expected = f"{expected} | {evidence_segment('declared')}"
     assert legacy_claim_entry(found, form) == expected
 

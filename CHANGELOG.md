@@ -114,8 +114,8 @@ and this project adheres to
   NFC: ids for a name stored decomposed change once ([#744])
 - Message code `[lock-entry-unusable]` is renamed `[lock-entry-unsupported]`
   (a lock entry Pitloom does not support), with no alias ([#751])
-- A value derived from what a model file states (parameter count, a header's
-  count, a stored code's word) has `Basis: declared`, not `measured` ([#756])
+- A model value computed from what the file states (parameter count, a code's
+  word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
 
 ### Fixed
 

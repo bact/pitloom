@@ -34,7 +34,7 @@ the table.
 | a member file of a directory-format model (`x.mlmodelc/metadata.json`) | **(d1)** `Kind: artifact-content`, `Source` the directory, `Location` `metadata.json#/...`; no companion |
 | tokenizer `entry_count` | `derived` / `element-count` (existing), `sbom-tool` / `measured` |
 | tokenizer `special_entry_count` | **(d2)** `derived` / `element-count`, `Location` the list counted, the selection (which entries count as special) in `Note` |
-| GGUF `array_length` | **(c1)** counted to the array's end, each element met (strings, nested arrays): `derived` / `element-count`, `measured`; read to its end with fixed-size elements passed as one block: `derived` / `element-count`, `declared` (the count the array's head states); a length the header states, the array not read to its end: `originator`, `Technique: stated-length`, `declared` (`array_length_claim(declared=, walked=)`) |
+| GGUF `array_length` | **(c1)** counted to the array's end, each element met (strings, nested arrays): `derived` / `element-count`, `measured`; any other length is the count the array's head states, taken as it is (fixed-size elements passed as one block, or the array not read to its end): `originator`, `Technique: stated-count`, `declared`, no method (`array_length_claim(walked=)`; ruled 2026-12-17, the technique named `stated-length` until then) |
 | TF Lite and Core ML parameter counts | **(d3)** `derived` / `tensor-element-sum`, `declared`: a count summed from shapes the file states rests on those statements, the tensors not being read; so for TF Lite, and for a Core ML ML Program whose `weight.bin` is never opened. `Location` names the tables summed |
 | a sidecar-declared count beside one summed from the model file's table | **(d4)** not a second claim: both are `declared`, so source order decides (the model file's own table before a sidecar), and the difference is a conflict by `source-order` |
 | Core ML ML Program with compressed weights | **(c2)** no count; a `partial` outcome, reason `weights-undecoded` (R2b) |
@@ -62,7 +62,8 @@ Corrected on 2026-12-15, by a reading of `main`:
 
 - **(c1)** `main` has two cases (`extract/ai_model/_content_claims.py`,
   `array_length_claim`): a count Pitloom made by reaching the array's
-  end, and a length the header states (`stated-length`, class `read`,
+  end, and a length the header states (`stated-length` then,
+  `stated-count` since 2026-12-17; class `read`,
   the originator's, `declared`). The second is no measurement.
 - **(c2)** A type that stores no weights has nothing unread, so by
   `main`'s rule (absent source data is silent; wiring step 3: a fact

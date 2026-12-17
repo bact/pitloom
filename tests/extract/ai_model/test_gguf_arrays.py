@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import struct
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -26,9 +27,10 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.extract.ai_model import gguf as gguf_reader
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.extract.ai_model.limits import MAX_MODEL_ENTRIES, cap_and_warn
-from tests.extract.ai_model.entry_text import stated
+from tests.extract.ai_model.entry_text import made, stated, stated_count
 from tests.extract.ai_model.gguf_builders import (
     ARRAY,
+    BOOL,
     INT32,
     STRING,
     UINT8,
@@ -54,16 +56,24 @@ def _read(tmp_path: Path, n_kv: int, body: bytes) -> AiModelMetadata:
     return read_gguf(path)
 
 
-def _provenance(key: str, element: str, source: str = "m.gguf") -> str:
-    """The claim of the length of the array *key* of *element* type: its
-    elements each met by the read (a string, a nested array), else passed
-    as one block on the count the array's head states."""
-    basis = "measured" if element in ("STRING", "ARRAY") else "declared"
-    return (
-        f"Source: {source} | Kind: artifact-content | Location: {key} | "
-        "Asserter: sbom-tool | Method: derived | Technique: element-count | "
-        f"Basis: {basis}"
-    )
+def _counted(key: str, source: str = "m.gguf") -> str:
+    """The claim of the length of the array *key* that Pitloom counted."""
+    return made(source, key, "element-count")
+
+
+def _taken(key: str, source: str = "m.gguf") -> str:
+    """The claim of the length of the array *key* as its head states it."""
+    return stated_count(source, key)
+
+
+#: The arrays of each fixture whose elements the read meets one by one
+#: (strings); every other array of the fixtures has fixed-size elements.
+_STRING_ARRAYS = {
+    "ggml-vocab-bert-bge.gguf": {"tokenizer.ggml.tokens"},
+    "ggml-vocab-phi-3.gguf": {"tokenizer.ggml.tokens"},
+    "mmproj-tinygemma3.gguf": {"general.tags"},
+    "stories260K.gguf": {"tokenizer.ggml.tokens"},
+}
 
 
 @pytest.mark.parametrize("fixture", _FIXTURES, ids=lambda p: p.name)
@@ -76,17 +86,16 @@ def test_every_array_of_a_real_file_is_its_length(fixture: Path) -> None:
         for key, f in gguf.GGUFReader(str(fixture)).fields.items()
         if f.types[0] == gguf.GGUFValueType.ARRAY
     }
-    assert arrays  # non-vacuous: every fixture has a vocabulary or tags
-    assert {element for _, element in arrays.values()} & {"STRING"}
+    counted = _STRING_ARRAYS[fixture.name]
+    assert counted < set(arrays)  # non-vacuous: arrays of both readings
     meta = read_gguf(fixture)
     for key, (length, element) in arrays.items():
         assert key not in meta.properties
         assert key not in meta.hyperparameters
         assert meta.properties[f"{key}.length"] == str(length)
         assert meta.raw_metadata[key] == {"length": str(length), "type": element}
-        assert meta.provenance[f"property.{key}.length"] == _provenance(
-            key, element, fixture.name
-        )
+        claim = _counted if key in counted else _taken
+        assert meta.provenance[f"property.{key}.length"] == claim(key, fixture.name)
 
 
 def test_the_stories_vocabulary_is_512_tokens_not_its_last_token() -> None:
@@ -103,15 +112,16 @@ _NESTED = struct.pack("<IQ", ARRAY, 2) + b"".join(
 
 
 @pytest.mark.parametrize(
-    ("key", "body", "raw"),
+    ("key", "body", "raw", "claim"),
     [
-        ("e", array(STRING, 0, key=b"e"), {"length": "0", "type": "STRING"}),
-        ("u", array(99, 0, key=b"u"), {"length": "0"}),  # not a GGUF type
-        ("n", kv(b"n", ARRAY, _NESTED), {"length": "2", "type": "ARRAY"}),
+        ("e", array(STRING, 0, key=b"e"), {"length": "0", "type": "STRING"}, _counted),
+        ("u", array(99, 0, key=b"u"), {"length": "0"}, _taken),  # not a GGUF type
+        ("n", kv(b"n", ARRAY, _NESTED), {"length": "2", "type": "ARRAY"}, _counted),
         (
             "s",
             array(STRING, 2, string("a") + string("bc"), key=b"s"),
             {"length": "2", "type": "STRING"},
+            _counted,
         ),
         (
             "llama.attention.head_count",
@@ -119,30 +129,50 @@ _NESTED = struct.pack("<IQ", ARRAY, 2) + b"".join(
                 INT32, 3, struct.pack("<3i", 4, 4, 8), key=b"llama.attention.head_count"
             ),
             {"length": "3", "type": "INT32"},
+            _taken,
+        ),
+        (
+            "b",
+            array(BOOL, 2, b"\1\0", key=b"b"),
+            {"length": "2", "type": "BOOL"},
+            _taken,
         ),
         (
             "general.name",
             array(STRING, 1, string("x"), key=b"general.name"),
             {"length": "1", "type": "STRING"},
+            _counted,
         ),
     ],
-    ids=["empty", "unknown-type", "nested", "strings", "hyperparameter-suffix", "name"],
+    ids=[
+        "empty",
+        "unknown-type",
+        "nested",
+        "strings",
+        "hyperparameter-suffix",
+        "booleans",
+        "name",
+    ],
 )
 def test_an_array_of_any_shape_is_its_top_level_length(
-    key: str, body: bytes, raw: dict[str, Any], tmp_path: Path
+    key: str,
+    body: bytes,
+    raw: dict[str, Any],
+    claim: Callable[[str], str],
+    tmp_path: Path,
 ) -> None:
     """An empty array is a length of 0, not absent, with the element type
     its header declares; a nested one counts its rows, not its leaves; a
     per-layer hyperparameter is a property; an array is never a name. The
-    length is ``measured`` for strings and nested arrays only."""
+    length is Pitloom's count for strings and nested arrays only; any
+    other is the count the array's head states."""
     meta = _read(tmp_path, 1, body)
     assert meta.properties[f"{key}.length"] == raw["length"]
     assert meta.raw_metadata[key] == raw
     assert key not in meta.properties
     assert not meta.hyperparameters
     assert meta.name is None
-    element = raw.get("type", "")
-    assert meta.provenance[f"property.{key}.length"] == _provenance(key, element)
+    assert meta.provenance[f"property.{key}.length"] == claim(key)
 
 
 def test_an_array_length_is_never_a_hyperparameter(
@@ -183,7 +213,7 @@ def test_hostile_array_key_text_is_escaped(
         key + b".length", UINT32, struct.pack("<I", 7)
     )
     meta = _read(tmp_path, 3, body + array(UINT8, 1, b"\0", key=b"b|c"))
-    assert meta.provenance["property.b|c.length"] == _provenance("b\\u007cc", "UINT8")
+    assert meta.provenance["property.b|c.length"] == _taken("b\\u007cc")
     (message,) = logged_warnings(caplog)
     assert "\x1b" not in message
     assert "\\x1b" in message
@@ -265,8 +295,8 @@ def test_loom_model_and_a_project_scan_record_the_same_lengths(tmp_path: Path) -
         assert "[226, 128, 138]" not in sbom
     assert _model_view(scanned) == _model_view(single)
     comment, statement = _model_view(single)
-    assert _provenance("tokenizer.ggml.tokens", "STRING", fixture.name) in comment
-    assert _provenance("tokenizer.ggml.scores", "FLOAT32", fixture.name) in comment
+    assert _counted("tokenizer.ggml.tokens", fixture.name) in comment
+    assert _taken("tokenizer.ggml.scores", fixture.name) in comment
     assert statement["metadata"]["tokenizer.ggml.tokens"] == {
         "length": "512",
         "type": "STRING",

@@ -40,12 +40,46 @@ def test_the_weakest_input_gives_the_basis(inputs: tuple[str, ...], basis: str) 
         ("Declared",),
         (None, "measured"),  # a claim with no basis: not ordered with a str
         ("declared", 1),
+        None,
+        "measured",  # a bare word is no collection of inputs
+        b"measured",
+        7,
+        (["measured"],),  # nested, and unhashable
+        ("declared", {"measured": 1}),
+        (float("nan"), "measured"),
+        iter(()),
     ],
-    ids=["none", "detected", "inferred", "not-measured", "case", "no-basis", "int"],
+    ids=[
+        "none",
+        "detected",
+        "inferred",
+        "not-measured",
+        "case",
+        "no-basis",
+        "int",
+        "not-given",
+        "bare-word",
+        "bytes",
+        "not-iterable",
+        "nested",
+        "unhashable",
+        "nan",
+        "empty-iterator",
+    ],
 )
-def test_no_input_or_an_unruled_one_is_refused(inputs: tuple[object, ...]) -> None:
+def test_no_input_or_an_unruled_one_is_refused(inputs: object) -> None:
+    """Whatever is given, the refusal is an ``InternalError`` (never a
+    ``TypeError`` of the helper's own work)."""
     with pytest.raises(InternalError, match="rests on no such inputs"):
         derived_basis(inputs)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("given", [None, "measured", b"measured", 7])
+def test_a_value_that_is_no_collection_of_inputs_is_named_whole(given: object) -> None:
+    """A bare word is not read letter by letter."""
+    with pytest.raises(InternalError) as raised:
+        derived_basis(given)  # type: ignore[arg-type]
+    assert str(raised.value).endswith(f"no such inputs: {given!r}")
 
 
 @pytest.mark.parametrize("basis", DERIVED_BASES)

@@ -187,8 +187,9 @@ it labels that too.
   of one blob count each; lifted
   constants, in their own config, are not counted. A symbolic size gives
   none, with the malformed-dimension `WARNING:` below.
-- CRFsuite takes its feature count (`Technique: element-count | Basis:
-  declared`, at `FEAT.num`, which states it): each feature
+- CRFsuite takes its feature count (`Asserter: originator | Technique:
+  stated-count | Basis: declared`, at `FEAT.num`, which states it;
+  Pitloom counts nothing): each feature
   stores one weight, and CRFsuite keeps only the features whose weight is
   not zero.
 - A Safetensors file that is one shard of a model gives that file's count,

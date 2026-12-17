@@ -76,7 +76,9 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   length as declared` for an array of an empty key): the fields before it
   are recorded, no parameter count, and the artifact-metadata annotation
   is `truncated` when pairs are left unread. An array cut there
-  keeps its length as declared (`Technique: stated-length | Basis: declared`).
+  keeps its length as declared (`Asserter: originator | Technique:
+  stated-count | Basis: declared`, as the length of every array of
+  numbers or booleans: the count the array states, no element counted).
 - Keras v3 (`.keras`) gives the class (`ai_typeOfModel`), name,
   scalar config entries (`ai_hyperparameter`), input shape, the Keras version
   (provenance only) and, as properties in the artifact-metadata annotation,
@@ -146,7 +148,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   sizes its weights config states), or the Hub's own sum
   (`safetensors.total`, else `gguf.total`; its provenance says `Asserter:
   other-party | Basis: detected`); for CRFsuite, its
-  feature count (`Technique: element-count | Basis: declared`). It counts
+  feature count (`Asserter: originator | Technique: stated-count |
+  Basis: declared`: the count the file states, taken as it is). It counts
   all stored tensors, so buffers (attention masks, shape constants) and tied
   weights stored twice are in it (PT2 stores and counts a tied weight once),
   and packed or quantised weights (GPTQ, AWQ,

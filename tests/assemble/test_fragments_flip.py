@@ -46,12 +46,12 @@ _CLAIM = {
     "technique": "tensor-element-sum",
 }
 #: The old ``Method`` word of each content-fact technique the GGUF reader
-#: writes (``array_length`` for an array's length, both bases); a value it
+#: writes (``array_length`` for an array's length, counted or stated); a value it
 #: reads had a ``Field`` and no ``Method``.
 _OLD_WORDS = {
     "tensor-element-sum": "tensor_element_sum",
     "element-count": "array_length",
-    "stated-length": "array_length",
+    "stated-count": "array_length",
 }
 
 

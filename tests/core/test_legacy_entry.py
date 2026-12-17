@@ -107,7 +107,7 @@ def _w3_bounded(label: str) -> cm.Claim:
         field="properties.x.length",
         source=_content(label, "tokenizer." + label),
         asserter=cm.ORIGINATOR,
-        technique=cm.TECHNIQUE_STATED_LENGTH,
+        technique=cm.TECHNIQUE_STATED_COUNT,
         basis=cm.DECLARED,
     )
 
@@ -235,7 +235,7 @@ _EXPECTED = {
     "w3": f"{_SRC} | Location: tokenizer.model.gguf | {_TOOL} | "
     "Technique: element-count | Basis: measured",
     "w3-bound": f"{_SRC} | Location: tokenizer.model.gguf | Asserter: originator | "
-    "Technique: stated-length | Basis: declared",
+    "Technique: stated-count | Basis: declared",
     "w4": f"{_SRC} | {_TOOL} | Technique: element-count | Basis: measured",
     "w5": "Source: Hugging Face Hub | Kind: registry | "
     "Location: model_info model.gguf | Asserter: other-party | Basis: detected",
@@ -397,29 +397,74 @@ def test_relabel_entry_leaves_another_or_unreadable_claim_string(
 
 
 @pytest.mark.parametrize(
-    ("method", "technique", "also_measured"),
+    ("method", "technique"),
     [
-        ("tensor_element_sum", cm.TECHNIQUE_TENSOR_ELEMENT_SUM, False),
-        ("one_weight_per_feature", cm.TECHNIQUE_ELEMENT_COUNT, False),
-        ("semver_bit_packed", cm.TECHNIQUE_PACKED_VERSION, False),
-        ("crfsuite_model_type", cm.TECHNIQUE_CODE_LOOKUP, False),
-        ("array_length", cm.TECHNIQUE_ELEMENT_COUNT, True),
+        ("tensor_element_sum", cm.TECHNIQUE_TENSOR_ELEMENT_SUM),
+        ("semver_bit_packed", cm.TECHNIQUE_PACKED_VERSION),
+        ("crfsuite_model_type", cm.TECHNIQUE_CODE_LOOKUP),
     ],
-    ids=["sum", "features", "version", "code", "array"],
+    ids=["sum", "version", "code"],
 )
 def test_an_old_entry_is_the_fact_of_a_claim_resting_on_a_statement(
-    method: str, technique: str, also_measured: bool
+    method: str, technique: str
 ) -> None:
     """An entry of the old form with *method* and the claim of a value
-    worked out from what the file states (``declared``) are one fact, so a
+    computed from what the file states (``declared``) are one fact, so a
     merge keeps the claim alone; the same claim as ``measured`` is another
-    fact, but for an array's length, which has both."""
+    fact."""
     read = _measured("f", _content("m", "at"), technique)
     stated = _from_stated("f", _content("m", "at"), technique)
     entry = {"source": "m", "method": method}
     assert not cm.claim_problems(stated)
     assert states_same_fact(entry, stated)
-    assert states_same_fact(entry, read) is also_measured
+    assert not states_same_fact(entry, read)
     assert not states_same_fact({**entry, "source": "n"}, stated)
     other = dataclasses.replace(stated, technique=cm.TECHNIQUE_CONTENT_HASH)
     assert not states_same_fact(entry, other)
+
+
+def _taken(technique: str = cm.TECHNIQUE_STATED_COUNT) -> cm.Claim:
+    """A count the file states, taken as it is: the originator's."""
+    return cm.Claim(
+        field="f",
+        source=_content("m", "at"),
+        asserter=cm.ORIGINATOR,
+        technique=technique,
+        basis=cm.DECLARED,
+    )
+
+
+#: Old entries of a count, as release 0.25.2 wrote them: (the entry's
+#: words, whether it is the fact of the stated count, of a count Pitloom
+#: made by walking the things).
+_OLD_COUNTS = [
+    ({"method": "one_weight_per_feature"}, True, False),
+    ({"method": "array_length"}, True, True),
+    ({"method": "array_length", "evidence": "declared"}, True, False),
+    ({"method": "member_count"}, False, True),
+]
+
+
+@pytest.mark.parametrize(
+    ("words", "is_stated", "is_counted"),
+    _OLD_COUNTS,
+    ids=["features", "array", "array-cut", "members"],
+)
+def test_an_old_entry_of_a_count_is_the_fact_of_the_claim_of_its_reading(
+    words: dict[str, str], is_stated: bool, is_counted: bool
+) -> None:
+    """A count a header states is the originator's ``stated-count`` and a
+    count Pitloom made is its ``element-count``, ``measured``. An old
+    array length without ``Evidence`` was written for both; a feature
+    count is never Pitloom's derivation, whatever the basis."""
+    entry = {"source": "m", **words}
+    stated = _taken()
+    counted = _measured("f", _content("m", "at"), cm.TECHNIQUE_ELEMENT_COUNT)
+    assert not cm.claim_problems(stated)
+    assert states_same_fact(entry, stated) is is_stated
+    assert states_same_fact(entry, counted) is is_counted
+    # A derivation resting on a statement is the shape of no count.
+    derived = dataclasses.replace(counted, basis=cm.DECLARED)
+    assert not states_same_fact(entry, derived)
+    assert not states_same_fact(entry, _taken(cm.TECHNIQUE_POINTER_OID))
+    assert not states_same_fact({**entry, "source": "n"}, stated)

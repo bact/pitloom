@@ -102,9 +102,9 @@ _LOOM, _PLAIN = "loom-plain/default", "m/x"
 _SIZE = "dataset_datasetSize"
 _CLAIM_CASES = [
     (_PLAIN, _PC, "count", "technique=tensor-element-sum", "W1:tensor-element-sum"),
-    (_PLAIN, _PC, "count", "technique=element-count", "W2:element-count"),
+    (_PLAIN, _PC, "count", "technique=stated-count", "W2:stated-count"),
     (_PLAIN, _LEN, "count", "technique=element-count basis=measured", "W3:measured"),
-    (_PLAIN, _LEN, "count", "technique=stated-length", "W3:stated-length"),
+    (_PLAIN, _LEN, "count", "technique=stated-count", "W3:stated-count"),
     (_PLAIN, _ARCH, "count", "technique=element-count", "W4:element-count"),
     (_PLAIN, _PC, "count", "source=Hugging~Face~Hub basis=detected", "W5:detected"),
     (_PLAIN, _SHA, "digest", "technique=pointer-oid", "W6:pointer-oid"),

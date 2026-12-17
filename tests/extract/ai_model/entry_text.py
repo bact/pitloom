@@ -41,11 +41,19 @@ def made(label: str, location: str | None, technique: str, more: str = "") -> st
 def from_stated(label: str, location: str | None, technique: str) -> str:
     """The entry of a value Pitloom worked out from what the file *label*
     states at *location*, by *technique* (``tensor-element-sum``,
-    ``code-lookup``, ``packed-version``, an ``element-count`` a header
-    gives): ``sbom-tool``, ``derived``, ``declared``."""
+    ``code-lookup``, ``packed-version``): ``sbom-tool``, ``derived``,
+    ``declared``."""
     return (
         f"{_source(label, location)} | Asserter: sbom-tool | Method: derived"
         f" | Technique: {technique} | Basis: declared"
+    )
+
+
+def stated_count(label: str, location: str | None) -> str:
+    """The entry of a count the file *label* states at *location*, taken
+    as it is: ``originator``, ``stated-count``, ``declared``."""
+    return stated(label, location).replace(
+        " | Basis: ", " | Technique: stated-count | Basis: "
     )
 
 

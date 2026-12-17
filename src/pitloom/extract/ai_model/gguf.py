@@ -257,10 +257,11 @@ def _categorize_gguf_fields(
 
     A derived key (an array's length, see
     :func:`~pitloom.extract.ai_model._gguf_fields.read_fields`) is always a
-    property, recorded at the array's own key: as counted (``measured``)
-    when the read met every element, else as resting on the count the
-    array's head states (``declared``: elements of a fixed size, passed as
-    one block, or a read that did not reach the array's end).
+    property, recorded at the array's own key: as counted by Pitloom
+    (``measured``) when the read met every element, else as the count the
+    array's head states (the file's statement, ``declared``: elements of
+    a fixed size, passed as one block, or a read that did not reach the
+    array's end).
     """
     fields, derived = loaded.fields, loaded.derived
     hyperparameters: dict[str, Any] = {}
@@ -284,7 +285,6 @@ def _categorize_gguf_fields(
         claim = array_length_claim(
             length_key,
             content_source(label, array_key),
-            declared=length_key in loaded.declared,
             walked=length_key in loaded.walked,
         )
         record_claim(provenance, claim)
@@ -300,7 +300,6 @@ class _Loaded(NamedTuple):
     fields: dict[str, Any]
     raw_metadata: dict[str, Any]
     derived: dict[str, str]
-    declared: frozenset[str]
     walked: frozenset[str]
     shapes: list[list[int]] | None
     unread: int
@@ -370,7 +369,6 @@ def _load_fields(model_path: Path) -> _Loaded:
         read.fields,
         read.raw_metadata,
         read.derived,
-        read.declared,
         read.walked,
         shapes,
         header.kv_count - len(header.fields),

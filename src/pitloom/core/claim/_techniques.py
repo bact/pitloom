@@ -9,7 +9,7 @@ A technique names the operation Pitloom did to get a value, and belongs
 to one method class (``method.md``, "Techniques"). The registry is open:
 a new technique is a new entry here. It holds the registered techniques
 of the design page (``pointer-oid``, a pointer file's digest, and
-``stated-length``, an array length a header states;
+``stated-count``, a count a header states;
 ``format-signature``, for the model readers),
 the provisional ``license-name`` (a licence named in prose), the four
 provisional techniques of model provenance and the four ``stand-in-``
@@ -75,7 +75,7 @@ __all__ = [
     "TECHNIQUE_MODULE_DOCSTRING",
     "TECHNIQUE_PACKED_VERSION",
     "TECHNIQUE_POINTER_OID",
-    "TECHNIQUE_STATED_LENGTH",
+    "TECHNIQUE_STATED_COUNT",
     "TECHNIQUE_TAG_PREFIX",
     "TECHNIQUE_TEMPLATE_COMPOSITION",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
@@ -105,9 +105,9 @@ TECHNIQUE_URL_PATH: Final = "url-path"
 #: The ``read`` technique of the digest a pointer file (a Git LFS
 #: pointer) states for the content it stands for.
 TECHNIQUE_POINTER_OID: Final = "pointer-oid"
-#: The ``read`` technique of an array length as a header states it, the
-#: array not read to its end.
-TECHNIQUE_STATED_LENGTH: Final = "stated-length"
+#: The ``read`` technique of a count as a header states it (an array's
+#: length, a number of records), taken as it is.
+TECHNIQUE_STATED_COUNT: Final = "stated-count"
 #: The ``read`` technique of the content of a file a ``file:`` directive
 #: names.
 TECHNIQUE_FILE_DIRECTIVE: Final = "file-directive"
@@ -188,9 +188,11 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "lfs_pointer",
     ),
     _t(
-        TECHNIQUE_STATED_LENGTH,
+        TECHNIQUE_STATED_COUNT,
         READ,
-        "an array length as the header states it, the array not read to its end",
+        "a count as a header states it (an array's length, a number of "
+        "records), taken as it is: Pitloom did not count the things",
+        "one_weight_per_feature",
     ),
     _t(
         TECHNIQUE_MODULE_ATTRIBUTE,
@@ -276,11 +278,10 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
     _t(
         TECHNIQUE_ELEMENT_COUNT,
         DERIVED,
-        "count of array elements, archive members, layers or labels, as the "
-        "part that holds them gives it",
+        "count of array elements, archive members, layers or labels, each "
+        "met by Pitloom's read of the part that holds them",
         "array_length",
         "member_count",
-        "one_weight_per_feature",
     ),
     _t(
         TECHNIQUE_PACKED_VERSION,

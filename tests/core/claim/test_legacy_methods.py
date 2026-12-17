@@ -47,7 +47,6 @@ _ROOT = Path(__file__).parents[3]
 _HEADING = "## What the `method`"
 _ROW = re.compile(r"^\| `([a-z_-]+)`", re.M)
 _MAPPED = {row.legacy for row in LEGACY_METHODS}
-_ONE_BLOCK = "whole array, passed as one block"
 #: The files with a ``Method`` value the scan cannot read: the same list
 #: as ``tests/test_provenance_method_rows.py``; a new file needs a look.
 _UNSEEN = {
@@ -181,7 +180,7 @@ def test_values_that_are_no_method(legacy: str, lands_on: str) -> None:
                 "any other text",
             },
         ),
-        ("array_length", {"whole array", _ONE_BLOCK, "header budget"}),
+        ("array_length", {"whole array", "stated by the head"}),
     ],
     ids=["tensor", "dataset", "licence", "array"],
 )
@@ -192,15 +191,15 @@ def test_a_value_read_two_ways_has_a_row_for_each(
     rows = legacy_lookup("method", legacy)
     assert {row.variant for row in rows} == variants
     triples = {(row.asserter, row.basis, row.method_class) for row in rows}
-    assert len(triples) == (3 if legacy == "array_length" else 2)
+    assert len(triples) == 2
 
 
 def test_an_array_length_the_header_states_is_the_originators() -> None:
-    """The whole array counted is Pitloom's ``element-count``, ``measured``
-    when its elements were each met and ``declared`` when they were passed
-    as one block; a read that stopped inside the array (``Evidence:
-    declared``) keeps the length the file's header states: the
-    originator's, read."""
+    """An array whose elements were each met is Pitloom's ``element-count``,
+    ``measured``; any other length (elements passed as one block, or a
+    read that stopped inside the array, ``Evidence: declared``) is the
+    count the array's head states: the originator's, read. No row makes
+    such a count Pitloom's derivation."""
     rows = {row.variant: row for row in legacy_lookup("method", "array_length")}
     facets = {
         variant: (row.asserter, row.basis, row.method_class, row.technique)
@@ -208,9 +207,12 @@ def test_an_array_length_the_header_states_is_the_originators() -> None:
     }
     assert facets == {
         "whole array": ("sbom-tool", "measured", "derived", "element-count"),
-        _ONE_BLOCK: ("sbom-tool", "declared", "derived", "element-count"),
-        "header budget": ("originator", "declared", "read", "stated-length"),
+        "stated by the head": ("originator", "declared", "read", "stated-count"),
     }
+    features = legacy_lookup("method", "one_weight_per_feature")
+    assert [
+        (row.asserter, row.basis, row.method_class, row.technique) for row in features
+    ] == [facets["stated by the head"]]
     assert {row.source_kind for row in rows.values()} == {"artifact-content"}
 
 
