@@ -26,9 +26,17 @@ to :attr:`~pitloom.core.ai_metadata.AiModelMetadata.weight_matches` (a
 relationship of its own) with a conflict record of ``base_model``, the
 card's value first; one that cannot be told from it is added with neither.
 
+A claim's ``Note`` holds the scores of its own technique only
+(:data:`TECHNIQUE_SCORES`): the weight scores on the weight comparison,
+the metadata-fingerprint score on the architecture comparison; a
+``compare`` claim, of no technique, holds them all.
+
 Runs that gave no claim leave one source outcome: ``failed``, reason
 ``tool-incompatible``, when a run gave no report; else ``inconclusive``,
-reason ``no-match``. Its ``Note`` names the runs in fixed words.
+reason ``no-match``, unless a confirmed match was left unrecorded (one
+named by no Hub id, or by the model's own name: each said by its line):
+the runs did match, so nothing says they did not. Its ``Note`` names the
+runs in fixed words.
 
 See also: :mod:`pitloom.core.kit_report` (what a run reported),
 :mod:`pitloom.enrich.provenance_kit._runner` (the runs) and
@@ -58,6 +66,7 @@ from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.installed_tool import versioned_tool
 from pitloom.core.kit_report import (
     KIT_TOOL,
+    SCORE_KEYS,
     KitCandidate,
     KitReport,
     reference_verdict,
@@ -67,6 +76,7 @@ from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.enrich.provenance_kit._runner import KitRunner, RunResult
 from pitloom.extract._format_only import source_outcome
 from pitloom.messages.provenance_kit import (
+    say_own_name,
     say_unconfirmed,
     warn_config_conflict,
     warn_not_matched,
@@ -78,6 +88,7 @@ from pitloom.messages.provenance_kit import (
 __all__ = [
     "BASE_FIELD",
     "MATCH_FIELD",
+    "TECHNIQUE_SCORES",
     "UNSUPPORTED_NOTE",
     "ProvenanceKitEnricher",
 ]
@@ -91,6 +102,14 @@ MATCH_FIELD: Final = "base_model_match"
 BASE_FIELD: Final = "base_model"
 #: What a claim's ``Note`` says of a kit outside the supported versions.
 UNSUPPORTED_NOTE: Final = "kit version not a supported one"
+#: The scores a claim of each technique states, of
+#: :data:`~pitloom.core.kit_report.SCORE_KEYS`: the kit's decision score and
+#: its weight-identity score for the weights, its metadata-fingerprint
+#: (MFI) score for the stated configuration.
+TECHNIQUE_SCORES: Final = {
+    TECHNIQUE_WEIGHT_COMPARISON: ("pipeline_score", "identity_score"),
+    TECHNIQUE_ARCHITECTURE_COMPARISON: ("mfi_score",),
+}
 #: The role of an enrichment field the kit adds.
 _ROLE: Final = "detected"
 
@@ -111,15 +130,21 @@ class _Found:
     differing: cm.Claim | None = None
     #: How many candidates the weights do not confirm.
     unconfirmed: int = 0
+    #: Whether a confirmed match was left unrecorded (said by its line).
+    unrecorded: bool = False
 
 
-def _note(candidate: KitCandidate, unsupported: bool) -> str | None:
-    """The ``Note`` of *candidate*'s claim: each score the report holds, as
-    it spells the number, then that the kit is of no supported version."""
+def _note(
+    candidate: KitCandidate, technique: str | None, unsupported: bool
+) -> str | None:
+    """The ``Note`` of *candidate*'s claim by *technique* (``None``: a
+    compare's): each score of that technique the report holds, as it spells
+    the number, then that the kit is of no supported version."""
+    keys = SCORE_KEYS if technique is None else TECHNIQUE_SCORES[technique]
     parts = [
         f"{key} {number}"
         for key, number in candidate.scores.items()
-        if number is not None
+        if key in keys and number is not None
     ]
     if unsupported:
         parts.append(UNSUPPORTED_NOTE)
@@ -181,7 +206,7 @@ class ProvenanceKitEnricher:
             basis=cm.DETECTED,
             agrees=agrees,
             value=None if compared and agrees else candidate.model_id.strip(),
-            note=_note(candidate, self._runner.unsupported),
+            note=_note(candidate, technique, self._runner.unsupported),
         )
 
     def _compared(
@@ -204,11 +229,15 @@ class ProvenanceKitEnricher:
         stated = candidate.model_id.strip()
         if not is_hub_repo_id(stated):
             warn_unnamed(log, shown, name)
+            found.unrecorded = True
             return
         key = hub_repo_key(stated)
-        if key in found.named or key == hub_repo_key(name):
-            # Named already, or the model itself: nothing to add.
-            log.debug("provenance kit: a match already named, or the model itself")
+        if key in found.named:
+            return  # the report lists it twice: recorded already
+        if key == hub_repo_key(name):
+            # The model's own name: a relationship would link it to itself.
+            say_own_name(log, shown, name, stated)
+            found.unrecorded = True
             return
         base = (model.base_model or "").strip()
         verdict = reference_verdict(candidate, base) if base else "none"
@@ -271,7 +300,9 @@ class ProvenanceKitEnricher:
                 log, _shown(model), model.resolve_name()[0], found.unconfirmed
             )
         if not found.claims:
-            model.source_outcome.append(_outcome(model, results))
+            outcome = _outcome(model, results, matched=found.unrecorded)
+            if outcome is not None:
+                model.source_outcome.append(outcome)
             return EnrichmentResult(self.name)
         entry = claims_entry(*found.claims)
         model.provenance[MATCH_FIELD] = entry
@@ -334,13 +365,19 @@ def _record_conflict(model: AiModelMetadata, differing: cm.Claim) -> None:
     model.base_model_conflicts = with_conflict(model.base_model_conflicts, conflict)
 
 
-def _outcome(model: AiModelMetadata, results: list[RunResult]) -> cm.SourceOutcome:
+def _outcome(
+    model: AiModelMetadata, results: list[RunResult], *, matched: bool
+) -> cm.SourceOutcome | None:
     """The outcome of the kit's runs for *model* that gave no claim:
     ``failed`` (``tool-incompatible``) when one gave no report, else
     ``inconclusive`` (``no-match``); its note names each run and, for one
-    that failed, why, in fixed words."""
+    that failed, why, in fixed words. ``None`` when no run failed and a
+    confirmed match was left unrecorded (*matched*): no outcome says that
+    truly."""
     info = model.format_info
     failed = any(result.failure is not None for result in results)
+    if matched and not failed:
+        return None
     note = "; ".join(
         f"{KIT_TOOL} {result.kind}"
         + ("" if result.failure is None else f": {result.failure}")

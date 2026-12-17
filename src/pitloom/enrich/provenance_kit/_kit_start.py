@@ -23,19 +23,22 @@ from __future__ import annotations
 
 import contextlib
 import subprocess  # nosec B404
-from collections.abc import Generator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from pathlib import Path
 from typing import Final, NamedTuple
 
 from pitloom.core.bounded_run import start, stop
+from pitloom.core.build_signals import GuardedActivity, TerminationGuard
 from pitloom.core.temp_dirs import KILLED_TREE_PATIENCE_SECONDS, temp_dir
 from pitloom.enrich.provenance_kit._kit_env import kit_environment
 from pitloom.messages import KIT_FRAME
 from pitloom.messages.provenance_kit import kit_not_started
 
 __all__ = [
+    "KIT_ACTIVITY",
     "PROBE_ARGUMENT",
     "RunDirs",
+    "held_run",
     "kit_process",
     "probe_kit",
     "run_dirs",
@@ -104,6 +107,25 @@ def run_dirs() -> Generator[RunDirs, None, None]:
         yield dirs
 
 
+#: A run of the kit, as the line of a termination signal names it.
+KIT_ACTIVITY: Final = GuardedActivity(KIT_FRAME, "the provenance scan")
+
+
+@contextlib.contextmanager
+def held_run() -> Generator[tuple[RunDirs, Callable[[], None]], None, None]:
+    """The directories of one start (:func:`run_dirs`) and the watch of its
+    wait, with a termination signal (SIGTERM, SIGHUP, Ctrl-Break) held
+    while the block runs
+    (:meth:`pitloom.core.build_signals.TerminationGuard.hold`): the watch
+    raises the signal recorded, so the wait that calls it kills the kit's
+    process group; the block's own way out then removes the directories,
+    and Pitloom ends by that signal as the hold is left. Where the guard
+    takes no signal (another thread than the main one, a handler of the
+    host application's, ``nohup``), the block runs as without it."""
+    with TerminationGuard() as guard, guard.hold(KIT_ACTIVITY), run_dirs() as dirs:
+        yield dirs, guard.raise_if_pending
+
+
 def probe_kit(argv: list[str]) -> None:
     """Start *argv* (the kit's executable, then :data:`PROBE_ARGUMENT`) as
     a run is started (:func:`kit_process`: the kit's environment, an empty
@@ -117,7 +139,7 @@ def probe_kit(argv: list[str]) -> None:
         pitloom.messages.CodedRuntimeError: The system would not start it
             (``provenance-scan-unusable/start``).
     """
-    with run_dirs() as dirs:
+    with held_run() as (dirs, _watch):
         env = kit_environment(str(dirs.temp), offline=True)
         with kit_process(argv, env=env, cwd=str(dirs.work), discard_output=True):
             pass

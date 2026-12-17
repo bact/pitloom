@@ -13,17 +13,16 @@ import logging
 import os
 import re
 import shlex
-import signal
 import subprocess  # nosec B404
 import threading
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from shutil import which as _which
-from subprocess import run as _run_command  # nosec B404
 from typing import IO, cast
 
 from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
+from pitloom.core.process_kill import POSIX, kill_tree
 from pitloom.core.url_masking import (
     mask_checkout,
     sanitize_url,
@@ -81,13 +80,6 @@ _READ_CHUNK = 64 * 1024
 
 #: Seconds between looks at how much a running call has written.
 _SIZE_POLL_SECONDS = 0.25
-
-#: Whether a call runs in its own process group, killed as one; elsewhere
-#: (Windows) ``taskkill`` ends the process tree.
-_POSIX = os.name == "posix"
-
-#: Seconds ``taskkill`` may take to end a process tree.
-_TASKKILL_SECONDS = 10.0
 
 #: Settings every call runs with. A redirect is followed by hand (each hop
 #: checked), and git-lfs, which would fetch from an address the repository's
@@ -372,44 +364,6 @@ def _drain(stream: IO[bytes], keep: list[bytes]) -> None:
             kept += len(block)
 
 
-def _taskkill() -> str | None:
-    """The path of Windows' ``taskkill`` (``%SystemRoot%\\System32`` first, so
-    a copy in the current folder is not run), or ``None`` when there is none."""
-    root = os.environ.get("SystemRoot")
-    if root:
-        candidate = os.path.join(root, "System32", "taskkill.exe")
-        if os.path.isfile(candidate):
-            return candidate
-    return _which("taskkill")
-
-
-def _kill(proc: subprocess.Popen[bytes]) -> None:
-    """Kill *proc* and what it started (git-remote-https holds the pipe
-    open): its process group on POSIX, its process tree elsewhere."""
-    if _POSIX:
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            # Already gone: macOS answers EPERM for the group of a process that
-            # has exited and is not yet reaped.
-            pass
-        return
-    # The tree first: once *proc* is gone, taskkill cannot find its children.
-    taskkill = _taskkill()
-    if taskkill is not None:
-        # A non-zero exit means the process is already gone.
-        with contextlib.suppress(OSError, subprocess.SubprocessError):
-            _run_command(  # nosec B603: argv list, no shell
-                [taskkill, "/F", "/T", "/PID", str(proc.pid)],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=False,
-                timeout=_TASKKILL_SECONDS,
-            )
-    proc.kill()
-
-
 def _watch_size(
     proc: subprocess.Popen[bytes], cap: SizeCap, done: threading.Event
 ) -> None:
@@ -418,7 +372,7 @@ def _watch_size(
     while not done.wait(_SIZE_POLL_SECONDS):
         if tree_bytes(cap.path) > cap.limit:
             cap.exceeded = True
-            _kill(proc)
+            kill_tree(proc)
             return
 
 
@@ -451,20 +405,21 @@ def _capture(
     it is killed when it passes it (``cap.exceeded``). *credentials* go to
     its environment, and no ask-pass program when *command* resets the
     credential helpers (one rule for its settings and its environment)."""
-    with subprocess.Popen(  # nosec B603: argv list, no shell
+    # An argv list, run without a shell.
+    with subprocess.Popen(  # nosec B603
         command,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         env=_environment(credentials, reset=RESET_HELPERS in command),
         # Its own process group, so a kill reaches what git started
         # (git-remote-https holds the pipe open).
-        start_new_session=_POSIX,
+        start_new_session=POSIX,
     ) as proc:
         timed_out = threading.Event()
 
         def expire() -> None:
             timed_out.set()
-            _kill(proc)
+            kill_tree(proc)
 
         timer = threading.Timer(seconds, expire)
         err_chunks: list[bytes] = []
@@ -484,11 +439,11 @@ def _capture(
                     size += len(block)
                     if size > MAX_OUTPUT_BYTES:
                         too_large = True
-                        _kill(proc)
+                        kill_tree(proc)
                         break
                     chunks.append(block)
         except BaseException:  # Ctrl-C must not leave git running
-            _kill(proc)
+            kill_tree(proc)
             raise
         finally:
             timer.cancel()

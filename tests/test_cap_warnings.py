@@ -123,6 +123,9 @@ _ALLOWED = {
     "core/model_extract_limit.py:DEFAULT_MAX_MODEL_EXTRACT_BYTES": _DEFAULT,
     "core/_models_wheel_build_kill.py:_GROUP_POLL_MAX_SECONDS": _NOT_INPUT,
     "core/bounded_run.py:_MAX_POLL_SECONDS": _NOT_INPUT,
+    "enrich/provenance_kit/_shape.py:REPORT_DEPTH_MAX": (
+        "over it: the output is no report, said by provenance-report-malformed"
+    ),
     "core/temp_dirs.py:MAX_PATIENCE_SECONDS": _NOT_INPUT,
     "core/_models_wheel_types.py:MAX_BUILD_TIMEOUT_SECONDS": "over it: ERROR",
     "core/provenance_scan_options.py:MAX_SCAN_TIMEOUT_SECONDS": "over it: ERROR",

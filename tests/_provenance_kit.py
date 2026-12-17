@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from tests._author_routes import write_wheel
 
 _WEIGHTS = (
@@ -62,6 +63,26 @@ def bound_copy(name: str, dest: Path, subject: str, *, side: str = "model_b") ->
                 entry["model"] = subject
     dest.write_bytes(json.dumps(data, indent=2).encode("utf-8"))
     return dest
+
+
+def scanned_model(
+    base: str | None = None,
+    *,
+    fmt: AiModelFormat = AiModelFormat.SAFETENSORS,
+    file_name: str = "model.safetensors",
+) -> AiModelMetadata:
+    """The model ``ft`` read from *file_name* of the folder ``ft`` (the one
+    weight file :func:`make_hf_folder` writes, by default), its card
+    declaring *base*."""
+    return AiModelMetadata(
+        name="ft",
+        format_info=AiModelFormatInfo(
+            file_name=file_name,
+            physical_path=f"ft/{file_name}",
+            model_format=fmt,
+        ),
+        base_model=base,
+    )
 
 
 def make_hf_folder(dest: Path, *, base: str | None = None) -> Path:

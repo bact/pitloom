@@ -7,8 +7,10 @@
 report as the kit wrote it, and hostile shapes built here. Output that is
 no report is one ``WARNING:`` and nothing read, never an error.
 
-See also: :mod:`tests.enrich.provenance_kit.test_enricher` (what a report
-read becomes) and ``tests/fixtures/provenance-kit/README.md``.
+See also: :mod:`tests.enrich.provenance_kit.test_report_bounds` (what
+bounds a report: its depth, its numbers, its lists),
+:mod:`tests.enrich.provenance_kit.test_enricher` (what a report read
+becomes) and ``tests/fixtures/provenance-kit/README.md``.
 """
 
 # pylint: disable=missing-function-docstring
@@ -23,7 +25,6 @@ import pytest
 
 from pitloom.core.kit_report import KitReport
 from pitloom.enrich.provenance_kit._report import read_report
-from pitloom.enrich.provenance_kit._shape import REPORT_ENTRIES_MAX
 from pitloom.logging_config import CODE_ATTR
 from tests._provenance_kit import CAPTURES, capture, capture_json
 
@@ -212,7 +213,7 @@ def test_a_byte_order_mark_is_read_past() -> None:
     [
         (b"not json", "output could not be parsed as JSON; "),
         (b'{"model_a": "\xff"}', "output could not be parsed as JSON; "),
-        (b"[" * 100_000, "output could not be parsed as JSON; "),
+        (b"[" * 100_000, "output nests objects and lists deeper than 16 levels"),
         (b"[]", "output holds no JSON object at its top level; nothing read"),
         (b'"x"', "output holds no JSON object at its top level; nothing read"),
         (b"{}", "model_info is missing or of the wrong type; nothing read"),
@@ -279,19 +280,6 @@ def test_a_value_of_the_wrong_type_names_its_key(
     assert f"; {key} is missing or of the wrong type; nothing read" in line
 
 
-def test_a_hostile_matches_list_is_cut(caplog: pytest.LogCaptureFixture) -> None:
-    data = {
-        "model_info": {},
-        "matches": [{"model_id": f"m{i}"} for i in range(REPORT_ENTRIES_MAX + 5)],
-    }
-    report = _read(data)
-    assert report is not None and len(report.candidates) == REPORT_ENTRIES_MAX
-    assert report.candidates[-1].model_id == f"m{REPORT_ENTRIES_MAX - 1}"
-    ((level, code, line),) = _said(caplog)
-    assert (level, code) == ("WARNING", "over-cap")
-    assert f"the first {REPORT_ENTRIES_MAX} of matches kept" in line
-
-
 def test_text_in_ids_stays_text() -> None:
     """Control characters, a newline and ``|`` in an id are kept as stated:
     the enricher refuses a name that is no Hub id, and the writers of the
@@ -326,12 +314,12 @@ def test_a_lone_surrogate_is_written_as_text_numbers_kept(
 
 def test_a_config_entry_s_values_are_kept_as_json_text() -> None:
     """A declared or observed list or object: its numbers as spelt (a huge
-    or non-finite one too), its keys sorted, a ``|`` or a newline escaped
-    by JSON, so one entry stays one line; ``null`` declared is none."""
+    one too), its keys sorted, a ``|`` or a newline escaped by JSON, so one
+    entry stays one line; ``null`` declared is none."""
     raw = (
         b'{"model_info": {"config_inconsistent": [{"field": "f",'
-        b' "declared": {"b": [1, 2.50, 1e999, NaN, null], "a|b\\n": "x"},'
-        b' "observed": [[1, "s"], {"k": null}, true, "t|u", -Infinity]},'
+        b' "declared": {"b": [1, 2.50, 1e999, null], "a|b\\n": "x"},'
+        b' "observed": [[1, "s"], {"k": null}, true, "t|u", -0.0]},'
         b' {"field": "a", "declared": null, "observed": []},'
         b' {"field": "b", "declared": "", "observed": [""]}]},'
         b' "matches": []}'
@@ -339,7 +327,7 @@ def test_a_config_entry_s_values_are_kept_as_json_text() -> None:
     report = read_report(raw, _SHOWN)
     assert report is not None
     first, null, blank = report.config_inconsistent
-    assert first.declared == '{"a|b\\n":"x","b":[1,2.50,1e999,NaN,null]}'
-    assert first.observed == ('[1,"s"]', '{"k":null}', "true", '"t|u"', "-Infinity")
+    assert first.declared == '{"a|b\\n":"x","b":[1,2.50,1e999,null]}'
+    assert first.observed == ('[1,"s"]', '{"k":null}', "true", '"t|u"', "-0.0")
     assert (null.declared, null.observed) == (None, ())
     assert (blank.declared, blank.observed) == ('""', ('""',))

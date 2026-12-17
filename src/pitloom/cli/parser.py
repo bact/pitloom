@@ -262,8 +262,10 @@ def _build_parent_parser() -> argparse.ArgumentParser:
         help=(
             "With --provenance-scan, the Model Provenance Kit executable to "
             "run (an existing, executable file, run without a shell) instead "
-            "of provenancekit on PATH; one that is not is an error. No effect "
-            "without --provenance-scan."
+            "of provenancekit on PATH: a path with a directory (./kit for a "
+            "file of the current directory), or a bare name looked up on "
+            "PATH; one that is not is an error. No effect without "
+            "--provenance-scan."
         ),
     )
     parent.add_argument(
@@ -273,9 +275,9 @@ def _build_parent_parser() -> argparse.ArgumentParser:
         metavar="SECONDS",
         help=(
             "With --provenance-scan, stop one run of the kit after this many "
-            "seconds (1 to 604800; default 600) and record nothing of it, "
-            "with a WARNING: (the command goes on). No effect without "
-            "--provenance-scan."
+            "seconds (1 to 604800; default 600) and record it as a source "
+            "that failed, with a WARNING: (the command goes on). No effect "
+            "without --provenance-scan."
         ),
     )
     add_credential_arguments(parent)

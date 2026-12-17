@@ -14,7 +14,11 @@ variables an HTTP client honours, the Hugging Face cache location
 ``XDG_CACHE_HOME``), ``huggingface_hub``'s and ``transformers``' own
 offline switches and implicit-token switch, the Hub it asks
 (``HF_ENDPOINT``), and the kit's own database root
-(``PROVENANCEKIT_DB_ROOT``). Every other ``PROVENANCEKIT_*`` variable
+(``PROVENANCEKIT_DB_ROOT``). Each as it is set, a blank value too, but the
+database root: that one as an absolute path (the kit runs in a working
+directory of its own, where a relative one would name another directory
+than the one Pitloom identifies the reference set from), and not at all
+when blank (:func:`._kit_reference.db_root`). Every other ``PROVENANCEKIT_*`` variable
 (``PROVENANCEKIT_TRUST_REMOTE_CODE`` among them), ``PYTHONPATH``,
 ``PYTHONSTARTUP`` and anything else is not.
 
@@ -44,6 +48,8 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from typing import Final, NamedTuple
+
+from pitloom.enrich.provenance_kit._kit_reference import DB_ROOT_VARIABLE, db_root
 
 __all__ = ["RefusedEndpoint", "kit_environment", "refused_endpoint"]
 
@@ -86,7 +92,6 @@ _PASSED: Final = (
     "TRANSFORMERS_OFFLINE",
     "HF_HUB_DISABLE_IMPLICIT_TOKEN",
     HUB_ENDPOINT_VARIABLE,
-    "PROVENANCEKIT_DB_ROOT",
 )
 
 #: Set on every run, whatever the caller's environment says.
@@ -138,7 +143,8 @@ def kit_environment(
     temp: str, *, offline: bool, source: Mapping[str, str] | None = None
 ) -> dict[str, str]:
     """The environment of one run: the variables of *source* (default:
-    this process's) the module docstring lists, the fixed ones, *temp* as
+    this process's) the module docstring lists (the database root as an
+    absolute path, when not blank), the fixed ones, *temp* as
     its temporary directory, and the offline switches when *offline* or
     when its ``HF_ENDPOINT`` is refused (:func:`refused_endpoint`; then not
     passed on). The token only for an accepted Hub, never offline."""
@@ -149,6 +155,9 @@ def kit_environment(
         # One variable on Windows, whose names are of no letter case.
         if name in given and not (os.name == "nt" and name.islower())
     }
+    database = db_root(given)
+    if database is not None:
+        env[DB_ROOT_VARIABLE] = database
     env.update(_FIXED)
     for name in ("TMPDIR", "TEMP", "TMP"):
         env[name] = temp

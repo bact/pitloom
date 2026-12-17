@@ -86,17 +86,23 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   `provenancekit` (Cisco's Model Provenance Kit, installed separately) on
   each local model folder holding `config.json`: a `scan`, and a `compare`
   with the declared base model's Hugging Face id (none with `--offline`).
-  The kit loads the weights and may contact the Hub. Never add it unless the
+  The kit loads the weights and may contact the Hub, where it downloads the
+  base model the card names (no byte cap). Never add it unless the
   user asks and trusts the models; never install the kit yourself.
   `--provenance-kit-command FILE` names another executable (run without a
-  shell); `--provenance-scan-timeout SECONDS` (1 to 604800, default 600)
-  bounds each run. Both warn without `--provenance-scan`. No kit on `PATH`
+  shell: a path with a directory, as `./kit`, or a bare name looked up on
+  `PATH`, never in the current directory); `--provenance-scan-timeout
+  SECONDS` (1 to 604800, default 600) bounds each run. Both warn without `--provenance-scan`. No kit on `PATH`
   (`provenance-kit-missing`), a refused executable
   (`provenance-scan-unusable/kit-command`) or one that cannot be started
   (`provenance-scan-unusable/start`) is an `ERROR:`: exit 1, nothing
   written, said before any model is read. A run that fails or times out is
-  a `WARNING:` (`provenance-scan-unusable`) and the command goes on; so is a
-  kit version not tested (`provenance-kit-unsupported`). Where the flag has
+  a `WARNING:` (`provenance-scan-unusable`), recorded as a source that
+  failed, and the command goes on; so is a kit version not tested
+  (`provenance-kit-unsupported`). A finding is recorded of the one file the
+  kit loads of a folder (`model.safetensors`, else `pytorch_model.bin`); a
+  folder of several weight files where that cannot be told is not scanned
+  (`provenance-scan-no-effect`). Where the flag has
   no effect (Hub model, wheel, sdist, env, Git or PyPI URL) no kit is
   looked for and one `WARNING:` says so. What is recorded: a claim under
   `base_model_match` and, for a model that is not the declared base, an

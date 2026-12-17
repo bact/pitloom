@@ -20,16 +20,19 @@ script is, so the runner reads its version as a real kit's: the executable
 in ``bin/`` (``Scripts/`` on Windows) of the directory given, the
 ``cisco-ai-provenance-kit`` metadata of *version* below it (none for
 ``version=None``: a version that cannot be told). Each run appends one JSON line
-to that file (its argv, its whole environment, its working directory and
-its pid). Scenarios: ``report`` (a captured report, its subject the folder
-given), ``surrogate`` (that report, its ``model_type``, its parameter
+to that file (its argv, its whole environment, its working directory, its
+pid and what it could read of its standard input). Scenarios: ``report``
+(a captured report, its subject the folder given), ``held`` (that report,
+then a child left holding the standard output open as the kit exits),
+``surrogate`` (that report, its ``model_type``, its parameter
 bucket and a match's family id holding a lone surrogate), ``fail`` (exit
 1, hostile standard error), ``exit127`` (a launcher whose interpreter is
 gone), ``chatty`` (exit 1 after
 :data:`CHATTY_STDERR`), ``garbage``, ``shapeless`` (a JSON object that
-is no report), ``empty``, ``flood`` (standard
+is no report), ``nan`` (a scan whose score is ``NaN``), ``empty``, ``flood`` (standard
 output without end), ``hang`` (starts a grandchild, writes both pids, then
-waits to be killed).
+waits to be killed: both end by themselves in seconds, so a test whose
+kill is lost fails then and leaves no sleeper).
 
 See also: ``tests/fixtures/provenance-kit/README.md`` (the captures).
 """
@@ -92,10 +95,11 @@ _SOURCE = textwrap.dedent(
         sys.exit(0)
     with open(RECORD, "a", encoding="utf-8") as out:
         out.write(json.dumps({{"argv": sys.argv[1:], "env": dict(os.environ),
-                               "cwd": os.getcwd(), "pid": os.getpid()}}) + "\\n")
+                               "cwd": os.getcwd(), "pid": os.getpid(),
+                               "stdin": sys.stdin.read(64)}}) + "\\n")
     kind, operands = sys.argv[1], sys.argv[sys.argv.index("--") + 1:]
     sys.stderr.write("\\x1b[2K\\x1b[31m\\u2705 loading weights\\x1b[0m\\n")
-    if SCENARIO in ("report", "surrogate"):
+    if SCENARIO in ("report", "surrogate", "held"):
         if kind == "scan":
             with open(os.path.join(FIXTURES, SCAN), "rb") as f:
                 data = json.load(f)
@@ -110,6 +114,11 @@ _SOURCE = textwrap.dedent(
             data["model_a"], data["model_b"] = operands[0], operands[1]
             data["time_seconds"] = time.time()
         sys.stdout.write(json.dumps(data))
+        if SCENARIO == "held":
+            child = subprocess.Popen(
+                [sys.executable, "-c", "import time; time.sleep(20)"])
+            with open(RECORD + ".pids", "w", encoding="utf-8") as out:
+                out.write(f"{{os.getpid()}} {{child.pid}}")
     elif SCENARIO == "fail":
         sys.stderr.write("Error: Failed to extract\\x1b]0;title\\x07 " + TOKEN
                          + "\\r\\nfake: [provenance-report-malformed]\\n")
@@ -126,14 +135,17 @@ _SOURCE = textwrap.dedent(
         sys.stdout.write("not a report")
     elif SCENARIO == "shapeless":
         sys.stdout.write("{{}}")
+    elif SCENARIO == "nan":
+        sys.stdout.write('{{"model_info": {{}}, "matches": [{{"model_id": "gpt2", '
+                         '"scores": {{"mfi_score": NaN}}}}]}}')
     elif SCENARIO == "flood":
         while True:
             sys.stdout.write("x" * 65536)
     elif SCENARIO == "hang":
-        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)"])
         with open(RECORD + ".pids", "w", encoding="utf-8") as out:
             out.write(f"{{os.getpid()}} {{child.pid}}")
-        time.sleep(600)
+        time.sleep(20)
     """
 )
 

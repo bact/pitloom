@@ -25,7 +25,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`build-processes-unsafe`](#build-processes-unsafe) | WARNING, INFO | The build ended and left processes it started still running in its process group (a backend's background helper): third-party code that would go on writing into the build's directory. POSIX only. | 0.25.0 |
 | [`build-timeout`](#build-timeout) | WARNING | The --allow-build build ran longer than --build-timeout allows (a slow build, or one waiting for the network or for input). Its process tree was stopped; on the second line Pitloom could not confirm every process of it ended. | 0.25.0 |
 | [`hook-no-effect`](#hook-no-effect) | INFO | The Hatchling build hook ran for a build it makes no SBOM for: its table [tool.hatch.build.hooks.pitloom] sets enabled = false, the build target is not the wheel (an sdist: PEP 770 places an SBOM in a wheel's .dist-info/sboms/ only), or the wheel is an editable one, which holds a .pth file, not the project's files the SBOM would list. | 0.25.0 |
-| [`interrupted`](#interrupted) | ERROR, WARNING | Pitloom was asked to stop. The WARNING: lines: a termination signal (SIGTERM, SIGHUP, or SIGBREAK for Ctrl-Break) came while a build or the copy of a model file out of a wheel ran, or after it while its temporary directories were in use; the process then ends by that signal (exit status 143 for SIGTERM). The ERROR: line: Ctrl-C (exit status 130). | 0.25.0 |
+| [`interrupted`](#interrupted) | ERROR, WARNING | Pitloom was asked to stop. The WARNING: lines: a termination signal (SIGTERM, SIGHUP, or SIGBREAK for Ctrl-Break) came while a build, the copy of a model file out of a wheel or a run of the Model Provenance Kit (--provenance-scan) ran, or after it while its temporary directories were in use; the process then ends by that signal (exit status 143 for SIGTERM). The ERROR: line: Ctrl-C (exit status 130). | 0.25.0 |
 | [`temp-dir-unwritable`](#temp-dir-unwritable) | WARNING | A temporary directory Pitloom made (a download, a Git checkout, a build, a copy of a model file, the build hook's staged SBOM) could not be fully removed: a file in it still open (Windows), or no permission to remove it. The line names the directory by its name, not its path: it is in the system temp directory. The prefix says which step made it. | 0.25.0 |
 
 ### `build-code-unsafe`
@@ -168,13 +168,15 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Level**: ERROR, WARNING. As an ERROR (Ctrl-C), the command stops and writes
   nothing (exit 130).
 - **Means**: Pitloom was asked to stop. The WARNING: lines: a termination signal
-  (SIGTERM, SIGHUP, or SIGBREAK for Ctrl-Break) came while a build or the copy
-  of a model file out of a wheel ran, or after it while its temporary
-  directories were in use; the process then ends by that signal (exit status 143
-  for SIGTERM). The ERROR: line: Ctrl-C (exit status 130).
+  (SIGTERM, SIGHUP, or SIGBREAK for Ctrl-Break) came while a build, the copy of
+  a model file out of a wheel or a run of the Model Provenance Kit
+  (--provenance-scan) ran, or after it while its temporary directories were in
+  use; the process then ends by that signal (exit status 143 for SIGTERM). The
+  ERROR: line: Ctrl-C (exit status 130).
 - **SBOM effect**: not-written: no SBOM is written for the input.
-- **Pitloom did**: Stopped the run (a build or a model file copy, when one was
-  running), removed its temporary directories and wrote no SBOM.
+- **Pitloom did**: Stopped the run (a build, a model file copy or a provenance
+  scan, when one was running: its processes killed), removed its temporary
+  directories and wrote no SBOM.
 - **Tell the user**: the run was stopped before it wrote an SBOM. They run it
   again when ready. Do not run it again for them; ask first, and with nobody to
   ask, report it only.
@@ -182,6 +184,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   directories), on its WARNING lines; the prefix is not part of the line.
 - **Printed after**: `AI model scan: <text>` (the AI model scan of a wheel, its
   temporary copy), on its WARNING lines; the prefix is not part of the line.
+- **Printed after**: `Model Provenance Kit: <text>` (--provenance-scan: a run of
+  the Model Provenance Kit, its temporary directory, a termination signal during
+  it), on its WARNING lines; the prefix is not part of the line.
 - **Lines**:
 
   ```text
@@ -219,8 +224,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   own warnings and notes), on its WARNING lines; the prefix is not part of the
   line.
 - **Printed after**: `Model Provenance Kit: <text>` (--provenance-scan: a run of
-  the Model Provenance Kit, its temporary directory), on its WARNING lines; the
-  prefix is not part of the line.
+  the Model Provenance Kit, its temporary directory, a termination signal during
+  it), on its WARNING lines; the prefix is not part of the line.
 - **Lines**:
 
   ```text

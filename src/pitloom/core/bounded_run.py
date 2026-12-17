@@ -10,93 +10,79 @@ Kit (``--provenance-scan``).
 :func:`start` starts an argv list (never a shell) in its own process group
 (POSIX: its own session, so a kill reaches what it started).
 :func:`capture_started` reads its standard output up to a cap and drains
-its standard error to its end, keeping the first or the last bytes up to
-another cap, each in a thread of its own, while the calling thread waits
+its standard error, keeping the first or the last bytes up to another cap,
+each in a thread of its own, while the calling thread waits for its exit
 with a deadline: it kills the whole group when the wall-clock limit
 passes, when the output passes its cap, or when the caller is interrupted
-(Ctrl-C). Every wait is bounded. A kill the system refuses (or a process
+(Ctrl-C, or what the caller's *watch* raises: a termination signal a
+:class:`~pitloom.core.build_signals.TerminationGuard` holds). Once the
+program has exited, what it left running in its group is killed and its
+outputs are read to their end within :data:`AFTER_EXIT_SECONDS`: a helper
+that keeps a pipe open costs that long at most, and what the program wrote
+is kept. Every wait is bounded. A kill the system refuses (or a process
 that outlives its kill) is waited for at most
 :data:`REFUSED_KILL_WAIT_SECONDS`, then reported (:class:`NotStopped`):
 the process is left as it is, and a pipe a reader thread still holds is
 left to that thread, never closed under it (a close would wait for the
 read). :func:`stop` ends a started program on every way out the same way.
 
-A kill of a group whose processes are gone is no error: Linux answers
-``ESRCH``, macOS ``EPERM`` for the group of a process that has exited and
-is not yet reaped. The calling thread alone kills and reaps, in that
-order, so no kill is sent to an id that may name another process: the
-exit is seen without reaping where ``os.waitid`` can. Windows has no
-process group to kill: ``taskkill /F /T`` ends the process tree (found
-below ``%SystemRoot%\\System32`` first), then the process itself.
+The calling thread alone kills and reaps, in that order, so no kill is
+sent to an id that may name another process: the exit is seen without
+reaping where ``os.waitid`` can.
 
 Not covered: a descendant that leaves the process group (``setsid``) and
 keeps a pipe open keeps that pipe's reader thread waiting until it exits;
-the run itself still ends at its limit.
+the run itself still ends, :data:`AFTER_EXIT_SECONDS` after the program's
+own exit at the latest.
 
-See also: :mod:`pitloom.enrich.provenance_kit._runner` (the kit) and
-:mod:`pitloom.extract.remote._git_run` (git, with its own size watch of
-the checkout).
+See also: :mod:`pitloom.core.process_kill` (the kill),
+:mod:`pitloom.core._bounded_read` (what is kept of an output) and
+:mod:`pitloom.enrich.provenance_kit._runner` (the kit).
 """
 
 from __future__ import annotations
 
 import contextlib
 import os
-import signal
 import subprocess  # nosec B404
 import threading
-from collections import deque
 from collections.abc import Callable, Mapping
-from shutil import which as _which
-from subprocess import run as run_command  # nosec B404
 from time import monotonic, sleep
-from typing import IO, Any, Final, Literal, NamedTuple
+from typing import IO, Any, Final, NamedTuple
 
+from pitloom.core._bounded_read import Head, Sink, StderrKeep
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.process_kill import POSIX, kill_group, kill_tree
 
 __all__ = [
-    "POSIX",
+    "AFTER_EXIT_SECONDS",
     "REFUSED_KILL_WAIT_SECONDS",
     "Captured",
     "NotStopped",
     "capture_started",
-    "kill_group",
-    "kill_tree",
     "start",
     "stop",
-    "taskkill_path",
 ]
-
-#: Whether a program runs in its own process group, killed as one;
-#: elsewhere (Windows) ``taskkill`` ends the process tree.
-POSIX: Final = os.name == "posix"
-
-#: Seconds ``taskkill`` may take to end a process tree.
-TASKKILL_SECONDS: Final = 10.0
 
 #: Seconds a program may take to be gone once it was killed, and its
 #: reader threads to reach the end of its outputs, before it is given up
 #: (:class:`NotStopped`): a kill the system refuses cannot hang the run.
 REFUSED_KILL_WAIT_SECONDS = 5.0
 
-#: Bytes read from a pipe at a time.
-READ_CHUNK: Final = 64 * 1024
+#: Seconds the outputs of a program that has exited may take to reach
+#: their end (what it left in its group is killed first): a helper outside
+#: the group, or on Windows, that holds a pipe open is waited for no longer.
+AFTER_EXIT_SECONDS = 5.0
 
 #: The first and the longest wait between two looks at whether a program
 #: has exited, in seconds; each wait is twice the one before.
 _FIRST_POLL_SECONDS: Final = 0.001
 _MAX_POLL_SECONDS: Final = 0.05
 
-#: Which bytes of a standard error over its cap are kept: the first ones
-#: (``head``) or the last ones (``tail``, where a failing program says why).
-StderrKeep = Literal["head", "tail"]
-
 #: ``os.waitid`` where the platform has it (Linux; macOS from Python 3.13),
 #: else ``None``: imported here so a test can take it away from this module
 #: alone.
 waitid: Callable[..., Any] | None = getattr(os, "waitid", None)
-#: ``os.killpg`` (POSIX), under this module's own name for the same reason.
-killpg: Callable[[int, int], None] | None = getattr(os, "killpg", None)
 
 
 class NotStopped(OSError):
@@ -111,7 +97,9 @@ class Captured(NamedTuple):
     Attributes:
         status: Its exit status; ``None`` when it was killed for time.
         stdout: Its standard output; ``None`` when it wrote more than the
-            cap (it was then killed), or was killed for time.
+            cap (it was then killed), or was killed for time. Of a program
+            that exited and left its output held open: what was read
+            :data:`AFTER_EXIT_SECONDS` after its exit.
         stderr: The first (or, kept as ``tail``, the last) bytes of its
             standard error, up to the cap.
         stderr_dropped: How many bytes of its standard error were past the
@@ -123,123 +111,6 @@ class Captured(NamedTuple):
     stdout: bytes | None
     stderr: bytes
     stderr_dropped: int = 0
-
-
-def taskkill_path() -> str | None:
-    """The path of Windows' ``taskkill`` (``%SystemRoot%\\System32`` first, so
-    a copy in the current folder is not run), or ``None`` when there is none."""
-    root = os.environ.get("SystemRoot")
-    if root:
-        candidate = os.path.join(root, "System32", "taskkill.exe")
-        if os.path.isfile(candidate):
-            return candidate
-    return _which("taskkill")
-
-
-def kill_group(pid: int) -> None:
-    """SIGKILL the process group *pid* leads (POSIX only); a group that is
-    gone is no error (``ESRCH``, or ``EPERM`` on macOS for the group of a
-    process that has exited and is not yet reaped). A kill the system
-    refuses answers ``EPERM`` too: the caller's bounded wait tells the two
-    apart."""
-    if killpg is None:  # pragma: no cover -- POSIX-only helper
-        return
-    try:
-        killpg(pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
-        pass
-
-
-def kill_tree(proc: subprocess.Popen[bytes]) -> None:
-    """Kill *proc* and what it started (a helper that holds the pipe
-    open): its process group on POSIX, its process tree elsewhere.
-
-    Raises:
-        OSError: Windows refused to end the process itself.
-    """
-    if POSIX:
-        kill_group(proc.pid)
-        return
-    # The tree first: once *proc* is gone, taskkill cannot find its children.
-    taskkill = taskkill_path()
-    if taskkill is not None:
-        # A non-zero exit means the process is already gone.
-        with contextlib.suppress(OSError, subprocess.SubprocessError):
-            run_command(  # nosec B603: argv list, no shell
-                [taskkill, "/F", "/T", "/PID", str(proc.pid)],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=False,
-                timeout=TASKKILL_SECONDS,
-            )
-    proc.kill()
-
-
-class _Head:
-    """The standard output of a program, read up to *limit* bytes: past
-    them the read stops and :attr:`over` is set."""
-
-    def __init__(self, limit: int) -> None:
-        self.limit = limit
-        self.chunks: list[bytes] = []
-        self.size = 0
-        self.over = False
-
-    def read(self, stream: IO[bytes]) -> None:
-        """Read *stream* to its end, or until it holds more than
-        :attr:`limit` bytes."""
-        while block := stream.read(READ_CHUNK):
-            self.size += len(block)
-            if self.size > self.limit:
-                self.over = True
-                return
-            self.chunks.append(block)
-
-    def data(self) -> bytes:
-        """The bytes read."""
-        return b"".join(self.chunks)
-
-
-class _Sink:
-    """The first or the last *limit* bytes read from a stream (*keep*), and
-    a count of the rest."""
-
-    def __init__(self, limit: int, keep: StderrKeep = "head") -> None:
-        self.limit = limit
-        self.keep: StderrKeep = keep
-        self.chunks: deque[bytes] = deque()
-        self.kept = 0
-        self.total = 0
-
-    def drain(self, stream: IO[bytes]) -> None:
-        """Read *stream* to its end, keeping :attr:`limit` bytes of it, its
-        first or its last: a program cannot fill the disk or memory with its
-        messages (kept as ``tail``, at most one read chunk more than
-        :attr:`limit` is held at a time)."""
-        while block := stream.read(READ_CHUNK):
-            self.total += len(block)
-            if self.keep == "tail":
-                self.chunks.append(block)
-                self.kept += len(block)
-                # The oldest chunk goes once the others hold the limit.
-                while self.chunks and self.kept - len(self.chunks[0]) >= self.limit:
-                    self.kept -= len(self.chunks.popleft())
-                continue
-            room = max(self.limit - self.kept, 0)
-            if room:
-                self.chunks.append(block[:room])
-                self.kept += min(room, len(block))
-
-    @property
-    def dropped(self) -> int:
-        """How many bytes read are not in :meth:`data`."""
-        return max(self.total - self.limit, 0)
-
-    def data(self) -> bytes:
-        """The bytes kept: the first :attr:`limit`, or the last."""
-        joined = b"".join(self.chunks)
-        return joined[max(len(joined) - self.limit, 0) :]
 
 
 def _quietly(read: Callable[[IO[bytes]], None], stream: IO[bytes]) -> None:
@@ -371,7 +242,8 @@ def start(
             format it does not run); nothing runs.
     """
     output = subprocess.DEVNULL if discard_output else subprocess.PIPE
-    return subprocess.Popen(  # nosec B603: argv list, no shell
+    # An argv list, no shell.
+    return subprocess.Popen(  # nosec B603
         command,
         stdin=stdin,
         stdout=output,
@@ -386,34 +258,43 @@ def start(
 
 def _await_end(
     proc: subprocess.Popen[bytes],
-    out: _Head,
+    out: Head,
     readers: tuple[threading.Thread, threading.Thread],
     deadline: float,
-    kill_group_after: bool,
+    watch: Callable[[], None] | None,
 ) -> bool:
-    """Wait until *deadline* for the run of *proc* to end by itself: its
-    standard output read to its end within the cap, its exit seen, what it
-    left running in its group killed (*kill_group_after*, POSIX), its
-    standard error drained. Whether it did; ``False`` leaves it to be
-    killed."""
-    if not _joined(readers[0], deadline) or out.over:
-        return False
-    if not _exit_seen(proc, deadline):
-        return False
-    if kill_group_after and POSIX:
+    """Wait until *deadline* for *proc* to exit by itself, its standard
+    output within the cap, calling *watch* at each look (what it raises
+    ends the wait); then kill what it left running in its group (POSIX)
+    and give *readers* :data:`AFTER_EXIT_SECONDS` to reach the end of its
+    outputs. Whether it exited so; ``False`` leaves it to be killed."""
+    wait = _FIRST_POLL_SECONDS
+    while not _has_exited(proc):
+        if watch is not None:
+            watch()
+        left = deadline - monotonic()
+        if left <= 0 or out.over:
+            return False
+        sleep(min(wait, left))
+        wait = min(wait * 2, _MAX_POLL_SECONDS)
+    if POSIX:
         kill_group(proc.pid)
-    return _joined(readers[1], deadline)
+    # Not the deadline: the program met it; a pipe held open past its exit
+    # is waited for this long, and what was read is kept.
+    grace = monotonic() + AFTER_EXIT_SECONDS
+    for reader in readers:
+        _joined(reader, grace)
+    return not out.over
 
 
-# pylint: disable-next=too-many-arguments
 def capture_started(
     proc: subprocess.Popen[bytes],
     seconds: float,
     *,
     stdout_limit: int,
     stderr_limit: int,
-    kill_group_after: bool = False,
     stderr_keep: StderrKeep = "head",
+    watch: Callable[[], None] | None = None,
 ) -> Captured:
     """Bound the run of *proc* (as :func:`start` returned it, both outputs
     piped) to *seconds*, reading at most *stdout_limit* bytes of its
@@ -421,21 +302,22 @@ def capture_started(
     error: the first ones, or with *stderr_keep* ``tail`` the last ones.
 
     The process group (the process tree on Windows) is killed when the
-    time passes, when the output passes its cap, and when the caller is
-    interrupted (any :class:`BaseException` while it runs, which is then
-    re-raised). The time covers the read, the wait for its exit and the
-    drain of its standard error (a helper holding it open is killed with
-    the group). With *kill_group_after*, what it left running in its
-    process group after its own exit is killed too (POSIX only: on Windows
-    an exited process no longer anchors its tree). After a kill its exit
-    is waited for at most :data:`REFUSED_KILL_WAIT_SECONDS`.
+    time passes before its exit, when the output passes its cap, and when
+    the caller is interrupted (any :class:`BaseException` while it runs,
+    one *watch* raises among them, which is then re-raised). *watch* is
+    called at each look at whether it has exited, every 50 ms at least.
+    What it left running in its process group after its own exit is killed
+    too (POSIX only: on Windows an exited process no longer anchors its
+    tree), and its outputs are then read for :data:`AFTER_EXIT_SECONDS` at
+    most. After a kill its exit is waited for at most
+    :data:`REFUSED_KILL_WAIT_SECONDS`.
 
     Raises:
         NotStopped: It was killed and is still running: left as it is.
         OSError: A read or a kill failed: the program had started.
     """
-    out = _Head(stdout_limit)
-    errors = _Sink(stderr_limit, stderr_keep)
+    out = Head(stdout_limit)
+    errors = Sink(stderr_limit, stderr_keep)
     readers = (
         threading.Thread(target=_quietly, args=(out.read, proc.stdout), daemon=True),
         threading.Thread(
@@ -446,7 +328,7 @@ def capture_started(
     try:
         for reader in readers:
             reader.start()
-        ended = _await_end(proc, out, readers, deadline, kill_group_after)
+        ended = _await_end(proc, out, readers, deadline, watch)
         if ended:
             status: int | None = proc.wait()  # its exit was seen
         else:

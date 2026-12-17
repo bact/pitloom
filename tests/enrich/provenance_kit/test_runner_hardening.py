@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import logging
 import subprocess  # nosec B404
-import tempfile
 import time
 import types
 from collections.abc import Callable
@@ -32,7 +31,6 @@ import pytest
 
 from pitloom.assemble import generate_model_sbom
 from pitloom.core import bounded_run
-from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit import _kit_executable, _runner
 from pitloom.enrich.provenance_kit._kit_executable import executable_refusal, find_kit
@@ -51,28 +49,14 @@ from tests._fake_kit import (
     write_fake_kit,
 )
 from tests._provenance_kit import make_hf_folder
+from tests._provenance_kit import scanned_model as _model
 from tests._spdx3_validate import assert_spdx3_valid
+
+from .conftest import left_behind
 
 pytestmark = pytest.mark.platform  # processes, paths
 
 _REFUSED = "provenance-scan-unusable/kit-command"
-
-
-def _model() -> AiModelMetadata:
-    return AiModelMetadata(
-        name="ft",
-        format_info=AiModelFormatInfo(
-            file_name="model.safetensors",
-            physical_path="ft/model.safetensors",
-            model_format=AiModelFormat.SAFETENSORS,
-        ),
-    )
-
-
-@pytest.fixture(name="kit_dir")
-def _kit_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
-    return tmp_path / "kit"
 
 
 @pytest.mark.parametrize(
@@ -146,7 +130,7 @@ def test_a_batch_file_on_path_stops_the_run(
     planted.parent.mkdir()
     planted.write_bytes(b"@echo off\r\n")
     monkeypatch.setenv("PATH", str(planted.parent))
-    monkeypatch.setattr(_kit_executable, "which", lambda _name: str(planted))
+    monkeypatch.setattr(_kit_executable, "path_lookup", lambda _name: str(planted))
     with pytest.raises(CodedValueError) as caught:
         find_kit(None)
     assert code_of(caught.value) == _REFUSED
@@ -175,23 +159,6 @@ def test_a_chatty_failed_run_relays_its_last_line_never_a_cut_one(
     assert relayed and all(r.levelname == "WARNING" for r in relayed)
     assert relayed[-1].getMessage() == "provenancekit: " + CHATTY_LAST.decode()
     assert all(KIT_TOKEN[5:] not in m for m in caplog.messages)
-
-
-@pytest.mark.parametrize(
-    ("raw", "dropped", "kept"),
-    [
-        (b"cut\nwhole\n", 0, b"cut\nwhole\n"),
-        (b"cut\nwhole\n", 7, b"whole\n"),
-        (b"no line end at all", 7, b""),
-        (b"\nwhole", 7, b"whole"),
-    ],
-    ids=["not-cut", "cut", "one-cut-line", "cut-at-a-line-start"],
-)
-def test_a_cut_tail_starts_at_a_whole_line(
-    raw: bytes, dropped: int, kept: bytes
-) -> None:
-    # pylint: disable-next=protected-access
-    assert _runner._whole_lines(raw, dropped) == kept
 
 
 def test_a_lone_surrogate_in_a_run_s_report_is_written_as_text(
@@ -274,7 +241,7 @@ def test_a_program_that_cannot_be_started_stops_the_run_in_one_line(
     assert "\n" not in text and runner.executable in text
     assert caught.value.__cause__ is error
     assert not [r for r in caplog.records if getattr(r, "pitloom_code", None)]
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["ft", "kit"]
+    assert left_behind(tmp_path) == []
 
 
 def test_a_failure_after_the_start_is_a_warning_not_a_start_failure(
@@ -303,7 +270,7 @@ def test_a_failure_after_the_start_is_a_warning_not_a_start_failure(
         ": failed while it ran: Input/output error; no report read"
     )
     assert "could not be started" not in said.getMessage()
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["ft", "kit"]
+    assert left_behind(tmp_path) == []
 
 
 def test_a_kit_that_cannot_be_killed_is_left_and_the_run_goes_on(

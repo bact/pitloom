@@ -241,8 +241,8 @@ KIT_FRAME: Final = Frame(
     levels=frozenset({"WARNING"}),
     template=KIT_PREFIX,
     surface="--provenance-scan: a run of the Model Provenance Kit, its "
-    "temporary directory",
-    codes=frozenset({"temp-dir-unwritable"}),
+    "temporary directory, a termination signal during it",
+    codes=frozenset({"temp-dir-unwritable", "interrupted"}),
 )
 
 #: Every frame.

@@ -40,6 +40,12 @@ REPORT_NOT_OBJECT_LINE: Final = Line(
     template="FILE=%(file)s: output holds no JSON object at its top level; "
     "nothing read",
 )
+#: Output nested deeper than a report of the kit is.
+REPORT_TOO_DEEP_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: output nests objects and lists deeper than "
+    "%(number)s levels; nothing read",
+)
 #: Output whose shape is not the kit's.
 NOT_A_REPORT_LINE: Final = Line(
     level="WARNING",
@@ -49,14 +55,22 @@ NOT_A_REPORT_LINE: Final = Line(
 PROVENANCE_REPORT_MALFORMED: Final = Message(
     code="provenance-report-malformed",
     condition="malformed",
-    lines=(REPORT_NOT_JSON_LINE, REPORT_NOT_OBJECT_LINE, NOT_A_REPORT_LINE),
+    lines=(
+        REPORT_NOT_JSON_LINE,
+        REPORT_TOO_DEEP_LINE,
+        REPORT_NOT_OBJECT_LINE,
+        NOT_A_REPORT_LINE,
+    ),
     summary="A run of the Model Provenance Kit (--provenance-scan) exited 0 "
     "and its standard output is not a report of the kit's scan --json or "
-    "compare --json: it is not JSON, its top level is not an object, or a "
-    "key the report must hold is missing or holds a value of the wrong type "
-    "(top level: neither model_info and matches, nor model_a, model_b and "
-    "scores). The line names the run: provenancekit, its subcommand and its "
-    "operands.",
+    "compare --json: it is not JSON (NaN or Infinity where a number goes is "
+    "not), it nests objects and lists deeper than 16 levels (a report of "
+    "the kit nests four), its top level is not an object, or a key the "
+    "report must hold is missing or holds a value of the wrong type (top "
+    "level: neither model_info and matches, nor model_a, model_b and "
+    "scores; a score that is a number no float holds, as 1e999, is of the "
+    "wrong type). The line names the run: provenancekit, its subcommand and "
+    "its operands.",
     did="Read nothing of that run, never half of it; the model is still "
     "listed, with what any other run found, and the SBOM records the run as "
     "a source that failed (source outcome failed, reason tool-incompatible). "
@@ -97,8 +111,10 @@ BASE_MODEL_CONFLICT: Final = Message(
     "recorded too: a claim under base_model_match, an other relationship "
     "(comment shares-weights-with) to the reference model, and a conflict "
     "record of the field base_model, the card's value first. A Not Matched "
-    "compare is a source outcome (inconclusive, reason no-match). The exit "
-    "status does not change.",
+    "compare is said by this line only: it writes no conflict record, and "
+    "when no run confirms a match the model's source outcome is "
+    "inconclusive, reason no-match, as for any run that matched nothing. "
+    "The exit status does not change.",
     effect="weaker",
     actor="user",
     advice="Tell the user the model's declared lineage and the kit's weight "
@@ -122,27 +138,42 @@ UNNAMED_LINE: Final = Line(
     template="FILE=%(file)s: model %(name)s matches a model the kit names by "
     "no Hugging Face model id; match not recorded",
 )
+#: A confirmed match named as the scanned model is.
+OWN_NAME_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: model %(name)s matches %(kit_model)s of the "
+    "kit's reference set, the name it has itself; match not recorded",
+)
 BASE_MODEL_AMBIGUOUS: Final = Message(
     code="base-model-ambiguous",
     condition="ambiguous",
-    lines=(SHORT_NAME_LINE, UNNAMED_LINE),
+    lines=(SHORT_NAME_LINE, UNNAMED_LINE, OWN_NAME_LINE),
     summary="A confirmed Model Provenance Kit match cannot be tied to a "
     "model: the kit names its reference model by a short name of its "
     "database (gpt2) whose namespace, in the family id, does not spell the "
     "declared base model's owner; or it names it by a text that is no "
-    "Hugging Face model id, which the SBOM does not take as a model's name. "
-    "The line names the model's file.",
+    "Hugging Face model id, which the SBOM does not take as a model's name; "
+    "or (the INFO: line) it names it as the scanned model is named (the "
+    "name its files state, else its file's name without the suffix, "
+    "compared as Hugging Face model ids are), so a relationship would link "
+    "the model to itself: the match may be the model's own entry of the "
+    "reference set, or another model of that name. The line names the "
+    "model's file.",
     did="For a short name, recorded the match (a claim under "
     "base_model_match and an other relationship, comment "
     "shares-weights-with, to the reference model), neither as agreeing with "
-    "the card nor as a conflict. For a name that is no model id, recorded "
-    "nothing of the match. The exit status does not change.",
+    "the card nor as a conflict. For a name that is no model id, or the "
+    "model's own name, recorded nothing of the match, and no source outcome "
+    "saying the runs matched nothing either (a run that gave no report is "
+    "still recorded as failed). The exit status does not change.",
     effect="weaker",
     actor="user",
     advice="Tell the user the kit's match could not be tied to the declared "
     "base model, or to a model's name, as the line says. Pitloom compares "
     "with a declared base model that is a Hugging Face model id when not "
-    "offline, which names it exactly. Do not run the kit for them; "
+    "offline, which names it exactly. For the INFO: line there is nothing "
+    "to do: the kit found the model under its own name. Do not run the kit "
+    "for them; "
     f"{ASK_FIRST}",
     subject_key="FILE",
     since=_SINCE,

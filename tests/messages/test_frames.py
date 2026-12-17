@@ -157,7 +157,8 @@ def test_the_table_is_the_eleven_frames() -> None:
         "a PyPI URL download, its temporary directory",
         "the AI model scan of a wheel, its temporary copy",
         "the Hatchling build hook, its own warnings and notes",
-        "--provenance-scan: a run of the Model Provenance Kit, its temporary directory",
+        "--provenance-scan: a run of the Model Provenance Kit, its temporary "
+        "directory, a termination signal during it",
     }
     # The hook's warnings and notes and its error share one text, at disjoint
     # levels, and the literal its summary and datetime-unpinned carry.

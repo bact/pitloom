@@ -77,6 +77,7 @@ DETAIL_EXC = frozenset(
         "BackendPieceMissingError",
         "NotStopped",
         "ReportShapeError",
+        "NotJsonNumber",
     }
 )
 #: Exception classes that are programming errors or process control.

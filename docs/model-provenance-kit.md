@@ -48,8 +48,13 @@ The library takes `provenance_scan=` on `generate_model_sbom()`,
 SECURITY: the kit loads the model's weights, and it may contact the Hugging
 Face Hub (a base model by its id, which it may download, and a model's Hub
 metadata). Use it only for models you trust, as you would run the kit by
-hand. A `provenance-scan` key in a configuration file is an unknown key, said
-with one `WARNING:`, and the Hatchling build hook never runs the kit.
+hand. The base model it compares with is the one the model's own card
+names: scanning model A makes the kit download repository B, whatever B
+is, load its weights, and keep them in your Hugging Face cache. That
+download is bounded by the run's time limit only: Pitloom puts no cap on
+its bytes or on the disk it takes. `--offline` passes the kit no base
+model. A `provenance-scan` key in a configuration file is an unknown key,
+said with one `WARNING:`, and the Hatchling build hook never runs the kit.
 
 ### When the kit is not there
 
@@ -61,10 +66,17 @@ embeds no wheel. Each case exits 1 and writes no SBOM (nor `loom enrich`'s
 fragment); the library raises `FileNotFoundError`, `ValueError` or
 `RuntimeError` carrying the code.
 
-- `ERROR: provenancekit is not on PATH; no provenance scan can run [provenance-kit-missing]`
-  (on Windows, a `provenancekit.exe` found only in the current directory
-  counts as none). A `--provenance-kit-command` that is no file is
-  `input-not-found`.
+- `ERROR: provenancekit is not on PATH; no provenance scan can run [provenance-kit-missing]`.
+  Only the directories `PATH` names are looked in: a `provenancekit` in the
+  current directory, where the project being read may have put one, counts
+  as none unless `PATH` names that directory (on Windows too, where the one
+  further along `PATH` is still found).
+- `--provenance-kit-command` takes a path or a name. A path has a directory
+  (`./provenancekit` for a file of the current directory); one that is no
+  file is `input-not-found`. A bare name (`provenancekit`) is looked up on
+  `PATH` as the default is, never in the current directory; one `PATH` does
+  not hold is the next error. (In the library, a `str` without a directory
+  is a name, and a path object is a path.)
 - `ERROR: FILE=<file>: not run as the provenance kit: <why> [provenance-scan-unusable/kit-command]`,
   or, for one found on `PATH`,
   `ERROR: FILE=<file>: provenancekit on PATH not run as the provenance kit: <why> [provenance-scan-unusable/kit-command]`.
@@ -118,6 +130,22 @@ One `scan`, and one `compare` when the model declares a base model by a
 Hugging Face model id. Each run starts with an
 `INFO: Model Provenance Kit: $ <command line>` line.
 
+The kit is given a directory, not a file, and its report names no file. It
+loads the weights under the name it knows: `model.safetensors`, else
+`pytorch_model.bin` (or the shards an index file beside them lists). Pitloom
+records a run as a claim about one file's content, so it records it only of
+a file it can tell the kit loaded:
+
+| The directory holds | The kit runs for |
+| --- | --- |
+| One of `model.safetensors` and `pytorch_model.bin`, and no shard index | That file. Another weight file beside it is not what the kit scans: `not scanned`, said once for it |
+| Neither name, both, or a shard index, and one weight file only | That one file |
+| Neither name, both, or a shard index, and several weight files | No file: the kit is not run for the directory, said once per weight file. Which file it would load cannot be told from the names (when the first fails to load, the kit goes on to the next without saying so) |
+
+A weight file here is one named `*.safetensors`, `*.pt`, `*.pth` or `*.bin`.
+To scan one model of a directory that holds several, put it in a directory
+of its own.
+
 - **Operands are checked before anything starts.** The model directory must
   exist and hold a regular `config.json`, and is passed as an absolute path
   after `--`. A base model is passed only when it is a Hub id (`owner/name`:
@@ -125,7 +153,7 @@ Hugging Face model id. Each run starts with an
   states is not compared.
 - **What the kit cannot read is not attempted, and said once per model,**
   never an error: a GGUF or ONNX file, a model with no `config.json` beside
-  it
+  it, a file of a directory whose scan would not be of that file (above)
   (`WARNING: FILE=<file>: not scanned with provenancekit: <why> [provenance-scan-no-effect]`).
 - **Offline** (`--offline`, or `offline` in the `--config` file), no Hub id is
   passed, and the kit gets `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`;
@@ -139,8 +167,14 @@ Hugging Face model id. Each run starts with an
 - **Bounds.** Each run has its own process group, killed as a whole (with
   what it started) when it passes `--provenance-scan-timeout` (600 seconds by
   default, at most 7 days), when it writes more than 16 MiB of output
-  (`over-cap`), or when you interrupt Pitloom (Ctrl-C). A kill the system
-  refuses is waited for 5 seconds, then said, and the run goes on.
+  (`over-cap`), or when Pitloom is asked to stop: Ctrl-C, or a termination
+  signal (SIGTERM, SIGHUP, Ctrl-Break), which ends Pitloom once the group is
+  killed and the run's directory removed
+  (`WARNING: Model Provenance Kit: received <signal> during <activity>; exiting after cleanup [interrupted]`).
+  A kit that has exited ends its run: what it left running in its group is
+  killed, and its report is read (a helper that still holds its output open
+  is waited for 5 seconds at most). A kill the system refuses is waited for
+  5 seconds, then said, and the run goes on.
 - **A private place.** Each run gets a new temporary directory, readable by
   you only: an empty working directory, the kit's `--cache-dir` and its
   temporary files, all removed after the run, a killed one too (tried again
@@ -149,12 +183,21 @@ Hugging Face model id. Each run starts with an
   (and on Windows the system directories), the locale, proxy and CA
   variables, the Hugging Face cache location, `HF_ENDPOINT`,
   `HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE` and `PROVENANCEKIT_DB_ROOT` when
-  set. No other `PROVENANCEKIT_*` variable is passed, and
+  set (the last as an absolute path, since the kit runs in another working
+  directory, and not at all when blank). No other `PROVENANCEKIT_*`
+  variable is passed, and
   `PROVENANCEKIT_TRUST_REMOTE_CODE` is set to `false`. Your `HF_TOKEN` is
   passed only when not offline, to the Hub Pitloom's own Hub reads send it
   to; never to an `HF_ENDPOINT` Pitloom refuses.
+- **No standard input.** The kit's is the null device, whatever Pitloom's
+  own is.
 - **Everything the kit writes is another program's text.** Its standard
-  output is read as a report, within the cap. Its standard error is never
+  output is read as a report, within the cap: one nested deeper than 16
+  levels, or holding `NaN` or `Infinity` where a number goes, is no report;
+  a scan's first 10 matches are read (the kit lists 3), a longer list cut
+  with one `over-cap` line; a score is kept as the report spells it (the kit
+  states no range for one, and Pitloom enforces none). Its standard error
+  is never
   read for a decision: after a run that gave no report its last lines are
   relayed, each after `provenancekit: `, on one line, its terminal sequences
   taken out, escaped, cut, with credentials masked; otherwise only with
@@ -171,8 +214,11 @@ change:
 - `WARNING: FILE=<file>: could not be stopped: <failure>; no report read [provenance-scan-unusable]`
 - output that is no report, one of:
   `WARNING: FILE=<file>: output could not be parsed as JSON; <failure>; nothing read [provenance-report-malformed]`,
+  `WARNING: FILE=<file>: output nests objects and lists deeper than <number> levels; nothing read [provenance-report-malformed]`,
   `WARNING: FILE=<file>: output holds no JSON object at its top level; nothing read [provenance-report-malformed]`,
   `WARNING: FILE=<file>: output is not a provenancekit compare or scan report; <key> is missing or of the wrong type; nothing read [provenance-report-malformed]`.
+
+Each of these is recorded: the model's source outcome is `failed` (below).
 
 `--provenance-kit-command` and `--provenance-scan-timeout` have no effect
 without `--provenance-scan`, and say so.
@@ -194,7 +240,7 @@ base_model_match: Source: model.safetensors | Kind: artifact-content |
   Asserter: sbom-tool | Method: matched | Technique: weight-comparison |
   Tool: cisco-ai-provenance-kit 1.2.0 |
   Reference: deep-signals-v2 sha256:<hex> | Basis: detected |
-  Value: gpt2 | Note: pipeline_score 1.0; identity_score 1.0; mfi_score 1.0
+  Value: gpt2 | Note: pipeline_score 1.0; identity_score 1.0
 ```
 
 | Part | Says |
@@ -203,7 +249,7 @@ base_model_match: Source: model.safetensors | Kind: artifact-content |
 | `Tool` | the kit and its version; the name alone when the version cannot be told |
 | `Reference` | what identifies the set of reference models the scan compared with (below) |
 | `Value` | the matched model, as the kit names it (a short name of its database, such as `gpt2`) |
-| `Note` | the kit's scores, each number as the report spells it |
+| `Note` | the kit's scores of that technique, each number as the report spells it: `pipeline_score` and `identity_score` on a `weight-comparison` claim, `mfi_score` (the metadata fingerprint) on an `architecture-comparison` claim, all three on a `compare` claim |
 | `Agrees` | the card's claim of the base model, when the match is that model |
 
 The base model the card declares stays as it is (the field `base_model`,
@@ -215,8 +261,9 @@ the relationship `descendantOf`). What the kit adds beside it:
 | A `compare` that confirms the declared base model | One claim with `Agrees` and no `Value`: it adds no second value, the card's claim states the model |
 | A match with another model, or the model declares none | The claims, and a relationship `other` with the comment `shares-weights-with` (SPDX 3.0.1 has no type for shared weights without a direction) to a package for that model |
 | A match with another model than the declared base | Also a conflict record of `base_model`, the card's value first, then the kit's |
-| A `compare` against the declared base model that is `Not Matched` | Nothing; the declared `descendantOf` stays |
+| A `compare` against the declared base model that is `Not Matched` | No claim and no conflict record: the declared `descendantOf` stays, and the disagreement is said by a `WARNING:` only. The source outcome below is written when no other run confirms a match |
 | Nothing confirmed | No claim; a source outcome `inconclusive`, reason `no-match` |
+| A confirmed match that is not recorded (named by no Hugging Face model id, or by the model's own name) and no other | No claim, and no `no-match` outcome either: the runs did match |
 | A run that gave no report | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words |
 
 A disagreement is said, never resolved for you; both records stay and the
@@ -232,7 +279,11 @@ tied to the declared base model, Pitloom says so instead of guessing, and
 records neither agreement nor conflict:
 `WARNING: FILE=<file>: cannot tell from the report whether <kit-model> is declared base model <base>; recorded as shares-weights-with [base-model-ambiguous]`.
 A match the kit names by anything but a Hugging Face model id is not recorded
-(`base-model-ambiguous`), and a match that names the model itself is nothing.
+(`base-model-ambiguous`). Nor is a match the kit names as the scanned model
+is named (the name the model's files state, else its file's name without the
+suffix, compared as model ids are): a relationship would link the model to
+itself. That one is said too:
+`INFO: FILE=<file>: model <name> matches <kit-model> of the kit's reference set, the name it has itself; match not recorded [base-model-ambiguous]`.
 
 ### The reference set
 

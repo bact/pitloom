@@ -287,11 +287,13 @@ INTERRUPTED: Final = Message(
     lines=(INTERRUPTED_DURING_LINE, INTERRUPTED_AFTER_LINE, INTERRUPTED_ERROR_LINE),
     summary="Pitloom was asked to stop. The WARNING: lines: a termination "
     "signal (SIGTERM, SIGHUP, or SIGBREAK for Ctrl-Break) came while a "
-    "build or the copy of a model file out of a wheel ran, or after it "
+    "build, the copy of a model file out of a wheel or a run of the Model "
+    "Provenance Kit (--provenance-scan) ran, or after it "
     "while its temporary directories were in use; the process then ends by "
     "that signal (exit status 143 for SIGTERM). The ERROR: line: Ctrl-C "
     "(exit status 130).",
-    did="Stopped the run (a build or a model file copy, when one was running), "
+    did="Stopped the run (a build, a model file copy or a provenance scan, "
+    "when one was running: its processes killed), "
     "removed its temporary directories and wrote no SBOM.",
     effect="not-written",
     actor="user",

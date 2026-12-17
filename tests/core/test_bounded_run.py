@@ -16,8 +16,10 @@ same through the kit's runner).
 
 from __future__ import annotations
 
+import contextlib
 import io
 import os
+import signal
 import subprocess  # nosec B404
 import sys
 import time
@@ -41,13 +43,18 @@ from tests._pid import wait_pid_gone
 pytestmark = pytest.mark.platform  # processes
 
 _ENV = dict(os.environ)
-_SLEEPS = "import time; time.sleep(600)"
+#: Ends by itself in seconds: a wait with no bound fails then, not later,
+#: and a test that lost its kill leaves no sleeper behind for long.
+_SLEEPS = "import time; time.sleep(20)"
+#: The longest a bounded wait of these tests may take, the sleeper's own
+#: end well after it.
+_PROMPT = 12.0
 
 #: A program that starts a child holding no pipe, writes its pid, then
 #: runs the code after it.
 _LEAVES_A_CHILD = (
     "import subprocess, sys, time\n"
-    "c = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(600)'],"
+    "c = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(20)'],"
     " stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
     "open({pid_file!r}, 'w').write(str(c.pid))\n"
 )
@@ -63,7 +70,6 @@ def _run(
     *,
     out: int = 1000,
     err: int = 1000,
-    after: bool = False,
     keep: StderrKeep = "head",
 ) -> bounded_run.Captured:
     proc = start(_python(code), env=_ENV, stdin=subprocess.DEVNULL)
@@ -73,7 +79,6 @@ def _run(
             seconds,
             stdout_limit=out,
             stderr_limit=err,
-            kill_group_after=after,
             stderr_keep=keep,
         )
     finally:
@@ -108,25 +113,30 @@ def test_output_over_its_cap_stops_the_program() -> None:
 
 def test_the_time_limit_kills_what_the_program_started(tmp_path: Path) -> None:
     pid_file = tmp_path / "pid"
-    code = _LEAVES_A_CHILD.format(pid_file=str(pid_file)) + "time.sleep(600)\n"
+    code = _LEAVES_A_CHILD.format(pid_file=str(pid_file)) + "time.sleep(20)\n"
     proc = start(_python(code), env=_ENV, stdin=subprocess.DEVNULL)
     try:
         deadline = time.monotonic() + 30
         while not pid_file.is_file() or not pid_file.read_text(encoding="ascii"):
             assert time.monotonic() < deadline
             time.sleep(0.01)
+        started = time.monotonic()
         done = capture_started(proc, 0.2, stdout_limit=10, stderr_limit=10)
+        elapsed = time.monotonic() - started
     finally:
         stop(proc)
     assert (done.status, done.stdout) == (None, None)
+    assert elapsed < _PROMPT
     assert wait_pid_gone(proc.pid)
     assert wait_pid_gone(int(pid_file.read_text(encoding="ascii")))
 
 
 def test_a_program_that_closes_its_output_and_runs_on_is_stopped() -> None:
-    code = "import os, time; os.close(1); os.close(2); time.sleep(600)"
+    code = "import os, time; os.close(1); os.close(2); time.sleep(20)"
+    started = time.monotonic()
     done = _run(code, 0.5)
     assert (done.status, done.stdout) == (None, None)
+    assert time.monotonic() - started < _PROMPT
 
 
 @pytest.mark.skipif(not POSIX, reason="an exited process anchors no tree on Windows")
@@ -137,9 +147,70 @@ def test_what_a_program_leaves_running_is_killed(
     if not waitid:
         monkeypatch.setattr(bounded_run, "waitid", None)
     pid_file = tmp_path / "pid"
-    done = _run(_LEAVES_A_CHILD.format(pid_file=str(pid_file)), after=True)
+    done = _run(_LEAVES_A_CHILD.format(pid_file=str(pid_file)))
     assert done.status == 0
     assert wait_pid_gone(int(pid_file.read_text(encoding="ascii")))
+
+
+#: A program that writes a report, leaves a child holding its standard
+#: output open (in its own group, or with *session*, outside it) and exits.
+_LEAVES_ITS_OUTPUT_HELD = (
+    "import subprocess, sys\n"
+    "c = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(20)'],"
+    " start_new_session={session})\n"
+    "open({pid_file!r}, 'w').write(str(c.pid))\n"
+    "sys.stdout.write('report'); sys.stderr.write('said')\n"
+)
+
+
+@pytest.mark.parametrize("session", [False, True], ids=["in-group", "outside"])
+def test_a_report_is_kept_when_a_child_holds_the_output_open(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, session: bool
+) -> None:
+    """The program's own exit ends the run: a child of its group that holds
+    the pipe is killed (POSIX), one outside it is waited for a short bound
+    only; the report is read either way, well within the time limit."""
+    monkeypatch.setattr(bounded_run, "AFTER_EXIT_SECONDS", 0.5)
+    pid_file = tmp_path / "pid"
+    code = _LEAVES_ITS_OUTPUT_HELD.format(pid_file=str(pid_file), session=session)
+    started = time.monotonic()
+    try:
+        done = _run(code, 15)
+        elapsed = time.monotonic() - started
+    finally:
+        child = int(pid_file.read_text(encoding="ascii"))
+        if session or not POSIX:  # not of the group: this test's to end
+            with contextlib.suppress(OSError):
+                os.kill(child, signal.SIGTERM)
+    assert (done.status, done.stdout, done.stderr) == (0, b"report", b"said")
+    assert elapsed < 10
+    assert wait_pid_gone(child)
+
+
+class _Asked(BaseException):
+    """What a caller's watch raises to end a run."""
+
+
+def test_what_the_watch_raises_kills_the_program_and_is_raised() -> None:
+    """A caller's watch is asked at each look; what it raises (a
+    termination signal held for it) ends the run as an interrupt does."""
+    looks: list[float] = []
+
+    def watch() -> None:
+        looks.append(time.monotonic())
+        if len(looks) > 3:
+            raise _Asked
+
+    proc = start(_python(_SLEEPS), env=_ENV, stdin=subprocess.DEVNULL)
+    started = time.monotonic()
+    try:
+        with pytest.raises(_Asked):
+            capture_started(proc, 15, stdout_limit=10, stderr_limit=10, watch=watch)
+        assert time.monotonic() - started < _PROMPT
+        assert proc.returncode is not None  # killed and reaped
+    finally:
+        stop(proc)
+    assert wait_pid_gone(proc.pid)
 
 
 def _refuse_kills(monkeypatch: pytest.MonkeyPatch, seconds: float) -> list[int]:
@@ -158,17 +229,15 @@ def test_a_kill_the_system_refuses_is_reported_within_a_bound(
     raised, the program left as it is."""
     real_kill = bounded_run.kill_tree
     asked = _refuse_kills(monkeypatch, 0.3)
-    # Ends by itself in a minute: a wait with no bound fails then, not later.
-    lasting = "import time; time.sleep(60)"
-    proc = start(_python(lasting), env=_ENV, stdin=subprocess.DEVNULL)
+    proc = start(_python(_SLEEPS), env=_ENV, stdin=subprocess.DEVNULL)
     started = time.monotonic()
     try:
         with pytest.raises(NotStopped, match="still running 0.3 seconds"):
             capture_started(proc, 0.1, stdout_limit=10, stderr_limit=10)
-        assert time.monotonic() - started < 20
+        assert time.monotonic() - started < _PROMPT
         assert asked == [proc.pid] and proc.poll() is None  # left running
         stop(proc)  # refused again: returns, within the same bound
-        assert time.monotonic() - started < 20 and proc.poll() is None
+        assert time.monotonic() - started < _PROMPT and proc.poll() is None
     finally:
         real_kill(proc)
         proc.wait(30)
@@ -255,25 +324,6 @@ def test_a_program_the_system_will_not_start_raises(tmp_path: Path) -> None:
         start([str(tmp_path / "absent" / "program")], env=_ENV)
 
 
-@pytest.mark.skipif(not POSIX, reason="process groups are POSIX")
-@pytest.mark.parametrize(
-    "error", [ProcessLookupError, PermissionError], ids=["ESRCH-linux", "EPERM-macos"]
-)
-def test_a_kill_of_a_group_that_is_gone_is_no_error(
-    monkeypatch: pytest.MonkeyPatch, error: type[OSError]
-) -> None:
-    asked: list[int] = []
-
-    def killpg(pid: int, _sig: int) -> None:
-        asked.append(pid)
-        raise error
-
-    # The module's own name for it: os.killpg is every thread's.
-    monkeypatch.setattr(bounded_run, "killpg", killpg)
-    bounded_run.kill_group(4242)
-    assert asked == [4242]
-
-
 @pytest.mark.skipif(not POSIX, reason="os.waitid is POSIX")
 @pytest.mark.parametrize(
     ("answer", "exited"),
@@ -295,44 +345,6 @@ def test_an_exit_is_asked_without_reaping(
     finally:
         stop(proc)
     assert bounded_run._has_exited(proc) is True  # its status is collected
-
-
-def test_taskkill_is_found_below_the_system_root_first(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    (tmp_path / "System32").mkdir()
-    own = tmp_path / "System32" / "taskkill.exe"
-    own.write_bytes(b"")
-    monkeypatch.setenv("SystemRoot", str(tmp_path))
-    assert bounded_run.taskkill_path() == str(own)
-    monkeypatch.setenv("SystemRoot", str(tmp_path / "absent"))
-    monkeypatch.setattr(bounded_run, "_which", lambda name: f"found-{name}")
-    assert bounded_run.taskkill_path() == "found-taskkill"
-    monkeypatch.delenv("SystemRoot")
-    assert bounded_run.taskkill_path() == "found-taskkill"
-
-
-def test_a_tree_is_killed_with_taskkill_where_there_is_no_group(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The Windows branch, run on every OS: taskkill for the tree (also
-    when it fails, or there is none), then the process itself."""
-    ran: list[list[str]] = []
-
-    def run_command(argv: list[str], **_kwargs: object) -> None:
-        ran.append(argv)
-        raise subprocess.TimeoutExpired(argv, 1)
-
-    monkeypatch.setattr(bounded_run, "POSIX", False)
-    monkeypatch.setattr(bounded_run, "run_command", run_command)
-    for taskkill in ("tk", None):
-        monkeypatch.setattr(bounded_run, "taskkill_path", lambda found=taskkill: found)
-        proc = start(_python(_SLEEPS), env=_ENV, stdin=subprocess.DEVNULL)
-        bounded_run.kill_tree(proc)
-        assert proc.wait(30) != 0
-        stop(proc)
-        if taskkill:
-            assert ran == [["tk", "/F", "/T", "/PID", str(proc.pid)]]
 
 
 def test_a_read_the_system_refuses_ends_its_reader_quietly() -> None:

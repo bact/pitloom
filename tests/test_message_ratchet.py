@@ -297,7 +297,7 @@ def test_the_documented_command_runs_the_ratchet() -> None:
             "fickling: %s",
         ),
         (
-            "src/pitloom/enrich/provenance_kit/_runner.py",
+            "src/pitloom/enrich/provenance_kit/_kit_stderr.py",
             "_relay_stderr_line",
             "prefixed",
             "logging.log",

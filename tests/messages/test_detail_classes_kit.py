@@ -4,8 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The ``DETAIL_EXC`` cases of a Model Provenance Kit run
-(``--provenance-scan``): output that is no report, and a kit the system
-will not kill. Each is the detail of the runner's own coded ``WARNING:``.
+(``--provenance-scan``): output that is no report, a constant that is no
+JSON number, and a kit the system will not kill. Each is the detail of the
+runner's own coded ``WARNING:``.
 
 See also: tests/messages/test_detail_classes.py (the harness and the
 meta-tests).
@@ -57,6 +58,11 @@ def _not_a_scan_report(env: Env) -> Outcome:
     return _scan(env, "shapeless")
 
 
+def _not_a_number(env: Env) -> Outcome:
+    """A scan answered with ``NaN`` where a score goes."""
+    return _scan(env, "nan")
+
+
 def _kill_refused(env: Env) -> Outcome:
     """A kit over its time whose kill the system refuses; ended here."""
     real_kill = bounded_run.kill_tree
@@ -79,6 +85,15 @@ CASES = [
         "detail",
         _not_a_scan_report,
         code="provenance-report-malformed",
+    ),
+    Case(
+        "NotJsonNumber",
+        ("pitloom.enrich.provenance_kit._shape", "NotJsonNumber"),
+        ("src/pitloom/enrich/provenance_kit/_shape.py", "_no_constant"),
+        "detail",
+        _not_a_number,
+        code="provenance-report-malformed",
+        relayed=True,
     ),
     Case(
         "NotStopped",

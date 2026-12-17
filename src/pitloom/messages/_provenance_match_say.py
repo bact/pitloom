@@ -22,9 +22,11 @@ from pitloom.messages._provenance_match import (
     MODEL_CONFIG_CONFLICT,
     NOT_A_REPORT_LINE,
     NOT_MATCHED_LINE,
+    OWN_NAME_LINE,
     PROVENANCE_REPORT_MALFORMED,
     REPORT_NOT_JSON_LINE,
     REPORT_NOT_OBJECT_LINE,
+    REPORT_TOO_DEEP_LINE,
     SHORT_NAME_LINE,
     UNCONFIRMED_SUMMARY,
     UNDECLARED_LINE,
@@ -33,12 +35,14 @@ from pitloom.messages._provenance_match import (
 from pitloom.messages._summary import say_summary
 
 __all__ = [
+    "say_own_name",
     "say_unconfirmed",
     "warn_config_conflict",
     "warn_not_a_report",
     "warn_not_matched",
     "warn_report_not_json",
     "warn_report_not_object",
+    "warn_report_too_deep",
     "warn_short_name",
     "warn_undeclared",
     "warn_unnamed",
@@ -66,6 +70,19 @@ def warn_report_not_object(log: logging.Logger, file: str) -> None:
         logging.WARNING,
         line=REPORT_NOT_OBJECT_LINE,
         file=file,
+    )
+
+
+def warn_report_too_deep(log: logging.Logger, file: str, levels: int) -> None:
+    """The ``WARNING:`` for the run *file* whose output nests deeper than
+    *levels* levels."""
+    emit(
+        log,
+        PROVENANCE_REPORT_MALFORMED,
+        logging.WARNING,
+        line=REPORT_TOO_DEEP_LINE,
+        file=file,
+        number=levels,
     )
 
 
@@ -137,6 +154,20 @@ def warn_unnamed(log: logging.Logger, file: str, name: str) -> None:
         line=UNNAMED_LINE,
         file=file,
         name=name,
+    )
+
+
+def say_own_name(log: logging.Logger, file: str, name: str, kit_model: str) -> None:
+    """The ``INFO:`` for model *name* (its file *file*) matched with
+    *kit_model*, which is its own name."""
+    emit(
+        log,
+        BASE_MODEL_AMBIGUOUS,
+        logging.INFO,
+        line=OWN_NAME_LINE,
+        file=file,
+        name=name,
+        kit_model=kit_model,
     )
 
 

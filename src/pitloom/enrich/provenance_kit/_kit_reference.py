@@ -7,7 +7,9 @@
 scan compares with: read from the files of the kit's database, never by
 running it (its reports name no reference set).
 
-The database is the directory ``PROVENANCEKIT_DB_ROOT`` names, else
+The database is the directory ``PROVENANCEKIT_DB_ROOT`` names
+(:func:`db_root`: as an absolute path, the one the kit is passed, since it
+runs in another working directory; a blank value names none), else
 ``provenancekit/data/database`` of the kit's installation. It holds a
 catalogue (``catalog/``), which ships inside the kit's package, and the
 weight fingerprints (``features/deep-signals/``), which ship apart: the
@@ -27,8 +29,9 @@ catalogue's families and leaves a marker file,
   then the one the kit's version shipped, and the tool's version
   identifies it.
 
-A marker or a manifest that cannot be read, or is not of that form, gives
-``None``: no identity is better than a guessed one.
+A marker or a manifest that cannot be read, is no regular file (a FIFO
+is never waited on), or is not of that form, gives ``None``: no identity is
+better than a guessed one.
 
 See also: :mod:`pitloom.enrich.provenance_kit._kit_version` (where the
 kit's installation is found).
@@ -42,9 +45,10 @@ import re
 from collections.abc import Mapping
 from typing import Final
 
+from pitloom.core.path_confine import open_regular_file
 from pitloom.enrich.provenance_kit._kit_version import installed_paths
 
-__all__ = ["DB_ROOT_VARIABLE", "reference_set"]
+__all__ = ["DB_ROOT_VARIABLE", "db_root", "reference_set"]
 
 #: The variable that names another database than the kit's own.
 DB_ROOT_VARIABLE: Final = "PROVENANCEKIT_DB_ROOT"
@@ -67,11 +71,21 @@ _SHA256_RE: Final = re.compile(r"[0-9a-f]{64}")
 _ARCHIVE_SUFFIX: Final = ".zip"
 
 
+def db_root(source: Mapping[str, str]) -> str | None:
+    """The database :data:`DB_ROOT_VARIABLE` names in *source*, as an
+    absolute path (a relative one is of this process's working directory:
+    the kit runs in another); ``None`` when unset or blank."""
+    named = source.get(DB_ROOT_VARIABLE)
+    if named is None or not named.strip():
+        return None
+    return os.path.abspath(named)
+
+
 def _database(executable: str, source: Mapping[str, str]) -> tuple[str | None, bool]:
     """The kit's database directory and whether :data:`DB_ROOT_VARIABLE`
     names it; no directory when the installation holds none, or several."""
-    named = source.get(DB_ROOT_VARIABLE)
-    if named:
+    named = db_root(source)
+    if named is not None:
         return named, True
     found = installed_paths(executable, *_OWN_DATABASE)
     return (found[0] if len(found) == 1 else None), False
@@ -80,7 +94,7 @@ def _database(executable: str, source: Mapping[str, str]) -> tuple[str | None, b
 def _marker_identity(database: str) -> str | None:
     """The identity the marker below *database* declares, or ``None``."""
     try:
-        with open(os.path.join(database, *_MARKER), "rb") as handle:
+        with open_regular_file(os.path.join(database, *_MARKER)) as handle:
             text = handle.read(_MARKER_BYTES).decode("utf-8", "replace")
     except OSError:
         return None
@@ -104,7 +118,7 @@ def _manifest_identity(database: str) -> str | None:
     digest = hashlib.sha256()
     size = 0
     try:
-        with open(os.path.join(database, *_MANIFEST), "rb") as handle:
+        with open_regular_file(os.path.join(database, *_MANIFEST)) as handle:
             while block := handle.read(_CHUNK):
                 size += len(block)
                 if size > _MANIFEST_BYTES:

@@ -8,8 +8,11 @@ started, with which arguments and environment, what is refused before
 anything starts, and how each failure of a run is bounded and said. The kit
 is a fake (:mod:`tests._fake_kit`); no test reaches a real host.
 
-See also: :mod:`tests.enrich.provenance_kit.test_runner_surfaces` (every
-route, the SBOM), :mod:`tests.enrich.provenance_kit.test_kit_executable`
+See also: :mod:`tests.enrich.provenance_kit.test_runner_env` (the
+environment and the standard input a run gets),
+:mod:`tests.enrich.provenance_kit.test_kit_folder` (which model of a
+folder a run is of), :mod:`tests.enrich.provenance_kit.test_runner_surfaces`
+(every route, the SBOM), :mod:`tests.enrich.provenance_kit.test_kit_executable`
 (finding the kit) and :mod:`tests.enrich.provenance_kit.test_kit_version`.
 """
 
@@ -19,16 +22,12 @@ from __future__ import annotations
 
 import logging
 import os
-import tempfile
+import time
 from pathlib import Path
 
 import pytest
 
-from pitloom.core.ai_metadata import (
-    AiModelFormat,
-    AiModelFormatInfo,
-    AiModelMetadata,
-)
+from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit import _runner
 from pitloom.enrich.provenance_kit._runner import (
@@ -44,27 +43,14 @@ from pitloom.enrich.provenance_kit._runner import (
 from tests._fake_kit import KIT_TOKEN, kit_pids, kit_record, write_fake_kit
 from tests._pid import wait_pid_gone
 from tests._provenance_kit import make_hf_folder
+from tests._provenance_kit import scanned_model as _model
 from tests._symlink import CAN_SYMLINK
+
+from .conftest import left_behind
 
 pytestmark = pytest.mark.platform  # processes, paths, an environment
 
 _BASE = "distilbert/distilgpt2"
-
-
-def _model(
-    base: str | None = None,
-    *,
-    fmt: AiModelFormat = AiModelFormat.SAFETENSORS,
-) -> AiModelMetadata:
-    return AiModelMetadata(
-        name="ft",
-        format_info=AiModelFormatInfo(
-            file_name="model.safetensors",
-            physical_path="ft/model.safetensors",
-            model_format=fmt,
-        ),
-        base_model=base,
-    )
 
 
 def _failures(results: list[RunResult]) -> list[str | None]:
@@ -77,20 +63,6 @@ def _runner_of(
     return KitRunner.create(
         ProvenanceScanOptions(command=kit, timeout=timeout), offline=offline
     )
-
-
-@pytest.fixture(name="kit_dir")
-def _kit_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """The fake kit's directory; the system temporary directory a test's
-    own, so no run directory is left unseen."""
-    sys_tmp = tmp_path / "sys-tmp"
-    sys_tmp.mkdir()
-    monkeypatch.setattr(tempfile, "tempdir", str(sys_tmp))
-    return tmp_path / "kit"
-
-
-def _left_behind(tmp_path: Path) -> list[str]:
-    return sorted(p.name for p in (tmp_path / "sys-tmp").iterdir())
 
 
 def test_the_runs_of_a_model_with_a_declared_base(
@@ -126,124 +98,9 @@ def test_the_runs_of_a_model_with_a_declared_base(
     assert all(r.report is not None and r.report.kind == r.kind for r in results)
     assert [id(r) for r in again] == [id(r) for r in results]
     assert len(kit_record(kit_dir)) == 2
-    assert _left_behind(tmp_path) == []
+    assert left_behind(tmp_path) == []
     commands = [r for r in caplog.messages if r.startswith("Model Provenance Kit: $")]
     assert len(commands) == 2
-
-
-def test_the_environment_is_an_allow_list(
-    tmp_path: Path, kit_dir: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    folder = make_hf_folder(tmp_path / "ft")
-    for name, value in {
-        "PITLOOM_CANARY": "x",
-        "PYTHONPATH": str(tmp_path),
-        "PROVENANCEKIT_TRUST_REMOTE_CODE": "true",
-        "PROVENANCEKIT_SCAN_TOP_K": "9",
-        "PROVENANCEKIT_DB_ROOT": str(tmp_path / "db"),
-        "HF_HOME": str(tmp_path / "hf"),
-        "HF_TOKEN": KIT_TOKEN,
-        "HTTPS_PROXY": "http://proxy.invalid:3128",
-    }.items():
-        monkeypatch.setenv(name, value)
-    monkeypatch.delenv("HF_ENDPOINT", raising=False)
-    _runner_of(write_fake_kit(kit_dir)).results_for(_model(), folder)
-    (run,) = kit_record(kit_dir)
-    env = run["env"]
-    for absent in ("PITLOOM_CANARY", "PYTHONPATH", "PROVENANCEKIT_SCAN_TOP_K"):
-        assert absent not in env
-    assert env["PROVENANCEKIT_TRUST_REMOTE_CODE"] == "false"
-    assert env["PROVENANCEKIT_DB_ROOT"] == str(tmp_path / "db")
-    assert env["HF_HOME"] == str(tmp_path / "hf")
-    assert env["HF_TOKEN"] == KIT_TOKEN  # the default Hub: as the Hub route
-    assert env["HTTPS_PROXY"] == "http://proxy.invalid:3128"
-    assert "HF_HUB_OFFLINE" not in env and env["NO_COLOR"] == "1"
-    assert Path(env["TMPDIR"]).name == "tmp"
-
-
-@pytest.mark.parametrize(
-    ("endpoint", "offline", "passed"),
-    [
-        ("https://hub.example.invalid", False, True),
-        ("http://hub.example.invalid", False, False),
-        ("https://user:s3cret@hub.example.invalid", False, False),
-        ("", False, False),
-        (None, True, False),
-    ],
-    ids=["another-hub", "plain-http", "userinfo", "empty", "offline"],
-)
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
-def test_the_token_goes_to_a_hub_pitloom_itself_would_ask(
-    tmp_path: Path,
-    kit_dir: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    endpoint: str | None,
-    offline: bool,
-    passed: bool,
-) -> None:
-    """As Pitloom's own Hub route: the token to an accepted HF_ENDPOINT (an
-    https URL, no credentials), never to one it refuses (then not passed
-    on, and the kit offline), never offline."""
-    folder = make_hf_folder(tmp_path / "ft")
-    monkeypatch.setenv("HF_TOKEN", KIT_TOKEN)
-    if endpoint is None:
-        monkeypatch.delenv("HF_ENDPOINT", raising=False)
-    else:
-        monkeypatch.setenv("HF_ENDPOINT", endpoint)
-    _runner_of(write_fake_kit(kit_dir), offline=offline).results_for(_model(), folder)
-    (run,) = kit_record(kit_dir)
-    env = run["env"]
-    assert ("HF_TOKEN" in env) == passed
-    assert env.get("HF_ENDPOINT") == (endpoint if passed else None)
-    kit_offline = ("1", "1", "1")
-    assert (
-        env.get("HF_HUB_OFFLINE"),
-        env.get("TRANSFORMERS_OFFLINE"),
-        env.get("HF_HUB_DISABLE_IMPLICIT_TOKEN"),
-    ) == ((None, None, None) if passed else kit_offline)
-
-
-@pytest.mark.parametrize(
-    "endpoint",
-    ["http://hub.example.invalid", "https://user:s3cret@hub.example.invalid", " "],
-    ids=["plain-http", "userinfo", "blank"],
-)
-def test_a_refused_endpoint_compares_with_no_hub_id(
-    tmp_path: Path,
-    kit_dir: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-    endpoint: str,
-) -> None:
-    """Said once per runner (url-unsafe/hf-endpoint; a blank one is no URL
-    to show), and once per model through the not-compared line; the scan
-    still runs, offline."""
-    monkeypatch.setenv("HF_ENDPOINT", endpoint)
-    runner = _runner_of(write_fake_kit(kit_dir))
-    for name in ("ft", "ft2"):
-        runner.results_for(_model(_BASE), make_hf_folder(tmp_path / name))
-    assert [r["argv"][0] for r in kit_record(kit_dir)] == ["scan", "scan"]
-    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
-    assert codes.count("url-unsafe/hf-endpoint") == (1 if endpoint.strip() else 0)
-    said = [m for m in caplog.messages if "not compared with declared base" in m]
-    assert len(said) == 2
-    assert all("HF_ENDPOINT is not used (" in m and _BASE in m for m in said)
-    assert all("s3cret" not in m for m in caplog.messages)
-
-
-def test_offline_passes_no_hub_id_and_says_so_once(
-    tmp_path: Path, kit_dir: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    folder = make_hf_folder(tmp_path / "ft")
-    runner = _runner_of(write_fake_kit(kit_dir), offline=True)
-    runner.results_for(_model(_BASE), folder)
-    assert [r["argv"][0] for r in kit_record(kit_dir)] == ["scan"]
-    said = [m for m in caplog.messages if "not compared with declared base" in m]
-    assert said == [
-        "FILE=ft/model.safetensors: not compared with declared base model "
-        f"{_BASE} by provenancekit: offline mode is on, "
-        "and the kit would fetch it from the Hub"
-    ]
 
 
 @pytest.mark.parametrize(
@@ -393,7 +250,7 @@ def test_a_failed_run_is_said_with_its_stderr_neutralised(
         for r in caplog.records
         if r.getMessage().startswith("provenancekit: ")
     )
-    assert _left_behind(tmp_path) == []
+    assert left_behind(tmp_path) == []
 
 
 @pytest.mark.parametrize(
@@ -447,7 +304,7 @@ def test_an_output_over_the_cap_stops_the_run(
     said = [r for r in caplog.records if getattr(r, "pitloom_code", None)]
     assert [r.pitloom_code for r in said] == ["over-cap"]  # type: ignore[attr-defined]
     assert "stopped, not read" in said[0].getMessage()
-    assert _left_behind(tmp_path) == []
+    assert left_behind(tmp_path) == []
 
 
 def test_a_run_over_its_time_is_killed_with_what_it_started(
@@ -455,7 +312,11 @@ def test_a_run_over_its_time_is_killed_with_what_it_started(
 ) -> None:
     folder = make_hf_folder(tmp_path / "ft")
     runner = _runner_of(write_fake_kit(kit_dir, "hang"), timeout=4)
+    started = time.monotonic()
     assert _failures(runner.results_for(_model(), folder)) == [FAILED_TIMEOUT]
+    # The fake sleeps 20 seconds: a limit not applied is a failure here,
+    # well before the sleepers end by themselves.
+    assert time.monotonic() - started < 15
     pids = kit_pids(kit_dir)
     assert pids is not None, "the fake kit never started its grandchild"
     for pid in pids:
@@ -466,4 +327,4 @@ def test_a_run_over_its_time_is_killed_with_what_it_started(
     )
     (run,) = kit_record(kit_dir)
     assert not Path(run["cwd"]).exists()
-    assert _left_behind(tmp_path) == []
+    assert left_behind(tmp_path) == []

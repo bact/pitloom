@@ -21,7 +21,9 @@ or the system will not start it (``provenance-scan-unusable/start``:
 started once with ``--help`` and stopped at once as the runner is made,
 :mod:`._kit_start`; a later run the system will not start is the same
 error). A kit of a version outside the supported range runs, said once
-(``provenance-kit-unsupported``) and noted on each claim. Per model folder:
+(``provenance-kit-unsupported``) and noted on each claim. Per model folder,
+for the one model of it a run is of (:mod:`._kit_folder`: the file the kit
+loads of the folder; a folder where that cannot be told is not scanned):
 
 - ``provenancekit scan --json --cache-dir <dir> -- <folder>``, once;
 - ``provenancekit compare --json --cache-dir <dir> -- <folder> <base>``,
@@ -50,19 +52,22 @@ start is a warning): its own process group, a wall-clock limit
 the report reader's cap, standard error drained keeping its last bytes,
 where a failing kit says why; the group is killed on a breach, said once,
 and a kill the system refuses is waited for a bounded time, then said
-(the run is left). It runs in an environment of a few variables
+(the run is left). A kit that has exited ends its run: what it left
+running in its group is killed, and its report is read. It runs in an
+environment of a few variables
 (:mod:`._kit_env`), in an empty working directory of a private temporary
 directory that also holds its cache and temporary files, removed after it
-(also after a kill, within a bounded time). Everything the kit writes is
-another program's text: its standard output is read as a report
-(:func:`~._report.read_report`), within a cap; its standard error is never
-read for a decision: relayed after :data:`_STDERR_PREFIX`, a partial first
-line of a cut tail dropped, its ANSI sequences taken out, one line each,
-credentials masked, escaped, cut, at most :data:`_STDERR_LINES` lines (a
-``WARNING`` for a failed run, ``DEBUG`` otherwise).
+(also after a kill, within a bounded time). A termination signal (SIGTERM,
+SIGHUP, Ctrl-Break) during a run is held until the group is killed and the
+directory removed, then ends Pitloom (:func:`._kit_start.held_run`).
+Everything the kit writes is another program's text: its standard output
+is read as a report (:func:`~._report.read_report`), within a cap; its
+standard error is never read for a decision, and relayed
+(:mod:`._kit_stderr`: a ``WARNING`` for a failed run, ``DEBUG`` otherwise).
 
 See also: :mod:`pitloom.enrich.provenance_kit._kit_executable` (the kit's
-executable), :mod:`pitloom.enrich.provenance_kit._enricher` (which writes
+executable), :mod:`pitloom.enrich.provenance_kit._kit_folder` (the model a
+run is of), :mod:`pitloom.enrich.provenance_kit._enricher` (which writes
 what a run found) and :mod:`pitloom.enrich.provenance_kit._kit_version`
 (the kit's version).
 """
@@ -70,26 +75,30 @@ what a run found) and :mod:`pitloom.enrich.provenance_kit._kit_version`
 from __future__ import annotations
 
 import logging
-import os
 import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
-from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.bounded_run import NotStopped, capture_started
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.kit_report import KitReport
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.core.terminal_text import terminal_text
 from pitloom.enrich.provenance_kit._kit_env import kit_environment, refused_endpoint
 from pitloom.enrich.provenance_kit._kit_executable import KIT_PROGRAM, find_kit
+from pitloom.enrich.provenance_kit._kit_folder import kit_folder
 from pitloom.enrich.provenance_kit._kit_reference import reference_set
 from pitloom.enrich.provenance_kit._kit_start import (
     PROBE_ARGUMENT,
+    held_run,
     kit_process,
     probe_kit,
-    run_dirs,
+)
+from pitloom.enrich.provenance_kit._kit_stderr import (
+    STDERR_KEEP,
+    relay_stderr,
+    whole_lines,
 )
 from pitloom.enrich.provenance_kit._kit_version import (
     kit_version,
@@ -100,9 +109,7 @@ from pitloom.enrich.provenance_kit._report import (
     PROVENANCE_REPORT_MAX_BYTES,
     read_report,
 )
-from pitloom.log_masking import masked_lines
-from pitloom.logging_config import one_line
-from pitloom.messages import RELAY_EXTRA, emit, url_text
+from pitloom.messages import emit, url_text
 from pitloom.messages.files import warn_over_cap
 from pitloom.messages.network import ENDPOINT_REFUSED
 from pitloom.messages.provenance_kit import (
@@ -133,27 +140,7 @@ FAILED_BROKEN: Final = "run broke off"
 FAILED_NOT_STOPPED: Final = "left running after its kill"
 FAILED_NO_REPORT: Final = "output is no report"
 
-#: The weight formats the kit reads (safetensors, ``torch.save``).
-_READ_FORMATS: Final = frozenset({AiModelFormat.SAFETENSORS, AiModelFormat.PYTORCH})
-#: The file a folder the kit reads holds.
-_CONFIG_NAME: Final = "config.json"
-
-#: Bytes of a run's standard error kept, its last ones (the rest is drained
-#: and counted).
-_STDERR_KEEP: Final = 64 * 1024
-#: What each relayed line of the kit's standard error starts with.
-_STDERR_PREFIX = "provenancekit: "
-#: Characters of one relayed line, and lines relayed, of a run.
-_STDERR_LINE_CHARS = 300
-_STDERR_LINES: Final = 20
-
-#: Why a model is not scanned, or a base model not compared.
-_NO_FOLDER: Final = "it has no local directory (the kit reads a model directory)"
-_NOT_READ: Final = "the kit reads safetensors and PyTorch weights only, not {format}"
-_NO_CONFIG: Final = (
-    "no config.json beside the model file (the kit reads a Hugging Face-style "
-    "directory)"
-)
+#: Why a base model is not compared.
 _OFFLINE: Final = "offline mode is on, and the kit would fetch it from the Hub"
 _ENDPOINT_NOT_USED: Final = (
     "HF_ENDPOINT is not used ({why}), and the kit would fetch it from the Hub"
@@ -177,40 +164,6 @@ class _Run:
     def shown(self) -> str:
         """The run as messages name it."""
         return " ".join((KIT_PROGRAM, self.kind, *self.operands))
-
-
-def _relay_stderr_line(line: str, level: int) -> None:
-    """Say *line*, one line the kit wrote to its standard error, at *level*
-    after :data:`_STDERR_PREFIX`, the record's kind a relay."""
-    # The prefix is a constant, the text a %s argument: the shape the
-    # message inventory reads as a prefixed relay.
-    # pylint: disable-next=logging-not-lazy
-    log.log(
-        level,
-        _STDERR_PREFIX + "%s",
-        one_line(line, _STDERR_LINE_CHARS),
-        extra=RELAY_EXTRA,
-    )
-
-
-def _whole_lines(raw: bytes, dropped: int) -> bytes:
-    """*raw*, the last bytes of a standard error whose first *dropped* bytes
-    were not kept, from its first whole line: a line cut at its start (a
-    credential its masking would no longer know) is not relayed."""
-    if not dropped:
-        return raw
-    _, newline, rest = raw.partition(b"\n")
-    return rest if newline else b""
-
-
-def _relay_stderr(raw: bytes, level: int) -> None:
-    """Relay the last :data:`_STDERR_LINES` lines of *raw* not blank once
-    their terminal sequences are out; masked whole first
-    (:func:`~pitloom.log_masking.masked_lines`)."""
-    lines = [terminal_text(ln) for ln in masked_lines(raw.decode("utf-8", "replace"))]
-    shown = [ln for ln in lines if ln][-_STDERR_LINES:]
-    for line in shown:
-        _relay_stderr_line(line, level)
 
 
 @dataclass(frozen=True)
@@ -323,16 +276,17 @@ class KitRunner:
         """What the runs for *model*, whose file is in *model_dir*
         (``None``: a model with no local folder), gave: the scan first,
         then the compare with its declared base model, when one is run.
-        None for a model the kit cannot read, said once. Each run is done
-        once per runner.
+        None for a model the kit cannot read, or whose folder's scan is
+        not of its file, said once. Each run is done once per runner.
 
         Raises:
             pitloom.messages.CodedRuntimeError: The system would not start
                 the kit's executable (``provenance-scan-unusable/start``).
         """
         shown = model.format_info.shown_path or model.resolve_name()[0]
-        folder = self._folder(model, model_dir, shown)
+        folder, why = kit_folder(model, model_dir)
         if folder is None:
+            warn_not_scanned(log, shown, why or "")
             return []
         runs = [_Run("scan", folder)]
         base = (model.base_model or "").strip()
@@ -346,29 +300,6 @@ class KitRunner:
         elif base:
             runs.append(_Run("compare", folder, base))
         return [self._result(run) for run in runs]
-
-    def _folder(
-        self, model: AiModelMetadata, model_dir: Path | None, shown: str
-    ) -> str | None:
-        """The absolute folder of *model* the kit can read, else ``None``
-        with the line saying why (*shown*: the model as it names it)."""
-        fmt = model.format_info.model_format
-        why = None
-        if model_dir is None:
-            why = _NO_FOLDER
-        elif fmt not in _READ_FORMATS:
-            why = _NOT_READ.format(format=fmt.value)
-        else:
-            folder = os.path.abspath(os.path.normpath(model_dir))
-            # isdir and isfile follow a link and never raise: a dangling
-            # config.json, or one that is a directory, is none.
-            if os.path.isdir(folder) and os.path.isfile(
-                os.path.join(folder, _CONFIG_NAME)
-            ):
-                return folder
-            why = _NO_CONFIG
-        warn_not_scanned(log, shown, why)
-        return None
 
     def _result(self, run: _Run) -> RunResult:
         """What *run* gave, run once per runner."""
@@ -385,7 +316,7 @@ class KitRunner:
                 the executable (``provenance-scan-unusable/start``): only
                 the start; a failure after it is a ``WARNING:``.
         """
-        with run_dirs() as dirs:
+        with held_run() as (dirs, watch):
             argv = [
                 self.executable,
                 *self.leading,
@@ -406,9 +337,9 @@ class KitRunner:
                         proc,
                         self.options.seconds,
                         stdout_limit=PROVENANCE_REPORT_MAX_BYTES,
-                        stderr_limit=_STDERR_KEEP,
-                        kill_group_after=True,
+                        stderr_limit=STDERR_KEEP,
                         stderr_keep="tail",
+                        watch=watch,
                     )
                 except NotStopped as exc:  # killed, and still running
                     warn_scan_not_stopped(log, run.shown(), exc)
@@ -416,7 +347,7 @@ class KitRunner:
                 except OSError as exc:  # started: the run failed, not the kit
                     warn_scan_broken(log, run.shown(), exc)
                     return RunResult(run.kind, run.base, failure=FAILED_BROKEN)
-        err = _whole_lines(captured.stderr, captured.stderr_dropped)
+        err = whole_lines(captured.stderr, captured.stderr_dropped)
         failure = self._failure(run, captured.status, captured.stdout, err)
         report = None
         if failure is None and captured.stdout is not None:
@@ -434,19 +365,19 @@ class KitRunner:
         shown = run.shown()
         if status is None:
             warn_scan_timeout(log, shown, self.options.seconds)
-            _relay_stderr(err, logging.DEBUG)
+            relay_stderr(err, logging.DEBUG)
             return FAILED_TIMEOUT
         if out is None:
             warn_over_cap(log, PROVENANCE_REPORT_CAP, shown, "stopped, not read")
-            _relay_stderr(err, logging.DEBUG)
+            relay_stderr(err, logging.DEBUG)
             return FAILED_OVER_CAP
         if status != 0:
             warn_scan_exit(log, shown, status)
-            _relay_stderr(err, logging.WARNING)
+            relay_stderr(err, logging.WARNING)
             return FAILED_EXIT
         if not out.strip():
             warn_scan_empty(log, shown)
-            _relay_stderr(err, logging.WARNING)
+            relay_stderr(err, logging.WARNING)
             return FAILED_EMPTY
-        _relay_stderr(err, logging.DEBUG)
+        relay_stderr(err, logging.DEBUG)
         return None

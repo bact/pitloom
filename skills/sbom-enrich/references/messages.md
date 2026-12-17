@@ -84,7 +84,7 @@ the table of prefixes.
 | [`archive-member-unsafe`](messages-wheels.md#archive-member-unsafe) | WARNING | 0.25.0 |
 | [`author-ambiguous`](messages-authors.md#author-ambiguous) | WARNING, INFO | 0.25.0 |
 | [`author-invalid`](messages-authors.md#author-invalid) | WARNING | 0.25.0 |
-| [`base-model-ambiguous`](messages-provenance-kit.md#base-model-ambiguous) | WARNING | 0.26.0 |
+| [`base-model-ambiguous`](messages-provenance-kit.md#base-model-ambiguous) | WARNING, INFO | 0.26.0 |
 | [`base-model-conflict`](messages-provenance-kit.md#base-model-conflict) | WARNING | 0.26.0 |
 | [`build-code-unsafe`](messages-build.md#build-code-unsafe) | WARNING | 0.25.0 |
 | [`build-failed`](messages-build.md#build-failed) | WARNING | 0.25.0 |
@@ -330,5 +330,5 @@ A line may start with one prefix before its text:
 | `PyPI source: <text>` | WARNING | a PyPI URL download, its temporary directory |
 | `AI model scan: <text>` | WARNING | the AI model scan of a wheel, its temporary copy |
 | `Pitloom build hook: <text>` | WARNING, INFO | the Hatchling build hook, its own warnings and notes |
-| `Model Provenance Kit: <text>` | WARNING | --provenance-scan: a run of the Model Provenance Kit, its temporary directory |
+| `Model Provenance Kit: <text>` | WARNING | --provenance-scan: a run of the Model Provenance Kit, its temporary directory, a termination signal during it |
 <!-- END GENERATED -->

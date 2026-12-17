@@ -72,7 +72,8 @@ _RESET = (RESET_HELPERS, "core.askPass=")
 
 #: The environment variables the helper reads.
 _USER_ENV = "PITLOOM_GIT_USER"
-_PASSWORD_ENV = "PITLOOM_GIT_PASSWORD"  # nosec B105: a name, not a value
+# A variable's name, not a password.
+_PASSWORD_ENV = "PITLOOM_GIT_PASSWORD"  # nosec B105
 
 #: What git runs (``sh -c "<this> get"``) for ``credential.<url>.helper``.
 _HELPER = (

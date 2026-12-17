@@ -22,9 +22,10 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.cli._path_args import non_empty_path
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit import _kit_executable
-from pitloom.enrich.provenance_kit._kit_executable import find_kit
+from pitloom.enrich.provenance_kit._kit_executable import find_kit, path_lookup
 from pitloom.enrich.provenance_kit._runner import KitRunner
 from pitloom.messages import CodedFileNotFoundError, CodedValueError, code_of
 from tests._fake_kit import write_fake_kit
@@ -55,34 +56,108 @@ def test_the_kit_is_found_on_path(
     assert os.path.samefile(find_kit(None), kit)
 
 
-@pytest.mark.parametrize("on_path", [False, True], ids=["cwd-only", "also-on-path"])
+@pytest.mark.parametrize(
+    "path",
+    ["empty", "project", "kit-after", "blank-entry"],
+)
 def test_one_in_the_current_directory_only_is_not_run(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, on_path: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
 ) -> None:
-    """Windows' lookup tries the current directory first: a project's own
-    provenancekit there is not taken, unless PATH names that directory."""
+    """Only the directories PATH names are looked in: a project's own
+    provenancekit in the current directory is not taken unless PATH names
+    that directory, an empty entry of PATH names none, and the kit further
+    along PATH is still found (Windows' own lookup would stop at the
+    current directory)."""
     planted = write_fake_kit(tmp_path / "project")
+    real = write_fake_kit(tmp_path / "real")
     monkeypatch.chdir(planted.parent)
-    path = planted.parent if on_path else tmp_path / "empty"
-    monkeypatch.setenv("PATH", str(path))
-    monkeypatch.setattr(_kit_executable, "which", lambda _name: str(planted))
-    if on_path:
-        assert os.path.samefile(find_kit(None), planted)
+    entries = {
+        "empty": [str(tmp_path / "empty")],
+        "project": [str(planted.parent), str(real.parent)],
+        "kit-after": [str(tmp_path / "empty"), str(real.parent)],
+        "blank-entry": ["", str(tmp_path / "empty"), ""],
+    }[path]
+    monkeypatch.setenv("PATH", os.pathsep.join(entries))
+    if path in ("empty", "blank-entry"):
+        with pytest.raises(CodedFileNotFoundError) as caught:
+            find_kit(None)
+        assert code_of(caught.value) == "provenance-kit-missing"
         return
-    with pytest.raises(CodedFileNotFoundError) as caught:
-        find_kit(None)
-    assert code_of(caught.value) == "provenance-kit-missing"
+    assert os.path.samefile(find_kit(None), planted if path == "project" else real)
 
 
-@pytest.mark.parametrize("command", ["absent-kit", "."], ids=["missing", "a-directory"])
+def test_a_bare_name_is_looked_up_on_path_never_in_the_current_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``--provenance-kit-command provenancekit`` is the program of that
+    name on PATH, as the default is; the file of that name in the current
+    directory is named with its directory, or by a path object."""
+    planted = write_fake_kit(tmp_path / "project")
+    real = write_fake_kit(tmp_path / "real")
+    monkeypatch.chdir(planted.parent)
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    with pytest.raises(CodedValueError) as caught:
+        find_kit(planted.name)
+    assert code_of(caught.value) == "provenance-scan-unusable/kit-command"
+    assert str(caught.value) == (
+        f"FILE={planted.name}: not run as the provenance kit: a name with no "
+        "directory is looked up on PATH, which holds none (a file of the "
+        "current directory is named with its directory, as ./NAME)"
+    )
+    monkeypatch.setenv("PATH", str(real.parent))
+    for typed in (planted.name, non_empty_path(planted.name)):
+        assert os.path.samefile(find_kit(typed), real)
+    in_cwd = os.path.join(os.curdir, planted.name)
+    for named in (in_cwd, non_empty_path(in_cwd), Path(planted.name)):
+        found = find_kit(named)
+        assert os.path.isabs(found) and os.path.samefile(found, planted)
+
+
+@pytest.mark.parametrize(
+    ("held", "asked", "pathext", "found"),
+    [
+        ("provenancekit.EXE", "provenancekit", None, "provenancekit.EXE"),
+        ("provenancekit.CMD", "provenancekit", ".EXE|.CMD", "provenancekit.CMD"),
+        ("provenancekit", "provenancekit", None, None),
+        ("kit.exe", "kit.exe", None, "kit.exe"),
+        ("kit.exe.EXE", "kit.exe", None, None),
+        ("kit.py", "kit.py", "", None),
+    ],
+)
+def test_a_windows_lookup_adds_the_suffixes_of_pathext(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    held: str,
+    asked: str,
+    pathext: str | None,
+    found: str | None,
+) -> None:
+    """Dry-run of the Windows lookup: a name ending in none of PATHEXT's
+    suffixes is tried with each of them and never as it is; one that ends
+    in one is tried as it is."""
+    (tmp_path / held).write_bytes(b"")
+    os.chmod(tmp_path / held, 0o755)  # nosec B103
+    monkeypatch.setenv("PATH", str(tmp_path))
+    if pathext is None:
+        monkeypatch.delenv("PATHEXT", raising=False)
+    else:
+        monkeypatch.setenv("PATHEXT", pathext.replace("|", os.pathsep))
+    got = path_lookup(asked, windows=True)
+    assert got == (None if found is None else str(tmp_path / found))
+    assert path_lookup(held, windows=False) == str(tmp_path / held)
+
+
+@pytest.mark.parametrize("kind", ["missing", "a-directory"])
 def test_a_command_that_is_no_file_stops_the_run(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
     monkeypatch.chdir(tmp_path)
+    command = os.path.join(os.curdir, "absent-kit") if kind == "missing" else os.curdir
+    command = command if kind == "missing" else command + os.sep
     with pytest.raises(CodedFileNotFoundError) as caught:
         KitRunner.create(ProvenanceScanOptions(command=command), offline=False)
     assert code_of(caught.value) == "input-not-found"
-    assert f"provenance kit command not found: '{command}'" in str(caught.value)
+    assert f"provenance kit command not found: {command!r}" in str(caught.value)
 
 
 @pytest.mark.skipif(_WINDOWS, reason="Windows keeps no execute permission")

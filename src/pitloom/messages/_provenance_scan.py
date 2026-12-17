@@ -58,10 +58,12 @@ PROVENANCE_KIT_MISSING: Final = Message(
     condition="missing",
     lines=(KIT_MISSING_LINE,),
     summary="--provenance-scan (provenance_scan= in the library) asks Pitloom "
-    "to run Cisco's Model Provenance Kit, and no provenancekit program is on "
-    "PATH (and no --provenance-kit-command names one); on Windows, one found "
-    "only in the current directory counts as none. Pitloom does not install "
-    "the kit and does not depend on it.",
+    "to run Cisco's Model Provenance Kit, and no provenancekit program is in "
+    "a directory PATH names (and no --provenance-kit-command names one). "
+    "Only those directories are looked in: one in the current directory "
+    "counts as none unless PATH names that directory, on Windows too, where "
+    "one further along PATH is still found. Pitloom does not install the "
+    "kit and does not depend on it.",
     did=_STOPPED.format(error="FileNotFoundError") + ". " + _EARLY,
     effect="not-written",
     actor="user",
@@ -180,7 +182,12 @@ PROVENANCE_KIT_COMMAND_UNUSABLE: Final = Message(
     code="provenance-scan-unusable/kit-command",
     condition="unusable",
     lines=(KIT_COMMAND_REFUSED_LINE, KIT_PATH_REFUSED_LINE),
-    summary="The Model Provenance Kit's executable (--provenance-kit-command, "
+    summary="--provenance-kit-command gives a name with no directory "
+    "(provenancekit, where ./provenancekit names a file of the current "
+    "directory) that no directory of PATH holds: a bare name is looked up "
+    "on PATH as the default is, never in the current directory, where the "
+    "project being read may hold a program of that name. Or the Model "
+    "Provenance Kit's executable (--provenance-kit-command, "
     "or provenancekit as PATH finds it) is a batch file (.bat or .cmd, in "
     "any letter case, trailing dots and spaces ignored), which Windows runs "
     "through cmd.exe: an operand, such as the model directory's path, whose "
@@ -196,8 +203,9 @@ PROVENANCE_KIT_COMMAND_UNUSABLE: Final = Message(
     actor="user",
     advice="Tell the user which executable Pitloom did not run as the "
     "provenance kit, and why, as the line says. They name the kit's own "
-    "provenancekit executable (provenancekit.exe on Windows: pip installs it "
-    "in the Scripts directory of the environment it installed the kit into) "
+    "provenancekit executable by its path (provenancekit.exe on Windows: "
+    "pip installs it in the Scripts directory of the environment it "
+    "installed the kit into) "
     "with --provenance-kit-command, and run again. Do not write a wrapper, "
     "rename a file, change its permissions or change PATH for them; "
     f"{ASK_FIRST}",
@@ -273,7 +281,14 @@ PROVENANCE_SCAN_NO_EFFECT: Final = Message(
     "model, or not against a declared base model: the kit reads only a local "
     "Hugging Face-style directory holding config.json and safetensors or "
     "PyTorch weights (not a GGUF or ONNX file, nor a file with no "
-    "config.json beside it); a declared base model is compared by its "
+    "config.json beside it), and it is given the directory, not a file: it "
+    "loads the weights under the name it knows (model.safetensors or "
+    "pytorch_model.bin), so another weight file beside that one is not what "
+    "it scans, and where the directory holds several weight files and the "
+    "one it loads cannot be told from their names (none or more than one of "
+    "those names, or an index of shards), it is not run for that directory "
+    "at all: its report could be recorded of no one file. A declared base "
+    "model is compared by its "
     "Hugging Face model id only, and never with offline mode on (--offline, "
     "offline in the --config file or [tool.pitloom]) or with an HF_ENDPOINT "
     "Pitloom does not "
@@ -286,10 +301,11 @@ PROVENANCE_SCAN_NO_EFFECT: Final = Message(
     effect="thinner",
     actor="user",
     advice="Tell the user which model or base model the kit did not check "
-    "and why, as the line says. For an offline run, they run again without "
-    "--offline; for a refused HF_ENDPOINT, they set it to an https URL "
-    "without credentials, or unset it. Do not turn offline mode off or "
-    f"change HF_ENDPOINT for them; {ASK_FIRST}",
+    "and why, as the line says. For a directory of several weight files, "
+    "they scan a directory that holds the one model. For an offline run, "
+    "they run again without --offline; for a refused HF_ENDPOINT, they set "
+    "it to an https URL without credentials, or unset it. Do not turn "
+    f"offline mode off or change HF_ENDPOINT for them; {ASK_FIRST}",
     subject_key="FILE",
     since=_SINCE,
 )

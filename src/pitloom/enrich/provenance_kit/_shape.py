@@ -11,7 +11,12 @@ are the same (``None``), and a value of another type raises
 
 A JSON number is parsed as :class:`Number`, its text as the report spells
 it (``0.8293``, ``1.0``), so a score is never re-rounded and a number never
-passes for a string. A list longer than :data:`REPORT_ENTRIES_CAP` keeps its
+passes for a string; ``NaN`` and ``Infinity``, which no JSON holds, are no
+JSON, and a number read that no float holds (``1e999``) is of the wrong
+type. Output nested deeper than :data:`REPORT_DEPTH_MAX` is no report
+(the reader counts its brackets before it is parsed), so no walk of a
+report read (:func:`text_safe`, :func:`json_text`) can run out of stack. A
+list longer than :data:`REPORT_ENTRIES_CAP` keeps its
 first entries, with one ``over-cap`` ``WARNING:``. A lone surrogate
 (``"\\ud800"``, which JSON text can spell and no UTF-8 can hold) in a key or
 a string of a report is written as text by :func:`text_safe`, the one rule
@@ -25,6 +30,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 from collections.abc import Mapping
 from typing import Any, Final, NoReturn
 
@@ -32,7 +38,11 @@ from pitloom.core.untrusted_text import escape_lone_surrogates
 from pitloom.messages.files import Cap, warn_over_cap
 
 __all__ = [
+    "REPORT_DEPTH_MAX",
     "REPORT_ENTRIES_CAP",
+    "SCAN_MATCHES_CAP",
+    "SCAN_MATCHES_MAX",
+    "NotJsonNumber",
     "Number",
     "ReportShapeError",
     "Table",
@@ -51,6 +61,21 @@ REPORT_ENTRIES_MAX: Final = 1000
 #: :data:`REPORT_ENTRIES_MAX` as an ``over-cap`` line names it.
 REPORT_ENTRIES_CAP: Final = Cap(REPORT_ENTRIES_MAX, "entry", "provenance-report")
 
+#: The most matches of a ``scan`` report read, its first ones in report
+#: order (the kit sorts them by descending score). Kit 1.2.0 lists at most
+#: its ``scan_top_k``, 3 by default (``config/settings.py``; ``--top-k`` and
+#: ``PROVENANCEKIT_SCAN_TOP_K`` set another, and Pitloom passes neither):
+#: 10 leaves room for a later default, and a report listing more is cut.
+SCAN_MATCHES_MAX: Final = 10
+#: :data:`SCAN_MATCHES_MAX` as an ``over-cap`` line names it.
+SCAN_MATCHES_CAP: Final = Cap(SCAN_MATCHES_MAX, "entry", "provenance-report")
+
+#: The most levels of objects and lists a report nests, its top-level
+#: object the first. A report of kit 1.2.0 nests four (a match's
+#: ``scores``, a ``config_inconsistent`` entry's ``observed``); deeper
+#: output is no report of the kit.
+REPORT_DEPTH_MAX: Final = 16
+
 
 class ReportShapeError(ValueError):
     """A report that is not of the kit's shape: :attr:`report_key`, the
@@ -59,6 +84,12 @@ class ReportShapeError(ValueError):
     def __init__(self, report_key: str) -> None:
         super().__init__(report_key)
         self.report_key: str = report_key
+
+
+class NotJsonNumber(ValueError):
+    """``NaN``, ``Infinity`` or ``-Infinity`` where a report holds a
+    number: its text is the failure (the DETAIL) of the
+    ``provenance-report-malformed`` line of output that is not JSON."""
 
 
 class Number(str):
@@ -74,10 +105,23 @@ def parse_json(raw: bytes) -> Any:
 
     Raises:
         ValueError: *raw* is not JSON (a :class:`json.JSONDecodeError`, or a
-            :class:`UnicodeDecodeError` for bytes that are no UTF-8).
+            :class:`UnicodeDecodeError` for bytes that are no UTF-8), or
+            holds ``NaN``, ``Infinity`` or ``-Infinity``, which Python's
+            parser accepts and JSON does not (:class:`NotJsonNumber`).
         RecursionError: It nests too deeply to parse.
     """
-    return json.loads(raw, parse_float=Number, parse_int=Number, parse_constant=Number)
+    return json.loads(
+        raw, parse_float=Number, parse_int=Number, parse_constant=_no_constant
+    )
+
+
+def _no_constant(name: str) -> NoReturn:
+    """Refuse the constant *name* (``NaN``, ``Infinity``, ``-Infinity``).
+
+    Raises:
+        NotJsonNumber: Always.
+    """
+    raise NotJsonNumber(f"{name} is no JSON number")
 
 
 def text_safe(value: Any) -> tuple[Any, bool]:
@@ -182,28 +226,38 @@ class Table:
             self.refuse(key)
         return value
 
-    def number(self, key: str) -> str | None:
-        """The number at *key*, as spelt."""
+    def number(self, key: str, *, most: int) -> str | None:
+        """The number at *key*, as spelt; ``None`` for one spelt with over
+        *most* characters. One no float holds (``1e999``) is refused: the
+        kit writes a float."""
         value = self._data.get(key)
         if value is None:
             return None
         if not isinstance(value, Number):
             self.refuse(key)
+        if len(value) > most:
+            return None
+        if not math.isfinite(float(value)):
+            self.refuse(key)
         return str(value)
 
-    def items(self, key: str, *, required: bool = False) -> list[Any]:
-        """The list at *key*, its first :data:`REPORT_ENTRIES_MAX` entries
-        (more: one ``over-cap`` ``WARNING:`` naming the report);
-        ``[]`` for ``null`` or absent, unless *required*."""
+    def items(
+        self, key: str, *, required: bool = False, matches: bool = False
+    ) -> list[Any]:
+        """The list at *key*, its first :data:`REPORT_ENTRIES_MAX` entries,
+        or with *matches* (a scan's matches) its first
+        :data:`SCAN_MATCHES_MAX` (more: one ``over-cap`` ``WARNING:`` naming
+        the report); ``[]`` for ``null`` or absent, unless *required*."""
+        cap = SCAN_MATCHES_CAP if matches else REPORT_ENTRIES_CAP
         value = self._data.get(key)
         if value is None and not required:
             return []
         if not isinstance(value, list):
             self.refuse(key)
-        if len(value) > REPORT_ENTRIES_MAX:
-            outcome = f"the first {REPORT_ENTRIES_MAX} of {self.key(key)} kept"
-            warn_over_cap(log, REPORT_ENTRIES_CAP, self.shown, outcome)
-            return value[:REPORT_ENTRIES_MAX]
+        if len(value) > cap.limit:
+            outcome = f"the first {cap.limit} of {self.key(key)} kept"
+            warn_over_cap(log, cap, self.shown, outcome)
+            return value[: cap.limit]
         return value
 
     def raw(self, key: str) -> object:

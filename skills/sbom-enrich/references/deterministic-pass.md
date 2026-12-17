@@ -50,12 +50,15 @@ start). Relay the line. Each `WARNING:` lets the command go on:
 `provenance-report-malformed` (output that is no report),
 `provenance-kit-unsupported` (a kit version not tested: findings still
 recorded, the claim's `Note` says so), `provenance-scan-no-effect` (a model
-or base model the kit was not run on, and why).
+or base model the kit was not run on, and why: among them a folder of
+several weight files, where the file the kit loads cannot be told).
 
 Only a match the weights confirm is recorded: a claim under
 `base_model_match` (`Method: matched`, the kit as `Tool`; `Agrees` when it
 is the declared base model) and, for a model that is not the declared base,
-an `other` relationship with the comment `shares-weights-with`. A
+an `other` relationship with the comment `shares-weights-with`. An
+`INFO:` `base-model-ambiguous` line (the kit matched the model under its
+own name) needs nothing done. A
 `base-model-conflict`
 or `model-config-conflict` `WARNING:` means the card and the weights
 disagree: relay it as the line says; never edit the card, drop the declared
