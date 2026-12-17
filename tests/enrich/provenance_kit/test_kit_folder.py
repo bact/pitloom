@@ -22,6 +22,7 @@ import os
 import shutil
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 
@@ -256,6 +257,25 @@ def test_an_index_over_its_cap_gives_no_run(
     )
     monkeypatch.setattr(_kit_folder, "INDEX_MAX_BYTES", len(index))
     assert _why(tmp_path / "at", files, "x.safetensors") is None
+
+
+@pytest.mark.parametrize(
+    ("error", "why"),
+    [
+        (PermissionError(13, "Permission denied"), "Permission denied"),
+        (OSError("refused"), "not a regular file"),
+    ],
+    ids=["denied", "no-strerror"],
+)
+def test_an_index_that_cannot_be_opened_gives_no_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: OSError, why: str
+) -> None:
+    def refuse(_path: str) -> NoReturn:
+        raise error
+
+    files = {_ST_INDEX: index_of("x.safetensors"), "x.safetensors": _ONE}
+    monkeypatch.setattr(_kit_folder, "open_regular_file", refuse)
+    assert _why(tmp_path / "ft", files, "x.safetensors") == _unread(why)
 
 
 def test_what_is_no_regular_file_is_not_what_the_kit_loads(

@@ -122,11 +122,13 @@ def test_a_scan_names_each_match_and_a_compare_the_base_it_ran_against() -> None
         "Confirmed Match",
     )
     assert [c.not_matched for c in scan.candidates] == [False, True, True]
+    assert scan.weights_loaded is True
     compare = read_report(
         capture("compare-finetune-confirmed.json"), _SHOWN, base="acme/base"
     )
     assert compare is not None
     # The operands as typed (the model's folder among them) name nothing.
+    assert compare.weights_loaded is None
     (only,) = compare.candidates
     assert (only.model_id, only.family_id, only.mfi_match) == (
         "acme/base",
@@ -250,6 +252,11 @@ def test_output_that_is_no_report_is_one_warning(
         (_scan(model_id=" "), None, "matches[0].model_id"),
         (_scan(family_id=1), None, "matches[0].family_id"),
         (_scan(provenance_decision=[]), None, "matches[0].provenance_decision"),
+        (
+            {"model_info": {"has_weight_signals": "false"}, "matches": []},
+            None,
+            "model_info.has_weight_signals",
+        ),
         (
             {
                 "model_info": {"config_inconsistent": [{"field": "x", "observed": 6}]},
