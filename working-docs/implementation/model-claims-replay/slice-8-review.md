@@ -129,3 +129,31 @@ Each new regression test was run on the tip before this round
 (`85523bf7`) and fails there, but for the controls and boundary cases
 that pass on both on purpose (a report at the allowed depth, a finite
 score, a list at its cap, a folder with one file).
+
+## Second review (`1fabe1b5`)
+
+No blockers; B2 fixed only in part, two should-fix, nits. What was done:
+
+- **SF1, a run recorded of a file the kit never loads.** (a) The run is
+  now of a file only when it is the one of the kit's four names the
+  folder lists (as `os.listdir` spells it), or the one file the index of
+  that name lists in its `weight_map` (read bounded, 8 MiB, shape
+  checked); `weights.safetensors` alone, `Model.safetensors`, a folder
+  whose index lists a shard elsewhere (`w/part1.safetensors`,
+  `part-1.data`) give no run for that file, said per model. (b) A report
+  whose `has_weight_signals` is `false` gives no claim and no
+  `no-match`: outcome `failed` (`loaded no weights`), a coded `WARNING:`,
+  no compare (slice-8.md open point 22). `model-config-conflict` is said
+  only of the file a run is of. Tests: `test_kit_folder.py` (the rule,
+  each reviewer folder, an index of exactly the file, over and at the
+  cap, malformed indexes), `test_kit_folder_runs.py` (the same through
+  the enricher and a fake kit).
+- **SF2, a FIFO as the kit's `METADATA` hung the start.** The version
+  reads go through `open_regular_file`; no other plain `open()` of a
+  path the kit's installation controls was found. Test: a FIFO in each
+  read place (`test_kit_version.py`).
+- **N1** a folder path ending in white space is not scanned (open point
+  24); **N2** a helper still holding the output at the bound is said,
+  `provenance-scan-unsafe` (open point 23); **N3** `terminal_text` runs
+  before the masking; **N4** an unset `PATH` looks in no directory;
+  **N5** names compared as listed; **N7** one CHANGELOG bullet.

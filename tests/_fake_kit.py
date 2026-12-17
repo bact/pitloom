@@ -24,6 +24,9 @@ to that file (its argv, its whole environment, its working directory, its
 pid and what it could read of its standard input). Scenarios: ``report``
 (a captured report, its subject the folder given), ``held`` (that report,
 then a child left holding the standard output open as the kit exits),
+``escaped`` (as ``held``, the child in a session of its own),
+``noweights`` (the report's ``has_weight_signals`` false),
+``inconsistent`` (a ``config_inconsistent`` entry),
 ``surrogate`` (that report, its ``model_type``, its parameter
 bucket and a match's family id holding a lone surrogate), ``fail`` (exit
 1, hostile standard error), ``exit127`` (a launcher whose interpreter is

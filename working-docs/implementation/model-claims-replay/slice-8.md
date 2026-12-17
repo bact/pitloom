@@ -113,20 +113,29 @@ reads a model of its own; only files of a format it does not read are
 members of a primary. So a folder with two safetensors files is two
 models, and one scan of the folder was written as a claim on each.
 
-As built (`_kit_folder.kit_folder`), provisional (open point 16):
+As built (`_kit_folder.kit_folder`), provisional (open point 16), with
+"the four" the names above, matched as `os.listdir` spells them (no case
+folding: `Model.safetensors` is none of them) and each a regular file:
 
-| The folder holds | The run is of |
+| The folder lists | The run is of |
 | --- | --- |
-| exactly one of `model.safetensors`, `pytorch_model.bin`, and neither index | that file's model; any other model of the folder is `provenance-scan-no-effect` (`the kit is given the directory and loads <name> of it, not this file`) |
-| none of the four names, both weight names, or an index; and no other weight file beside the model's | the model's file (the only one the kit could load) |
-| none, both, or an index; and another weight file | no model: the kit is not run for the folder, `provenance-scan-no-effect` per model (`its directory holds several weight files, and which of them the kit loads cannot be told from their names`) |
+| exactly one of the four, and what it names is the model's file alone (the file itself, or an index whose `weight_map` lists only it) | that file's model; any other model of the folder is `provenance-scan-no-effect` (`the kit is given the directory and loads <name> of it` or `the files <index> lists`, `not this file`) |
+| exactly one, naming the model's file among other shards | no model (`the kit loads it with the other shards <index> lists, as one model`) |
+| none of the four (`weights.safetensors` alone), or several | no model: the kit is not run for the folder, `provenance-scan-no-effect` per model |
 
-Another weight file is told by its suffix (`.safetensors`, `.pt`, `.pth`,
-`.bin`), nothing of it read. "Both weight names" is in the last rows
-because the kit falls through from a `model.safetensors` that fails to
-load to `pytorch_model.bin` silently: the names then do not tell which
-was scanned. A model not scanned by this rule gets the `WARNING:` and no
-outcome, as every other model the kit is not run on (open point 3).
+An index is read through `open_regular_file` within 8 MiB, its
+`weight_map` values `isinstance`-checked strings, normalised as paths
+(`./x` is `x`); an index that cannot be read, is over the cap, no JSON, or
+of another shape gives no run, said with why. Several of the four is no
+run because the kit falls through from one that fails to load to the
+next silently. A folder whose absolute path ends in white space gives no
+run (the kit's `resolve_hf_model_ref` strips it). A model not scanned by
+this rule gets the `WARNING:` and no outcome (open point 3). A report
+whose `model_info.has_weight_signals` (`bool`, `core/scanner.py`: whether
+weight signals were extracted) is `false` gives no claim and no
+`no-match`: outcome `failed`, note `loaded no weights`, a
+`provenance-scan-unusable` `WARNING:`, and the compare is not run (open
+point 22).
 
 The card's `base_model` claim stands. A match that differs gives one
 `conflict/1` record of `base_model`, the card first
@@ -312,7 +321,8 @@ alternative.
 2. **A failed run is outcome `failed`, reason `tool-incompatible`**, the
    cause in `Note` in fixed words (`stopped at the time limit`, `output
    over the cap`, `exited with an error status`, `empty output`, `run
-   broke off`, `left running after its kill`, `output is no report`).
+   broke off`, `left running after its kill`, `output is no report`,
+   `loaded no weights`).
    `tool-missing` has no writer, since a missing kit stops the command.
    *Missing words*: a reason for a run cut at its time limit (nearest on
    `main`: the `over-*` reasons, each tied to a run-record setting; a
@@ -377,8 +387,9 @@ alternative.
 15. **Format gap numbers FG-40 to FG-42** leave FG-34 to FG-39 to the
     slices that land first; renumber at merge if the owner prefers.
 16. **A scan of a folder is recorded of the one file the kit loads**
-    (B2 of the review; "Which file a run is of" above): where the names
-    cannot tell it, the folder is not scanned, said per model. Kit 1.2.0's
+    (B2 of both reviews; "Which file a run is of" above): only a file the
+    kit loads by name or by its index; where that is not one file, the
+    folder is not scanned, said per model. Kit 1.2.0's
     loader was read for it. *Alternatives*: name the folder as the claim's
     source (no `Source` form for a folder today), or attach the one scan
     to every model file of the folder (the first build's reading, which
@@ -393,7 +404,8 @@ alternative.
     `INFO:` (`base-model-ambiguous`), and leaves no `no-match` outcome
     (the runs did match; no outcome word says "matched itself"). The
     model's name may be one only inferred from its file's stem
-    (`gpt2dir/gpt2.safetensors`). *To rule*: whether the "itself" rule
+    (`gpt2.safetensors`, scanned only where `model.safetensors.index.json`
+    lists it alone; else `model`). *To rule*: whether the "itself" rule
     applies to an inferred name at all (else the match is recorded as
     `shares-weights-with` the model of that name), and whether such a
     run wants an outcome (`inconclusive` with a new reason).
@@ -431,3 +443,18 @@ Found on the way, not fixed here:
   bounded read and is not moved onto `core/bounded_run`; a Git
   checkout's removal has no patience. Both are refactors outside this
   slice. Its kill is shared now (the review fix round).
+22. **A report of no weights loaded** (`has_weight_signals` false) is
+    outcome `failed`, reason `tool-incompatible`, note `loaded no
+    weights`; no claim, no compare. *Alternative*: a new reason word
+    (`no-weights-read`), or no outcome.
+23. **A helper still holding the kit's output at the bound**
+    (`AFTER_EXIT_SECONDS`, 5 s after the kit exits, as one that left the
+    process group does) is said with a new code, `provenance-scan-unsafe`
+    (`WARNING`, effect `none`): `a process it started still held its
+    output <duration> after it exited, and may still be running; report
+    read`. Only when the pipe was still held then. *Alternative*: a
+    variant of `provenance-scan-unusable` (but the report is read).
+24. **A folder path ending in white space is not scanned**, said as
+    `provenance-scan-no-effect`; on POSIX only an absolute path's last
+    character can be white space. *Alternative*: pass a path the kit does
+    not strip (none exists: `resolve_hf_model_ref` strips any).
