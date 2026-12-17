@@ -91,6 +91,17 @@ def test_both_outputs_and_the_status_are_read() -> None:
     assert (done.stderr, done.stderr_dropped) == (b"err", 0)
 
 
+def test_without_process_groups_an_exit_kills_no_group(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Windows: no group is left to kill once the program exits."""
+    killed: list[int] = []
+    monkeypatch.setattr(bounded_run, "POSIX", False)
+    monkeypatch.setattr(bounded_run, "kill_group", killed.append)
+    assert _run("print('out')").status == 0
+    assert not killed
+
+
 @pytest.mark.parametrize(
     ("keep", "kept"), [("head", b"aaaa"), ("tail", b"bbbb")], ids=["head", "tail"]
 )
