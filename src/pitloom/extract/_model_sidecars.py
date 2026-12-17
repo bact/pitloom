@@ -3,9 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The Hugging Face files beside a local model: where they are
-(:class:`SidecarFolder`), the bounded read of each (:func:`read_sidecar`)
-and one scan's memory of what each gave (:class:`SidecarCache`).
+"""The Hugging Face files beside a local model: the bounded read of each
+(:func:`read_sidecar`) and one scan's memory of what each gave
+(:class:`SidecarCache`); where they are is
+:class:`~pitloom.extract._model_sidecar_folder.SidecarFolder`.
 
 A sidecar is a file in the model file's own directory (for a model
 directory, in its parent): never one of a parent or of a subdirectory,
@@ -41,7 +42,8 @@ URL's temporary clone a link out of the clone is not followed
 elsewhere a link is followed wherever it leads, as a Hugging Face cache's
 ``snapshots/`` links into ``blobs/``.
 
-See also: :mod:`pitloom.extract._model_sidecar_facts` (the facts and their
+See also: :mod:`pitloom.extract._model_sidecar_folder` (the folder),
+:mod:`pitloom.extract._model_sidecar_facts` (the facts and their
 claims), :mod:`pitloom.extract.ai_model.hf_config` and
 :mod:`pitloom.extract.ai_model.hf_tokenizer` (the mappings and the limits).
 """
@@ -52,22 +54,18 @@ import json
 import logging
 import os
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from os import fstat
-from pathlib import Path, PurePath
+from pathlib import Path
 from typing import Any, BinaryIO, Final, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.kind_names import KIND_COMPANION_FILE
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
-from pitloom.core.clone_mark import clone_path, in_remote_clone, remote_clone_url
 from pitloom.core.file_hash import CHUNK_BYTES, DigestHasher, HexDigests
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import LFS_POINTER_MAX_BYTES, parse_lfs_pointer
 from pitloom.core.path_confine import OutsideRootError
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.run_settings import SETTING_READER_MODEL_LIMIT, setting_reason
-from pitloom.core.source_path import NAMELESS, source_path
 from pitloom.extract._beside import open_regular, shown_beside
 from pitloom.extract._model_directory_walk import (
     DANGLING,
@@ -78,6 +76,7 @@ from pitloom.extract._model_directory_walk import (
     ListedFile,
     measure_file,
 )
+from pitloom.extract._model_sidecar_folder import SidecarFolder
 from pitloom.extract.ai_model.hf_config import (
     CONFIG_FILE,
     GENERATION_CONFIG_FILE,
@@ -115,10 +114,8 @@ __all__ = [
     "TOKENIZER_USE",
     "Problem",
     "SidecarCache",
-    "SidecarFolder",
     "SidecarRead",
     "read_sidecar",
-    "sidecar_folder",
 ]
 
 log = logging.getLogger(__name__)
@@ -169,7 +166,9 @@ def _tokenizer_config(data: Mapping[str, Any]) -> ConfigFields:
 
 def _config_limits(keep: Callable[[Mapping[str, Any]], object]) -> Limits:
     return Limits(
-        MODEL_CONFIG_CAP, CONFIG_USE, JsonObject(MODEL_CONFIG_CONTAINERS_CAP, keep)
+        MODEL_CONFIG_CAP,
+        use=CONFIG_USE,
+        parse=JsonObject(MODEL_CONFIG_CONTAINERS_CAP, keep),
     )
 
 
@@ -181,7 +180,7 @@ LIMITS: Final = {
     CONFIG_FILE: _config_limits(_config),
     GENERATION_CONFIG_FILE: _config_limits(_generation),
     TOKENIZER_CONFIG_FILE: _config_limits(_tokenizer_config),
-    TOKENIZER_JSON: Limits(TOKENIZER_JSON_CAP, TOKENIZER_USE, None),
+    TOKENIZER_JSON: Limits(TOKENIZER_JSON_CAP, use=TOKENIZER_USE, parse=None),
 }
 #: The files read as JSON.
 PARSED_FILES: Final = tuple(LIMITS)
@@ -210,78 +209,6 @@ class SidecarRead(NamedTuple):
     listed: ListedFile | None = None
     #: Why it gave no fact, when it is there and gave none.
     problem: Problem | None = None
-
-
-@dataclass(frozen=True)
-class SidecarFolder:
-    """The files beside one model on disk, as its producer knows them.
-
-    Attributes:
-        shown: The model as messages name it; a sidecar is named beside it.
-        present: Whether a file of a given name (a bare name) is beside
-            the model, spelt exactly so.
-        path_of: Where that file is on disk; ``None``: nowhere known.
-        measured: The digests the producer already holds of it, else
-            ``None``; ``None`` here: none known.
-        kind: The source kind of a claim made from a file there:
-            ``companion-file``, or ``repository`` in a Git URL's clone.
-        container: What a claim names as holding the file: the folder, by
-            its path below the project it was found in (``None`` for the
-            project's own directory), else by its name alone (never a
-            machine path, and the same however the model was spelt); in
-            a clone, the repository's URL.
-    """
-
-    shown: str
-    present: Callable[[str], bool]
-    path_of: Callable[[str], Path | None]
-    measured: Callable[[str], HexDigests | None] | None
-    kind: cm.SourceKind
-    container: str | None
-
-    def source(self, name: str, pointer: str | None = None) -> cm.SourceRef:
-        """The file *name* there as the source of a claim or an outcome,
-        at the JSON Pointer *pointer* of its content: named by its path in
-        the repository in a clone, else by its own name."""
-        label = name
-        path = self.path_of(name)
-        if self.kind == cm.KIND_REPOSITORY and path is not None:
-            label = clone_path(path) or name
-        location = None if pointer is None else f"#{pointer}"
-        return cm.SourceRef(
-            label=label, kind=self.kind, location=location, container=self.container
-        )
-
-
-def sidecar_folder(
-    folder: Path,
-    shown: str,
-    present: Callable[[str], bool],
-    *,
-    path_of: Callable[[str], Path | None] | None = None,
-    measured: Callable[[str], HexDigests | None] | None = None,
-    root: PurePath | None = None,
-) -> SidecarFolder:
-    """The :class:`SidecarFolder` of the model named *shown* whose files
-    beside it are in *folder* on disk (*present* says which; *path_of*
-    where, default in *folder*; *measured*: digests already held). The
-    folder is named from *root*, a project's directory, and with none (a
-    model named on its own) by its name alone, however the model was
-    spelt: :func:`~pitloom.core.source_path.source_path`."""
-    where: Callable[[str], Path | None] = path_of or folder.joinpath
-    if in_remote_clone():
-        return SidecarFolder(
-            shown, present, where, measured, cm.KIND_REPOSITORY, remote_clone_url()
-        )
-    named = source_path(folder, root)
-    return SidecarFolder(
-        shown,
-        present,
-        where,
-        measured,
-        KIND_COMPANION_FILE,
-        None if named == NAMELESS else named,
-    )
 
 
 class _Bytes(NamedTuple):

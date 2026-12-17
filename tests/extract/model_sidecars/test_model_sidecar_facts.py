@@ -35,7 +35,8 @@ from pitloom.core.project import ProjectFile
 from pitloom.extract import _model_sidecars
 from pitloom.extract._model_named import read_model_directory, read_model_file
 from pitloom.extract._model_sidecar_facts import config_describes, fill_from_sidecars
-from pitloom.extract._model_sidecars import SidecarCache, sidecar_folder
+from pitloom.extract._model_sidecar_folder import sidecar_folder
+from pitloom.extract._model_sidecars import SidecarCache
 from pitloom.extract.scanner_project import scan_project_for_ai_models
 from pitloom.logging_config import CODE_ATTR
 from tests._model_fixtures import (
@@ -56,7 +57,8 @@ def _stated(file: str, pointer: str) -> str:
 
 
 def _fill(folder: Path, meta: AiModelMetadata, **kwargs: Any) -> AiModelMetadata:
-    there = sidecar_folder(folder, "m", lambda name: (folder / name).is_file())
+    shown = str(folder / "m")
+    there = sidecar_folder(folder, shown, lambda name: (folder / name).is_file())
     fill_from_sidecars(meta, there, **kwargs)
     return meta
 
@@ -303,9 +305,13 @@ def test_a_gguf_file_takes_nothing_from_its_folder(
         (AiModelFormat.SAFETENSORS, "scheduler.pt", False),
         (AiModelFormat.SAFETENSORS, "scaler.pt", False),
         (AiModelFormat.SAFETENSORS, "rng_state.pth", False),
-        (AiModelFormat.SAFETENSORS, "training_args.bin", False),
+        (AiModelFormat.SAFETENSORS, "rng_state_12.pth", False),
+        (AiModelFormat.SAFETENSORS, "Optimizer.PT", False),
+        (AiModelFormat.SAFETENSORS, "RNG_STATE_0.pth", False),
+        (AiModelFormat.SAFETENSORS, "rng_state_.pth", True),
+        (AiModelFormat.SAFETENSORS, "rng_state_0x.pth", True),
+        (AiModelFormat.SAFETENSORS, "my_optimizer.pt", True),
         (AiModelFormat.SAFETENSORS, "pytorch_model.bin", True),
-        (AiModelFormat.SAFETENSORS, "Optimizer.pt", True),
     ],
     ids=lambda value: value if isinstance(value, str) else None,
 )

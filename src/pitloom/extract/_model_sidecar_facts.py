@@ -13,7 +13,7 @@ Pitloom takes as it is, is the originator's, ``declared``; the size of the
 tokenizer's vocabulary is a count Pitloom makes of the entries it read
 (``sbom-tool``, ``derived``, ``element-count``, ``measured``). The source
 of each is the file, by the kind of the place it was read in
-(:class:`~pitloom.extract._model_sidecars.SidecarFolder`:
+(:class:`~pitloom.extract._model_sidecar_folder.SidecarFolder`:
 ``companion-file``, or ``repository`` in a Git URL's clone), at a JSON
 Pointer into it.
 
@@ -28,10 +28,19 @@ its own architecture and tokenizer
 GGUF) takes nothing from the folder, whose files describe the checkpoint
 it was converted from; neither does a plain array file
 (:data:`NOT_DESCRIBED_FORMATS`: NumPy) or a file a trainer saves beside a
-checkpoint (:data:`TRAINING_STATE_NAMES`: ``optimizer.pt``). No file there
-is read or listed for one of these, and nothing is said. A caller that
+checkpoint (:func:`is_training_state`: ``optimizer.pt``). For one of
+these no file there is read for a fact or listed, and nothing is said
+(the grouping of the folder's files still opens ``config.json`` to tell
+whether it is a model's: :mod:`pitloom.extract._model_grouping`). A caller that
 writes no file and no fact of the model (``loom enrich``) reads none
-either.
+either. Nor does a model whose read failed, was refused over a limit, is
+gated or needs a library that is missing: it takes nothing from the
+folder and lists no file of it, though a model with no reader does.
+
+What raises unexpectedly while a file is read (no failure the read
+expects, as a memory exhausted) is no failure of the model file: it is
+not caught here or by the model's read, and goes to the caller, as any
+unexpected failure of a scan does.
 
 See also: :mod:`pitloom.extract._model_sidecars` (the read),
 :mod:`pitloom.extract.scanner` and :mod:`pitloom.extract._model_directory`
@@ -42,6 +51,7 @@ mapping of the files).
 from __future__ import annotations
 
 import functools
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
@@ -58,11 +68,10 @@ from pitloom.core.model_keys import HYPERPARAMETER_PREFIX, property_key
 from pitloom.core.model_member import COMPANION_ROLE, MemberFile
 from pitloom.core.scalar_text import scalar_text, text_type
 from pitloom.extract._beside import shown_from_parent
+from pitloom.extract._model_sidecar_folder import SidecarFolder, sidecar_folder
 from pitloom.extract._model_sidecars import (
     SIDECAR_FILES,
     SidecarCache,
-    SidecarFolder,
-    sidecar_folder,
 )
 from pitloom.extract.ai_model._content_claims import measured_claim
 from pitloom.extract.ai_model.format_roles import SELF_DESCRIBING_FORMATS
@@ -88,6 +97,7 @@ __all__ = [
     "beside_file",
     "config_describes",
     "fill_from_sidecars",
+    "is_training_state",
 ]
 
 #: The properties of a model that the files beside it give, by Pitloom's
@@ -105,28 +115,34 @@ NOT_DESCRIBED_FORMATS: Final[frozenset[AiModelFormat]] = SELF_DESCRIBING_FORMATS
     AiModelFormat.NUMPY
 }
 #: The files a trainer (``transformers.Trainer``) saves beside a
-#: checkpoint's weights, by their exact names: the state of the training
-#: run, in a model format, none of them the model the config describes.
+#: checkpoint's weights in a model format Pitloom recognises, by their
+#: names (in any letter case): the state of the training run, none of them
+#: the model the config describes. One process of a distributed run saves
+#: its random state as ``rng_state_<rank>.pth`` (:data:`_RANKED_STATE`).
+#: ``training_args.bin`` is no such file: no reader claims it.
 TRAINING_STATE_NAMES: Final = frozenset(
-    {
-        "optimizer.pt",
-        "rng_state.pth",
-        "scaler.pt",
-        "scheduler.pt",
-        "training_args.bin",
-    }
+    {"optimizer.pt", "rng_state.pth", "scaler.pt", "scheduler.pt"}
 )
+_RANKED_STATE: Final = re.compile(r"rng_state_[0-9]+\.pth")
+
+
+def is_training_state(name: str) -> bool:
+    """Whether the file named *name* (a bare name) is one a trainer saves
+    beside a checkpoint: :data:`TRAINING_STATE_NAMES`, compared without
+    letter case."""
+    folded = name.casefold()
+    return folded in TRAINING_STATE_NAMES or bool(_RANKED_STATE.fullmatch(folded))
 
 
 def config_describes(model_format: AiModelFormat, name: str) -> bool:
     """Whether the Hugging Face files of a folder describe the model file
-    named *name* (a bare name) of *model_format* there: not a file of
-    :data:`NOT_DESCRIBED_FORMATS`, nor one of :data:`TRAINING_STATE_NAMES`.
-    Every other file of a model format takes the folder's facts, a second
-    checkpoint in one folder too: the files do not say which they mean."""
-    return model_format not in NOT_DESCRIBED_FORMATS and (
-        name not in TRAINING_STATE_NAMES
-    )
+    or directory named *name* (a bare name) of *model_format* there: not
+    one of :data:`NOT_DESCRIBED_FORMATS`, nor a trainer's state
+    (:func:`is_training_state`). Every other model takes the folder's
+    facts, a second checkpoint in one folder too: the files do not say
+    which they mean (nor do ``ema.pt``, an adapter's weights or a second
+    checkpoint's file say they are another model)."""
+    return model_format not in NOT_DESCRIBED_FORMATS and not is_training_state(name)
 
 
 def beside_file(
@@ -154,11 +170,14 @@ def beside_file(
 
 def beside_directory(candidate: DirectoryCandidate) -> SidecarFolder | None:
     """The files beside the model directory *candidate* (in its parent),
-    when it is one on disk whose producer knows what is beside it; ``None``
-    otherwise (in a wheel; a Git URL's clone root, whose parent is no part
-    of the repository)."""
+    when it is one on disk whose producer knows what is beside it and that
+    the files describe (:func:`config_describes`); ``None`` otherwise (in
+    a wheel; a Git URL's clone root, whose parent is no part of the
+    repository)."""
     path = candidate.read_path
     if path is None or candidate.sibling is None:
+        return None
+    if not config_describes(candidate.model_format, Path(path).name):
         return None
     return sidecar_folder(
         Path(path).parent,

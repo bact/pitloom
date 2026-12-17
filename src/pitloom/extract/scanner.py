@@ -165,18 +165,10 @@ def _restore_source_name(
 
 
 def _read_materialized(
-    candidate: ModelCandidate,
-    fmt: AiModelFormat,
-    path: Path,
-    sidecars: SidecarCache | None,
-    listed: bool,
-) -> AiModelMetadata:
-    """Read the file at *path*, relaying the reader's log records; fill
-    what it leaves absent from the Hugging Face files beside it (a file on
-    disk only: :func:`~pitloom.extract._model_sidecar_facts.fill_from_sidecars`,
-    through the scan's *sidecars*; not read at all unless *listed*); then
-    the cut every surface shares, and the file's outcome
-    ``partial`` when a limit on one field or part was reached."""
+    candidate: ModelCandidate, fmt: AiModelFormat, path: Path
+) -> tuple[AiModelMetadata, list[Cap]]:
+    """Read the file at *path*, relaying the reader's log records: the
+    model, and the limits on one field or part its reader reached."""
     reached: list[Cap] = []
     with capture_reader_logs() as records:
         try:
@@ -185,8 +177,18 @@ def _read_materialized(
             reached += relog_reader_records(log, records, fmt, candidate, path)
     _restore_source_name(meta, path, candidate)
     set_paths(meta.format_info, candidate)
-    if listed:
-        fill_from_sidecars(meta, beside_file(candidate, fmt), sidecars)
+    return meta, reached
+
+
+def _settled(
+    meta: AiModelMetadata,
+    candidate: ModelCandidate,
+    fmt: AiModelFormat,
+    reached: list[Cap],
+) -> AiModelMetadata:
+    """*meta*, read and filled, with the cut every surface shares, and the
+    file's outcome ``partial`` when a limit on one field or part was
+    reached (*reached*, the reader's)."""
     reached += cap_and_warn(meta, fmt, loggable(candidate.physical_path))
     record_partial(meta, candidate, reached)
     return meta
@@ -230,7 +232,9 @@ def read_model_candidate(
     files beside it, each listed as a file of the model
     (:mod:`pitloom.extract._model_sidecar_facts`; through *sidecars*, the
     scan's memory of the files it read), before its entries are capped;
-    not a format that describes itself (GGUF).
+    not a format that describes itself (GGUF). That fill runs after the
+    model's own read and outside its guard: what a file beside it raises
+    unexpectedly is no failure of the model file, and goes to the caller.
 
     A file in a recognised format with no reader
     (:data:`~pitloom.extract.ai_model.format_roles.UNREAD_FORMATS`) is
@@ -269,13 +273,7 @@ def _read_confirmed(
         # Before the model is copied out of its archive.
         require_library(fmt)
         with candidate.materialize() as path:
-            meta = _read_materialized(candidate, fmt, path, sidecars, listed)
-        log.debug(
-            "Discovered AI model: %s (format: %s)",
-            loggable(candidate.distribution_path),
-            fmt,
-        )
-        return meta
+            meta, reached = _read_materialized(candidate, fmt, path)
     except ModelOverCap as e:
         path_in = candidate.physical_path
         if e.member is not None:
@@ -284,13 +282,21 @@ def _read_confirmed(
         return refused(fmt, candidate, e.cap)
     except ScanBudgetExceeded:
         log.debug("Scan budget spent; %s kept without metadata", where)
+        return format_only(fmt, candidate)
     except InternalError:
         raise  # a programming error (a reader's record not relayable)
     # pylint: disable-next=broad-exception-caught
     except Exception as e:
         say_unread(log, fmt, candidate, e, path)
         return failed(fmt, candidate, e)
-    return format_only(fmt, candidate)
+    log.debug(
+        "Discovered AI model: %s (format: %s)",
+        loggable(candidate.distribution_path),
+        fmt,
+    )
+    if listed:  # outside the guard: a file beside it is not the model file
+        fill_from_sidecars(meta, beside_file(candidate, fmt), sidecars)
+    return _settled(meta, candidate, fmt, reached)
 
 
 def scan_step(

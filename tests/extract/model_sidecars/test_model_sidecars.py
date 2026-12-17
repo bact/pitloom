@@ -35,6 +35,7 @@ from pitloom.extract._model_directory_walk import (
     LFS_POINTER,
     UNREADABLE,
 )
+from pitloom.extract._model_sidecar_folder import SidecarFolder, sidecar_folder
 from pitloom.extract._model_sidecars import (
     LIMITS,
     PARSED_FILES,
@@ -44,7 +45,6 @@ from pitloom.extract._model_sidecars import (
     Problem,
     SidecarCache,
     read_sidecar,
-    sidecar_folder,
 )
 from pitloom.extract.ai_model.hf_config import ConfigFields, Stated, config_fields
 from pitloom.logging_config import CODE_ATTR
@@ -365,7 +365,7 @@ def test_a_file_only_hashed_is_never_parsed(
     assert not _said(caplog)
 
 
-def _folder(tmp_path: Path, **kwargs: Any) -> _model_sidecars.SidecarFolder:
+def _folder(tmp_path: Path, **kwargs: Any) -> SidecarFolder:
     names = set(os.listdir(tmp_path))
     return sidecar_folder(tmp_path, "m.safetensors", names.__contains__, **kwargs)
 
@@ -391,40 +391,6 @@ def test_a_scan_reads_each_file_once(
     (tmp_path / "tokenizer.json").write_bytes(b"{}")
     assert cache.read(folder, "tokenizer.json") == (None, None, None)
     assert opened == ["config.json"]
-
-
-def test_the_folder_is_named_from_its_project_else_by_its_name(tmp_path: Path) -> None:
-    folder = tmp_path / "proj" / "src" / "hf"
-    folder.mkdir(parents=True)
-
-    def named(root: Path | None) -> cm.SourceRef:
-        there = sidecar_folder(folder, "m", lambda _: True, root=root)
-        return there.source("config.json", "/model_type")
-
-    assert named(tmp_path / "proj") == cm.SourceRef(
-        label="config.json",
-        kind="companion-file",
-        location="#/model_type",
-        container="src/hf",
-    )
-    assert named(folder).container is None  # the project's own directory
-    assert named(tmp_path / "elsewhere").container == "hf"
-    assert named(None).container == "hf"
-    assert sidecar_folder(folder, "m", lambda _: True).source("x").location is None
-
-
-def test_in_a_clone_the_file_is_the_repository_s(tmp_path: Path) -> None:
-    folder = tmp_path / "clone" / "sub"
-    folder.mkdir(parents=True)
-    url = "https://example.org/org/repo.git"
-    with reading_remote_clone(str(tmp_path / "clone"), url=url):
-        there = sidecar_folder(folder, "sub/m", lambda _: True)
-        assert there.source("config.json", "/model_type") == cm.SourceRef(
-            label="sub/config.json",
-            kind=cm.KIND_REPOSITORY,
-            location="#/model_type",
-            container=url,
-        )
 
 
 def _vocabulary(entries: int) -> bytes:

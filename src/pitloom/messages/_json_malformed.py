@@ -62,7 +62,10 @@ JSON_MALFORMED: Final = Message(
     f"as a WARNING (since {_SINCE_SIDECAR}), also a Hugging Face config file "
     "(config.json, generation_config.json, tokenizer_config.json) beside a "
     "local model, said 'for the model config', or its tokenizer.json, said "
-    "'for the tokenizer'. "
+    "'for the tokenizer', which is not parsed but walked for the count of "
+    "its vocabulary: the line names what the walk could not follow (a file "
+    "not in UTF-8, a string never closed, an escape JSON does not have, a "
+    "bracket that closes nothing). "
     f"The lines print since {_SINCE} for a Croissant document, {_SINCE_PYPI} "
     f"for PyPI's release metadata and {_SINCE_SBOM} for an SBOM and an ID "
     "registry file.",

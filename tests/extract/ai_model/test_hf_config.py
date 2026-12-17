@@ -163,6 +163,8 @@ def test_a_config_of_many_containers_is_not_parsed(
         (rb'{"a": "x\\", "b": [[]]}', 3),  # an escaped backslash, then a close
         (rb'{"a": "x\\\"[", "b": []}', 2),
         (b'{"a": "never closed [[[[', 1),
+        (b'{"a": "' + b"\\" * 200 + b'", "b": [[]]}', 3),  # a long even run
+        (b'{"a": "' + b"\\" * 201 + b'", "b": [[]]}', 1),  # odd: never closed
         (b'[[["a', 3),
         (b"", 0),
     ],
@@ -174,6 +176,8 @@ def test_a_config_of_many_containers_is_not_parsed(
         "escaped-backslash",
         "both",
         "unclosed",
+        "long-even-backslash-run",
+        "long-odd-backslash-run",
         "unclosed-after",
         "empty",
     ],
