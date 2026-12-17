@@ -17,10 +17,12 @@ facts and their claims) and test_model_sidecar_surfaces.py (each surface).
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import os
 import tracemalloc
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -165,11 +167,6 @@ def test_what_is_kept_of_each_file_is_its_facts_never_its_object() -> None:
             "not valid JSON for the model config; an integer of too many digits",
         ),
         (
-            "config.json",
-            b"[" * 50_000,
-            "not valid JSON for the model config; arrays and objects nested too deeply",
-        ),
-        (
             "tokenizer.json",
             b"[" * 50_000,
             "not valid JSON for the tokenizer; arrays and objects nested too deeply",
@@ -186,7 +183,6 @@ def test_what_is_kept_of_each_file_is_its_facts_never_its_object() -> None:
         "not-utf-8",
         "utf-16",
         "huge-integer",
-        "deep",
         "deep-tokenizer",
         "array",
         "config-array",
@@ -218,6 +214,22 @@ def test_a_file_that_is_no_json_object_fails_with_a_warning_at_each_read(
     assert str(tmp_path) not in line
     # the interpreter's own advice is never the line's text
     assert "recursion" not in line and "sys." not in line
+
+
+def test_a_config_too_deep_for_the_parser_is_said_in_our_words(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Whether ``[`` * 50,000 hits the limit varies by interpreter."""
+
+    def deep(_raw: bytes) -> None:
+        raise RecursionError("maximum recursion depth exceeded")
+
+    fake = SimpleNamespace(loads=deep, JSONDecodeError=json.JSONDecodeError)
+    monkeypatch.setattr(_model_sidecars, "json", fake)
+    (tmp_path / "config.json").write_bytes(b"{}")
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        assert _read(tmp_path / "config.json").problem == _MALFORMED
+    assert caplog.records[0].getMessage().endswith("objects nested too deeply")
 
 
 def test_a_file_at_a_limit_is_read_and_one_over_it_is_refused(
