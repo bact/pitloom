@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core import bounded_run
+from pitloom.core import bounded_run, process_kill
 from tests._fake_kit import install_fake_launch, write_fake_kit
 from tests._provenance_kit import make_hf_folder
 from tests.messages.test_detail_classes import (
@@ -65,7 +65,7 @@ def _not_a_number(env: Env) -> Outcome:
 
 def _kill_refused(env: Env) -> Outcome:
     """A kit over its time whose kill the system refuses; ended here."""
-    real_kill = bounded_run.kill_tree
+    real_kill = process_kill.kill_tree
     left: list[object] = []
     env.monkeypatch.setattr(bounded_run, "kill_tree", left.append)
     env.monkeypatch.setattr(bounded_run, "REFUSED_KILL_WAIT_SECONDS", 0.2)

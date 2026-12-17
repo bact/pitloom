@@ -24,6 +24,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit import (
     MATCH_FIELD,
@@ -168,8 +169,8 @@ def test_a_directory_that_cannot_be_listed_is_not_scanned(
         raise PermissionError(13, "Permission denied")
 
     folder = _folder(tmp_path, "a.safetensors")
-    # The name the module under test calls: os.scandir is every thread's.
-    monkeypatch.setattr(_kit_folder.os, "scandir", refuse)
+    # The module's own name: os.scandir is every thread's.
+    monkeypatch.setattr(_kit_folder, "scandir", refuse)
     assert kit_folder(_model("a.safetensors"), folder) == (
         None,
         "its directory cannot be listed, so the file the kit loads cannot be told",
@@ -221,6 +222,7 @@ def test_a_folder_scan_is_claimed_of_the_loaded_file_only(
     claimed = {name for name, model in models.items() if model.provenance}
     assert claimed == {"model.safetensors"}
     entry = models["model.safetensors"].provenance[MATCH_FIELD]
+    assert isinstance(entry, ClaimEntry)
     assert {c.source.label for c in entry.claims if c.source} == {"model.safetensors"}
     assert all(
         c.source and c.source.kind == cm.KIND_ARTIFACT_CONTENT for c in entry.claims

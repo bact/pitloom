@@ -40,6 +40,7 @@ See also: :mod:`pitloom.enrich.provenance_kit._runner` (its caller).
 from __future__ import annotations
 
 import os
+from os import scandir
 from pathlib import Path
 from typing import Final
 
@@ -100,7 +101,7 @@ def _other_weights(folder: str, file_name: str) -> str | None:
     from pitloom.extract.ai_model.reader import detect_ai_model_format_from_name
 
     try:
-        with os.scandir(folder) as entries:
+        with scandir(folder) as entries:
             for entry in entries:
                 if entry.name == file_name:
                     continue

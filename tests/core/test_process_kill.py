@@ -39,9 +39,9 @@ posix_only = pytest.mark.skipif(not POSIX, reason="process groups are POSIX")
 
 def test_the_bounded_run_and_git_kill_with_the_one_kill() -> None:
     """No copy: both callers hold this module's function."""
-    assert bounded_run.kill_tree is kill_tree
-    assert _git_run.kill_tree is kill_tree
-    assert bounded_run.kill_group is kill_group
+    assert vars(bounded_run)["kill_tree"] is kill_tree
+    assert vars(_git_run)["kill_tree"] is kill_tree
+    assert vars(bounded_run)["kill_group"] is kill_group
 
 
 @posix_only

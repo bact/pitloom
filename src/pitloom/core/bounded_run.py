@@ -56,9 +56,11 @@ from pitloom.core.process_kill import POSIX, kill_group, kill_tree
 
 __all__ = [
     "AFTER_EXIT_SECONDS",
+    "POSIX",
     "REFUSED_KILL_WAIT_SECONDS",
     "Captured",
     "NotStopped",
+    "StderrKeep",
     "capture_started",
     "start",
     "stop",

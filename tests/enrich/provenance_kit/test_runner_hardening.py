@@ -30,7 +30,7 @@ from typing import NoReturn
 import pytest
 
 from pitloom.assemble import generate_model_sbom
-from pitloom.core import bounded_run
+from pitloom.core import bounded_run, process_kill
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit import _kit_executable, _runner
 from pitloom.enrich.provenance_kit._kit_executable import executable_refusal, find_kit
@@ -287,7 +287,7 @@ def test_a_kit_that_cannot_be_killed_is_left_and_the_run_goes_on(
         ProvenanceScanOptions(command=write_fake_kit(kit_dir, "hang"), timeout=1),
         offline=False,
     )
-    real_kill = bounded_run.kill_tree
+    real_kill = process_kill.kill_tree
     handed: list[subprocess.Popen[bytes]] = []
     monkeypatch.setattr(bounded_run, "kill_tree", handed.append)
     monkeypatch.setattr(bounded_run, "REFUSED_KILL_WAIT_SECONDS", 0.2)

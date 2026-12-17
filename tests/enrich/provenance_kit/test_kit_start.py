@@ -44,7 +44,7 @@ from pitloom.assemble import (
     generate_project_sbom,
     generate_pypi_sbom,
 )
-from pitloom.core import bounded_run
+from pitloom.core import bounded_run, process_kill
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.config import PitloomConfig
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
@@ -411,7 +411,7 @@ def test_a_start_whose_kill_fails_is_waited_for_a_bounded_time(
         raise PermissionError(13, "Access is denied")
 
     # The names the module that stops it reads.
-    real_kill = bounded_run.kill_tree
+    real_kill = process_kill.kill_tree
     monkeypatch.setattr(bounded_run, "kill_tree", _refused)
     monkeypatch.setattr(bounded_run, "REFUSED_KILL_WAIT_SECONDS", 0.05)
     stopper = threading.Thread(target=bounded_run.stop, args=(proc,), daemon=True)

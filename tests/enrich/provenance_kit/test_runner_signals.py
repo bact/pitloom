@@ -157,4 +157,5 @@ def test_a_kit_that_exits_leaving_its_output_held_still_gives_its_report(
     assert len(kit_record(kit_dir)) == 1 and left_behind(tmp_path) == []
     pids = kit_pids(kit_dir)
     assert pids is not None
-    assert wait_pid_gone(pids[1], 30)
+    # Killed, not ended: the child sleeps 20 seconds from its start.
+    assert wait_pid_gone(pids[1], 5)

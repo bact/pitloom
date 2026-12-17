@@ -28,7 +28,7 @@ from typing import IO
 
 import pytest
 
-from pitloom.core import bounded_run
+from pitloom.core import bounded_run, process_kill
 from pitloom.core.bounded_run import (
     POSIX,
     NotStopped,
@@ -227,7 +227,7 @@ def test_a_kill_the_system_refuses_is_reported_within_a_bound(
 ) -> None:
     """The run ends: a refused kill is waited for a bounded time, then
     raised, the program left as it is."""
-    real_kill = bounded_run.kill_tree
+    real_kill = process_kill.kill_tree
     asked = _refuse_kills(monkeypatch, 0.3)
     proc = start(_python(_SLEEPS), env=_ENV, stdin=subprocess.DEVNULL)
     started = time.monotonic()
@@ -249,7 +249,7 @@ def test_a_failing_kill_is_waited_for_not_raised(
     def failing(_proc: object) -> None:
         raise PermissionError("no")
 
-    real_kill = bounded_run.kill_tree
+    real_kill = process_kill.kill_tree
     monkeypatch.setattr(bounded_run, "kill_tree", failing)
     monkeypatch.setattr(bounded_run, "REFUSED_KILL_WAIT_SECONDS", 0.2)
     proc = start(_python(_SLEEPS), env=_ENV, stdin=subprocess.DEVNULL)
@@ -266,7 +266,7 @@ def test_a_failing_kill_is_waited_for_not_raised(
 def test_an_interrupt_kills_a_program_still_running(
     monkeypatch: pytest.MonkeyPatch, running: bool
 ) -> None:
-    real_kill = bounded_run.kill_tree
+    real_kill = process_kill.kill_tree
     killed: list[int] = []
 
     def kill(proc: subprocess.Popen[bytes]) -> None:
@@ -295,7 +295,7 @@ def test_an_interrupt_is_raised_when_the_kill_is_refused(
     def interrupted(*_args: object) -> bool:
         raise KeyboardInterrupt
 
-    real_kill = bounded_run.kill_tree
+    real_kill = process_kill.kill_tree
     _refuse_kills(monkeypatch, 0.2)
     monkeypatch.setattr(bounded_run, "_await_end", interrupted)
     proc = start(_python(_SLEEPS), env=_ENV, stdin=subprocess.DEVNULL)
