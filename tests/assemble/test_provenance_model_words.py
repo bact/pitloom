@@ -3,14 +3,14 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The provisional words of model provenance (the source kind
+"""The words of model provenance (the source kind
 ``companion-file``, the reasons ``weights-undecoded`` and ``no-reader``
 and four techniques): each reaches the comment line and the ``fields/2``
 Annotation, or a source outcome, and reads back, the checks take a
 correct claim and refuse a wrong pairing, and the ``minimal`` detail
 drops a plain statement of a companion file and keeps a value Pitloom
 made from one. Of these words a writer uses ``no-reader`` and
-``same-folder-grouping``.
+``same-folder-grouping``; three of the techniques are provisional.
 
 See also: tests/core/claim/test_check.py (the rules),
 ``working-docs/implementation/model-claims-replay/README.md`` (the words).
@@ -156,9 +156,14 @@ def _emitted(claim: cm.Claim, detail: str) -> tuple[str | None, dict[str, object
 _WORDS = frozenset({*_GOOD, "no-reader"})
 
 
-def test_every_word_with_a_case_is_provisional() -> None:
+def test_every_word_with_a_case_is_registered() -> None:
     assert len(_GOOD) == 6 and len(_WORDS) == 7
-    assert _WORDS <= cm.PROVISIONAL  # the owner has not ruled the names
+    # the three techniques the owner has not ruled
+    assert _WORDS & cm.PROVISIONAL == {
+        "relation-implied",
+        "weight-comparison",
+        "architecture-comparison",
+    }
     assert outcome_names.REASON_NO_READER == "no-reader"
     for word in ("no-reader", "weights-undecoded"):
         assert word in cm.REASONS and cm.reason_class(word) == "not-able"

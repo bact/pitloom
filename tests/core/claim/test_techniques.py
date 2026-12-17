@@ -71,8 +71,8 @@ _PAGE = {
 }
 
 
-#: The provisional techniques of model provenance, each with its class.
-_MODEL_PROVISIONAL = {
+#: The techniques of model provenance, each with its class.
+_MODEL = {
     "relation-implied": "synthesized",
     "same-folder-grouping": "synthesized",
     "weight-comparison": "matched",
@@ -101,7 +101,7 @@ def test_page_techniques_are_registered_in_their_class(method_class: str) -> Non
     assert set(_PAGE[method_class]) <= set(registered)
 
 
-def test_registry_is_the_page_plus_provisional_and_stand_ins() -> None:
+def test_registry_is_the_page_plus_model_words_and_stand_ins() -> None:
     page = {name for names in _PAGE.values() for name in names}
     extra = {t.name for t in TECHNIQUES} - page
     assert extra == {
@@ -111,11 +111,16 @@ def test_registry_is_the_page_plus_provisional_and_stand_ins() -> None:
         "stand-in-name",
         "stand-in-version",
         "stand-in-created",
-        *_MODEL_PROVISIONAL,
+        *_MODEL,
     }
-    for name, method_class in _MODEL_PROVISIONAL.items():
+    for name, method_class in _MODEL.items():
         assert TECHNIQUES_BY_NAME[name].method_class == method_class
-        assert name in _vocab.PROVISIONAL  # the owner has not ruled the name
+        # final by the owner's ruling of 2026-12-17; the other three not ruled
+        final = name == "same-folder-grouping"
+        assert (name in _vocab.PROVISIONAL) is not final
+        assert ("(provisional name)" in TECHNIQUES_BY_NAME[name].definition) is (
+            not final
+        )
         assert not TECHNIQUES_BY_NAME[name].was  # no released word to replace
     for name in (_vocab.TECHNIQUE_LICENSE_NAME, "tag-prefix", "first-paragraph"):
         assert TECHNIQUES_BY_NAME[name].method_class == "parsed"

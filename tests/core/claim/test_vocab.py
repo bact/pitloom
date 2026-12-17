@@ -48,13 +48,8 @@ _PINNED_PROVISIONAL = frozenset(
         "outside-project",
         "tool-missing",
         "access-denied",
-        # Model provenance: provisional (no-reader and same-folder-grouping
-        # have a writer).
-        "companion-file",
-        "weights-undecoded",
-        "no-reader",
+        # Model provenance: three techniques, none with a writer.
         "relation-implied",
-        "same-folder-grouping",
         "weight-comparison",
         "architecture-comparison",
         "no-statement",
@@ -64,6 +59,11 @@ _PINNED_PROVISIONAL = frozenset(
         "not-combined",
         "statement-blocks",
     }
+)
+
+#: The words of model provenance that are final (owner, 2026-12-17).
+_FINAL_MODEL_WORDS = frozenset(
+    {"companion-file", "weights-undecoded", "no-reader", "same-folder-grouping"}
 )
 
 #: Where each provisional name lives: a vocabulary of
@@ -195,8 +195,17 @@ def test_provisional_is_pinned() -> None:
     assert _vocab.PROVISIONAL == _PINNED_PROVISIONAL
 
 
-@pytest.mark.parametrize("value", sorted(_PINNED_PROVISIONAL), ids=str)
-def test_provisional_value_has_exactly_one_home(value: str) -> None:
+def test_final_model_words_are_not_provisional() -> None:
+    assert not _FINAL_MODEL_WORDS & _vocab.PROVISIONAL
+    assert _vocab.KIND_COMPANION_FILE in _vocab.SOURCE_KINDS
+    assert {"weights-undecoded", "no-reader"} <= set(_vocab.VOCABULARIES["reason"])
+    assert _vocab.TECHNIQUE_SAME_FOLDER_GROUPING == "same-folder-grouping"
+
+
+@pytest.mark.parametrize(
+    "value", sorted(_PINNED_PROVISIONAL | _FINAL_MODEL_WORDS), ids=str
+)
+def test_provisional_or_model_word_has_exactly_one_home(value: str) -> None:
     homes = [n for n, values in _vocab.VOCABULARIES.items() if value in values]
     homes += [n for n, slot in _SLOTS.items() if value in slot]
     assert len(homes) == 1, homes

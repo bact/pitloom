@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,14 +12,15 @@ See also: [reason.md](reason.md) (the reason list and its other rulings),
 [basis.md](basis.md) (the outcome of a source).
 
 
-## Provisional (2026-12-15): `no-reader` and `weights-undecoded`
+## Final (2026-12-17): `no-reader` and `weights-undecoded`
 
 Added for the replay of the model provenance work
 ([model-claims-replay](../../implementation/model-claims-replay/README.md));
 the owner ruled both on 2026-12-16 (name, class, outcome) and widened
-`format-unsupported` to `partial` the same day. The two words are
-registered in `core/claim/_vocab_outcome.py` and still listed in
-`PROVISIONAL`. `no-reader` has a writer since slice 3 of the replay
+`format-unsupported` to `partial` the same day, and ruled both names
+final on 2026-12-17. The two words are registered in
+`core/claim/_vocab_outcome.py` and no longer in `PROVISIONAL`.
+`no-reader` has a writer since slice 3 of the replay
 (`extract/_format_only.py`, the pair `NO_READER`: always on `failed`);
 `weights-undecoded` has none yet.
 

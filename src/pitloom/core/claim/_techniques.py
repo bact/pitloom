@@ -12,7 +12,8 @@ of the design page (``pointer-oid``, a pointer file's digest, and
 ``stated-length``, an array length a header states;
 ``format-signature``, for the model readers),
 the provisional ``license-name`` (a licence named in prose), the four
-provisional techniques of model provenance and the four ``stand-in-``
+techniques of model provenance (three of them provisional) and the
+four ``stand-in-``
 stand-ins.
 Each entry keeps the old provenance ``Method`` values it replaces in
 :attr:`Technique.was`.
@@ -366,8 +367,8 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         SYNTHESIZED,
         "a value built from an identifier by a fixed pattern",
     ),
-    # Model provenance: provisional names; same-folder-grouping alone has a
-    # writer (pitloom.extract._model_grouping_attach).
+    # Model provenance: provisional names, but for same-folder-grouping,
+    # which alone has a writer (pitloom.extract._model_grouping_attach).
     _t(
         TECHNIQUE_RELATION_IMPLIED,
         SYNTHESIZED,
@@ -379,7 +380,7 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         SYNTHESIZED,
         "several model files judged to be one model, because they lie in one "
         "folder whose configuration file describes a model; a listing of a "
-        "directory's files is no judgement and has no claim (provisional name)",
+        "directory's files is no judgement and has no claim",
     ),
     _t(
         TECHNIQUE_WEIGHT_COMPARISON,
