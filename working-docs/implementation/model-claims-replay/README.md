@@ -385,4 +385,10 @@ Ruled by the owner on 2026-12-17:
 - a count not made for `weights-undecoded`, or for a part that is
   `format-unsupported`, gets a `not-measured` claim on the count as
   well as the `partial` outcome on the source, as a limit does (wiring
-  step 3, OP6).
+  step 3, OP6);
+- the replay writes no claim for how a format was recognised (mapping
+  c3). Recording the format as a fact of the model element, with its
+  claim, is a change of its own, for every format, in a later pull
+  request;
+- a base model's card, read for the derived model's datasets, is
+  `linked-document`, asserter `other-party` (mapping d7).
