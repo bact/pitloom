@@ -34,9 +34,9 @@ the table.
 | a member file of a directory-format model (`x.mlmodelc/metadata.json`) | **(d1)** `Kind: artifact-content`, `Source` the directory, `Location` `metadata.json#/...`; no companion |
 | tokenizer `entry_count` | `derived` / `element-count` (existing), `sbom-tool` / `measured` |
 | tokenizer `special_entry_count` | **(d2)** `derived` / `element-count`, `Location` the list counted, the selection (which entries count as special) in `Note` |
-| GGUF `array_length` | **(c1)** counted to the array's end: `derived` / `element-count`, `measured`; a length the header states, the array not read to its end: `originator`, `Technique: stated-length`, `declared` (`array_length_claim(declared=)`) |
-| TF Lite and Core ML parameter counts | **(d3)** `derived` / `tensor-element-sum`, `measured`: a count summed from shapes the file states is measured, the tensor table being the part that carries the fact; so for TF Lite, and for a Core ML ML Program whose `weight.bin` is never opened. `Location` names the tables summed |
-| a sidecar-declared count beside a measured one | **(d4)** not a second claim: the measured value stands, and the difference is a conflict by `basis-order` |
+| GGUF `array_length` | **(c1)** counted to the array's end, each element met (strings, nested arrays): `derived` / `element-count`, `measured`; any other length is the count the array's head states, taken as it is (fixed-size elements passed as one block, or the array not read to its end): `originator`, `Technique: stated-count`, `declared`, no method (`array_length_claim(walked=)`; ruled 2026-12-17, the technique named `stated-length` until then) |
+| TF Lite and Core ML parameter counts | **(d3)** `derived` / `tensor-element-sum`, `declared`: a count summed from shapes the file states rests on those statements, the tensors not being read; so for TF Lite, and for a Core ML ML Program whose `weight.bin` is never opened. `Location` names the tables summed |
+| a sidecar-declared count beside one summed from the model file's table | **(d4)** not a second claim: both are `declared`, so source order decides (the model file's own table before a sidecar), and the difference is a conflict by `source-order` |
 | Core ML ML Program with compressed weights | **(c2)** no count; a `partial` outcome, reason `weights-undecoded` (R2b) |
 | a Core ML model type whose weights Pitloom has no rule to count (neural network, tree ensemble, GLM, pipeline) | **(c2)** no count; a `partial` outcome, reason `format-unsupported` (existing), `Note` naming the part (R2b) |
 | Core ML weightless types | **(c2)** no claim and no outcome: there is nothing to count (absent stays silent) |
@@ -62,7 +62,8 @@ Corrected on 2026-12-15, by a reading of `main`:
 
 - **(c1)** `main` has two cases (`extract/ai_model/_content_claims.py`,
   `array_length_claim`): a count Pitloom made by reaching the array's
-  end, and a length the header states (`stated-length`, class `read`,
+  end, and a length the header states (`stated-length` then,
+  `stated-count` since 2026-12-17; class `read`,
   the originator's, `declared`). The second is no measurement.
 - **(c2)** A type that stores no weights has nothing unread, so by
   `main`'s rule (absent source data is silent; wiring step 3: a fact
@@ -92,13 +93,15 @@ Corrected on 2026-12-16, by the design review (C4):
   another part holds is addressed by the part, `#`, and a JSON Pointer.
 - **(d2)** The row put both counts under one cell. A count of selected
   entries is still a count; what was selected is not a technique.
-- **(d3)** basis.md, "The part that carries the fact" (ruled
-  2026-11-23): `measured` asks that the part that carries the fact was
-  read in full, not the file. The row of `tensor-element-sum` in
+- **(d3)** Ruled 2026-12-17
+  ([basis-who-says.md](../../design/provenance-taxonomy/basis-who-says.md)):
+  a shape is a statement, and a derived value takes the weakest basis
+  among its inputs (until then `measured`, by "The part that carries
+  the fact" of 2026-11-23). The row of `tensor-element-sum` in
   method.md must name each new table and its counting rule in the
   change that adds the reader (slices 9 and 10).
-- **(d4)** basis.md, "Precedence for content facts"; conflict.md, rule
-  3.
+- **(d4)** Ruled 2026-12-17, the same page, point 5; conflict.md, rule
+  5 (until then `basis-order`, rule 3, the sum being `measured`).
 - **(d5)** The earlier table gave the first two `format-signature`.
   `main` writes that technique once, where an element holds the value:
   the property `format_detail` of a PyTorch raw pickle

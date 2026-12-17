@@ -79,7 +79,8 @@ _HUB = Candidate(
     basis="detected",
     source=SourceRef(label="Hugging Face Hub API", kind="registry"),
 )
-_FIELD = "parameter_count"
+# A content fact Pitloom measured against another party's value of it.
+_FIELD = "byte_size"
 _SUM = Candidate(
     value="8",
     status="selected",
@@ -87,7 +88,7 @@ _SUM = Candidate(
     asserter="sbom-tool",
     basis="measured",
     method="derived",
-    technique="tensor-element-sum",
+    technique="byte-count",
     source=_MODEL,
 )
 _COUNT = ConflictRecord(

@@ -180,7 +180,7 @@ def test_values_that_are_no_method(legacy: str, lands_on: str) -> None:
                 "any other text",
             },
         ),
-        ("array_length", {"whole array", "header budget"}),
+        ("array_length", {"each element met", "stated by the head"}),
     ],
     ids=["tensor", "dataset", "licence", "array"],
 )
@@ -190,22 +190,29 @@ def test_a_value_read_two_ways_has_a_row_for_each(
     """The variants of one legacy value are distinct and all named."""
     rows = legacy_lookup("method", legacy)
     assert {row.variant for row in rows} == variants
-    assert len({(row.asserter, row.basis, row.method_class) for row in rows}) == 2
+    triples = {(row.asserter, row.basis, row.method_class) for row in rows}
+    assert len(triples) == 2
 
 
 def test_an_array_length_the_header_states_is_the_originators() -> None:
-    """The whole array counted is Pitloom's ``element-count``; a read that
-    stopped inside the array (``Evidence: declared``) keeps the length the
-    file's header states: the originator's, read."""
+    """An array whose elements were each met is Pitloom's ``element-count``,
+    ``measured``; any other length (elements passed as one block, or a
+    read that stopped inside the array, ``Evidence: declared``) is the
+    count the array's head states: the originator's, read. No row makes
+    such a count Pitloom's derivation."""
     rows = {row.variant: row for row in legacy_lookup("method", "array_length")}
     facets = {
         variant: (row.asserter, row.basis, row.method_class, row.technique)
         for variant, row in rows.items()
     }
     assert facets == {
-        "whole array": ("sbom-tool", "measured", "derived", "element-count"),
-        "header budget": ("originator", "declared", "read", "stated-length"),
+        "each element met": ("sbom-tool", "measured", "derived", "element-count"),
+        "stated by the head": ("originator", "declared", "read", "stated-count"),
     }
+    features = legacy_lookup("method", "one_weight_per_feature")
+    assert [
+        (row.asserter, row.basis, row.method_class, row.technique) for row in features
+    ] == [facets["stated by the head"]]
     assert {row.source_kind for row in rows.values()} == {"artifact-content"}
 
 

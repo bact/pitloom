@@ -6,7 +6,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Method: four techniques of model provenance (provisional)
+# Method: four techniques of model provenance
 
 See also: [method.md](method.md) (the classes, the registry table and
 "Adding a technique"; this section was moved out of it on 2026-12-16,
@@ -17,10 +17,11 @@ for the size of the page, and narrowed the same day),
 the Model Provenance Kit's outputs map to).
 
 Added for the replay of the model provenance work; registered in
-`core/claim/_techniques.py`, each name in `PROVISIONAL` until the owner
-rules it. `same-folder-grouping` has a writer since slice 3 of the replay
-(`extract/_model_grouping_attach.py`), the two comparisons since slice 8
-(`enrich/provenance_kit/_enricher.py`;
+`core/claim/_techniques.py`. `same-folder-grouping` is final (owner,
+2026-12-17) and has a writer since slice 3 of the replay
+(`extract/_model_grouping_attach.py`); the other three are in
+`PROVISIONAL` until the owner rules each name. The two comparisons have a
+writer since slice 8 (`enrich/provenance_kit/_enricher.py`;
 [slice-8.md](../../implementation/model-claims-replay/slice-8.md));
 `relation-implied` has none yet. Each was checked against the 38 techniques
 registered on `main` (34 and the four stand-ins) first

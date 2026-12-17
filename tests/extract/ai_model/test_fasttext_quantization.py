@@ -20,7 +20,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from pitloom.extract.ai_model.fasttext import read_fasttext
-from tests.extract.ai_model.entry_text import made
+from tests.extract.ai_model.entry_text import from_stated
 
 # Real binary fixtures, loaded through the native binding.
 pytestmark = pytest.mark.platform
@@ -36,7 +36,9 @@ def test_a_quantised_model_records_product_quantization(name: str) -> None:
     meta = read_fasttext(_FT / name)
     assert meta.quantization == "product quantization"
     assert meta.hyperparameters["qout"] is False
-    assert meta.provenance["quantization"] == made(name, "quant_input", "code-lookup")
+    assert meta.provenance["quantization"] == from_stated(
+        name, "quant_input", "code-lookup"
+    )
 
 
 def _wrapped_model(is_quant: Any, qout: bool) -> MagicMock:

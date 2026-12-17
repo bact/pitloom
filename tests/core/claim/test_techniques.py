@@ -20,7 +20,7 @@ import pytest
 from pitloom.core.claim import _vocab
 from pitloom.core.claim._techniques import (
     TECHNIQUE_POINTER_OID,
-    TECHNIQUE_STATED_LENGTH,
+    TECHNIQUE_STATED_COUNT,
     TECHNIQUES,
     TECHNIQUES_BY_NAME,
     Technique,
@@ -34,7 +34,7 @@ _BASIS_WORDS = {"detected", "declared", "inferred", "measured"}
 
 #: The registry of method.md, "Techniques", by class (the page's names).
 _PAGE = {
-    "read": ["file-directive", "pointer-oid", "stated-length"],
+    "read": ["file-directive", "pointer-oid", "stated-count"],
     "parsed": [
         "module-attribute",
         "module-docstring",
@@ -71,8 +71,8 @@ _PAGE = {
 }
 
 
-#: The provisional techniques of model provenance, each with its class.
-_MODEL_PROVISIONAL = {
+#: The techniques of model provenance, each with its class.
+_MODEL = {
     "relation-implied": "synthesized",
     "same-folder-grouping": "synthesized",
     "weight-comparison": "matched",
@@ -101,7 +101,7 @@ def test_page_techniques_are_registered_in_their_class(method_class: str) -> Non
     assert set(_PAGE[method_class]) <= set(registered)
 
 
-def test_registry_is_the_page_plus_provisional_and_stand_ins() -> None:
+def test_registry_is_the_page_plus_model_words_and_stand_ins() -> None:
     page = {name for names in _PAGE.values() for name in names}
     extra = {t.name for t in TECHNIQUES} - page
     assert extra == {
@@ -111,15 +111,20 @@ def test_registry_is_the_page_plus_provisional_and_stand_ins() -> None:
         "stand-in-name",
         "stand-in-version",
         "stand-in-created",
-        *_MODEL_PROVISIONAL,
+        *_MODEL,
     }
-    for name, method_class in _MODEL_PROVISIONAL.items():
+    for name, method_class in _MODEL.items():
         assert TECHNIQUES_BY_NAME[name].method_class == method_class
-        assert name in _vocab.PROVISIONAL  # the owner has not ruled the name
+        # final by the owner's ruling of 2026-12-17; the other three not ruled
+        final = name == "same-folder-grouping"
+        assert (name in _vocab.PROVISIONAL) is not final
+        assert ("(provisional name)" in TECHNIQUES_BY_NAME[name].definition) is (
+            not final
+        )
         assert not TECHNIQUES_BY_NAME[name].was  # no released word to replace
     for name in (_vocab.TECHNIQUE_LICENSE_NAME, "tag-prefix", "first-paragraph"):
         assert TECHNIQUES_BY_NAME[name].method_class == "parsed"
-    for name in (TECHNIQUE_POINTER_OID, TECHNIQUE_STATED_LENGTH):
+    for name in (TECHNIQUE_POINTER_OID, TECHNIQUE_STATED_COUNT):
         assert TECHNIQUES_BY_NAME[name].method_class == "read"
         assert name not in _vocab.PROVISIONAL  # ruled 2026-12-08
 
@@ -164,8 +169,21 @@ def test_techniques_of_class_is_in_registry_order_and_empty_if_unknown() -> None
         ("synthetic environment root", "stand-in-root"),
         ("measured_stat", "file-stat"),
         ("lfs_pointer", "pointer-oid"),
+        ("one_weight_per_feature", "stated-count"),  # a count a header states
+        ("array_length", "element-count"),
+        ("member_count", "element-count"),
     ],
-    ids=["match", "second-was", "list", "spaced", "stat", "pointer"],
+    ids=[
+        "match",
+        "second-was",
+        "list",
+        "spaced",
+        "stat",
+        "pointer",
+        "features",
+        "array",
+        "members",
+    ],
 )
 def test_technique_for_was(old: str, name: str) -> None:
     found = technique_for_was(old)

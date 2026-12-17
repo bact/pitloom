@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The source kind of a file beside a model (provisional; no writer yet),
+"""The source kind of a file beside a model (no writer yet),
 from the one vocabulary (:mod:`pitloom.core.claim._vocab`), for a caller
 outside :mod:`pitloom.core.claim` (the package's ``__init__`` is at its
 size limit).

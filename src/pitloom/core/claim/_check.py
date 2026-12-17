@@ -78,7 +78,14 @@ ALLOWED_PAIRS: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
     {
         v.ORIGINATOR: frozenset({v.DECLARED}),
         v.SBOM_TOOL: frozenset(
-            {v.MEASURED, v.DETECTED, v.INFERRED, v.LOWER_BOUND, v.NOT_MEASURED}
+            {
+                v.DECLARED,
+                v.MEASURED,
+                v.DETECTED,
+                v.INFERRED,
+                v.LOWER_BOUND,
+                v.NOT_MEASURED,
+            }
         ),
         v.OTHER_PARTY: frozenset({v.DECLARED, v.DETECTED, v.INFERRED}),
         v.AI_AGENT: frozenset({v.INFERRED}),
@@ -180,7 +187,9 @@ def _pair(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
     if basis in _TOOL_ONLY_BASES and asserter != v.SBOM_TOOL:
         return [problem("basis-tool-only", "basis")]
     if asserter == v.SBOM_TOOL and basis == v.DECLARED:
-        return [problem("tool-declared", "basis")]
+        # Pitloom states nothing of its own: only a value it derived from
+        # what the source states rests on a statement (rule 3).
+        return [] if method == v.DERIVED else [problem("tool-declared", "basis")]
     if basis not in allowed:
         return [problem("asserter-basis-pair", "basis")]
     by_method = default_basis(v.SBOM_TOOL, method)

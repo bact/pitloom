@@ -39,7 +39,7 @@ _FIXTURES = Path(__file__).parents[2] / "fixtures" / "aimodels" / "gguf"
 _COUNT_PROVENANCE = (
     "Source: m.gguf | Kind: artifact-content | Location: tensor_infos | "
     "Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | "
-    "Basis: measured"
+    "Basis: declared"
 )
 _AUTHOR = "general.author"
 _ORG = "general.organization"

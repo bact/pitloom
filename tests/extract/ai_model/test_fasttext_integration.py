@@ -23,7 +23,7 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.extract.ai_model import detect_ai_model_format
 from pitloom.extract.ai_model.fasttext import read_fasttext
-from tests.extract.ai_model.entry_text import implied, made
+from tests.extract.ai_model.entry_text import from_stated, implied
 
 # ---------------------------------------------------------------------------
 # Integration tests -- real fastText file (fasttext/sentimentdemo.bin)
@@ -51,7 +51,7 @@ def test_sentiment_demo_format(sentiment_demo_metadata: AiModelMetadata) -> None
 
 def test_sentiment_demo_type_of_model(sentiment_demo_metadata: AiModelMetadata) -> None:
     assert sentiment_demo_metadata.type_of_model == "supervised"
-    assert sentiment_demo_metadata.provenance["type_of_model"] == made(
+    assert sentiment_demo_metadata.provenance["type_of_model"] == from_stated(
         "sentimentdemo.bin", "args/model", "code-lookup"
     )
 

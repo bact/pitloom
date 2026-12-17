@@ -28,7 +28,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.ai_model.archive_member import record_archive_contents
 from pitloom.extract.ai_model.gguf import read_gguf
 from tests.extract.ai_model.claim_spy import spy_claims, written
-from tests.extract.ai_model.entry_text import implied, legacy, made, stated
+from tests.extract.ai_model.entry_text import from_stated, implied, legacy, stated
 from tests.extract.ai_model.gguf_builders import (
     STRING,
     UINT32,
@@ -124,7 +124,7 @@ def test_the_gguf_model_entries(tmp_path: Path) -> None:
         "description": _at("general.description"),
         "architecture": _at("general.architecture"),
         "version": _at("general.version"),
-        "quantization": made(_F, "general.file_type", "code-lookup"),
+        "quantization": from_stated(_F, "general.file_type", "code-lookup"),
         "originator": _at("general.author, general.organization"),
         "license": legacy(_F, "general.license"),
         "hyperparameter.llama.context_length": _at("llama.context_length"),
@@ -166,13 +166,13 @@ def test_the_gguf_model_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     seen = spy_claims(monkeypatch)
     _read(tmp_path, *_FULL)
     read = ("originator", None, None, "declared", ())
-    measured = ("sbom-tool", "derived", "code-lookup", "measured", ())
+    looked_up = ("sbom-tool", "derived", "code-lookup", "declared", ())
     keys_read = _KEYS_READ
     model = {
         "description": [("description", _F, _AC, "general.description", *read)],
         "architecture": [("architecture", _F, _AC, "general.architecture", *read)],
         "version": [("version", _F, _AC, "general.version", *read)],
-        "quantization": [("quantization", _F, _AC, "general.file_type", *measured)],
+        "quantization": [("quantization", _F, _AC, "general.file_type", *looked_up)],
         "originator": [
             (
                 "originator",

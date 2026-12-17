@@ -148,8 +148,8 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
 )
 def test_reasons_of_outcome(outcome: str, expected: tuple[str, ...]) -> None:
     assert reasons_of_outcome(outcome) == expected
-    # both provisional words are of the one list ``refused`` and ``failed``
-    # take; of the two only ``weights-undecoded`` is one of ``partial``
+    # both words of model provenance are of the one list ``refused`` and
+    # ``failed`` take; of the two only ``weights-undecoded`` is one of ``partial``
     assert {"no-reader", "weights-undecoded"} <= set(_vocab_outcome.REASONS)
     assert "no-reader" not in reasons_of_outcome("partial")
 

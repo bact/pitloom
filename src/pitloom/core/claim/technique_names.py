@@ -4,8 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The names of the techniques the model readers and the dependency
-writers write, and the provisional ones of model provenance (of which
-``same-folder-grouping`` alone has a writer), from the one registry
+writers write, and those of model provenance (``same-folder-grouping``,
+which alone has a writer, and three provisional ones), from the one
+registry
 (:mod:`pitloom.core.claim._techniques`), for a caller outside
 :mod:`pitloom.core.claim` (the package's ``__init__`` is at its size
 limit).

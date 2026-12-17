@@ -120,6 +120,8 @@ and this project adheres to
   NFC: ids for a name stored decomposed change once ([#744])
 - Message code `[lock-entry-unusable]` is renamed `[lock-entry-unsupported]`
   (a lock entry Pitloom does not support), with no alias ([#751])
+- A model value computed from what the file states (parameter count, a code's
+  word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
 
 ### Fixed
 
@@ -166,6 +168,7 @@ and this project adheres to
 [#744]: https://github.com/bact/pitloom/pull/744
 [#751]: https://github.com/bact/pitloom/pull/751
 [#755]: https://github.com/bact/pitloom/pull/755
+[#756]: https://github.com/bact/pitloom/pull/756
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

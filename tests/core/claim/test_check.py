@@ -92,6 +92,10 @@ GOOD_CLAIMS = {
     "hash": HASH,
     "agent": AGENT,
     "not-measured": NOT_MEASURED,
+    # derived from what the file states: Pitloom's work, the file's word
+    "derived-from-stated": dataclasses.replace(
+        HASH, field="parameter_count", technique="tensor-element-sum", basis="declared"
+    ),
     "lower-bound": dataclasses.replace(
         HASH, technique="element-count", basis="lower-bound", budget="1000"
     ),
@@ -193,7 +197,25 @@ BAD_CLAIMS: dict[str, tuple[Claim, dict[str, Any], tuple[str, ...]]] = {
         {"asserter": "other-party", "basis": "lower-bound", "budget": "9"},
         ("basis-tool-only",),
     ),
-    "tool-declared": (HASH, {"basis": "declared"}, ("tool-declared",)),
+    # sbom-tool has declared for a derived value only: not for a match, a
+    # value it composed, or one with no method
+    "tool-declared-matched": (
+        dataclasses.replace(MATCH, asserter="sbom-tool", basis="detected"),
+        {"basis": "declared"},
+        ("tool-declared",),
+    ),
+    "tool-declared-synthesized": (
+        Claim(
+            field="name", asserter="sbom-tool", method="synthesized", basis="inferred"
+        ),
+        {"basis": "declared"},
+        ("tool-declared",),
+    ),
+    "tool-declared-no-method": (
+        dataclasses.replace(HASH, method=None, technique=None),
+        {"basis": "declared"},
+        ("tool-declared",),
+    ),
     "agent-declared": (AGENT, {"basis": "declared"}, ("asserter-basis-pair",)),
     "author-detected": (
         AGENT,

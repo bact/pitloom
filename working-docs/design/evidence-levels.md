@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -52,6 +52,12 @@ In order of preference. The first that is available is used.
 content is over the cap. A pointer's `stat()` size is the pointer's, about 130
 bytes, not the content's: it is `measured_stat` of the pointer and must not be
 passed off as the artefact's size.
+
+**Measured means Pitloom read the things themselves** (ruled 2026-12-17,
+[basis-who-says.md](provenance-taxonomy/basis-who-says.md)): the bytes
+hashed, the entries counted. A value Pitloom computes from what a source
+states (a parameter count summed from the tensor shapes a header gives) is
+`declared`: a derived value takes the weakest level among its inputs.
 
 **Why a fact can be `not_measured`.** The read cap is one reason. For a remote
 artefact the bytes may never arrive:

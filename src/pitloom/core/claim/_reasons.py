@@ -105,7 +105,7 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_OVER_READER_MODEL_LIMIT: "limit",
         REASON_SOURCE_MALFORMED: "fault",
         REASON_FORMAT_UNSUPPORTED: "not-able",
-        # Provisional (model provenance): Pitloom does not perform the
+        # Model provenance: Pitloom does not perform the
         # operation that turns the stored bytes into the weights; it has
         # no reader for the format.
         REASON_WEIGHTS_UNDECODED: "not-able",

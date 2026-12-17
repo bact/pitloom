@@ -31,21 +31,25 @@ property, kept as the property is named), `input`, `output`,
 `inputs`, ...) and the warnings that name a field keep their spelling.
 
 A value read as the file states it is `Asserter: originator`, `Basis:
-declared`, with no `Method`. A value Pitloom made has `Asserter:
-sbom-tool`, a `Method` and a `Technique`:
+declared`, with no `Method`; a count a header states has `Technique:
+stated-count` too. A value Pitloom made has `Asserter:
+sbom-tool`, a `Method` and a `Technique`; the `Basis` of a `derived` one
+is in [Measured or declared](#measured-or-declared):
 
 | `Technique` | `Method` | Meaning |
 | --- | --- | --- |
-| `code-lookup` | `derived` | The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, the type of model an ONNX-ML operator is, when the graph is one model of one kind (`Location: /graph/node/<i>/op_type`, the first model node; the rule and table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17). |
-| `element-count` | `derived` | A count Pitloom made by counting: a Keras model's layers (`layer_count`), a `.npz` archive's arrays (`array_count`). |
-| `packed-version` | `derived` | An ONNX integer `model_version` decoded as bit-packed SemVer. |
-| `format-signature` | `derived` | A PyTorch file told to be a raw pickle, not a ZIP, by its first bytes. |
+| `code-lookup` | `derived` | (`Basis: declared`) The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, the type of model an ONNX-ML operator is, when the graph is one model of one kind (`Location: /graph/node/<i>/op_type`, the first model node; the rule and table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17). |
+| `element-count` | `derived` | (`Basis: measured`) A count of things Pitloom met one by one: a Keras model's layers (`layer_count`), a `.npz` archive's arrays (`array_count`), a ZIP archive's members (`archive_member_count`), the length of a GGUF array of strings or of arrays (`<key>.length`). |
+| `stated-count` | none written | (`Asserter: originator`, `Basis: declared`) A count a header states, taken as it is: Pitloom counted nothing. The length of a GGUF array of fixed-size elements (numbers, booleans), or of any GGUF array the read did not reach the end of; a CRFsuite model's parameter count (its `FEAT` feature count, one weight each). |
+| `packed-version` | `derived` | (`Basis: declared`) An ONNX integer `model_version` decoded as bit-packed SemVer. |
+| `format-signature` | `derived` | (`Basis: measured`) A PyTorch file told to be a raw pickle, not a ZIP, by its first bytes. |
 | `list-split` | `parsed` | An ONNX `model_author` split on its commas; with `Change: split`. A name that holds a comma (`Doe, Jane`) is split too. |
 | `url-path` | `parsed` | A GGUF training dataset's name, the Hugging Face Hub id in its `repo_url`. |
 | `identifier-composition` | `synthesized` | A GGUF training dataset's download location, its Hub page built from the Hub id taken from the model-path URL its `repo_url` holds (`Basis: inferred`; the location is that key). A `repo_url` that is already the page is read as stated. |
 | `label-summary` | `synthesized` | A CRFsuite model's description, written from its labels (`Basis: inferred`). |
 | `format-implied` | `synthesized` | A value the format fixes and the file does not state: a fastText model's domain and outputs, a CRFsuite model's outputs (`Basis: inferred`). |
 | `file-name-stem` | `synthesized` | A model's name made from its file's name (`Kind: artifact-name`): the file names no model. |
+| `same-folder-grouping` | `synthesized` | Several model files judged to be one model, from the folder they lie in (`Basis: inferred`): [below](#files-judged-to-be-one-model). |
 
 A PyTorch model's type is `Method: parsed` with `Tool: fickling <version>`:
 the pickle's top-level class, read by fickling, which runs none of it (the
@@ -63,6 +67,7 @@ one of two techniques:
 | `weight-comparison` | The model, among a reference set, whose weights best match this one's, by the tool's similarity measure (a scan; not a comparison with one named model). |
 | `architecture-comparison` | The model, among a reference set, whose stated configuration best matches this one's, by the tool's similarity measure (a scan, as above). Written only beside a `weight-comparison` claim of the same model. |
 
+Both technique names are provisional: each can change in a later version.
 A comparison with the one base model the card names is no best match in a
 set: its claim has no technique, and carries `Agrees`, the card's claim.
 
@@ -73,6 +78,33 @@ characters, a name past 1024 characters.
 A file inside a wheel or a Git URL's repository is named as its source
 outcome names it: `Source` is its path there, `Container` the wheel's file
 name (as its own metadata gives it) or the repository's URL.
+
+## Measured or declared
+
+`Method: derived` says that Pitloom did the work. `Basis` says what the
+value rests on:
+
+- `Basis: measured`: Pitloom read or counted the things themselves. The
+  entries of a GGUF array of strings or of arrays (each entry's length
+  is read to reach the next), the members a ZIP archive lists, the
+  layers of a Keras configuration, a file's first bytes.
+- `Basis: declared`: Pitloom computed the value from what the file
+  states, and did not read what the statement is about. A parameter count
+  summed from tensor shapes (`tensor-element-sum`: no tensor is read),
+  the word for a stored code (`code-lookup`), a version decoded from a
+  packed integer (`packed-version`).
+
+A count the file states and Pitloom takes as it is has no `Method`:
+Pitloom counted nothing, so the file says it (`Asserter: originator`,
+`Technique: stated-count`, `Basis: declared`). The length of a GGUF
+array of fixed-size elements (numbers, booleans: the count the array
+states, checked only to fit in the file; no element is read), the
+length of a GGUF array the read did not reach the end of, and a
+CRFsuite model's parameter count (its `FEAT` chunk's feature count).
+
+A value derived from several things is no stronger than the weakest of
+them. So `Basis: measured` marks only what Pitloom saw of the file
+itself; a parameter count is as right as the shapes the file states.
 
 ## Where in the file: `Location`
 
@@ -126,8 +158,9 @@ and has no entry.
 ## Words registered, not written yet
 
 Three words are part of the vocabulary and no reader writes them in this
-version. Each name is provisional: it can change before a version writes
-it.
+version. The names `companion-file` and `weights-undecoded` are final.
+The `Technique` name `relation-implied` is provisional: it can change
+before a version writes it.
 
 | Key | Word | Meaning |
 | --- | --- | --- |

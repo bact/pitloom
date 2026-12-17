@@ -95,16 +95,16 @@ def entry_words(fact: Fact) -> dict[str, str]:
 
 
 #: Claim-form ``technique`` of a count to its writer (``parameter_count``).
-_PARAMETER_TECHNIQUES = {"tensor-element-sum": "W1", "element-count": "W2"}
+_PARAMETER_TECHNIQUES = {"tensor-element-sum": "W1", "stated-count": "W2"}
 #: ``technique`` words of a size a loom run writes (W8).
 _LOOM_SIZE_TECHNIQUES = ("file-stat", "byte-count")
 
 
 def _count_writer(fact: Fact, words: dict[str, str]) -> str | None:
-    """W1, W2 (``parameter_count`` summed from tensors or one weight per
-    feature), W5 (the Hub's own count), W3 (an array's length) and W4 (an
-    archive's members), each by the ``Method`` (old form) or ``Technique``
-    (claim form) its writer sets."""
+    """W1, W2 (``parameter_count`` summed from tensors or the feature
+    count a header states), W5 (the Hub's own count), W3 (an array's
+    length) and W4 (an archive's members), each by the ``Method`` (old
+    form) or ``Technique`` (claim form) its writer sets."""
     method = words.get("method")
     technique = words.get("technique")
     if fact.field == k.PARAMETER_FIELD:
@@ -116,7 +116,7 @@ def _count_writer(fact: Fact, words: dict[str, str]) -> str | None:
             method or ""
         )
     if fact.field.endswith(".length") and (
-        method == "array_length" or technique in ("element-count", "stated-length")
+        method == "array_length" or technique in ("element-count", "stated-count")
     ):
         return "W3"
     is_members = fact.field == f"{k.PROPERTIES_PREFIX}archive_member_count"

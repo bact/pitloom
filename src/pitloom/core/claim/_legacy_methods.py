@@ -34,7 +34,7 @@ from pitloom.core.claim._techniques import (
     TECHNIQUE_FILE_DIRECTIVE,
     TECHNIQUE_MODULE_ATTRIBUTE,
     TECHNIQUE_POINTER_OID,
-    TECHNIQUE_STATED_LENGTH,
+    TECHNIQUE_STATED_COUNT,
 )
 from pitloom.core.claim._vocab import (
     DECLARED,
@@ -245,7 +245,7 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
         _MR,
         "tensor_element_sum",
         SBOM_TOOL,
-        MEASURED,
+        DECLARED,
         DERIVED,
         technique="tensor-element-sum",
         kind=KIND_ARTIFACT_CONTENT,
@@ -269,7 +269,7 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
         DERIVED,
         technique="element-count",
         kind=KIND_ARTIFACT_CONTENT,
-        variant="whole array",
+        variant="each element met",
     ),
     claim_row(
         _MR,
@@ -277,11 +277,12 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
         ORIGINATOR,
         DECLARED,
         READ,
-        technique=TECHNIQUE_STATED_LENGTH,
+        technique=TECHNIQUE_STATED_COUNT,
         kind=KIND_ARTIFACT_CONTENT,
-        variant="header budget",
-        note="the read stopped inside the array: the length the header "
-        "states (written with Evidence: declared)",
+        variant="stated by the head",
+        note="the length the array's head states, its elements not each "
+        "met: passed as one block, or the read stopped inside the array "
+        "(then written with Evidence: declared)",
     ),
     claim_row(
         _MR,
@@ -295,17 +296,18 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
     claim_row(
         _MR,
         "one_weight_per_feature",
-        SBOM_TOOL,
-        MEASURED,
-        DERIVED,
-        technique="element-count",
+        ORIGINATOR,
+        DECLARED,
+        READ,
+        technique=TECHNIQUE_STATED_COUNT,
         kind=KIND_ARTIFACT_CONTENT,
+        note="the feature count a header states, taken as it is",
     ),
     claim_row(
         _MR,
         "semver_bit_packed",
         SBOM_TOOL,
-        MEASURED,
+        DECLARED,
         DERIVED,
         technique="packed-version",
         kind=KIND_ARTIFACT_CONTENT,
@@ -314,7 +316,7 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
         _MR,
         "crfsuite_model_type",
         SBOM_TOOL,
-        MEASURED,
+        DECLARED,
         DERIVED,
         technique="code-lookup",
         kind=KIND_ARTIFACT_CONTENT,

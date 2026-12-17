@@ -340,10 +340,14 @@ alternative.
    key fits; `Note` would hold them as text), an SPDX `Tool` element for
    the kit, a match the weights do not confirm (`architecture` only).
 9. **`config_inconsistent` is a `WARNING:` only** (FG-42).
-10. **`Reference` against the basis rule** (what the artefact states and
-    Pitloom takes as it is: `declared`, asserter `originator`; what
-    Pitloom reads or counts: `measured`; `sbom-tool` with `declared`
-    only with `Method: derived`). The claim itself is `sbom-tool`,
+10. **`Reference` against the basis rule** (`main` since #756: what the
+    artefact states and Pitloom takes as it is: `declared`, asserter
+    `originator`; what Pitloom reads or counts: `measured`; a derived
+    value the weakest basis of its inputs, `core/claim/derived_basis.py`;
+    `sbom-tool` with `declared` only with `Method: derived`). Checked
+    again after the merge of #756 and #757: this slice writes no
+    `derived` claim and no count, so `derived_basis` has nothing to
+    reach here. The claim itself is `sbom-tool`,
     `matched`, `detected`, so the rule's last clause does not reach it.
     `Reference` is a key of that claim with no basis word of its own.
     Its marker form (`deep-signals-v2 sha256:<hex>`) is what the kit's
