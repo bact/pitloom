@@ -37,7 +37,12 @@ and its tokenizer. Pitloom reads those files for a model on disk:
   export of the model.
 - **Which names**: a regular file of exactly that name. A directory, a
   FIFO or a dangling link under the name is no such file. In a project
-  scan, only a file of the project's own file list.
+  scan, only a file of the project's own file list. A symbolic link under
+  the name is followed wherever it leads, as a Hugging Face cache links
+  its `snapshots/` into `blobs/`: the file it leads to is parsed and
+  listed with its hashes under the link's name, also when it lies outside
+  the folder. Only a repository read from a Git URL is different: a link
+  out of it is not followed.
 - **Which commands**: `loom model` on the file or its folder, `loom
   generate`, `loom project`, the Hatchling build hook, the library
   (`generate_model_sbom()`, `generate_project_sbom()`), and a model in a
@@ -45,7 +50,16 @@ and its tokenizer. Pitloom reads those files for a model on disk:
 - **Not read**: the files shipped beside a model inside a wheel or an
   sdist; the files beside a GGUF model, which states its own architecture
   and tokenizer (its folder's files describe the checkpoint it was
-  converted from).
+  converted from); the files beside a file that is in a model format and
+  is no model the folder describes: a NumPy file (`labels.npy`) and what
+  a trainer saves beside a checkpoint (`optimizer.pt`, `scheduler.pt`,
+  `scaler.pt`, `rng_state.pth`, `training_args.bin`, by those exact
+  names). Such a file is listed as its own content states it, with no
+  fact and no file from the folder. `loom enrich` reads none of the files
+  either: its fragment holds no file and no fact of the model.
+- **Every other model file of the folder** takes the folder's facts, two
+  checkpoints in one folder too: the files do not say which one they
+  describe.
 
 A model in a format Pitloom
 [has no reader for](ai-model-formats-unread.md) takes these facts too: they
@@ -68,8 +82,22 @@ statement, and stays.
 
 Only a value of the expected type is taken: a name is a string that is not
 blank, a hyperparameter a string, a number or a boolean. A value of another
-type, and a `null`, state nothing. Nothing else of the tokenizer is
-written: not its maximum length, its special tokens or the number of them.
+type, and a `null`, state nothing. A hyperparameter that is a blank string
+is kept as it is stated; a blank name is not a name. Nothing else of the
+tokenizer is written: not its maximum length, its special tokens or the
+number of them.
+
+- **The model family is always the folder's.** When the model file states
+  a type of its own, `ai_typeOfModel` keeps the model file's and the
+  property `model_family` still holds the folder's `model_type`: the two
+  can differ in one SBOM, each with its own provenance entry.
+- **The vocabulary size counts distinct entries.** A token written twice
+  in `model.vocab` is one entry, as a JSON parser reads an object.
+- **The entries share the model's limits.** What the files give counts
+  toward the model's
+  [per-field limits](ai-model-scan-limits-caps.md) with what the model file
+  gave; an entry cut there is said in the model's own `over-cap` line and
+  its outcome `partial`.
 
 SPDX 3.0.1 has no property for a model family or for a tokenizer, so the
 three properties are kept with the model's
@@ -81,11 +109,13 @@ names.
 Each of the nine files that is there is a `software_File` the model's
 package `contains`, in one relationship with the comment `Configuration
 and tokenizer files of the model`, with its SHA-256 and SHA-512. The
-hashes are of the whole file, whatever limit stopped its parse. In a
-project scan the file's own element in the SBOM is used: no second one is
-made. A Git LFS pointer in a file's place is listed without hashes and not
-parsed. `loom enrich`, whose fragment holds no file of the model, reads
-the facts and lists and hashes no file.
+hashes are of the whole file, whatever limit stopped its parse: hashing
+has no size limit, and reads the file in pieces. In a project scan the
+file's own element in the SBOM is used: no second one is made. A Git LFS
+pointer in a file's place is not parsed; it is listed without hashes,
+except in a project scan, where the project's own element of that file
+carries the hashes of the pointer's text as for any other file of the
+project.
 
 ## When a file gives nothing
 
@@ -114,4 +144,18 @@ Source outcome/1: Source: config.json | Kind: companion-file | Container: hf | O
 
 The limits are fixed: no option raises them. The largest `config.json` on
 the Hugging Face Hub are under 2 MB and the largest `tokenizer.json` about
-33 MB, so a real file is under them.
+33 MB, so a real file is under them. The limit of 4 MiB and 100,000 arrays
+and objects was sized on `config.json` and binds `generation_config.json`
+and `tokenizer_config.json` as well; a `tokenizer_config.json` opens one
+object per added token, some thousands at most. A `[` or `{` inside a
+string (a chat template, a token such as `[PAD]`) opens nothing and is
+not counted.
+
+Parsing a `tokenizer.json` takes memory in proportion to its entries: a
+real one of 18 MB about 200 MiB, and a file built to sit at both limits up
+to about 1 GiB while it is parsed. Nothing of the parsed file is kept
+after its count is taken, so a scan of many folders needs no more than one
+does.
+
+A warning is said once per file in a run, however many model files of the
+folder take its facts, and again in each later run of one process.

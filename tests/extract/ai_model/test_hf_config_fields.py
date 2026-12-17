@@ -87,6 +87,8 @@ def test_every_key_of_the_two_tables_is_kept_under_its_name() -> None:
         ({"model_type": ["bert"], "architectures": {"0": "x"}}, None, None),
         ({"model_type": "bert", "architectures": [None, "B"]}, "bert", None),
         ({"architectures": ["A", 7]}, None, "A"),
+        ({"architectures": [7]}, None, None),
+        ({"architectures": [["x"]]}, None, None),
     ],
     ids=[
         "absent",
@@ -97,6 +99,8 @@ def test_every_key_of_the_two_tables_is_kept_under_its_name() -> None:
         "list-and-object",
         "first-entry-no-string",
         "first-entry-only",
+        "first-entry-number",
+        "first-entry-list",
     ],
 )
 def test_a_name_is_a_string_that_says_something(

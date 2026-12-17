@@ -314,7 +314,8 @@ def read_directory_candidate(
     through the scan's *sidecars*), settled by the text rules; then
     one ``no-reader`` line. No fact is taken from a file in it. With
     ``listed=False`` (a caller that writes no file of the model) its files
-    are not listed: none is walked or hashed, and the line says so."""
+    are not listed: none is walked or hashed, no file beside it is read,
+    and the line says so."""
     fmt = candidate.model_format
     label, listed_as = directory_source(candidate)
     name = _name_of(candidate)
@@ -334,7 +335,8 @@ def read_directory_candidate(
     if listed:
         files = listed_files(candidate)
         meta.member_files = _members(files, name, DIRECTORY_ROLE, None)
-    fill_from_sidecars(meta, beside_directory(candidate), sidecars, listed=listed)
+    if listed:
+        fill_from_sidecars(meta, beside_directory(candidate), sidecars)
     settle_read_text(meta, fmt, loggable(candidate.physical_path))
     emit(
         log,

@@ -53,13 +53,16 @@ Pitloom did, what to tell the user):
   source outcome for the file (`Outcome: partial | Reason:
   over-reader-field-limit | Note: per field, entry limit 1000`, each limit
   reached in the `Note`). It is no stub: its other fields are as read.
-- A model on disk (not GGUF, not a member of a wheel or sdist) takes what
+- A model on disk (not GGUF or NumPy, not a trainer's `optimizer.pt`,
+  `scheduler.pt`, `scaler.pt`, `rng_state.pth` or `training_args.bin`, not
+  a member of a wheel or sdist) takes what
   its file does not state from the Hugging Face files of its own directory:
   type, architecture and hyperparameters from `config.json` and
   `generation_config.json`, the properties `tokenizer_class` and
   `tokenizer_vocabulary_size` from `tokenizer_config.json` and
   `tokenizer.json`. Those files and the other tokenizer files are files the
   package `contains` (`Configuration and tokenizer files of the model`).
+  `loom enrich` reads none of them.
   One that gave nothing says one `WARNING:` (`[json-malformed]`,
   `[file-unreadable]`, or `[over-cap]` above 4 MiB, 64 MiB for
   `tokenizer.json`) and leaves a source outcome on the model (`Source:

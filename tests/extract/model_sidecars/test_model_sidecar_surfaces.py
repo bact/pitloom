@@ -37,7 +37,7 @@ from pitloom.assemble import (
     generate_wheel_sbom,
 )
 from pitloom.core.config import PitloomConfig
-from pitloom.extract import _model_directory_walk, _model_sidecars
+from pitloom.extract import _model_sidecars
 from pitloom.extract.remote import git_url
 from tests._git_http_server import git
 from tests._loom_child import run_loom
@@ -244,32 +244,62 @@ def test_the_model_s_own_metadata_annotation_holds_the_properties(
     assert statement["valueTypes"] == {"tokenizer_vocabulary_size": "integer"}
 
 
-def test_enrich_reads_the_facts_and_hashes_no_file_beside_the_model(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_enrich_reads_no_file_beside_the_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """Its fragment holds no file and no fact of the model: a file beside
+    it is not opened, so nothing is said of one that would not parse."""
     folder = make_hf_model_folder(tmp_path / "hf")
-    (folder / "vocab.json").write_bytes(b"{}")
-    parsed: list[str] = []
-    real = _model_sidecars.read_sidecar
-
-    def spy(path: Path, name: str, *args: Any, **kwargs: Any) -> Any:
-        read = real(path, name, *args, **kwargs)
-        parsed.append(name)
-        assert read.listed is None
-        return read
+    (folder / "config.json").write_bytes(b"{")
 
     def refuse(*_: Any, **__: Any) -> Any:
-        raise AssertionError("a file beside the model was hashed")
+        raise AssertionError("a file beside the model was read")
 
-    monkeypatch.setattr(_model_sidecars, "read_sidecar", spy)
-    monkeypatch.setattr(_model_sidecars, "DigestHasher", refuse)
-    monkeypatch.setattr(_model_sidecars, "measure_file", refuse)
-    monkeypatch.setattr(_model_directory_walk, "measure_file", refuse)
+    monkeypatch.setattr(_model_sidecars, "read_sidecar", refuse)
     fragment = enrich_model(
         folder / "model.safetensors", enrich=False, pitloom_config=PitloomConfig()
     )
-    assert "config.json" in parsed and "vocab.json" in parsed
     assert "software_File" not in fragment and _COMMENT not in fragment
+    assert "json-malformed" not in capsys.readouterr().err
+
+
+def test_each_run_in_one_process_says_its_warnings(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A second library run is no repeat: its SBOM holds the outcomes, so
+    its stderr says them."""
+    folder = make_hf_model_folder(tmp_path / "hf")
+    (folder / "config.json").write_bytes(b"{")
+    (folder / "tokenizer.json").write_bytes(b"[" * 5_000_000)
+    said = []
+    for _ in range(2):
+        text = generate_model_sbom(folder / "model.safetensors")
+        assert "Outcome: failed | Reason: source-malformed" in text
+        assert "Outcome: refused | Reason: over-reader-model-limit" in text
+        said.append(capsys.readouterr().err)
+    assert said[0] == said[1]
+    assert said[0].count("[json-malformed]") == said[0].count("[over-cap]") == 1
+
+
+def test_in_a_src_layout_the_claim_names_the_folder_on_disk(tmp_path: Path) -> None:
+    """``Container`` is where the file was read (the physical path); the
+    file element is named as the build ships it (the distribution path)."""
+    project = tmp_path / "proj"
+    make_hf_model_folder(project / "src" / "demo" / "hf")
+    (project / "src" / "demo" / "__init__.py").write_bytes(b"")
+    (project / "pyproject.toml").write_bytes(
+        b'[build-system]\nrequires = ["hatchling"]\n'
+        b'build-backend = "hatchling.build"\n'
+        b'[project]\nname = "demo"\nversion = "1.0"\n'
+        b'[tool.hatch.build.targets.wheel]\npackages = ["src/demo"]\n'
+    )
+    out = tmp_path / "out.spdx3.json"
+    generate_project_sbom(project, output_path=out, offline=True)
+    graph = json.loads(out.read_bytes())["@graph"]
+    assert _fields(graph)[_COUNT]["container"] == "src/demo/hf"
+    [contains] = [e for e in graph if e.get("comment") == _COMMENT]
+    names = sorted(e["name"] for e in graph if e.get("spdxId") in contains["to"])
+    assert names == sorted(f"demo/hf/{name}" for name in HF_FOLDER_SIDECARS)
 
 
 @pytest.fixture(name="local_git")

@@ -27,7 +27,7 @@ tokenizer's own file).
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from json import loads
 from typing import Any, Final, NamedTuple
 
@@ -50,6 +50,7 @@ __all__ = [
     "Stated",
     "config_fields",
     "is_model_config",
+    "merge_fields",
     "over_containers",
 ]
 
@@ -74,9 +75,11 @@ CONFIG_FILES: Final = (CONFIG_FILE, GENERATION_CONFIG_FILE, TOKENIZER_CONFIG_FIL
 MODEL_CONFIG_MAX_BYTES: Final = 4 * 1024 * 1024
 
 #: Most arrays and objects a config file may open (its ``[`` and ``{``
-#: bytes, counted before any parse; those in a string count too). Real ones
-#: open tens. It bounds what the parse builds: a file of the size above made
-#: of empty arrays would otherwise take some 30 times its size in memory.
+#: bytes outside its strings, counted before any parse:
+#: :func:`over_containers`). A ``config.json`` opens tens; a
+#: ``tokenizer_config.json`` one per added token (thousands at most). It
+#: bounds what the parse builds: a file of the size above made of empty
+#: arrays would otherwise take some 30 times its size in memory.
 MODEL_CONFIG_MAX_CONTAINERS: Final = 100_000
 
 #: The two limits as an ``over-cap`` line names them for a file beside a
@@ -113,11 +116,44 @@ GENERATION_KEYS: Final = (
 GENERATION_PREFIX: Final = "generation."
 
 
+def _string_end(raw: bytes, at: int) -> int:
+    """Where the JSON string whose text starts at *at* in *raw* ends: the
+    index after its closing quote (one an odd number of backslashes does
+    not escape), or the end of *raw* for a string never closed."""
+    while True:
+        close = raw.find(b'"', at)
+        if close < 0:
+            return len(raw)
+        text = raw[at:close]
+        if (len(text) - len(text.rstrip(b"\\"))) % 2 == 0:
+            return close + 1
+        at = close + 1
+
+
+def _opened_outside_strings(raw: bytes, limit: int) -> int:
+    """How many ``[`` and ``{`` bytes of *raw* are outside its strings,
+    counted until the count is over *limit*."""
+    count = at = 0
+    while count <= limit:
+        quote = raw.find(b'"', at)
+        end = len(raw) if quote < 0 else quote
+        count += raw.count(b"[", at, end) + raw.count(b"{", at, end)
+        if quote < 0:
+            break
+        at = _string_end(raw, quote + 1)
+    return count
+
+
 def over_containers(raw: bytes, limit: int) -> bool:
-    """Whether *raw* opens more than *limit* arrays and objects: its ``[``
-    and ``{`` bytes, counted before any parse (those in a string count
-    too)."""
-    return raw.count(b"[") + raw.count(b"{") > limit
+    """Whether *raw* opens more than *limit* arrays and objects, told
+    before any parse: its ``[`` and ``{`` bytes, those inside a string left
+    out (a chat template, a vocabulary's ``[PAD]``). The strings are walked
+    only when the plain count of the bytes, which is never under the true
+    one, is over *limit*; they are told as a JSON parser tells them, so up
+    to the first byte a parser would refuse the count is the parser's."""
+    if raw.count(b"[") + raw.count(b"{") <= limit:
+        return False
+    return _opened_outside_strings(raw, limit) > limit
 
 
 def _stated(value: object) -> bool:
@@ -176,7 +212,10 @@ class ConfigFields(NamedTuple):
     @property
     def model_family(self) -> Stated | None:
         """The model family: ``model_type``, the one statement
-        :attr:`type_of_model` holds too, so the two never disagree."""
+        :attr:`type_of_model` holds too, so the two the files give never
+        disagree. A model file that states a type of its own keeps it, and
+        the family is still the folder's: the two can then differ in one
+        SBOM, each with its claim."""
         return self.type_of_model
 
 
@@ -198,7 +237,8 @@ def _text(data: Mapping[str, Any], file: str, key: str) -> Stated | None:
 
 def _first_architecture(config: Mapping[str, Any]) -> Stated | None:
     """The first of ``config.json``'s ``architectures``, when it is a
-    string with a visible character; an empty list states none."""
+    string with a visible character (a number or a list there is none); an
+    empty list states none."""
     value = config.get("architectures")
     if value is None or value == []:
         return None
@@ -234,6 +274,24 @@ def _mapping(data: object, file: str) -> Mapping[str, Any]:
         return data
     _ignored(file, "(top level)", "an object")
     return {}
+
+
+def merge_fields(parts: Iterable[ConfigFields | None]) -> ConfigFields:
+    """The fields of *parts* as one, each part what :func:`config_fields`
+    made of one file alone (``None``: nothing of that file): a field is
+    the first stated, and no two files state one hyperparameter."""
+    kept = [part for part in parts if part is not None]
+    hyperparameters: dict[str, Stated] = {}
+    for part in kept:
+        hyperparameters.update(part.hyperparameters)
+    return ConfigFields(
+        type_of_model=next((p.type_of_model for p in kept if p.type_of_model), None),
+        architecture=next((p.architecture for p in kept if p.architecture), None),
+        hyperparameters=hyperparameters,
+        tokenizer_class=next(
+            (p.tokenizer_class for p in kept if p.tokenizer_class), None
+        ),
+    )
 
 
 def config_fields(

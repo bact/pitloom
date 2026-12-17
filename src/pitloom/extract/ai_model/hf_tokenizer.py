@@ -40,14 +40,19 @@ TOKENIZER_JSON: Final = "tokenizer.json"
 #: Most bytes of a ``tokenizer.json`` parsed: it holds the whole vocabulary
 #: and its merges. Real files reach about 33 MB (a vocabulary of 256,000
 #: entries); 64 MiB leaves room for twice that. The file is hashed whatever
-#: its size.
+#: its size. The parse costs memory by the entry, not by the byte, and the
+#: document is dropped once its count is taken. Process peak measured
+#: (CPython 3.13, Linux): 236 MiB for a file of real shape (18 MB: 256,000
+#: entries, 500,000 merges); 861 MiB for one at both limits (4,000,000
+#: arrays of two short strings, the rest vocabulary); 1,031 MiB for 64 MiB
+#: of the shortest distinct entries (6.2 million).
 TOKENIZER_JSON_MAX_BYTES: Final = 64 * 1024 * 1024
 #: Most arrays and objects a ``tokenizer.json`` may open (counted as
 #: :func:`~pitloom.extract.ai_model.hf_config.over_containers` counts them).
 #: A real one opens one per merge written as a pair and one per entry of a
-#: Unigram vocabulary: some 600,000 at most. Measured on 64 MiB of input:
-#: 4,000,000 of them and short strings peak at about 400 MiB in the parse,
-#: where 22 million empty arrays peak at 1.5 GiB.
+#: Unigram vocabulary: some 600,000 at most. It keeps a file of empty
+#: arrays (22 million in 64 MiB: 1.5 GiB in the parse) under the peak of a
+#: file of entries, above.
 TOKENIZER_JSON_MAX_CONTAINERS: Final = 4_000_000
 #: The two limits as an ``over-cap`` line names them.
 TOKENIZER_JSON_CAP: Final = Cap(TOKENIZER_JSON_MAX_BYTES, "byte", "tokenizer-json")

@@ -23,6 +23,7 @@ from pitloom.extract.ai_model.hf_config import (
     MODEL_CONFIG_MAX_BYTES,
     MODEL_CONFIG_MAX_CONTAINERS,
     is_model_config,
+    over_containers,
 )
 
 _BOM = b"\xef\xbb\xbf"
@@ -149,3 +150,73 @@ def test_a_config_of_many_containers_is_not_parsed(
     assert len(parsed) == 1
     assert not is_model_config(config(MODEL_CONFIG_MAX_CONTAINERS + 1))
     assert len(parsed) == 1
+
+
+@pytest.mark.parametrize(
+    ("raw", "opened"),
+    [
+        (b'{"a": [1]}', 2),
+        (b'{"a": "[[{{"}', 1),
+        (b'{"[k{": ["[", {"{": "}"}]}', 3),
+        (rb'{"a": "x\"[[", "b": []}', 2),  # an escaped quote does not close
+        (rb'{"a": "x\\", "b": [[]]}', 3),  # an escaped backslash, then a close
+        (rb'{"a": "x\\\"[", "b": []}', 2),
+        (b'{"a": "never closed [[[[', 1),
+        (b'[[["a', 3),
+        (b"", 0),
+    ],
+    ids=[
+        "none-in-strings",
+        "in-a-value",
+        "in-keys-and-values",
+        "escaped-quote",
+        "escaped-backslash",
+        "both",
+        "unclosed",
+        "unclosed-after",
+        "empty",
+    ],
+)
+def test_a_bracket_inside_a_string_opens_nothing(raw: bytes, opened: int) -> None:
+    """Told as a parser tells a string: one at the count is within the
+    limit, one over it is not."""
+    assert not over_containers(raw, opened)
+    assert opened == 0 or over_containers(raw, opened - 1)
+
+
+def test_the_strings_are_walked_only_when_the_plain_count_is_over(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    walked: list[int] = []
+    real = hf_config._opened_outside_strings  # pylint: disable=protected-access
+
+    def spy(raw: bytes, limit: int) -> int:
+        walked.append(limit)
+        return real(raw, limit)
+
+    monkeypatch.setattr(hf_config, "_opened_outside_strings", spy)
+    assert not over_containers(b'{"a": "[["}', 3) and not walked
+    assert not over_containers(b'{"a": "[["}', 2) and walked == [2]
+    # the walk stops once it is over the limit
+    assert real(b"[" * 10 + b'"x"' + b"[" * 10, 4) == 10
+
+
+def test_a_tokenizer_config_of_real_size_is_a_model_s_file_within_the_limits() -> None:
+    """The limits were sized on ``config.json``: a ``tokenizer_config.json``
+    opens an object per added token, and its chat template holds brackets
+    by the thousand, in a string."""
+    template = "{% for m in messages %}{{ m['role'] }}[INST]{% endfor %}" * 20_000
+    config = {
+        "tokenizer_class": "T",
+        "chat_template": template,
+        "added_tokens_decoder": {
+            str(i): {"content": f"<|reserved_{i}|>", "special": True}
+            for i in range(8_000)
+        },
+    }
+    raw = json.dumps(config).encode()
+    plain = raw.count(b"[") + raw.count(b"{")
+    assert plain > MODEL_CONFIG_MAX_CONTAINERS > 8_002  # only its strings are over
+    assert len(raw) < MODEL_CONFIG_MAX_BYTES
+    assert not over_containers(raw, MODEL_CONFIG_MAX_CONTAINERS)
+    assert over_containers(raw, 8_001) and not over_containers(raw, 8_002)

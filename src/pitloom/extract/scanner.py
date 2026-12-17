@@ -174,8 +174,8 @@ def _read_materialized(
     """Read the file at *path*, relaying the reader's log records; fill
     what it leaves absent from the Hugging Face files beside it (a file on
     disk only: :func:`~pitloom.extract._model_sidecar_facts.fill_from_sidecars`,
-    through the scan's *sidecars*; listed as files of the model when
-    *listed*); then the cut every surface shares, and the file's outcome
+    through the scan's *sidecars*; not read at all unless *listed*); then
+    the cut every surface shares, and the file's outcome
     ``partial`` when a limit on one field or part was reached."""
     reached: list[Cap] = []
     with capture_reader_logs() as records:
@@ -185,7 +185,8 @@ def _read_materialized(
             reached += relog_reader_records(log, records, fmt, candidate, path)
     _restore_source_name(meta, path, candidate)
     set_paths(meta.format_info, candidate)
-    fill_from_sidecars(meta, beside_file(candidate), sidecars, listed=listed)
+    if listed:
+        fill_from_sidecars(meta, beside_file(candidate, fmt), sidecars)
     reached += cap_and_warn(meta, fmt, loggable(candidate.physical_path))
     record_partial(meta, candidate, reached)
     return meta

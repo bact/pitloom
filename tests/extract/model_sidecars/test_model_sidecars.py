@@ -3,8 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The bounded read of one Hugging Face file beside a local model: what it
-holds, its record as a file of the model, and what is said and recorded
+"""The bounded read of one Hugging Face file beside a local model: what is
+kept of it, its record as a file of the model, and what is said and recorded
 when it gives nothing (absent, empty, malformed, over a limit, unreadable,
 a Git LFS pointer, a link out of a clone).
 
@@ -17,9 +17,9 @@ facts and their claims) and test_model_sidecar_surfaces.py (each surface).
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 import os
+import tracemalloc
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +28,7 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.file_hash import HexDigests
+from pitloom.core.lfs_pointer import parse_lfs_pointer
 from pitloom.extract import _model_sidecars
 from pitloom.extract._beside import open_regular
 from pitloom.extract._model_directory_walk import (
@@ -35,6 +36,7 @@ from pitloom.extract._model_directory_walk import (
     UNREADABLE,
 )
 from pitloom.extract._model_sidecars import (
+    LIMITS,
     PARSED_FILES,
     SIDECAR_FILES,
     Limits,
@@ -43,6 +45,7 @@ from pitloom.extract._model_sidecars import (
     read_sidecar,
     sidecar_folder,
 )
+from pitloom.extract.ai_model.hf_config import ConfigFields, Stated, config_fields
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.files import Cap
 from tests._lfs import lfs_pointer_bytes
@@ -51,6 +54,7 @@ from tests._symlink import CAN_SYMLINK
 pytestmark = pytest.mark.platform
 
 _CONFIG = b'{"model_type": "gpt2"}'
+_GPT2 = config_fields({"model_type": "gpt2"}, None, None)
 _MALFORMED = Problem(cm.OUTCOME_FAILED, "source-malformed")
 
 
@@ -63,23 +67,23 @@ def _said(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str]]:
     ]
 
 
-def _read(
-    path: Path, *, listed: bool = True, known: HexDigests | None = None
-) -> _model_sidecars.SidecarRead:
-    return read_sidecar(
-        path, path.name, f"shown/{path.name}", listed=listed, known=known
-    )
+def _read(path: Path, known: HexDigests | None = None) -> _model_sidecars.SidecarRead:
+    return read_sidecar(path, path.name, f"shown/{path.name}", known=known)
 
 
 def _small_limits(
     monkeypatch: pytest.MonkeyPatch, size: int = 64, containers: int = 4
 ) -> None:
-    """Limits a few bytes reach, on every parsed file."""
+    """Limits a few bytes reach, on every parsed file, whose object is
+    kept as it is so a test sees what was parsed."""
     limits = {
         name: Limits(
-            Cap(size, "byte", "small"), Cap(containers, "item", "nested"), use=use
+            Cap(size, "byte", "small"),
+            Cap(containers, "item", "nested"),
+            use=use,
+            keep=dict,
         )
-        for name, (_, _, use) in _model_sidecars.LIMITS.items()
+        for name, (_, _, use, _) in LIMITS.items()
     }
     monkeypatch.setattr(_model_sidecars, "LIMITS", limits)
 
@@ -90,14 +94,14 @@ def test_the_parsed_files_are_among_those_looked_for_each_once() -> None:
 
 
 @pytest.mark.parametrize("bom", [b"", b"\xef\xbb\xbf"], ids=["plain", "bom"])
-def test_a_file_gives_its_object_and_its_digests(
+def test_a_file_gives_its_facts_and_its_digests(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, bom: bytes
 ) -> None:
     path = tmp_path / "config.json"
     path.write_bytes(bom + _CONFIG)
     with caplog.at_level(logging.DEBUG, logger="pitloom"):
         read = _read(path)
-    assert read.data == {"model_type": "gpt2"} and read.problem is None
+    assert read.facts == _GPT2 and read.problem is None
     assert read.listed is not None
     assert read.listed.sha256 == hashlib.sha256(bom + _CONFIG).hexdigest()
     assert read.listed.sha512 == hashlib.sha512(bom + _CONFIG).hexdigest()
@@ -105,21 +109,34 @@ def test_a_file_gives_its_object_and_its_digests(
     assert not _said(caplog)
 
 
-def test_a_file_not_listed_is_parsed_and_never_hashed(
+def test_the_digests_a_caller_holds_are_taken_and_nothing_is_hashed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    path = tmp_path / "config.json"
-    path.write_bytes(_CONFIG)
     monkeypatch.setattr(_model_sidecars, "DigestHasher", None)  # a call would raise
-    read = _read(path, listed=False)
-    assert read.data == {"model_type": "gpt2"} and read.listed is None
-    # digests the caller holds are taken as they are, and nothing is hashed
     known = HexDigests("1" * 64, "2" * 128)
     for name in ("config.json", "vocab.json"):
         (tmp_path / name).write_bytes(_CONFIG)
-        listed = _read(tmp_path / name, known=known).listed
-        assert listed is not None
-        assert (listed.sha256, listed.sha512) == ("1" * 64, "2" * 128)
+        read = _read(tmp_path / name, known=known)
+        assert read.listed is not None
+        assert (read.listed.sha256, read.listed.sha512) == ("1" * 64, "2" * 128)
+    assert read.facts is None and _read(tmp_path / "config.json", known).facts == _GPT2
+    # a producer that holds no SHA-512 holds no record: measured here
+    monkeypatch.undo()
+    half = _read(tmp_path / "vocab.json", HexDigests("1" * 64, None)).listed
+    assert half is not None and half.sha512 == hashlib.sha512(_CONFIG).hexdigest()
+    assert half.sha256 == hashlib.sha256(_CONFIG).hexdigest()
+
+
+def test_what_is_kept_of_each_file_is_its_facts_never_its_object() -> None:
+    folder = Path(__file__).parents[2] / "fixtures" / "aimodels" / "hf-folder"
+    kept = {name: read_sidecar(folder / name, name, name).facts for name in LIMITS}
+    assert kept.pop("tokenizer.json") == 14  # the count, not the vocabulary
+    assert all(isinstance(fields, ConfigFields) for fields in kept.values())
+    assert kept["config.json"] == _GPT2._replace(
+        architecture=Stated("GPT2LMHeadModel", "config.json", "/architectures/0"),
+        hyperparameters=kept["config.json"].hyperparameters,
+    )
+    assert set(kept) | {"tokenizer.json"} == set(PARSED_FILES)
 
 
 @pytest.mark.parametrize(
@@ -128,8 +145,14 @@ def test_a_file_not_listed_is_parsed_and_never_hashed(
         (b"", "not valid JSON"),
         (b"{", "not valid JSON"),
         (b"\xff\xfe{}", "not valid JSON"),
-        (b'{"a": ' + b"9" * 5000 + b"}", "not valid JSON"),
-        (b"[" * 50_000, "not valid JSON"),
+        (
+            b'{"a": ' + b"9" * 5000 + b"}",
+            "not valid JSON for the tokenizer; an integer of too many digits",
+        ),
+        (
+            b"[" * 50_000,
+            "not valid JSON for the tokenizer; arrays and objects nested too deeply",
+        ),
         (b"[1]", "not a JSON object"),
         (b'"text"', "not a JSON object"),
         (b"null", "not a JSON object"),
@@ -145,7 +168,7 @@ def test_a_file_not_listed_is_parsed_and_never_hashed(
         "null",
     ],
 )
-def test_a_file_that_is_no_json_object_fails_with_one_warning(
+def test_a_file_that_is_no_json_object_fails_with_a_warning_at_each_read(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, content: bytes, detail: str
 ) -> None:
     path = tmp_path / "tokenizer.json"
@@ -153,14 +176,18 @@ def test_a_file_that_is_no_json_object_fails_with_one_warning(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         read = _read(path)
         again = _read(path)
-    assert read.data is None and read.problem == _MALFORMED == again.problem
+    assert read.facts is None and read.problem == _MALFORMED == again.problem
     # still a file of the model, with the digest of what is there
     assert read.listed is not None
     assert read.listed.sha256 == hashlib.sha256(content).hexdigest()
-    assert _said(caplog) == [("WARNING", "json-malformed")]  # once per file
+    # each read says it: a second run in one process is not silent
+    assert _said(caplog) == [("WARNING", "json-malformed")] * 2
     line = caplog.records[0].getMessage()
-    assert line.startswith(f"FILE=shown/tokenizer.json: {detail} for the tokenizer")
-    assert str(tmp_path) not in line
+    assert line == caplog.records[1].getMessage()
+    assert line.startswith(f"FILE=shown/tokenizer.json: {detail}")
+    assert "for the tokenizer" in line and str(tmp_path) not in line
+    # the interpreter's own advice is never the line's text
+    assert "recursion" not in line and "sys." not in line
 
 
 def test_a_file_at_a_limit_is_read_and_one_over_it_is_refused(
@@ -179,19 +206,20 @@ def test_a_file_at_a_limit_is_read_and_one_over_it_is_refused(
     nested.write_bytes(b'{"a": [[[[]]]]}')  # five arrays and objects
     assert len(at.read_bytes()) == 64 and len(over.read_bytes()) == 65
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        assert _read(at).data == {"a": "x" * 55}
+        assert _read(at).facts == {"a": "x" * 55}
         assert not _said(caplog)
         big, deep = _read(over), _read(nested)
-        _read(over)
     reason = "over-reader-model-limit"
     assert big.problem == Problem(cm.OUTCOME_REFUSED, reason, "small, byte limit 64")
     assert deep.problem == Problem(cm.OUTCOME_REFUSED, reason, "nested, item limit 4")
-    assert big.data is None and deep.data is None
+    assert big.facts is None and deep.facts is None
     # the limit bounds what is parsed, never what is hashed: the whole file
     for read, path in ((big, over), (_read(far), far)):
         assert read.listed is not None and read.problem is not None
         assert read.listed.sha256 == hashlib.sha256(path.read_bytes()).hexdigest()
-    assert _said(caplog) == [("WARNING", "over-cap")] * 3  # each file once
+    assert _said(caplog) == [("WARNING", "over-cap")] * 3
+    _read(over)  # and at each read
+    assert _said(caplog) == [("WARNING", "over-cap")] * 4
     lines = [r.getMessage() for r in caplog.records]
     assert lines[0].endswith("larger than the 64-byte small cap; no fact read from it")
     assert "4-item nested cap" in lines[1]
@@ -203,7 +231,12 @@ def test_four_nested_containers_are_within_a_limit_of_four(
     _small_limits(monkeypatch)
     path = tmp_path / "config.json"
     path.write_bytes(b'{"a": [[[]]]}')
-    assert _read(path).data == {"a": [[[]]]}
+    assert _read(path).facts == {"a": [[[]]]}
+    # a bracket inside a string opens nothing
+    path.write_bytes(b'{"a": [[["[[{{", "\\\\", "x\\"[{"]]]}')
+    assert _read(path).facts == {"a": [[["[[{{", "\\", 'x"[{']]]}
+    path.write_bytes(b'{"a": [[[[]]], "b": "[[[["}')  # five outside its strings
+    assert _read(path).problem is not None
 
 
 def test_a_git_lfs_pointer_in_its_place_is_listed_and_not_parsed(
@@ -213,7 +246,7 @@ def test_a_git_lfs_pointer_in_its_place_is_listed_and_not_parsed(
     path.write_bytes(lfs_pointer_bytes())
     with caplog.at_level(logging.INFO, logger="pitloom"):
         read = _read(path)
-    assert read.data is None and read.problem is None
+    assert read.facts is None and read.problem is None
     assert read.listed is not None
     assert (read.listed.sha256, read.listed.unmeasured) == (None, LFS_POINTER)
     assert not _said(caplog)
@@ -254,11 +287,13 @@ def test_a_file_that_cannot_be_opened_fails_and_is_listed_without_a_digest(
     monkeypatch.setattr(_model_sidecars, "open_regular", refuse)
     with caplog.at_level(logging.INFO, logger="pitloom"):
         read = _read(path)
-        unlisted = _read(path, listed=False)
+        known = _read(path, HexDigests("1" * 64, "2" * 128))
     assert read.problem == Problem(cm.OUTCOME_FAILED, cm.REASON_FILE_UNREADABLE)
     assert read.listed is not None and read.listed.unmeasured == UNREADABLE
-    assert unlisted.listed is None and unlisted.problem == read.problem
-    assert _said(caplog) == [("WARNING", "file-unreadable")]
+    # digests a producer holds are kept, whatever the read came to
+    assert known.listed is not None and known.listed.sha256 == "1" * 64
+    assert known.problem == read.problem
+    assert _said(caplog) == [("WARNING", "file-unreadable")] * 2
 
 
 @pytest.mark.skipif(not CAN_SYMLINK, reason="needs symbolic links")
@@ -276,12 +311,16 @@ def test_a_link_out_of_a_clone_is_not_followed(
         with caplog.at_level(logging.INFO, logger="pitloom"):
             parsed = _read(clone / "config.json")
             hashed = _read(clone / "vocab.json")
-            assert _read(inside).data == {"tokenizer_class": "T"}
+            assert _read(inside).facts == config_fields(
+                None, None, {"tokenizer_class": "T"}
+            )
     # the host's file: nothing of it, and no file of the model
     assert parsed == hashed == (None, None, None)
     assert _said(caplog) == [("WARNING", "file-unreadable/outside-repository")] * 2
     # outside a clone a link is followed, as a cache's snapshot links are
-    assert _read(clone / "config.json").data == {"model_type": "host"}
+    assert _read(clone / "config.json").facts == config_fields(
+        {"model_type": "host"}, None, None
+    )
 
 
 def test_a_file_only_hashed_is_never_parsed(
@@ -291,8 +330,7 @@ def test_a_file_only_hashed_is_never_parsed(
     path.write_bytes(b"{ not json")
     with caplog.at_level(logging.INFO, logger="pitloom"):
         read = _read(path)
-        assert _read(path, listed=False) == (None, None, None)
-    assert read.data is None and read.problem is None
+    assert read.facts is None and read.problem is None
     assert read.listed is not None
     assert read.listed.sha256 == hashlib.sha256(b"{ not json").hexdigest()
     assert not _said(caplog)
@@ -316,13 +354,13 @@ def test_a_scan_reads_each_file_once(
 
     monkeypatch.setattr(_model_sidecars, "open_regular", counted)
     cache, folder = SidecarCache(), _folder(tmp_path)
-    first = cache.read(folder, "config.json", listed=True)
-    assert cache.read(folder, "config.json", listed=True) is first
+    first = cache.read(folder, "config.json")
+    assert cache.read(folder, "config.json") is first
     assert opened == ["config.json"]
     # a name that is not there is not looked for on disk
-    assert cache.read(folder, "tokenizer.json", listed=True) == (None, None, None)
+    assert cache.read(folder, "tokenizer.json") == (None, None, None)
     (tmp_path / "tokenizer.json").write_bytes(b"{}")
-    assert cache.read(folder, "tokenizer.json", listed=True) == (None, None, None)
+    assert cache.read(folder, "tokenizer.json") == (None, None, None)
     assert opened == ["config.json"]
 
 
@@ -360,8 +398,68 @@ def test_in_a_clone_the_file_is_the_repository_s(tmp_path: Path) -> None:
         )
 
 
-def test_the_fixture_tokenizer_parses_within_the_real_limits() -> None:
-    folder = Path(__file__).parents[2] / "fixtures" / "aimodels" / "hf-folder"
-    for name in PARSED_FILES:
-        read = read_sidecar(folder / name, name, name, listed=False)
-        assert read.data == json.loads((folder / name).read_bytes())
+def _vocabulary(entries: int) -> bytes:
+    body = ",".join(f'"token-{i:07d}": {i}' for i in range(entries))
+    return b'{"model": {"vocab": {' + body.encode() + b"}}}"
+
+
+def _peak_of_a_scan(root: Path, folders: int) -> int:
+    """The peak of traced memory over one scan's cache reading the
+    ``tokenizer.json`` of *folders* folders under *root*."""
+    cache = SidecarCache()
+    tracemalloc.start()
+    try:
+        for index in range(folders):
+            there = sidecar_folder(root / str(index), "m", lambda _: True)
+            assert cache.read(there, "tokenizer.json").facts == 20_000
+        return tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+
+def test_a_scan_s_memory_does_not_grow_with_the_folders_it_reads(
+    tmp_path: Path,
+) -> None:
+    content = _vocabulary(20_000)
+    for index in range(12):
+        (tmp_path / str(index)).mkdir()
+        (tmp_path / str(index) / "tokenizer.json").write_bytes(content)
+    one, twelve = _peak_of_a_scan(tmp_path, 1), _peak_of_a_scan(tmp_path, 12)
+    # one parse at a time: a document kept per folder would be 12 times it
+    assert twelve < 2 * one
+    # and no buffer of the limit's size (64 MiB) for a file of half a megabyte
+    assert len(content) < one < 20 * len(content)
+
+
+def test_a_file_that_grew_since_it_was_sized_is_read_as_it_is_now(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "config.json"
+    path.write_bytes(_CONFIG)
+    real = os.fstat
+
+    def sized_early(descriptor: int) -> Any:
+        return os.stat_result((*real(descriptor)[:6], 4, *real(descriptor)[7:10]))
+
+    monkeypatch.setattr(_model_sidecars, "fstat", sized_early)
+    read = _read(path)
+    assert read.facts == _GPT2 and read.listed is not None
+    assert read.listed.sha256 == hashlib.sha256(_CONFIG).hexdigest()
+
+
+def test_a_short_prefix_tells_a_git_lfs_pointer_and_the_head_is_not_copied(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[int] = []
+    real = parse_lfs_pointer
+
+    def counted(data: bytes) -> Any:
+        asked.append(len(data))
+        return real(data)
+
+    monkeypatch.setattr(_model_sidecars, "parse_lfs_pointer", counted)
+    path = tmp_path / "tokenizer.json"
+    path.write_bytes(_vocabulary(200))
+    assert _read(path).facts == 200 and not asked  # too long to be a pointer
+    path.write_bytes(b"{}")
+    assert _read(path).problem is None and asked == [2]

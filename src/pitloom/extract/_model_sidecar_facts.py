@@ -21,10 +21,17 @@ A fact SPDX 3.0.1 has no property for (the model family, the tokenizer's
 class and vocabulary size) is a property of the model, under Pitloom's own
 name, kept with the model's metadata as read.
 
-A format whose file states its own architecture and tokenizer
+Not every file of a model format in such a folder is the model its
+config describes (:func:`config_describes`). A format whose file states
+its own architecture and tokenizer
 (:data:`~pitloom.extract.ai_model.format_roles.SELF_DESCRIBING_FORMATS`:
 GGUF) takes nothing from the folder, whose files describe the checkpoint
-it was converted from: no file there is read or listed for it.
+it was converted from; neither does a plain array file
+(:data:`NOT_DESCRIBED_FORMATS`: NumPy) or a file a trainer saves beside a
+checkpoint (:data:`TRAINING_STATE_NAMES`: ``optimizer.pt``). No file there
+is read or listed for one of these, and nothing is said. A caller that
+writes no file and no fact of the model (``loom enrich``) reads none
+either.
 
 See also: :mod:`pitloom.extract._model_sidecars` (the read),
 :mod:`pitloom.extract.scanner` and :mod:`pitloom.extract._model_directory`
@@ -35,12 +42,16 @@ mapping of the files).
 from __future__ import annotations
 
 import functools
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 from pitloom.core import claim as cm
-from pitloom.core.ai_metadata import AiModelMetadata, source_metadata_value
+from pitloom.core.ai_metadata import (
+    AiModelFormat,
+    AiModelMetadata,
+    source_metadata_value,
+)
 from pitloom.core.field_origin import stated_claim
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX, property_key
@@ -48,7 +59,6 @@ from pitloom.core.model_member import COMPANION_ROLE, MemberFile
 from pitloom.core.scalar_text import scalar_text, text_type
 from pitloom.extract._beside import shown_from_parent
 from pitloom.extract._model_sidecars import (
-    PARSED_FILES,
     SIDECAR_FILES,
     SidecarCache,
     SidecarFolder,
@@ -57,18 +67,12 @@ from pitloom.extract._model_sidecars import (
 from pitloom.extract.ai_model._content_claims import measured_claim
 from pitloom.extract.ai_model.format_roles import SELF_DESCRIBING_FORMATS
 from pitloom.extract.ai_model.hf_config import (
-    CONFIG_FILE,
-    GENERATION_CONFIG_FILE,
-    TOKENIZER_CONFIG_FILE,
+    CONFIG_FILES,
     ConfigFields,
     Stated,
-    config_fields,
+    merge_fields,
 )
-from pitloom.extract.ai_model.hf_tokenizer import (
-    TOKENIZER_JSON,
-    VOCABULARY_POINTER,
-    vocabulary_size,
-)
+from pitloom.extract.ai_model.hf_tokenizer import TOKENIZER_JSON, VOCABULARY_POINTER
 
 if TYPE_CHECKING:
     from pitloom.extract._model_directory import DirectoryCandidate
@@ -76,10 +80,13 @@ if TYPE_CHECKING:
 
 __all__ = [
     "MODEL_FAMILY_PROPERTY",
+    "NOT_DESCRIBED_FORMATS",
     "TOKENIZER_CLASS_PROPERTY",
+    "TRAINING_STATE_NAMES",
     "VOCABULARY_SIZE_PROPERTY",
     "beside_directory",
     "beside_file",
+    "config_describes",
     "fill_from_sidecars",
 ]
 
@@ -91,13 +98,49 @@ TOKENIZER_CLASS_PROPERTY: Final = "tokenizer_class"
 VOCABULARY_SIZE_PROPERTY: Final = "tokenizer_vocabulary_size"
 
 
-def beside_file(candidate: ModelCandidate) -> SidecarFolder | None:
-    """The files beside *candidate*'s model file, when it is a file on
-    disk whose producer knows what is beside it (an archive member has
-    none read: ``None``)."""
+#: The formats a file of which is no model a folder's Hugging Face config
+#: describes: one that describes itself, and NumPy, a file of arrays (the
+#: labels or the embeddings saved beside a model) with no model's shape.
+NOT_DESCRIBED_FORMATS: Final[frozenset[AiModelFormat]] = SELF_DESCRIBING_FORMATS | {
+    AiModelFormat.NUMPY
+}
+#: The files a trainer (``transformers.Trainer``) saves beside a
+#: checkpoint's weights, by their exact names: the state of the training
+#: run, in a model format, none of them the model the config describes.
+TRAINING_STATE_NAMES: Final = frozenset(
+    {
+        "optimizer.pt",
+        "rng_state.pth",
+        "scaler.pt",
+        "scheduler.pt",
+        "training_args.bin",
+    }
+)
+
+
+def config_describes(model_format: AiModelFormat, name: str) -> bool:
+    """Whether the Hugging Face files of a folder describe the model file
+    named *name* (a bare name) of *model_format* there: not a file of
+    :data:`NOT_DESCRIBED_FORMATS`, nor one of :data:`TRAINING_STATE_NAMES`.
+    Every other file of a model format takes the folder's facts, a second
+    checkpoint in one folder too: the files do not say which they mean."""
+    return model_format not in NOT_DESCRIBED_FORMATS and (
+        name not in TRAINING_STATE_NAMES
+    )
+
+
+def beside_file(
+    candidate: ModelCandidate, model_format: AiModelFormat
+) -> SidecarFolder | None:
+    """The files beside *candidate*'s model file of *model_format*, when
+    it is a file on disk whose producer knows what is beside it and that
+    the files describe (:func:`config_describes`); ``None`` otherwise (an
+    archive member has none read)."""
     path = candidate.read_path
     present = candidate.beside.sibling
     if path is None or present is None:
+        return None
+    if not config_describes(model_format, path.name):
         return None
     return sidecar_folder(
         path.parent,
@@ -183,14 +226,12 @@ def _fill(meta: AiModelMetadata, fields: ConfigFields, folder: SidecarFolder) ->
 
 
 def _fill_vocabulary(
-    meta: AiModelMetadata,
-    tokenizer_json: Mapping[str, Any] | None,
-    folder: SidecarFolder,
+    meta: AiModelMetadata, size: object, folder: SidecarFolder
 ) -> None:
-    """Record the size of the vocabulary *tokenizer_json* holds, a count
-    Pitloom makes of the entries it read in full: measured."""
-    size = vocabulary_size(tokenizer_json)
-    if size is None:
+    """Record *size*, the number of entries of the vocabulary
+    ``tokenizer.json`` holds (``None``: none counted), a count Pitloom
+    makes of the entries it read in full: measured."""
+    if not isinstance(size, int):
         return
     source = folder.source(TOKENIZER_JSON, VOCABULARY_POINTER)
     _set_property(
@@ -207,27 +248,24 @@ def fill_from_sidecars(
     meta: AiModelMetadata,
     folder: SidecarFolder | None,
     cache: SidecarCache | None = None,
-    *,
-    listed: bool = True,
 ) -> None:
     """Fill what *meta*, the entry of a local model, leaves absent from the
     Hugging Face files of *folder* (see the module docstring); record the
     source outcome of each file there that gave no fact, in name order;
-    and, when *listed*, add each file there to the model's member files
-    (role ``companion``) with its measured digests. Nothing for no folder
-    (an archive member) or for a format that describes itself. The files
-    are read through *cache*, the scan's (a new one when none is given:
-    one model). Called once per model, before its entries are capped and
-    its text settled."""
-    if folder is None or meta.format_info.model_format in SELF_DESCRIBING_FORMATS:
+    and add each file there to the model's member files (role
+    ``companion``) with its measured digests. Nothing for no folder (an
+    archive member; a file the folder's files do not describe; a caller
+    that lists no file of the model). The files are read through *cache*,
+    the scan's (a new one when none is given: one model). Called once per
+    model, before its entries are capped and its text settled."""
+    if folder is None:
         return
     cache = cache or SidecarCache()
-    parsed: dict[str, Mapping[str, Any] | None] = dict.fromkeys(PARSED_FILES)
+    kept: dict[str, object] = {}
     members: list[MemberFile] = []
     for name in SIDECAR_FILES:
-        read = cache.read(folder, name, listed=listed)
-        if name in parsed:
-            parsed[name] = read.data
+        read = cache.read(folder, name)
+        kept[name] = read.facts
         if read.problem is not None:
             meta.source_outcome.append(
                 cm.SourceOutcome(
@@ -249,16 +287,13 @@ def fill_from_sidecars(
                     unmeasured=file.unmeasured,
                 )
             )
+    fields = (kept[name] for name in CONFIG_FILES)
     _fill(
         meta,
-        config_fields(
-            parsed[CONFIG_FILE],
-            parsed[GENERATION_CONFIG_FILE],
-            parsed[TOKENIZER_CONFIG_FILE],
-        ),
+        merge_fields(part for part in fields if isinstance(part, ConfigFields)),
         folder,
     )
-    _fill_vocabulary(meta, parsed[TOKENIZER_JSON], folder)
+    _fill_vocabulary(meta, kept[TOKENIZER_JSON], folder)
     if members:
         meta.member_files = sorted(
             [*meta.member_files, *members], key=lambda f: (f.role, f.name)
