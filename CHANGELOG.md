@@ -32,11 +32,11 @@ and this project adheres to
   are files of that model, with a `same-folder-grouping` claim ([#755])
 - A model on disk takes `model_family`, and the type, architecture and
   hyperparameters its file lacks, from its `config.json` and
-  `generation_config.json` ([#000])
+  `generation_config.json` ([#759])
 - `tokenizer_config.json` and `tokenizer.json` beside it give the tokenizer's
-  class and vocabulary size, as properties `tokenizer_*` ([#000])
+  class and vocabulary size, as properties `tokenizer_*` ([#759])
 - Those files are files the model `contains`, with hashes; their claims have
-  the kind `companion-file`, their failures a source outcome ([#000])
+  the kind `companion-file`, their failures a source outcome ([#759])
 
 ### Changed
 
@@ -146,7 +146,6 @@ and this project adheres to
   attribution text and its provenance ([#739])
 - A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
 
-[#000]: https://github.com/bact/pitloom/pull/000
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
 [#702]: https://github.com/bact/pitloom/pull/702
@@ -171,6 +170,7 @@ and this project adheres to
 [#751]: https://github.com/bact/pitloom/pull/751
 [#755]: https://github.com/bact/pitloom/pull/755
 [#756]: https://github.com/bact/pitloom/pull/756
+[#759]: https://github.com/bact/pitloom/pull/759
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
