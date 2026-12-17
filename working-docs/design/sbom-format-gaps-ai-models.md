@@ -38,7 +38,7 @@ limit. The rules of an entry are the ledger's.
   the format, the pair and the directory per file
   (`pitloom.core.model_member.Serialisation`) and its size. That the files
   are one model is a judgement, and has a claim in the model's provenance
-  (`other_serialisation`, technique `same-folder-grouping`)
+  (`other_serialization`, technique `same-folder-grouping`)
 - Why imprecise: `contains` says only that the package holds the file; no
   relationship type or property says "another encoding of the same model"
   or names a file's model format

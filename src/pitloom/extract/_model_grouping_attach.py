@@ -50,7 +50,7 @@ log = logging.getLogger("pitloom.extract._model_grouping")
 
 #: The field of a primary's entry that states its other serialisations are
 #: files of its model: the judgement "these files are one model".
-GROUPED_FIELD: Final = "other_serialisation"
+GROUPED_FIELD: Final = "other_serialization"
 
 
 def attach_planned(

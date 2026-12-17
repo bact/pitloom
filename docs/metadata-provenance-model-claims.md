@@ -98,10 +98,10 @@ folder whose `config.json` describes a model, has those files listed under
 its package ([the rule](ai-model-formats-unread.md#beside-a-model-pitloom-reads)).
 That they are one model is a judgement Pitloom makes from where the files
 lie, and it can be wrong (two unrelated models saved into one folder), so
-it has a claim, under the key `other_serialisation`. Real entry:
+it has a claim, under the key `other_serialization`. Real entry:
 
 ```text
-other_serialisation: Source: model.safetensors | Kind: artifact-name | Asserter: sbom-tool | Method: synthesized | Technique: same-folder-grouping | Basis: inferred
+other_serialization: Source: model.safetensors | Kind: artifact-name | Asserter: sbom-tool | Method: synthesized | Technique: same-folder-grouping | Basis: inferred
 ```
 
 `Source` is the model file, by its name: its place is what the judgement

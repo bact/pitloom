@@ -34,7 +34,7 @@ Slice 3 brings three things of the old stack to `main`'s claim model:
 | --- | --- |
 | a file of a recognised format with no reader | an `ai_AIPackage` named by the file's stem, its hashes; **no claim** for the format; a source outcome `Source: <file> \| Kind: artifact-content \| Outcome: failed \| Reason: no-reader`; one `INFO: ... [reader-missing]` |
 | a model directory | the same, `Source` the directory, kind `artifact-content`; no digest of its own; each member a `software_File` (`File-member-N`) under one `contains` relationship (`Relationship-member-N`) |
-| unread files beside a read model in a folder whose `config.json` states a model | listed as files of the primary's package (`contains`), each with a comment "Another serialisation of the model, format X, not read"; on the primary one claim, field `other_serialisation`; one `INFO: ... [serialization-ambiguous]` |
+| unread files beside a read model in a folder whose `config.json` states a model | listed as files of the primary's package (`contains`), each with a comment "Another serialisation of the model, format X, not read"; on the primary one claim, field `other_serialization`; one `INFO: ... [serialization-ambiguous]` |
 | the same folder with no read file | the first unread file by name is the primary (outcome `failed` / `no-reader`); the others are listed under it |
 | the same files with no `config.json` | each is its own model |
 
@@ -75,9 +75,9 @@ owner has not ruled; all are listed again under
   they are content facts of the Core ML reader, slice 10. The rule is
   recorded here and in `docs/metadata-provenance-model-claims.md`; the
   first writer has to follow it.
-- **The grouping claim** (provisional). The primary of a grouped folder
-  gets one claim: field key `other_serialisation` (singular, as every
-  key), `Asserter: sbom-tool`, `Method: synthesized`, `Technique:
+- **The grouping claim** (accepted by the owner, 2026-12-17). The primary of a grouped folder
+  gets one claim: field key `other_serialization` (singular, and in the American
+  spelling, as every key: `quantization`, `license`), `Asserter: sbom-tool`, `Method: synthesized`, `Technique:
   same-folder-grouping`, `Basis: inferred`. Its source is **the
   primary's own file, kind `artifact-name`**: the same source shape as
   the `name` entry of the file-name stem, since the judgement rests on
@@ -154,7 +154,7 @@ A user of the old stack tip sees, on the same inputs:
    `model_family`): slice 4. The grouping still reads `config.json` to
    decide that the folder is one model.
 8. **No "Model file written by" comment** on a `.mlmodelc`: slice 10.
-9. **A new claim**, `other_serialisation`, on the primary of a grouped
+9. **A new claim**, `other_serialization`, on the primary of a grouped
    folder; the old stack said the same in an entry without a method.
 10. **A source inside a wheel or a clone** is named by its path in it,
     with `Container:` the wheel's file name or the clone's URL, as
@@ -310,21 +310,12 @@ outcome's source kind `artifact-name`.
 
 ## Awaiting the owner
 
-- **The grouping claim's source and kind** (`artifact-name`, the
-  primary's file), its field key `other_serialisation`, and the use of
-  `same-folder-grouping` before slice 7.
 - **`no-reader` and `same-folder-grouping` are still in `PROVISIONAL`**
   though both now have a writer. Not lifted here, by instruction: one
   line each in `core/claim` to lift, and the rows then return to the
   user tables (`docs/metadata-provenance-model-claims.md` lists only
   provisional words without a writer; the `no-reader` row is in
   `docs/metadata-provenance-reasons.md`).
-- **A listing that stops at a cap** (members of a directory on its own
-  or under a read model, files beside a model) says a `WARNING:` and the
-  outcome stays `failed` / `no-reader` (under a read model: that model's
-  own outcome). Whether the members left out make it `partial` with a
-  second reason is open; the evidence-level rule would say the count is
-  a lower bound.
 - **A `config.json` over 4 MiB, or of more than 100,000 arrays and
   objects,** is no evidence that a folder holds one model, and nothing
   says so: the grouping reads it quietly, as the old stack did (at
@@ -365,3 +356,10 @@ outcome's source kind `artifact-name`.
   before 0.26.0.
 - **The skill description** of `sbom-generate` lost some trigger words
   to stay within 1,024 characters after the new formats were added.
+
+## Accepted by the owner, 2026-12-17
+
+- The grouping claim's field key, `other_serialization`, and its source
+  (the primary's own file, kind `artifact-name`).
+- A listing that stops at a cap says a `WARNING:` and the outcome stays
+  `failed` / `no-reader`: the cap is not why no content fact was read.

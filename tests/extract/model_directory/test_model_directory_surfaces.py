@@ -182,7 +182,7 @@ def test_a_model_file_inside_a_model_directory_is_no_model(
 
 
 @pytest.mark.parametrize("surface", ["cli-file", "cli-folder", "project", "wheel"])
-def test_beside_a_read_model_the_directory_is_another_serialisation(
+def test_beside_a_read_model_the_directory_is_another_serialization(
     tmp_path: Path, surface: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     out = tmp_path / "out.json"
@@ -219,7 +219,7 @@ def test_beside_a_read_model_the_directory_is_another_serialisation(
     }
     # The judgement that they are one model is the primary's claim.
     assert (
-        "other_serialisation: Source: " in package["comment"]
+        "other_serialization: Source: " in package["comment"]
         and "Technique: same-folder-grouping | Basis: inferred" in package["comment"]
     )
     assert _codes(caplog, "reader-missing") == 0

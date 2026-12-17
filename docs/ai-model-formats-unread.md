@@ -99,7 +99,7 @@ no value in it is recorded.
   ([`serialization-ambiguous`](message-codes-model-formats.md#serialization-ambiguous)).
 - **That these files are one model is a judgement Pitloom makes**, and it
   can be wrong. The model's provenance says so in one entry,
-  `other_serialisation`, with `Method: synthesized | Technique:
+  `other_serialization`, with `Method: synthesized | Technique:
   same-folder-grouping | Basis: inferred`
   ([what a model reader records](metadata-provenance-model-claims.md#files-judged-to-be-one-model)).
 - **The model file that takes them** (the folder's primary) is the first
