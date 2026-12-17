@@ -9,6 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Model claims replay, slice 8: the Model Provenance Kit
 
 See also: [README.md](README.md) (the decision log this page is part of),
+[slice-8-review.md](slice-8-review.md) (the review fix round),
 [mapping.md](mapping.md) (what the kit's outputs map to),
 [../../design/provenance-taxonomy/method-model-techniques.md](../../design/provenance-taxonomy/method-model-techniques.md)
 (the two comparison techniques),
@@ -24,11 +25,12 @@ branches were read only.
 
 | Part | Where |
 | --- | --- |
-| a bounded run of another program (own process group, output cap, time limit, kill of the tree, bounded wait after a refused kill) | `core/bounded_run.py` |
+| a bounded run of another program (own process group, output cap, time limit, bounded wait after a refused kill, a short bounded read after the program's own exit) | `core/bounded_run.py`, `core/_bounded_read.py` |
+| the kill of a program and what it started, the one copy the bounded run and the Git runner share | `core/process_kill.py` |
 | the option (`command`, `timeout`) and its checks | `core/provenance_scan_options.py` |
 | a line another program wrote for a terminal, as plain text (shared with the `--allow-build` relay) | `core/terminal_text.py` |
 | what a report says (`KitReport`, `KitCandidate`, `ConfigInconsistency`) | `core/kit_report.py` |
-| finding the executable, its version, its reference set, the probe start, the environment, the runs, the report reader, the enricher | `enrich/provenance_kit/` |
+| finding the executable, its version, its reference set, the probe start, the environment, which model of a folder a run is of, the runs, the relay of standard error, the report reader, the enricher | `enrich/provenance_kit/` |
 | the relationship and the conflict annotation | `assemble/spdx3/_ai_weight_match.py` |
 | the messages | `messages/_provenance_scan*.py`, `_provenance_match*.py`, `provenance_kit.py`; topic `provenance-kit` |
 | the claim key `Reference` | `core/claim/` (records, string, fields, problems, check), `scripts/claim_schemas/claim.py`, the generated schemas |
@@ -53,9 +55,11 @@ run no kit (`core/inert_options.py`; `enrich.without_scan`).
 | opt-in only, no `pyproject.toml` key | no reader of a config key; `test_config_surfaces.py` lists the option as library only | `test_runner_surfaces.py` (a key in `pyproject.toml` warns and runs nothing; the hook runs nothing) |
 | asked for and not available: the command fails | `enrich.kit_runner()`, called once per command before any model is read or build runs | `test_kit_required.py`, `test_kit_start.py`; the CLI matrix (`fails:provenance-kit-missing`) |
 | outside the supported range: warn, note on the claim | `_kit_version.py` (`warn_if_unsupported`), `_enricher.UNSUPPORTED_NOTE` | `test_kit_version.py`, `test_kit_version_surfaces.py`, `test_enricher.py` |
-| attacker text | stdout parsed within a cap; stderr relayed after `provenancekit: ` through `terminal_text()` and the log writer (one line, `loggable()`, masked); report strings through the field writers | `test_runner_hardening.py`, `test_report.py` |
+| attacker text | stdout read within a byte cap, refused past 16 levels of nesting (counted on the text, before the parse) or with a constant that is no JSON number, its lists cut, its scores finite numbers; stderr relayed after `provenancekit: ` through `masked_lines()`, `terminal_text()` and the log writer (one line, `loggable()`, masked); report strings through the field writers. A shape Pitloom reads that is of the wrong type refuses the whole report; a key it does not read is ignored whatever it holds | `test_report.py`, `test_report_bounds.py`, `test_kit_stderr.py`, `test_runner_hardening.py`. Found by review, not by these tests as first written: a report nested a few hundred levels deep ended the command with a `RecursionError`, and `NaN` reached a claim's `Note` |
 | bounded reads and time | `bounded_run.capture_started` (16 MiB cap, `--provenance-scan-timeout`) | `test_bounded_run.py`, `test_runner.py` |
-| killed with its group on timeout or Ctrl-C; `ESRCH` and `EPERM` both caught | `bounded_run.kill_group`, `stop` | `test_bounded_run.py` (each errno; a `KeyboardInterrupt` in the wait) |
+| killed with its group on timeout or Ctrl-C; `ESRCH` and `EPERM` both caught | `process_kill.kill_group`, `bounded_run.stop` | `test_process_kill.py` (each errno), `test_bounded_run.py` (a `KeyboardInterrupt` in the wait) |
+| a termination signal (SIGTERM, SIGHUP, Ctrl-Break) kills the group and removes the run's directory too | `_kit_start.held_run`: a `TerminationGuard` hold of `KIT_ACTIVITY` around each start, the bounded wait polling it | `test_runner_signals.py` (a real signal to a process in a run) |
+| no standard input | `_kit_start.kit_process` (`subprocess.DEVNULL`) | `test_runner_env.py` (the descriptor swapped for a pipe holding text) |
 | a refused kill does not hang | `bounded_run._settle_killed`: `REFUSED_KILL_WAIT_SECONDS`, then `NotStopped`, said as `could not be stopped` | `test_bounded_run.py`, `test_kit_start.py` |
 | removal of the kit's temporary output is bounded | `temp_dirs`: patience clamped to `MAX_PATIENCE_SECONDS`, `inf` included, never slept past | `test_temp_dirs_patience.py` |
 | the probe start is offline | `_kit_start.probe_kit`: `kit_environment(offline=True)`, so no `HF_TOKEN` | `test_kit_start.py` |
@@ -71,18 +75,58 @@ Source: model.safetensors | Kind: artifact-content | Asserter: sbom-tool |
 Method: matched | Technique: weight-comparison |
 Tool: cisco-ai-provenance-kit 1.2.0 |
 Reference: deep-signals-v2 sha256:<hex> | Basis: detected | Value: gpt2 |
-Note: pipeline_score 1.0; identity_score 1.0; mfi_score 1.0
+Note: pipeline_score 1.0; identity_score 1.0
 ```
 
 - A second claim, `Technique: architecture-comparison`, when the report
   says the stated configuration is the reference model's too
-  (`mfi_match_type` `exact`).
+  (`mfi_match_type` `exact`). Each claim's `Note` holds the scores of its
+  own technique (`_enricher.TECHNIQUE_SCORES`): `pipeline_score` and
+  `identity_score` on the weight comparison, `mfi_score` on the
+  architecture comparison; a `compare` claim, of no technique, all three.
 - `Agrees` (the card's claim of `base_model`) when the match is the
   declared base model.
 - `Value` is the model as the kit names it; several matches are several
   claims, one per model (`hub_repo_key` decides "the same model").
 - A match the kit names by no Hugging Face model id is not recorded
-  (`base-model-ambiguous`); a match that names the model itself is nothing.
+  (`base-model-ambiguous`, a `WARNING:`); nor is one named as the scanned
+  model is (`base-model-ambiguous`, an `INFO:`). Neither then leaves a
+  `no-match` outcome (open point 18).
+- The claim is on one model of a folder: the file the kit loads (the
+  next section).
+
+## Which file a run is of
+
+The kit is given a folder and its report names no file. Kit 1.2.0
+(`services/model_loader.py`, `load_state_dict`) tries, in order, and
+takes the first that loads: `model.safetensors`
+(`_try_safetensors_single`); the shards `model.safetensors.index.json`
+lists (`_try_safetensors_sharded`); `pytorch_model.bin`, or the shards
+`pytorch_model.bin.index.json` lists (`_try_pytorch_bin`); and last
+`AutoModelForCausalLM`, then `AutoModel` (`_try_automodel`), which find
+weights by `transformers`' own names. A weight file of another name is
+never loaded. When an earlier name fails to load the kit goes on to the
+next, logging it on its standard error only.
+
+`main`'s grouping (`extract/_model_grouping.py`) makes each file Pitloom
+reads a model of its own; only files of a format it does not read are
+members of a primary. So a folder with two safetensors files is two
+models, and one scan of the folder was written as a claim on each.
+
+As built (`_kit_folder.kit_folder`), provisional (open point 16):
+
+| The folder holds | The run is of |
+| --- | --- |
+| exactly one of `model.safetensors`, `pytorch_model.bin`, and neither index | that file's model; any other model of the folder is `provenance-scan-no-effect` (`the kit is given the directory and loads <name> of it, not this file`) |
+| none of the four names, both weight names, or an index; and no other weight file beside the model's | the model's file (the only one the kit could load) |
+| none, both, or an index; and another weight file | no model: the kit is not run for the folder, `provenance-scan-no-effect` per model (`its directory holds several weight files, and which of them the kit loads cannot be told from their names`) |
+
+Another weight file is told by its suffix (`.safetensors`, `.pt`, `.pth`,
+`.bin`), nothing of it read. "Both weight names" is in the last rows
+because the kit falls through from a `model.safetensors` that fails to
+load to `pytorch_model.bin` silently: the names then do not tell which
+was scanned. A model not scanned by this rule gets the `WARNING:` and no
+outcome, as every other model the kit is not run on (open point 3).
 
 The card's `base_model` claim stands. A match that differs gives one
 `conflict/1` record of `base_model`, the card first
@@ -119,6 +163,7 @@ place a claim key is (`_records`, `_string`, `_fields`, `_problems`,
 | `Tool` elements `Model Provenance Kit`, `pitloom.enrich.provenance_kit` | the enricher's `Tool` element as every enricher has; the kit is the claim's `Tool` |
 | enrichment record `provenance_kit:<sha256>`, role `externalReported` | enrichment records `base_model_match:<model>`, role `detected`, source the claim |
 | nothing for a scan with no match, or a failed run | source outcome `inconclusive` / `no-match`; `failed` / `tool-incompatible` |
+| one scan of a folder written on every model file of it | written on the one file the kit loads; not run where that cannot be told |
 | `--provenance-report FILE`, `[tool.pitloom] provenance-report` | not built (open point 7) |
 
 ## What differs from the old stack
@@ -207,10 +252,28 @@ Run on 2026-12-17, Linux, Python 3.13:
   configuration; the scan kept in the hook. Three tests were tightened
   for them: the hook mutant survived until a test gave the hook a
   configuration that asks for a scan, and two mutants were found only by
-  a hang (a child's 600 seconds, a wait without end), now a failure
-  within a minute.
+  a hang (a child's 600 seconds, a wait without end), said here as "now
+  a failure within a minute" (corrected below).
 - Windows: by reading only (`.exe` rule, `Scripts/` and `Lib/` layout,
   `taskkill`, no process group, the placeholder fake). Not run.
+
+The independent review of this tip then found that two lines said more
+than the checks proved:
+
+- The "attacker text" row of the rulings table named tests that held a
+  hostile report's strings, not its shape: a report nested a few hundred
+  levels deep (2.4 KB) ended the command with a `RecursionError`, and
+  `NaN` reached a claim's `Note`. The row now names what is refused and
+  the tests that were written for it.
+- "Now a failure within a minute" held for the kill mutants, not for a
+  time limit that is not applied: the sleepers of `test_bounded_run.py`
+  and `test_runner.py` slept 600 seconds, so that mutant stalled the run
+  instead of failing it. They sleep 20 seconds now, under an elapsed
+  bound (as `test_output_over_its_cap_stops_the_program`), and three
+  other mutants that survived (standard input not the null device,
+  `terminal_text()` or `masked_lines()` left out of the relay of
+  standard error) each have a test that kills it
+  ([slice-8-review.md](slice-8-review.md)).
 
 ## Merge of `main` (6c2f5801)
 
@@ -309,6 +372,51 @@ alternative.
     its body and references.
 15. **Format gap numbers FG-40 to FG-42** leave FG-34 to FG-39 to the
     slices that land first; renumber at merge if the owner prefers.
+16. **A scan of a folder is recorded of the one file the kit loads**
+    (B2 of the review; "Which file a run is of" above): where the names
+    cannot tell it, the folder is not scanned, said per model. Kit 1.2.0's
+    loader was read for it. *Alternatives*: name the folder as the claim's
+    source (no `Source` form for a folder today), or attach the one scan
+    to every model file of the folder (the first build's reading, which
+    claims of a file what was measured of another).
+17. **A `compare` that says `Not Matched` against the declared base**
+    warns (`base-model-conflict`), writes no `conflict/1` record and no
+    claim; the outcome is `inconclusive` / `no-match` when nothing else
+    matched. The user page now says that ("No claim and no conflict
+    record"). *Alternative*: a conflict record of `base_model` with the
+    kit's side "not this model", which `conflict/1` has no value for.
+18. **A match named as the scanned model is not recorded**, said with an
+    `INFO:` (`base-model-ambiguous`), and leaves no `no-match` outcome
+    (the runs did match; no outcome word says "matched itself"). The
+    model's name may be one only inferred from its file's stem
+    (`gpt2dir/gpt2.safetensors`). *To rule*: whether the "itself" rule
+    applies to an inferred name at all (else the match is recorded as
+    `shares-weights-with` the model of that name), and whether such a
+    run wants an outcome (`inconclusive` with a new reason).
+19. **A `compare` downloads the declared base model**: its operand comes
+    from the model card, so scanning model A makes the kit download and
+    load repository B into the user's Hugging Face cache, bounded by the
+    run's time only. The user page says so plainly. *Alternatives*: a
+    separate opt-in for the compare; a byte cap (the kit downloads, not
+    Pitloom, so only a disk quota of the run could hold it); compare only
+    with a base already in the cache (`HF_HUB_OFFLINE=1` for that run).
+20. **Where the scan has no effect** (a wheel, a Git URL, a Hugging Face
+    target) no kit is looked for, so a missing kit is only the
+    `WARNING: Options:` "no effect" line, not `provenance-kit-missing`.
+    *Alternative*: look for the kit on every route the flag is given,
+    failing the command where it would not run anyway.
+21. **The caps as built**: a scan's first 10 matches are read (kit
+    1.2.0's `scan_top_k` is 3; Pitloom passes no `--top-k`), more cut
+    with one `over-cap`; other lists at 1,000; a report nested deeper
+    than 16 levels (the kit's nest 4) is malformed; a score must be a
+    finite number (the kit writes a NaN as `null`, `utils.nan_safe`),
+    with no range enforced (`models/results.py` states none). Kit 1.2.0's
+    `pipeline_score` is its decision score: the MFI score for a metadata
+    match (tiers 1 and 2), else `identity_score`, so on a
+    `weight-comparison` claim it can be a metadata score.
+    *Alternatives*: refuse a list over the cap as malformed instead of
+    cutting it; a range of [0, 1]; `pipeline_score` on the claim of the
+    technique its tier says.
 
 Found on the way, not fixed here:
 
@@ -316,5 +424,6 @@ Found on the way, not fixed here:
   `extract/remote/_hub_files.hub_base()` raise `InternalError` from
   `url_text('')`; this slice only avoids the call for a blank value.
 - The Git runner (`extract/remote/_git_run.py`) has its own copy of the
-  bounded run and is not moved onto `core/bounded_run`; a Git checkout's
-  removal has no patience. Both are refactors outside this slice.
+  bounded read and is not moved onto `core/bounded_run`; a Git
+  checkout's removal has no patience. Both are refactors outside this
+  slice. Its kill is shared now (the review fix round).
