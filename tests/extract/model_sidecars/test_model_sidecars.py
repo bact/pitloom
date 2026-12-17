@@ -46,6 +46,7 @@ from pitloom.extract._model_sidecars import (
     SidecarCache,
     read_sidecar,
 )
+from pitloom.extract.ai_model import hf_tokenizer
 from pitloom.extract.ai_model.hf_config import ConfigFields, Stated, config_fields
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.files import Cap
@@ -252,6 +253,29 @@ def test_a_file_at_a_limit_is_read_and_one_over_it_is_refused(
     lines = [r.getMessage() for r in caplog.records]
     assert lines[0].endswith("larger than the 64-byte small cap; no fact read from it")
     assert "4-item nested cap" in lines[1]
+
+
+def test_a_tokenizer_over_the_tokens_walked_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    path = tmp_path / "tokenizer.json"
+    path.write_bytes(b'{"model": {"vocab": [[], []]}}')  # 12 tokens
+    monkeypatch.setattr(hf_tokenizer, "TOKENIZER_JSON_MAX_TOKENS", 12)
+    assert _read(path).facts == 2
+    monkeypatch.setattr(hf_tokenizer, "TOKENIZER_JSON_MAX_TOKENS", 11)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        read = _read(path)
+    assert read.facts is None and read.listed is not None
+    assert read.problem == Problem(
+        cm.OUTCOME_REFUSED,
+        "over-reader-model-limit",
+        "tokenizer json token, item limit 16777216",
+    )
+    assert _said(caplog) == [("WARNING", "over-cap")]
+    assert caplog.records[0].getMessage() == (
+        "FILE=shown/tokenizer.json: larger than the 16777216-item "
+        "tokenizer-json-token cap; no fact read from it"
+    )
 
 
 def test_four_nested_containers_are_within_a_limit_of_four(

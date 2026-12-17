@@ -91,8 +91,10 @@ from pitloom.extract.ai_model.hf_tokenizer import (
     TOKENIZER_FILE_NAMES,
     TOKENIZER_JSON,
     TOKENIZER_JSON_CAP,
+    TOKENIZER_JSON_TOKENS_CAP,
     NotAnObject,
     TokenizerMalformed,
+    TokensOverCap,
     count_vocabulary,
 )
 from pitloom.messages import emit
@@ -283,10 +285,14 @@ def _malformed() -> SidecarRead:
 def _counted(raw: bytes, shown: str, use: str) -> SidecarRead:
     """The size of the vocabulary of ``tokenizer.json`` (named *shown*),
     whose bytes are *raw*, counted by a walk of them: never parsed. A
-    :class:`Problem` with one ``WARNING:`` (``json-malformed``) when the
-    walk cannot follow it or its top level is no object."""
+    :class:`Problem` with one ``WARNING:`` when the walk cannot follow it
+    or its top level is no object (``json-malformed``), or it holds more
+    tokens than the walk takes (``over-cap``)."""
     try:
         return SidecarRead(count_vocabulary(raw))
+    except TokensOverCap:
+        warn_over_cap(log, TOKENIZER_JSON_TOKENS_CAP, shown, _NOT_READ)
+        return SidecarRead(problem=_over(TOKENIZER_JSON_TOKENS_CAP.note))
     except NotAnObject:
         emit(log, JSON_MALFORMED, logging.WARNING, file=shown, use=use)
     except TokenizerMalformed as exc:

@@ -107,9 +107,12 @@ def _folder_name(folder: Path, shown: str, root: PurePath | None) -> str:
     caller named the model other than by where it is (a file read from a
     temporary folder under the name of its repository), else the folder's
     own, however the model was spelt. :data:`NAMELESS` when *shown* names
-    no folder there (a bare file name)."""
+    no folder there: a bare file name (``m.safetensors`` or
+    ``./m.safetensors``), whatever the current directory is."""
     if root is None:
         given = PurePath(os.path.normpath(shown)).parent
+        if given == PurePath(os.curdir):  # a bare name: no folder given
+            return NAMELESS
         if not _same_place(given, folder):
             named = given.name not in ("", os.curdir, os.pardir)
             return source_path(given, None) if named else NAMELESS

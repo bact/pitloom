@@ -88,11 +88,24 @@ def test_the_folder_on_disk_is_named_however_the_model_was_spelt(
     folder = tmp_path / "hf"
     folder.mkdir()
     monkeypatch.chdir(folder)
-    for shown in ("m", os.path.join(".", "m"), str(folder / "m")):
+    for shown in (str(folder / "m"), os.path.join("..", "hf", "m")):
         assert sidecar_folder(folder, shown, lambda _: True).container == "hf"
     monkeypatch.chdir(tmp_path)
     shown = os.path.join("hf", "m")
     assert sidecar_folder(folder, shown, lambda _: True).container == "hf"
+
+
+def test_a_bare_name_gives_no_folder_from_any_current_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A model named by its file name alone names no folder, so the
+    ``Container`` does not depend on where the run was started."""
+    folder = tmp_path / "hf"
+    folder.mkdir()
+    for here in (folder, tmp_path):
+        monkeypatch.chdir(here)
+        for shown in ("m", os.path.join(".", "m")):
+            assert sidecar_folder(folder, shown, lambda _: True).container is None
 
 
 def test_with_no_current_directory_the_name_given_stands(

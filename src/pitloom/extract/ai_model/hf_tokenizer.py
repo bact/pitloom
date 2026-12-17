@@ -10,9 +10,11 @@ vocabulary (:func:`count_vocabulary`).
 
 The file is never parsed into a document: its bytes are walked once, the
 strings skipped and the arrays and objects followed by depth, and the
-entries of ``model.vocab`` are counted as they are written. So the count
-costs no memory beyond the bytes read, whatever the file holds. What the
-walk does not do is in :func:`count_vocabulary`.
+entries of ``model.vocab`` are counted as they are written, their grammar
+checked (:mod:`pitloom.extract.ai_model._vocab_entries`). So the count
+costs no memory beyond the bytes read, whatever the file holds, and a
+bounded number of tokens. What the walk does not do is in
+:func:`count_vocabulary`.
 
 A record states what the file stores: a missing table is ``None``, an empty
 one ``0``. The entries are counted, never kept.
@@ -30,6 +32,7 @@ from collections.abc import Iterator
 from json import detect_encoding, loads
 from typing import Final
 
+from pitloom.extract.ai_model._vocab_entries import TokenizerMalformed, VocabEntries
 from pitloom.extract.ai_model.hf_config import TOKENIZER_CONFIG_FILE, is_utf8_json
 from pitloom.messages.files import Cap
 
@@ -39,8 +42,11 @@ __all__ = [
     "TOKENIZER_JSON",
     "TOKENIZER_JSON_CAP",
     "TOKENIZER_JSON_MAX_BYTES",
+    "TOKENIZER_JSON_MAX_TOKENS",
+    "TOKENIZER_JSON_TOKENS_CAP",
     "VOCABULARY_POINTER",
     "NotAnObject",
+    "TokensOverCap",
     "TokenizerMalformed",
     "count_vocabulary",
 ]
@@ -51,17 +57,28 @@ TOKENIZER_JSON: Final = "tokenizer.json"
 #: vocabulary and its merges. Real files reach about 33 MB (a vocabulary of
 #: 256,000 entries); 64 MiB leaves room for twice that. The file is hashed
 #: whatever its size. The file is walked, never parsed
-#: (:func:`count_vocabulary`), so its cost is linear in its bytes whatever
-#: it holds. Measured (CPython 3.13, Linux, a loaded 4-core machine;
-#: process peak, the interpreter's 56 MiB and the file's bytes included):
-#: 73 MiB and 0.8 s for a file of real shape (15 MB: 256,000 entries,
-#: 500,000 merges as pairs); 122 MiB for any file at the limit; at most
-#: 27 s at the limit, for the shapes with the most tokens per byte (empty
-#: arrays side by side, ``[][]``, or nested 60 deep in a list), 1 s for
-#: 64 MiB of vocabulary entries.
+#: (:func:`count_vocabulary`), so its memory is its bytes whatever it
+#: holds, and its time grows with its tokens, bounded by
+#: :data:`TOKENIZER_JSON_MAX_TOKENS`. Measured (CPython 3.13, Linux, a
+#: loaded 4-core machine; process peak, the interpreter's 56 MiB and the
+#: file's bytes included): 73 MiB and 1.0 s for a file of real shape
+#: (15 MB: 256,000 entries, 500,000 merges as pairs); at most 124 MiB at
+#: the limit; 5 s for 64 MiB of numbers in the vocabulary; at most 14 s
+#: for any file, the most work per token (a vocabulary of empty objects,
+#: or of short keys) up to the token limit.
 TOKENIZER_JSON_MAX_BYTES: Final = 64 * 1024 * 1024
 #: The limit as an ``over-cap`` line names it.
 TOKENIZER_JSON_CAP: Final = Cap(TOKENIZER_JSON_MAX_BYTES, "byte", "tokenizer-json")
+#: Most tokens (a string, or one bracket) the walk of a ``tokenizer.json``
+#: takes: it bounds the time, which grows with the tokens, not the bytes.
+#: A file of real shape holds one for about 7 bytes (2.3 million in
+#: 15 MB, so about 10 million at the byte limit); a file built of
+#: brackets alone holds one per byte, 64 million at the byte limit.
+TOKENIZER_JSON_MAX_TOKENS: Final = 16 * 1024 * 1024
+#: The limit as an ``over-cap`` line names it.
+TOKENIZER_JSON_TOKENS_CAP: Final = Cap(
+    TOKENIZER_JSON_MAX_TOKENS, "item", "tokenizer-json-token"
+)
 #: Most arrays and objects a ``tokenizer.json`` may nest, as a parser
 #: refuses one past its recursion limit; a real one nests under ten.
 MAX_DEPTH: Final = 64
@@ -121,13 +138,13 @@ _KEY_BYTES: Final = 32
 _DECODE_BYTES: Final = 1024 * 1024
 
 
-class TokenizerMalformed(ValueError):
-    """``tokenizer.json`` is not a JSON document the walk can follow; the
-    text says why, in Pitloom's words."""
-
-
 class NotAnObject(ValueError):
     """The top level of ``tokenizer.json`` is no JSON object."""
+
+
+class TokensOverCap(ValueError):
+    """``tokenizer.json`` holds more than :data:`TOKENIZER_JSON_MAX_TOKENS`
+    tokens: the walk stopped there."""
 
 
 def _string_end(raw: bytes, head: int) -> int:
@@ -164,10 +181,13 @@ class _Walk:
         #: Whether the value of the top level open now is ``model``'s, an
         #: object (set as each value of the top level opens).
         self.in_model = False
-        #: Where the vocabulary opened; ``-1`` outside it.
-        self.opened = -1
-        #: The commas between its entries so far.
-        self.commas = 0
+        #: At depth 1, the span of the key whose value opened last; at
+        #: depth 2, of the last key found to name nothing looked for: a
+        #: value opening after it again (in an array; not JSON in an
+        #: object) is walked quietly.
+        self.plain: list[tuple[int, int] | None] = [None, None, None]
+        #: The entries of the vocabulary open now, else ``None``.
+        self.entries: VocabEntries | None = None
         self.count: int | None = None
 
     def _key(self, depth: int) -> str | None:
@@ -177,17 +197,24 @@ class _Walk:
         span = self.strings[depth]
         if span is None or span[1] - span[0] > _KEY_BYTES:
             return None
-        key = loads(self.raw[span[0] : span[1]])  # checked as it was walked
-        return key if isinstance(key, str) else None
+        text = self.raw[span[0] + 1 : span[1] - 1]
+        if b"\\" not in text:
+            return text.decode()  # UTF-8, checked before the walk
+        key: str = loads(self.raw[span[0] : span[1]])  # checked as it was walked
+        return key
 
     def quiet(self, depth: int) -> bool:
         """Whether nothing is looked for when an array or object opens at
-        *depth*, or one opened there closes: below ``model.vocab``, or in
-        a value of the top level other than ``model``'s."""
-        return depth > 2 or (depth == 2 and not self.in_model)
+        *depth*, or one opened there closes: below ``model.vocab``, in a
+        value of the top level other than ``model``'s, or after a key at
+        depth 1 or 2 already found to name nothing looked for."""
+        if depth > 2 or (depth == 2 and not self.in_model):
+            return True
+        span = self.strings[depth]  # none at depth 0
+        return span is not None and span is self.plain[depth]
 
-    def open(self, at: int, kind: int) -> None:
-        """An array or object (*kind*, its opening byte) opens at *at*."""
+    def open(self, kind: int) -> None:
+        """An array or object (*kind*, its opening byte) opens."""
         depth = len(self.stack)
         if depth >= MAX_DEPTH:
             raise TokenizerMalformed("arrays and objects nested too deeply")
@@ -196,9 +223,12 @@ class _Walk:
             self.in_model = model and kind == _OPENING[1]
             if model:  # a second ``model`` key replaces the first
                 self.count = None
-        elif depth == 2 and self.in_model and self._key(2) == "vocab":
-            self.opened = at
-            self.commas = 0
+            self.plain[1] = self.strings[1]
+        elif depth == 2 and self.in_model:
+            if self._key(2) == "vocab":
+                self.entries = VocabEntries(self.raw, kind == _OPENING[1])
+            else:
+                self.plain[2] = self.strings[2]
         self.stack.append(kind)
 
     def close(self, at: int, kind: int) -> bool:
@@ -208,13 +238,25 @@ class _Walk:
         if not self.stack or self.stack.pop() != kind - 2:
             raise TokenizerMalformed("a ] or } that closes nothing open")
         depth = len(self.stack)
-        if depth == 2 and self.opened >= 0:
-            empty = _NOT_SPACE.search(self.raw, self.opened + 1, at) is None
-            self.count = 0 if empty else self.commas + 1
-            self.opened = -1
+        if depth == 2 and self.entries is not None:
+            self.count = self.entries.end()
+            self.entries = None
         elif depth == 0 and _NOT_SPACE.search(self.raw, at + 1) is not None:
             raise TokenizerMalformed("text after the end of its top level")
         return depth == 0
+
+    def entry(self, entries: VocabEntries, byte: int, low: int, head: int) -> None:
+        """A token (its first byte *byte*, at *head*) inside the vocabulary
+        open now (*entries*), after what lies from *low*: its grammar
+        followed. The vocabulary's own end is :meth:`close`'s."""
+        if low != head:
+            entries.gap(low, head)
+        if byte == _QUOTE:
+            entries.string()
+        elif byte in _OPENING:
+            entries.open(byte == _OPENING[1])
+        elif byte in _CLOSING and len(self.stack) > _ENTRIES:
+            entries.close()
 
     def string(self, head: int, end: int) -> None:
         """A string is at *head* to *end*: kept when it is in the top-level
@@ -242,23 +284,26 @@ def _tokens(raw: bytes, at: int) -> Iterator[tuple[int, int]]:
 
 def _walked(raw: bytes, at: int) -> int | None:
     """Walk the array or object that opens at *at* in *raw* to its end:
-    the count of :func:`count_vocabulary`. The commas between the entries
-    of the vocabulary are counted between the tokens, at its level only."""
+    the count of :func:`count_vocabulary`. At the level of the
+    vocabulary's entries, what lies between the tokens is read too
+    (:class:`~pitloom.extract.ai_model._vocab_entries.VocabEntries`)."""
     walk = _Walk(raw)
     stack = walk.stack
     last = at
-    for head, end in _tokens(raw, at):
-        if walk.opened >= 0 and len(stack) == _ENTRIES:
-            walk.commas += raw.count(b",", last, head)
-        last = end
+    for walked, (head, end) in enumerate(_tokens(raw, at)):
+        if walked == TOKENIZER_JSON_MAX_TOKENS:
+            raise TokensOverCap
         byte = raw[head]
+        if walk.entries is not None:
+            walk.entry(walk.entries, byte, last, head)
+        last = end
         if byte == _QUOTE:
             walk.string(head, end)
         elif byte in _OPENING:
             if walk.quiet(len(stack)) and len(stack) < MAX_DEPTH:
                 stack.append(byte)
             else:
-                walk.open(head, byte)
+                walk.open(byte)
         elif byte not in _CLOSING:
             raise TokenizerMalformed("a byte outside a string JSON does not have")
         elif walk.quiet(len(stack) - 1) and stack[-1] == byte - 2:
@@ -295,20 +340,25 @@ def count_vocabulary(raw: bytes) -> int | None:
     order mark allowed), each string (closed; its escapes; no control
     character), the arrays and objects (balanced, no deeper than
     :data:`MAX_DEPTH`), every byte outside a string (one JSON text can
-    hold there) and nothing after the top level. Where a parser differs:
+    hold there), nothing after the top level, and inside ``model.vocab``
+    the grammar (each comma, colon, number and literal in its place). Where
+    a parser differs:
 
     - a key written twice counts twice, and a second ``vocab`` or
       ``model`` replaces the first only when it is an array or an object
       (a parser keeps the last, of any type);
-    - the grammar between the tokens is not checked: a number or a
-      literal no parser reads (``tru``, ``01``), a missing or stray comma
-      or colon, is not noticed.
+    - outside ``model.vocab`` the grammar between the tokens is not
+      checked: a number or a literal no parser reads (``tru``, ``01``), a
+      missing or stray comma or colon, is not noticed there;
+    - an integer of more digits than the interpreter converts (4,300) is
+      read, where :func:`json.loads` refuses it.
 
     Raises:
         TokenizerMalformed: The walk cannot follow the file: not UTF-8
             (UTF-16 and UTF-32, which a parser also reads, are not walked),
             empty, or broken as above.
         NotAnObject: Its top level is no JSON object.
+        TokensOverCap: It holds more tokens than the walk takes.
     """
     if not is_utf8_json(raw):
         raise TokenizerMalformed(
