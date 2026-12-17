@@ -49,6 +49,7 @@ is in [Measured or declared](#measured-or-declared):
 | `label-summary` | `synthesized` | A CRFsuite model's description, written from its labels (`Basis: inferred`). |
 | `format-implied` | `synthesized` | A value the format fixes and the file does not state: a fastText model's domain and outputs, a CRFsuite model's outputs (`Basis: inferred`). |
 | `file-name-stem` | `synthesized` | A model's name made from its file's name (`Kind: artifact-name`): the file names no model. |
+| `same-folder-grouping` | `synthesized` | Several model files judged to be one model, from the folder they lie in (`Basis: inferred`): [below](#files-judged-to-be-one-model). |
 
 A PyTorch model's type is `Method: parsed` with `Tool: fickling <version>`:
 the pickle's top-level class, read by fickling, which runs none of it (the
@@ -141,8 +142,9 @@ and has no entry.
 ## Words registered, not written yet
 
 Five words are part of the vocabulary and no reader writes them in this
-version. Each name is provisional: it can change before a version writes
-it.
+version. The names `companion-file` and `weights-undecoded` are final.
+The three `Technique` names are provisional: each can change before a
+version writes it.
 
 | Key | Word | Meaning |
 | --- | --- | --- |

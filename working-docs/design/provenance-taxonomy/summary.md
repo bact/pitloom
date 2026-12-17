@@ -32,7 +32,7 @@ the sixth (ruled 2026-12-09,
 
 | Facet: keys | Holds | Values | Question |
 | --- | --- | --- | --- |
-| Source: `Source`, `Kind` | what Pitloom read | a label; 19 kinds (`manifest`, `registry`, `config`, ...; `companion-file` provisional) | Where was it read? |
+| Source: `Source`, `Kind` | what Pitloom read | a label; 19 kinds (`manifest`, `registry`, `config`, ...; `companion-file` final 2026-12-17, no writer yet) | Where was it read? |
 | Asserter: `Asserter` | whose statement it is | 5: `originator`, `sbom-tool`, `sbom-author`, `other-party`, `ai-agent` | Who brought it in? |
 | Basis: `Basis` | how the asserter knows it | 6: `declared`, `measured`, `detected`, `inferred`, `lower-bound`, `not-measured` | How is it known? |
 | Method: `Method`, `Technique`, `Tool` | what Pitloom did | 5 classes: `read`, `parsed`, `matched`, `derived`, `synthesized`; registered techniques | What did the tool do? |

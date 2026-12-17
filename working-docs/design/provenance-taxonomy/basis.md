@@ -454,7 +454,7 @@ the reason says why (an `over-...` limit, or `entry-unusable`,
 Ruled (owner, 2026-12-16): `partial` widens by two reasons, for a
 source that was read and gave claims: `format-unsupported` (the existing
 word), where one part of it is in a form Pitloom does not interpret,
-`Note` naming the part; and `weights-undecoded` (provisional), where the
+`Note` naming the part; and `weights-undecoded` (final, 2026-12-17), where the
 stored bytes of the weights are not the weights yet and Pitloom does not
 perform the operation between. No writer yet; a count not made may also
 say it on the claim (`not-measured`). On `failed`, `format-unsupported`

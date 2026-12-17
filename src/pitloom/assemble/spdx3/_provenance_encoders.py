@@ -70,8 +70,8 @@ TRANSPARENT_SOURCES: frozenset[str] = frozenset(
 #: the ``minimal`` detail (the kind does the work of the labels above for
 #: the claim form; a label of that set still counts for an area not yet
 #: flipped): a manifest, a build backend's reading of it, a repository's
-#: card and its files, and a file beside a local model (provisional
-#: kind). Not ``registry``: what a registry's API answers is kept.
+#: card and its files, and a file beside a local model. Not
+#: ``registry``: what a registry's API answers is kept.
 TRANSPARENT_KINDS: frozenset[str] = frozenset(
     {
         KIND_MANIFEST,

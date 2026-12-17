@@ -308,12 +308,12 @@ outcome's source kind `artifact-name`.
 
 ## Awaiting the owner
 
-- **`no-reader` and `same-folder-grouping` are still in `PROVISIONAL`**
-  though both now have a writer. Not lifted here, by instruction: one
-  line each in `core/claim` to lift, and the rows then return to the
-  user tables (`docs/metadata-provenance-model-claims.md` lists only
-  provisional words without a writer; the `no-reader` row is in
-  `docs/metadata-provenance-reasons.md`).
+- **`no-reader` and `same-folder-grouping` were in `PROVISIONAL`**
+  though both had a writer; the owner ruled both final on 2026-12-17
+  ([README.md](README.md#open-for-the-owner)). Their rows are in the
+  user tables: `same-folder-grouping` in the technique table of
+  `docs/metadata-provenance-model-claims.md`, `no-reader` in
+  `docs/metadata-provenance-reasons.md`.
 - **A `config.json` over 4 MiB, or of more than 100,000 arrays and
   objects,** is no evidence that a folder holds one model, and nothing
   says so: the grouping reads it quietly, as the old stack did (at

@@ -3,9 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The reasons of a model reader's limits and failures, the provisional
-two of model provenance (weights not decoded, a format with no reader; no
-writer yet) and the two outcomes no caller records, from the one
+"""The reasons of a model reader's limits and failures, the two of
+model provenance (weights not decoded, no writer yet; a format with no
+reader) and the two outcomes no caller records, from the one
 vocabulary (:mod:`pitloom.core.claim._vocab_outcome`), for a caller
 outside :mod:`pitloom.core.claim` (the other outcomes are public there).
 
