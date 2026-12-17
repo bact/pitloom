@@ -170,12 +170,14 @@ mark is allowed): in UTF-16 or UTF-32 it gives no count, with
 string closed, with only the escapes JSON has and no control character;
 its arrays and objects balanced and no more than 64 deep; no byte outside
 a string that JSON text cannot hold there; nothing after the top level.
-Inside `model.vocab` the grammar is checked too, as a parser reads it: a
-key, a colon and a value, then a comma or the end; no comma leading,
-doubled or trailing; each number and literal well formed. A file that
-fails a check gives no count, never part of one. Outside `model.vocab` the
-grammar between the tokens is not checked: a missing or stray comma or
-colon there, or a literal no parser reads, is not noticed.
+Inside `model.vocab`, and around it among the keys and values of
+`model`, the grammar is checked too, as a parser reads it: a key, a colon
+and a value, then a comma or the end; no comma leading, doubled or
+trailing; each number and literal well formed. A file that fails a check
+gives no count, never part of one. Elsewhere (inside another value of
+`model`, or outside `model`) the grammar between the tokens is not
+checked: a missing or stray comma or colon there, or a literal no parser
+reads, is not noticed.
 
 The time grows with the file's tokens (a string, or one bracket), so the
 walk takes at most 16,777,216 of them: a file of real shape holds one for
@@ -186,10 +188,11 @@ brackets one per byte. A file with more is refused with
 Measured on one machine, the process at its peak holds the interpreter
 and the file's bytes and little more: 73 MiB for a real file of 15 MB,
 124 MiB at most for a file at the 64 MiB limit. It takes 1 s for the real
-file, 5 s for 64 MiB of numbers in the vocabulary, and at most about 14 s
-for any file: the shapes with the most work per token (a vocabulary of
-empty objects, or of short keys) reach the token limit, or come near it,
-in that time. Nothing of a file is kept after its count is taken, so a
+file, 5 s for 64 MiB of numbers in the vocabulary, 15 to 20 s for a
+vocabulary of the most work per token (empty strings or objects, short
+keys), and at most about 30 s for any file (a `model` object holding
+millions of short keys written in escapes, which reaches the token
+limit). Nothing of a file is kept after its count is taken, so a
 scan of many folders needs no more than one does.
 
 A warning is said once per file in a run, however many model files of the

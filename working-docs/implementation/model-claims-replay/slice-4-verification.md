@@ -246,11 +246,52 @@ short key or 1 MiB of UTF-8 checking, and a list per array or object
 open inside the vocabulary. The time grows with the tokens: about
 0.4 microseconds a token on the quiet path, about 0.85 inside the
 vocabulary, where each token is checked against the grammar. The worst
-case is the most work per token up to the token limit: about 14 s (a
-vocabulary of empty objects). Before the third review the review
+case is the most work per token up to the token limit (see the fourth
+review below): about 30 s. Before the third review the review
 measured `{"":[][][]...}` at about 65 s at 64 MiB (a key decoded with
 `json.loads` per bracket at depth 1): such a value is now walked on the
 quiet path once its key is found to name nothing looked for. The old
 stack parsed the file: 236 MiB for a real one and 1,031 to 1,244 MiB for
 shapes at its 40 MiB limit, per the review. The config files' counter
 (`over_containers`, 4 MiB) takes 0.15 to 0.40 s at its limit.
+
+### After the fourth review
+
+The fourth review found `_PAIR` quadratic when a comma is missing (two
+runs of whitespace touched: `{"a":1` + 80,000 spaces + `2}` took 33 s,
+and a 150 KB file did not finish in 60 s; whitespace is no token, so the
+token limit did not help). The comma group now nests, so no two runs of
+whitespace touch; every pattern of `_vocab_entries.py` and
+`hf_tokenizer.py` was checked for two adjacent unbounded or overlapping
+repeats (each repeat is followed by a byte it cannot match: a comma, a
+colon, a quote, a backslash, or the end of a bounded group). 200,000
+spaces before a fault in six shapes (a pair, literals and tabs, a list,
+a nested object, a comma then a colon, `model`'s own level) are refused
+in about 0.01 s; on the tree before the fix the first failed its 5 s
+bound after minutes. The same machine now follows `model`'s own level
+(key, colon, value, comma), so a stray byte at the vocabulary's edge
+(`"vocab":0[1,2]`, `"vocab" [1,2]`, `[1,2] 5`, a trailing comma) gives no
+count.
+
+Times at 64 MiB of `count_vocabulary` with the review's shapes
+(`review4/w/tm.py`, `tm2.py`; load average 4 to 6):
+
+| Shape | Time | Result |
+| --- | --- | --- |
+| `model` holding `"\u0061":[],` (a key in escapes, decoded at each value) | 24.0 s, 29.6 s | over the token limit |
+| `model` holding `"aaaaa":[],` | 18.0 s | over the token limit |
+| Top level holding `"\u0061":[],` | 17.0 s | over the token limit |
+| Vocabulary `["",...]` | 20.1 s | over the token limit |
+| Vocabulary `[0,"",...]` | 20.0 s | 26,843,537 |
+| Vocabulary `{"":"",...}` | 16.9 s | over the token limit |
+| Vocabulary `{"":0,...}` | 16.1 s | 13,421,768 |
+| Vocabulary `[{},...]` | 15.8 s | over the token limit |
+| Vocabulary `["\n",...]` | 14.3 s | 13,421,769 |
+| Vocabulary `[0,...]` | 4.4 s | 33,554,421 |
+| 64 MiB of whitespace in the vocabulary | 4.3 s | 0 |
+| One long string of escapes | 0.5 to 0.8 s | 1 |
+
+The real file of 15 MB takes 1.1 s and peaks at 73 MiB; a file at the
+byte limit peaks at 124 MiB (`fix3/meas.py`). The worst is about 30 s:
+`model` holding short keys written in escapes, each decoded with
+`json.loads` when its value opens.

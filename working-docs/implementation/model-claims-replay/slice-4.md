@@ -189,13 +189,17 @@ again under [Awaiting the owner](#awaiting-the-owner).
   inside `model.vocab`: a small state machine per array or object there
   (`ai_model/_vocab_entries.py`) takes each token and what lies between
   (commas, colons, numbers, literals), so the count is of entries a
-  parser reads and a vocabulary broken anywhere has none. Not checked:
-  the grammar between tokens outside the vocabulary (a literal `tru`, a
-  stray comma elsewhere). A value of the top level, or of `model`, whose
+  parser reads and a vocabulary broken anywhere has none; the same
+  machine follows `model`'s own keys and values (fourth review), so a
+  stray byte at the vocabulary's edge gives none either. Not checked:
+  the grammar between tokens elsewhere (inside another value of `model`,
+  or outside `model`: a literal `tru`, a stray comma). A value of the top level, or of `model`, whose
   key is not looked for is walked on the fast path (no key decoded per
   bracket), and the walk stops at 16,777,216 tokens
   (`TOKENIZER_JSON_MAX_TOKENS`, `over-cap`, refused), which bounds the
-  time at about 14 s; a real file of the byte limit's size holds some 10
+  time at about 30 s on a loaded 4-core machine (fourth review: `model`
+  holding short keys in escapes; 15 to 20 s for the worst vocabularies);
+  a real file of the byte limit's size holds some 10
   million. A duplicate key counts as written (on the owner's list).
   Seeded agreement tests hold the count to
   `len(json.loads(raw)["model"]["vocab"])` on 6,000 random valid
@@ -390,11 +394,11 @@ statement, and so would a trainer's `optimizer.pt`.
 - **The count of a vocabulary without a parse** (built in the second
   review, from the owner's alternative, provisionally). Consequences: a
   duplicate key counts as written (a parser keeps one); outside
-  `model.vocab` the file is checked for its structure, not its grammar
-  (inside it, whole); a second limit, 16,777,216 tokens walked, refuses a
+  `model.vocab` and `model`'s own level the file is checked for its
+  structure, not its grammar (inside them, whole); a second limit, 16,777,216 tokens walked, refuses a
   file a parser reads (one built of brackets, never a real one). Its
   memory is the file's bytes (124 MiB at most at the limit) and its time
-  at most about 14 s. *Alternatives*: the interim limits (40 MiB and
+  at most about 30 s (24 to 30 s measured for the worst shape found). *Alternatives*: the interim limits (40 MiB and
   1,000,000 arrays and objects with a full parse, about 600 MiB); the
   grammar checked over the whole file (every token through the state
   machine, so slower per token, and the token limit lower to keep the
