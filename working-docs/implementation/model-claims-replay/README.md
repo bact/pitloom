@@ -161,12 +161,13 @@ owner, below.
 
 ## Slice 2: the vocabulary
 
-Seven words, registered and documented, with no writer yet. Each was
-put in `PROVISIONAL` (`core/claim/_vocab.py`) and in
+Seven words, registered and documented, with no writer when the slice
+landed. Each was put in `PROVISIONAL` (`core/claim/_vocab.py`) and in
 `_PINNED_PROVISIONAL` (`tests/core/claim/test_vocab.py`), and the
 generated term pages mark such a word `provisional`; four are final
-since 2026-12-17 ([below](#open-for-the-owner)). For each word the existing words were read first
-(definition and uses); none says the same.
+since 2026-12-17 ([below](#open-for-the-owner)). For each word the
+existing words were read first (definition and uses); none says the
+same.
 
 | Word | Vocabulary | Definition | Existing words considered, and why not | Alternative not taken |
 | --- | --- | --- | --- | --- |
