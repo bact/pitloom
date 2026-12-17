@@ -28,7 +28,7 @@ and its tokenizer. Pitloom reads those files for a model on disk:
 | `config.json` | Model type, architecture, selected hyperparameters | 4 MiB, 100,000 arrays and objects |
 | `generation_config.json` | Selected generation settings | 4 MiB, 100,000 arrays and objects |
 | `tokenizer_config.json` | The tokenizer's class | 4 MiB, 100,000 arrays and objects |
-| `tokenizer.json` | The number of entries of the vocabulary, counted without parsing the file | 64 MiB |
+| `tokenizer.json` | The number of entries of the vocabulary, counted without parsing the file | 64 MiB, and 16,777,216 tokens walked |
 | `added_tokens.json`, `merges.txt`, `special_tokens_map.json`, `spiece.model`, `vocab.json` | Nothing: listed with its hashes only | none (never parsed) |
 
 - **Where**: in the model file's own directory; for a model that is a
@@ -128,14 +128,16 @@ project.
 
 ## When a file gives nothing
 
-The model is always listed. A file that is there and gave no fact is
+The model is listed whatever its files give; only an error no reading
+of a file can expect (a failure of Pitloom itself, out of memory) stops
+the run, on every route alike. A file that is there and gave no fact is
 recorded in the model's provenance as a
 [source outcome](metadata-provenance-source-outcomes.md):
 
 | The file | On stderr | Source outcome |
 | :--- | :--- | :--- |
 | does not parse as JSON (an empty file too), or its top level is no object; for `tokenizer.json`, is not UTF-8 or is broken (see below) | `WARNING:` [`json-malformed`](message-codes-text.md#json-malformed) | `failed`, reason `source-malformed` |
-| is over a limit of the table above | `WARNING:` [`over-cap`](message-codes-files.md#over-cap) | `refused`, reason `over-reader-model-limit`; `Note` names the limit |
+| is over a limit of the table above (for `tokenizer.json`, its bytes or the tokens walked) | `WARNING:` [`over-cap`](message-codes-files.md#over-cap) | `refused`, reason `over-reader-model-limit`; `Note` names the limit |
 | cannot be read | `WARNING:` [`file-unreadable`](message-codes-files.md#file-unreadable) | `failed`, reason `file-unreadable` |
 | is a link out of a repository read from a Git URL | `WARNING:` [`file-unreadable/outside-repository`](message-codes-files.md#file-unreadableoutside-repository) | none; the file is not listed |
 | is a Git LFS pointer | nothing | none |
@@ -164,22 +166,31 @@ parser also reads, every `[` and `{` byte counts, inside a string too.
 A `tokenizer.json` is never parsed, so its count costs no memory beyond
 the file's own bytes, whatever it holds. It must be UTF-8 (a byte order
 mark is allowed): in UTF-16 or UTF-32 it gives no count, with
-`json-malformed`. Its bytes are checked as a parser checks them, except
-the grammar between its tokens: each string closed, with only the escapes
-JSON has and no control character; its arrays and objects balanced and no
-more than 64 deep; no byte outside a string that JSON text cannot hold
-there; nothing after the top level. A file that fails a check gives no
-count, never part of one. A number or a literal no parser reads (`tru`),
-or a missing or stray comma or colon, is not noticed.
+`json-malformed`. Its bytes are checked as a parser checks them: each
+string closed, with only the escapes JSON has and no control character;
+its arrays and objects balanced and no more than 64 deep; no byte outside
+a string that JSON text cannot hold there; nothing after the top level.
+Inside `model.vocab` the grammar is checked too, as a parser reads it: a
+key, a colon and a value, then a comma or the end; no comma leading,
+doubled or trailing; each number and literal well formed. A file that
+fails a check gives no count, never part of one. Outside `model.vocab` the
+grammar between the tokens is not checked: a missing or stray comma or
+colon there, or a literal no parser reads, is not noticed.
+
+The time grows with the file's tokens (a string, or one bracket), so the
+walk takes at most 16,777,216 of them: a file of real shape holds one for
+about 7 bytes (some 10 million at the 64 MiB limit), a file built of
+brackets one per byte. A file with more is refused with
+[`over-cap`](message-codes-files.md#over-cap), as one over the byte limit.
 
 Measured on one machine, the process at its peak holds the interpreter
 and the file's bytes and little more: 73 MiB for a real file of 15 MB,
-122 MiB for any file at the 64 MiB limit. The time grows with the file's
-tokens: 0.8 s for the real file, about 1 s for 64 MiB of vocabulary
-entries, and up to about half a minute at the limit for a file built of
-the most tokens per byte (empty arrays side by side, or deeply nested).
-Nothing of a file is kept after its count is taken, so a scan of many
-folders needs no more than one does.
+124 MiB at most for a file at the 64 MiB limit. It takes 1 s for the real
+file, 5 s for 64 MiB of numbers in the vocabulary, and at most about 14 s
+for any file: the shapes with the most work per token (a vocabulary of
+empty objects, or of short keys) reach the token limit, or come near it,
+in that time. Nothing of a file is kept after its count is taken, so a
+scan of many folders needs no more than one does.
 
 A warning is said once per file in a run, however many model files of the
 folder take its facts, and again in each later run of one process.

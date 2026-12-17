@@ -180,35 +180,77 @@ those tests plus `test_hf_tokenizer_agreement.py` and
   the vocabulary without the checks of `open` and `close`) removed,
   which changes the time only.
 
+After the third review, 21 more on its fixes (the grammar inside the
+vocabulary, the quiet path for values not looked for, the token limit, a
+bare name), run the same way with `test_vocab_entries.py` added: 17 died
+at once, among them the review's survivor (`>` to `>=` on the key's
+length, killed by `model` and `vocab` spelt all in `\u` escapes, 32
+bytes). Three survived as equivalent on valid JSON and their code went:
+the check that every array or object inside the vocabulary closed before
+it (the walk balances them), the key at depth 1 kept for the quiet path
+only when it is not `model`, and the key at depth 2 cleared when a value
+of the top level opens. One survives by design: the skip of an empty gap
+(time only).
+
+Every new regression test fails by assertion on the tree before the
+fixes (`98cbae20`): 24 grammar cases `DID NOT RAISE TokenizerMalformed`,
+the token limit, the refused reading over it, and a bare name's
+`Container` (`'hf' is None`).
+
+### The broken-input sweep
+
+The review's mutation sweep (`review3/w/broken.py`, seed 1, 30,000
+random mutations plus every deletion, insertion and substitution of one
+byte of a small file), classified by `review3/vocablevel.py`, which
+parses the vocabulary's own text alone for each document `json.loads`
+refuses and the walk counts. Before the fixes about 3,000 of them got a
+count (the review's figure). After, over seeds 1 to 3:
+none counted with the vocabulary's text broken; 1,564 to 1,668 of about
+33,000 counted with the breakage elsewhere (a stray comma at the top
+level, a literal no parser reads in `merges`), which the walk does not
+check. `agree2.py` (the documented semantics) and the scratch fuzz
+(`fix3/fuzz_tok.py`) found no difference on 30,000 and 20,000 valid
+documents.
+
 ## What reading tokenizer.json costs
 
-Measured on the final code with `fix3/meas.py` (CPython 3.13.18, Linux,
-4 cores at a load average of about 5 from a parallel run; `RLIMIT_AS`
-1,500 MiB; `read_sidecar` of one file; the process's peak resident set,
-the interpreter's 56 MiB and the file's bytes included). Every file but
-the first is 64 MiB, the byte limit:
+Measured on the final code (CPython 3.13.18, Linux, 4 cores at a load
+average of about 5 from a parallel run). Peak memory with `fix3/meas.py`
+(`RLIMIT_AS` 1,500 MiB; `read_sidecar` of one file; the process's peak
+resident set, the interpreter's 56 MiB and the file's bytes included);
+time of `count_vocabulary` alone for the review's shapes
+(`review3/w/timing3.py`). Every file but the first is 64 MiB, the byte
+limit; the token limit is 16,777,216:
 
-| Shape | Peak | Time | Count |
+| Shape | Peak | Time | Result |
 | --- | --- | --- | --- |
-| Real (15 MB: 256,000 entries, 500,000 merges as pairs) | 73 MiB | 0.8 s | 256,000 |
-| Vocabulary of numbers, `[1,1,...]` | 122 MiB | 1.0 s | 33,554,421 |
-| Vocabulary keyed by escapes, `{"\n":1,...}` | 122 MiB | 3.9 s | 9,586,977 |
+| Real (15 MB: 256,000 entries, 500,000 merges as pairs; 2.26 million tokens) | 73 MiB | 1.0 s | 256,000 |
+| Vocabulary of numbers, `[1,1,...]` | 124 MiB | 5.1 s | 33,554,421 |
+| Vocabulary of short keys, `{"":0,...}` (13.4 million tokens) | | 13.5 s | 13,421,768 |
+| Vocabulary keyed by escapes, `{"\n":1,...}` | 122 MiB | 11.0 s | 9,586,977 |
+| Vocabulary of empty objects, `[{},...]` | | 14.1 s | over the token limit |
+| Repeated `"vocab":[]` in `model` | | 11.9 s | over the token limit |
+| Values of the top level, `{"":[],"":[],...}` | | 9.7 s | over the token limit |
+| Arrays side by side at the top level, `{"":[][]...}` | | 7.2 s | over the token limit |
+| Arrays nested 60 deep, 60 at a time | 122 MiB | 6.1 to 6.4 s | over the token limit |
+| Empty arrays in a list, `[],` | 122 MiB | 6.7 s | over the token limit |
+| Short strings, `"a",` | 122 MiB | 5.3 s | over the token limit |
+| Short escaped strings, `"\n",` | 122 MiB | 5.1 s | 0 |
+| Astral characters in short strings | 123 MiB | 3.4 s | 0 |
 | One string of escapes, `"\n\n..."` | 122 MiB | 1.0 s | 0 |
 | One run of backslashes, `"\\\\..."` | 122 MiB | 1.0 s | 0 |
-| Astral characters in short strings | 123 MiB | 3.2 s | 0 |
-| Short escaped strings, `"\n",` | 122 MiB | 4.7 s | 0 |
-| Short strings, `"a",` | 122 MiB | 5.1 s | 0 |
-| Empty arrays in a list, `[],` | 122 MiB | 15.7 s | 0 |
-| Arrays nested 60 deep, 60 at a time | 122 MiB | 22.6 s | 0 |
-| Adjacent strings, `"a""a"` (no comma: not JSON) | 122 MiB | 9.2 s | 0 |
-| Adjacent arrays, `[][]` (no comma: not JSON) | 122 MiB | 22.7 s | 0 |
+| `[][]` in the vocabulary (not JSON) | | 0.05 s | `json-malformed` |
 
-The memory is flat: the file's bytes and one `bytes` slice of at most a
-short key or 1 MiB of UTF-8 checking. The time is linear in the tokens,
-about 0.35 microseconds a token; the worst case is one bracket per byte,
-22.6 to 26.8 s over the runs made (load varied). The last two rows are
-not JSON yet give a count of 0, the grammar between tokens being
-unchecked (on the owner's list). The old stack parsed the file: 236 MiB
-for a real one and 1,031 to 1,244 MiB for shapes at its 40 MiB limit,
-per the review. The config files' counter (`over_containers`, 4 MiB)
-takes 0.15 to 0.40 s at its limit.
+The memory is flat: the file's bytes, one `bytes` slice of at most a
+short key or 1 MiB of UTF-8 checking, and a list per array or object
+open inside the vocabulary. The time grows with the tokens: about
+0.4 microseconds a token on the quiet path, about 0.85 inside the
+vocabulary, where each token is checked against the grammar. The worst
+case is the most work per token up to the token limit: about 14 s (a
+vocabulary of empty objects). Before the third review the review
+measured `{"":[][][]...}` at about 65 s at 64 MiB (a key decoded with
+`json.loads` per bracket at depth 1): such a value is now walked on the
+quiet path once its key is found to name nothing looked for. The old
+stack parsed the file: 236 MiB for a real one and 1,031 to 1,244 MiB for
+shapes at its 40 MiB limit, per the review. The config files' counter
+(`over_containers`, 4 MiB) takes 0.15 to 0.40 s at its limit.

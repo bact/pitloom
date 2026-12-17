@@ -181,18 +181,27 @@ again under [Awaiting the owner](#awaiting-the-owner).
   one regular expression whose only repeated group is bounded (a string
   with escapes of more than 64 characters, or with more than 4,096
   escapes, is taken a bounded piece at a time), follows the nesting in a
-  byte stack, and counts the entries of `model.vocab` at that exact place
-  by the commas between its tokens at its level. Checked as a parser
-  checks them: UTF-8 throughout (decoded a slice at a time, the text
-  dropped), each string's escapes and control characters, the balance
-  and kind of the brackets, every byte outside a string, nothing after
-  the top level. Not checked: the grammar between tokens (a literal
-  `tru`, a stray comma). Two consequences, both on the owner's list: a
-  duplicate key counts as written, and validity is structural. Seeded
-  agreement tests hold the count to `len(json.loads(raw)["model"]["vocab"])`
-  on 6,000 random valid documents and give no count on any of 3,000
-  broken ones a parser refuses; a scratch fuzz of 250,000 of each found no
-  difference. The measured cost is in
+  byte stack, and counts the entries of `model.vocab` at that exact place.
+  Checked as a parser checks them: UTF-8 throughout (decoded a slice at a
+  time, the text dropped), each string's escapes and control characters,
+  the balance and kind of the brackets, every byte outside a string,
+  nothing after the top level, and (third review) the whole grammar
+  inside `model.vocab`: a small state machine per array or object there
+  (`ai_model/_vocab_entries.py`) takes each token and what lies between
+  (commas, colons, numbers, literals), so the count is of entries a
+  parser reads and a vocabulary broken anywhere has none. Not checked:
+  the grammar between tokens outside the vocabulary (a literal `tru`, a
+  stray comma elsewhere). A value of the top level, or of `model`, whose
+  key is not looked for is walked on the fast path (no key decoded per
+  bracket), and the walk stops at 16,777,216 tokens
+  (`TOKENIZER_JSON_MAX_TOKENS`, `over-cap`, refused), which bounds the
+  time at about 14 s; a real file of the byte limit's size holds some 10
+  million. A duplicate key counts as written (on the owner's list).
+  Seeded agreement tests hold the count to
+  `len(json.loads(raw)["model"]["vocab"])` on 6,000 random valid
+  documents and give no count on any of 3,000 broken ones a parser
+  refuses; scratch fuzzes of 250,000 of each found no difference. The
+  measured cost and the broken-input sweep are in
   [slice-4-verification.md](slice-4-verification.md#what-reading-tokenizerjson-costs).
 - **Read once per scan** (`SidecarCache`), so a checkpoint of many shards
   in one folder opens each file once and says a line about it once. The
@@ -348,10 +357,22 @@ statement, and so would a trainer's `optimizer.pt`.
   entry with the folder's facts, which needs the fill on four more exits.
 - **A folder's on-disk name in `Container` for a model named on its
   own.** Built: the caller's name for the model names the folder when it
-  is not where the model is; otherwise the folder's own name.
-  *Alternatives*: always the caller's name (a bare `model.safetensors`
-  given from inside the folder would then name none), or no `Container`
-  for a model named on its own.
+  is not where the model is; otherwise the folder's own name; a bare file
+  name (`m.safetensors`, `./m.safetensors`) names none, whatever the
+  current directory (third review: it used to name the folder when run
+  from inside it, so the `Container` depended on the working directory).
+  *Alternatives*: always the caller's name, or no `Container` for a
+  model named on its own.
+- **A config's `NaN` and `Infinity`** (which `json.loads` reads) are
+  recorded as stated hyperparameters, as on the Hub route, which shares
+  the mapping. *Alternative*: drop a value that is no finite number, with
+  an outcome on the file, on both routes.
+- **The cap guard matches carriers by bare name across modules**
+  (`tests/test_cap_warnings.py`: a name passed to `warn_over_cap` in one
+  module makes every same-named value in any module a carrier). This is
+  older than the slice; the second review extended the flow to returned
+  values. *Follow-up*: scope the carriers per module, with imported
+  names followed.
 - **A config or tokenizer file not in UTF-8.** A config file in UTF-16
   or UTF-32 is parsed (`json.loads` reads it), its bracket count plain; a
   `tokenizer.json` in one gives no count with `json-malformed`, its line
@@ -367,13 +388,17 @@ statement, and so would a trainer's `optimizer.pt`.
 - **`loom enrich` reads none of the files** (was: read, warn, write
   nothing).
 - **The count of a vocabulary without a parse** (built in the second
-  review, from the owner's alternative, provisionally). Two consequences:
-  a duplicate key counts as written (a parser keeps one), and the file is
-  checked for its structure, not its grammar. Its cost is linear: 122 MiB
-  at the limit, but up to about half a minute for a file built of the
-  most tokens per byte. *Alternatives*: the interim limits (40 MiB and
-  1,000,000 arrays and objects with a full parse, about 600 MiB); a
-  second, cheaper limit on the tokens walked.
+  review, from the owner's alternative, provisionally). Consequences: a
+  duplicate key counts as written (a parser keeps one); outside
+  `model.vocab` the file is checked for its structure, not its grammar
+  (inside it, whole); a second limit, 16,777,216 tokens walked, refuses a
+  file a parser reads (one built of brackets, never a real one). Its
+  memory is the file's bytes (124 MiB at most at the limit) and its time
+  at most about 14 s. *Alternatives*: the interim limits (40 MiB and
+  1,000,000 arrays and objects with a full parse, about 600 MiB); the
+  grammar checked over the whole file (every token through the state
+  machine, so slower per token, and the token limit lower to keep the
+  same bound).
 - **The entries of the files share the model's per-field limits** and
   its `partial` outcome: a hyperparameter cut there is said in the
   model's own `over-cap` line. *Alternative*: an outcome on the file.
@@ -394,5 +419,6 @@ statement, and so would a trainer's `optimizer.pt`.
 - **`contains` for a config file.** SPDX 3.0.1 has `hasMetadata`, whose
   meaning fits `config.json` and not a vocabulary; one relationship type
   for all nine files was kept (FG-34).
-- **The limit on `tokenizer.json`** (64 MiB, the old stack's) is not
-  ruled; its count of arrays and objects was dropped with the parse.
+- **The limits on `tokenizer.json`** (64 MiB, the old stack's, and
+  16,777,216 tokens walked, set in the third review) are not ruled; its
+  count of arrays and objects was dropped with the parse.
