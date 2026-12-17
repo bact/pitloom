@@ -132,11 +132,14 @@ Hugging Face model id. Each run starts with an
 
 The kit is given a directory, not a file, and its report names no file. It
 loads the weights under the names it knows, the first that loads:
-`model.safetensors`, the shards `model.safetensors.index.json` lists (of any
-name, in a subdirectory too), `pytorch_model.bin`, then the shards
-`pytorch_model.bin.index.json` lists. A weight file of another name is never
-loaded. Pitloom records a run as a claim about one file's content, so it
-records it only of the file the kit loads:
+`model.safetensors` or the shards `model.safetensors.index.json` lists (of
+any name, in a subdirectory too), then `pytorch_model.bin` or the shards
+`pytorch_model.bin.index.json` lists. When those fail it falls back to
+`transformers`, which loads the same names or any `*.safetensors` file the
+directory's `config.json` names as `transformers_weights`. Pitloom records
+a run as a claim about one file's content, so it records it only of the
+file the kit loads. Exactly one of the four names must be there, so the
+order does not matter:
 
 | The directory lists | The kit runs for |
 | --- | --- |
@@ -144,13 +147,19 @@ records it only of the file the kit loads:
 | One of the four, naming other files, or this one among other shards | No run for this file: `not scanned`, said once for it |
 | None of the four (for example `weights.safetensors` alone), or several | No file: the kit is not run for the directory, said once per weight file |
 
-A name counts only as the directory lists it, letter case included
-(`Model.safetensors` is none of them). An index is read as a regular file
-of at most 8 MiB; one that cannot be read, or holds no `weight_map` object
-of file names, gives no run, and says why. A directory whose absolute path
-ends in white space gives none either: the kit strips the path it is
-given. To scan one model of a directory that holds several, put it in a
-directory of its own, as `model.safetensors`.
+Pitloom reads no `*.bin` file as a model, so a PyTorch model is scanned
+only as a `.pt` or `.pth` file that `pytorch_model.bin.index.json` lists
+alone. The kit finds a name in any letter case where the file system has
+none (macOS, Windows); a name the directory spells otherwise
+(`MODEL.SAFETENSORS`) gives no run. An index and `config.json` are read as
+regular files within a cap, as strict UTF-8 (the kit fails on a byte order
+mark); one that cannot be read, an index with no `weight_map` object of
+file names or naming a file a platform may read as another (ending in a
+dot, a space or a separator, or outside the directory), or a
+`transformers_weights` naming another file, gives no run, and says why. A
+directory whose absolute path ends in white space gives none either: the
+kit strips the path it is given. To scan one model of a directory that
+holds several, put it in a directory of its own, as `model.safetensors`.
 
 - **Operands are checked before anything starts.** The model directory must
   exist and hold a regular `config.json`, and is passed as an absolute path
@@ -181,7 +190,7 @@ directory of its own, as `model.safetensors`.
   killed, and its report is read (a helper that still holds its output open
   is waited for 5 seconds at most; one that left the group may still be
   running, and is said:
-  `WARNING: FILE=<file>: a process it started still held its output <duration> after it exited, and may still be running; report read [provenance-scan-unsafe]`).
+  `WARNING: FILE=<file>: a process it started still held its output <duration> after it exited, and may still be running [provenance-scan-unsafe]`).
   A kill the system refuses is waited for
   5 seconds, then said, and the run goes on.
 - **A private place.** Each run gets a new temporary directory, readable by
@@ -221,9 +230,11 @@ change:
 - `WARNING: FILE=<file>: wrote no report; nothing read [provenance-scan-unusable]`
 - `WARNING: FILE=<file>: failed while it ran: <failure>; no report read [provenance-scan-unusable]`
 - `WARNING: FILE=<file>: could not be stopped: <failure>; no report read [provenance-scan-unusable]`
-- a report saying the kit loaded no weights (`has_weight_signals` false),
-  whose matches say nothing of the file; a `compare` is then not run:
-  `WARNING: FILE=<file>: loaded no weights of the model, as its report says; no match read [provenance-scan-unusable]`
+- a report saying the kit computed no weight signals for the model
+  (`has_weight_signals` false: no weights loaded, their extraction failed,
+  or a quantisation it skips, such as FP8), whose matches then rest on no
+  weights; a `compare` is then not run:
+  `WARNING: FILE=<file>: its report says it computed no weight signals for the model; no match read [provenance-scan-unusable]`
 - output that is no report, one of:
   `WARNING: FILE=<file>: output could not be parsed as JSON; <failure>; nothing read [provenance-report-malformed]`,
   `WARNING: FILE=<file>: output nests objects and lists deeper than <number> levels; nothing read [provenance-report-malformed]`,
@@ -276,7 +287,7 @@ the relationship `descendantOf`). What the kit adds beside it:
 | A `compare` against the declared base model that is `Not Matched` | No claim and no conflict record: the declared `descendantOf` stays, and the disagreement is said by a `WARNING:` only. The source outcome below is written when no other run confirms a match |
 | Nothing confirmed | No claim; a source outcome `inconclusive`, reason `no-match` |
 | A confirmed match that is not recorded (named by no Hugging Face model id, or by the model's own name) and no other | No claim, and no `no-match` outcome either: the runs did match |
-| A run that gave no report, or a report of no weights loaded | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words |
+| A run that gave no report, or a report of no weight signals | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words |
 
 A disagreement is said, never resolved for you; both records stay and the
 exit status does not change:

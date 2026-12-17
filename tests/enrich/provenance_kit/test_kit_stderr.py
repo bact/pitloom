@@ -26,6 +26,8 @@ from pitloom.enrich.provenance_kit._kit_stderr import (
 )
 from pitloom.messages import RELAY_EXTRA
 
+pytestmark = pytest.mark.platform  # line ends, encodings of another program
+
 
 def _relayed(caplog: pytest.LogCaptureFixture) -> list[str]:
     return [r.getMessage() for r in caplog.records]

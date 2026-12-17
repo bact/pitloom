@@ -121,7 +121,7 @@ from pitloom.messages.provenance_kit import (
     warn_scan_empty,
     warn_scan_exit,
     warn_scan_held_open,
-    warn_scan_no_weights,
+    warn_scan_no_signals,
     warn_scan_not_stopped,
     warn_scan_timeout,
 )
@@ -142,7 +142,7 @@ FAILED_EMPTY: Final = "empty output"
 FAILED_BROKEN: Final = "run broke off"
 FAILED_NOT_STOPPED: Final = "left running after its kill"
 FAILED_NO_REPORT: Final = "output is no report"
-FAILED_NO_WEIGHTS: Final = "loaded no weights"
+FAILED_NO_SIGNALS: Final = "no weight signals"
 
 #: Why a base model is not compared.
 _OFFLINE: Final = "offline mode is on, and the kit would fetch it from the Hub"
@@ -306,7 +306,7 @@ class KitRunner:
         results: list[RunResult] = []
         for run in runs:
             results.append(self._result(run))
-            if results[-1].failure == FAILED_NO_WEIGHTS:
+            if results[-1].failure == FAILED_NO_SIGNALS:
                 break  # a compare would load the same weights: not run
         return results
 
@@ -365,9 +365,9 @@ class KitRunner:
             report = read_report(captured.stdout, run.shown(), base=run.base)
             if report is None:
                 failure = FAILED_NO_REPORT
-            elif report.weights_loaded is False:
-                warn_scan_no_weights(log, run.shown())
-                report, failure = None, FAILED_NO_WEIGHTS
+            elif report.weight_signals is False:
+                warn_scan_no_signals(log, run.shown())
+                report, failure = None, FAILED_NO_SIGNALS
         return RunResult(run.kind, run.base, report, failure)
 
     def _failure(

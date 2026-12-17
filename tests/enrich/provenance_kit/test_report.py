@@ -122,13 +122,13 @@ def test_a_scan_names_each_match_and_a_compare_the_base_it_ran_against() -> None
         "Confirmed Match",
     )
     assert [c.not_matched for c in scan.candidates] == [False, True, True]
-    assert scan.weights_loaded is True
+    assert scan.weight_signals is True
     compare = read_report(
         capture("compare-finetune-confirmed.json"), _SHOWN, base="acme/base"
     )
     assert compare is not None
     # The operands as typed (the model's folder among them) name nothing.
-    assert compare.weights_loaded is None
+    assert compare.weight_signals is None
     (only,) = compare.candidates
     assert (only.model_id, only.family_id, only.mfi_match) == (
         "acme/base",

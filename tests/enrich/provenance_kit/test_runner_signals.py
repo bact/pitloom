@@ -202,6 +202,5 @@ def test_a_helper_out_of_the_group_still_holding_the_output_is_said(
     assert result.failure is None and result.report is not None
     assert _unsafe(caplog) == [
         f"FILE=provenancekit scan {folder}: a process it started still held its "
-        "output 1 second after it exited, and may still be running; "
-        "report read"
+        "output 1 second after it exited, and may still be running"
     ]

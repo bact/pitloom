@@ -101,11 +101,11 @@ SCAN_NOT_STOPPED_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: could not be stopped: %(failure)s; no report read",
 )
-#: A scan whose report says the kit loaded no weights of the model.
-SCAN_NO_WEIGHTS_LINE: Final = Line(
+#: A scan whose report says the kit computed no weight signals.
+SCAN_NO_SIGNALS_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: loaded no weights of the model, as its report "
-    "says; no match read",
+    template="FILE=%(file)s: its report says it computed no weight signals "
+    "for the model; no match read",
 )
 PROVENANCE_SCAN_UNUSABLE: Final = Message(
     code="provenance-scan-unusable",
@@ -116,7 +116,7 @@ PROVENANCE_SCAN_UNUSABLE: Final = Message(
         SCAN_EMPTY_LINE,
         SCAN_BROKEN_LINE,
         SCAN_NOT_STOPPED_LINE,
-        SCAN_NO_WEIGHTS_LINE,
+        SCAN_NO_SIGNALS_LINE,
     ),
     summary="A run of the Model Provenance Kit (--provenance-scan) gave no "
     "report: it did not finish in the time allowed "
@@ -127,12 +127,14 @@ PROVENANCE_SCAN_UNUSABLE: Final = Message(
     "wrote nothing, it failed after it started (the system refused a "
     "read of its output), or it was killed and was still running 5 seconds "
     "later (the system refused the kill: it is left running, and its "
-    "temporary directory may stay). Or a scan's report says the kit loaded "
-    "no weights of the model (model_info.has_weight_signals false: none "
-    "under the names it loads, or none that loaded), so no match it lists "
-    "rests on the weights. The line names the run: provenancekit, its "
+    "temporary directory may stay). Or a scan's report says the kit "
+    "computed no weight signals for the model "
+    "(model_info.has_weight_signals false: no weights loaded, their "
+    "signals could not be extracted, or a quantisation such as FP8 or MLX "
+    "the kit skips), so no match it lists rests on the weights. The line "
+    "names the run: provenancekit, its "
     "subcommand and its operands.",
-    did="Read nothing of that run (after a scan that loaded no weights, "
+    did="Read nothing of that run (after a scan with no weight signals, "
     "the model's compare is not run) and removed its temporary "
     "directory; the "
     "model is still listed, with what any other run found, and the SBOM "
@@ -154,7 +156,7 @@ PROVENANCE_SCAN_UNUSABLE: Final = Message(
 SCAN_HELD_OPEN_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: a process it started still held its output "
-    "%(duration)s after it exited, and may still be running; report read",
+    "%(duration)s after it exited, and may still be running",
 )
 
 #: A run that left a process running outside its process group.
@@ -165,10 +167,13 @@ PROVENANCE_SCAN_UNSAFE: Final = Message(
     summary="A run of the Model Provenance Kit (--provenance-scan) exited, and "
     "a process it started still held its output open after a short wait: "
     "one that left the run's process group (its own session), or on Windows "
-    "any process it started. Pitloom killed the group; that process is "
-    "outside it and may still be running.",
-    did="Read the report the kit wrote before it exited, as usual, and "
-    "removed the run's temporary directory; the process is left as it is.",
+    "any process it started. On POSIX Pitloom killed the run's process "
+    "group, which that process had left; on Windows nothing of an exited "
+    "run can be reached to kill. Either way that process may still be "
+    "running.",
+    did="Stopped waiting for the output, went on with the run as for any "
+    "other, and removed the run's temporary directory; the process is left "
+    "as it is.",
     effect="none",
     actor="user",
     advice="Tell the user that a process the kit started may still be "
@@ -324,11 +329,13 @@ PROVENANCE_SCAN_NO_EFFECT: Final = Message(
     "PyTorch weights (not a GGUF or ONNX file, nor a file with no "
     "config.json beside it), and it is given the directory, not a file: it "
     "loads only model.safetensors, pytorch_model.bin or the shards an index "
-    "of either name lists, by the exact name the directory lists, so "
-    "another weight file is not what it scans; where what it loads is none, "
-    "several, or not this one file (an index that lists other shards too, "
-    "or cannot be read), or the directory's path ends in white space, it is "
-    "not run for that file: its report would not be of it. A declared base "
+    "of either lists (Pitloom reads no .bin file as a model: a PyTorch "
+    "model is scanned only as a .pt or .pth shard listed alone), so another "
+    "weight file is not what it scans; where what it loads is none, "
+    "several, not this one file, a name spelled otherwise in the directory, "
+    "an index or config.json it cannot read as strict UTF-8, or a "
+    "transformers_weights naming another file, or the directory's path "
+    "ends in white space, it is not run for that file. A declared base "
     "model is compared by its "
     "Hugging Face model id only, and never with offline mode on (--offline, "
     "offline in the --config file or [tool.pitloom]) or with an HF_ENDPOINT "

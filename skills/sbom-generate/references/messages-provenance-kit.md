@@ -25,9 +25,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`provenance-kit-missing`](#provenance-kit-missing) | ERROR | --provenance-scan (provenance_scan= in the library) asks Pitloom to run Cisco's Model Provenance Kit, and no provenancekit program is in a directory PATH names (and no --provenance-kit-command names one). Only those directories are looked in: one in the current directory counts as none unless PATH names that directory, on Windows too, where one further along PATH is still found. Pitloom does not install the kit and does not depend on it. | 0.26.0 |
 | [`provenance-kit-unsupported`](#provenance-kit-unsupported) | WARNING | --provenance-scan found the Model Provenance Kit, and its version is outside the range Pitloom supports, the versions it was tested with (the line names both), cannot be told (no cisco-ai-provenance-kit metadata in the environment its executable belongs to, several that disagree, or a stated version Pitloom does not take: not starting with a digit, as v1.2.0, over 64 characters, or holding a character other than a letter, a digit or one of . + ! _ -), or is stated in that form and is no PEP 440 version, so it cannot be compared (the line names it as stated). The kit's report format is its own and may change between releases. Said once per command, as the kit is found. | 0.26.0 |
 | [`provenance-report-malformed`](#provenance-report-malformed) | WARNING | A run of the Model Provenance Kit (--provenance-scan) exited 0 and its standard output is not a report of the kit's scan --json or compare --json: it is not JSON (NaN or Infinity where a number goes is not), it nests objects and lists deeper than 16 levels (a report of the kit nests four), its top level is not an object, or a key the report must hold is missing or holds a value of the wrong type (top level: neither model_info and matches, nor model_a, model_b and scores; a score that is a number no float holds, as 1e999, is of the wrong type). The line names the run: provenancekit, its subcommand and its operands. | 0.26.0 |
-| [`provenance-scan-no-effect`](#provenance-scan-no-effect) | WARNING | --provenance-scan was given and the kit is not run on this model, or not against a declared base model: the kit reads only a local Hugging Face-style directory holding config.json and safetensors or PyTorch weights (not a GGUF or ONNX file, nor a file with no config.json beside it), and it is given the directory, not a file: it loads only model.safetensors, pytorch_model.bin or the shards an index of either name lists, by the exact name the directory lists, so another weight file is not what it scans; where what it loads is none, several, or not this one file (an index that lists other shards too, or cannot be read), or the directory's path ends in white space, it is not run for that file: its report would not be of it. A declared base model is compared by its Hugging Face model id only, and never with offline mode on (--offline, offline in the --config file or [tool.pitloom]) or with an HF_ENDPOINT Pitloom does not use (url-unsafe/hf-endpoint), since the kit would fetch it from the Hub. The line names the model file and, for a base model, each one not compared. | 0.26.0 |
-| [`provenance-scan-unsafe`](#provenance-scan-unsafe) | WARNING | A run of the Model Provenance Kit (--provenance-scan) exited, and a process it started still held its output open after a short wait: one that left the run's process group (its own session), or on Windows any process it started. Pitloom killed the group; that process is outside it and may still be running. | 0.26.0 |
-| [`provenance-scan-unusable`](#provenance-scan-unusable) | WARNING | A run of the Model Provenance Kit (--provenance-scan) gave no report: it did not finish in the time allowed (--provenance-scan-timeout, 600 seconds by default; its process group was killed), it exited with a status other than 0 (the kit's own standard error follows as provenancekit: lines; 126 or 127 from a launcher whose interpreter is gone is one of these), it exited 0 and wrote nothing, it failed after it started (the system refused a read of its output), or it was killed and was still running 5 seconds later (the system refused the kill: it is left running, and its temporary directory may stay). Or a scan's report says the kit loaded no weights of the model (model_info.has_weight_signals false: none under the names it loads, or none that loaded), so no match it lists rests on the weights. The line names the run: provenancekit, its subcommand and its operands. | 0.26.0 |
+| [`provenance-scan-no-effect`](#provenance-scan-no-effect) | WARNING | --provenance-scan was given and the kit is not run on this model, or not against a declared base model: the kit reads only a local Hugging Face-style directory holding config.json and safetensors or PyTorch weights (not a GGUF or ONNX file, nor a file with no config.json beside it), and it is given the directory, not a file: it loads only model.safetensors, pytorch_model.bin or the shards an index of either lists (Pitloom reads no .bin file as a model: a PyTorch model is scanned only as a .pt or .pth shard listed alone), so another weight file is not what it scans; where what it loads is none, several, not this one file, a name spelled otherwise in the directory, an index or config.json it cannot read as strict UTF-8, or a transformers_weights naming another file, or the directory's path ends in white space, it is not run for that file. A declared base model is compared by its Hugging Face model id only, and never with offline mode on (--offline, offline in the --config file or [tool.pitloom]) or with an HF_ENDPOINT Pitloom does not use (url-unsafe/hf-endpoint), since the kit would fetch it from the Hub. The line names the model file and, for a base model, each one not compared. | 0.26.0 |
+| [`provenance-scan-unsafe`](#provenance-scan-unsafe) | WARNING | A run of the Model Provenance Kit (--provenance-scan) exited, and a process it started still held its output open after a short wait: one that left the run's process group (its own session), or on Windows any process it started. On POSIX Pitloom killed the run's process group, which that process had left; on Windows nothing of an exited run can be reached to kill. Either way that process may still be running. | 0.26.0 |
+| [`provenance-scan-unusable`](#provenance-scan-unusable) | WARNING | A run of the Model Provenance Kit (--provenance-scan) gave no report: it did not finish in the time allowed (--provenance-scan-timeout, 600 seconds by default; its process group was killed), it exited with a status other than 0 (the kit's own standard error follows as provenancekit: lines; 126 or 127 from a launcher whose interpreter is gone is one of these), it exited 0 and wrote nothing, it failed after it started (the system refused a read of its output), or it was killed and was still running 5 seconds later (the system refused the kill: it is left running, and its temporary directory may stay). Or a scan's report says the kit computed no weight signals for the model (model_info.has_weight_signals false: no weights loaded, their signals could not be extracted, or a quantisation such as FP8 or MLX the kit skips), so no match it lists rests on the weights. The line names the run: provenancekit, its subcommand and its operands. | 0.26.0 |
 | [`provenance-scan-unusable/kit-command`](#provenance-scan-unusablekit-command) | ERROR | --provenance-kit-command gives a name with no directory (provenancekit, where ./provenancekit names a file of the current directory) that no directory of PATH holds: a bare name is looked up on PATH as the default is, never in the current directory, where the project being read may hold a program of that name. Or the Model Provenance Kit's executable (--provenance-kit-command, or provenancekit as PATH finds it) is a batch file (.bat or .cmd, in any letter case, trailing dots and spaces ignored), which Windows runs through cmd.exe: an operand, such as the model directory's path, whose name the model's author chooses, could then run a command. Refused on every operating system, so a command line means the same everywhere. On Windows, an executable whose name does not end in .exe is refused too: Windows adds .exe to a name without a suffix, and runs another kind of file through another program or not at all. Elsewhere, a named file without execute permission is refused before any run. | 0.26.0 |
 | [`provenance-scan-unusable/start`](#provenance-scan-unusablestart) | ERROR | The Model Provenance Kit's executable (--provenance-kit-command, or provenancekit as PATH finds it) is there, and the system would not start it: a file of a format this system does not run, no permission, or a file removed after it was found. The line names the executable and what the system reported. Only the start counts: a run that started and then failed is provenance-scan-unusable. | 0.26.0 |
 
@@ -212,16 +212,18 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   Face-style directory holding config.json and safetensors or PyTorch weights
   (not a GGUF or ONNX file, nor a file with no config.json beside it), and it is
   given the directory, not a file: it loads only model.safetensors,
-  pytorch_model.bin or the shards an index of either name lists, by the exact
-  name the directory lists, so another weight file is not what it scans; where
-  what it loads is none, several, or not this one file (an index that lists
-  other shards too, or cannot be read), or the directory's path ends in white
-  space, it is not run for that file: its report would not be of it. A declared
-  base model is compared by its Hugging Face model id only, and never with
-  offline mode on (--offline, offline in the --config file or [tool.pitloom]) or
-  with an HF_ENDPOINT Pitloom does not use (url-unsafe/hf-endpoint), since the
-  kit would fetch it from the Hub. The line names the model file and, for a base
-  model, each one not compared.
+  pytorch_model.bin or the shards an index of either lists (Pitloom reads no
+  .bin file as a model: a PyTorch model is scanned only as a .pt or .pth shard
+  listed alone), so another weight file is not what it scans; where what it
+  loads is none, several, not this one file, a name spelled otherwise in the
+  directory, an index or config.json it cannot read as strict UTF-8, or a
+  transformers_weights naming another file, or the directory's path ends in
+  white space, it is not run for that file. A declared base model is compared by
+  its Hugging Face model id only, and never with offline mode on (--offline,
+  offline in the --config file or [tool.pitloom]) or with an HF_ENDPOINT Pitloom
+  does not use (url-unsafe/hf-endpoint), since the kit would fetch it from the
+  Hub. The line names the model file and, for a base model, each one not
+  compared.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Started no program for it; the model is still listed with
   what its own files and card state, and a declared base model with its
@@ -245,18 +247,20 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Means**: A run of the Model Provenance Kit (--provenance-scan) exited, and a
   process it started still held its output open after a short wait: one that
   left the run's process group (its own session), or on Windows any process it
-  started. Pitloom killed the group; that process is outside it and may still be
-  running.
+  started. On POSIX Pitloom killed the run's process group, which that process
+  had left; on Windows nothing of an exited run can be reached to kill. Either
+  way that process may still be running.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Read the report the kit wrote before it exited, as usual, and
-  removed the run's temporary directory; the process is left as it is.
+- **Pitloom did**: Stopped waiting for the output, went on with the run as for
+  any other, and removed the run's temporary directory; the process is left as
+  it is.
 - **Tell the user**: that a process the kit started may still be running after
   the scan, and that they check for it and stop it. Do not stop processes for
   them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
-  WARNING: FILE=<file>: a process it started still held its output <duration> after it exited, and may still be running; report read [provenance-scan-unsafe]
+  WARNING: FILE=<file>: a process it started still held its output <duration> after it exited, and may still be running [provenance-scan-unsafe]
   ```
 
 ### `provenance-scan-unusable`
@@ -270,13 +274,14 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   exited 0 and wrote nothing, it failed after it started (the system refused a
   read of its output), or it was killed and was still running 5 seconds later
   (the system refused the kill: it is left running, and its temporary directory
-  may stay). Or a scan's report says the kit loaded no weights of the model
-  (model_info.has_weight_signals false: none under the names it loads, or none
-  that loaded), so no match it lists rests on the weights. The line names the
-  run: provenancekit, its subcommand and its operands.
+  may stay). Or a scan's report says the kit computed no weight signals for the
+  model (model_info.has_weight_signals false: no weights loaded, their signals
+  could not be extracted, or a quantisation such as FP8 or MLX the kit skips),
+  so no match it lists rests on the weights. The line names the run:
+  provenancekit, its subcommand and its operands.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Read nothing of that run (after a scan that loaded no
-  weights, the model's compare is not run) and removed its temporary directory;
+- **Pitloom did**: Read nothing of that run (after a scan with no weight
+  signals, the model's compare is not run) and removed its temporary directory;
   the model is still listed, with what any other run found, and the SBOM records
   the run as a source that failed (source outcome failed, reason
   tool-incompatible). The exit status does not change.
@@ -294,7 +299,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: FILE=<file>: wrote no report; nothing read [provenance-scan-unusable]
   WARNING: FILE=<file>: failed while it ran: <failure>; no report read [provenance-scan-unusable]
   WARNING: FILE=<file>: could not be stopped: <failure>; no report read [provenance-scan-unusable]
-  WARNING: FILE=<file>: loaded no weights of the model, as its report says; no match read [provenance-scan-unusable]
+  WARNING: FILE=<file>: its report says it computed no weight signals for the model; no match read [provenance-scan-unusable]
   ```
 
 ### `provenance-scan-unusable/kit-command`

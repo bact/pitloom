@@ -142,17 +142,17 @@ class KitReport:
         candidates: Every candidate, in report order.
         config_inconsistent: Every ``config_inconsistent`` entry (a
             ``scan``'s from ``model_info``), in report order.
-        weights_loaded: A ``scan``'s ``model_info.has_weight_signals``:
-            whether the kit loaded the model's weights (``False``: none
-            under the names it loads, or none that loaded, so no match
-            rests on them); ``None`` when the report does not say, and for
-            a ``compare``.
+        weight_signals: A ``scan``'s ``model_info.has_weight_signals``:
+            whether the kit computed weight signals for the model
+            (``False``: no weights loaded, their extraction failed, or a
+            quantisation it skips, so no match rests on the weights);
+            ``None`` when the report does not say, and for a ``compare``.
     """
 
     kind: str
     candidates: tuple[KitCandidate, ...]
     config_inconsistent: tuple[ConfigInconsistency, ...] = ()
-    weights_loaded: bool | None = None
+    weight_signals: bool | None = None
 
 
 def _namespace(text: str) -> str:

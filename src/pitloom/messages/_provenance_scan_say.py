@@ -40,7 +40,7 @@ from pitloom.messages._provenance_scan import (
     SCAN_EMPTY_LINE,
     SCAN_EXIT_LINE,
     SCAN_HELD_OPEN_LINE,
-    SCAN_NO_WEIGHTS_LINE,
+    SCAN_NO_SIGNALS_LINE,
     SCAN_NOT_STOPPED_LINE,
     SCAN_TIMEOUT_LINE,
 )
@@ -59,7 +59,7 @@ __all__ = [
     "warn_scan_empty",
     "warn_scan_exit",
     "warn_scan_held_open",
-    "warn_scan_no_weights",
+    "warn_scan_no_signals",
     "warn_scan_not_stopped",
     "warn_scan_timeout",
 ]
@@ -210,14 +210,14 @@ def warn_scan_not_stopped(log: logging.Logger, file: str, failure: OSError) -> N
     )
 
 
-def warn_scan_no_weights(log: logging.Logger, file: str) -> None:
+def warn_scan_no_signals(log: logging.Logger, file: str) -> None:
     """The ``WARNING:`` for the scan *file* whose report says the kit
-    loaded no weights."""
+    says the kit computed no weight signals."""
     emit(
         log,
         PROVENANCE_SCAN_UNUSABLE,
         logging.WARNING,
-        line=SCAN_NO_WEIGHTS_LINE,
+        line=SCAN_NO_SIGNALS_LINE,
         file=file,
     )
 
