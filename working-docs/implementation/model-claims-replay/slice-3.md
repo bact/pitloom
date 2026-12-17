@@ -365,6 +365,3 @@ outcome's source kind `artifact-name`.
   before 0.26.0.
 - **The skill description** of `sbom-generate` lost some trigger words
   to stay within 1,024 characters after the new formats were added.
-- **The CHANGELOG entries** carry the placeholder `[#000]` (three
-  bullets under `### Added` in `[Unreleased]`, and the link definition
-  `[#000]:` above `[#683]:`), to replace with the pull request number.

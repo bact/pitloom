@@ -25,11 +25,11 @@ and this project adheres to
 ### Added
 
 - TensorFlow Lite, Flax, Core ML, OpenVINO IR and `rust_model.ot` files are
-  listed as models by file and hashes, with source outcome `no-reader` ([#000])
+  listed as models by file and hashes, with source outcome `no-reader` ([#755])
 - A Core ML `.mlpackage` or `.mlmodelc`, a TensorFlow SavedModel or an Orbax
-  checkpoint step is one model that `contains` its files: `loom model DIR` ([#000])
+  checkpoint step is one model that `contains` its files: `loom model DIR` ([#755])
 - Files of such formats beside a read model, with a Hugging Face `config.json`,
-  are files of that model, with a `same-folder-grouping` claim ([#000])
+  are files of that model, with a `same-folder-grouping` claim ([#755])
 
 ### Changed
 
@@ -137,7 +137,6 @@ and this project adheres to
   attribution text and its provenance ([#739])
 - A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
 
-[#000]: https://github.com/bact/pitloom/pull/000
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
 [#702]: https://github.com/bact/pitloom/pull/702
@@ -160,6 +159,7 @@ and this project adheres to
 [#740]: https://github.com/bact/pitloom/pull/740
 [#744]: https://github.com/bact/pitloom/pull/744
 [#751]: https://github.com/bact/pitloom/pull/751
+[#755]: https://github.com/bact/pitloom/pull/755
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
