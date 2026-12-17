@@ -59,7 +59,7 @@ def test_the_prose_names_each_relay_prefix(page: Path, prefix: str) -> None:
     assert f"`{name}: `" in _prose(page)
 
 
-def test_the_prefixes_to_name_are_the_five_relays() -> None:
+def test_the_prefixes_to_name_are_the_six_relays() -> None:
     """The set the pages must name, so a trimmed list cannot pass them."""
     assert {p.removesuffix(": ") for p in RELAY_PREFIXES} == {
         "licenseid",
@@ -67,6 +67,7 @@ def test_the_prefixes_to_name_are_the_five_relays() -> None:
         "fickling",
         "poetry-core",
         "spdx3-validate",
+        "provenancekit",
     }
 
 

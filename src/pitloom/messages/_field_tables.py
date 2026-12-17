@@ -155,6 +155,7 @@ INPUT_KINDS: Final = (
     "ID registry file",
     "model file",
     "PATH",
+    "provenance kit command",
     "project directory",
     "project path",
     "pyproject.toml",

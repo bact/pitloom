@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -50,6 +50,21 @@ sbom-tool`, a `Method` and a `Technique`:
 A PyTorch model's type is `Method: parsed` with `Tool: fickling <version>`:
 the pickle's top-level class, read by fickling, which runs none of it (the
 library's name alone when its version cannot be read).
+
+A model the weights match, found by a run of the Model Provenance Kit
+(`--provenance-scan`; [Model Provenance Kit](model-provenance-kit.md)), is a
+claim under the field key `base_model_match`: `Asserter: sbom-tool`,
+`Method: matched`, `Basis: detected`, `Tool: cisco-ai-provenance-kit
+<version>`, the model's own file as `Source` (`Kind: artifact-content`), and
+one of two techniques:
+
+| `Technique` | Meaning |
+| --- | --- |
+| `weight-comparison` | The model, among a reference set, whose weights best match this one's, by the tool's similarity measure (a scan; not a comparison with one named model). |
+| `architecture-comparison` | The model, among a reference set, whose stated configuration best matches this one's, by the tool's similarity measure (a scan, as above). Written only beside a `weight-comparison` claim of the same model. |
+
+A comparison with the one base model the card names is no best match in a
+set: its claim has no technique, and carries `Agrees`, the card's claim.
 
 `Change: cut` says the value shown is the start of what the file holds:
 the archive listing past 20 names, an HDF5 `model_config` kept raw past 500
@@ -110,7 +125,7 @@ and has no entry.
 
 ## Words registered, not written yet
 
-Five words are part of the vocabulary and no reader writes them in this
+Three words are part of the vocabulary and no reader writes them in this
 version. Each name is provisional: it can change before a version writes
 it.
 
@@ -119,8 +134,6 @@ it.
 | `Kind` | `companion-file` | A file found beside a model on disk, in a folder with no address, and not part of the model (a `config.json` or `tokenizer.json` in a local model folder): `Source` the file, `Container` the folder that holds both (its path in the project, else its name), `Location` a pointer into the file. Read as stated it is `Asserter: originator`, `Basis: declared`. `detail = "minimal"` leaves such an entry out, as it does for the same file read from a Hugging Face Hub repository, and `detail = "full"` keeps it; an entry that says how its value was got (a count Pitloom made from the file: `Method: derived`) is kept at `minimal`. The same file has another kind elsewhere: `package-file` inside a wheel or sdist, `repository` in a checkout Pitloom fetched in this run from a Git or Hugging Face Hub address; a model card (`README.md`) is `card` wherever it is; a file inside a model that is a directory is part of the model (`artifact-content`). |
 | `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. On a [source outcome](metadata-provenance-source-outcomes.md) `partial`, or with `Basis: not-measured`. |
 | `Technique` | `relation-implied` | (`Method: synthesized`, `Basis: inferred`) A value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation. |
-| `Technique` | `weight-comparison` | (`Method: matched`, `Basis: detected`, with `Tool`) The model, among a reference set, whose weights best match this one's, by a tool's similarity measure (a scan; not a comparison with one named model). |
-| `Technique` | `architecture-comparison` | (`Method: matched`, `Basis: detected`, with `Tool`) The model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure (a scan, as above). |
 
 `format-unsupported` is written today on a source outcome `failed` (the
 reader could not read the file). It can also stand on `partial`, which no

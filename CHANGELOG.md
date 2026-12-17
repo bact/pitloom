@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,6 +24,12 @@ and this project adheres to
 
 ### Added
 
+- `--provenance-scan` (opt-in, no config key) runs Cisco's Model Provenance Kit
+  on a local model folder and records weight matches as claims ([#000])
+- `--provenance-scan` stops with an error when the kit is missing, refused or
+  cannot start; a kit version not tested warns and is noted on the claim ([#000])
+- `--enrich` reads a local model card's `base_model` (the first of several)
+  where the model file names none ([#000])
 - TensorFlow Lite, Flax, Core ML, OpenVINO IR and `rust_model.ot` files are
   listed as models by file and hashes, with source outcome `no-reader` ([#755])
 - A Core ML `.mlpackage` or `.mlmodelc`, a TensorFlow SavedModel or an Orbax
@@ -160,6 +166,7 @@ and this project adheres to
 [#744]: https://github.com/bact/pitloom/pull/744
 [#751]: https://github.com/bact/pitloom/pull/751
 [#755]: https://github.com/bact/pitloom/pull/755
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -35,6 +35,7 @@ TOPIC_TITLES: Final[Mapping[str, str]] = MappingProxyType(
         "models": "AI models",
         "model-fields": "Model fields",
         "model-formats": "Model formats not read",
+        "provenance-kit": "Model Provenance Kit",
         "targets": "Targets",
         "options": "Options",
         "config": "Configuration",
@@ -85,6 +86,16 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "model-formats": (
             "reader-missing",
             "serialization-ambiguous",
+        ),
+        "provenance-kit": (
+            "base-model-ambiguous",
+            "base-model-conflict",
+            "model-config-conflict",
+            "provenance-kit-missing",
+            "provenance-kit-unsupported",
+            "provenance-report-malformed",
+            "provenance-scan-no-effect",
+            "provenance-scan-unusable",
         ),
         "targets": (
             "config-unsafe",

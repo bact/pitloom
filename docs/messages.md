@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -18,9 +18,9 @@ message ends in a stable code, so a script, a CI step or an agent can tell
 which condition it is without matching free text. A line without a code is a
 summary, a `-v` `KEY=VALUE` detail, another tool's words after its name
 (`licenseid: `, `setuptools stderr: `, `fickling: `, `poetry-core: `,
-`spdx3-validate: `), an unexpected error's own text, argparse's own text where
-a Python version words it differently from the catalogue, or an untagged usage
-or traceback line. A message that could not be shown prints a fixed text and
+`spdx3-validate: `, `provenancekit: `), an unexpected error's own text,
+argparse's own text where a Python version words it differently from the
+catalogue, or an untagged usage or traceback line. A message that could not be shown prints a fixed text and
 keeps its error's code when it had one, so it reads as a line without a code
 only when the error had none. A **summary** is an `INFO:` line that reports
 what a run did under its own rule (a count, the key it wrote) and names no
@@ -81,9 +81,12 @@ The same holds for the other prefixes of another tool's words, each a
 reads a project's configuration, when it calls it an error), `fickling: ` (what
 fickling writes to stderr while a PyTorch file is read), `poetry-core: ` (what
 poetry-core logs about a project's `[tool.poetry]` configuration, such as a
-deprecated section, on a `WARNING:` line) and `spdx3-validate: ` (one finding
+deprecated section, on a `WARNING:` line), `spdx3-validate: ` (one finding
 of the SPDX 3 validator, on an `ERROR:` line of `validate-wheel`,
-`embed-wheel --validate` or `loom fragment validate`). Pitloom passes the words
+`embed-wheel --validate` or `loom fragment validate`) and `provenancekit: `
+(a line the Model Provenance Kit writes to stderr in a `--provenance-scan`
+run: a `WARNING:` after a run that gave no report, else only with
+`--debug`). Pitloom passes the words
 on and adds no code; the prefix may follow a frame, as in
 `ERROR: loom validate-wheel: spdx3-validate: ...`. A host application that has
 its own handler on the root logger sees the `setuptools stderr: ` and

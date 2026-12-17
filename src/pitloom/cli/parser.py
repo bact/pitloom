@@ -32,6 +32,7 @@ from pitloom.cli.options import (
     byte_budget,
     creation_datetime,
     positive_byte_ceiling,
+    scan_timeout_seconds,
 )
 from pitloom.cli.options_config import add_config_argument
 from pitloom.core.config import VALID_CONTENT_TYPE_DETECTORS
@@ -232,6 +233,49 @@ def _build_parent_parser() -> argparse.ArgumentParser:
             "and Ctrl-C cannot interrupt it. Without it, those models are "
             "listed without metadata. "
             "Deliberately has no [tool.pitloom] equivalent."
+        ),
+    )
+    parent.add_argument(
+        "--provenance-scan",
+        action="store_true",
+        default=None,
+        help=(
+            "SECURITY: run Cisco's Model Provenance Kit (provenancekit, "
+            "installed separately) on each local AI model folder holding "
+            "config.json: one 'scan', and one 'compare' with a declared base "
+            "model's Hugging Face id (none with --offline), and record the "
+            "models its weights match as claims. The kit loads the model's "
+            "weights and may contact the Hugging Face Hub. Only for models "
+            "you trust. Each run is bounded (--provenance-scan-timeout), in "
+            "a private temporary directory, with a minimal environment; "
+            "never --trust-remote-code. A kit that is not on PATH, is "
+            "refused or cannot be started stops the command (exit 1); a run "
+            "that fails is a WARNING:. Needs no --enrich. Deliberately has no "
+            "[tool.pitloom] equivalent."
+        ),
+    )
+    parent.add_argument(
+        "--provenance-kit-command",
+        type=non_empty_path,
+        default=None,
+        metavar="FILE",
+        help=(
+            "With --provenance-scan, the Model Provenance Kit executable to "
+            "run (an existing, executable file, run without a shell) instead "
+            "of provenancekit on PATH; one that is not is an error. No effect "
+            "without --provenance-scan."
+        ),
+    )
+    parent.add_argument(
+        "--provenance-scan-timeout",
+        type=scan_timeout_seconds,
+        default=None,
+        metavar="SECONDS",
+        help=(
+            "With --provenance-scan, stop one run of the kit after this many "
+            "seconds (1 to 604800; default 600) and record nothing of it, "
+            "with a WARNING: (the command goes on). No effect without "
+            "--provenance-scan."
         ),
     )
     add_credential_arguments(parent)

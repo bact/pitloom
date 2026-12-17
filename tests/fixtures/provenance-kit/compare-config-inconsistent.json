@@ -1,0 +1,52 @@
+{
+  "model_a": "tampered",
+  "model_b": "hf/hub/models--bkwalsh--distilgpt2-finetuned-wikitext2/snapshots/d6e353acc7a107c314f8fa2f67aa73113c8930c7",
+  "signals": {
+    "eas": 1.0,
+    "nlf": 1.0,
+    "lep": 1.0,
+    "end": 1.0,
+    "wvc": 1.0,
+    "tfv": 0.925,
+    "voa": 1.0
+  },
+  "scores": {
+    "mfi_score": 0.8351,
+    "mfi_tier": 3,
+    "mfi_match": "soft_match",
+    "identity_score": 1.0,
+    "tokenizer_score": 0.9812,
+    "pipeline_score": 1.0,
+    "provenance_decision": "High-Confidence Match",
+    "verification": "weights_only"
+  },
+  "interpretation": {
+    "label": "High-Confidence Match",
+    "colour": "#2ecc71"
+  },
+  "time_seconds": 0.568,
+  "timing": {
+    "total_seconds": 0.568,
+    "metadata_extract_seconds": 0.012,
+    "weight_feature_extract_seconds": 0.554,
+    "cache_hit": "False"
+  },
+  "config_inconsistent": [
+    {
+      "field": "vocab_size",
+      "declared": 32000,
+      "observed": [
+        50257
+      ],
+      "model": "tampered"
+    },
+    {
+      "field": "num_hidden_layers",
+      "declared": 12,
+      "observed": [
+        6
+      ],
+      "model": "tampered"
+    }
+  ]
+}

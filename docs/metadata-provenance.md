@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -217,8 +217,11 @@ Both say the same things, in this order of segments:
 | `Container` | What holds the source: the Hub repository's page for a card or a file of it. |
 | `Listed` | Only when it differs from `Source`: a file's name as its directory lists it ([paths](#paths-in-source)). |
 | `Asserter` | Who brought the value in: `sbom-tool` (Pitloom measured it), `originator` (the file's own claim), `other-party` (a service), `sbom-author` (the user, who typed it: a Hub model's id kept as its name, `Source: command line \| Kind: config \| Location: target`, or through the library the calling script, `Kind: caller`; a notebook cell's file name changes per kernel, so that label can differ between runs, as for `loom`). |
-| `Method`, `Technique` | What Pitloom did to get it (`derived`, `parsed`) and the named technique. |
+| `Method`, `Technique` | What Pitloom did to get it (`derived`, `parsed`, `matched`) and the named technique. |
+| `Tool` | The tool Pitloom got it with, and its version (`fickling <version>`, `cisco-ai-provenance-kit 1.2.0`). |
+| `Reference` | Only with `Method: matched`: what identifies the reference set the value was matched against, when the tool's version alone does not ([Model Provenance Kit](model-provenance-kit.md#the-reference-set)). |
 | `Basis` | How sure the fact is: see below. |
+| `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model). |
 | `Reason` | Only with `Basis: not-measured`: why. |
 | `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known). |
 | `Value` | A fact no SPDX property holds, such as the hashes a merge writes out. |

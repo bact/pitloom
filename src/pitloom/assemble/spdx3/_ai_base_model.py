@@ -126,12 +126,12 @@ def _spellings(key: str) -> frozenset[str]:
     return frozenset(names | {escape_display_controls(name) for name in names})
 
 
-def _name_keys(key: str) -> frozenset[str]:
-    """:func:`_spellings` of *key*, each as :func:`_name_key` compares it."""
+def name_keys(key: str) -> frozenset[str]:
+    """:func:`_spellings` of *key*, each as :func:`name_key` compares it."""
     return frozenset(hub_repo_key(name) for name in _spellings(key))
 
 
-def _name_key(package: spdx3.ai_AIPackage) -> str:
+def name_key(package: spdx3.ai_AIPackage) -> str:
     """What *package*'s name is compared by: a Hub repository id in any
     letter case is one model
     (:func:`~pitloom.core.hub_repo_id.hub_repo_key`: ``Org-A/Llama`` is
@@ -139,11 +139,11 @@ def _name_key(package: spdx3.ai_AIPackage) -> str:
     return hub_repo_key(str(package.name))
 
 
-def _find_or_create_base_pkg(
+def find_or_create_base_pkg(
     key: str, url: str | None, ctx: _LineageContext, ai_model: AiModelMetadata
 ) -> tuple[str, spdx3.ai_AIPackage | None]:
     """Find the base model package named *key* (:func:`_base_model_key`)
-    in any letter case of a Hub id (:func:`_name_keys`), so two cards'
+    in any letter case of a Hub id (:func:`name_keys`), so two cards'
     spellings of one Hub id share one stub: of several, one spelt as *key*
     (:func:`_spellings`), then the lowest spdxId (the document's object set
     has no order). Else create a stub of that name that points at *url* (no
@@ -152,11 +152,11 @@ def _find_or_create_base_pkg(
     segment). Every stub carries the external reference commented
     :data:`~pitloom.core.model_stub.BASE_MODEL_REF_COMMENT`, the mark the
     ID registry leaves it out by."""
-    exact, names = _spellings(key), _name_keys(key)
+    exact, names = _spellings(key), name_keys(key)
     found = [
         (str(obj.name) not in exact, require_spdx_id(obj))
         for obj in ctx.exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and _name_key(obj) in names
+        if isinstance(obj, spdx3.ai_AIPackage) and name_key(obj) in names
     ]
     if found:
         return min(found)[1], None
@@ -187,6 +187,18 @@ def _add_base_model_lineage(
     """Add native descendantOf Relationship linking ai_pkg to its base model;
     return the elements created, labelled for :func:`finish_ai_package`. A
     base that names the model itself is no link, with one ``WARNING:``."""
+    return base_model_lineage_from(
+        require_spdx_id(ai_pkg), name_key(ai_pkg), ai_model, ctx
+    )
+
+
+def base_model_lineage_from(
+    from_id: str, own_key: str, ai_model: AiModelMetadata, ctx: _LineageContext
+) -> list[tuple[str, spdx3.Element]]:
+    """:func:`_add_base_model_lineage` from the package *from_id* whose
+    name compares as *own_key* (:func:`~pitloom.core.hub_repo_id.hub_repo_key`
+    of it): for a caller that has no package object (an enrichment
+    fragment names one of another document)."""
     base_model_id = ai_model.base_model or ai_model.extra_data.get("hf.base_model")
     if not base_model_id:
         return []
@@ -195,11 +207,11 @@ def _add_base_model_lineage(
     key, url = _base_model_key(str(base_model_id))
     if not key:  # a blank value states no base model
         return []
-    if _name_key(ai_pkg) in _name_keys(key):  # never its own base, nor a twin stub
+    if own_key in name_keys(key):  # never its own base, nor a twin stub
         fmt, where = _model_where(ai_model)
         emit(log, MODEL_FIELD_INVALID_OWN_BASE, logging.WARNING, format=fmt, file=where)
         return []
-    base_spdx_id, base_pkg = _find_or_create_base_pkg(key, url, ctx, ai_model)
+    base_spdx_id, base_pkg = find_or_create_base_pkg(key, url, ctx, ai_model)
     if base_pkg is not None:
         created.append((BASE_MODEL, base_pkg))
 
@@ -208,7 +220,7 @@ def _add_base_model_lineage(
     )
 
     rel = build_relationship(
-        from_id=require_spdx_id(ai_pkg),
+        from_id=from_id,
         to_ids=[base_spdx_id],
         rel_type=spdx3.RelationshipType.descendantOf,
         doc_name=ctx.doc_name,

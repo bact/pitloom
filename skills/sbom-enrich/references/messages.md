@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,10 +19,10 @@ You explain the line and relay its advice; you do not run the fix yourself (no
 `git lfs pull`, no install, no rebuild): ask the user first, and with nobody to
 ask, report it only. A line without a code is a summary, a `-v` `KEY=VALUE`
 detail, another tool's words after its name (`licenseid: `,
-`setuptools stderr: `, `fickling: `, `poetry-core: `, `spdx3-validate: `), an
-unexpected error's own text, argparse's own text where a Python version words
-it differently from the catalogue, or an untagged usage or traceback line; read
-it as text. A message that could not be shown prints a fixed text and keeps its
+`setuptools stderr: `, `fickling: `, `poetry-core: `, `spdx3-validate: `,
+`provenancekit: `), an unexpected error's own text, argparse's own text where a
+Python version words it differently from the catalogue, or an untagged usage or
+traceback line; read it as text. A message that could not be shown prints a fixed text and keeps its
 error's code when it had one, so it reads as a line without a code only when
 the error had none. The pages are generated from Pitloom's catalogue, so they
 say what this version prints.
@@ -52,6 +52,7 @@ the table of prefixes.
 - [AI models](messages-models.md): 15 codes
 - [Model fields](messages-model-fields.md): 8 codes
 - [Model formats not read](messages-model-formats.md): 3 codes
+- [Model Provenance Kit](messages-provenance-kit.md): 10 codes
 - [Targets](messages-targets.md): 14 codes
 - [Options](messages-options.md): 6 codes
 - [Configuration](messages-config.md): 6 codes
@@ -83,6 +84,8 @@ the table of prefixes.
 | [`archive-member-unsafe`](messages-wheels.md#archive-member-unsafe) | WARNING | 0.25.0 |
 | [`author-ambiguous`](messages-authors.md#author-ambiguous) | WARNING, INFO | 0.25.0 |
 | [`author-invalid`](messages-authors.md#author-invalid) | WARNING | 0.25.0 |
+| [`base-model-ambiguous`](messages-provenance-kit.md#base-model-ambiguous) | WARNING | 0.26.0 |
+| [`base-model-conflict`](messages-provenance-kit.md#base-model-conflict) | WARNING | 0.26.0 |
 | [`build-code-unsafe`](messages-build.md#build-code-unsafe) | WARNING | 0.25.0 |
 | [`build-failed`](messages-build.md#build-failed) | WARNING | 0.25.0 |
 | [`build-processes-unsafe`](messages-build.md#build-processes-unsafe) | WARNING, INFO | 0.25.0 |
@@ -200,6 +203,7 @@ the table of prefixes.
 | [`metadata-no-effect`](messages-metadata.md#metadata-no-effect) | WARNING | 0.25.0 |
 | [`model-ambiguous`](messages-models.md#model-ambiguous) | ERROR, INFO | 0.23.4 |
 | [`model-ambiguous/over-cap`](messages-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
+| [`model-config-conflict`](messages-provenance-kit.md#model-config-conflict) | WARNING | 0.26.0 |
 | [`model-field-conflict`](messages-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
 | [`model-field-invalid`](messages-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
 | [`model-field-invalid/own-base`](messages-model-fields.md#model-field-invalidown-base) | WARNING | 0.25.2 |
@@ -226,6 +230,13 @@ the table of prefixes.
 | [`project-or-model-not-found`](messages-targets.md#project-or-model-not-found) | ERROR | 0.23.4 |
 | [`project-unreadable`](messages-authors.md#project-unreadable) | WARNING | 0.25.0 |
 | [`project-version-missing`](messages-metadata.md#project-version-missing) | INFO | 0.26.0 |
+| [`provenance-kit-missing`](messages-provenance-kit.md#provenance-kit-missing) | ERROR | 0.26.0 |
+| [`provenance-kit-unsupported`](messages-provenance-kit.md#provenance-kit-unsupported) | WARNING | 0.26.0 |
+| [`provenance-report-malformed`](messages-provenance-kit.md#provenance-report-malformed) | WARNING | 0.26.0 |
+| [`provenance-scan-no-effect`](messages-provenance-kit.md#provenance-scan-no-effect) | WARNING | 0.26.0 |
+| [`provenance-scan-unusable`](messages-provenance-kit.md#provenance-scan-unusable) | WARNING | 0.26.0 |
+| [`provenance-scan-unusable/kit-command`](messages-provenance-kit.md#provenance-scan-unusablekit-command) | ERROR | 0.26.0 |
+| [`provenance-scan-unusable/start`](messages-provenance-kit.md#provenance-scan-unusablestart) | ERROR | 0.26.0 |
 | [`pypi-response-invalid`](messages-pypi.md#pypi-response-invalid) | ERROR, WARNING | 0.24.0 |
 | [`pypi-url-invalid`](messages-pypi.md#pypi-url-invalid) | ERROR | 0.24.0 |
 | [`pypi-url-unusable`](messages-pypi.md#pypi-url-unusable) | ERROR | 0.24.0 |
@@ -319,4 +330,5 @@ A line may start with one prefix before its text:
 | `PyPI source: <text>` | WARNING | a PyPI URL download, its temporary directory |
 | `AI model scan: <text>` | WARNING | the AI model scan of a wheel, its temporary copy |
 | `Pitloom build hook: <text>` | WARNING, INFO | the Hatchling build hook, its own warnings and notes |
+| `Model Provenance Kit: <text>` | WARNING | --provenance-scan: a run of the Model Provenance Kit, its temporary directory |
 <!-- END GENERATED -->

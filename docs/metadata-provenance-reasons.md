@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,7 +24,7 @@ but does not write, marked so:
 | `over-model-extract-size` | `model_extract_size` | A model file in a wheel over `max-model-extract-bytes`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `over-reader-model-limit` | `reader_model_limit` | A model file over a built-in limit of its reader on the whole file, its metadata not read: a [source outcome](metadata-provenance-source-outcomes.md), the limit in its `Note`. |
 | `over-reader-field-limit` | `reader_field_limit` | A built-in limit of a model reader on one field or part of the file: a [source outcome](metadata-provenance-source-outcomes.md) `partial`, and the reason of a parameter count not summed. |
-| `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed: a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
+| `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed: a [source outcome](metadata-provenance-source-outcomes.md) `failed`. `tool-incompatible` also for a run of the [Model Provenance Kit](model-provenance-kit.md) that gave no report. |
 | `no-reader` | -- | A model file or model directory in a format Pitloom recognises and has no reader for ([the formats](ai-model-formats-unread.md)): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. No install and no option changes it. |
 | `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `over-hub-timeout`, `over-hub-fetch-limit` | `hub_timeout`, `hub_fetch_limit` | A Hugging Face Hub request or file past the route's fixed limits: a [source outcome](metadata-provenance-source-outcomes.md). |
@@ -42,6 +42,12 @@ and `[over-cap/size-number-limit]` (a wheel's model over
 `max-model-extract-bytes` is `[over-cap/model-extract-size]`; a model
 reader's built-in limit, `[over-cap/reader-model-limit]` or
 `[over-cap/reader-field-limit]`).
+
+One reason is of another kind, for a source that was read and gave no
+claim (a [source outcome](metadata-provenance-source-outcomes.md)
+`inconclusive`): `no-match`, a scan of the
+[Model Provenance Kit](model-provenance-kit.md) whose reference set holds
+no model the weights match.
 
 ## See also
 

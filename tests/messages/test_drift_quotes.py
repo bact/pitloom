@@ -28,7 +28,7 @@ from pitloom.messages import MESSAGES
 from tests._docs_scan import CLI_DOC_FILES, read
 from tests._message_drift import relative
 from tests._message_quotes import quote_matches
-from tests.messages._quote_markers import MARKERS as _MARKERS
+from tests.messages._quote_markers_kit import ALL_MARKERS as _MARKERS
 
 #: Families whose lines no doc or skill quotes yet (the docs name their codes
 #: and link the generated pages): each leaves this set when one does. A new

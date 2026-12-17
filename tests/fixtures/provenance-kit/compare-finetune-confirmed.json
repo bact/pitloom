@@ -1,0 +1,35 @@
+{
+  "model_a": "distilbert/distilgpt2",
+  "model_b": "bkwalsh/distilgpt2-finetuned-wikitext2",
+  "signals": {
+    "eas": 0.5259,
+    "nlf": 1.0,
+    "lep": 1.0,
+    "end": 1.0,
+    "wvc": 1.0,
+    "tfv": 0.3681,
+    "voa": 0.0
+  },
+  "scores": {
+    "mfi_score": 1.0,
+    "mfi_tier": 1,
+    "mfi_match": "exact",
+    "identity_score": 0.8293,
+    "tokenizer_score": 0.092,
+    "pipeline_score": 0.8293,
+    "provenance_decision": "Confirmed Match",
+    "verification": "weights_agree"
+  },
+  "interpretation": {
+    "label": "High-Confidence Match",
+    "colour": "#2ecc71"
+  },
+  "time_seconds": 10.188,
+  "timing": {
+    "total_seconds": 10.188,
+    "metadata_extract_seconds": 2.335,
+    "weight_feature_extract_seconds": 7.819,
+    "cache_hit": "False"
+  },
+  "config_inconsistent": []
+}

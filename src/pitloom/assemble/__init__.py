@@ -69,6 +69,7 @@ from pitloom.core.inert_options import (
 )
 from pitloom.core.project_markers import has_project_config
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.provenance_scan_options import ScanArgument
 from pitloom.core.wheel_dist_info import looks_like_wheel_path
 from pitloom.embed import (
     RECOMMENDED_EXTENSIONS,
@@ -292,6 +293,7 @@ def generate(
     check_url: Callable[[str], None] | None = None,
     max_download_bytes: int | None = None,
     credentials: CredentialPolicy | None = None,
+    provenance_scan: ScanArgument = None,
 ) -> str:
     """Smart unified entrypoint for generating SPDX 3 SBOMs across all target types.
 
@@ -341,6 +343,13 @@ def generate(
 
     *credentials* (:class:`~pitloom.core.credential_policy.CredentialPolicy`)
     adds to the URL credentials *pitloom_config* accepts, for every target.
+
+    *provenance_scan* (``True``, or a
+    :class:`~pitloom.core.provenance_scan_options.ProvenanceScanOptions`)
+    runs Cisco's Model Provenance Kit on the local AI model folders of a
+    project directory or a local model target, and has no effect for any
+    other target (one ``WARNING:``). The kit must be there: the call fails
+    before anything is read when it is not.
 
     Raises:
         pitloom.messages.CodedTypeError: An argument is of the wrong type
@@ -404,6 +413,7 @@ def generate(
         "project_dir": project_dir,
         "max_download_bytes": max_download_bytes,
         "credentials": credentials,
+        "provenance_scan": provenance_scan,
     }
     # Each delegate gets what it accepts; an option it does not accept is
     # settled here, once, with the target kind's reason.

@@ -29,11 +29,18 @@ import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Final
 
 import yaml
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim import (
+    DECLARED,
+    KIND_CARD,
+    ORIGINATOR,
+    Claim,
+    SourceRef,
+)
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP, dataset_key
@@ -44,6 +51,7 @@ from pitloom.core.hub_dataset_id import (
     hub_card_datasets,
 )
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
@@ -95,12 +103,12 @@ class CardKind:
     use: str
 
 
-#: A model card: ``license`` and ``datasets`` are read.
+#: A model card: ``license``, ``datasets`` and ``base_model`` are read.
 MODEL_CARD = CardKind(
     _MODEL_CARD_STEMS,
     "model card",
     MODEL_CARD_CAP,
-    field_loss_suffix("skipped", "license", "datasets"),
+    field_loss_suffix("skipped", "license", "datasets", "base_model"),
     use="for the model card",
 )
 #: A dataset card (Hugging Face convention: the dataset's ``README.md``),
@@ -295,9 +303,37 @@ def _add_card_datasets(
     return changed, filled
 
 
+#: The field of the base model a card declares, and the key of its claim.
+BASE_MODEL_FIELD: Final = "base_model"
+
+
+def _first_base_model(value: object) -> tuple[str | None, str]:
+    """The base model a card's ``base_model`` *value* states, and where: the
+    string itself (``#/base_model``), or the first entry of a list when it
+    is a string (``#/base_model/0``); ``None`` for any other value."""
+    if isinstance(value, str):
+        return value, "#/base_model"
+    if isinstance(value, list) and value and isinstance(value[0], str):
+        return value[0], "#/base_model/0"
+    return None, "#/base_model"
+
+
+def _base_model_claim(card_name: str, pointer: str) -> Claim:
+    """The claim that the card *card_name* beside the model states its base
+    model at *pointer* of its front matter: the originator's, ``declared``,
+    read."""
+    return Claim(
+        field=BASE_MODEL_FIELD,
+        source=SourceRef(label=card_name, kind=KIND_CARD, location=pointer),
+        asserter=ORIGINATOR,
+        basis=DECLARED,
+    )
+
+
 # pylint: disable-next=too-few-public-methods
 class ReadmeEnricher:
-    """Fills license/dataset gaps from a local model card's YAML frontmatter.
+    """Fills license/dataset gaps from a local model card's YAML frontmatter,
+    and the base model it declares (the first of several).
 
     Gap-filling only: never overwrites a value the model's own extractor
     already populated, same "primary wins" discipline as
@@ -314,12 +350,14 @@ class ReadmeEnricher:
         frontmatter = read_card_frontmatter(card_path, MODEL_CARD)
         if frontmatter is None:
             return EnrichmentResult(source_name=self.name)
-        # Only the two keys read below, and only their strings: YAML aliases
+        # Only the three keys read below, and only their strings: YAML aliases
         # make the whole frontmatter an expanded tree of exponential size (or
         # a cycle). A "\ud800" in YAML is a lone surrogate no output can hold.
         license_value = frontmatter.get("license")
         datasets_value = frontmatter.get("datasets")
+        base_value, base_pointer = _first_base_model(frontmatter.get("base_model"))
         read = {
+            "base_model": base_value,
             "license": license_value if isinstance(license_value, str) else None,
             "datasets": (
                 [e for e in datasets_value if isinstance(e, str)]
@@ -331,6 +369,7 @@ class ReadmeEnricher:
         if lone:
             warn_lone_surrogates(log, file=card_path)
         license_value, datasets_value = read["license"], read["datasets"]
+        base_value = read["base_model"]
 
         source = provenance_segment(
             provenance_source(card_path.name), "Method", "yaml_frontmatter"
@@ -355,6 +394,21 @@ class ReadmeEnricher:
             model.license = license_value.strip()
             model.provenance["license"] = source
 
+        if not model.base_model and isinstance(base_value, str) and base_value.strip():
+            claim = _base_model_claim(card_path.name, base_pointer)
+            model.base_model = base_value.strip()
+            entry = claims_entry(claim)
+            model.provenance[BASE_MODEL_FIELD] = entry
+            changed.append(
+                EnrichedField(
+                    field=BASE_MODEL_FIELD,
+                    before=None,
+                    after=model.base_model,
+                    # The card is the model's own statement of its base.
+                    role="declared",
+                    source=entry,
+                )
+            )
         filled: list[str] = []
         if isinstance(datasets_value, list):
             added, filled = _add_card_datasets(model, datasets_value, source, card_path)
