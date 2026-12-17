@@ -1,0 +1,84 @@
+---
+Created: 2026-12-16
+Last-Modified: 2026-12-16
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# SBOM format gaps: AI model files and directories
+
+See also: [sbom-format-gaps.md](sbom-format-gaps.md) (the ledger, its
+rules for an entry, and FG-1 to FG-20) and
+[sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (FG-21 to
+FG-31).
+
+The ledger's entries from FG-32 on, about the files and directories of an
+AI model, kept here because the ledger's other pages are near their size
+limit. The rules of an entry are the ledger's.
+
+### FG-32 No relationship marks a file as another serialisation of a model
+
+- Format and version: SPDX 3.0.1, Core, Software and AI profiles
+- Element or property: `Relationship` `contains` from an `ai_AIPackage` to
+  a `software_File`; the file's `comment`. Nearest unused:
+  `software_contentType` (no registered media type for Flax, TensorFlow
+  Lite, Core ML, OpenVINO IR or `rust_model.ot`)
+- Fact to record: that a file beside the model file (`flax_model.msgpack`,
+  `64.tflite`, `rust_model.ot`, an OpenVINO IR `.xml` and its `.bin`) is
+  the same model in another serialisation, not read; its format; for an
+  OpenVINO `.bin`, which `.xml` it is the weights of. Also its byte size
+  (FG-9). A SavedModel's or Orbax step's own files in the read model
+  file's own directory are recorded the same way, each named by its path
+  from that directory
+- Pitloom today: one `contains` from the model package to those files with
+  the comment `Other serialisations of the model, not read`; each file's
+  own `comment` names its format and that it was not read; an OpenVINO
+  `.bin` says which `.xml` it is the weights of. The precise record keeps
+  the format, the pair and the directory per file
+  (`pitloom.core.model_member.Serialisation`) and its size. That the files
+  are one model is a judgement, and has a claim in the model's provenance
+  (`other_serialization`, technique `same-folder-grouping`)
+- Why imprecise: `contains` says only that the package holds the file; no
+  relationship type or property says "another encoding of the same model"
+  or names a file's model format
+- Proposal: a serialisation (or alternate-encoding) relationship, or a
+  role on an associated file, with a model-format property, to SPDX 3.1
+  [maintainer to add link and wording]
+- Evidence: `tests/extract/model_grouping/test_model_grouping_surfaces.py`,
+  `tests/extract/model_grouping/test_model_grouping_rulings.py`
+- Status: noted
+- Date: 2026-12-16
+
+### FG-33 No element says a directory is the model
+
+- Format and version: SPDX 3.0.1, Core, Software and AI profiles
+  (`software_FileKindType` has `directory` for a `software_File`, but
+  nothing ties an `ai_AIPackage` to one as its content; the 3.1
+  development model not checked)
+- Element or property: the `ai_AIPackage` of a Core ML `.mlpackage` or
+  `.mlmodelc`, a TensorFlow SavedModel or an Orbax checkpoint step;
+  `Relationship` `contains` to each `software_File` in it;
+  `verifiedUsing`. Nearest unused: a `software_File` of kind `directory`
+  (it would carry no digest either) and a package verification code (a
+  digest Pitloom would compute over the file set, not one any tool states)
+- Fact to record: that the directory is the model, each file in it with
+  its digests and size, and for a directory that is another serialisation
+  of a model beside it, which directory each such file belongs to
+- Pitloom today: the package is named after the directory and has no
+  `verifiedUsing` (no single file); one `contains` (comment `Files of the
+  model directory`) to each file, named by its path from the directory's
+  parent (`tiny.mlpackage/Manifest.json`); a file not measured (a dangling
+  link) has no digest and its `comment` says why. Under another model,
+  each file's `comment` names the directory (`File of tiny.mlpackage,
+  another serialisation ...`). The precise record keeps the format, the
+  directory and each file's reason (`pitloom.core.model_member`)
+- Why imprecise: `contains` says the package holds the files, not that
+  they are the model's one directory; the package has no digest a consumer
+  can check the directory against
+- Proposal: a directory content identifier for a package (a digest of its
+  file set, defined over sorted relative paths and file digests) to SPDX
+  3.1 [maintainer to add link and wording]
+- Evidence: `tests/extract/model_directory/test_model_directory_surfaces.py`
+- Status: noted
+- Date: 2026-12-16

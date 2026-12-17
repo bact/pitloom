@@ -39,8 +39,8 @@ from pitloom.extract.remote.git_url import (
 )
 from pitloom.messages import CodedFileNotFoundError, CodedValueError, code_of
 from pitloom.messages.files import OVER_CAP
+from pitloom.messages.models import MODEL_AMBIGUOUS
 from pitloom.messages.targets import (
-    MODEL_AMBIGUOUS,
     PROJECT_FOLDER_HINT_LINE,
     PROJECT_HINT_LINE,
     PROJECT_NOT_FOUND,

@@ -30,7 +30,8 @@ from pitloom.extract._scanner_messages import (
     scrub,
 )
 from pitloom.extract.ai_model import LFS_POINTER_REASON, NotAModel
-from pitloom.extract.scanner import ModelCandidate, scan_step
+from pitloom.extract.scan_candidates import ModelCandidate
+from pitloom.extract.scanner import scan_step
 from pitloom.logging_config import CODE_ATTR
 
 pytestmark = pytest.mark.platform

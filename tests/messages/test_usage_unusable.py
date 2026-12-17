@@ -103,7 +103,7 @@ def test_the_hint_names_the_surface_s_way_to_turn_the_scan_on(
     """``/overrides``: on the route whose settings are ``ConfigOverrides``
     fields (``embed_wheel_sbom()``); the command line keeps its flag."""
     monkeypatch.setattr(
-        "pitloom.extract.scanner.discover_ai_models", lambda _: [object(), object()]
+        "pitloom.extract.scanner.discover_ai_models", lambda *_: [object(), object()]
     )
     surface, _, route = surface.partition("/")
     on_route = overrides_route() if route else contextlib.nullcontext()

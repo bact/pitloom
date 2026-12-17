@@ -20,6 +20,7 @@ from pathlib import Path
 from pitloom._sbom_io import refuse_empty_output, write_sbom_output
 from pitloom.assemble._model_local import (
     model_file_sha256,
+    model_folder,
     model_registry_id,
     read_local_model,
 )
@@ -207,11 +208,14 @@ def enrich_model(
             project_dir, base_metadata, resolved_registry
         )
 
-    model = read_local_model(model_path, source_str)  # named as typed
+    # Named as typed. Not grouped: the fragment lists no file of the model,
+    # so it says none.
+    model = read_local_model(model_path, source_str, group=False)
     # Calling enrich_model() is itself the opt-in, so the config's enrich
     # setting is no gate here; only an explicit enrich=False turns it off.
     enrich_config = dataclasses.replace(cfg.enrich, local=enrich is not False)
-    results = run_enrichers(model, enrich_config, model_path.parent)
+    folder = model_folder(model_path)
+    results = [] if folder is None else run_enrichers(model, enrich_config, folder)
 
     # Hashed only to gate the lookup: the fragment has no ai_AIPackage. The
     # argument is from the current directory, the key from the registry's

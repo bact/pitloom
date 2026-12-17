@@ -34,6 +34,7 @@ TOPIC_TITLES: Final[Mapping[str, str]] = MappingProxyType(
     {
         "models": "AI models",
         "model-fields": "Model fields",
+        "model-formats": "Model formats not read",
         "targets": "Targets",
         "options": "Options",
         "config": "Configuration",
@@ -66,6 +67,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "lfs-pointer-malformed",
             "library-missing",
             "library-unusable",
+            "model-ambiguous",
             "model-unreadable",
             "model-wrong-format",
             "reader-unsafe",
@@ -80,11 +82,14 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "model-field-unreadable",
             "parameter-count-invalid",
         ),
+        "model-formats": (
+            "no-reader",
+            "serialization-ambiguous",
+        ),
         "targets": (
             "config-unsafe",
             "hf-url-invalid",
             "input-not-found",
-            "model-ambiguous",
             "project-not-found",
             "project-or-model-not-found",
             "target-ambiguous",

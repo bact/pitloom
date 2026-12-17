@@ -37,6 +37,7 @@ from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_member import MemberFile
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
 from pitloom.core.model_name_entry import cut_name_entry, file_name_entry
 from pitloom.core.model_usage import ModelUsage
@@ -381,6 +382,12 @@ class AiModelMetadata:
     # Written in the provenance statement's list ``source_outcome``. Built
     # only by pitloom.extract._format_only.source_outcome().
     source_outcome: list[SourceOutcome] = field(default_factory=list)
+
+    # The files that are part of the model and are not its model file (the
+    # weights of an OpenVINO IR pair, a model directory's files, another
+    # serialisation listed under this one), name-sorted, each with its
+    # measured digests. Maps to SPDX 3: a software_File the package contains.
+    member_files: list[MemberFile] = field(default_factory=list)
 
     # The Python scripts that use this model, each with what it does with the
     # file (read, write, both, or unknown), one entry per script, sorted by

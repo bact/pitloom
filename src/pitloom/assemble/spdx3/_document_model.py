@@ -16,6 +16,7 @@ import logging
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_member_files import add_member_files
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3._display_text_elements import escape_built_display_text
@@ -420,6 +421,14 @@ def build_model(
         prov_cfg,
         encoder,
         escapes=escapes,
+    )
+    add_member_files(
+        model,
+        require_spdx_id(ai_pkg),
+        {},  # the model is the subject: its files are minted
+        (spdx_ci, doc_name, doc_uuid),
+        exporter,
+        mint=True,
     )
     finish_ai_package(ai_pkg, model, related, escapes=escapes)
 

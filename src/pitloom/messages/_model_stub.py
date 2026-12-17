@@ -8,7 +8,9 @@
 replaced: ``library-missing``, ``library-unusable``, ``reader-unsafe`` (and
 its Git URL variant), ``model-unreadable``, ``model-wrong-format``,
 ``parameter-count-invalid`` and ``hyperparameter-conflict``. An input over
-a cap is ``over-cap``; a Git LFS pointer is ``lfs-pointer``.
+a cap is ``over-cap``; a Git LFS pointer is ``lfs-pointer``; a recognised
+format with no reader is ``no-reader``
+(:mod:`pitloom.messages._no_reader`).
 
 See also: :mod:`pitloom.extract.scanner` (the one read rule every surface
 applies), :mod:`pitloom.messages._model_limits` (the bound-check reasons) and
@@ -298,6 +300,20 @@ EMPTY_LINE: Final = Line(level="ERROR", template="%(path)s: file is empty")
 NOT_A_MODEL_LINE: Final = Line(
     level="ERROR", template="%(path)s: not an AI model file of a supported format"
 )
+#: A directory named on its own that is no model directory of a supported
+#: format (a Core ML ``.mlpackage`` whose marker is gone).
+NOT_A_MODEL_DIRECTORY_LINE: Final = Line(
+    level="ERROR",
+    template="%(path)s: not an AI model directory of a supported format",
+    since="0.26.0",
+)
+#: A directory named for a model SBOM that is none and holds none directly.
+NO_MODEL_IN_DIRECTORY_LINE: Final = Line(
+    level="ERROR",
+    template="%(path)s: neither an AI model directory of a supported format nor "
+    "holding an AI model file of one",
+    since="0.26.0",
+)
 MODEL_WRONG_FORMAT: Final = Message(
     code="model-wrong-format",
     condition="wrong-format",
@@ -310,10 +326,13 @@ MODEL_WRONG_FORMAT: Final = Message(
         HEADER_IS_NOT_LINE,
         EMPTY_LINE,
         NOT_A_MODEL_LINE,
+        NOT_A_MODEL_DIRECTORY_LINE,
+        NO_MODEL_IN_DIRECTORY_LINE,
     ),
     summary="A file named as an AI model is not one: its header is not the "
     "format its suffix names, it is empty, or (a file named on its own) it is "
-    "no model of a supported format.",
+    "no model of a supported format; or a directory named as an AI model is "
+    "no model directory and holds no model file directly in it.",
     did="In a scan, listed it as a file with its hashes, not as an AI model. "
     "loom model, loom enrich and loom generate refuse a file named on its own.",
     effect="thinner",
