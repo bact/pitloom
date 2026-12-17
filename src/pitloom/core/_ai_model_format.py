@@ -68,6 +68,21 @@ class AiModelFormat(str, Enum):
     PYTORCH = ("pytorch", (".pt", ".pth"))
     PYTORCH_PT2 = ("pytorch_pt2", (".pt2",))
     SAFETENSORS = ("safetensors", (".safetensors",))
+    # Recognised, with no reader (pitloom.extract.ai_model.unread_formats):
+    # no extension, so a file of such a name that fails its second check is
+    # no model, and a suffix filter never names it.
+    COREML = "coreml"
+    FLAX = "flax"
+    OPENVINO = "openvino"
+    RUST_OT = "rust_ot"
+    TFLITE = "tflite"
+    # Directories recognised, with no reader
+    # (pitloom.extract.ai_model.directory_formats): the directory is the
+    # model; no file suffix names one.
+    COREML_COMPILED = "coreml_compiled"
+    COREML_PACKAGE = "coreml_package"
+    ORBAX = "orbax"
+    TF_SAVEDMODEL = "tf_savedmodel"
 
 
 # Suffixes several formats share; a file with one is a model only when its

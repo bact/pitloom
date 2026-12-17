@@ -74,6 +74,12 @@ a `.model` file needs the magic and `FOMC`. A text file
 `notes.txt` that begins `GGUF` is not a model; one named `x.gguf` is still
 read as GGUF, and the reader says what is wrong with it.
 
+A file no row above claims can still be a model of a format Pitloom
+recognises and has no reader for (TensorFlow Lite, Flax, Core ML, OpenVINO
+IR, `rust_model.ot`), and so can a directory (a Core ML `.mlpackage` or
+`.mlmodelc`, a TensorFlow SavedModel, an Orbax checkpoint step): see
+[AI model formats, recognised with no reader](ai-model-formats-unread.md).
+
 ## What each format holds
 
 Moved to [AI model formats, fields read](ai-model-formats-fields.md#what-each-format-holds).
@@ -233,8 +239,12 @@ Moved to [AI model formats, Hugging Face Hub](ai-model-formats-hugging-face.md#h
 
 ## Not yet supported
 
-JAX (Orbax), TensorFlow SavedModel, TensorFlow Lite, and scikit-learn
-(pickle/joblib) are on the roadmap but not implemented yet.
+A reader for JAX (Orbax), TensorFlow SavedModel, TensorFlow Lite, Core ML
+and scikit-learn (pickle/joblib) is on the roadmap but not implemented yet.
+TensorFlow Lite, Flax, Core ML, OpenVINO IR and `rust_model.ot` files, and
+Core ML, SavedModel and Orbax directories, are recognised and listed as a
+model with their files and hashes only: see
+[AI model formats, recognised with no reader](ai-model-formats-unread.md).
 
 ## Adding a format
 
@@ -278,6 +288,9 @@ output format, so that either grows by one line or one column.
   each format holds and where each field goes.
 - [AI model formats, Hugging Face Hub](ai-model-formats-hugging-face.md)
   -- models read from the Hugging Face Hub.
+- [AI model formats, recognised with no reader](ai-model-formats-unread.md)
+  -- formats listed by their files and hashes only, files grouped as one
+  model, and model directories.
 - [Metadata provenance](metadata-provenance.md) -- the provenance and
   artifact-metadata annotations.
 - [Command line](cli.md) -- the `loom model` command in context with

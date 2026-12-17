@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Drift-guard: the ``Reason`` table of ``docs/metadata-provenance.md``
+"""Drift-guard: the ``Reason`` table of ``docs/metadata-provenance-reasons.md``
 against the reason registry, and its ``Setting`` column against the run
 record's settings.
 
@@ -25,7 +25,7 @@ import pitloom.core.claim as cm
 from pitloom.core.run_settings import RUN_SETTING_NAMES
 from tests._docs_scan import REPO_ROOT
 
-_PAGE = REPO_ROOT / "docs" / "metadata-provenance.md"
+_PAGE = REPO_ROOT / "docs" / "metadata-provenance-reasons.md"
 _HEADER = "| `Reason` | Setting | Meaning |"
 _WORD = re.compile(r"`([a-z_-]+)`")
 _MARK = "Registered; not written by this version."
@@ -43,6 +43,7 @@ WRITTEN: frozenset[str] = frozenset(
         "tool-incompatible",  # a library that answers otherwise
         "tool-missing",  # a format's library not installed
         "reader-not-run",  # model_reader safe-only
+        "no-reader",  # a recognised model format with no reader
         "over-hub-timeout",  # a Hub request past its time limit
         "over-hub-fetch-limit",  # a Hub file or lookup over a cap
         "access-denied",  # Hub or authors-file HTTP 401 or 403
@@ -64,9 +65,8 @@ UNWRITTEN_LISTED: frozenset[str] = frozenset(
 UNWRITTEN_UNLISTED: frozenset[str] = frozenset(
     {
         "outside-project",  # no writer; no row
-        # provisional, no writer; their rows are on the model page
+        # provisional, no writer; its row is on the model page
         "weights-undecoded",
-        "no-reader",
     }
 )
 #: The claim-package constant of each unwritten reason: a message code
@@ -75,7 +75,6 @@ _CONSTANTS = {
     "lfs-pointer": "REASON_LFS_POINTER",
     "outside-project": "REASON_OUTSIDE_PROJECT",
     "weights-undecoded": "REASON_WEIGHTS_UNDECODED",
-    "no-reader": "REASON_NO_READER",
 }
 
 

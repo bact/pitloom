@@ -26,9 +26,10 @@ is one of the code's lines on its page (the table links it), a value in place of
 each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
-- [AI models](message-codes-models.md): 13 codes
+- [AI models](message-codes-models.md): 15 codes
 - [Model fields](message-codes-model-fields.md): 8 codes
-- [Targets](message-codes-targets.md): 16 codes
+- [Model formats not read](message-codes-model-formats.md): 3 codes
+- [Targets](message-codes-targets.md): 14 codes
 - [Options](message-codes-options.md): 6 codes
 - [Configuration](message-codes-config.md): 6 codes
 - [Project metadata](message-codes-metadata.md): 11 codes
@@ -174,8 +175,8 @@ the table of prefixes.
 | [`metadata-invalid/kept`](message-codes-metadata.md#metadata-invalidkept) | WARNING | 0.26.0 |
 | [`metadata-malformed`](message-codes-metadata.md#metadata-malformed) | ERROR, WARNING | 0.25.0 |
 | [`metadata-no-effect`](message-codes-metadata.md#metadata-no-effect) | WARNING | 0.25.0 |
-| [`model-ambiguous`](message-codes-targets.md#model-ambiguous) | ERROR, INFO | 0.23.4 |
-| [`model-ambiguous/over-cap`](message-codes-targets.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
+| [`model-ambiguous`](message-codes-models.md#model-ambiguous) | ERROR, INFO | 0.23.4 |
+| [`model-ambiguous/over-cap`](message-codes-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
 | [`model-field-conflict`](message-codes-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
 | [`model-field-invalid`](message-codes-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
 | [`model-field-invalid/own-base`](message-codes-model-fields.md#model-field-invalidown-base) | WARNING | 0.25.2 |
@@ -183,6 +184,7 @@ the table of prefixes.
 | [`model-file-missing`](message-codes-datasets.md#model-file-missing) | WARNING | 0.25.0 |
 | [`model-unreadable`](message-codes-models.md#model-unreadable) | WARNING | 0.22.0 |
 | [`model-wrong-format`](message-codes-models.md#model-wrong-format) | ERROR, WARNING | 0.22.0 |
+| [`no-reader`](message-codes-model-formats.md#no-reader) | INFO | 0.26.0 |
 | [`offline-unusable`](message-codes-network.md#offline-unusable) | ERROR, WARNING | 0.24.0 |
 | [`option-conflict`](message-codes-options.md#option-conflict) | ERROR | 0.25.0 |
 | [`option-invalid`](message-codes-options.md#option-invalid) | ERROR | 0.25.0 |
@@ -244,6 +246,8 @@ the table of prefixes.
 | [`sbom-name-conflict`](message-codes-wheel-sboms.md#sbom-name-conflict) | ERROR | 0.25.0 |
 | [`sbom-name-invalid`](message-codes-options.md#sbom-name-invalid) | WARNING | 0.25.0 |
 | [`sbom-wrong-format`](message-codes-fragments.md#sbom-wrong-format) | ERROR | 0.25.0 |
+| [`serialization-ambiguous`](message-codes-model-formats.md#serialization-ambiguous) | INFO | 0.26.0 |
+| [`serialization-ambiguous/marker`](message-codes-model-formats.md#serialization-ambiguousmarker) | INFO | 0.26.0 |
 | [`source-date-epoch-invalid`](message-codes-config.md#source-date-epoch-invalid) | ERROR | 0.25.0 |
 | [`target-ambiguous`](message-codes-targets.md#target-ambiguous) | INFO | 0.23.4 |
 | [`target-ambiguous/git-page`](message-codes-targets.md#target-ambiguousgit-page) | INFO | 0.25.0 |

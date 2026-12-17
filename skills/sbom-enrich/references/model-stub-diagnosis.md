@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -31,9 +31,17 @@ file name> | Outcome: refused | Reason: reader-not-run` (a Git URL's file:
 its path in the repository, `Container` the repository's URL) for a gated
 format (`[reader-unsafe]`,
 `[reader-unsafe/remote]`), `Reason: over-model-extract-size` for a wheel's
-file over `max-model-extract-bytes` (`[over-cap/model-extract-size]`). Use it
-when the base run's stderr is not at hand; any other stub has none, so its
-absence proves nothing.
+file over `max-model-extract-bytes` (`[over-cap/model-extract-size]`). A
+model file or model directory of a format Pitloom recognises and has no
+reader for (TensorFlow Lite, Flax, Core ML, OpenVINO IR, `rust_model.ot`, a
+SavedModel, an Orbax checkpoint step; `[no-reader]`) says `Outcome:
+failed | Reason: no-reader`: no install and no flag reads it, so say it was
+listed, not read, and never present a fact as read from it. `loom enrich`
+on such a model says `no fact taken from its content` in that line (a
+directory: `the files in it not read`): its fragment holds no file of the
+model, so it lists and hashes none. Use the
+outcome when the base run's stderr is not at hand; a stub with none proves
+nothing by its absence.
 
 The base run's stderr says why, in a line that ends in its code: its section
 (`messages.md` names the page) says what Pitloom did and what to tell the
@@ -53,7 +61,7 @@ user, and this table what the code leaves of the model:
 | [`model-field-invalid/own-base`](messages-model-fields.md#model-field-invalidown-base) | read, with no base model | A model names itself as its base model: the base model's name (a repository id, or the id a Hugging Face URL names) is the model's own name. The match is by name alone. |
 | [`model-field-unreadable`](messages-model-fields.md#model-field-unreadable) | read, without the fields the line names | A model reader read the file but not one of its parts (a fastText call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or config): the fields the line names are not recorded, or are recorded weaker. |
 | [`model-unreadable`](messages-models.md#model-unreadable) | a stub | A file whose header is a model format's could not be read: its reader failed (a truncated or corrupt file, a format version the reader does not know), or the file declares more than it can hold. |
-| [`model-wrong-format`](messages-models.md#model-wrong-format) | no `ai_AIPackage` | A file named as an AI model is not one: its header is not the format its suffix names, it is empty, or (a file named on its own) it is no model of a supported format. |
+| [`model-wrong-format`](messages-models.md#model-wrong-format) | no `ai_AIPackage` | A file named as an AI model is not one: its header is not the format its suffix names, it is empty, or (a file named on its own) it is no model of a supported format; or a directory named as an AI model is no model directory and holds no model file directly in it. |
 | [`over-cap`](messages-files.md#over-cap) | a stub, or read with the cut the line names | An input is larger than a cap Pitloom puts on what it reads or records, so that a crafted or unusually large input cannot exhaust time, memory or disk. |
 | [`parameter-count-invalid`](messages-model-fields.md#parameter-count-invalid) | read, with no parameter count | A model's parameter count cannot be had: a tensor dimension in the file, or the count its metadata or the Hugging Face Hub states, is not a non-negative integer. |
 | [`reader-unsafe`](messages-models.md#reader-unsafe) | a stub (a wheel's gated formats) | A wheel holds AI models in formats whose reader Pitloom does not run on a wheel's files (fastText, GGUF, HDF5, ONNX, PyTorch .pt and .pth): a hostile file could crash or hang it, or exhaust its memory. |

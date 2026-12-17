@@ -34,9 +34,8 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.model_usage import ModelUsage, UsageAccess
 from pitloom.extract.ai_model import SNIFF_BYTES
+from pitloom.extract.scan_candidates import ModelCandidate, UsageSource
 from pitloom.extract.scanner import (
-    ModelCandidate,
-    UsageSource,
     attach_usage_references,
     discover_ai_models,
     scan_ai_models,

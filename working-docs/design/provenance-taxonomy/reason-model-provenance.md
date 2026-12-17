@@ -18,8 +18,10 @@ Added for the replay of the model provenance work
 ([model-claims-replay](../../implementation/model-claims-replay/README.md));
 the owner ruled both on 2026-12-16 (name, class, outcome) and widened
 `format-unsupported` to `partial` the same day. The two words are
-registered in `core/claim/_vocab_outcome.py`, still listed in
-`PROVISIONAL`, and no writer uses them yet.
+registered in `core/claim/_vocab_outcome.py` and still listed in
+`PROVISIONAL`. `no-reader` has a writer since slice 3 of the replay
+(`extract/_format_only.py`, the pair `NO_READER`: always on `failed`);
+`weights-undecoded` has none yet.
 
 | Reason | Class | Meaning |
 | --- | --- | --- |

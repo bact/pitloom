@@ -22,6 +22,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- TensorFlow Lite, Flax, Core ML, OpenVINO IR and `rust_model.ot` files are
+  listed as models by file and hashes, with source outcome `no-reader` ([#755])
+- A Core ML `.mlpackage` or `.mlmodelc`, a TensorFlow SavedModel or an Orbax
+  checkpoint step is one model that `contains` its files: `loom model DIR` ([#755])
+- Files of such formats beside a read model, with a Hugging Face `config.json`,
+  are files of that model, with a `same-folder-grouping` claim ([#755])
+
 ### Changed
 
 - Provenance statement schemas move to
@@ -152,6 +161,7 @@ and this project adheres to
 [#740]: https://github.com/bact/pitloom/pull/740
 [#744]: https://github.com/bact/pitloom/pull/744
 [#751]: https://github.com/bact/pitloom/pull/751
+[#755]: https://github.com/bact/pitloom/pull/755
 [#756]: https://github.com/bact/pitloom/pull/756
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

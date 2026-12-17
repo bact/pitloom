@@ -16,6 +16,7 @@ from __future__ import annotations
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_base_model import _add_base_model_lineage
+from pitloom.assemble.spdx3._ai_member_files import add_member_files
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
 from pitloom.assemble.spdx3._ai_package import (
     _SAFETY_RISK_VALUES,
@@ -278,6 +279,14 @@ def _add_single_ai_model(
         doc_name,
         doc_uuid,
         exporter,
+    )
+    add_member_files(
+        ai_model,
+        ai_pkg_id,
+        file_spdx_ids,
+        (creation_info, doc_name, doc_uuid),
+        exporter,
+        mint=False,  # a distribution's files only: never claim one it lacks
     )
     return ai_pkg_id
 

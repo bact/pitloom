@@ -20,6 +20,7 @@ from pitloom._sbom_io import refuse_empty_output, write_sbom_output
 from pitloom.assemble._model_enrich import enrich_model, project_document_id
 from pitloom.assemble._model_local import (
     model_file_digests,
+    model_folder,
     model_registry_id,
     read_local_model,
 )
@@ -210,7 +211,10 @@ def generate_model_sbom(
             model_path,
             lambda: None if digest is None else digest.sha256,
         )
-        enrichment_results = run_enrichers(model, cfg.enrich, model_path.parent)
+        folder = model_folder(model_path)
+        enrichment_results = (
+            [] if folder is None else run_enrichers(model, cfg.enrich, folder)
+        )
 
     exporter = build_model(
         model,

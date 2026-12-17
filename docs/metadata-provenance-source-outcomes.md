@@ -38,7 +38,7 @@ A file over the cap whose reader is not run anyway records only
 `reader-not-run`: the file is never copied out, and no
 `[over-cap/model-extract-size]` line is printed.
 
-Three more come from the model's reader
+Four more come from the model's reader, or from there being none
 ([its limits](ai-model-scan-limits-caps.md)):
 
 - a model file over a built-in limit on the whole file (a Safetensors
@@ -62,7 +62,20 @@ Three more come from the model's reader
   expected, named in the `Note`). `loom model FILE` on a file it cannot
   open stops before any reader runs (`ERROR:`, exit 1, no SBOM), so
   `file-unreadable` comes from a model found in a scan (a project, a
-  wheel, a checkout) or from an I/O error during the read.
+  wheel, a checkout) or from an I/O error during the read;
+- a model file or a model directory in a format Pitloom recognises and
+  has no reader for ([the formats](ai-model-formats-unread.md)), listed by
+  its files and hashes only, on stderr `INFO: ... no reader for this
+  format ... [no-reader]`: `Outcome: failed`, reason `no-reader`.
+  Pitloom went to the source and took no fact from it, and no install and
+  no option changes that: it differs from `tool-missing` (a library is
+  absent and can be installed), from `reader-not-run` (a reader exists and
+  a setting held it back) and from `format-unsupported` (a reader ran and
+  could not read the file). For a directory format the directory is the
+  `Source`, as its own content (`artifact-content`). A file of such a
+  format listed under a model Pitloom read
+  ([beside a model Pitloom reads](ai-model-formats-unread.md#beside-a-model-pitloom-reads))
+  is no source of that model and has no outcome.
 
 Real output for a Safetensors file with a header one byte over the limit,
 one with 1001 `__metadata__` keys, and one cut two bytes short:
@@ -71,6 +84,14 @@ one with 1001 `__metadata__` keys, and one cut two bytes short:
 Source outcome/1: Source: m-header.safetensors | Kind: artifact-content | Outcome: refused | Reason: over-reader-model-limit | Note: Safetensors header, byte limit 16777216
 Source outcome/1: Source: f-entries.safetensors | Kind: artifact-content | Outcome: partial | Reason: over-reader-field-limit | Note: per field, entry limit 1000
 Source outcome/1: Source: e-truncated.safetensors | Kind: artifact-content | Outcome: failed | Reason: source-malformed
+```
+
+Real output for a TensorFlow Lite file and a Core ML package (a
+directory), neither of which has a reader:
+
+```text
+Source outcome/1: Source: tiny.tflite | Kind: artifact-content | Outcome: failed | Reason: no-reader
+Source outcome/1: Source: tiny.mlpackage | Kind: artifact-content | Outcome: failed | Reason: no-reader
 ```
 
 A source outcome names the source, what kind it is, what holds it, what

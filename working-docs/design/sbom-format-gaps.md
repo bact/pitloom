@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-16
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -484,3 +484,7 @@ name has no one spelling), FG-26 (nothing says why a field is absent) and
 FG-27 to FG-29 (a package's Python requirement, keywords and readme, which
 no property holds) are there too, and FG-30 (a model file's format
 version and framework) and FG-31 (a dependency's declared requirement).
+
+FG-32 (no relationship marks a file as another serialisation of a model)
+and FG-33 (no element says a directory is the model) are in
+[sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md).

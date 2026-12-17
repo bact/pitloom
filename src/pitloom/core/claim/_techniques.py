@@ -366,7 +366,8 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         SYNTHESIZED,
         "a value built from an identifier by a fixed pattern",
     ),
-    # Model provenance: provisional names, no writer yet.
+    # Model provenance: provisional names; same-folder-grouping alone has a
+    # writer (pitloom.extract._model_grouping_attach).
     _t(
         TECHNIQUE_RELATION_IMPLIED,
         SYNTHESIZED,

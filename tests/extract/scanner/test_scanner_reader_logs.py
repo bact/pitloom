@@ -32,12 +32,8 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.ai_model import read_ai_model
-from pitloom.extract.scanner import (
-    ModelCandidate,
-    UsageSource,
-    attach_usage_references,
-    discover_ai_models,
-)
+from pitloom.extract.scan_candidates import ModelCandidate, UsageSource
+from pitloom.extract.scanner import attach_usage_references, discover_ai_models
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import emit, trusted_message

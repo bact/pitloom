@@ -25,6 +25,7 @@ from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_batches import ModelBatches
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
 from pitloom.assemble.spdx3._display_text_elements import escape_built_display_text
 from pitloom.assemble.spdx3._document_conflicts import attach_metadata_field_conflicts
@@ -372,26 +373,29 @@ def build(
         )
 
     # --- AI models (and their associated datasets) ---
+    models = ModelBatches(
+        doc.ai_models,
+        model_hits.ids,
+        enrichment_results_by_model,
+        lambda batch, hits, enrichment: add_ai_models(
+            ai_models=batch,
+            main_package_spdx_id=require_spdx_id(main_package),
+            file_spdx_ids=file_spdx_ids,
+            creation_info=spdx_ci,
+            doc_name=metadata.name,
+            doc_uuid=doc_uuid,
+            exporter=exporter,
+            resolved_entity_ids=hits,
+            provenance_config=prov_cfg,
+            encoder=encoder,
+            enrichment_results_by_model=enrichment,
+        ),
+    )
     if doc.ai_models:
         spdx_doc.profileConformance.append(spdx3.ProfileIdentifierType.ai)
         if any(m.datasets for m in doc.ai_models):
             spdx_doc.profileConformance.append(spdx3.ProfileIdentifierType.dataset)
-        # Each model's key recorded for the id it got, as each file's is.
-        model_hits.record(
-            add_ai_models(
-                ai_models=doc.ai_models,
-                main_package_spdx_id=require_spdx_id(main_package),
-                file_spdx_ids=file_spdx_ids,
-                creation_info=spdx_ci,
-                doc_name=metadata.name,
-                doc_uuid=doc_uuid,
-                exporter=exporter,
-                resolved_entity_ids=model_hits.ids,
-                provenance_config=prov_cfg,
-                encoder=encoder,
-                enrichment_results_by_model=enrichment_results_by_model,
-            )
-        )
+        models.add_read()
 
     # --- Authors, last: no Agent minted earlier changes id ---
     add_main_package_originators(
@@ -429,6 +433,11 @@ def build(
         run_settings,
         asked=asked,
     )
+    # --- AI models of a format with no reader: after every other element,
+    # so they shift no other id ---
+    models.add_unread()
+    # Each model's key recorded for the id it got, as each file's is.
+    model_hits.record(models.all_ids())
     apply_licensing_profiles(spdx_doc, exporter.object_set.objects)
     # Last: after every lookup and record_key of this build.
     return _with_recorded_keys(escape_built_display_text(exporter), session)

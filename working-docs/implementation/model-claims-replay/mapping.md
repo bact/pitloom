@@ -47,7 +47,7 @@ the table.
 | `model-unreadable` | outcome `failed`, with the reason `failure_of` gives: `source-malformed`, `format-unsupported`, **(c5)** `file-unreadable`, `tool-missing` or `tool-incompatible` |
 | `over-cap` on a read | `over-reader-field-limit` (`partial`, and `not-measured` on a count not summed) / `over-reader-model-limit` (`refused`) (existing) |
 | `weight-reader-missing` | outcome `partial`, reason **(c6)** `weights-undecoded` (new) for compressed weights, `format-unsupported` for a type with no counting rule (R2b) |
-| a directory the reader could not read, or has no reader for | **(d6)** a source outcome whose `Source` is the directory, kind `artifact-content` (its definition widened by one sentence, source.md, provisional) |
+| a directory the reader could not read, or has no reader for | **(d6)** a source outcome whose `Source` is the directory, kind `artifact-content` (its definition widened by one sentence, source.md; accepted by the owner, 2026-12-16) |
 | base model from a card or GGUF header | `main`'s `card_claim` / `model_claim`, one claim per base (`Location` by index) |
 | a base model's card, read for the derived model's datasets | **(d7)** `Kind: linked-document`, `other-party` (source.md, rule 9); not `card` |
 | dataset role from a base model's relation | `synthesized` / `relation-implied` (new), `inferred` |

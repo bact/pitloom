@@ -31,6 +31,7 @@ _ALLOWED: Final = {
     ("file-ambiguous", "%(number)s sdists"): _TWO_OR_MORE,
     ("file-ambiguous", "%(number)s wheels"): _TWO_OR_MORE,
     ("metadata-invalid", "%(number)s digits"): _CAP,
+    ("model-ambiguous", "%(number)s files"): _TWO_OR_MORE,
     ("model-ambiguous/over-cap", "%(limit)s files"): _CAP,
     ("model-field-unreadable", "%(number)s characters"): "a text longer than "
     "its cap (limit)",

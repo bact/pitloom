@@ -127,13 +127,18 @@ install extras:
 loom model path/to/model.safetensors -o model.spdx3.json
 loom model path/to/model.gguf --pretty
 loom model path/to/models/      # a folder with one model file
+loom model path/to/tiny.mlpackage   # a directory that is a model
 ```
 
 A file is read as a model by its content, not only its suffix (a GGUF file
 named `x.dat` is GGUF, for `loom model` and `loom generate` alike); a folder
 is read non-recursively, by suffix, and holds one model file: several are an
 error (`several AI model files`; name one file) and none is a path that is
-not a model. See [AI model formats](ai-model-formats.md#how-a-file-is-recognised).
+not a model. A folder that is itself a model directory (a Core ML
+`.mlpackage`, a TensorFlow SavedModel) is that model, listed by its files
+and hashes; so is a file of a format Pitloom recognises and has no reader
+for. See [AI model formats](ai-model-formats.md#how-a-file-is-recognised)
+and [formats recognised with no reader](ai-model-formats-unread.md).
 
 A model file, or a folder holding one, in a **Git repository** is read the same
 way from its web address (a `blob`, `raw` or `tree` page, or the repository):

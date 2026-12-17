@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-15
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,7 +11,8 @@ SPDX-License-Identifier: CC0-1.0
 See also: [mapping.md](mapping.md) (the old stack's words and the Model
 Provenance Kit's outputs in the claim model; what `main` ruled and did
 not build), [relationships.md](relationships.md) (how `main` states the
-provenance of a relationship),
+provenance of a relationship), [slice-3.md](slice-3.md) (slice 3: formats
+with no reader, model directories, the grouping of one folder's files),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:
 [source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-provisional-2026-12-15),
@@ -26,7 +27,8 @@ provenance as typed claims (`src/pitloom/core/claim/`). This log records
 how that work is replayed on `main`, slice by slice: each mapping choice
 with the alternative not taken, every new vocabulary word, and what a
 user of the old branches would see change. It starts with slice 2, the
-vocabulary; later slices add to it. It was one page
+vocabulary; later slices add to it, each on a page of its own
+(slice 3: [slice-3.md](slice-3.md)). It was one page
 (`model-claims-replay.md`) and a second on relationships until
 2026-12-16; at three pages it became this folder. The replay plan in
 the session's scratch (`PLAN.md`) is older than the rulings of
@@ -331,17 +333,11 @@ Split before adding, along the seam named.
 
 - Whether the seven words leave `PROVISIONAL`. The owner named
   `no-reader` and `weights-undecoded` on 2026-12-16 and decided
-  `companion-file` on 2026-12-15; all seven are still listed, since
-  none has a writer and the four technique names are not ruled. One
-  line each to lift.
-- **A model found in a local project scan: its sidecars are
-  `companion-file`** (source.md, precedence step 5; this slice's
-  reading, with `package-file` the alternative not taken).
-- **The identity of the kit's reference set** goes in `Note` for now:
-  the key `Reference` was tried and withdrawn (basis.md, "What a reader
-  can check again"). To rule before 0.26.0.
-- The field key of the kit's finding, proposed `base_model_match`
-  ([mapping.md](mapping.md#the-kits-finding-and-the-model-card-r4)).
+  `companion-file` on 2026-12-15; all seven are still listed. Since
+  slice 3 `no-reader` and `same-folder-grouping` have a writer
+  ([slice-3.md](slice-3.md#awaiting-the-owner)); the other five have
+  none, and the four technique names are not ruled. One line each to
+  lift.
 - Whether the check should hold `no-reader` to `failed` and
   `weights-undecoded` to `partial`. `main`'s rule gives `refused` and
   `failed` one list; this slice added no restriction.
@@ -357,10 +353,6 @@ Split before adding, along the seam named.
   reader of the plan needs it yet.
 - Where a `relation-implied` role and several base models sit
   ([relationships.md](relationships.md)).
-- Whether a count not made for `weights-undecoded`, or for a part that
-  is `format-unsupported`, also gets a `not-measured` claim, as a limit
-  does (wiring step 3, OP6), or the outcome alone. The checks allow
-  both.
 - The rows of `format-unsupported` in the user docs
   (`docs/metadata-provenance.md`, at its size limit, and
   `metadata-provenance-source-outcomes.md`) say `failed` only; they
@@ -370,3 +362,42 @@ Split before adding, along the seam named.
 
 Closed on 2026-12-16: the name `reader-absent` and its exception (R1);
 a local card dropped at `minimal` beside a kept `config.json` (R3).
+
+Accepted by the owner on 2026-12-16, as the log proposed them:
+
+- a model directory is the outcome's source, kind `artifact-content`
+  (mapping d6), and a member file of a directory model is
+  `artifact-content` (d1);
+- the sidecars of a model found in a local project scan are
+  `companion-file` (source.md, precedence step 5);
+- a parameter count a sidecar declares beside a measured one is a
+  `basis-order` conflict, the measured one first;
+- a Core ML model type that holds no weights gets no count claim and no
+  outcome for it.
+
+Ruled by the owner on 2026-12-17:
+
+- the field key of the kit's finding is `base_model_match`
+  ([mapping.md](mapping.md#the-kits-finding-and-the-model-card-r4));
+- a count not made for `weights-undecoded`, or for a part that is
+  `format-unsupported`, gets a `not-measured` claim on the count as
+  well as the `partial` outcome on the source, as a limit does (wiring
+  step 3, OP6);
+- the replay writes no claim for how a format was recognised (mapping
+  c3). Recording the format as a fact of the model element, with its
+  claim, is a change of its own, for every format, in a later pull
+  request;
+- a base model's card, read for the derived model's datasets, is
+  `linked-document`, asserter `other-party` (mapping d7);
+- sidecars (slice 4): each sidecar read (`config.json`,
+  `tokenizer.json`, `tokenizer_config.json`) is listed as a file of the
+  model, with its hash; the tokenizer's class and vocabulary size stay
+  as facts; the count of special entries is not written, since the
+  listed file holds it;
+- the kit (slice 8): in compare mode its claim carries `Agrees` for
+  the card's `base_model` claim; the similarity score goes in `Note`;
+  no match is the outcome `inconclusive` / `no-match`; a kit that
+  cannot run is `failed` with `tool-missing` or `tool-incompatible`;
+  the identity of its reference set is written under the key
+  `Reference`, looked at again as basis.md foresaw for a match whose
+  data ships apart from its tool and has no property in the format.

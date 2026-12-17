@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-02
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -152,13 +152,23 @@ generate <url>`. Rules to state:
   only): a model in a subfolder needs that folder's URL or the file's.
 - One model per SBOM: several models in a folder give `INFO: FILE=<file>: one
   of several AI model files` per file, then `ERROR: loom <command>: ... several AI model files
-  ...; name one file` (`[model-ambiguous]`). Ask which one and rerun with the
-  file's URL (non-interactively, report the list). Neither a project nor a
+  ...; name one file` (`[model-ambiguous]`); with a model directory among
+  them (a SavedModel, an `.mlpackage`), `one of several AI models, a model
+  directory` (or `a model file`) each, then `several AI models (N files or
+  model directories); name one`. Ask which one and rerun with its
+  URL (non-interactively, report the list). Neither a project nor a
   model: `ERROR: loom <command>: ... no Python project (pyproject.toml, setup.cfg or setup.py)
   and no AI model file of a supported format ...` (`[project-or-model-not-found]`;
   `git.no-project` only when the repository has subprojects). `loom model
-  <url>` on such a folder says `not an AI model file of a supported format`
-  (`[model-wrong-format]`) instead.
+  <url>` on such a folder says `neither an AI model directory of a supported
+  format nor holding an AI model file of one` (`[model-wrong-format]`) instead.
+- A folder or repository root that is itself a model directory (a
+  SavedModel, an Orbax checkpoint step, an `.mlpackage` or `.mlmodelc`) is
+  one model: every file under it is listed with its hashes and none is read
+  (`INFO: ... no reader for this format, a directory ... [no-reader]`;
+  source outcome `failed`, reason `no-reader`). A root is named by its
+  repository; a URL that names none (it ends in `/.git` or `/..`, or has no
+  path) gives the fixed name `model-directory`, the same on every run.
 - In a model SBOM, and in a project SBOM (`loom project`, or `loom generate`
   on a folder with a project config) for the model files in its build file
   list, fastText, GGUF, HDF5, ONNX and PyTorch `.pt`/`.pth` files are listed

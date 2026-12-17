@@ -9,7 +9,8 @@ and four techniques): each reaches the comment line and the ``fields/2``
 Annotation, or a source outcome, and reads back, the checks take a
 correct claim and refuse a wrong pairing, and the ``minimal`` detail
 drops a plain statement of a companion file and keeps a value Pitloom
-made from one. No writer uses the words yet.
+made from one. Of these words a writer uses ``no-reader`` and
+``same-folder-grouping``.
 
 See also: tests/core/claim/test_check.py (the rules),
 ``working-docs/implementation/model-claims-replay/README.md`` (the words).

@@ -1,24 +1,23 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-12-03
+# Last-Modified: 2026-12-16
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
 name: sbom-generate
 description: >-
-  Generate an SPDX 3 SBOM or AIBOM with Pitloom for a Python project, sdist,
-  wheel, installed environment, local AI model file (GGUF, ONNX,
-  PyTorch/PT2, Safetensors, Keras, HDF5, NumPy, fastText, CRFsuite), Hugging
-  Face model, Git URL (repo, folder, model page) or PyPI URL (wheel/sdist).
-  Triggers:
+  Generate an SPDX 3 SBOM/AIBOM with Pitloom for a Python project, sdist,
+  wheel, installed environment, AI model file (GGUF, ONNX, PyTorch/PT2,
+  Safetensors, Keras, HDF5, NumPy, fastText, CRFsuite; unread: TF Lite,
+  Flax, Core ML, OpenVINO, SavedModel, Orbax) or directory, Hugging Face
+  model, Git URL (repo, folder, model) or PyPI URL. Triggers:
   "generate/create/give me an SBOM/BOM", "software bill of materials",
-  "dependency inventory", "AIBOM", "document this model's
-  provenance". Combined asks (hand off to
-  sbom-enrich): "generate SBOM and enrich it", "complete/full SBOM", "SBOM
-  meeting NTIA/FSCT/CISA 2026/G7/BSI minimum elements". PEP 770 wheel
-  embedding ("embed the SBOM in this wheel", "signed wheel / RECORD.jws",
-  "--allow-signed-wheel"),
+  "dependency inventory", "document this model's
+  provenance". Hand off to sbom-enrich: "generate SBOM and enrich it",
+  "complete/full SBOM", "SBOM meeting NTIA/FSCT/CISA 2026/G7/BSI minimum
+  elements". PEP 770 ("embed the SBOM in this wheel",
+  "signed wheel/RECORD.jws", "--allow-signed-wheel"),
   --allow-build/--build-timeout ("generate with a real build", "the build is
   taking too long"), stable ids ("pin ids", "keep ids stable", "create or update
   an ID registry", "loom id generate/import"), usage scan

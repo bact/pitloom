@@ -20,7 +20,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`file-discovery-conflict`](#file-discovery-conflict) | WARNING | Two different source files of a setuptools project map to the same path in the wheel (overlapping package_dir entries, for instance), so a build would keep only one of them. | 0.25.0 |
+| [`file-discovery-conflict`](#file-discovery-conflict) | WARNING | Two different source files of a setuptools project map to the same path in the wheel (overlapping package_dir entries, for instance), so a build would keep only one of them; or two files of any project's list map to one path under a model directory (a force-include onto a file the package holds), a list no build writes. | 0.25.0 |
 | [`file-discovery-needs-build`](#file-discovery-needs-build) | WARNING | The project's wheel file list cannot be read from static configuration; only a build gives it: no static config the backend's discoverer reads, a build-backend no discoverer reads (the line names it as declared), uv_build overrides the heuristic does not read, a setup.py passing file-selection keywords as code, or Flit external-data with a version only importing the module gives. | 0.25.0 |
 | [`file-discovery-unusable`](#file-discovery-unusable) | WARNING | A build backend's file discoverer failed on the project's static configuration: its own error (in a downloaded repository its type only), static config it could not introspect, or setuptools finding several top-level packages or modules where it expects one. The lines after the failure say which fallback followed. | 0.25.0 |
 
@@ -29,10 +29,15 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Level**: WARNING.
 - **Means**: Two different source files of a setuptools project map to the same
   path in the wheel (overlapping package_dir entries, for instance), so a build
-  would keep only one of them.
+  would keep only one of them; or two files of any project's list map to one
+  path under a model directory (a force-include onto a file the package holds),
+  a list no build writes.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Listed the first file found for that path and left the other
-  out.
+- **Pitloom did**: A setuptools project: listed the first file found for that
+  path and left the other out. Under a model directory: took the last listed
+  (the line's kept) as the directory's file of that path, to tell whether the
+  directory is a model and which files it lists; the document's file list is as
+  the project lists it.
 - **Tell the user**: which wheel path two files map to, which was kept and which
   dropped, as the line says. They fix the overlapping package_dir or packages
   settings. Do not pass --allow-build or edit the project for them; ask first,

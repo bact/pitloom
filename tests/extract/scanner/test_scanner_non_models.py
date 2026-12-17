@@ -25,7 +25,8 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.lfs_pointer import parse_lfs_pointer
-from pitloom.extract.scanner import ModelCandidate, discover_ai_models
+from pitloom.extract.scan_candidates import ModelCandidate
+from pitloom.extract.scanner import discover_ai_models
 from tests._lfs import lfs_pointer_bytes
 from tests.warning_helpers import logged_warnings
 
