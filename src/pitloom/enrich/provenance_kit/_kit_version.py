@@ -40,6 +40,7 @@ import re
 from typing import Final
 
 from pitloom.core.kit_report import KIT_TOOL
+from pitloom.core.path_confine import open_regular_file
 from pitloom.core.pep440 import (
     parse_specifier_set,
     parse_version,
@@ -98,7 +99,7 @@ def _interpreter(executable: str) -> str | None:
     """The interpreter the script *executable* names on its first lines, or
     ``None`` (a binary launcher, ``/usr/bin/env``, no script)."""
     try:
-        with open(executable, "rb") as handle:
+        with open_regular_file(executable) as handle:
             head = handle.read(_HEAD_BYTES)
     except OSError:
         return None
@@ -134,7 +135,7 @@ def _stated(metadata: str) -> tuple[str | None, str | None]:
     (its header, up to the first blank line)."""
     name = version = None
     try:
-        with open(metadata, "rb") as handle:
+        with open_regular_file(metadata) as handle:
             text = handle.read(_METADATA_BYTES).decode("utf-8", "replace")
     except OSError:
         return None, None

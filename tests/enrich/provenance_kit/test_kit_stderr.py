@@ -62,6 +62,18 @@ def test_a_credential_spread_over_two_lines_is_masked_whole(
     assert any("hub.example.invalid/x failed" in m for m in said)
 
 
+def test_a_terminal_sequence_inside_a_credential_does_not_hide_it(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The sequence is taken out before the masking, which then sees the
+    credential whole."""
+    raw = b"Authorization: Bearer abc\x1b[0mdefghijklmnop sent\n"
+    relay_stderr(raw, logging.WARNING)
+    (said,) = _relayed(caplog)
+    assert "defghijklmnop" not in said and "abc" not in said
+    assert said.startswith("provenancekit: Authorization: Bearer ")
+
+
 def test_the_last_lines_are_relayed_each_a_relay_at_the_level_asked(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

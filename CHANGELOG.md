@@ -24,10 +24,8 @@ and this project adheres to
 
 ### Added
 
-- `--provenance-scan` (opt-in, no config key) runs Cisco's Model Provenance Kit
-  on a local model folder and records weight matches as claims ([#000])
-- `--provenance-scan` stops with an error when the kit is missing, refused or
-  cannot start; a kit version not tested warns and is noted on the claim ([#000])
+- `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder
+  and records weight matches as claims; a missing or unusable kit is an error ([#000])
 - `--enrich` reads a local model card's `base_model` (the first of several)
   where the model file names none ([#000])
 - TensorFlow Lite, Flax, Core ML, OpenVINO IR and `rust_model.ot` files are

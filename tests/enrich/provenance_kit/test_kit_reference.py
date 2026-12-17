@@ -18,8 +18,6 @@ kit's installation is found).
 from __future__ import annotations
 
 import hashlib
-import os
-import threading
 from pathlib import Path
 
 import pytest
@@ -27,6 +25,7 @@ import pytest
 from pitloom.enrich.provenance_kit import _kit_reference
 from pitloom.enrich.provenance_kit._kit_reference import reference_set
 from pitloom.enrich.provenance_kit._kit_version import kit_version
+from tests._fifo import CAN_FIFO, call_beside_fifo
 from tests._symlink import CAN_SYMLINK
 
 pytestmark = pytest.mark.platform  # paths of an installation
@@ -184,12 +183,11 @@ def test_one_installation_reached_by_two_spellings_is_one(tmp_path: Path) -> Non
     assert kit_version(kit) is None  # no metadata: still none
 
 
-@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="FIFOs are POSIX")
+@pytest.mark.skipif(not CAN_FIFO, reason="FIFOs are POSIX")
 @pytest.mark.parametrize("which", ["marker", "manifest"])
 def test_a_fifo_is_never_waited_on(tmp_path: Path, which: str) -> None:
     """A marker or a manifest that is a FIFO with no writer gives no
-    identity at once; an open of it that waited is released by this test
-    (so a regression fails, never hangs)."""
+    identity at once."""
     kit, _own = _kit(tmp_path)
     named = tmp_path / "db"
     _fill(named, None, None)
@@ -198,20 +196,8 @@ def test_a_fifo_is_never_waited_on(tmp_path: Path, which: str) -> None:
         if which == "marker"
         else named / "catalog" / "manifest.json"
     )
-    os.mkfifo(fifo)
-    found: list[str | None] = []
-    reader = threading.Thread(
-        target=lambda: found.append(
-            reference_set(kit, {"PROVENANCEKIT_DB_ROOT": str(named)})
-        ),
-        daemon=True,
+    waited, found = call_beside_fifo(
+        fifo, lambda: reference_set(kit, {"PROVENANCEKIT_DB_ROOT": str(named)})
     )
-    reader.start()
-    reader.join(10)
-    waited = reader.is_alive()
-    if waited:
-        with open(fifo, "wb"):  # the writer the read waits for
-            pass
-        reader.join(10)
     assert not waited, "the read waited for a writer"
     assert found == [None]

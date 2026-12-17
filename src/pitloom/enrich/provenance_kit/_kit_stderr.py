@@ -69,9 +69,14 @@ def whole_lines(raw: bytes, dropped: int) -> bytes:
 
 def relay_stderr(raw: bytes, level: int) -> None:
     """Relay the last :data:`STDERR_LINES` lines of *raw* not blank once
-    their terminal sequences are out; masked whole first
-    (:func:`~pitloom.log_masking.masked_lines`)."""
-    lines = [terminal_text(ln) for ln in masked_lines(raw.decode("utf-8", "replace"))]
-    shown = [ln for ln in lines if ln][-STDERR_LINES:]
+    their terminal sequences are out: those taken out of each line first, so
+    a sequence inside a credential (``Bearer abc<ESC>[0mdef``) cannot split
+    it from its masking; then masked whole
+    (:func:`~pitloom.log_masking.masked_lines`), so a credential spread over
+    two lines is masked too."""
+    plain = "\n".join(
+        terminal_text(line) for line in raw.decode("utf-8", "replace").splitlines()
+    )
+    shown = [line for line in masked_lines(plain) if line][-STDERR_LINES:]
     for line in shown:
         _relay_stderr_line(line, level)

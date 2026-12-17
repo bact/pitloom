@@ -26,6 +26,7 @@ from pitloom.enrich.provenance_kit._kit_version import (
     kit_version,
     warn_if_unsupported,
 )
+from tests._fifo import CAN_FIFO, call_beside_fifo
 
 pytestmark = pytest.mark.platform  # paths of an installation
 
@@ -110,6 +111,29 @@ def test_a_metadata_that_cannot_be_read_is_no_version(tmp_path: Path) -> None:
     assert kit_version(str(kit)) == "1.2.0"
     # alone, it is no version either
     assert kit_version(str(_alone(tmp_path / "other"))) is None
+
+
+@pytest.mark.skipif(not CAN_FIFO, reason="FIFOs are POSIX")
+@pytest.mark.parametrize("which", ["metadata", "script"])
+def test_a_fifo_in_the_installation_is_never_waited_on(
+    tmp_path: Path, which: str
+) -> None:
+    """A ``METADATA``, or the kit's script, that is a FIFO with no writer:
+    nothing is read of it, at once, before any time limit applies."""
+    prefix = tmp_path / "venv"
+    kit = prefix / "bin" / "provenancekit"
+    if which == "metadata":
+        _script(kit, "#!/x/python\n")
+        dist = prefix.joinpath(*_SITE, "cisco_ai_provenance_kit-1.2.0.dist-info")
+        dist.mkdir(parents=True)
+        fifo = dist / "METADATA"
+    else:
+        _dist(prefix, "1.2.0")
+        kit.parent.mkdir(parents=True)
+        fifo = kit
+    waited, found = call_beside_fifo(fifo, lambda: kit_version(str(kit)))
+    assert not waited, "a read waited for a writer"
+    assert found == [None if which == "metadata" else "1.2.0"]
 
 
 def _alone(prefix: Path) -> Path:

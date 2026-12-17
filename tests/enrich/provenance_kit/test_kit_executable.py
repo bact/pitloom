@@ -147,6 +147,21 @@ def test_a_windows_lookup_adds_the_suffixes_of_pathext(
     assert path_lookup(held, windows=False) == str(tmp_path / held)
 
 
+def test_with_path_unset_no_directory_is_looked_in(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Not ``os.defpath``, which on Windows (``.;C:\\bin``) names the
+    current directory first: a kit there is never found."""
+    kit = tmp_path / "provenancekit"
+    kit.write_bytes(b"")
+    os.chmod(kit, 0o755)  # nosec B103
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("PATH", raising=False)
+    # As Windows spells it: the current directory first.
+    monkeypatch.setattr(os, "defpath", os.pathsep.join((os.curdir, str(tmp_path))))
+    assert path_lookup("provenancekit", windows=False) is None
+
+
 @pytest.mark.parametrize("kind", ["missing", "a-directory"])
 def test_a_command_that_is_no_file_stops_the_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str

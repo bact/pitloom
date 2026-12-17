@@ -84,7 +84,8 @@ def path_lookup(name: str, *, windows: bool = os.name == "nt") -> str | None:
     empty entry (the current directory, to a POSIX shell) is none, and the
     current directory is looked in only where ``PATH`` names it."""
     spellings = _spellings(name, windows=windows)
-    for entry in os.environ.get("PATH", os.defpath).split(os.pathsep):
+    # Unset is no directory: os.defpath names the current one on Windows.
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
         if not entry:
             continue
         for spelling in spellings:
