@@ -63,9 +63,11 @@ TOKENIZER_JSON: Final = "tokenizer.json"
 #: loaded 4-core machine; process peak, the interpreter's 56 MiB and the
 #: file's bytes included): 73 MiB and 1.0 s for a file of real shape
 #: (15 MB: 256,000 entries, 500,000 merges as pairs); at most 124 MiB at
-#: the limit; 5 s for 64 MiB of numbers in the vocabulary; at most 14 s
-#: for any file, the most work per token (a vocabulary of empty objects,
-#: or of short keys) up to the token limit.
+#: the limit; 5 s for 64 MiB of numbers in the vocabulary; 15 to 20 s for
+#: a vocabulary of the most work per token (empty strings, empty objects,
+#: short keys); at most about 30 s for any file (24 to 30 s over two runs:
+#: ``model`` holding short keys in escapes, each decoded, up to the token
+#: limit).
 TOKENIZER_JSON_MAX_BYTES: Final = 64 * 1024 * 1024
 #: The limit as an ``over-cap`` line names it.
 TOKENIZER_JSON_CAP: Final = Cap(TOKENIZER_JSON_MAX_BYTES, "byte", "tokenizer-json")
@@ -181,13 +183,14 @@ class _Walk:
         #: Whether the value of the top level open now is ``model``'s, an
         #: object (set as each value of the top level opens).
         self.in_model = False
-        #: At depth 1, the span of the key whose value opened last; at
-        #: depth 2, of the last key found to name nothing looked for: a
-        #: value opening after it again (in an array; not JSON in an
-        #: object) is walked quietly.
+        #: The span of the last key found to name nothing looked for, at
+        #: depth 1 and 2: a value opening after it is walked quietly.
         self.plain: list[tuple[int, int] | None] = [None, None, None]
         #: The entries of the vocabulary open now, else ``None``.
         self.entries: VocabEntries | None = None
+        #: The keys and values of ``model``'s object open now (its own
+        #: level only), else ``None``.
+        self.model: VocabEntries | None = None
         self.count: int | None = None
 
     def _key(self, depth: int) -> str | None:
@@ -221,12 +224,19 @@ class _Walk:
         if depth == 1:
             model = self._key(1) == "model"
             self.in_model = model and kind == _OPENING[1]
+            # The grammar of ``model``'s own level is followed.
+            self.model = (
+                VocabEntries(self.raw, True, "model") if self.in_model else None
+            )
             if model:  # a second ``model`` key replaces the first
                 self.count = None
-            self.plain[1] = self.strings[1]
+            else:
+                self.plain[1] = self.strings[1]
         elif depth == 2 and self.in_model:
             if self._key(2) == "vocab":
-                self.entries = VocabEntries(self.raw, kind == _OPENING[1])
+                self.entries = VocabEntries(
+                    self.raw, kind == _OPENING[1], "model.vocab"
+                )
             else:
                 self.plain[2] = self.strings[2]
         self.stack.append(kind)
@@ -241,9 +251,25 @@ class _Walk:
         if depth == 2 and self.entries is not None:
             self.count = self.entries.end()
             self.entries = None
+        elif depth == 1 and self.model is not None:
+            self.model.end()
+            self.model = None
         elif depth == 0 and _NOT_SPACE.search(self.raw, at + 1) is not None:
             raise TokenizerMalformed("text after the end of its top level")
         return depth == 0
+
+    def level(self, model: VocabEntries, byte: int, low: int, head: int) -> None:
+        """A token (its first byte *byte*, at *head*) at the level of
+        ``model``'s own keys and values (*model*), after what lies from
+        *low*: its grammar followed; a value that opens there is one value
+        (the vocabulary is :meth:`entry`'s, any other is not looked in).
+        ``model``'s own end is :meth:`close`'s."""
+        if low != head:
+            model.gap(low, head)
+        if byte == _QUOTE:
+            model.string()
+        elif byte in _OPENING:
+            model.value()
 
     def entry(self, entries: VocabEntries, byte: int, low: int, head: int) -> None:
         """A token (its first byte *byte*, at *head*) inside the vocabulary
@@ -284,8 +310,8 @@ def _tokens(raw: bytes, at: int) -> Iterator[tuple[int, int]]:
 
 def _walked(raw: bytes, at: int) -> int | None:
     """Walk the array or object that opens at *at* in *raw* to its end:
-    the count of :func:`count_vocabulary`. At the level of the
-    vocabulary's entries, what lies between the tokens is read too
+    the count of :func:`count_vocabulary`. Inside the vocabulary, and at
+    ``model``'s own level, what lies between the tokens is read too
     (:class:`~pitloom.extract.ai_model._vocab_entries.VocabEntries`)."""
     walk = _Walk(raw)
     stack = walk.stack
@@ -296,6 +322,8 @@ def _walked(raw: bytes, at: int) -> int | None:
         byte = raw[head]
         if walk.entries is not None:
             walk.entry(walk.entries, byte, last, head)
+        elif walk.model is not None and len(stack) == 2:
+            walk.level(walk.model, byte, last, head)
         last = end
         if byte == _QUOTE:
             walk.string(head, end)
@@ -341,15 +369,16 @@ def count_vocabulary(raw: bytes) -> int | None:
     character), the arrays and objects (balanced, no deeper than
     :data:`MAX_DEPTH`), every byte outside a string (one JSON text can
     hold there), nothing after the top level, and inside ``model.vocab``
-    the grammar (each comma, colon, number and literal in its place). Where
-    a parser differs:
+    and at ``model``'s own level around it the grammar (each comma,
+    colon, number and literal in its place). Where a parser differs:
 
     - a key written twice counts twice, and a second ``vocab`` or
       ``model`` replaces the first only when it is an array or an object
       (a parser keeps the last, of any type);
-    - outside ``model.vocab`` the grammar between the tokens is not
-      checked: a number or a literal no parser reads (``tru``, ``01``), a
-      missing or stray comma or colon, is not noticed there;
+    - elsewhere (inside another value of ``model``, or outside
+      ``model``) the grammar between the tokens is not checked: a number
+      or a literal no parser reads (``tru``, ``01``), a missing or stray
+      comma or colon, is not noticed there;
     - an integer of more digits than the interpreter converts (4,300) is
       read, where :func:`json.loads` refuses it.
 

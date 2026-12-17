@@ -14,6 +14,7 @@ tests/extract/ai_model/test_hf_tokenizer_agreement.py (seeded agreement).
 from __future__ import annotations
 
 import json
+import time
 
 import pytest
 
@@ -155,3 +156,61 @@ def test_the_walk_stops_at_its_token_limit(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(hf_tokenizer, "TOKENIZER_JSON_MAX_TOKENS", 13)
     with pytest.raises(TokensOverCap):
         count_vocabulary(raw)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b'{"model": {"vocab": 0[1, 2]}}',
+        b'{"model": {"vocab" [1, 2]}}',
+        b'{"model": {"vocab"::[1, 2]}}',
+        b'{"model": {"vocab",[1, 2]}}',
+        b'{"model": {"vocab":true{"a": 1}}}',
+        b'{"model": {"vocab": [1, 2] 5}}',
+        b'{"model": {"vocab": [1, 2],}}',
+        b'{"model": {,"vocab": [1, 2]}}',
+        b'{"model": {"vocab": [1, 2] "type": "BPE"}}',
+        b'{"model": {"type" "BPE", "vocab": [1, 2]}}',
+    ],
+    ids=[
+        "value-before",
+        "no-colon",
+        "double-colon",
+        "comma-for-colon",
+        "literal-before",
+        "value-after",
+        "trailing-comma",
+        "leading-comma",
+        "no-comma-after",
+        "no-colon-before",
+    ],
+)
+def test_a_stray_byte_at_the_vocabulary_s_edge_gives_no_count(raw: bytes) -> None:
+    with pytest.raises(ValueError):
+        json.loads(raw)  # a parser refuses it
+    with pytest.raises(TokenizerMalformed, match="out of place in model$"):
+        count_vocabulary(raw)
+
+
+_SPACES = 200_000
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        _vocab('{"a": 1' + " " * _SPACES + "2}"),
+        _vocab('{"a": true' + "\t" * _SPACES + "false}"),
+        _vocab("[1" + " " * _SPACES + "," + " " * _SPACES + "2 3]"),
+        _vocab('{"x": [{"a": 1' + " " * _SPACES + "2}]}"),
+        _vocab('{"a": 1' + " " * _SPACES + "," + " " * _SPACES + ":}"),
+        ('{"model": {"a": 1' + " " * _SPACES + '2, "vocab": [1]}}').encode(),
+    ],
+    ids=["pair", "literals-and-tabs", "list", "nested", "comma-colon", "model"],
+)
+def test_long_whitespace_before_a_fault_is_refused_in_linear_time(raw: bytes) -> None:
+    """No two runs of whitespace in a pattern touch: a failed match of a
+    long run is linear, not quadratic (minutes at this size)."""
+    start = time.monotonic()
+    with pytest.raises(TokenizerMalformed, match="out of place"):
+        count_vocabulary(raw)
+    assert time.monotonic() - start < 5

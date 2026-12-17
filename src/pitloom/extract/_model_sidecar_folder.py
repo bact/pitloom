@@ -105,10 +105,11 @@ def _folder_name(folder: Path, shown: str, root: PurePath | None) -> str:
     project's directory, its path below it. With none (a model named on
     its own) by a name alone: the one *shown* gives the folder when the
     caller named the model other than by where it is (a file read from a
-    temporary folder under the name of its repository), else the folder's
-    own, however the model was spelt. :data:`NAMELESS` when *shown* names
-    no folder there: a bare file name (``m.safetensors`` or
-    ``./m.safetensors``), whatever the current directory is."""
+    temporary folder under the name of its repository), else, when the
+    path *shown* gives is the folder itself (absolute or relative), the
+    folder's own name. :data:`NAMELESS` when *shown* names no folder: a
+    bare file name (``m.safetensors`` or ``./m.safetensors``), whatever
+    the current directory is, or a parent step that is not the folder."""
     if root is None:
         given = PurePath(os.path.normpath(shown)).parent
         if given == PurePath(os.curdir):  # a bare name: no folder given
