@@ -26,6 +26,7 @@ from pitloom.enrich import (
     _resolve_model_search_dir,
     run_enrichers,
     run_enrichers_for_models,
+    run_model_enrichers,
     without_scan,
 )
 
@@ -121,3 +122,8 @@ def test_a_scan_asked_for_with_no_runner_is_a_programming_error(
     assert without_scan(_SCAN).provenance_scan is None
     assert not run_enrichers(model, without_scan(_SCAN), tmp_path)
     assert run_enrichers_for_models([model], without_scan(_SCAN), tmp_path) == [[]]
+
+
+def test_a_model_with_no_folder_of_its_own_is_not_enriched() -> None:
+    """A clone's root is no model folder: no enricher runs, no kit either."""
+    assert not run_model_enrichers(AiModelMetadata(name="m"), _SCAN, None, None)

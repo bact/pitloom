@@ -212,6 +212,25 @@ Run on 2026-12-17, Linux, Python 3.13:
 - Windows: by reading only (`.exe` rule, `Scripts/` and `Lib/` layout,
   `taskkill`, no process group, the placeholder fake). Not run.
 
+## Merge of `main` (6c2f5801)
+
+Merged after the slice was written; no conflict. `main` renamed the
+message code `reader-missing` to `no-reader`; nothing of this slice
+named it. `--provenance-report` stays out of the slice (point 7).
+
+Checks on the merged tree: the full suite, 38,576 passed, 177 skipped,
+6 failed, none of this slice: the live-network sweep, one linear-time
+test under load, and four signal tests that fail whenever the suite is
+started under `nohup` (it leaves `SIGHUP` ignored in the children; run
+directly, all pass). Linters and the three generator checks as before;
+the manual CLI checks, 662 pass, 0 fail, 22 known, 44 skip. Branch
+coverage of the source files this slice changed, from one run of
+`tests/enrich`, `tests/core`, `tests/assemble`, `tests/cli` and
+`tests/messages`: 59 files at 100%; four below it
+(`_embed_build_sbom.py` 97.45, `assemble/__init__.py` 98.69,
+`assemble/_generators.py` 98.06, `core/_config_types.py` 94.29), each
+only by lines `main` wrote that tests outside that run cover.
+
 ## Left for other slices
 
 - Slice 4: `config.json` facts (the old `model_info` relay), and with
@@ -258,8 +277,23 @@ alternative.
    key fits; `Note` would hold them as text), an SPDX `Tool` element for
    the kit, a match the weights do not confirm (`architecture` only).
 9. **`config_inconsistent` is a `WARNING:` only** (FG-42).
-10. **`Reference` on a marker's word is `declared`**, written without an
-    evidence word of its own; the claim's `Basis` is the match's.
+10. **`Reference` against the basis rule** (what the artefact states and
+    Pitloom takes as it is: `declared`, asserter `originator`; what
+    Pitloom reads or counts: `measured`; `sbom-tool` with `declared`
+    only with `Method: derived`). The claim itself is `sbom-tool`,
+    `matched`, `detected`, so the rule's last clause does not reach it.
+    `Reference` is a key of that claim with no basis word of its own.
+    Its marker form (`deep-signals-v2 sha256:<hex>`) is what the kit's
+    installation states, taken as it is: a declared value inside a
+    detected claim, never passed off as measured (the docs say "as the
+    kit's own marker file declares them"). Its manifest form (`catalog
+    sha256:<hex>`) is a digest Pitloom computes: measured. No count is
+    a claim here: the scores in `Note` are the report's numbers as it
+    spells them, and the number of unconfirmed candidates is on stderr
+    only. The card's `base_model` claim is `originator`, `declared`.
+    *To rule*: whether the two forms need a word telling them apart in
+    the value (today the first word does: an archive's name, or
+    `catalog`).
 11. **At `detail = "minimal"` the card's `base_model` claim is not in the
     `fields/2` statement** (`main`'s rule for a transparent source), so
     `Agrees: README.md` names a claim the reader finds in the enrichment

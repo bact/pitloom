@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -51,7 +51,7 @@ the table.
 | base model from a card or GGUF header | `main`'s `card_claim` / `model_claim`, one claim per base (`Location` by index) |
 | a base model's card, read for the derived model's datasets | **(d7)** `Kind: linked-document`, `other-party` (source.md, rule 9); not `card` |
 | dataset role from a base model's relation | `synthesized` / `relation-implied` (new), `inferred` |
-| kit finding (a scan's best match) | **(d8)** its own field key, `sbom-tool`, `matched`, `detected`, `Tool`, technique `weight-comparison` or `architecture-comparison` (new); `Kind: artifact-content` with the model as `Source`; the score and the reference set in `Note` ("The Model Provenance Kit", below) |
+| kit finding (a scan's best match) | **(d8)** its own field key, `sbom-tool`, `matched`, `detected`, `Tool`, technique `weight-comparison` or `architecture-comparison` (new); `Kind: artifact-content` with the model as `Source`; the score in `Note`, the reference set under the claim key `Reference` ("The Model Provenance Kit", below) |
 | the kit's command line | **(d8)** no `Method`: the run is `Tool` |
 | kit run on an untested version | `Note` on the claim, beside the existing WARNING |
 | variants (`hasVariant`): "these files are one model" | `synthesized`, `inferred`, technique `same-folder-grouping` (new) |
@@ -142,7 +142,7 @@ present meaning: the reader could not read the file.
 | compare mode: does model A agree with a named model B | agreement, no best match: the existing key `agrees` on the card's claim of `base_model` (`core/claim/_agrees.py`; the string key `Agrees`). No writer sets `agrees` on `main` yet (only the parsers build it), so the first writer is this one |
 | a value the kit relays from `config.json` (`model_info.*`) | `originator` / `declared` from that file (`companion-file`, or `repository` from the Hub); no match, and not the kit's claim: a relay does not change the asserter |
 | the score of a match | `Note` |
-| the identity of the reference set | `Note`, for now. The key `Reference` was tried and withdrawn (basis.md, "What a reader can check again"); **open for the owner before 0.26.0** |
+| the identity of the reference set | the claim key `Reference`, on a scan's claim (restored by the owner; basis.md, "What a reader can check again"); its value: [slice-8.md](slice-8.md) |
 | the command line | nothing: the run is `Tool: cisco-ai-provenance-kit <version>` |
 | a scan that ran and matched nothing | a source outcome `inconclusive`, reason `no-match` (existing): `Source: model.safetensors \| Kind: artifact-content \| Outcome: inconclusive \| Reason: no-match` (passes `outcome_problems`) |
 | a kit that could not run | a source outcome `failed`, reason `tool-missing` (not installed) or `tool-incompatible` (present, does not behave) (existing) |
@@ -171,11 +171,11 @@ the slice that writes one (the kit slice) writes exactly this.
    `claim_problems`):
 
    ```text
-   base_model_match: Source: model.safetensors | Kind: artifact-content | Asserter: sbom-tool | Method: matched | Technique: weight-comparison | Tool: cisco-ai-provenance-kit 1.2.0 | Basis: detected | Note: score 0.97; reference set <name and version>
+   base_model_match: Source: model.safetensors | Kind: artifact-content | Asserter: sbom-tool | Method: matched | Technique: weight-comparison | Tool: cisco-ai-provenance-kit 1.2.0 | Reference: <set name> sha256:<hex> | Basis: detected | Note: score 0.97
    ```
 
    ```json
-   "base_model_match":{"asserter":"sbom-tool","basis":"detected","kind":"artifact-content","method":"matched","note":"score 0.97; reference set <name and version>","source":"model.safetensors","technique":"weight-comparison","tool":"cisco-ai-provenance-kit 1.2.0"}
+   "base_model_match":{"asserter":"sbom-tool","basis":"detected","kind":"artifact-content","method":"matched","note":"score 0.97","reference":"<set name> sha256:<hex>","source":"model.safetensors","technique":"weight-comparison","tool":"cisco-ai-provenance-kit 1.2.0"}
    ```
 
    `main` writes a claim only for a value an element holds: the kit
