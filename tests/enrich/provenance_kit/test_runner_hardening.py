@@ -46,6 +46,7 @@ from tests._author_routes import CREATED, isolate
 from tests._fake_kit import (
     CHATTY_LAST,
     KIT_TOKEN,
+    kit_pids,
     kit_record,
     write_fake_kit,
 )
@@ -260,11 +261,20 @@ def test_a_failure_after_the_start_is_a_warning_not_a_start_failure(
         ProvenanceScanOptions(command=write_fake_kit(kit_dir, "hang")),
         offline=False,
     )
+    raise_io = _raising(OSError(5, "Input/output error"))
+
+    def once_both_run(*args: object, **kwargs: object) -> NoReturn:
+        # Its grandchild started: a kill in its start (Windows has no
+        # process group) would miss it, and it would hold the directory.
+        deadline = time.monotonic() + 30
+        while kit_pids(kit_dir) is None and time.monotonic() < deadline:
+            time.sleep(0.05)
+        raise_io(*args, **kwargs)
+
     # The name the module under test calls.
-    monkeypatch.setattr(
-        _runner, "capture_started", _raising(OSError(5, "Input/output error"))
-    )
+    monkeypatch.setattr(_runner, "capture_started", once_both_run)
     (result,) = runner.results_for(_model(), folder)
+    assert kit_pids(kit_dir) is not None
     assert (result.report, result.failure) == (None, FAILED_BROKEN)
     (said,) = [r for r in caplog.records if getattr(r, "pitloom_code", None)]
     assert said.levelname == "WARNING"

@@ -397,3 +397,8 @@ alternative.
     in the kit's environment its `AutoModel` fall back adds the adapter's
     weights. *Alternative*: allow it when `peft` is absent from the kit's
     environment.
+30. **A child the kit starts while it is killed, on Windows**, escapes
+    `taskkill /T` (no process group there) and can keep the run's
+    temporary directory in use: one `temp-dir-unwritable` WARNING, the
+    directory left. Seen in CI with the fake kit. *Alternative*: start
+    the kit in a Windows job object, killed as one.
