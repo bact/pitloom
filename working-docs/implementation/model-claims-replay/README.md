@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-15
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -341,8 +341,6 @@ Split before adding, along the seam named.
 - **The identity of the kit's reference set** goes in `Note` for now:
   the key `Reference` was tried and withdrawn (basis.md, "What a reader
   can check again"). To rule before 0.26.0.
-- The field key of the kit's finding, proposed `base_model_match`
-  ([mapping.md](mapping.md#the-kits-finding-and-the-model-card-r4)).
 - Whether the check should hold `no-reader` to `failed` and
   `weights-undecoded` to `partial`. `main`'s rule gives `refused` and
   `failed` one list; this slice added no restriction.
@@ -358,10 +356,6 @@ Split before adding, along the seam named.
   reader of the plan needs it yet.
 - Where a `relation-implied` role and several base models sit
   ([relationships.md](relationships.md)).
-- Whether a count not made for `weights-undecoded`, or for a part that
-  is `format-unsupported`, also gets a `not-measured` claim, as a limit
-  does (wiring step 3, OP6), or the outcome alone. The checks allow
-  both.
 - The rows of `format-unsupported` in the user docs
   (`docs/metadata-provenance.md`, at its size limit, and
   `metadata-provenance-source-outcomes.md`) say `failed` only; they
@@ -383,3 +377,12 @@ Accepted by the owner on 2026-12-16, as the log proposed them:
   `basis-order` conflict, the measured one first;
 - a Core ML model type that holds no weights gets no count claim and no
   outcome for it.
+
+Ruled by the owner on 2026-12-17:
+
+- the field key of the kit's finding is `base_model_match`
+  ([mapping.md](mapping.md#the-kits-finding-and-the-model-card-r4));
+- a count not made for `weights-undecoded`, or for a part that is
+  `format-unsupported`, gets a `not-measured` claim on the count as
+  well as the `partial` outcome on the source, as a limit does (wiring
+  step 3, OP6).
