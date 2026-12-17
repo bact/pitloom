@@ -209,15 +209,6 @@ def test_a_run_is_of_the_one_file_the_kit_loads_or_of_none(
     assert _why(tmp_path / "ft", files, name) == why
 
 
-def test_a_name_is_the_kit_s_only_as_the_directory_lists_it(
-    tmp_path: Path,
-) -> None:
-    """``Model.safetensors`` is judged by its listed name, on a file system
-    with letter case or without: the line is true either way."""
-    files: dict[str, bytes | None] = {"Model.safetensors": _ONE}
-    assert _why(tmp_path / "ft", files, "Model.safetensors") == NOTHING
-
-
 def _unread(why: str) -> str:
     return f"{_ST_INDEX} of its directory cannot be read ({why})"
 

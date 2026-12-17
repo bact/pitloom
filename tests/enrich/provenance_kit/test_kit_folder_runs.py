@@ -130,11 +130,11 @@ def test_a_folder_whose_loaded_file_is_none_of_its_models_is_not_run(
     assert all(r.levelname == "WARNING" for r in caplog.records)
 
 
-def test_a_report_of_no_weights_loaded_gives_no_claim_and_no_compare(
+def test_a_report_of_no_weight_signals_gives_no_claim_and_no_compare(
     tmp_path: Path, kit_dir: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """``has_weight_signals`` false: the kit read no weights, so its
-    matches say nothing of the file: no claim, no ``no-match``, a coded
+    """``has_weight_signals`` false: the kit computed no weight signals,
+    so its matches say nothing of the file: no claim, no ``no-match``, a coded
     ``WARNING:``, the outcome ``failed``, and the compare is not run."""
     folder = folder_of(tmp_path / "ft", {"model.safetensors": None})
     models = _enriched(folder, kit_dir, ("model.safetensors",), "noweights")
@@ -145,12 +145,11 @@ def test_a_report_of_no_weights_loaded_gives_no_claim_and_no_compare(
     assert (outcome.outcome, outcome.reason, outcome.note) == (
         cm.OUTCOME_FAILED,
         cm.REASON_TOOL_INCOMPATIBLE,
-        "cisco-ai-provenance-kit scan: loaded no weights",
+        "cisco-ai-provenance-kit scan: no weight signals",
     )
     assert _coded(caplog, "provenance-scan-unusable") == [
-        f"FILE=provenancekit scan {folder}: loaded no weights of the model, as "
-        "its report says; "
-        "no match read"
+        f"FILE=provenancekit scan {folder}: its report says it computed no "
+        "weight signals for the model; no match read"
     ]
 
 
@@ -164,3 +163,22 @@ def test_a_config_conflict_is_said_only_of_the_file_a_run_is_of(
     _enriched(folder, kit_dir, names, "inconsistent")
     said = _coded(caplog, "model-config-conflict")
     assert said and all(line.startswith("FILE=ft/model.safetensors:") for line in said)
+
+
+def test_a_config_naming_other_weights_starts_no_kit(
+    tmp_path: Path, kit_dir: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """``transformers_weights`` naming another file: the kit's fall back
+    may load it, so no run, no claim, no outcome, one line saying why."""
+    folder = folder_of(tmp_path / "ft", {"model.safetensors": None})
+    (folder / "config.json").write_bytes(
+        b'{"model_type": "phi", "transformers_weights": "other.safetensors"}'
+    )
+    models = _enriched(folder, kit_dir, ("model.safetensors",))
+    assert kit_record(kit_dir) == []
+    assert not models["model.safetensors"].source_outcome
+    assert _coded(caplog, "provenance-scan-no-effect") == [
+        "FILE=ft/model.safetensors: not scanned with provenancekit: its "
+        "config.json names another weights file (transformers_weights), which "
+        "the kit may load instead"
+    ]

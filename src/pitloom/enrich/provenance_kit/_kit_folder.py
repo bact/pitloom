@@ -7,36 +7,45 @@
 
 The kit is given a directory, not a file, and its report names no file.
 Kit 1.2.0 (``services/model_loader.py``, ``load_state_dict``) loads the
-weights under the names it knows, the first that loads, in this order:
-``model.safetensors``; the shards ``model.safetensors.index.json`` lists
-in its ``weight_map`` (any name, in a subdirectory too);
-``pytorch_model.bin``; the shards ``pytorch_model.bin.index.json`` lists;
-and last ``transformers``' ``AutoModel`` (5.5.4, the version the kit
-installs), which looks for the same four names. A weight file of another
-name is never loaded, and when one of these fails to load the kit goes on
-to the next without saying so.
+weights under the names it knows, the first that loads: of the
+safetensors pair ``model.safetensors`` or the shards
+``model.safetensors.index.json`` lists in its ``weight_map`` (any name, in
+a subdirectory too), then of the PyTorch pair ``pytorch_model.bin`` or the
+shards ``pytorch_model.bin.index.json`` lists (the index first, and its
+streaming path tries the safetensors index first too). It tests a name
+with ``os.path.isfile``, which on a file system with no letter case
+matches any spelling. When one fails to load it goes on to the next
+without saying so, and last to ``transformers``' ``AutoModel`` (5.5.4, the
+version the kit installs), which loads the four names, or any
+``*.safetensors`` file ``config.json``'s ``transformers_weights`` names.
 
 A run's report is recorded as a claim about a file's content, so it is
-recorded of one file, and only of a file the kit loads (:func:`kit_folder`):
+recorded of one file, and only of a file the kit loads (:func:`kit_folder`).
+The rule needs no order, as exactly one of the four must be there:
 
-- of the four, the directory lists exactly one, by that exact name (as
-  its listing spells it: on a file system with no letter case,
-  ``Model.safetensors`` is not ``model.safetensors`` here, though the kit
-  may open it), and what it names is the model's file alone: the run is
-  of that file;
+- of the four, exactly one is a file, spelled exactly so in the listing,
+  and what it names is the model's file alone (the file itself, or an
+  index whose ``weight_map`` lists only it): the run is of that file;
+- the one is spelled otherwise in the listing: which file the kit opened
+  under it cannot be told against the listing, and it is not run;
 - the one is an index that lists the model's file among other shards:
   the kit loads them as one model, so the run is of no one file;
 - the model's file is not what the one names: another file of the
   directory is loaded, and this one is not scanned;
-- the directory lists none of the four: the kit would load nothing, and
-  is not run for it;
-- it lists several: which one loaded cannot be told, and the kit is not
-  run for it.
+- none of the four is there: the kit would load nothing (or what
+  ``transformers_weights`` names), and is not run for it;
+- several are: which one loaded cannot be told, and the kit is not run.
 
-An index is read within :data:`INDEX_MAX_BYTES`, as a regular file; one
-that cannot be read, or is no JSON object with a ``weight_map`` object of
-file names, gives no run. A directory whose absolute path starts or ends
-with white space gives none either: the kit strips the path it is given.
+An index and ``config.json`` are read as regular files within a cap, and
+decoded as strict UTF-8 as the kit opens them (a byte order mark is
+refused: the kit fails on it and falls back to ``AutoModel``). An index
+that cannot be read, is no JSON object with a ``weight_map`` object of
+file names, or names a file a platform may read as another (one ending
+in a dot, a space or a separator, or leaving the directory) gives no run.
+A ``config.json`` that cannot be read, or whose ``transformers_weights``
+names a file other than the model's, gives none either; nor does a
+directory whose absolute path ends in white space (the kit strips the
+path it is given).
 
 See also: :mod:`pitloom.enrich.provenance_kit._runner` (its caller).
 """
@@ -47,12 +56,14 @@ import json
 import os
 import posixpath
 from os import listdir
+from os.path import isfile
 from pathlib import Path
 from typing import Final
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import open_regular_file
+from pitloom.extract.ai_model.hf_config import MODEL_CONFIG_MAX_BYTES
 
 __all__ = ["INDEX_MAX_BYTES", "KIT_FORMATS", "LOADED_NAMES", "kit_folder"]
 
@@ -61,8 +72,8 @@ KIT_FORMATS: Final = frozenset({AiModelFormat.SAFETENSORS, AiModelFormat.PYTORCH
 #: The file a folder the kit reads holds.
 _CONFIG_NAME: Final = "config.json"
 
-#: What the kit loads of a directory, in the order it tries them (kit
-#: 1.2.0): each weight file by its name, or each index of shards.
+#: What the kit loads of a directory (kit 1.2.0): each weight file by its
+#: name, or each index of shards; the rule below needs no order of them.
 LOADED_NAMES: Final = (
     "model.safetensors",
     "model.safetensors.index.json",
@@ -97,38 +108,91 @@ _SEVERAL: Final = (
     "its directory lists several of what the kit loads ({names}), and which "
     "of them loaded cannot be told"
 )
+_SPELLED: Final = (
+    "the kit loads {name} of its directory, spelled otherwise in the "
+    "directory, so which file it opened cannot be told"
+)
 _NOT_LOADED: Final = "the kit is given the directory and loads {loaded}, not this file"
 _SHARDED: Final = "the kit loads it with the other shards {index} lists, as one model"
-_INDEX_UNREAD: Final = "{index} of its directory cannot be read ({why})"
-_INDEX_LARGE: Final = "larger than {cap} bytes"
+_UNREAD: Final = "{name} of its directory cannot be read ({why})"
+_LARGE: Final = "larger than {cap} bytes"
+_NOT_UTF8: Final = "not UTF-8 without a byte order mark, as the kit reads it"
 _INDEX_SHAPE: Final = "no weight_map object of file names"
+_INDEX_NAME: Final = (
+    "a weight_map file name a platform may read as another: one ending in a "
+    "dot, a space or a separator, or leaving the directory"
+)
+_CONFIG_SHAPE: Final = "no JSON object"
+_OTHER_WEIGHTS: Final = (
+    "its config.json names another weights file (transformers_weights), "
+    "which the kit may load instead"
+)
+#: The ``config.json`` key ``transformers``' ``AutoModel`` loads from.
+_WEIGHTS_KEY: Final = "transformers_weights"
 
 
-def _shards(path: str) -> frozenset[str] | str:
-    """The files the index *path* lists (``weight_map`` values), each as a
-    path below its directory with ``/`` separators; or why it gives none:
-    it cannot be read, is over :data:`INDEX_MAX_BYTES`, is no JSON, or is
-    not of that shape."""
+class _Unread(str):
+    """Why a file gives no value (:func:`_json_of`)."""
+
+    __slots__ = ()
+
+
+def _json_of(path: str, cap: int) -> object:
+    """The JSON value of the regular file *path*, read at most *cap* bytes
+    and decoded as strict UTF-8 as the kit opens it (``json.loads`` of the
+    bytes would take a byte order mark, UTF-16 and UTF-32); or, as a
+    :class:`_Unread`, why it gives none."""
     try:
         with open_regular_file(path) as handle:
-            raw = handle.read(INDEX_MAX_BYTES + 1)
+            raw = handle.read(cap + 1)
     except OSError as exc:
-        return exc.strerror or "not a regular file"
-    if len(raw) > INDEX_MAX_BYTES:
-        return _INDEX_LARGE.format(cap=INDEX_MAX_BYTES)
+        return _Unread(exc.strerror or "not a regular file")
+    if len(raw) > cap:
+        return _Unread(_LARGE.format(cap=cap))
     try:
-        data = json.loads(raw)
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return _Unread(_NOT_UTF8)
+    if text.startswith("\ufeff"):
+        return _Unread(_NOT_UTF8)
+    try:
+        return json.loads(text)
     # A RecursionError: nesting too deep to parse.
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
-        return "not JSON"
+        return _Unread("not JSON")
+
+
+def _shard_name(name: str) -> str | None:
+    """*name*, a ``weight_map`` value, as a path below the index's
+    directory with ``/`` separators; ``None`` when a platform may open it
+    as another file (Windows drops a trailing dot or space) or outside the
+    directory."""
+    if not name or name[-1] in "./\\ " or "\0" in name:
+        return None
+    path = name.replace("\\", "/")
+    parts = path.split("/")
+    if posixpath.isabs(path) or ".." in parts or ":" in parts[0]:
+        return None
+    return posixpath.normpath(path)
+
+
+def _shards(path: str) -> frozenset[str] | _Unread:
+    """The files the index *path* lists (``weight_map`` values), each as a
+    path below its directory; or why it gives none."""
+    data = _json_of(path, INDEX_MAX_BYTES)
+    if isinstance(data, _Unread):
+        return data
     weight_map = data.get("weight_map") if isinstance(data, dict) else None
     if not isinstance(weight_map, dict) or not weight_map:
-        return _INDEX_SHAPE
+        return _Unread(_INDEX_SHAPE)
     files = list(weight_map.values())
     if not all(isinstance(name, str) and name for name in files):
-        return _INDEX_SHAPE
-    return frozenset(posixpath.normpath(name.replace("\\", "/")) for name in files)
+        return _Unread(_INDEX_SHAPE)
+    names = {_shard_name(name) for name in files}
+    if None in names:
+        return _Unread(_INDEX_NAME)
+    return frozenset(name for name in names if name is not None)
 
 
 def _loaded(folder: str, name: str) -> tuple[str, frozenset[str]] | str:
@@ -138,25 +202,24 @@ def _loaded(folder: str, name: str) -> tuple[str, frozenset[str]] | str:
     if not name.endswith(_INDEX_SUFFIX):
         return f"{name} of it", frozenset({name})
     files = _shards(os.path.join(folder, name))
-    if isinstance(files, str):
-        return _INDEX_UNREAD.format(index=name, why=files)
+    if isinstance(files, _Unread):
+        return _UNREAD.format(name=name, why=files)
     return f"the files {name} lists", files
 
 
-def _present(folder: str) -> list[str] | None:
-    """Those of :data:`LOADED_NAMES` *folder* lists, as it spells them, each
-    a regular file; ``None`` when it cannot be listed."""
+def _present(folder: str) -> tuple[list[str], set[str]] | None:
+    """Those of :data:`LOADED_NAMES` the kit finds in *folder*, by its own
+    test (``os.path.isfile``, any letter case where the file system has
+    none), and the names *folder* lists; ``None`` when it cannot be
+    listed."""
     try:
         listed = set(listdir(folder))
     except OSError:
         return None
     # isfile follows a link and never raises: a dangling one, a directory
     # or a FIFO is none.
-    return [
-        name
-        for name in LOADED_NAMES
-        if name in listed and os.path.isfile(os.path.join(folder, name))
-    ]
+    found = [n for n in LOADED_NAMES if isfile(os.path.join(folder, n))]
+    return found, listed
 
 
 def _not_the_loaded_file(folder: str, file_name: str) -> str | None:
@@ -166,16 +229,38 @@ def _not_the_loaded_file(folder: str, file_name: str) -> str | None:
     present = _present(folder)
     if present is None:
         return _UNLISTABLE
-    if len(present) != 1:
-        return _SEVERAL.format(names=", ".join(present)) if present else _NOTHING
-    loaded = _loaded(folder, present[0])
+    found, listed = present
+    if len(found) != 1:
+        return _SEVERAL.format(names=", ".join(found)) if found else _NOTHING
+    if found[0] not in listed:
+        return _SPELLED.format(name=found[0])
+    return _not_of_the_one(folder, found[0], file_name)
+
+
+def _not_of_the_one(folder: str, name: str, file_name: str) -> str | None:
+    """Why the run of *folder*, whose one of :data:`LOADED_NAMES` is
+    *name*, is not of its file *file_name*; ``None`` when it is."""
+    loaded = _loaded(folder, name)
     if isinstance(loaded, str):
         return loaded
     shown, files = loaded
     if file_name not in files:
         return _NOT_LOADED.format(loaded=shown)
-    if len(files) > 1:
-        return _SHARDED.format(index=present[0])
+    return _SHARDED.format(index=name) if len(files) > 1 else None
+
+
+def _other_weights(folder: str, file_name: str) -> str | None:
+    """Why ``config.json`` of *folder* gives no run of *file_name*: it
+    cannot be read, or its ``transformers_weights`` names another file,
+    which ``AutoModel`` loads when the kit falls back to it."""
+    data = _json_of(os.path.join(folder, _CONFIG_NAME), MODEL_CONFIG_MAX_BYTES)
+    if isinstance(data, _Unread):
+        return _UNREAD.format(name=_CONFIG_NAME, why=data)
+    if not isinstance(data, dict):
+        return _UNREAD.format(name=_CONFIG_NAME, why=_CONFIG_SHAPE)
+    named = data.get(_WEIGHTS_KEY)
+    if named is not None and named != file_name:
+        return _OTHER_WEIGHTS
     return None
 
 
@@ -201,5 +286,6 @@ def kit_folder(
         return None, _NO_CONFIG
     if folder != folder.strip():
         return None, _SPACE
-    why = _not_the_loaded_file(folder, model.format_info.file_name or "")
+    file_name = model.format_info.file_name or ""
+    why = _not_the_loaded_file(folder, file_name) or _other_weights(folder, file_name)
     return (folder, None) if why is None else (None, why)
