@@ -24,18 +24,18 @@ and this project adheres to
 
 ### Added
 
-- A model on disk takes the type, architecture and hyperparameters its file
-  lacks from `config.json` and `generation_config.json` beside it ([#000])
-- `tokenizer_config.json` and `tokenizer.json` beside it give the tokenizer's
-  class and vocabulary size, as properties `tokenizer_*` ([#000])
-- Those files are files the model `contains`, with hashes; their claims have
-  the kind `companion-file`, their failures a source outcome ([#000])
 - TensorFlow Lite, Flax, Core ML, OpenVINO IR and `rust_model.ot` files are
   listed as models by file and hashes, with source outcome `no-reader` ([#755])
 - A Core ML `.mlpackage` or `.mlmodelc`, a TensorFlow SavedModel or an Orbax
   checkpoint step is one model that `contains` its files: `loom model DIR` ([#755])
 - Files of such formats beside a read model, with a Hugging Face `config.json`,
   are files of that model, with a `same-folder-grouping` claim ([#755])
+- A model on disk takes the type, architecture and hyperparameters its file
+  lacks from `config.json` and `generation_config.json` beside it ([#000])
+- `tokenizer_config.json` and `tokenizer.json` beside it give the tokenizer's
+  class and vocabulary size, as properties `tokenizer_*` ([#000])
+- Those files are files the model `contains`, with hashes; their claims have
+  the kind `companion-file`, their failures a source outcome ([#000])
 
 ### Changed
 

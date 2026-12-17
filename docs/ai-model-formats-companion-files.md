@@ -23,12 +23,12 @@ the model, or warns about one of those files.
 A model saved with `transformers` lies in a folder with its configuration
 and its tokenizer. Pitloom reads those files for a model on disk:
 
-| File | What is taken from it | Limit on what is parsed |
+| File | What is taken from it | Limit on what is read |
 | :--- | :--- | :--- |
 | `config.json` | Model type, architecture, selected hyperparameters | 4 MiB, 100,000 arrays and objects |
 | `generation_config.json` | Selected generation settings | 4 MiB, 100,000 arrays and objects |
 | `tokenizer_config.json` | The tokenizer's class | 4 MiB, 100,000 arrays and objects |
-| `tokenizer.json` | The number of entries of the vocabulary | 64 MiB, 4,000,000 arrays and objects |
+| `tokenizer.json` | The number of entries of the vocabulary, counted without parsing the file | 64 MiB |
 | `added_tokens.json`, `merges.txt`, `special_tokens_map.json`, `spiece.model`, `vocab.json` | Nothing: listed with its hashes only | none (never parsed) |
 
 - **Where**: in the model file's own directory; for a model that is a
@@ -39,7 +39,7 @@ and its tokenizer. Pitloom reads those files for a model on disk:
   FIFO or a dangling link under the name is no such file. In a project
   scan, only a file of the project's own file list. A symbolic link under
   the name is followed wherever it leads, as a Hugging Face cache links
-  its `snapshots/` into `blobs/`: the file it leads to is parsed and
+  its `snapshots/` into `blobs/`: the file it leads to is read and
   listed with its hashes under the link's name, also when it lies outside
   the folder. Only a repository read from a Git URL is different: a link
   out of it is not followed.
@@ -53,13 +53,18 @@ and its tokenizer. Pitloom reads those files for a model on disk:
   converted from); the files beside a file that is in a model format and
   is no model the folder describes: a NumPy file (`labels.npy`) and what
   a trainer saves beside a checkpoint (`optimizer.pt`, `scheduler.pt`,
-  `scaler.pt`, `rng_state.pth`, `training_args.bin`, by those exact
-  names). Such a file is listed as its own content states it, with no
+  `scaler.pt`, `rng_state.pth` and `rng_state_<n>.pth`, in any letter
+  case). Such a file is listed as its own content states it, with no
   fact and no file from the folder. `loom enrich` reads none of the files
   either: its fragment holds no file and no fact of the model.
+- **A model whose own read gave nothing** (its read failed, it is over a
+  limit, its format's library is missing, or it is in a wheel or Git URL
+  whose reader is not run) takes nothing from the folder and lists none
+  of its files. A model in a format with no reader does take them.
 - **Every other model file of the folder** takes the folder's facts, two
   checkpoints in one folder too: the files do not say which one they
-  describe.
+  describe. So do `ema.pt`, an adapter's weights and a second
+  checkpoint's file.
 
 A model in a format Pitloom
 [has no reader for](ai-model-formats-unread.md) takes these facts too: they
@@ -91,8 +96,12 @@ number of them.
   a type of its own, `ai_typeOfModel` keeps the model file's and the
   property `model_family` still holds the folder's `model_type`: the two
   can differ in one SBOM, each with its own provenance entry.
-- **The vocabulary size counts distinct entries.** A token written twice
-  in `model.vocab` is one entry, as a JSON parser reads an object.
+- **The vocabulary size counts the entries as written.** The file is not
+  parsed: its bytes are walked and the entries of `model.vocab` counted,
+  so a token written twice is two entries (a JSON parser keeps one), and
+  a second `model` or `vocab` replaces the first only when it is an array
+  or an object. Only `model.vocab` at that place counts: a `vocab` key
+  elsewhere, or the word inside a string, does not.
 - **The entries share the model's limits.** What the files give counts
   toward the model's
   [per-field limits](ai-model-scan-limits-caps.md) with what the model file
@@ -125,7 +134,7 @@ recorded in the model's provenance as a
 
 | The file | On stderr | Source outcome |
 | :--- | :--- | :--- |
-| does not parse as JSON (an empty file too), or its top level is no object | `WARNING:` [`json-malformed`](message-codes-text.md#json-malformed) | `failed`, reason `source-malformed` |
+| does not parse as JSON (an empty file too), or its top level is no object; for `tokenizer.json`, is not UTF-8 or is broken (see below) | `WARNING:` [`json-malformed`](message-codes-text.md#json-malformed) | `failed`, reason `source-malformed` |
 | is over a limit of the table above | `WARNING:` [`over-cap`](message-codes-files.md#over-cap) | `refused`, reason `over-reader-model-limit`; `Note` names the limit |
 | cannot be read | `WARNING:` [`file-unreadable`](message-codes-files.md#file-unreadable) | `failed`, reason `file-unreadable` |
 | is a link out of a repository read from a Git URL | `WARNING:` [`file-unreadable/outside-repository`](message-codes-files.md#file-unreadableoutside-repository) | none; the file is not listed |
@@ -149,13 +158,28 @@ and objects was sized on `config.json` and binds `generation_config.json`
 and `tokenizer_config.json` as well; a `tokenizer_config.json` opens one
 object per added token, some thousands at most. A `[` or `{` inside a
 string (a chat template, a token such as `[PAD]`) opens nothing and is
-not counted.
+not counted. In a config file saved as UTF-16 or UTF-32, which a JSON
+parser also reads, every `[` and `{` byte counts, inside a string too.
 
-Parsing a `tokenizer.json` takes memory in proportion to its entries: a
-real one of 18 MB about 200 MiB, and a file built to sit at both limits up
-to about 1 GiB while it is parsed. Nothing of the parsed file is kept
-after its count is taken, so a scan of many folders needs no more than one
-does.
+A `tokenizer.json` is never parsed, so its count costs no memory beyond
+the file's own bytes, whatever it holds. It must be UTF-8 (a byte order
+mark is allowed): in UTF-16 or UTF-32 it gives no count, with
+`json-malformed`. Its bytes are checked as a parser checks them, except
+the grammar between its tokens: each string closed, with only the escapes
+JSON has and no control character; its arrays and objects balanced and no
+more than 64 deep; no byte outside a string that JSON text cannot hold
+there; nothing after the top level. A file that fails a check gives no
+count, never part of one. A number or a literal no parser reads (`tru`),
+or a missing or stray comma or colon, is not noticed.
+
+Measured on one machine, the process at its peak holds the interpreter
+and the file's bytes and little more: 73 MiB for a real file of 15 MB,
+122 MiB for any file at the 64 MiB limit. The time grows with the file's
+tokens: 0.8 s for the real file, about 1 s for 64 MiB of vocabulary
+entries, and up to about half a minute at the limit for a file built of
+the most tokens per byte (empty arrays side by side, or deeply nested).
+Nothing of a file is kept after its count is taken, so a scan of many
+folders needs no more than one does.
 
 A warning is said once per file in a run, however many model files of the
 folder take its facts, and again in each later run of one process.

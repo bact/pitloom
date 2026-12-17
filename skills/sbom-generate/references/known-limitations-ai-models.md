@@ -54,8 +54,9 @@ Pitloom did, what to tell the user):
   over-reader-field-limit | Note: per field, entry limit 1000`, each limit
   reached in the `Note`). It is no stub: its other fields are as read.
 - A model on disk (not GGUF or NumPy, not a trainer's `optimizer.pt`,
-  `scheduler.pt`, `scaler.pt`, `rng_state.pth` or `training_args.bin`, not
-  a member of a wheel or sdist) takes what
+  `scheduler.pt`, `scaler.pt` or `rng_state[_<n>].pth` in any letter case,
+  not a member of a wheel or sdist, not one whose own read failed or was
+  refused) takes what
   its file does not state from the Hugging Face files of its own directory:
   type, architecture and hyperparameters from `config.json` and
   `generation_config.json`, the properties `tokenizer_class` and
