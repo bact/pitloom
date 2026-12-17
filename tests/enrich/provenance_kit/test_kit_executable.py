@@ -24,6 +24,7 @@ import pytest
 
 from pitloom.cli._path_args import non_empty_path
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
+from pitloom.core.quote_source import quote_source
 from pitloom.enrich.provenance_kit import _kit_executable
 from pitloom.enrich.provenance_kit._kit_executable import find_kit, path_lookup
 from pitloom.enrich.provenance_kit._runner import KitRunner
@@ -172,7 +173,8 @@ def test_a_command_that_is_no_file_stops_the_run(
     with pytest.raises(CodedFileNotFoundError) as caught:
         KitRunner.create(ProvenanceScanOptions(command=command), offline=False)
     assert code_of(caught.value) == "input-not-found"
-    assert f"provenance kit command not found: {command!r}" in str(caught.value)
+    quoted = quote_source(command)
+    assert f"provenance kit command not found: {quoted}" in str(caught.value)
 
 
 @pytest.mark.skipif(_WINDOWS, reason="Windows keeps no execute permission")

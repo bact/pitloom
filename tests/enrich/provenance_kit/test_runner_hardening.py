@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import logging
 import subprocess  # nosec B404
+import sys
 import time
 import types
 from collections.abc import Callable
@@ -53,6 +54,8 @@ from tests._provenance_kit import scanned_model as _model
 from tests._spdx3_validate import assert_spdx3_valid
 
 from .conftest import left_behind
+
+_WINDOWS = sys.platform == "win32"
 
 pytestmark = pytest.mark.platform  # processes, paths
 
@@ -301,7 +304,12 @@ def test_a_kit_that_cannot_be_killed_is_left_and_the_run_goes_on(
         for proc in handed[:1]:
             real_kill(proc)
             proc.wait(30)
-    (said,) = [r for r in caplog.records if getattr(r, "pitloom_code", None)]
+    coded = [r for r in caplog.records if getattr(r, "pitloom_code", None)]
+    # Windows cannot remove a directory a running process works in.
+    if _WINDOWS and len(coded) == 2:
+        left = coded.pop().pitloom_code  # type: ignore[attr-defined]
+        assert left == "temp-dir-unwritable"
+    (said,) = coded
     assert said.levelname == "WARNING"
     assert said.pitloom_code == "provenance-scan-unusable"  # type: ignore[attr-defined]
     assert ": could not be stopped: still running 0.2 seconds after" in (

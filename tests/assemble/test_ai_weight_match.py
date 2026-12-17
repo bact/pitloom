@@ -42,7 +42,7 @@ from pitloom.core.model_stub import is_base_model_stub
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._author_routes import CREATED, isolate
-from tests._fake_kit import write_fake_kit
+from tests._fake_kit import install_fake_launch, write_fake_kit
 from tests._provenance_kit import kit_project, make_hf_folder
 from tests._spdx3_validate import assert_spdx3_valid
 
@@ -208,6 +208,7 @@ def test_a_conflict_is_one_annotation_with_the_card_first() -> None:
 def _kit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ProvenanceScanOptions:
     pytest.importorskip("safetensors")
     isolate(tmp_path, monkeypatch)
+    install_fake_launch(monkeypatch)
     return ProvenanceScanOptions(command=write_fake_kit(tmp_path / "kit"))
 
 
