@@ -3,47 +3,121 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The ``config.json`` of a Hugging Face model folder: whether a file of
-that name is a model's config (:func:`is_model_config`), the one evidence
-that the model files beside it are serialisations of one model.
+"""The config files of a Hugging Face model folder (``config.json``,
+``generation_config.json``, ``tokenizer_config.json``): whether a
+``config.json`` is a model's config (:func:`is_model_config`), the one
+evidence that the model files beside it are serialisations of one model;
+and what the three files, already parsed, state of the model
+(:func:`config_fields`).
 
-No fact is taken from the file here: the question is only whether it
-describes a model.
+Each value :func:`config_fields` gives carries the file and the JSON
+Pointer it was read at (:class:`Stated`), from which the reader of the
+files beside a local model makes its claim. Every value is type-checked: a
+key whose value is of the wrong type is left out, with a ``DEBUG`` line
+(the file parsed, so it is no read failure). Only scalars become
+hyperparameters.
 
-See also: :mod:`pitloom.extract._model_evidence` (the bounded read) and
-:mod:`pitloom.extract._model_grouping` (the rule that asks).
+See also: :mod:`pitloom.extract._model_evidence` (the bounded read of the
+grouping), :mod:`pitloom.extract._model_grouping` (the rule that asks),
+:mod:`pitloom.extract._model_sidecars` (the reader of the files beside a
+local model) and :mod:`pitloom.extract.ai_model.hf_tokenizer` (the
+tokenizer's own file).
 """
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Mapping
 from json import loads
-from typing import Final
+from typing import Any, Final, NamedTuple
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.messages.files import Cap
 
 __all__ = [
     "CONFIG_FILE",
+    "CONFIG_FILES",
+    "GENERATION_CONFIG_FILE",
+    "GENERATION_KEYS",
+    "GENERATION_PREFIX",
+    "HYPERPARAMETER_KEYS",
+    "MODEL_CONFIG_CAP",
+    "MODEL_CONFIG_CONTAINERS_CAP",
     "MODEL_CONFIG_MAX_BYTES",
     "MODEL_CONFIG_MAX_CONTAINERS",
+    "TOKENIZER_CONFIG_FILE",
+    "ConfigFields",
+    "Stated",
+    "config_fields",
     "is_model_config",
+    "over_containers",
 ]
+
+_log = logging.getLogger(__name__)
 
 #: The file a Hugging Face model folder states its model in.
 CONFIG_FILE: Final = "config.json"
+#: The file that states the model's default generation settings.
+GENERATION_CONFIG_FILE: Final = "generation_config.json"
+#: The file that states the tokenizer's class and settings.
+TOKENIZER_CONFIG_FILE: Final = "tokenizer_config.json"
+#: The config files :func:`config_fields` maps, in the order it takes them.
+CONFIG_FILES: Final = (CONFIG_FILE, GENERATION_CONFIG_FILE, TOKENIZER_CONFIG_FILE)
 
-#: Most bytes of a ``config.json`` read to tell whether it is a model's.
-#: The largest met on the Hugging Face Hub are about 1.7 MB: an
-#: ImageNet-22k classifier's (``facebook/convnext-large-224-22k``,
+#: Most bytes of a config file read, to tell whether a ``config.json`` is a
+#: model's and for the facts it states. The largest ``config.json`` met on
+#: the Hugging Face Hub are about 1.7 MB: an ImageNet-22k classifier's
+#: (``facebook/convnext-large-224-22k``,
 #: ``microsoft/beit-base-patch16-224-pt22k-ft22k``), whose ``id2label`` and
 #: ``label2id`` hold 21,841 labels each; most hold under 100 kB. 4 MiB is
 #: over twice the largest, so no real one reaches it.
 MODEL_CONFIG_MAX_BYTES: Final = 4 * 1024 * 1024
 
-#: Most arrays and objects a ``config.json`` may open (its ``[`` and ``{``
+#: Most arrays and objects a config file may open (its ``[`` and ``{``
 #: bytes, counted before any parse; those in a string count too). Real ones
 #: open tens. It bounds what the parse builds: a file of the size above made
 #: of empty arrays would otherwise take some 30 times its size in memory.
 MODEL_CONFIG_MAX_CONTAINERS: Final = 100_000
+
+#: The two limits as an ``over-cap`` line names them for a file beside a
+#: local model.
+MODEL_CONFIG_CAP: Final = Cap(MODEL_CONFIG_MAX_BYTES, "byte", "model-config")
+MODEL_CONFIG_CONTAINERS_CAP: Final = Cap(
+    MODEL_CONFIG_MAX_CONTAINERS, "item", "model-config-array-or-object"
+)
+
+#: The ``config.json`` keys kept as hyperparameters, under their own names.
+HYPERPARAMETER_KEYS: Final = (
+    "vocab_size",
+    "hidden_size",
+    "num_hidden_layers",
+    "num_attention_heads",
+    "num_key_value_heads",
+    "head_dim",
+    "intermediate_size",
+    "max_position_embeddings",
+    "torch_dtype",
+    "rope_theta",
+    "sliding_window",
+    "seq_length",
+)
+#: The ``generation_config.json`` keys kept as hyperparameters, each under
+#: :data:`GENERATION_PREFIX`.
+GENERATION_KEYS: Final = (
+    "temperature",
+    "top_p",
+    "top_k",
+    "repetition_penalty",
+    "max_new_tokens",
+)
+GENERATION_PREFIX: Final = "generation."
+
+
+def over_containers(raw: bytes, limit: int) -> bool:
+    """Whether *raw* opens more than *limit* arrays and objects: its ``[``
+    and ``{`` bytes, counted before any parse (those in a string count
+    too)."""
+    return raw.count(b"[") + raw.count(b"{") > limit
 
 
 def _stated(value: object) -> bool:
@@ -63,7 +137,7 @@ def is_model_config(raw: bytes | None) -> bool:
     config."""
     if raw is None or len(raw) > MODEL_CONFIG_MAX_BYTES:
         return False
-    if raw.count(b"[") + raw.count(b"{") > MODEL_CONFIG_MAX_CONTAINERS:
+    if over_containers(raw, MODEL_CONFIG_MAX_CONTAINERS):
         return False
     try:
         data = loads(raw)
@@ -75,4 +149,120 @@ def is_model_config(raw: bytes | None) -> bool:
     listed = data.get("architectures")
     return _stated(data.get("model_type")) or (
         isinstance(listed, list) and any(_stated(name) for name in listed)
+    )
+
+
+class Stated(NamedTuple):
+    """A value as a config file states it."""
+
+    value: Any
+    #: The config file's name (:data:`CONFIG_FILE`, ...).
+    file: str
+    #: Where in that file, a JSON Pointer (``/model_type``).
+    pointer: str
+
+
+class ConfigFields(NamedTuple):
+    """What the config files state, mapped to model fields; a field the
+    files do not state is ``None`` or left out of its map."""
+
+    type_of_model: Stated | None
+    architecture: Stated | None
+    #: Hyperparameter name -> value: the ``config.json`` keys in
+    #: :data:`HYPERPARAMETER_KEYS` order, then the ``generation.*`` ones.
+    hyperparameters: dict[str, Stated]
+    tokenizer_class: Stated | None
+
+    @property
+    def model_family(self) -> Stated | None:
+        """The model family: ``model_type``, the one statement
+        :attr:`type_of_model` holds too, so the two never disagree."""
+        return self.type_of_model
+
+
+def _ignored(file: str, key: str, kind: str) -> None:
+    """The ``DEBUG`` line for a key left out because it is not *kind*."""
+    _log.debug("%s %s is not %s; ignored", file, key, kind)
+
+
+def _text(data: Mapping[str, Any], file: str, key: str) -> Stated | None:
+    """*data*'s *key* when it is a string with a visible character."""
+    value = data.get(key)
+    if value is None:
+        return None
+    if _stated(value):
+        return Stated(value, file, f"/{key}")
+    _ignored(file, key, "a non-blank string")
+    return None
+
+
+def _first_architecture(config: Mapping[str, Any]) -> Stated | None:
+    """The first of ``config.json``'s ``architectures``, when it is a
+    string with a visible character; an empty list states none."""
+    value = config.get("architectures")
+    if value is None or value == []:
+        return None
+    if isinstance(value, list) and _stated(value[0]):
+        return Stated(value[0], CONFIG_FILE, "/architectures/0")
+    _ignored(CONFIG_FILE, "architectures", "a list of non-blank strings")
+    return None
+
+
+def _scalars(
+    data: Mapping[str, Any], file: str, keys: tuple[str, ...], prefix: str = ""
+) -> dict[str, Stated]:
+    """Each of *keys* that *data* states as a scalar (a string, a number or
+    a boolean), named *prefix* and the key; ``null`` states none."""
+    found: dict[str, Stated] = {}
+    for key in keys:
+        value = data.get(key)
+        if value is None:
+            continue
+        if isinstance(value, (str, int, float)):  # a bool is an int
+            found[f"{prefix}{key}"] = Stated(value, file, f"/{key}")
+        else:
+            _ignored(file, key, "a scalar")
+    return found
+
+
+def _mapping(data: object, file: str) -> Mapping[str, Any]:
+    """*data* when it is a JSON object, else an empty one (``None``: the
+    file is absent or was not read, quietly)."""
+    if data is None:
+        return {}
+    if isinstance(data, Mapping):
+        return data
+    _ignored(file, "(top level)", "an object")
+    return {}
+
+
+def config_fields(
+    config: object, generation_config: object, tokenizer_config: object
+) -> ConfigFields:
+    """Map the parsed ``config.json``, ``generation_config.json`` and
+    ``tokenizer_config.json`` (each ``None`` when absent) onto model fields:
+
+    - ``model_type`` -> ``type_of_model`` and ``model_family``; the first
+      ``architectures`` entry -> ``architecture``;
+    - the ``config.json`` keys of :data:`HYPERPARAMETER_KEYS` and the
+      ``generation_config.json`` keys of :data:`GENERATION_KEYS` (prefixed
+      ``generation.``) -> ``hyperparameters``;
+    - ``tokenizer_class`` of ``tokenizer_config.json`` -> the tokenizer's
+      class.
+
+    A value of the wrong type is left out (``DEBUG``); so is a file whose
+    top level is no object.
+    """
+    model = _mapping(config, CONFIG_FILE)
+    generation = _mapping(generation_config, GENERATION_CONFIG_FILE)
+    tokenizer = _mapping(tokenizer_config, TOKENIZER_CONFIG_FILE)
+    hyperparameters = _scalars(model, CONFIG_FILE, HYPERPARAMETER_KEYS)
+    hyperparameters.update(
+        _scalars(generation, GENERATION_CONFIG_FILE, GENERATION_KEYS, GENERATION_PREFIX)
+    )
+    return ConfigFields(
+        type_of_model=_text(model, CONFIG_FILE, "model_type"),
+        architecture=_first_architecture(model),
+        hyperparameters=hyperparameters,
+        tokenizer_class=_text(tokenizer, TOKENIZER_CONFIG_FILE, "tokenizer_class"),
     )

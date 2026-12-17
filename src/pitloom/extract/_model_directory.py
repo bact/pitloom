@@ -54,7 +54,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Collection, Iterable, Sequence, Set
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePath, PurePosixPath
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.model_member import (
@@ -67,6 +67,11 @@ from pitloom.core.project_markers import PROJECT_MARKERS
 from pitloom.core.source_path import label_names
 from pitloom.extract._format_only import no_reader_outcome
 from pitloom.extract._model_directory_walk import ListedFile
+from pitloom.extract._model_sidecar_facts import (
+    beside_directory,
+    fill_from_sidecars,
+)
+from pitloom.extract._model_sidecars import SidecarCache
 from pitloom.extract.ai_model.directory_formats import (
     CONTAINER_FORMATS,
     MARKER_CAP,
@@ -77,6 +82,8 @@ from pitloom.extract.ai_model.directory_formats import (
     is_marker_name,
     recognise_directory,
 )
+from pitloom.extract.ai_model.limits import settle_read_text
+from pitloom.logging_config import loggable
 from pitloom.messages import emit
 from pitloom.messages.files import warn_over_cap
 from pitloom.messages.model_formats import (
@@ -140,6 +147,9 @@ class DirectoryCandidate:
         disk: Whether :attr:`read_path` is the user's own directory on
             disk, not a copy Pitloom made: its source outcome then names
             it in NFC, with its ``Listed``.
+        root: The directory a claim names the directory's parent from,
+            when it names it as what holds a file beside the model (a
+            project's directory); ``None``: by its name alone.
     """
 
     distribution_path: str
@@ -153,6 +163,7 @@ class DirectoryCandidate:
     container: str | None = None
     container_note: str | None = None
     disk: bool = False
+    root: PurePath | None = None
 
 
 def is_package_root(names: Collection[str]) -> bool:
@@ -290,12 +301,18 @@ def directory_source(candidate: DirectoryCandidate) -> tuple[str, str | None]:
 
 
 def read_directory_candidate(
-    candidate: DirectoryCandidate, *, listed: bool = True
+    candidate: DirectoryCandidate,
+    *,
+    listed: bool = True,
+    sidecars: SidecarCache | None = None,
 ) -> AiModelMetadata:
     """The entry of the model directory *candidate*: its name and format,
     its files (role ``directory``) and its source outcome, the directory
-    as the source (``failed``, reason ``no-reader``); then one
-    ``reader-missing`` line. No fact is taken from a file in it. With
+    as the source (``failed``, reason ``no-reader``); what the Hugging Face
+    files beside it state (on disk only;
+    :func:`~pitloom.extract._model_sidecar_facts.fill_from_sidecars`,
+    through the scan's *sidecars*), settled by the text rules; then
+    one ``reader-missing`` line. No fact is taken from a file in it. With
     ``listed=False`` (a caller that writes no file of the model) its files
     are not listed: none is walked or hashed, and the line says so."""
     fmt = candidate.model_format
@@ -317,6 +334,8 @@ def read_directory_candidate(
     if listed:
         files = listed_files(candidate)
         meta.member_files = _members(files, name, DIRECTORY_ROLE, None)
+    fill_from_sidecars(meta, beside_directory(candidate), sidecars, listed=listed)
+    settle_read_text(meta, fmt, loggable(candidate.physical_path))
     emit(
         log,
         NO_READER,

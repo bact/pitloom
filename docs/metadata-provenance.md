@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -212,7 +212,7 @@ Both say the same things, in this order of segments:
 | Segment | Meaning |
 | --- | --- |
 | `Source` | The file (or service) the value is from, as named when read. |
-| `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub's API, a package index), `card` (a Hub model or dataset card), `repository` (another file of a Hub repository, such as `config.json`). |
+| `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub's API, a package index), `card` (a Hub model or dataset card), `repository` (another file of a Hub repository, such as `config.json`), `companion-file` (a config or tokenizer file [beside a local model](metadata-provenance-model-claims.md#files-beside-a-model)). |
 | `Location` | Where in the source: `tensor_infos`, `tokenizer.ggml.scores`, `oid`; a JSON pointer into an API answer, a card's YAML or a JSON file (`#/author`, `#/urls/0/url`). Absent when the field says it. |
 | `Container` | What holds the source: the Hub repository's page for a card or a file of it. |
 | `Listed` | Only when it differs from `Source`: a file's name as its directory lists it ([paths](#paths-in-source)). |

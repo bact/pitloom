@@ -173,8 +173,6 @@ _ALLOWED = {
     "extract/_license_notice.py:_MAX_NOTICE_LINE": _HEURISTIC,
     "extract/ai_model/_header_confirm.py:_MAX_GGUF_VERSION": _HEURISTIC,
     "extract/ai_model/safetensors.py:SAFETENSORS_FORMAT_MAX_HEADER_BYTES": _HEURISTIC,
-    "extract/ai_model/hf_config.py:MODEL_CONFIG_MAX_BYTES": _NO_EVIDENCE,
-    "extract/ai_model/hf_config.py:MODEL_CONFIG_MAX_CONTAINERS": _NO_EVIDENCE,
     "extract/remote/_git_folder.py:_HINT_LIMIT": _DISPLAY,
     "extract/remote/_git_redirect.py:MAX_REDIRECTS": "over it: ERROR",
     "extract/remote/_git_redirect.py:PROBE_BUDGET_SECONDS": _NOT_INPUT,

@@ -37,6 +37,7 @@ from pitloom.logging_config import CODE_ATTR
 from tests._model_fixtures import (
     copy_directory_fixture,
     directory_fixture,
+    grouped_files,
     write_model_project,
 )
 from tests._wheel_models import write_model_wheel
@@ -63,7 +64,7 @@ def _summary(models: list[AiModelMetadata]) -> list[tuple[str, str, list[str]]]:
         (
             str(m.format_info.file_name),
             str(m.format_info.model_format),
-            sorted(f.name for f in m.member_files),
+            sorted(f.name for f in grouped_files(m)),
         )
         for m in models
     ]
@@ -120,7 +121,7 @@ def test_a_read_model_in_a_python_package_with_a_saved_model_marker_is_read(
                 models = _wheel(root, tmp_path / surface)
         [model] = models
         assert model.format_info.file_name == "other.safetensors"
-        names = sorted(f.name for f in model.member_files)
+        names = sorted(f.name for f in grouped_files(model))
         if config == _HF:
             assert names == [
                 "saved_model.pb",
@@ -356,7 +357,7 @@ def test_a_container_beside_a_read_model_is_walked_once(
     listed = [
         e["name"]
         for e in json.loads(text)["@graph"]
-        if e.get("type") == "software_File"
+        if e.get("type") == "software_File" and e["name"] != "config.json"
     ]
     assert len(listed) == 2  # what the walk read, never none
 
@@ -382,7 +383,7 @@ def test_a_saved_model_beside_only_gguf_says_why_it_is_left(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         [model] = scan(folder.parent, _tree(folder.parent))
     assert model.format_info.model_format is _F.GGUF
-    assert model.member_files == []
+    assert grouped_files(model) == []
     assert _container_lines(caplog) == [
         "FILE=m: holds a tf_savedmodel marker beside a model file of a format "
         "that describes itself (GGUF), which the directory's config.json does not "

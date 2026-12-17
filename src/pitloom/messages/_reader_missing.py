@@ -22,13 +22,14 @@ from pitloom.messages._types import Line, Message
 NO_READER_FILE_LINE: Final = Line(
     level="INFO",
     template="FORMAT=%(format)s FILE=%(file)s: no reader for this format; "
-    "listed by its file and hashes only",
+    "listed by its file, hashes and the files beside it only",
 )
 #: The same, for a model that is a directory (a Core ML ``.mlpackage``).
 NO_READER_DIRECTORY_LINE: Final = Line(
     level="INFO",
     template="FORMAT=%(format)s FILE=%(file)s: no reader for this format, a "
-    "directory; listed by the files in it and their hashes only",
+    "directory; listed by the files in it, their hashes and the files beside "
+    "it only",
 )
 #: A model file of such a format where no file is listed (``loom enrich``,
 #: whose fragment holds no file of the model).
@@ -59,17 +60,19 @@ NO_READER: Final = Message(
     "tensor type or format metadata is parsed.",
     did="Listed the model by its file name, format and measured hashes (a "
     "directory: by its name, format and each file in it with its measured "
-    "hashes), and took no fact from its content. Its source outcome in the "
+    "hashes), with what the config and tokenizer files beside it state, and "
+    "took no fact from its content. Its source outcome in the "
     "SBOM is failed, with the reason no-reader. No install and no option "
     "changes that. One line per model. loom enrich, whose fragment holds no "
     "file of the model, lists none: it reads and hashes no file of a model "
-    "directory and no file beside the model, and its line says no fact was "
-    "taken.",
+    "directory and hashes no file beside the model, and its line says no "
+    "fact was taken from the model's content.",
     effect="none",
     actor="none",
     advice="The model is listed without what only its content states "
     "(parameter count, tensor types, the format's own metadata), and its "
-    "source outcome says so. Mention it only when the user asks why those "
+    "source outcome says so; the config and tokenizer files beside it are "
+    "read as for any other format. Mention it only when the user asks why those "
     "facts are missing; no library or flag reads the format.",
     subject_key="FILE",
     since="0.26.0",

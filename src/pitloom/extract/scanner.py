@@ -28,6 +28,12 @@ a model (:mod:`pitloom.extract._model_directory`) gives one entry; a file
 under it gives none of its own unless it is of a format Pitloom reads
 (:mod:`pitloom.extract._model_scan_plan`).
 
+A model on disk is filled, where its own file left a field absent, from
+the Hugging Face config and tokenizer files of its directory, each read
+once per scan and listed as a file of the model
+(:mod:`pitloom.extract._model_sidecar_facts`); an archive member has none
+read.
+
 The file's source outcome says the same in the SBOM: ``refused`` for a
 gated format (``reader-not-run``) and a model over a limit on the whole of
 it (``over-`` and the name of its run-record setting, the variant of its
@@ -71,6 +77,8 @@ from pitloom.extract._model_grouping import (
 )
 from pitloom.extract._model_grouping_attach import attach_planned
 from pitloom.extract._model_scan_plan import plan_scan
+from pitloom.extract._model_sidecar_facts import beside_file, fill_from_sidecars
+from pitloom.extract._model_sidecars import SidecarCache
 from pitloom.extract._reader_log import capture_reader_logs
 from pitloom.extract._scanner_messages import (
     relog_reader_records,
@@ -157,11 +165,18 @@ def _restore_source_name(
 
 
 def _read_materialized(
-    candidate: ModelCandidate, fmt: AiModelFormat, path: Path
+    candidate: ModelCandidate,
+    fmt: AiModelFormat,
+    path: Path,
+    sidecars: SidecarCache | None,
+    listed: bool,
 ) -> AiModelMetadata:
-    """Read the file at *path*, relaying the reader's log records; then
-    the cut every surface shares, and the file's outcome ``partial`` when
-    a limit on one field or part was reached."""
+    """Read the file at *path*, relaying the reader's log records; fill
+    what it leaves absent from the Hugging Face files beside it (a file on
+    disk only: :func:`~pitloom.extract._model_sidecar_facts.fill_from_sidecars`,
+    through the scan's *sidecars*; listed as files of the model when
+    *listed*); then the cut every surface shares, and the file's outcome
+    ``partial`` when a limit on one field or part was reached."""
     reached: list[Cap] = []
     with capture_reader_logs() as records:
         try:
@@ -170,6 +185,7 @@ def _read_materialized(
             reached += relog_reader_records(log, records, fmt, candidate, path)
     _restore_source_name(meta, path, candidate)
     set_paths(meta.format_info, candidate)
+    fill_from_sidecars(meta, beside_file(candidate), sidecars, listed=listed)
     reached += cap_and_warn(meta, fmt, loggable(candidate.physical_path))
     record_partial(meta, candidate, reached)
     return meta
@@ -199,13 +215,21 @@ def sniff_model_format(candidate: ModelCandidate) -> AiModelFormat:
 
 
 def read_model_candidate(
-    candidate: ModelCandidate, *, listed: bool = True
+    candidate: ModelCandidate,
+    *,
+    listed: bool = True,
+    sidecars: SidecarCache | None = None,
 ) -> AiModelMetadata:
     """Detect and read one candidate, the one rule for every surface.
 
     Returns the model, or, when it is a confirmed model whose read fails or is
     over a limit, a format-only entry (one ``WARNING:`` for the failure kinds
-    that have one).
+    that have one). A model read from a file on disk (not an archive
+    member) has what its file leaves absent filled from the Hugging Face
+    files beside it, each listed as a file of the model
+    (:mod:`pitloom.extract._model_sidecar_facts`; through *sidecars*, the
+    scan's memory of the files it read), before its entries are capped;
+    not a format that describes itself (GGUF).
 
     A file in a recognised format with no reader
     (:data:`~pitloom.extract.ai_model.format_roles.UNREAD_FORMATS`) is
@@ -213,22 +237,27 @@ def read_model_candidate(
     (:func:`~pitloom.extract._unread_entry.unread_entry`): a format-only
     entry, its source outcome ``failed`` with the reason ``no-reader``, one
     ``reader-missing`` line. With ``listed=False`` (a caller that writes no
-    file of the model) that entry holds no member file and hashes none.
+    file of the model) an entry holds no member file and hashes none.
 
     Raises:
         NotAModel: The header does not confirm a model format.
         OSError: The header cannot be read, so the format is not known.
     """
-    return _read_confirmed(candidate, sniff_model_format(candidate), listed=listed)
+    fmt = sniff_model_format(candidate)
+    return _read_confirmed(candidate, fmt, listed=listed, sidecars=sidecars)
 
 
 def _read_confirmed(
-    candidate: ModelCandidate, fmt: AiModelFormat, *, listed: bool = True
+    candidate: ModelCandidate,
+    fmt: AiModelFormat,
+    *,
+    listed: bool = True,
+    sidecars: SidecarCache | None = None,
 ) -> AiModelMetadata:
     """:func:`read_model_candidate` of *candidate*, whose header confirmed
     *fmt*."""
     if is_unread(fmt):  # nothing is read: no gate, no library
-        return unread_entry(fmt, candidate, listed=listed)
+        return unread_entry(fmt, candidate, listed=listed, sidecars=sidecars)
     where = loggable(candidate.physical_path)
     if candidate.gate is not None and fmt in candidate.gate.formats:
         candidate.gate.met.add(fmt)
@@ -239,7 +268,7 @@ def _read_confirmed(
         # Before the model is copied out of its archive.
         require_library(fmt)
         with candidate.materialize() as path:
-            meta = _read_materialized(candidate, fmt, path)
+            meta = _read_materialized(candidate, fmt, path, sidecars, listed)
         log.debug(
             "Discovered AI model: %s (format: %s)",
             loggable(candidate.distribution_path),
@@ -295,24 +324,29 @@ def scan_step(
     return None
 
 
-def _discover_one(candidate: ModelCandidate, plan: ScanPlan) -> AiModelMetadata | None:
+def _discover_one(
+    candidate: ModelCandidate, plan: ScanPlan, sidecars: SidecarCache
+) -> AiModelMetadata | None:
     """:func:`read_model_candidate` for a scan (:func:`scan_step`), with the
     format *plan* already sniffed (else sniffed here, said in the scan's
     words)."""
     fmt = plan.format_of(candidate)
     if fmt is None:
-        return scan_step(candidate, read_model_candidate)
-    return scan_step(candidate, functools.partial(_read_confirmed, fmt=fmt))
+        read = functools.partial(read_model_candidate, sidecars=sidecars)
+        return scan_step(candidate, read)
+    return scan_step(
+        candidate, functools.partial(_read_confirmed, fmt=fmt, sidecars=sidecars)
+    )
 
 
 def _read_item(
-    item: ModelCandidate | DirectoryCandidate, plan: ScanPlan
+    item: ModelCandidate | DirectoryCandidate, plan: ScanPlan, sidecars: SidecarCache
 ) -> AiModelMetadata | None:
     """The entry of the scan's *item*, a model file (else ``None``: no
     model) or a model directory."""
     if isinstance(item, DirectoryCandidate):
-        return read_directory_candidate(item)
-    return _discover_one(item, plan)
+        return read_directory_candidate(item, sidecars=sidecars)
+    return _discover_one(item, plan, sidecars)
 
 
 def discover_ai_models(
@@ -340,6 +374,7 @@ def discover_ai_models(
         directories=list(directories),
     )
     say_unlisted_containers(plan.demoted)
+    sidecars = SidecarCache()  # this scan's: each file beside a model read once
     items: list[ModelCandidate | DirectoryCandidate] = [*plan.files, *plan.models]
     read: list[tuple[tuple[str, str], AiModelMetadata]] = []
     waiting: list[ModelCandidate | DirectoryCandidate] = []
@@ -347,7 +382,7 @@ def discover_ai_models(
         if plan.is_attached(item):
             waiting.append(item)  # listed by its primary, if that has an entry
             continue
-        meta = _read_item(item, plan)
+        meta = _read_item(item, plan, sidecars)
         if meta is None:
             continue
         if isinstance(item, ModelCandidate):
@@ -357,7 +392,7 @@ def discover_ai_models(
     for item in waiting:
         if plan.primary_of(item) in listed:
             continue
-        meta = _read_item(item, plan)  # its primary gave no entry
+        meta = _read_item(item, plan, sidecars)  # its primary gave no entry
         if meta is not None:
             read.append((key_of(item), meta))
     say_containers_left(plan, listed)

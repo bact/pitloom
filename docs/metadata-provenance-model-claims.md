@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -108,15 +108,52 @@ other_serialization: Source: model.safetensors | Kind: artifact-name | Asserter:
 is made from. The list of the files of a model directory is no judgement
 and has no entry.
 
+## Files beside a model
+
+A model on disk takes what its own file does not state from the Hugging
+Face config and tokenizer files of its folder
+([which files, which fields](ai-model-formats-companion-files.md)). Each
+such fact has a claim whose source is the file, of the kind
+`companion-file`: a file found beside the model, in a folder with no
+address, and not part of the model. `Source` is the file's name,
+`Container` the folder that holds the file and the model (its path in the
+project; for a model named on its own, the folder's name), `Location` `#`
+and a JSON Pointer into the file. Real entries (`detail = "full"`):
+
+```text
+type_of_model: Source: config.json | Kind: companion-file | Location: #/model_type | Container: hf | Asserter: originator | Basis: declared
+hyperparameter.vocab_size: Source: config.json | Kind: companion-file | Location: #/vocab_size | Container: hf | Asserter: originator | Basis: declared
+property.tokenizer_class: Source: tokenizer_config.json | Kind: companion-file | Location: #/tokenizer_class | Container: hf | Asserter: originator | Basis: declared
+property.tokenizer_vocabulary_size: Source: tokenizer.json | Kind: companion-file | Location: #/model/vocab | Container: hf | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured
+```
+
+- **A value read as stated** is the statement of whoever saved the model:
+  `Asserter: originator`, `Basis: declared`. `detail = "minimal"` (the
+  default) leaves such an entry out, as it does for the same file read
+  from a Hugging Face Hub repository: the field implies the file, which
+  can be read again where it lies. `detail = "full"` keeps it.
+- **A count Pitloom makes** of what it read (the vocabulary's entries) is
+  `Asserter: sbom-tool`, `Method: derived`, `Basis: measured`, and is kept
+  at `minimal`.
+- **The same file has another kind elsewhere**: `repository`, with the
+  repository's address as `Container` and its path there as `Source`, in a
+  checkout Pitloom fetched in this run from a Git URL or read from the
+  Hugging Face Hub; a model card (`README.md`) is `card` wherever it is; a
+  file inside a model that is a directory is that model's own content
+  (`artifact-content`). The files shipped beside a model in a wheel or an
+  sdist are not read.
+- **No entry** for a field the model file itself states (its own claim
+  stands), nor for a field no file states.
+
 ## Words registered, not written yet
 
-Five words are part of the vocabulary and no reader writes them in this
+Four words are part of the vocabulary and no reader writes them in this
 version. Each name is provisional: it can change before a version writes
-it.
+it. (`companion-file`, above, is written, and its name is provisional
+too.)
 
 | Key | Word | Meaning |
 | --- | --- | --- |
-| `Kind` | `companion-file` | A file found beside a model on disk, in a folder with no address, and not part of the model (a `config.json` or `tokenizer.json` in a local model folder): `Source` the file, `Container` the folder that holds both (its path in the project, else its name), `Location` a pointer into the file. Read as stated it is `Asserter: originator`, `Basis: declared`. `detail = "minimal"` leaves such an entry out, as it does for the same file read from a Hugging Face Hub repository, and `detail = "full"` keeps it; an entry that says how its value was got (a count Pitloom made from the file: `Method: derived`) is kept at `minimal`. The same file has another kind elsewhere: `package-file` inside a wheel or sdist, `repository` in a checkout Pitloom fetched in this run from a Git or Hugging Face Hub address; a model card (`README.md`) is `card` wherever it is; a file inside a model that is a directory is part of the model (`artifact-content`). |
 | `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. On a [source outcome](metadata-provenance-source-outcomes.md) `partial`, or with `Basis: not-measured`. |
 | `Technique` | `relation-implied` | (`Method: synthesized`, `Basis: inferred`) A value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation. |
 | `Technique` | `weight-comparison` | (`Method: matched`, `Basis: detected`, with `Tool`) The model, among a reference set, whose weights best match this one's, by a tool's similarity measure (a scan; not a comparison with one named model). |

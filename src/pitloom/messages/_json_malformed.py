@@ -7,7 +7,9 @@
 Croissant document, PyPI's release metadata, an SBOM to embed or import, an
 ID registry file) does not parse, or its top level is no object. The read
 raises; an ID registry file re-read to save a run's ids says the same as a
-``WARNING`` (:func:`~pitloom.messages._registry_save_say.say_save_failure`).
+``WARNING`` (:func:`~pitloom.messages._registry_save_say.say_save_failure`),
+and so does a Hugging Face config or tokenizer file beside a local model
+(:mod:`pitloom.extract._model_sidecars`).
 An SBOM given to read that starts with a byte order mark, which JSON text
 must not have, is read without it, with a ``WARNING``
 (``json-malformed/bom``).
@@ -32,6 +34,8 @@ _SINCE_PYPI: Final = "0.24.0"
 #: The release that first prints it for an SBOM to embed or import, and for
 #: an ID registry file.
 _SINCE_SBOM: Final = "0.25.0"
+#: The release that first prints it for a file beside a local model.
+_SINCE_SIDECAR: Final = "0.26.0"
 
 #: A document the JSON parser refused.
 NOT_JSON_LINE: Final = Line(
@@ -54,7 +58,11 @@ JSON_MALFORMED: Final = Message(
     summary="A JSON document Pitloom was given to read does not parse, or "
     "its top level is not an object; the line says which document by what it "
     "was read for: a Croissant document, PyPI's release metadata, or an SBOM "
-    "given to embed or to import into an ID registry, or an ID registry file. "
+    "given to embed or to import into an ID registry, or an ID registry file; "
+    f"as a WARNING (since {_SINCE_SIDECAR}), also a Hugging Face config file "
+    "(config.json, generation_config.json, tokenizer_config.json) beside a "
+    "local model, said 'for the model config', or its tokenizer.json, said "
+    "'for the tokenizer'. "
     f"The lines print since {_SINCE} for a Croissant document, {_SINCE_PYPI} "
     f"for PyPI's release metadata and {_SINCE_SBOM} for an SBOM and an ID "
     "registry file.",
@@ -67,7 +75,11 @@ JSON_MALFORMED: Final = Message(
     "import, the ID registry is not written; for an ID registry file, no "
     "registry and no SBOM is written, and the file is left as it is. As a "
     "WARNING (an ID registry file read again to save the ids a run added, "
-    "after its SBOM is built), nothing is saved and the SBOM stands.",
+    "after its SBOM is built), nothing is saved and the SBOM stands; a model "
+    "config file sets none of the fields it states, and a tokenizer.json "
+    "gives no vocabulary size (the model is still listed, with what its own "
+    "file and the other files beside it state, and the file with its hash; "
+    "the SBOM records the file: Outcome failed, Reason source-malformed).",
     effect="not-written",
     actor="user",
     advice="Tell the user which document is not valid JSON, or not a JSON "

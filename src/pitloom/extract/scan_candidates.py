@@ -20,7 +20,7 @@ import logging
 from collections.abc import Callable, Iterable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePath, PurePosixPath
 from typing import IO
 
 from pitloom.core.ai_metadata import AiModelFormat, model_file_suffixes
@@ -144,12 +144,17 @@ class BesideFiles:
             serialisations of one model
             (:mod:`pitloom.extract._model_grouping`); ``None``: unknown, so
             no. Never raises.
+        root: The directory a claim names the file's directory from, when
+            it names it as what holds a file beside the model (a project's
+            directory); ``None`` (a file named on its own): by its name
+            alone.
     """
 
     sibling: Callable[[str], bool] | None = None
     measured: Callable[[str], HexDigests | None] | None = None
     located: Callable[[str], Path | None] | None = None
     model_config: Callable[[], bool] | None = None
+    root: PurePath | None = None
 
 
 @dataclass(frozen=True)

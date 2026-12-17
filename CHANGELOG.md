@@ -24,6 +24,12 @@ and this project adheres to
 
 ### Added
 
+- A model on disk takes the type, architecture and hyperparameters its file
+  lacks from `config.json` and `generation_config.json` beside it ([#000])
+- `tokenizer_config.json` and `tokenizer.json` beside it give the tokenizer's
+  class and vocabulary size, as properties `tokenizer_*` ([#000])
+- Those files are files the model `contains`, with hashes; their claims have
+  the kind `companion-file`, their failures a source outcome ([#000])
 - TensorFlow Lite, Flax, Core ML, OpenVINO IR and `rust_model.ot` files are
   listed as models by file and hashes, with source outcome `no-reader` ([#755])
 - A Core ML `.mlpackage` or `.mlmodelc`, a TensorFlow SavedModel or an Orbax
@@ -137,6 +143,7 @@ and this project adheres to
   attribution text and its provenance ([#739])
 - A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
 
+[#000]: https://github.com/bact/pitloom/pull/000
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
 [#702]: https://github.com/bact/pitloom/pull/702

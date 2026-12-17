@@ -7,6 +7,9 @@
 architecture from ``config.json``, and its hyperparameters from
 ``config.json`` and ``generation_config.json``.
 
+The keys kept as hyperparameters are those the reader of a local model
+folder keeps (:mod:`pitloom.extract.ai_model.hf_config`).
+
 See also: :mod:`pitloom.extract.remote.huggingface_field` (the other
 field-extraction helpers) and :mod:`pitloom.extract.remote.huggingface`
 (the one caller).
@@ -17,37 +20,17 @@ from __future__ import annotations
 from typing import Any
 
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX
+from pitloom.extract.ai_model.hf_config import (
+    GENERATION_KEYS,
+    GENERATION_PREFIX,
+    HYPERPARAMETER_KEYS,
+)
 from pitloom.extract.remote._hub_claims import (
     CONFIG_FILE,
     GENERATION_CONFIG_FILE,
     HubRepo,
     file_claim,
     hub_entry,
-)
-
-# config.json keys that map directly to SPDX AI hyperparameters
-_HYPER_KEYS: tuple[str, ...] = (
-    "vocab_size",
-    "hidden_size",
-    "num_hidden_layers",
-    "num_attention_heads",
-    "num_key_value_heads",
-    "head_dim",
-    "intermediate_size",
-    "max_position_embeddings",
-    "torch_dtype",
-    "rope_theta",
-    "sliding_window",
-    "seq_length",
-)
-
-# generation_config.json keys included as hyperparameters
-_GEN_HYPER_KEYS: tuple[str, ...] = (
-    "temperature",
-    "top_p",
-    "top_k",
-    "repetition_penalty",
-    "max_new_tokens",
 )
 
 
@@ -81,17 +64,17 @@ def parse_config_data(
     # Where each hyperparameter was read: its file and its key there.
     read_at: dict[str, tuple[str, str]] = {}
     if config:
-        for key in _HYPER_KEYS:
+        for key in HYPERPARAMETER_KEYS:
             val = config.get(key)
             if val is not None:
                 hyperparameters[key] = val
                 read_at[key] = (CONFIG_FILE, key)
     if generation_config:
-        for key in _GEN_HYPER_KEYS:
+        for key in GENERATION_KEYS:
             val = generation_config.get(key)
             if val is not None:
-                hyperparameters[f"generation.{key}"] = val
-                read_at[f"generation.{key}"] = (GENERATION_CONFIG_FILE, key)
+                hyperparameters[f"{GENERATION_PREFIX}{key}"] = val
+                read_at[f"{GENERATION_PREFIX}{key}"] = (GENERATION_CONFIG_FILE, key)
     # One entry per hyperparameter, in sorted order: the files' own key order
     # must not change the output bytes.
     for name in sorted(read_at):

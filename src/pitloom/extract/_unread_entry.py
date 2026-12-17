@@ -10,8 +10,10 @@ weights file of an OpenVINO IR pair and the one ``reader-missing`` line; and
 the record of such a file as another serialisation of a model beside it
 (:func:`serialisation_files`).
 
-No fact is taken from the file's content, so the entry has no claim: a fact
-that cannot be computed gets none.
+No fact is taken from the file's content, so the entry has no claim of it:
+a fact that cannot be computed gets none. What the Hugging Face files
+beside the file state is recorded as for a model Pitloom reads
+(:mod:`pitloom.extract._model_sidecar_facts`).
 
 A file of the model that is not its model file is measured once
 (:func:`measure_beside`): its digests are the producer's, when it measured
@@ -41,6 +43,9 @@ from pitloom.core.model_member import (
 from pitloom.extract._beside import shown_beside
 from pitloom.extract._format_only import no_reader
 from pitloom.extract._model_directory_walk import ListedFile, measure_file
+from pitloom.extract._model_sidecar_facts import beside_file, fill_from_sidecars
+from pitloom.extract._model_sidecars import SidecarCache
+from pitloom.extract.ai_model.limits import settle_read_text
 from pitloom.extract.ai_model.unread_formats import NEEDS_PAIR, pair_name
 from pitloom.logging_config import loggable
 from pitloom.messages import emit
@@ -152,17 +157,27 @@ def serialisation_files(
 
 
 def unread_entry(
-    fmt: AiModelFormat, candidate: ModelCandidate, *, listed: bool = True
+    fmt: AiModelFormat,
+    candidate: ModelCandidate,
+    *,
+    listed: bool = True,
+    sidecars: SidecarCache | None = None,
 ) -> AiModelMetadata:
     """The entry of the *candidate* file of *fmt*, a format with no reader:
     its format-only entry and source outcome
     (:func:`~pitloom.extract._format_only.no_reader`), its member files
-    (the weights of an OpenVINO IR pair), then the one ``reader-missing``
-    line. With ``listed=False`` (a caller that writes no file of the model)
-    no member file is recorded, so none is hashed, and the line says so."""
+    (the weights of an OpenVINO IR pair), what the Hugging Face files
+    beside it state (a file on disk only;
+    :func:`~pitloom.extract._model_sidecar_facts.fill_from_sidecars`,
+    through the scan's *sidecars*), settled by the text rules, then
+    the one ``reader-missing`` line. With ``listed=False`` (a caller that
+    writes no file of the model) no member file is recorded, so none is
+    hashed, and the line says so."""
     meta = no_reader(fmt, candidate)
     if listed and fmt in NEEDS_PAIR:
         meta.member_files = [_weights_file(candidate)]
+    fill_from_sidecars(meta, beside_file(candidate), sidecars, listed=listed)
+    settle_read_text(meta, fmt, loggable(candidate.physical_path))
     emit(
         log,
         NO_READER,

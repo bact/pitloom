@@ -33,6 +33,7 @@ nav:
   - AI model formats: ai-model-formats.md
   - AI model formats, fields read: ai-model-formats-fields.md
   - AI model formats, Hugging Face Hub: ai-model-formats-hugging-face.md
+  - AI model formats, files beside a model: ai-model-formats-companion-files.md
   - AI model formats, recognised with no reader: ai-model-formats-unread.md
   - AI model scan limits: ai-model-scan-limits.md
   - AI model scan limits, size and count caps: ai-model-scan-limits-caps.md

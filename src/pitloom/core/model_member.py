@@ -9,7 +9,10 @@ graph; or another serialisation of the model in a format Pitloom has no
 reader for (a ``flax_model.msgpack`` beside the ``model.safetensors`` whose
 facts were read), with its own weights file for an OpenVINO IR; or a file in
 the directory that is the model (a Core ML ``.mlpackage``), or in a
-directory that is another serialisation of it.
+directory that is another serialisation of it; or a Hugging Face file
+beside the model that states facts of it or is of its tokenizer
+(``config.json``, ``tokenizer.json``), listed under the model with the
+files it consists of.
 
 The record is what Pitloom measured: the file's name (beside the model
 file; for a file in a directory, its POSIX path from the directory's
@@ -19,9 +22,11 @@ still there; no digest is not no file; why not, when known) and, for a
 serialisation, what its format is (:class:`Serialisation`). Assembly decides
 how a format says it (:mod:`pitloom.assemble.spdx3._ai_member_files`).
 
-A member file is inside the model: a claim made from one names the model
-as its source (``artifact-content``), never the file as a file beside it
-(``companion-file``, a file that is no part of the model).
+A file the model consists of is inside it: a claim made from one names
+the model as its source (``artifact-content``). A file of the role
+:data:`COMPANION_ROLE` is beside the model, no part of it: a claim made
+from one names that file as its source (``companion-file``; by its place,
+``repository`` in a checkout Pitloom fetched).
 
 See also: :attr:`pitloom.core.ai_metadata.AiModelMetadata.member_files`
 and :mod:`pitloom.extract._model_grouping` (the grouping rule).
@@ -33,6 +38,7 @@ from dataclasses import dataclass
 from typing import Final
 
 __all__ = [
+    "COMPANION_ROLE",
     "DIRECTORY_ROLE",
     "SERIALISATION_ROLE",
     "WEIGHTS_ROLE",
@@ -46,6 +52,9 @@ WEIGHTS_ROLE: Final = "weights"
 SERIALISATION_ROLE: Final = "serialisation"
 #: The role of a file in the directory that is the model.
 DIRECTORY_ROLE: Final = "directory"
+#: The role of a Hugging Face file beside the model that states facts of it
+#: or is of its tokenizer (``config.json``, ``tokenizer.json``).
+COMPANION_ROLE: Final = "companion"
 
 
 @dataclass(frozen=True)
@@ -76,7 +85,8 @@ class MemberFile:
         name: Its file name, in the model file's directory; for a file in a
             directory, its POSIX path from that directory's parent.
         role: What it is to the model, in words (:data:`WEIGHTS_ROLE`,
-            :data:`SERIALISATION_ROLE`, :data:`DIRECTORY_ROLE`).
+            :data:`SERIALISATION_ROLE`, :data:`DIRECTORY_ROLE`,
+            :data:`COMPANION_ROLE`).
         sha256: Its SHA-256, lowercase hex; ``None`` when not measured.
         sha512: Its SHA-512, lowercase hex; ``None`` when not measured.
         size: Its size in bytes; ``None`` when not measured. No SPDX 3.0.1

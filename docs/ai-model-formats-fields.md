@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,6 +24,10 @@ kept only in the verbatim artifact-metadata annotation (see
 [Where each field goes](#where-each-field-goes)). **Part**: partly; see the
 note. **Fixed**: a constant Pitloom sets for the format. **No**: the format
 can hold it, Pitloom does not read it. **--**: the format has no such field.
+The rows are what the model file itself gives. A model on disk, of any
+format but GGUF, also takes a type, architecture and hyperparameters its
+file does not state from the Hugging Face config files of its folder:
+[files beside a model](ai-model-formats-companion-files.md).
 
 | Format | Name | Description | Version | Licence | Type, architecture | Hyperparameters | Inputs, outputs | Labels | Training, evaluation | Other keys |
 | :----- | :--- | :---------- | :------ | :------ | :----------------- | :-------------- | :-------------- | :----- | :-------------- | :--------- |

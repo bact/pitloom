@@ -44,6 +44,7 @@ from pitloom.extract.scanner import discover_ai_models
 from pitloom.extract.scanner_project import local_model_candidate
 from pitloom.id_registry import AI_PACKAGE_TYPE, FILE_TYPE
 from pitloom.messages import code_of
+from tests._model_fixtures import grouped_files
 from tests.extract.model_grouping._grouping_fixtures import (
     CODE,
     codes,
@@ -67,7 +68,7 @@ def _members(meta: AiModelMetadata) -> list[tuple[str, str, str | None]]:
             f.role,
             None if f.serialisation is None else f.serialisation.model_format,
         )
-        for f in meta.member_files
+        for f in grouped_files(meta)
     ]
 
 
@@ -92,7 +93,7 @@ def test_an_unread_file_beside_a_read_model_is_a_file_of_it(
         meta = _one(scan(folder))
     assert meta.format_info.file_name == "model.safetensors"
     data = (folder / "flax_model.msgpack").read_bytes()
-    assert meta.member_files == [
+    assert grouped_files(meta) == [
         MemberFile(
             "flax_model.msgpack",
             SERIALISATION_ROLE,
@@ -122,8 +123,8 @@ def test_several_unread_files_each_say_their_format(
     folder = hf_folder(tmp_path / "hf", _F.TFLITE, _F.OPENVINO, _F.RUST_OT)
     with caplog.at_level(logging.INFO):
         meta = read_model_file(folder / "model.safetensors")
-    found = {f.name: f for f in meta.member_files}
-    assert [f.name for f in meta.member_files] == sorted(found)
+    found = {f.name: f for f in grouped_files(meta)}
+    assert [f.name for f in grouped_files(meta)] == sorted(found)
     assert {
         n: (f.serialisation and f.serialisation.model_format) for n, f in found.items()
     } == {
@@ -158,7 +159,7 @@ def test_a_project_hashes_a_listed_file_once(
     meta = _one(scan(folder))
     assert not opened  # the project's own digests, both of them
     data = (folder / "openvino_model.bin").read_bytes()
-    [weights] = [f for f in meta.member_files if f.name == "openvino_model.bin"]
+    [weights] = [f for f in grouped_files(meta) if f.name == "openvino_model.bin"]
     assert weights.sha512 == hashlib.sha512(data).hexdigest()
     read_model_file(folder / "model.safetensors")  # a file named: no list
     assert sorted(opened) == ["openvino_model.bin", "openvino_model.xml"]
@@ -182,7 +183,7 @@ def test_a_project_digest_that_is_not_the_contents_is_not_reused(
         else f
         for f in files
     ]
-    [listed] = _one(scan(folder, files)).member_files
+    [listed] = grouped_files(_one(scan(folder, files)))
     data = (folder / "flax_model.msgpack").read_bytes()
     assert listed.sha256 == hashlib.sha256(data).hexdigest() != stated
 
@@ -232,7 +233,7 @@ def test_without_a_config_or_with_one_unread_file_nothing_is_grouped(
     with caplog.at_level(logging.INFO):
         models = scan(folder)
     assert sorted(m.format_info.model_format for m in models) == sorted(unread)
-    assert all(not m.member_files for m in models)
+    assert all(not grouped_files(m) for m in models)
     assert codes(caplog.records).count("reader-missing") == len(unread)
     assert CODE not in codes(caplog.records)
 
@@ -296,7 +297,7 @@ def test_files_in_different_directories_are_never_grouped(tmp_path: Path) -> Non
     assert _members(models["a/model.safetensors"]) == [
         ("flax_model.msgpack", SERIALISATION_ROLE, "flax")
     ]
-    assert not models["b/flax_model.msgpack"].member_files
+    assert not grouped_files(models["b/flax_model.msgpack"])
 
 
 def test_a_gguf_beside_an_unread_file_does_not_take_it(tmp_path: Path) -> None:
@@ -316,7 +317,7 @@ def test_an_unread_file_named_on_its_own_is_its_own_model_as_named(
     with caplog.at_level(logging.INFO):
         meta = read_model_file(folder / "tiny.tflite", shown=shown)
     assert meta.format_info.model_format is _F.TFLITE
-    assert not meta.member_files
+    assert not grouped_files(meta)
     assert codes(caplog.records)[-2:] == ["reader-missing", CODE]
     assert _info(caplog) == [
         "FILE=hf/tiny.tflite: another serialisation of this model, "
@@ -332,7 +333,7 @@ def test_a_read_file_that_is_not_the_primary_named_on_its_own_lists_nothing(
     onnx = put_read(_F.ONNX, folder, "a-model.onnx")
     with caplog.at_level(logging.INFO):
         meta = read_model_file(onnx)
-    assert not meta.member_files
+    assert not grouped_files(meta)
     assert CODE not in codes(caplog.records)
 
 
@@ -348,7 +349,7 @@ def test_a_named_file_beside_too_many_files_is_not_grouped(
         meta = read_model_file(
             folder / "model.safetensors", shown="hf/model.safetensors"
         )
-    assert not meta.member_files
+    assert not grouped_files(meta)
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
     monkeypatch.setattr(_model_named, "MAX_SIBLINGS", 0)
     caplog.clear()
@@ -358,14 +359,14 @@ def test_a_named_file_beside_too_many_files_is_not_grouped(
     [over] = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert codes([over]) == ["over-cap"] and "DIR=hf:" in over.getMessage()
     monkeypatch.setattr(_model_named, "MAX_SIBLINGS", 2)  # at the cap: grouped
-    assert len(read_model_file(folder / "model.safetensors").member_files) == 2
+    assert len(grouped_files(read_model_file(folder / "model.safetensors"))) == 2
 
 
 def test_the_primary_named_on_its_own_lists_what_a_scan_lists(tmp_path: Path) -> None:
     folder = hf_folder(tmp_path / "hf", _F.OPENVINO, _F.FLAX)
     scanned = _one(scan(folder))
     named = read_model_file(folder / "model.safetensors")
-    assert named.member_files == scanned.member_files
+    assert grouped_files(named) == grouped_files(scanned)
 
 
 def test_a_folder_holding_one_model_in_several_serialisations_is_one_target(

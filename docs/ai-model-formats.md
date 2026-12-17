@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,6 +15,8 @@ for a model file in a Git repository. The per-field reference is on
 [AI model formats, fields read](ai-model-formats-fields.md), and models
 read from the Hub on
 [AI model formats, Hugging Face Hub](ai-model-formats-hugging-face.md).
+The `config.json` and tokenizer files in a local model's folder are on
+[AI model formats, files beside a model](ai-model-formats-companion-files.md).
 
 Use this when you want to know which AI model file formats `loom model`
 reads, what each format can hold, what Pitloom takes from it, and where

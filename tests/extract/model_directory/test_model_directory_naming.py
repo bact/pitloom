@@ -33,11 +33,11 @@ from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.project import ProjectFile
 from pitloom.extract import _model_directory
+from pitloom.extract._beside import shown_from_parent
 from pitloom.extract._model_directory_disk import (
     ROOT_DIRECTORY_NAME,
     model_directory_name,
     parent_folder,
-    shown_from_parent,
 )
 from pitloom.extract.remote import git_url
 from pitloom.extract.scanner_project import project_directories
@@ -69,8 +69,9 @@ def test_the_same_directory_spelt_three_ways_is_one_sbom(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``.``, its name and its absolute path: the same bytes, its own name,
-    file names from its name (never ``/config.json``), and no fact of a
-    ``config.json``, beside it or inside it."""
+    file names from its name (never ``/config.json``), the facts of the
+    ``config.json`` beside it (a file of the model, by its own name) and
+    none of the one inside it."""
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
     directory = copy_directory_fixture(_F.TF_SAVEDMODEL, tmp_path / "f")
     (directory.parent / "config.json").write_bytes(_HF_CONFIG)
@@ -83,8 +84,9 @@ def test_the_same_directory_spelt_three_ways_is_one_sbom(
     assert dot == by_name == absolute
     packages, files = _names(dot)
     assert packages == [directory.name]
-    assert files and all(f.startswith(f"{directory.name}/") for f in files)
-    assert '"bert"' not in dot and '"inside"' not in dot
+    assert files[0] == "config.json" and len(files) > 1
+    assert all(f.startswith(f"{directory.name}/") for f in files[1:])
+    assert '"bert"' in dot and '"inside"' not in dot
     assert_no_path(tmp_path, dot)
 
 

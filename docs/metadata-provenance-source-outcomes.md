@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -76,6 +76,17 @@ Four more come from the model's reader, or from there being none
   format listed under a model Pitloom read
   ([beside a model Pitloom reads](ai-model-formats-unread.md#beside-a-model-pitloom-reads))
   is no source of that model and has no outcome.
+
+A config or tokenizer file
+[beside a model on disk](ai-model-formats-companion-files.md#when-a-file-gives-nothing)
+that is there and gave no fact is a source of that model too, with an
+outcome of its own beside the model file's: `Outcome: failed`, reason
+`source-malformed` (no JSON object) or `file-unreadable`; `Outcome:
+refused`, reason `over-reader-model-limit`, with the limit in `Note` (on
+stderr the plain `[over-cap]`, whose line names the file). Its `Kind` is
+`companion-file` and its `Container` the folder (`repository` and the
+address in a checkout fetched from a Git URL). A file that is absent has
+no outcome.
 
 Real output for a Safetensors file with a header one byte over the limit,
 one with 1001 `__metadata__` keys, and one cut two bytes short:

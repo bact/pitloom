@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -53,6 +53,20 @@ Pitloom did, what to tell the user):
   source outcome for the file (`Outcome: partial | Reason:
   over-reader-field-limit | Note: per field, entry limit 1000`, each limit
   reached in the `Note`). It is no stub: its other fields are as read.
+- A model on disk (not GGUF, not a member of a wheel or sdist) takes what
+  its file does not state from the Hugging Face files of its own directory:
+  type, architecture and hyperparameters from `config.json` and
+  `generation_config.json`, the properties `tokenizer_class` and
+  `tokenizer_vocabulary_size` from `tokenizer_config.json` and
+  `tokenizer.json`. Those files and the other tokenizer files are files the
+  package `contains` (`Configuration and tokenizer files of the model`).
+  One that gave nothing says one `WARNING:` (`[json-malformed]`,
+  `[file-unreadable]`, or `[over-cap]` above 4 MiB, 64 MiB for
+  `tokenizer.json`) and leaves a source outcome on the model (`Source:
+  config.json | Kind: companion-file | Container: <folder> | Outcome:
+  failed | Reason: source-malformed`; over a limit: `refused |
+  Reason: over-reader-model-limit`). The model is kept as its own file
+  states it: tell the user which file gave nothing; do not edit it.
 - No `ai_AIPackage`, the file is no model: `[model-wrong-format]`, or a Git
   LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,
   `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder file
