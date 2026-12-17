@@ -244,6 +244,13 @@
         {
           "if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]},
           "then": {"not": {"required": ["written"]}}
+        },
+        {
+          "if": {"required": ["reference"]},
+          "then": {
+            "properties": {"method": {"const": "matched"}},
+            "required": ["method"]
+          }
         }
       ],
       "properties": {
@@ -325,6 +332,7 @@
           "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "outside-project", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused", "over-reader-field-limit", "over-reader-model-limit", "source-malformed", "format-unsupported", "weights-undecoded", "no-reader"],
           "type": "string"
         },
+        "reference": {"type": "string"},
         "resolution": {"items": {"type": "string"}, "minItems": 1, "type": "array"},
         "rule": {
           "enum": ["strength", "synthesized-yields", "basis-order", "explicit-pin", "source-order", "latest", "running-environment", "default-branch", "tie-break", "no-rule", "not-comparable", "variant-default", "narrowed", "text-variant", "stated-twin", "stated-tie", "stated-agrees", "statements-agree", "sole-statement"],

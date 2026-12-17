@@ -256,6 +256,7 @@ def parse_claim_record(
         method=reader.term("method", METHOD_CLASSES),
         technique=reader.text("technique"),
         tool=reader.text("tool"),
+        reference=reader.text("reference"),
         basis=reader.term("basis", BASES),
         agrees=parse_agrees(reader.values, reader.problems),
         reason=reader.text("reason"),

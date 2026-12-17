@@ -137,8 +137,11 @@ class Claim:
     The other fields are its keys: *source* (``Source``, ``Kind``,
     ``Location``, ``Container``; ``None`` for a claim with no source),
     *package* (``Package``), *asserter*, *method* (the class), *technique*,
-    *tool*, *basis*, *agrees* (``Agrees``: each source that gave the same
-    value, none for a claim nothing agreed with), *reason* (a reason
+    *tool*, *reference* (``Reference``: what identifies the reference set
+    of a ``matched`` value, when it ships apart from the tool and the
+    format has no property for it), *basis*, *agrees* (``Agrees``: each
+    source that gave the same value, none for a claim nothing agreed
+    with), *reason* (a reason
     value, checked against the registry), *budget*, *count*, *change*
     (``Written``, ``Change`` and the step's ``Tool``), *superseded*
     (``Superseded``), *rule* (a selection or conclusion rule, checked
@@ -154,6 +157,7 @@ class Claim:
     method: MethodClass | None = None
     technique: str | None = None
     tool: str | None = None
+    reference: str | None = None
     basis: Basis | None = None
     reason: str | None = None
     budget: str | None = None

@@ -51,6 +51,7 @@ _FULL = Claim(
     method="derived",
     technique="tensor-element-sum",
     tool="t==1",
+    reference="set 1",
     basis="measured",
     reason="over-cap",
     budget="8",

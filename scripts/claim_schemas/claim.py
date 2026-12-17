@@ -60,6 +60,7 @@ PLAIN_KEYS: Final[tuple[str, ...]] = (
     "container",
     "package",
     "tool",
+    "reference",
     "budget",
     "count",
     "written",
@@ -322,6 +323,10 @@ def _claim_only_rules() -> list[Rule]:
             ),
         ),
         Rule(("written-matched",), when(holds(method=cm.MATCHED), lacks("written"))),
+        Rule(
+            ("reference-not-matched",),
+            when(has("reference"), holds(method=cm.MATCHED)),
+        ),
     ]
 
 

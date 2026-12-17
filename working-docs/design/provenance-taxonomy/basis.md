@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -294,6 +294,14 @@ read 2026-11-23):
   withdrawn, since the format's own property holds the one case there
   is. Should a match come whose data ships apart from its tool and
   has no property in the format, the key is looked at again.
+
+  Re-introduced 2026-12-17 for that case (owner, slice 8 of the model
+  claims replay): a weight match of the Model Provenance Kit rests on
+  the kit's fingerprint database, installed apart from the kit, and
+  SPDX 3.0.1 has no property for it. `Reference` is a claim key again
+  (`core/claim`, every registration; the licence case stays with its
+  property). Its value:
+  [slice-8.md](../implementation/model-claims-replay/slice-8.md).
 - The state of a source, for the routes that write none
   ([source.md](source.md), code stage list).
 
