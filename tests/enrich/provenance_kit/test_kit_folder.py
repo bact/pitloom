@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import sys
 from pathlib import Path
 from typing import NoReturn
@@ -64,19 +63,16 @@ def index_of(*shards: str) -> bytes:
 def folder_of(dest: Path, files: dict[str, bytes | None]) -> Path:
     """A model folder holding ``config.json`` and *files*, each name with
     its bytes (:data:`_ONE`: a small safetensors file), and not
-    ``model.safetensors`` unless it is one of them."""
+    ``model.safetensors`` unless it is one of them. The weights are read
+    and the original removed before any name is written, so a name in
+    another letter case is a file of its own where case does not count."""
     folder = make_hf_folder(dest)
     weights = folder / "model.safetensors"
+    one = weights.read_bytes()
+    weights.unlink()
     for name, data in files.items():
-        if name == weights.name:
-            continue
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
-        if data is None:
-            shutil.copyfile(weights, folder / name)
-        else:
-            (folder / name).write_bytes(data)
-    if weights.name not in files:
-        weights.unlink()
+        (folder / name).write_bytes(one if data is None else data)
     return folder
 
 
