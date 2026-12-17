@@ -123,6 +123,9 @@ _ALLOWED = {
     "core/model_extract_limit.py:DEFAULT_MAX_MODEL_EXTRACT_BYTES": _DEFAULT,
     "core/_models_wheel_build_kill.py:_GROUP_POLL_MAX_SECONDS": _NOT_INPUT,
     "core/bounded_run.py:_MAX_POLL_SECONDS": _NOT_INPUT,
+    "enrich/provenance_kit/_kit_folder.py:INDEX_MAX_BYTES": (
+        "over it: the folder is not scanned, said by provenance-scan-no-effect"
+    ),
     "enrich/provenance_kit/_shape.py:REPORT_DEPTH_MAX": (
         "over it: the output is no report, said by provenance-report-malformed"
     ),

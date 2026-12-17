@@ -51,6 +51,7 @@ from pathlib import Path
 from typing import Final
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import open_regular_file
 
 __all__ = ["INDEX_MAX_BYTES", "KIT_FORMATS", "LOADED_NAMES", "kit_folder"]
@@ -118,7 +119,8 @@ def _shards(path: str) -> frozenset[str] | str:
     try:
         data = json.loads(raw)
     # A RecursionError: nesting too deep to parse.
-    except (ValueError, RecursionError):
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
         return "not JSON"
     weight_map = data.get("weight_map") if isinstance(data, dict) else None
     if not isinstance(weight_map, dict) or not weight_map:
