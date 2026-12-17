@@ -135,8 +135,11 @@ loads the weights under the names it knows, the first that loads:
 `model.safetensors` or the shards `model.safetensors.index.json` lists (of
 any name, in a subdirectory too), then `pytorch_model.bin` or the shards
 `pytorch_model.bin.index.json` lists. When those fail it falls back to
-`transformers`, which loads the same names or any `*.safetensors` file the
-directory's `config.json` names as `transformers_weights`. Pitloom records
+`transformers`, which loads the same names or what the directory's
+`config.json` names as `transformers_weights` (a `*.safetensors` file, a
+`*.safetensors.index.json` or `adapter_model.bin`), possibly read from
+another config file `configuration_files` names, and adds an adapter's
+weights when there is an `adapter_config.json` (with `peft`). Pitloom records
 a run as a claim about one file's content, so it records it only of the
 file the kit loads. Exactly one of the four names must be there, so the
 order does not matter:
@@ -155,8 +158,9 @@ none (macOS, Windows); a name the directory spells otherwise
 regular files within a cap, as strict UTF-8 (the kit fails on a byte order
 mark); one that cannot be read, an index with no `weight_map` object of
 file names or naming a file a platform may read as another (ending in a
-dot, a space or a separator, or outside the directory), or a
-`transformers_weights` naming another file, gives no run, and says why. A
+dot, a space or a separator, or outside the directory), a
+`transformers_weights` naming another file, a `configuration_files` key,
+or an `adapter_config.json`, gives no run, and says why. A
 directory whose absolute path ends in white space gives none either: the
 kit strips the path it is given. To scan one model of a directory that
 holds several, put it in a directory of its own, as `model.safetensors`.

@@ -16,8 +16,12 @@ streaming path tries the safetensors index first too). It tests a name
 with ``os.path.isfile``, which on a file system with no letter case
 matches any spelling. When one fails to load it goes on to the next
 without saying so, and last to ``transformers``' ``AutoModel`` (5.5.4, the
-version the kit installs), which loads the four names, or any
-``*.safetensors`` file ``config.json``'s ``transformers_weights`` names.
+version the kit installs), which loads the four names, or what
+``config.json``'s ``transformers_weights`` names (a ``*.safetensors``
+file, a ``*.safetensors.index.json`` or ``adapter_model.bin``). It reads
+that key from another file when ``config.json`` has
+``configuration_files``, and with ``peft`` installed it adds the adapter
+weights ``adapter_config.json`` points at.
 
 A run's report is recorded as a claim about a file's content, so it is
 recorded of one file, and only of a file the kit loads (:func:`kit_folder`).
@@ -42,8 +46,9 @@ refused: the kit fails on it and falls back to ``AutoModel``). An index
 that cannot be read, is no JSON object with a ``weight_map`` object of
 file names, or names a file a platform may read as another (one ending
 in a dot, a space or a separator, or leaving the directory) gives no run.
-A ``config.json`` that cannot be read, or whose ``transformers_weights``
-names a file other than the model's, gives none either; nor does a
+A ``config.json`` that cannot be read, has ``configuration_files``, or
+whose ``transformers_weights`` names a file other than the model's, gives
+none either; so does an ``adapter_config.json`` in the directory, and a
 directory whose absolute path ends in white space (the kit strips the
 path it is given).
 
@@ -129,6 +134,19 @@ _OTHER_WEIGHTS: Final = (
 )
 #: The ``config.json`` key ``transformers``' ``AutoModel`` loads from.
 _WEIGHTS_KEY: Final = "transformers_weights"
+#: The ``config.json`` key naming other config files ``transformers``
+#: reads instead (``PreTrainedConfig.get_config_dict``).
+_REDIRECT_KEY: Final = "configuration_files"
+_REDIRECT: Final = (
+    "its config.json has configuration_files, so the kit may read "
+    "transformers_weights from another file and load other weights"
+)
+#: The file whose adapter weights ``AutoModel`` adds with ``peft``.
+_ADAPTER_NAME: Final = "adapter_config.json"
+_ADAPTER: Final = (
+    "its directory holds adapter_config.json, whose adapter weights the "
+    "kit may load beside the model's"
+)
 
 
 class _Unread(str):
@@ -250,18 +268,22 @@ def _not_of_the_one(folder: str, name: str, file_name: str) -> str | None:
 
 
 def _other_weights(folder: str, file_name: str) -> str | None:
-    """Why ``config.json`` of *folder* gives no run of *file_name*: it
-    cannot be read, or its ``transformers_weights`` names another file,
-    which ``AutoModel`` loads when the kit falls back to it."""
+    """Why what ``AutoModel`` reads of *folder*, when the kit falls back to
+    it, gives no run of *file_name*: an adapter beside it, a
+    ``config.json`` that cannot be read, that names other config files, or
+    whose ``transformers_weights`` names another file."""
+    # lexists: anything by that name, a dangling link too, may be read.
+    if os.path.lexists(os.path.join(folder, _ADAPTER_NAME)):
+        return _ADAPTER
     data = _json_of(os.path.join(folder, _CONFIG_NAME), MODEL_CONFIG_MAX_BYTES)
     if isinstance(data, _Unread):
         return _UNREAD.format(name=_CONFIG_NAME, why=data)
     if not isinstance(data, dict):
         return _UNREAD.format(name=_CONFIG_NAME, why=_CONFIG_SHAPE)
+    if _REDIRECT_KEY in data:
+        return _REDIRECT
     named = data.get(_WEIGHTS_KEY)
-    if named is not None and named != file_name:
-        return _OTHER_WEIGHTS
-    return None
+    return _OTHER_WEIGHTS if named is not None and named != file_name else None
 
 
 def kit_folder(

@@ -33,6 +33,10 @@ pytestmark = pytest.mark.platform  # paths, file names, encodings
 _ST_INDEX = "model.safetensors.index.json"
 _X = "x.safetensors"
 _NOT_UTF8 = "not UTF-8 without a byte order mark, as the kit reads it"
+_REDIRECT = (
+    "its config.json has configuration_files, so the kit may read "
+    "transformers_weights from another file and load other weights"
+)
 _OTHER = (
     "its config.json names another weights file (transformers_weights), "
     "which the kit may load instead"
@@ -117,8 +121,26 @@ def _config(**fields: object) -> bytes:
         (b"\xef\xbb\xbf" + _config(), _unread("config.json", _NOT_UTF8)),
         (b"[]", _unread("config.json", "no JSON object")),
         (b"{", _unread("config.json", "not JSON")),
+        (_config(configuration_files=["config.1.0.0.json"]), _REDIRECT),
+        (_config(configuration_files=[]), _REDIRECT),
+        (_config(configuration_files="config.1.0.0.json"), _REDIRECT),
+        (_config(configuration_files=None, transformers_weights=_X), _REDIRECT),
     ],
-    ids=["other", "primary", "not-text", "own", "null", "absent", "bom", "list", "bad"],
+    ids=[
+        "other",
+        "primary",
+        "not-text",
+        "own",
+        "null",
+        "absent",
+        "bom",
+        "list",
+        "bad",
+        "redirect",
+        "redirect-empty",
+        "redirect-text",
+        "redirect-null",
+    ],
 )
 def test_a_config_naming_other_weights_gives_no_run(
     tmp_path: Path, config: bytes, why: str | None
@@ -128,6 +150,25 @@ def test_a_config_naming_other_weights_gives_no_run(
     folder = folder_of(tmp_path / "ft", {_ST_INDEX: index_of(_X), _X: None})
     (folder / "config.json").write_bytes(config)
     assert kit_folder(model_of(_X), folder)[1] == why
+
+
+@pytest.mark.parametrize(
+    "adapter", [b"{}", b"not JSON", None], ids=["json", "garbage", "folder"]
+)
+def test_an_adapter_beside_the_model_gives_no_run(
+    tmp_path: Path, adapter: bytes | None
+) -> None:
+    """With ``peft`` in the kit's environment ``AutoModel`` adds the
+    adapter's weights, whatever ``adapter_config.json`` holds."""
+    folder = folder_of(tmp_path / "ft", {"model.safetensors": None})
+    if adapter is None:
+        (folder / "adapter_config.json").mkdir()
+    else:
+        (folder / "adapter_config.json").write_bytes(adapter)
+    assert kit_folder(model_of("model.safetensors"), folder)[1] == (
+        "its directory holds adapter_config.json, whose adapter weights the "
+        "kit may load beside the model's"
+    )
 
 
 def test_a_config_over_its_cap_gives_no_run(
@@ -141,6 +182,12 @@ def test_a_config_over_its_cap_gives_no_run(
     )
     monkeypatch.setattr(_kit_folder, "MODEL_CONFIG_MAX_BYTES", size)
     assert kit_folder(model_of("model.safetensors"), folder)[1] is None
+
+
+_SPELLED = (
+    "the kit loads model.safetensors of its directory, spelled otherwise "
+    "in the directory, so which file it opened cannot be told"
+)
 
 
 def _no_case(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -161,10 +208,7 @@ def test_a_name_the_kit_finds_in_another_spelling_gives_no_run(
     ``MODEL.SAFETENSORS`` is its ``model.safetensors``."""
     _no_case(monkeypatch)
     alone: dict[str, bytes | None] = {"MODEL.SAFETENSORS": None}
-    assert _why(tmp_path / "a", alone, "MODEL.SAFETENSORS") == (
-        "the kit loads model.safetensors of its directory, spelled otherwise "
-        "in the directory, so which file it opened cannot be told"
-    )
+    assert _why(tmp_path / "a", alone, "MODEL.SAFETENSORS") == _SPELLED
     beside = {"MODEL.SAFETENSORS": None, _ST_INDEX: index_of(_X), _X: None}
     assert _why(tmp_path / "b", beside) == (
         "its directory lists several of what the kit loads (model.safetensors, "
@@ -175,12 +219,16 @@ def test_a_name_the_kit_finds_in_another_spelling_gives_no_run(
     )
 
 
-def test_a_name_in_another_spelling_is_none_where_case_counts(
+def test_a_name_in_another_spelling_on_the_real_file_system(
     tmp_path: Path,
 ) -> None:
-    """Where the file system has letter case the kit finds no such file."""
-    (tmp_path / "probe").write_bytes(b"")
-    if os.path.isfile(tmp_path / "PROBE"):
-        pytest.skip("a file system with no letter case")
+    """Unpatched: where the file system has no letter case (APFS, NTFS)
+    the kit's ``isfile`` finds ``MODEL.SAFETENSORS`` as its name, and the
+    line says it is spelled otherwise; where case counts it finds none."""
+    probe = tmp_path / "probe"
+    probe.write_bytes(b"")
+    no_case = os.path.isfile(tmp_path / "PROBE")
     files: dict[str, bytes | None] = {"MODEL.SAFETENSORS": None}
-    assert _why(tmp_path / "ft", files, "MODEL.SAFETENSORS") == NOTHING
+    assert _why(tmp_path / "ft", files, "MODEL.SAFETENSORS") == (
+        _SPELLED if no_case else NOTHING
+    )

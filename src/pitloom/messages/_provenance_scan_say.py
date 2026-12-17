@@ -212,7 +212,7 @@ def warn_scan_not_stopped(log: logging.Logger, file: str, failure: OSError) -> N
 
 def warn_scan_no_signals(log: logging.Logger, file: str) -> None:
     """The ``WARNING:`` for the scan *file* whose report says the kit
-    says the kit computed no weight signals."""
+    computed no weight signals."""
     emit(
         log,
         PROVENANCE_SCAN_UNUSABLE,
