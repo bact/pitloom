@@ -361,9 +361,11 @@ def default_basis(
     ``originator`` and ``sbom-author`` give ``declared``, ``ai-agent``
     ``inferred``, ``other-party`` ``declared``; ``sbom-tool`` goes by the
     method class: ``derived`` ``measured``, ``matched`` ``detected``,
-    ``synthesized`` ``inferred``. A :data:`FIELD_DEFAULTS` row named by
-    *entry* whose asserter is *asserter* gives its own basis (a registry's
-    file digest is ``detected``). The matched licence text of the element's
+    ``synthesized`` ``inferred`` (a ``derived`` value that rests on what
+    the source states is ``declared``, which its writer says:
+    :mod:`pitloom.core.claim.derived_basis`). A :data:`FIELD_DEFAULTS` row
+    named by *entry* whose asserter is *asserter* gives its own basis (a
+    registry's file digest is ``detected``). The matched licence text of the element's
     own is ``originator``, so ``declared`` (basis.md, rule 5)."""
     row = None if entry is None else FIELD_DEFAULTS_BY_KEY.get(entry)
     if row is not None and row.asserter == asserter:

@@ -41,7 +41,13 @@ from tests.extract.ai_model.claim_spy import (
     spy_claims,
     written,
 )
-from tests.extract.ai_model.entry_text import legacy, made, of_facets, stated
+from tests.extract.ai_model.entry_text import (
+    from_stated,
+    legacy,
+    made,
+    of_facets,
+    stated,
+)
 from tests.extract.ai_model.zip_builders import dated_zip
 
 pytestmark = pytest.mark.platform  # model files written and read
@@ -93,7 +99,7 @@ def test_the_numpy_entries(tmp_path: Path) -> None:
     inclusive (ruled); the format version (N1) has no entry; no type of
     model and so no entry for one (N5: written only when observed)."""
     assert _npy(tmp_path).provenance == {
-        "property.header_encoding": made(
+        "property.header_encoding": from_stated(
             "a.npy", "header/version[bytes 6-7]", "code-lookup"
         ),
         "property.array_shape": stated("a.npy", "header/shape"),
@@ -378,7 +384,7 @@ def test_the_crfsuite_facets(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_the_entry_helper_spells_each_facet() -> None:
     """A slip in the helper would make every entries test vacuous."""
     assert of_facets("f", "x") == stated("f", "x")
-    assert of_facets("f", None, LOOKED_UP) == made("f", None, "code-lookup")
+    assert of_facets("f", None, LOOKED_UP) == from_stated("f", None, "code-lookup")
     assert of_facets("f", "x", ("a", "m", "t", "b", ("cut", "split"))) == (
         "Source: f | Kind: artifact-content | Location: x | Asserter: a"
         " | Method: m | Technique: t | Basis: b | Change: cut, split"

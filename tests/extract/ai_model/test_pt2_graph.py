@@ -45,7 +45,7 @@ _COUNT = (
     "Source: m.pt2 | Kind: artifact-content"
     " | Location: data/weights/model_weights_config.json tensor_meta.sizes"
     " | Asserter: sbom-tool | Method: derived"
-    " | Technique: tensor-element-sum | Basis: measured"
+    " | Technique: tensor-element-sum | Basis: declared"
 )
 
 

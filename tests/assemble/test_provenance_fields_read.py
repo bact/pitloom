@@ -51,7 +51,7 @@ def _count() -> cm.ClaimText:
             asserter=cm.SBOM_TOOL,
             method=cm.DERIVED,
             technique=cm.TECHNIQUE_TENSOR_ELEMENT_SUM,
-            basis=cm.MEASURED,
+            basis=cm.DECLARED,
         )
     )
 
@@ -114,7 +114,7 @@ def test_both_versions_read_alike(version: Any) -> None:
     assert found.methods()["description"] is None
     count = entries["parameter_count"]
     if isinstance(count, cm.ParsedClaim):
-        assert count.claim.basis == cm.MEASURED and found.version == 2
+        assert count.claim.basis == cm.DECLARED and found.version == 2
         assert found.methods()["parameter_count"] == cm.TECHNIQUE_TENSOR_ELEMENT_SUM
     else:
         assert found.methods()["parameter_count"] is None

@@ -31,6 +31,7 @@ from pitloom.extract.ai_model.formats.gguf_header import (
     read_gguf_header,
     version_and_order,
 )
+from pitloom.extract.ai_model.formats.gguf_types import SCALAR_FORMATS
 from tests.extract.ai_model.gguf_builders import (
     ARRAY,
     FLOAT32,
@@ -243,9 +244,6 @@ def test_a_well_formed_header_is_read_whole(data: bytes) -> None:
     header = _read(data)
     assert header.stop is None
     assert header.tensors == ()
-    assert all(
-        f.value.complete for f in header.fields if isinstance(f.value, GgufArray)
-    )
 
 
 @pytest.mark.parametrize(
@@ -298,7 +296,7 @@ def test_only_the_strings_asked_for_are_parsed() -> None:
     header = _read(gguf_file(0, 2, body), {"d": 2, "other": 0})
     listed = _array_field(header, "d")
     assert listed.values == ("a", "b\udcff")  # surrogateescape
-    assert (listed.length, listed.complete) == (3, True)
+    assert listed.length == 3
     assert _array_field(header, "other").values is None
 
 
@@ -315,6 +313,47 @@ def test_a_fixed_size_array_is_passed_without_cost() -> None:
     assert time.monotonic() - start < 1.0
     assert header.stop is None
     assert _array_field(header, "k").length == 10**7
+
+
+#: Every GGUF type of a fixed size, by its code, with the size in bytes.
+_FIXED_SIZES = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+
+
+def test_every_fixed_size_type_is_listed() -> None:
+    """The table the cases below run over is the reader's own."""
+    sizes = {code: struct.calcsize("<" + fmt) for code, fmt in SCALAR_FORMATS.items()}
+    assert sizes == _FIXED_SIZES
+
+
+@pytest.mark.parametrize(
+    ("element", "count", "body", "walked"),
+    [
+        (STRING, 2, _strings("a", "b"), True),
+        (ARRAY, 1, struct.pack("<IQ", UINT8, 2) + b"\0\0", True),
+        (STRING, 0, b"", True),
+        (ARRAY, 0, b"", True),
+        *((code, 3, b"\0" * (3 * size), False) for code, size in _FIXED_SIZES.items()),
+        *((code, 0, b"", False) for code in _FIXED_SIZES),
+        (99, 0, b"", False),  # no GGUF type: nothing to walk
+    ],
+    ids=[
+        "strings",
+        "nested",
+        "no-strings",
+        "no-rows",
+        *(f"type-{code}" for code in _FIXED_SIZES),
+        *(f"empty-type-{code}" for code in _FIXED_SIZES),
+        "empty-unknown-type",
+    ],
+)
+def test_an_array_says_whether_its_elements_were_walked(
+    element: int, count: int, body: bytes, walked: bool
+) -> None:
+    """A string or a nested array is met one by one; elements of a fixed
+    size, of every such type, are passed in one step, on the count the
+    head states."""
+    found = _array_field(_read(gguf_file(0, 1, array(element, count, body))), "k")
+    assert (found.length, found.walked) == (count, walked)
 
 
 # -- bounds: a partial read ------------------------------------------------
@@ -361,7 +400,7 @@ def _cut(header: GgufHeader, key: str, bound: str) -> None:
         True,
     )
     cut = _array_field(header, key)
-    assert (cut.complete, cut.values) == (False, None)
+    assert (cut.walked, cut.values) == (False, None)
 
 
 @pytest.mark.parametrize(("n", "stopped"), [(3, False), (4, True)])
@@ -424,7 +463,7 @@ def test_a_stop_after_an_array_is_not_inside_it() -> None:
     assert header.stop is not None
     assert header.stop[2:] == ("k", 1, False)
     assert [f.key for f in header.fields] == ["a"]
-    assert _array_field(header, "a").complete
+    assert _array_field(header, "a").length == 2
 
 
 @pytest.mark.parametrize(("value", "stopped"), [("abcd", False), ("abcde", True)])

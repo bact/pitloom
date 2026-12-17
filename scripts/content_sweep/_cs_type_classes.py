@@ -18,7 +18,7 @@ are what the class says, and nothing else:
   it;
 - ``type-from-operator``: an ONNX model gains an ``ai_typeOfModel`` of one
   word of the operator table, and a ``type_of_model`` claim in each claim
-  form written: ``sbom-tool``, ``derived``, ``code-lookup``, ``measured``,
+  form written: ``sbom-tool``, ``derived``, ``code-lookup``, ``declared``,
   at ``/graph/node/<i>/op_type`` of the model file;
 - ``UNEXPLAINED``: anything else. A type removed on another format, a type
   changed and not removed, a type added with no claim, an entry lost with
@@ -98,7 +98,7 @@ _O12 = {
     "asserter": "sbom-tool",
     "method": "derived",
     "technique": "code-lookup",
-    "basis": "measured",
+    "basis": "declared",
 }
 
 Group = tuple[str, str]

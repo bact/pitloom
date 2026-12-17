@@ -23,7 +23,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.extract.ai_model.onnx import _dtype_name, _onnx_tensor_specs, read_onnx
-from tests.extract.ai_model.entry_text import made, stated
+from tests.extract.ai_model.entry_text import from_stated, stated
 
 _ONNX = Path(__file__).parent.parent.parent / "fixtures" / "aimodels" / "onnx"
 
@@ -414,7 +414,7 @@ def test_onnx_model_version_semver_bit_packed(
     if expected is None:
         assert "version" not in meta.provenance
     elif semver:
-        assert meta.provenance["version"] == made(*where, "packed-version")
+        assert meta.provenance["version"] == from_stated(*where, "packed-version")
     else:
         assert meta.provenance["version"] == stated(*where)
 

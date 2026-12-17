@@ -28,12 +28,32 @@ def stated(label: str, location: str | None = None, more: str = "") -> str:
 
 
 def made(label: str, location: str | None, technique: str, more: str = "") -> str:
-    """The entry of a value Pitloom derived from the file *label* at
-    *location* by *technique* (``code-lookup``, ``element-count``):
-    ``sbom-tool``, ``derived``, ``measured``."""
+    """The entry of a value Pitloom got by reading or counting the things
+    themselves in the file *label* at *location*, by *technique* (an
+    ``element-count`` of entries, a ``format-signature``): ``sbom-tool``,
+    ``derived``, ``measured``."""
     return (
         f"{_source(label, location)} | Asserter: sbom-tool | Method: derived"
         f" | Technique: {technique} | Basis: measured{more}"
+    )
+
+
+def from_stated(label: str, location: str | None, technique: str) -> str:
+    """The entry of a value Pitloom worked out from what the file *label*
+    states at *location*, by *technique* (``tensor-element-sum``,
+    ``code-lookup``, ``packed-version``): ``sbom-tool``, ``derived``,
+    ``declared``."""
+    return (
+        f"{_source(label, location)} | Asserter: sbom-tool | Method: derived"
+        f" | Technique: {technique} | Basis: declared"
+    )
+
+
+def stated_count(label: str, location: str | None) -> str:
+    """The entry of a count the file *label* states at *location*, taken
+    as it is: ``originator``, ``stated-count``, ``declared``."""
+    return stated(label, location).replace(
+        " | Basis: ", " | Technique: stated-count | Basis: "
     )
 
 

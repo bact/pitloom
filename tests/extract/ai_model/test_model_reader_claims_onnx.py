@@ -30,7 +30,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.ai_model.onnx import read_onnx
 from pitloom.extract.ai_model.safetensors import read_safetensors
 from tests.extract.ai_model.claim_spy import spy_claims, written
-from tests.extract.ai_model.entry_text import legacy, made, stated
+from tests.extract.ai_model.entry_text import from_stated, legacy, stated
 
 pytestmark = pytest.mark.platform  # model files written and read
 
@@ -81,7 +81,7 @@ def test_the_onnx_entries(tmp_path: Path) -> None:
         "writing_tool": _o("/producer_name"),
         "writing_tool_version": _o("/producer_version"),
         "description": _o("/doc_string"),
-        "version": made("m.onnx", "/model_version", "packed-version"),
+        "version": from_stated("m.onnx", "/model_version", "packed-version"),
         "license": legacy("m.onnx", "metadata_props.model_license"),
         "originator": (
             "Source: m.onnx | Kind: artifact-content"
@@ -116,7 +116,7 @@ def test_the_onnx_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
         ),
         "description": ("description", f, _AC, "/doc_string", *_READ),
         "version": ("version", f, _AC, "/model_version", "sbom-tool", "derived")
-        + ("packed-version", "measured", ()),
+        + ("packed-version", "declared", ()),
         "license": ("license", f, _AC, "/metadata_props/1/value", *_READ),
         "originator": ("originator", f, _AC, "/metadata_props/2/value")
         + ("originator", "parsed", "list-split", "declared", ("split",)),

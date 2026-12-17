@@ -17,7 +17,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | --- | --- | --- | --- |
 | `file-directive` | `read` | content of the file a file: directive names |  |
 | `pointer-oid` | `read` | the digest a pointer file states for the content it stands for |  |
-| `stated-length` | `read` | an array length as the header states it, the array not read to its end |  |
+| `stated-count` | `read` | a count as a header states it (an array's length, a number of records), taken as it is: Pitloom did not count the things |  |
 | `module-attribute` | `parsed` | the string assigned to a named attribute of a module, found in its source without running it |  |
 | `module-docstring` | `parsed` | the first line of a module's docstring, found in its source without running it |  |
 | `call-keyword` | `parsed` | a literal keyword argument of a named call, found in source without running it |  |
@@ -33,7 +33,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | `file-stat` | `derived` | a size from the file system, content not read |  |
 | `byte-count` | `derived` | size counted from the bytes read |  |
 | `tensor-element-sum` | `derived` | the sum, over every tensor the file lists, of the product of its shape |  |
-| `element-count` | `derived` | count of array elements, archive members, layers or labels, as the part that holds them gives it |  |
+| `element-count` | `derived` | count of array elements, archive members, layers or labels, each met by Pitloom's read of the part that holds them |  |
 | `packed-version` | `derived` | integer decoded as a packed version |  |
 | `code-lookup` | `derived` | a header code mapped to its documented meaning |  |
 | `format-signature` | `derived` | a file's format or container told from its signature bytes |  |

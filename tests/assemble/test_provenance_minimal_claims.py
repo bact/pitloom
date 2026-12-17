@@ -193,7 +193,7 @@ _CLAIM_ROWS = [
 #: The rows where today's rule and the ruling's disagree on a transparent
 #: label, sorted: ``(legacy, variant, outcome)``. Reported to the owner, not
 #: resolved here. ``lfs_pointer`` and the header budget's ``array_length``
-#: agree: their technique (``pointer-oid``, ``stated-length``) keeps them.
+#: agree: their technique (``pointer-oid``, ``stated-count``) keeps them.
 #: ``hub_dataset_id`` (``location``) and ``yaml_frontmatter`` are of the
 #: source kind ``card``, transparent whatever the label: they differ on every
 #: label (see :func:`_expected_on_other_label`); the rest differ because the
@@ -256,8 +256,8 @@ def test_the_two_rules_agree_on_every_claim_row_but_the_listed() -> None:
 #: The variant of a ``Method`` value read in two ways, by the ``Evidence``
 #: beside it (the GGUF header budget) and by the source (a model file).
 _VARIANTS: dict[tuple[str, str | None], str] = {
-    ("array_length", None): "whole array",
-    ("array_length", "declared"): "header budget",
+    ("array_length", None): "each element met",
+    ("array_length", "declared"): "stated by the head",
     ("tensor_element_sum", None): "file route",
 }
 

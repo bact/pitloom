@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,6 +12,8 @@ See also: [README.md](README.md) (the claim model),
 [asserter.md](asserter.md), [method.md](method.md),
 [conflict.md](conflict.md), [reason.md](reason.md) (the reason list),
 [basis-open-points.md](basis-open-points.md),
+[basis-who-says.md](basis-who-says.md) (who says the fact: the basis
+of a value Pitloom derived, ruled 2026-12-17),
 [resweep-rulings.md](resweep-rulings.md) (C1, C2, C7 and C9, ruled
 2026-11-28). Takes over the three "how" words of the `role`
 vocabulary
@@ -117,8 +119,8 @@ SBOM, not a facet.
 
 | Value | Definition | Test | Was |
 | --- | --- | --- | --- |
-| `declared` | A party said so. | No procedure is known; the value is a statement. | role `declared`; evidence `declared` |
-| `measured` | Pitloom got the exact value by a procedure on the thing itself: the part that carries the fact was read in full, or the file system was asked. | One right answer for the quantity the technique names; any correct tool that follows the technique's rule gives the same. | evidence `measured_read`, `measured_stat` |
+| `declared` | A party said so; or Pitloom worked the value out from what a party said and took as it is (`Method: derived`). | No procedure is known; or the value rests on a statement. | role `declared`; evidence `declared` |
+| `measured` | Pitloom itself read or counted the things the value is of (the bytes, the entries, the rows), or asked the file system. | Did Pitloom read the things being counted? One right answer for the quantity the technique names. | evidence `measured_read`, `measured_stat` |
 | `detected` | A procedure on the thing itself gave the value, and Pitloom does not vouch for it as exact: Pitloom's best match in a reference set, or a value another party got by its own procedure, exact or not. | The result depends on the tool and its data, or the procedure was not Pitloom's. | role `detected`; evidence `declared` for a value an API's party computed |
 | `inferred` | The value was concluded from a proxy (something that stands for the property and is not it), or by judgement. | The thing examined is not the property's own carrier, or the step is not repeatable. | role `inferred` |
 | `lower-bound` | A read or walk stopped at its limit. Recorded with the limit (`Budget`), never the partial value. | A cap stopped the read. | evidence `lower_bound` |
@@ -130,19 +132,22 @@ No `reported`: a statement by another party is `declared` with
 its own composed value is `inferred` from a proxy (a name from a file name
 stem), with `Method: synthesized` saying what Pitloom did.
 
-The part that carries the fact (ruled 2026-11-23): `measured` asks
-that this part was read in full, not the file. For a hash it is the
-whole file. For a parameter count it is the tensor table, which holds
-every shape: some 23 kB of a file of 344 MB, and the count is exact
-([examples/sbom-tool.md](examples/sbom-tool.md#sbom-tool-measured),
-SM-3, SM-5). The technique names the part. Two limits:
+Who says the fact (ruled 2026-12-17,
+[basis-who-says.md](basis-who-says.md)): a value the artefact states
+and Pitloom takes as it is rests on a statement, so `declared`; what
+Pitloom itself observes, reads or counts of the artefact is `measured`.
+`Method` says who did the work, `Basis` what the value rests on, and
+a derived value takes the weakest basis among its inputs. A tensor's
+shape is a statement, so a parameter count summed from the shapes is
+`derived`, `tensor-element-sum`, `declared`: the tensors were not read.
+The entries of an array the read met one by one, the rows of a listing
+and the bytes hashed were read: `measured`. Two limits stand:
 
-- The part is where the fact lives, not a statement about another
-  part. An archive header's size for a member states what the
-  member's bytes would show, so it stays `declared` (rule 2); a
-  tensor's shape lives in the tensor table and nowhere else.
-- A cap that stops the read inside the part gives `lower-bound`,
-  as before.
+- A size or count a header states for another part stays `declared`
+  (rule 2): taken as it is, it is the originator's (`stated-count`, no
+  `Method`); summed or otherwise computed, it is Pitloom's `derived`.
+- A cap that stops the read inside the things counted gives
+  `lower-bound`, as before.
 
 The proxy test, with examples:
 
@@ -152,7 +157,9 @@ The proxy test, with examples:
 | content type | the file name's extension | `inferred`: the extension stands for the content and can be wrong |
 | model name | the file name stem | `inferred` |
 | hash | the file's bytes | `measured` |
-| parameter count | every tensor's shape | `measured` |
+| parameter count | every tensor's shape, as the file states it | `declared`: the shapes are statements; the tensors were not read |
+| array length | every entry of the array, each met by the read (a GGUF array of strings) | `measured` |
+| array length | the count the array's head states, the fixed-size entries passed as one block | `declared`, the originator's (`stated-count`): Pitloom counted nothing |
 
 ## Rules
 
@@ -173,13 +180,15 @@ The proxy test, with examples:
    other stated value stays `declared` (rule 6; ruled 2026-11-16): an
    archive header's size, an LFS pointer's oid and size,
    `Content-Length`, a hash recorded in a lock file or in `RECORD`.
-3. **`sbom-tool` never has `declared`.** Pitloom states nothing of its own.
+3. **`sbom-tool` has `declared` for one case only**: a value it
+   derived from what the source states (ruled 2026-12-17). Pitloom
+   states nothing of its own.
 4. **Allowed pairs:**
 
    | Asserter | `declared` | `measured` | `detected` | `inferred` | `lower-bound` | `not-measured` |
    | --- | --- | --- | --- | --- | --- | --- |
    | `originator` | always | - | - | - | - | - |
-   | `sbom-tool` | never | by method | by method | by method | yes | yes |
+   | `sbom-tool` | `derived` from statements only | by method | by method | by method | yes | yes |
    | `other-party` | default | - | when known | when known | - | - |
    | `ai-agent` | - | - | - | default | - | - |
    | `sbom-author` | default | - | - | when the author says so, or confirms an agent's value ([asserter.md](asserter.md), rule 8) | - | - |
@@ -207,8 +216,8 @@ The proxy test, with examples:
    - `originator`, `sbom-author`: `declared`.
    - `ai-agent`: `inferred`.
    - `sbom-tool`: by the method class ([method.md](method.md)):
-     `derived` gives `measured`, `matched` gives `detected`, `synthesized`
-     gives `inferred`.
+     `derived` gives `measured`, or `declared` by its inputs (rule 3);
+     `matched` gives `detected`, `synthesized` gives `inferred`.
    - `other-party`: `declared`. All Pitloom knows is that the party said
      so. Where the field table in [asserter.md](asserter.md) knows that
      the party computed the value (a registry's file digest), `detected`
@@ -245,6 +254,7 @@ needs.
 | `declared`; `originator`, `other-party` | that the party said so: the source read again, at its state, at the location | that the statement is true | `Source`, `Location`, `Container`; the state on the element ([source.md](source.md), rules A, B). For a moving source (rule D): only what it says now |
 | `declared`; `sbom-author` | that the file says so, when the value is in a file (`[tool.pitloom]`, a fragment) | that it is true; anything, for a value given by a CLI flag or an Action input | `Source`, `Location` |
 | `measured` | the value itself: the procedure done again on the thing gives the same, with any correct tool | nothing, when the reader has the thing | the thing (the element, with its state or digest), `Technique` |
+| `declared`; `sbom-tool` (row added 2026-12-17) | the step: the statements at `Location` give the same value by the technique's rule | that the statements are true of the thing | the thing, `Location`, `Technique` |
 | `detected`; `sbom-tool` | the result: the same tool, version and reference data give the same match. Another tool may give another, and that is no error | that the match is right | the thing, `Technique`, `Tool` with its version, the version of the reference data (for a licence, `simplelicensing_licenseListVersion` of the expression) |
 | `detected`; `other-party` | that the party stated it, as for `declared`; and, with the thing in hand, the value by a procedure of the reader's own (a file digest) | the party's procedure | as for `declared`. The procedure is named in the field table of [asserter.md](asserter.md), not on the claim |
 | `inferred`; `sbom-tool` | the step: the proxy is named and the rule is fixed, so the same proxy gives the same value | that the value is true of the property | the proxy (`Source`), `Technique` |
@@ -319,23 +329,25 @@ which refuses an input whose bytes do not have the digest declared for
 them (a PyPI download), acts before any claim exists and is outside it:
 no claim is written, and so no conflict.
 
-A count stays a content fact (ruled 2026-11-23), with two conditions:
+A count is a content fact when Pitloom read the things counted (the
+entries of an array met one by one, the members an archive lists): `measured`, and the
+precedence applies. A parameter count summed from stated shapes is
+`declared` (ruled 2026-12-17; it was `measured` from 2026-11-23), so
+this precedence does not reach it: the conflict rules do, and two
+claims of one field with the same basis go by source order, the model
+file's own table before a sidecar
+([basis-who-says.md](basis-who-says.md), point 5). Two conditions of
+2026-11-23 stand for any count:
 
-- **The technique states its counting rule.** A parameter count is
-  not a hash: which tensors count is a rule, and two correct tools
-  with two rules differ. Pitloom's count is `measured` for what
-  `tensor-element-sum` names ([method.md](method.md)), not for
-  every meaning of "parameter count". The Hub's total and
-  Pitloom's sum over the same file differ in 15 of 128
+- **The technique states its counting rule.** Which tensors count is
+  a rule, and two correct tools with two rules differ: the Hub's
+  total and Pitloom's sum over the same file differ in 15 of 128
   repositories
   ([examples/other-party.md](examples/other-party.md#other-party-detected),
-  PT-6, PT-8); Pitloom's value stands and the Hub's is kept in the
-  conflict record. Not taken: no precedence for a count, which
-  would leave the slot to another rule or empty.
+  PT-6, PT-8).
 - **Both values are about one element.** The Hub's total is of a
-  repository, Pitloom's sum of a file; the precedence applies only
-  where both claims sit on the same element. Whether a route puts
-  them on one element was not checked.
+  repository, Pitloom's sum of a file. No route puts both on one
+  element (read 2026-12-17).
 
 A value Pitloom did not measure never permits a read and never gates a cap;
 it may stop a read early.

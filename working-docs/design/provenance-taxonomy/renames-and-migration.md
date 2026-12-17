@@ -90,7 +90,7 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
 
 | Old | New |
 | --- | --- |
-| `measured_read` (written, or "no segment") | `measured`: the default of a `derived` claim by `sbom-tool` (`content-hash`, `tensor-element-sum`, `element-count`); written, as every basis is |
+| `measured_read` (written, or "no segment") | `measured`: the basis of a `derived` claim by `sbom-tool` of what Pitloom read itself (`content-hash`, `byte-count`, `element-count` of entries); written, as every basis is. A value derived from what the source states (`tensor-element-sum`) is `declared` (ruled 2026-12-17, [basis-who-says.md](basis-who-says.md)) |
 | `measured_stat` | `measured`, `Technique: file-stat` |
 | `declared` | `declared`: the one basis of `originator`, the default of `other-party`; `detected` where the field table says the other party computed the value (a change from the released reading) |
 | `lower_bound` | `lower-bound` |

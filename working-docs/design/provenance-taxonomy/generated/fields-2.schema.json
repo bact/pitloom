@@ -19,7 +19,7 @@
           "then": {
             "properties": {
               "basis": {
-                "enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"],
+                "enum": ["declared", "measured", "detected", "inferred", "lower-bound", "not-measured"],
                 "type": "string"
               }
             }
@@ -52,6 +52,19 @@
             "properties": {
               "basis": {"enum": ["declared", "inferred"], "type": "string"}
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "asserter": {"const": "sbom-tool"},
+              "basis": {"const": "declared"}
+            },
+            "required": ["asserter", "basis"]
+          },
+          "then": {
+            "properties": {"method": {"const": "derived"}},
+            "required": ["method"]
           }
         },
         {
@@ -123,7 +136,7 @@
           "then": {
             "properties": {
               "technique": {
-                "enum": ["file-directive", "pointer-oid", "stated-length"],
+                "enum": ["file-directive", "pointer-oid", "stated-count"],
                 "type": "string"
               }
             }
@@ -337,7 +350,7 @@
         "source": {"type": "string"},
         "superseded": {"type": "string"},
         "technique": {
-          "enum": ["file-directive", "pointer-oid", "stated-length", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison"],
+          "enum": ["file-directive", "pointer-oid", "stated-count", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison"],
           "type": "string"
         },
         "tool": {"type": "string"},

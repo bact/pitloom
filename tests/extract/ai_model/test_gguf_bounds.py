@@ -251,7 +251,7 @@ def test_a_header_over_a_bound_keeps_what_was_read(
     assert "Basis: declared" not in meta.provenance["property.a.length"]
     assert meta.provenance["property.s.length"] == (
         "Source: m.gguf | Kind: artifact-content | Location: s | "
-        "Asserter: originator | Technique: stated-length | Basis: declared"
+        "Asserter: originator | Technique: stated-count | Basis: declared"
     )
     (warning,) = logged_warnings(caplog)
     assert warning == (
@@ -280,7 +280,7 @@ def test_a_key_in_the_warning_is_escaped(
             "Asserter: sbom-tool | Method: derived | Technique: element-count"
             " | Basis: measured",
         ),
-        (2, "Asserter: originator | Technique: stated-length | Basis: declared"),
+        (2, "Asserter: originator | Technique: stated-count | Basis: declared"),
     ],
     ids=["whole", "declared"],
 )
