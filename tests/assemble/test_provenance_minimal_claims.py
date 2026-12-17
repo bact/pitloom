@@ -256,7 +256,7 @@ def test_the_two_rules_agree_on_every_claim_row_but_the_listed() -> None:
 #: The variant of a ``Method`` value read in two ways, by the ``Evidence``
 #: beside it (the GGUF header budget) and by the source (a model file).
 _VARIANTS: dict[tuple[str, str | None], str] = {
-    ("array_length", None): "whole array",
+    ("array_length", None): "each element met",
     ("array_length", "declared"): "stated by the head",
     ("tensor_element_sum", None): "file route",
 }

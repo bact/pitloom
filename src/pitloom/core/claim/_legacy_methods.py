@@ -269,7 +269,7 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
         DERIVED,
         technique="element-count",
         kind=KIND_ARTIFACT_CONTENT,
-        variant="whole array",
+        variant="each element met",
     ),
     claim_row(
         _MR,

@@ -180,7 +180,7 @@ def test_values_that_are_no_method(legacy: str, lands_on: str) -> None:
                 "any other text",
             },
         ),
-        ("array_length", {"whole array", "stated by the head"}),
+        ("array_length", {"each element met", "stated by the head"}),
     ],
     ids=["tensor", "dataset", "licence", "array"],
 )
@@ -206,7 +206,7 @@ def test_an_array_length_the_header_states_is_the_originators() -> None:
         for variant, row in rows.items()
     }
     assert facets == {
-        "whole array": ("sbom-tool", "measured", "derived", "element-count"),
+        "each element met": ("sbom-tool", "measured", "derived", "element-count"),
         "stated by the head": ("originator", "declared", "read", "stated-count"),
     }
     features = legacy_lookup("method", "one_weight_per_feature")

@@ -48,7 +48,10 @@ tie-break finding, the sweep and the cases left for the owner.
   `array_length_claim(length_key, source, walked=)` takes
   `measured_claim` for a walked array and `stated_count_claim` for any
   other: one input, two shapes. `GgufFields` keeps the walked length
-  keys only.
+  keys only, and `GgufArray` has no `complete` field (nothing read it;
+  a stop inside an array is in `GgufHeader.stop`). The value types of
+  GGUF (codes, names, `SCALAR_FORMATS`) are in `formats/gguf_types.py`,
+  split from `gguf_header.py` for its size.
 - Outside the model readers every writer of a `derived`, `measured`
   claim spells the constant: the size of a `loom` dataset
   (`_loom_dataset_keys.py`), the hash default and the hashes a merge
@@ -68,8 +71,9 @@ tie-break finding, the sweep and the cases left for the owner.
   (`tensor_element_sum` file route, `semver_bit_packed`,
   `crfsuite_model_type`: `sbom-tool`, `derived`, `declared`).
   `one_weight_per_feature` maps to the originator's `stated-count`.
-  `array_length` keeps two rows: "whole array" (each element met:
-  `element-count`, `measured`) and "stated by the head" (the
+  `array_length` keeps two rows: "each element met" (`element-count`,
+  `measured`; the row was "whole array", but an array passed as one
+  block is whole too) and "stated by the head" (the
   originator's `stated-count`; the row was "header budget", for the
   array not read to its end, and now covers the array passed as one
   block too, so no third row is needed). An entry of the old form
@@ -78,7 +82,11 @@ tie-break finding, the sweep and the cases left for the owner.
   one with `Evidence: declared` with the stated one only
   (`tests/core/test_legacy_entry.py`). The old role `detected` has a
   fifth reading. `Technique.was` of `stated-count` holds
-  `one_weight_per_feature`; `array_length` stays with `element-count`.
+  `one_weight_per_feature` only. `array_length` named a stated length
+  too, but stays with `element-count`: an old word is listed under one
+  technique (`technique_for_was` gives one answer,
+  `test_no_old_value_is_claimed_by_two_techniques`), and the legacy
+  rows, not `was`, hold both readings.
 - The technique `stated-length` is renamed `stated-count` (owner,
   2026-12-17): one word for every count the artefact states and
   Pitloom takes as it is. No alias; the word was on `main` and in no
@@ -377,7 +385,11 @@ Each is decided by the rule as written; the alternative is given.
     `format-signature` or no technique breaks no rule and meets the
     schema. A table of the techniques that are `measured` by their
     definition would refuse these; `element-count` is now one of them
-    (five). Not built.
+    (five). Not built. Two gaps the third review showed, both passing
+    `claim_problems` and the schema today: `sbom-tool`, `derived`,
+    `declared` with `element-count` or `content-hash`; and `sbom-tool`
+    with `stated-count` and no method, with `measured`, `detected` or
+    `inferred`.
 11. **A GGUF array of fixed-size elements.** Ruled 2026-12-17: the
     length is the count the array's head states, taken as it is, so
     the originator's `stated-count`, `declared`, the shape of an array
@@ -390,7 +402,12 @@ Each is decided by the rule as written; the alternative is given.
     `property.GGUF.kv_count`, CRFsuite's `property.num_features` (at
     `FEAT/num`, the same header field as the parameter count at
     `FEAT.num`), `num_labels` and `num_attributes` are written as any
-    key read as it is: `originator`, `declared`, no technique. The
+    key read as it is: `originator`, `declared`, no technique. Seen in
+    the third review: one CRFsuite SBOM states the same header field
+    twice, `property.num_features` at `Location: FEAT/num` with no
+    technique and `parameter_count` at `Location: FEAT.num` with
+    `stated-count` (the two spellings of the location predate this
+    branch). The
     ruling's words ("every count the artefact states") could reach
     them. Left: `stated-count` marks a count Pitloom records as a fact
     of its own naming (a length, a parameter count), and a key's value

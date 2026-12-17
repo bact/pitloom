@@ -85,9 +85,13 @@ def _w1(label: str) -> cm.Claim:
 
 
 def _w2(label: str) -> cm.Claim:
-    """W2, a CRFsuite file."""
-    return _from_stated(
-        "parameter_count", _content(label, "FEAT.num"), cm.TECHNIQUE_ELEMENT_COUNT
+    """W2, a CRFsuite file: the feature count its header states."""
+    return cm.Claim(
+        field="parameter_count",
+        source=_content(label, "FEAT.num"),
+        asserter=cm.ORIGINATOR,
+        technique=cm.TECHNIQUE_STATED_COUNT,
+        basis=cm.DECLARED,
     )
 
 
@@ -230,8 +234,8 @@ _DIGEST = f"Value: {_HEX}"
 _EXPECTED = {
     "w1": f"{_SRC} | Location: tensor shapes | {_TOOL} | "
     "Technique: tensor-element-sum | Basis: declared",
-    "w2": f"{_SRC} | Location: FEAT.num | {_TOOL} | "
-    "Technique: element-count | Basis: declared",
+    "w2": f"{_SRC} | Location: FEAT.num | Asserter: originator | "
+    "Technique: stated-count | Basis: declared",
     "w3": f"{_SRC} | Location: tokenizer.model.gguf | {_TOOL} | "
     "Technique: element-count | Basis: measured",
     "w3-bound": f"{_SRC} | Location: tokenizer.model.gguf | Asserter: originator | "

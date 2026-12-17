@@ -18,7 +18,8 @@ Modules:
 - :mod:`.fasttext_layout`: whether a fastText model holds every byte its
   header declares, checked before the native loader runs.
 - :mod:`.gguf_header`: the key/value pairs and tensor infos of a GGUF file,
-  arrays passed over unless asked for.
+  arrays passed over unless asked for; :mod:`.gguf_types`: its value
+  types.
 - :mod:`.pickle_walk`: the opcodes of a pickle, without converting its
   decimal numbers.
 

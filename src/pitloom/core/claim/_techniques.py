@@ -192,6 +192,8 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         READ,
         "a count as a header states it (an array's length, a number of "
         "records), taken as it is: Pitloom did not count the things",
+        # ``array_length`` named a stated length too; an old word is listed
+        # under one technique only, and that one is ``element-count``.
         "one_weight_per_feature",
     ),
     _t(

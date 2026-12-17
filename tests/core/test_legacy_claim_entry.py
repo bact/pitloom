@@ -397,7 +397,7 @@ _MISFITS: dict[str, tuple[_Shape, dict[str, object], LegacyForm | None]] = {
     "asserter": (_w5, {"asserter": cm.ORIGINATOR, "basis": cm.DECLARED}, None),
     "basis": (_w5, {"basis": cm.DECLARED}, None),
     "method": (_w5, {"method": cm.PARSED}, None),
-    "technique": (_w1, {"technique": cm.TECHNIQUE_ELEMENT_COUNT}, None),
+    "technique": (_w1, {"technique": cm.TECHNIQUE_CODE_LOOKUP}, None),
     "kind": (_w2, {"source": cm.SourceRef(label="m", kind=cm.KIND_REGISTRY)}, None),
     "evidence": (_w9_measured, {}, LegacyForm(evidence="measured_stat")),
     "unknown": (_w2, {}, LegacyForm(method="no_such_method")),

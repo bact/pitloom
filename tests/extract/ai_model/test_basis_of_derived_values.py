@@ -114,10 +114,10 @@ def test_a_derived_value_says_what_it_rests_on(
     assert not claim_problems(claim)
 
 
-def test_the_two_claim_helpers_differ_by_the_basis_only() -> None:
+def test_both_derived_claim_helpers_are_pitlooms_derivation() -> None:
     source = claims.content_source("m.gguf", "tensor_infos")
     read = claims.measured_claim("x", source, _ELEMENTS)
-    stated = claims.from_stated_claim("x", source, _ELEMENTS)
+    stated = claims.from_stated_claim("x", source, _SUM)
     assert (read.basis, stated.basis) == (_READ, _STATED)
     assert {read.asserter, stated.asserter} == {"sbom-tool"}
     assert {read.method, stated.method} == {"derived"}

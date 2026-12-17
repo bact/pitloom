@@ -41,7 +41,7 @@ from pitloom.extract.remote._hub_claims import (
 _log = logging.getLogger(__name__)
 
 
-def _stated_count_claim(pointer: str) -> cm.Claim:
+def _hub_count_claim(pointer: str) -> cm.Claim:
     """The parameter count the Hub's API answer states at *pointer*: the
     Hub's own sum (another party's), detected there."""
     return cm.Claim(
@@ -89,7 +89,7 @@ def hub_producer_and_count(
         warn_parameter_count(_log, exc, where, "huggingface")
         return HubProducer(originators, supplier, None)
     if count is not None:
-        record_claim(provenance, _stated_count_claim(pointer))
+        record_claim(provenance, _hub_count_claim(pointer))
     return HubProducer(originators, supplier, count)
 
 

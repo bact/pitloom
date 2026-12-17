@@ -18,11 +18,11 @@ from types import MappingProxyType
 from typing import Any, Final, NamedTuple
 
 from pitloom.extract.ai_model.formats.gguf_header import (
-    VALUE_TYPE_NAMES,
     GgufArray,
     GgufField,
     GgufHeader,
 )
+from pitloom.extract.ai_model.formats.gguf_types import VALUE_TYPE_NAMES
 from pitloom.messages import emit
 from pitloom.messages.model_fields import GGUF_LENGTH_LINE, MODEL_FIELD_CONFLICT
 

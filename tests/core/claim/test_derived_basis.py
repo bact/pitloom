@@ -89,7 +89,7 @@ def test_each_basis_it_gives_is_one_a_derived_claim_may_have(basis: str) -> None
         source=SourceRef(label="m.gguf", kind="artifact-content"),
         asserter="sbom-tool",
         method="derived",
-        technique="element-count",
+        technique="tensor-element-sum" if basis == "declared" else "element-count",
         basis=derived_basis((basis,)),
     )
     assert not claim_problems(claim)
