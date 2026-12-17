@@ -94,14 +94,12 @@ owner has not ruled; all are listed again under
   directory is no judgement. The format gap is in the ledger: FG-32 (no
   relationship marks a file as another serialisation) and FG-33 (no
   element says a directory is the model).
-- **The message code stays `reader-missing`**, `INFO`, effect `none`,
-  while the reason is `no-reader`. `CATALOGUE_TO_REASON` maps one to
-  the other. *Not taken*: renaming the code (a catalogue code is an
-  interface of the skills; the rule of the catalogue is reuse first),
-  and effect `thinner` (the catalogue's test holds an `INFO`-only code
-  to `none`/`none`; so the code is not in the skills' model-stub table,
-  which requires `thinner`, and `model-stub-diagnosis.md` explains
-  `no-reader` in prose instead).
+- **The message code is `no-reader`**, the reason's own word (ruled by
+  the owner, 2026-12-17; in the old stack and at first here it was
+  `reader-missing`). It is `INFO`, effect `none`; `CATALOGUE_TO_REASON`
+  maps the code to the reason. The catalogue's test holds an
+  `INFO`-only code to `none`/`none`, so the code is not in the skills'
+  model-stub table; `model-stub-diagnosis.md` explains it in prose.
 - **Every recognised format has a registry row with a reader**
   (`_reader_registry.REGISTRY`, `_no_reader(fmt)`): the registry's test
   holds each row's reader callable, and one path then serves a named
@@ -143,8 +141,8 @@ A user of the old stack tip sees, on the same inputs:
 2. **No `format:` provenance entry and no `not_measured` rows** on a
    model of a format with no reader (above).
 3. **Reason word**: `no-reader` in the document where the old strings
-   said `reader-missing`; the stderr code is unchanged.
-4. **The `reader-missing` line is shorter**: "listed by its file and
+   said `reader-missing`, and the stderr code is `no-reader` too.
+4. **The `no-reader` line is shorter**: "listed by its file and
    hashes only" (old: "... and the files beside it only"), since no
    file beside the model is read in this slice.
 5. **Member file comments** lose "recognised by ... (measured |
@@ -189,7 +187,7 @@ elements, relationships with both ends by name, comments.
 Run again after the review's changes (below): the same three runs equal
 and the same 21 differing, in the same points; against the first run of
 this tree every document is byte-identical, and only the two `enrich`
-runs' `reader-missing` line reads differently (its code is the same).
+runs' `no-reader` line reads differently (its code is the same).
 
 The script, inputs and output are kept outside the repository, in a
 scratch folder (`replay/s3/sweep/`: `mk_inputs.py`, `sweep.sh`,
@@ -237,7 +235,7 @@ user of the old stack sees them too.
    reading "a directory under a read model adds no `WARNING:`".
 4. **`loom enrich` lists nothing of the model.** On a model directory no
    file is walked or hashed; on an OpenVINO IR its `.bin` is not hashed.
-   `reader-missing` has two more lines for that route: `...; no fact
+   `no-reader` has two more lines for that route: `...; no fact
    taken from its content` and `..., a directory; no fact taken from its
    content, the files in it not read`.
 5. **`config.json` as evidence.** Read up to 4 MiB (before: 16 MiB). The
@@ -351,9 +349,6 @@ outcome's source kind `artifact-name`.
   "not measured: ..." on its `software_File`, as the old stack wrote
   it. A file element has no claim entry today; whether it gets a
   `not-measured` claim is the same question as OP6 in the README.
-- **`reader-missing` (code) against `no-reader` (reason)**: two words
-  for one cause, kept apart on purpose (above). One could be renamed
-  before 0.26.0.
 - **The skill description** of `sbom-generate` lost some trigger words
   to stay within 1,024 characters after the new formats were added.
 

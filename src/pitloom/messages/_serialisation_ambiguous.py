@@ -80,7 +80,7 @@ SERIALISATION_AMBIGUOUS: Final = Message(
     "name; then by path; a GGUF file, which describes itself, is not the "
     "primary of the others), and each other serialisation not read as a file "
     "that package contains, with its measured hashes and its format in the "
-    "file's comment; said once per model, with no reader-missing line for "
+    "file's comment; said once per model, with no no-reader line for "
     "those files. A model directory or container is listed by the files a "
     "walk of it read, as a model directory of its own is: more files or "
     "levels than a walk lists, a directory that could not be listed or a "

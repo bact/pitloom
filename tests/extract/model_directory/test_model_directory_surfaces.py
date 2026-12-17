@@ -102,7 +102,7 @@ def _write(surface: str, fmt: AiModelFormat, tmp_path: Path) -> Path:
         else:
             done = run_loom(["model", str(target), "-o", str(out)], tmp_path)
             assert done.returncode == 0, done.stderr
-            assert done.stderr.count(b"[reader-missing]") == 1
+            assert done.stderr.count(b"[no-reader]") == 1
     elif surface == "wheel":
         source = directory_fixture(fmt)
         members = _members(source, f"demo/{source.name}/")
@@ -178,7 +178,7 @@ def test_a_model_file_inside_a_model_directory_is_no_model(
         out = _write(surface, _F.COREML_PACKAGE, tmp_path)
     graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
     assert [e["name"] for e in graph if e.get("type") == "ai_AIPackage"] == ["tiny"]
-    assert _codes(caplog, "reader-missing") == (0 if surface == "cli-dir" else 1)
+    assert _codes(caplog, "no-reader") == (0 if surface == "cli-dir" else 1)
 
 
 @pytest.mark.parametrize("surface", ["cli-file", "cli-folder", "project", "wheel"])
@@ -222,7 +222,7 @@ def test_beside_a_read_model_the_directory_is_another_serialization(
         "other_serialization: Source: " in package["comment"]
         and "Technique: same-folder-grouping | Basis: inferred" in package["comment"]
     )
-    assert _codes(caplog, "reader-missing") == 0
+    assert _codes(caplog, "no-reader") == 0
     assert _codes(caplog, "serialization-ambiguous") == 1
     assert_spdx3_valid(out)
 

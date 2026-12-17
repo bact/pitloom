@@ -20,11 +20,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`reader-missing`](#reader-missing) | INFO | A model file is in a format Pitloom recognises (TensorFlow Lite, Flax, Core ML, OpenVINO IR, rust_model.ot) and has no reader for, or a model is a directory in such a format (a Core ML .mlpackage or compiled .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint): no weight, tensor type or format metadata is parsed. | 0.26.0 |
+| [`no-reader`](#no-reader) | INFO | A model file is in a format Pitloom recognises (TensorFlow Lite, Flax, Core ML, OpenVINO IR, rust_model.ot) and has no reader for, or a model is a directory in such a format (a Core ML .mlpackage or compiled .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint): no weight, tensor type or format metadata is parsed. | 0.26.0 |
 | [`serialization-ambiguous`](#serialization-ambiguous) | INFO | A directory holds one model in several serialisations (model files of different formats in one directory whose config.json is a Hugging Face model config), some in a format Pitloom recognises but does not read (TensorFlow Lite, Flax, Core ML, OpenVINO IR, rust_model.ot, a model directory). | 0.26.0 |
 | [`serialization-ambiguous/marker`](#serialization-ambiguousmarker) | INFO | A SavedModel or Orbax marker is in a directory that is no model directory (a model file Pitloom reads is in it, or it is a Python package). | 0.26.0 |
 
-### `reader-missing`
+### `no-reader`
 
 - **Level**: INFO.
 - **Means**: A model file is in a format Pitloom recognises (TensorFlow Lite,
@@ -47,10 +47,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Lines**:
 
   ```text
-  INFO: FORMAT=<format> FILE=<file>: no reader for this format; listed by its file and hashes only [reader-missing]
-  INFO: FORMAT=<format> FILE=<file>: no reader for this format, a directory; listed by the files in it and their hashes only [reader-missing]
-  INFO: FORMAT=<format> FILE=<file>: no reader for this format; no fact taken from its content [reader-missing]
-  INFO: FORMAT=<format> FILE=<file>: no reader for this format, a directory; no fact taken from its content, the files in it not read [reader-missing]
+  INFO: FORMAT=<format> FILE=<file>: no reader for this format; listed by its file and hashes only [no-reader]
+  INFO: FORMAT=<format> FILE=<file>: no reader for this format, a directory; listed by the files in it and their hashes only [no-reader]
+  INFO: FORMAT=<format> FILE=<file>: no reader for this format; no fact taken from its content [no-reader]
+  INFO: FORMAT=<format> FILE=<file>: no reader for this format, a directory; no fact taken from its content, the files in it not read [no-reader]
   ```
 
 ### `serialization-ambiguous`
@@ -67,14 +67,14 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   format name; then by path; a GGUF file, which describes itself, is not the
   primary of the others), and each other serialisation not read as a file that
   package contains, with its measured hashes and its format in the file's
-  comment; said once per model, with no reader-missing line for those files. A
-  model directory or container is listed by the files a walk of it read, as a
-  model directory of its own is: more files or levels than a walk lists, a
-  directory that could not be listed or a file that could not be read is said in
-  its own WARNING: (over-cap, dir-unlistable, file-unreadable), and the files
-  read are listed. A serialisation that Pitloom reads stays its own model. A
-  file named on its own that is not its directory's model is listed as its own
-  model, as named, and the line names the directory's model.
+  comment; said once per model, with no no-reader line for those files. A model
+  directory or container is listed by the files a walk of it read, as a model
+  directory of its own is: more files or levels than a walk lists, a directory
+  that could not be listed or a file that could not be read is said in its own
+  WARNING: (over-cap, dir-unlistable, file-unreadable), and the files read are
+  listed. A serialisation that Pitloom reads stays its own model. A file named
+  on its own that is not its directory's model is listed as its own model, as
+  named, and the line names the directory's model.
 - **Nothing to do**: The model's facts come from the serialisation that was read
   (or, with none read, from the files beside it), and its other serialisations
   are listed as its files; nothing is missing unless a WARNING: of the same run

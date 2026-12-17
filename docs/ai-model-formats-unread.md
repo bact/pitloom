@@ -54,7 +54,7 @@ What the SBOM holds for such a model:
   no fact either.
 
 On stderr, one `INFO:` line per model says so
-([`reader-missing`](message-codes-model-formats.md#reader-missing)).
+([`no-reader`](message-codes-model-formats.md#no-reader)).
 
 A project or wheel scan, and `loom model` on a folder, find these models
 by the names above (`flax_model.msgpack` and `rust_model.ot` exactly,
@@ -65,7 +65,7 @@ at. `loom model FILE` recognises a TensorFlow Lite file under any name.
 
 `loom enrich FILE` writes a fragment that holds no file of the model, so
 it lists none: it hashes no weights file of an OpenVINO IR, and its
-`reader-missing` line says `no fact taken from its content`.
+`no-reader` line says `no fact taken from its content`.
 
 ## Beside a model Pitloom reads
 
@@ -94,7 +94,7 @@ no value in it is recorded.
   `contains` (relationship comment `Other serialisations of the model, not
   read`), with its SHA-256 and SHA-512, and its own `comment` names its
   format. The `.bin` of an OpenVINO IR is listed with it. No
-  `reader-missing` line is said for it. One `INFO:` per model says how
+  `no-reader` line is said for it. One `INFO:` per model says how
   many were listed
   ([`serialization-ambiguous`](message-codes-model-formats.md#serialization-ambiguous)).
 - **That these files are one model is a judgement Pitloom makes**, and it
@@ -135,7 +135,7 @@ with its SHA-256 and SHA-512 (relationship comment `Files of the model
 directory`). No file in it is read for facts, and its provenance holds one
 source outcome that names the directory, `Outcome: failed | Reason:
 no-reader`. One `INFO:` per model says so
-([`reader-missing`](message-codes-model-formats.md#reader-missing)).
+([`no-reader`](message-codes-model-formats.md#no-reader)).
 
 | Format | Directory | Recognised by |
 | :----- | :-------- | :------------ |
@@ -184,7 +184,7 @@ GGUF), else left as they are, said in one
   writes) is taken from the last, said in one
   [`file-discovery-conflict`](message-codes-file-discovery.md#file-discovery-conflict)
   `WARNING:`. `loom enrich DIR` lists none of them and reads and
-  hashes none: its `reader-missing` line says `the files in it not read`.
+  hashes none: its `no-reader` line says `the files in it not read`.
 - **Its name** is its own, however it is named: `loom model .`, by name or
   by absolute path give one SBOM. A Git URL whose repository root is the
   model names it by the repository (`.../x.mlpackage.git` is the bundle

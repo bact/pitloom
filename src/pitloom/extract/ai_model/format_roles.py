@@ -10,7 +10,7 @@ file of a format in:
 
 - :data:`UNREAD_FORMATS` (:func:`is_unread`) gets a format-only entry, its
   source outcome ``failed`` with the reason ``no-reader`` and one
-  ``reader-missing`` line, through no reader, gate or library;
+  ``no-reader`` line, through no reader, gate or library;
 - :data:`DIRECTORY_FILE_FORMATS` (:func:`inner_file_is_own_model`), under a
   model directory, is a file of that directory's model, not a model of its
   own;
