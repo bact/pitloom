@@ -21,6 +21,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import NoReturn
 
 import pytest
@@ -216,7 +217,6 @@ _SHAPE = "no weight_map object of file names"
     ("index", "why"),
     [
         (b"{", "not JSON"),
-        (b"[" * 100000 + b"]" * 100000, "not JSON"),
         (b"[]", _SHAPE),
         (b'{"metadata": {}}', _SHAPE),
         (b'{"weight_map": {}}', _SHAPE),
@@ -224,13 +224,33 @@ _SHAPE = "no weight_map object of file names"
         (b'{"weight_map": {"t": "x.safetensors", "u": 1}}', _SHAPE),
         (b'{"weight_map": {"t": ""}}', _SHAPE),
     ],
-    ids=["not-json", "deep", "list", "no-map", "empty", "map-list", "int", "blank"],
+    ids=["not-json", "list", "no-map", "empty", "map-list", "int", "blank"],
 )
 def test_an_index_that_gives_no_shards_gives_no_run(
     tmp_path: Path, index: bytes, why: str
 ) -> None:
     files = {_ST_INDEX: index, "x.safetensors": _ONE}
     assert _why(tmp_path / "ft", files, "x.safetensors") == _unread(why)
+
+
+def test_an_index_nested_too_deep_gives_no_run(tmp_path: Path) -> None:
+    """Some interpreters (CPython 3.14.10) parse this nesting, some raise
+    ``RecursionError``: either way the index names no shard."""
+    files = {_ST_INDEX: b"[" * 100000 + b"]" * 100000, "x.safetensors": _ONE}
+    why = _why(tmp_path / "ft", files, "x.safetensors")
+    assert why in {_unread("not JSON"), _unread(_SHAPE)}
+
+
+def test_an_index_the_parser_cannot_nest_gives_no_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def too_deep(_text: str) -> NoReturn:
+        raise RecursionError("maximum recursion depth exceeded")
+
+    monkeypatch.setattr(_kit_folder, "json", SimpleNamespace(loads=too_deep))
+    files = {_ST_INDEX: index_of("x.safetensors"), "x.safetensors": _ONE}
+    why = _why(tmp_path / "ft", files, "x.safetensors")
+    assert why == _unread("not JSON")
 
 
 def test_an_index_over_its_cap_gives_no_run(
