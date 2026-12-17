@@ -77,11 +77,14 @@ def test_a_kill_of_a_group_that_is_gone_is_no_error(
     proc.kill.assert_not_called()
 
 
-def _killed(argv: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+# One signature for all four, so a list of them is one type to every mypy.
+def _killed(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+    del kwargs
     return subprocess.CompletedProcess(argv, 0)
 
 
-def _gone(argv: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+def _gone(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+    del kwargs
     return subprocess.CompletedProcess(argv, 128)
 
 
@@ -89,7 +92,8 @@ def _hangs(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]
     raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
 
 
-def _missing(_argv: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+def _missing(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+    del argv, kwargs
     raise FileNotFoundError("taskkill")
 
 
