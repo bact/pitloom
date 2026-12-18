@@ -28,7 +28,6 @@ from pitloom.extract.scanner_project import local_model_candidate
 from tests.extract.model_grouping._grouping_fixtures import (
     make_hf_folder,
     put_read,
-    put_unread,
 )
 
 pytestmark = pytest.mark.platform
@@ -62,14 +61,13 @@ def test_a_file_in_a_model_directory_is_its_own_unless_it_is_read(
 ) -> None:
     """Under a model directory a file with a model suffix (``.zip`` is the
     one whose content decides) is a file of the directory's model when its
-    header shows a format that is not read; a read format, or no format,
-    keeps it listed."""
+    header shows a format held as such a file (TensorFlow Lite, read or
+    not); any other read format, or no format, keeps it listed."""
     bundle = tmp_path / "m.mlpackage"
     bundle.mkdir()
     directory = local_directory_candidate(bundle, "m.mlpackage", _F.COREML_PACKAGE)
-    put_unread(_F.TFLITE, bundle)
-    unread = bundle / "tiny.tflite"
-    unread.rename(bundle / "w-unread.zip")  # a model suffix (.zip), an unread format
+    # a model suffix (.zip), a format held as a file of the directory's model
+    put_read(_F.TFLITE, bundle, "w-unread.zip")
     put_read(_F.SAFETENSORS, bundle, "w-read.safetensors")
     (bundle / "w-unknown.zip").write_bytes(b"not a model")
     files = [

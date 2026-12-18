@@ -46,7 +46,7 @@ def test_other_models_are_named_only_while_they_are_few(
 ) -> None:
     gguf = fixture_path(_F.GGUF)
     shutil.copyfile(gguf, tmp_path / gguf.name)
-    for fmt in (_F.TFLITE, _F.FLAX):
+    for fmt in (_F.COREML, _F.FLAX):
         for name, source in unread_files(fmt).items():
             shutil.copyfile(source, tmp_path / name)
     with caplog.at_level(logging.INFO, logger="pitloom"):
@@ -60,7 +60,7 @@ def test_other_models_are_named_only_while_they_are_few(
     assert "over 1 other model files: none named" in caplog.text
 
 
-@pytest.mark.parametrize("suffix", [".bin", ".tflite"], ids=["read", "unread"])
+@pytest.mark.parametrize("suffix", [".bin", ".mlmodel"], ids=["read", "unread"])
 def test_a_folder_over_the_candidate_cap_is_refused_unread(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -101,7 +101,7 @@ def test_several_models_of_a_read_format_are_all_listed_and_none_named(
 ) -> None:
     for name in ("a.gguf", "b.gguf"):
         shutil.copyfile(fixture_path(_F.GGUF), tmp_path / name)
-    shutil.copyfile(unread_files(_F.TFLITE)["tiny.tflite"], tmp_path / "t.tflite")
+    shutil.copyfile(unread_files(_F.COREML)["tiny.mlmodel"], tmp_path / "t.mlmodel")
     with caplog.at_level(logging.INFO, logger="pitloom"):
         assert [m.shown for m in model_files_in(tmp_path)] == ["a.gguf", "b.gguf"]
     assert not _unlisted(caplog)

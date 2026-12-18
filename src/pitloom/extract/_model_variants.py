@@ -89,6 +89,7 @@ VARIANT_FORMATS: Final = frozenset(
         AiModelFormat.PYTORCH,
         AiModelFormat.PYTORCH_PT2,
         AiModelFormat.SAFETENSORS,
+        AiModelFormat.TFLITE,
     }
 )
 
@@ -96,7 +97,8 @@ VARIANT_FORMATS: Final = frozenset(
 #: the names the libraries write for one model, whatever their stems.
 #: Source: ``transformers.utils`` (``SAFE_WEIGHTS_NAME`` =
 #: ``model.safetensors``, ``TF2_WEIGHTS_NAME`` = ``tf_model.h5``), Optimum's
-#: exporters (``ONNX_WEIGHTS_NAME`` = ``model.onnx``), and the ``model`` stem
+#: exporters (``ONNX_WEIGHTS_NAME`` = ``model.onnx``; its TensorFlow Lite
+#: exporter writes ``model.tflite``), and the ``model`` stem
 #: Hub repositories give Keras (``model.keras``, ``model.h5``) and PyTorch
 #: (``model.pt``, ``model.pth``) saves. ``pytorch_model.bin`` is left out:
 #: Pitloom does not read a ``.bin`` as PyTorch (no magic proves it), so it is
@@ -109,6 +111,7 @@ CONVENTIONAL_WEIGHT_NAMES: Final = frozenset(
         "model.pt",
         "model.pth",
         "model.safetensors",
+        "model.tflite",
         "tf_model.h5",
     }
 )

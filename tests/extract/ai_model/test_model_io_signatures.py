@@ -26,11 +26,12 @@ from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.extract.ai_model import read_ai_model
 
 _AIMODELS = Path(__file__).resolve().parents[2] / "fixtures" / "aimodels"
-#: Fixture folder -> what the format states: ONNX, Keras/HDF5 and PT2 an input
-#: signature; ONNX and PT2 an output signature; CRFsuite and fastText the shape
-#: of their output (a label sequence, label probabilities).
-_INPUTS = {"onnx", "keras", "hdf5", "pytorch_pt2"}
-_OUTPUTS = {"onnx", "pytorch_pt2", "crfsuite", "fasttext"}
+#: Fixture folder -> what the format states: ONNX, Keras/HDF5, PT2 and
+#: TensorFlow Lite an input signature; ONNX, PT2 and TensorFlow Lite an output
+#: signature; CRFsuite and fastText the shape of their output (a label
+#: sequence, label probabilities).
+_INPUTS = {"onnx", "keras", "hdf5", "pytorch_pt2", "tflite"}
+_OUTPUTS = {"onnx", "pytorch_pt2", "crfsuite", "fasttext", "tflite"}
 _SUFFIXES = {ext for fmt in AiModelFormat for ext in fmt.extensions}
 _FILES = sorted(
     p
