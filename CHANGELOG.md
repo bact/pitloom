@@ -24,8 +24,8 @@ and this project adheres to
 
 ### Added
 
-- TensorFlow Lite, Flax, Core ML, OpenVINO IR and `rust_model.ot` files are
-  listed as models by file and hashes, with source outcome `no-reader` ([#755])
+- Flax, Core ML, OpenVINO IR and `rust_model.ot` files are listed as
+  models by file and hashes, with source outcome `no-reader` ([#755])
 - A Core ML `.mlpackage` or `.mlmodelc`, a TensorFlow SavedModel or an Orbax
   checkpoint step is one model that `contains` its files: `loom model DIR` ([#755])
 - Files of such formats beside a read model, with a Hugging Face `config.json`,
@@ -49,6 +49,8 @@ and this project adheres to
 - Read model files of one model in one folder with a Hugging Face
   `config.json` (`model.safetensors`, `model.onnx`) get `hasVariant` and a
   `variant_of` claim ([#763])
+- A TensorFlow Lite reader: name, description, version, licence, author,
+  inputs, outputs, operators and parameter count, by a bounded walk ([#000])
 
 ### Changed
 
@@ -189,6 +191,7 @@ and this project adheres to
 [#761]: https://github.com/bact/pitloom/pull/761
 [#762]: https://github.com/bact/pitloom/pull/762
 [#763]: https://github.com/bact/pitloom/pull/763
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

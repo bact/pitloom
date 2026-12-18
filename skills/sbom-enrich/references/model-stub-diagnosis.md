@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -33,7 +33,7 @@ format (`[reader-unsafe]`,
 `[reader-unsafe/remote]`), `Reason: over-model-extract-size` for a wheel's
 file over `max-model-extract-bytes` (`[over-cap/model-extract-size]`). A
 model file or model directory of a format Pitloom recognises and has no
-reader for (TensorFlow Lite, Flax, Core ML, OpenVINO IR, `rust_model.ot`, a
+reader for (Flax, Core ML, OpenVINO IR, `rust_model.ot`, a
 SavedModel, an Orbax checkpoint step; `[no-reader]`) says `Outcome:
 failed | Reason: no-reader`: no install and no flag reads it, so say it was
 listed, not read, and never present a fact as read from it. `loom enrich`

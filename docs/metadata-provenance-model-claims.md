@@ -14,7 +14,8 @@ the claim form and its segments, the run record),
 metadata was not read), [AI model formats: fields](ai-model-formats-fields.md).
 
 Every value a model reader takes from a model file (GGUF, ONNX,
-Safetensors, Keras and HDF5, NumPy, PyTorch, PT2, fastText, CRFsuite) has a
+Safetensors, Keras and HDF5, NumPy, PyTorch, PT2, TensorFlow Lite, fastText,
+CRFsuite) has a
 claim: a record under `field` in the model's `fields/2` statement and a
 claim string on the `Metadata provenance/2` line of its comment. Real
 entries of the fixture `tests/fixtures/aimodels/onnx/squeezenet1.1-7.onnx`:
@@ -144,6 +145,7 @@ itself; a parameter count is as right as the shapes the file states.
 | NumPy `.npy` | a header field at fixed bytes; a key of the header dictionary | `header/<field>[bytes a-b]` (counted from 0, both ends included); `header/<key>` | `header/version[bytes 6-7]`, `header/shape` |
 | PyTorch ZIP | an archive member | its name as the ZIP lists it | `entire_model/data.pkl` |
 | PT2 | a member whose text is the value; a key in a JSON member | its name as the ZIP lists it, root folder included; that, `#`, a JSON Pointer | `rich_model/extra/author`, `rich_model/models/model.json#/graph_module/signature/input_specs` |
+| TensorFlow Lite | a field of the root `Model` table or of the first subgraph; a field met in every table of a vector; a key of the TFLite Model Metadata | `/<field>`, `/subgraphs/0/<field>`; the schema's field names joined by `.`; `TFLITE_METADATA#/<key>` | `/version`, `/subgraphs/0/inputs`, `subgraphs.tensors.type`, `TFLITE_METADATA#/author` |
 | fastText | a field of the `Args` block; the quantisation flag; the dictionary | `args/<name>`; `quant_input`; `dictionary` | `args/model` |
 | CRFsuite | a header field; a chunk's field; the labels chunk | `header/<field>[bytes a-b]`; `<chunk>/<field>` (a chunk lies where the header says: no fixed bytes); `labels` | `header/type[bytes 8-11]`, `FEAT/num` |
 

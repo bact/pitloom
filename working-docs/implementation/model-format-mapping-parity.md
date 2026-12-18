@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-28
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -74,6 +74,7 @@ Rules:
 | PyTorch classic | hyperparameters, inputs, training | a pickle of arbitrary objects; only the top class is read, without running it |
 | Safetensors | inputs | weights only |
 | Hugging Face Hub | labels | not read |
+| TensorFlow Lite | labels | the TFLite Model Metadata's associated files (label files) are not opened; quantisation parameters are not read (they do not change the count) |
 | Hugging Face Hub (model card) | `license_name` beside `license: other` | not read; the card path falls back to licence-file detection |
 | Hugging Face Hub (dataset card) | placeholder rule | its own (`other` only), not the shared `is_vague_license_value` |
 
@@ -119,6 +120,7 @@ nobody checked the file format for it; do not assume.
 | Keras v3 | `metadata.json` `keras_version` | ZIP: `metadata.json`, `config.json`, `model.weights.h5` | Stored, not read: the weights member; `compile_config` is read as HDF5's `training_config` (optimizer, loss, metrics: `keras_training_config.py`), `config.json['metadata']` is a convention of some exporters (the fixture's description, author, version, licence), not a Keras field, and is not mapped | the ZIP magic is shared, so detection needs the `.keras` extension and a ZIP header (`reader.py`) |
 | PyTorch classic | not read | ZIP members and the top class of `data.pkl` (found without running it), or an old raw pickle (`format_detail: raw pickle`) | Stored, not read: the pickled objects | pickle protocol: not measured |
 | PT2 (`torch.export`) | no format version read (`extra/model_version` is the model's) | ZIP, `extra/` files, `models/model.json` signature and `torch_version`, `data/weights/model_weights_config.json` sizes (the parameter count) | Stored, not read: the weight blobs, constants (not inputs) | not measured |
+| TensorFlow Lite | schema version (`Model.version`, 3; identifier `TFL3`) | FlatBuffer `Model`: subgraphs (tensors, inputs, outputs), buffers, operator codes, signatures, `metadata` (`min_runtime_version`, `TFLITE_METADATA`: a nested `M001` FlatBuffer with name, description, version, author, licence) | Stored, not read: weight bytes, quantisation, operator options, associated files; `Model.description` is a converter's note (`MLIR Converted.`) far more often than the model's, so it is the description only when it is neither that nor a subgraph's name | the operator code is `deprecated_builtin_code` (int8) before schema 3a, `builtin_code` (int32) after: the greater of the two (`formats/tflite.py`) |
 | CRFsuite | header version 100, type `FOMC` | header counts, labels | Stored, not read: feature weights, attribute strings | any other version or type is `UnsupportedVersion` (`formats/crfsuite.py`) |
 | Hugging Face Hub | the repository revision (40-digit hash) | API fields, model card YAML | a card's free text as a fact | not a file format |
 
