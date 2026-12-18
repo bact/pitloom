@@ -130,8 +130,6 @@ and this project adheres to
 
 ### Fixed
 
-- On Windows, a killed `--provenance-scan` kit or `git` run ends with all it
-  started, one started during the kill too: a job object ([#000])
 - Invisible and bidi controls in a conflict record's candidate values and
   sources are escaped as in other provenance statements ([#702])
 - A lone surrogate in a provenance, conflict or enrichment value is written as
@@ -151,6 +149,8 @@ and this project adheres to
 - A credential in a dependency's repository URL is masked in its composed
   attribution text and its provenance ([#739])
 - A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
+- On Windows, a killed `--provenance-scan` kit or `git` run ends with all it
+  started, one started during the kill too: a job object ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
