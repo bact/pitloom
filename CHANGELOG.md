@@ -48,7 +48,7 @@ and this project adheres to
   file's base ([#762])
 - Read model files of one model in one folder with a Hugging Face
   `config.json` (`model.safetensors`, `model.onnx`) get `hasVariant` and a
-  `variant_of` claim ([#000])
+  `variant_of` claim ([#763])
 
 ### Changed
 
@@ -188,7 +188,7 @@ and this project adheres to
 [#759]: https://github.com/bact/pitloom/pull/759
 [#761]: https://github.com/bact/pitloom/pull/761
 [#762]: https://github.com/bact/pitloom/pull/762
-[#000]: https://github.com/bact/pitloom/pull/000
+[#763]: https://github.com/bact/pitloom/pull/763
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
