@@ -260,3 +260,6 @@ Not swept: the Hub route (network); held by
   names the kept one, and only `finetune` implies a role.
 - A local card's dataset names keep the older provenance form
   (`yaml_frontmatter`), beside the claim of their role.
+- `model-field-conflict/card-dataset-role` always says "the model file
+  states"; on the Hub route the earlier source may be the Hub's own
+  list, and a library caller's `DatasetReference` is no model file.
