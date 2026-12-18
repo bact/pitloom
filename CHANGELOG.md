@@ -33,7 +33,7 @@ and this project adheres to
 - `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder
   and records weight matches as claims; a missing kit is an error ([#758])
 - `--enrich` reads a local model card's `base_model`: each base model the model
-  file does not name ([#758], [#000])
+  file does not name ([#758], [#761])
 - A model on disk takes `model_family`, and the type, architecture and
   hyperparameters its file lacks, from its `config.json` and
   `generation_config.json` ([#759])
@@ -42,7 +42,7 @@ and this project adheres to
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
 - Several base models, one `descendantOf` each: every entry of a card's
-  `base_model` list and of a GGUF file's `general.base_model.<id>.*` ([#000])
+  `base_model` list and of a GGUF file's `general.base_model.<id>.*` ([#761])
 
 ### Changed
 
@@ -178,7 +178,7 @@ and this project adheres to
 [#756]: https://github.com/bact/pitloom/pull/756
 [#758]: https://github.com/bact/pitloom/pull/758
 [#759]: https://github.com/bact/pitloom/pull/759
-[#000]: https://github.com/bact/pitloom/pull/000
+[#761]: https://github.com/bact/pitloom/pull/761
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
