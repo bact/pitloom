@@ -50,7 +50,7 @@ and this project adheres to
   `config.json` (`model.safetensors`, `model.onnx`) get `hasVariant` and a
   `variant_of` claim ([#763])
 - A TensorFlow Lite reader: name, description, version, licence, author,
-  inputs, outputs, operators and parameter count, by a bounded walk ([#000])
+  inputs, outputs, operators and parameter count, by a bounded walk ([#764])
 
 ### Changed
 
@@ -140,7 +140,7 @@ and this project adheres to
 - A fine-tune's card datasets are `finetunedOn`, written as `other` with a
   comment, with a `relation-implied` claim on each dataset ([#762])
 - A folder with `model.safetensors` and `model.tflite` is `model-ambiguous` for
-  `loom model` and `loom generate DIR`, as with `model.onnx` ([#000])
+  `loom model` and `loom generate DIR`, as with `model.onnx` ([#764])
 
 ### Fixed
 
@@ -193,7 +193,7 @@ and this project adheres to
 [#761]: https://github.com/bact/pitloom/pull/761
 [#762]: https://github.com/bact/pitloom/pull/762
 [#763]: https://github.com/bact/pitloom/pull/763
-[#000]: https://github.com/bact/pitloom/pull/000
+[#764]: https://github.com/bact/pitloom/pull/764
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
