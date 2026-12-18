@@ -348,6 +348,16 @@ BAD_CLAIMS: dict[str, tuple[Claim, dict[str, Any], tuple[str, ...]]] = {
         {"change": ChangeSteps(written="x", kinds=("expanded",))},
         ("written-matched",),
     ),
+    "reference-on-a-read-value": (
+        ORIG,
+        {"reference": "deep-signals-v2 sha256:00"},
+        ("reference-not-matched",),
+    ),
+    "reference-on-a-derived-value": (
+        HASH,
+        {"reference": "deep-signals-v2 sha256:00"},
+        ("reference-not-matched",),
+    ),
 }
 
 

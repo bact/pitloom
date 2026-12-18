@@ -69,3 +69,8 @@ SPDX-License-Identifier: CC0-1.0
     - Authored text files over the soft size limit, for the file-size
       ratchet in `tests/test_file_size_limits.py`
     - [Details](./file-size/README.md)
+16. Model Provenance Kit report fixtures (`provenance-kit/`)
+    - Captured `provenancekit compare` / `scan` `--json` output, for the
+      reader of the kit's output and the fake kit of
+      `tests/enrich/provenance_kit/`
+    - [Details](./provenance-kit/README.md)

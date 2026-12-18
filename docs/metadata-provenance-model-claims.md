@@ -55,6 +55,22 @@ A PyTorch model's type is `Method: parsed` with `Tool: fickling <version>`:
 the pickle's top-level class, read by fickling, which runs none of it (the
 library's name alone when its version cannot be read).
 
+A model the weights match, found by a run of the Model Provenance Kit
+(`--provenance-scan`; [Model Provenance Kit](model-provenance-kit.md)), is a
+claim under the field key `base_model_match`: `Asserter: sbom-tool`,
+`Method: matched`, `Basis: detected`, `Tool: cisco-ai-provenance-kit
+<version>`, the model's own file as `Source` (`Kind: artifact-content`), and
+one of two techniques:
+
+| `Technique` | Meaning |
+| --- | --- |
+| `weight-comparison` | The model, among a reference set, whose weights best match this one's, by the tool's similarity measure (a scan; not a comparison with one named model). |
+| `architecture-comparison` | The model, among a reference set, whose stated configuration best matches this one's, by the tool's similarity measure (a scan, as above). Written only beside a `weight-comparison` claim of the same model. |
+
+Both technique names are provisional: each can change in a later version.
+A comparison with the one base model the card names is no best match in a
+set: its claim has no technique, and carries `Agrees`, the card's claim.
+
 `Change: cut` says the value shown is the start of what the file holds:
 the archive listing past 20 names, an HDF5 `model_config` kept raw past 500
 characters, a name past 1024 characters.
@@ -178,17 +194,15 @@ property.tokenizer_vocabulary_size: Source: tokenizer.json | Kind: companion-fil
 
 ## Words registered, not written yet
 
-Four words are part of the vocabulary and no reader writes them in this
-version. The name `weights-undecoded` is final; the three `Technique`
-names are provisional: each can change before a version writes it.
-(`companion-file`, above, is written, and its name is final.)
+Two words are part of the vocabulary and no reader writes them in this
+version. The name `weights-undecoded` is final. The `Technique` name
+`relation-implied` is provisional: it can change before a version writes
+it. (`companion-file`, above, is written, and its name is final.)
 
 | Key | Word | Meaning |
 | --- | --- | --- |
 | `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. On a [source outcome](metadata-provenance-source-outcomes.md) `partial`, or with `Basis: not-measured`. |
 | `Technique` | `relation-implied` | (`Method: synthesized`, `Basis: inferred`) A value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation. |
-| `Technique` | `weight-comparison` | (`Method: matched`, `Basis: detected`, with `Tool`) The model, among a reference set, whose weights best match this one's, by a tool's similarity measure (a scan; not a comparison with one named model). |
-| `Technique` | `architecture-comparison` | (`Method: matched`, `Basis: detected`, with `Tool`) The model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure (a scan, as above). |
 
 `format-unsupported` is written today on a source outcome `failed` (the
 reader could not read the file). It can also stand on `partial`, which no

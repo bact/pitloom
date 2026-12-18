@@ -15,7 +15,10 @@ from __future__ import annotations
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._ai_base_model import _add_base_model_lineage
+from pitloom.assemble.spdx3._ai_base_model import (
+    _add_base_model_lineage,
+    name_key,
+)
 from pitloom.assemble.spdx3._ai_member_files import add_member_files
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
 from pitloom.assemble.spdx3._ai_package import (
@@ -36,6 +39,7 @@ from pitloom.assemble.spdx3._ai_registry_hits import (
     of_model_file,
     resolve_ai_model_entity_hits,
 )
+from pitloom.assemble.spdx3._ai_weight_match import add_weight_matches
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3.creation_info import build_enrichment_elements
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
@@ -192,6 +196,9 @@ def _add_single_ai_model(
         ai_pkg, ai_model, (creation_info, doc_name, doc_uuid), exporter
     )
     escapes = StatementEscapes()
+    related += add_weight_matches(
+        ai_pkg_id, name_key(ai_pkg), ai_model, lineage_ctx, escapes=escapes
+    )
 
     emit_provenance(
         subject=ai_pkg,

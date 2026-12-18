@@ -66,6 +66,8 @@ PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
         "tool-missing-matched": "R9",
         "tool-missing-license-name": "R9",
         "tool-missing-change": "R9",
+        # Reference names the reference set of a matched value.
+        "reference-not-matched": "R9",
         # R10: Source and Kind.
         "source-missing": "R10",
         "kind-missing": "R10",

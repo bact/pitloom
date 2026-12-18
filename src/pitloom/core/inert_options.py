@@ -89,6 +89,18 @@ _FRAGMENT_NO_USAGE = (
     "for an enrichment fragment (scan usage when generating the base SBOM instead)"
 )
 _NO_MODELS = "for this target (it has no AI models to enrich)"
+_NO_KIT = (
+    "for this target (the Model Provenance Kit is run on the AI models of a "
+    "local project or on a local model file only)"
+)
+_HF_NO_SCAN = (
+    "for a Hugging Face model (the Model Provenance Kit is run on a local "
+    "model directory only)"
+)
+_GIT_NO_SCAN = (
+    "for a Git URL target (the Model Provenance Kit would load the weights of "
+    "an untrusted clone; run it on a local copy you trust)"
+)
 _NO_LOCKFILE = (
     "for this target (no lock-file concept applies to env/wheel/"
     "model-file/Hugging-Face targets)"
@@ -102,7 +114,11 @@ _MODEL_NO_DEPENDENCIES = (
     "for a model file (no files or dependencies here for a content-type "
     "method to steer)"
 )
-_MODEL_NO_NETWORK = "for a local model file (nothing here uses the network)"
+#: Said only when no provenance scan is on: the kit may ask the Hub.
+_MODEL_NO_NETWORK = (
+    "for a local model file without a provenance scan (nothing else here "
+    "uses the network)"
+)
 _HF_NO_REGISTRY = "for a Hugging Face model (its ids are not looked up in a registry)"
 _HF_NO_LOCAL_ENRICH = (
     "for a Hugging Face model (its model card is already parsed natively)"
@@ -188,19 +204,25 @@ _SDIST_ROW: dict[str, str] = {
     **_NOT_A_WHEEL_ROW,
     **dict.fromkeys(_FILE_SCAN, _SDIST_FILE_SCAN),
     "enrich": _SDIST_NO_ENRICH,
+    "provenance_scan": _SDIST_NO_ENRICH,
     "scan_model_usage": _SDIST_NO_MODELS,
     "use_lockfile": _SDIST_NO_LOCKFILE,
 }
 _WHEEL_ROW: dict[str, str] = {
     **dict.fromkeys(_FILE_SCAN, _NO_FILE_SCAN),
     "enrich": _WHEEL_NO_ENRICH,
+    "provenance_scan": _NO_KIT,
     "use_lockfile": _NO_LOCKFILE,
 }
 
 #: :data:`INERT` but the download cap's entries.
 _ROWS: dict[str, dict[str, str]] = {
     PROJECT: {**_NOT_A_WHEEL_ROW, "project_dir": _PROJECT_IS_DIR},
-    GIT: {**_NO_EXTRACT_ROW, "project_dir": _GIT_PROJECT_DIR},
+    GIT: {
+        **_NO_EXTRACT_ROW,
+        "project_dir": _GIT_PROJECT_DIR,
+        "provenance_scan": _GIT_NO_SCAN,
+    },
     SDIST: _SDIST_ROW,
     WHEEL: _WHEEL_ROW,
     # A downloaded file is read as the local one; only the cap is its own.
@@ -210,6 +232,7 @@ _ROWS: dict[str, dict[str, str]] = {
         **_NOT_A_WHEEL_ROW,
         **dict.fromkeys(_FILE_SCAN, _NO_FILE_SCAN),
         "enrich": _NO_MODELS,
+        "provenance_scan": _NO_MODELS,
         "scan_model_usage": _ENV_NO_MODEL_SCAN,
         "use_lockfile": _NO_LOCKFILE,
         "project_dir": _NOT_AN_ARCHIVE,
@@ -224,6 +247,7 @@ _ROWS: dict[str, dict[str, str]] = {
     # The fetch consumes offline; the folder is no project of its own.
     GIT_MODEL: {
         **_MODEL_FILE_ROW,
+        "provenance_scan": _GIT_NO_SCAN,
         "use_lockfile": _NO_LOCKFILE,
         "project_dir": _NOT_AN_ARCHIVE,
     },
@@ -231,6 +255,7 @@ _ROWS: dict[str, dict[str, str]] = {
         **_MODEL_FILE_ROW,
         **_NO_GATE_ROW,
         "enrich": _HF_NO_LOCAL_ENRICH,
+        "provenance_scan": _HF_NO_SCAN,
         "id_registry": _HF_NO_REGISTRY,
         "use_lockfile": _NO_LOCKFILE,
         "project_dir": _NOT_AN_ARCHIVE,
@@ -248,13 +273,16 @@ _ROWS: dict[str, dict[str, str]] = {
     },
     EMBED_STANDALONE: {
         **_EMBED_COMMON,
-        **dict.fromkeys((*_FILE_SCAN, "enrich"), NO_PROJECT_DIR_REASON),
+        **dict.fromkeys(
+            (*_FILE_SCAN, "enrich", "provenance_scan"), NO_PROJECT_DIR_REASON
+        ),
     },
     EMBED_SBOM: {
         **dict.fromkeys(
             (
                 *_FILE_SCAN,
                 "enrich",
+                "provenance_scan",
                 "scan_model_usage",
                 *_WHEEL_MODEL_SCAN,
                 "content_type_detector",

@@ -1,0 +1,105 @@
+{
+  "model_info": {
+    "model_path": "bkwalsh/distilgpt2-finetuned-wikitext2",
+    "model_type": "gpt2",
+    "architectures": [
+      "GPT2LMHeadModel"
+    ],
+    "hidden_size": 768,
+    "num_hidden_layers": 6,
+    "num_attention_heads": 12,
+    "num_key_value_heads": null,
+    "head_dim": null,
+    "intermediate_size": 0,
+    "vocab_size": 50257,
+    "tie_word_embeddings": true,
+    "hidden_act": null,
+    "num_parameters": 81912576,
+    "arch_hash": "d64d00f172076bb247333d352da73481d229dea7e0fb87b528d1034237c4c820",
+    "family_hash": "a4eaee7cb4966e6d471d28ab182a55084e64f62c6db46be303e303457dab03a4",
+    "param_bucket": "<=1B",
+    "has_weight_signals": true,
+    "config_inconsistent": []
+  },
+  "matches": [
+    {
+      "asset_id": "roberta-base__hf-safetensors",
+      "model_id": "roberta-base",
+      "family_id": "facebookai--roberta",
+      "family_name": "RoBERTa",
+      "param_bucket": "<=1B",
+      "match_type": "mfi_only",
+      "scores": {
+        "pipeline_score": 0.7903,
+        "identity_score": null,
+        "mfi_score": 0.7903,
+        "mfi_tier": 3,
+        "mfi_match_type": "soft_match",
+        "tokenizer_score": 0.0604,
+        "eas": null,
+        "nlf": null,
+        "lep": null,
+        "end": null,
+        "wvc": null,
+        "tfv": 0.2414,
+        "verification": "unverified"
+      },
+      "provenance_decision": "Metadata Match (unverified)",
+      "elapsed_ms": 0.19
+    },
+    {
+      "asset_id": "stablelm-3b-4e1t__hf-safetensors",
+      "model_id": "stablelm-3b-4e1t",
+      "family_id": "stabilityai--stablelm",
+      "family_name": "StableLM",
+      "param_bucket": "1-10B",
+      "match_type": "mfi_only",
+      "scores": {
+        "pipeline_score": 0.7257,
+        "identity_score": null,
+        "mfi_score": 0.7257,
+        "mfi_tier": 3,
+        "mfi_match_type": "soft_match",
+        "tokenizer_score": 0.0962,
+        "eas": null,
+        "nlf": null,
+        "lep": null,
+        "end": null,
+        "wvc": null,
+        "tfv": 0.3848,
+        "verification": "unverified"
+      },
+      "provenance_decision": "Metadata Match (unverified)",
+      "elapsed_ms": 0.19
+    },
+    {
+      "asset_id": "gpt2__hf-safetensors",
+      "model_id": "gpt2",
+      "family_id": "openaicommunity--gpt",
+      "family_name": "GPT",
+      "param_bucket": "<=1B",
+      "match_type": "mfi_only",
+      "scores": {
+        "pipeline_score": 0.7177,
+        "identity_score": null,
+        "mfi_score": 0.7177,
+        "mfi_tier": 3,
+        "mfi_match_type": "soft_match",
+        "tokenizer_score": 0.092,
+        "eas": null,
+        "nlf": null,
+        "lep": null,
+        "end": null,
+        "wvc": null,
+        "tfv": 0.3681,
+        "verification": "unverified"
+      },
+      "provenance_decision": "Metadata Match (unverified)",
+      "elapsed_ms": 0.18
+    }
+  ],
+  "match_count": 3,
+  "elapsed_ms": 1225.84,
+  "extract_seconds": 1.11,
+  "lookup_seconds": 0.066
+}

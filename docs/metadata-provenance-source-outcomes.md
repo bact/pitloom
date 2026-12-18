@@ -105,6 +105,19 @@ Source outcome/1: Source: tiny.tflite | Kind: artifact-content | Outcome: failed
 Source outcome/1: Source: tiny.mlpackage | Kind: artifact-content | Outcome: failed | Reason: no-reader
 ```
 
+A run of the Model Provenance Kit (`--provenance-scan`,
+[Model Provenance Kit](model-provenance-kit.md)) that gave no claim of the
+model leaves one outcome, its `Source` the model file: `Outcome:
+inconclusive`, reason `no-match`, when the kit ran and its reference set
+holds no model the weights match; `Outcome: failed`, reason
+`tool-incompatible`, when a run gave no report, its `Note` naming each run
+and why in fixed words (never the kit's own text). Real output:
+
+```text
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: inconclusive | Reason: no-match | Note: cisco-ai-provenance-kit scan
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: failed | Reason: tool-incompatible | Note: cisco-ai-provenance-kit scan: stopped at the time limit
+```
+
 A source outcome names the source, what kind it is, what holds it, what
 happened and why, in the grammar of a claim string, with the key
 `Outcome`. The model's `fields/2` statement holds each in the list

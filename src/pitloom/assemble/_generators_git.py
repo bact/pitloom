@@ -36,6 +36,7 @@ from pitloom.core.inert_options import GIT_MODEL, forward_options
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.enrich import without_scan
 from pitloom.extract.model_target import AUTO, MODEL, PROJECT
 from pitloom.extract.remote import refuse_hub_model_target
 from pitloom.extract.remote.git import fetch_git_project
@@ -161,6 +162,10 @@ def generate_git_sbom(
         check_url=check_url,
     )
     build_options.settle_not_applicable(url, REMOTE_REPOSITORY_REASON)
+    if pitloom_config is not None:
+        # The checkout is untrusted: no Model Provenance Kit is looked for
+        # or run on it, also when a library caller's own config asks.
+        pitloom_config = without_scan(pitloom_config)
     if isinstance(id_registry, (str, Path)):
         # A relative path means the caller's directory, not the checkout's;
         # a message still names it as given.

@@ -268,6 +268,8 @@ EXPECTED: Final[Mapping[str, str]] = MappingProxyType(
         "sbom-content": "an SBOM, not empty or white space only",
         "local-file": "a local file, not a URL",
         "path": "a path (a str or an os.PathLike)",
+        "provenance-scan": "True, False or a ProvenanceScanOptions",
+        "scan-timeout": "an integer of 1 to 604800 (seconds)",
         "list-of-strings": "a list or tuple of strings",
         "list-of-paths": "a list or tuple of paths",
         "mapping-of-strings": "a mapping of strings to strings",

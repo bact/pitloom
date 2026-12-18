@@ -41,7 +41,11 @@ from pitloom.core.inert_options import (
     settle_inert,
 )
 from pitloom.core.provenance import ProvenanceConfig
-from pitloom.enrich import run_enrichers
+from pitloom.core.provenance_scan_options import (
+    ScanArgument,
+    provenance_scan_argument,
+)
+from pitloom.enrich import kit_runner, run_model_enrichers
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract.model_target import model_path_of
 from pitloom.extract.remote import (
@@ -100,6 +104,7 @@ def generate_model_sbom(
     max_download_bytes: int | None = None,
     check_url: Callable[[str], None] | None = None,
     credentials: CredentialPolicy | None = None,
+    provenance_scan: ScanArgument = None,
 ) -> str:
     """Generate an Analyzed SPDX 3 AIBOM for a local model file or HF repository.
 
@@ -108,11 +113,12 @@ def generate_model_sbom(
     built-in defaults. Nothing is read from the current directory or from
     the model file's own directory.
 
-    Four parameters apply to one source kind only, and warn when given for
+    Some parameters apply to one source kind only, and warn when given for
     the other (see :data:`pitloom.core.inert_options.INERT`):
     *offline* and *max_download_bytes* for a Hugging Face source (a local
-    file never reaches the network), and *enrich*/*id_registry* for a local
-    file; a local folder, its one model file
+    file reaches the network only through *provenance_scan*, and *offline*
+    then applies to it too), and *enrich*/*id_registry*/*provenance_scan*
+    for a local file; a local folder, its one model file
     (:func:`~pitloom.extract.model_target.model_path_of`).
 
     A Hugging Face source's metadata files are downloaded as
@@ -133,7 +139,25 @@ def generate_model_sbom(
     *credentials* (:class:`~pitloom.core.credential_policy.CredentialPolicy`)
     adds to the credentials *pitloom_config* accepts.
 
+    *provenance_scan* (``True``, or a
+    :class:`~pitloom.core.provenance_scan_options.ProvenanceScanOptions`)
+    runs Cisco's Model Provenance Kit on a local model's folder
+    (:mod:`pitloom.enrich.provenance_kit._runner`: ``provenancekit scan``,
+    and ``compare`` against a declared base model's Hub id unless
+    *offline*), whether or not *enrich* is set. The kit must be there: the
+    call fails before the model is read when it is not. It has no effect
+    for a Hugging Face source.
+
     Raises:
+        pitloom.messages.CodedFileNotFoundError: With *provenance_scan*,
+            no ``provenancekit`` is on ``PATH`` (``provenance-kit-missing``)
+            or the command named is not there (``input-not-found``), before
+            any model is read.
+        pitloom.messages.CodedValueError: With *provenance_scan*, the
+            kit's executable is a file not run
+            (``provenance-scan-unusable/kit-command``), as early.
+        pitloom.messages.CodedRuntimeError: With *provenance_scan*, the
+            system would not start it (``provenance-scan-unusable/start``).
         pitloom.messages.CodedTypeError: An argument is of the wrong type
             (a path that is no ``str`` or ``os.PathLike``, a ``bool``
             that is not one): ``option-invalid``, before anything is read.
@@ -158,16 +182,21 @@ def generate_model_sbom(
     if is_hf:
         source_str = source_str.strip()
         require_hf_model_id(source_str)  # refused before any option settles
+    scan_given = provenance_scan_argument(provenance_scan)
     settle_inert(
         HF if is_hf else MODEL_FILE,
         source_str,
         {
-            "offline": offline,
+            # With a scan, a local model's run may use the network too.
+            "offline": None if scan_given is not None and not is_hf else offline,
             "enrich": enrich,
             "id_registry": id_registry,
             "max_download_bytes": max_download_bytes,
+            "provenance_scan": scan_given,
         },
     )
+    if is_hf:
+        scan_given = None
     cfg = resolve_standalone_config(
         pitloom_config,
         ConfigOverrides(
@@ -178,8 +207,12 @@ def generate_model_sbom(
             describe_relationship=describe_relationship,
             max_source_metadata_bytes=max_source_metadata_bytes,
             credentials=credentials,
+            provenance_scan=scan_given,
         ),
     )
+    # Made before the model is read: a kit that is not there fails fast. It
+    # is never run on a Hub model, also when a caller's own config asks.
+    runner = None if is_hf else kit_runner(cfg.enrich)
     enrichment_results: list[EnrichmentResult] = []
 
     resolved_registry: IdRegistry | None = None
@@ -211,9 +244,8 @@ def generate_model_sbom(
             model_path,
             lambda: None if digest is None else digest.sha256,
         )
-        folder = model_folder(model_path)
-        enrichment_results = (
-            [] if folder is None else run_enrichers(model, cfg.enrich, folder)
+        enrichment_results = run_model_enrichers(
+            model, cfg.enrich, model_folder(model_path), runner
         )
 
     exporter = build_model(

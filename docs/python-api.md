@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -139,6 +139,16 @@ Other arguments that mirror a CLI flag or config key:
   from a request a third party can make (a service that takes repository or
   wheel URLs): a hostile model file can crash or hang the process. Other
   targets warn that it has no effect.
+- `provenance_scan=ProvenanceScanOptions(...)`
+  (`pitloom.core.provenance_scan_options`; `generate()`,
+  `generate_project_sbom()`, `generate_model_sbom()`, `enrich_model()`;
+  `ConfigOverrides.provenance_scan` for `embed_wheel_sbom()` with
+  `project_dir=`): `--provenance-scan`, with `command=` and `timeout=` for
+  its two companions. Opt-in, with no config key: the Model Provenance Kit
+  loads the model's weights, so set it only for models you trust and never
+  from a request a third party can make. A kit that is not there, is refused
+  or cannot be started raises; a Git URL and the other targets warn that it
+  has no effect. See [Model Provenance Kit](model-provenance-kit.md).
 - `max_model_extract_bytes=` (`generate()`, `generate_wheel_sbom()`;
   `ConfigOverrides.max_model_extract_bytes` for `embed_wheel_sbom()` without
   `project_dir=`): `--max-model-extract-bytes`, the per-model ceiling of a

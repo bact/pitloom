@@ -75,6 +75,7 @@ from pitloom.messages._fields_git import GIT_FIELDS
 from pitloom.messages._fields_licence import LICENCE_FIELDS
 from pitloom.messages._fields_lock import LOCK_FIELDS
 from pitloom.messages._fields_metadata import METADATA_FIELDS
+from pitloom.messages._fields_provenance import PROVENANCE_FIELDS
 from pitloom.messages._fields_registry import REGISTRY_FIELDS
 from pitloom.messages._fields_text import TEXT_FIELDS
 from pitloom.messages._fields_wheels import WHEEL_FIELDS
@@ -491,4 +492,5 @@ FIELDS: Final[Mapping[str, Field]] = _merged(
     DATASET_FIELDS,
     TEXT_FIELDS,
     DIGEST_FIELDS,
+    PROVENANCE_FIELDS,
 )

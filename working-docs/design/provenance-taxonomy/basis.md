@@ -303,7 +303,11 @@ read 2026-11-23):
   a value such as `spdx-license-list==3.29.0`). Ruled first, then
   withdrawn, since the format's own property holds the one case there
   is. Should a match come whose data ships apart from its tool and
-  has no property in the format, the key is looked at again.
+  has no property in the format, the key is looked at again. It came
+  (owner, 2026-12-17, slice 8 of the model claims replay): the Model
+  Provenance Kit's fingerprint database ships apart from the kit and has
+  no SPDX 3.0.1 property, so `Reference` is a claim key again; the
+  licence case keeps its property. Its value: [slice-8.md](../implementation/model-claims-replay/slice-8.md).
 - The state of a source, for the routes that write none
   ([source.md](source.md), code stage list).
 

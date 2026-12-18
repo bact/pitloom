@@ -1,0 +1,156 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What a run of the Model Provenance Kit found of a model, in SPDX 3.0.1,
+for every assembler (:func:`add_weight_matches`).
+
+Each model of
+:attr:`~pitloom.core.ai_metadata.AiModelMetadata.weight_matches` (the
+weights match it, and it is not shown to be the declared base model): a
+relationship ``other`` whose comment is :data:`SHARES_WEIGHTS_COMMENT`, to
+the package of that model. The kit proves shared weights, not their
+direction, and SPDX 3.0.1 has no relationship type for that. The package
+is a stub made by the identity rule of a declared base model's
+(:func:`~pitloom.assemble.spdx3._ai_base_model.find_or_create_base_pkg`:
+left out of the ID registry), located at the Hub only when the kit names
+it by an ``owner/name`` id (a short name is one of the kit's database). A
+match that names the model itself is no link. The scores and the tool are
+in the claim (``base_model_match`` of the model's provenance), not in the
+comment.
+
+A conflict of the field ``base_model`` (the card's base model, which
+stands, and a match that differs) is one ``conflict/1`` annotation on the
+model's package, the card's value first.
+
+See also: :mod:`pitloom.enrich.provenance_kit._enricher` (the writer of
+both fields) and :mod:`pitloom.assemble.spdx3._ai_base_model`.
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+from spdx_python_model.bindings import v3_0_1 as spdx3
+
+from pitloom.assemble.spdx3._ai_base_model import (
+    base_model_lineage_from,
+    find_or_create_base_pkg,
+    name_keys,
+)
+from pitloom.assemble.spdx3._ai_package import _LineageContext
+from pitloom.assemble.spdx3._display_text import (
+    BASE_MODEL,
+    BASE_MODEL_RELATIONSHIP,
+    StatementEscapes,
+)
+from pitloom.assemble.spdx3.provenance import build_conflict_annotation
+from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.field_conflict import conflict_candidates
+from pitloom.core.hub_areas import is_hub_model_id
+from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
+from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.enrich.base import EnrichmentResult
+
+__all__ = [
+    "BASE_MODEL_FIELD",
+    "SHARES_WEIGHTS_COMMENT",
+    "add_weight_matches",
+    "fragment_lineage",
+]
+
+#: The comment of an ``other`` relationship to a model the weights match.
+SHARES_WEIGHTS_COMMENT: Final = "shares-weights-with"
+#: The field of the conflict record.
+BASE_MODEL_FIELD: Final = "base_model"
+_HUB: Final = "https://huggingface.co"
+
+
+def _locator(name: str) -> str | None:
+    """Where the model the kit names *name* is: its Hub page for an
+    ``owner/name`` model id, else nowhere stated."""
+    if "/" in name and is_hub_model_id(name):
+        return f"{_HUB}/{name}"
+    return None
+
+
+def add_weight_matches(
+    from_id: str,
+    own_key: str,
+    ai_model: AiModelMetadata,
+    ctx: _LineageContext,
+    *,
+    escapes: StatementEscapes | None = None,
+) -> list[tuple[str, spdx3.Element]]:
+    """*ai_model*'s weight matches, from its package *from_id* (whose name
+    compares as *own_key*), in the document of *ctx*: one relationship per
+    matched model, the stub packages made for them (both labelled, for
+    :func:`~pitloom.assemble.spdx3._ai_package.finish_ai_package`), and the
+    annotation of a conflict with the declared base model. The one step of
+    every assembler, after the model's declared lineage is drawn."""
+    created: list[tuple[str, spdx3.Element]] = []
+    drawn: set[str] = set()
+    for stated in ai_model.weight_matches:
+        name = stated.strip()
+        if not is_hub_repo_id(name) or own_key in name_keys(name):
+            continue  # no model's name, or the model itself
+        to_id, stub = find_or_create_base_pkg(name, _locator(name), ctx, ai_model)
+        if to_id == from_id or to_id in drawn:
+            continue
+        drawn.add(to_id)
+        if stub is not None:
+            created.append((BASE_MODEL, stub))
+        rel = build_relationship(
+            from_id=from_id,
+            to_ids=[to_id],
+            rel_type=spdx3.RelationshipType.other,
+            doc_name=ctx.doc_name,
+            doc_uuid=ctx.doc_uuid,
+            creation_info=ctx.creation_info,
+            id_suffix="Relationship-lineage",
+            comment=SHARES_WEIGHTS_COMMENT,
+        )
+        if rel is not None:
+            ctx.exporter.add_relationship(rel)
+            created.append((BASE_MODEL_RELATIONSHIP, rel))
+    if ai_model.base_model_conflicts:
+        ctx.exporter.add_annotation(
+            build_conflict_annotation(
+                subject_spdx_id=from_id,
+                field=BASE_MODEL_FIELD,
+                candidates=conflict_candidates(ai_model.base_model_conflicts),
+                creation_info=ctx.creation_info,
+                annotation_spdx_id=generate_spdx_id(
+                    "Annotation", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
+                ),
+                escapes=escapes,
+            )
+        )
+    return created
+
+
+def fragment_lineage(
+    model: AiModelMetadata,
+    enrichment_results: list[EnrichmentResult],
+    ai_package_spdx_id: str,
+    ctx: _LineageContext,
+    escapes: StatementEscapes,
+) -> list[tuple[str, spdx3.Element]]:
+    """What an enrichment run adds to *model*'s lineage, in a fragment:
+    the base model its card declares, when the run read it (the field
+    ``base_model`` among *enrichment_results*), and the models a Model
+    Provenance Kit run found its weights to match; from the package
+    *ai_package_spdx_id* of the base document, named as *model* is."""
+    own_key = hub_repo_key(model.resolve_name()[0])
+    related: list[tuple[str, spdx3.Element]] = []
+    if any(
+        changed.field == BASE_MODEL_FIELD
+        for result in enrichment_results
+        for changed in result.fields
+    ):
+        related += base_model_lineage_from(ai_package_spdx_id, own_key, model, ctx)
+    related += add_weight_matches(
+        ai_package_spdx_id, own_key, model, ctx, escapes=escapes
+    )
+    return related

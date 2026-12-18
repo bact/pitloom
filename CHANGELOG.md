@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -30,6 +30,10 @@ and this project adheres to
   checkpoint step is one model that `contains` its files: `loom model DIR` ([#755])
 - Files of such formats beside a read model, with a Hugging Face `config.json`,
   are files of that model, with a `same-folder-grouping` claim ([#755])
+- `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder
+  and records weight matches as claims; a missing kit is an error ([#758])
+- `--enrich` reads a local model card's `base_model` (the first of several)
+  where the model file names none ([#758])
 - A model on disk takes `model_family`, and the type, architecture and
   hyperparameters its file lacks, from its `config.json` and
   `generation_config.json` ([#759])
@@ -170,6 +174,7 @@ and this project adheres to
 [#751]: https://github.com/bact/pitloom/pull/751
 [#755]: https://github.com/bact/pitloom/pull/755
 [#756]: https://github.com/bact/pitloom/pull/756
+[#758]: https://github.com/bact/pitloom/pull/758
 [#759]: https://github.com/bact/pitloom/pull/759
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
