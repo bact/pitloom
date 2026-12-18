@@ -221,3 +221,20 @@ not (decision 5).
    keep `main`'s "as written, warned" rule?
 9. Decision 13: a held entry that is no claims: keep it (built), or
    rewrite it as a claim of its own?
+
+## Known minor points (re-review, not fixed)
+
+- A card base URL with user information keeps it in the enrichment
+  annotation's `after` text; the credential scan names only the
+  locator, which still warns (or refuses with `--refuse-url-credentials`).
+  Goes with item 8 above.
+- `distinct_bases` folds by `hub_repo_key`, not `base_model_identity`:
+  a card repeating a held base in many URL spellings can fill the
+  100-entry cap and cut a real base after them.
+- Spellings never folded (the same on both routes): `hf.co/o/m` or
+  `huggingface.co/o/m` with no scheme, a `.git` suffix,
+  `/models/o/m`. A card writing one beside a GGUF `repo_url` gives a
+  second package.
+- A library-built model with only `extra_data["hf.base_model"]` loses
+  that base from lineage once a card sets `base_models`; the Hub reader
+  always sets both, so only a library caller reaches it.
