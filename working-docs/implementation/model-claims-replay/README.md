@@ -16,6 +16,7 @@ with no reader, model directories, the grouping of one folder's files),
 [slice-4.md](slice-4.md) (slice 4: the files beside a model),
 [slice-5.md](slice-5.md) (slice 5: several base models),
 [slice-6.md](slice-6.md) (slice 6: the role of a card's datasets),
+[slice-7.md](slice-7.md) (slice 7: model variants, `hasVariant`),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:
 [source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-final-2026-12-17),
@@ -32,7 +33,7 @@ with the alternative not taken, every new vocabulary word, and what a
 user of the old branches would see change. It starts with slice 2, the
 vocabulary; later slices add to it, each on a page of its own
 (slice 3: [slice-3.md](slice-3.md); slice 4: [slice-4.md](slice-4.md); slice 5: [slice-5.md](slice-5.md);
-slice 6: [slice-6.md](slice-6.md);
+slice 6: [slice-6.md](slice-6.md); slice 7: [slice-7.md](slice-7.md);
 slice 8, the Model Provenance Kit: [slice-8.md](slice-8.md), its review
 fix round: [slice-8-review.md](slice-8-review.md)). It was one page
 (`model-claims-replay.md`) and a second on relationships until
@@ -366,6 +367,8 @@ Split before adding, along the seam named.
   gain `partial` with the first writer. The model page says it now.
 - The published schemas list each vocabulary as an `enum` (step 9, Q19,
   open): an older copy refuses the seven words.
+- Model variants (slice 7): which files are variants, where the claim
+  sits, GGUF quantisations; [slice-7.md](slice-7.md#awaiting-the-owner).
 
 Closed on 2026-12-16: the name `reader-absent` and its exception (R1);
 a local card dropped at `minimal` beside a kept `config.json` (R3).
