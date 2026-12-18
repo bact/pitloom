@@ -100,9 +100,12 @@ class Limits:
             records, each its element count (68 in a 33 M parameter
             embedding model; a large language model holds a few thousand).
         max_coreml_work: Budget for one Core ML read: each protobuf field
-            and each packed element read costs 1 (about 2 us). A 33 M
-            parameter ML Program (48,702 bytes) costs some 6,400, so the
-            default covers a ``model.mlmodel`` of some 30 MB.
+            and each packed element read costs 1, so a file at the budget
+            costs at most about 3 s of CPU (measured: 3.9 us a unit for
+            the costliest shape, a list of tuples; 1.5 us for flat
+            fields). A 33 M parameter ML Program (48,702 bytes) costs
+            6,363, so the default covers an ML Program of over a hundred
+            times that.
         max_tflite_read_bytes: Budget for what one TensorFlow Lite read
             looks at: every byte of a table, vtable slot, scalar, vector
             and string it reads counts, a table read twice twice, and
@@ -155,7 +158,7 @@ class Limits:
     max_coreml_name_bytes: int = 4096
     max_coreml_type_members: int = 16
     max_coreml_weights: int = 65_536
-    max_coreml_work: int = 4_000_000
+    max_coreml_work: int = 750_000
     max_tflite_read_bytes: int = 32 * 1024 * 1024
     max_tflite_subgraphs: int = 4096
     max_tflite_tensors: int = 1 << 20

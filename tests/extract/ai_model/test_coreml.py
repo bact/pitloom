@@ -242,6 +242,18 @@ def test_the_scanner_records_partial_for_a_count_it_cannot_make(
     )
 
 
+def test_a_count_not_made_and_a_cut_field_are_two_outcomes(tmp_path: Path) -> None:
+    """One ``partial`` outcome per reason: each its own ``Note``."""
+    long = metadata(lfield(1, "x" * ((1 << 20) + 1)))
+    data = model(description(long), lfield(500, b""))
+    found = read_model_file(_write(tmp_path, data), shown="m.mlmodel")
+    head = "Source: m.mlmodel | Kind: artifact-content | Outcome: partial | Reason: "
+    assert [outcome_string(o) for o in found.source_outcome] == [
+        head + "format-unsupported | Note: neuralNetwork",
+        head + "over-reader-field-limit | Note: Core ML string, byte limit 1048576",
+    ]
+
+
 def test_a_multi_function_model_places_its_io_in_the_default_function(
     tmp_path: Path,
 ) -> None:

@@ -465,11 +465,12 @@ class _Walk:
         self.blobs[key] = count
 
     def blob_key(self, message: Message) -> tuple[bytes, int]:
-        """A ``BlobFileValue``'s ``(fileName, offset)``, each the last met."""
+        """A ``BlobFileValue``'s ``(fileName, offset)``, each the last met
+        of its wire type (one of another is an unknown field)."""
         name: Field | None = None
         offset = 0
         for field in self.reader.fields(message):
-            if field.number == t.BLOB_FILE_NAME:
+            if field.number == t.BLOB_FILE_NAME and field.wire_type == LENGTH_DELIMITED:
                 name = field
             elif field.number == t.BLOB_OFFSET and field.wire_type == VARINT:
                 offset = field.value

@@ -94,7 +94,7 @@ stated by two shapes, and a memory test that measured the allocator.
    this rule. *Alternative*: refuse a file with a repeated
    singular field (writers never emit one; protobuf accepts it).
 3. **The walk is bounded and not recursive**: generator frames on a list,
-   each message read once; work (4,000,000 units), operations
+   each message read once; work (750,000 units, about 3 s of CPU at worst), operations
    (1,000,000), functions and specializations (4096), nesting (16), names
    (4096 bytes), strings (1 MiB each, 16 MiB in all), weights (65,536).
    #621's review asked for a walk with no recursion. *Alternative*: a recursion
@@ -161,6 +161,14 @@ stated by two shapes, and a memory test that measured the allocator.
 16. **Fixtures**: one generated file; #621's twelve vendored binaries are
     not copied (the parity sweep reads them from its branch).
 
+17. **A file can carry two `partial` outcomes**: one for a count not
+    made (`format-unsupported`, `weights-undecoded`) and one for a field
+    cut at a limit (`over-reader-field-limit`). A source outcome holds one
+    reason and its `Note` belongs to that reason, so each reason is its
+    own record. *Alternative*: one record per file, its reasons merged
+    into one `Note` (the outcome shape has no list of reasons; the second
+    reason would be lost or hidden in free text).
+
 ## The parity sweep
 
 Inputs: #621's twelve fixtures (`glm-classifier`, `jina-embeddings-v2-small-en-ml-program`,
@@ -198,17 +206,18 @@ by the old tip (`4a2a9ce4`) and by this branch, through `read_coreml` and
 ## Checks
 
 - Full suite (`-n 4`, without the live-network sweep and `tests/scripts/action`):
-  40109 passed, 177 skipped.
+  40110 passed, 177 skipped.
 - Branch coverage of every changed or new module under `src/`: 100%
   (1956 statements, 640 branches).
-- Mutation: 22 mutants of the new rules, each killed: the `constexpr_`
+- Mutation: 23 mutants of the new rules, each killed: the `constexpr_`
   prefix, a blob outside a `const`'s tensor, a blob in a non-tensor
   `const`, two counts for one blob, a blob met again (at the weights
-  bound), the `opset`'s block, the last `val`, a binding by name, the last
-  blob offset, the rank rule, the last oneof member, the work budget, the
-  weightless types (both legs), the compressed reason, the three bytes of
-  the `.mlmodel` admit and the admit itself, both legs of
-  `record_uncounted`, and Core ML as a variant format.
+  bound), the `opset`'s block, the last `val`, a binding by name, the
+  last blob offset, a blob name of another wire type, the rank rule, the
+  last oneof member, the work budget, the weightless types (both legs),
+  the compressed reason, the three bytes of the `.mlmodel` admit and the
+  admit itself, both legs of `record_uncounted`, and Core ML as a
+  variant format.
 - Linters as CI runs them (ruff, flake8, pylint with `tests/*/`, mypy,
   pyright, pyrefly, bandit): clean. The three generator `--check`s pass.
 - `manual_cli_checks -j 4` for `M/model/*` and `M/enrich/*`: 138 pass,
@@ -219,6 +228,16 @@ by the old tip (`4a2a9ce4`) and by this branch, through `read_coreml` and
 - `[#000]` in the CHANGELOG is a placeholder for the PR number.
 - `type_members` and `undeclared_fields` claims have no `Location`: they
   name several fields of the `Type` oneof.
+- A varint's tenth byte: the reader refuses one over `0x01` (a value
+  past 64 bits); C++ protobuf accepts and truncates it. Stricter, never
+  looser.
+- The count includes small constants that are not weights (an axis, a
+  scalar), as #621 did and as ruled: they are `const` tensors too.
+- A file shrunk while it is memory-mapped raises `SIGBUS`, as for every
+  reader that maps its file (the shared pattern).
+- The shared `derived_parameter_count` warns `tensor dimension None` for
+  an unknown dimension and records no `not-measured` claim (pre-existing;
+  the sibling readers too): a follow-up.
 
 ## Awaiting the owner
 

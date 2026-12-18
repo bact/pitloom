@@ -247,8 +247,9 @@ def test_one_blob_by_two_shapes_of_one_count_is_counted_once() -> None:
 
 
 def test_a_blob_is_at_the_last_offset_it_states() -> None:
+    """A name or an offset of another wire type is an unknown field."""
     twice = lfield(2, tensor_type(16)) + lfield(
-        5, lfield(1, _W) + vfield(2, 64) + vfield(2, 200)
+        5, lfield(1, _W) + vfield(2, 64) + vfield(2, 200) + vfield(1, 7)
     )
     block = _op(_t("const"), _a("val", twice)) + const(tensor_type(16), blob=(_W, 200))
     found = _count(ml_program(block))
