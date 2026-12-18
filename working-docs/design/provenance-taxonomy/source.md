@@ -73,7 +73,7 @@ produced it.
 | `pointer` | A small file that stands in for content stored elsewhere. | a Git LFS pointer |
 | `card` | A model or dataset card, or a dataset description file. | `README.md` front matter, a Croissant file |
 | `repository` | The hosting repository: a file of it that is not part of the described artefact, or its refs (a branch or tag that names a commit; widened 2026-11-23, rule C). | Hub repository config files, `AUTHORS` |
-| `companion-file` | A file that travels beside the artefact the claim is about and is not part of it: it sits in the folder that holds the artefact, on disk, and the folder has no address (final, 2026-12-17; [below](#the-kind-companion-file-final-2026-12-17)). The label is the file's name, `Container:` the folder that holds both, `Location:` a pointer into the file. Transparent at the `minimal` detail (ruled 2026-12-16). | (none written yet) a `config.json`, `tokenizer.json` or `tokenizer_config.json` beside a local model file |
+| `companion-file` | A file that travels beside the artefact the claim is about and is not part of it: it sits in the folder that holds the artefact, on disk, and the folder has no address (final, 2026-12-17; [below](#the-kind-companion-file-final-2026-12-17)). The label is the file's name, `Container:` the folder that holds both, `Location:` a pointer into the file. Transparent at the `minimal` detail (ruled 2026-12-16). | a `config.json`, `generation_config.json`, `tokenizer.json` or `tokenizer_config.json` beside a local model file (written since the replay's slice 4) |
 | `linked-document` | A document outside the element and its hosting repository, reached by a link a source gives (added 2026-11-23). The label is the URL, or the file's name with `Container:` naming the other repository. | (none today in Pitloom; the enrichment skill's agent reads a card's `license_link` page) |
 | `registry` | The API or index of a package or model registry. | `PyPI JSON API`, `PyPI`, `Hugging Face Hub` (API fields) |
 | `environment` | The Python environment Pitloom runs in or inspects, also when the element described is a package installed there. | `installed metadata`, `deployed package metadata`, `pipdeptree`; on `main` since 075195ea also a licence file of an installed `.dist-info`, written `Source: installed metadata \| Package: <name> \| File: <RECORD entry>` (`assemble/spdx3/_deps_license_files.py`, `license_from_dist_files`; read at dfa11c14); its kind is `package-file` (ruled 2026-12-08, below, "Open points") |
@@ -177,7 +177,8 @@ Added for the replay of the model provenance work
 the owner decided the kind (2026-12-15) and that it is transparent
 (2026-12-16). The owner ruled the name final on 2026-12-17: the word
 is registered (`core/claim/_vocab.py`) and no longer in `PROVISIONAL`;
-no writer uses it yet.
+its writer is `extract/_model_sidecars.py` (the replay's slice 4,
+[slice-4.md](../../implementation/model-claims-replay/slice-4.md)).
 
 **What it is.** A file found beside a model on disk: the Hugging Face
 files of a local model folder (`config.json`, `tokenizer.json`,
@@ -190,8 +191,10 @@ file of a Hub repository).
 on the folder** (rule 11: never a machine path): the folder's
 project-relative POSIX path, else the folder's name alone; where the
 folder is the project root the helper gives `.` (`NAMELESS`) and
-`Container` is omitted. No writer builds the text another way. No code
-in this slice.
+`Container` is omitted. No writer builds the text another way
+(`SidecarFolder`, through `source_path`, the label of `source_names`; a
+model named on its own has no project, so its folder is named by its
+name alone, the same however the model was spelt).
 
 **Which kind a file beside a model gets (precedence, the first that
 holds).** The kind says where the file was read, so the same

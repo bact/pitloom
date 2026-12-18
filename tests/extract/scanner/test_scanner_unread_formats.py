@@ -109,17 +109,20 @@ def test_a_lone_file_is_listed_by_its_format_with_one_outcome_and_no_fact(
 
 
 @_FORMATS
-def test_a_model_config_beside_it_gives_it_no_fact(
+def test_the_files_beside_it_state_what_its_content_cannot(
     tmp_path: Path, fmt: AiModelFormat
 ) -> None:
-    """The ``config.json`` of the folder is asked one question only, whether
-    it states a model: nothing it holds is the entry's."""
+    """No reader takes a fact from the model; the config and tokenizer
+    files of its folder are read as for any other format, each fact with
+    its claim, and the model's own outcome stands."""
     folder = make_hf_folder(tmp_path / "hf")
     (folder / "model.safetensors").unlink()
     meta = read_model_file(_copy(fmt, folder))
-    assert meta.type_of_model is None and meta.architecture is None
-    assert not meta.hyperparameters
-    assert not set(meta.provenance) - {"name"}
+    assert (meta.type_of_model, meta.architecture) == ("gpt2", "GPT2LMHeadModel")
+    assert not meta.hyperparameters  # the config states none
+    assert meta.parameter_count is None and meta.quantization is None
+    claims = {k: v for k, v in meta.provenance.items() if k != "name"}
+    assert claims and all("Kind: companion-file" in v for v in claims.values())
     assert [o.reason for o in meta.source_outcome] == ["no-reader"]
 
 

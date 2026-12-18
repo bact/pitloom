@@ -353,7 +353,7 @@ _USE_TAKERS = frozenset(
         "file_unreadable_error",
         "load_project_toml",
         "load_project_toml_bytes",
-        "_with_file",  # a local model folder's sidecar files
+        "Limits",  # the files beside a local model
         "warn_dir_unlistable",
         "warn_file_unreadable",
     }

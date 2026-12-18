@@ -458,7 +458,8 @@ def test_every_model_format_has_a_case() -> None:
         for p in _AIMODELS.glob("*/*")
         if p.is_file() and p.suffix not in {".md", ".py"} and p.name != ".gitkeep"
     }
-    assert model_folders - {"hostile"} == set(_FOLDER_FORMATS)
+    # hf-folder: the config and tokenizer files of a model, no model file.
+    assert model_folders - {"hostile", "hf-folder"} == set(_FOLDER_FORMATS)
 
 
 @pytest.mark.parametrize("depth", [500, 800], ids=["500", "800"])

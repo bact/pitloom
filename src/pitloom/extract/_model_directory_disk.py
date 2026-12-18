@@ -63,7 +63,6 @@ __all__ = [
     "model_directory_name",
     "read_on_disk",
     "recognise_on_disk",
-    "shown_from_parent",
     "parent_folder",
 ]
 
@@ -162,24 +161,6 @@ def _clone_label(path: str) -> str | None:
     :func:`_clone_root_name`; ``None`` outside a clone."""
     found = clone_path(path)
     return _clone_root_name() if found == "." else found
-
-
-def shown_from_parent(shown: str, path: Path) -> str:
-    """How messages name the model directory *path* (named *shown*) as an
-    entry of its parent, so that a name beside it is said right
-    (:func:`~pitloom.extract._beside.shown_beside`): *shown* less any
-    separator at its end; when its last part is ``.`` or ``..`` (named from
-    inside it), that and ``..`` on with the directory's own name
-    (``.`` -> ``../x.mlpackage``)."""
-    separators = "".join(sep for sep in ("/", os.sep, os.altsep) if sep)
-    trimmed = shown.rstrip(separators)
-    if not trimmed:
-        return shown  # a root: its parent is itself
-    last = trimmed[max(trimmed.rfind(sep) for sep in separators) + 1 :]
-    if last not in (os.curdir, os.pardir):
-        return trimmed
-    base = os.pardir if trimmed == os.curdir else os.path.join(trimmed, os.pardir)
-    return os.path.join(base, os.path.basename(os.path.abspath(path)))
 
 
 def parent_folder(path: Path) -> Path | None:

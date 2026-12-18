@@ -169,6 +169,10 @@ _ALLOWED = {
     "extract/ai_model/formats/gguf_header.py:MAX_DIMS": (
         "a format rule: ggml refuses more dimensions"
     ),
+    "extract/ai_model/hf_tokenizer.py:MAX_DEPTH": (
+        "a parser's rule: deeper nesting is json-malformed, as a parser's "
+        "recursion limit refuses it"
+    ),
     "extract/_file_headers.py:_HEADER_SCAN_MAX_BYTES": "headers lead a file",
     "extract/_file_headers.py:_HEADER_SCAN_MAX_LINES": "headers lead a file",
     "extract/_interrupt_hold.py:HOLD_LIMIT": _NOT_INPUT,
@@ -182,8 +186,6 @@ _ALLOWED = {
     "extract/_license_notice.py:_MAX_NOTICE_LINE": _HEURISTIC,
     "extract/ai_model/_header_confirm.py:_MAX_GGUF_VERSION": _HEURISTIC,
     "extract/ai_model/safetensors.py:SAFETENSORS_FORMAT_MAX_HEADER_BYTES": _HEURISTIC,
-    "extract/ai_model/hf_config.py:MODEL_CONFIG_MAX_BYTES": _NO_EVIDENCE,
-    "extract/ai_model/hf_config.py:MODEL_CONFIG_MAX_CONTAINERS": _NO_EVIDENCE,
     "extract/remote/_git_folder.py:_HINT_LIMIT": _DISPLAY,
     "extract/remote/_git_redirect.py:MAX_REDIRECTS": "over it: ERROR",
     "extract/remote/_git_redirect.py:PROBE_BUDGET_SECONDS": _NOT_INPUT,
@@ -252,24 +254,37 @@ def _assigned(node: ast.AST) -> tuple[list[str | None], ast.AST | None]:
     return [], None
 
 
+def _carried(node: ast.AST, carriers: set[str], holders: set[str]) -> set[str]:
+    """The names *node* makes carriers, given those known (:func:`_flow`)."""
+    targets, value = _assigned(node)
+    if isinstance(node, ast.Call) and _calls(node, {"warn_over_cap", *holders}):
+        return {n for arg in [*node.args, *node.keywords] for n in _names(arg)}
+    if value is not None and carriers.intersection(targets):
+        return _names(value)
+    if isinstance(node, ast.FunctionDef) and node.name in carriers:
+        return {
+            n
+            for returned in ast.walk(node)
+            if isinstance(returned, ast.Return) and returned.value is not None
+            for n in _names(returned.value)
+        }
+    return set()
+
+
 def _flow(trees: list[ast.Module]) -> tuple[set[str], set[str]]:
     """The carriers and holders of *trees*, to a fixed point. A carrier is
     a name or attribute in the arguments of ``warn_over_cap`` or of a
-    holder, or one in a value assigned to a carrier; a holder, a class
-    keeping a carrier attribute (``self.cap = cap``)."""
+    holder, or one in a value assigned to a carrier or returned by a
+    function that is one; a holder, a class keeping a carrier attribute
+    (``self.cap = cap``)."""
     carriers: set[str] = set()
     holders: set[str] = set()
     size = -1
     while size != len(carriers) + len(holders):
         size = len(carriers) + len(holders)
         for node in (n for tree in trees for n in ast.walk(tree)):
-            targets, value = _assigned(node)
-            if isinstance(node, ast.Call) and _calls(node, {"warn_over_cap", *holders}):
-                for arg in [*node.args, *(k.value for k in node.keywords)]:
-                    carriers |= _names(arg)
-            elif value is not None and carriers.intersection(targets):
-                carriers |= _names(value)
-            elif isinstance(node, ast.ClassDef) and any(
+            carriers |= _carried(node, carriers, holders)
+            if isinstance(node, ast.ClassDef) and any(
                 isinstance(t, ast.Attribute) and t.attr in carriers
                 for n in ast.walk(node)
                 for t in getattr(n, "targets", [])
@@ -345,12 +360,15 @@ _IMPORT = "from pitloom.messages.files import Cap, over_cap_of, warn_over_cap\n"
         ("def f():\n    if x:\n        return Cap(A, 'b', 'c')\n"
          "warn_over_cap(log, f(), w)", {"A"}),
         ("self.c = Cap(A, 'b', 'c')\nwarn_over_cap(log, self.c, w)", {"A"}),
+        ("C = Cap(A, 'b', 'c')\ndef f():\n    return L(C)\nT = {1: f()}\n"
+         "s = T[1]\nwarn_over_cap(log, s, w)", {"A"}),
         ("C = Cap(A, 'b', 'c')\nwarn_over_cap(log, D, w)", set()),
         ("f(Cap(A, 'b', 'c'))\nwarn_over_cap(log, D, w)", set()),
         ("def f():\n    return Cap(A, 'b', 'c')\nwarn_over_cap(log, g(), w)", set()),
     ],
     ids=["argument", "named", "either", "held", "assigned-into", "returned",
-         "attribute", "never-passed", "passed-elsewhere", "returned-elsewhere"],
+         "attribute", "returned-inside", "never-passed", "passed-elsewhere",
+         "returned-elsewhere"],
 )  # fmt: skip
 def test_routed_needs_the_cap_passed_to_the_helper(
     source: str, routed: set[str]

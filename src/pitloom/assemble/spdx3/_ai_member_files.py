@@ -5,7 +5,8 @@
 
 """The member files of a model (:class:`~pitloom.core.model_member.MemberFile`:
 the weights of an OpenVINO IR pair, the model's other serialisations, the
-files of a model directory) as ``software_File`` elements that its
+files of a model directory, the configuration and tokenizer files beside
+it) as ``software_File`` elements that its
 ``ai_AIPackage`` ``contains``: one element each, with its measured digests,
 and one ``contains`` relationship per role, with a comment saying what the
 files are.
@@ -20,7 +21,10 @@ FG-32): such a file is a plain ``contains`` of the package, and its own
 ``comment`` names its format (:func:`member_comment`), on both routes (a
 reused element without a comment gets it). Nor can it say that a directory
 is the model (FG-33): the package of a model directory ``contains`` each
-file in it, named by its path from the directory's parent.
+file in it, named by its path from the directory's parent. And no
+relationship says that a file states facts of a model or is its tokenizer
+(FG-34): a configuration or tokenizer file beside the model is a plain
+``contains`` of the package too.
 
 **Ids.** A member file's relationships, and the file elements minted for
 it, have their own series (``Relationship-member-N``, ``File-member-N``),
@@ -39,6 +43,7 @@ from pitloom.assemble.spdx3._agents import Doc
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.model_member import (
+    COMPANION_ROLE,
     DIRECTORY_ROLE,
     SERIALISATION_ROLE,
     WEIGHTS_ROLE,
@@ -59,6 +64,7 @@ _ROLE_COMMENTS: Final = {
     WEIGHTS_ROLE: "Weights file of the model",
     SERIALISATION_ROLE: "Other serialisations of the model, not read",
     DIRECTORY_ROLE: "Files of the model directory",
+    COMPANION_ROLE: "Configuration and tokenizer files of the model",
 }
 
 #: The ``spdxId`` prefixes of the file elements minted here and of the

@@ -48,10 +48,12 @@ What the SBOM holds for such a model:
   [source outcome](metadata-provenance-source-outcomes.md)
   in its provenance, `Outcome: failed | Reason: no-reader`. No install and
   no option changes it.
-- **Nothing else**: no parameter count, no tensor types, no format
-  metadata, and no entry for any of them. A fact Pitloom did not take has
-  no claim. The files beside the model (`config.json`, a tokenizer) give it
-  no fact either.
+- **Nothing else of its content**: no parameter count, no tensor types,
+  no format metadata, and no entry for any of them. A fact Pitloom did not
+  take has no claim. The config and tokenizer files beside the model are
+  read as for any other format
+  ([files beside a model](ai-model-formats-companion-files.md)): what they
+  state is all its entry holds beyond its name, format and hashes.
 
 On stderr, one `INFO:` line per model says so
 ([`no-reader`](message-codes-model-formats.md#no-reader)).
@@ -86,8 +88,9 @@ A model folder often holds one model in several serialisations
 
 Without that evidence each file is its own model. A project answers "is it
 beside the model" from its build's file list, as the wheel built from it
-does from its members. Only that one question is asked of `config.json`:
-no value in it is recorded.
+does from its members. The grouping asks only that one question of
+`config.json`; what the file states of the model is read apart
+([files beside a model](ai-model-formats-companion-files.md)).
 
 - **A file of a format with no reader, beside a model file Pitloom
   reads**, is not a second model. It is a file the model's package

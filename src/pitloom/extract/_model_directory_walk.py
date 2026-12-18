@@ -63,6 +63,7 @@ __all__ = [
     "MAX_DIRECTORY_DEPTH",
     "MAX_DIRECTORY_FILES",
     "NOT_REGULAR",
+    "OUTSIDE_CLONE",
     "ListedFile",
     "measure_file",
     "walk_directory",

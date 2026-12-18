@@ -34,20 +34,22 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Listed the model by its file name, format and measured hashes
   (a directory: by its name, format and each file in it with its measured
-  hashes), and took no fact from its content. Its source outcome in the SBOM is
-  failed, with the reason no-reader. No install and no option changes that. One
-  line per model. loom enrich, whose fragment holds no file of the model, lists
-  none: it reads and hashes no file of a model directory and no file beside the
-  model, and its line says no fact was taken.
+  hashes), with what the config and tokenizer files beside it on disk state, and
+  took no fact from its content. Its source outcome in the SBOM is failed, with
+  the reason no-reader. No install and no option changes that. One line per
+  model. loom enrich, whose fragment holds no file of the model, lists none: it
+  reads and hashes no file of a model directory and no file beside the model,
+  and its line says no fact was taken.
 - **Nothing to do**: The model is listed without what only its content states
   (parameter count, tensor types, the format's own metadata), and its source
-  outcome says so. Mention it only when the user asks why those facts are
+  outcome says so; the config and tokenizer files beside it on disk are read as
+  for any other format. Mention it only when the user asks why those facts are
   missing; no library or flag reads the format.
 - **Lines**:
 
   ```text
-  INFO: FORMAT=<format> FILE=<file>: no reader for this format; listed by its file and hashes only [no-reader]
-  INFO: FORMAT=<format> FILE=<file>: no reader for this format, a directory; listed by the files in it and their hashes only [no-reader]
+  INFO: FORMAT=<format> FILE=<file>: no reader for this format; listed by its file and hashes; no fact taken from its content [no-reader]
+  INFO: FORMAT=<format> FILE=<file>: no reader for this format, a directory; listed by the files in it and their hashes; no fact taken from its content [no-reader]
   INFO: FORMAT=<format> FILE=<file>: no reader for this format; no fact taken from its content [no-reader]
   INFO: FORMAT=<format> FILE=<file>: no reader for this format, a directory; no fact taken from its content, the files in it not read [no-reader]
   ```

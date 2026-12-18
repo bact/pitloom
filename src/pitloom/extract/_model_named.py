@@ -37,7 +37,7 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import refuse_named_pointer
 from pitloom.core.path_confine import regular_file_inside
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.extract._beside import shown_beside
+from pitloom.extract._beside import shown_beside, shown_from_parent
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
     is_container,
@@ -47,7 +47,6 @@ from pitloom.extract._model_directory_disk import (
     child_directories,
     local_directory_candidate,
     recognise_on_disk,
-    shown_from_parent,
 )
 from pitloom.extract._model_directory_walk import walk_directory
 from pitloom.extract._model_grouping import (

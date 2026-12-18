@@ -34,6 +34,13 @@ and this project adheres to
   and records weight matches as claims; a missing kit is an error ([#758])
 - `--enrich` reads a local model card's `base_model` (the first of several)
   where the model file names none ([#758])
+- A model on disk takes `model_family`, and the type, architecture and
+  hyperparameters its file lacks, from its `config.json` and
+  `generation_config.json` ([#759])
+- `tokenizer_config.json` and `tokenizer.json` beside it give the tokenizer's
+  class and vocabulary size, as properties `tokenizer_*` ([#759])
+- Those files are files the model `contains`, with hashes; their claims have
+  the kind `companion-file`, their failures a source outcome ([#759])
 
 ### Changed
 
@@ -170,6 +177,7 @@ and this project adheres to
 [#755]: https://github.com/bact/pitloom/pull/755
 [#756]: https://github.com/bact/pitloom/pull/756
 [#758]: https://github.com/bact/pitloom/pull/758
+[#759]: https://github.com/bact/pitloom/pull/759
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
