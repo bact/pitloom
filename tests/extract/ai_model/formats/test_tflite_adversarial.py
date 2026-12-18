@@ -37,6 +37,7 @@ from pitloom.extract.ai_model.formats import (
 from pitloom.extract.ai_model.formats import tflite as tflite_reader
 from pitloom.extract.ai_model.formats.tflite import TfliteModel, read_tflite
 from tests.fixtures.tflite_build import (
+    Signature,
     Table,
     aliased,
     buffer,
@@ -279,3 +280,36 @@ def test_a_weight_keeps_its_count_not_its_shape() -> None:
     assert found.weights is not None
     assert len(found.weights) == count
     assert kept < 1024 * count, kept
+
+
+def _listing(where: str, count: int) -> bytes:
+    """A model whose *where* (``inputs``, ``outputs`` or ``signature``)
+    names its one tensor *count* times."""
+    tensors = [tensor([1], name="x")]
+    if where == "signature":
+        signatures: list[Signature] = [("s", 0, ["x"] * count, [])]
+        return tflite(model([subgraph(tensors)], signatures=signatures))
+    listed = [0] * count
+    if where == "inputs":
+        return tflite(model([subgraph(tensors, inputs=listed)]))
+    return tflite(model([subgraph(tensors, outputs=listed)]))
+
+
+@pytest.mark.parametrize("where", ["inputs", "outputs", "signature"])
+def test_a_long_tensor_list_is_read_to_its_listed_entries_only(where: str) -> None:
+    """A list naming one tensor 2,000 times, 3 listed: 3 built, and the
+    read looks at exactly the bytes of the same list of 3 (the walk's work,
+    not its time)."""
+    long = read_tflite(_listing(where, 2000), Limits(), 3)
+    short = read_tflite(_listing(where, 3), Limits(), 3)
+    assert long.read_bytes == short.read_bytes
+    built = long.signatures[0].inputs if where == "signature" else getattr(long, where)
+    assert len(built) == 3
+
+
+def test_only_the_main_subgraph_s_inputs_and_outputs_are_read() -> None:
+    """A second subgraph's inputs and outputs, here naming no tensor, are
+    never read: the main model's are the only ones used."""
+    tail = subgraph([], inputs=[7], outputs=[7])
+    found = read_tflite(tflite(model([subgraph([tensor([1])], [0]), tail])), _LIMITS)
+    assert (len(found.inputs), found.outputs) == (1, ())

@@ -16,10 +16,10 @@ attribute; a union takes two). :func:`read_tflite` walks, through
 - ``Model``: ``version`` (the schema version: only 3 is read, as the
   runtime refuses any other), ``description``, ``operator_codes``,
   ``subgraphs``, ``buffers``, ``metadata`` and ``signature_defs``;
-- each subgraph's ``name``, ``inputs`` and ``outputs`` (tensor indices,
-  resolved), its tensor and operator counts, and of every tensor its
-  ``shape``, ``type``, ``buffer`` and ``external_buffer``; of an input
-  or output tensor also its ``name`` and ``shape_signature``;
+- each subgraph's ``name``, its tensor and operator counts, and of every
+  tensor its ``shape``, ``type``, ``buffer`` and ``external_buffer``; the
+  first subgraph's ``inputs`` and ``outputs`` (tensor indices, resolved),
+  and of each such tensor also its ``name`` and ``shape_signature``;
 - each operator code's ``deprecated_builtin_code``, ``builtin_code``,
   ``custom_code`` and ``version``;
 - each metadata entry's ``name``; the value of ``min_runtime_version`` (a
@@ -32,6 +32,10 @@ attribute; a union takes two). :func:`read_tflite` walks, through
   holds are not read;
 - each signature's ``signature_key``, ``subgraph_index`` and the names of
   its inputs and outputs.
+
+A list of tensors (the first subgraph's inputs and outputs, a signature's)
+is read to its first ``listed`` entries only (:func:`read_tflite`); its
+length is still bounded as a whole.
 
 Operators, quantisation parameters, sparsity, operator options and every
 byte of tensor data are never read.
@@ -55,18 +59,19 @@ not all known), the rest of the model read as usual.
 sentinel) has no value, for ``min_runtime_version`` and
 ``TFLITE_METADATA`` alike, even in a model with no buffers.
 
-See also: :mod:`pitloom.extract.ai_model.tflite` (Pitloom's adapter) and
-:mod:`pitloom.extract.ai_model.formats.tflite_model` (what it returns).
+See also: :mod:`pitloom.extract.ai_model.tflite` (Pitloom's adapter),
+:mod:`pitloom.extract.ai_model.formats.tflite_model` (what it returns) and
+:mod:`pitloom.extract.ai_model.formats._tflite_reader` (one read's state).
 """
 
 from __future__ import annotations
 
-from collections import Counter
 from typing import TYPE_CHECKING
 
-from ._errors import LimitExceeded, Malformed, UnsupportedVersion
+from ._errors import Malformed, UnsupportedVersion
 from ._limits import Limits
-from .flatbuffers import I8, I32, U32, U64, Budget, FlatBuffer, Table, Vector
+from ._tflite_reader import Reader
+from .flatbuffers import I8, I32, U32, Budget, FlatBuffer, Table, Vector
 from .tflite_model import (
     BufferBeyondFile,
     TfliteModel,
@@ -84,6 +89,7 @@ if TYPE_CHECKING:
 __all__ = [
     "CUSTOM",
     "IDENTIFIER",
+    "LISTED",
     "METADATA_IDENTIFIER",
     "MIN_RUNTIME_VERSION",
     "MODEL_METADATA",
@@ -118,9 +124,8 @@ _MODEL_BUFFERS, _MODEL_METADATA, _MODEL_SIGNATURES = 4, 6, 7
 _SG_TENSORS, _SG_INPUTS, _SG_OUTPUTS, _SG_OPERATORS, _SG_NAME = 0, 1, 2, 3, 4
 _TENSOR_SHAPE, _TENSOR_TYPE, _TENSOR_BUFFER, _TENSOR_NAME = 0, 1, 2, 3
 _TENSOR_SHAPE_SIGNATURE, _TENSOR_EXTERNAL_BUFFER = 7, 10
-_BUFFER_DATA, _BUFFER_OFFSET, _BUFFER_SIZE = 0, 1, 2
 _OPCODE_DEPRECATED, _OPCODE_CUSTOM, _OPCODE_VERSION, _OPCODE_BUILTIN = 0, 1, 2, 3
-_METADATA_NAME, _METADATA_BUFFER = 0, 1
+_METADATA_NAME = 0
 _SIG_INPUTS, _SIG_OUTPUTS, _SIG_KEY, _SIG_SUBGRAPH = 0, 1, 2, 4
 _MAP_NAME = 0
 #: ``ModelMetadata`` (metadata_schema.fbs) fields read, by name: id.
@@ -132,144 +137,21 @@ _MODEL_METADATA_FIELDS = (
     ("license", 5),
     ("min_parser_version", 7),
 )
-#: ``Buffer.offset`` is "only valid if > 1".
-_LEAST_OFFSET = 2
 _OFFSET = 4  # bytes of a uoffset, a vector of tables' element
+#: The default of :func:`read_tflite`'s ``listed``: one past the 1,000
+#: entries Pitloom keeps of a list
+#: (:data:`pitloom.core.ai_metadata.MAX_MODEL_ENTRIES`), so the caller
+#: sees that a list was longer and says it cut it.
+LISTED = 1001
+
+_Tensors = tuple[TfliteTensor, ...]
 
 
-class _Reader:
-    """One read: the view, the bounds, the buffers vector and what the
-    tensor walk has found."""
-
-    def __init__(self, fb: FlatBuffer, limits: Limits, buffers: Vector) -> None:
-        self.fb = fb
-        self.limits = limits
-        self.buffers = buffers
-        # Per buffer: 0 not looked at yet, else 1 + whether it holds data
-        # (one byte each, whatever the count).
-        self.holds = bytearray(buffers.length)
-        self.weights: dict[tuple[bool, int], int] = {}
-        self.weights_over = False
-        self.types: Counter[int] = Counter()
-
-    def vector(self, table: Table, field: int, item: int, bound: str) -> Vector:
-        """Vector field *field* of *table*, empty when left out, bounded by
-        the :class:`Limits` field *bound*."""
-        found = table.vector(field, item, getattr(self.limits, bound), bound)
-        return Vector(0, 0) if found is None else found
-
-    def string(self, table: Table, field: int) -> str | None:
-        """String field *field* of *table*, bounded."""
-        limit = self.limits.max_tflite_string_bytes
-        return table.string(field, limit, "max_tflite_string_bytes")
-
-    def ints(self, table: Table, field: int, bound: str) -> tuple[int, ...] | None:
-        """``[int]`` field *field* of *table*, ``None`` when left out."""
-        found = table.vector(field, 4, getattr(self.limits, bound), bound)
-        return None if found is None else self.fb.scalars(found, I32)
-
-    def buffer(self, index: int) -> Table:
-        """``buffers[index]``.
-
-        Raises:
-            Malformed: No such buffer.
-        """
-        if not 0 <= index < self.buffers.length:
-            raise Malformed(f"buffer {index} of {self.buffers.length}")
-        return self.fb.table_in(self.buffers, index)
-
-    def entry_place(self, entry: Table) -> tuple[int, int] | None:
-        """``(position, size)`` of the data of the buffer the metadata
-        *entry* names, ``None`` when it names buffer 0 (no value, whatever
-        the buffers: the sentinel) or one that holds none."""
-        index = entry.scalar(_METADATA_BUFFER, U32)
-        if index == 0:
-            return None
-        return _data_place(self.buffer(index), index, self.fb.hi)
-
-    def entry_bytes(self, entry: Table, most: int) -> bytes | None:
-        """The data of the buffer the metadata *entry* names, ``None`` when
-        it has none (:meth:`entry_place`).
-
-        Raises:
-            LimitExceeded: Over *most* bytes.
-        """
-        place = self.entry_place(entry)
-        if place is None:
-            return None
-        start, size = place
-        if size > most:
-            raise LimitExceeded(
-                f"buffer of {size} bytes, over {most}", "max_tflite_string_bytes"
-            )
-        return self.fb.raw(start, size)
-
-    def holds_data(self, index: int) -> bool:
-        """Whether ``buffers[index]`` holds data (never buffer 0).
-
-        Raises:
-            Malformed: No such buffer.
-        """
-        if index == 0:
-            return False
-        if index >= len(self.holds):
-            self.buffer(index)  # raises: no such buffer
-        known = self.holds[index]
-        if not known:
-            held = _data_place(self.buffer(index), index, self.fb.hi) is not None
-            known = 1 + held
-            self.holds[index] = known
-        return known == 2
-
-    def record_weight(self, key: tuple[bool, int], shape: tuple[int, ...]) -> None:
-        """Record the weight *key* (external, buffer), met for the first
-        time and with the weights not over their bound, by the element count
-        of *shape*; past :attr:`Limits.max_tflite_weights` weights, record
-        none and mark the weights over that bound."""
-        if len(self.weights) >= self.limits.max_tflite_weights:
-            self.weights_over = True
-            return
-        self.weights[key] = _elements(shape)
-
-
-def _elements(shape: tuple[int, ...]) -> int:
-    """The element count of a tensor of *shape* (``()``: a scalar, 1); when
-    a dimension is negative (no count), the first such dimension, for the
-    caller to reject as it rejects a shape. At most 2**(31*rank) (I32
-    dimensions, the rank bounded): never unbounded."""
-    total = 1
-    for dim in shape:
-        if dim < 0:
-            return dim
-        total *= dim
-    return total
-
-
-def _data_place(buffer: Table, index: int, end: int) -> tuple[int, int] | None:
-    """``(position, size)`` of the data of the buffer table *buffer*
-    (``buffers[index]``) in a file of *end* bytes, ``None`` when it holds
-    none: a non-empty ``data`` vector, else a valid ``offset`` and a
-    non-zero ``size``.
-
-    Raises:
-        BufferBeyondFile: Its ``offset`` and ``size`` lead past *end*.
-    """
-    # No count bound: the bytes are never read, only their place.
-    data = buffer.vector(_BUFFER_DATA, 1, end, "max_tflite_read_bytes")
-    if data is not None and data.length:
-        return data.start, data.length
-    offset = buffer.scalar(_BUFFER_OFFSET, U64)
-    size = buffer.scalar(_BUFFER_SIZE, U64)
-    if offset < _LEAST_OFFSET or not size:
-        return None
-    if offset > end or size > end - offset:
-        raise BufferBeyondFile(index, size)
-    return offset, size
-
-
-def read_tflite(data: Buffer, limits: Limits) -> TfliteModel:
+def read_tflite(data: Buffer, limits: Limits, listed: int = LISTED) -> TfliteModel:
     """Read the TensorFlow Lite model in *data* (the whole file: a memory
-    map, or bytes).
+    map, or bytes), at most *listed* entries of each list of tensors (the
+    main subgraph's inputs and outputs, a signature's inputs and outputs)
+    built: the rest are never read.
 
     Raises:
         Malformed: Not a TensorFlow Lite FlatBuffer, or one with an offset,
@@ -292,13 +174,15 @@ def read_tflite(data: Buffer, limits: Limits) -> TfliteModel:
     buffers = model.vector(
         _MODEL_BUFFERS, _OFFSET, limits.max_tflite_buffers, "max_tflite_buffers"
     )
-    reader = _Reader(fb, limits, Vector(0, 0) if buffers is None else buffers)
-    subgraphs = _read_subgraphs(reader, model)
+    reader = Reader(fb, limits, Vector(0, 0) if buffers is None else buffers, listed)
+    subgraphs, (inputs, outputs) = _read_subgraphs(reader, model)
     names, runtime, metadata = _read_metadata(reader, model)
     return TfliteModel(
         version=version,
         description=reader.string(model, _MODEL_DESCRIPTION),
         subgraphs=subgraphs,
+        inputs=inputs,
+        outputs=outputs,
         operator_codes=_read_operator_codes(reader, model),
         buffer_count=reader.buffers.length,
         tensor_count=sum(s.tensor_count for s in subgraphs),
@@ -317,18 +201,29 @@ def read_tflite(data: Buffer, limits: Limits) -> TfliteModel:
     )
 
 
-def _read_subgraphs(reader: _Reader, model: Table) -> tuple[TfliteSubgraph, ...]:
-    """Every subgraph, its tensors walked for the weights."""
+def _read_subgraphs(
+    reader: Reader, model: Table
+) -> tuple[tuple[TfliteSubgraph, ...], tuple[_Tensors, _Tensors]]:
+    """Every subgraph, its tensors walked for the weights; and the main
+    subgraph's (the first: the schema's "the 0th is assumed to be the main
+    model") inputs and outputs, the only ones built."""
     vector = reader.vector(model, _MODEL_SUBGRAPHS, _OFFSET, "max_tflite_subgraphs")
-    return tuple(
-        _read_subgraph(reader, reader.fb.table_in(vector, i))
-        for i in range(vector.length)
-    )
+    found = []
+    main: tuple[_Tensors, _Tensors] = ((), ())
+    for i in range(vector.length):
+        subgraph = reader.fb.table_in(vector, i)
+        tensors = reader.vector(subgraph, _SG_TENSORS, _OFFSET, "max_tflite_tensors")
+        found.append(_read_subgraph(reader, subgraph, tensors))
+        if i == 0:
+            main = (
+                _io_tensors(reader, subgraph, _SG_INPUTS, tensors),
+                _io_tensors(reader, subgraph, _SG_OUTPUTS, tensors),
+            )
+    return tuple(found), main
 
 
-def _read_subgraph(reader: _Reader, subgraph: Table) -> TfliteSubgraph:
-    """One subgraph: every tensor walked, its inputs and outputs read."""
-    tensors = reader.vector(subgraph, _SG_TENSORS, _OFFSET, "max_tflite_tensors")
+def _read_subgraph(reader: Reader, subgraph: Table, tensors: Vector) -> TfliteSubgraph:
+    """One subgraph, of the *tensors*: every tensor walked."""
     for index in range(tensors.length):
         _walk_tensor(reader, reader.fb.table_in(tensors, index))
     # Counted, never walked: no count bound but the file's size.
@@ -338,17 +233,15 @@ def _read_subgraph(reader: _Reader, subgraph: Table) -> TfliteSubgraph:
         name=reader.string(subgraph, _SG_NAME),
         tensor_count=tensors.length,
         operator_count=0 if operators is None else operators.length,
-        inputs=_io_tensors(reader, subgraph, _SG_INPUTS, tensors),
-        outputs=_io_tensors(reader, subgraph, _SG_OUTPUTS, tensors),
     )
 
 
-def _shape(reader: _Reader, tensor: Table, field: int) -> tuple[int, ...] | None:
+def _shape(reader: Reader, tensor: Table, field: int) -> tuple[int, ...] | None:
     """A tensor's ``shape`` or ``shape_signature``, bounded in rank."""
     return reader.ints(tensor, field, "max_tflite_shape_rank")
 
 
-def _walk_tensor(reader: _Reader, tensor: Table) -> None:
+def _walk_tensor(reader: Reader, tensor: Table) -> None:
     """Count one tensor's type and, the first time its buffer is met
     holding data, record that buffer's weight by its shape's element
     count."""
@@ -366,14 +259,15 @@ def _walk_tensor(reader: _Reader, tensor: Table) -> None:
 
 
 def _io_tensors(
-    reader: _Reader, subgraph: Table, field: int, tensors: Vector
-) -> tuple[TfliteTensor, ...]:
-    """The tensors a subgraph's ``inputs`` or ``outputs`` list.
+    reader: Reader, subgraph: Table, field: int, tensors: Vector
+) -> _Tensors:
+    """The first :attr:`Reader.listed` tensors a subgraph's ``inputs`` or
+    ``outputs`` list.
 
     Raises:
         Malformed: An index that names no tensor.
     """
-    indices = reader.ints(subgraph, field, "max_tflite_tensors") or ()
+    indices = reader.listed_ints(subgraph, field, "max_tflite_tensors")
     found = []
     for index in indices:
         if not 0 <= index < tensors.length:
@@ -392,7 +286,7 @@ def _io_tensors(
 
 
 def _read_operator_codes(
-    reader: _Reader, model: Table
+    reader: Reader, model: Table
 ) -> tuple[TfliteOperatorCode, ...]:
     """Every operator code, its fields as stored."""
     vector = reader.vector(model, _MODEL_OPCODES, _OFFSET, "max_tflite_operator_codes")
@@ -411,7 +305,7 @@ def _read_operator_codes(
 
 
 def _read_metadata(
-    reader: _Reader, model: Table
+    reader: Reader, model: Table
 ) -> tuple[tuple[str | None, ...], str | None, TfliteModelMetadata | None]:
     """The metadata entries' names, the minimum runtime version and the
     TFLite Model Metadata (each from the first entry of its name)."""
@@ -433,7 +327,7 @@ def _read_metadata(
     return tuple(names), runtime, metadata
 
 
-def _runtime_version(reader: _Reader, entry: Table) -> str | None:
+def _runtime_version(reader: Reader, entry: Table) -> str | None:
     """The minimum runtime version in *entry*'s buffer: its text before the
     first NUL.
 
@@ -449,9 +343,9 @@ def _runtime_version(reader: _Reader, entry: Table) -> str | None:
         raise Malformed("min_runtime_version is not UTF-8") from None
 
 
-def _model_metadata(reader: _Reader, entry: Table) -> TfliteModelMetadata | None:
+def _model_metadata(reader: Reader, entry: Table) -> TfliteModelMetadata | None:
     """The TFLite Model Metadata in *entry*'s buffer, ``None`` when the
-    buffer holds none (:meth:`_Reader.entry_place`) or no ``M001``
+    buffer holds none (:meth:`Reader.entry_place`) or no ``M001``
     FlatBuffer."""
     place = reader.entry_place(entry)
     if place is None:
@@ -464,13 +358,13 @@ def _model_metadata(reader: _Reader, entry: Table) -> TfliteModelMetadata | None
     ):
         return None
     root = nested.root(METADATA_IDENTIFIER)
-    sub = _Reader(nested, reader.limits, Vector(0, 0))
+    sub = Reader(nested, reader.limits, Vector(0, 0), reader.listed)
     return TfliteModelMetadata(
         *(sub.string(root, field) for _name, field in _MODEL_METADATA_FIELDS)
     )
 
 
-def _read_signatures(reader: _Reader, model: Table) -> tuple[TfliteSignature, ...]:
+def _read_signatures(reader: Reader, model: Table) -> tuple[TfliteSignature, ...]:
     """Every signature definition."""
     vector = reader.vector(model, _MODEL_SIGNATURES, _OFFSET, "max_tflite_signatures")
     found = []
@@ -487,10 +381,11 @@ def _read_signatures(reader: _Reader, model: Table) -> tuple[TfliteSignature, ..
     return tuple(found)
 
 
-def _map_names(reader: _Reader, signature: Table, field: int) -> tuple[str | None, ...]:
-    """The names of a signature's ``inputs`` or ``outputs`` tensor maps."""
+def _map_names(reader: Reader, signature: Table, field: int) -> tuple[str | None, ...]:
+    """The names of the first :attr:`Reader.listed` of a signature's
+    ``inputs`` or ``outputs`` tensor maps."""
     vector = reader.vector(signature, field, _OFFSET, "max_tflite_tensors")
     return tuple(
         reader.string(reader.fb.table_in(vector, i), _MAP_NAME)
-        for i in range(vector.length)
+        for i in range(min(vector.length, reader.listed))
     )

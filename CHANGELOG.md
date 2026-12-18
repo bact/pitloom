@@ -139,6 +139,8 @@ and this project adheres to
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
 - A fine-tune's card datasets are `finetunedOn`, written as `other` with a
   comment, with a `relation-implied` claim on each dataset ([#762])
+- A folder with `model.safetensors` and `model.tflite` is `model-ambiguous` for
+  `loom model` and `loom generate DIR`, as with `model.onnx` ([#000])
 
 ### Fixed
 

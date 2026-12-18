@@ -39,13 +39,11 @@ class TfliteTensor(NamedTuple):
 
 
 class TfliteSubgraph(NamedTuple):
-    """One subgraph: its name, counts, inputs and outputs."""
+    """One subgraph: its name and counts."""
 
     name: str | None
     tensor_count: int
     operator_count: int
-    inputs: tuple[TfliteTensor, ...]
-    outputs: tuple[TfliteTensor, ...]
 
 
 class TfliteOperatorCode(NamedTuple):
@@ -117,6 +115,9 @@ class TfliteModel(NamedTuple):
         description: ``Model.description``, as written (a converter writes
             its own note, ``MLIR Converted.``: the caller decides).
         subgraphs: Every subgraph, in file order.
+        inputs: The first subgraph's (the main model's) inputs, at most
+            the reader's ``listed`` of them, in file order.
+        outputs: Its outputs, the same way.
         operator_codes: Every operator code, in file order.
         buffer_count: The length of ``buffers``.
         tensor_count: The tensors of every subgraph together.
@@ -141,6 +142,8 @@ class TfliteModel(NamedTuple):
     version: int
     description: str | None
     subgraphs: tuple[TfliteSubgraph, ...]
+    inputs: tuple[TfliteTensor, ...]
+    outputs: tuple[TfliteTensor, ...]
     operator_codes: tuple[TfliteOperatorCode, ...]
     buffer_count: int
     tensor_count: int

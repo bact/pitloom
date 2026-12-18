@@ -133,6 +133,16 @@ claim gaining `Change: cut`, and one `over-cap` line names every list cut
     bytes, rebuilt by `tests/fixtures/tflite_build.py --fixture`); the
     old branch's five vendored binaries are not copied (used for the
     parity sweep only).
+17. **Lists of tensors read to one past the cap**: the main subgraph's
+    inputs and outputs, and a signature's, are built to their first
+    1,001 entries (`LISTED`, `MAX_MODEL_ENTRIES` + 1); only the main
+    subgraph's are built at all. The shared cut (`cap_and_warn`, and
+    `_Lists.first` for the signature properties) then sees the list was
+    longer and says so as for every format. A review found a 2.3 MB file
+    listing one tensor 290,000 times in each list read for 4.4 s at some
+    300 MB; it now reads in 0.02 s. The warning names the cut lists, not
+    their lengths, as it does for every format (the shared outcome text).
+    Alternative: build every entry and cut after (the old shape).
 
 ## The parity sweep
 
@@ -163,19 +173,29 @@ old tip (`c8545346`) and by this branch.
   No other change. The sweep's `model-openvino-openvino_model.bin` runs
   exit 1 on base and head alike (a case of the corpus, not this slice).
 
+## Known minor points
+
+- A file truncated by another process while it is memory-mapped can raise
+  `SIGBUS` on POSIX; the GGUF reader maps the same way
+  (`_gguf_bounds.py`, `load_gguf_header`), so this is not new.
+- `[#000]` in the CHANGELOG is a placeholder; the coordinator fills it with
+  the PR number.
+
 ## Checks
 
 - Tests: the full suite (`-n 4`); failures are the known ones only
   (`tests/scripts/action`, needing `rm`; the Hub live tests, rate-limited
   here). 100% branch coverage of `tflite.py`, `_tflite_properties.py`,
-  `formats/tflite.py`, `formats/flatbuffers.py`, `formats/tflite_model.py`,
-  `formats/_limits.py`, `format_roles.py`, `_model_variants.py`.
+  `formats/tflite.py`, `formats/_tflite_reader.py`, `formats/flatbuffers.py`,
+  `formats/tflite_model.py`, `formats/_limits.py`, `format_roles.py`,
+  `_model_variants.py`.
 - Mutation: each rule's mutant killed (the operator rule, buffer 0, a
   shared buffer once, an external index 0, the weights bound at and over,
   no shape read past it, the converter and subgraph-name descriptions,
   the metadata description's precedence, the unmeasured count, the
   omitted `weight_buffer_count`, the variant format and name, the
-  `.tflite` admit, the folder target's container rule).
+  `.tflite` admit, the folder target's container rule, the list bound
+  in the reader and in signatures, the main subgraph only, `LISTED`).
 - Linters as CI runs them; the three generators' `--check`.
 
 ## Awaiting the owner

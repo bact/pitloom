@@ -255,15 +255,16 @@ other file when all of these hold:
   [files beside a model Pitloom reads](ai-model-formats-unread.md#beside-a-model-pitloom-reads));
 - each file stores a network's weights or graph: Safetensors, ONNX,
   PyTorch (`.pt`, `.pth`, `.pt2`), Keras, HDF5 or TensorFlow Lite. A
-  GGUF file describes
-  itself, not the folder's `config.json`, so several GGUF quantisations
-  in one folder stay separate models with no relationship; an array, a
-  fastText or a CRFsuite model is never a variant;
+  GGUF file describes itself, not the folder's `config.json`, so several
+  GGUF quantisations in one folder stay separate models with no
+  relationship; an array, a fastText or a CRFsuite model is never a
+  variant;
 - each format is met once in the folder: two files of one format may be
   shards of one model, or two models;
 - the names are alike: the same stem (`model.safetensors`, `model.onnx`),
   or both Hugging Face conventional weight file names (`model.safetensors`,
-  `tf_model.h5`, and `model.tflite`, which Optimum's TFLite export writes). Names are compared exactly, letter case included, so
+  `tf_model.h5`, and `model.tflite`, which Optimum's TFLite export
+  writes). Names are compared exactly, letter case included, so
   `optimizer.pt` or `scheduler.pt` beside `model.safetensors` is no
   variant.
 

@@ -231,11 +231,8 @@ def _io(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The first subgraph's inputs and outputs (the schema: "the 0th is
     assumed to be the main model")."""
-    if not model.subgraphs:
-        return [], []
-    main = model.subgraphs[0]
-    inputs = [_spec(tensor) for tensor in main.inputs]
-    outputs = [_spec(tensor) for tensor in main.outputs]
+    inputs = [_spec(tensor) for tensor in model.inputs]
+    outputs = [_spec(tensor) for tensor in model.outputs]
     for field, values, key in (
         (INPUT_KEY, inputs, "inputs"),
         (OUTPUT_KEY, outputs, "outputs"),

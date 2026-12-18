@@ -23,9 +23,11 @@ from typing import NoReturn
 
 import pytest
 
+from pitloom.core.ai_metadata import MAX_MODEL_ENTRIES, AiModelFormat
 from pitloom.extract.ai_model import tflite as adapter
 from pitloom.extract.ai_model.formats import Limits, Malformed, UnsupportedVersion
-from pitloom.extract.ai_model.limits import ModelOverCap
+from pitloom.extract.ai_model.formats.tflite import LISTED
+from pitloom.extract.ai_model.limits import ModelOverCap, cap_and_warn
 from pitloom.extract.ai_model.tflite import read_tflite
 from pitloom.logging_config import CODE_ATTR
 from tests.extract.ai_model.entry_text import stated
@@ -35,6 +37,7 @@ from tests.fixtures.tflite_build import (
     rich,
     shared_buffers,
     subgraph,
+    tensor,
     tflite,
 )
 
@@ -200,3 +203,21 @@ def test_a_read_states_its_schema_version_as_the_file_has_it(tmp_path: Path) -> 
     meta = read_tflite(_write(tmp_path, tflite(model([]))))
     assert meta.format_info.format_version == "3"
     assert meta.provenance["property.schema_version"] == stated("m.tflite", "/version")
+
+
+def test_long_inputs_are_read_one_past_the_cap_and_cut_by_it(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The reader builds one input past the entries kept, never all 5,000,
+    so the shared cut still sees the list was longer: 1,000 kept, the cut
+    said once and on the claim."""
+    assert LISTED == MAX_MODEL_ENTRIES + 1
+    data = tflite(model([subgraph([tensor([1], name="x")], [0] * 5000, [0])]))
+    meta = read_tflite(_write(tmp_path, data))
+    assert (len(meta.inputs), len(meta.outputs)) == (LISTED, 1)
+    cap_and_warn(meta, AiModelFormat.TFLITE, "m.tflite")
+    assert len(meta.inputs) == MAX_MODEL_ENTRIES
+    assert meta.provenance["input"].endswith(" | Change: cut")
+    [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert getattr(record, CODE_ATTR) == "over-cap/reader-field-limit"
+    assert "the first 1000 kept in inputs" in record.getMessage()

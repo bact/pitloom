@@ -85,9 +85,9 @@ def test_every_field_read_of_a_rich_model() -> None:
     assert (found.buffer_count, found.tensor_count) == (5, 5)
     main, tail = found.subgraphs
     assert (main.name, main.tensor_count, main.operator_count) == ("main", 4, 0)
-    assert main.inputs == (TfliteTensor(0, "features", 9, (1, 49, 40), (-1, 49, 40)),)
-    assert main.outputs == (TfliteTensor(3, "scores", 9, (1, 4), None),)
-    assert (tail.name, tail.inputs, tail.outputs) == ("tail", (), ())
+    assert found.inputs == (TfliteTensor(0, "features", 9, (1, 49, 40), (-1, 49, 40)),)
+    assert found.outputs == (TfliteTensor(3, "scores", 9, (1, 4), None),)
+    assert tail.name == "tail"
     # buffer 1 by the first tensor using it, once; buffer 2 the bias
     assert found.weights == (TfliteWeight(1, 7840), TfliteWeight(2, 4))
     assert found.operator_codes == (
@@ -354,7 +354,7 @@ def test_an_unknown_operator_or_type_is_kept_as_its_number() -> None:
     found = read_tflite(data, _LIMITS)
     assert found.operator_codes[0].builtin == 250
     assert found.operator_codes[0].builtin_name is None
-    assert found.subgraphs[0].inputs[0].dtype == 99
+    assert found.inputs[0].dtype == 99
     assert found.tensor_types == ((99, 1),)
 
 
