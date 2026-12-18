@@ -440,11 +440,18 @@ _SILENT_LAUNCHER = textwrap.dedent(
             ("SchedulingClass", ctypes.c_uint32),
         ]
 
+    class Extended(ctypes.Structure):  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+        _fields_ = [
+            ("BasicLimitInformation", Limits),
+            ("IoInfo", ctypes.c_uint64 * 6),  # IO_COUNTERS
+            ("MemoryLimitsAndPeaks", ctypes.c_size_t * 4),
+        ]
+
     k = ctypes.WinDLL("kernel32", use_last_error=True)
     k.CreateJobObjectW.argtypes = [wintypes.LPVOID, wintypes.LPCWSTR]
     k.CreateJobObjectW.restype = wintypes.HANDLE
     k.SetInformationJobObject.argtypes = [
-        wintypes.HANDLE, ctypes.c_int, ctypes.POINTER(Limits), wintypes.DWORD
+        wintypes.HANDLE, ctypes.c_int, ctypes.POINTER(Extended), wintypes.DWORD
     ]
     k.SetInformationJobObject.restype = wintypes.BOOL
     k.GetCurrentProcess.restype = wintypes.HANDLE
@@ -458,8 +465,9 @@ _SILENT_LAUNCHER = textwrap.dedent(
 
     job = k.CreateJobObjectW(None, None)
     check(job, "create")
-    limits = Limits(LimitFlags=0x1000)  # JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK
-    check(k.SetInformationJobObject(job, 2, ctypes.pointer(limits),
+    # JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK via JobObjectExtendedLimitInformation
+    limits = Extended(BasicLimitInformation=Limits(LimitFlags=0x1000))
+    check(k.SetInformationJobObject(job, 9, ctypes.pointer(limits),
                                     ctypes.sizeof(limits)), "limits")
     check(k.AssignProcessToJobObject(job, k.GetCurrentProcess()), "assign")
     child = subprocess.Popen(
