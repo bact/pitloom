@@ -114,10 +114,9 @@ _KEYS_READ = (
 
 def test_the_gguf_model_entries(tmp_path: Path) -> None:
     """The entries of G1 to G4, G6, G7, G9 and L1. A header count is at
-    ``header/<field>``; the format version has no entry (the SBOM holds
-    none); the licence keeps today's form; a field read at several keys
-    is one claim at those keys (joined on this line, a list in the
-    record)."""
+    ``header/<field>``, as is the format version; the licence keeps today's
+    form; a field read at several keys is one claim at those keys (joined on
+    this line, a list in the record)."""
     provenance = _read(tmp_path, *_FULL).provenance
     expected = {
         "name": _at("general.name"),
@@ -135,7 +134,7 @@ def test_the_gguf_model_entries(tmp_path: Path) -> None:
         "dataset": _at(", ".join(_KEYS_READ)),
     }
     assert {k: provenance[k] for k in expected} == expected
-    assert "format_version" not in provenance
+    assert provenance["format_version"] == _at("header/version[bytes 4-7]")
 
 
 def test_the_gguf_dataset_entries(tmp_path: Path) -> None:

@@ -100,6 +100,7 @@ def test_a_rich_model_maps_every_field_with_its_claim(tmp_path: Path) -> None:
     assert meta.properties["model_type"] == "mlProgram"
     label, at = "m.mlmodel", "/description/metadata/"
     assert meta.provenance == {
+        "format_version": stated(label, "/specificationVersion"),
         "description": stated(label, at + "shortDescription"),
         "input": stated(label, "/description/input"),
         "license": legacy(label, at + "license"),

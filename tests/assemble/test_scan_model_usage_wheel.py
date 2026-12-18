@@ -374,14 +374,22 @@ def test_ceiling_comes_from_the_flag_or_the_config(
         r"Container: wheel \| Outcome: refused \| "
         r"Reason: over-model-extract-size"
     )
-    # Nothing was read from the model: its sources are the outcome's and
-    # its name's, the file's name (in the statement; the comment line holds
-    # only what ``minimal`` keeps). These wheels have no WHEEL member, so
+    # Nothing but its header was read from the model: its sources are the
+    # outcome's, its format's (the header's signature) and its name's, the
+    # file's name (in the statement; the comment line holds only what
+    # ``minimal`` keeps). These wheels have no WHEEL member, so
     # their metadata gives no file name: the container is the kind word,
     # never the file name as given.
     stem = f"Source: demo/{_MODEL} | Kind: artifact-name | Container: wheel"
     assert len(outcome.findall(sbom)) == 2
-    assert sbom.count(f"Source: demo/{_MODEL}") == 2 + sbom.count(stem)
+    told = (
+        f"Source: demo/{_MODEL} | Kind: artifact-content | Container: wheel | "
+        "Asserter: sbom-tool | Method: derived | Technique: format-signature"
+    )
+    assert sbom.count(told) >= 1
+    assert sbom.count(f"Source: demo/{_MODEL}") == (
+        2 + sbom.count(stem) + sbom.count(told)
+    )
     assert outcome.search(package["comment"].split("Source outcome/1: ")[1])
     assert package.get("ai_typeOfModel") is None
     (message,) = [m for m in logged_warnings(caplog) if "-extract-bytes cap" in m]

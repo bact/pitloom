@@ -302,6 +302,9 @@ TECHNIQUE_RELATION_IMPLIED: Final = "relation-implied"
 TECHNIQUE_SAME_FOLDER_GROUPING: Final = "same-folder-grouping"
 TECHNIQUE_WEIGHT_COMPARISON: Final = "weight-comparison"
 TECHNIQUE_ARCHITECTURE_COMPARISON: Final = "architecture-comparison"
+#: Provisional technique, class ``synthesized``, of a model file's format
+#: told from the exact file name its format's convention gives it.
+TECHNIQUE_CONVENTIONAL_FILE_NAME: Final = "conventional-file-name"
 
 #: The field name of a licence claim, whose candidates fill a licence slot.
 LICENSE_FIELD: Final = "license"
@@ -345,6 +348,7 @@ PROVISIONAL: Final[frozenset[str]] = frozenset(
         TECHNIQUE_RELATION_IMPLIED,
         TECHNIQUE_WEIGHT_COMPARISON,
         TECHNIQUE_ARCHITECTURE_COMPARISON,
+        TECHNIQUE_CONVENTIONAL_FILE_NAME,
     }
 )
 

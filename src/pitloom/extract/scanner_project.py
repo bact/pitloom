@@ -363,8 +363,8 @@ def _project_directory(
         return None
     # By its name in the distribution: a force-include may rename it.
     name = PurePosixPath(prefix).name
-    fmt = recognise_said(name, _listed_marker(listed, members, prefix), shown)
-    if fmt is None:
+    recognised = recognise_said(name, _listed_marker(listed, members, prefix), shown)
+    if recognised is None:
         return None
     rows = sorted(
         (
@@ -379,7 +379,7 @@ def _project_directory(
     return DirectoryCandidate(
         distribution_path=prefix,
         physical_path=shown,
-        model_format=fmt,
+        recognition=recognised,
         files=functools.partial(list, rows),
         package_root=is_package_root(direct),
         read_path=path,  # an absolute raw (--allow-build) drops project_dir

@@ -1,6 +1,7 @@
 {
  "coreml/rich.mlmodel": {
   "description": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/shortDescription | Asserter: originator | Basis: declared",
+  "format_version": "Source: rich.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared",
   "input": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/input | Asserter: originator | Basis: declared",
   "license": "Source: rich.mlmodel | Field: /description/metadata/license",
   "originator": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/author | Asserter: originator | Basis: declared",
@@ -15,16 +16,20 @@
   "writing_tool_version": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/userDefined/com.github.apple.coremltools.version | Asserter: originator | Basis: declared"
  },
  "coreml/tiny.mlmodel": {
+  "format_version": "Source: tiny.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared",
   "property.specification_version": "Source: tiny.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared"
  },
  "coreml_compiled/tiny.mlmodelc/model.mlmodel": {
+  "format_version": "Source: model.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared",
   "property.specification_version": "Source: model.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared"
  },
  "coreml_package/tiny.mlpackage/Data/com.apple.CoreML/model.mlmodel": {
+  "format_version": "Source: model.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared",
   "property.specification_version": "Source: model.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared"
  },
  "crfsuite/complete.crfsuite": {
   "description": "Source: complete.crfsuite | Kind: artifact-content | Location: labels | Asserter: sbom-tool | Method: synthesized | Technique: label-summary | Basis: inferred",
+  "format_version": "Source: complete.crfsuite | Kind: artifact-content | Location: header/version[bytes 12-15] | Asserter: originator | Basis: declared",
   "output": "Source: complete.crfsuite | Kind: artifact-content | Location: header/type[bytes 8-11] | Asserter: sbom-tool | Method: synthesized | Technique: format-implied | Basis: inferred",
   "parameter_count": "Source: complete.crfsuite | Kind: artifact-content | Location: FEAT.num | Asserter: originator | Technique: stated-count | Basis: declared",
   "property.label": "Source: complete.crfsuite | Kind: artifact-content | Location: labels | Asserter: originator | Basis: declared",
@@ -36,6 +41,7 @@
  },
  "crfsuite/minimal.model": {
   "description": "Source: minimal.model | Kind: artifact-content | Location: labels | Asserter: sbom-tool | Method: synthesized | Technique: label-summary | Basis: inferred",
+  "format_version": "Source: minimal.model | Kind: artifact-content | Location: header/version[bytes 12-15] | Asserter: originator | Basis: declared",
   "output": "Source: minimal.model | Kind: artifact-content | Location: header/type[bytes 8-11] | Asserter: sbom-tool | Method: synthesized | Technique: format-implied | Basis: inferred",
   "parameter_count": "Source: minimal.model | Kind: artifact-content | Location: FEAT.num | Asserter: originator | Technique: stated-count | Basis: declared",
   "property.label": "Source: minimal.model | Kind: artifact-content | Location: labels | Asserter: originator | Basis: declared",
@@ -83,6 +89,7 @@
  },
  "gguf/ggml-vocab-bert-bge.gguf": {
   "architecture": "Source: ggml-vocab-bert-bge.gguf | Kind: artifact-content | Location: general.architecture | Asserter: originator | Basis: declared",
+  "format_version": "Source: ggml-vocab-bert-bge.gguf | Kind: artifact-content | Location: header/version[bytes 4-7] | Asserter: originator | Basis: declared",
   "hyperparameter.bert.attention.head_count": "Source: ggml-vocab-bert-bge.gguf | Kind: artifact-content | Location: bert.attention.head_count | Asserter: originator | Basis: declared",
   "hyperparameter.bert.attention.layer_norm_epsilon": "Source: ggml-vocab-bert-bge.gguf | Kind: artifact-content | Location: bert.attention.layer_norm_epsilon | Asserter: originator | Basis: declared",
   "hyperparameter.bert.block_count": "Source: ggml-vocab-bert-bge.gguf | Kind: artifact-content | Location: bert.block_count | Asserter: originator | Basis: declared",
@@ -111,6 +118,7 @@
  },
  "gguf/ggml-vocab-phi-3.gguf": {
   "architecture": "Source: ggml-vocab-phi-3.gguf | Kind: artifact-content | Location: general.architecture | Asserter: originator | Basis: declared",
+  "format_version": "Source: ggml-vocab-phi-3.gguf | Kind: artifact-content | Location: header/version[bytes 4-7] | Asserter: originator | Basis: declared",
   "hyperparameter.phi3.attention.head_count": "Source: ggml-vocab-phi-3.gguf | Kind: artifact-content | Location: phi3.attention.head_count | Asserter: originator | Basis: declared",
   "hyperparameter.phi3.attention.head_count_kv": "Source: ggml-vocab-phi-3.gguf | Kind: artifact-content | Location: phi3.attention.head_count_kv | Asserter: originator | Basis: declared",
   "hyperparameter.phi3.attention.layer_norm_rms_epsilon": "Source: ggml-vocab-phi-3.gguf | Kind: artifact-content | Location: phi3.attention.layer_norm_rms_epsilon | Asserter: originator | Basis: declared",
@@ -145,6 +153,7 @@
  },
  "gguf/mmproj-tinygemma3.gguf": {
   "architecture": "Source: mmproj-tinygemma3.gguf | Kind: artifact-content | Location: general.architecture | Asserter: originator | Basis: declared",
+  "format_version": "Source: mmproj-tinygemma3.gguf | Kind: artifact-content | Location: header/version[bytes 4-7] | Asserter: originator | Basis: declared",
   "hyperparameter.clip.vision.attention.head_count": "Source: mmproj-tinygemma3.gguf | Kind: artifact-content | Location: clip.vision.attention.head_count | Asserter: originator | Basis: declared",
   "hyperparameter.clip.vision.attention.layer_norm_epsilon": "Source: mmproj-tinygemma3.gguf | Kind: artifact-content | Location: clip.vision.attention.layer_norm_epsilon | Asserter: originator | Basis: declared",
   "hyperparameter.clip.vision.block_count": "Source: mmproj-tinygemma3.gguf | Kind: artifact-content | Location: clip.vision.block_count | Asserter: originator | Basis: declared",
@@ -173,6 +182,7 @@
  },
  "gguf/stories260K.gguf": {
   "architecture": "Source: stories260K.gguf | Kind: artifact-content | Location: general.architecture | Asserter: originator | Basis: declared",
+  "format_version": "Source: stories260K.gguf | Kind: artifact-content | Location: header/version[bytes 4-7] | Asserter: originator | Basis: declared",
   "hyperparameter.llama.attention.head_count": "Source: stories260K.gguf | Kind: artifact-content | Location: llama.attention.head_count | Asserter: originator | Basis: declared",
   "hyperparameter.llama.attention.head_count_kv": "Source: stories260K.gguf | Kind: artifact-content | Location: llama.attention.head_count_kv | Asserter: originator | Basis: declared",
   "hyperparameter.llama.attention.layer_norm_rms_epsilon": "Source: stories260K.gguf | Kind: artifact-content | Location: llama.attention.layer_norm_rms_epsilon | Asserter: originator | Basis: declared",
@@ -199,14 +209,17 @@
   "property.tokenizer.ggml.unknown_token_id": "Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.unknown_token_id | Asserter: originator | Basis: declared"
  },
  "hdf5/example-model.h5": {
+  "format_version": "Source: example-model.h5 | Kind: artifact-content | Location: /@keras_version | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared",
   "hyperparameter.trainable": "Source: example-model.h5 | Kind: artifact-content | Location: /@model_config#/config/trainable | Asserter: originator | Basis: declared",
   "input": "Source: example-model.h5 | Kind: artifact-content | Location: /@model_config#/config/layers/0/config/batch_shape | Asserter: originator | Basis: declared",
+  "model_format": "Source: example-model.h5 | Kind: artifact-content | Location: /@keras_version | Asserter: sbom-tool | Method: derived | Technique: format-signature | Basis: measured",
   "name": "Source: example-model.h5 | Kind: artifact-content | Location: /@model_config#/config/name | Asserter: originator | Basis: declared",
   "property.backend": "Source: example-model.h5 | Kind: artifact-content | Location: /@backend | Asserter: originator | Basis: declared",
   "property.layer_count": "Source: example-model.h5 | Kind: artifact-content | Location: /@model_config#/config/layers | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
   "type_of_model": "Source: example-model.h5 | Kind: artifact-content | Location: /@model_config#/class_name | Asserter: originator | Basis: declared"
  },
  "keras/example-model.keras": {
+  "format_version": "Source: example-model.keras | Kind: artifact-content | Asserter: sbom-tool | Method: synthesized | Technique: format-implied | Basis: inferred",
   "hyperparameter.trainable": "Source: example-model.keras | Kind: artifact-content | Location: config.json#/config/trainable | Asserter: originator | Basis: declared",
   "input": "Source: example-model.keras | Kind: artifact-content | Location: config.json#/config/layers/0/config/batch_shape | Asserter: originator | Basis: declared",
   "name": "Source: example-model.keras | Kind: artifact-content | Location: config.json#/config/name | Asserter: originator | Basis: declared",
@@ -220,21 +233,25 @@
   "property.array_count": "Source: example-model-bundle.npz | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured"
  },
  "numpy/example-model-v1.npy": {
+  "format_version": "Source: example-model-v1.npy | Kind: artifact-content | Location: header/version[bytes 6-7] | Asserter: originator | Basis: declared",
   "property.array_dtype": "Source: example-model-v1.npy | Kind: artifact-content | Location: header/descr | Asserter: originator | Basis: declared",
   "property.array_shape": "Source: example-model-v1.npy | Kind: artifact-content | Location: header/shape | Asserter: originator | Basis: declared",
   "property.header_encoding": "Source: example-model-v1.npy | Kind: artifact-content | Location: header/version[bytes 6-7] | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared"
  },
  "numpy/example-model-v2.npy": {
+  "format_version": "Source: example-model-v2.npy | Kind: artifact-content | Location: header/version[bytes 6-7] | Asserter: originator | Basis: declared",
   "property.array_dtype": "Source: example-model-v2.npy | Kind: artifact-content | Location: header/descr | Asserter: originator | Basis: declared",
   "property.array_shape": "Source: example-model-v2.npy | Kind: artifact-content | Location: header/shape | Asserter: originator | Basis: declared",
   "property.header_encoding": "Source: example-model-v2.npy | Kind: artifact-content | Location: header/version[bytes 6-7] | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared"
  },
  "numpy/example-model-v3.npy": {
+  "format_version": "Source: example-model-v3.npy | Kind: artifact-content | Location: header/version[bytes 6-7] | Asserter: originator | Basis: declared",
   "property.array_dtype": "Source: example-model-v3.npy | Kind: artifact-content | Location: header/descr | Asserter: originator | Basis: declared",
   "property.array_shape": "Source: example-model-v3.npy | Kind: artifact-content | Location: header/shape | Asserter: originator | Basis: declared",
   "property.header_encoding": "Source: example-model-v3.npy | Kind: artifact-content | Location: header/version[bytes 6-7] | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared"
  },
  "onnx/encoder-model-q4f16.onnx": {
+  "format_version": "Source: encoder-model-q4f16.onnx | Kind: artifact-content | Location: /ir_version | Asserter: originator | Basis: declared",
   "input": "Source: encoder-model-q4f16.onnx | Kind: artifact-content | Location: /graph/input | Asserter: originator | Basis: declared",
   "output": "Source: encoder-model-q4f16.onnx | Kind: artifact-content | Location: /graph/output | Asserter: originator | Basis: declared",
   "parameter_count": "Source: encoder-model-q4f16.onnx | Kind: artifact-content | Location: graph.initializer, graph.sparse_initializer | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared",
@@ -246,6 +263,7 @@
   "writing_tool_version": "Source: encoder-model-q4f16.onnx | Kind: artifact-content | Location: /producer_version | Asserter: originator | Basis: declared"
  },
  "onnx/gpt2-tiny-decoder.onnx": {
+  "format_version": "Source: gpt2-tiny-decoder.onnx | Kind: artifact-content | Location: /ir_version | Asserter: originator | Basis: declared",
   "input": "Source: gpt2-tiny-decoder.onnx | Kind: artifact-content | Location: /graph/input | Asserter: originator | Basis: declared",
   "output": "Source: gpt2-tiny-decoder.onnx | Kind: artifact-content | Location: /graph/output | Asserter: originator | Basis: declared",
   "parameter_count": "Source: gpt2-tiny-decoder.onnx | Kind: artifact-content | Location: graph.initializer, graph.sparse_initializer | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared",
@@ -256,6 +274,7 @@
   "writing_tool_version": "Source: gpt2-tiny-decoder.onnx | Kind: artifact-content | Location: /producer_version | Asserter: originator | Basis: declared"
  },
  "onnx/light-inception-v2.onnx": {
+  "format_version": "Source: light-inception-v2.onnx | Kind: artifact-content | Location: /ir_version | Asserter: originator | Basis: declared",
   "input": "Source: light-inception-v2.onnx | Kind: artifact-content | Location: /graph/input | Asserter: originator | Basis: declared",
   "name": "Source: light-inception-v2.onnx | Kind: artifact-content | Location: /graph/name | Asserter: originator | Basis: declared",
   "output": "Source: light-inception-v2.onnx | Kind: artifact-content | Location: /graph/output | Asserter: originator | Basis: declared",
@@ -265,6 +284,7 @@
   "writing_tool": "Source: light-inception-v2.onnx | Kind: artifact-content | Location: /producer_name | Asserter: originator | Basis: declared"
  },
  "onnx/linear-classifier-ml.onnx": {
+  "format_version": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /ir_version | Asserter: originator | Basis: declared",
   "input": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /graph/input | Asserter: originator | Basis: declared",
   "name": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /graph/name | Asserter: originator | Basis: declared",
   "output": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /graph/output | Asserter: originator | Basis: declared",
@@ -276,6 +296,7 @@
   "writing_tool_version": "Source: linear-classifier-ml.onnx | Kind: artifact-content | Location: /producer_version | Asserter: originator | Basis: declared"
  },
  "onnx/resnet-tiny-beans.onnx": {
+  "format_version": "Source: resnet-tiny-beans.onnx | Kind: artifact-content | Location: /ir_version | Asserter: originator | Basis: declared",
   "input": "Source: resnet-tiny-beans.onnx | Kind: artifact-content | Location: /graph/input | Asserter: originator | Basis: declared",
   "output": "Source: resnet-tiny-beans.onnx | Kind: artifact-content | Location: /graph/output | Asserter: originator | Basis: declared",
   "parameter_count": "Source: resnet-tiny-beans.onnx | Kind: artifact-content | Location: graph.initializer, graph.sparse_initializer | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared",
@@ -286,6 +307,7 @@
   "writing_tool_version": "Source: resnet-tiny-beans.onnx | Kind: artifact-content | Location: /producer_version | Asserter: originator | Basis: declared"
  },
  "onnx/squeezenet1.1-7.onnx": {
+  "format_version": "Source: squeezenet1.1-7.onnx | Kind: artifact-content | Location: /ir_version | Asserter: originator | Basis: declared",
   "input": "Source: squeezenet1.1-7.onnx | Kind: artifact-content | Location: /graph/input | Asserter: originator | Basis: declared",
   "name": "Source: squeezenet1.1-7.onnx | Kind: artifact-content | Location: /graph/name | Asserter: originator | Basis: declared",
   "output": "Source: squeezenet1.1-7.onnx | Kind: artifact-content | Location: /graph/output | Asserter: originator | Basis: declared",
@@ -304,6 +326,7 @@
  },
  "pytorch_pt2/example-model.pt2": {
   "description": "Source: example-model.pt2 | Kind: artifact-content | Location: rich_model/extra/description | Asserter: originator | Basis: declared",
+  "format_version": "Source: example-model.pt2 | Kind: artifact-content | Location: rich_model/archive_version | Asserter: originator | Basis: declared",
   "input": "Source: example-model.pt2 | Kind: artifact-content | Location: rich_model/models/model.json#/graph_module/signature/input_specs | Asserter: originator | Basis: declared | Note: kind user_input",
   "license": "Source: example-model.pt2 | Field: extra/license",
   "originator": "Source: example-model.pt2 | Kind: artifact-content | Location: rich_model/extra/author | Asserter: originator | Basis: declared",
@@ -337,6 +360,7 @@
  },
  "tflite/tiny.tflite": {
   "description": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/description | Asserter: originator | Basis: declared",
+  "format_version": "Source: tiny.tflite | Kind: artifact-content | Location: /version | Asserter: originator | Basis: declared",
   "input": "Source: tiny.tflite | Kind: artifact-content | Location: /subgraphs/0/inputs | Asserter: originator | Basis: declared",
   "license": "Source: tiny.tflite | Field: TFLITE_METADATA#/license",
   "name": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/name | Asserter: originator | Basis: declared",

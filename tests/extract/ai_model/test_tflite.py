@@ -99,6 +99,7 @@ def test_every_value_has_its_claim(tmp_path: Path) -> None:
     meta = read_tflite(_write(tmp_path, rich()))
     label, meta_at = "m.tflite", "TFLITE_METADATA#/"
     assert meta.provenance == {
+        "format_version": stated(label, "/version"),
         "property.schema_version": stated(label, "/version"),
         "property.subgraph_count": made(label, "/subgraphs", "element-count"),
         "property.tensor_count": made(label, "subgraphs.tensors", "element-count"),

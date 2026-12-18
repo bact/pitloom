@@ -39,8 +39,12 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
     source_metadata,
 )
+from pitloom.core.claim.technique_names import TECHNIQUE_FORMAT_IMPLIED
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import MODEL_FORMAT_VERSION_KEY
 from pitloom.core.quote_source import quote_source
+from pitloom.extract.ai_model._content_claims import content_source, inferred_claim
 from pitloom.extract.ai_model.archive_member import (
     open_model_zip,
     record_archive_contents,
@@ -135,11 +139,21 @@ def read_keras(model_path: Path) -> AiModelMetadata:
         raise ValueError(
             f"Failed to read Keras file {quote_source(model_path)}: {exc}"
         ) from exc
+    # A ``.keras`` archive is always the Keras v3 native format; no member
+    # states it.
+    record_claim(
+        fields.provenance,
+        inferred_claim(
+            MODEL_FORMAT_VERSION_KEY,
+            content_source(fields.label),
+            TECHNIQUE_FORMAT_IMPLIED,
+        ),
+    )
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
             file_name=model_path.name,
             model_format=AiModelFormat.KERAS,
-            format_version="v3",  # .keras is always the Keras v3 native format
+            format_version="v3",
             framework="keras",
             framework_version=fields.framework_version,
         ),

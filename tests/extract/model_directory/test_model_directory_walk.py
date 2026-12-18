@@ -46,6 +46,7 @@ from pitloom.extract._model_directory_walk import (
     walk_directory,
 )
 from pitloom.logging_config import CODE_ATTR
+from tests._model_fixtures import marked
 from tests._symlink import CAN_SYMLINK
 
 pytestmark = pytest.mark.platform
@@ -372,7 +373,7 @@ def test_a_directory_is_listed_alike_on_its_own_and_under_a_read_model(
     file that could not be read with why) and the same ``WARNING:`` lines."""
     root = _tree(tmp_path / "m.mlpackage", {"a": b"1", "b": b"2", "c": b"3"})
     candidate = local_directory_candidate(
-        root, "m.mlpackage", AiModelFormat.COREML_PACKAGE
+        root, "m.mlpackage", marked(AiModelFormat.COREML_PACKAGE)
     )
     whole = directory_serialisation_files(candidate)
     assert [f.name for f in whole] == [f"m.mlpackage/{name}" for name in "abc"]

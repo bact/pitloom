@@ -36,9 +36,10 @@ from pitloom.extract._model_named import (
     scan_candidate_names,
 )
 from pitloom.extract._model_scan_plan import plan_scan, quiet_format
+from pitloom.extract._model_sniff import sniff_model_format
 from pitloom.extract.ai_model import detect_ai_model_format_from_name
 from pitloom.extract.scan_candidates import ModelCandidate, is_model_candidate_name
-from pitloom.extract.scanner import scan_step, sniff_model_format
+from pitloom.extract.scanner import scan_step
 from pitloom.extract.scanner_project import local_model_candidate
 from pitloom.messages import CodedValueError, emit, escaped_name
 from pitloom.messages.files import Cap, file_unreadable_error, warn_over_cap
@@ -173,8 +174,8 @@ def say_unlisted(folder: FolderModels, read: tuple[ModelCandidate, ModelFile]) -
         for d in folder.directories(quiet=True)
         if not plan.is_attached(d)
     )
-    fmt = recognise_on_disk(folder.folder, folder.shown_where)
-    if fmt is not None and not any(d.primary is not None for d in plan.demoted):
+    found = recognise_on_disk(folder.folder, folder.shown_where)
+    if found is not None and not any(d.primary is not None for d in plan.demoted):
         unlisted.append(folder.shown_where)
     if unlisted:
         emit(

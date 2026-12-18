@@ -35,7 +35,7 @@ from pitloom.core.claim.outcome_names import (
     REASON_WEIGHTS_UNDECODED,
 )
 from pitloom.core.legacy_entry import record_claim
-from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
+from pitloom.core.model_keys import INPUT_KEY, MODEL_FORMAT_VERSION_KEY, OUTPUT_KEY
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY, originator_names
 from pitloom.extract.ai_model._content_claims import (
     content_source,
@@ -249,6 +249,10 @@ def _format_info(
     names, with the version it states."""
     version = model.specification_version
     format_version = str(version) if version is not None and version > 0 else None
+    if format_version is not None:
+        record_model_claim(
+            provenance, MODEL_FORMAT_VERSION_KEY, label, "/specificationVersion"
+        )
     tool_version = stated_text(dict(model.user_defined).get(COREMLTOOLS_VERSION_KEY))
     writing_tool = None
     if tool_version is not None:

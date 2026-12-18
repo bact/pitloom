@@ -38,6 +38,7 @@ from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.field_conflict import FieldConflict
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.model_member import MemberFile
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
 from pitloom.core.model_name_entry import cut_name_entry, file_name_entry
@@ -206,6 +207,9 @@ class AiModelFormatInfo:
     physical_path: str | None = None
 
     model_format: AiModelFormat = AiModelFormat.UNKNOWN  # e.g. AiModelFormat.GGUF
+    # How the format was recognised, by the scan or the reader's dispatch;
+    # None: not by Pitloom (a hand-built model, a Hub model with no file)
+    recognition: FormatRecognition | None = None
 
     # Version of the model file format (e.g. "v2" for Keras v2, "1.0" for NumPy 1.0)
     format_version: str | None = None

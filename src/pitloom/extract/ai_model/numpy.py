@@ -28,7 +28,7 @@ from pitloom.core.ai_metadata import (
 )
 from pitloom.core.claim import TECHNIQUE_ELEMENT_COUNT
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.model_keys import property_key
+from pitloom.core.model_keys import MODEL_FORMAT_VERSION_KEY, property_key
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
     content_source,
@@ -59,6 +59,8 @@ _NPY_HEADER_ENCODING: dict[int, str] = {1: "latin1", 2: "latin1", 3: "utf-8"}
 #: Property -> the key of the header dictionary it is read from, as a
 #: claim's location names it.
 _NPY_HEADER_KEYS = {"array_shape": "header/shape", "array_dtype": "header/descr"}
+#: Where the format version is: its major and minor bytes after the magic.
+_VERSION_AT = "header/version[bytes 6-7]"
 
 # Largest header numpy itself accepts (its ``max_header_size`` default).
 # numpy reads the declared number of header bytes before it checks that, so
@@ -112,8 +114,8 @@ def _read_npy_version(model_path: Path) -> tuple[int, int]:
 def _read_npy_metadata(
     model_path: Path,
 ) -> tuple[str, dict[str, str], dict[str, str]]:
-    """Helper to read .npy format metadata. The format version has no
-    entry: the SBOM holds no format version."""
+    """Helper to read .npy format metadata: the format version (its two
+    bytes after the magic), the properties and their claims."""
     # pylint: disable-next=import-outside-toplevel
     import numpy as np
 
@@ -126,10 +128,9 @@ def _read_npy_metadata(
     properties = {"header_encoding": encoding}
     label = model_path.name
     provenance: dict[str, str] = {}
+    record_model_claim(provenance, MODEL_FORMAT_VERSION_KEY, label, _VERSION_AT)
     # The encoding is not stored: the format version's major number implies it.
-    record_looked_up(
-        provenance, property_key("header_encoding"), label, "header/version[bytes 6-7]"
-    )
+    record_looked_up(provenance, property_key("header_encoding"), label, _VERSION_AT)
     # mmap_mode='r' reads shape/dtype from header without loading full tensor
     arr = np.load(str(model_path), mmap_mode="r", allow_pickle=False)
     # The array's shape and dtype are file properties, not model inputs.

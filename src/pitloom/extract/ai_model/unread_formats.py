@@ -39,8 +39,9 @@ OpenVINO IR    extension ``.xml`` whose root element is        its bytes
 =============  ==============================================  ============
 
 A format decided by a name is named, not proved: a ZIP that is called
-``rust_model.ot`` is not shown to hold ``tch`` tensors. How a format was
-recognised is no value an element holds, so it gets no claim.
+``rust_model.ot`` is not shown to hold ``tch`` tensors. How each was
+recognised is :data:`RECOGNISED_BY`, the claim of the model's format
+(:mod:`pitloom.core.model_format_entry`).
 
 The OpenVINO IR is two files. The ``.xml`` is the model file (the entry's
 name, hashes and path): it is the file whose content says what the format
@@ -63,6 +64,13 @@ from pathlib import Path, PurePosixPath
 from typing import Final
 
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.model_format_recognition import (
+    BY_FILE_NAME,
+    BY_SIGNATURE,
+    MESSAGEPACK_MAP,
+    ZIP_ARCHIVE,
+    FormatRecognition,
+)
 
 __all__ = [
     "CANDIDATE_NAMES",
@@ -70,6 +78,7 @@ __all__ = [
     "NEEDS_PAIR",
     "PAIR_SUFFIX",
     "PREFIX_BYTES",
+    "RECOGNISED_BY",
     "RECOGNISED_FORMATS",
     "beside",
     "could_be_unread_model",
@@ -97,6 +106,20 @@ RECOGNISED_FORMATS: Final = frozenset(
         AiModelFormat.TFLITE,
     }
 )
+
+#: How :func:`recognise` decides each format (the module docstring's
+#: "Decided by"): by its bytes, or by its exact name and the generic
+#: container its bytes open.
+RECOGNISED_BY: Final = {
+    AiModelFormat.TFLITE: FormatRecognition(AiModelFormat.TFLITE, BY_SIGNATURE),
+    AiModelFormat.OPENVINO: FormatRecognition(AiModelFormat.OPENVINO, BY_SIGNATURE),
+    AiModelFormat.FLAX: FormatRecognition(
+        AiModelFormat.FLAX, BY_FILE_NAME, MESSAGEPACK_MAP
+    ),
+    AiModelFormat.RUST_OT: FormatRecognition(
+        AiModelFormat.RUST_OT, BY_FILE_NAME, ZIP_ARCHIVE
+    ),
+}
 
 #: The suffixes a scan (a project, a wheel, a folder target) sniffs for these
 #: formats, beyond :func:`~pitloom.core.ai_metadata.model_file_suffixes`: a

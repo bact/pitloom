@@ -98,7 +98,7 @@ def test_the_onnx_entries(tmp_path: Path) -> None:
     }
     assert {k: meta.provenance[k] for k in expected} == expected
     assert meta.format_info.format_version
-    assert "format_version" not in meta.provenance
+    assert meta.provenance["format_version"] == _o("/ir_version")
 
 
 def test_the_onnx_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

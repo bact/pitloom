@@ -41,8 +41,9 @@ marker that is not there as a regular file; a marker read whole is at most
 :data:`MAX_MARKER_BYTES` (over it, :class:`MarkerOverCap`: the directory is
 not recognised, and the caller says so).
 
-No fact is taken from a marker: it only shows the format, and how a format
-was recognised is no value an element holds, so it gets no claim.
+No fact is taken from a marker: it only shows the format. Which marker
+showed it is the claim of the model's format
+(:mod:`pitloom.core.model_format_entry`): ``Location`` the marker.
 
 See also: :mod:`pitloom.extract._model_directory` (discovery, the files of
 the directory and the entry) and :mod:`pitloom.extract.ai_model.unread_formats`
@@ -60,6 +61,7 @@ from typing import Any, Final
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_format_recognition import BY_MARKER, FormatRecognition
 from pitloom.messages.files import Cap
 
 __all__ = [
@@ -298,12 +300,13 @@ def _shows(marker: Marker, fmt: AiModelFormat, data: bytes) -> bool:
 
 def recognise_directory(
     name: str, read: Callable[[Marker], bytes | None]
-) -> AiModelFormat | None:
+) -> FormatRecognition | None:
     """The format of the directory named *name* (a bare name or a POSIX
     path), when one of its markers (:func:`markers_of`) shows one of
-    :data:`DIRECTORY_FORMATS`; ``None`` otherwise (the module docstring has
-    each rule). *read* returns at most :attr:`Marker.limit` bytes of a
-    marker, or ``None`` when it is not there as a regular file.
+    :data:`DIRECTORY_FORMATS`, with the marker that showed it; ``None``
+    otherwise (the module docstring has each rule). *read* returns at most
+    :attr:`Marker.limit` bytes of a marker, or ``None`` when it is not
+    there as a regular file.
 
     Raises:
         MarkerOverCap: A marker read whole is over :data:`MAX_MARKER_BYTES`;
@@ -316,5 +319,5 @@ def recognise_directory(
         if marker.whole and len(data) > MAX_MARKER_BYTES:
             raise MarkerOverCap(marker)
         if _shows(marker, fmt, data):
-            return fmt
+            return FormatRecognition(fmt, BY_MARKER, marker=marker.name)
     return None

@@ -32,6 +32,7 @@ from typing import Final
 
 from pitloom.core.claim._techniques import (
     TECHNIQUE_FILE_DIRECTIVE,
+    TECHNIQUE_FILE_EXTENSION,
     TECHNIQUE_MODULE_ATTRIBUTE,
     TECHNIQUE_POINTER_OID,
     TECHNIQUE_STATED_COUNT,
@@ -219,7 +220,7 @@ FILE_METHODS: Final[tuple[LegacyMapping, ...]] = (
         SBOM_TOOL,
         INFERRED,
         SYNTHESIZED,
-        technique="file-extension",
+        technique=TECHNIQUE_FILE_EXTENSION,
         kind=KIND_ARTIFACT_NAME,
     ),
     claim_row(

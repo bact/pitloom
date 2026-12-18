@@ -31,6 +31,7 @@ from pitloom.assemble.spdx3._ai_package import (
     _source_metadata_blob,
     finish_ai_package,
     finish_display_text,
+    package_provenance,
 )
 from pitloom.assemble.spdx3._ai_registry_hits import (
     ModelHits,
@@ -203,7 +204,7 @@ def _add_single_ai_model(
 
     emit_provenance(
         subject=ai_pkg,
-        provenance=ai_model.resolve_name()[1],
+        provenance=package_provenance(ai_model),
         creation_info=creation_info,
         doc_name=doc_name,
         doc_uuid=doc_uuid,

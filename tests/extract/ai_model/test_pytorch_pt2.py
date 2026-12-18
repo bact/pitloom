@@ -70,7 +70,7 @@ def test_read_pytorch_pt2_version_file_is_format_version(tmp_path: Path) -> None
     meta = read_pytorch_pt2(model_file)
     assert meta.version is None and "version" not in meta.provenance
     assert meta.format_info.format_version == "2"
-    assert "format_version" not in meta.provenance  # no value in the SBOM
+    assert meta.provenance["format_version"] == stated("model.pt2", "version")
 
 
 def test_read_pytorch_pt2_archive_contents_in_properties(tmp_path: Path) -> None:
