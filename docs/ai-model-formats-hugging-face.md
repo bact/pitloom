@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -215,7 +215,12 @@ such a fill, and says so in one `WARNING:` line per dataset
 each Hub dataset id, Pitloom also reads that
 dataset's own card and repository information, the first 20 datasets only. A dataset listed twice (a Hub id is
 case-insensitive, so `O/D` is `o/d`) is one dataset, and a card lists at most
-1000, with one `WARNING:` when it lists more:
+1000, with one `WARNING:` when it lists more. The datasets of a fine-tune
+(a `base_model:finetune:<id>` tag, or a local card's `base_model_relation:
+finetune`, with a base model named) are `finetunedOn`
+([What each format holds](ai-model-formats-fields.md#what-each-format-holds));
+a base model's own card is not read for its datasets. Each dataset's
+fields:
 
 | Dataset field | From | Provenance |
 | :------------ | :--- | :------------------ |

@@ -29,6 +29,8 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import model_cap
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
+    BASE_MODEL_RELATION_FIELD,
+    BASE_MODEL_RELATIONS,
     CARD_BASE_MODEL_POINTER,
     CARD_BASE_MODELS_CAP,
     base_models_entry,
@@ -37,6 +39,7 @@ from pitloom.core.base_models import (
 )
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
+from pitloom.core.dataset_roles import CARD_DATASET_ROLE
 from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
 from pitloom.core.model_keys import DATASET_KEY
 from pitloom.extract.dataset.values import stated_texts
@@ -58,11 +61,6 @@ from pitloom.extract.remote._hub_part_claims import (
 
 # Sentinel used by some tokenizers for "unlimited" context length
 _TOKENIZER_MAX_LEN_UNLIMITED = 10**20
-
-# Relation keywords that can appear in ``base_model:{relation}:{id}`` Hub tags.
-_BASE_MODEL_RELATIONS: frozenset[str] = frozenset(
-    {"finetune", "quantized", "merge", "adapter"}
-)
 
 
 class _InfoTagData(NamedTuple):
@@ -119,7 +117,7 @@ def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
             rest = tag[11:]
             colon_pos = rest.index(":")
             relation = rest[:colon_pos]
-            if base_model_relation is None and relation in _BASE_MODEL_RELATIONS:
+            if base_model_relation is None and relation in BASE_MODEL_RELATIONS:
                 base_model_relation = relation
                 relation_at = index
         elif tag.startswith("arxiv:"):
@@ -244,7 +242,7 @@ def _extract_datasets(
     provenance[DATASET_KEY] = source
     card = CardDatasetSource(source, source, locate_ids=True, claims=entries)
     return [
-        DatasetReference(relationship_type="trainedOn", metadata=meta)
+        DatasetReference(relationship_type=CARD_DATASET_ROLE, metadata=meta)
         for meta in hub_card_datasets(names, card, cap, repo.url)
     ]
 
@@ -321,7 +319,7 @@ def _repeated_parts(
         shared["hf.base_model"] = card_claim(BASE_MODEL_FIELD, first.location, repo)
     if "hf.base_model_relation" in extra_data:
         shared["hf.base_model_relation"] = tag_claim(
-            "base_model_relation", f"#/tags/{tag_data.relation_at}"
+            BASE_MODEL_RELATION_FIELD, f"#/tags/{tag_data.relation_at}"
         )
     if "hf.doi" in extra_data:
         shared["hf.doi"] = tag_claim("doi", f"#/tags/{tag_data.doi_at}")

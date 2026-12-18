@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,7 +23,8 @@ Added for the replay of the model provenance work; registered in
 `PROVISIONAL` until the owner rules each name. The two comparisons have a
 writer since slice 8 (`enrich/provenance_kit/_enricher.py`;
 [slice-8.md](../../implementation/model-claims-replay/slice-8.md));
-`relation-implied` has none yet. Each was checked against the 38 techniques
+`relation-implied` since slice 6 (`core/dataset_roles.py`;
+[slice-6.md](../../implementation/model-claims-replay/slice-6.md)). Each was checked against the 38 techniques
 registered on `main` (34 and the four stand-ins) first
 ([method.md](method.md), "Adding a technique"): none is the same
 operation.

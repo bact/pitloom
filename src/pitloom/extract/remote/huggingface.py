@@ -36,7 +36,8 @@ Standard fields populated:
 * ``usage.domains`` - pipeline tag and broad category tags (-> SPDX ``ai_domain``)
 * ``datasets`` - from model card ``datasets:`` list; falls back to
   ``dataset:*`` prefix tags in ``model_info()`` when no card datasets exist
-  (-> SPDX ``trainedOn``); each one's licence, description, keywords,
+  (-> SPDX ``trainedOn``; ``finetunedOn`` for a fine-tune,
+  :mod:`pitloom.core.dataset_roles`); each one's licence, description, keywords,
   version and owner from its own Hub dataset repository
   (:mod:`pitloom.extract.remote.huggingface_dataset`)
 
@@ -78,6 +79,7 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
     AiModelUsage,
 )
+from pitloom.core.dataset_roles import imply_dataset_roles
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.optional_libraries import HUB, import_failed
@@ -286,5 +288,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         extra_data=extra_data,
         extra_lists=extra_lists,
     )
+    # A fine-tune's card datasets are its fine-tuning data.
+    imply_dataset_roles(meta, meta.datasets)
     settle_read_text(meta, "huggingface", url_text(hf_url))
     return meta

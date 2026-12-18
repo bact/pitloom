@@ -43,6 +43,8 @@ and this project adheres to
   the kind `companion-file`, their failures a source outcome ([#759])
 - Several base models, one `descendantOf` each: every entry of a card's
   `base_model` list and of a GGUF file's `general.base_model.<id>.*` ([#761])
+- `--enrich` reads a local model card's `base_model_relation` into each
+  `descendantOf` comment ([#000])
 
 ### Changed
 
@@ -129,6 +131,8 @@ and this project adheres to
   (a lock entry Pitloom does not support), with no alias ([#751])
 - A model value computed from what the file states (parameter count, a code's
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
+- A fine-tune's card datasets are `finetunedOn`, written as `other` with a
+  comment, with a `relation-implied` claim on each dataset ([#000])
 
 ### Fixed
 
@@ -179,6 +183,7 @@ and this project adheres to
 [#758]: https://github.com/bact/pitloom/pull/758
 [#759]: https://github.com/bact/pitloom/pull/759
 [#761]: https://github.com/bact/pitloom/pull/761
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

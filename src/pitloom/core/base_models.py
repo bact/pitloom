@@ -42,12 +42,16 @@ if TYPE_CHECKING:
 
 __all__ = [
     "BASE_MODEL_FIELD",
+    "BASE_MODEL_RELATIONS",
+    "BASE_MODEL_RELATION_FIELD",
     "BASE_MODELS_ENRICHED",
     "CARD_BASE_MODEL_POINTER",
+    "CARD_BASE_MODEL_RELATION_POINTER",
     "CARD_BASE_MODELS_CAP",
     "MAX_BASE_MODELS",
     "StatedBase",
     "base_models_entry",
+    "card_base_model_relation",
     "card_base_models",
     "distinct_bases",
     "stated_base_models",
@@ -57,6 +61,13 @@ log = logging.getLogger(__name__)
 
 #: The field key of the claims of a model's base models.
 BASE_MODEL_FIELD: Final = "base_model"
+#: The field key of the claim of a model's relation to its base models.
+BASE_MODEL_RELATION_FIELD: Final = "base_model_relation"
+#: The kinds of relation to a base model the Hugging Face Hub defines (a
+#: card's ``base_model_relation``, a ``base_model:<relation>:<id>`` tag).
+#: A source stating another value states none.
+BASE_MODEL_RELATIONS: Final = frozenset({"finetune", "quantized", "merge", "adapter"})
+
 #: The list field an enrichment record names a base model it adds by,
 #: ``base_models:<text>`` (:class:`~pitloom.enrich.base.EnrichedField`).
 BASE_MODELS_ENRICHED: Final = "base_models"
@@ -71,6 +82,8 @@ CARD_BASE_MODELS_CAP: Final = Cap(MAX_BASE_MODELS, "entry", "model-card-base-mod
 #: The key of a card's base models, and the JSON Pointer of the key.
 _CARD_KEY: Final = "base_model"
 CARD_BASE_MODEL_POINTER: Final = "#/base_model"
+#: The JSON Pointer of a card's relation to its base models.
+CARD_BASE_MODEL_RELATION_POINTER: Final = "#/base_model_relation"
 
 
 class StatedBase(NamedTuple):
@@ -100,6 +113,16 @@ def card_base_models(card: object) -> list[StatedBase] | None:
         if isinstance(item, str) and item.strip()
     ]
     return stated if stated or not value else None
+
+
+def card_base_model_relation(value: object) -> str | None:
+    """A card's ``base_model_relation`` *value* when it is one of
+    :data:`BASE_MODEL_RELATIONS` as written (white space around it
+    stripped); ``None`` for any other value, silently: the card states no
+    relation the Hub defines."""
+    if isinstance(value, str) and value.strip() in BASE_MODEL_RELATIONS:
+        return value.strip()
+    return None
 
 
 def distinct_bases(
