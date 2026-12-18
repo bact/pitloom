@@ -59,6 +59,50 @@ class Limits:
             ``maxn`` 6). The bound is on work, not memory: the loader keeps
             each n-gram's id, up to about 1.7 bytes per unit (``maxn`` 1,
             measured), so a file near the bound can need about 17 GB.
+        max_coreml_features: Most feature descriptions (inputs, outputs,
+            states, training inputs) and function descriptions read in one
+            Core ML model, each list on its own; the rest are passed over.
+            Real models have a few.
+        max_coreml_user_defined: Most ``userDefined`` metadata entries read
+            in one Core ML model; the rest are passed over. Real models
+            have up to about ten.
+        max_coreml_string_bytes: Longest Core ML string decoded (a name, a
+            description, a metadata value). Real values reach a few KiB
+            (kraken's ``codec``, 4,377 characters).
+        max_coreml_total_string_bytes: Most bytes of Core ML strings
+            decoded in one file, all together, the ML Program walk's names
+            included.
+        max_coreml_shape_rank: Most dimensions read of one Core ML shape (a
+            feature's, or an ML Program tensor's). Core ML ranks reach 5.
+        max_coreml_message_parts: Most occurrences of one singular Core ML
+            message field merged into one message (protobuf merges a
+            message given more than once). Writers give each once.
+        max_coreml_operations: Most operations an ML Program walk visits,
+            in every block, nested ones included.
+        max_coreml_functions: Most functions an ML Program walk keeps, and
+            most block specializations of one function (which of them is
+            walked is known only once all are read). Real programs have
+            one function, or a few, of one specialization each.
+        max_coreml_nesting: Deepest ML Program block walked, a function's
+            block being level 1 (control flow nests blocks in operations),
+            and deepest value looked into for a weight file reference (a
+            tuple, list or dictionary value nests values).
+        max_coreml_name_bytes: Longest ML Program name read: a function's
+            name and ``opset``, a block specialization's key and a blob
+            file name. Real ones are identifiers and paths of a few tens of
+            bytes (``@model_path/weights/weight.bin``). An operation type
+            or an attribute key is compared by its length first, never
+            read whole.
+        max_coreml_type_members: Most field numbers of a ``Model.Type``
+            member (or of an undeclared field in its range) listed for one
+            Core ML model. Real models set one.
+        max_coreml_weights: Most distinct weight blobs an ML Program walk
+            records, each its element count (68 in a 33 M parameter
+            embedding model; a large language model holds a few thousand).
+        max_coreml_work: Budget for one Core ML read: each protobuf field
+            and each packed element read costs 1 (about 2 us). A 33 M
+            parameter ML Program (48,702 bytes) costs some 6,400, so the
+            default covers a ``model.mlmodel`` of some 30 MB.
         max_tflite_read_bytes: Budget for what one TensorFlow Lite read
             looks at: every byte of a table, vtable slot, scalar, vector
             and string it reads counts, a table read twice twice, and
@@ -99,6 +143,19 @@ class Limits:
     max_gguf_total_string_bytes: int = 64 * 1024 * 1024
     max_gguf_nesting: int = 4
     max_fasttext_subword_units: int = 10**10
+    max_coreml_features: int = 4096
+    max_coreml_user_defined: int = 4096
+    max_coreml_string_bytes: int = 1 << 20
+    max_coreml_total_string_bytes: int = 16 << 20
+    max_coreml_shape_rank: int = 64
+    max_coreml_message_parts: int = 256
+    max_coreml_operations: int = 1_000_000
+    max_coreml_functions: int = 4096
+    max_coreml_nesting: int = 16
+    max_coreml_name_bytes: int = 4096
+    max_coreml_type_members: int = 16
+    max_coreml_weights: int = 65_536
+    max_coreml_work: int = 4_000_000
     max_tflite_read_bytes: int = 32 * 1024 * 1024
     max_tflite_subgraphs: int = 4096
     max_tflite_tensors: int = 1 << 20
@@ -123,6 +180,19 @@ class Limits:
             "max_gguf_total_string_bytes",
             "max_gguf_nesting",
             "max_fasttext_subword_units",
+            "max_coreml_features",
+            "max_coreml_user_defined",
+            "max_coreml_string_bytes",
+            "max_coreml_total_string_bytes",
+            "max_coreml_shape_rank",
+            "max_coreml_message_parts",
+            "max_coreml_operations",
+            "max_coreml_functions",
+            "max_coreml_nesting",
+            "max_coreml_name_bytes",
+            "max_coreml_type_members",
+            "max_coreml_weights",
+            "max_coreml_work",
             "max_tflite_read_bytes",
             "max_tflite_subgraphs",
             "max_tflite_tensors",

@@ -83,6 +83,7 @@ VARIANT_FIELD: Final = "variant_of"
 #: that a folder's config may describe (GGUF describes itself).
 VARIANT_FORMATS: Final = frozenset(
     {
+        AiModelFormat.COREML,
         AiModelFormat.HDF5,
         AiModelFormat.KERAS,
         AiModelFormat.ONNX,

@@ -97,11 +97,16 @@ Source outcome/1: Source: f-entries.safetensors | Kind: artifact-content | Outco
 Source outcome/1: Source: e-truncated.safetensors | Kind: artifact-content | Outcome: failed | Reason: source-malformed
 ```
 
-Real output for a Core ML model file and a Core ML package (a
-directory), neither of which has a reader:
+A model file read whose weights Pitloom does not count is `partial`, its
+`Reason` and `Note` those of its parameter count claim
+([Weights not counted](metadata-provenance-model-claims.md#weights-not-counted)).
+Real output for a Core ML neural network, a Core ML ML Program with
+palettised weights, and a Core ML package (a directory, which has no
+reader):
 
 ```text
-Source outcome/1: Source: tiny.mlmodel | Kind: artifact-content | Outcome: failed | Reason: no-reader
+Source outcome/1: Source: nn-classifier.mlmodel | Kind: artifact-content | Outcome: partial | Reason: format-unsupported | Note: neuralNetworkClassifier
+Source outcome/1: Source: linear-ml-program-palettised.mlmodel | Kind: artifact-content | Outcome: partial | Reason: weights-undecoded | Note: mlProgram: compressed weights
 Source outcome/1: Source: tiny.mlpackage | Kind: artifact-content | Outcome: failed | Reason: no-reader
 ```
 

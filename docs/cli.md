@@ -120,7 +120,7 @@ Generate an **Analyzed SBOM** for a single AI model file (a Python project
 is not needed, and one beside the file is not read; also a folder that holds
 exactly one model file). Supported formats: GGUF, ONNX, Safetensors, PyTorch
 (`.pt`/`.pth`, PT2 `.pt2`), Keras, HDF5, NumPy, fastText,
-CRFsuite, TensorFlow Lite; see [AI model formats](ai-model-formats.md) for extensions and
+CRFsuite, TensorFlow Lite, Core ML `.mlmodel`; see [AI model formats](ai-model-formats.md) for extensions and
 install extras:
 
 ```bash
@@ -155,7 +155,7 @@ with name, format and hash only, with one `INFO:`: their readers open the
 file with a C/C++ library (fastText, HDF5, ONNX), parse a pickle (PyTorch) or
 run a parsing loop a crafted file can make very slow or very large (GGUF).
 Keras, Safetensors (its Rust library, read in full on purpose), NumPy,
-CRFsuite, PT2 and TensorFlow Lite files are read in full. Clone the
+CRFsuite, PT2, TensorFlow Lite and Core ML `.mlmodel` files are read in full. Clone the
 repository and run `loom
 model <file>` on a file you trust to read the others. The same formats are
 gated in a project from a Git URL (`loom project <url>`, or `loom generate` on

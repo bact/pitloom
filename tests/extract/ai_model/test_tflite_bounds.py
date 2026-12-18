@@ -24,6 +24,7 @@ from typing import NoReturn
 import pytest
 
 from pitloom.core.ai_metadata import MAX_MODEL_ENTRIES, AiModelFormat
+from pitloom.extract.ai_model import _mapped_file as mapped_file
 from pitloom.extract.ai_model import tflite as adapter
 from pitloom.extract.ai_model.formats import Limits, Malformed, UnsupportedVersion
 from pitloom.extract.ai_model.formats.tflite import LISTED
@@ -160,7 +161,7 @@ def test_a_file_that_cannot_be_mapped_is_a_value_error(
     def refuse(*_args: object, **_kwargs: object) -> NoReturn:
         raise error
 
-    monkeypatch.setattr(adapter, "mmap", refuse)
+    monkeypatch.setattr(mapped_file, "mmap", refuse)
     with pytest.raises(
         ValueError, match="^Failed to read TensorFlow Lite file"
     ) as raised:

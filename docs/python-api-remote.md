@@ -173,7 +173,8 @@ whether a model SBOM describes it or a project's build file list holds it
 (`"project"`, or `"auto"` with a project config): it is listed with its name,
 format and hash only, and one `INFO:` per SBOM says so, unless you pass
 `trust_model_files=True` for a repository you trust. Keras, Safetensors,
-NumPy, CRFsuite, PT2 and TensorFlow Lite files are read in full.
+NumPy, CRFsuite, PT2, TensorFlow Lite and Core ML `.mlmodel` files are
+read in full.
 `generate_project_sbom()` on
 a local directory reads every format. `check_url=`, `offline=` and `max_download_bytes=` apply as for a project;
 options a model SBOM cannot use warn once.

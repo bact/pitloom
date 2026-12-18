@@ -23,13 +23,15 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
-from pitloom.core.claim import Outcome, SourceOutcome, SourceRef
+from pitloom.core.claim import ClaimText, Outcome, SourceOutcome, SourceRef
+from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
 from pitloom.core.optional_libraries import Requirement, import_failed, missing
 from pitloom.extract._source_outcomes import (
     failed,
     failure_of,
     library_missing,
     record_partial,
+    record_uncounted,
     refused,
 )
 from pitloom.extract.ai_model import gguf as gguf_reader
@@ -111,6 +113,32 @@ def test_partial_is_recorded_once_and_only_with_a_limit() -> None:
     assert meta.source_outcome == _record(
         "partial", "over-reader-field-limit", "label, byte limit 8; x, item limit 3"
     )
+
+
+@pytest.mark.parametrize(
+    ("claim", "expected"),
+    [
+        ("Basis: not-measured | Reason: weights-undecoded | Note: n", True),
+        ("Basis: not-measured | Reason: format-unsupported | Note: n", True),
+        ("Basis: not-measured | Reason: over-reader-field-limit | Note: n", False),
+        ("Basis: measured | Reason: weights-undecoded | Note: n", False),
+        (None, False),
+    ],
+    ids=["undecoded", "unsupported", "other-reason", "measured", "no-claim"],
+)
+def test_a_count_not_made_for_a_part_left_uncounted_is_partial(
+    claim: str | None, expected: bool
+) -> None:
+    meta = AiModelMetadata()
+    if claim is not None:
+        meta.provenance[PARAMETER_COUNT_PROVENANCE_KEY] = ClaimText(
+            "Source: m.gguf | Kind: artifact-content | Location: /x"
+            " | Asserter: sbom-tool | Method: derived"
+            f" | Technique: tensor-element-sum | {claim}"
+        )
+    record_uncounted(meta, _candidate())
+    reason = claim.split("Reason: ")[1].split(" |")[0] if claim else ""
+    assert meta.source_outcome == (_record("partial", reason, "n") if expected else [])
 
 
 def test_a_field_cap_keeps_a_setting_of_its_own() -> None:

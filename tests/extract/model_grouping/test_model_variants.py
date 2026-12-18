@@ -120,7 +120,11 @@ _PAIR = {"d/model.safetensors": ("d/model.onnx",)}
             id="gguf-is-never-the-primary",
         ),
         pytest.param(
-            [_m("m.mlmodel", _F.COREML), _m("m.h5", _F.HDF5), _m("m.keras", _F.KERAS)],
+            [
+                _m("flax_model.msgpack", _F.FLAX),
+                _m("m.h5", _F.HDF5),
+                _m("m.keras", _F.KERAS),
+            ],
             {"d/m.h5": ("d/m.keras",)},
             id="an-unread-file-is-never-the-primary",
         ),
@@ -180,6 +184,16 @@ _PAIR = {"d/model.safetensors": ("d/model.onnx",)}
             [_m("model.safetensors", _F.SAFETENSORS), _m("detect.tflite", _F.TFLITE)],
             {},
             id="tflite-other-name",
+        ),
+        pytest.param(
+            [_m("model.safetensors", _F.SAFETENSORS), _m("model.mlmodel", _F.COREML)],
+            {"d/model.safetensors": ("d/model.mlmodel",)},
+            id="coreml-same-stem",
+        ),
+        pytest.param(
+            [_m("tf_model.h5", _F.HDF5), _m("model.mlmodel", _F.COREML)],
+            {},
+            id="coreml-no-conventional-name",
         ),
         pytest.param(
             [_m("model.safetensors", _F.SAFETENSORS), _m("foo.h5", _F.HDF5)],
