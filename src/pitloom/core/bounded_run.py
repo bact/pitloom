@@ -33,9 +33,10 @@ sent to an id that may name another process: the exit is seen without
 reaping where ``os.waitid`` can.
 
 Not covered: a descendant that leaves the process group (``setsid``; on
-Windows, the job, asking to break away) and keeps a pipe open keeps that
-pipe's reader thread waiting until it exits; the run itself still ends,
-:data:`AFTER_EXIT_SECONDS` after the program's own exit at the latest.
+Windows, a process outside the job, started before the program was put
+in it) and keeps a pipe open keeps that pipe's reader thread waiting until
+it exits; the run itself still ends, :data:`AFTER_EXIT_SECONDS` after the
+program's own exit at the latest.
 
 See also: :mod:`pitloom.core.process_kill` (the kill),
 :mod:`pitloom.core._bounded_read` (what is kept of an output) and

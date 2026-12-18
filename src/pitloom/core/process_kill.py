@@ -26,16 +26,14 @@ Not covered on Windows: a process the program starts before
 few calls) and that has left the tree by the kill is in neither. A program
 started suspended would close that gap, but resuming it needs its first
 thread's handle, which :class:`subprocess.Popen` closes. The job allows
-breakaway asked for, as a process outside any job of Pitloom's could: a
-process started with ``CREATE_BREAKAWAY_FROM_JOB`` leaves it (the tree
-walk still finds it while its parent runs); without that flag, a process
-stays in it. Windows 8 and later nest jobs: this job is nested in one
-around Pitloom (a CI runner's, or that of the launcher Pitloom was started
-through), and a job the program makes (a console-script launcher's, when
-the kit is one) is nested in this one; a process leaving that inner job
-by its silent breakaway moves up to the first job that does not permit
-breakaway: presumably this one, which permits only breakaway asked for
-(Microsoft's documentation does not say how the two kinds combine).
+no breakaway: a process in it asking to start one outside it
+(``CREATE_BREAKAWAY_FROM_JOB``) is refused that start. Windows 8 and later
+nest jobs: this job is nested in one around Pitloom (a CI runner's, or
+that of the launcher Pitloom was started through), and a job the program
+makes (a console-script launcher's or a venv redirector's, when the kit
+is one) is nested in this one. A process leaving that inner job by its
+silent breakaway moves up the chain to the first job that permits no
+breakaway (Microsoft's "Nested Jobs"): this one, so it stays in it.
 Closing the job's handle (:func:`close_job`) kills nothing: what a refused
 kill left running stays running, as on POSIX.
 
@@ -65,7 +63,6 @@ __all__ = [
     "POSIX",
     "TASKKILL_SECONDS",
     "Kernel32",
-    "JobBasicLimits",
     "close_job",
     "contain",
     "contained",
@@ -97,32 +94,6 @@ _PROCESS_TERMINATE: Final = 0x0001
 #: :meth:`subprocess.Popen.kill` gives on Windows.
 _KILLED_STATUS: Final = 1
 
-#: ``JobObjectBasicLimitInformation``, the class of
-#: :class:`JobBasicLimits` for ``SetInformationJobObject``.
-_JOB_BASIC_LIMITS: Final = 2
-#: ``JOB_OBJECT_LIMIT_BREAKAWAY_OK``: a process in the job may start one
-#: outside it, when it asks (``CREATE_BREAKAWAY_FROM_JOB``).
-_JOB_BREAKAWAY_OK: Final = 0x0800
-
-
-class JobBasicLimits(ctypes.Structure):
-    """``JOBOBJECT_BASIC_LIMIT_INFORMATION`` (``winnt.h``), each field at
-    its Windows width on every platform: ``LARGE_INTEGER`` 64 bits,
-    ``DWORD`` 32 bits, ``SIZE_T`` and ``ULONG_PTR`` a pointer's width (64
-    bytes in all on 64-bit Windows, 48 on 32-bit)."""
-
-    _fields_ = [
-        ("PerProcessUserTimeLimit", ctypes.c_int64),
-        ("PerJobUserTimeLimit", ctypes.c_int64),
-        ("LimitFlags", ctypes.c_uint32),
-        ("MinimumWorkingSetSize", ctypes.c_size_t),
-        ("MaximumWorkingSetSize", ctypes.c_size_t),
-        ("ActiveProcessLimit", ctypes.c_uint32),
-        ("Affinity", ctypes.c_size_t),
-        ("PriorityClass", ctypes.c_uint32),
-        ("SchedulingClass", ctypes.c_uint32),
-    ]
-
 
 # pylint: disable=invalid-name
 class Kernel32(Protocol):
@@ -138,10 +109,6 @@ class Kernel32(Protocol):
     def OpenProcess(self, access: int, inherit: bool, pid: int, /) -> int | None: ...
 
     def AssignProcessToJobObject(self, job: int, process: int, /) -> int: ...
-
-    def SetInformationJobObject(
-        self, job: int, info_class: int, info: Any, size: int, /
-    ) -> int: ...
 
     def TerminateJobObject(self, job: int, status: int, /) -> int: ...
 
@@ -160,10 +127,6 @@ def bind_kernel32(library: Any) -> Kernel32:
         "CreateJobObjectW": ([wintypes.LPVOID, wintypes.LPCWSTR], handle),
         "OpenProcess": ([wintypes.DWORD, wintypes.BOOL, wintypes.DWORD], handle),
         "AssignProcessToJobObject": ([handle, handle], wintypes.BOOL),
-        "SetInformationJobObject": (
-            [handle, ctypes.c_int, ctypes.POINTER(JobBasicLimits), wintypes.DWORD],
-            wintypes.BOOL,
-        ),
         "TerminateJobObject": ([handle, wintypes.UINT], wintypes.BOOL),
         "CloseHandle": ([handle], wintypes.BOOL),
     }
@@ -230,7 +193,6 @@ def contain(proc: subprocess.Popen[bytes]) -> None:
         return
     assigned = False
     try:
-        _allow_breakaway(api, job)
         process = api.OpenProcess(
             _PROCESS_SET_QUOTA | _PROCESS_TERMINATE, False, proc.pid
         )
@@ -245,17 +207,6 @@ def contain(proc: subprocess.Popen[bytes]) -> None:
                 _jobs[proc] = job
         else:
             api.CloseHandle(job)
-
-
-def _allow_breakaway(api: Kernel32, job: int) -> None:
-    """Let a process in *job* start one outside it when it asks
-    (``CREATE_BREAKAWAY_FROM_JOB``), as it could with no job of Pitloom's.
-    A limit the system will not set is no reason to drop the job: the job
-    then refuses such a start."""
-    limits = JobBasicLimits(LimitFlags=_JOB_BREAKAWAY_OK)
-    api.SetInformationJobObject(
-        job, _JOB_BASIC_LIMITS, ctypes.pointer(limits), ctypes.sizeof(limits)
-    )
 
 
 def close_job(proc: subprocess.Popen[bytes]) -> None:

@@ -31,7 +31,6 @@ import pytest
 
 from pitloom.core import bounded_run, process_kill
 from pitloom.core.process_kill import (
-    JobBasicLimits,
     Kernel32,
     bind_kernel32,
     close_job,
@@ -68,7 +67,6 @@ def _fake_kernel32(
 ) -> Any:
     api = mock.create_autospec(Kernel32, instance=True)
     api.CreateJobObjectW.return_value = job
-    api.SetInformationJobObject.return_value = 1
     api.OpenProcess.return_value = process
     api.AssignProcessToJobObject.return_value = assign
     api.TerminateJobObject.return_value = 1
@@ -114,9 +112,6 @@ def test_a_program_in_its_job_is_killed_by_tree_then_job_and_let_go_once(
     found by parent id), then the job (what the tree misses)."""
     api, proc = windows.api, _proc()
     with contained(proc):
-        (job, info_class, limits, size), _ = api.SetInformationJobObject.call_args
-        assert (job, info_class, size) == (_JOB, 2, ctypes.sizeof(JobBasicLimits))
-        assert limits.contents.LimitFlags == 0x0800  # BREAKAWAY_OK alone
         api.OpenProcess.assert_called_once_with(_ACCESS, False, 4321)
         api.AssignProcessToJobObject.assert_called_once_with(_JOB, _PROCESS)
         api.CloseHandle.assert_called_once_with(_PROCESS)  # the process's
@@ -154,17 +149,6 @@ def test_a_job_the_system_refuses_leaves_the_tree_kill(
     proc.kill.assert_called_once_with()
     close_job(proc)
     assert len(windows.api.CloseHandle.call_args_list) == len(closed)
-
-
-def test_a_breakaway_limit_the_system_will_not_set_keeps_the_job(
-    windows: _Windows,
-) -> None:
-    windows.api.SetInformationJobObject.return_value = 0
-    proc = _proc()
-    with contained(proc):
-        kill_tree(proc)
-    assert windows.done == [_TREE, _END]
-    proc.kill.assert_not_called()
 
 
 def test_a_job_the_system_will_not_end_leaves_the_process_kill(
@@ -249,10 +233,6 @@ def test_the_functions_are_bound_with_their_types() -> None:
     handle, dword, boolean = ctypes.c_void_p, ctypes.c_ulong, ctypes.c_long
     expected = {
         "CreateJobObjectW": ([ctypes.c_void_p, ctypes.c_wchar_p], handle),
-        "SetInformationJobObject": (
-            [handle, ctypes.c_int, ctypes.POINTER(JobBasicLimits), dword],
-            boolean,
-        ),
         "OpenProcess": ([dword, boolean, dword], handle),
         "AssignProcessToJobObject": ([handle, handle], boolean),
         "TerminateJobObject": ([handle, ctypes.c_uint], boolean),
@@ -265,32 +245,6 @@ def test_the_functions_are_bound_with_their_types() -> None:
         for name in expected
     }
     assert bound == expected
-
-
-def test_the_limits_have_the_layout_of_winnt_h() -> None:
-    """``JOBOBJECT_BASIC_LIMIT_INFORMATION`` at this pointer width: two
-    ``LARGE_INTEGER``, ``DWORD``, two ``SIZE_T``, ``DWORD``, ``ULONG_PTR``,
-    two ``DWORD``, each of its own width and aligned to it."""
-    pointer = ctypes.sizeof(ctypes.c_void_p)
-    if pointer == 8:
-        offsets, size = [0, 8, 16, 24, 32, 40, 48, 56, 60], 64
-    else:
-        offsets, size = [0, 8, 16, 20, 24, 28, 32, 36, 40], 48
-    fields = [
-        "PerProcessUserTimeLimit",
-        "PerJobUserTimeLimit",
-        "LimitFlags",
-        "MinimumWorkingSetSize",
-        "MaximumWorkingSetSize",
-        "ActiveProcessLimit",
-        "Affinity",
-        "PriorityClass",
-        "SchedulingClass",
-    ]
-    sizes = [8, 8, 4, pointer, pointer, 4, pointer, 4, 4]
-    assert [getattr(JobBasicLimits, f).offset for f in fields] == offsets
-    assert [getattr(JobBasicLimits, f).size for f in fields] == sizes
-    assert ctypes.sizeof(JobBasicLimits) == size
 
 
 def test_stop_ends_the_job_before_it_closes_it(
@@ -462,3 +416,77 @@ def test_on_windows_a_process_outside_the_tree_is_killed_with_the_job(
         bounded_run.stop(proc)
     assert proc.returncode is not None
     assert wait_pid_gone(grandchild)
+
+
+#: As a console-script launcher or a venv redirector does: puts itself in
+#: a job of its own that lets its children leave silently (nested in the
+#: job it was started in), starts a child that so leaves it, prints the
+#: child's id and exits. Any step the system refuses exits 3.
+_SILENT_LAUNCHER = textwrap.dedent(
+    """
+    import ctypes, subprocess, sys
+    from ctypes import wintypes
+
+    class Limits(ctypes.Structure):  # JOBOBJECT_BASIC_LIMIT_INFORMATION
+        _fields_ = [
+            ("PerProcessUserTimeLimit", ctypes.c_int64),
+            ("PerJobUserTimeLimit", ctypes.c_int64),
+            ("LimitFlags", ctypes.c_uint32),
+            ("MinimumWorkingSetSize", ctypes.c_size_t),
+            ("MaximumWorkingSetSize", ctypes.c_size_t),
+            ("ActiveProcessLimit", ctypes.c_uint32),
+            ("Affinity", ctypes.c_size_t),
+            ("PriorityClass", ctypes.c_uint32),
+            ("SchedulingClass", ctypes.c_uint32),
+        ]
+
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateJobObjectW.argtypes = [wintypes.LPVOID, wintypes.LPCWSTR]
+    k.CreateJobObjectW.restype = wintypes.HANDLE
+    k.SetInformationJobObject.argtypes = [
+        wintypes.HANDLE, ctypes.c_int, ctypes.POINTER(Limits), wintypes.DWORD
+    ]
+    k.SetInformationJobObject.restype = wintypes.BOOL
+    k.GetCurrentProcess.restype = wintypes.HANDLE
+    k.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    k.AssignProcessToJobObject.restype = wintypes.BOOL
+
+    def check(ok, what):
+        if not ok:
+            sys.stderr.write(f"{what}: {ctypes.get_last_error()}")
+            sys.exit(3)
+
+    job = k.CreateJobObjectW(None, None)
+    check(job, "create")
+    limits = Limits(LimitFlags=0x1000)  # JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK
+    check(k.SetInformationJobObject(job, 2, ctypes.pointer(limits),
+                                    ctypes.sizeof(limits)), "limits")
+    check(k.AssignProcessToJobObject(job, k.GetCurrentProcess()), "assign")
+    child = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(20)"],
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    print(child.pid)
+    """
+)
+
+
+@windows_only
+def test_on_windows_a_silent_breakaway_from_a_launchers_job_stays_in_ours() -> None:
+    """A child leaving a launcher's job silently moves up to the first job
+    that permits no breakaway: the program's own, ended after its exit."""
+    proc = bounded_run.start(
+        [sys.executable, "-c", _SILENT_LAUNCHER],
+        env=os.environ,
+        stdin=subprocess.DEVNULL,
+    )
+    try:
+        done = bounded_run.capture_started(
+            proc, 15, stdout_limit=100, stderr_limit=1000
+        )
+    finally:
+        bounded_run.stop(proc)
+    assert (done.status, done.stderr) == (0, b"")
+    assert done.stdout is not None
+    assert wait_pid_gone(int(done.stdout), 10)

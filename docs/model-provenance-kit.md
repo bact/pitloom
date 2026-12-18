@@ -192,8 +192,11 @@ holds several, put it in a directory of its own, as `model.safetensors`.
   directory removed
   (`WARNING: Model Provenance Kit: received <signal> during <activity>; exiting after cleanup [interrupted]`).
   On Windows, which has no process groups, each run has a job object
-  instead: the kill ends the kit's process tree, then its job, which holds
-  every process the kit started unless one asked to leave it.
+  instead, which permits no breakaway: the kill ends the kit's process
+  tree, then its job, which holds every process the kit started, including
+  one that silently left a job of the kit's own (a console-script
+  launcher's). A process the kit starts asking to leave the job
+  (`CREATE_BREAKAWAY_FROM_JOB`) is refused that start.
   A kit that has exited ends its run: what it left running in its group
   (on Windows, its job) is killed, and its report is read (a helper that
   still holds its output open is waited for 5 seconds at most; one that
