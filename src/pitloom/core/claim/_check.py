@@ -319,6 +319,13 @@ def _bounds(claim: Claim) -> list[ClaimProblem]:
     return problems
 
 
+def _reference(claim: Claim, method: MethodClass | None) -> list[ClaimProblem]:
+    """R9: ``Reference`` names the reference set of a ``matched`` value."""
+    if claim.reference is None or method == v.MATCHED:
+        return []
+    return [problem("reference-not-matched", "reference")]
+
+
 def rule_problems(rule: str | None, place: str = "rule") -> list[ClaimProblem]:
     """R1: *rule*, when given, is a selection or conclusion rule; a problem
     is at *place*."""
@@ -377,7 +384,8 @@ def claim_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
     kebab-case), R16 (always written), R4 and R3 (Asserter-Basis pairs), R7
     and R6 (asserter by method), R8 (technique and class), R9 (``matched``,
     ``parsed`` by ``license-name``, carries ``Tool``), R10 (``Source`` and
-    ``Kind``), R11 and R12 (budget, value and reason by basis), R1 for
+    ``Kind``), R9 again (``Reference`` on a ``matched`` claim only), R11
+    and R12 (budget, value and reason by basis), R1 for
     ``Rule``, then for the change R1 (closed list, each kind once), R9 (a
     ``respelled`` or ``expanded`` step carries ``Tool``) and R13
     (``Written``; an empty change is not written), R1 and R10 for each
@@ -389,6 +397,7 @@ def claim_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
     method = effective_method(claim.asserter, claim.method)
     problems = [
         *facet_problems(claim, tool),
+        *_reference(claim, method),
         *_bounds(claim),
         *rule_problems(claim.rule),
         *_change(claim.change, method, tool),

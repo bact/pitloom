@@ -100,7 +100,7 @@ def test_the_watcher_stops_a_call_only_past_the_cap(
 
     monkeypatch.setattr(_git_run, "tree_bytes", counted)
     monkeypatch.setattr(_git_run, "_SIZE_POLL_SECONDS", 0.001)
-    monkeypatch.setattr(_git_run, "_kill", killed.append)
+    monkeypatch.setattr(_git_run, "kill_tree", killed.append)
     cap, done, proc = SizeCap(str(tmp_path), _CAP), threading.Event(), object()
     watcher = threading.Thread(
         target=_git_run._watch_size,  # pylint: disable=protected-access

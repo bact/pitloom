@@ -25,10 +25,10 @@ from typing import Any
 
 import pytest
 
+from pitloom.core import path_confine
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
-from pitloom.extract import _beside as beside_module
 from pitloom.extract import _model_directory_walk as walk_module
 from pitloom.extract._beside import open_regular
 from pitloom.extract._model_directory import (
@@ -255,7 +255,7 @@ def test_a_file_that_opens_as_a_pipe_after_the_look_is_refused_and_closed(
     path = tmp_path / "f"
     path.write_bytes(b"x")
     read_end, write_end = os.pipe()
-    monkeypatch.setattr(beside_module, "open_nonblocking", lambda _path, _f: read_end)
+    monkeypatch.setattr(path_confine, "open_nonblocking", lambda _path, _f: read_end)
     try:
         with pytest.raises(NotRegularFileError):
             open_regular(path)

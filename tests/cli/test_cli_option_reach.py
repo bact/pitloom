@@ -99,6 +99,8 @@ _OUTSIDE: dict[str, str] = {
     "--allow-build": "build flag: tests/test_build_flag_warnings.py",
     "--no-build-isolation": "build flag: tests/test_build_flag_warnings.py",
     "--build-timeout": "build flag: tests/test_build_flag_warnings.py",
+    "--provenance-kit-command": "scan companion: tests/enrich/provenance_kit/",
+    "--provenance-scan-timeout": "scan companion: tests/enrich/provenance_kit/",
     "--sbom": "selects embed-wheel's branch (a target kind here)",
     "--sbom-basename": "embed-wheel archive layout, not an SBOM setting",
     "--allow-mismatch": "embed-wheel --sbom safety valve, not a setting",
@@ -334,6 +336,11 @@ def _spy_entry_points(
             monkeypatch.setattr(f"{module}.{real.__name__}", _spy(real))
     for point in _STOP_POINTS:
         monkeypatch.setattr(point, _stop)
+    # The batch looks for the Model Provenance Kit before its first wheel
+    # (tests/enrich/provenance_kit/test_kit_required.py): no kit here.
+    monkeypatch.setattr(
+        "pitloom.cli.commands.embed_wheel.look_for_batch_kit", lambda _batch: None
+    )
     return entries
 
 

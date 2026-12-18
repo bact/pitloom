@@ -40,6 +40,7 @@ from pitloom.core.config_cascade import ConfigOverrides
 from pitloom.core.current_dir import absolute_path
 from pitloom.core.given_path import GivenPath
 from pitloom.core.no_effect import warn_no_effect
+from pitloom.core.provenance_scan_options import ProvenanceScanOptions, ScanArgument
 
 #: Shared flags whose ``argparse`` dest is also the library parameter name.
 #: ``offline`` and ``use_lockfile`` are per-command (absent on some), so
@@ -84,6 +85,41 @@ def creation_flags_given(args: argparse.Namespace) -> bool:
     )
 
 
+#: The ``argparse`` dests of ``--provenance-scan``'s companion flags, and
+#: the flag each is.
+_SCAN_COMPANIONS = (
+    ("provenance_kit_command", "--provenance-kit-command"),
+    ("provenance_scan_timeout", "--provenance-scan-timeout"),
+)
+
+
+def _scan_option(args: argparse.Namespace) -> ScanArgument:
+    """``provenance_scan`` for ``--provenance-scan`` and its companion
+    flags: ``None`` without it (a companion then has no effect, said once
+    each), ``True`` alone, else the
+    :class:`~pitloom.core.provenance_scan_options.ProvenanceScanOptions`
+    they name (the command made absolute, its spelling kept)."""
+    given = {dest: getattr(args, dest, None) for dest, _ in _SCAN_COMPANIONS}
+    if not getattr(args, "provenance_scan", None):
+        stray = [flag for dest, flag in _SCAN_COMPANIONS if given[dest] is not None]
+        if stray:
+            subject = (
+                getattr(args, "target", None)
+                or getattr(args, "project_dir", None)
+                or getattr(args, "command", None)
+                or "loom"
+            )
+            warn_no_effect(subject, stray, "without {provenance_scan}")
+        return None
+    command, timeout = given["provenance_kit_command"], given["provenance_scan_timeout"]
+    if command is None and timeout is None:
+        return True
+    return ProvenanceScanOptions(
+        command=None if command is None else GivenPath(absolute_path(command), command),
+        timeout=timeout,
+    )
+
+
 def run_options(args: argparse.Namespace, config: PitloomConfig) -> dict[str, Any]:
     """Library keyword arguments for the shared flags, keyed by parameter
     name.
@@ -99,7 +135,8 @@ def run_options(args: argparse.Namespace, config: PitloomConfig) -> dict[str, An
     a command that has it. ``credentials`` is the
     :class:`~pitloom.core.credential_policy.CredentialPolicy` of
     ``--accept-url-credential``/``--refuse-url-credentials``, ``None`` when
-    neither was given.
+    neither was given. ``provenance_scan`` is ``--provenance-scan`` with its
+    companion flags (:func:`_scan_option`).
     """
     options: dict[str, Any] = {
         name: getattr(args, name, None) for name in _SAME_NAME_OPTIONS
@@ -110,6 +147,7 @@ def run_options(args: argparse.Namespace, config: PitloomConfig) -> dict[str, An
     if hasattr(args, ARCHIVE_PROJECT_DIR_DEST):
         options["project_dir"] = getattr(args, ARCHIVE_PROJECT_DIR_DEST)
     options["credentials"] = credential_policy_from_args(args)
+    options["provenance_scan"] = _scan_option(args)
     options["creation_metadata"] = _resolve_creation_metadata(
         args, config
     ).to_creation_metadata()
@@ -148,6 +186,7 @@ def overrides_from_options(
         max_model_extract_bytes=options["max_model_extract_bytes"],
         max_download_bytes=options["max_download_bytes"],
         credentials=options["credentials"],
+        provenance_scan=options["provenance_scan"],
         build_options=build_options,
     )
 

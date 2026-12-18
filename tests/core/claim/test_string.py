@@ -92,8 +92,43 @@ _KINDS: tuple[Claim, ...] = (
         note="picked over 0.9",
     ),
     Claim(field="dataset", asserter="ai-agent", basis="inferred", value=""),
+    Claim(
+        field="base_model_match",
+        source=SourceRef(label="model.safetensors", kind="artifact-content"),
+        asserter="sbom-tool",
+        method="matched",
+        technique="weight-comparison",
+        tool="cisco-ai-provenance-kit 1.2.0",
+        reference="deep-signals-v2 sha256:8021d7e6",
+        basis="detected",
+        agrees=(Agreeing(source="README.md"),),
+        note="pipeline_score 1.0",
+    ),
 )
-_KIND_IDS = ("manifest", "matched", "not-measured", "budget", "change", "rule", "ai")
+_KIND_IDS = (
+    "manifest",
+    "matched",
+    "not-measured",
+    "budget",
+    "change",
+    "rule",
+    "ai",
+    "reference",
+)
+
+
+def test_reference_is_written_after_the_tool_it_belongs_to() -> None:
+    """``Reference`` names the reference set of a match: after ``Tool``,
+    before ``Basis``; in the record under ``reference``."""
+    claim = _KINDS[-1]
+    assert claim_string(claim) == (
+        "Source: model.safetensors | Kind: artifact-content"
+        " | Asserter: sbom-tool | Method: matched"
+        " | Technique: weight-comparison | Tool: cisco-ai-provenance-kit 1.2.0"
+        " | Reference: deep-signals-v2 sha256:8021d7e6 | Basis: detected"
+        " | Agrees: README.md | Note: pipeline_score 1.0"
+    )
+    assert claim_record(claim)["reference"] == "deep-signals-v2 sha256:8021d7e6"
 
 
 @pytest.mark.parametrize("claim", _KINDS, ids=_KIND_IDS)
@@ -134,6 +169,7 @@ def test_every_key_is_written_in_key_order() -> None:
         method="parsed",
         technique="t",
         tool="tool",
+        reference="ref",
         basis="declared",
         agrees=(Agreeing(source="a"),),
         reason="r",

@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-12
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -156,6 +156,13 @@ reads fails the run, as it fails a setuptools build, with one `ERROR:` naming
 the file, section and key. In a section Pitloom does not read (`[bdist_wheel]`),
 setuptools' file discovery fails on it: Pitloom warns, naming the section and
 key, and writes the SBOM without the file list.
+
+**No key, on purpose:** running the Model Provenance Kit
+(`--provenance-scan`, [Model Provenance Kit](model-provenance-kit.md)) loads
+a model's weights, so only a flag or a library argument opts in. A
+`provenance-scan` key is
+[`config-unknown-key`](message-codes-config.md#config-unknown-key) and runs
+nothing.
 
 **Moved keys:** the pre-rename `ids-file` and `update-registry` keys
 are [`config-moved`](message-codes-config.md#config-moved) (`[tool.pitloom] ids-file:

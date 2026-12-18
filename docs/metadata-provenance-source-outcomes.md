@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -92,6 +92,19 @@ directory), neither of which has a reader:
 ```text
 Source outcome/1: Source: tiny.tflite | Kind: artifact-content | Outcome: failed | Reason: no-reader
 Source outcome/1: Source: tiny.mlpackage | Kind: artifact-content | Outcome: failed | Reason: no-reader
+```
+
+A run of the Model Provenance Kit (`--provenance-scan`,
+[Model Provenance Kit](model-provenance-kit.md)) that gave no claim of the
+model leaves one outcome, its `Source` the model file: `Outcome:
+inconclusive`, reason `no-match`, when the kit ran and its reference set
+holds no model the weights match; `Outcome: failed`, reason
+`tool-incompatible`, when a run gave no report, its `Note` naming each run
+and why in fixed words (never the kit's own text). Real output:
+
+```text
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: inconclusive | Reason: no-match | Note: cisco-ai-provenance-kit scan
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: failed | Reason: tool-incompatible | Note: cisco-ai-provenance-kit scan: stopped at the time limit
 ```
 
 A source outcome names the source, what kind it is, what holds it, what

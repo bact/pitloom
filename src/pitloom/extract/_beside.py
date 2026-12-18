@@ -14,16 +14,11 @@ See also: :mod:`pitloom.extract._model_directory_walk` and
 from __future__ import annotations
 
 import os
-import stat
 from pathlib import Path
 from typing import BinaryIO
 
 from pitloom.core.clone_mark import in_remote_clone, remote_clone_root
-from pitloom.core.path_confine import (
-    NotRegularFileError,
-    open_inside,
-    open_nonblocking,
-)
+from pitloom.core.path_confine import open_inside, open_regular_file
 
 __all__ = ["open_regular", "shown_beside"]
 
@@ -50,11 +45,4 @@ def open_regular(path: Path) -> BinaryIO:
     if in_remote_clone():
         root = remote_clone_root()
         return open_inside(path, path.parent if root is None else Path(root))
-    if not stat.S_ISREG(os.stat(path).st_mode):
-        raise NotRegularFileError
-    # pylint: disable-next=consider-using-with
-    handle = open(path, "rb", opener=open_nonblocking)  # closed by the caller
-    if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
-        handle.close()
-        raise NotRegularFileError  # replaced since the look
-    return handle
+    return open_regular_file(path)

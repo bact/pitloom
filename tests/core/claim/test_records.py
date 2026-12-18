@@ -98,6 +98,7 @@ def test_claim_fields_cover_every_key() -> None:
         "method",
         "technique",
         "tool",
+        "reference",
         "basis",
         "reason",
         "budget",

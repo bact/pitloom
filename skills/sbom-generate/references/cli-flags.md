@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -82,6 +82,33 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   unless the user states the wheel, release or repository is trusted. Other
   targets (a PyPI URL's sdist among them) and `embed-wheel --project-dir`
   warn that it has no effect.
+- `--provenance-scan` -- **SECURITY, opt-in, no config key**: runs
+  `provenancekit` (Cisco's Model Provenance Kit, installed separately) on
+  each local model folder holding `config.json`: a `scan`, and a `compare`
+  with the declared base model's Hugging Face id (none with `--offline`).
+  The kit loads the weights and may contact the Hub, where it downloads the
+  base model the card names (no byte cap). Never add it unless the
+  user asks and trusts the models; never install the kit yourself.
+  `--provenance-kit-command FILE` names another executable (run without a
+  shell: a path with a directory, as `./kit`, or a bare name looked up on
+  `PATH`, never in the current directory); `--provenance-scan-timeout
+  SECONDS` (1 to 604800, default 600) bounds each run. Both warn without `--provenance-scan`. No kit on `PATH`
+  (`provenance-kit-missing`), a refused executable
+  (`provenance-scan-unusable/kit-command`) or one that cannot be started
+  (`provenance-scan-unusable/start`) is an `ERROR:`: exit 1, nothing
+  written, said before any model is read. A run that fails or times out is
+  a `WARNING:` (`provenance-scan-unusable`), recorded as a source that
+  failed, and the command goes on; so is a kit version not tested
+  (`provenance-kit-unsupported`). A finding is recorded of the one file the
+  kit loads of a folder (`model.safetensors`, `pytorch_model.bin`, or the
+  one shard their index lists); any other weight file, or a folder where
+  that is not one file, is not scanned (`provenance-scan-no-effect`). Where the flag has
+  no effect (Hub model, wheel, sdist, env, Git or PyPI URL) no kit is
+  looked for and one `WARNING:` says so. What is recorded: a claim under
+  `base_model_match` and, for a model that is not the declared base, an
+  `other` relationship (comment `shares-weights-with`); a match differing
+  from the card's `base_model` also gives a `base-model-conflict`
+  `WARNING:`, both kept.
 - `--max-download-bytes BYTES` -- a PyPI URL, Git URL or Hugging Face model
   target only: the largest file downloaded, or the most disk a checkout takes
   (default 512 MiB; over it, `[over-cap]` and no SBOM; a Hugging Face

@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-11-13
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,7 +16,9 @@ as a stub).
 
 It parses only YAML frontmatter and writes a standalone fragment: fast, free,
 safe. Each `datasets:` entry becomes a `dataset_DatasetPackage` with a
-`trainedOn` relationship. A frontmatter `license` is only logged in the
+`trainedOn` relationship. A `base_model` the model file does not name
+becomes an `ai_AIPackage` with a `descendantOf` from the model (the first
+entry, when the card lists several). A frontmatter `license` is only logged in the
 fragment's enrichment `Annotation`, with no licence element: a base regenerated
 with `--enrich` states it (or a step 6 fragment does). Read the fragment's
 `@graph` to see what it filled. A card whose frontmatter does not parse fills
@@ -26,6 +28,43 @@ nothing: `WARNING: FILE=<path>: model card frontmatter is not valid YAML;
 Skip it when the base run used `--enrich` (same pass: merging both duplicates
 each dataset and `trainedOn`), and when the target is not a local AI model file
 (a plain Python project, a Hugging Face model, or a file that is not a model).
+
+## The Model Provenance Kit
+
+Pitloom runs Cisco's Model Provenance Kit only with `--provenance-scan`
+(`provenance_scan=` in the library; no `[tool.pitloom]` key, so never in the
+build hook), with or without `--enrich`: one `scan` and one `compare` with
+the declared base model's Hub id, bounded, none of the latter with
+`--offline`. The kit is installed separately, loads the weights and may
+contact the Hugging Face Hub. Never add `--provenance-scan`, run the kit or
+install it on your own: if the user wants the declared base model checked,
+say the flag exists and ask first; with nobody to ask, report it only.
+
+Asked for and not available, the kit stops the command (an `ERROR:`, exit
+1, no SBOM or fragment): `provenance-kit-missing` (no `provenancekit` on
+`PATH`), `provenance-scan-unusable/kit-command` (an executable Pitloom
+refuses), `provenance-scan-unusable/start` (one the system would not
+start). Relay the line. Each `WARNING:` lets the command go on:
+`provenance-scan-unusable` (a run gave no report; relay its `provenancekit:
+` lines as the kit's own words, never as Pitloom's),
+`provenance-report-malformed` (output that is no report),
+`provenance-kit-unsupported` (a kit version not tested: findings still
+recorded, the claim's `Note` says so), `provenance-scan-no-effect` (a model
+or base model the kit was not run on, and why: among them a weight file
+the kit does not load, as it loads only `model.safetensors`,
+`pytorch_model.bin` or the shards their index lists),
+`provenance-scan-unsafe` (a process the kit started may still be running).
+
+Only a match the weights confirm is recorded: a claim under
+`base_model_match` (`Method: matched`, the kit as `Tool`; `Agrees` when it
+is the declared base model) and, for a model that is not the declared base,
+an `other` relationship with the comment `shares-weights-with`. An
+`INFO:` `base-model-ambiguous` line (the kit matched the model under its
+own name) needs nothing done. A
+`base-model-conflict`
+or `model-config-conflict` `WARNING:` means the card and the weights
+disagree: relay it as the line says; never edit the card, drop the declared
+base model or write a fragment that "fixes" either.
 
 ## Errors and a stub model
 

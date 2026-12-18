@@ -36,6 +36,7 @@ from pitloom.core.provenance import (
     require_max_source_metadata_bytes,
     require_provenance_choices,
 )
+from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.core.run_settings import (
     ModelReaders,
     RunSettings,
@@ -239,6 +240,12 @@ class PitloomConfig:
     #: ``url-credentials``: ``"warn"`` (write a credential found, with a
     #: ``WARNING:``) or ``"refuse"`` (write no SBOM while one is not accepted).
     url_credentials: str = MODE_WARN
+    #: ``--provenance-scan``: run the Model Provenance Kit on each local AI
+    #: model folder. No ``[tool.pitloom]`` key sets it, on purpose (a
+    #: project's own config must not opt in to running a program that loads
+    #: its weights): only :class:`~pitloom.core.config_cascade.ConfigOverrides`
+    #: (the CLI flag, the library argument) does.
+    provenance_scan: ProvenanceScanOptions | None = None
 
     def __post_init__(self) -> None:
         """Refuse a bad ``bool`` field, ``accept_url_credentials`` entry,
@@ -382,7 +389,11 @@ class PitloomConfig:
     @property
     def enrich(self) -> EnrichConfig:
         """Return EnrichConfig constructed from current config settings."""
-        return EnrichConfig(local=self.enrich_local)
+        return EnrichConfig(
+            local=self.enrich_local,
+            provenance_scan=self.provenance_scan,
+            offline=self.offline,
+        )
 
     @property
     def creation_metadata(self) -> CreationMetadata:

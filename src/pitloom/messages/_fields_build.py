@@ -29,7 +29,12 @@ TERMINATION_SIGNALS: Final = ("SIGTERM", "SIGHUP", "SIGBREAK")
 
 #: What may be running when a signal ends Pitloom, as the lines name it
 #: (:class:`pitloom.core.build_signals.GuardedActivity`).
-ACTIVITIES: Final = ("the build", "the AI model file copy", "a guarded activity")
+ACTIVITIES: Final = (
+    "the build",
+    "the AI model file copy",
+    "the provenance scan",
+    "a guarded activity",
+)
 
 #: The most characters of a build's output line a message shows.
 OUTPUT_CHARACTERS: Final = 200

@@ -36,6 +36,7 @@ from pitloom.core._ai_model_format import (  # noqa: F401
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
+from pitloom.core.field_conflict import FieldConflict
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_member import MemberFile
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
@@ -382,6 +383,18 @@ class AiModelMetadata:
     # Written in the provenance statement's list ``source_outcome``. Built
     # only by pitloom.extract._format_only.source_outcome().
     source_outcome: list[SourceOutcome] = field(default_factory=list)
+
+    # The models a run of the Model Provenance Kit (--provenance-scan) found
+    # to share weights with this one and that are not shown to be its
+    # declared base model, each by a Hugging Face model id, in the order
+    # found. Maps to SPDX 3: an "other" relationship to a stub of the model.
+    # Their claims are in provenance["base_model_match"]. Written only by
+    # pitloom.enrich.provenance_kit.
+    weight_matches: list[str] = field(default_factory=list)
+
+    # The conflicts of the field base_model: the base model the card
+    # declares, which stands, and a model the weights match that differs.
+    base_model_conflicts: tuple[FieldConflict, ...] = ()
 
     # The files that are part of the model and are not its model file (the
     # weights of an OpenVINO IR pair, a model directory's files, another

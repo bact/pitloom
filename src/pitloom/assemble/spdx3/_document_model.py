@@ -16,8 +16,13 @@ import logging
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_base_model import name_key
 from pitloom.assemble.spdx3._ai_member_files import add_member_files
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
+from pitloom.assemble.spdx3._ai_weight_match import (
+    add_weight_matches,
+    fragment_lineage,
+)
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3._display_text_elements import escape_built_display_text
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
@@ -263,9 +268,20 @@ def build_enrichment_fragment(
         for dataset_ref in model.datasets
         if dataset_ref.metadata.name in dataset_creation_info
     ]
-    related: list[tuple[str, spdx3.Element]] = []
+    related = fragment_lineage(
+        model,
+        enrichment_results,
+        ai_package_spdx_id,
+        _LineageContext(
+            creation_info=spdx_ci,
+            doc_name=doc_name,
+            doc_uuid=doc_uuid,
+            exporter=exporter,
+        ),
+        escapes,
+    )
     if new_datasets:
-        related = add_datasets_for_model(
+        related += add_datasets_for_model(
             ai_package_spdx_id=ai_package_spdx_id,
             ai_model=model,
             datasets=new_datasets,
@@ -347,6 +363,9 @@ def build_model(
         ai_pkg, model, (spdx_ci, doc_name, doc_uuid), exporter
     )
     escapes = StatementEscapes()
+    related += add_weight_matches(
+        require_spdx_id(ai_pkg), name_key(ai_pkg), model, lineage_ctx, escapes=escapes
+    )
     emit_provenance(
         subject=ai_pkg,
         provenance=model.resolve_name()[1],

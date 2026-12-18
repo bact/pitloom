@@ -42,7 +42,11 @@ from pitloom.core.inert_options import (
 )
 from pitloom.core.models import generate_spdx_id, get_wheel_files
 from pitloom.core.project import ProjectMetadata, is_sdist_archive
-from pitloom.enrich import run_enrichers
+from pitloom.core.provenance_scan_options import (
+    ScanArgument,
+    provenance_scan_argument,
+)
+from pitloom.enrich import kit_runner, run_model_enrichers
 from pitloom.extract.project import resolve_project_with_lockfile
 from pitloom.extract.remote import (
     refuse_hub_enrich_source,
@@ -129,6 +133,7 @@ def enrich_model(
     use_lockfile: bool | None = None,
     pitloom_config: PitloomConfig | None = None,
     credentials: CredentialPolicy | None = None,
+    provenance_scan: ScanArgument = None,
 ) -> str:
     """Run enrichment only for a local model file.
 
@@ -140,6 +145,11 @@ def enrich_model(
     is the document the fragment will merge into, and the credentials its
     config accepts join those of *pitloom_config* and *credentials*
     (:class:`~pitloom.core.credential_policy.CredentialPolicy`).
+
+    *provenance_scan* (as :func:`generate_model_sbom` takes it) runs the
+    Model Provenance Kit on the model's folder, also with ``enrich=False``;
+    the kit must be there (the call fails before the model is read when it
+    is not). Offline mode for it is *pitloom_config*'s.
 
     Raises:
         pitloom.messages.CodedTypeError: An argument is of the wrong type
@@ -168,9 +178,16 @@ def enrich_model(
     elif is_sdist_archive(Path(project_target)):
         settle_inert(SDIST, project_target, {"use_lockfile": use_lockfile})
     cfg = resolve_standalone_config(
-        pitloom_config, ConfigOverrides(pretty=pretty, credentials=credentials)
+        pitloom_config,
+        ConfigOverrides(
+            pretty=pretty,
+            credentials=credentials,
+            provenance_scan=provenance_scan_argument(provenance_scan),
+        ),
     )
     accepted = cfg.credential_policy
+    # Made before the model is read: a kit that is not there fails fast.
+    runner = kit_runner(cfg.enrich)
 
     model_path = Path(source)
     # Registry resolved before read_local_model()/run_enrichers() below -- a
@@ -214,8 +231,9 @@ def enrich_model(
     # Calling enrich_model() is itself the opt-in, so the config's enrich
     # setting is no gate here; only an explicit enrich=False turns it off.
     enrich_config = dataclasses.replace(cfg.enrich, local=enrich is not False)
-    folder = model_folder(model_path)
-    results = [] if folder is None else run_enrichers(model, enrich_config, folder)
+    results = run_model_enrichers(
+        model, enrich_config, model_folder(model_path), runner
+    )
 
     # Hashed only to gate the lookup: the fragment has no ai_AIPackage. The
     # argument is from the current directory, the key from the registry's

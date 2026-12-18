@@ -12,7 +12,6 @@
 516 src/pitloom/core/requirements.py
 525 src/pitloom/core/wheel_dist_info.py
 533 src/pitloom/extract/ai_model/pytorch_pt2.py
-502 src/pitloom/extract/remote/_git_run.py
 727 src/pitloom/id_registry/_registry.py
 520 tests/assemble/test_deps_enrichment_originator_license.py
 691 tests/assemble/test_deps_enrichment_pypi_fallback.py
@@ -44,7 +43,6 @@
 534 tests/extract/remote/hf_patches/_hf_patches_speech_audio.py
 531 tests/extract/remote/hf_patches/_hf_patches_text_generation_instruct.py
 583 tests/extract/remote/hf_patches/_hf_patches_text_generation_regional.py
-561 tests/extract/remote/test_git_edges.py
 574 tests/extract/remote/test_git_hardening.py
 514 tests/extract/remote/test_git_redirect.py
 727 tests/extract/remote/test_git_url.py

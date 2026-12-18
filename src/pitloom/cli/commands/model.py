@@ -28,7 +28,13 @@ from pitloom.cli.options import (
 from pitloom.cli.options_config import explicit_config_and_options
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.given_path import TypedPath
-from pitloom.core.inert_options import GIT_MODEL, HF, MODEL_FILE, forward_options
+from pitloom.core.inert_options import (
+    GIT_MODEL,
+    HF,
+    MODEL_FILE,
+    forward_options,
+    settle_inert,
+)
 from pitloom.core.invocation import TARGET_ARGUMENT
 from pitloom.core.url_masking import sanitize_url
 from pitloom.extract.model_target import MODEL, model_path_of
@@ -67,6 +73,11 @@ def _write_model_sbom(
         # and the cap bounds the checkout.
         options.pop("trust_model_files", None)
         options.pop("max_download_bytes", None)
+        # generate_model_sbom() takes it, and could not tell the clone's file
+        # from a local one: settled here, so no kit runs on a clone.
+        settle_inert(
+            GIT_MODEL, subject, {"provenance_scan": options.pop("provenance_scan")}
+        )
     generate_model_sbom(
         source,
         output_path=output_path,

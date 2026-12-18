@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -135,6 +135,25 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   [Credentials in URLs](url-credentials.md).
 
 `--enrich`/`--no-enrich`: see [Enrich an SBOM](cli.md#enrich-an-sbom).
+`--provenance-scan` (`project`, `model`, `generate`, `enrich`, `embed-wheel
+--project-dir`): run the Model Provenance Kit (installed separately) on each
+local AI model folder holding `config.json`, one `scan` and one `compare`
+with the declared base model's Hugging Face id (none with `--offline`), and
+record the models its weights match as claims, each on the one file the
+kit loads of the folder (a folder of several weight files where that file
+cannot be told is not scanned, with a `WARNING:`). SECURITY: the kit loads
+the weights and may contact the Hugging Face Hub, where it downloads the
+base model the model's card names. `--provenance-kit-command FILE` names
+the kit's executable (a path with a directory, as `./kit`, or a bare name
+looked up on `PATH`; else `provenancekit` on `PATH`);
+`--provenance-scan-timeout SECONDS` bounds each run (600 by default); both
+warn without `--provenance-scan`. A kit that is not there, is refused or
+cannot be started stops the command (exit 1, nothing written); a run that
+times out, fails or gives no report is a `WARNING:`, recorded as a source
+that failed, and the command goes on; a kit version Pitloom was not tested with is one `WARNING:`, noted on
+each claim. Needs no `--enrich`. No `[tool.pitloom]` equivalent, so no
+config file and no build hook can opt in. See [Model Provenance
+Kit](model-provenance-kit.md).
 `--allow-build`/`--no-build-isolation`/`--build-timeout` (only on `project`/
 `generate`/`embed-wheel`): see [Building a project to discover its file
 list](allow-build.md), an off-by-default, security-relevant opt-in with no
