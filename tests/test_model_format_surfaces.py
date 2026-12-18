@@ -28,6 +28,7 @@ import pytest
 
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.clone_mark import reading_remote_clone
 from tests._loom_child import run_loom
 from tests._model_fixtures import (
     DIRECTORY_FIXTURES,
@@ -43,73 +44,116 @@ from tests.extract.conftest import make_hook, staged_sbom
 
 pytestmark = pytest.mark.platform
 
+_RENAMING_PYPROJECT = b"""[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pkg"
+version = "1.0"
+
+[tool.hatch.build.targets.wheel.force-include]
+"assets/m.bin" = "pkg/m.onnx"
+"""
+
 _ROOT = Path(__file__).resolve().parent / "fixtures" / "aimodels"
 _F = AiModelFormat
 _SIG = ("format-signature", "measured")
 _EXT = ("file-extension", "inferred")
 _NAME = ("conventional-file-name", "inferred")
+_ZIP = "its bytes open a ZIP archive"
+_Facts = tuple[str, str, str, "str | None", "str | None"]
 
 #: Each format to the format its element states (a Keras HDF5 file is
-#: ``keras``) and its claim's technique, basis and location.
-_EXPECTED: dict[AiModelFormat, tuple[str, str, str, str | None]] = {
-    _F.COREML: ("coreml", *_SIG, None),
-    _F.CRFSUITE: ("crfsuite", *_SIG, None),
-    _F.FASTTEXT: ("fasttext", *_SIG, None),
-    _F.GGUF: ("gguf", *_SIG, None),
-    _F.HDF5: ("keras", *_SIG, "/@keras_version"),
-    _F.KERAS: ("keras", *_EXT, None),
-    _F.NUMPY: ("numpy", *_SIG, None),
-    _F.ONNX: ("onnx", *_EXT, None),
-    _F.PYTORCH: ("pytorch", *_EXT, None),
-    _F.PYTORCH_PT2: ("pytorch_pt2", *_EXT, None),
-    _F.SAFETENSORS: ("safetensors", *_SIG, None),
-    _F.TFLITE: ("tflite", *_SIG, None),
-    _F.FLAX: ("flax", *_NAME, None),
-    _F.OPENVINO: ("openvino", *_SIG, None),
-    _F.RUST_OT: ("rust_ot", *_NAME, None),
-    _F.COREML_COMPILED: ("coreml_compiled", *_SIG, "metadata.json"),
-    _F.COREML_PACKAGE: ("coreml_package", *_SIG, "Manifest.json"),
-    _F.ORBAX: ("orbax", *_SIG, "_CHECKPOINT_METADATA"),
-    _F.TF_SAVEDMODEL: ("tf_savedmodel", *_SIG, "saved_model.pb"),
+#: ``keras``) and its claim's technique, basis, location and note.
+_EXPECTED: dict[AiModelFormat, _Facts] = {
+    _F.COREML: ("coreml", *_SIG, None, None),
+    _F.CRFSUITE: ("crfsuite", *_SIG, None, None),
+    _F.FASTTEXT: ("fasttext", *_SIG, None, None),
+    _F.GGUF: ("gguf", *_SIG, None, None),
+    _F.HDF5: ("keras", *_SIG, "/@keras_version", None),
+    _F.KERAS: ("keras", *_EXT, None, _ZIP),
+    _F.NUMPY: ("numpy", *_SIG, None, None),
+    _F.ONNX: ("onnx", *_EXT, None, None),
+    _F.PYTORCH: ("pytorch", *_EXT, None, _ZIP),
+    _F.PYTORCH_PT2: ("pytorch_pt2", *_EXT, None, _ZIP),
+    _F.SAFETENSORS: ("safetensors", *_SIG, None, None),
+    _F.TFLITE: ("tflite", *_SIG, None, None),
+    _F.FLAX: ("flax", *_NAME, None, "its bytes open a MessagePack map"),
+    _F.OPENVINO: ("openvino", *_SIG, None, None),
+    _F.RUST_OT: ("rust_ot", *_NAME, None, _ZIP),
+    _F.COREML_COMPILED: ("coreml_compiled", *_SIG, "metadata.json", None),
+    _F.COREML_PACKAGE: ("coreml_package", *_SIG, "Manifest.json", None),
+    _F.ORBAX: ("orbax", *_SIG, "_CHECKPOINT_METADATA", None),
+    _F.TF_SAVEDMODEL: ("tf_savedmodel", *_SIG, "saved_model.pb", None),
 }
 _ALL = {**FORMAT_FIXTURES, **UNREAD_FIXTURES, **DIRECTORY_FIXTURES}
 
 #: The facts of a project holding a read GGUF file, a Rust ``.ot`` file
 #: (no reader) and a TensorFlow SavedModel directory, by name.
 _PROJECT_FACTS = {
-    "ggml-vocab-bert-bge.gguf": ("gguf", *_SIG, None),
-    "rust_model.ot": ("rust_ot", *_NAME, None),
-    "tiny_savedmodel": ("tf_savedmodel", *_SIG, "saved_model.pb"),
+    "ggml-vocab-bert-bge.gguf": ("gguf", *_SIG, None, None),
+    "rust_model.ot": ("rust_ot", *_NAME, None, _ZIP),
+    "tiny_savedmodel": ("tf_savedmodel", *_SIG, "saved_model.pb", None),
+}
+#: The GGUF file's format version line and its claim's basis and location.
+_GGUF_VERSION = {
+    "ggml-vocab-bert-bge.gguf": ("3", "declared", "header/version[bytes 4-7]")
 }
 
 
-def _facts(sbom: Path) -> dict[str, tuple[str, str, str, str | None]]:
-    """The format each AI model element of *sbom* states and its claim's
-    technique, basis and location, by the last segment of its source."""
+def _claims(sbom: Path, key: str, prefix: str) -> list[tuple[str, dict[str, Any]]]:
+    """Each AI model element of *sbom* with a *key* claim: the text of its
+    comment line starting *prefix*, and the claim."""
     graph: list[dict[str, Any]] = json.loads(sbom.read_bytes())["@graph"]
     lines = {
         e["spdxId"]: [
-            line.removeprefix("Model file format: ")
+            line.removeprefix(prefix)
             for line in e.get("comment", "").splitlines()
-            if line.startswith("Model file format: ")
+            if line.startswith(prefix)
         ]
         for e in graph
         if e.get("type") == "ai_AIPackage"
     }
-    out = {}
+    out = []
     for element in graph:
         if element.get("type") != "Annotation" or element["subject"] not in lines:
             continue
-        claim = json.loads(element["statement"]).get("field", {}).get("model_format")
+        claim = json.loads(element["statement"]).get("field", {}).get(key)
         if claim is not None:
             (stated,) = lines[element["subject"]]
-            out[claim["source"].rsplit("/", 1)[-1]] = (
-                stated,
-                claim["technique"],
-                claim["basis"],
-                claim.get("location"),
-            )
+            out.append((stated, claim))
     return out
+
+
+def _named(claim: dict[str, Any]) -> str:
+    return str(claim["source"]).rsplit("/", 1)[-1]
+
+
+def _facts(sbom: Path) -> dict[str, _Facts]:
+    """The format each AI model element of *sbom* states and its claim's
+    technique, basis, location and note, by the last segment of its source."""
+    return {
+        _named(claim): (
+            stated,
+            claim["technique"],
+            claim["basis"],
+            claim.get("location"),
+            claim.get("note"),
+        )
+        for stated, claim in _claims(sbom, "model_format", "Model file format: ")
+    }
+
+
+def _versions(sbom: Path) -> dict[str, tuple[str, str, str | None]]:
+    """The format version each AI model element of *sbom* states and its
+    claim's basis and location, by the last segment of its source."""
+    return {
+        _named(claim): (stated, claim["basis"], claim.get("location"))
+        for stated, claim in _claims(
+            sbom, "format_version", "Model file format version: "
+        )
+    }
 
 
 def _project(folder: Path) -> Path:
@@ -153,7 +197,7 @@ def test_a_model_its_reader_fails_on_still_says_its_format(tmp_path: Path) -> No
     path.write_bytes(struct.pack("<Q", 200) + b'{"a": 1}')
     out = tmp_path / "o.json"
     generate_model_sbom(path, output_path=out, offline=True)
-    assert _facts(out) == {path.name: ("safetensors", *_SIG, None)}
+    assert _facts(out) == {path.name: ("safetensors", *_SIG, None, None)}
 
 
 def test_every_recognised_format_is_pinned() -> None:
@@ -169,6 +213,8 @@ def test_a_scan_on_the_command_line_says_each_models_format(
     done = run_loom([command, str(target), "-o", str(out)], tmp_path)
     assert done.returncode == 0, done.stderr
     assert _facts(out) == _PROJECT_FACTS
+    # A wheel's GGUF reader is not run (a downloaded file): no version.
+    assert _versions(out) == (_GGUF_VERSION if command == "project" else {})
     assert_spdx3_valid(out)
 
 
@@ -190,6 +236,7 @@ def test_the_build_hook_says_each_models_format(tmp_path: Path) -> None:
     sbom = staged_sbom(build_data)
     assert sbom is not None
     assert _facts(sbom) == _PROJECT_FACTS
+    assert _versions(sbom) == _GGUF_VERSION
     hook.finalize("standard", build_data, "")
 
 
@@ -202,4 +249,30 @@ def test_the_library_says_each_models_format_the_same_twice(
     for out in outs:
         generate_project_sbom(project, output_path=out, offline=True)
     assert _facts(outs[0]) == _PROJECT_FACTS
+    assert _versions(outs[0]) == _GGUF_VERSION
     assert outs[0].read_bytes() == outs[1].read_bytes()
+
+
+def test_a_clone_names_the_name_that_decided_a_renamed_files_format(
+    tmp_path: Path,
+) -> None:
+    """A Git URL clone labels a file by its path in the clone; a
+    force-include gives it the name in the distribution that decided."""
+    project = tmp_path / "clone"
+    (project / "pkg").mkdir(parents=True)
+    (project / "pkg" / "__init__.py").write_bytes(b"")
+    (project / "assets").mkdir()
+    shutil.copyfile(fixture_path(_F.ONNX), project / "assets" / "m.bin")
+    (project / "pyproject.toml").write_bytes(_RENAMING_PYPROJECT)
+    out = tmp_path / "o.json"
+    with reading_remote_clone(str(project), url="https://git.example/o/r.git"):
+        generate_project_sbom(project, output_path=out, offline=True)
+    found = _claims(out, "model_format", "Model file format: ")
+    assert len(found) == 1
+    stated, claim = found[0]
+    assert (stated, claim["source"], claim["technique"]) == (
+        "onnx",
+        "assets/m.bin",
+        "file-extension",
+    )
+    assert claim["note"] == "named m.onnx in the distribution"

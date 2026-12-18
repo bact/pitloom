@@ -190,30 +190,34 @@ def _read_attr(attrs: Any, name: str) -> _Attribute:
     return _Attribute(text, value if scalar_type(value) is not None else None)
 
 
-def _keras_format_version(keras_version: str) -> str:
+def _keras_format_version(keras_version: str) -> str | None:
     """The Keras HDF5 format generation, ``v1`` for Keras 1.x and ``v2``
-    for any later (or unparsable) version of ``keras_version`` (the Keras
-    library version, e.g. ``2.15.0``, not the model's). Its claim:
+    for any later version of ``keras_version`` (the Keras library version,
+    e.g. ``2.15.0``, not the model's); ``None`` when its major version is
+    not a number (``dev``), which tells no generation. Its claim:
     :func:`_record_keras_format`; the framework's version has none (the
     SBOM holds none)."""
     try:
         keras_major = int(keras_version.split(".")[0])
     except (ValueError, IndexError) as exc:
         reraise_internal(exc)
-        keras_major = 2
+        return None
     return "v1" if keras_major == 1 else "v2"
 
 
-def _record_keras_format(provenance: dict[str, str], label: str) -> None:
+def _record_keras_format(
+    provenance: dict[str, str], label: str, format_version: str | None
+) -> None:
     """Record how the HDF5 file *label* is told a Keras model: by the
     ``keras_version`` attribute Keras writes on its root (``Keras``, the
     format; ``measured``), and its format generation looked up from that
-    version (``declared``, resting on the version stated)."""
+    version (``declared``, resting on the version stated) when one was."""
     source = content_source(label, _KERAS_VERSION_AT)
     record_measured_claim(
         provenance, MODEL_FORMAT_KEY, source, TECHNIQUE_FORMAT_SIGNATURE
     )
-    record_looked_up(provenance, MODEL_FORMAT_VERSION_KEY, label, _KERAS_VERSION_AT)
+    if format_version is not None:
+        record_looked_up(provenance, MODEL_FORMAT_VERSION_KEY, label, _KERAS_VERSION_AT)
 
 
 def _record_raw_config(raw: str, label: str, provenance: dict[str, str]) -> str:
@@ -299,7 +303,7 @@ def read_hdf5(model_path: Path) -> AiModelMetadata:
             framework = "keras"
             framework_version = keras_version_raw
             format_version = _keras_format_version(keras_version_raw)
-            _record_keras_format(provenance, label)
+            _record_keras_format(provenance, label, format_version)
 
         if backend.text:
             properties["backend"] = backend.text

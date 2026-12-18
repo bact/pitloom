@@ -37,6 +37,7 @@ from pitloom.core.model_format_recognition import (
 from pitloom.core.model_keys import MODEL_FORMAT_KEY
 
 _F = AiModelFormat
+_RENAMED = "named m.gguf in the distribution"
 
 
 def _info(
@@ -80,6 +81,24 @@ def _info(
             None,
         ),
         (
+            FormatRecognition(_F.GGUF, BY_SUFFIX, ZIP_ARCHIVE),
+            cm.KIND_ARTIFACT_NAME,
+            cm.SYNTHESIZED,
+            TECHNIQUE_FILE_EXTENSION,
+            cm.INFERRED,
+            None,
+            "its bytes open a ZIP archive",
+        ),
+        (
+            FormatRecognition(_F.GGUF, BY_FILE_NAME),
+            cm.KIND_ARTIFACT_NAME,
+            cm.SYNTHESIZED,
+            TECHNIQUE_CONVENTIONAL_FILE_NAME,
+            cm.INFERRED,
+            None,
+            None,
+        ),
+        (
             FormatRecognition(_F.GGUF, BY_FILE_NAME, ZIP_ARCHIVE),
             cm.KIND_ARTIFACT_NAME,
             cm.SYNTHESIZED,
@@ -89,7 +108,14 @@ def _info(
             "its bytes open a ZIP archive",
         ),
     ],
-    ids=["signature", "marker", "suffix", "file-name-container"],
+    ids=[
+        "signature",
+        "marker",
+        "suffix",
+        "suffix-container",
+        "file-name",
+        "file-name-container",
+    ],
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_each_rule_gives_its_claim(
@@ -128,6 +154,32 @@ def test_the_source_is_named_as_the_models_other_claims() -> None:
         container="w.whl",
         listed="D/m.gguf",
     )
+
+
+@pytest.mark.parametrize(
+    ("found", "label", "note"),
+    [
+        (FormatRecognition(_F.GGUF, BY_SUFFIX), "assets/m.bin", _RENAMED),
+        (
+            FormatRecognition(_F.GGUF, BY_FILE_NAME, ZIP_ARCHIVE),
+            "assets/m.bin",
+            f"{_RENAMED}; its bytes open a ZIP archive",
+        ),
+        (FormatRecognition(_F.GGUF, BY_SUFFIX), "pkg/m.gguf", None),
+        (FormatRecognition(_F.GGUF, BY_SIGNATURE), "assets/m.bin", None),
+    ],
+    ids=["renamed", "renamed-container", "same-name", "signature-renamed"],
+)
+def test_a_name_that_is_not_the_sources_is_in_note(
+    found: FormatRecognition, label: str, note: str | None
+) -> None:
+    # A Git URL clone labels a file by its path in the clone; a force-include
+    # may give it another name in the distribution, the name that decided.
+    claim = format_claim(_info(found, source_label=label))
+    assert claim is not None
+    assert claim.source is not None
+    assert claim.source.label == label
+    assert claim.note == note
 
 
 @pytest.mark.parametrize(

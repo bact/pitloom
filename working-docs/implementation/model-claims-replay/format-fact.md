@@ -20,7 +20,8 @@ technique rows) and the user pages `docs/ai-model-formats.md`,
 
 Every AI model element Pitloom writes from a file or a directory now says
 which format it is, and the format version where the reader has one, with
-a claim of how Pitloom knows. Until now the format was only the
+a claim of how Pitloom knows (when Pitloom recognised it: decision 14
+names the library calls that state the format themselves). Until now the format was only the
 artifact-metadata annotation's `format`, and no element held the format
 version; mapping d5 gave no claim for a recognition, since no element
 held the value. This change makes the value an element's, so d5's reason
@@ -79,9 +80,10 @@ a name) needs an answer.
 | format, told by the exact name (`flax_model.msgpack`, `rust_model.ot`) | the same | as above, `conventional-file-name`, `Note: its bytes open a MessagePack map` (or `a ZIP archive`) |
 | Keras HDF5: `keras_version` on the root | `Model file format: keras` | the reader's: `format-signature`, `measured`, `Location: /@keras_version` |
 | format version a file states | `comment`: `Model file format version: <v>` | `format_version`: originator, declared, at the field (`header/version[bytes 4-7]`, `/ir_version`, `header/version[bytes 6-7]`, `header/version[bytes 12-15]`, `/version`, `/specificationVersion`, `<root>/archive_version` or `version`) |
-| Keras HDF5 generation (`v1`, `v2`) | the same | `code-lookup`, declared, `Location: /@keras_version` |
+| Keras HDF5 generation (`v1`, `v2`) | the same | `code-lookup`, declared, `Location: /@keras_version`; a `keras_version` whose major part is no number (`dev`) tells none: no line, no claim |
 | `.keras` `v3` | the same | `format-implied`, inferred, no `Location` |
 | a Hub model (no file) | none | none: its format is unknown |
+| a format a library caller names (`read_ai_model(path, model_format=X)`) or a model it builds | `Model file format: X` | none: Pitloom recognised nothing (decision 14) |
 
 ## Decisions
 
@@ -148,6 +150,23 @@ a name) needs an answer.
     `version`**, and the claim names the file it came from (the user
     page's note 20 said so already).
 
+14. **A format Pitloom did not recognise has its line and no claim**: a
+    library caller of `read_ai_model(path, model_format=X)` or one that
+    builds an `AiModelMetadata` states the format itself; the line is
+    written from `model_format`, the claim only from a recognition.
+    *Alternative*: a `declared` claim with the caller as asserter (no
+    asserter word names a library caller; the CLI, hook and scans never
+    take this path).
+15. **A name-decided format whose deciding name is not its source's
+    names it in `Note`** (`named m.onnx in the distribution`): a Git URL
+    clone labels a file by its path in the clone (`assets/m.bin`), and a
+    Hatch force-include can rename it; the suffix that decided is the
+    distribution name's. The `Source` stays the clone path, as every other
+    claim of the file names it. *Alternative*: the distribution name as
+    `Source` (one file under two labels). The name made from the file
+    name (`file-name-stem`) has the same gap and still names the clone
+    path alone; it predates this change and is left as it is.
+
 ## The output sweep
 
 Corpus: every fixture under `tests/fixtures/aimodels` (37 files and
@@ -211,3 +230,8 @@ branch, a fixed creation time.
 7. **`.keras` `v3` as `format-implied`** with no `Location`, and the Keras
    HDF5 generation as `code-lookup` (decision 11).
 8. **FG-39's number**: slices landing first may take it; renumber at merge.
+9. **The renamed-file `Note`** (decision 15), wording `named <name> in
+   the distribution`, and whether the `file-name-stem` claim should say
+   the same.
+10. **No claim for a caller-stated format** (decision 14). Alternative: a
+    `declared` claim with a caller asserter.

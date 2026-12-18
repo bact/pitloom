@@ -22,7 +22,9 @@ Rule             Claim
 
 A name-decided format whose bytes were seen to open a generic container
 (a ZIP archive, a pickle) says so in ``Note``: the bytes show the
-container, never the format.
+container, never the format. So does one whose deciding name is not that
+of its source (a Git URL clone's ``assets/m.bin`` a force-include puts in
+the distribution as ``m.onnx``): the name that decided is in ``Note``.
 
 See also: :mod:`pitloom.core.model_name_entry` (the name made from the
 file name, whose source it names alike) and
@@ -31,6 +33,7 @@ file name, whose source it names alike) and
 
 from __future__ import annotations
 
+from pathlib import PurePosixPath
 from typing import Protocol
 
 from pitloom.core import claim as cm
@@ -49,10 +52,12 @@ from pitloom.core.model_format_recognition import (
 )
 from pitloom.core.model_keys import MODEL_FORMAT_KEY
 
-__all__ = ["CONTAINER_NOTE", "format_claim", "format_entries"]
+__all__ = ["CONTAINER_NOTE", "RENAMED_NOTE", "format_claim", "format_entries"]
 
 #: The ``Note`` of a format a name decided, whose bytes open a container.
 CONTAINER_NOTE = "its bytes open a %s"
+#: The ``Note`` of a format a name decided that is not its source's name.
+RENAMED_NOTE = "named %s in the distribution"
 
 #: The technique of each rule a name decides.
 _NAME_TECHNIQUES = {
@@ -89,6 +94,23 @@ def _source(
     )
 
 
+def _name_note(info: _RecognisedFile, found: FormatRecognition) -> str | None:
+    """The ``Note`` of a format *found* by a name: the name that decided
+    when the source's label names the file otherwise, then the container
+    its bytes open; ``None`` when neither applies."""
+    notes = []
+    label = info.source_label
+    if (
+        label is not None
+        and info.file_name
+        and PurePosixPath(label).name != info.file_name
+    ):
+        notes.append(RENAMED_NOTE % info.file_name)
+    if found.container is not None:
+        notes.append(CONTAINER_NOTE % found.container)
+    return "; ".join(notes) or None
+
+
 def format_claim(info: _RecognisedFile) -> cm.Claim | None:
     """The claim of *info*'s format, by how it was recognised
     (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.recognition`);
@@ -115,7 +137,7 @@ def format_claim(info: _RecognisedFile) -> cm.Claim | None:
         method=cm.SYNTHESIZED,
         technique=_NAME_TECHNIQUES[found.rule],
         basis=cm.INFERRED,
-        note=None if found.container is None else CONTAINER_NOTE % found.container,
+        note=_name_note(info, found),
     )
 
 

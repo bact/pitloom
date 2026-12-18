@@ -180,6 +180,7 @@ def test_a_header_that_cannot_be_read_is_told_by_its_suffix(
     assert recognise_model_file(path) == _rec(_F.GGUF, BY_SUFFIX)
 
 
+@pytest.mark.platform
 @pytest.mark.parametrize(
     ("given", "expected"),
     [(None, _rec(_F.GGUF, BY_SIGNATURE)), (_F.GGUF, None)],
