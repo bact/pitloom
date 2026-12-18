@@ -91,6 +91,16 @@ and so can a directory (a Core ML `.mlpackage` or
 `.mlmodelc`, a TensorFlow SavedModel, an Orbax checkpoint step): see
 [AI model formats, recognised with no reader](ai-model-formats-unread.md).
 
+Every model's `comment` says its format (`Model file format: <format>`,
+then its format version when the reader has one), and its provenance says
+how Pitloom told it: by the file's own bytes (`Technique:
+format-signature`, `Basis: measured`), or by its suffix alone (`Technique:
+file-extension`, `Kind: artifact-name`, `Basis: inferred`; ONNX, Keras v3,
+PyTorch, PT2, `.npz`, an HDF5 file with no signature at its start), with `Note: its bytes open a ZIP archive` (or a
+pickle) when they were checked; see
+[what a model reader records](metadata-provenance-model-claims.md). A Hub
+model, read with no file, has neither.
+
 ## What each format holds
 
 Moved to [AI model formats, fields read](ai-model-formats-fields.md#what-each-format-holds).
