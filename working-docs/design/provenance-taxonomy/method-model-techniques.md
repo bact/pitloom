@@ -49,6 +49,13 @@ it gets no claim and no technique (a fact with no judgement and no
 value on an element has no entry, as on `main`). The first definition
 covered both; the listing is dropped from it.
 
+Two writers make the judgement (2026-12-18): a primary's entry, of the
+unread files listed under it (`other_serialization`, slice 3), and a
+variant's entry, of the read file it is another serialisation of
+(`variant_of`, slice 7: the same folder and config, each format once,
+names alike). One technique for both: the judgement is the same, only
+the SPDX form differs (`contains`, `hasVariant`).
+
 ## The two comparisons: a scan's best match only (narrowed 2026-12-16)
 
 Why two techniques and not one: they examine different things (the

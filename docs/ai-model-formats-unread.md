@@ -109,7 +109,8 @@ does from its members. The grouping asks only that one question of
   by format, then by path: Safetensors, GGUF, ONNX, PyTorch, then the
   other formats by name. A GGUF file describes itself, not the folder's
   `config.json`, so it takes none. A second model file Pitloom reads is
-  its own model.
+  its own model, which a scan may relate to the first as a variant
+  ([several serialisations](ai-model-formats.md#several-serialisations-of-one-model)).
 - **Several formats with no reader and no model file Pitloom reads** are
   one model: the first by format name (Core ML, Flax, OpenVINO IR,
   `rust_model.ot`, TensorFlow Lite), then by path, is its package and

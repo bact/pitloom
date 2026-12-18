@@ -488,7 +488,8 @@ version and framework) and FG-31 (a dependency's declared requirement).
 FG-32 (no relationship marks a file as another serialisation of a model),
 FG-33 (no element says a directory is the model) and FG-34 (no
 relationship marks a configuration or tokenizer file of a model) and
-FG-35 (no relationship type says a model was fine-tuned on a dataset) are
+FG-35 (no relationship type says a model was fine-tuned on a dataset) and
+FG-36 (a `hasVariant` does not say "the same model in another format") are
 in [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md).
 FG-40 to FG-42 (what a comparison of model weights finds) are in
 [sbom-format-gaps-model-provenance.md](sbom-format-gaps-model-provenance.md).
