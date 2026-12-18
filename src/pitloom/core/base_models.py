@@ -43,6 +43,7 @@ if TYPE_CHECKING:
 __all__ = [
     "BASE_MODEL_FIELD",
     "BASE_MODELS_ENRICHED",
+    "CARD_BASE_MODEL_POINTER",
     "CARD_BASE_MODELS_CAP",
     "MAX_BASE_MODELS",
     "StatedBase",
@@ -69,7 +70,7 @@ CARD_BASE_MODELS_CAP: Final = Cap(MAX_BASE_MODELS, "entry", "model-card-base-mod
 
 #: The key of a card's base models, and the JSON Pointer of the key.
 _CARD_KEY: Final = "base_model"
-_CARD_POINTER: Final = "#/base_model"
+CARD_BASE_MODEL_POINTER: Final = "#/base_model"
 
 
 class StatedBase(NamedTuple):
@@ -90,11 +91,11 @@ def card_base_models(card: object) -> list[StatedBase] | None:
     value = card.get(_CARD_KEY) if isinstance(card, dict) else None
     if isinstance(value, str):
         text = value.strip()
-        return [StatedBase(text, _CARD_POINTER)] if text else None
+        return [StatedBase(text, CARD_BASE_MODEL_POINTER)] if text else None
     if not isinstance(value, list):
         return None
     stated = [
-        StatedBase(item.strip(), f"{_CARD_POINTER}/{index}")
+        StatedBase(item.strip(), f"{CARD_BASE_MODEL_POINTER}/{index}")
         for index, item in enumerate(value)
         if isinstance(item, str) and item.strip()
     ]

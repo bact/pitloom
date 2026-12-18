@@ -61,8 +61,8 @@ def _read(fields: dict[str, Any]) -> tuple[list[str] | None, list[object]]:
     [
         ({}, None, []),
         (_entry(0, name="x"), None, []),
-        ({_COUNT: 0}, [], []),
-        ({_COUNT: 0, **_entry(0, name="x")}, [], []),
+        ({_COUNT: 0}, [], [_COUNT]),
+        ({_COUNT: 0, **_entry(0, name="x")}, [], [_COUNT]),
         ({_COUNT: True, **_entry(0, name="x")}, None, []),
         ({_COUNT: -1, **_entry(0, name="x")}, None, []),
         ({_COUNT: "1", **_entry(0, name="x")}, None, []),

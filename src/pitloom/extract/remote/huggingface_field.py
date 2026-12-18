@@ -29,6 +29,7 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import model_cap
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
+    CARD_BASE_MODEL_POINTER,
     CARD_BASE_MODELS_CAP,
     base_models_entry,
     card_base_models,
@@ -255,15 +256,20 @@ def _extract_base_models(
     (:func:`~pitloom.core.base_models.card_base_models`), each once, at most
     :data:`~pitloom.core.base_models.MAX_BASE_MODELS`, with one ``WARNING:``
     naming the model when more are stated; their entry, one claim per base
-    model, goes in *provenance*. ``None`` when the card states none."""
+    model, goes in *provenance*; ``[]``, with the claim of the empty list,
+    when the card states the model has none; ``None`` when it states
+    nothing."""
     stated = card_base_models(hf_data.get("card_data") or {})
     if stated is None:
         return None
+    if not stated:  # the card states the model has none
+        claim = card_claim(BASE_MODEL_FIELD, CARD_BASE_MODEL_POINTER, repo)
+        provenance[BASE_MODEL_FIELD] = base_models_entry([claim], cut=False)
+        return []
     cap = model_cap(CARD_BASE_MODELS_CAP, "huggingface")
     kept, cut = distinct_bases(stated, cap, repo.url)
-    if kept:
-        claims = [card_claim(BASE_MODEL_FIELD, b.location, repo) for b in kept]
-        provenance[BASE_MODEL_FIELD] = base_models_entry(claims, cut=cut)
+    claims = [card_claim(BASE_MODEL_FIELD, b.location, repo) for b in kept]
+    provenance[BASE_MODEL_FIELD] = base_models_entry(claims, cut=cut)
     return [base.text for base in kept]
 
 

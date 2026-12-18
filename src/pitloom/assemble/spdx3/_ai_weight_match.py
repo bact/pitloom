@@ -37,7 +37,6 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._ai_base_model import (
     base_model_lineage_from,
     find_or_create_base_pkg,
-    name_keys,
 )
 from pitloom.assemble.spdx3._ai_package import _LineageContext
 from pitloom.assemble.spdx3._display_text import (
@@ -53,6 +52,7 @@ from pitloom.core.hub_areas import is_hub_model_id
 from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.enrich.base import EnrichmentResult
+from pitloom.extract.remote.base_model_key import name_keys
 
 __all__ = [
     "SHARES_WEIGHTS_COMMENT",
@@ -136,11 +136,12 @@ def fragment_lineage(
     escapes: StatementEscapes,
 ) -> list[tuple[str, spdx3.Element]]:
     """What an enrichment run adds to *model*'s lineage, in a fragment:
-    the base models its card declares that the run added (the fields
-    ``base_models:<text>`` among *enrichment_results*; the base document
-    has the others), and the models a Model Provenance Kit run found its
-    weights to match; from the package *ai_package_spdx_id* of the base
-    document, named as *model* is."""
+    the base models its card declares that the run added (the texts of
+    the fields ``base_models:<index>`` among *enrichment_results*: the run
+    lists none that names a model the base document names in another
+    spelling, :mod:`pitloom.enrich._readme_base_models`), and the models a
+    Model Provenance Kit run found its weights to match; from the package
+    *ai_package_spdx_id* of the base document, named as *model* is."""
     own_key = hub_repo_key(model.resolve_name()[0])
     added = {
         str(changed.after)

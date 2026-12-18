@@ -23,6 +23,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`field-not-recordable/fragment`](#field-not-recordablefragment) | WARNING | A local model card gives the download location of a dataset the model file already names (a Hub dataset page). An enrichment fragment (loom enrich, enrich_model()) has no element it can merge into that dataset, so it cannot carry the location. Said once per dataset. | 0.25.2 |
 | [`hyperparameter-conflict`](#hyperparameter-conflict) | WARNING | A model states a hyperparameter named parameters, the key the SBOM holds its parameter count under. | 0.22.0 |
 | [`model-field-conflict`](#model-field-conflict) | WARNING | A model states one key twice: a GGUF file states the length of an array as a key of its own, or an ONNX file repeats a metadata_props key. | 0.23.0 |
+| [`model-field-conflict/card-base-models`](#model-field-conflictcard-base-models) | INFO | An enrichment run (--enrich, loom enrich) read a local model card whose base_model disagrees with the model file's statement that it has none, or has some: a GGUF file's general.base_model.count of 0 (llama.cpp also writes 0 for a card's base_model that is no list) beside a card listing base models, or a card's empty list beside a file naming some. | 0.26.0 |
 | [`model-field-invalid`](#model-field-invalid) | WARNING | A model states a value its SBOM property cannot hold: a release time (a Hugging Face revision's, or a library caller's AiModelMetadata.release_time) that is not an ISO 8601 time. The line does not print the value. | 0.25.0 |
 | [`model-field-invalid/own-base`](#model-field-invalidown-base) | WARNING | A model names itself as its base model: the base model's name (a repository id, or the id a Hugging Face URL names) is the model's own name. The match is by name alone. | 0.25.2 |
 | [`model-field-unreadable`](#model-field-unreadable) | WARNING | A model reader read the file but not one of its parts (a fastText call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or config): the fields the line names are not recorded, or are recorded weaker. | 0.23.0 |
@@ -102,6 +103,27 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   WARNING: GGUF key <entry> is in the file; the length of array <name> is not a property [model-field-conflict]
   WARNING: ONNX metadata_props: <number> key(s) appear more than once; kept the last value of each: <name> [model-field-conflict]
+  ```
+
+### `model-field-conflict/card-base-models`
+
+- **Level**: INFO.
+- **Means**: An enrichment run (--enrich, loom enrich) read a local model card
+  whose base_model disagrees with the model file's statement that it has none,
+  or has some: a GGUF file's general.base_model.count of 0 (llama.cpp also
+  writes 0 for a card's base_model that is no list) beside a card listing base
+  models, or a card's empty list beside a file naming some.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Kept the model file's statement: the card's base models are
+  not added (no package, no descendantOf), or the file's stay. The line names
+  the card and the count.
+- **Nothing to do**: Nothing to do: the model file's own statement of its base
+  models stands over its card's; the line names the card and the count.
+- **Lines**:
+
+  ```text
+  INFO: FILE=<file>: model card names <number> base model(s), the model file states none; the model file's statement kept [model-field-conflict/card-base-models]
+  INFO: FILE=<file>: model card states no base model, the model file names <number>; the model file's statement kept [model-field-conflict/card-base-models]
   ```
 
 ### `model-field-invalid`

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -59,8 +59,11 @@ The base models a model states are one entry under the field key
 `base_model`: one claim per base model, in the order the source states
 them, each at its own place (`Location: #/base_model/1` in a card,
 `general.base_model.1.repo_url` in a GGUF file). The claims a card adds
-follow those of the model file. `Change: cut` on the last claim says the
-source stated more than the 100 kept.
+follow those of the model file. `Change: cut` on the last claim of a
+source says that source stated more than the 100 kept; a card's claims may
+follow it. A source that states there is none (a card's empty list, a GGUF
+`general.base_model.count` of 0) gives one claim at that key, and no base
+model.
 
 A model the weights match, found by a run of the Model Provenance Kit
 (`--provenance-scan`; [Model Provenance Kit](model-provenance-kit.md)), is a

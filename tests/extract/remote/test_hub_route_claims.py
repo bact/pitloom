@@ -241,7 +241,11 @@ def test_each_dataset_entry_is_its_claim() -> None:
             "base_model",
             _card("#/base_model"),
         ),
-        ({"card_data": _make_card_data(base_model=[])}, "base_model", None),
+        (
+            {"card_data": _make_card_data(base_model=[])},
+            "base_model",
+            _card("#/base_model"),
+        ),
         (
             {"hub_info": {**_INFO, "tags": ["x", "doi:10.1/a", "doi:10.2/b"]}},
             "doi",
@@ -287,7 +291,7 @@ def test_an_entry_follows_where_the_value_came_from(
 ) -> None:
     """The id the user typed is a claim of that input when the Hub did not
     answer or names a moved model otherwise; a base model stated alone,
-    none for an empty list; the DOI tag kept; a domain from the pipeline
+    its empty list too; the DOI tag kept; a domain from the pipeline
     tag, the task tags or both; a field its source does not state has no entry."""
     assert _read(**changes).provenance.get(field) == entry
 

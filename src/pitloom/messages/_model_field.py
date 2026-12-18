@@ -5,7 +5,8 @@
 
 """A model read whole but for some of its fields: a part the reader could
 not read (``model-field-unreadable``), a key the file states twice
-(``model-field-conflict``), a field SPDX 3.0.1 has no property for
+(``model-field-conflict``; with ``/card-base-models``, a local model
+card's base models against the model file's), a field SPDX 3.0.1 has no property for
 (``field-not-recordable``; with ``/fragment``, a dataset location an
 enrichment fragment cannot carry), a value its property cannot hold
 (``model-field-invalid``), and a base model that is the model itself
@@ -170,6 +171,40 @@ MODEL_FIELD_CONFLICT: Final = Message(
     since="0.23.0",
 )
 
+_CARD_KEPT: Final = "; the model file's statement kept"
+#: A local model card names base models where the model file states none.
+CARD_BASES_NOT_ADDED_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: model card names %(number)s base model(s), the "
+    "model file states none" + _CARD_KEPT,
+)
+#: A local model card states no base model where the model file names some.
+CARD_NO_BASE_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: model card states no base model, the model file "
+    "names %(number)s" + _CARD_KEPT,
+)
+MODEL_FIELD_CONFLICT_CARD_BASE_MODELS: Final = Message(
+    code="model-field-conflict/card-base-models",
+    condition="conflict",
+    lines=(CARD_BASES_NOT_ADDED_LINE, CARD_NO_BASE_LINE),
+    summary="An enrichment run (--enrich, loom enrich) read a local model "
+    "card whose base_model disagrees with the model file's statement that "
+    "it has none, or has some: a GGUF file's general.base_model.count of 0 "
+    "(llama.cpp also writes 0 for a card's base_model that is no list) "
+    "beside a card listing base models, or a card's empty list beside a "
+    "file naming some.",
+    did="Kept the model file's statement: the card's base models are not "
+    "added (no package, no descendantOf), or the file's stay. The line names "
+    "the card and the count.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: the model file's own statement of its base models "
+    "stands over its card's; the line names the card and the count.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
 FIELD_NOT_RECORDABLE: Final = Message(
     code="field-not-recordable",
     condition="not-recordable",
@@ -287,6 +322,7 @@ MODEL_FIELD_INVALID_OWN_BASE: Final = Message(
 ENTRIES: Final = (
     MODEL_FIELD_UNREADABLE,
     MODEL_FIELD_CONFLICT,
+    MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
     FIELD_NOT_RECORDABLE,
     FIELD_NOT_RECORDABLE_FRAGMENT,
     MODEL_FIELD_INVALID,

@@ -4,8 +4,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The base models a local model card adds: each it states that the model
-does not name yet, after the model's own, with one claim and one
-enrichment field each; none when the model states there is none.
+does not name yet, after the model's own, with one claim each and one
+enrichment field for each that names a model the model does not; none
+when the model states there is none (said), and the card's own statement
+that there is none.
 
 See also: :mod:`tests.core.test_base_models` (what a card states) and
 :mod:`tests.assemble.test_enrich_readme` (the rest of the card).
@@ -15,6 +17,7 @@ See also: :mod:`tests.core.test_base_models` (what a card states) and
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from pathlib import Path
 
@@ -24,7 +27,7 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.legacy_entry import claims_entry
-from pitloom.enrich import readme
+from pitloom.enrich import _readme_base_models
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.messages.files import Cap
 
@@ -67,7 +70,7 @@ def _where(model: AiModelMetadata) -> list[tuple[str, object]]:
     ("card", "bases", "where"),
     [
         ("tags: [x]\n", None, []),
-        ("base_model: []\n", [], []),
+        ("base_model: []\n", [], [("README.md", "#/base_model")]),
         ("base_model: [5, ' ']\n", None, []),
         ("base_model: org/base\n", ["org/base"], [("README.md", "#/base_model")]),
         (
@@ -87,7 +90,10 @@ def test_a_card_states_the_base_models(
 ) -> None:
     model, fields = _enrich(tmp_path, card)
     assert model.base_models == bases and _where(model) == where
-    assert fields == [(f"base_models:{b}", b) for b in bases or []]
+    if bases == []:  # the card's statement that there is none
+        assert fields == [("base_models", [])]
+    else:
+        assert fields == [(f"base_models:{i}", b) for i, b in enumerate(bases or [])]
 
 
 def test_a_card_adds_what_the_model_does_not_name_after_its_own(
@@ -101,37 +107,111 @@ def test_a_card_adds_what_the_model_does_not_name_after_its_own(
         ("m.gguf", "general.base_model.0.name"),
         ("README.md", "#/base_model/1"),
     ]
-    assert fields == [("base_models:org/b", "org/b")]
+    assert fields == [("base_models:1", "org/b")]
 
 
 @pytest.mark.parametrize(
-    ("held", "card"),
+    ("held", "card", "said"),
     [
-        # The model states there is none: a card adds none.
-        ([], "base_model: org/b\n"),
+        # The model states there is none: a card adds none, said.
+        ([], "base_model: [org/b, org/c]\n", "names 2 base model(s), the model"),
         # The card names only what the model names.
-        (["org/a"], "base_model: Org/A\n"),
-        (["org/a"], "base_model: []\n"),
+        (["org/a"], "base_model: Org/A\n", None),
+        # The card states none: the model's stay, said.
+        (["org/a"], "base_model: []\n", "states no base model, the model file"),
+        # Both state none.
+        ([], "base_model: []\n", None),
     ],
-    ids=["stated-none", "same", "card-empty"],
+    ids=["stated-none", "same", "card-empty", "both-none"],
 )
 def test_a_card_adds_nothing_to_what_the_model_settles(
-    tmp_path: Path, held: list[str], card: str
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    held: list[str],
+    card: str,
+    said: str | None,
 ) -> None:
+    caplog.set_level(logging.INFO, logger="pitloom")
     before = AiModelMetadata(name="m", base_models=list(held))
-    if held:
-        before.provenance["base_model"] = claims_entry(_header("k"))
+    before.provenance["base_model"] = claims_entry(_header("k"))
     entry = before.provenance.get("base_model")
     model, fields = _enrich(tmp_path, card, before)
     assert model.base_models == held and not fields
     assert model.provenance.get("base_model") is entry
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", "") == "model-field-conflict/card-base-models"
+    ]
+    if said is None:
+        assert not lines
+    else:
+        (line,) = lines
+        assert said in line and "README.md" in line
+        assert line.endswith("; the model file's statement kept")
+
+
+def test_a_base_the_model_names_in_another_spelling_is_no_addition(
+    tmp_path: Path,
+) -> None:
+    """A Hub URL the model file names and the card's id of it are one model:
+    the card's claim is kept, and it is no added base model (a fragment
+    would draw a second package); the next spelling of a model the card
+    adds is none either."""
+    url = "https://huggingface.co/Org/A"
+    held = AiModelMetadata(name="m", base_models=[url])
+    held.provenance["base_model"] = claims_entry(_header("general.base_model.0.url"))
+    card = "base_model: [Org/A, org/b, https://huggingface.co/ORG/B]\n"
+    model, fields = _enrich(tmp_path, card, held)
+    assert model.base_models == [url, "Org/A", "org/b", "https://huggingface.co/ORG/B"]
+    assert len(_where(model)) == 4
+    assert fields == [("base_models:2", "org/b")]
+
+
+def test_a_field_names_a_base_by_its_place_never_by_its_text(tmp_path: Path) -> None:
+    """A credential in a base model's URL stays out of the field's name."""
+    url = "https://user:pw@example.org/x?token=abc"
+    model, fields = _enrich(tmp_path, f"base_model: ['{url}']\n")
+    assert model.base_models == [url]
+    assert fields == [("base_models:0", url)]
+
+
+def test_an_entry_in_another_form_is_kept(tmp_path: Path) -> None:
+    """A library caller's own text for the model's base models is never
+    replaced: the card's claims are then in the enrichment fields only."""
+    held = AiModelMetadata(name="m", base_models=["org/a"])
+    held.provenance["base_model"] = "Source: caller"
+    result = ReadmeEnricher()
+    (tmp_path / "README.md").write_text("---\nbase_model: org/b\n---\n")
+    (added,) = result.enrich(held, model_dir=tmp_path).fields
+    assert held.provenance["base_model"] == "Source: caller"
+    assert held.base_models == ["org/a", "org/b"]
+    assert "Location: #/base_model" in added.source
+
+
+def test_a_cut_stays_on_the_last_claim_of_its_source(tmp_path: Path) -> None:
+    """``Change: cut`` ends the list of the source that was cut: the model
+    file's, though the card's claims come after it."""
+    cut = dataclasses.replace(
+        _header("general.base_model.0.name"),
+        change=cm.ChangeSteps(kinds=(cm.CHANGE_CUT,)),
+    )
+    held = AiModelMetadata(name="m", base_models=["org/a"])
+    held.provenance["base_model"] = claims_entry(cut)
+    model, _ = _enrich(tmp_path, "base_model: org/b\n", held)
+    entry = model.provenance["base_model"]
+    assert isinstance(entry, cm.ClaimText)
+    claims = entry_claims(entry) or ()
+    assert [c.change for c in claims] == [cut.change, None]
 
 
 def test_more_than_the_cap_are_cut_said_once_and_on_the_claim(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     monkeypatch.setattr(
-        readme, "CARD_BASE_MODELS_CAP", Cap(1, "entry", "model-card-base-models")
+        _readme_base_models,
+        "CARD_BASE_MODELS_CAP",
+        Cap(1, "entry", "model-card-base-models"),
     )
     model, _ = _enrich(tmp_path, "base_model: [o/a, o/b]\n")
     assert model.base_models == ["o/a"]

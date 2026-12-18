@@ -34,24 +34,6 @@ from typing import Any, ClassVar
 import yaml
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_models import (
-    BASE_MODEL_FIELD,
-    BASE_MODELS_ENRICHED,
-    CARD_BASE_MODELS_CAP,
-    StatedBase,
-    base_models_entry,
-    card_base_models,
-    distinct_bases,
-)
-from pitloom.core.claim import (
-    DECLARED,
-    KIND_CARD,
-    ORIGINATOR,
-    Claim,
-    ClaimText,
-    SourceRef,
-)
-from pitloom.core.claim.entry import entry_claims
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP, dataset_key
@@ -62,10 +44,13 @@ from pitloom.core.hub_dataset_id import (
     hub_card_datasets,
 )
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
+from pitloom.enrich._readme_base_models import (
+    add_card_base_models,
+    base_model_texts,
+)
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.logging_config import field_loss_suffix
 from pitloom.messages import emit
@@ -314,67 +299,6 @@ def _add_card_datasets(
     return changed, filled
 
 
-def _base_model_claim(card_name: str, pointer: str) -> Claim:
-    """The claim that the card *card_name* beside the model states a base
-    model at *pointer* of its front matter: the originator's, ``declared``,
-    read."""
-    return Claim(
-        field=BASE_MODEL_FIELD,
-        source=SourceRef(label=card_name, kind=KIND_CARD, location=pointer),
-        asserter=ORIGINATOR,
-        basis=DECLARED,
-    )
-
-
-def _base_model_texts(value: object) -> str | list[str | None] | None:
-    """A card's ``base_model`` *value* with only its text kept: a string, a
-    list with each item that is no string as ``None`` (so each keeps its
-    index), else ``None``."""
-    if isinstance(value, str):
-        return value
-    if isinstance(value, list):
-        return [item if isinstance(item, str) else None for item in value]
-    return None
-
-
-def _add_card_base_models(
-    model: AiModelMetadata, stated: list[StatedBase] | None, card_path: Path
-) -> list[EnrichedField]:
-    """Add to *model* each base model the card at *card_path* states
-    (*stated*) that the model does not name yet, after its own, with its
-    claim after theirs; one enrichment field each. Nothing when the card
-    states none, or the model states there is none (``[]``). At most
-    :data:`~pitloom.core.base_models.MAX_BASE_MODELS` from the card, with
-    one ``WARNING:`` naming the card when it states more."""
-    if stated is None or model.base_models == []:
-        return []
-    held = model.base_models or []
-    kept, cut = distinct_bases(
-        stated, CARD_BASE_MODELS_CAP, str(card_path), held=held, say_on=log
-    )
-    if not kept and model.base_models is not None:
-        return []
-    claims = [_base_model_claim(card_path.name, base.location) for base in kept]
-    entry = model.provenance.get(BASE_MODEL_FIELD)
-    before = entry_claims(entry) if isinstance(entry, ClaimText) else None
-    if claims:
-        model.provenance[BASE_MODEL_FIELD] = base_models_entry(
-            [*(before or ()), *claims], cut=cut
-        )
-    model.base_models = [*held, *(base.text for base in kept)]
-    return [
-        EnrichedField(
-            field=f"{BASE_MODELS_ENRICHED}:{base.text}",
-            before=None,
-            after=base.text,
-            # The card is the model's own statement of its base.
-            role="declared",
-            source=claims_entry(claim),
-        )
-        for base, claim in zip(kept, claims, strict=True)
-    ]
-
-
 # pylint: disable-next=too-few-public-methods
 class ReadmeEnricher:
     """Fills license/dataset gaps from a local model card's YAML frontmatter,
@@ -401,7 +325,7 @@ class ReadmeEnricher:
         license_value = frontmatter.get("license")
         datasets_value = frontmatter.get("datasets")
         read = {
-            "base_model": _base_model_texts(frontmatter.get("base_model")),
+            "base_model": base_model_texts(frontmatter.get("base_model")),
             "license": license_value if isinstance(license_value, str) else None,
             "datasets": (
                 [e for e in datasets_value if isinstance(e, str)]
@@ -438,9 +362,7 @@ class ReadmeEnricher:
             model.license = license_value.strip()
             model.provenance["license"] = source
 
-        changed += _add_card_base_models(
-            model, card_base_models({"base_model": base_value}), card_path
-        )
+        changed += add_card_base_models(model, base_value, card_path)
         filled: list[str] = []
         if isinstance(datasets_value, list):
             added, filled = _add_card_datasets(model, datasets_value, source, card_path)

@@ -83,17 +83,21 @@ def read_gguf_base_models(
     """The base models the GGUF *fields* of the file *label* name, each
     once (:func:`~pitloom.core.base_models.distinct_bases`), in entry order;
     their entry, one claim per base model at the key it was read at, goes
-    in *provenance*. ``[]`` for a count of 0; ``None`` when there is no
-    count, or no entry below it names one. *where* names the model in the
-    over-cap warning."""
+    in *provenance*. ``[]`` for a count of 0, its claim at the count's
+    key; ``None`` when there is no count, or no entry below it names one.
+    *where* names the model in the over-cap warning."""
     count = _entry_count(fields)
     if count is None:
         return None
+    if count == 0:  # the file states the model has none
+        claim = model_claim(BASE_MODEL_FIELD, label, BASE_MODEL_COUNT_KEY)
+        provenance[BASE_MODEL_FIELD] = base_models_entry([claim], cut=False)
+        return []
     kept, cut = distinct_bases(
         _stated(fields, count), GGUF_BASE_MODELS_CAP, where, say_on=log
     )
     if not kept:
-        return [] if count == 0 else None
+        return None
     claims = [model_claim(BASE_MODEL_FIELD, label, base.location) for base in kept]
     provenance[BASE_MODEL_FIELD] = base_models_entry(claims, cut=cut)
     return [base.text for base in kept]

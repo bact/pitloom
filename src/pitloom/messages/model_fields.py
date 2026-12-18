@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from pitloom.messages._model_field import (
     ATTRIBUTE_LINE,
+    CARD_BASES_NOT_ADDED_LINE,
+    CARD_NO_BASE_LINE,
     CONFIG_KEPT_LINE,
     CONFIG_RAW_CUT_LINE,
     CONFIG_RAW_LINE,
@@ -29,6 +31,7 @@ from pitloom.messages._model_field import (
     GGUF_LENGTH_LINE,
     KERAS_MEMBER_LINE,
     MODEL_FIELD_CONFLICT,
+    MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
     MODEL_FIELD_INVALID,
     MODEL_FIELD_INVALID_OWN_BASE,
     MODEL_FIELD_UNREADABLE,
@@ -57,6 +60,8 @@ from pitloom.messages._model_stub import (
 
 __all__ = [
     "ATTRIBUTE_LINE",
+    "CARD_BASES_NOT_ADDED_LINE",
+    "CARD_NO_BASE_LINE",
     "CONFIG_KEPT_LINE",
     "CONFIG_RAW_CUT_LINE",
     "CONFIG_RAW_LINE",
@@ -78,6 +83,7 @@ __all__ = [
     "HYPERPARAMETER_CONFLICT",
     "KERAS_MEMBER_LINE",
     "MODEL_FIELD_CONFLICT",
+    "MODEL_FIELD_CONFLICT_CARD_BASE_MODELS",
     "MODEL_FIELD_INVALID",
     "MODEL_FIELD_INVALID_OWN_BASE",
     "MODEL_FIELD_UNREADABLE",

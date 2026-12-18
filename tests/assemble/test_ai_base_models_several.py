@@ -160,7 +160,7 @@ def test_a_fragment_draws_the_base_models_its_run_added() -> None:
     """The file's own base model is the base document's edge; the card's
     is the fragment's."""
     model = AiModelMetadata(name="m", base_models=["org/header", "org/card"])
-    added = EnrichedField("base_models:org/card", None, "org/card", "declared", "x")
+    added = EnrichedField("base_models:1", None, "org/card", "declared", "x")
     other = EnrichedField("base_model_match:org/x", None, "org/x", "detected", "x")
     ci, exporter = _make_ci(), Spdx3JsonExporter()
     ctx = _LineageContext(
