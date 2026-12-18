@@ -10,8 +10,23 @@ POSIX: the program leads a process group of its own (it was started in
 its own session), killed as one with SIGKILL. A group whose processes are
 gone is no error: Linux answers ``ESRCH``, macOS ``EPERM`` for the group
 of a process that has exited and is not yet reaped. Windows has no process
-group to kill: ``taskkill /F /T`` ends the process tree (found only below
-``%SystemRoot%\\System32``), then the process itself.
+group: a program is put in a job object of its own as soon as it is started
+(:func:`contain`), which every process it starts joins, and the kill ends
+the job (``TerminateJobObject``), what was started while the kill ran
+included. Where the job could not be made, ``taskkill /F /T`` (found only
+below ``%SystemRoot%\\System32``) ends the process tree as it is at that
+instant, then the process itself is ended.
+
+Not covered on Windows: a process the program starts before
+:func:`contain` returns (between ``CreateProcess`` and the assignment, a
+few calls) is outside the job. A program started suspended would close
+that gap, but resuming it needs its first thread's handle, which
+:class:`subprocess.Popen` closes. The job allows no breakaway: a process
+started with ``CREATE_BREAKAWAY_FROM_JOB`` from it is refused its start,
+and one leaving a job nested in it (the job of a console-script
+launcher, or of a CI runner, around Pitloom: Windows 8 and later nest
+jobs) stops at it. Closing the job's handle (:func:`close_job`) kills
+nothing: what a refused kill left running stays running, as on POSIX.
 
 The kill of an ``--allow-build`` build is another, on purpose
 (:mod:`pitloom.core._models_wheel_build_kill`: SIGTERM and a grace period
@@ -24,23 +39,31 @@ See also: :mod:`pitloom.core.bounded_run` and
 from __future__ import annotations
 
 import contextlib
+import ctypes
 import os
 import signal
 import subprocess  # nosec B404
-from collections.abc import Callable
+import sys
+import threading
+from collections.abc import Callable, Generator
+from ctypes import wintypes
 from subprocess import run as run_command  # nosec B404
-from typing import Final
+from typing import Any, Final, Protocol, cast
 
 __all__ = [
     "POSIX",
     "TASKKILL_SECONDS",
+    "Kernel32",
+    "close_job",
+    "contain",
+    "contained",
     "kill_group",
     "kill_tree",
     "taskkill_path",
 ]
 
 #: Whether a program runs in its own process group, killed as one;
-#: elsewhere (Windows) ``taskkill`` ends the process tree.
+#: elsewhere (Windows) in a job object, or ``taskkill`` ends its tree.
 POSIX: Final = os.name == "posix"
 
 #: Where Windows is when ``SystemRoot`` does not say.
@@ -52,6 +75,70 @@ TASKKILL_SECONDS: Final = 10.0
 #: ``os.killpg`` (POSIX), under this module's own name so a test can
 #: replace it for this module alone.
 killpg: Callable[[int, int], None] | None = getattr(os, "killpg", None)
+
+#: The rights on a process its assignment to a job needs.
+_PROCESS_SET_QUOTA: Final = 0x0100
+_PROCESS_TERMINATE: Final = 0x0001
+
+#: The exit status of a process its job's kill ends, as
+#: :meth:`subprocess.Popen.kill` gives on Windows.
+_KILLED_STATUS: Final = 1
+
+
+# pylint: disable=invalid-name
+class Kernel32(Protocol):
+    """The ``kernel32`` functions the job of a program needs, as
+    :func:`bind_kernel32` declares them: a handle is an ``int``, ``None``
+    when the call failed; a ``BOOL`` is zero when it failed. A new job is
+    nameless, its handle not inherited; a process is opened by id with
+    the rights asked; a job's end gives each of its processes the exit
+    status asked."""
+
+    def CreateJobObjectW(self, attributes: None, name: None, /) -> int | None: ...
+
+    def OpenProcess(self, access: int, inherit: bool, pid: int, /) -> int | None: ...
+
+    def AssignProcessToJobObject(self, job: int, process: int, /) -> int: ...
+
+    def TerminateJobObject(self, job: int, status: int, /) -> int: ...
+
+    def CloseHandle(self, handle: int, /) -> int: ...
+
+
+# pylint: enable=invalid-name
+
+
+def bind_kernel32(library: Any) -> Kernel32:
+    """*library* (``kernel32``, as :class:`ctypes.WinDLL` loads it) with
+    the argument and result types of the :class:`Kernel32` functions set:
+    without them, ctypes would cut a 64-bit handle to an ``int``."""
+    handle = wintypes.HANDLE
+    signatures: dict[str, tuple[list[Any], Any]] = {
+        "CreateJobObjectW": ([wintypes.LPVOID, wintypes.LPCWSTR], handle),
+        "OpenProcess": ([wintypes.DWORD, wintypes.BOOL, wintypes.DWORD], handle),
+        "AssignProcessToJobObject": ([handle, handle], wintypes.BOOL),
+        "TerminateJobObject": ([handle, wintypes.UINT], wintypes.BOOL),
+        "CloseHandle": ([handle], wintypes.BOOL),
+    }
+    for name, (argtypes, restype) in signatures.items():
+        function = getattr(library, name)
+        function.argtypes = argtypes
+        function.restype = restype
+    return cast(Kernel32, library)
+
+
+#: ``kernel32`` on Windows, ``None`` elsewhere: a test sets a stand-in. A
+#: loader of its own, not ``ctypes.windll``'s: the types set here reach no
+#: other module's calls.
+kernel32: Kernel32 | None = None
+if sys.platform == "win32":  # pragma: no cover -- coverage runs on Linux
+    kernel32 = bind_kernel32(ctypes.WinDLL("kernel32"))
+
+#: The job of each program :func:`contain` put in one, until
+#: :func:`close_job`; the lock keeps a kill from another thread (a timer)
+#: off a handle being closed.
+_jobs: dict[subprocess.Popen[bytes], int] = {}
+_jobs_lock = threading.Lock()
 
 
 def taskkill_path() -> str | None:
@@ -79,15 +166,82 @@ def kill_group(pid: int) -> None:
         pass
 
 
+def contain(proc: subprocess.Popen[bytes]) -> None:
+    """Windows: put *proc*, just started, in a job object of its own, which
+    :func:`kill_tree` ends and :func:`close_job` lets go of. Elsewhere, or
+    where the system makes no job or refuses the assignment, nothing:
+    :func:`kill_tree` then ends the process tree with ``taskkill``.
+
+    *proc* is opened by its id: :class:`subprocess.Popen` holds a handle of
+    the process, so the id names no other process yet.
+    """
+    api = kernel32
+    if POSIX or api is None:
+        return
+    job = api.CreateJobObjectW(None, None)
+    if not job:
+        return
+    assigned = False
+    try:
+        process = api.OpenProcess(
+            _PROCESS_SET_QUOTA | _PROCESS_TERMINATE, False, proc.pid
+        )
+        if process:
+            try:
+                assigned = bool(api.AssignProcessToJobObject(job, process))
+            finally:
+                api.CloseHandle(process)
+    finally:
+        if assigned:
+            with _jobs_lock:
+                _jobs[proc] = job
+        else:
+            api.CloseHandle(job)
+
+
+def close_job(proc: subprocess.Popen[bytes]) -> None:
+    """Close the handle of *proc*'s job (:func:`contain`), once; a second
+    call, or one for a program with no job, does nothing. The processes
+    still in the job run on: the job ends with the last of them."""
+    with _jobs_lock:
+        job = _jobs.pop(proc, None)
+    if job is not None and kernel32 is not None:
+        kernel32.CloseHandle(job)
+
+
+@contextlib.contextmanager
+def contained(proc: subprocess.Popen[bytes]) -> Generator[None, None, None]:
+    """*proc* in a job of its own (:func:`contain`) while the block runs,
+    its handle closed (:func:`close_job`) when the block ends."""
+    contain(proc)
+    try:
+        yield
+    finally:
+        close_job(proc)
+
+
+def _ended_job(proc: subprocess.Popen[bytes]) -> bool:
+    """End every process in *proc*'s job; whether it has a job and the
+    system ended it."""
+    with _jobs_lock:
+        job = _jobs.get(proc)
+        if job is None or kernel32 is None:
+            return False
+        return bool(kernel32.TerminateJobObject(job, _KILLED_STATUS))
+
+
 def kill_tree(proc: subprocess.Popen[bytes]) -> None:
     """Kill *proc* and what it started (a helper that holds the pipe
-    open): its process group on POSIX, its process tree elsewhere.
+    open): its process group on POSIX; elsewhere its job (:func:`contain`),
+    or its process tree where it has none or the system refused to end it.
 
     Raises:
         OSError: Windows refused to end the process itself.
     """
     if POSIX:
         kill_group(proc.pid)
+        return
+    if _ended_job(proc):
         return
     # The tree first: once *proc* is gone, taskkill cannot find its children.
     taskkill = taskkill_path()

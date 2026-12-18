@@ -123,6 +123,8 @@ and this project adheres to
 
 ### Fixed
 
+- On Windows, a killed `--provenance-scan` kit or `git` run ends with all it
+  started, one started during the kill too: a job object ([#000])
 - Invisible and bidi controls in a conflict record's candidate values and
   sources are escaped as in other provenance statements ([#702])
 - A lone surrogate in a provenance, conflict or enrichment value is written as
@@ -168,6 +170,7 @@ and this project adheres to
 [#755]: https://github.com/bact/pitloom/pull/755
 [#756]: https://github.com/bact/pitloom/pull/756
 [#758]: https://github.com/bact/pitloom/pull/758
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

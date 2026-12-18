@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -183,12 +183,13 @@ holds several, put it in a directory of its own, as `model.safetensors`.
 - **An `HF_ENDPOINT` Pitloom does not use** (not an https URL with a host,
   or holding credentials, a query or a fragment, as for Pitloom's own Hub
   reads) is not passed to the kit, which then runs offline, as above.
-- **Bounds.** Each run has its own process group, killed as a whole (with
-  what it started) when it passes `--provenance-scan-timeout` (600 seconds by
-  default, at most 7 days), when it writes more than 16 MiB of output
-  (`over-cap`), or when Pitloom is asked to stop: Ctrl-C, or a termination
-  signal (SIGTERM, SIGHUP, Ctrl-Break), which ends Pitloom once the group is
-  killed and the run's directory removed
+- **Bounds.** Each run has its own process group (on Windows a job object),
+  killed as a whole (with what it started) when it passes
+  `--provenance-scan-timeout` (600 seconds by default, at most 7 days), when
+  it writes more than 16 MiB of output (`over-cap`), or when Pitloom is
+  asked to stop: Ctrl-C, or a termination signal (SIGTERM, SIGHUP,
+  Ctrl-Break), which ends Pitloom once the group is killed and the run's
+  directory removed
   (`WARNING: Model Provenance Kit: received <signal> during <activity>; exiting after cleanup [interrupted]`).
   A kit that has exited ends its run: what it left running in its group is
   killed, and its report is read (a helper that still holds its output open
