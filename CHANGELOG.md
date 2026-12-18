@@ -150,7 +150,7 @@ and this project adheres to
   attribution text and its provenance ([#739])
 - A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
 - On Windows, a killed `--provenance-scan` kit or `git` run ends with all it
-  started, including one started during the kill (a job object) ([#000])
+  started, including one started during the kill (a job object) ([#760])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -178,7 +178,7 @@ and this project adheres to
 [#756]: https://github.com/bact/pitloom/pull/756
 [#758]: https://github.com/bact/pitloom/pull/758
 [#759]: https://github.com/bact/pitloom/pull/759
-[#000]: https://github.com/bact/pitloom/pull/000
+[#760]: https://github.com/bact/pitloom/pull/760
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
