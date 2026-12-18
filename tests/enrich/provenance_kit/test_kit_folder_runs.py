@@ -47,7 +47,7 @@ def _enriched(
     enricher = ProvenanceKitEnricher(runner)
     models = {name: model_of(name) for name in names}
     for model in models.values():
-        model.base_model = _BASE
+        model.base_models = [_BASE]
         enricher.enrich(model, model_dir=folder)
     return models
 

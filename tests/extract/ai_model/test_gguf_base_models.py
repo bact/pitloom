@@ -1,0 +1,194 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""GGUF base models: llama.cpp's numbered ``general.base_model.<id>.*``
+entries, bounded by their count, each named by its ``repo_url``, else its
+``name``, else its ``url``, one claim per base model at the key read.
+
+See also: :mod:`tests.core.test_base_models` (each once, the entry) and
+:mod:`tests.extract.ai_model.gguf_builders` (the builders).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+import logging
+import struct
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.core import claim as cm
+from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim.entry import entry_claims
+from pitloom.extract.ai_model import _gguf_base_models, _stated_text
+from pitloom.extract.ai_model._gguf_base_models import read_gguf_base_models
+from pitloom.extract.ai_model.gguf import read_gguf
+from pitloom.messages.files import Cap
+from tests.extract.ai_model.entry_text import stated
+from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string
+
+pytestmark = pytest.mark.platform  # model files written and read
+
+_COUNT = "general.base_model.count"
+_HUB = "https://huggingface.co/org/base"
+
+
+def _entry(index: int, **fields: str) -> dict[str, str]:
+    return {f"general.base_model.{index}.{k}": v for k, v in fields.items()}
+
+
+def _read(fields: dict[str, Any]) -> tuple[list[str] | None, list[object]]:
+    """The base models of *fields* and where each claim was read."""
+    provenance: dict[str, str] = {}
+    found = read_gguf_base_models(fields, "m.gguf", "m.gguf", provenance)
+    entry = provenance.get("base_model")
+    if entry is None:
+        return found, []
+    assert isinstance(entry, cm.ClaimText)
+    claims = entry_claims(entry) or ()
+    for claim in claims:
+        assert not cm.claim_problems(claim)
+    return found, [c.source.location for c in claims if c.source is not None]
+
+
+@pytest.mark.parametrize(
+    ("fields", "found", "at"),
+    [
+        ({}, None, []),
+        (_entry(0, name="x"), None, []),
+        ({_COUNT: 0}, [], []),
+        ({_COUNT: 0, **_entry(0, name="x")}, [], []),
+        ({_COUNT: True, **_entry(0, name="x")}, None, []),
+        ({_COUNT: -1, **_entry(0, name="x")}, None, []),
+        ({_COUNT: "1", **_entry(0, name="x")}, None, []),
+        ({_COUNT: 1, **_entry(0, organization="Org")}, None, []),
+        ({_COUNT: 1, **_entry(1, name="beyond the count")}, None, []),
+        (
+            {_COUNT: 1, **_entry(0, name="Base", repo_url=_HUB, url="https://p")},
+            [_HUB],
+            ["general.base_model.0.repo_url"],
+        ),
+        (
+            {_COUNT: 1, **_entry(0, name=" Plain ", url="https://p")},
+            ["Plain"],
+            ["general.base_model.0.name"],
+        ),
+        (
+            {_COUNT: 1, **_entry(0, name=" ", url="https://p")},
+            ["https://p"],
+            ["general.base_model.0.url"],
+        ),
+        (
+            {
+                _COUNT: 3,
+                **_entry(0, repo_url=_HUB),
+                **_entry(1, organization="names none"),
+                **_entry(2, name="Other"),
+            },
+            [_HUB, "Other"],
+            ["general.base_model.0.repo_url", "general.base_model.2.name"],
+        ),
+        (
+            {_COUNT: 2, **_entry(0, name="org/base"), **_entry(1, name="Org/Base")},
+            ["org/base"],
+            ["general.base_model.0.name"],
+        ),
+    ],
+    ids=[
+        "no-count",
+        "entries-no-count",
+        "count-0",
+        "count-0-with-entry",
+        "count-bool",
+        "count-negative",
+        "count-text",
+        "names-none",
+        "past-the-count",
+        "repo-url-first",
+        "name-before-url",
+        "url-last",
+        "several",
+        "repeated",
+    ],
+)
+def test_the_entries_below_the_count(
+    fields: dict[str, Any], found: list[str] | None, at: list[str]
+) -> None:
+    assert _read(fields) == (found, at)
+
+
+def test_a_hostile_count_reads_no_more_than_the_keys(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The count is bounded by the keys the file has, never trusted."""
+    asked: list[int] = []
+    real = _stated_text.first_stated_text
+
+    def counted(fields: Any, keys: Any) -> Any:
+        asked.append(1)
+        return real(fields, keys)
+
+    monkeypatch.setattr(_gguf_base_models, "first_stated_text", counted)
+    assert _read({_COUNT: 10**9, **_entry(0, name="x")}) == (
+        ["x"],
+        ["general.base_model.0.name"],
+    )
+    assert len(asked) == 2  # the count capped at the two keys
+
+
+def test_more_than_the_cap_are_cut_and_said_once(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(
+        _gguf_base_models, "GGUF_BASE_MODELS_CAP", Cap(2, "entry", "GGUF-base-models")
+    )
+    fields = {
+        _COUNT: 3,
+        **{k: v for i in range(3) for k, v in _entry(i, name=f"m{i}").items()},
+    }
+    provenance: dict[str, str] = {}
+    assert read_gguf_base_models(fields, "dir/m.gguf", "m.gguf", provenance) == [
+        "m0",
+        "m1",
+    ]
+    assert provenance["base_model"].splitlines()[1].endswith("Change: cut")
+    (record,) = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert "dir/m.gguf" in record.getMessage()
+    assert "2-entry GGUF-base-models cap; the first 2 kept" in record.getMessage()
+
+
+def _text(key: str, value: str) -> bytes:
+    return kv(key.encode(), STRING, string(value))
+
+
+def _file(tmp_path: Path, *pairs: bytes) -> AiModelMetadata:
+    pytest.importorskip("gguf")
+    path = tmp_path / "m.gguf"
+    path.write_bytes(gguf_file(0, len(pairs), b"".join(pairs)))
+    return read_gguf(path)
+
+
+def test_the_reader_states_the_base_models_of_a_file(tmp_path: Path) -> None:
+    meta = _file(
+        tmp_path,
+        kv(_COUNT.encode(), UINT32, struct.pack("<I", 2)),
+        _text("general.base_model.0.repo_url", _HUB),
+        _text("general.base_model.1.name", "Second"),
+    )
+    assert meta.base_models == [_HUB, "Second"]
+    assert meta.provenance["base_model"].splitlines() == [
+        stated("m.gguf", "general.base_model.0.repo_url"),
+        stated("m.gguf", "general.base_model.1.name"),
+    ]
+    # Every key stays a property.
+    assert meta.properties["general.base_model.1.name"] == "Second"
+
+
+def test_a_file_with_no_count_states_none(tmp_path: Path) -> None:
+    meta = _file(tmp_path, _text("general.base_model.0.name", "x"))
+    assert meta.base_models is None and "base_model" not in meta.provenance

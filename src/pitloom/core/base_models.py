@@ -1,0 +1,156 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The base models a model states, as each reader takes them: the text of
+each, where it was read, each once, at most :data:`MAX_BASE_MODELS`, and
+the one provenance entry of the field ``base_model`` (one claim per base
+model, in the order kept).
+
+:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_models` is tri-state:
+``None`` when no source states a base model, ``[]`` when one states that
+there is none (a card's ``base_model: []``, a GGUF
+``general.base_model.count`` of 0), else the texts in stated order.
+
+Two texts name one base model here when their
+:func:`~pitloom.core.hub_repo_id.hub_repo_key` is one (a Hub id in any
+letter case). The assembler folds further spellings of one model (a Hub
+URL and its id) into one package and one relationship
+(:mod:`pitloom.assemble.spdx3._ai_base_model`); their claims stay apart.
+
+See also: :mod:`pitloom.extract.remote.huggingface_field` (the Hub card),
+:mod:`pitloom.enrich.readme` (a local card) and
+:mod:`pitloom.extract.ai_model._gguf_base_models` (a GGUF header).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import logging
+from collections.abc import Iterable, Sequence
+from typing import TYPE_CHECKING, Final, NamedTuple
+
+from pitloom.core import claim as cm
+from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.hub_repo_id import hub_repo_key
+from pitloom.core.legacy_entry import claims_entry
+from pitloom.messages.files import Cap, warn_over_cap
+
+if TYPE_CHECKING:
+    from pitloom.core.ai_metadata import AiModelMetadata
+
+__all__ = [
+    "BASE_MODEL_FIELD",
+    "BASE_MODELS_ENRICHED",
+    "CARD_BASE_MODELS_CAP",
+    "MAX_BASE_MODELS",
+    "StatedBase",
+    "base_models_entry",
+    "card_base_models",
+    "distinct_bases",
+    "stated_base_models",
+]
+
+log = logging.getLogger(__name__)
+
+#: The field key of the claims of a model's base models.
+BASE_MODEL_FIELD: Final = "base_model"
+#: The list field an enrichment record names a base model it adds by,
+#: ``base_models:<text>`` (:class:`~pitloom.enrich.base.EnrichedField`).
+BASE_MODELS_ENRICHED: Final = "base_models"
+
+#: The most base models read from one source: each is a package and a
+#: relationship in the SBOM; a real merge names a few dozen at most.
+MAX_BASE_MODELS: Final = 100
+
+#: The cap of the base models one model card names (a Hub or a local one).
+CARD_BASE_MODELS_CAP: Final = Cap(MAX_BASE_MODELS, "entry", "model-card-base-models")
+
+#: The key of a card's base models, and the JSON Pointer of the key.
+_CARD_KEY: Final = "base_model"
+_CARD_POINTER: Final = "#/base_model"
+
+
+class StatedBase(NamedTuple):
+    """One base model as a source states it: its *text*, stripped, and the
+    *location* it was read at (a JSON Pointer of a card, a GGUF key)."""
+
+    text: str
+    location: str
+
+
+def card_base_models(card: object) -> list[StatedBase] | None:
+    """The base models a model card's front matter *card* states under
+    ``base_model``, in order: a string is one (``#/base_model``), each
+    string of a list one (``#/base_model/<index>``). ``[]`` for an empty
+    list (the card states there is none); ``None`` when it states none:
+    absent, blank, another type, or a list with no string that is not
+    blank. An entry that is no string or is blank is left out, silently."""
+    value = card.get(_CARD_KEY) if isinstance(card, dict) else None
+    if isinstance(value, str):
+        text = value.strip()
+        return [StatedBase(text, _CARD_POINTER)] if text else None
+    if not isinstance(value, list):
+        return None
+    stated = [
+        StatedBase(item.strip(), f"{_CARD_POINTER}/{index}")
+        for index, item in enumerate(value)
+        if isinstance(item, str) and item.strip()
+    ]
+    return stated if stated or not value else None
+
+
+def distinct_bases(
+    stated: Iterable[StatedBase],
+    cap: Cap,
+    where: str,
+    *,
+    held: Iterable[str] = (),
+    say_on: logging.Logger | None = None,
+) -> tuple[list[StatedBase], bool]:
+    """Each base model of *stated* once (:func:`~pitloom.core.hub_repo_id.hub_repo_key`
+    of its text), by its first spelling, in order, leaving out one the texts
+    *held* already name; the first ``cap.limit`` of them, and whether more
+    were stated (one ``WARNING:`` naming *where*, on *say_on*, a reader's
+    logger so that a model scan relays it, or this module's)."""
+    seen = {hub_repo_key(text) for text in held}
+    kept: list[StatedBase] = []
+    for base in stated:
+        key = hub_repo_key(base.text)
+        if key in seen:
+            continue
+        if len(kept) >= cap.limit:
+            warn_over_cap(say_on or log, cap, where, f"the first {cap.limit} kept")
+            return kept, True
+        seen.add(key)
+        kept.append(base)
+    return kept, False
+
+
+def base_models_entry(claims: Sequence[cm.Claim], *, cut: bool) -> ClaimEntry:
+    """The provenance entry of a model's base models: one claim per base
+    model kept, in order; *cut*: more were stated than kept, said on the
+    last claim (``Change: cut``: the list ends there).
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As
+            :func:`~pitloom.core.legacy_entry.claims_entry`.
+    """
+    kept = list(claims)
+    if cut and kept:
+        kept[-1] = dataclasses.replace(
+            kept[-1], change=cm.ChangeSteps(kinds=(cm.CHANGE_CUT,))
+        )
+    return claims_entry(*kept)
+
+
+def stated_base_models(model: AiModelMetadata) -> list[str]:
+    """The base models *model* states, in order:
+    :attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_models`, else the
+    one its Hub part ``hf.base_model`` names (a model built with that part
+    alone)."""
+    if model.base_models is not None:
+        return list(model.base_models)
+    part = model.extra_data.get("hf.base_model")
+    return [part] if isinstance(part, str) else []

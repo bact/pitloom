@@ -81,7 +81,7 @@ def scanned_model(
             physical_path=f"ft/{file_name}",
             model_format=fmt,
         ),
-        base_model=base,
+        base_models=None if base is None else [base],
     )
 
 

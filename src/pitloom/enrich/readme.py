@@ -29,18 +29,29 @@ import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, ClassVar, Final
+from typing import Any, ClassVar
 
 import yaml
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_models import (
+    BASE_MODEL_FIELD,
+    BASE_MODELS_ENRICHED,
+    CARD_BASE_MODELS_CAP,
+    StatedBase,
+    base_models_entry,
+    card_base_models,
+    distinct_bases,
+)
 from pitloom.core.claim import (
     DECLARED,
     KIND_CARD,
     ORIGINATOR,
     Claim,
+    ClaimText,
     SourceRef,
 )
+from pitloom.core.claim.entry import entry_claims
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP, dataset_key
@@ -303,23 +314,8 @@ def _add_card_datasets(
     return changed, filled
 
 
-#: The field of the base model a card declares, and the key of its claim.
-BASE_MODEL_FIELD: Final = "base_model"
-
-
-def _first_base_model(value: object) -> tuple[str | None, str]:
-    """The base model a card's ``base_model`` *value* states, and where: the
-    string itself (``#/base_model``), or the first entry of a list when it
-    is a string (``#/base_model/0``); ``None`` for any other value."""
-    if isinstance(value, str):
-        return value, "#/base_model"
-    if isinstance(value, list) and value and isinstance(value[0], str):
-        return value[0], "#/base_model/0"
-    return None, "#/base_model"
-
-
 def _base_model_claim(card_name: str, pointer: str) -> Claim:
-    """The claim that the card *card_name* beside the model states its base
+    """The claim that the card *card_name* beside the model states a base
     model at *pointer* of its front matter: the originator's, ``declared``,
     read."""
     return Claim(
@@ -330,10 +326,59 @@ def _base_model_claim(card_name: str, pointer: str) -> Claim:
     )
 
 
+def _base_model_texts(value: object) -> str | list[str | None] | None:
+    """A card's ``base_model`` *value* with only its text kept: a string, a
+    list with each item that is no string as ``None`` (so each keeps its
+    index), else ``None``."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        return [item if isinstance(item, str) else None for item in value]
+    return None
+
+
+def _add_card_base_models(
+    model: AiModelMetadata, stated: list[StatedBase] | None, card_path: Path
+) -> list[EnrichedField]:
+    """Add to *model* each base model the card at *card_path* states
+    (*stated*) that the model does not name yet, after its own, with its
+    claim after theirs; one enrichment field each. Nothing when the card
+    states none, or the model states there is none (``[]``). At most
+    :data:`~pitloom.core.base_models.MAX_BASE_MODELS` from the card, with
+    one ``WARNING:`` naming the card when it states more."""
+    if stated is None or model.base_models == []:
+        return []
+    held = model.base_models or []
+    kept, cut = distinct_bases(
+        stated, CARD_BASE_MODELS_CAP, str(card_path), held=held, say_on=log
+    )
+    if not kept and model.base_models is not None:
+        return []
+    claims = [_base_model_claim(card_path.name, base.location) for base in kept]
+    entry = model.provenance.get(BASE_MODEL_FIELD)
+    before = entry_claims(entry) if isinstance(entry, ClaimText) else None
+    if claims:
+        model.provenance[BASE_MODEL_FIELD] = base_models_entry(
+            [*(before or ()), *claims], cut=cut
+        )
+    model.base_models = [*held, *(base.text for base in kept)]
+    return [
+        EnrichedField(
+            field=f"{BASE_MODELS_ENRICHED}:{base.text}",
+            before=None,
+            after=base.text,
+            # The card is the model's own statement of its base.
+            role="declared",
+            source=claims_entry(claim),
+        )
+        for base, claim in zip(kept, claims, strict=True)
+    ]
+
+
 # pylint: disable-next=too-few-public-methods
 class ReadmeEnricher:
     """Fills license/dataset gaps from a local model card's YAML frontmatter,
-    and the base model it declares (the first of several).
+    and adds the base models it declares that the model does not name.
 
     Gap-filling only: never overwrites a value the model's own extractor
     already populated, same "primary wins" discipline as
@@ -355,9 +400,8 @@ class ReadmeEnricher:
         # a cycle). A "\ud800" in YAML is a lone surrogate no output can hold.
         license_value = frontmatter.get("license")
         datasets_value = frontmatter.get("datasets")
-        base_value, base_pointer = _first_base_model(frontmatter.get("base_model"))
         read = {
-            "base_model": base_value,
+            "base_model": _base_model_texts(frontmatter.get("base_model")),
             "license": license_value if isinstance(license_value, str) else None,
             "datasets": (
                 [e for e in datasets_value if isinstance(e, str)]
@@ -394,21 +438,9 @@ class ReadmeEnricher:
             model.license = license_value.strip()
             model.provenance["license"] = source
 
-        if not model.base_model and isinstance(base_value, str) and base_value.strip():
-            claim = _base_model_claim(card_path.name, base_pointer)
-            model.base_model = base_value.strip()
-            entry = claims_entry(claim)
-            model.provenance[BASE_MODEL_FIELD] = entry
-            changed.append(
-                EnrichedField(
-                    field=BASE_MODEL_FIELD,
-                    before=None,
-                    after=model.base_model,
-                    # The card is the model's own statement of its base.
-                    role="declared",
-                    source=entry,
-                )
-            )
+        changed += _add_card_base_models(
+            model, card_base_models({"base_model": base_value}), card_path
+        )
         filled: list[str] = []
         if isinstance(datasets_value, list):
             added, filled = _add_card_datasets(model, datasets_value, source, card_path)

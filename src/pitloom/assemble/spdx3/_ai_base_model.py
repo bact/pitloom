@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Base-model lineage of an AI model package: the base model's package (one
+"""Base-model lineage of an AI model package: each base model's package (one
 in the document, or a stub) and the ``descendantOf`` relationship to it.
 
 See also: :mod:`pitloom.assemble.spdx3._ai_package` for the package itself.
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Collection
 from typing import Final, TypeGuard
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -26,6 +27,7 @@ from pitloom.assemble.spdx3._display_text import BASE_MODEL, BASE_MODEL_RELATION
 from pitloom.core.ai_metadata import (
     AiModelMetadata,
 )
+from pitloom.core.base_models import stated_base_models
 from pitloom.core.hub_areas import HUB_ONE_PART_URL_RE, is_hub_model_id
 from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.model_name_cap import (
@@ -184,41 +186,62 @@ def _add_base_model_lineage(
     ai_model: AiModelMetadata,
     ctx: _LineageContext,
 ) -> list[tuple[str, spdx3.Element]]:
-    """Add native descendantOf Relationship linking ai_pkg to its base model;
-    return the elements created, labelled for :func:`finish_ai_package`. A
-    base that names the model itself is no link, with one ``WARNING:``."""
+    """Add a native descendantOf Relationship linking ai_pkg to each of its
+    base models; return the elements created, labelled for
+    :func:`finish_ai_package`. A base that names the model itself is no
+    link, with one ``WARNING:``."""
     return base_model_lineage_from(
         require_spdx_id(ai_pkg), name_key(ai_pkg), ai_model, ctx
     )
 
 
 def base_model_lineage_from(
-    from_id: str, own_key: str, ai_model: AiModelMetadata, ctx: _LineageContext
+    from_id: str,
+    own_key: str,
+    ai_model: AiModelMetadata,
+    ctx: _LineageContext,
+    only: Collection[str] | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
     """:func:`_add_base_model_lineage` from the package *from_id* whose
     name compares as *own_key* (:func:`~pitloom.core.hub_repo_id.hub_repo_key`
     of it): for a caller that has no package object (an enrichment
-    fragment names one of another document)."""
-    base_model_id = ai_model.base_model or ai_model.extra_data.get("hf.base_model")
-    if not base_model_id:
-        return []
+    fragment names one of another document). *only*: draw the base models
+    of these texts alone (``None``: every one).
 
-    created: list[tuple[str, spdx3.Element]] = []
-    key, url = _base_model_key(str(base_model_id))
-    if not key:  # a blank value states no base model
-        return []
-    if own_key in name_keys(key):  # never its own base, nor a twin stub
+    One ``descendantOf`` per base model package, in stated order: two
+    spellings of one model (its Hub URL and id, two letter cases of its id)
+    find one package and give one relationship, the first's. Each carries
+    the model's relation (``base_model_relation:<relation>``), when one is
+    stated."""
+    keys = []
+    for text in stated_base_models(ai_model):
+        key, url = _base_model_key(text)
+        if key and (only is None or text in only):  # a blank one states none
+            keys.append((key, url))
+    if any(own_key in name_keys(key) for key, _ in keys):
+        # Never its own base, nor a twin stub: said once, whatever the count.
         fmt, where = _model_where(ai_model)
         emit(log, MODEL_FIELD_INVALID_OWN_BASE, logging.WARNING, format=fmt, file=where)
-        return []
-    base_spdx_id, base_pkg = find_or_create_base_pkg(key, url, ctx, ai_model)
-    if base_pkg is not None:
-        created.append((BASE_MODEL, base_pkg))
+    created: list[tuple[str, spdx3.Element]] = []
+    drawn: set[str] = set()
+    for key, url in keys:
+        if own_key in name_keys(key):
+            continue
+        base_spdx_id, base_pkg = find_or_create_base_pkg(key, url, ctx, ai_model)
+        if base_pkg is not None:
+            created.append((BASE_MODEL, base_pkg))
+        if base_spdx_id not in drawn:
+            drawn.add(base_spdx_id)
+            created += _lineage_edge(from_id, base_spdx_id, ai_model, ctx)
+    return created
 
-    rel_relation = ai_model.base_model_relation or ai_model.extra_data.get(
-        "hf.base_model_relation"
-    )
 
+def _lineage_edge(
+    from_id: str, base_spdx_id: str, ai_model: AiModelMetadata, ctx: _LineageContext
+) -> list[tuple[str, spdx3.Element]]:
+    """The ``descendantOf`` from *from_id* to *base_spdx_id*, its comment
+    *ai_model*'s relation when one is stated, added to the document of
+    *ctx*; labelled, or none when it cannot be built."""
     rel = build_relationship(
         from_id=from_id,
         to_ids=[base_spdx_id],
@@ -228,9 +251,12 @@ def base_model_lineage_from(
         creation_info=ctx.creation_info,
         id_suffix="Relationship-lineage",
     )
-    if rel:
-        if rel_relation:
-            rel.comment = f"base_model_relation:{rel_relation}"
-        ctx.exporter.add_relationship(rel)
-        created.append((BASE_MODEL_RELATIONSHIP, rel))
-    return created
+    if not rel:
+        return []
+    relation = ai_model.base_model_relation or ai_model.extra_data.get(
+        "hf.base_model_relation"
+    )
+    if relation:
+        rel.comment = f"base_model_relation:{relation}"
+    ctx.exporter.add_relationship(rel)
+    return [(BASE_MODEL_RELATIONSHIP, rel)]

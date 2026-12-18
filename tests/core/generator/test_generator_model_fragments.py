@@ -307,7 +307,7 @@ def test_build_model_base_model_lineage() -> None:
     """
     meta = AiModelMetadata(
         name="my-finetuned-model",
-        base_model="Qwen/Qwen2.5-Math-1.5B",
+        base_models=["Qwen/Qwen2.5-Math-1.5B"],
         base_model_relation="finetune",
     )
     exporter = build_model(meta, CreationMetadata())

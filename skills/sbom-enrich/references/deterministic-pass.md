@@ -16,9 +16,8 @@ as a stub).
 
 It parses only YAML frontmatter and writes a standalone fragment: fast, free,
 safe. Each `datasets:` entry becomes a `dataset_DatasetPackage` with a
-`trainedOn` relationship. A `base_model` the model file does not name
-becomes an `ai_AIPackage` with a `descendantOf` from the model (the first
-entry, when the card lists several). A frontmatter `license` is only logged in the
+`trainedOn` relationship. Each `base_model` entry the model file does not
+name becomes an `ai_AIPackage` with a `descendantOf` from the model. A frontmatter `license` is only logged in the
 fragment's enrichment `Annotation`, with no licence element: a base regenerated
 with `--enrich` states it (or a step 6 fragment does). Read the fragment's
 `@graph` to see what it filled. A card whose frontmatter does not parse fills

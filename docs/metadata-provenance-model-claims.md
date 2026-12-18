@@ -55,6 +55,13 @@ A PyTorch model's type is `Method: parsed` with `Tool: fickling <version>`:
 the pickle's top-level class, read by fickling, which runs none of it (the
 library's name alone when its version cannot be read).
 
+The base models a model states are one entry under the field key
+`base_model`: one claim per base model, in the order the source states
+them, each at its own place (`Location: #/base_model/1` in a card,
+`general.base_model.1.repo_url` in a GGUF file). The claims a card adds
+follow those of the model file. `Change: cut` on the last claim says the
+source stated more than the 100 kept.
+
 A model the weights match, found by a run of the Model Provenance Kit
 (`--provenance-scan`; [Model Provenance Kit](model-provenance-kit.md)), is a
 claim under the field key `base_model_match`: `Asserter: sbom-tool`,

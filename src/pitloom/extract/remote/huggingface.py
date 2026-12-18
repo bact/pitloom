@@ -108,12 +108,12 @@ from pitloom.extract.remote.huggingface_fetch import (
 from pitloom.extract.remote.huggingface_field import (
     _build_extra_data,
     _build_extra_lists,
+    _extract_base_models,
     _extract_datasets,
     _extract_description,
     _extract_domains,
     _get_library_name,
     _parse_info_tags,
-    _resolve_base_model_id,
 )
 from pitloom.extract.remote.huggingface_hub_info import (
     hub_producer_and_count,
@@ -237,14 +237,14 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     usage_domains = _extract_domains(hf_data, provenance, repo)
     datasets = _extract_datasets(hf_data, tag_data, provenance, repo)
     add_hub_dataset_metadata(datasets, hf_url, hub)
-    base_model_id = _resolve_base_model_id(hf_data)
+    base_models = _extract_base_models(hf_data, provenance, repo)
     extra_data = _build_extra_data(
         model_id,
         repo,
         hf_data,
         tag_data,
         vague_raw_license,
-        base_model_id,
+        base_models,
         provenance,
     )
     extra_lists = _build_extra_lists(hf_data, tag_data.arxiv_ids, provenance, repo)
@@ -274,7 +274,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         doi=tag_data.doi_val,
         arxiv_ids=tag_data.arxiv_ids,
         url=hf_url,
-        base_model=base_model_id,
+        base_models=base_models,
         base_model_relation=tag_data.base_model_relation,
         type_of_model=type_of_model,
         architecture=architecture,
