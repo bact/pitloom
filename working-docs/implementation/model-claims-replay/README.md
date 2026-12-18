@@ -18,6 +18,7 @@ with no reader, model directories, the grouping of one folder's files),
 [slice-6.md](slice-6.md) (slice 6: the role of a card's datasets),
 [slice-7.md](slice-7.md) (slice 7: model variants, `hasVariant`),
 [slice-9.md](slice-9.md) (slice 9: the TensorFlow Lite reader),
+[slice-10.md](slice-10.md) (slice 10: the Core ML reader),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:
 [source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-final-2026-12-17),
@@ -37,7 +38,8 @@ vocabulary; later slices add to it, each on a page of its own
 slice 6: [slice-6.md](slice-6.md); slice 7: [slice-7.md](slice-7.md);
 slice 8, the Model Provenance Kit: [slice-8.md](slice-8.md), its review
 fix round: [slice-8-review.md](slice-8-review.md); slice 9, the TensorFlow
-Lite reader: [slice-9.md](slice-9.md)). It was one page
+Lite reader: [slice-9.md](slice-9.md); slice 10, the Core ML reader:
+[slice-10.md](slice-10.md)). It was one page
 (`model-claims-replay.md`) and a second on relationships until
 2026-12-16; at three pages it became this folder. The replay plan in
 the session's scratch (`PLAN.md`) is older than the rulings of
@@ -374,6 +376,9 @@ Split before adding, along the seam named.
 - The TensorFlow Lite reader (slice 9): the weights bound, malformed
   files, `.tflite` as a read suffix;
   [slice-9.md](slice-9.md#awaiting-the-owner).
+- The Core ML reader (slice 10): no type of model for a neural network,
+  a blob of two element counts, `.mlmodel` as a read suffix, variants,
+  bundles still unread; [slice-10.md](slice-10.md#awaiting-the-owner).
 
 Closed on 2026-12-16: the name `reader-absent` and its exception (R1);
 a local card dropped at `minimal` beside a kept `config.json` (R3).
