@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.model_member import COMPANION_ROLE, MemberFile
 from pitloom.extract.ai_model import reader as ai_model_reader
 from pitloom.extract.ai_model.reader_requirements import require_library
 from pitloom.logging_config import CODE_ATTR
@@ -136,6 +137,37 @@ def write_model_project(folder: Path, models: list[Path]) -> Path:
     for model in models:
         shutil.copy(model, folder / "demo")
     return folder
+
+
+#: The files of ``hf-folder/``: the config and tokenizer files of a model.
+HF_FOLDER_SIDECARS: tuple[str, ...] = (
+    "config.json",
+    "generation_config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+)
+
+
+def make_hf_model_folder(
+    dest: Path, *, weights_name: str = "model.safetensors"
+) -> Path:
+    """Build a local Hugging Face model folder in *dest* (created if
+    missing): the files of :data:`HF_FOLDER_SIDECARS` and one small
+    safetensors fixture as *weights_name*. Returns *dest*."""
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in HF_FOLDER_SIDECARS:
+        shutil.copyfile(_ROOT / "hf-folder" / name, dest / name)
+    shutil.copyfile(
+        _ROOT / "safetensors" / "phi-tiny-random.safetensors", dest / weights_name
+    )
+    return dest
+
+
+def grouped_files(model: AiModelMetadata) -> list[MemberFile]:
+    """The member files of *model* that are of it by grouping or by its
+    format (weights, serialisations, a directory's files): all but the
+    config and tokenizer files beside it."""
+    return [f for f in model.member_files if f.role != COMPANION_ROLE]
 
 
 def has_reader_library(fmt: AiModelFormat) -> bool:

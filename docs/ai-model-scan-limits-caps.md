@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,9 +27,11 @@ hit: the `Outcome` and `Reason` of its
 file, whose `Note` names each limit reached (`Safetensors header, limit
 16777216 B`). "None": nothing is recorded; "-": the cap is not on reading a
 model file. A model file that cannot be read at all records `failed`.
-The `WARNING:` of a cap that records `over-reader-model-limit` ends
-`[over-cap/reader-model-limit]`, of one that records
-`over-reader-field-limit`, `[over-cap/reader-field-limit]`.
+The `WARNING:` of a model file's cap that records
+`over-reader-model-limit` ends `[over-cap/reader-model-limit]`, of one that
+records `over-reader-field-limit`, `[over-cap/reader-field-limit]`. The two
+rows for the files beside a model record the outcome of that file, not of
+the model file, and say the plain `[over-cap]`.
 
 | Cap | Value | Applies to | Configurable | When it is hit | Source outcome |
 | :-- | :---- | :--------- | :----------- | :------------- | :------------- |
@@ -50,6 +52,8 @@ The `WARNING:` of a cap that records `over-reader-model-limit` ends
 | fastText subwords | 10,000,000,000 units: an upper bound of the work the native loader does computing every dictionary entry's character n-grams, each n-gram built, byte appended and byte hashed counting one. A word of 30 bytes with n-grams of 3 to 6 characters costs 1152; `lid.176.ftz` costs about 1.2 million in all | fastText | No | Stub, checked before the native load: `... larger than the 10000000000-unit fastText-subword cap; metadata not read`. The cap bounds the n-gram work, not the loader's memory, which grows with the dictionary's size: measured at up to about 1.7 bytes per unit, the most with `maxn` 1 (5 times the file's size), so up to about 17 GB at the cap (a file of about 3.4 GB of 1000-byte words, extrapolated). Per byte of file a larger `maxn` costs more (16 times with `maxn` 3: a 40 MB file, 0.7 GB, 2 seconds, 6% of the cap; 43 times with `maxn` 10), but per unit less; one long word at the cap takes about 2 seconds and 1.2 GB | `refused`, `over-reader-model-limit` |
 | Safetensors header | 16 MiB | Safetensors | No | Stub: `... larger than the 16777216-byte Safetensors-header cap; metadata not read` | `refused`, `over-reader-model-limit` |
 | `.npy` header | 10000 bytes (NumPy's own limit) | `.npy`, and each array in an `.npz` | No | Stub: `... larger than the 10000-byte .npy-header cap; metadata not read` | `refused`, `over-reader-model-limit` |
+| Config file beside a model | 4 MiB, and 100,000 arrays and objects (its `[` and `{` bytes outside its strings, counted before any parse; in UTF-16 or UTF-32, every such byte) | `config.json`, `generation_config.json`, `tokenizer_config.json` [beside a model on disk](ai-model-formats-companion-files.md) | No | Model kept; no fact from that file, which is still listed with the hashes of its whole content: `WARNING: FILE=<path>: larger than the 4194304-byte model-config cap; no fact read from it` (`100000-item model-config-array-or-object cap` for the count) | The file's own: `refused`, `over-reader-model-limit` |
+| `tokenizer.json` beside a model | 64 MiB, and 16,777,216 tokens walked (never parsed: its bytes are walked for the vocabulary's count; a token is a string or one bracket) | `tokenizer.json` beside a model on disk | No | Model kept; no vocabulary size, the file still listed with its hashes: `WARNING: FILE=<path>: larger than the 67108864-byte tokenizer-json cap; no fact read from it` (`16777216-item tokenizer-json-token cap` for the tokens) | The file's own: `refused`, `over-reader-model-limit` |
 | `.npz` members | Headers are read for the first 1001 arrays; every array is counted in `array_count` | `.npz` | No | No log line: the arrays are not listed, so nothing is cut | None |
 | Entries per list or map | 1000, the first ones: in file order, except Safetensors `__metadata__`, which has none and keeps its first 1000 keys in sorted order. Safetensors' well-known keys (`modelspec.title`, `name`, `format`, ...) are read from the whole `__metadata__`, so they set the model's name, version and so on even when they sort past the cut | `inputs`, `outputs`, `originators`, `hyperparameters`, `properties`, `raw_metadata` of every format; project and wheel scans, `loom model FILE` and `loom enrich FILE`. Not a Hugging Face model (`loom model <ID>` reads the Hub API, uncut) | No | Model kept, lists trimmed, provenance of dropped keys removed, the artifact-metadata annotation's `truncatedKeyCount` counting the `raw_metadata` keys left out ([marker](metadata-provenance-artifact-metadata.md#size-bounded-preservation)): `WARNING: FORMAT=<fmt> FILE=<path>: larger than the 1000-entry per-field cap; the first 1000 kept in <fields>` | `partial`, `over-reader-field-limit`; `Change: cut` on a cut `inputs`, `outputs` or originators claim |
 | Parameter count | 10**15 (1000000000000000) elements: a tensor, the sum over a model's tensors, or a count the Hugging Face Hub states. | GGUF, Safetensors, ONNX, PT2 (summed) and Hugging Face (stated) | No | No count recorded, never a partial sum: `WARNING: FORMAT=<fmt> FILE=<path>: larger than the 1000000000000000-element parameter-count cap; parameter count not recorded`. A malformed dimension (negative, not an integer) or stated count gets the same outcome with its own reason, e.g. `tensor dimension -1 is not a non-negative integer; parameter count not recorded`. A sum of 0 or no tensor is no count, silently | `partial`, `over-reader-field-limit` and the count a `not-measured` claim with that reason; none for Hugging Face |

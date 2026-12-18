@@ -134,12 +134,14 @@ READ_USES: Final = (
     "for the Hugging Face dataset card",
     REGISTRY_USE,
     "for the model card",
+    "for the model config",
     "for the model hash",
     "for the PyPI release metadata",
     CWD_USE,
     SBOM_USE,
     FRAGMENT_USE,
     "for the script hash",
+    "for the tokenizer",
     "for usage scanning",
 )
 

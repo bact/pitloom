@@ -20,7 +20,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`card-malformed`](#card-malformed) | WARNING | The YAML frontmatter at the top of a card (the block between two --- lines) does not parse: a model card beside a local model, a dataset's own card, a Hugging Face model's card, or a Hugging Face dataset card a Hub model lists. The line gives what the parser reported. | 0.23.0 |
-| [`json-malformed`](#json-malformed) | ERROR, WARNING | A JSON document Pitloom was given to read does not parse, or its top level is not an object; the line says which document by what it was read for: a Croissant document, PyPI's release metadata, or an SBOM given to embed or to import into an ID registry, or an ID registry file. The lines print since 0.23.0 for a Croissant document, 0.24.0 for PyPI's release metadata and 0.25.0 for an SBOM and an ID registry file. | 0.23.0 |
+| [`json-malformed`](#json-malformed) | ERROR, WARNING | A JSON document Pitloom was given to read does not parse, or its top level is not an object; the line says which document by what it was read for: a Croissant document, PyPI's release metadata, or an SBOM given to embed or to import into an ID registry, or an ID registry file; as a WARNING (since 0.26.0), also a Hugging Face config file (config.json, generation_config.json, tokenizer_config.json) beside a local model, said 'for the model config', or its tokenizer.json, said 'for the tokenizer', which is not parsed but walked for the count of its vocabulary: the line names what the walk could not follow (a file not in UTF-8, a string never closed, an escape JSON does not have, a bracket that closes nothing). The lines print since 0.23.0 for a Croissant document, 0.24.0 for PyPI's release metadata and 0.25.0 for an SBOM and an ID registry file. | 0.23.0 |
 | [`json-malformed/bom`](#json-malformedbom) | WARNING | An SBOM given to read ('embed-wheel --sbom', 'loom id import') starts with a UTF-8 byte order mark (U+FEFF): RFC 8259 section 8.1 says JSON text must not, and a reader that does not drop it fails. | 0.25.0 |
 | [`text-malformed`](#text-malformed) | WARNING | Text Pitloom read holds lone surrogates (U+D800 to U+DFFF), which UTF-8 cannot hold: a JSON or YAML \ud800 escape in a file (a model's metadata, a model or dataset card, a Croissant document, an SBOM fragment, a licence value), or a file name that is not UTF-8. For the SBOM itself, the line names the first element holding one: a file by its name (FILE=), any other element by its spdxId (ELEMENT=; a blank node by its @id as read, else its type); for a licence value, the value (LICENSE=). | 0.23.0 |
 | [`text-malformed/registry`](#text-malformedregistry) | ERROR, WARNING | A name the ID registry is to hold holds lone surrogates (U+D800 to U+DFFF), which its UTF-8 file cannot hold: a file name that is not UTF-8 (loom id generate), the name or spdxId of an SBOM element (a \ud800 escape; loom id import, or the registry update of a run), or a name given to IdRegistry.register (a -e NAME). The value is shown escaped. | 0.25.0 |
@@ -57,9 +57,15 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Means**: A JSON document Pitloom was given to read does not parse, or its
   top level is not an object; the line says which document by what it was read
   for: a Croissant document, PyPI's release metadata, or an SBOM given to embed
-  or to import into an ID registry, or an ID registry file. The lines print
-  since 0.23.0 for a Croissant document, 0.24.0 for PyPI's release metadata and
-  0.25.0 for an SBOM and an ID registry file.
+  or to import into an ID registry, or an ID registry file; as a WARNING (since
+  0.26.0), also a Hugging Face config file (config.json, generation_config.json,
+  tokenizer_config.json) beside a local model, said 'for the model config', or
+  its tokenizer.json, said 'for the tokenizer', which is not parsed but walked
+  for the count of its vocabulary: the line names what the walk could not follow
+  (a file not in UTF-8, a string never closed, an escape JSON does not have, a
+  bracket that closes nothing). The lines print since 0.23.0 for a Croissant
+  document, 0.24.0 for PyPI's release metadata and 0.25.0 for an SBOM and an ID
+  registry file.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Read nothing of it: the call raises ValueError carrying the
   code (for PyPI's release metadata, RemoteSourceError, code
@@ -70,7 +76,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   written; for an ID registry file, no registry and no SBOM is written, and the
   file is left as it is. As a WARNING (an ID registry file read again to save
   the ids a run added, after its SBOM is built), nothing is saved and the SBOM
-  stands.
+  stands; a model config file sets none of the fields it states, and a
+  tokenizer.json gives no vocabulary size (the model is still listed, with what
+  its own file and the other files beside it state, and the file with its hash;
+  the SBOM records the file: Outcome failed, Reason source-malformed).
 - **Tell the user**: which document is not valid JSON, or not a JSON object, and
   what the parser reported, as the line says. They fix or replace a local file
   (for an SBOM, generate it again; for an ID registry, restore it from version

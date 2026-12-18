@@ -8,8 +8,10 @@ list each section's entries in PR order."""
 
 from __future__ import annotations
 
+import math
 import re
 from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -28,14 +30,24 @@ def _text(path: Path = _CHANGELOG) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def _section_pr_keys(text: str) -> dict[str, list[int]]:
-    """Lowest PR number of each bullet, per ``## version / ### kind`` section."""
-    keys: dict[str, list[int]] = {}
+#: The number of a PR not opened yet (``[#000]``), which will be the
+#: newest: it sorts after every other.
+_NOT_YET: Final = 0
+
+
+def _pr_key(number: str) -> float:
+    return math.inf if int(number) == _NOT_YET else int(number)
+
+
+def _section_pr_keys(text: str) -> dict[str, list[float]]:
+    """Lowest PR number of each bullet, per ``## version / ### kind``
+    section; a PR not opened yet as the highest."""
+    keys: dict[str, list[float]] = {}
     for version in re.split(r"^(?=## \[)", text, flags=re.M)[1:]:
         for kind in re.split(r"^(?=### )", version, flags=re.M)[1:]:
             heading = f"{version.splitlines()[0]} {kind.splitlines()[0]}"
             keys[heading] = [
-                min(int(n) for n in _REF_USE.findall(b))
+                min(_pr_key(n) for n in _REF_USE.findall(b))
                 for b in BULLET.findall(kind)
                 if _REF_USE.search(b)
             ]
@@ -88,6 +100,11 @@ def test_entries_are_sorted_by_lowest_pr(name: str) -> None:
 def test_section_pr_keys_uses_lowest_pr_of_each_entry() -> None:
     text = "## [1.0.0]\n\n### Fixed\n\n- a ([#5], [#2])\n- b ([#3])\n"
     assert _section_pr_keys(text) == {"## [1.0.0] ### Fixed": [2, 3]}
+
+
+def test_a_pr_not_opened_yet_sorts_last() -> None:
+    text = "## [1.0.0]\n\n### Fixed\n\n- a ([#5])\n- b ([#000])\n"
+    assert _section_pr_keys(text) == {"## [1.0.0] ### Fixed": [5, math.inf]}
 
 
 @pytest.mark.parametrize(

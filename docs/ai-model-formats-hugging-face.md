@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -13,6 +13,8 @@ See also: [AI model formats](ai-model-formats.md) for local model files, and
 for where each value lands.
 
 How Pitloom reads a model from the Hugging Face Hub by its URL or model ID.
+The same files in a local model folder are on
+[AI model formats, files beside a model](ai-model-formats-companion-files.md).
 
 ## Hugging Face Hub models
 

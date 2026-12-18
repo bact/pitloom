@@ -260,6 +260,7 @@ def project_candidates(
                 measured=_measured_in(digests, pf.distribution_path),
                 located=listed.place_beside(pf.distribution_path),
                 model_config=listed.config_of(pf.distribution_path),
+                root=project_dir,
             ),
         )
 
@@ -386,6 +387,7 @@ def _project_directory(
         source_label=None if path is None else clone_path(path),
         container=remote_clone_url(),
         disk=raw is not None and not (in_remote_clone() or Path(raw).is_absolute()),
+        root=listed.project_dir,
     )
 
 

@@ -22,9 +22,9 @@ but does not write, marked so:
 | `over-dataset-hash-size` | `dataset_hash_size` | A dataset file or directory over `max-dataset-hash-bytes`. |
 | `over-size-number-limit` | `size_number_limit` | A size or count above 2^53-1, the largest integer canonical JSON writes. |
 | `over-model-extract-size` | `model_extract_size` | A model file in a wheel over `max-model-extract-bytes`: a [source outcome](metadata-provenance-source-outcomes.md). |
-| `over-reader-model-limit` | `reader_model_limit` | A model file over a built-in limit of its reader on the whole file, its metadata not read: a [source outcome](metadata-provenance-source-outcomes.md), the limit in its `Note`. |
+| `over-reader-model-limit` | `reader_model_limit` | A model file over a built-in limit of its reader on the whole file, its metadata not read, or a [config or tokenizer file beside a model](ai-model-formats-companion-files.md) over its limit, nothing taken from it: a [source outcome](metadata-provenance-source-outcomes.md), the limit in its `Note`. |
 | `over-reader-field-limit` | `reader_field_limit` | A built-in limit of a model reader on one field or part of the file: a [source outcome](metadata-provenance-source-outcomes.md) `partial`, and the reason of a parameter count not summed. |
-| `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed: a [source outcome](metadata-provenance-source-outcomes.md) `failed`. `tool-incompatible` also for a run of the [Model Provenance Kit](model-provenance-kit.md) that gave no report. |
+| `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed (`source-malformed` also: a config or tokenizer file beside a model that is no JSON object): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. `tool-incompatible` also for a run of the [Model Provenance Kit](model-provenance-kit.md) that gave no report. |
 | `no-reader` | -- | A model file or model directory in a format Pitloom recognises and has no reader for ([the formats](ai-model-formats-unread.md)): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. No install and no option changes it. |
 | `weights-undecoded` | -- | A model file that was read, whose stored weights need an operation Pitloom does not perform before they can be counted ([in full](metadata-provenance-model-claims.md#words-registered-not-written-yet)): a [source outcome](metadata-provenance-source-outcomes.md) `partial`. Registered; not written by this version. |
 | `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
@@ -42,7 +42,9 @@ A reason over a setting's limit is `over-` and the setting's name, and the
 and `[over-cap/size-number-limit]` (a wheel's model over
 `max-model-extract-bytes` is `[over-cap/model-extract-size]`; a model
 reader's built-in limit, `[over-cap/reader-model-limit]` or
-`[over-cap/reader-field-limit]`).
+`[over-cap/reader-field-limit]`). A config or tokenizer file beside a
+model that is over its limit records `over-reader-model-limit` and says
+the plain `[over-cap]`, in a line that names the file.
 
 One reason is of another kind, for a source that was read and gave no
 claim (a [source outcome](metadata-provenance-source-outcomes.md)

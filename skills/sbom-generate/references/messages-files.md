@@ -24,7 +24,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`file-unreadable/not-declared-encoding`](#file-unreadablenot-declared-encoding) | WARNING | A Python file read for the model usage scan, or for its file header (for its file header), is not text of the encoding its coding cookie (a '# coding: <name>' comment in its first two lines) names, so Python could not run it either. The failure names the decoder that failed, which may be a family name such as charmap (for cp1252), not the name in the cookie. A file whose cookie names UTF-8, that has none, or that names no usable codec (ignored, and the file read as UTF-8, though Python would refuse it) says file-unreadable/not-utf8. | 0.25.2 |
 | [`file-unreadable/not-utf8`](#file-unreadablenot-utf8) | ERROR, WARNING | A text file Pitloom read is not UTF-8, the encoding it must be in: a requirements file or a file a setup.cfg directive lists, a Python file read for the model usage scan whose coding cookie names no other encoding, or names no usable codec (a cookie that names no codec Pitloom can use is ignored without a message, though Python would refuse the file; the file is read as UTF-8), a file read for its file header whose line opening (after a comment marker) with an SPDX- tag or the word copyright, in its first 30 non-blank lines, is not UTF-8 (a Python file read as for the usage scan) (a WARNING:), or an SBOM given to embed or to import into an ID registry, an ID registry file (an ERROR:, which prints since 0.25.0), or a configuration file (an ERROR:). | 0.22.0 |
 | [`file-unreadable/outside-project`](#file-unreadableoutside-project) | WARNING | A file a project setting names, or a licence file, leads outside the project directory (a .. or absolute path, or a symbolic link out), and Pitloom reads no file outside it: its content is no part of the project. For an installed dependency, the directory is its .dist-info. | 0.22.0 |
-| [`file-unreadable/outside-repository`](#file-unreadableoutside-repository) | WARNING | The build configuration of a project fetched from a Git URL lists files outside the downloaded repository (an absolute or .. path, as in a Hatchling force-include, or its .git directory), and Pitloom reads no file outside it: the repository is untrusted, and such a file is the host's. A setting entry left out before the files are listed is named as the configuration writes it, one line each; files left out once listed are only counted, never named. | 0.23.4 |
+| [`file-unreadable/outside-repository`](#file-unreadableoutside-repository) | WARNING | The build configuration of a project fetched from a Git URL lists files outside the downloaded repository (an absolute or .. path, as in a Hatchling force-include, or its .git directory), or a file beside a model links out of it, and Pitloom reads no file outside it: the repository is untrusted, and such a file is the host's. A setting entry left out before the files are listed is named as the configuration writes it, one line each; files left out once listed are only counted, never named. | 0.23.4 |
 | [`file-unwritable`](#file-unwritable) | ERROR, WARNING | A file Pitloom writes could not be written: the operating system refused it (no write permission on the file or its directory, a read-only file system, a full disk, a directory where the file should be). The ID registry file, written 'for the ID registry'; a wheel an embed rewrites with its SBOM, the SBOM a command writes to '-o' (a library call's output_path), or the SBOM the Hatchling build hook stages, written 'for the SBOM'; the fragment a loom SDK run writes at its end, written 'for the SBOM fragment'. | 0.25.0 |
 | [`file-unwritable/mode`](#file-unwritablemode) | WARNING | An embed wrote the wheel with its SBOM through a new file put in place of the old one, then could not give it the old file's mode (its permission bits): the operating system refused (a file system without POSIX modes, a file owned by another account). | 0.25.0 |
 | [`over-cap`](#over-cap) | ERROR, WARNING | An input is larger than a cap Pitloom puts on what it reads or records, so that a crafted or unusually large input cannot exhaust time, memory or disk. | 0.22.0 |
@@ -93,17 +93,18 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   registry file read again to save the ids a run added is not saved; no
   dependency pins are read from a lock file; a model whose header could not be
   read is not listed as an AI model; a model or dataset card (the DIR= line too)
-  sets none of the fields it states; installed project metadata is ignored, and
-  a setup.cfg or setup.py read beside another source leaves the project read
-  without it. As an ERROR, the call that named the file raises (a Croissant
-  document: the dataset declaration fails; an SBOM to import: the ID registry is
-  not written; an SBOM to embed: no wheel is changed; an ID registry file, or a
-  'loom id generate' PATH: no registry or SBOM is written; a configuration file,
-  or a project metadata file (a project's pyproject.toml read by the build hook
-  says for the configuration): nothing is written; the only possible model file
-  of a directory named for a model SBOM: no SBOM is written; the input check:
-  the command writes nothing and exits 1, the library raises ValueError carrying
-  the code; the current directory: the command writes nothing and exits 1, the
+  or a config or tokenizer file beside a model sets none of the fields it
+  states; installed project metadata is ignored, and a setup.cfg or setup.py
+  read beside another source leaves the project read without it. As an ERROR,
+  the call that named the file raises (a Croissant document: the dataset
+  declaration fails; an SBOM to import: the ID registry is not written; an SBOM
+  to embed: no wheel is changed; an ID registry file, or a 'loom id generate'
+  PATH: no registry or SBOM is written; a configuration file, or a project
+  metadata file (a project's pyproject.toml read by the build hook says for the
+  configuration): nothing is written; the only possible model file of a
+  directory named for a model SBOM: no SBOM is written; the input check: the
+  command writes nothing and exits 1, the library raises ValueError carrying the
+  code; the current directory: the command writes nothing and exits 1, the
   library and the loom SDK raise ValueError carrying the code; a wheel of
   verify-wheel, validate-wheel or embed-wheel fails alone, the others go on).
 - **Tell the user**: which file could not be read and what the system reported,
@@ -216,11 +217,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Level**: WARNING.
 - **Means**: The build configuration of a project fetched from a Git URL lists
   files outside the downloaded repository (an absolute or .. path, as in a
-  Hatchling force-include, or its .git directory), and Pitloom reads no file
-  outside it: the repository is untrusted, and such a file is the host's. A
-  setting entry left out before the files are listed is named as the
-  configuration writes it, one line each; files left out once listed are only
-  counted, never named.
+  Hatchling force-include, or its .git directory), or a file beside a model
+  links out of it, and Pitloom reads no file outside it: the repository is
+  untrusted, and such a file is the host's. A setting entry left out before the
+  files are listed is named as the configuration writes it, one line each; files
+  left out once listed are only counted, never named.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Did not read them and left them out of the SBOM: no hash, no
   copyright or licence text from their headers, no AI model metadata.

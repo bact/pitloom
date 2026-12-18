@@ -14,6 +14,9 @@ hold files of a few bytes in formats Pitloom recognises and has no reader
 for, and the `coreml_compiled/`, `coreml_package/`, `orbax/` and
 `tf_savedmodel/` subdirectories a model directory each, a few small files
 ([how each was made](details/unread-formats.md)).
+The `hf-folder/` subdirectory holds the config and tokenizer files of a
+Hugging Face model folder, with no weights
+([what each is for](hf-folder/FIXTURE.md)).
 The files are committed to the repository because they are small enough
 (all under 6 MB) and stable enough to serve as reliable test inputs.
 
@@ -88,6 +91,7 @@ recognised under another suffix.
 | `coreml_compiled/tiny.mlmodelc/` | Compiled Core ML (a directory, no reader) | `metadata.json` (specification version 7, coremltools 7.1), `coremldata.bin`, `model.mil`, a nested `model.mlmodel`, placeholder weights | CC0-1.0 |
 | `tf_savedmodel/tiny_savedmodel/` | TensorFlow SavedModel (a directory, no reader) | `saved_model.pb` of 4 bytes (`08 01 12 00`) and placeholder `variables/` | CC0-1.0 |
 | `orbax/1/` | Orbax checkpoint step (a directory, no reader) | `_CHECKPOINT_METADATA` with `item_handlers`, placeholder `default/` item | CC0-1.0 |
+| `hf-folder/` | Hugging Face folder | Files beside a model: `config.json`, `generation_config.json`, `tokenizer_config.json`, `tokenizer.json` (hand-written; weights supplied by `make_hf_model_folder()`) | CC0-1.0 |
 | `safetensors/marian-tiny-random.safetensors` | Safetensors | Machine translation - MarianMT (random weights) | MIT |
 | `safetensors/phi-tiny-random.safetensors` | Safetensors | Text generation - Phi (random weights) | Apache-2.0 |
 | `safetensors/speech2text-tiny-random.safetensors` | Safetensors | Speech recognition - Speech2Text (random weights) | Apache-2.0 |
