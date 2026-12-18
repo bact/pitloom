@@ -203,13 +203,15 @@ def add_card_relation(
     *card_path* states (*relation*, its ``base_model_relation`` as
     :func:`~pitloom.core.base_models.card_base_model_relation` reads it),
     with its claim and one enrichment field, when the card states one, the
-    model names a base model and states no relation of its own (which
-    stands)."""
-    if (
-        relation is None
-        or not model.base_models
-        or model.base_model_relation is not None
-    ):
+    model states no relation of its own (which stands) and its SBOM draws a
+    base model the relation is about
+    (:func:`~pitloom.extract.remote.base_model_key.draws_a_base_model`)."""
+    if relation is None or model.base_model_relation is not None:
+        return []
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.remote.base_model_key import draws_a_base_model
+
+    if not draws_a_base_model(model):
         return []
     entry = claims_entry(
         _claim(

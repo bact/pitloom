@@ -111,8 +111,8 @@ Each with the alternative not taken.
    only a Hub tag). Gap-filling: only when it is one of the four kinds
    the Hub defines (as written, white space stripped; another value,
    another case or a list is no relation, silently: absent source data),
-   the model names a base model after the card's are added, and the
-   model states no relation (a relation it holds stands, silently: only a
+   the SBOM draws a base model for it after the card's are added
+   (decision 9), and the model states no relation (a relation it holds stands, silently: only a
    library caller can hold one). *Not taken*: an `INFO:` for a held
    relation the card contradicts (no source but a library caller reaches
    it).
@@ -124,6 +124,31 @@ Each with the alternative not taken.
    has no claim that reads whole (a library caller's) still gets the role,
    with no claim on the dataset. *Not taken*: no role without a claim (a
    value would then depend on whether its source was recorded).
+9. **"A base model is named" is the assembler's rule** (review fix): a
+   relation is read, and a role implied, only when the SBOM draws a
+   `descendantOf` for it, by one helper the assembler draws with
+   (`drawn_base_keys`, `draws_a_base_model` in
+   `extract/remote/base_model_key.py`): a blank base or one naming the
+   model itself (any letter case, its Hub URL) draws none, so implies
+   none. *Not taken*: `model.base_models` non-empty (a role with no edge
+   to the base it is relative to).
+10. **Tag-only datasets are retyped** (review fix). On the Hub route a
+    card with no `datasets` list falls back to its `dataset:<id>` tags,
+    which the Hub derives from that list: they state the same training
+    data, so the relation narrows them alike. *Not taken*: `trainedOn`
+    for tags (one card's datasets typed by which field the Hub returned).
+11. **A dataset the model file names keeps its role**, now said: one
+    `INFO:` per dataset, `model-field-conflict/card-dataset-role`, when
+    the implied role differs (review fix). Only from a local card: a Hub
+    card's datasets are the model's first datasets on that route.
+12. **The fragment route's relation limit is warned** (review fix): a
+    `loom enrich` fragment cannot write a comment on the base document's
+    `descendantOf` (a base model the model file names), so it says so
+    once, `WARNING: [field-not-recordable/fragment-relation]`, beside
+    slice 5's `field-not-recordable/fragment`. A base model only the card
+    names is drawn in the fragment, with the relation. *Not taken*: a new
+    relationship in the fragment duplicating the base's edge (a merge
+    would hold two `descendantOf` for one base).
 
 ## The parity sweep
 
@@ -161,6 +186,19 @@ Not swept: the Hub route (network); held by
 
 ## Checks
 
+- Review fix round: `tests/core/test_dataset_roles.py` adds a self-named
+  base (local and unit), a base as the model's Hub URL, a blank base, a
+  drawn base beside those, and the held dataset's `INFO:` for each held
+  role and a relation implying none; `tests/assemble/test_enrich_base_relation.py`
+  (new) runs `loom model --enrich` and `loom enrich` on a GGUF file
+  naming its base, a card naming it too, only the card naming it, each
+  naming another, and a self-named base, plus `enrich_model()`'s wording.
+  Reruns: full suite (`-n 4`) 39,713 passed, the same 78 known
+  failures; 100% branch coverage of the seven changed modules; 13 new
+  mutants (each condition of the shared rule, the two call sites, the
+  fragment warning's three conditions, the `INFO:`'s three, the table),
+  all killed; linters and generator checks as before; manual checks 138
+  pass, 2 skipped.
 - Tests: `tests/core/test_dataset_roles.py` (new: each relation, no
   relation, no base, `base_model: []`, two bases, a relation with or
   without its claim, a local card's unknown word, a list, `datasets: []`
@@ -205,11 +243,20 @@ Not swept: the Hub route (network); held by
 5. Decision 2: keep `trainedOn` and put the role in a `Note`, or a
    `conflict/1`?
 6. Whether `relation-implied` leaves `PROVISIONAL` now it has a writer.
+7. Decision 10: retype a Hub card's `dataset:<id>` tags (done) or keep
+   them `trainedOn`?
+8. Decision 12: is the fragment route's `WARNING:` enough, or should the
+   merge carry a relation onto the base's `descendantOf` (a fragment
+   field naming the edge to amend, which the merge does not have)?
 
 ## Known minor points
 
 - A relation a local card adds is not on an edge the base SBOM already
   holds when the run is `loom enrich` and the model file names the base:
-  a fragment adds no comment to an element it does not draw.
+  a fragment adds no comment to an element it does not draw. Said, not
+  silent (decision 12).
+- The `INFO:` of a held dataset does not name the implied role (no message
+  field types a relationship role; `value` is a file's value): the line
+  names the kept one, and only `finetune` implies a role.
 - A local card's dataset names keep the older provenance form
   (`yaml_frontmatter`), beside the claim of their role.

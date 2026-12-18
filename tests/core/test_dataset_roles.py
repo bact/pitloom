@@ -17,6 +17,7 @@ See also: :mod:`tests.core.test_base_models` (a card's relation) and
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +72,10 @@ def _model(
         ("adapter", ["o/b"], None),
         ("finetune", ["o/b"], "finetunedOn"),
         ("finetune", ["o/a", "o/b"], "finetunedOn"),
+        ("finetune", ["M"], None),
+        ("finetune", ["https://huggingface.co/m"], None),
+        ("finetune", [" "], None),
+        ("finetune", ["m", " ", "o/b"], "finetunedOn"),
     ],
     ids=[
         "no-relation",
@@ -81,11 +86,18 @@ def _model(
         "adapter",
         "finetune",
         "two-bases",
+        "self-named",
+        "self-url",
+        "blank",
+        "one-drawn",
     ],
 )
 def test_the_role_a_relation_implies(
     relation: str | None, bases: list[str] | None, role: str | None
 ) -> None:
+    """No role without a base the SBOM draws: a base naming the model
+    itself (``m``, in any letter case or as its Hub URL) or a blank one is
+    not drawn."""
     implied = implied_dataset_role(_model(relation, bases, claims_entry(_RELATION)))
     assert (implied and implied[0]) == role
 
@@ -193,6 +205,11 @@ _FINETUNED = [
             [],
         ),
         ("base_model: o/b\nbase_model_relation: finetune\n", "finetune", []),
+        (
+            f"base_model: M\nbase_model_relation: finetune\n{_TWO}",
+            None,
+            [("o/d", "trainedOn", None), ("o/e", "trainedOn", None)],
+        ),
     ],
     ids=[
         "finetune",
@@ -204,6 +221,7 @@ _FINETUNED = [
         "not-a-string",
         "datasets-empty",
         "datasets-absent",
+        "self-named",
     ],
 )
 def test_a_local_card_s_datasets_take_the_role_its_relation_implies(
@@ -233,20 +251,56 @@ def test_a_relation_the_model_states_stands(tmp_path: Path) -> None:
     assert {r.relationship_type for r in model.datasets} == {"trainedOn"}
 
 
-def test_a_dataset_the_model_names_keeps_its_role(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("held_role", "relation", "said"),
+    [
+        ("trainedOn", "finetune", True),
+        ("testedOn", "finetune", True),
+        ("finetunedOn", "finetune", False),
+        ("trainedOn", "quantized", False),
+    ],
+    ids=["trained", "tested", "same-role", "no-role-implied"],
+)
+def test_a_dataset_the_model_names_keeps_its_role(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    held_role: str,
+    relation: str,
+    said: bool,
+) -> None:
     """A card naming a dataset the model file names fills it, and does not
-    retype it; the card's other dataset is the fine-tune's."""
+    retype it, said once where the role implied differs; the card's other
+    dataset takes the implied role."""
     held = AiModelMetadata(
         name="m",
-        datasets=[DatasetReference("trainedOn", DatasetMetadata(name="o/d"))],
+        datasets=[DatasetReference(held_role, DatasetMetadata(name="o/d"))],
     )
-    model, _ = _enrich(
-        tmp_path, f"base_model: o/b\nbase_model_relation: finetune\n{_TWO}", held
-    )
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        model, _ = _enrich(
+            tmp_path, f"base_model: o/b\nbase_model_relation: {relation}\n{_TWO}", held
+        )
+    implied = relation == "finetune"
     assert _roles(model) == [
-        ("o/d", "trainedOn", None),
-        ("o/e", "finetunedOn", _LOCAL + _IMPLIED),
+        ("o/d", held_role, None),
+        (
+            ("o/e", "finetunedOn", _LOCAL + _IMPLIED)
+            if implied
+            else ("o/e", "trainedOn", None)
+        ),
     ]
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", "") == "model-field-conflict/card-dataset-role"
+    ]
+    assert len(lines) == said
+    for line in lines:
+        assert "README.md" in line and "DATASET='o/d'" in line
+        assert (
+            f"another role for its datasets, the model file states '{held_role}'"
+            in line
+        )
+        assert line.endswith("; the model file's statement kept")
 
 
 _TAGS = "Source: Hugging Face Hub API | Kind: registry | Location: #/tags/"

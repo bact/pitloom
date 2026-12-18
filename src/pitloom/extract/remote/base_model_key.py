@@ -17,8 +17,10 @@ source states once, by its text).
 from __future__ import annotations
 
 import re
-from typing import Final, TypeGuard
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, Final, TypeGuard
 
+from pitloom.core.base_models import stated_base_models
 from pitloom.core.hub_areas import HUB_ONE_PART_URL_RE, is_hub_model_id
 from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.model_name_cap import cap_model_name
@@ -30,7 +32,17 @@ from pitloom.core.url_masking import (
 )
 from pitloom.extract.remote._hub_url import parse_hf_model_id
 
-__all__ = ["base_model_identity", "base_model_key", "name_keys", "spellings"]
+if TYPE_CHECKING:
+    from pitloom.core.ai_metadata import AiModelMetadata
+
+__all__ = [
+    "base_model_identity",
+    "base_model_key",
+    "draws_a_base_model",
+    "drawn_base_keys",
+    "name_keys",
+    "spellings",
+]
 
 _HUB: Final = "https://huggingface.co"
 _URL_RE: Final = re.compile(r"https?://", re.IGNORECASE)
@@ -123,3 +135,33 @@ def base_model_identity(text: str) -> frozenset[str]:
     (:func:`name_keys` of :func:`base_model_key`): two texts name one model
     when they share one. *text* is not blank (a blank one names none)."""
     return name_keys(base_model_key(text)[0])
+
+
+def drawn_base_keys(
+    texts: Iterable[str], own_key: str
+) -> tuple[list[tuple[str, str | None]], bool]:
+    """The base models of *texts* that are drawn, each a package and a
+    ``descendantOf``: the key and locator (:func:`base_model_key`) of each
+    text that names one, in order, but one naming the model itself (whose
+    package name compares as *own_key*); and whether one did. The one rule
+    of what is drawn: the assembler draws by it, and a fact that rests on a
+    drawn base (a relation, the role it implies) asks it."""
+    keys: list[tuple[str, str | None]] = []
+    own = False
+    for text in texts:
+        key, url = base_model_key(text)
+        if not key:  # a blank one states none
+            continue
+        if own_key in name_keys(key):
+            own = True
+            continue
+        keys.append((key, url))
+    return keys, own
+
+
+def draws_a_base_model(model: AiModelMetadata) -> bool:
+    """Whether *model*'s SBOM draws a base model for it
+    (:func:`drawn_base_keys` of the base models it states, its own name
+    being :meth:`~pitloom.core.ai_metadata.AiModelMetadata.resolve_name`'s)."""
+    own_key = hub_repo_key(model.resolve_name()[0])
+    return bool(drawn_base_keys(stated_base_models(model), own_key)[0])

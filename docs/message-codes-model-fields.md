@@ -22,9 +22,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | --- | --- | --- | --- |
 | [`field-not-recordable`](#field-not-recordable) | INFO | A model holds a value for a G7 SBOM for AI element that SPDX 3.0.1 has no property for (the model architecture). | 0.23.0 |
 | [`field-not-recordable/fragment`](#field-not-recordablefragment) | WARNING | A local model card gives the download location of a dataset the model file already names (a Hub dataset page). An enrichment fragment (loom enrich, enrich_model()) has no element it can merge into that dataset, so it cannot carry the location. Said once per dataset. | 0.25.2 |
+| [`field-not-recordable/fragment-relation`](#field-not-recordablefragment-relation) | WARNING | A local model card states base_model_relation for a model whose file already names a base model (a GGUF general.base_model.*). The relation is the comment of the model's descendantOf, which the base SBOM holds; an enrichment fragment (loom enrich, enrich_model()) has no element it can merge into that relationship, so it cannot carry the relation. A base model only the card names is drawn in the fragment, with the relation. Said once per fragment. | 0.26.0 |
 | [`hyperparameter-conflict`](#hyperparameter-conflict) | WARNING | A model states a hyperparameter named parameters, the key the SBOM holds its parameter count under. | 0.22.0 |
 | [`model-field-conflict`](#model-field-conflict) | WARNING | A model states one key twice: a GGUF file states the length of an array as a key of its own, or an ONNX file repeats a metadata_props key. | 0.23.0 |
 | [`model-field-conflict/card-base-models`](#model-field-conflictcard-base-models) | INFO | An enrichment run (--enrich, loom enrich) read a local model card whose base_model disagrees with the model file's statement that it has none, or has some: a GGUF file's general.base_model.count of 0 (llama.cpp also writes 0 for a card's base_model that is no list) beside a card listing base models, or a card's empty list beside a file naming some. | 0.26.0 |
+| [`model-field-conflict/card-dataset-role`](#model-field-conflictcard-dataset-role) | INFO | An enrichment run (--enrich, loom enrich) read a local model card whose base_model_relation implies a role for its datasets (a fine-tune's are finetunedOn), and the card lists a dataset the model file already names with another role. Said once per dataset. | 0.26.0 |
 | [`model-field-invalid`](#model-field-invalid) | WARNING | A model states a value its SBOM property cannot hold: a release time (a Hugging Face revision's, or a library caller's AiModelMetadata.release_time) that is not an ISO 8601 time. The line does not print the value. | 0.25.0 |
 | [`model-field-invalid/own-base`](#model-field-invalidown-base) | WARNING | A model names itself as its base model: the base model's name (a repository id, or the id a Hugging Face URL names) is the model's own name. The match is by name alone. | 0.25.2 |
 | [`model-field-unreadable`](#model-field-unreadable) | WARNING | A model reader read the file but not one of its parts (a fastText call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or config): the fields the line names are not recorded, or are recorded weaker. | 0.23.0 |
@@ -66,6 +68,30 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   WARNING: DATASET='<dataset>': an enrichment fragment cannot carry its download location from the model card; loom model --enrich records it [field-not-recordable/fragment]
   WARNING: DATASET='<dataset>': an enrichment fragment cannot carry its download location from the model card; generate_model_sbom(enrich=True) records it [field-not-recordable/fragment]
+  ```
+
+### `field-not-recordable/fragment-relation`
+
+- **Level**: WARNING.
+- **Means**: A local model card states base_model_relation for a model whose
+  file already names a base model (a GGUF general.base_model.*). The relation is
+  the comment of the model's descendantOf, which the base SBOM holds; an
+  enrichment fragment (loom enrich, enrich_model()) has no element it can merge
+  into that relationship, so it cannot carry the relation. A base model only the
+  card names is drawn in the fragment, with the relation. Said once per
+  fragment.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Wrote the fragment without the relation on the base model the
+  model file names; the model's SBOM made with enrichment (loom model --enrich,
+  generate_model_sbom(enrich=True)) records it.
+- **Tell the user**: the merged SBOM's descendantOf lacks the model card's
+  base_model_relation; generating the model's SBOM with enrichment, as the line
+  says, records it. Do not run it for them.
+- **Lines**:
+
+  ```text
+  WARNING: FORMAT=<format> FILE=<file>: an enrichment fragment cannot carry the model card's base_model_relation onto a base model the model file names; loom model --enrich records it [field-not-recordable/fragment-relation]
+  WARNING: FORMAT=<format> FILE=<file>: an enrichment fragment cannot carry the model card's base_model_relation onto a base model the model file names; generate_model_sbom(enrich=True) records it [field-not-recordable/fragment-relation]
   ```
 
 ### `hyperparameter-conflict`
@@ -125,6 +151,26 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   INFO: FILE=<file>: model card names <number> base model(s), the model file states none; the model file's statement kept [model-field-conflict/card-base-models]
   INFO: FILE=<file>: model card states no base model, the model file names <number>; the model file's statement kept [model-field-conflict/card-base-models]
+  ```
+
+### `model-field-conflict/card-dataset-role`
+
+- **Level**: INFO.
+- **Means**: An enrichment run (--enrich, loom enrich) read a local model card
+  whose base_model_relation implies a role for its datasets (a fine-tune's are
+  finetunedOn), and the card lists a dataset the model file already names with
+  another role. Said once per dataset.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Kept the model file's role for that dataset; the card's other
+  datasets take the implied role. The line names the card, the dataset and the
+  kept role.
+- **Nothing to do**: Nothing to do: the model file's own statement of a
+  dataset's role stands over the role its card's relation implies; the line
+  names the kept one.
+- **Lines**:
+
+  ```text
+  INFO: FILE=<file> DATASET='<dataset>': model card's base_model_relation implies another role for its datasets, the model file states <kept>; the model file's statement kept [model-field-conflict/card-dataset-role]
   ```
 
 ### `model-field-invalid`

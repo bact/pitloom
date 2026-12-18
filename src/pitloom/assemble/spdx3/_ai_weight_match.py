@@ -30,6 +30,7 @@ both fields) and :mod:`pitloom.assemble.spdx3._ai_base_model`.
 
 from __future__ import annotations
 
+import logging
 from typing import Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -38,7 +39,7 @@ from pitloom.assemble.spdx3._ai_base_model import (
     base_model_lineage_from,
     find_or_create_base_pkg,
 )
-from pitloom.assemble.spdx3._ai_package import _LineageContext
+from pitloom.assemble.spdx3._ai_package import _LineageContext, _model_where
 from pitloom.assemble.spdx3._display_text import (
     BASE_MODEL,
     BASE_MODEL_RELATIONSHIP,
@@ -46,13 +47,23 @@ from pitloom.assemble.spdx3._display_text import (
 )
 from pitloom.assemble.spdx3.provenance import build_conflict_annotation
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_models import BASE_MODEL_FIELD, BASE_MODELS_ENRICHED
+from pitloom.core.base_models import (
+    BASE_MODEL_FIELD,
+    BASE_MODEL_RELATION_FIELD,
+    BASE_MODELS_ENRICHED,
+    stated_base_models,
+)
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.hub_areas import is_hub_model_id
 from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.enrich.base import EnrichmentResult
-from pitloom.extract.remote.base_model_key import name_keys
+from pitloom.extract.remote.base_model_key import drawn_base_keys, name_keys
+from pitloom.messages import emit
+from pitloom.messages.model_fields import (
+    FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
+    FRAGMENT_RELATION_LINES,
+)
 
 __all__ = [
     "SHARES_WEIGHTS_COMMENT",
@@ -63,6 +74,7 @@ __all__ = [
 #: The comment of an ``other`` relationship to a model the weights match.
 SHARES_WEIGHTS_COMMENT: Final = "shares-weights-with"
 _HUB: Final = "https://huggingface.co"
+log = logging.getLogger(__name__)
 
 
 def _locator(name: str) -> str | None:
@@ -141,14 +153,34 @@ def fragment_lineage(
     lists none that names a model the base document names in another
     spelling, :mod:`pitloom.enrich._readme_base_models`), and the models a
     Model Provenance Kit run found its weights to match; from the package
-    *ai_package_spdx_id* of the base document, named as *model* is."""
+    *ai_package_spdx_id* of the base document, named as *model* is.
+
+    A relation the run read (the field ``base_model_relation``) is the
+    comment of each ``descendantOf`` drawn here; the base document's own
+    ``descendantOf`` (a base model the model file names) cannot take it,
+    with one ``WARNING:``."""
     own_key = hub_repo_key(model.resolve_name()[0])
+    fields = [
+        changed.field for result in enrichment_results for changed in result.fields
+    ]
     added = {
         str(changed.after)
         for result in enrichment_results
         for changed in result.fields
         if changed.field.startswith(f"{BASE_MODELS_ENRICHED}:")
     }
+    if BASE_MODEL_RELATION_FIELD in fields:
+        held = [text for text in stated_base_models(model) if text not in added]
+        if drawn_base_keys(held, own_key)[0]:
+            fmt, where = _model_where(model)
+            emit(
+                log,
+                FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
+                logging.WARNING,
+                line=FRAGMENT_RELATION_LINES,
+                format=fmt,
+                file=where,
+            )
     related = base_model_lineage_from(
         ai_package_spdx_id, own_key, model, ctx, only=added
     )

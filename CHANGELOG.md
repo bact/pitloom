@@ -44,7 +44,8 @@ and this project adheres to
 - Several base models, one `descendantOf` each: every entry of a card's
   `base_model` list and of a GGUF file's `general.base_model.<id>.*` ([#761])
 - `--enrich` reads a local model card's `base_model_relation` into each
-  `descendantOf` comment ([#000])
+  `descendantOf` comment; a `loom enrich` fragment warns it cannot for a
+  file's base ([#000])
 
 ### Changed
 

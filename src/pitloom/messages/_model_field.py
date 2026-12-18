@@ -205,6 +205,34 @@ MODEL_FIELD_CONFLICT_CARD_BASE_MODELS: Final = Message(
     since="0.26.0",
 )
 
+#: A dataset the model file names, which a local model card lists, keeps
+#: the model file's role where the card's relation implies another.
+CARD_DATASET_ROLE_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s DATASET=%(dataset)s: model card's base_model_relation "
+    "implies another role for its datasets, the model file states %(kept)s"
+    + _CARD_KEPT,
+)
+MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE: Final = Message(
+    code="model-field-conflict/card-dataset-role",
+    condition="conflict",
+    lines=(CARD_DATASET_ROLE_LINE,),
+    summary="An enrichment run (--enrich, loom enrich) read a local model "
+    "card whose base_model_relation implies a role for its datasets (a "
+    "fine-tune's are finetunedOn), and the card lists a dataset the model "
+    "file already names with another role. Said once per dataset.",
+    did="Kept the model file's role for that dataset; the card's other "
+    "datasets take the implied role. The line names the card, the dataset "
+    "and the kept role.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: the model file's own statement of a dataset's "
+    "role stands over the role its card's relation implies; the line names "
+    "the kept one.",
+    subject_key="DATASET",
+    since="0.26.0",
+)
+
 FIELD_NOT_RECORDABLE: Final = Message(
     code="field-not-recordable",
     condition="not-recordable",
@@ -266,6 +294,47 @@ FIELD_NOT_RECORDABLE_FRAGMENT: Final = Message(
     since="0.25.2",
 )
 
+_FRAGMENT_RELATION: Final = (
+    "FORMAT=%(format)s FILE=%(file)s: an enrichment fragment cannot carry the "
+    "model card's base_model_relation onto a base model the model file names; "
+)
+#: A relation a local model card states, which an enrichment fragment
+#: cannot write on the base document's descendantOf, ended by what records
+#: it on each surface (the hook makes no fragment).
+FRAGMENT_RELATION_LINES: Final = Twins.no_hook(
+    cli=Line(
+        level="WARNING",
+        template=_FRAGMENT_RELATION + "loom model --enrich records it",
+    ),
+    library=Line(
+        level="WARNING",
+        template=_FRAGMENT_RELATION + "generate_model_sbom(enrich=True) records it",
+    ),
+)
+
+FIELD_NOT_RECORDABLE_FRAGMENT_RELATION: Final = Message(
+    code="field-not-recordable/fragment-relation",
+    condition="not-recordable",
+    lines=FRAGMENT_RELATION_LINES.members,
+    summary="A local model card states base_model_relation for a model whose "
+    "file already names a base model (a GGUF general.base_model.*). The "
+    "relation is the comment of the model's descendantOf, which the base "
+    "SBOM holds; an enrichment fragment (loom enrich, enrich_model()) has no "
+    "element it can merge into that relationship, so it cannot carry the "
+    "relation. A base model only the card names is drawn in the fragment, "
+    "with the relation. Said once per fragment.",
+    did="Wrote the fragment without the relation on the base model the "
+    "model file names; the model's SBOM made with enrichment (loom model "
+    "--enrich, generate_model_sbom(enrich=True)) records it.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user the merged SBOM's descendantOf lacks the model "
+    "card's base_model_relation; generating the model's SBOM with "
+    "enrichment, as the line says, records it. Do not run it for them.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
 #: A release time stated (a Hub revision's, or a library caller's
 #: ``AiModelMetadata.release_time``) that is not an ISO 8601 time.
 RELEASE_TIME_LINE: Final = Line(
@@ -323,8 +392,10 @@ ENTRIES: Final = (
     MODEL_FIELD_UNREADABLE,
     MODEL_FIELD_CONFLICT,
     MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
+    MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE,
     FIELD_NOT_RECORDABLE,
     FIELD_NOT_RECORDABLE_FRAGMENT,
+    FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
     MODEL_FIELD_INVALID,
     MODEL_FIELD_INVALID_OWN_BASE,
 )

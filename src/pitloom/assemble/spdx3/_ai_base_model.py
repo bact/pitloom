@@ -30,7 +30,11 @@ from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.export.spdx3_json import require_spdx_id
-from pitloom.extract.remote.base_model_key import base_model_key, name_keys, spellings
+from pitloom.extract.remote.base_model_key import (
+    drawn_base_keys,
+    name_keys,
+    spellings,
+)
 from pitloom.messages import emit
 from pitloom.messages.model_fields import MODEL_FIELD_INVALID_OWN_BASE
 
@@ -118,20 +122,15 @@ def base_model_lineage_from(
     find one package and give one relationship, the first's. Each carries
     the model's relation (``base_model_relation:<relation>``), when one is
     stated."""
-    keys = []
-    for text in stated_base_models(ai_model):
-        key, url = base_model_key(text)
-        if key and (only is None or text in only):  # a blank one states none
-            keys.append((key, url))
-    if any(own_key in name_keys(key) for key, _ in keys):
+    texts = [t for t in stated_base_models(ai_model) if only is None or t in only]
+    keys, own = drawn_base_keys(texts, own_key)
+    if own:
         # Never its own base, nor a twin stub: said once, whatever the count.
         fmt, where = _model_where(ai_model)
         emit(log, MODEL_FIELD_INVALID_OWN_BASE, logging.WARNING, format=fmt, file=where)
     created: list[tuple[str, spdx3.Element]] = []
     drawn: set[str] = set()
     for key, url in keys:
-        if own_key in name_keys(key):
-            continue
         base_spdx_id, base_pkg = find_or_create_base_pkg(key, url, ctx, ai_model)
         if base_pkg is not None:
             created.append((BASE_MODEL, base_pkg))

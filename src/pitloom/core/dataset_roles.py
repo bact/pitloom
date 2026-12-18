@@ -27,7 +27,8 @@ See also: :mod:`pitloom.core.base_models` (the relation's kinds),
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from pitloom.core import claim as cm
@@ -53,7 +54,7 @@ CARD_DATASET_ROLE: Final = "trainedOn"
 #: The field key of a dataset role's claim, on the dataset's package.
 DATASET_ROLE_FIELD: Final = "relationship_type"
 #: The role of a card's datasets each relation to a base model implies.
-RELATION_ROLES: Final = {"finetune": "finetunedOn"}
+RELATION_ROLES: Final[Mapping[str, str]] = MappingProxyType({"finetune": "finetunedOn"})
 
 
 def _role_claim(model: AiModelMetadata) -> cm.ClaimText | None:
@@ -82,10 +83,19 @@ def implied_dataset_role(
 ) -> tuple[str, cm.ClaimText | None] | None:
     """The role of *model*'s card datasets its relation to its base models
     implies (:data:`RELATION_ROLES`), and its claim (``None`` when the
-    relation has none); ``None`` when the relation implies none, or *model*
-    names no base model."""
+    relation has none); ``None`` when the relation implies none, or its
+    SBOM draws no base model for it
+    (:func:`~pitloom.extract.remote.base_model_key.draws_a_base_model`: a
+    blank one, or one naming the model itself, is not drawn)."""
     role = RELATION_ROLES.get(model.base_model_relation or "")
-    if role is None or not model.base_models:
+    if role is None:
+        return None
+    # Imported here: pitloom.extract.remote imports this module while it
+    # loads (the Hub route implies roles with it).
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.remote.base_model_key import draws_a_base_model
+
+    if not draws_a_base_model(model):
         return None
     return role, _role_claim(model)
 
@@ -93,9 +103,11 @@ def implied_dataset_role(
 def imply_dataset_roles(
     model: AiModelMetadata, references: Iterable[DatasetReference]
 ) -> None:
-    """Give each of *references*, datasets *model*'s card lists, the role
-    its relation implies (:func:`implied_dataset_role`), with the claim on
-    the dataset; nothing when it implies none."""
+    """Give each of *references*, the datasets *model*'s card states (its
+    ``datasets`` list, or on the Hub route the card's ``dataset:<id>`` tags
+    when the list is absent: both state training data), the role its
+    relation implies (:func:`implied_dataset_role`), with the claim on the
+    dataset; nothing when it implies none."""
     implied = implied_dataset_role(model)
     if implied is None:
         return
