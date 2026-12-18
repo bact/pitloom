@@ -262,7 +262,10 @@ others by name), then by path. That two files are one model is a
 judgement, so the variant's package has a claim of it, under the key
 `variant_of`
 ([what a model reader records](metadata-provenance-model-claims.md#files-judged-to-be-one-model)).
-The relationship has no comment. `loom model FOLDER` on such a folder
+The judgement rests on the names, the formats and the folder only, so a
+file whose read failed, was refused or was not run is still a variant, as
+it is still one of the files of a model; its own source outcome says what
+was read. The relationship has no comment. `loom model FOLDER` on such a folder
 still asks which file to describe (`model-ambiguous`), and a file named on
 its own is one model.
 

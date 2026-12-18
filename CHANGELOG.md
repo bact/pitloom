@@ -46,8 +46,9 @@ and this project adheres to
 - `--enrich` reads a local model card's `base_model_relation` into each
   `descendantOf` comment; a `loom enrich` fragment warns it cannot for a
   file's base ([#762])
-- Read model files of one model in one folder with a Hugging Face `config.json`
-  (`model.safetensors`, `model.onnx`) get `hasVariant` and a `variant_of` claim ([#000])
+- Read model files of one model in one folder with a Hugging Face
+  `config.json` (`model.safetensors`, `model.onnx`) get `hasVariant` and a
+  `variant_of` claim ([#000])
 
 ### Changed
 

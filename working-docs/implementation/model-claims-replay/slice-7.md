@@ -265,3 +265,7 @@ are kept outside the repository, in a scratch folder (`s7/sweep/`:
   its own package.
 - The scan says no `INFO:` for a set (the old stack said none); the
   SBOM's relationships and claims are the only record.
+- A variant whose read failed, was refused or was not run (a gated `.pt`
+  in a wheel) is still linked, as slice 3's grouping attaches such files;
+  the docs say so. Alternative: skip a variant (or a primary) whose
+  source outcome is `failed` or `refused`.
