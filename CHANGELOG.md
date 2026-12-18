@@ -52,9 +52,9 @@ and this project adheres to
 - A TensorFlow Lite reader: name, description, version, licence, author,
   inputs, outputs, operators and parameter count, by a bounded walk ([#764])
 - A Core ML `.mlmodel` reader: description, version, licence, author, inputs,
-  outputs, model type and an ML Program's parameter count ([#000])
+  outputs, model type and an ML Program's parameter count ([#765])
 - A model whose weights Pitloom does not count (`weights-undecoded`,
-  `format-unsupported`) has source outcome `partial` ([#000])
+  `format-unsupported`) has source outcome `partial` ([#765])
 
 ### Changed
 
@@ -146,7 +146,7 @@ and this project adheres to
 - A folder with `model.safetensors` and `model.tflite` is `model-ambiguous` for
   `loom model` and `loom generate DIR`, as with `model.onnx` ([#764])
 - The same for `model.mlmodel`, which is now a variant in a project scan
-  ([#000])
+  ([#765])
 
 ### Fixed
 
@@ -200,7 +200,7 @@ and this project adheres to
 [#762]: https://github.com/bact/pitloom/pull/762
 [#763]: https://github.com/bact/pitloom/pull/763
 [#764]: https://github.com/bact/pitloom/pull/764
-[#000]: https://github.com/bact/pitloom/pull/000
+[#765]: https://github.com/bact/pitloom/pull/765
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
