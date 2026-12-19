@@ -26,15 +26,7 @@ from pitloom.assemble.spdx3._display_text import BASE_MODEL, BASE_MODEL_RELATION
 from pitloom.core.ai_metadata import (
     AiModelMetadata,
 )
-from pitloom.core.base_models import (
-    BASE_MODEL_FIELD,
-    stated_base_models,
-)
-from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
-from pitloom.core.models import build_relationship, generate_spdx_id
-from pitloom.export.spdx3_json import require_spdx_id
-from pitloom.extract.remote.base_model_key import (
+from pitloom.core.base_model_key import (
     base_model_identity,
     base_model_key,
     has_dot_segment,
@@ -43,6 +35,14 @@ from pitloom.extract.remote.base_model_key import (
     package_key,
     spellings,
 )
+from pitloom.core.base_models import (
+    BASE_MODEL_FIELD,
+    stated_base_models,
+)
+from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
+from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
     MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
@@ -55,7 +55,7 @@ log = logging.getLogger(__name__)
 
 def name_key(package: spdx3.ai_AIPackage) -> str:
     """What *package*'s name is compared by
-    (:func:`~pitloom.extract.remote.base_model_key.package_key`: a Hub
+    (:func:`~pitloom.core.base_model_key.package_key`: a Hub
     repository id in any letter case is one model, ``Org-A/Llama`` is
     ``org-a/llama``; any other name is itself)."""
     return package_key(str(package.name))
@@ -64,7 +64,7 @@ def name_key(package: spdx3.ai_AIPackage) -> str:
 def _stated_identity(package: spdx3.ai_AIPackage) -> frozenset[str]:
     """The keys the base model each locator of the stub *package* names
     is compared by
-    (:func:`~pitloom.extract.remote.base_model_key.base_model_identity`):
+    (:func:`~pitloom.core.base_model_key.base_model_identity`):
     a locator keeps a URL parameter's value that its name leaves out
     (``?model_key=llama``); none for a package that is no stub."""
     keys: frozenset[str] = frozenset()
@@ -83,7 +83,7 @@ def find_or_create_base_pkg(
     identity: frozenset[str] | None = None,
 ) -> tuple[str, spdx3.ai_AIPackage | None]:
     """Find the base model package named *key*
-    (:func:`~pitloom.extract.remote.base_model_key.base_model_key`) in any
+    (:func:`~pitloom.core.base_model_key.base_model_key`) in any
     letter case of a Hub id (:func:`name_keys`), so two cards'
     spellings of one Hub id share one stub: of several, one spelt as *key*
     (:func:`spellings`), then the lowest spdxId (the document's object set
@@ -91,7 +91,7 @@ def find_or_create_base_pkg(
     locator when ``None``); return its spdxId and the package when created.
     Only the whole key finds a package (two owners' models share a last
     segment). *identity*: what the stated text is compared by
-    (:func:`~pitloom.extract.remote.base_model_key.base_model_identity`;
+    (:func:`~pitloom.core.base_model_key.base_model_identity`;
     ``None``: :func:`name_keys` of *key*); when it holds more than the name
     (a URL parameter's value the name leaves out), only a stub whose
     locator names the same model is found. Every stub carries the external
@@ -146,9 +146,9 @@ class _Stated(NamedTuple):
     """One base model a model states: its *text*, the *source* that
     states it (a file's name, as its claim names it), its package's
     *key* and *url*
-    (:func:`~pitloom.extract.remote.base_model_key.base_model_key`) and
+    (:func:`~pitloom.core.base_model_key.base_model_key`) and
     its *identity*
-    (:func:`~pitloom.extract.remote.base_model_key.base_model_identity`)."""
+    (:func:`~pitloom.core.base_model_key.base_model_identity`)."""
 
     text: str
     source: str
@@ -161,7 +161,7 @@ def _stated(ai_model: AiModelMetadata, only: Collection[str] | None) -> list[_St
     """The base models *ai_model* states (*only*: these texts alone), in
     order, a blank one left out; one ``WARNING:`` for each that names no
     Hub model for a ``.`` or ``..`` part
-    (:func:`~pitloom.extract.remote.base_model_key.has_dot_segment`)."""
+    (:func:`~pitloom.core.base_model_key.has_dot_segment`)."""
     texts = stated_base_models(ai_model)
     sources = _sources(ai_model, len(texts))
     stated: list[_Stated] = []
@@ -205,7 +205,7 @@ def base_model_lineage_from(
 ) -> list[tuple[str, spdx3.Element]]:
     """:func:`_add_base_model_lineage` from the package *from_id* whose
     name compares as *own_key*
-    (:func:`~pitloom.extract.remote.base_model_key.package_key` of it):
+    (:func:`~pitloom.core.base_model_key.package_key` of it):
     for a caller that has no package object (an enrichment fragment names
     one of another document). *only*: draw the base models
     of these texts alone (``None``: every one).

@@ -84,6 +84,13 @@ from typing import Final
 
 from pitloom.core import bounded_run
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_key import (
+    base_model_identity,
+    hub_model_of,
+    is_own_base,
+    names_hub_revision,
+    own_name_key,
+)
 from pitloom.core.base_models import stated_base_models
 from pitloom.core.bounded_run import NotStopped, capture_started
 from pitloom.core.kit_report import KitReport
@@ -134,42 +141,18 @@ __all__ = [
     "RunResult",
     "compared_base",
     "declared_bases",
-    "hub_model_of",
 ]
 
 log = logging.getLogger(__name__)
 
 
-def hub_model_of(text: str) -> str | None:
-    """The Hub model id the base model *text* names
-    (:func:`~pitloom.extract.remote.base_model_key.hub_model_of`)."""
-    # Imported here, as each function of this module that reads the rule:
-    # pitloom.extract.remote imports this package while it loads.
-    # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract.remote.base_model_key import hub_model_of as of
-
-    return of(text)
-
-
-def _identity(text: str) -> frozenset[str]:
-    """The keys the base model *text* is compared by
-    (:func:`~pitloom.extract.remote.base_model_key.base_model_identity`)."""
-    # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract.remote.base_model_key import base_model_identity
-
-    return base_model_identity(text)
-
-
 def declared_bases(model: AiModelMetadata) -> list[str]:
     """The base models *model* states, each text stripped, in order, once
     per model it names (its first spelling,
-    :func:`~pitloom.extract.remote.base_model_key.base_model_identity`); a
+    :func:`~pitloom.core.base_model_key.base_model_identity`); a
     blank one states none, and one naming the model itself
-    (:func:`~pitloom.extract.remote.base_model_key.is_own_base`, the rule
+    (:func:`~pitloom.core.base_model_key.is_own_base`, the rule
     the assembler draws no link by) is none of its bases."""
-    # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract.remote.base_model_key import is_own_base, own_name_key
-
     own = own_name_key(model)
     kept: list[str] = []
     seen: set[str] = set()
@@ -177,7 +160,7 @@ def declared_bases(model: AiModelMetadata) -> list[str]:
         text = stated.strip()
         if not text or is_own_base(own, text):
             continue
-        identity = _identity(text)
+        identity = base_model_identity(text)
         if not identity & seen:
             seen |= identity
             kept.append(text)
@@ -187,7 +170,7 @@ def declared_bases(model: AiModelMetadata) -> list[str]:
 def compared_base(model: AiModelMetadata) -> str:
     """The base model a compare of *model* is run with, as stated: the
     first that names a Hugging Face model
-    (:func:`~pitloom.extract.remote.base_model_key.hub_model_of`: an id,
+    (:func:`~pitloom.core.base_model_key.hub_model_of`: an id,
     or a Hub URL of one), else its first (said not compared); ``""`` when
     it states none."""
     bases = declared_bases(model)
@@ -380,9 +363,6 @@ class KitRunner:
         with (:func:`compared_base`); ``None`` when none is. Each other
         base model it states is said not compared, once per model it names
         (its first spelling: :func:`declared_bases`), and why."""
-        # pylint: disable-next=import-outside-toplevel
-        from pitloom.extract.remote.base_model_key import names_hub_revision
-
         hub_id = hub_model_of(compared_base(model))
         blocked: str | None = None
         if self.offline:
@@ -391,9 +371,11 @@ class KitRunner:
             blocked = _ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
         # hub_model_of gives only an id the strict grammar accepts.
         compared = None if blocked is not None else hub_id
-        said: frozenset[str] = frozenset() if compared is None else _identity(compared)
+        said: frozenset[str] = (
+            frozenset() if compared is None else base_model_identity(compared)
+        )
         for base in declared_bases(model):
-            if _identity(base) & said:
+            if base_model_identity(base) & said:
                 continue
             if hub_model_of(base) is not None:
                 why = blocked or _ONE_COMPARED.format(base=compared)

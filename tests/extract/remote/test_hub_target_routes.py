@@ -35,6 +35,7 @@ from pitloom.assemble import (
     generate_git_sbom,
     generate_model_sbom,
 )
+from pitloom.core.base_model_key import base_model_key
 from pitloom.extract.remote import (
     fetch_git_project,
     git,
@@ -42,7 +43,6 @@ from pitloom.extract.remote import (
     read_huggingface,
 )
 from pitloom.extract.remote._hub_url import parse_hf_model_id, require_hf_model_id
-from pitloom.extract.remote.base_model_key import base_model_key
 from pitloom.logging_config import CODE_ATTR
 
 #: A bare id is a path asked of the file system; URLs are parsed per OS.

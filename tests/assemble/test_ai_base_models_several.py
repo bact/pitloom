@@ -30,10 +30,10 @@ from pitloom.assemble.spdx3._ai_weight_match import fragment_lineage
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_key import package_key
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
-from pitloom.extract.remote.base_model_key import package_key
 from tests._author_routes import CREATED
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 

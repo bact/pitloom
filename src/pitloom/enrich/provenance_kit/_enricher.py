@@ -54,6 +54,7 @@ from typing import ClassVar, Final
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_key import hub_model_of
 from pitloom.core.base_models import stated_base_models
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.claim.technique_names import (
@@ -81,7 +82,6 @@ from pitloom.enrich.provenance_kit._runner import (
     RunResult,
     compared_base,
     declared_bases,
-    hub_model_of,
 )
 from pitloom.extract._format_only import source_outcome
 from pitloom.messages.provenance_kit import (
@@ -344,7 +344,7 @@ def _shown(model: AiModelMetadata) -> str:
 def _verdict(candidate: KitCandidate, model: AiModelMetadata) -> tuple[str, str]:
     """Whether the model *candidate* names is a base model *model* declares
     (:func:`~pitloom.core.kit_report.reference_verdict`, a Hub URL by the
-    id it names: :func:`~pitloom.enrich.provenance_kit._runner.hub_model_of`),
+    id it names: :func:`~pitloom.core.base_model_key.hub_model_of`),
     and which, as stated: ``same`` and the first it is; else ``undecided``
     and the first it may be; else ``different`` and the one a compare runs
     with (:func:`~pitloom.enrich.provenance_kit._runner.compared_base`);

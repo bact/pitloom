@@ -46,13 +46,13 @@ from pitloom.assemble.spdx3._display_text import (
 )
 from pitloom.assemble.spdx3.provenance import build_conflict_annotation
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_key import name_keys, own_name_key
 from pitloom.core.base_models import BASE_MODEL_FIELD, BASE_MODELS_ENRICHED
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.hub_areas import is_hub_model_id
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.enrich.base import EnrichmentResult
-from pitloom.extract.remote.base_model_key import name_keys, own_name_key
 
 __all__ = [
     "SHARES_WEIGHTS_COMMENT",

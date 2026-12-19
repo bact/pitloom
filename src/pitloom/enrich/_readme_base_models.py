@@ -7,7 +7,7 @@
 does not name, its claim after the file's, one enrichment field each.
 
 A base model is new when no base model the model already states names the
-same model (:func:`~pitloom.extract.remote.base_model_key.base_model_identity`,
+same model (:func:`~pitloom.core.base_model_key.base_model_identity`,
 the rule the assembler names packages by: a Hub URL and its id are one
 model). A card's spelling of a base the file names (one that differs in
 any character, letter case too) is kept as a claim of it, never as an
@@ -32,6 +32,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_key import base_model_identity, own_name_key
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
     BASE_MODELS_ENRICHED,
@@ -186,14 +187,6 @@ def add_card_base_models(
     ).claims
     _add_claims(model, claims)
     model.base_models = [*held, *(base.text for base in kept)]
-    # Imported here: pitloom.extract.remote imports this package's readme
-    # module while it loads (the Hub route reads cards with it).
-    # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract.remote.base_model_key import (
-        base_model_identity,
-        own_name_key,
-    )
-
     # The model's own name is no base model: the assembler draws none for it.
     named = {own_name_key(model)}
     named = named.union(*(base_model_identity(text) for text in held))

@@ -25,6 +25,11 @@ from pitloom.core.hub_areas import (
     hub_url_dot_segment,
     is_hub_model_id,
 )
+from pitloom.core.hub_model_url import (
+    DEFAULT_BRANCH_NAMES,
+    hub_url_model_id,
+    url_revision,
+)
 from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.model_name_cap import cap_model_name
 from pitloom.core.untrusted_text import escape_display_controls
@@ -32,11 +37,6 @@ from pitloom.core.url_masking import (
     sanitize_url,
     split_userinfo,
     strip_secret_params,
-)
-from pitloom.extract.remote._hub_url import (
-    DEFAULT_BRANCH_NAMES,
-    parse_hf_model_id,
-    url_revision,
 )
 
 if TYPE_CHECKING:
@@ -133,7 +133,7 @@ def _read_url(text: str, *, weak: bool) -> _Read:
     """:func:`_read` of the URL *text* (stripped)."""
     bare = _normal_authority(_without_userinfo(text))
     dotted = hub_url_dot_segment(bare)  # refused before its parts are read
-    hub_id = None if dotted else parse_hf_model_id(bare)
+    hub_id = None if dotted else hub_url_model_id(bare)
     one_part = HUB_ONE_PART_URL_RE.fullmatch(bare)  # a link to ``gpt2``
     if not dotted and one_part is not None and is_hub_repo_id(one_part.group(1)):
         hub_id = one_part.group(1)

@@ -22,7 +22,7 @@ import pytest
 from pitloom import __main__
 from pitloom.assemble import generate, generate_model_sbom
 from pitloom.core.fetch_policy import RemoteFetchPolicy
-from pitloom.extract.remote._hub_url import url_path
+from pitloom.core.hub_model_url import url_path
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.huggingface import read_huggingface
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls

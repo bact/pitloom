@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for pitloom.extract.remote.base_model_key: which spellings name one
+"""Tests for pitloom.core.base_model_key: which spellings name one
 base model (the scheme and host of a URL in any case, a default port, a Hub
 URL and its id) and which name two (a revision, a query that is no
 credential), and the Hub model id a base model text names.
@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import pytest
 
-from pitloom.extract.remote.base_model_key import (
+from pitloom.core.base_model_key import (
     base_model_identity,
     base_model_key,
     has_dot_segment,
