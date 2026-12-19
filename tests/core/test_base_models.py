@@ -17,6 +17,7 @@ header), :mod:`tests.enrich.test_readme_base_models` (a local card) and
 from __future__ import annotations
 
 import logging
+import tracemalloc
 from typing import Any
 
 import pytest
@@ -69,7 +70,24 @@ _CAP = Cap(2, "entry", "test-base-models")
 )
 def test_what_a_card_states(card: Any, expected: list[tuple[str, str]] | None) -> None:
     stated = card_base_models(card)
-    assert stated == (None if expected is None else [StatedBase(*e) for e in expected])
+    found = None if stated is None else list(stated)
+    assert found == (None if expected is None else [StatedBase(*e) for e in expected])
+
+
+def test_a_list_is_read_no_further_than_the_cap() -> None:
+    """Each text is stripped as it is taken: a long list costs the cap, not
+    its length (1,000 texts of 20 KB would copy 20 MB)."""
+    texts = [f" o/{index:04}{'a' * 20_000} " for index in range(1_000)]
+    tracemalloc.start()
+    try:
+        stated = card_base_models({"base_model": texts})
+        assert stated is not None
+        found, cut = distinct_bases(stated, _CAP, "card")
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert [base.location for base in found] == ["#/base_model/0", "#/base_model/1"]
+    assert cut and peak < 1_000_000
 
 
 def _bases(*texts: str) -> list[StatedBase]:
@@ -80,13 +98,14 @@ def _bases(*texts: str) -> list[StatedBase]:
     ("stated", "held", "kept"),
     [
         (_bases(), (), []),
-        (_bases("Org/Base", "org/base", "org/other"), (), ["Org/Base", "org/other"]),
-        # A name that is no Hub id is compared as written.
+        # Each spelling as written: the assembler folds those of one model.
+        (_bases("Org/Base", "org/base", "Org/Base"), (), ["Org/Base", "org/base"]),
         (_bases("A Name", "a name"), (), ["A Name", "a name"]),
-        (_bases("org/base", "org/new"), ("ORG/base",), ["org/new"]),
+        (_bases("org/base", "org/new"), ("ORG/base",), ["org/base", "org/new"]),
+        (_bases("org/base", "org/new"), ("org/base",), ["org/new"]),
         (_bases("org/base"), ("org/base",), []),
     ],
-    ids=["none", "letter-case", "plain-names", "held", "all-held"],
+    ids=["none", "letter-case", "plain-names", "held-other-case", "held", "all-held"],
 )
 def test_each_base_model_is_kept_once(
     stated: list[StatedBase], held: tuple[str, ...], kept: list[str]
@@ -99,7 +118,7 @@ def test_more_than_the_cap_are_cut_with_one_warning(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A repeat past the cap is no new base model: it is not counted."""
-    stated = _bases("o/a", "O/A", "o/b", "o/b", "o/c", "o/d")
+    stated = _bases("o/a", "o/a", "o/b", "o/b", "o/c", "o/d")
     found, cut = distinct_bases(stated, _CAP, "my card")
     assert [base.text for base in found] == ["o/a", "o/b"] and cut
     warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
@@ -109,7 +128,7 @@ def test_more_than_the_cap_are_cut_with_one_warning(
 
 
 def test_exactly_the_cap_is_not_cut(caplog: pytest.LogCaptureFixture) -> None:
-    found, cut = distinct_bases(_bases("o/a", "o/b", "O/B"), _CAP, "card")
+    found, cut = distinct_bases(_bases("o/a", "o/b", "o/b"), _CAP, "card")
     assert len(found) == 2 and not cut and not caplog.records
 
 

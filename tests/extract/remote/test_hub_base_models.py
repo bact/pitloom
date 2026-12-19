@@ -1,0 +1,105 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The base models of a Hugging Face Hub card, through the real reader:
+each spelling once, the cap and its cut, the one-valued ``hf.base_model``
+part and its claim, and the relation a Hub tag states of one base model.
+
+See also: :mod:`tests.extract.remote.test_hub_route_claims` (every entry
+of the route) and :mod:`tests.assemble.test_ai_base_models_several` (the
+SBOM).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any
+
+import pytest
+
+from pitloom.assemble import generate_model_sbom
+from pitloom.core import claim as cm
+from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_models import CARD_BASE_MODELS_CAP
+from pitloom.core.claim.entry import entry_claims
+from pitloom.extract.remote import huggingface_field
+from pitloom.extract.remote.huggingface import read_huggingface
+from pitloom.messages.files import Cap
+from tests._author_routes import CREATED
+from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
+
+_REPO = "https://huggingface.co/acme/model"
+
+
+def _read(card: dict[str, Any], **served: Any) -> AiModelMetadata:
+    with _patch_hf_calls(card_data=card, **served):
+        return read_huggingface("acme/model")
+
+
+def _locations(entry: str) -> list[object]:
+    assert isinstance(entry, cm.ClaimText)
+    return [c.source.location if c.source else None for c in entry_claims(entry) or ()]
+
+
+def test_each_spelling_is_kept_once_as_written() -> None:
+    """A spelling stated twice is one base model, its first place; another
+    spelling of one model keeps its own claim (assembly folds it)."""
+    meta = _read({"base_model": ["org/a", "ORG/A", "org/a", "org/b"]})
+    assert meta.base_models == ["org/a", "ORG/A", "org/b"]
+    assert _locations(meta.provenance["base_model"]) == [
+        "#/base_model/0",
+        "#/base_model/1",
+        "#/base_model/3",
+    ]
+
+
+def test_more_than_the_cap_are_cut_said_once_and_on_the_claim(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    cap = Cap(1, CARD_BASE_MODELS_CAP.unit, CARD_BASE_MODELS_CAP.purpose)
+    monkeypatch.setattr(huggingface_field, "CARD_BASE_MODELS_CAP", cap)
+    meta = _read({"base_model": ["o/a", "o/b"]})
+    assert meta.base_models == ["o/a"]
+    assert meta.provenance["base_model"].endswith("Change: cut")
+    (record,) = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert record.getMessage() == (
+        f"FORMAT=huggingface FILE={_REPO}: larger than the 1-entry "
+        "model-card-base-models cap; the first 1 kept"
+    )
+
+
+@pytest.mark.parametrize(
+    ("bases", "first", "at"),
+    [
+        (["org/base", "org/other"], "org/base", "#/base_model/0"),
+        ([5, "org/a"], "org/a", "#/base_model/1"),
+    ],
+    ids=["first-of-two", "first-text"],
+)
+def test_the_hub_part_names_the_first_base_model_at_its_place(
+    bases: list[object], first: str, at: str
+) -> None:
+    meta = _read({"base_model": bases})
+    assert meta.extra_data["hf.base_model"] == first
+    assert _locations(meta.provenance["extra_data.hf.base_model"]) == [at]
+
+
+def test_a_tag_s_relation_is_on_the_edge_of_the_base_it_names() -> None:
+    """``base_model:quantized:org/a`` says nothing of ``org/b``."""
+    info = {"id": "acme/model", "tags": ["base_model:quantized:ORG/A"]}
+    card = {"base_model": ["org/b", "https://huggingface.co/org/a"]}
+    with _patch_hf_calls(card_data=card, hub_info=info):
+        sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
+    graph = json.loads(sbom)["@graph"]
+    names = {e.get("spdxId"): e.get("name") for e in graph}
+    edges = {
+        names[e["to"][0]]: e.get("comment")
+        for e in graph
+        if e.get("relationshipType") == "descendantOf"
+    }
+    assert edges == {"org/b": None, "org/a": "base_model_relation:quantized"}

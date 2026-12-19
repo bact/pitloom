@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import time
+import tracemalloc
 from pathlib import Path
 
 import pytest
@@ -74,7 +76,7 @@ def _where(model: AiModelMetadata) -> list[tuple[str, object]]:
         ("base_model: [5, ' ']\n", None, []),
         ("base_model: org/base\n", ["org/base"], [("README.md", "#/base_model")]),
         (
-            "base_model: [5, org/a, Org/A, org/b, ' ', org/c]\n",
+            "base_model: [5, org/a, org/a, org/b, ' ', org/c]\n",
             ["org/a", "org/b", "org/c"],
             [
                 ("README.md", "#/base_model/1"),
@@ -99,15 +101,18 @@ def test_a_card_states_the_base_models(
 def test_a_card_adds_what_the_model_does_not_name_after_its_own(
     tmp_path: Path,
 ) -> None:
+    """A spelling that differs from the model's in any character, letter
+    case too, keeps its claim (no addition); the very spelling adds none."""
     held = AiModelMetadata(name="m", base_models=["org/a"])
     held.provenance["base_model"] = claims_entry(_header("general.base_model.0.name"))
-    model, fields = _enrich(tmp_path, "base_model: [ORG/A, org/b]\n", held)
-    assert model.base_models == ["org/a", "org/b"]
+    model, fields = _enrich(tmp_path, "base_model: [ORG/A, org/a, org/b]\n", held)
+    assert model.base_models == ["org/a", "ORG/A", "org/b"]
     assert _where(model) == [
         ("m.gguf", "general.base_model.0.name"),
-        ("README.md", "#/base_model/1"),
+        ("README.md", "#/base_model/0"),
+        ("README.md", "#/base_model/2"),
     ]
-    assert fields == [("base_models:1", "org/b")]
+    assert fields == [("base_models:2", "org/b")]
 
 
 @pytest.mark.parametrize(
@@ -115,14 +120,16 @@ def test_a_card_adds_what_the_model_does_not_name_after_its_own(
     [
         # The model states there is none: a card adds none, said.
         ([], "base_model: [org/b, org/c]\n", "names 2 base model(s), the model"),
-        # The card names only what the model names.
-        (["org/a"], "base_model: Org/A\n", None),
+        # A spelling repeated, or aliased, is named once.
+        ([], "base_model: [&b org/b, *b, org/b]\n", "names 1 base model(s), the"),
+        # The card names only what the model names, as the model spells it.
+        (["org/a"], "base_model: org/a\n", None),
         # The card states none: the model's stay, said.
-        (["org/a"], "base_model: []\n", "states no base model, the model file"),
+        (["org/a"], "base_model: []\n", "the model file names 1;"),
         # Both state none.
         ([], "base_model: []\n", None),
     ],
-    ids=["stated-none", "same", "card-empty", "both-none"],
+    ids=["stated-none", "stated-none-repeated", "same", "card-empty", "both-none"],
 )
 def test_a_card_adds_nothing_to_what_the_model_settles(
     tmp_path: Path,
@@ -181,9 +188,10 @@ def test_an_entry_in_another_form_is_kept(tmp_path: Path) -> None:
     replaced: the card's claims are then in the enrichment fields only."""
     held = AiModelMetadata(name="m", base_models=["org/a"])
     held.provenance["base_model"] = "Source: caller"
-    result = ReadmeEnricher()
-    (tmp_path / "README.md").write_text("---\nbase_model: org/b\n---\n")
-    (added,) = result.enrich(held, model_dir=tmp_path).fields
+    enricher = ReadmeEnricher()
+    card = "---\nbase_model: org/b\n---\n"
+    (tmp_path / "README.md").write_text(card, encoding="utf-8")
+    (added,) = enricher.enrich(held, model_dir=tmp_path).fields
     assert held.provenance["base_model"] == "Source: caller"
     assert held.base_models == ["org/a", "org/b"]
     assert "Location: #/base_model" in added.source
@@ -232,3 +240,34 @@ def test_a_lone_surrogate_in_a_base_model_is_escaped(tmp_path: Path) -> None:
     model, _ = _enrich(tmp_path, 'base_model: [5, "o/b\\ud800"]\n')
     assert model.base_models == ["o/b\\ud800"]
     assert _where(model) == [("README.md", "#/base_model/1")]
+
+
+def test_a_base_that_is_the_model_itself_is_no_addition(tmp_path: Path) -> None:
+    """Kept with its claim, but listed as no added base model: the
+    assembler draws none for it (its WARNING says why)."""
+    held = AiModelMetadata(name="Org/M", base_models=["org/a"])
+    held.provenance["base_model"] = claims_entry(_header("general.base_model.0.name"))
+    model, fields = _enrich(tmp_path, "base_model: [org/m, org/b]\n", held)
+    assert model.base_models == ["org/a", "org/m", "org/b"]
+    assert fields == [("base_models:2", "org/b")]
+
+
+@pytest.mark.parametrize("key", ["base_model", "datasets"])
+def test_an_aliased_text_is_read_once(tmp_path: Path, key: str) -> None:
+    """A YAML alias repeats one object, not a copy: a card of 40 KB naming
+    one 20 KB text 2,000 times (with a lone surrogate to escape) costs what
+    the text costs once, not 40 MB."""
+    text = " o/" + "a" * 20_000 + "\\ud800 "
+    card = f'{key}:\n  - &t "{text}"\n' + "  - *t\n" * 2_000
+    (tmp_path / "README.md").write_text(f"---\n{card}---\n", encoding="utf-8")
+    model = AiModelMetadata(name="m")
+    tracemalloc.start()
+    start = time.monotonic()
+    try:
+        result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert time.monotonic() - start < 10
+    assert peak < 10_000_000
+    assert len(result.fields) == 1

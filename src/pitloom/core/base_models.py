@@ -13,10 +13,9 @@ model, in the order kept).
 there is none (a card's ``base_model: []``, a GGUF
 ``general.base_model.count`` of 0), else the texts in stated order.
 
-Two texts name one base model here when their
-:func:`~pitloom.core.hub_repo_id.hub_repo_key` is one (a Hub id in any
-letter case). The assembler folds further spellings of one model (a Hub
-URL and its id) into one package and one relationship
+Each text is kept as spelt, once: the assembler folds the spellings of
+one model (two letter cases of a Hub id, a Hub URL and its id) into one
+package and one relationship, said by one ``INFO:``
 (:mod:`pitloom.assemble.spdx3._ai_base_model`); their claims stay apart.
 
 See also: :mod:`pitloom.extract.remote.huggingface_field` (the Hub card),
@@ -33,8 +32,8 @@ from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.repeated_objects import first_of_each
 from pitloom.messages.files import Cap, warn_over_cap
 
 if TYPE_CHECKING:
@@ -81,25 +80,37 @@ class StatedBase(NamedTuple):
     location: str
 
 
-def card_base_models(card: object) -> list[StatedBase] | None:
+def card_base_models(card: object) -> Iterable[StatedBase] | None:
     """The base models a model card's front matter *card* states under
     ``base_model``, in order: a string is one (``#/base_model``), each
     string of a list one (``#/base_model/<index>``). ``[]`` for an empty
     list (the card states there is none); ``None`` when it states none:
     absent, blank, another type, or a list with no string that is not
-    blank. An entry that is no string or is blank is left out, silently."""
+    blank. An entry that is no string or is blank is left out, silently,
+    as is a repeat of an object listed before it
+    (:func:`~pitloom.core.repeated_objects.first_of_each`: a YAML alias).
+
+    A list's base models are read as they are taken: a reader that stops
+    at its cap (:func:`distinct_bases`) strips no text past it."""
     value = card.get(_CARD_KEY) if isinstance(card, dict) else None
     if isinstance(value, str):
         text = value.strip()
         return [StatedBase(text, CARD_BASE_MODEL_POINTER)] if text else None
     if not isinstance(value, list):
         return None
-    stated = [
-        StatedBase(item.strip(), f"{CARD_BASE_MODEL_POINTER}/{index}")
-        for index, item in enumerate(value)
-        if isinstance(item, str) and item.strip()
+    if not value:
+        return []
+    named = [
+        (index, item)
+        for index, item in enumerate(first_of_each(value))
+        if isinstance(item, str) and item and not item.isspace()
     ]
-    return stated if stated or not value else None
+    if not named:
+        return None
+    return (
+        StatedBase(item.strip(), f"{CARD_BASE_MODEL_POINTER}/{index}")
+        for index, item in named
+    )
 
 
 def distinct_bases(
@@ -110,21 +121,21 @@ def distinct_bases(
     held: Iterable[str] = (),
     say_on: logging.Logger | None = None,
 ) -> tuple[list[StatedBase], bool]:
-    """Each base model of *stated* once (:func:`~pitloom.core.hub_repo_id.hub_repo_key`
-    of its text), by its first spelling, in order, leaving out one the texts
-    *held* already name; the first ``cap.limit`` of them, and whether more
-    were stated (one ``WARNING:`` naming *where*, on *say_on*, a reader's
-    logger so that a model scan relays it, or this module's)."""
-    seen = {hub_repo_key(text) for text in held}
+    """Each text of *stated* once, as spelt, in order, leaving out one the
+    texts *held* already spell; the first ``cap.limit`` of them, and
+    whether more were stated (one ``WARNING:`` naming *where*, on *say_on*,
+    a reader's logger so that a model scan relays it, or this module's).
+    Another spelling of one model (a letter case, a Hub URL) is kept with
+    its claim: the assembler folds it, and says so."""
+    seen = set(held)
     kept: list[StatedBase] = []
     for base in stated:
-        key = hub_repo_key(base.text)
-        if key in seen:
+        if base.text in seen:
             continue
         if len(kept) >= cap.limit:
             warn_over_cap(say_on or log, cap, where, f"the first {cap.limit} kept")
             return kept, True
-        seen.add(key)
+        seen.add(base.text)
         kept.append(base)
     return kept, False
 

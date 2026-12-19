@@ -9,9 +9,12 @@ does not name, its claim after the file's, one enrichment field each.
 A base model is new when no base model the model already states names the
 same model (:func:`~pitloom.extract.remote.base_model_key.base_model_identity`,
 the rule the assembler names packages by: a Hub URL and its id are one
-model). A card's spelling of a base the file names is kept as a claim of
-it, never as an addition: an enrichment fragment draws only the additions,
-so it adds no second package for one model.
+model). A card's spelling of a base the file names (one that differs in
+any character, letter case too) is kept as a claim of it, never as an
+addition: an enrichment fragment draws only the additions, so it adds no
+second package for one model; the very spelling the file states adds
+nothing. Nor is a base model that names the model itself an addition (the
+assembler draws none, with its ``WARNING:``).
 
 The model file's statement stands over its card's: a file that states
 none (a GGUF ``general.base_model.count`` of 0) takes no base model from
@@ -48,6 +51,7 @@ from pitloom.core.claim import (
 )
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.repeated_objects import first_of_each
 from pitloom.enrich.base import EnrichedField
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
@@ -63,12 +67,15 @@ __all__ = ["add_card_base_models", "base_model_texts"]
 
 def base_model_texts(value: object) -> str | list[str | None] | None:
     """A card's ``base_model`` *value* with only its text kept: a string, a
-    list with each item that is no string as ``None`` (so each keeps its
-    index), else ``None``."""
+    list with each item that is no string, or repeats an object listed
+    before it (:func:`~pitloom.core.repeated_objects.first_of_each`: a YAML
+    alias), as ``None`` (so each keeps its index), else ``None``."""
     if isinstance(value, str):
         return value
     if isinstance(value, list):
-        return [item if isinstance(item, str) else None for item in value]
+        return [
+            item if isinstance(item, str) else None for item in first_of_each(value)
+        ]
     return None
 
 
@@ -146,12 +153,13 @@ def add_card_base_models(
     model: AiModelMetadata, value: object, card_path: Path
 ) -> list[EnrichedField]:
     """Add to *model* each base model the card at *card_path* states under
-    ``base_model`` (*value*, :func:`base_model_texts`) that the model does
-    not name yet, after its own, with its claim after theirs; an enrichment
-    field for each that names a model none of the model's base models
-    names. At most :data:`~pitloom.core.base_models.CARD_BASE_MODELS_CAP`
-    from the card, with one ``WARNING:`` naming the card when it states
-    more (``Change: cut`` on the card's last claim)."""
+    ``base_model`` (*value*, :func:`base_model_texts`) in a spelling the
+    model does not state yet, after its own, with its claim after theirs;
+    an enrichment field for each that names a model none of the model's
+    base models names, and that is not the model itself. At most
+    :data:`~pitloom.core.base_models.CARD_BASE_MODELS_CAP` from the card,
+    with one ``WARNING:`` naming the card when it states more
+    (``Change: cut`` on the card's last claim)."""
     stated = card_base_models({"base_model": value})
     if stated is None:
         return []
@@ -164,7 +172,7 @@ def add_card_base_models(
             logging.INFO,
             line=CARD_BASES_NOT_ADDED_LINE,
             file=str(card_path),
-            number=len(stated),
+            number=len({base.text for base in stated}),
         )
         return []
     held = model.base_models or []
@@ -181,9 +189,14 @@ def add_card_base_models(
     # Imported here: pitloom.extract.remote imports this package's readme
     # module while it loads (the Hub route reads cards with it).
     # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract.remote.base_model_key import base_model_identity
+    from pitloom.extract.remote.base_model_key import (
+        base_model_identity,
+        package_key,
+    )
 
-    named = set().union(*(base_model_identity(text) for text in held))
+    # The model's own name is no base model: the assembler draws none for it.
+    named = {package_key(model.resolve_name()[0])}
+    named = named.union(*(base_model_identity(text) for text in held))
     fields: list[EnrichedField] = []
     for index, (base, claim) in enumerate(zip(kept, claims, strict=True)):
         identity = base_model_identity(base.text)

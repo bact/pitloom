@@ -17,8 +17,10 @@ of the three names no base model, silently. The GGUF format states no
 relation (fine-tune, quantised, ...). Every key stays in ``properties``.
 
 The count bounds the read (a declared value never permits one): the
-entries below it, at most as many as the file has keys, and at most
-:data:`GGUF_BASE_MODELS_CAP` base models, with one ``WARNING:`` past them.
+entries below it (none, with one ``WARNING:``, for a count that is no
+whole number of 0 or more; none, silently, with no count), at most as
+many as the file has keys, and at most :data:`GGUF_BASE_MODELS_CAP` base
+models, with one ``WARNING:`` past them.
 
 See also: :mod:`pitloom.extract.ai_model.gguf` (the reader) and
 :mod:`pitloom.core.base_models` (each base model once, the entry).
@@ -39,7 +41,9 @@ from pitloom.core.base_models import (
 )
 from pitloom.extract.ai_model._content_claims import model_claim
 from pitloom.extract.ai_model._stated_text import first_stated_text
+from pitloom.messages import emit
 from pitloom.messages.files import Cap
+from pitloom.messages.model_fields import GGUF_BASE_COUNT_LINE, MODEL_FIELD_UNREADABLE
 
 log = logging.getLogger(__name__)
 
@@ -57,13 +61,23 @@ GGUF_BASE_MODELS_CAP: Final = Cap(MAX_BASE_MODELS, "entry", "GGUF-base-models")
 
 
 def _entry_count(fields: Mapping[str, Any]) -> int | None:
-    """``general.base_model.count`` when it is a whole number, never more
-    than the file has keys (a hostile count costs nothing); ``None`` when
-    it is absent or no whole number."""
-    count = fields.get(BASE_MODEL_COUNT_KEY)
-    if isinstance(count, bool) or not isinstance(count, int):
+    """``general.base_model.count`` when it is a whole number of 0 or more,
+    never more than the file has keys (a hostile count costs nothing);
+    ``None`` when it is absent (silently) or is no such number (one
+    ``WARNING:``: llama.cpp writes it as an unsigned integer)."""
+    if BASE_MODEL_COUNT_KEY not in fields:
         return None
-    # A negative count reads no entry: an empty range.
+    count = fields[BASE_MODEL_COUNT_KEY]
+    if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+        emit(
+            log,
+            MODEL_FIELD_UNREADABLE,
+            logging.WARNING,
+            line=GGUF_BASE_COUNT_LINE,
+            entry=BASE_MODEL_COUNT_KEY,
+            fields=(BASE_MODEL_FIELD,),
+        )
+        return None
     return min(count, len(fields))
 
 

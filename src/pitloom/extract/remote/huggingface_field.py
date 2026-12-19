@@ -77,6 +77,8 @@ class _InfoTagData(NamedTuple):
     relation_at: int | None = None
     doi_at: int | None = None
     dataset_at: Mapping[str, int] = MappingProxyType({})
+    #: The base model the relation's tag names (``base_model:<rel>:<id>``).
+    relation_of: str | None = None
 
 
 def _extract_description(
@@ -107,6 +109,7 @@ def _extract_description(
 def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
     """Parse prefix-encoded metadata from Hub API computed tags."""
     base_model_relation: str | None = None
+    relation_of: str | None = None
     arxiv_ids: list[str] = []
     doi_val: str | None = None
     info_dataset_ids: list[str] = []
@@ -121,6 +124,7 @@ def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
             relation = rest[:colon_pos]
             if base_model_relation is None and relation in _BASE_MODEL_RELATIONS:
                 base_model_relation = relation
+                relation_of = rest[colon_pos + 1 :].strip() or None
                 relation_at = index
         elif tag.startswith("arxiv:"):
             arxiv_id = tag[6:].strip()
@@ -137,6 +141,7 @@ def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
 
     return _InfoTagData(
         base_model_relation=base_model_relation,
+        relation_of=relation_of,
         arxiv_ids=arxiv_ids,
         doi_val=doi_val,
         info_dataset_ids=info_dataset_ids,
@@ -317,7 +322,7 @@ def _repeated_parts(
     shared: dict[str, cm.Claim] = {}
     if "hf.base_model" in extra_data:
         # The first base model the card states (_extract_base_models).
-        first = (card_base_models(card_data) or [])[0]
+        first = next(iter(card_base_models(card_data) or ()))
         shared["hf.base_model"] = card_claim(BASE_MODEL_FIELD, first.location, repo)
     if "hf.base_model_relation" in extra_data:
         shared["hf.base_model_relation"] = tag_claim(

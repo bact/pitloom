@@ -57,9 +57,12 @@ library's name alone when its version cannot be read).
 
 The base models a model states are one entry under the field key
 `base_model`: one claim per base model, in the order the source states
-them, each at its own place (`Location: #/base_model/1` in a card,
-`general.base_model.1.repo_url` in a GGUF file). The claims a card adds
-follow those of the model file. `Change: cut` on the last claim of a
+them, each at its own place (`Location: #/base_model/1` in a card's list,
+`#/base_model` for a single string, `general.base_model.1.repo_url` in a
+GGUF file). A spelling stated twice by one source is one claim; another
+spelling of one model (a letter case, a Hub URL and its id) keeps its own
+claim, though the SBOM draws one package. The claims a card adds follow
+those of the model file, but for the spelling the model file states. `Change: cut` on the last claim of a
 source says that source stated more than the 100 kept; a card's claims may
 follow it. A source that states there is none (a card's empty list, a GGUF
 `general.base_model.count` of 0) gives one claim at that key, and no base

@@ -27,7 +27,7 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](message-codes-models.md): 15 codes
-- [Model fields](message-codes-model-fields.md): 9 codes
+- [Model fields](message-codes-model-fields.md): 10 codes
 - [Model formats not read](message-codes-model-formats.md): 3 codes
 - [Model Provenance Kit](message-codes-provenance-kit.md): 11 codes
 - [Targets](message-codes-targets.md): 14 codes
@@ -182,6 +182,7 @@ the table of prefixes.
 | [`model-ambiguous/over-cap`](message-codes-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
 | [`model-config-conflict`](message-codes-provenance-kit.md#model-config-conflict) | WARNING | 0.26.0 |
 | [`model-field-conflict`](message-codes-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
+| [`model-field-conflict/base-model-spelling`](message-codes-model-fields.md#model-field-conflictbase-model-spelling) | INFO | 0.26.0 |
 | [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models) | INFO | 0.26.0 |
 | [`model-field-invalid`](message-codes-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
 | [`model-field-invalid/own-base`](message-codes-model-fields.md#model-field-invalidown-base) | WARNING | 0.25.2 |

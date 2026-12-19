@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import logging
 import struct
+import time
 from pathlib import Path
 from typing import Any
 
@@ -25,12 +26,13 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim.entry import entry_claims
-from pitloom.extract.ai_model import _gguf_base_models, _stated_text
+from pitloom.extract.ai_model import _gguf_base_models
 from pitloom.extract.ai_model._gguf_base_models import read_gguf_base_models
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.messages.files import Cap
 from tests.extract.ai_model.entry_text import stated
-from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string
+from tests.extract.ai_model.gguf_builders import UINT32, gguf_file, kv
+from tests.extract.ai_model.gguf_builders import text_kv as _text
 
 pytestmark = pytest.mark.platform  # model files written and read
 
@@ -94,9 +96,15 @@ def _read(fields: dict[str, Any]) -> tuple[list[str] | None, list[object]]:
             ["general.base_model.0.repo_url", "general.base_model.2.name"],
         ),
         (
-            {_COUNT: 2, **_entry(0, name="org/base"), **_entry(1, name="Org/Base")},
+            {_COUNT: 2, **_entry(0, name="org/base"), **_entry(1, name="org/base")},
             ["org/base"],
             ["general.base_model.0.name"],
+        ),
+        # Another spelling of one model keeps its claim: assembly folds it.
+        (
+            {_COUNT: 2, **_entry(0, name="org/base"), **_entry(1, name="Org/Base")},
+            ["org/base", "Org/Base"],
+            ["general.base_model.0.name", "general.base_model.1.name"],
         ),
     ],
     ids=[
@@ -114,6 +122,7 @@ def _read(fields: dict[str, Any]) -> tuple[list[str] | None, list[object]]:
         "url-last",
         "several",
         "repeated",
+        "other-case",
     ],
 )
 def test_the_entries_below_the_count(
@@ -122,23 +131,43 @@ def test_the_entries_below_the_count(
     assert _read(fields) == (found, at)
 
 
-def test_a_hostile_count_reads_no_more_than_the_keys(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The count is bounded by the keys the file has, never trusted."""
-    asked: list[int] = []
-    real = _stated_text.first_stated_text
-
-    def counted(fields: Any, keys: Any) -> Any:
-        asked.append(1)
-        return real(fields, keys)
-
-    monkeypatch.setattr(_gguf_base_models, "first_stated_text", counted)
-    assert _read({_COUNT: 10**9, **_entry(0, name="x")}) == (
+def test_a_hostile_count_reads_no_more_than_the_keys() -> None:
+    """The count is bounded by the keys the file has, never trusted: ten
+    million entries asked of two keys end at once."""
+    start = time.monotonic()
+    assert _read({_COUNT: 10**7, **_entry(0, name="x")}) == (
         ["x"],
         ["general.base_model.0.name"],
     )
-    assert len(asked) == 2  # the count capped at the two keys
+    assert time.monotonic() - start < 2
+
+
+@pytest.mark.parametrize(
+    "count", ["2", 2.0, True, -1], ids=["text", "float", "bool", "negative"]
+)
+def test_a_count_that_is_no_count_reads_none_and_is_said(
+    count: object, caplog: pytest.LogCaptureFixture
+) -> None:
+    fields = {_COUNT: count, **_entry(0, name="org/a"), **_entry(1, name="org/b")}
+    assert _read(fields) == (None, [])
+    (record,) = [r for r in caplog.records if r.levelno >= logging.INFO]
+    assert getattr(record, "pitloom_code", None) == "model-field-unreadable"
+    assert record.getMessage() == (
+        f"GGUF key {_COUNT} is not a count of 0 or more"
+        " | Field(s) affected (skipped): base_model"
+    )
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [{}, _entry(0, name="org/a"), {_COUNT: 0}, {_COUNT: 1, **_entry(0, name="o/a")}],
+    ids=["nothing", "entries-no-count", "count-0", "count-1"],
+)
+def test_a_count_absent_or_whole_is_not_said(
+    fields: dict[str, Any], caplog: pytest.LogCaptureFixture
+) -> None:
+    _read(fields)
+    assert not [r for r in caplog.records if r.levelno >= logging.INFO]
 
 
 def test_more_than_the_cap_are_cut_and_said_once(
@@ -160,10 +189,6 @@ def test_more_than_the_cap_are_cut_and_said_once(
     (record,) = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert "dir/m.gguf" in record.getMessage()
     assert "2-entry GGUF-base-models cap; the first 2 kept" in record.getMessage()
-
-
-def _text(key: str, value: str) -> bytes:
-    return kv(key.encode(), STRING, string(value))
 
 
 def _file(tmp_path: Path, *pairs: bytes) -> AiModelMetadata:

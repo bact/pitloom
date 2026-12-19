@@ -27,9 +27,10 @@ loads of the folder; a folder where that cannot be told is not scanned):
 
 - ``provenancekit scan --json --cache-dir <dir> -- <folder>``, once;
 - ``provenancekit compare --json --cache-dir <dir> -- <folder> <base>``,
-  once, when the model declares a base model that is a Hugging Face model
-  id (the first such, of several: :func:`compared_base`), unless offline
-  or ``HF_ENDPOINT`` is refused.
+  once, when the model declares a base model that names a Hugging Face
+  model (the first such, of several, by its id: :func:`compared_base`),
+  unless offline or ``HF_ENDPOINT`` is refused; each other base model is
+  said not compared.
 
 The folder is passed as an absolute path, checked first to be a directory
 holding a regular ``config.json`` (the kit takes a path that is not there
@@ -85,7 +86,6 @@ from pitloom.core import bounded_run
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_models import stated_base_models
 from pitloom.core.bounded_run import NotStopped, capture_started
-from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.kit_report import KitReport
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit._kit_env import kit_environment, refused_endpoint
@@ -128,18 +128,56 @@ from pitloom.messages.provenance_kit import (
     warn_scan_timeout,
 )
 
-__all__ = ["SUBCOMMANDS", "KitRunner", "RunResult", "compared_base"]
+__all__ = [
+    "SUBCOMMANDS",
+    "KitRunner",
+    "RunResult",
+    "compared_base",
+    "declared_bases",
+    "hub_model_of",
+]
 
 log = logging.getLogger(__name__)
 
 
+def hub_model_of(text: str) -> str | None:
+    """The Hub model id the base model *text* names
+    (:func:`~pitloom.extract.remote.base_model_key.hub_model_of`)."""
+    # Imported here, as each function of this module that reads the rule:
+    # pitloom.extract.remote imports this package while it loads.
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.remote.base_model_key import hub_model_of as of
+
+    return of(text)
+
+
+def _identity(text: str) -> frozenset[str]:
+    """The keys the base model *text* is compared by
+    (:func:`~pitloom.extract.remote.base_model_key.base_model_identity`)."""
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.remote.base_model_key import base_model_identity
+
+    return base_model_identity(text)
+
+
+def declared_bases(model: AiModelMetadata) -> list[str]:
+    """The base models *model* states, each text stripped, once as spelt,
+    in order; a blank one states none."""
+    texts = (base.strip() for base in stated_base_models(model))
+    return list(dict.fromkeys(text for text in texts if text))
+
+
 def compared_base(model: AiModelMetadata) -> str:
-    """The base model a compare of *model* is run with: the first it states
-    that is a Hugging Face model id, else its first (said not compared);
-    ``""`` when it states none."""
-    bases = [base.strip() for base in stated_base_models(model)]
-    bases = [base for base in bases if base]
-    return next((base for base in bases if is_hub_repo_id(base)), "".join(bases[:1]))
+    """The base model a compare of *model* is run with, as stated: the
+    first that names a Hugging Face model
+    (:func:`~pitloom.extract.remote.base_model_key.hub_model_of`: an id,
+    or a Hub URL of one), else its first (said not compared); ``""`` when
+    it states none."""
+    bases = declared_bases(model)
+    return next(
+        (base for base in bases if hub_model_of(base) is not None),
+        "".join(bases[:1]),
+    )
 
 
 #: The only subcommands of the kit ever run.
@@ -162,6 +200,7 @@ _ENDPOINT_NOT_USED: Final = (
     "HF_ENDPOINT is not used ({why}), and the kit would fetch it from the Hub"
 )
 _NOT_HUB_ID: Final = "not a Hugging Face model id"
+_ONE_COMPARED: Final = "the kit compares with one base model, {base}"
 
 
 @dataclass(frozen=True)
@@ -305,22 +344,41 @@ class KitRunner:
             warn_not_scanned(log, shown, why or "")
             return []
         runs = [_Run("scan", folder)]
-        base = compared_base(model)
-        if base and not is_hub_repo_id(base):
-            warn_not_compared(log, shown, base, _NOT_HUB_ID)
-        elif base and self.offline:
-            warn_not_compared(log, shown, base, _OFFLINE)
-        elif base and self.endpoint_refusal is not None:
-            why = _ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
-            warn_not_compared(log, shown, base, why)
-        elif base:
-            runs.append(_Run("compare", folder, base))
+        compared = self._compared_id(model, shown)
+        if compared is not None:
+            runs.append(_Run("compare", folder, compared))
         results: list[RunResult] = []
         for run in runs:
             results.append(self._result(run))
             if results[-1].failure == FAILED_NO_SIGNALS:
                 break  # a compare would load the same weights: not run
         return results
+
+    def _compared_id(self, model: AiModelMetadata, shown: str) -> str | None:
+        """The Hub model id a compare of *model* (named *shown*) is run
+        with (:func:`compared_base`); ``None`` when none is. Each other
+        base model it states is said not compared, once per model it names
+        (its first spelling), and why."""
+        hub_id = hub_model_of(compared_base(model))
+        blocked: str | None = None
+        if self.offline:
+            blocked = _OFFLINE
+        elif self.endpoint_refusal is not None:
+            blocked = _ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
+        # hub_model_of gives only an id the strict grammar accepts.
+        compared = None if blocked is not None else hub_id
+        said: set[str] = set(() if compared is None else _identity(compared))
+        for base in declared_bases(model):
+            identity = _identity(base)
+            if identity & said:
+                continue
+            said |= identity
+            if hub_model_of(base) is None:
+                why = _NOT_HUB_ID
+            else:
+                why = blocked or _ONE_COMPARED.format(base=compared)
+            warn_not_compared(log, shown, base, why)
+        return compared
 
     def _result(self, run: _Run) -> RunResult:
         """What *run* gave, run once per runner."""

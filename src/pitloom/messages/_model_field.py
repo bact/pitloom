@@ -6,9 +6,11 @@
 """A model read whole but for some of its fields: a part the reader could
 not read (``model-field-unreadable``), a key the file states twice
 (``model-field-conflict``; with ``/card-base-models``, a local model
-card's base models against the model file's), a field SPDX 3.0.1 has no property for
-(``field-not-recordable``; with ``/fragment``, a dataset location an
-enrichment fragment cannot carry), a value its property cannot hold
+card's base models against the model file's; with
+``/base-model-spelling``, two spellings of one base model), a field
+SPDX 3.0.1 has no property for (``field-not-recordable``; with
+``/fragment``, a dataset location an enrichment fragment cannot carry), a
+value its property cannot hold
 (``model-field-invalid``), and a base model that is the model itself
 (``model-field-invalid/own-base``).
 
@@ -105,6 +107,11 @@ KERAS_MEMBER_LINE: Final = _skipped(
     "%(part)s %(error)s; the other archive members are read"
 )
 
+#: A GGUF ``general.base_model.count`` that is no whole number of 0 or more.
+GGUF_BASE_COUNT_LINE: Final = _skipped(
+    "GGUF key %(entry)s is not a count of 0 or more", "0.26.0"
+)
+
 MODEL_FIELD_UNREADABLE: Final = Message(
     code="model-field-unreadable",
     condition="unreadable",
@@ -126,10 +133,12 @@ MODEL_FIELD_UNREADABLE: Final = Message(
         CONFIG_KEPT_LINE,
         TRAINING_CONFIG_LINE,
         KERAS_MEMBER_LINE,
+        GGUF_BASE_COUNT_LINE,
     ),
     summary="A model reader read the file but not one of its parts (a fastText "
     "call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute "
-    "or config): the fields the line names are not recorded, or are recorded "
+    "or config, a GGUF base-model count that is no whole number of 0 or "
+    "more): the fields the line names are not recorded, or are recorded "
     "weaker.",
     did="Recorded the rest of the model; the line names the fields skipped "
     "(not recorded) or degraded (kept in a weaker form, such as raw text), and "
@@ -201,6 +210,32 @@ MODEL_FIELD_CONFLICT_CARD_BASE_MODELS: Final = Message(
     actor="none",
     advice="Nothing to do: the model file's own statement of its base models "
     "stands over its card's; the line names the card and the count.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+#: Two spellings of one base model a model states, drawn as one package.
+BASE_MODEL_SPELLING_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s names "
+    "%(name)s too; one package and one descendantOf kept",
+)
+MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING: Final = Message(
+    code="model-field-conflict/base-model-spelling",
+    condition="conflict",
+    lines=(BASE_MODEL_SPELLING_LINE,),
+    summary="A model states one base model in two spellings: two letter "
+    "cases of a Hugging Face id, a Hub URL and the id it names, two URLs "
+    "that differ only in the case of the scheme or host, a default port or "
+    "a credential's value. Said once per spelling and model.",
+    did="Drew one base model package, named by the first spelling, and one "
+    "descendantOf to it; each spelling keeps its own claim of base_model. "
+    "The line names the later spelling (credentials masked) and the "
+    "package's name.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: the spellings name one base model, recorded "
+    "once; each statement keeps its own claim.",
     subject_key="FILE",
     since="0.26.0",
 )
@@ -323,6 +358,7 @@ ENTRIES: Final = (
     MODEL_FIELD_UNREADABLE,
     MODEL_FIELD_CONFLICT,
     MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
+    MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
     FIELD_NOT_RECORDABLE,
     FIELD_NOT_RECORDABLE_FRAGMENT,
     MODEL_FIELD_INVALID,

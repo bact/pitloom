@@ -53,6 +53,9 @@ _CARD = cm.Claim(
 )
 
 
+_HUB = "https://huggingface.co"
+
+
 def _agreeing(claim: cm.Claim) -> tuple[cm.Agreeing, ...]:
     assert claim.source is not None
     return (
@@ -95,18 +98,33 @@ def test_a_match_agrees_with_the_claim_of_the_base_it_is(
     assert not model.weight_matches and not model.base_model_conflicts
 
 
-def test_a_match_that_is_none_of_them_is_a_conflict_with_the_first(
+@pytest.mark.parametrize(
+    ("first", "second", "kept", "claim"),
+    [
+        ("acme/one", "acme/two", "acme/one", _HEADER),
+        # The base a compare runs with: the first Hub model, not the first.
+        ("datasets/o", "acme/two", "acme/two", _CARD),
+        ("  ", "acme/two", "acme/two", _CARD),
+    ],
+    ids=["first", "first-hub-model", "blank-first"],
+)
+def test_a_match_that_is_none_of_them_is_a_conflict_with_the_compared_one(
     caplog: pytest.LogCaptureFixture,
+    first: str,
+    second: str,
+    kept: str,
+    claim: cm.Claim,
 ) -> None:
-    model = _two_bases("acme/one", "acme/two")
+    model = _two_bases(first, second)
     _enrich(model, _scan())
     weights, _ = _claims(model)
     assert weights.agrees == () and model.weight_matches == ["gpt2"]
     assert conflict_candidates(model.base_model_conflicts) == [
-        {"value": "acme/one", "role": "declared", "source": claim_entry(_HEADER)},
+        {"value": kept, "role": "declared", "source": claim_entry(claim)},
         {"value": "gpt2", "role": "declared", "source": claims_entry(weights)},
     ]
-    assert "declared base model acme/one;" in _said(caplog)[0][2]
+    ((_, code, line),) = _said(caplog)
+    assert code == "base-model-conflict" and f"declared base model {kept};" in line
 
 
 def test_a_base_it_may_be_is_named_and_no_conflict_is_held(
@@ -127,23 +145,52 @@ def test_an_entry_that_keeps_no_claim_per_base_model_gives_no_agrees() -> None:
     assert [c.agrees for c in _claims(model)] == [()] * 2
 
 
-def test_a_compare_agrees_with_the_claim_of_the_base_it_ran_with() -> None:
-    model = _two_bases("a plain name", "openai-community/gpt2")
+@pytest.mark.parametrize(
+    "second", ["openai-community/gpt2", "https://huggingface.co/openai-community/gpt2"]
+)
+def test_a_compare_agrees_with_the_claim_of_the_base_it_ran_with(second: str) -> None:
+    """With several base models, ``Value`` says which one it confirms."""
+    model = _two_bases("a plain name", second)
     _enrich(model, _compare("compare-finetune-confirmed.json", "openai-community/gpt2"))
-    assert [c.agrees for c in _claims(model)] == [_agreeing(_CARD)]
+    (claim,) = _claims(model)
+    assert claim.agrees == _agreeing(_CARD)
+    assert claim.value == "openai-community/gpt2"
+
+
+def test_a_hub_url_base_is_the_model_its_id_names() -> None:
+    """A scan match of the model a declared Hub URL names confirms it."""
+    model = _two_bases("acme/other", "https://huggingface.co/openai-community/gpt2")
+    _enrich(model, _scan())
+    assert [c.agrees for c in _claims(model)] == [_agreeing(_CARD)] * 2
+    assert not model.weight_matches and not model.base_model_conflicts
 
 
 @pytest.mark.parametrize(
     ("bases", "extra", "expected"),
     [
         (["a plain name", " org/b ", "org/c"], {}, "org/b"),
+        (["a plain name", f"{_HUB}/org/a", "org/b"], {}, f"{_HUB}/org/a"),
+        (["datasets/x", "org/a"], {}, "org/a"),
+        (["org/a@v1", "org/b"], {}, "org/b"),
         (["not a hub id", "  "], {}, "not a hub id"),
+        (["  ", "not a hub id"], {}, "not a hub id"),
         (["  "], {}, ""),
         ([], {"hf.base_model": "org/part"}, ""),
         (None, {"hf.base_model": "org/part"}, "org/part"),
         (None, {"hf.base_model": 5}, ""),
     ],
-    ids=["first-hub-id", "no-hub-id", "blank", "empty", "part", "part-no-text"],
+    ids=[
+        "first-hub-id",
+        "hub-url",
+        "dataset-id",
+        "revision",
+        "no-hub-id",
+        "blank-last",
+        "blank",
+        "empty",
+        "part",
+        "part-no-text",
+    ],
 )
 def test_the_compare_runs_with_the_first_hub_id(
     bases: list[str] | None, extra: dict[str, object], expected: str

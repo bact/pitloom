@@ -23,10 +23,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`field-not-recordable/fragment`](#field-not-recordablefragment) | WARNING | A local model card gives the download location of a dataset the model file already names (a Hub dataset page). An enrichment fragment (loom enrich, enrich_model()) has no element it can merge into that dataset, so it cannot carry the location. Said once per dataset. | 0.25.2 |
 | [`hyperparameter-conflict`](#hyperparameter-conflict) | WARNING | A model states a hyperparameter named parameters, the key the SBOM holds its parameter count under. | 0.22.0 |
 | [`model-field-conflict`](#model-field-conflict) | WARNING | A model states one key twice: a GGUF file states the length of an array as a key of its own, or an ONNX file repeats a metadata_props key. | 0.23.0 |
+| [`model-field-conflict/base-model-spelling`](#model-field-conflictbase-model-spelling) | INFO | A model states one base model in two spellings: two letter cases of a Hugging Face id, a Hub URL and the id it names, two URLs that differ only in the case of the scheme or host, a default port or a credential's value. Said once per spelling and model. | 0.26.0 |
 | [`model-field-conflict/card-base-models`](#model-field-conflictcard-base-models) | INFO | An enrichment run (--enrich, loom enrich) read a local model card whose base_model disagrees with the model file's statement that it has none, or has some: a GGUF file's general.base_model.count of 0 (llama.cpp also writes 0 for a card's base_model that is no list) beside a card listing base models, or a card's empty list beside a file naming some. | 0.26.0 |
 | [`model-field-invalid`](#model-field-invalid) | WARNING | A model states a value its SBOM property cannot hold: a release time (a Hugging Face revision's, or a library caller's AiModelMetadata.release_time) that is not an ISO 8601 time. The line does not print the value. | 0.25.0 |
 | [`model-field-invalid/own-base`](#model-field-invalidown-base) | WARNING | A model names itself as its base model: the base model's name (a repository id, or the id a Hugging Face URL names) is the model's own name. The match is by name alone. | 0.25.2 |
-| [`model-field-unreadable`](#model-field-unreadable) | WARNING | A model reader read the file but not one of its parts (a fastText call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or config): the fields the line names are not recorded, or are recorded weaker. | 0.23.0 |
+| [`model-field-unreadable`](#model-field-unreadable) | WARNING | A model reader read the file but not one of its parts (a fastText call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or config, a GGUF base-model count that is no whole number of 0 or more): the fields the line names are not recorded, or are recorded weaker. | 0.23.0 |
 | [`parameter-count-invalid`](#parameter-count-invalid) | WARNING | A model's parameter count cannot be had: a tensor dimension in the file, or the count its metadata or the Hugging Face Hub states, is not a non-negative integer. | 0.22.0 |
 
 ### `field-not-recordable`
@@ -105,6 +106,25 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: ONNX metadata_props: <number> key(s) appear more than once; kept the last value of each: <name> [model-field-conflict]
   ```
 
+### `model-field-conflict/base-model-spelling`
+
+- **Level**: INFO.
+- **Means**: A model states one base model in two spellings: two letter cases of
+  a Hugging Face id, a Hub URL and the id it names, two URLs that differ only in
+  the case of the scheme or host, a default port or a credential's value. Said
+  once per spelling and model.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Drew one base model package, named by the first spelling, and
+  one descendantOf to it; each spelling keeps its own claim of base_model. The
+  line names the later spelling (credentials masked) and the package's name.
+- **Nothing to do**: Nothing to do: the spellings name one base model, recorded
+  once; each statement keeps its own claim.
+- **Lines**:
+
+  ```text
+  INFO: FORMAT=<format> FILE=<file>: base model <base> names <name> too; one package and one descendantOf kept [model-field-conflict/base-model-spelling]
+  ```
+
 ### `model-field-conflict/card-base-models`
 
 - **Level**: INFO.
@@ -169,7 +189,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Level**: WARNING.
 - **Means**: A model reader read the file but not one of its parts (a fastText
   call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or
-  config): the fields the line names are not recorded, or are recorded weaker.
+  config, a GGUF base-model count that is no whole number of 0 or more): the
+  fields the line names are not recorded, or are recorded weaker.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Recorded the rest of the model; the line names the fields
   skipped (not recorded) or degraded (kept in a weaker form, such as raw text),
@@ -201,9 +222,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: <part> <error>; the fields read before it are kept | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: <part> <error>; reading stopped there | Field(s) affected (skipped): <fields> [model-field-unreadable]
   WARNING: <part> <error>; the other archive members are read | Field(s) affected (skipped): <fields> [model-field-unreadable]
+  WARNING: GGUF key <entry> is not a count of 0 or more | Field(s) affected (skipped): <fields> [model-field-unreadable]
   ```
 
-- **Since**: 0.23.0; lines 1-2, 6-11: 0.25.0; line 3: 0.25.2
+- **Since**: 0.23.0; lines 1-2, 6-11: 0.25.0; line 3: 0.25.2; line 18: 0.26.0
 
 ### `parameter-count-invalid`
 

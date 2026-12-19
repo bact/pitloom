@@ -27,15 +27,12 @@ import pytest
 
 from pitloom import __main__
 from tests._author_routes import isolate
-from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string
+from tests.extract.ai_model.gguf_builders import UINT32, gguf_file, kv
+from tests.extract.ai_model.gguf_builders import text_kv as _text
 
 pytestmark = pytest.mark.platform  # files written, read and merged
 
 _HUB = "https://huggingface.co/Org/A"
-
-
-def _text(key: str, value: str) -> bytes:
-    return kv(key.encode(), STRING, string(value))
 
 
 def _model(folder: Path, entries: list[tuple[str, str]], card: str | None) -> None:

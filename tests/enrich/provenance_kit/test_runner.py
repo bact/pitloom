@@ -107,7 +107,7 @@ def test_the_runs_of_a_model_with_a_declared_base(
     ("base", "passed"),
     [
         ("owner/name", "owner/name"),
-        ("https://huggingface.co/owner/name", None),
+        ("https://huggingface.co/owner/name", "owner/name"),
         ("owner/../name", None),
         ("-owner/name", None),
         ("--trust-remote-code", None),
@@ -147,6 +147,58 @@ def test_only_a_hub_id_is_passed_as_a_base(
     refused = [m for m in caplog.messages if "not a Hugging Face model id" in m]
     assert len(refused) == (passed is None)
     assert all("\n" not in m and "\x1b" not in m for m in caplog.messages)
+
+
+#: Several base models: a name, a Hub URL, another spelling of it, another
+#: Hub id, a dataset id.
+_BASES = [
+    "Plain Name",
+    f"https://huggingface.co/{_BASE}",
+    _BASE.upper(),
+    "org/other",
+    "datasets/o/d",
+]
+
+
+@pytest.mark.parametrize(
+    ("offline", "compared", "why"),
+    [
+        (False, [[_BASE]], "the kit compares with one base model, " + _BASE),
+        (True, [], "offline mode is on, and the kit would fetch it from the Hub"),
+    ],
+    ids=["online", "offline"],
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_each_base_model_not_compared_is_said_once(
+    tmp_path: Path,
+    kit_dir: Path,
+    caplog: pytest.LogCaptureFixture,
+    offline: bool,
+    compared: list[list[str]],
+    why: str,
+) -> None:
+    """The first base that names a Hub model is compared by its id; each
+    other model is named once by its first spelling, with its reason."""
+    folder = make_hf_folder(tmp_path / "ft")
+    model = _model(_BASES[0])
+    model.base_models = list(_BASES)
+    _runner_of(write_fake_kit(kit_dir), offline=offline).results_for(model, folder)
+    compares = [r["argv"][6:] for r in kit_record(kit_dir) if r["argv"][0] == "compare"]
+    assert compares == compared
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", None) == "provenance-scan-no-effect"
+    ]
+    head = "FILE=ft/model.safetensors: not compared with declared base model"
+    hub = [] if compared else [f"{head} {_BASES[1]} by provenancekit: {why}"]
+    hub_id = "not a Hugging Face model id"
+    assert lines == [
+        f"{head} Plain Name by provenancekit: {hub_id}",
+        *hub,
+        f"{head} org/other by provenancekit: {why}",
+        f"{head} datasets/o/d by provenancekit: {hub_id}",
+    ]
 
 
 def _no_config(folder: Path) -> None:

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-18
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-19
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -199,6 +199,109 @@ not (decision 5).
   mutant, the blank guard of `base_model_identity` (no caller passes a
   blank text), removed instead.
 
+## Fix round 2
+
+The second review round (identity, output, security, tests), each fix
+with a regression test that fails on the tree before it. Decisions 2, 4
+and 5 above are replaced as F2, F4 and F6 say.
+
+- **F1. A card's list is read no further than its cap.** A YAML alias is
+  its anchor's object again, so a 240 KB card can name one 30 KB text
+  30,000 times; stripping each copied it (900 MB). Each repeat of an
+  object is read as nothing (`core/repeated_objects.py`,
+  `first_of_each`), for `base_model` and `datasets` alike, before the
+  surrogate escape and any parse, and `card_base_models` strips a text
+  only as `distinct_bases` takes it, so reading stops at the cap. The
+  cost is then bounded by the card's size. *Not taken*: a YAML loader
+  that refuses or counts aliases (aliases are legitimate YAML, and the
+  load itself shares objects, costing nothing); a cap on the list's
+  length before reading (a list of blanks or non-strings would then hide
+  a real base past it).
+- **F2. Extraction keeps each spelling, the assembler folds and says
+  it** (replaces decision 2's extraction rule). `distinct_bases` drops
+  only a text stated already, as spelt (held ones too); every fold of two
+  spellings into one package happens in the assembler, with one `INFO:`
+  per later spelling and model: `model-field-conflict/base-model-spelling`
+  (a new variant: no code said "one base model, two spellings";
+  `dataset-conflict/spelling` is the datasets' twin). So a card's
+  `Org/C` beside the file's `org/c` keeps its claim (the module's
+  docstring), the very spelling adds nothing, and one rule folds every
+  route. *Not taken*: an `INFO:` at each reader's case fold (three
+  readers, three subjects, and the URL fold still in the assembler).
+- **F3. What tells two base models apart.** A non-Hub URL keeps its
+  query and fragment, a credential in them masked (`***`) rather than the
+  whole tail dropped; its scheme and host are compared in lower case, a
+  default port left out (RFC 3986). A revision is part of the name in
+  both spellings, `owner/name@<rev>` and a page URL `.../tree/<rev>`
+  (`owner/name@<rev>`, its locator the revision's page); `main` is no
+  revision, so `org/a@main`, `.../tree/main` and `org/a` are one model.
+  Two URLs that differ only by a credential's value (`?key=a`, `?key=b`)
+  are one model, said by the F2 line. *Not taken*: a digest of a
+  credential's value in the name (a short digest of a weak secret can be
+  searched); the revision in neither spelling (two releases would share
+  one package). A one-part id with `@` (`user@example.com`) names
+  itself.
+- **F4. The kit uses the identity rule** (replaces decision 4's
+  choice). The compared base is the first, in source order, whose text
+  names a Hub *model* (`hub_model_of`: an id, or a Hub URL by its id;
+  not a dataset id, not a revision), passed as its id; the scan verdict
+  reads a Hub URL as its id. Every other base is said once per model it
+  names (first spelling): `not a Hugging Face model id`, or `the kit
+  compares with one base model, <id>`, or the offline/endpoint reason.
+  The compare claim keeps `Value` (the compared id) when the model states
+  more than one base, so the SBOM says which it confirms; with one, no
+  `Value`, as before. *Not taken*: a `Location` on `Agrees` (the claim
+  model's `Agreeing` has none; a new key in the vocabulary). The
+  `base-model-conflict` line and record name the compared base, not the
+  first declared. The rule is imported inside the runner's functions:
+  `pitloom.extract.remote` imports `pitloom.enrich` while it loads (both
+  import orders checked).
+- **F5. The model itself is no addition.** A card base whose identity
+  is the model's own name gets no enrichment field (it keeps its claim;
+  the assembler's `own-base` WARNING says why there is no edge).
+- **F6. A Hub tag's relation goes on the edge of the base it names**
+  (replaces decision 5). The first `base_model:<relation>:<id>` tag's id
+  is kept (`AiModelMetadata.base_model_relation_of`), and only the edge
+  whose package that id names carries `base_model_relation:<relation>`;
+  `None` (a library caller's one relation) keeps it on every edge.
+  Confirmed with a mocked Hub response that before this every edge
+  carried it. *Not taken*: a relation per base from every tag (the
+  first relation tag is the one read, as before).
+- **F7. A GGUF count of 0 beside a card** stays as decision 11 built it;
+  the CHANGELOG bullet has no room, so `docs/ai-model-formats-fields.md`
+  (the GGUF base models) says it.
+- **F8. A malformed GGUF count is said.** A `general.base_model.count`
+  that is no whole number of 0 or more (`"2"`, `2.0`, `True`, `-1`)
+  reads no base model, with one `WARNING:` of the existing
+  `model-field-unreadable` family (a reader line, relayed with the scan's
+  frame, fields skipped `base_model`). No count stays silent. *Not
+  taken*: `model-field-invalid` (its lines name a value an SBOM property
+  cannot hold, said at assembly; this is a reader that could not read a
+  part).
+- **F9.** The skills' kit references (`cli-flags.md`,
+  `deterministic-pass.md`) and `docs/model-provenance-kit.md` describe
+  several bases and the compared one; the catalogue's kit texts were cut
+  to stay under the page cap.
+- **F10.** Tests from the test review: the Hub route's cap, cut and
+  WARNING, its dedup, `hf.base_model` and its pointer with a non-string
+  first item (`tests/extract/remote/test_hub_base_models.py`), the count in
+  the card line (`names 1`), blank texts in the kit paths; the two
+  fragment tests folded into one parametrize, `text_kv` in
+  `gguf_builders.py`, the hostile count bounded by time, not by a call
+  count.
+
+Left as recorded: a line break in a base name (a package name with it),
+a Hub organisation page URL read as a model id (both predate this PR),
+and a card URL's credential in the enrichment annotation (the credential
+check warns).
+
+Checks: the enrich, extract, core, assemble and messages suites (30,815
+passed) with the ratchet, file-size, changelog and docs-link tests; every
+linter; the catalogue, reference and claim-schema checks; the model and
+enrich manual CLI sets (138 pass); branch coverage of each changed source
+file 100%. 50 of the changed or new tests fail on the tree before this
+round (two test files only once given HEAD's spelling of the new names).
+
 ## Awaiting the owner
 
 1. Decision 2: fold a Hub URL and its id in extraction too? Alternative:
@@ -221,6 +324,14 @@ not (decision 5).
    keep `main`'s "as written, warned" rule?
 9. Decision 13: a held entry that is no claims: keep it (built), or
    rewrite it as a claim of its own?
+10. F2: one claim per spelling (built), or fold case variants in each
+    reader and keep one claim per model?
+11. F3: two URLs that differ only by a credential's value are one model
+    (built); or tell them apart by a digest of the value?
+12. F4: `Value` on a compare claim only when the model states several
+    bases (built), or always?
+13. F6: a Hub relation tag naming no stated base model: no edge carries
+    it (built); or every edge, as before?
 
 ## Known minor points (re-review, not fixed)
 
@@ -228,12 +339,13 @@ not (decision 5).
   annotation's `after` text; the credential scan names only the
   locator, which still warns (or refuses with `--refuse-url-credentials`).
   Goes with item 8 above.
-- `distinct_bases` folds by `hub_repo_key`, not `base_model_identity`:
-  a card repeating a held base in many URL spellings can fill the
-  100-entry cap and cut a real base after them.
+- `distinct_bases` drops only a spelling already stated: a card
+  repeating a held base in many other spellings can fill the 100-entry
+  cap and cut a real base after them.
 - Spellings never folded (the same on both routes): `hf.co/o/m` or
   `huggingface.co/o/m` with no scheme, a `.git` suffix,
-  `/models/o/m`. A card writing one beside a GGUF `repo_url` gives a
+  `/models/o/m`, a doubled slash in a path (`https://huggingface.co//o/m`:
+  RFC 3986 calls it another path). A card writing one beside a GGUF `repo_url` gives a
   second package.
 - A library-built model with only `extra_data["hf.base_model"]` loses
   that base from lineage once a card sets `base_models`; the Hub reader

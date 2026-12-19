@@ -176,11 +176,11 @@ _LONG = "o/" + "x" * 3000  # over the name cap
 _CUT = cap_model_name(_LONG)
 _RAW = "o/a\x1bb"  # as a card states it; a finished package has it escaped
 _SHOWN = escape_display_controls(_RAW)
-#: No Hub repository id: a revision, no scheme, a plain name, three parts,
-#: another repository area, a site page.
-_TEXTS = ["o/m@main", "hf.co/o/m", "Llama 2 (tuned)", "a/b/c", "datasets/o", "Docs/x"]
+#: No Hub repository id: no revision, scheme or owner; 3 parts, an area, a page.
+_TEXTS = ["o/m@", "hf.co/o/m", "Llama 2 (tuned)", "a/b/c", "datasets/o", "Docs/x"]
 _SECRET_URL = "https://user:TOKEN@example.org/m/?token=TOKEN&v=2#sig=TOKEN"
 _NESTED_URL = "https://example.org/m/?next=https://u:TOKEN@h/n#x"
+_NESTED_NAME = "https://example.org/m?next=https://***:***@h/n#x"
 _SECRET_NAME = "https://example.org/m?token&v=2#sig"
 #: URLs that differ by a parameter that is no credential, or a fragment.
 _QUERY_URLS = [
@@ -273,9 +273,9 @@ _PAGES = [
             dict.fromkeys(_TEXTS),
         ),
         (
-            [("a", "o/m@main"), ("b", " o/m@main ")],
-            {"a": "o/m@main", "b": "o/m@main"},
-            {"o/m@main": None},
+            [("a", "o/m@v1"), ("b", " O/M@v1 "), ("c", f"{_HUB}/o/m/tree/v1")],
+            {"a": "o/m@v1", "b": "o/m@v1", "c": "o/m@v1"},
+            {"o/m@v1": f"{_HUB}/o/m/tree/v1"},
         ),
         # A name over the cap is found by its cut spelling.
         ([(_LONG, _LONG)], {}, {}),
@@ -309,11 +309,11 @@ _PAGES = [
             {"a": "https://example.org/m", "b": "https://example.org/m"},
             {"https://example.org/m": "https://u:TOKEN@example.org/m"},
         ),
-        # A credential left in the query: named without query and fragment.
+        # A credential left in the query: named with it masked.
         (
             [("a", _NESTED_URL)],
-            {"a": "https://example.org/m"},
-            {"https://example.org/m": _NESTED_URL},
+            {"a": _NESTED_NAME},
+            {_NESTED_NAME: _NESTED_URL},
         ),
         # A parameter that is no credential tells two models apart.
         (
@@ -346,9 +346,9 @@ _PAGES = [
         ),
         # A text that is no Hub id is compared as written.
         (
-            [("a", "o/m@main"), ("b", "O/M@main")],
-            {"a": "o/m@main", "b": "O/M@main"},
-            {"o/m@main": None, "O/M@main": None},
+            [("a", "Llama 2"), ("b", "llama 2")],
+            {"a": "Llama 2", "b": "llama 2"},
+            {"Llama 2": None, "llama 2": None},
         ),
     ],
     ids=[
@@ -370,7 +370,7 @@ _PAGES = [
         "url-no-hub-id",
         "blank",
         "text-no-locator",
-        "text-one-stub",
+        "revision-in-name",
         "own-long-name",
         "in-document-long-name",
         "in-document-escaped",
@@ -470,14 +470,14 @@ def test_a_hub_model_whose_card_names_itself_as_base_has_no_lineage(
 
 def test_a_base_that_is_no_id_and_no_url_gives_a_stub_with_no_locator() -> None:
     """Never a Hub URL made of a text that is no repository id."""
-    with _patch_hf_calls(card_data={"base_model": "o/m@main"}):
+    with _patch_hf_calls(card_data={"base_model": "o/m@"}):
         sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
     graph = json.loads(sbom)["@graph"]
-    (stub,) = [e for e in graph if e.get("name") == "o/m@main"]
+    (stub,) = [e for e in graph if e.get("name") == "o/m@"]
     assert stub["externalRef"] == [
         {"type": "ExternalRef", "comment": BASE_MODEL_REF_COMMENT}
     ]
-    assert "huggingface.co/o/m@main" not in sbom
+    assert "huggingface.co/o/m" not in sbom
     assert [e["to"] for e in graph if e.get("relationshipType") == "descendantOf"] == [
         [stub["spdxId"]]
     ]
