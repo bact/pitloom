@@ -89,7 +89,7 @@ def base_model_texts(value: object, card_path: Path) -> str | list[str | None] |
     alias), as ``None`` (so each keeps its index), else ``None``. One
     ``WARNING:`` naming the card at *card_path* for a value of another
     shape (a mapping, a number, true/false), and one for a list holding
-    items that are no text (``card-malformed``)."""
+    items that are no text (``card-malformed``), each once per card."""
     if isinstance(value, str):
         return value
     if isinstance(value, list):
@@ -100,6 +100,7 @@ def base_model_texts(value: object, card_path: Path) -> str | list[str | None] |
                 CARD_MALFORMED,
                 logging.WARNING,
                 line=CARD_BASE_ITEMS_LINE,
+                once=f"card-base-items:{card_path}",
                 file=str(card_path),
                 number=unread,
             )
@@ -110,6 +111,7 @@ def base_model_texts(value: object, card_path: Path) -> str | list[str | None] |
             CARD_MALFORMED,
             logging.WARNING,
             line=CARD_BASE_SHAPE_LINE,
+            once=f"card-base-shape:{card_path}",
             file=str(card_path),
         )
     return None
@@ -194,7 +196,7 @@ def _record_not_added(
     (no base model, the value ``""``) kept, each base model of the card
     passed over with its claim, at most
     :data:`~pitloom.core.base_models.CARD_BASE_MODELS_CAP`; said by one
-    ``INFO:``."""
+    ``WARNING:``."""
     emit(
         log,
         MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,

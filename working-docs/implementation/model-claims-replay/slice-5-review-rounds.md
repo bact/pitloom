@@ -9,7 +9,8 @@ SPDX-License-Identifier: CC0-1.0
 # Model claims replay, slice 5: review fix rounds
 
 See also: [slice-5.md](slice-5.md) (what was built, decisions, the parity
-sweep and the owner questions) and [README.md](README.md) (the decision
+sweep and the owner questions), [slice-5-follow-ups.md](slice-5-follow-ups.md)
+(what is left for later PRs) and [README.md](README.md) (the decision
 log).
 
 The review rounds of slice 5: each round's rulings, what was changed for
@@ -474,18 +475,4 @@ there by design.
 
 ### Follow-ups after #761
 
-- J-M1: a one-part display name and a card id in another letter case
-  give two packages.
-- J-M4: a local card's `base_model_relation` is not read.
-- J-M6: two `?code=` values give two packages of one name.
-- `hf.base_model` keeps the first base only.
-- Three relation stores to one.
-- Typed key sets in `BaseIdentity` (name, written, exact, page).
-- One dot-segment rule shared with `hub_url_dot_segment`.
-- Rename `base_model_display.py` (it holds the fold; split it before 500
-  lines).
-- W03: the fragment reads `held_bases` from the first result only.
-- A09: a renamed stub stays in `unnamed_stubs`.
-- The Hub card's non-text `base_model` items are dropped silently.
-- `(None, Meta)` beside `(v1, None)` with no full statement: two
-  packages (no rule says which is broader).
+Listed in [slice-5-follow-ups.md](slice-5-follow-ups.md).

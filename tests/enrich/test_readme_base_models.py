@@ -259,9 +259,11 @@ def test_a_base_model_that_is_no_text_is_said_once(
 ) -> None:
     """A ``base_model`` the card states in a shape that names no model (a
     mapping, a number, a boolean, a list item that is no text) is said
-    once; one stated as none (``null``) or blank is not."""
+    once, also for a second model enriched from the same card; one stated
+    as none (``null``) or blank is not."""
     model, _ = _enrich(tmp_path, card)
     assert model.base_models == bases
+    ReadmeEnricher().enrich(AiModelMetadata(name="m2"), model_dir=tmp_path)
     lines = [
         r.getMessage()
         for r in caplog.records

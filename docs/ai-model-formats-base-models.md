@@ -63,7 +63,8 @@ one `INFO:` naming them.
 
 A GGUF `repo_url` on the Hub that names no Hub model (`gguf-py` writes
 `https://huggingface.co//data/m` for a card's local path) has no link; the
-entry is then named by its `name`, if it states one.
+entry is then named by its `name`, if it states one. A card's local path
+(`./m`, `/data/m`) and the GGUF entry written from it are two base models.
 
 ## Links and stubs
 
