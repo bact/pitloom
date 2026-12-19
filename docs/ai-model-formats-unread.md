@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,16 +27,14 @@ second check is not of the format and is treated as any other file.
 
 | Format | File | Recognised by |
 | :----- | :--- | :------------ |
-| TensorFlow Lite | any, usually `.tflite` | the bytes `TFL3` at offset 4 |
 | Flax | `flax_model.msgpack` | exactly that name, and a first byte that opens a MessagePack map (`0x80`-`0x8f`, `0xde`, `0xdf`) |
 | Core ML model | `.mlmodel` | the extension, and the bytes `0x08`, a byte under `0x80`, `0x12` |
 | OpenVINO IR | `.xml` and a same-stem `.bin` | the `.xml` root element is `net` with a whole-number `version`, a `layers` element follows within the first 4 KiB, and the `.bin` is beside it |
 | `rust_model.ot` | `rust_model.ot` | exactly that name, and the ZIP signature |
 
 A file whose suffix names one format Pitloom reads (`x.onnx`, `x.pt`,
-`x.safetensors`, `x.gguf`) is never one of these, whatever its bytes. A
-suffix that formats share (`.bin`, `.model`, `.zip`) decides nothing: such
-a file with the TensorFlow Lite bytes is a TensorFlow Lite model.
+`x.safetensors`, `x.gguf`) is never one of these, whatever its bytes.
+TensorFlow Lite is read: see [AI model formats](ai-model-formats.md).
 
 What the SBOM holds for such a model:
 
@@ -60,10 +58,10 @@ On stderr, one `INFO:` line per model says so
 
 A project or wheel scan, and `loom model` on a folder, find these models
 by the names above (`flax_model.msgpack` and `rust_model.ot` exactly,
-`.tflite`, `.mlmodel`, and an `.xml` only beside its same-stem `.bin`),
-and by the suffixes of the formats Pitloom reads. The rule is the same on
-each of them: an `.xml` with no same-stem `.bin` beside it is not looked
-at. `loom model FILE` recognises a TensorFlow Lite file under any name.
+`.mlmodel`, and an `.xml` only beside its same-stem `.bin`), and by the
+suffixes of the formats Pitloom reads (`.tflite` among them). The rule is
+the same on each of them: an `.xml` with no same-stem `.bin` beside it is
+not looked at.
 
 `loom enrich FILE` writes a fragment that holds no file of the model, so
 it lists none: it hashes no weights file of an OpenVINO IR, and its
@@ -72,8 +70,8 @@ it lists none: it hashes no weights file of an OpenVINO IR, and its
 ## Beside a model Pitloom reads
 
 A model folder often holds one model in several serialisations
-(`model.safetensors` beside `flax_model.msgpack`, `rust_model.ot` and a
-`.tflite` export). Files are one model when all of these hold:
+(`model.safetensors` beside `flax_model.msgpack`, `rust_model.ot` and an
+OpenVINO IR export). Files are one model when all of these hold:
 
 - they are in the same directory;
 - that directory's `config.json` is a Hugging Face model config: a JSON
@@ -84,7 +82,7 @@ A model folder often holds one model in several serialisations
   those of ImageNet-22k classifiers, are about 1.7 MB) and may open
   100,000 arrays and objects; a larger one is no evidence, quietly;
 - they are of different formats: two files of one format (a detector and
-  a classifier, both `.tflite`) are two models.
+  a classifier, both `.mlmodel`) are two models.
 
 Without that evidence each file is its own model. A project answers "is it
 beside the model" from its build's file list, as the wheel built from it
@@ -109,10 +107,11 @@ does from its members. The grouping asks only that one question of
   by format, then by path: Safetensors, GGUF, ONNX, PyTorch, then the
   other formats by name. A GGUF file describes itself, not the folder's
   `config.json`, so it takes none. A second model file Pitloom reads is
-  its own model.
+  its own model, which a scan may relate to the first as a variant
+  ([several serialisations](ai-model-formats.md#several-serialisations-of-one-model)).
 - **Several formats with no reader and no model file Pitloom reads** are
   one model: the first by format name (Core ML, Flax, OpenVINO IR,
-  `rust_model.ot`, TensorFlow Lite), then by path, is its package and
+  `rust_model.ot`), then by path, is its package and
   lists the others.
 - **Naming one of them** (`loom model flax_model.msgpack`) makes it the
   model, as named: it is listed on its own, and one `INFO:` names the
@@ -148,8 +147,9 @@ no-reader`. One `INFO:` per model says so
 | Orbax checkpoint | any (a `CheckpointManager` step) | its `_CHECKPOINT_METADATA`: a JSON object with an `item_handlers` key |
 
 A model file with no reader inside such a directory (the `model.mlmodel`
-of an `.mlpackage`) is one of its files, never a model of its own. A model
-file Pitloom reads inside it (an `.onnx`) is read as its own model too.
+of an `.mlpackage`) is one of its files, never a model of its own, and so
+is a TensorFlow Lite file in a scan. Any other model file Pitloom reads
+inside it (an `.onnx`) is read as its own model too.
 
 A bundle (`.mlpackage`, `.mlmodelc`) is always a model directory. A
 SavedModel or Orbax marker, in a directory of any name, makes it one only

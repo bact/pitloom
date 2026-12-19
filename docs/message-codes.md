@@ -27,7 +27,7 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](message-codes-models.md): 15 codes
-- [Model fields](message-codes-model-fields.md): 8 codes
+- [Model fields](message-codes-model-fields.md): 11 codes
 - [Model formats not read](message-codes-model-formats.md): 3 codes
 - [Model Provenance Kit](message-codes-provenance-kit.md): 11 codes
 - [Targets](message-codes-targets.md): 14 codes
@@ -106,6 +106,7 @@ the table of prefixes.
 | [`extra-gate-unusable`](message-codes-dependencies.md#extra-gate-unusable) | WARNING | 0.25.0 |
 | [`field-not-recordable`](message-codes-model-fields.md#field-not-recordable) | INFO | 0.23.0 |
 | [`field-not-recordable/fragment`](message-codes-model-fields.md#field-not-recordablefragment) | WARNING | 0.25.2 |
+| [`field-not-recordable/fragment-relation`](message-codes-model-fields.md#field-not-recordablefragment-relation) | WARNING | 0.26.0 |
 | [`file-ambiguous`](message-codes-pypi.md#file-ambiguous) | INFO | 0.24.0 |
 | [`file-discovery-conflict`](message-codes-file-discovery.md#file-discovery-conflict) | WARNING | 0.25.0 |
 | [`file-discovery-needs-build`](message-codes-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
@@ -182,6 +183,8 @@ the table of prefixes.
 | [`model-ambiguous/over-cap`](message-codes-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
 | [`model-config-conflict`](message-codes-provenance-kit.md#model-config-conflict) | WARNING | 0.26.0 |
 | [`model-field-conflict`](message-codes-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
+| [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models) | INFO | 0.26.0 |
+| [`model-field-conflict/card-dataset-role`](message-codes-model-fields.md#model-field-conflictcard-dataset-role) | INFO | 0.26.0 |
 | [`model-field-invalid`](message-codes-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
 | [`model-field-invalid/own-base`](message-codes-model-fields.md#model-field-invalidown-base) | WARNING | 0.25.2 |
 | [`model-field-unreadable`](message-codes-model-fields.md#model-field-unreadable) | WARNING | 0.23.0 |

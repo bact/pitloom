@@ -2,8 +2,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: CC0-1.0
 """Generate the fixtures of the formats Pitloom recognises and has no reader for
-(TensorFlow Lite, Flax, Core ML, OpenVINO IR, ``rust_model.ot``) and of the
-directory formats (a Core ML ``.mlpackage`` and ``.mlmodelc``, a TensorFlow
+(Flax, Core ML, OpenVINO IR, ``rust_model.ot``) and of the directory formats (a Core ML ``.mlpackage`` and ``.mlmodelc``, a TensorFlow
 SavedModel, an Orbax checkpoint step).
 
 Not imported by tests; the committed files are the reference, and each is only
@@ -20,8 +19,6 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 
-#: FlatBuffer: a root offset, then the file identifier ``TFL3`` at offset 4.
-TFLITE = b"\x1c\x00\x00\x00TFL3" + bytes(24)
 #: MessagePack ``{"params": {"w": 1}}``: fixmap 1, fixstr ``params``, fixmap 1,
 #: fixstr ``w``, positive fixint 1.
 FLAX = b"\x81\xa6params\x81\xa1w\x01"
@@ -156,7 +153,6 @@ def _directories() -> None:
 
 
 def main() -> None:
-    (HERE / "tflite" / "tiny.tflite").write_bytes(TFLITE)
     (HERE / "flax" / "flax_model.msgpack").write_bytes(FLAX)
     (HERE / "coreml" / "tiny.mlmodel").write_bytes(COREML)
     (HERE / "openvino" / "openvino_model.xml").write_bytes(OPENVINO_XML)

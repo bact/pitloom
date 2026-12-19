@@ -311,14 +311,14 @@ def test_an_ambiguous_folder_names_a_directory_as_one(
     folder = tmp_path / "f"
     copy_directory_fixture(_F.COREML_PACKAGE, folder)
     if with_file:
-        shutil.copyfile(unread_files(_F.TFLITE)["tiny.tflite"], folder / "x.tflite")
+        shutil.copyfile(unread_files(_F.COREML)["tiny.mlmodel"], folder / "x.mlmodel")
     else:
         copy_directory_fixture(_F.COREML_COMPILED, folder)
     with caplog.at_level(logging.INFO, logger="pitloom"):
         with pytest.raises(ValueError) as refused:
             resolve_sbom_target(folder, subject="f", mode="model")
     second = (
-        "FILE=x.tflite: one of several AI models, a model file"
+        "FILE=x.mlmodel: one of several AI models, a model file"
         if with_file
         else "FILE=tiny.mlpackage: one of several AI models, a model directory"
     )

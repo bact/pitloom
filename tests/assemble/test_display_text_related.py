@@ -157,7 +157,7 @@ def test_a_base_model_named_by_an_escaped_package_reuses_it(
         AiModelMetadata(name=f"a{_RLO}b"),
         AiModelMetadata(
             name="c",
-            base_model=f"a{_RLO}b",
+            base_models=[f"a{_RLO}b"],
             base_model_relation=f"f{_RLO}",
             datasets=[DatasetReference(relationship_type=f"g{_RLO}", metadata=dataset)],
         ),
@@ -196,7 +196,7 @@ _REUSE_CASES: dict[str, tuple[list[AiModelMetadata], list[str]]] = {
     "base-model": (
         [
             AiModelMetadata(name="a", provenance={"name": _SOURCE.format(_RLO)}),
-            AiModelMetadata(name="c", base_model="a"),
+            AiModelMetadata(name="c", base_models=["a"]),
         ],
         ["a: statement"],
     ),

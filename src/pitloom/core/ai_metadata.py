@@ -310,10 +310,14 @@ class AiModelMetadata:
     arxiv_ids: list[str] = field(default_factory=list)
     url: str | None = None
 
-    # Base model lineage (parent model ID and relation type e.g. "finetune",
-    # "quantized")
-    # Maps to SPDX 3: Relationship (descendantOf)
-    base_model: str | None = None
+    # Base model lineage: each base model as stated (a Hub id, a URL or a
+    # name), in stated order; None when no source states one, [] when one
+    # states there is none (pitloom.core.base_models). Their claims are in
+    # provenance["base_model"], one per base model, in this order. The
+    # relation type ("finetune", "quantized", ...) is the model's, one for
+    # every base model.
+    # Maps to SPDX 3: Relationship (descendantOf), one per base model
+    base_models: list[str] | None = None
     base_model_relation: str | None = None
 
     # General model metadata
@@ -401,6 +405,12 @@ class AiModelMetadata:
     # serialisation listed under this one), name-sorted, each with its
     # measured digests. Maps to SPDX 3: a software_File the package contains.
     member_files: list[MemberFile] = field(default_factory=list)
+
+    # The primary this model is a variant of (another serialisation of one
+    # model, read too), by its distribution and stable physical path; set
+    # only by pitloom.extract._model_variants.record_variants. Maps to
+    # SPDX 3: a hasVariant from the primary's package to this one's.
+    variant_of: tuple[str, str] | None = None
 
     # The Python scripts that use this model, each with what it does with the
     # file (read, write, both, or unknown), one entry per script, sorted by

@@ -56,7 +56,7 @@ def _build_integrated_model() -> AiModelMetadata:
         arxiv_ids=["2301.12345"],
         url="https://huggingface.co/example/native-spdx-integrated-model",
         # Base-model lineage
-        base_model="openai-community/gpt2",
+        base_models=["openai-community/gpt2"],
         base_model_relation="finetune",
         # Dataset creator attribution
         datasets=[DatasetReference(relationship_type="trainedOn", metadata=ds_meta)],

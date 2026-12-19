@@ -100,7 +100,8 @@ _MODEL: dict[str, str] = {
     "hyperparameter.vocab_size": _file("config.json", "#/vocab_size"),
     "domain": _card("#/pipeline_tag, #/tags") + " | Note: task names only",
     "dataset": _card("#/datasets"),
-    "base_model": _card("#/base_model/0"),
+    # One claim per base model the card lists.
+    "base_model": _card("#/base_model/0") + "\n" + _card("#/base_model/1"),
     "base_model_relation": _API + "#/tags/2" + _TAG_SAYS,
     "doi": _API + "#/tags/1" + _TAG_SAYS,
     "extra_data": _TABLE,
@@ -158,9 +159,11 @@ def test_each_model_entry_is_its_claim() -> None:
             assert not isinstance(entry, cm.ClaimText)
             continue
         assert isinstance(entry, cm.ClaimText), field
-        parsed = cm.parse_claim_string(entry, field=field)
-        assert not parsed.problems, field
-        assert not cm.claim_problems(parsed.claim), field
+        # An entry of several claims (the base models) is one per line.
+        for text in entry.split("\n"):
+            parsed = cm.parse_claim_string(text, field=field)
+            assert not parsed.problems, field
+            assert not cm.claim_problems(parsed.claim), field
 
 
 def test_a_composed_part_keeps_todays_table_entry() -> None:
@@ -202,9 +205,15 @@ def test_each_dataset_entry_is_its_claim() -> None:
     """A dataset looked up: the API answer and the card are its own
     repository's; its name is the model card's, at its place in the list.
     A page's id is parsed out of its URL, which is the location stated; a
-    composed location has no entry."""
+    composed location has no entry. The model is a fine-tune, so each
+    dataset's role is implied by the relation the tag states."""
     first, page, plain = (ref.metadata for ref in _read().datasets)
+    implied = {
+        "relationship_type": _API + "#/tags/2 | Asserter: sbom-tool"
+        " | Method: synthesized | Technique: relation-implied | Basis: inferred"
+    }
     assert first.provenance == {
+        **implied,
         "name": _card("#/datasets/0"),
         "version": _API + "#/sha" + _OWNER_SAYS + " | Rule: default-branch",
         "creator": _API + "#/author" + _HUB_SAYS,
@@ -212,6 +221,7 @@ def test_each_dataset_entry_is_its_claim() -> None:
     }
     assert first.download_url == _DATA
     assert page.provenance == {
+        **implied,
         "name": _card(
             "#/datasets/1",
             says=" | Asserter: originator | Method: parsed | Technique: url-path"
@@ -219,7 +229,7 @@ def test_each_dataset_entry_is_its_claim() -> None:
         ),
         "download_url": _card("#/datasets/1"),
     }
-    assert plain.provenance == {"name": _card("#/datasets/2")}
+    assert plain.provenance == {**implied, "name": _card("#/datasets/2")}
 
 
 @pytest.mark.parametrize(
@@ -235,6 +245,11 @@ def test_each_dataset_entry_is_its_claim() -> None:
         ),
         (
             {"card_data": _make_card_data(base_model="org/base")},
+            "base_model",
+            _card("#/base_model"),
+        ),
+        (
+            {"card_data": _make_card_data(base_model=[])},
             "base_model",
             _card("#/base_model"),
         ),
@@ -266,6 +281,7 @@ def test_each_dataset_entry_is_its_claim() -> None:
         "part-no-answer",
         "hub-named",
         "one-base",
+        "no-base",
         "last-doi",
         "pipeline-only",
         "task-tags-only",
@@ -281,9 +297,9 @@ def test_an_entry_follows_where_the_value_came_from(
     changes: dict[str, Any], field: str, entry: str | None
 ) -> None:
     """The id the user typed is a claim of that input when the Hub did not
-    answer or names a moved model otherwise; a base model
-    stated alone; the DOI tag kept; a domain from the pipeline tag, the task
-    tags or both; a field its source does not state has no entry."""
+    answer or names a moved model otherwise; a base model stated alone,
+    its empty list too; the DOI tag kept; a domain from the pipeline
+    tag, the task tags or both; a field its source does not state has no entry."""
     assert _read(**changes).provenance.get(field) == entry
 
 

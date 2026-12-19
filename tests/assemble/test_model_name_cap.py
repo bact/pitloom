@@ -192,7 +192,7 @@ def test_the_names_a_model_brings_in_are_cut_too(
         format_info=AiModelFormatInfo(
             file_name="m.gguf", model_format=AiModelFormat.GGUF
         ),
-        base_model=f"org/{_LONG}",
+        base_models=[f"org/{_LONG}"],
         datasets=[
             DatasetReference(
                 relationship_type="trainedOn",
