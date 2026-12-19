@@ -91,15 +91,19 @@ def test_both_outputs_and_the_status_are_read() -> None:
     assert (done.stderr, done.stderr_dropped) == (b"err", 0)
 
 
-def test_without_process_groups_an_exit_kills_no_group(
+def test_without_process_groups_an_exit_ends_the_job_not_a_group(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Windows: no group is left to kill once the program exits."""
+    """Windows: no group to kill once the program exits; its job is ended
+    instead."""
     killed: list[int] = []
+    ended: list[subprocess.Popen[bytes]] = []
     monkeypatch.setattr(bounded_run, "POSIX", False)
     monkeypatch.setattr(bounded_run, "kill_group", killed.append)
+    monkeypatch.setattr(bounded_run, "end_job", ended.append)
     assert _run("print('out')").status == 0
     assert not killed
+    assert len(ended) == 1
 
 
 @pytest.mark.parametrize(
@@ -150,7 +154,6 @@ def test_a_program_that_closes_its_output_and_runs_on_is_stopped() -> None:
     assert time.monotonic() - started < _PROMPT
 
 
-@pytest.mark.skipif(not POSIX, reason="an exited process anchors no tree on Windows")
 @pytest.mark.parametrize("waitid", [True, False], ids=["waitid", "poll"])
 def test_what_a_program_leaves_running_is_killed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, waitid: bool
@@ -179,8 +182,8 @@ def test_a_report_is_kept_when_a_child_holds_the_output_open(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, session: bool
 ) -> None:
     """The program's own exit ends the run: a child of its group that holds
-    the pipe is killed (POSIX), one outside it is waited for a short bound
-    only; the report is read either way, well within the time limit."""
+    the pipe is killed (its job on Windows), one outside it is waited for a
+    short bound only; the report is read either way, well within the time limit."""
     monkeypatch.setattr(bounded_run, "AFTER_EXIT_SECONDS", 0.5)
     pid_file = tmp_path / "pid"
     code = _LEAVES_ITS_OUTPUT_HELD.format(pid_file=str(pid_file), session=session)

@@ -171,6 +171,8 @@ and this project adheres to
 - A credential in a dependency's repository URL is masked in its composed
   attribution text and its provenance ([#739])
 - A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
+- On Windows, a killed `--provenance-scan` kit or `git` run ends with all it
+  started, including one started during the kill (a job object) ([#760])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -198,6 +200,7 @@ and this project adheres to
 [#756]: https://github.com/bact/pitloom/pull/756
 [#758]: https://github.com/bact/pitloom/pull/758
 [#759]: https://github.com/bact/pitloom/pull/759
+[#760]: https://github.com/bact/pitloom/pull/760
 [#761]: https://github.com/bact/pitloom/pull/761
 [#762]: https://github.com/bact/pitloom/pull/762
 [#763]: https://github.com/bact/pitloom/pull/763
