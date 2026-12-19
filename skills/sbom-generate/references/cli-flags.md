@@ -85,9 +85,12 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
 - `--provenance-scan` -- **SECURITY, opt-in, no config key**: runs
   `provenancekit` (Cisco's Model Provenance Kit, installed separately) on
   each local model folder holding `config.json`: a `scan`, and a `compare`
-  with the declared base model's Hugging Face id (none with `--offline`).
-  The kit loads the weights and may contact the Hub, where it downloads the
-  base model the card names (no byte cap). Never add it unless the
+  with one declared base model by its Hugging Face id (of several, the
+  first that names a Hub model, a Hub URL by its id; none with
+  `--offline`); each other base model is said not compared
+  (`provenance-scan-no-effect`, once each). The kit loads the weights and
+  may contact the Hub, where it downloads the base model compared (no byte
+  cap). Never add it unless the
   user asks and trusts the models; never install the kit yourself.
   `--provenance-kit-command FILE` names another executable (run without a
   shell: a path with a directory, as `./kit`, or a bare name looked up on
@@ -106,9 +109,10 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   no effect (Hub model, wheel, sdist, env, Git or PyPI URL) no kit is
   looked for and one `WARNING:` says so. What is recorded: a claim under
   `base_model_match` and, for a model that is not the declared base, an
-  `other` relationship (comment `shares-weights-with`); a match differing
-  from the card's `base_model` also gives a `base-model-conflict`
-  `WARNING:`, both kept.
+  `other` relationship (comment `shares-weights-with`); a match that is
+  none of the card's base models also gives a `base-model-conflict`
+  `WARNING:` naming the first that names a Hub model (whether or not a
+  compare ran with it), both kept.
 - `--max-download-bytes BYTES` -- a PyPI URL, Git URL or Hugging Face model
   target only: the largest file downloaded, or the most disk a checkout takes
   (default 512 MiB; over it, `[over-cap]` and no SBOM; a Hugging Face

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-18
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-19
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -95,7 +95,11 @@ Each with the alternative not taken.
    card's datasets, with one claim citing the one relation, whatever the
    number of bases. No base model (absent, or a card's `base_model: []`)
    implies nothing, though the card states a relation. *Not taken*: a
-   role per base (waits on a relation per base, slice 5's item 3).
+   role per base (waits on a relation per base, slice 5's item 3). Since
+   #761's R8 a Hub model's edges carry a relation per tag; the role
+   still follows `AiModelMetadata.base_model_relation`, the first
+   relation tag's (as before the merge), and a local card's relation is
+   of every base model.
 5. **Datasets of a base model's own card: not read.** The old stack
    fetched each base model's Hub card with `--enrich` online and drew
    `trainedOn` from the base's package to its datasets. On `main`
@@ -126,11 +130,12 @@ Each with the alternative not taken.
    value would then depend on whether its source was recorded).
 9. **"A base model is named" is the assembler's rule** (review fix): a
    relation is read, and a role implied, only when the SBOM draws a
-   `descendantOf` for it, by one helper the assembler draws with
-   (`drawn_base_keys`, `draws_a_base_model` in
-   `extract/remote/base_model_key.py`): a blank base or one naming the
-   model itself (any letter case, its Hub URL) draws none, so implies
-   none. *Not taken*: `model.base_models` non-empty (a role with no edge
+   `descendantOf` for it, by the fold the assembler draws with
+   (`draws_a_base_model` in `core/base_models.py`, over
+   `model_bases`, #761's one rule of every route): a blank base or one
+   naming the model itself (any letter case, its Hub URL) draws none, so
+   implies none. The fragment's `WARNING:` (decision 12) asks the same
+   helper with `before=held_bases`: a base the base document drew. *Not taken*: `model.base_models` non-empty (a role with no edge
    to the base it is relative to).
 10. **Tag-only datasets are retyped** (review fix). On the Hub route a
     card with no `datasets` list falls back to its `dataset:<id>` tags,
@@ -248,6 +253,24 @@ Not swept: the Hub route (network); held by
 8. Decision 12: is the fragment route's `WARNING:` enough, or should the
    merge carry a relation onto the base's `descendantOf` (a fragment
    field naming the edge to amend, which the merge does not have)?
+9. Decision 4 after #761's R8: with Hub relation tags per base (say
+   `finetune` of one base, `quantized` of another), should the role follow
+   the relation of a drawn base rather than the first tag's?
+
+## Merge with #761's rework
+
+Merged after #761 moved the base-model identity into `pitloom.core`
+(`core/base_model_key.py`, `core/base_model_display.py`, a two-pass fold):
+
+- `drawn_base_keys` and `draws_a_base_model` of the deleted
+  `extract/remote/base_model_key.py` became one helper,
+  `core.base_models.draws_a_base_model(model, before=None)`, over
+  `model_bases`; its three callers (the role, the local relation, the
+  fragment's `WARNING:`) ask it, and the deferred import is gone.
+- The fragment's `WARNING:` finds the base document's bases by
+  `EnrichmentResult.held_bases` (#761) instead of the texts not added.
+- The fragment messages moved to `messages/_model_field_fragment.py`
+  (file-size ratchet), sharing #761's line builder.
 
 ## Known minor points
 

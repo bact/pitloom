@@ -144,22 +144,27 @@ def sanitize_url_credentials(text: str) -> str:
     return _URL_RE.sub(_mask_url_secrets, text)
 
 
-def sanitize_url(url: str) -> str:
+def sanitize_url(url: str, *, weak: bool = True) -> str:
     """:func:`sanitize_url_credentials` for a text that is one URL: the
     userinfo is redacted whole even when it holds a newline or a space, and
     a secret parameter's value up to the next ``&``, ``#`` or the end, over
-    a ``;``, a quote or white space."""
+    a ``;``, a quote or white space. With *weak* false, a parameter whose
+    name holds a secret only sometimes (``code``, ``sort_key``: one the
+    detector does not refuse) keeps its value: a text compared in memory,
+    never one written out."""
     masked = _replaced_userinfo(url, _WHOLE_OPENER, "://***:***@", whole=True)
-    return sub_params(WHOLE_PARAM_RE, mask_param, masked)
+    return sub_params(
+        WHOLE_PARAM_RE, lambda param: mask_param(param, weak=weak), masked
+    )
 
 
-def strip_secret_params(url: str) -> str:
+def strip_secret_params(url: str, *, weak: bool = True) -> str:
     """*url*, a text that is one URL, with each query or fragment parameter
-    that :func:`sanitize_url` masks written as its name alone
+    that :func:`sanitize_url` masks (with *weak*) written as its name alone
     (``?token=T&id=3`` -> ``?token&id=3``): a text to name or key a thing
     by, which the detector reports no parameter of. Any other parameter,
     and the user information, are kept."""
-    return sub_params(WHOLE_PARAM_RE, strip_param, url)
+    return sub_params(WHOLE_PARAM_RE, lambda param: strip_param(param, weak=weak), url)
 
 
 #: A URL at the start of a text, also as ``Path`` collapses its ``//``

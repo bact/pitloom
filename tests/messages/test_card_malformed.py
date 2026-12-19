@@ -96,7 +96,7 @@ def test_a_frontmatter_that_states_no_mapping_is_quiet(
 
 
 def test_the_card_field_takes_only_a_kind_of_its_table() -> None:
-    (line,) = CARD_MALFORMED.lines
+    line = CARD_MALFORMED.lines[0]
     values = {"file": "a", "failure": ValueError("x")}
     assert line.render({**values, "card": "dataset card"}).startswith("FILE=a: ")
     with pytest.raises(ValueError, match="is not a card"):

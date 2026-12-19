@@ -25,6 +25,7 @@ import pytest
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_display import id_to_title
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.creation import CreationMetadata
 from pitloom.extract.ai_model import _gguf_datasets
@@ -389,8 +390,7 @@ def test_a_listed_dataset_page_is_named_by_its_hub_id(tmp_path: Path) -> None:
 def test_the_title_is_gguf_py_s(words: str) -> None:
     """Drift guard: Pitloom's copy of ``Metadata.id_to_title``."""
     metadata = pytest.importorskip("gguf.metadata")
-    title = metadata.Metadata.id_to_title(words)
-    assert _gguf_datasets.gguf_py_title(words) == title
+    assert id_to_title(words) == metadata.Metadata.id_to_title(words)
 
 
 def test_an_entry_without_a_name_is_named_by_its_repo_url(tmp_path: Path) -> None:

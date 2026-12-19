@@ -32,7 +32,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from pitloom.core import claim as cm
-from pitloom.core.base_models import BASE_MODEL_RELATION_FIELD
+from pitloom.core.base_models import BASE_MODEL_RELATION_FIELD, draws_a_base_model
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.claim.technique_names import TECHNIQUE_RELATION_IMPLIED
 from pitloom.core.legacy_entry import claims_entry
@@ -85,16 +85,11 @@ def implied_dataset_role(
     implies (:data:`RELATION_ROLES`), and its claim (``None`` when the
     relation has none); ``None`` when the relation implies none, or its
     SBOM draws no base model for it
-    (:func:`~pitloom.extract.remote.base_model_key.draws_a_base_model`: a
+    (:func:`~pitloom.core.base_models.draws_a_base_model`: a
     blank one, or one naming the model itself, is not drawn)."""
     role = RELATION_ROLES.get(model.base_model_relation or "")
     if role is None:
         return None
-    # Imported here: pitloom.extract.remote imports this module while it
-    # loads (the Hub route implies roles with it).
-    # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract.remote.base_model_key import draws_a_base_model
-
     if not draws_a_base_model(model):
         return None
     return role, _role_claim(model)

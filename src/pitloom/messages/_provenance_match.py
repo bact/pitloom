@@ -91,7 +91,7 @@ PROVENANCE_REPORT_MALFORMED: Final = Message(
 UNDECLARED_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: model %(name)s shares weights with %(kit_model)s, "
-    "which is not declared base model %(base)s; both kept",
+    "none of its declared base models; both kept, %(base)s first",
 )
 #: A compare against the declared base model the weights rule out.
 NOT_MATCHED_LINE: Final = Line(
@@ -105,16 +105,16 @@ BASE_MODEL_CONFLICT: Final = Message(
     lines=(UNDECLARED_LINE, NOT_MATCHED_LINE),
     summary="A run of the Model Provenance Kit disagrees with the base model "
     "the model's card declares: the weights confirm a model of the kit's "
-    "reference set that is not that one, or a compare against the declared "
-    "base model is Not Matched. The line names the model's file.",
+    "reference set that is none of them, or a compare against the declared "
+    "base model is Not Matched. The line names the model's file and a "
+    "declared base model.",
     did="Kept the declared descendantOf as stated. A confirmed match is "
     "recorded too: a claim under base_model_match, an other relationship "
     "(comment shares-weights-with) to the reference model, and a conflict "
-    "record of the field base_model, the card's value first. A Not Matched "
+    "record of the field base_model, that base model first. A Not Matched "
     "compare is said by this line only: it writes no conflict record, and "
     "when no run confirms a match the model's source outcome is "
-    "inconclusive, reason no-match, as for any run that matched nothing. "
-    "The exit status does not change.",
+    "inconclusive, reason no-match. The exit status does not change.",
     effect="weaker",
     actor="user",
     advice="Tell the user the model's declared lineage and the kit's weight "

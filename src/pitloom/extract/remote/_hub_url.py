@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """What a Hugging Face model target names: the model id of a Hub URL or a
-bare ``owner/name``, the revision a page URL names, and the refusal of one
+bare ``owner/name`` (a URL's parts are read by
+:mod:`pitloom.core.hub_model_url`), and the refusal of one
 that names no model (``hf-url-invalid``: a malformed URL, a site page such
 as ``/docs/hub``, a bare id whose first part the Hub reserves), all before
 any request.
@@ -20,10 +21,8 @@ import logging
 import os
 import re
 from typing import Final
-from urllib.parse import unquote
 
 from pitloom.core.hub_areas import (
-    HUB_GIT_AREAS,
     HUB_HOST_PATTERN,
     HUB_ONE_PART_URL_RE,
     HUB_URL_FLAGS,
@@ -31,6 +30,12 @@ from pitloom.core.hub_areas import (
     hub_url_dot_segment,
     is_hub_git_area,
     is_hub_model_id,
+)
+from pitloom.core.hub_model_url import (
+    HUB_MODEL_URL_RE,
+    hub_url_model_id,
+    url_path,
+    url_revision,
 )
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.quote_source import quote_source
@@ -67,51 +72,13 @@ __all__ = [
     "refuse_hub_enrich_source",
     "refuse_hub_model_target",
     "require_hf_model_id",
-    "url_path",
-    "url_revision",
 ]
 
-# Match full HF model URLs: https://huggingface.co/owner/name[/anything], also
-# as http, www.huggingface.co or hf.co, in any ASCII case of the scheme and host. A
-# Space, a dataset or a kernel (``HUB_GIT_AREAS``) is a Git repository, not a
-# model.
-_HF_URL_RE = re.compile(
-    rf"https?://{HUB_HOST_PATTERN}/"
-    rf"(?!(?:{'|'.join(sorted(map(re.escape, HUB_GIT_AREAS)))})/)"
-    r"([^/?#]+/[^/?#]+?)(?:[/?#].*)?$",
-    HUB_URL_FLAGS,
-)
 CANONICAL_PREFIX = "https://huggingface.co/"
 #: The first path part of a Hub URL, whatever follows it.
 _HUB_PATH_RE: Final = re.compile(
     rf"https?://{HUB_HOST_PATTERN}/([^/?#]*)", HUB_URL_FLAGS
 )
-
-#: The first part of a model page's path after the model id
-#: (``<id>/tree/main``, ``<id>/blob/main/README.md``): the Hub's page kinds.
-_PAGE_SEGMENTS: Final = frozenset(
-    {
-        "blame",
-        "blob",
-        "commit",
-        "commits",
-        "discussions",
-        "edit",
-        "raw",
-        "resolve",
-        "settings",
-        "tree",
-    }
-)
-#: The path segment that starts the rest of a Hub URL after ``owner/name``.
-_NEXT_SEGMENT_RE: Final = re.compile(r"/([^/?#]+)")
-#: The page kinds whose next segment is a revision (a branch, tag or
-#: commit): ``<id>/tree/<rev>``, ``<id>/blob/<rev>/<file>``,
-#: ``<id>/commit/<sha>``.
-_REVISION_PAGES: Final = _PAGE_SEGMENTS - {"discussions", "settings"}
-#: The spellings of the Hub's default branch: a URL naming one asks for what
-#: is read anyway.
-_DEFAULT_BRANCH_NAMES: Final = frozenset({"main", "refs/heads/main"})
 
 
 def log_hf_url_rewrite(source: str, model_id: str) -> None:
@@ -122,7 +89,7 @@ def log_hf_url_rewrite(source: str, model_id: str) -> None:
     :func:`~pitloom.extract.remote.huggingface.read_huggingface`, before anything is
     fetched (offline too)."""
     source = source.strip()
-    if _HF_URL_RE.match(source) and not source.startswith(CANONICAL_PREFIX):
+    if HUB_MODEL_URL_RE.match(source) and not source.startswith(CANONICAL_PREFIX):
         emit(
             log,
             TARGET_AMBIGUOUS_HF_URL,
@@ -146,9 +113,10 @@ def parse_hf_model_id(source: str) -> str | None:
 
     A page of a model with a one-part id (one the Hub keeps for a model it
     moved: ``https://huggingface.co/gpt2/tree/main``) names that id
-    (:func:`_legacy_page_id`), as a model card's ``base_model`` link is
-    read; as a target it is refused (:func:`require_hf_model_id`). One with
-    no part after the page kind is read
+    (:func:`~pitloom.core.hub_model_url.hub_url_model_id`), as a model
+    card's ``base_model`` link is read; as a target it is refused
+    (:func:`require_hf_model_id`). One with no part after the page kind is
+    read
     as the two parts (``https://huggingface.co/gpt2/settings``, a page that
     needs a login; the Hub itself answers ``gpt2/tree`` with a 401).
 
@@ -161,9 +129,8 @@ def parse_hf_model_id(source: str) -> str | None:
     the bare one's name (:func:`_reserved_bare_id`).
     """
     source = source.strip()
-    url_match = _HF_URL_RE.match(source)
-    if url_match:
-        model_id = _legacy_page_id(url_match) or url_match.group(1)
+    model_id = hub_url_model_id(source)
+    if model_id is not None:
         return model_id if is_hub_model_id(model_id) else None
 
     # Accept bare owner/name that has no local counterpart
@@ -189,61 +156,12 @@ def _reserved_bare_id(source: str) -> bool:
     )
 
 
-def _page_parts(source: str) -> list[str] | None:
-    """The path parts of the Hub model URL *source* after its model id, from
-    its page kind on (``tree``, ``main``, ``sub``), a one-part id's
-    (``gpt2/tree/<rev>``) too; ``None`` when it names no revision page
-    (:data:`_REVISION_PAGES`) or nothing after one."""
-    url_match = _HF_URL_RE.match(source.strip())
-    if url_match is None:
-        return None
-    rest = re.split(r"[?#]", url_match.string[url_match.end(1) :], maxsplit=1)[0]
-    segments = [part for part in rest.split("/") if part]
-    if _legacy_page_id(url_match) is not None:
-        segments = [url_match.group(1).split("/")[1], *segments]
-    if len(segments) < 2 or segments[0] not in _REVISION_PAGES:
-        return None
-    return segments
-
-
-def _revision_width(segments: list[str]) -> int:
-    """How many of *segments* (from :func:`_page_parts`) after the page kind
-    are the revision: a Hub ref ``refs/<kind>/<name>`` (``refs/pr/1``) is
-    three, any other one."""
-    return 3 if segments[1] == "refs" and len(segments) >= 4 else 1
-
-
-def url_revision(source: str) -> str | None:
-    """The revision a Hub model URL names after a page kind
-    (``<id>/tree/<rev>``, ``<id>/blob/<rev>/<file>``, ``<id>/commit/<sha>``,
-    a one-part id's ``gpt2/tree/<rev>`` too), as written; a Hub ref
-    ``refs/<kind>/<name>`` (``refs/pr/1``) is three segments. ``None`` when it
-    names none, or ``main`` or ``refs/heads/main`` (percent-decoded), the
-    Hub's default branch."""
-    segments = _page_parts(source)
-    if segments is None:
-        return None
-    revision = "/".join(segments[1 : 1 + _revision_width(segments)])
-    return None if unquote(revision) in _DEFAULT_BRANCH_NAMES else revision
-
-
-def url_path(source: str) -> str | None:
-    """The file or directory a Hub model URL names after its page kind and
-    revision (``<id>/resolve/<rev>/<file>``, ``<id>/tree/<rev>/<dir>``), as
-    written; ``None`` when it names none (``<id>/tree/main``, a commit
-    page)."""
-    segments = _page_parts(source)
-    if segments is None or segments[0] == "commit":
-        return None
-    return "/".join(segments[1 + _revision_width(segments) :]) or None
-
-
 def log_hf_url_revision(source: str) -> None:
     """One ``WARNING:`` when the Hub model URL *source* names a revision
-    (:func:`url_revision`): its files are read at the default branch, not
-    at that revision; and one when it names a file or directory
-    (:func:`url_path`): the repository is read, not that file or directory.
-    Said by
+    (:func:`~pitloom.core.hub_model_url.url_revision`): its files are read
+    at the default branch, not at that revision; and one when it names a
+    file or directory (:func:`~pitloom.core.hub_model_url.url_path`): the
+    repository is read, not that file or directory. Said by
     :func:`~pitloom.extract.remote.huggingface.read_huggingface` before
     anything is fetched (offline too)."""
     revision = url_revision(source)
@@ -264,20 +182,6 @@ def log_hf_url_revision(source: str) -> None:
             url=shown_url(source.strip()),
             path=path,
         )
-
-
-def _legacy_page_id(url_match: re.Match[str]) -> str | None:
-    """The one-part model id a Hub URL matched by :data:`_HF_URL_RE` names,
-    or ``None``: its path is ``<id>/<page>/<part>`` where ``<page>`` is
-    one of :data:`_PAGE_SEGMENTS` and ``<part>`` is not (a revision, a
-    commit). ``<owner>/tree/tree/main`` is a page of the model
-    ``<owner>/tree``: the part after a page is never a page itself."""
-    first, second = url_match.group(1).split("/")
-    rest = url_match.string[url_match.end(1) :]
-    part = _NEXT_SEGMENT_RE.match(rest)
-    if second not in _PAGE_SEGMENTS or part is None:
-        return None
-    return None if part.group(1) in _PAGE_SEGMENTS else first
 
 
 def is_huggingface_source(source: str) -> bool:

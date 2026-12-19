@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-19
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -486,11 +486,12 @@ no property holds) are there too, and FG-30 (a model file's format
 version and framework) and FG-31 (a dependency's declared requirement).
 
 FG-32 (no relationship marks a file as another serialisation of a model),
-FG-33 (no element says a directory is the model) and FG-34 (no
-relationship marks a configuration or tokenizer file of a model) and
-FG-35 (no relationship type says a model was fine-tuned on a dataset) and
-FG-36 (a `hasVariant` does not say "the same model in another format") and
-FG-37 (a model's runtime requirements) are in
+FG-33 (no element says a directory is the model), FG-34 (no
+relationship marks a configuration or tokenizer file of a model), FG-35
+(no relationship type says a model was fine-tuned on a dataset), FG-36
+(a `hasVariant` does not say "the same model in another format"), FG-37
+(a model's runtime requirements) and FG-43
+(a base model's version and organization a converter guessed) are in
 [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md).
 FG-40 to FG-42 (what a comparison of model weights finds) are in
 [sbom-format-gaps-model-provenance.md](sbom-format-gaps-model-provenance.md).
