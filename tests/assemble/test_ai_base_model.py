@@ -30,7 +30,12 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.model_name_cap import (
     cap_model_name,
 )
-from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT, is_base_model_stub
+from pitloom.core.model_stub import (
+    BASE_MODEL_REF_COMMENT,
+    BASE_MODEL_STUB_COMMENT,
+    BASE_MODEL_UNLOCATED_COMMENT,
+    is_base_model_stub,
+)
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -171,16 +176,17 @@ def test_add_base_model_lineage_no_relationship_when_build_relationship_none(
 
 
 _HUB = "https://huggingface.co"
+_STUB_COMMENTS = {BASE_MODEL_STUB_COMMENT, BASE_MODEL_UNLOCATED_COMMENT}
 _A, _B = "org-a/llama", "org-b/llama"
 _LONG = "o/" + "x" * 3000  # over the name cap
 _CUT = cap_model_name(_LONG)
 _RAW = "o/a\x1bb"  # as a card states it; a finished package has it escaped
 _SHOWN = escape_display_controls(_RAW)
-#: No Hub repository id: a revision, no scheme, a plain name, three parts,
-#: another repository area, a site page.
-_TEXTS = ["o/m@main", "hf.co/o/m", "Llama 2 (tuned)", "a/b/c", "datasets/o", "Docs/x"]
+#: No Hub repository id: no revision, scheme or owner; 3 parts, an area, a page.
+_TEXTS = ["o/m@", "hf.co/o/m", "Llama 2 (tuned)", "a/b/c", "datasets/o", "Docs/x"]
 _SECRET_URL = "https://user:TOKEN@example.org/m/?token=TOKEN&v=2#sig=TOKEN"
 _NESTED_URL = "https://example.org/m/?next=https://u:TOKEN@h/n#x"
+_NESTED_NAME = "https://example.org/m?next=https://***:***@h/n#x"
 _SECRET_NAME = "https://example.org/m?token&v=2#sig"
 #: URLs that differ by a parameter that is no credential, or a fragment.
 _QUERY_URLS = [
@@ -273,9 +279,9 @@ _PAGES = [
             dict.fromkeys(_TEXTS),
         ),
         (
-            [("a", "o/m@main"), ("b", " o/m@main ")],
-            {"a": "o/m@main", "b": "o/m@main"},
-            {"o/m@main": None},
+            [("a", "o/m@v1"), ("b", " O/M@v1 "), ("c", f"{_HUB}/o/m/tree/v1")],
+            {"a": "o/m@v1", "b": "o/m@v1", "c": "o/m@v1"},
+            {"o/m@v1": f"{_HUB}/o/m/tree/v1"},
         ),
         # A name over the cap is found by its cut spelling.
         ([(_LONG, _LONG)], {}, {}),
@@ -309,11 +315,11 @@ _PAGES = [
             {"a": "https://example.org/m", "b": "https://example.org/m"},
             {"https://example.org/m": "https://u:TOKEN@example.org/m"},
         ),
-        # A credential left in the query: named without query and fragment.
+        # A credential left in the query: named with it masked.
         (
             [("a", _NESTED_URL)],
-            {"a": "https://example.org/m"},
-            {"https://example.org/m": _NESTED_URL},
+            {"a": _NESTED_NAME},
+            {_NESTED_NAME: _NESTED_URL},
         ),
         # A parameter that is no credential tells two models apart.
         (
@@ -346,9 +352,9 @@ _PAGES = [
         ),
         # A text that is no Hub id is compared as written.
         (
-            [("a", "o/m@main"), ("b", "O/M@main")],
-            {"a": "o/m@main", "b": "O/M@main"},
-            {"o/m@main": None, "O/M@main": None},
+            [("a", "Llama 2"), ("b", "llama 2")],
+            {"a": "Llama 2", "b": "llama 2"},
+            {"Llama 2": None, "llama 2": None},
         ),
     ],
     ids=[
@@ -370,7 +376,7 @@ _PAGES = [
         "url-no-hub-id",
         "blank",
         "text-no-locator",
-        "text-one-stub",
+        "revision-in-name",
         "own-long-name",
         "in-document-long-name",
         "in-document-escaped",
@@ -399,7 +405,8 @@ def test_base_model_is_found_by_its_whole_id(
     """A base model is the package of its whole repository id (a Hub URL
     names that id; another URL names itself), or a stub of that name with
     its canonical URL for its locator (none for a text that is neither an
-    id nor a URL); never the model itself. Every stub carries the mark."""
+    id nor a URL: no external reference, the stub's own comment the mark);
+    never the model itself. Every stub carries the mark."""
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
     ctx = _LineageContext(
@@ -428,11 +435,18 @@ def test_base_model_is_found_by_its_whole_id(
     assert all(built[name] not in to for name, to in links.items())
     assert {name: to[0].name for name, to in links.items()} == bases
     made = [pkg for pkg in by_id.values() if pkg not in built.values()]
-    refs = {str(pkg.name): cast(spdx3.ExternalRef, pkg.externalRef[0]) for pkg in made}
-    assert all(ref.comment == BASE_MODEL_REF_COMMENT for ref in refs.values())
+    refs = {
+        str(pkg.name): [cast(spdx3.ExternalRef, ref) for ref in pkg.externalRef]
+        for pkg in made
+    }
+    assert {ref.comment for r in refs.values() for ref in r} <= {BASE_MODEL_REF_COMMENT}
     assert all(is_base_model_stub(pkg) for pkg in made)
     assert not any(is_base_model_stub(pkg) for pkg in built.values())
-    assert {name: (*ref.locator, None)[0] for name, ref in refs.items()} == stubs
+    assert {
+        name: next((str(loc) for ref in r for loc in ref.locator), None)
+        for name, r in refs.items()
+    } == stubs
+    assert all((pkg.comment in _STUB_COMMENTS) is (not pkg.externalRef) for pkg in made)
     assert len(by_id) == len(models) + len(stubs)  # no shared name or spdxId
     assert [r.getMessage() for r in caplog.records] == [
         f"FORMAT=unknown FILE={cap_model_name(name)}: base model is the model itself; "
@@ -465,21 +479,6 @@ def test_a_hub_model_whose_card_names_itself_as_base_has_no_lineage(
             "itself; no descendantOf relationship",
             "model-field-invalid/own-base",
         )
-    ]
-
-
-def test_a_base_that_is_no_id_and_no_url_gives_a_stub_with_no_locator() -> None:
-    """Never a Hub URL made of a text that is no repository id."""
-    with _patch_hf_calls(card_data={"base_model": "o/m@main"}):
-        sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
-    graph = json.loads(sbom)["@graph"]
-    (stub,) = [e for e in graph if e.get("name") == "o/m@main"]
-    assert stub["externalRef"] == [
-        {"type": "ExternalRef", "comment": BASE_MODEL_REF_COMMENT}
-    ]
-    assert "huggingface.co/o/m@main" not in sbom
-    assert [e["to"] for e in graph if e.get("relationshipType") == "descendantOf"] == [
-        [stub["spdxId"]]
     ]
 
 

@@ -235,7 +235,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     type_of_model, architecture, hyperparameters = parse_config_data(
         hf_data, provenance, repo
     )
-    tag_data = _parse_info_tags([str(t) for t in hub_info.get("tags", [])])
+    tag_data = _parse_info_tags([str(t) for t in hub_info.get("tags", [])], hf_url)
     usage_domains = _extract_domains(hf_data, provenance, repo)
     datasets = _extract_datasets(hf_data, tag_data, provenance, repo)
     add_hub_dataset_metadata(datasets, hf_url, hub)
@@ -278,6 +278,9 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         url=hf_url,
         base_models=base_models,
         base_model_relation=tag_data.base_model_relation,
+        base_model_relations=(
+            None if tag_data.relations is None else dict(tag_data.relations)
+        ),
         type_of_model=type_of_model,
         architecture=architecture,
         hyperparameters=hyperparameters,

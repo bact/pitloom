@@ -6,88 +6,225 @@
 """Base-model lineage of an AI model package: each base model's package (one
 in the document, or a stub) and the ``descendantOf`` relationship to it.
 
-See also: :mod:`pitloom.assemble.spdx3._ai_package` for the package itself.
+See also: :mod:`pitloom.assemble.spdx3._ai_package` for the package itself,
+:mod:`pitloom.assemble.spdx3._ai_base_model_stated` (the statements, and
+what is said of them).
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Collection
+from dataclasses import dataclass, field
+from typing import Final, NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_base_model_stated import (
+    Stated,
+    say_held,
+    say_shared,
+    say_spellings,
+    stated_of,
+)
+from pitloom.assemble.spdx3._ai_originators import originator_agents
 from pitloom.assemble.spdx3._ai_package import (
     _LineageContext,
     _model_where,
     cap_related_name,
+    warn_related_name_cut,
 )
-from pitloom.assemble.spdx3._display_text import BASE_MODEL, BASE_MODEL_RELATIONSHIP
+from pitloom.assemble.spdx3._display_text import (
+    BASE_MODEL,
+    BASE_MODEL_RELATIONSHIP,
+)
 from pitloom.core.ai_metadata import (
     AiModelMetadata,
 )
-from pitloom.core.base_models import stated_base_models
-from pitloom.core.hub_repo_id import hub_repo_key
-from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
-from pitloom.core.models import build_relationship, generate_spdx_id
-from pitloom.export.spdx3_json import require_spdx_id
-from pitloom.extract.remote.base_model_key import (
-    drawn_base_keys,
+from pitloom.core.base_model_display import (
+    BaseIdentity,
+    joined_identity,
+    same_base,
+    statement_hub_id,
+    without_written,
+)
+from pitloom.core.base_model_key import (
+    base_model_identity,
     name_keys,
+    package_key,
     spellings,
 )
+from pitloom.core.base_models import model_bases
+from pitloom.core.model_stub import (
+    BASE_MODEL_REF_COMMENT,
+    BASE_MODEL_STUB_COMMENT,
+    BASE_MODEL_UNLOCATED_COMMENT,
+)
+from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.messages import emit
-from pitloom.messages.model_fields import MODEL_FIELD_INVALID_OWN_BASE
+from pitloom.messages.model_fields import (
+    MODEL_FIELD_INVALID_OWN_BASE,
+)
 
 log = logging.getLogger(__name__)
 
+#: The spdxId prefix of a lineage relationship, and the digits of its
+#: number: zero-padded, so a model's relationships, made in stated order,
+#: sort in that order (a few hundred at most: each source's cap is 100).
+LINEAGE_ID: Final = "Relationship-lineage"
+LINEAGE_ID_WIDTH: Final = 3
+
 
 def name_key(package: spdx3.ai_AIPackage) -> str:
-    """What *package*'s name is compared by: a Hub repository id in any
-    letter case is one model
-    (:func:`~pitloom.core.hub_repo_id.hub_repo_key`: ``Org-A/Llama`` is
-    ``org-a/llama``), any other name is itself."""
-    return hub_repo_key(str(package.name))
+    """What *package*'s name is compared by
+    (:func:`~pitloom.core.base_model_key.package_key`: a Hub
+    repository id in any letter case is one model, ``Org-A/Llama`` is
+    ``org-a/llama``; any other name is itself)."""
+    return package_key(str(package.name))
+
+
+def _stated_identity(package: spdx3.ai_AIPackage) -> frozenset[str]:
+    """The keys the base model each locator of the stub *package* names
+    is compared by
+    (:func:`~pitloom.core.base_model_key.base_model_identity`):
+    a locator keeps a URL parameter's value that its name leaves out
+    (``?model_key=llama``); none for a package that is no stub."""
+    keys: frozenset[str] = frozenset()
+    for ref in package.externalRef:
+        if isinstance(ref, spdx3.ExternalRef) and ref.comment == BASE_MODEL_REF_COMMENT:
+            for locator in ref.locator:
+                keys |= base_model_identity(str(locator))
+    return keys
+
+
+def _finds(
+    obj: spdx3.ai_AIPackage,
+    names: frozenset[str],
+    identity: BaseIdentity,
+    ctx: _LineageContext,
+) -> bool:
+    """Whether the package *obj* is the base model of *identity* (whose
+    name compares as *names*): a stub this document drew, by the identity
+    it stands for (:func:`~pitloom.core.base_model_display.same_base`);
+    any other package by its name, and when the identity holds more than
+    the name (a URL parameter's value the name leaves out), only when its
+    locator names the same model (:func:`_stated_identity`)."""
+    drawn = ctx.base_identities.get(require_spdx_id(obj))
+    if drawn is not None:
+        return same_base(drawn, identity)
+    if name_key(obj) not in names:
+        return False
+    plain = without_written(identity.keys)
+    return plain == names or bool(_stated_identity(obj) & plain)
+
+
+class BaseName(NamedTuple):
+    """What names a base model's package: its *key*
+    (:func:`~pitloom.core.base_model_display.statement_key`), its *url*
+    (``None``: no locator), whether the key names a Hub model id (*hub*:
+    it renames a stub found that was named by a statement naming none,
+    :func:`_rename`), and whether a URL was stated that cannot be a
+    locator (*unlocated*: said in the stub's comment)."""
+
+    key: str
+    url: str | None
+    hub: bool = True
+    unlocated: bool = False
 
 
 def find_or_create_base_pkg(
-    key: str, url: str | None, ctx: _LineageContext, ai_model: AiModelMetadata
+    named: BaseName,
+    ctx: _LineageContext,
+    ai_model: AiModelMetadata,
+    identity: BaseIdentity | None = None,
+    made: frozenset[str] = frozenset(),
 ) -> tuple[str, spdx3.ai_AIPackage | None]:
-    """Find the base model package named *key*
-    (:func:`~pitloom.extract.remote.base_model_key.base_model_key`) in any
-    letter case of a Hub id (:func:`name_keys`), so two cards'
-    spellings of one Hub id share one stub: of several, one spelt as *key*
-    (:func:`spellings`), then the lowest spdxId (the document's object set
-    has no order). Else create a stub of that name that points at *url* (no
-    locator when ``None``); return its spdxId and the package when created.
-    Only the whole key finds a package (two owners' models share a last
-    segment). Every stub carries the external reference commented
-    :data:`~pitloom.core.model_stub.BASE_MODEL_REF_COMMENT`, the mark the
-    ID registry leaves it out by."""
-    exact, names = spellings(key), name_keys(key)
+    """Find the base model package *named* names that states the model
+    *identity* names (``None``: the
+    :func:`~pitloom.core.base_model_key.name_keys` of its key,
+    :func:`_finds`), none of *made* (the stubs the model's other base
+    models made: its fold kept them apart), so two spellings of one model
+    share one stub: of
+    several, one spelt as its key
+    (:func:`~pitloom.core.base_model_key.spellings`), then the lowest
+    spdxId (the document's object set has no order); a stub this document
+    drew is then of their joined identity, renamed when *named* names a
+    Hub model id and the stub was named by a statement naming none. Else
+    create a stub of that name that points at its url (no locator when
+    ``None``), recorded by *identity* in *ctx*; return its spdxId and the
+    package when created. Only the whole key finds a package (two owners'
+    models share a last segment). A stub that states a locator carries it
+    in the external reference commented
+    :data:`~pitloom.core.model_stub.BASE_MODEL_REF_COMMENT`; one that
+    states none has no external reference and its own comment
+    (:func:`_locate`): either is the mark the ID registry leaves a stub
+    out by."""
+    if identity is None:
+        identity = BaseIdentity(name_keys(named.key))
+    exact, names = spellings(named.key), name_keys(named.key)
     found = [
         (str(obj.name) not in exact, require_spdx_id(obj))
         for obj in ctx.exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and name_key(obj) in names
+        if isinstance(obj, spdx3.ai_AIPackage)
+        and require_spdx_id(obj) not in made
+        and _finds(obj, names, identity, ctx)
     ]
     if found:
-        return min(found)[1], None
-
-    pkg_name = cap_related_name(key, "base model name", ai_model)
+        found_id = min(found)[1]
+        held = ctx.base_identities.get(found_id)
+        if held is not None:
+            ctx.base_identities[found_id] = joined_identity(held, identity)
+            if named.hub and found_id in ctx.unnamed_stubs:
+                _rename(found_id, named, ctx, ai_model)
+        return found_id, None
+    pkg_name = cap_related_name(named.key, "base model name", ai_model)
     base_spdx_id = generate_spdx_id(
         f"AIPackage-{pkg_name}", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
     )
     base_pkg = spdx3.ai_AIPackage(
-        spdxId=base_spdx_id,
-        name=pkg_name,
-        creationInfo=ctx.creation_info,
+        spdxId=base_spdx_id, name=pkg_name, creationInfo=ctx.creation_info
     )
-    ref = spdx3.ExternalRef(comment=BASE_MODEL_REF_COMMENT)
-    if url is not None:
-        ref.externalRefType = spdx3.ExternalRefType.altWebPage
-        ref.locator = [url]
-    base_pkg.externalRef.append(ref)
+    _locate(base_pkg, named)
     ctx.exporter.add_package(base_pkg)
+    ctx.base_identities[base_spdx_id] = identity
+    if not named.hub:
+        ctx.unnamed_stubs.add(base_spdx_id)
     return base_spdx_id, base_pkg
+
+
+def _locate(stub: spdx3.ai_AIPackage, named: BaseName) -> None:
+    """Mark *stub* as a base-model stub at the url *named* states: an
+    external reference that points at it, or with no url no reference (an
+    empty one states nothing) and the stub's own comment, which says
+    whether a URL was stated that cannot be a locator."""
+    if named.url is None:
+        stub.externalRef = []
+        stub.comment = (
+            BASE_MODEL_UNLOCATED_COMMENT if named.unlocated else BASE_MODEL_STUB_COMMENT
+        )
+        return
+    del stub.comment
+    stub.externalRef = [
+        spdx3.ExternalRef(
+            comment=BASE_MODEL_REF_COMMENT,
+            externalRefType=spdx3.ExternalRefType.altWebPage,
+            locator=[named.url],
+        )
+    ]
+
+
+def _rename(
+    stub_id: str, named: BaseName, ctx: _LineageContext, ai_model: AiModelMetadata
+) -> None:
+    """Name the stub *stub_id*, drawn for a statement that names no Hub
+    model id (a GGUF display name), by the Hub id *named* gives another
+    statement of the same model, at its locator: a fold keeps the best
+    identity, whichever statement came first."""
+    # A stub this document drew is an ai_AIPackage.
+    stub = cast(spdx3.ai_AIPackage, ctx.exporter.object_set.find_by_id(stub_id))
+    stub.name = cap_related_name(named.key, "base model name", ai_model)
+    _locate(stub, named)
+    ctx.unnamed_stubs.discard(stub_id)
 
 
 def _add_base_model_lineage(
@@ -109,43 +246,162 @@ def base_model_lineage_from(
     own_key: str,
     ai_model: AiModelMetadata,
     ctx: _LineageContext,
-    only: Collection[str] | None = None,
+    run_from: int | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
     """:func:`_add_base_model_lineage` from the package *from_id* whose
-    name compares as *own_key* (:func:`~pitloom.core.hub_repo_id.hub_repo_key`
-    of it): for a caller that has no package object (an enrichment
-    fragment names one of another document). *only*: draw the base models
-    of these texts alone (``None``: every one).
+    name compares as *own_key*
+    (:func:`~pitloom.core.base_model_key.package_key` of it):
+    for a caller that has no package object (an enrichment fragment names
+    one of another document). *run_from*: the index of the first base
+    model an enrichment run added to the list; the fragment draws only the
+    base models none of the earlier ones names, and says only what the
+    run's own statements call for (``None``: every one, a model's own
+    document).
 
-    One ``descendantOf`` per base model package, in stated order: two
-    spellings of one model (its Hub URL and id, two letter cases of its id)
-    find one package and give one relationship, the first's. Each carries
-    the model's relation (``base_model_relation:<relation>``), when one is
-    stated."""
-    texts = [t for t in stated_base_models(ai_model) if only is None or t in only]
-    keys, own = drawn_base_keys(texts, own_key)
-    if own:
+    The statements are folded into base models
+    (:func:`~pitloom.core.base_model_display.fold_bases`, the one rule of
+    every route): one package, named by the best of its statements (a Hub
+    id over a display name), and one ``descendantOf`` per base model, in
+    stated order, each later spelling said once (``INFO:``); a statement
+    that names several base models adds none (one ``INFO:`` naming them).
+    Each edge carries the model's relation (``base_model_relation:<relation>``),
+    when one is stated of that base model or of every one
+    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`)."""
+    first = run_from or 0
+    by_index = {base.at: base for base in stated_of(ai_model, first)}
+    folded = model_bases(ai_model, own_key)
+    if any(index >= first for index in folded.own):
         # Never its own base, nor a twin stub: said once, whatever the count.
         fmt, where = _model_where(ai_model)
         emit(log, MODEL_FIELD_INVALID_OWN_BASE, logging.WARNING, format=fmt, file=where)
-    created: list[tuple[str, spdx3.Element]] = []
-    drawn: set[str] = set()
-    for key, url in keys:
-        base_spdx_id, base_pkg = find_or_create_base_pkg(key, url, ctx, ai_model)
-        if base_pkg is not None:
-            created.append((BASE_MODEL, base_pkg))
-        if base_spdx_id not in drawn:
-            drawn.add(base_spdx_id)
-            created += _lineage_edge(from_id, base_spdx_id, ai_model, ctx)
+    bases = [by_index[index] for index, _ in folded.stated]
+    draw = _Drawing(from_id, ai_model, ctx, _relations(ai_model))
+    for group in folded.fold.groups:
+        members = [bases[i] for i in group.members]
+        if members[0].at < first:
+            say_held(ai_model, members, bases[group.lead], first)
+        else:  # else the base document drew it
+            draw.group(members, bases[group.lead], group.identity)
+    say_shared(ai_model, bases, folded.fold, first)
+    return draw.created
+
+
+@dataclass
+class _Drawing:
+    """The packages and edges one model's base models draw from the
+    package *from_id*: what was created (*created*), the lead each
+    package was first drawn by (*drawn*) and the stubs made (*made*), one
+    per base model the fold keeps apart."""
+
+    from_id: str
+    ai_model: AiModelMetadata
+    ctx: _LineageContext
+    relations: list[tuple[frozenset[str], str]] | str | None
+    created: list[tuple[str, spdx3.Element]] = field(default_factory=list)
+    drawn: dict[str, Stated] = field(default_factory=dict)
+    made: set[str] = field(default_factory=set)
+
+    def group(
+        self, members: list[Stated], lead: Stated, identity: BaseIdentity
+    ) -> None:
+        """Draw the base model *members* name (of *identity*), its package
+        named by *lead*: each other member's spelling said, one edge per
+        package (a package of another model an earlier base model found is
+        said as that one's spelling)."""
+        named = BaseName(
+            lead.key,
+            lead.url,
+            hub=statement_hub_id(*lead.statement) is not None,
+            unlocated=lead.url is None and _states_url(lead),
+        )
+        stub_id, stub = find_or_create_base_pkg(
+            named, self.ctx, self.ai_model, identity, frozenset(self.made)
+        )
+        if stub is not None:
+            self.made.add(stub_id)
+            self.created.append((BASE_MODEL, stub))
+        self.created += _add_detail(stub_id, self.ctx, self.ai_model)
+        say_spellings(self.ai_model, members, lead)
+        if stub_id in self.drawn:
+            say_spellings(self.ai_model, [lead], self.drawn[stub_id])
+            return
+        self.drawn[stub_id] = lead
+        relation = _relation_of(self.relations, identity.keys)
+        self.created += _lineage_edge(self.from_id, stub_id, relation, self.ctx)
+
+
+def _states_url(stated: Stated) -> bool:
+    """Whether *stated* states a URL: its text is one, or it is a GGUF
+    display name whose entry states a ``repo_url``."""
+    detail = stated.detail
+    return (detail is not None and detail.repo) or stated.text.lower().startswith(
+        ("http://", "https://")
+    )
+
+
+def _add_detail(
+    stub_id: str, ctx: _LineageContext, ai_model: AiModelMetadata
+) -> list[tuple[str, spdx3.Element]]:
+    """Put the version and the organisation of the identity the stub
+    *stub_id* this document drew stands for on it, where it states none
+    yet: the ``version`` as its ``software_packageVersion``, the
+    ``organization`` as its ``originatedBy`` (the Agent a model's own
+    organisation maps to,
+    :func:`~pitloom.assemble.spdx3._ai_originators.originator_agents`).
+    Return the Agents created, labelled."""
+    identity = ctx.base_identities.get(stub_id)
+    if identity is None:
+        return []
+    # A stub this document drew is an ai_AIPackage.
+    stub = cast(spdx3.ai_AIPackage, ctx.exporter.object_set.find_by_id(stub_id))
+    if identity.version and not stub.software_packageVersion:
+        stub.software_packageVersion = identity.version
+    if not identity.organization or stub.originatedBy:
+        return []
+    doc = (ctx.creation_info, ctx.doc_name, ctx.doc_uuid)
+    ids, created, cut = originator_agents([identity.organization], doc, ctx.exporter)
+    stub.originatedBy = ids
+    if cut:
+        warn_related_name_cut(f"{BASE_MODEL} originator name", ai_model)
     return created
 
 
+def _relations(
+    ai_model: AiModelMetadata,
+) -> list[tuple[frozenset[str], str]] | str | None:
+    """The relations *ai_model* states of its base models: each relation
+    tag's (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`),
+    with the identity of the model its id names, computed once, in tag
+    order; when the model states no such tags (``None``), its one relation
+    of every base model (``None``: none)."""
+    tags = ai_model.base_model_relations
+    if tags is not None:
+        return [(base_model_identity(of), relation) for of, relation in tags.items()]
+    relation = ai_model.base_model_relation or ai_model.extra_data.get(
+        "hf.base_model_relation"
+    )
+    return str(relation) if relation else None
+
+
+def _relation_of(
+    relations: list[tuple[frozenset[str], str]] | str | None,
+    identity: frozenset[str],
+) -> str | None:
+    """The relation of the base model compared by *identity*, of the
+    *relations* a model states (:func:`_relations`): the first relation
+    tag's whose id names that model, else none; or the one relation of
+    every base model."""
+    if isinstance(relations, list):
+        return next((rel for of, rel in relations if of & identity), None)
+    return relations
+
+
 def _lineage_edge(
-    from_id: str, base_spdx_id: str, ai_model: AiModelMetadata, ctx: _LineageContext
+    from_id: str, base_spdx_id: str, relation: str | None, ctx: _LineageContext
 ) -> list[tuple[str, spdx3.Element]]:
     """The ``descendantOf`` from *from_id* to *base_spdx_id*, its comment
-    *ai_model*'s relation when one is stated, added to the document of
-    *ctx*; labelled, or none when it cannot be built."""
+    the *relation* when one is stated of that base model, added to the
+    document of *ctx*; labelled, or none when it cannot be built."""
     rel = build_relationship(
         from_id=from_id,
         to_ids=[base_spdx_id],
@@ -153,13 +409,11 @@ def _lineage_edge(
         doc_name=ctx.doc_name,
         doc_uuid=ctx.doc_uuid,
         creation_info=ctx.creation_info,
-        id_suffix="Relationship-lineage",
+        id_suffix=LINEAGE_ID,
+        id_width=LINEAGE_ID_WIDTH,
     )
     if not rel:
         return []
-    relation = ai_model.base_model_relation or ai_model.extra_data.get(
-        "hf.base_model_relation"
-    )
     if relation:
         rel.comment = f"base_model_relation:{relation}"
     ctx.exporter.add_relationship(rel)

@@ -61,6 +61,11 @@ def string(text: str) -> bytes:
     return struct.pack("<Q", len(data)) + data
 
 
+def text_kv(key: str, value: str) -> bytes:
+    """A GGUF key holding the string *value*."""
+    return kv(key.encode(), STRING, string(value))
+
+
 def array(
     elem: int,
     count: int,

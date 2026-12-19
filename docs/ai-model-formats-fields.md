@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-19
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -10,7 +10,8 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [AI model formats](ai-model-formats.md) for the supported formats,
 how a file is recognised and the producer and parameter count,
-[Hugging Face Hub models](ai-model-formats-hugging-face.md), and
+[Hugging Face Hub models](ai-model-formats-hugging-face.md),
+[base models](ai-model-formats-base-models.md), and
 [what a model reader records](metadata-provenance-model-claims.md) (the
 provenance of each value, and where in the file, per format).
 
@@ -244,9 +245,16 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     (written by `llama-quantize`) is the calibration text of an importance
     matrix, not training data: it stays a property. The base models of
     `general.base_model.count` and `general.base_model.<id>.*` (each named
-    by its `repo_url`, else its `name`, else its `url`; at most 100, with
-    one `WARNING:` past them) are the model's base models; every
-    `general.base_model.*` and `general.source.*` key stays a property.
+    by its `repo_url`, else its `name`, else its `url`; by its `name` before
+    a `repo_url` that cannot be a link; its `version` and
+    `organization`, when stated, are kept beside the name, never in it, so
+    two releases of one name, `Mistral` at `v0.1` and at `v0.2`, are two
+    base models; at most 100, with one `WARNING:` past them) are the
+    model's base models. A count of 0
+    states the model has none: `--enrich` then adds no base model from its
+    card, said by one `WARNING:`. A count that is no whole number of 0 or more
+    reads none, with one `WARNING:`. Every `general.base_model.*` and
+    `general.source.*` key stays a property.
 
 A `.keras` archive member that cannot be read (not valid JSON, its top level
 no object, nested too deeply) is one `WARNING:`
@@ -329,7 +337,7 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `doi` | HF | `externalIdentifier`, type `other`, comment `DOI` |
 | `arxiv_ids` | HF | `externalRef`, type `documentation` |
 | `url` | HF | `externalRef`, type `altWebPage` |
-| `base_models`, `base_model_relation` | GGUF, HF, card | One `Relationship` `descendantOf` per base model, in stated order (a card's `base_model` list, a GGUF file's numbered entries; at most 100 from each source, so up to 200 with a model file and its card, with one `WARNING:` past them; a model file that states none, a GGUF `general.base_model.count` of 0, takes none from its card, with one `INFO:`), each to an `ai_AIPackage` for that base model (made if absent; two spellings of one model, its Hub URL and id or its id in two letter cases, are one package and one relationship), named by its whole Hub id; a Hub URL is read as the id it names, unless its first part is a reserved Hub name (below); a base that is no Hub id and no URL gets a package with no link to a repository, and another URL one named by that URL without its user information and without the value of a credential parameter (`?token=...` is written `?token`; `?id=3` is kept). The package links to the base model: a Hub id or Hub URL, even one with user information, to the Hub's canonical page `https://huggingface.co/<id>`; another URL to itself as written, user information and credential included, which the credential check reports once, as any URL in the SBOM (see [Credentials in URLs](url-credentials.md)); a base that names the model itself gives no relationship (`WARNING:` [`model-field-invalid/own-base`](message-codes-model-fields.md#model-field-invalidown-base), once per model); the model's one relation in each relationship's `comment` (a Hub model's `base_model:<relation>:` tag; a local card's `base_model_relation`, read with `--enrich` when it is `finetune`, `quantized`, `merge` or `adapter`, a base model is drawn and the model states no relation itself; a `loom enrich` fragment writes it only on the base models it draws, not on one the model file names, with one `WARNING:` [`field-not-recordable/fragment-relation`](message-codes-model-fields.md#field-not-recordablefragment-relation)) |
+| `base_models`, `base_model_relation` | GGUF, HF, card | One `Relationship` `descendantOf` per base model, in stated order, to an `ai_AIPackage` for it (made if absent); at most 100 from each source, with one `WARNING:` past them. How spellings of one model fold, how a GGUF entry is named and linked, and what a stub's `comment` says: [base models](ai-model-formats-base-models.md). A Hub tag `base_model:<relation>:<id>` puts its relation in the `comment` of the relationship to the base model its id names (the first 100 tags read); a library caller's `base_model_relation` is of every base model with no tag, and so is a local card's `base_model_relation`, read with `--enrich` when it is `finetune`, `quantized`, `merge` or `adapter`, a base model is drawn and the model states no relation itself; a `loom enrich` fragment writes it only on the base models it draws, not on one the model file names, with one `WARNING:` [`field-not-recordable/fragment-relation`](message-codes-model-fields.md#field-not-recordablefragment-relation) |
 | `datasets` | GGUF, HF, card | `dataset_DatasetPackage` plus `Relationship` `trainedOn` or `testedOn`; a card's datasets (on the Hub, its `dataset:<id>` tags when it lists none) are a fine-tune's fine-tuning data when the model's relation to its base models is `finetune` and a base model is drawn, except one an earlier source named, which keeps its role (`INFO:` [`model-field-conflict/card-dataset-role`](message-codes-model-fields.md#model-field-conflictcard-dataset-role)): `finetunedOn`, which SPDX 3.0.1 has no type for, so `other` with a `comment` naming it, and a `relationship_type` claim on the dataset (`Technique: relation-implied`; [Metadata provenance: what an AI model reader records](metadata-provenance-model-claims.md)); references to one dataset (a Hub id in any letter case, or one name with different spacing) give one package with one relationship per role, a later reference only filling what the first leaves unset; a licence the dataset's metadata states becomes a licence element and `hasDeclaredLicense` (or `hasConcludedLicense` for a licence with no source named), as for the model. A Hub card's dataset gets the licence, description, revision and owner of its own Hub dataset repository (see [Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models)) |
 | `properties`, `raw_metadata`, `raw_metadata_types` | every format | `Annotation` of kind `artifact-metadata` (schema `https://bact.github.io/pitloom/provenance/artifact-metadata/2`): `metadata`, `valueTypes`, `format`; only when preserved, see below |
 | `raw_metadata_dropped` | any format, over the entry cap | that annotation's `truncatedKeyCount` and `maxEntries` |

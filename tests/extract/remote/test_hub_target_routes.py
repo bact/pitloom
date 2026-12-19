@@ -35,6 +35,7 @@ from pitloom.assemble import (
     generate_git_sbom,
     generate_model_sbom,
 )
+from pitloom.core.base_model_key import base_model_key
 from pitloom.extract.remote import (
     fetch_git_project,
     git,
@@ -42,7 +43,6 @@ from pitloom.extract.remote import (
     read_huggingface,
 )
 from pitloom.extract.remote._hub_url import parse_hf_model_id, require_hf_model_id
-from pitloom.extract.remote.base_model_key import base_model_key
 from pitloom.logging_config import CODE_ATTR
 
 #: A bare id is a path asked of the file system; URLs are parsed per OS.
@@ -365,12 +365,13 @@ def test_enrich_names_what_reads_a_hub_model_on_each_surface(
     )
 
 
-def test_a_dotted_base_model_link_keeps_its_model() -> None:
-    """The ``.``/``..`` refusal is a target's: a model card's link keeps
-    the model its parts name."""
+def test_a_dotted_base_model_link_names_no_hub_model() -> None:
+    """A target with a ``.``/``..`` part is refused; a model card's link
+    of that shape names no Hub model either: it names itself, with no
+    locator (a client would reach another page than its parts name)."""
     url = "https://huggingface.co/o/m/.."
     assert parse_hf_model_id(url) == "o/m"
-    assert base_model_key(url) == ("o/m", "https://huggingface.co/o/m")
+    assert base_model_key(url) == (url, None)
     assert _raised(require_hf_model_id, url) == f"{_HF} URL={url}{_DOTS}"
 
 

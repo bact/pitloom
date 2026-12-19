@@ -47,6 +47,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.base_model_display import id_to_title
 from pitloom.core.claim.technique_names import TECHNIQUE_IDENTIFIER_COMPOSITION
 from pitloom.core.dataset_merge import merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
@@ -105,19 +106,6 @@ def _entry_key(index: int, field: str) -> str:
     return f"{_ENTRY_PREFIX}{index}.{field}"
 
 
-_VERSION_WORD = re.compile(r"^(v\d+(?:\.\d+)*|\d.*)$")
-
-
-def gguf_py_title(text: str) -> str:
-    """``gguf-py``'s ``Metadata.id_to_title`` (``gguf/metadata.py``): each
-    ``-``/space-separated word title-cased, unless it has a capital or is a
-    version or number."""
-    return " ".join(
-        word.title() if word.islower() and not _VERSION_WORD.match(word) else word
-        for word in text.strip().replace("-", " ").split()
-    )
-
-
 #: The ``repo_url`` ``gguf-py`` writes for a card's Hub id ``owner/name``,
 #: and the pattern it reads a card's Hub link by (``gguf/metadata.py``).
 _GGUF_PY_HUB_URL = re.compile(r"https?://huggingface\.co/([^/]+)/([^/]+)")
@@ -135,7 +123,7 @@ def _gguf_py_id(repo_url: str, name: str | None) -> GgufPyId | None:
     its pattern matches and the stated *name* is its title of the name
     part; ``None`` otherwise."""
     match = _GGUF_PY_HUB_URL.fullmatch(repo_url)
-    if match is None or name != gguf_py_title(match[2]):
+    if match is None or name != id_to_title(match[2]):
         return None
     return GgufPyId(match[1], match[2])
 
@@ -226,7 +214,7 @@ def _made_up(key: str, text: str, written: GgufPyId | None) -> bool:
     if written is None:
         return False
     if key == "organization":
-        return text == gguf_py_title(written.owner)
+        return text == id_to_title(written.owner)
     words = iter(written.name.split("-"))
     return key == "version" and all(word in words for word in text.split("-"))
 

@@ -75,11 +75,17 @@ class EnrichmentResult:
         filled_datasets: The names of datasets the model already had whose
             unset fields this run filled in place: a run's SBOM records
             them, an enrichment fragment cannot.
+        held_bases: How many base models the model stated before this run
+            added its own after them (each at a later index of
+            ``base_models``, a spelling of one held too): an enrichment
+            fragment draws the base models only the run's name, and says
+            what they call for. ``None``: the run added none to the list.
     """
 
     source_name: str
     fields: list[EnrichedField] = field(default_factory=list)
     filled_datasets: list[str] = field(default_factory=list)
+    held_bases: int | None = None
 
 
 # pylint: disable-next=too-few-public-methods

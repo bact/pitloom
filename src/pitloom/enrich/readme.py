@@ -53,6 +53,7 @@ from pitloom.core.hub_dataset_id import (
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.repeated_objects import each_once
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.enrich._readme_base_models import (
     add_card_base_models,
@@ -363,17 +364,19 @@ class ReadmeEnricher:
             return EnrichmentResult(source_name=self.name)
         # Only the four keys read below, and only their strings: YAML aliases
         # make the whole frontmatter an expanded tree of exponential size (or
-        # a cycle). A "\ud800" in YAML is a lone surrogate no output can hold.
+        # a cycle), and a list one text repeated past any size: each object
+        # is read once (each_once). A "\ud800" in YAML is a lone
+        # surrogate no output can hold.
         license_value = frontmatter.get("license")
         datasets_value = frontmatter.get("datasets")
         read = {
-            "base_model": base_model_texts(frontmatter.get("base_model")),
+            "base_model": base_model_texts(frontmatter.get("base_model"), card_path),
             "base_model_relation": card_base_model_relation(
                 frontmatter.get("base_model_relation")
             ),
             "license": license_value if isinstance(license_value, str) else None,
             "datasets": (
-                [e for e in datasets_value if isinstance(e, str)]
+                [e for e in each_once(datasets_value) if isinstance(e, str)]
                 if isinstance(datasets_value, list)
                 else None
             ),
@@ -407,7 +410,8 @@ class ReadmeEnricher:
             model.license = license_value.strip()
             model.provenance["license"] = source
 
-        changed += add_card_base_models(model, base_value, card_path)
+        added, held_bases = add_card_base_models(model, base_value, card_path)
+        changed += added
         changed += add_card_relation(model, read["base_model_relation"], card_path)
         filled: list[str] = []
         if isinstance(datasets_value, list):
@@ -415,7 +419,10 @@ class ReadmeEnricher:
             changed.extend(added)
 
         return EnrichmentResult(
-            source_name=self.name, fields=changed, filled_datasets=filled
+            source_name=self.name,
+            fields=changed,
+            filled_datasets=filled,
+            held_bases=held_bases,
         )
 
 

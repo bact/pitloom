@@ -25,8 +25,9 @@ holds the value there. The table lists every name a line or a prefix uses.
 | `<author-key>` | the dependency's field the authors were read from: `AUTHOR`, `AUTHOR_EMAIL`, `MAINTAINER`, `MAINTAINER_EMAIL` |
 | `<authors>` | a free-text author field as read, on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character; several fields as `[a, b, c, ...]`, the first 3 shown |
 | `<backend>` | the build backend a pyproject.toml declares in [build-system] build-backend, as written; escaped when it holds a control character |
-| `<base>` | the base model the model declares (its card), as stated, cut short; escaped when it holds a control character |
+| `<base>` | a base model the model declares (its card, its file or the Hub), as stated, credentials masked, cut short; escaped when it holds a control character |
 | `<base-name>` | the SBOM base name used (the file is named <base-name>.spdx3.json), cut to 500 characters (`...` after it when cut); escaped when it holds a control character |
+| `<base-source>` | the file that states a base model, as its claim names it (`README.md`), else the model's own; cut short, escaped when it holds a control character |
 | `<cap>` | the cap's name as the user gives it, a flag's or key's name (`max-model-extract-bytes`), or a fixed cap's (`canonical-JSON-integer`); the code's variant names the run record's setting (`model-extract-size`) |
 | `<card>` | the kind of card: `model card`, `dataset card`, `Hugging Face dataset card` |
 | `<claimant>` | the other element, key or spelling that wants the same id or holds it (a path, a name, `name@version`), as given, a URL's credentials masked; in quotes, escaped, when it holds a control character |
@@ -87,6 +88,9 @@ holds the value there. The table lists every name a line or a prefix uses.
 | `<input>` | what the path was named as: `config file`, `Croissant document`, `fragments directory`, `ID registry file`, `model file`, `PATH`, `provenance kit command`, `project directory`, `project path`, `pyproject.toml`, `SBOM file`, `sdist archive`, `setup.cfg`, `setup.py`, `target`, `wheel file` |
 | `'<install-name>'` | the name a member installs under, separators as `/`, empty and `.` segments dropped; in quotes, a URL's credentials masked, cut to 500 characters with `...` before the closing quote, escaped when it holds a control character |
 | `<kept>` | what a conflict kept (a lock file, a version, a value), on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character; a value merged from SBOM fragments that is not a text: an element (`ai_AIPackage <spdx-id> 'name'`), a structure (`Hash(algorithm=..., hashValue='...')`) or a number, not in quotes |
+| `<kept-base>` | the earlier spelling of a base model, as `<base>` names one |
+| `<kept-bases>` | the base models one statement names alike, each as `<base>` names one, with the version and organisation stated of it, comma-separated |
+| `<kept-source>` | the file that states the earlier spelling, as `<base-source>` names one |
 | `<key>` | the key naming the input: `FILE`, `DIR`, `FIELD` (a metadata field or table), `DATASET`, `MARKER`, `REQUIREMENT`, `WHEEL` or `SDIST` (the file name a wheel's or an sdist's metadata gives) |
 | `<key-reason>` | why the element is keyed by its name, or files by their path as read: `not found`, `outside the project root`, `not a regular file`, `used only by a model with no file`, `not found: declare paths relative to the registry root (id import --project-dir) or run id import from the directory the script ran in`, `the project is outside the registry's root`, `their path is outside the registry's root`, `their path leads outside the archive's project` |
 | `<kit-model>` | the model the Model Provenance Kit compared with (a name of its database, `gpt2`, or a Hugging Face model id), as the report states it, cut short; escaped when it holds a control character |
