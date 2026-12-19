@@ -232,6 +232,43 @@ int8 weights are parameters.
   `stabilityai/stable-diffusion-xl-base-1.0`, whose `safetensors.total` is
   the UNet only, the Hub's total may cover only part of the repository.
 
+## Several serialisations of one model
+
+A folder often holds one model saved in several formats Pitloom reads
+(`model.safetensors` beside `model.onnx`, `model.pt` or `tf_model.h5`).
+Each file stays its own `ai_AIPackage`. In a project, a wheel, the
+Hatchling hook or the library's project route, the package of the
+folder's primary has one `hasVariant` relationship to the package of each
+other file when all of these hold:
+
+- the files are in the same directory, whose `config.json` is a Hugging
+  Face model config (the evidence of
+  [files beside a model Pitloom reads](ai-model-formats-unread.md#beside-a-model-pitloom-reads));
+- each file stores a network's weights or graph: Safetensors, ONNX,
+  PyTorch (`.pt`, `.pth`, `.pt2`), Keras or HDF5. A GGUF file describes
+  itself, not the folder's `config.json`, so several GGUF quantisations
+  in one folder stay separate models with no relationship; an array, a
+  fastText or a CRFsuite model is never a variant;
+- each format is met once in the folder: two files of one format may be
+  shards of one model, or two models;
+- the names are alike: the same stem (`model.safetensors`, `model.onnx`),
+  or both Hugging Face conventional weight file names (`model.safetensors`
+  and `tf_model.h5`). Names are compared exactly, letter case included, so
+  `optimizer.pt` or `scheduler.pt` beside `model.safetensors` is no
+  variant.
+
+The primary is the first by format (Safetensors, ONNX, PyTorch, then the
+others by name), then by path. That two files are one model is a
+judgement, so the variant's package has a claim of it, under the key
+`variant_of`
+([what a model reader records](metadata-provenance-model-claims.md#files-judged-to-be-one-model)).
+The judgement rests on the names, the formats and the folder only, so a
+file whose read failed, was refused or was not run is still a variant, as
+it is still one of the files of a model; its own source outcome says what
+was read. The relationship has no comment. `loom model FOLDER` on such a folder
+still asks which file to describe (`model-ambiguous`), and a file named on
+its own is one model.
+
 ## Where each field goes
 
 Moved to [AI model formats, fields read](ai-model-formats-fields.md#where-each-field-goes).

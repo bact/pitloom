@@ -50,7 +50,7 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](messages-models.md): 15 codes
-- [Model fields](messages-model-fields.md): 8 codes
+- [Model fields](messages-model-fields.md): 11 codes
 - [Model formats not read](messages-model-formats.md): 3 codes
 - [Model Provenance Kit](messages-provenance-kit.md): 11 codes
 - [Targets](messages-targets.md): 14 codes
@@ -129,6 +129,7 @@ the table of prefixes.
 | [`extra-gate-unusable`](messages-dependencies.md#extra-gate-unusable) | WARNING | 0.25.0 |
 | [`field-not-recordable`](messages-model-fields.md#field-not-recordable) | INFO | 0.23.0 |
 | [`field-not-recordable/fragment`](messages-model-fields.md#field-not-recordablefragment) | WARNING | 0.25.2 |
+| [`field-not-recordable/fragment-relation`](messages-model-fields.md#field-not-recordablefragment-relation) | WARNING | 0.26.0 |
 | [`file-ambiguous`](messages-pypi.md#file-ambiguous) | INFO | 0.24.0 |
 | [`file-discovery-conflict`](messages-file-discovery.md#file-discovery-conflict) | WARNING | 0.25.0 |
 | [`file-discovery-needs-build`](messages-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
@@ -205,6 +206,8 @@ the table of prefixes.
 | [`model-ambiguous/over-cap`](messages-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
 | [`model-config-conflict`](messages-provenance-kit.md#model-config-conflict) | WARNING | 0.26.0 |
 | [`model-field-conflict`](messages-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
+| [`model-field-conflict/card-base-models`](messages-model-fields.md#model-field-conflictcard-base-models) | INFO | 0.26.0 |
+| [`model-field-conflict/card-dataset-role`](messages-model-fields.md#model-field-conflictcard-dataset-role) | INFO | 0.26.0 |
 | [`model-field-invalid`](messages-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
 | [`model-field-invalid/own-base`](messages-model-fields.md#model-field-invalidown-base) | WARNING | 0.25.2 |
 | [`model-field-unreadable`](messages-model-fields.md#model-field-unreadable) | WARNING | 0.23.0 |

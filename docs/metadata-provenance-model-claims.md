@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -55,6 +55,16 @@ A PyTorch model's type is `Method: parsed` with `Tool: fickling <version>`:
 the pickle's top-level class, read by fickling, which runs none of it (the
 library's name alone when its version cannot be read).
 
+The base models a model states are one entry under the field key
+`base_model`: one claim per base model, in the order the source states
+them, each at its own place (`Location: #/base_model/1` in a card,
+`general.base_model.1.repo_url` in a GGUF file). The claims a card adds
+follow those of the model file. `Change: cut` on the last claim of a
+source says that source stated more than the 100 kept; a card's claims may
+follow it. A source that states there is none (a card's empty list, a GGUF
+`general.base_model.count` of 0) gives one claim at that key, and no base
+model.
+
 A model the weights match, found by a run of the Model Provenance Kit
 (`--provenance-scan`; [Model Provenance Kit](model-provenance-kit.md)), is a
 claim under the field key `base_model_match`: `Asserter: sbom-tool`,
@@ -70,6 +80,21 @@ one of two techniques:
 Both technique names are provisional: each can change in a later version.
 A comparison with the one base model the card names is no best match in a
 set: its claim has no technique, and carries `Agrees`, the card's claim.
+
+A model card's relation to its base models (`base_model_relation`, one
+for the model) is a claim under that field key. When it is `finetune`,
+each dataset the card lists is the data the model was fine-tuned on
+(`finetunedOn`, not `trainedOn`), and the dataset's package has a claim
+under `relationship_type`, Pitloom's, citing where the relation is stated
+(a local card's `#/base_model_relation`, a Hub model's tag):
+
+```text
+relationship_type: Source: README.md | Kind: card | Location: #/base_model_relation | Asserter: sbom-tool | Method: synthesized | Technique: relation-implied | Basis: inferred
+```
+
+The `Technique` name `relation-implied` is provisional. Another relation,
+none, or no base model leaves the card's datasets `trainedOn`, with no
+such claim; a dataset the model file names keeps its own role.
 
 `Change: cut` says the value shown is the start of what the file holds:
 the archive listing past 20 names, an HDF5 `model_config` kept raw past 500
@@ -155,6 +180,16 @@ other_serialization: Source: model.safetensors | Kind: artifact-name | Asserter:
 is made from. The list of the files of a model directory is no judgement
 and has no entry.
 
+Two model files Pitloom reads, in such a folder, may be one model in two
+formats ([the rule](ai-model-formats.md#several-serialisations-of-one-model)):
+each is its own package, and the primary's has a `hasVariant` to the
+other's. That judgement has one claim per relationship, on the variant's
+package, under the key `variant_of`, its `Source` the variant's own file:
+
+```text
+variant_of: Source: model.onnx | Kind: artifact-name | Asserter: sbom-tool | Method: synthesized | Technique: same-folder-grouping | Basis: inferred
+```
+
 ## Files beside a model
 
 A model on disk takes what its own file does not state from the Hugging
@@ -194,15 +229,14 @@ property.tokenizer_vocabulary_size: Source: tokenizer.json | Kind: companion-fil
 
 ## Words registered, not written yet
 
-Two words are part of the vocabulary and no reader writes them in this
-version. The name `weights-undecoded` is final. The `Technique` name
-`relation-implied` is provisional: it can change before a version writes
-it. (`companion-file`, above, is written, and its name is final.)
+One word is part of the vocabulary and no reader writes it in this
+version. Its name, `weights-undecoded`, is final. (`companion-file` and
+`relation-implied`, above, are written; the first name is final, the
+second provisional.)
 
 | Key | Word | Meaning |
 | --- | --- | --- |
 | `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. On a [source outcome](metadata-provenance-source-outcomes.md) `partial`, or with `Basis: not-measured`. |
-| `Technique` | `relation-implied` | (`Method: synthesized`, `Basis: inferred`) A value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation. |
 
 `format-unsupported` is written today on a source outcome `failed` (the
 reader could not read the file). It can also stand on `partial`, which no
