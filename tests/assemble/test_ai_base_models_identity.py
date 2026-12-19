@@ -25,14 +25,20 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3 import _ai_base_model
+from pitloom.assemble.spdx3._ai_base_model import base_model_lineage_from
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_display import BaseDetail
+from pitloom.core.base_model_key import base_model_identity
 from pitloom.core.legacy_entry import claims_entry
-from pitloom.export.spdx3_json import require_spdx_id
+from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS
+from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
+from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from tests._author_routes import CREATED
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 
-from ._base_lineage import lineage, said, stub_packages
+from ._base_lineage import context, lineage, said, stub_packages
+from .conftest import _make_ci
 
 _HUB = "https://huggingface.co"
 _SPELLING = "model-field-conflict/base-model-spelling"
@@ -97,7 +103,7 @@ def test_each_relation_tag_s_identity_is_computed_once(
     """With many bases and many tags, each tag's identity is read once, not
     once per base (a hostile Hub answer stays linear)."""
     calls: list[str] = []
-    real = _ai_base_model.base_model_identity
+    real = base_model_identity
 
     def spy(text: str) -> frozenset[str]:
         calls.append(text)
@@ -182,3 +188,53 @@ def test_a_hub_part_with_a_spaced_password_is_warned_of(
     written = said(caplog, "credentials-unsafe/written")
     assert any("/statement/metadata/hf.base_model" in line for line in written)
     assert "SPACE PW" not in caplog.text
+
+
+def test_two_spellings_masked_alike_differ_only_in_a_masked_value(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Two passwords of one URL: the line never reads "X is X"."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    bases = ["https://u:PWONE@e.org/m", "https://u:PWTWO@e.org/m"]
+    found, _ = lineage(AiModelMetadata(name="m", base_models=bases))
+    assert len(found) == 1
+    assert said(caplog, _SPELLING) == [
+        "FORMAT=unknown FILE=m: base model https://***:***@e.org/m (from m) and "
+        "the one from m differ only in a masked value; one package and one "
+        "descendantOf kept"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("value", "found"), [("llama", True), ("mistral", False)], ids=["same", "other"]
+)
+def test_a_stub_of_another_run_is_found_by_its_locator(value: str, found: bool) -> None:
+    """A stub this document did not draw (an earlier run's) is the base
+    model whose locator names the same model, a weak value included."""
+    url = "https://e.org/get?model_key"
+    exporter = Spdx3JsonExporter()
+    held = spdx3.ai_AIPackage(spdxId="urn:held", name=url, creationInfo=_make_ci())
+    ref = spdx3.ExternalRef(comment=BASE_MODEL_REF_COMMENT)
+    ref.externalRefType = spdx3.ExternalRefType.altWebPage
+    ref.locator = [f"{url}=llama"]
+    held.externalRef.append(ref)
+    exporter.add_package(held)
+    model = AiModelMetadata(name="m", base_models=[f"{url}={value}"])
+    base_model_lineage_from("urn:m", "m", model, context(exporter))
+    assert (len(stub_packages(exporter)) == 1) is found
+
+
+def test_a_long_organization_is_cut_and_said(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    organization = "O" * (MAX_MODEL_NAME_CHARS + 1)
+    model = AiModelMetadata(
+        name="m",
+        base_models=["Base"],
+        base_model_details={0: BaseDetail(True, organization=organization)},
+    )
+    _, exporter = lineage(model)
+    (agent,) = [o for o in exporter.object_set.objects if isinstance(o, spdx3.Agent)]
+    assert len(str(agent.name)) <= MAX_MODEL_NAME_CHARS
+    (line,) = said(caplog, "over-cap")
+    assert "base model originator name cut" in line

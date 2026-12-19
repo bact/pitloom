@@ -19,6 +19,7 @@ the fields read here) and :mod:`tests.assemble.test_ai_base_model`.
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +33,9 @@ from pitloom.assemble.spdx3._ai_package import _build_ai_package, _LineageContex
 from pitloom.assemble.spdx3._ai_weight_match import (
     SHARES_WEIGHTS_COMMENT,
     add_weight_matches,
+    fragment_lineage,
 )
+from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
@@ -40,6 +43,7 @@ from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.model_stub import is_base_model_stub
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
+from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._author_routes import CREATED, isolate
 from tests._fake_kit import install_fake_launch, write_fake_kit
@@ -320,3 +324,28 @@ def test_an_enrichment_fragment_carries_what_the_run_added(
     assert edges == ([declared, matched] if enrich else [matched])
     assert _conflicts(fragment) == ([["acme/other", "gpt2"]] if enrich else [])
     assert "base_model_match:gpt2" in fragment  # the run's own annotation
+
+
+def test_a_fragment_compares_its_model_s_own_name_by_its_key(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The model ``org/m`` is not its own base or match in another letter
+    case: no relationship, one ``WARNING:``."""
+    model = AiModelMetadata(
+        name="org/m", base_models=["Org/M"], weight_matches=["org/m"]
+    )
+    exporter = Spdx3JsonExporter()
+    ctx = _LineageContext(
+        creation_info=_make_ci(),
+        doc_name=_DOC_NAME,
+        doc_uuid=_DOC_UUID,
+        exporter=exporter,
+    )
+    added = EnrichedField("base_models:0", None, "Org/M", "declared", "x")
+    results = [EnrichmentResult("readme", [added])]
+    assert not fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
+    assert not _of(exporter, spdx3.Relationship)
+    warned = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert [getattr(r, "pitloom_code", None) for r in warned] == [
+        "model-field-invalid/own-base"
+    ]

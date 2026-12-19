@@ -54,7 +54,7 @@ from typing import ClassVar, Final
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_model_key import hub_model_of
+from pitloom.core.base_model_display import statement_hub_id
 from pitloom.core.base_models import stated_base_models
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.claim.technique_names import (
@@ -77,12 +77,12 @@ from pitloom.core.kit_report import (
 )
 from pitloom.core.legacy_entry import claim_entry, claims_entry
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
-from pitloom.enrich.provenance_kit._runner import (
-    KitRunner,
-    RunResult,
+from pitloom.enrich.provenance_kit._kit_bases import (
     compared_base,
     declared_bases,
+    declared_statements,
 )
+from pitloom.enrich.provenance_kit._runner import KitRunner, RunResult
 from pitloom.extract._format_only import source_outcome
 from pitloom.messages.provenance_kit import (
     say_own_name,
@@ -344,14 +344,14 @@ def _shown(model: AiModelMetadata) -> str:
 def _verdict(candidate: KitCandidate, model: AiModelMetadata) -> tuple[str, str]:
     """Whether the model *candidate* names is a base model *model* declares
     (:func:`~pitloom.core.kit_report.reference_verdict`, a Hub URL by the
-    id it names: :func:`~pitloom.core.base_model_key.hub_model_of`),
+    id it names: :func:`~pitloom.core.base_model_display.statement_hub_id`),
     and which, as stated: ``same`` and the first it is; else ``undecided``
     and the first it may be; else ``different`` and the one a compare runs
-    with (:func:`~pitloom.enrich.provenance_kit._runner.compared_base`);
+    with (:func:`~pitloom.enrich.provenance_kit._kit_bases.compared_base`);
     ``none`` (and ``""``) when the model declares none."""
     verdicts = [
-        (reference_verdict(candidate, hub_model_of(base) or base), base)
-        for base in declared_bases(model)
+        (reference_verdict(candidate, statement_hub_id(base, detail) or base), base)
+        for base, detail in declared_statements(model)
     ]
     for wanted in ("same", "undecided"):
         found = next((v for v in verdicts if v[0] == wanted), None)
@@ -394,7 +394,7 @@ def _record_conflict(model: AiModelMetadata, differing: cm.Claim) -> None:
     """Hold the conflict of ``base_model`` between the declared value,
     which stands, and the model *differing* names, which the weights match:
     the declared first, the base model a compare runs with
-    (:func:`~pitloom.enrich.provenance_kit._runner.compared_base`) with its
+    (:func:`~pitloom.enrich.provenance_kit._kit_bases.compared_base`) with its
     claim (the whole entry when it keeps no claim per base model)."""
     base = compared_base(model)
     claim = _card_claim(model, base)

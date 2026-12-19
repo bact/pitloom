@@ -37,6 +37,7 @@ from pitloom.core.ai_metadata import (
     source_metadata,
     value_text,
 )
+from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.creation import iso_datetime_or_none
 from pitloom.core.file_hash import HexDigests
@@ -192,10 +193,13 @@ class _LineageContext:
     doc_name: str
     doc_uuid: str
     exporter: Spdx3JsonExporter
-    #: The identity of the stated base model each stub this document drew
-    #: was made for, by its spdxId: a stub is found by it, not by its name
-    #: (two models may share a name; a stub may have no locator).
-    base_identities: dict[str, frozenset[str]] = field(default_factory=dict)
+    #: The identity and detail of the stated base model each stub this
+    #: document drew was made for, by its spdxId: a stub is found by them,
+    #: not by its name (two models may share a name; a stub may have no
+    #: locator).
+    base_identities: dict[str, tuple[frozenset[str], BaseDetail | None]] = field(
+        default_factory=dict
+    )
 
 
 def _model_where(ai_model: AiModelMetadata) -> tuple[str, str]:

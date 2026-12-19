@@ -137,9 +137,10 @@ def test_the_model_table_lists_every_cause_that_thins_a_model() -> None:
     of their codes, each linked to its section beside the page."""
     entries = (*model_stub.ENTRIES, *model_field.ENTRIES)
     thinner = {m.code for m in entries if m.effect == "thinner"}
-    wanted = thinner | {"over-cap", "lfs-pointer", "lfs-pointer-malformed"}
+    linked = "model-field-invalid/base-dot-segment"  # unlinked, kept "weaker"
+    wanted = thinner | {linked, "over-cap", "lfs-pointer", "lfs-pointer-malformed"}
     assert set(gen.MODEL_OUTCOMES) == wanted
-    assert all(MESSAGES[code].effect == "thinner" for code in gen.MODEL_OUTCOMES)
+    assert {c for c in wanted if MESSAGES[c].effect != "thinner"} == {linked}
     rows = [r for r in gen.render_model_table().splitlines() if r.startswith("| [")]
     assert [r.split("`")[1] for r in rows] == sorted(wanted)
     for code in wanted:

@@ -91,7 +91,7 @@ PROVENANCE_REPORT_MALFORMED: Final = Message(
 UNDECLARED_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: model %(name)s shares weights with %(kit_model)s, "
-    "which is not declared base model %(base)s; both kept",
+    "none of its declared base models; both kept, %(base)s first",
 )
 #: A compare against the declared base model the weights rule out.
 NOT_MATCHED_LINE: Final = Line(
@@ -106,8 +106,8 @@ BASE_MODEL_CONFLICT: Final = Message(
     summary="A run of the Model Provenance Kit disagrees with the base model "
     "the model's card declares: the weights confirm a model of the kit's "
     "reference set that is none of them, or a compare against the declared "
-    "base model is Not Matched. The line names the model's file and the "
-    "base model compared with.",
+    "base model is Not Matched. The line names the model's file and a "
+    "declared base model.",
     did="Kept the declared descendantOf as stated. A confirmed match is "
     "recorded too: a claim under base_model_match, an other relationship "
     "(comment shares-weights-with) to the reference model, and a conflict "

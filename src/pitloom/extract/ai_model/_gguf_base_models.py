@@ -9,13 +9,16 @@ llama.cpp's ``gguf-py`` writes ``general.base_model.count`` and
 ``general.base_model.{id}.{name, author, version, organization,
 description, url, doi, uuid, repo_url}`` from a model card's
 ``base_model``. Each entry names one base model by its ``repo_url`` (for a
-card's Hub id, ``gguf-py`` writes the model's Hub page there), else its
-``name`` (with its ``version`` and ``organization``, which tell apart two
-entries of one name), else its ``url``, the text as stated: the assembler
-reads a Hub page as that model's id
-(:mod:`pitloom.assemble.spdx3._ai_base_model`). An entry that states none
-of the three names no base model, silently. The GGUF format states no
-relation (fine-tune, quantised, ...). Every key stays in ``properties``.
+card's id with an owner, ``gguf-py`` writes the model's Hub page there),
+else its ``name``, a display name, never a Hub id, its locator the
+entry's ``url`` as stated (:mod:`pitloom.core.base_model_display`), else
+its ``url``, the text as stated. Its ``version`` and ``organization`` are
+details beside the text (:class:`~pitloom.core.base_model_display.BaseDetail`),
+never part of it: the assembler maps them to the stub's version and
+originator, and two entries that differ by them are two base models. An
+entry that states none of the three names no base model, silently. The
+GGUF format states no relation (fine-tune, quantised, ...). Every key
+stays in ``properties``.
 
 The count bounds the read (a declared value never permits one): the
 entries below it (none, with one ``WARNING:``, for a count that is no
@@ -33,6 +36,7 @@ import logging
 from collections.abc import Iterator, Mapping
 from typing import Any, Final
 
+from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
     MAX_BASE_MODELS,
@@ -41,7 +45,7 @@ from pitloom.core.base_models import (
     distinct_bases,
 )
 from pitloom.extract.ai_model._content_claims import model_claim
-from pitloom.extract.ai_model._stated_text import first_stated_text, stated_text
+from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.messages import emit
 from pitloom.messages.files import Cap
 from pitloom.messages.model_fields import GGUF_BASE_COUNT_LINE, MODEL_FIELD_UNREADABLE
@@ -56,9 +60,9 @@ BASE_MODEL_COUNT_KEY: Final = "general.base_model.count"
 _ENTRY_PREFIX: Final = "general.base_model."
 #: The entry fields that name a base model, in the order tried.
 _NAMING_FIELDS: Final = ("repo_url", "name", "url")
-#: The entry fields that tell apart two base models of one ``name``, in
-#: the order a name states them.
-_DETAIL_FIELDS: Final = ("version", "organization")
+#: The entry fields stated beside the text, in the order of
+#: :class:`~pitloom.core.base_model_display.BaseDetail`.
+_DETAIL_FIELDS: Final = ("version", "organization", "url")
 
 #: The most base models read from one GGUF file, as for a model card.
 GGUF_BASE_MODELS_CAP: Final = Cap(MAX_BASE_MODELS, "entry", "GGUF-base-models")
@@ -85,52 +89,60 @@ def _entry_count(fields: Mapping[str, Any]) -> int | None:
     return min(count, len(fields))
 
 
-def _named(fields: Mapping[str, Any], index: int, key: str, text: str) -> StatedBase:
-    """The base model the entry *index* names by *text*, read at *key*:
-    a ``name`` with the entry's ``version`` and ``organization`` when it
-    states them (``Mistral (version v0.1, organization Mistral AI)``, read
-    at each key), so two entries of one name and two releases are two base
-    models; a ``repo_url`` or ``url`` as it is (a URL names one release)."""
-    if not key.endswith(".name"):
-        return StatedBase(text, key)
-    keys, details = [key], []
-    for field in _DETAIL_FIELDS:
-        detail_key = f"{_ENTRY_PREFIX}{index}.{field}"
-        detail = stated_text(fields.get(detail_key))
-        if detail:
-            keys.append(detail_key)
-            details.append(f"{field} {detail}")
-    if not details:
-        return StatedBase(text, key)
-    return StatedBase(f"{text} ({', '.join(details)})", tuple(keys))
+def _entry(fields: Mapping[str, Any], index: int) -> StatedBase | None:
+    """The base model the entry *index* names: by the first of its
+    ``repo_url``, ``name`` and ``url`` it states, with its ``version`` and
+    ``organization`` (and for a ``name``, the ``url`` it is at) as its
+    detail, read at each key that states one; ``None`` when it states none
+    of the three."""
+
+    def key(field: str) -> str:
+        return f"{_ENTRY_PREFIX}{index}.{field}"
+
+    def read(field: str) -> str | None:
+        return stated_text(fields.get(key(field)), scalar=field == "version")
+
+    naming = next((field for field in _NAMING_FIELDS if read(field)), None)
+    if naming is None:
+        return None
+    display = naming == "name"
+    beside = [f for f in _DETAIL_FIELDS if (display or f != "url") and read(f)]
+    detail = BaseDetail(
+        display,
+        read("version"),
+        read("organization"),
+        read("url") if display else None,
+    )
+    keys = tuple(key(field) for field in (naming, *beside))
+    return StatedBase(str(read(naming)), keys[0] if len(keys) == 1 else keys, detail)
 
 
 def _stated(fields: Mapping[str, Any], count: int) -> Iterator[StatedBase]:
     """The base model each of the first *count* entries names
-    (:func:`_named`), and the key or keys it is read at."""
+    (:func:`_entry`), and the keys it is read at."""
     for index in range(count):
-        keys = (f"{_ENTRY_PREFIX}{index}.{field}" for field in _NAMING_FIELDS)
-        found = first_stated_text(fields, keys)
+        found = _entry(fields, index)
         if found is not None:
-            yield _named(fields, index, *found)
+            yield found
 
 
 def read_gguf_base_models(
     fields: Mapping[str, Any], where: str, label: str, provenance: dict[str, str]
-) -> list[str] | None:
+) -> tuple[list[str], dict[int, BaseDetail]] | None:
     """The base models the GGUF *fields* of the file *label* name, each
-    once (:func:`~pitloom.core.base_models.distinct_bases`), in entry order;
-    their entry, one claim per base model at the key it was read at, goes
-    in *provenance*. ``[]`` for a count of 0, its claim at the count's
-    key; ``None`` when there is no count, or no entry below it names one.
-    *where* names the model in the over-cap warning."""
+    once (:func:`~pitloom.core.base_models.distinct_bases`), in entry order,
+    and the detail of each by its index; their entry, one claim per base
+    model at the keys it was read at, goes in *provenance*. ``[]`` for a
+    count of 0, its claim at the count's key; ``None`` when there is no
+    count, or no entry below it names one. *where* names the model in the
+    over-cap warning."""
     count = _entry_count(fields)
     if count is None:
         return None
     if count == 0:  # the file states the model has none
         claim = model_claim(BASE_MODEL_FIELD, label, BASE_MODEL_COUNT_KEY)
         provenance[BASE_MODEL_FIELD] = base_models_entry([claim], cut=False)
-        return []
+        return [], {}
     kept, cut = distinct_bases(
         _stated(fields, count), GGUF_BASE_MODELS_CAP, where, say_on=log
     )
@@ -138,4 +150,5 @@ def read_gguf_base_models(
         return None
     claims = [model_claim(BASE_MODEL_FIELD, label, base.location) for base in kept]
     provenance[BASE_MODEL_FIELD] = base_models_entry(claims, cut=cut)
-    return [base.text for base in kept]
+    details = {i: base.detail for i, base in enumerate(kept) if base.detail}
+    return [base.text for base in kept], details

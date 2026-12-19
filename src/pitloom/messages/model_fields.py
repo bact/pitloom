@@ -15,6 +15,9 @@ from __future__ import annotations
 
 from pitloom.messages._model_field import (
     ATTRIBUTE_LINE,
+    BASE_DOT_PATH_LINE,
+    BASE_DOT_REVISION_LINE,
+    BASE_MODEL_MASKED_SPELLING_LINE,
     BASE_MODEL_SPELLING_LINE,
     CARD_BASES_NOT_ADDED_LINE,
     CARD_NO_BASE_LINE,
@@ -64,6 +67,9 @@ from pitloom.messages._model_stub import (
 
 __all__ = [
     "ATTRIBUTE_LINE",
+    "BASE_DOT_PATH_LINE",
+    "BASE_DOT_REVISION_LINE",
+    "BASE_MODEL_MASKED_SPELLING_LINE",
     "BASE_MODEL_SPELLING_LINE",
     "CARD_BASES_NOT_ADDED_LINE",
     "CARD_NO_BASE_LINE",

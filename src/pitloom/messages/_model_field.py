@@ -201,12 +201,14 @@ MODEL_FIELD_CONFLICT_CARD_BASE_MODELS: Final = Message(
     summary="An enrichment run (--enrich, loom enrich) read a local model "
     "card whose base_model disagrees with the model file's statement that "
     "it has none, or has some: a GGUF file's general.base_model.count of 0 "
-    "(llama.cpp also writes 0 for a card's base_model that is no list) "
+    "(llama.cpp also writes 0 for a card's base_model that is neither a "
+    "string nor a list: null, a mapping) "
     "beside a card listing base models, or a card's empty list beside a "
     "file naming some.",
     did="Kept the model file's statement: the card's base models are not "
-    "added (no package, no descendantOf), or the file's stay. The line names "
-    "the card and the count.",
+    "added (no package, no descendantOf) and each is a candidate passed over "
+    "in the conflict record of base_model, the file's statement first; or "
+    "the file's stay. The line names the card and the count.",
     effect="none",
     actor="none",
     advice="Nothing to do: the model file's own statement of its base models "
@@ -222,10 +224,17 @@ BASE_MODEL_SPELLING_LINE: Final = Line(
     "%(base_source)s) is %(kept_base)s (from %(kept_source)s) spelt another "
     "way; one package and one descendantOf kept",
 )
+#: Two spellings of one base model that differ only in a masked value.
+BASE_MODEL_MASKED_SPELLING_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from "
+    "%(base_source)s) and the one from %(kept_source)s differ only in a "
+    "masked value; one package and one descendantOf kept",
+)
 MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING: Final = Message(
     code="model-field-conflict/base-model-spelling",
     condition="conflict",
-    lines=(BASE_MODEL_SPELLING_LINE,),
+    lines=(BASE_MODEL_SPELLING_LINE, BASE_MODEL_MASKED_SPELLING_LINE),
     summary="A model states one base model in two spellings: two letter "
     "cases of a Hugging Face id, a Hub URL and the id it names, a Hub model "
     "and its default branch (@main, /tree/main), a revision percent-encoded "
@@ -235,7 +244,8 @@ MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING: Final = Message(
     did="Drew one base model package, named by the first spelling, and one "
     "descendantOf to it; each spelling keeps its own claim of base_model. "
     "The line names the later spelling and the earlier one (credentials "
-    "masked), each with the file that states it.",
+    "masked), each with the file that states it; when the two differ only "
+    "in a value the line masks, it names the later one and both files.",
     effect="none",
     actor="none",
     advice="Nothing to do: the spellings name one base model, recorded "
@@ -358,17 +368,23 @@ MODEL_FIELD_INVALID_OWN_BASE: Final = Message(
     since="0.25.2",
 )
 
+_NOT_HUB: Final = "; named as stated, not as a Hugging Face model, no locator"
+#: A Hub URL whose path holds a ``.`` or ``..`` part.
+BASE_DOT_PATH_LINE: Final = Line(
+    level="WARNING",
+    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s has a . or "
+    ".. path part" + _NOT_HUB,
+)
+#: A Hub model at a revision that holds a ``.`` or ``..`` part.
+BASE_DOT_REVISION_LINE: Final = Line(
+    level="WARNING",
+    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s has a . or "
+    ".. revision part" + _NOT_HUB,
+)
 MODEL_FIELD_INVALID_BASE_DOT_SEGMENT: Final = Message(
     code="model-field-invalid/base-dot-segment",
     condition="invalid",
-    lines=(
-        Line(
-            level="WARNING",
-            template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s has "
-            "a . or .. path part; named as stated, not as a Hugging Face "
-            "model, no locator",
-        ),
-    ),
+    lines=(BASE_DOT_PATH_LINE, BASE_DOT_REVISION_LINE),
     summary="A model states a base model that would be a Hugging Face id at "
     "a revision or a Hub URL but for a . or .. part of its path or revision "
     "(raw or percent-encoded): a client collapses it, so the page it "

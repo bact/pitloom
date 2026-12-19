@@ -188,6 +188,13 @@ def test_a_parameter_only_possibly_a_credential_tells_two_models_apart(
         ("HTTP://?x", ("HTTP://?x", None)),
         # No parser takes it: a URL as written, never an error.
         ("https://[x/m", ("https://[x/m", "https://[x/m")),
+        ("https://h::/m", ("https://h::/m", "https://h::/m")),
+        # A percent-encoded revision is kept as written, in both.
+        (
+            "org/m@refs%2Fpr%2F1",
+            ("org/m@refs%2Fpr%2F1", f"{_HUB}/org/m/tree/refs%2Fpr%2F1"),
+        ),
+        (f"{_HUB}/org/m/tree/v%31", ("org/m@v%31", f"{_HUB}/org/m/tree/v%31")),
     ],
     ids=[
         "page-revision",
@@ -206,6 +213,9 @@ def test_a_parameter_only_possibly_a_credential_tells_two_models_apart(
         "nested-userinfo",
         "no-host",
         "unparsed-host",
+        "empty-port-host",
+        "encoded-at-revision",
+        "encoded-page-revision",
     ],
 )
 def test_the_name_and_locator(text: str, key: tuple[str, str | None]) -> None:

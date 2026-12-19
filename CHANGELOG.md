@@ -32,8 +32,8 @@ and this project adheres to
   are files of that model, with a `same-folder-grouping` claim ([#755])
 - `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder
   and records weight matches as claims; a missing kit is an error ([#758])
-- `--enrich` reads a local model card's `base_model`: each base model the model
-  file does not name ([#758], [#761])
+- `--enrich` reads a local model card's `base_model`; one `descendantOf` per
+  base model of a card's list or GGUF `general.base_model.<id>.*` ([#758], [#761])
 - A model on disk takes `model_family`, and the type, architecture and
   hyperparameters its file lacks, from its `config.json` and
   `generation_config.json` ([#759])
@@ -41,8 +41,6 @@ and this project adheres to
   class and vocabulary size, as properties `tokenizer_*` ([#759])
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
-- Several base models, one `descendantOf` each: every entry of a card's
-  `base_model` list and of a GGUF file's `general.base_model.<id>.*` ([#761])
 
 ### Changed
 

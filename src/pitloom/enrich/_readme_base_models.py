@@ -32,15 +32,18 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_model_key import base_model_identity, own_name_key
+from pitloom.core.base_model_display import statement_identity
+from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
     BASE_MODELS_ENRICHED,
     CARD_BASE_MODEL_POINTER,
     CARD_BASE_MODELS_CAP,
+    StatedBase,
     base_models_entry,
     card_base_models,
     distinct_bases,
+    stated_bases,
 )
 from pitloom.core.claim import (
     DECLARED,
@@ -51,6 +54,11 @@ from pitloom.core.claim import (
     SourceRef,
 )
 from pitloom.core.claim.entry import entry_claims
+from pitloom.core.field_conflict import (
+    ConflictSide,
+    source_order_conflict,
+    with_conflict,
+)
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.repeated_objects import first_of_each
 from pitloom.enrich.base import EnrichedField
@@ -150,6 +158,33 @@ def _states_none(model: AiModelMetadata, card_path: Path) -> list[EnrichedField]
     ]
 
 
+def _record_not_added(
+    model: AiModelMetadata, stated: list[StatedBase], card_path: Path
+) -> None:
+    """Record that the base models *stated* by the card at *card_path*
+    are not added to *model*, whose file states it has none: one
+    conflict of ``base_model`` (``source-order``), the file's statement
+    (no base model, the value ``""``) kept, each base model of the card
+    passed over with its claim, at most
+    :data:`~pitloom.core.base_models.CARD_BASE_MODELS_CAP`; said by one
+    ``INFO:``."""
+    emit(
+        log,
+        MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
+        logging.INFO,
+        line=CARD_BASES_NOT_ADDED_LINE,
+        file=str(card_path),
+        number=len({base.text for base in stated}),
+    )
+    kept = ConflictSide("", model.provenance.get(BASE_MODEL_FIELD, ""))
+    bases, _ = distinct_bases(stated, CARD_BASE_MODELS_CAP, str(card_path))
+    for base in bases:
+        claim = _claim(card_path.name, base.location)
+        dropped = ConflictSide(base.text, claims_entry(claim))
+        conflict = source_order_conflict(BASE_MODEL_FIELD, kept, dropped)
+        model.base_model_conflicts = with_conflict(model.base_model_conflicts, conflict)
+
+
 def add_card_base_models(
     model: AiModelMetadata, value: object, card_path: Path
 ) -> list[EnrichedField]:
@@ -167,18 +202,17 @@ def add_card_base_models(
     if not stated:
         return _states_none(model, card_path)
     if model.base_models == []:
-        emit(
-            log,
-            MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
-            logging.INFO,
-            line=CARD_BASES_NOT_ADDED_LINE,
-            file=str(card_path),
-            number=len({base.text for base in stated}),
-        )
+        _record_not_added(model, list(stated), card_path)
         return []
     held = model.base_models or []
+    bases = stated_bases(model)
     kept, cut = distinct_bases(
-        stated, CARD_BASE_MODELS_CAP, str(card_path), held=held, say_on=log
+        stated,
+        CARD_BASE_MODELS_CAP,
+        str(card_path),
+        # A GGUF display name is no spelling of the card's text.
+        held=(text for text, detail in bases if detail is None or not detail.display),
+        say_on=log,
     )
     if not kept:
         return []
@@ -189,10 +223,10 @@ def add_card_base_models(
     model.base_models = [*held, *(base.text for base in kept)]
     # The model's own name is no base model: the assembler draws none for it.
     named = {own_name_key(model)}
-    named = named.union(*(base_model_identity(text) for text in held))
+    named = named.union(*(statement_identity(*base) for base in bases))
     fields: list[EnrichedField] = []
     for index, (base, claim) in enumerate(zip(kept, claims, strict=True)):
-        identity = base_model_identity(base.text)
+        identity = statement_identity(base.text, None)
         if not identity & named:
             fields.append(_field(len(held) + index, base.text, claim))
         named |= identity

@@ -156,7 +156,8 @@ MODEL_BEGIN: Final = "<!-- BEGIN GENERATED: pitloom.messages model-stub -->"
 END: Final = "<!-- END GENERATED -->"
 
 #: What each code leaves of a model in the SBOM, for the model table: every
-#: code whose cause leaves a model's SBOM entry thinner than its file.
+#: code whose cause leaves a model's SBOM entry thinner than its file, and a
+#: base model read with no Hub link.
 MODEL_OUTCOMES: Final = {
     "library-missing": "a stub",
     "library-unusable": "a stub",
@@ -164,7 +165,8 @@ MODEL_OUTCOMES: Final = {
     "lfs-pointer": "no `ai_AIPackage`",
     "lfs-pointer-malformed": "no `ai_AIPackage`",
     "model-field-invalid": "read, without the release time",
-    "model-field-invalid/own-base": "read, with no base model",
+    "model-field-invalid/base-dot-segment": "read, that base model unlinked to the Hub",
+    "model-field-invalid/own-base": "read, without that base model (others linked)",
     "model-field-unreadable": "read, without the fields the line names",
     "model-unreadable": "a stub",
     "model-wrong-format": "no `ai_AIPackage`",

@@ -14,7 +14,8 @@ not build), [relationships.md](relationships.md) (how `main` states the
 provenance of a relationship), [slice-3.md](slice-3.md) (slice 3: formats
 with no reader, model directories, the grouping of one folder's files),
 [slice-4.md](slice-4.md) (slice 4: the files beside a model),
-[slice-5.md](slice-5.md) (slice 5: several base models),
+[slice-5.md](slice-5.md) (slice 5: several base models; its review
+rounds: [slice-5-review-rounds.md](slice-5-review-rounds.md)),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:
 [source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-final-2026-12-17),

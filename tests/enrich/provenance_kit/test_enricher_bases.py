@@ -20,10 +20,11 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claim_entry, claims_entry
 from pitloom.enrich.provenance_kit import BASE_FIELD
-from pitloom.enrich.provenance_kit._runner import compared_base, declared_bases
+from pitloom.enrich.provenance_kit._kit_bases import compared_base, declared_bases
 from tests._kit_enrich import compare_result as _compare
 from tests._kit_enrich import enrich_with as _enrich
 from tests._kit_enrich import kit_claims as _claims
@@ -124,7 +125,8 @@ def test_a_match_that_is_none_of_them_is_a_conflict_with_the_compared_one(
         {"value": "gpt2", "role": "declared", "source": claims_entry(weights)},
     ]
     ((_, code, line),) = _said(caplog)
-    assert code == "base-model-conflict" and f"declared base model {kept};" in line
+    assert code == "base-model-conflict"
+    assert f"declared base models; both kept, {kept} first" in line
 
 
 def test_a_base_it_may_be_is_named_and_no_conflict_is_held(
@@ -232,3 +234,36 @@ def test_the_compare_runs_with_the_first_hub_id(
 ) -> None:
     model = AiModelMetadata(name="ft", base_models=bases, extra_data=dict(extra))
     assert compared_base(model) == expected
+
+
+@pytest.mark.parametrize(
+    ("bases", "details", "declared", "compared"),
+    [
+        (["Gpt2", "org/b"], {0: BaseDetail(True)}, ["Gpt2", "org/b"], "org/b"),
+        (["Gpt2", "org/b"], {}, ["Gpt2", "org/b"], "Gpt2"),
+        (["Gpt2", "gpt2"], {0: BaseDetail(True)}, ["gpt2"], "gpt2"),
+        (["Ft"], {0: BaseDetail(True)}, [], ""),
+    ],
+    ids=["display-name", "card-id", "display-and-card", "own-name"],
+)
+def test_a_display_name_is_never_compared_as_a_hub_id(
+    bases: list[str],
+    details: dict[int, BaseDetail],
+    declared: list[str],
+    compared: str,
+) -> None:
+    """A GGUF ``name`` names no Hub model: the compare runs with the
+    first base that does; the card's id the name is written from is the
+    same base model, listed once, by the id compared."""
+    model = AiModelMetadata(name="ft", base_models=bases, base_model_details=details)
+    assert declared_bases(model) == declared
+    assert compared_base(model) == compared
+
+
+def test_a_compare_agrees_with_a_base_stated_with_white_space() -> None:
+    """The card's text is stripped before its claim is looked up: the
+    compare with ``org/base`` agrees with the claim of `` org/base ``."""
+    model = _model(" distilbert/distilgpt2 ")
+    _enrich(model, _compare("compare-finetune-confirmed.json", "distilbert/distilgpt2"))
+    (only,) = _claims(model)
+    assert only.agrees and only.value is None

@@ -33,6 +33,7 @@ from pitloom.core._ai_model_format import AiModelFormat as AiModelFormat
 from pitloom.core._ai_model_format import (  # noqa: F401
     model_file_suffixes as model_file_suffixes,
 )
+from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
@@ -320,6 +321,9 @@ class AiModelMetadata:
     # one base_model_relation is of every base model.
     # Maps to SPDX 3: Relationship (descendantOf), one per base model
     base_models: list[str] | None = None
+    # What a GGUF entry states beside the text of base_models[index]: a
+    # display name, its version, organization and url.
+    base_model_details: dict[int, BaseDetail] = field(default_factory=dict)
     base_model_relation: str | None = None
     base_model_relations: dict[str, str] | None = None
 

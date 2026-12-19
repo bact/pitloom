@@ -13,38 +13,51 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Collection
-from typing import NamedTuple
+from typing import NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_originators import originator_agents
 from pitloom.assemble.spdx3._ai_package import (
     _LineageContext,
     _model_where,
     cap_related_name,
+    warn_related_name_cut,
 )
-from pitloom.assemble.spdx3._display_text import BASE_MODEL, BASE_MODEL_RELATIONSHIP
+from pitloom.assemble.spdx3._display_text import (
+    BASE_MODEL,
+    BASE_MODEL_RELATIONSHIP,
+)
 from pitloom.core.ai_metadata import (
     AiModelMetadata,
 )
+from pitloom.core.base_model_display import (
+    BaseDetail,
+    details_agree,
+    statement_identity,
+    statement_is_own,
+    statement_key,
+    without_written,
+)
 from pitloom.core.base_model_key import (
     base_model_identity,
-    base_model_key,
-    has_dot_segment,
-    is_own_base,
+    dot_segment_part,
     name_keys,
     package_key,
     spellings,
 )
-from pitloom.core.base_models import (
-    BASE_MODEL_FIELD,
-    stated_base_models,
-)
+from pitloom.core.base_models import BASE_MODEL_FIELD, stated_bases
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
 from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.core.url_masking import masked_given_path, sanitize_url
 from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
+    BASE_DOT_PATH_LINE,
+    BASE_DOT_REVISION_LINE,
+    BASE_MODEL_MASKED_SPELLING_LINE,
+    BASE_MODEL_SPELLING_LINE,
     MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
     MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
     MODEL_FIELD_INVALID_OWN_BASE,
@@ -80,19 +93,22 @@ def _finds(
     names: frozenset[str],
     identity: frozenset[str],
     ctx: _LineageContext,
+    detail: BaseDetail | None = None,
 ) -> bool:
     """Whether the package *obj* is the base model stated by *identity*
-    (whose name compares as *names*): a stub this document drew, by the
-    identity it was made for; any other package by its name, and when
-    *identity* holds more than the name (a URL parameter's value the name
-    leaves out), only when its locator names the same model
-    (:func:`_stated_identity`)."""
+    and *detail* (whose name compares as *names*): a stub this document
+    drew, by the identity it was made for and a detail that agrees
+    (:func:`~pitloom.core.base_model_display.details_agree`); any other
+    package by its name, and when *identity* holds more than the name (a
+    URL parameter's value the name leaves out), only when its locator
+    names the same model (:func:`_stated_identity`)."""
     drawn = ctx.base_identities.get(require_spdx_id(obj))
     if drawn is not None:
-        return bool(drawn & identity)
+        return bool(drawn[0] & identity) and details_agree(drawn[1], detail)
     if name_key(obj) not in names:
         return False
-    return identity == names or bool(_stated_identity(obj) & identity)
+    plain = without_written(identity)
+    return plain == names or bool(_stated_identity(obj) & plain)
 
 
 def find_or_create_base_pkg(
@@ -103,9 +119,9 @@ def find_or_create_base_pkg(
     identity: frozenset[str] | None = None,
 ) -> tuple[str, spdx3.ai_AIPackage | None]:
     """Find the base model package named *key*
-    (:func:`~pitloom.core.base_model_key.base_model_key`) that states the
-    model *identity* names
-    (:func:`~pitloom.core.base_model_key.base_model_identity`; ``None``:
+    (:func:`~pitloom.core.base_model_display.statement_key`) that states
+    the model *identity* names
+    (:func:`~pitloom.core.base_model_display.statement_identity`; ``None``:
     :func:`~pitloom.core.base_model_key.name_keys` of *key*,
     :func:`_finds`), so two spellings of one model share one stub: of
     several, one spelt as *key*
@@ -117,12 +133,26 @@ def find_or_create_base_pkg(
     segment). Every stub carries the external reference commented
     :data:`~pitloom.core.model_stub.BASE_MODEL_REF_COMMENT`, the mark the
     ID registry leaves it out by."""
+    return _find_or_create(key, url, ctx, ai_model, (identity, None))
+
+
+def _find_or_create(
+    key: str,
+    url: str | None,
+    ctx: _LineageContext,
+    ai_model: AiModelMetadata,
+    stated: tuple[frozenset[str] | None, BaseDetail | None],
+) -> tuple[str, spdx3.ai_AIPackage | None]:
+    """:func:`find_or_create_base_pkg` of the base model *stated*, its
+    identity and its detail (a stub drawn for a detail that agrees)."""
+    identity, detail = stated
     exact, names = spellings(key), name_keys(key)
     wanted = names if identity is None else identity
     found = [
         (str(obj.name) not in exact, require_spdx_id(obj))
         for obj in ctx.exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and _finds(obj, names, wanted, ctx)
+        if isinstance(obj, spdx3.ai_AIPackage)
+        and _finds(obj, names, wanted, ctx, detail)
     ]
     if found:
         return min(found)[1], None
@@ -142,7 +172,8 @@ def find_or_create_base_pkg(
         ref.locator = [url]
     base_pkg.externalRef.append(ref)
     ctx.exporter.add_package(base_pkg)
-    ctx.base_identities[base_spdx_id] = wanted
+    # Drawn for no detail yet: _add_detail puts the stated one on it.
+    ctx.base_identities[base_spdx_id] = (wanted, None)
     return base_spdx_id, base_pkg
 
 
@@ -164,40 +195,50 @@ class _Stated(NamedTuple):
     """One base model a model states: its *text*, the *source* that
     states it (a file's name, as its claim names it), its package's
     *key* and *url*
-    (:func:`~pitloom.core.base_model_key.base_model_key`) and
-    its *identity*
-    (:func:`~pitloom.core.base_model_key.base_model_identity`)."""
+    (:func:`~pitloom.core.base_model_display.statement_key`), its
+    *identity*
+    (:func:`~pitloom.core.base_model_display.statement_identity`) and the
+    *detail* its source states beside the text."""
 
     text: str
     source: str
     key: str
     url: str | None
     identity: frozenset[str]
+    detail: BaseDetail | None
 
 
 def _stated(ai_model: AiModelMetadata, only: Collection[str] | None) -> list[_Stated]:
     """The base models *ai_model* states (*only*: these texts alone), in
     order, a blank one left out; one ``WARNING:`` for each that names no
     Hub model for a ``.`` or ``..`` part
-    (:func:`~pitloom.core.base_model_key.has_dot_segment`)."""
-    texts = stated_base_models(ai_model)
-    sources = _sources(ai_model, len(texts))
+    (:func:`~pitloom.core.base_model_key.has_dot_segment`; a display name
+    names none)."""
+    bases = stated_bases(ai_model)
+    sources = _sources(ai_model, len(bases))
     stated: list[_Stated] = []
-    for text, source in zip(texts, sources, strict=True):
-        key, url = base_model_key(text)
+    for (text, detail), source in zip(bases, sources, strict=True):
+        key, url = statement_key(text, detail)
         if not key or (only is not None and text not in only):
             continue  # a blank one states none
-        if has_dot_segment(text):
+        dotted = None if detail and detail.display else dot_segment_part(text)
+        if dotted is not None:
             fmt, where = _model_where(ai_model)
             emit(
                 log,
                 MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
                 logging.WARNING,
+                line=(
+                    BASE_DOT_REVISION_LINE
+                    if dotted == "revision"
+                    else BASE_DOT_PATH_LINE
+                ),
                 format=fmt,
                 file=where,
                 base=text,
             )
-        stated.append(_Stated(text, source, key, url, base_model_identity(text)))
+        identity = statement_identity(text, detail)
+        stated.append(_Stated(text, source, key, url, identity, detail))
     return stated
 
 
@@ -235,22 +276,26 @@ def base_model_lineage_from(
     (``base_model_relation:<relation>``), when one is stated of that base
     model or of every one
     (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`)."""
-    stated = _stated(ai_model, only)
-    if any(is_own_base(own_key, base.text) for base in stated):
+    stated = [
+        (base, statement_is_own(own_key, base.text, base.detail))
+        for base in _stated(ai_model, only)
+    ]
+    if any(own for _, own in stated):
         # Never its own base, nor a twin stub: said once, whatever the count.
         fmt, where = _model_where(ai_model)
         emit(log, MODEL_FIELD_INVALID_OWN_BASE, logging.WARNING, format=fmt, file=where)
     created: list[tuple[str, spdx3.Element]] = []
     drawn: dict[str, _Stated] = {}
     relations = _relations(ai_model)
-    for base in stated:
-        if own_key in base.identity:
+    for base, own in stated:
+        if own:
             continue
-        base_spdx_id, base_pkg = find_or_create_base_pkg(
-            base.key, base.url, ctx, ai_model, base.identity
+        base_spdx_id, base_pkg = _find_or_create(
+            base.key, base.url, ctx, ai_model, (base.identity, base.detail)
         )
         if base_pkg is not None:
             created.append((BASE_MODEL, base_pkg))
+        created += _add_detail(base_spdx_id, base.detail, ctx, ai_model)
         if base_spdx_id in drawn:
             _say_spelling(ai_model, base, drawn[base_spdx_id])
             continue
@@ -260,14 +305,74 @@ def base_model_lineage_from(
     return created
 
 
+def _add_detail(
+    stub_id: str,
+    detail: BaseDetail | None,
+    ctx: _LineageContext,
+    ai_model: AiModelMetadata,
+) -> list[tuple[str, spdx3.Element]]:
+    """Put the *detail* a source states of a base model on the stub
+    *stub_id* this document drew, where it states none yet: the
+    ``version`` as its ``software_packageVersion``, the ``organization`` as
+    its ``originatedBy`` (the Agent a model's own organization maps to,
+    :func:`~pitloom.assemble.spdx3._ai_originators.originator_agents`);
+    the stub is then drawn for that detail. Return the Agents created,
+    labelled."""
+    drawn = ctx.base_identities.get(stub_id)
+    if detail is None or drawn is None or drawn[1] == detail:
+        return []
+    # A stub this document drew is an ai_AIPackage.
+    stub = cast(spdx3.ai_AIPackage, ctx.exporter.object_set.find_by_id(stub_id))
+    held = drawn[1] or BaseDetail(display=False)
+    version = held.version or detail.version
+    organization = held.organization or detail.organization
+    ctx.base_identities[stub_id] = (
+        drawn[0],
+        held._replace(version=version, organization=organization),
+    )
+    if version and not stub.software_packageVersion:
+        stub.software_packageVersion = version
+    if not organization or stub.originatedBy:
+        return []
+    doc = (ctx.creation_info, ctx.doc_name, ctx.doc_uuid)
+    ids, created, cut = originator_agents([organization], doc, ctx.exporter)
+    stub.originatedBy = ids
+    if cut:
+        warn_related_name_cut(f"{BASE_MODEL} originator name", ai_model)
+    return created
+
+
+def _shown(text: str) -> str:
+    """*text* as a line shows it: its credentials masked."""
+    return masked_given_path(sanitize_url(text))
+
+
 def _say_spelling(ai_model: AiModelMetadata, base: _Stated, kept: _Stated) -> None:
     """The ``INFO:`` that the base model *base* of *ai_model* names the
-    package the earlier spelling *kept* drew, each with its source."""
+    package the earlier spelling *kept* drew, each with its source; when
+    the two show alike (they differ only in a masked value), that they
+    differ only there."""
+    if base.text == kept.text:
+        return  # one spelling stated twice (a display name and a card id)
     fmt, where = _model_where(ai_model)
+    if _shown(base.text) == _shown(kept.text):
+        emit(
+            log,
+            MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+            logging.INFO,
+            line=BASE_MODEL_MASKED_SPELLING_LINE,
+            format=fmt,
+            file=where,
+            base=base.text,
+            base_source=base.source,
+            kept_source=kept.source,
+        )
+        return
     emit(
         log,
         MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
         logging.INFO,
+        line=BASE_MODEL_SPELLING_LINE,
         format=fmt,
         file=where,
         base=base.text,

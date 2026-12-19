@@ -20,7 +20,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`base-model-ambiguous`](#base-model-ambiguous) | WARNING, INFO | A confirmed Model Provenance Kit match cannot be tied to a model: the kit names its reference model by a short name of its database (gpt2) whose namespace, in the family id, does not spell the declared base model's owner; or it names it by a text that is no Hugging Face model id, which the SBOM does not take as a model's name; or (the INFO: line) it names it as the scanned model is named (the name its files state, else its file's name without the suffix, compared as Hugging Face model ids are), so a relationship would link the model to itself: the match may be the model's own entry of the reference set, or another model of that name. The line names the model's file. | 0.26.0 |
-| [`base-model-conflict`](#base-model-conflict) | WARNING | A run of the Model Provenance Kit disagrees with the base model the model's card declares: the weights confirm a model of the kit's reference set that is none of them, or a compare against the declared base model is Not Matched. The line names the model's file and the base model compared with. | 0.26.0 |
+| [`base-model-conflict`](#base-model-conflict) | WARNING | A run of the Model Provenance Kit disagrees with the base model the model's card declares: the weights confirm a model of the kit's reference set that is none of them, or a compare against the declared base model is Not Matched. The line names the model's file and a declared base model. | 0.26.0 |
 | [`model-config-conflict`](#model-config-conflict) | WARNING | A run of the Model Provenance Kit lists config_inconsistent entries: fields of the model's config.json (num_hidden_layers, vocab_size) whose declared value the weights contradict. The line names the model's file. | 0.26.0 |
 | [`provenance-kit-missing`](#provenance-kit-missing) | ERROR | --provenance-scan (provenance_scan= in the library) asks Pitloom to run Cisco's Model Provenance Kit, and no provenancekit program is in a directory PATH names (and no --provenance-kit-command names one). Only those directories are looked in: one in the current directory counts as none unless PATH names that directory, on Windows too, where one further along PATH is still found. Pitloom does not install the kit and does not depend on it. | 0.26.0 |
 | [`provenance-kit-unsupported`](#provenance-kit-unsupported) | WARNING | --provenance-scan found the Model Provenance Kit, and its version is outside the range Pitloom supports, the versions it was tested with (the line names both), cannot be told (no cisco-ai-provenance-kit metadata in the environment its executable belongs to, several that disagree, or a stated version Pitloom does not take: not starting with a digit, as v1.2.0, over 64 characters, or holding a character other than a letter, a digit or one of . + ! _ -), or is stated in that form and is no PEP 440 version, so it cannot be compared (the line names it as stated). The kit's report format is its own and may change between releases. Said once per command, as the kit is found. | 0.26.0 |
@@ -71,7 +71,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Means**: A run of the Model Provenance Kit disagrees with the base model the
   model's card declares: the weights confirm a model of the kit's reference set
   that is none of them, or a compare against the declared base model is Not
-  Matched. The line names the model's file and the base model compared with.
+  Matched. The line names the model's file and a declared base model.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Kept the declared descendantOf as stated. A confirmed match
   is recorded too: a claim under base_model_match, an other relationship
@@ -88,7 +88,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Lines**:
 
   ```text
-  WARNING: FILE=<file>: model <name> shares weights with <kit-model>, which is not declared base model <base>; both kept [base-model-conflict]
+  WARNING: FILE=<file>: model <name> shares weights with <kit-model>, none of its declared base models; both kept, <base> first [base-model-conflict]
   WARNING: FILE=<file>: model <name> does not share weights with declared base model <base>; declared base model kept [base-model-conflict]
   ```
 

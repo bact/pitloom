@@ -42,8 +42,9 @@ PROVENANCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             r".+",
             url_name_text,
             "<base>",
-            "the base model the model declares (its card), as "
-            "stated, cut short; escaped when it holds a control character",
+            "a base model the model declares (its card, its file or the "
+            "Hub), as stated, credentials masked, cut short; escaped when it "
+            "holds a control character",
             free=True,
         ),
         "kept_base": Field(

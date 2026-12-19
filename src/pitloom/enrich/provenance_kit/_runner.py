@@ -28,7 +28,7 @@ loads of the folder; a folder where that cannot be told is not scanned):
 - ``provenancekit scan --json --cache-dir <dir> -- <folder>``, once;
 - ``provenancekit compare --json --cache-dir <dir> -- <folder> <base>``,
   once, when the model declares a base model that names a Hugging Face
-  model (the first such, of several, by its id: :func:`compared_base`),
+  model (the first such, of several, by its id: :func:`._kit_bases.compared_base`),
   unless offline or ``HF_ENDPOINT`` is refused; each other base model is
   said not compared.
 
@@ -84,17 +84,14 @@ from typing import Final
 
 from pitloom.core import bounded_run
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_model_key import (
-    base_model_identity,
-    hub_model_of,
-    is_own_base,
-    names_hub_revision,
-    own_name_key,
-)
-from pitloom.core.base_models import stated_base_models
+from pitloom.core.base_model_display import statement_hub_id, statement_identity
+from pitloom.core.base_model_key import names_hub_revision
 from pitloom.core.bounded_run import NotStopped, capture_started
 from pitloom.core.kit_report import KitReport
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
+from pitloom.enrich.provenance_kit._kit_bases import (
+    declared_statements,
+)
 from pitloom.enrich.provenance_kit._kit_env import kit_environment, refused_endpoint
 from pitloom.enrich.provenance_kit._kit_executable import KIT_PROGRAM, find_kit
 from pitloom.enrich.provenance_kit._kit_folder import kit_folder
@@ -139,45 +136,9 @@ __all__ = [
     "SUBCOMMANDS",
     "KitRunner",
     "RunResult",
-    "compared_base",
-    "declared_bases",
 ]
 
 log = logging.getLogger(__name__)
-
-
-def declared_bases(model: AiModelMetadata) -> list[str]:
-    """The base models *model* states, each text stripped, in order, once
-    per model it names (its first spelling,
-    :func:`~pitloom.core.base_model_key.base_model_identity`); a
-    blank one states none, and one naming the model itself
-    (:func:`~pitloom.core.base_model_key.is_own_base`, the rule
-    the assembler draws no link by) is none of its bases."""
-    own = own_name_key(model)
-    kept: list[str] = []
-    seen: set[str] = set()
-    for stated in stated_base_models(model):
-        text = stated.strip()
-        if not text or is_own_base(own, text):
-            continue
-        identity = base_model_identity(text)
-        if not identity & seen:
-            seen |= identity
-            kept.append(text)
-    return kept
-
-
-def compared_base(model: AiModelMetadata) -> str:
-    """The base model a compare of *model* is run with, as stated: the
-    first that names a Hugging Face model
-    (:func:`~pitloom.core.base_model_key.hub_model_of`: an id,
-    or a Hub URL of one), else its first (said not compared); ``""`` when
-    it states none."""
-    bases = declared_bases(model)
-    return next(
-        (base for base in bases if hub_model_of(base) is not None),
-        "".join(bases[:1]),
-    )
 
 
 #: The only subcommands of the kit ever run.
@@ -360,10 +321,17 @@ class KitRunner:
 
     def _compared_id(self, model: AiModelMetadata, shown: str) -> str | None:
         """The Hub model id a compare of *model* (named *shown*) is run
-        with (:func:`compared_base`); ``None`` when none is. Each other
+        with (:func:`._kit_bases.compared_base`); ``None`` when none is. Each other
         base model it states is said not compared, once per model it names
-        (its first spelling: :func:`declared_bases`), and why."""
-        hub_id = hub_model_of(compared_base(model))
+        (its first spelling: :func:`._kit_bases.declared_bases`), and why."""
+        hub_id = next(
+            (
+                found
+                for text, detail in declared_statements(model)
+                if (found := statement_hub_id(text, detail)) is not None
+            ),
+            None,
+        )
         blocked: str | None = None
         if self.offline:
             blocked = _OFFLINE
@@ -372,14 +340,14 @@ class KitRunner:
         # hub_model_of gives only an id the strict grammar accepts.
         compared = None if blocked is not None else hub_id
         said: frozenset[str] = (
-            frozenset() if compared is None else base_model_identity(compared)
+            frozenset() if compared is None else statement_identity(compared, None)
         )
-        for base in declared_bases(model):
-            if base_model_identity(base) & said:
+        for base, detail in declared_statements(model):
+            if statement_identity(base, detail) & said:
                 continue
-            if hub_model_of(base) is not None:
+            if statement_hub_id(base, detail) is not None:
                 why = blocked or _ONE_COMPARED.format(base=compared)
-            elif names_hub_revision(base):
+            elif detail is None and names_hub_revision(base):
                 why = _AT_REVISION
             else:
                 why = _NOT_HUB_ID

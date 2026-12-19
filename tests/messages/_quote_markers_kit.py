@@ -21,7 +21,7 @@ KIT_MARKERS: dict[str, tuple[str, ...]] = {
         "names by no Hugging Face model id",
     ),
     "base-model-conflict": (
-        "which is not declared base model",
+        "none of its declared base models",
         "does not share weights with declared base model",
     ),
     "model-config-conflict": ("states config values its weights contradict",),

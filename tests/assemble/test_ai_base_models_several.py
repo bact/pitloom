@@ -190,9 +190,9 @@ def test_a_hub_card_that_lists_several_base_models_links_each(
         sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
     graph = json.loads(sbom)["@graph"]
     names = {e.get("spdxId"): e.get("name") for e in graph}
-    lineage = [e for e in graph if e.get("relationshipType") == "descendantOf"]
-    lineage.sort(key=lambda e: number(e["spdxId"]))
-    assert [names[e["to"][0]] for e in lineage] == ["org/a", "org/b"]
+    drawn = [e for e in graph if e.get("relationshipType") == "descendantOf"]
+    drawn.sort(key=lambda e: number(e["spdxId"]))
+    assert [names[e["to"][0]] for e in drawn] == ["org/a", "org/b"]
     codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
     assert codes.count("model-field-invalid/own-base") == 1
 
@@ -254,12 +254,12 @@ def test_a_base_with_a_dot_segment_is_named_as_stated_and_said(
     model = AiModelMetadata(name="m", base_models=[dotted, "org/m@../evil"])
     found, exporter = lineage(model)
     assert found == [(dotted, None), ("org/m@../evil", None)]
-    stubs = [
+    made = [
         o
         for o in exporter.object_set.objects
         if isinstance(o, spdx3.ai_AIPackage) and o.name != "m"
     ]
-    refs = [r for o in stubs for r in o.externalRef if isinstance(r, spdx3.ExternalRef)]
+    refs = [r for o in made for r in o.externalRef if isinstance(r, spdx3.ExternalRef)]
     assert [list(ref.locator) for ref in refs] == [[], []]
     said = [
         r.getMessage()
@@ -267,9 +267,9 @@ def test_a_base_with_a_dot_segment_is_named_as_stated_and_said(
         if getattr(r, "pitloom_code", None) == "model-field-invalid/base-dot-segment"
     ]
     assert said == [
-        f"FORMAT=unknown FILE=m: base model {base} has a . or .. path part; "
+        f"FORMAT=unknown FILE=m: base model {base} has a . or .. {part} part; "
         "named as stated, not as a Hugging Face model, no locator"
-        for base in (dotted, "org/m@../evil")
+        for base, part in ((dotted, "path"), ("org/m@../evil", "revision"))
     ]
 
 

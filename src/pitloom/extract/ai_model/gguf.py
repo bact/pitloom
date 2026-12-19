@@ -409,7 +409,9 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
 
     hyperparameters, properties = _categorize_gguf_fields(loaded, label, provenance)
     license_expr = read_gguf_license(fields, label, provenance)
-    base_models = read_gguf_base_models(fields, str(model_path), label, provenance)
+    base_models, base_details = read_gguf_base_models(
+        fields, str(model_path), label, provenance
+    ) or (None, {})
 
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
@@ -434,5 +436,6 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         raw_metadata_unread=loaded.unread,
         datasets=loaded.datasets,
         base_models=base_models,
+        base_model_details=base_details,
         provenance=provenance,
     )

@@ -17,7 +17,13 @@ as a stub).
 It parses only YAML frontmatter and writes a standalone fragment: fast, free,
 safe. Each `datasets:` entry becomes a `dataset_DatasetPackage` with a
 `trainedOn` relationship. Each `base_model` entry the model file does not
-name (in any spelling: a Hub URL and its id are one model; never the model itself) becomes an `ai_AIPackage` with a `descendantOf` from the model. A frontmatter `license` is only logged in the
+name (in any spelling: a Hub URL and its id are one model, a GGUF display
+name the one `gguf-py` writes for the id; never the model itself) becomes
+an `ai_AIPackage` with a `descendantOf` from the model. A model file that
+states none (a GGUF `general.base_model.count` of 0) takes none: the
+card's base models are recorded only as candidates passed over in a
+conflict record of `base_model` (`INFO: ... [model-field-conflict/card-base-models]`).
+A frontmatter `license` is only logged in the
 fragment's enrichment `Annotation`, with no licence element: a base regenerated
 with `--enrich` states it (or a step 6 fragment does). Read the fragment's
 `@graph` to see what it filled. A card whose frontmatter does not parse fills

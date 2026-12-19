@@ -45,6 +45,7 @@ if TYPE_CHECKING:
 __all__ = [
     "base_model_identity",
     "base_model_key",
+    "dot_segment_part",
     "has_dot_segment",
     "hub_model_of",
     "is_own_base",
@@ -73,20 +74,23 @@ _AUTHORITY_RE: Final = re.compile(
 )
 #: The port each scheme connects to when a URL names none.
 _DEFAULT_PORTS: Final = {"http": "80", "https": "443"}
+#: Where a dotted text holds its ``.`` or ``..`` part (:func:`dot_segment_part`).
+_PATH: Final = "path"
+_REVISION: Final = "revision"
 #: The path parts a client collapses (RFC 3986, section 5.2.4).
 _DOT_SEGMENTS: Final = frozenset({".", ".."})
 
 
 class _Read(NamedTuple):
     """What a base model text names: the *name* of its package, its
-    *locator* (``None``: none), whether it would be a Hub model but for
-    a ``.`` or ``..`` path part or revision part (*dotted*), and whether it
-    names a Hub model at a revision other than its default branch
-    (*revision*)."""
+    *locator* (``None``: none), where it would be a Hub model but for a
+    ``.`` or ``..`` part (*dotted*: ``"path"`` or ``"revision"``; ``None``:
+    none), and whether it names a Hub model at a revision other than its
+    default branch (*revision*)."""
 
     name: str
     locator: str | None
-    dotted: bool = False
+    dotted: str | None = None
     revision: bool = False
 
 
@@ -158,7 +162,7 @@ def _read(base_model_str: str, *, weak: bool = True) -> _Read:
     at = _AT_REVISION_RE.fullmatch(text)
     if at is not None and _is_model_id(at.group(1)):
         if _dotted(at.group(2)):
-            return _Read(text, None, dotted=True)
+            return _Read(text, None, dotted=_REVISION)
         return _at_revision(at.group(1), at.group(2))
     one = _ONE_PART_AT_RE.fullmatch(text)
     if one is not None and _is_model_id(one.group(1)):
@@ -170,7 +174,8 @@ def _read(base_model_str: str, *, weak: bool = True) -> _Read:
 def _read_url(text: str, *, weak: bool) -> _Read:
     """:func:`_read` of the URL *text* (stripped)."""
     bare = _normal_authority(_without_userinfo(text))
-    dotted = _dotted_url(bare)  # refused before its parts are read
+    # Refused before its parts are read.
+    dotted = _PATH if _dotted_url(bare) else None
     hub_id = None if dotted else hub_url_model_id(bare)
     one_part = HUB_ONE_PART_URL_RE.fullmatch(bare)  # a link to ``gpt2``
     if not dotted and one_part is not None and is_hub_repo_id(one_part.group(1)):
@@ -179,7 +184,7 @@ def _read_url(text: str, *, weak: bool) -> _Read:
         revision = url_revision(bare)
         if revision is None or not _dotted(revision):
             return _at_revision(hub_id, revision)
-        dotted = True
+        dotted = _REVISION
     name, hosted = _url_name(bare, weak=weak)
     if dotted or not hosted:
         return _Read(name, None, dotted=dotted)
@@ -217,6 +222,13 @@ def has_dot_segment(base_model_str: str) -> bool:
     model at a revision but for such a part of the revision
     (``org/m@../../evil/x``, ``.../tree/refs%2F..%2Fx``). Such a text names
     no Hub model (:func:`base_model_key`)."""
+    return dot_segment_part(base_model_str) is not None
+
+
+def dot_segment_part(base_model_str: str) -> str | None:
+    """Where the base model *base_model_str* holds the ``.`` or ``..`` part
+    :func:`has_dot_segment` finds: ``"path"`` (a Hub URL's path),
+    ``"revision"`` (the revision it names), else ``None``."""
     return _read(base_model_str).dotted
 
 

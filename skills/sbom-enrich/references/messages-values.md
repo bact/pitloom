@@ -25,7 +25,7 @@ holds the value there. The table lists every name a line or a prefix uses.
 | `<author-key>` | the dependency's field the authors were read from: `AUTHOR`, `AUTHOR_EMAIL`, `MAINTAINER`, `MAINTAINER_EMAIL` |
 | `<authors>` | a free-text author field as read, on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character; several fields as `[a, b, c, ...]`, the first 3 shown |
 | `<backend>` | the build backend a pyproject.toml declares in [build-system] build-backend, as written; escaped when it holds a control character |
-| `<base>` | the base model the model declares (its card), as stated, cut short; escaped when it holds a control character |
+| `<base>` | a base model the model declares (its card, its file or the Hub), as stated, credentials masked, cut short; escaped when it holds a control character |
 | `<base-name>` | the SBOM base name used (the file is named <base-name>.spdx3.json), cut to 500 characters (`...` after it when cut); escaped when it holds a control character |
 | `<base-source>` | the file that states a base model, as its claim names it (`README.md`), else the model's own; cut short, escaped when it holds a control character |
 | `<cap>` | the cap's name as the user gives it, a flag's or key's name (`max-model-extract-bytes`), or a fixed cap's (`canonical-JSON-integer`); the code's variant names the run record's setting (`model-extract-size`) |

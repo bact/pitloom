@@ -80,9 +80,14 @@ def _lineage(path: Path) -> tuple[Counter[str], Counter[str]]:
     [
         ([("repo_url", _HUB)], "base_model: [Org/A, org/b]\n", ["Org/A", "org/b"]),
         ([("repo_url", _HUB)], None, ["Org/A"]),
-        ([("name", "Org/A")], "base_model: [org/a, org/b]\n", ["Org/A", "org/b"]),
+        ([("name", "Gpt2")], "base_model: [gpt2, org/b]\n", ["Gpt2", "org/b"]),
+        (
+            [("name", "Org/A")],
+            "base_model: [org/a, org/b]\n",
+            ["Org/A", "org/a", "org/b"],
+        ),
     ],
-    ids=["url-and-id", "url-only", "id-only"],
+    ids=["url-and-id", "url-only", "written-name", "name-no-id"],
 )
 def test_both_routes_draw_each_base_model_once(
     tmp_path: Path,

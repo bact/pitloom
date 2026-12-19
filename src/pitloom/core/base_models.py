@@ -31,6 +31,7 @@ from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.repeated_objects import first_of_each
@@ -51,6 +52,7 @@ __all__ = [
     "card_base_models",
     "distinct_bases",
     "stated_base_models",
+    "stated_bases",
 ]
 
 log = logging.getLogger(__name__)
@@ -79,12 +81,14 @@ CARD_BASE_MODEL_POINTER: Final = "#/base_model"
 
 
 class StatedBase(NamedTuple):
-    """One base model as a source states it: its *text*, stripped, and the
-    *location* it was read at (a JSON Pointer of a card, a GGUF key, or the
-    GGUF keys its text is made of)."""
+    """One base model as a source states it: its *text*, stripped, the
+    *location* it was read at (a JSON Pointer of a card, or the GGUF keys of
+    its entry that state it) and the *detail* a GGUF entry states beside
+    the text (``None``: a source that states none)."""
 
     text: str
     location: str | tuple[str, ...]
+    detail: BaseDetail | None = None
 
 
 def card_base_models(card: object) -> Iterable[StatedBase] | None:
@@ -129,21 +133,22 @@ def distinct_bases(
     held: Iterable[str] = (),
     say_on: logging.Logger | None = None,
 ) -> tuple[list[StatedBase], bool]:
-    """Each text of *stated* once, as spelt, in order, leaving out one the
-    texts *held* already spell; the first ``cap.limit`` of them, and
-    whether more were stated (one ``WARNING:`` naming *where*, on *say_on*,
-    a reader's logger so that a model scan relays it, or this module's).
-    Another spelling of one model (a letter case, a Hub URL) is kept with
-    its claim: the assembler folds it, and says so."""
-    seen = set(held)
+    """Each base model of *stated* once (by its text, as spelt, and its
+    detail), in order, leaving out one the texts *held* already spell; the
+    first ``cap.limit`` of them, and whether more were stated (one
+    ``WARNING:`` naming *where*, on *say_on*, a reader's logger so that a
+    model scan relays it, or this module's). Another spelling of one model
+    (a letter case, a Hub URL) is kept with its claim: the assembler folds
+    it, and says so."""
+    seen: set[tuple[str, BaseDetail | None]] = {(text, None) for text in held}
     kept: list[StatedBase] = []
     for base in stated:
-        if base.text in seen:
+        if (base.text, base.detail) in seen:
             continue
         if len(kept) >= cap.limit:
             warn_over_cap(say_on or log, cap, where, f"the first {cap.limit} kept")
             return kept, True
-        seen.add(base.text)
+        seen.add((base.text, base.detail))
         kept.append(base)
     return kept, False
 
@@ -174,3 +179,15 @@ def stated_base_models(model: AiModelMetadata) -> list[str]:
         return list(model.base_models)
     part = model.extra_data.get("hf.base_model")
     return [part] if isinstance(part, str) else []
+
+
+def stated_bases(model: AiModelMetadata) -> list[tuple[str, BaseDetail | None]]:
+    """Each base model *model* states (:func:`stated_base_models`), in
+    order, with the detail its source states beside it
+    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_details`;
+    ``None``: none)."""
+    details = model.base_model_details
+    return [
+        (text, details.get(index))
+        for index, text in enumerate(stated_base_models(model))
+    ]
