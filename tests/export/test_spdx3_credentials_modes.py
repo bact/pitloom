@@ -109,6 +109,22 @@ def test_a_weak_value_is_only_warned_of_in_either_mode(
     assert _codes(caplog) == ["credentials-unsafe"]
 
 
+def test_two_weak_values_shown_alike_are_said_once(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The weak line names no element: two values masked alike would say
+    one line twice, word for word."""
+    graph = [
+        {"spdxId": "urn:a", "software_downloadLocation": "https://h/x?code=ABC"},
+        {"spdxId": "urn:b", "software_downloadLocation": "https://h/x?code=XYZ"},
+        {"spdxId": "urn:c", "software_downloadLocation": "https://h/y?code=ABC"},
+    ]
+    with caplog.at_level(logging.WARNING):
+        check_graph_credentials(graph, CredentialPolicy())
+    assert _codes(caplog) == ["credentials-unsafe"] * 2
+    assert len(set(caplog.messages)) == 2
+
+
 def test_a_stale_fingerprint_is_said_in_the_warn_mode_too(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

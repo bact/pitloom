@@ -27,9 +27,10 @@ loads of the folder; a folder where that cannot be told is not scanned):
 
 - ``provenancekit scan --json --cache-dir <dir> -- <folder>``, once;
 - ``provenancekit compare --json --cache-dir <dir> -- <folder> <base>``,
-  once, when the model declares a base model that is a Hugging Face model
-  id (the first such, of several: :func:`compared_base`), unless offline
-  or ``HF_ENDPOINT`` is refused.
+  once, when the model declares a base model that names a Hugging Face
+  model (the first such, of several, by its id: :func:`._kit_bases.compared_base`),
+  unless offline or ``HF_ENDPOINT`` is refused; each other base model is
+  said not compared.
 
 The folder is passed as an absolute path, checked first to be a directory
 holding a regular ``config.json`` (the kit takes a path that is not there
@@ -83,11 +84,15 @@ from typing import Final
 
 from pitloom.core import bounded_run
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_models import stated_base_models
+from pitloom.core.base_model_display import statement_hub_id
+from pitloom.core.base_model_key import names_hub_revision
 from pitloom.core.bounded_run import NotStopped, capture_started
-from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.kit_report import KitReport
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
+from pitloom.enrich.provenance_kit._kit_bases import (
+    compared_hub_id,
+    declared_statements,
+)
 from pitloom.enrich.provenance_kit._kit_env import kit_environment, refused_endpoint
 from pitloom.enrich.provenance_kit._kit_executable import KIT_PROGRAM, find_kit
 from pitloom.enrich.provenance_kit._kit_folder import kit_folder
@@ -128,19 +133,9 @@ from pitloom.messages.provenance_kit import (
     warn_scan_timeout,
 )
 
-__all__ = ["SUBCOMMANDS", "KitRunner", "RunResult", "compared_base"]
+__all__ = ["SUBCOMMANDS", "KitRunner", "RunResult"]
 
 log = logging.getLogger(__name__)
-
-
-def compared_base(model: AiModelMetadata) -> str:
-    """The base model a compare of *model* is run with: the first it states
-    that is a Hugging Face model id, else its first (said not compared);
-    ``""`` when it states none."""
-    bases = [base.strip() for base in stated_base_models(model)]
-    bases = [base for base in bases if base]
-    return next((base for base in bases if is_hub_repo_id(base)), "".join(bases[:1]))
-
 
 #: The only subcommands of the kit ever run.
 SUBCOMMANDS: Final = ("scan", "compare")
@@ -162,6 +157,11 @@ _ENDPOINT_NOT_USED: Final = (
     "HF_ENDPOINT is not used ({why}), and the kit would fetch it from the Hub"
 )
 _NOT_HUB_ID: Final = "not a Hugging Face model id"
+_AT_REVISION: Final = (
+    "a Hugging Face model at a revision other than main, which the kit "
+    "does not compare with"
+)
+_ONE_COMPARED: Final = "the kit compares with one base model, {base}"
 
 
 @dataclass(frozen=True)
@@ -305,22 +305,46 @@ class KitRunner:
             warn_not_scanned(log, shown, why or "")
             return []
         runs = [_Run("scan", folder)]
-        base = compared_base(model)
-        if base and not is_hub_repo_id(base):
-            warn_not_compared(log, shown, base, _NOT_HUB_ID)
-        elif base and self.offline:
-            warn_not_compared(log, shown, base, _OFFLINE)
-        elif base and self.endpoint_refusal is not None:
-            why = _ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
-            warn_not_compared(log, shown, base, why)
-        elif base:
-            runs.append(_Run("compare", folder, base))
+        compared = self._compare_with(model, shown)
+        if compared is not None:
+            runs.append(_Run("compare", folder, compared))
         results: list[RunResult] = []
         for run in runs:
             results.append(self._result(run))
             if results[-1].failure == FAILED_NO_SIGNALS:
                 break  # a compare would load the same weights: not run
         return results
+
+    def _compare_with(self, model: AiModelMetadata, shown: str) -> str | None:
+        """The Hub model id a compare of *model* (named *shown*) is run
+        with (:func:`._kit_bases.compared_hub_id`); ``None`` when none is.
+        Each other base model it declares is said not compared, once per
+        base model (:func:`._kit_bases.declared_statements`), and why."""
+        bases = declared_statements(model)
+        found = compared_hub_id(bases)
+        blocked = self._blocked()
+        compared = None if blocked is not None else found
+        for index, (base, detail) in enumerate(bases):
+            if compared is not None and index == compared[0]:
+                continue
+            if statement_hub_id(base, detail) is None:
+                revision = detail is None and names_hub_revision(base)
+                why = _AT_REVISION if revision else _NOT_HUB_ID
+            elif compared is None:
+                why = str(blocked)  # names an id: not compared, as blocked
+            else:
+                why = _ONE_COMPARED.format(base=compared[1])
+            warn_not_compared(log, shown, base, why)
+        return None if compared is None else compared[1]
+
+    def _blocked(self) -> str | None:
+        """Why no compare can run (offline, or ``HF_ENDPOINT`` refused);
+        ``None`` when one can."""
+        if self.offline:
+            return _OFFLINE
+        if self.endpoint_refusal is not None:
+            return _ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
+        return None
 
     def _result(self, run: _Run) -> RunResult:
         """What *run* gave, run once per runner."""

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-19
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -57,13 +57,22 @@ library's name alone when its version cannot be read).
 
 The base models a model states are one entry under the field key
 `base_model`: one claim per base model, in the order the source states
-them, each at its own place (`Location: #/base_model/1` in a card,
-`general.base_model.1.repo_url` in a GGUF file). The claims a card adds
-follow those of the model file. `Change: cut` on the last claim of a
-source says that source stated more than the 100 kept; a card's claims may
-follow it. A source that states there is none (a card's empty list, a GGUF
-`general.base_model.count` of 0) gives one claim at that key, and no base
-model.
+them, each at its own place (`Location: #/base_model/1` in a card's list,
+`#/base_model` for a single string, `general.base_model.1.repo_url` in a
+GGUF file). A spelling stated twice by one source is one claim; another
+spelling of one model (a letter case, a Hub URL and its id) keeps its own
+claim, though the SBOM draws one package. A GGUF entry's claim is at each
+of its keys read (`general.base_model.0.name`, `.version`,
+`.organization`, `.url`). The claims a card adds follow those of the model
+file, but for the spelling the model file states. `Change: cut` on the
+last claim of a source says that source stated more than the 100 kept; a
+card's claims may follow it. A source that states there is none (a card's empty list, a
+GGUF `general.base_model.count` of 0) gives one claim at that key, and no
+base model; a card's base models beside a GGUF count of 0 are each a
+candidate passed over in a conflict record of `base_model`, the file's
+claim first. That first candidate's `value` is `""`: the file states no
+base model (its `source` names the claim at `general.base_model.count`),
+not a base model with an empty name.
 
 A model the weights match, found by a run of the Model Provenance Kit
 (`--provenance-scan`; [Model Provenance Kit](model-provenance-kit.md)), is a
@@ -78,8 +87,9 @@ one of two techniques:
 | `architecture-comparison` | The model, among a reference set, whose stated configuration best matches this one's, by the tool's similarity measure (a scan, as above). Written only beside a `weight-comparison` claim of the same model. |
 
 Both technique names are provisional: each can change in a later version.
-A comparison with the one base model the card names is no best match in a
-set: its claim has no technique, and carries `Agrees`, the card's claim.
+A comparison with one declared base model (of several, the first that names
+a Hugging Face model) is no best match in a set: its claim has no
+technique, and carries `Agrees`, the claim of that base model.
 
 A model card's relation to its base models (`base_model_relation`, one
 for the model) is a claim under that field key. When it is `finetune`,

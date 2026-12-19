@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
@@ -37,6 +37,7 @@ from pitloom.core.ai_metadata import (
     source_metadata,
     value_text,
 )
+from pitloom.core.base_model_display import BaseIdentity
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.creation import iso_datetime_or_none
 from pitloom.core.file_hash import HexDigests
@@ -192,6 +193,13 @@ class _LineageContext:
     doc_name: str
     doc_uuid: str
     exporter: Spdx3JsonExporter
+    #: The identity of the base model each stub this document drew stands
+    #: for, by its spdxId: a stub is found by it, not by its name (two
+    #: models may share a name; a stub may have no locator).
+    base_identities: dict[str, BaseIdentity] = field(default_factory=dict)
+    #: The stubs this document drew named by a statement that names no Hub
+    #: model id (a GGUF display name): a later one that does renames it.
+    unnamed_stubs: set[str] = field(default_factory=set)
 
 
 def _model_where(ai_model: AiModelMetadata) -> tuple[str, str]:

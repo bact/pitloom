@@ -20,6 +20,7 @@ from urllib.parse import unquote, urlsplit
 from pitloom.core.hub_repo_id import is_hub_repo_id
 
 __all__ = [
+    "HUB_BASE_URL",
     "HUB_GIT_AREAS",
     "HUB_HOST_PATTERN",
     "HUB_NOT_OWNERS",
@@ -34,6 +35,8 @@ __all__ = [
     "is_hub_model_id",
 ]
 
+#: The Hub's canonical base URL: a model's page is ``<this>/<id>``.
+HUB_BASE_URL: Final = "https://huggingface.co"
 #: The Hub's hosts (``huggingface.co``, its ``www.`` form and the ``hf.co``
 #: short name), as a pattern that matches them in any ASCII case, its flags
 #: inline: a Unicode lookalike (``huggıngface.co``, with U+0131) is none.

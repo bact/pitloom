@@ -14,7 +14,11 @@ See also: :mod:`pitloom.messages` (the mechanism),
 
 from __future__ import annotations
 
-from pitloom.messages._card_malformed import CARD_MALFORMED
+from pitloom.messages._card_malformed import (
+    CARD_BASE_ITEMS_LINE,
+    CARD_BASE_SHAPE_LINE,
+    CARD_MALFORMED,
+)
 from pitloom.messages._json_malformed import (
     BOM_DROPPED_LINE,
     JSON_MALFORMED,
@@ -44,6 +48,8 @@ from pitloom.messages._text_unsafe_say import warn_text_unsafe
 
 __all__ = [
     "BOM_DROPPED_LINE",
+    "CARD_BASE_ITEMS_LINE",
+    "CARD_BASE_SHAPE_LINE",
     "CARD_MALFORMED",
     "DATASET_TEXT_LINE",
     "MERGED_TEXT_LINE",

@@ -49,7 +49,8 @@ SECURITY: the kit loads the model's weights, and it may contact the Hugging
 Face Hub (a base model by its id, which it may download, and a model's Hub
 metadata). Use it only for models you trust, as you would run the kit by
 hand. The base model it compares with is the one the model's own card
-names (of several, the first that is a Hub id): scanning model A makes the
+names (of several, the first that names a Hub model, a Hub URL by the id
+it names): scanning model A makes the
 kit download repository B, whatever B
 is, load its weights, and keep them in your Hugging Face cache. That
 download is bounded by the run's time limit only: Pitloom puts no cap on
@@ -128,7 +129,9 @@ provenancekit compare --json --cache-dir <private> -- <model directory> <base id
 ```
 
 One `scan`, and one `compare` when the model declares a base model by a
-Hugging Face model id. Each run starts with an
+Hugging Face model id or a Hub URL of one: of several, the first such, by
+its id. Each other base model is not compared, each said once (below).
+Each run starts with an
 `INFO: Model Provenance Kit: $ <command line>` line.
 
 The kit is given a directory, not a file, and its report names no file. It
@@ -168,16 +171,25 @@ holds several, put it in a directory of its own, as `model.safetensors`.
 
 - **Operands are checked before anything starts.** The model directory must
   exist and hold a regular `config.json`, and is passed as an absolute path
-  after `--`. A base model is passed only when it is a Hub id (`owner/name`:
-  no leading `-`, no `..`, no URL, no white space); anything else a card
-  states is not compared.
+  after `--`. A base model is passed only as a Hub id (`owner/name`:
+  no leading `-`, no `..`, no URL, no white space), the id a Hub URL names
+  too; anything else a card states (a plain name, a model at a revision
+  other than `main`) is not compared.
+- **One base model is compared.** Each other base model the model
+  declares is said once, by the spelling its SBOM package is drawn from
+  (a stated URL over the id it names), whatever the order: `not a Hugging
+  Face model id`,
+  `a Hugging Face model at a revision other than main, which the kit does
+  not compare with`, or `the kit compares with one base model, <id>`, in
+  the line below. A base model naming the model itself is none of its
+  base models, here as in the SBOM: neither compared nor said.
 - **What the kit cannot read is not attempted, and said once per model,**
   never an error: a GGUF or ONNX file, a model with no `config.json` beside
   it, a file of a directory whose scan would not be of that file (above)
   (`WARNING: FILE=<file>: not scanned with provenancekit: <why> [provenance-scan-no-effect]`).
 - **Offline** (`--offline`, or `offline` in the `--config` file), no Hub id is
   passed, and the kit gets `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`;
-  the base model not compared is said once:
+  each base model not compared is said once:
   `WARNING: FILE=<file>: not compared with declared base model <base> by provenancekit: <why> [provenance-scan-no-effect]`.
   With `--provenance-scan`, `--offline` takes effect for a local model file
   too.
@@ -292,10 +304,10 @@ the relationship `descendantOf`). What the kit adds beside it:
 
 | The kit finds | In the SBOM |
 | --- | --- |
-| A `scan` match that is the declared base model (one of them) | The claims, each with `Agrees` pointing at that base model's claim |
-| A `compare` that confirms the declared base model | One claim with `Agrees` and no `Value`: it adds no second value, the card's claim states the model |
+| A `scan` match that is the declared base model (one of them) | The claims, each with `Agrees` pointing at that base model's claim; with several base models, `Value` is the Hub id of the one it agrees with |
+| A `compare` that confirms the declared base model | One claim with `Agrees` pointing at that base model's claim, and no `Value`: it adds no second value, the card's claim states the model. With several base models (two spellings of one are one), `Value` names the one compared |
 | A match with another model, or the model declares none | The claims, and a relationship `other` with the comment `shares-weights-with` (SPDX 3.0.1 has no type for shared weights without a direction) to a package for that model |
-| A match with none of the declared base models | Also a conflict record of `base_model`, the card's value first (the first, of several), then the kit's |
+| A match with none of the declared base models | Also a conflict record of `base_model`, a declared value first (of several, the first that names a Hub model, whether or not a compare ran with it, as the `WARNING:` names it), then the kit's |
 | A `compare` against the declared base model that is `Not Matched` | No claim and no conflict record: the declared `descendantOf` stays, and the disagreement is said by a `WARNING:` only. The source outcome below is written when no other run confirms a match |
 | Nothing confirmed | No claim; a source outcome `inconclusive`, reason `no-match` |
 | A confirmed match that is not recorded (named by no Hugging Face model id, or by the model's own name) and no other | No claim, and no `no-match` outcome either: the runs did match |
@@ -304,7 +316,7 @@ the relationship `descendantOf`). What the kit adds beside it:
 A disagreement is said, never resolved for you; both records stay and the
 exit status does not change:
 
-- `WARNING: FILE=<file>: model <name> shares weights with <kit-model>, which is not declared base model <base>; both kept [base-model-conflict]`
+- `WARNING: FILE=<file>: model <name> shares weights with <kit-model>, none of its declared base models; both kept, <base> first [base-model-conflict]`
 - `WARNING: FILE=<file>: model <name> does not share weights with declared base model <base>; declared base model kept [base-model-conflict]`
 - `WARNING: FILE=<file>: model <name> states config values its weights contradict: <inconsistencies>; declared values kept [model-config-conflict]`
 

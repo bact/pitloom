@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-15
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-19
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -14,7 +14,9 @@ not build), [relationships.md](relationships.md) (how `main` states the
 provenance of a relationship), [slice-3.md](slice-3.md) (slice 3: formats
 with no reader, model directories, the grouping of one folder's files),
 [slice-4.md](slice-4.md) (slice 4: the files beside a model),
-[slice-5.md](slice-5.md) (slice 5: several base models),
+[slice-5.md](slice-5.md) (slice 5: several base models; its review
+rounds: [slice-5-review-rounds.md](slice-5-review-rounds.md); its
+follow-ups: [slice-5-follow-ups.md](slice-5-follow-ups.md)),
 [slice-6.md](slice-6.md) (slice 6: the role of a card's datasets),
 [slice-7.md](slice-7.md) (slice 7: model variants, `hasVariant`),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)

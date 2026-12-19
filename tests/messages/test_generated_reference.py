@@ -132,14 +132,14 @@ def test_the_docs_catalogue_has_its_own_index() -> None:
 
 
 def test_the_model_table_lists_every_cause_that_thins_a_model() -> None:
-    """Each entry of the model-stub and model-field modules whose effect
-    leaves the model thinner, and the cap and pointer families, in the order
-    of their codes, each linked to its section beside the page."""
+    """Each entry of the model-stub and model-field modules that leaves the
+    model thinner, the dot-segment one (weaker), and the cap and pointer
+    families, in code order, each linked to its section beside the page."""
     entries = (*model_stub.ENTRIES, *model_field.ENTRIES)
     thinner = {m.code for m in entries if m.effect == "thinner"}
-    wanted = thinner | {"over-cap", "lfs-pointer", "lfs-pointer-malformed"}
-    assert set(gen.MODEL_OUTCOMES) == wanted
-    assert all(MESSAGES[code].effect == "thinner" for code in gen.MODEL_OUTCOMES)
+    linked = "model-field-invalid/base-dot-segment"  # effect "weaker": listed too
+    wanted = thinner | {linked, "over-cap", "lfs-pointer", "lfs-pointer-malformed"}
+    assert {c for c in wanted if MESSAGES[c].effect != "thinner"} == {linked}
     rows = [r for r in gen.render_model_table().splitlines() if r.startswith("| [")]
     assert [r.split("`")[1] for r in rows] == sorted(wanted)
     for code in wanted:

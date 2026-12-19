@@ -111,7 +111,10 @@ _CASES = {
 def test_only_a_hub_dataset_id_is_located(entry: str) -> None:
     name, location, method = _CASES[entry]
     (ref,) = _extract_datasets(
-        {"card_data": {"datasets": [entry]}}, _parse_info_tags([]), {}, HubRepo(_REPO)
+        {"card_data": {"datasets": [entry]}},
+        _parse_info_tags([], ""),
+        {},
+        HubRepo(_REPO),
     )
     meta = ref.metadata
     assert (meta.name, meta.download_url) == (name, location)
@@ -130,7 +133,7 @@ def test_only_a_hub_dataset_id_is_located(entry: str) -> None:
 )
 def test_a_page_and_its_id_are_one_dataset_located_by_the_first(page: str) -> None:
     card = {"card_data": {"datasets": [f"{page}o/d", "O/D"]}}
-    (ref,) = _extract_datasets(card, _parse_info_tags([]), {}, HubRepo(_REPO))
+    (ref,) = _extract_datasets(card, _parse_info_tags([], ""), {}, HubRepo(_REPO))
     assert (ref.metadata.name, ref.metadata.download_url) == ("o/d", f"{page}o/d")
 
 

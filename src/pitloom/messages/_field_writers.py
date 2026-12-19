@@ -250,6 +250,30 @@ def free_name_text(value: object) -> str:
     return cut_and_escaped(masked(plain_text(value)))
 
 
+def url_name_text(value: object) -> str:
+    """A text that may be one URL as a name in free text: its user
+    information masked whole as one URL's
+    (:func:`~pitloom.core.url_masking.sanitize_url`: a password holding
+    white space too), then as :func:`free_name_text` writes a name (masked,
+    cut, escaped). A text that is no URL is as :func:`free_name_text`
+    writes it."""
+    return cut_and_escaped(masked(sanitize_url(plain_text(value))))
+
+
+def url_names_text(value: object) -> str:
+    """A list or tuple of texts, each as :func:`url_name_text` writes it
+    (one URL's credentials masked whole), comma-separated in the order
+    given; an empty one writes nothing, which the field's shape refuses.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: It is neither (a ``str``
+            included), or holds anything but text.
+    """
+    if not isinstance(value, (list, tuple)):
+        raise InternalError(f"not a list: {value!r}")
+    return ", ".join(url_name_text(item) for item in value)
+
+
 def failure_text(value: object) -> str:
     """What stopped a read, from the exception *value*, on one line: an
     :class:`OSError`'s own description (``strerror``, ``Permission

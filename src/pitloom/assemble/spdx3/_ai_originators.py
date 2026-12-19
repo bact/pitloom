@@ -8,7 +8,9 @@
 
 One helper for every surface that builds an ``ai_AIPackage``
 (:func:`pitloom.assemble.spdx3.ai.add_ai_models` and
-:func:`pitloom.assemble.spdx3.document.build_model`).
+:func:`pitloom.assemble.spdx3.document.build_model`), and one mapping of an
+originator's name to its Agent (:func:`originator_agents`), which a base
+model's stub shares (a GGUF entry's ``organization``).
 
 See also: :mod:`pitloom.core.model_originators` (the names a reader keeps).
 """
@@ -39,6 +41,29 @@ def _capped(raw: object) -> tuple[str, bool] | None:
     return name, name != stripped
 
 
+def originator_agents(
+    names: list[str], doc: Doc, exporter: Spdx3JsonExporter
+) -> tuple[list[str], list[tuple[str, spdx3.Element]], bool]:
+    """The ids of the generic ``Agent`` of each name of *names*, in order,
+    each once, cut as a model's own name is (a blank name or one that is
+    not a ``str`` skipped); the Agents created, labelled
+    :data:`~pitloom.assemble.spdx3._display_text.MODEL_ORIGINATOR`; and
+    whether a name was cut (the caller says so)."""
+    created: list[tuple[str, spdx3.Element]] = []
+    ids: list[str] = []
+    cut = False
+    for raw in names:
+        capped = _capped(raw)
+        if capped is None:
+            continue
+        spdx_id, agent = generic_agent(capped[0], doc, exporter)
+        if agent is not None:
+            created.append((MODEL_ORIGINATOR, agent))
+        cut = cut or capped[1]
+        ids.append(spdx_id)
+    return list(dict.fromkeys(ids)), created, cut
+
+
 def add_model_originators(
     ai_pkg: spdx3.ai_AIPackage,
     ai_model: AiModelMetadata,
@@ -57,21 +82,12 @@ def add_model_originators(
     supplier that is also an originator is one element. Only a source that
     states a supplier (a hub repository owner) gives a ``suppliedBy``.
     """
-    created: list[tuple[str, spdx3.Element]] = []
-    ids: list[str] = []
-    cut: list[str] = []
-    for raw in ai_model.originators:
-        capped = _capped(raw)
-        if capped is None:
-            continue
-        spdx_id, agent = generic_agent(capped[0], doc, exporter)
-        if agent is not None:
-            created.append((MODEL_ORIGINATOR, agent))
-        if capped[1] and not cut:
-            cut.append(f"{MODEL_ORIGINATOR} name")
-        ids.append(spdx_id)
+    ids, created, originator_cut = originator_agents(
+        ai_model.originators, doc, exporter
+    )
+    cut = [f"{MODEL_ORIGINATOR} name"] if originator_cut else []
     if ids:
-        ai_pkg.originatedBy = list(dict.fromkeys(ids))
+        ai_pkg.originatedBy = ids
     supplier = _capped(ai_model.supplier)
     if supplier is not None:
         spdx_id, agent = generic_agent(supplier[0], doc, exporter)
