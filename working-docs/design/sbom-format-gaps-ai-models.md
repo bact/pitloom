@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -116,3 +116,30 @@ limit. The rules of an entry are the ledger's.
 - Evidence: `tests/extract/model_sidecars/test_model_sidecar_surfaces.py`
 - Status: noted
 - Date: 2026-12-17
+
+### FG-35 No relationship type says a model was fine-tuned on a dataset
+
+- Format and version: SPDX 3.0.1, AI and Dataset profiles (the 3.1
+  development model adds `finetunedOn`, not checked against a release)
+- Element or property: `Relationship` from an `ai_AIPackage` to a
+  `dataset_DatasetPackage`. Nearest: `trainedOn` (true of fine-tuning
+  data, but it does not say the model had been trained before);
+  Pitloom writes `other`
+- Fact to record: that a dataset a fine-tune's card lists is the data it
+  was fine-tuned on, implied by the card's `base_model_relation`
+  (`finetune`)
+- Pitloom today: `relationshipType` `other` with the `comment` naming
+  `finetunedOn` (`assemble/spdx3/dataset.py`, `main`'s mapping of a role
+  SPDX 3.0.1 has no type for); the precise record is
+  `pitloom.core.dataset_metadata.DatasetReference.relationship_type`
+  and the `relationship_type` claim on the dataset's package
+  (`Technique: relation-implied`)
+- Why imprecise: a consumer that follows `trainedOn`/`testedOn` (a G7
+  check) does not see the dataset as the model's at all; `trainedOn` would
+  be true and lose only the fine-tuning
+- Proposal: `finetunedOn` in SPDX 3.1; until then, whether `trainedOn`
+  with the comment is the nearer mapping is for the owner
+  ([../implementation/model-claims-replay/slice-6.md](../implementation/model-claims-replay/slice-6.md))
+- Evidence: `tests/core/test_dataset_roles.py`
+- Status: noted
+- Date: 2026-12-18

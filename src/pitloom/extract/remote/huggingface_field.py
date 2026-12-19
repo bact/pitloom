@@ -27,8 +27,19 @@ from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import model_cap
+from pitloom.core.base_models import (
+    BASE_MODEL_FIELD,
+    BASE_MODEL_RELATION_FIELD,
+    BASE_MODEL_RELATIONS,
+    CARD_BASE_MODEL_POINTER,
+    CARD_BASE_MODELS_CAP,
+    base_models_entry,
+    card_base_models,
+    distinct_bases,
+)
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
+from pitloom.core.dataset_roles import CARD_DATASET_ROLE
 from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
 from pitloom.core.model_keys import DATASET_KEY
 from pitloom.extract.dataset.values import stated_texts
@@ -50,11 +61,6 @@ from pitloom.extract.remote._hub_part_claims import (
 
 # Sentinel used by some tokenizers for "unlimited" context length
 _TOKENIZER_MAX_LEN_UNLIMITED = 10**20
-
-# Relation keywords that can appear in ``base_model:{relation}:{id}`` Hub tags.
-_BASE_MODEL_RELATIONS: frozenset[str] = frozenset(
-    {"finetune", "quantized", "merge", "adapter"}
-)
 
 
 class _InfoTagData(NamedTuple):
@@ -111,7 +117,7 @@ def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
             rest = tag[11:]
             colon_pos = rest.index(":")
             relation = rest[:colon_pos]
-            if base_model_relation is None and relation in _BASE_MODEL_RELATIONS:
+            if base_model_relation is None and relation in BASE_MODEL_RELATIONS:
                 base_model_relation = relation
                 relation_at = index
         elif tag.startswith("arxiv:"):
@@ -236,20 +242,33 @@ def _extract_datasets(
     provenance[DATASET_KEY] = source
     card = CardDatasetSource(source, source, locate_ids=True, claims=entries)
     return [
-        DatasetReference(relationship_type="trainedOn", metadata=meta)
+        DatasetReference(relationship_type=CARD_DATASET_ROLE, metadata=meta)
         for meta in hub_card_datasets(names, card, cap, repo.url)
     ]
 
 
-def _resolve_base_model_id(hf_data: dict[str, Any]) -> str | None:
-    """Return the fine-tuning base model ID from the model card YAML."""
-    card_data: dict[str, Any] = hf_data.get("card_data") or {}
-    raw_base_model = card_data.get("base_model")
-    if isinstance(raw_base_model, list) and raw_base_model:
-        return str(raw_base_model[0])
-    if isinstance(raw_base_model, str) and raw_base_model:
-        return raw_base_model
-    return None
+def _extract_base_models(
+    hf_data: dict[str, Any], provenance: dict[str, str], repo: HubRepo
+) -> list[str] | None:
+    """The base models the card of *repo* states
+    (:func:`~pitloom.core.base_models.card_base_models`), each once, at most
+    :data:`~pitloom.core.base_models.MAX_BASE_MODELS`, with one ``WARNING:``
+    naming the model when more are stated; their entry, one claim per base
+    model, goes in *provenance*; ``[]``, with the claim of the empty list,
+    when the card states the model has none; ``None`` when it states
+    nothing."""
+    stated = card_base_models(hf_data.get("card_data") or {})
+    if stated is None:
+        return None
+    if not stated:  # the card states the model has none
+        claim = card_claim(BASE_MODEL_FIELD, CARD_BASE_MODEL_POINTER, repo)
+        provenance[BASE_MODEL_FIELD] = base_models_entry([claim], cut=False)
+        return []
+    cap = model_cap(CARD_BASE_MODELS_CAP, "huggingface")
+    kept, cut = distinct_bases(stated, cap, repo.url)
+    claims = [card_claim(BASE_MODEL_FIELD, b.location, repo) for b in kept]
+    provenance[BASE_MODEL_FIELD] = base_models_entry(claims, cut=cut)
+    return [base.text for base in kept]
 
 
 def _get_library_name(hf_data: dict[str, Any]) -> str | None:
@@ -295,14 +314,12 @@ def _repeated_parts(
     repeats (the base model, its relation, the DOI), by the part's key."""
     shared: dict[str, cm.Claim] = {}
     if "hf.base_model" in extra_data:
-        # The first of a list (_resolve_base_model_id), else the one stated.
-        pointer = "#/base_model"
-        if isinstance(card_data.get("base_model"), list):
-            pointer = "#/base_model/0"
-        shared["hf.base_model"] = card_claim("base_model", pointer, repo)
+        # The first base model the card states (_extract_base_models).
+        first = (card_base_models(card_data) or [])[0]
+        shared["hf.base_model"] = card_claim(BASE_MODEL_FIELD, first.location, repo)
     if "hf.base_model_relation" in extra_data:
         shared["hf.base_model_relation"] = tag_claim(
-            "base_model_relation", f"#/tags/{tag_data.relation_at}"
+            BASE_MODEL_RELATION_FIELD, f"#/tags/{tag_data.relation_at}"
         )
     if "hf.doi" in extra_data:
         shared["hf.doi"] = tag_claim("doi", f"#/tags/{tag_data.doi_at}")
@@ -316,7 +333,7 @@ def _build_extra_data(
     hf_data: dict[str, Any],
     tag_data: _InfoTagData,
     vague_raw_license: str | None,
-    base_model_id: str | None,
+    base_models: list[str] | None,
     provenance: dict[str, str],
 ) -> dict[str, Any]:
     """Build the ``extra_data`` mapping with HF-specific fields. Each part
@@ -349,15 +366,16 @@ def _build_extra_data(
     if model_index:
         extra_data["hf.model_index"] = model_index
 
-    if base_model_id:
-        extra_data["hf.base_model"] = base_model_id
+    if base_models:
+        extra_data["hf.base_model"] = base_models[0]
     if tag_data.base_model_relation:
         extra_data["hf.base_model_relation"] = tag_data.base_model_relation
     if tag_data.doi_val:
         extra_data["hf.doi"] = tag_data.doi_val
     shared.update(_repeated_parts(extra_data, card_data, tag_data, repo))
     for claim in shared.values():
-        if claim.field != "name":
+        # A name has its own entry; the base models have one of all of them.
+        if claim.field not in ("name", BASE_MODEL_FIELD):
             provenance[claim.field] = hub_entry(claim)
     # Every table holds hf.url, which has no claim of its own.
     provenance[EXTRA_DATA] = table_entry()

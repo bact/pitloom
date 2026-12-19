@@ -1,0 +1,152 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A Model Provenance Kit match beside several declared base models: it
+agrees with the claim of the base model it is, whichever that is; it is a
+conflict only when it is none of them, the first declared value first; a
+compare is run with the first that is a Hub id.
+
+See also: :mod:`tests.enrich.provenance_kit.test_enricher` (one declared
+base model) and :mod:`tests._kit_enrich` (the stand-in runner).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+import pytest
+
+from pitloom.core import claim as cm
+from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.field_conflict import conflict_candidates
+from pitloom.core.legacy_entry import claim_entry, claims_entry
+from pitloom.enrich.provenance_kit import BASE_FIELD
+from pitloom.enrich.provenance_kit._runner import compared_base
+from tests._kit_enrich import compare_result as _compare
+from tests._kit_enrich import enrich_with as _enrich
+from tests._kit_enrich import kit_claims as _claims
+from tests._kit_enrich import kit_model as _model
+from tests._kit_enrich import said as _said
+from tests._kit_enrich import scan_result as _scan
+
+#: The claim of a base model the model file's header states.
+_HEADER = cm.Claim(
+    field=BASE_FIELD,
+    source=cm.SourceRef(
+        label="model.safetensors",
+        kind=cm.KIND_ARTIFACT_CONTENT,
+        location="general.base_model.0.repo_url",
+    ),
+    asserter=cm.ORIGINATOR,
+    basis=cm.DECLARED,
+)
+#: The claim of a base model the card states second.
+_CARD = cm.Claim(
+    field=BASE_FIELD,
+    source=cm.SourceRef(
+        label="README.md", kind=cm.KIND_CARD, location="#/base_model/1"
+    ),
+    asserter=cm.ORIGINATOR,
+    basis=cm.DECLARED,
+)
+
+
+def _agreeing(claim: cm.Claim) -> tuple[cm.Agreeing, ...]:
+    assert claim.source is not None
+    return (
+        cm.Agreeing(
+            source=claim.source.label,
+            kind=claim.source.kind,
+            asserter=claim.asserter,
+            basis=claim.basis,
+        ),
+    )
+
+
+def _two_bases(first: str, second: str) -> AiModelMetadata:
+    """A model whose header states *first* and whose card adds *second*."""
+    model = _model(first)
+    model.base_models = [first, second]
+    model.provenance[BASE_FIELD] = claims_entry(_HEADER, _CARD)
+    return model
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "agrees"),
+    [
+        # The match is the second base model: its claim, not the first's.
+        ("acme/other", "openai-community/gpt2", _CARD),
+        ("openai-community/gpt2", "acme/other", _HEADER),
+        # A base it may be gives way to one it is.
+        ("other/gpt2", "openai-community/gpt2", _CARD),
+        # A base stated twice: the first claim of it.
+        ("openai-community/gpt2", "openai-community/gpt2", _HEADER),
+    ],
+    ids=["second", "first", "undecided-then-same", "twice"],
+)
+def test_a_match_agrees_with_the_claim_of_the_base_it_is(
+    first: str, second: str, agrees: cm.Claim
+) -> None:
+    model = _two_bases(first, second)
+    _enrich(model, _scan())
+    assert [c.agrees for c in _claims(model)] == [_agreeing(agrees)] * 2
+    assert not model.weight_matches and not model.base_model_conflicts
+
+
+def test_a_match_that_is_none_of_them_is_a_conflict_with_the_first(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    model = _two_bases("acme/one", "acme/two")
+    _enrich(model, _scan())
+    weights, _ = _claims(model)
+    assert weights.agrees == () and model.weight_matches == ["gpt2"]
+    assert conflict_candidates(model.base_model_conflicts) == [
+        {"value": "acme/one", "role": "declared", "source": claim_entry(_HEADER)},
+        {"value": "gpt2", "role": "declared", "source": claims_entry(weights)},
+    ]
+    assert "declared base model acme/one;" in _said(caplog)[0][2]
+
+
+def test_a_base_it_may_be_is_named_and_no_conflict_is_held(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    model = _two_bases("acme/one", "other/gpt2")
+    _enrich(model, _scan())
+    assert model.weight_matches == ["gpt2"] and not model.base_model_conflicts
+    assert [code for _, code, _ in _said(caplog)] == ["base-model-ambiguous"]
+    assert "other/gpt2" in _said(caplog)[0][2]
+
+
+def test_an_entry_that_keeps_no_claim_per_base_model_gives_no_agrees() -> None:
+    """Two base models and one claim: which claim is whose cannot be told."""
+    model = _two_bases("acme/other", "openai-community/gpt2")
+    model.provenance[BASE_FIELD] = claims_entry(_CARD)
+    _enrich(model, _scan())
+    assert [c.agrees for c in _claims(model)] == [()] * 2
+
+
+def test_a_compare_agrees_with_the_claim_of_the_base_it_ran_with() -> None:
+    model = _two_bases("a plain name", "openai-community/gpt2")
+    _enrich(model, _compare("compare-finetune-confirmed.json", "openai-community/gpt2"))
+    assert [c.agrees for c in _claims(model)] == [_agreeing(_CARD)]
+
+
+@pytest.mark.parametrize(
+    ("bases", "extra", "expected"),
+    [
+        (["a plain name", " org/b ", "org/c"], {}, "org/b"),
+        (["not a hub id", "  "], {}, "not a hub id"),
+        (["  "], {}, ""),
+        ([], {"hf.base_model": "org/part"}, ""),
+        (None, {"hf.base_model": "org/part"}, "org/part"),
+        (None, {"hf.base_model": 5}, ""),
+    ],
+    ids=["first-hub-id", "no-hub-id", "blank", "empty", "part", "part-no-text"],
+)
+def test_the_compare_runs_with_the_first_hub_id(
+    bases: list[str] | None, extra: dict[str, object], expected: str
+) -> None:
+    model = AiModelMetadata(name="ft", base_models=bases, extra_data=dict(extra))
+    assert compared_base(model) == expected
