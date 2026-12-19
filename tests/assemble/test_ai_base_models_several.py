@@ -18,77 +18,31 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Collection
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3._ai_base_model import base_model_lineage_from
-from pitloom.assemble.spdx3._ai_package import _build_ai_package, _LineageContext
+from pitloom.assemble.spdx3._ai_package import _LineageContext
 from pitloom.assemble.spdx3._ai_weight_match import fragment_lineage
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_model_key import package_key
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
-from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._author_routes import CREATED
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 
+from ._base_lineage import edges, lineage, number, stubs
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
 _HUB = "https://huggingface.co"
 
 
-def _lineage(
-    model: AiModelMetadata, only: Collection[str] | None = None
-) -> tuple[list[tuple[str, str | None]], Spdx3JsonExporter]:
-    """The ``descendantOf`` of *model*: each target's name and comment."""
-    ci, exporter = _make_ci(), Spdx3JsonExporter()
-    pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
-    exporter.add_package(pkg)
-    ctx = _LineageContext(
-        creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
-    )
-    pkg_id = require_spdx_id(pkg)
-    base_model_lineage_from(pkg_id, package_key(str(pkg.name)), model, ctx, only)
-    return _edges(exporter, pkg_id), exporter
-
-
-def _edges(exporter: Spdx3JsonExporter, from_id: str) -> list[tuple[str, str | None]]:
-    names = {
-        require_spdx_id(o): str(o.name)
-        for o in exporter.object_set.objects
-        if isinstance(o, spdx3.ai_AIPackage)
-    }
-    rels = [
-        o
-        for o in exporter.object_set.objects
-        if isinstance(o, spdx3.Relationship) and o.from_ == from_id
-    ]
-    assert len({require_spdx_id(r) for r in rels}) == len(rels)
-    rels.sort(key=lambda r: _number(require_spdx_id(r)))
-    return [(names[str(r.to[0])], r.comment) for r in rels]
-
-
-def _number(spdx_id: str) -> int:
-    """The number of an spdxId (``...#Relationship-lineage-2``): the order
-    the relationships were made in."""
-    return int(spdx_id.rsplit("-", 1)[1])
-
-
-def _stubs(exporter: Spdx3JsonExporter) -> list[str]:
-    return sorted(
-        str(o.name)
-        for o in exporter.object_set.objects
-        if isinstance(o, spdx3.ai_AIPackage) and o.name != "m"
-    )
-
-
 @pytest.mark.parametrize(
-    ("bases", "relation", "edges"),
+    ("bases", "relation", "want"),
     [
         (None, None, []),
         ([], "finetune", []),
@@ -108,12 +62,12 @@ def _stubs(exporter: Spdx3JsonExporter) -> list[str]:
     ids=["absent", "stated-none", "blank", "one", "two-in-order", "three"],
 )
 def test_one_relationship_per_base_model_in_stated_order(
-    bases: list[str] | None, relation: str | None, edges: list[tuple[str, str | None]]
+    bases: list[str] | None, relation: str | None, want: list[tuple[str, str | None]]
 ) -> None:
     model = AiModelMetadata(name="m", base_models=bases, base_model_relation=relation)
-    found, exporter = _lineage(model)
-    assert found == edges
-    assert _stubs(exporter) == sorted(name for name, _ in edges)
+    found, exporter = lineage(model)
+    assert found == want
+    assert stubs(exporter) == sorted(name for name, _ in want)
 
 
 @pytest.mark.parametrize(
@@ -134,8 +88,8 @@ def test_two_spellings_of_one_model_are_one_package_and_one_relationship(
 ) -> None:
     """Each later spelling is said once, naming the package kept."""
     caplog.set_level(logging.INFO, logger="pitloom")
-    found, exporter = _lineage(AiModelMetadata(name="m", base_models=bases))
-    assert found == [(kept, None)] and _stubs(exporter) == [kept]
+    found, exporter = lineage(AiModelMetadata(name="m", base_models=bases))
+    assert found == [(kept, None)] and stubs(exporter) == [kept]
     said = [
         r.getMessage()
         for r in caplog.records
@@ -160,7 +114,7 @@ def test_two_models_that_differ_by_a_query_or_revision_are_two(
         "org/a@v2",
         "org/a",
     ]
-    found, _ = _lineage(AiModelMetadata(name="m", base_models=bases))
+    found, _ = lineage(AiModelMetadata(name="m", base_models=bases))
     assert [name for name, _ in found] == [
         "https://e.org/dl?x=https://***:***@h/a",
         "https://e.org/dl?x=https://***:***@h/b",
@@ -175,14 +129,14 @@ def test_a_self_named_base_is_no_link_and_said_once(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     model = AiModelMetadata(name="m", base_models=["m", "org/a", "M", "org/b"])
-    found, _ = _lineage(model)
+    found, _ = lineage(model)
     assert found == [("org/a", None), ("org/b", None)]
     codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
     assert codes == ["model-field-invalid/own-base"]
 
 
 @pytest.mark.parametrize(
-    ("only", "edges"),
+    ("only", "want"),
     [
         (set(), []),
         ({"org/b"}, [("org/b", None)]),
@@ -191,14 +145,14 @@ def test_a_self_named_base_is_no_link_and_said_once(
     ids=["none", "one", "two"],
 )
 def test_only_the_base_models_named_are_drawn(
-    only: set[str], edges: list[tuple[str, str | None]]
+    only: set[str], want: list[tuple[str, str | None]]
 ) -> None:
     model = AiModelMetadata(name="m", base_models=["org/a", "org/b", "org/c"])
-    assert _lineage(model, only)[0] == edges
+    assert lineage(model, only)[0] == want
 
 
 @pytest.mark.parametrize(
-    ("fields", "edges"),
+    ("fields", "want"),
     [
         (
             [
@@ -213,7 +167,7 @@ def test_only_the_base_models_named_are_drawn(
     ids=["added", "none-added"],
 )
 def test_a_fragment_draws_the_base_models_its_run_added(
-    fields: list[EnrichedField], edges: list[tuple[str, str | None]]
+    fields: list[EnrichedField], want: list[tuple[str, str | None]]
 ) -> None:
     """The file's own base model is the base document's edge; the card's
     is the fragment's. A card's empty list adds none."""
@@ -224,7 +178,7 @@ def test_a_fragment_draws_the_base_models_its_run_added(
     )
     results = [EnrichmentResult("readme", fields)]
     fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
-    assert _edges(exporter, "urn:m") == edges
+    assert edges(exporter, "urn:m") == want
 
 
 def test_a_hub_card_that_lists_several_base_models_links_each(
@@ -237,7 +191,7 @@ def test_a_hub_card_that_lists_several_base_models_links_each(
     graph = json.loads(sbom)["@graph"]
     names = {e.get("spdxId"): e.get("name") for e in graph}
     lineage = [e for e in graph if e.get("relationshipType") == "descendantOf"]
-    lineage.sort(key=lambda e: _number(e["spdxId"]))
+    lineage.sort(key=lambda e: number(e["spdxId"]))
     assert [names[e["to"][0]] for e in lineage] == ["org/a", "org/b"]
     codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
     assert codes.count("model-field-invalid/own-base") == 1
@@ -255,7 +209,7 @@ def test_a_possible_credential_s_value_tells_two_models_apart(
     model = AiModelMetadata(
         name="m", base_models=[llama, mistral, llama.replace("e.org", "E.ORG")]
     )
-    found, exporter = _lineage(model)
+    found, exporter = lineage(model)
     assert found == [("https://e.org/get?model_key", None)] * 2
     locators = sorted(
         str(locator)
@@ -298,7 +252,7 @@ def test_a_base_with_a_dot_segment_is_named_as_stated_and_said(
 ) -> None:
     dotted = f"{_HUB}/org/m/../../evil/x"
     model = AiModelMetadata(name="m", base_models=[dotted, "org/m@../evil"])
-    found, exporter = _lineage(model)
+    found, exporter = lineage(model)
     assert found == [(dotted, None), ("org/m@../evil", None)]
     stubs = [
         o
@@ -320,7 +274,7 @@ def test_a_base_with_a_dot_segment_is_named_as_stated_and_said(
 
 
 @pytest.mark.parametrize(
-    ("relations", "edges"),
+    ("relations", "want"),
     [
         (
             {"org/a": "merge", "https://huggingface.co/Org/B": "merge"},
@@ -335,7 +289,7 @@ def test_a_base_with_a_dot_segment_is_named_as_stated_and_said(
     ids=["two-merge-tags", "first-tag-of-a-base", "no-id"],
 )
 def test_each_tag_s_relation_is_on_the_edge_of_its_base(
-    relations: dict[str, str], edges: list[tuple[str, str | None]]
+    relations: dict[str, str], want: list[tuple[str, str | None]]
 ) -> None:
     model = AiModelMetadata(
         name="m",
@@ -343,9 +297,9 @@ def test_each_tag_s_relation_is_on_the_edge_of_its_base(
         base_model_relation="quantized",
         base_model_relations=relations,
     )
-    assert _lineage(model)[0] == [
+    assert lineage(model)[0] == [
         (name, None if rel is None else f"base_model_relation:{rel}")
-        for name, rel in edges
+        for name, rel in want
     ]
 
 
@@ -355,7 +309,7 @@ def test_the_hub_part_s_relation_is_of_every_base_with_no_tags() -> None:
         name="m",
         extra_data={"hf.base_model": "org/a", "hf.base_model_relation": "adapter"},
     )
-    assert _lineage(model)[0] == [("org/a", "base_model_relation:adapter")]
+    assert lineage(model)[0] == [("org/a", "base_model_relation:adapter")]
 
 
 def test_the_spelling_line_names_each_spelling_s_file(
@@ -383,7 +337,7 @@ def test_the_spelling_line_names_each_spelling_s_file(
             )
         },
     )
-    assert _lineage(model)[0] == [("meta/llama", None)]
+    assert lineage(model)[0] == [("meta/llama", None)]
     said = [
         r.getMessage()
         for r in caplog.records
@@ -408,4 +362,4 @@ def test_a_fragment_s_own_name_is_compared_as_a_package_name() -> None:
     field = EnrichedField("base_models:0", None, "plain name", "declared", "x")
     results = [EnrichmentResult("readme", [field])]
     fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
-    assert _edges(exporter, "urn:m") == [("plain name", None)]
+    assert edges(exporter, "urn:m") == [("plain name", None)]

@@ -22,7 +22,7 @@ from urllib.parse import unquote
 
 from pitloom.core.hub_areas import (
     HUB_ONE_PART_URL_RE,
-    hub_url_dot_segment,
+    is_hub_host,
     is_hub_model_id,
 )
 from pitloom.core.hub_model_url import (
@@ -58,10 +58,15 @@ __all__ = [
 _HUB: Final = "https://huggingface.co"
 _URL_RE: Final = re.compile(r"https?://", re.IGNORECASE)
 _URL_TAIL_RE: Final = re.compile(r"[?#]")
-#: A Hub model id at a revision, as a text states it: ``owner/name@<rev>``,
-#: or a one-part id's ``name@<rev>`` (``gpt2@v1``); the revision holds no
-#: ``?`` or ``#``.
-_AT_REVISION_RE: Final = re.compile(r"((?:[^@\s/]+/)?[^@\s/]+)@([^@\s?#]+)")
+#: A Hub model id at a revision, as a text states it: ``owner/name@<rev>``;
+#: the revision holds no ``?`` or ``#``.
+_AT_REVISION_RE: Final = re.compile(r"([^@\s/]+/[^@\s/]+)@([^@\s?#]+)")
+#: A one-part text with ``@``: a Hub id only at the default branch
+#: (``gpt2@main``), else a plain name (``user@example.com``, ``pkg@1.0``).
+_ONE_PART_AT_RE: Final = re.compile(r"([^@\s/]+)@([^@\s?#]+)")
+#: What parts a path or a revision is split into: ``/`` and ``\`` (a
+#: client reads a backslash of an ``https`` URL as ``/``, WHATWG).
+_PART_SPLIT_RE: Final = re.compile(r"[/\\]")
 #: The scheme and authority of a URL with no user information, and the rest.
 _AUTHORITY_RE: Final = re.compile(
     r"(https?)://([^/?#]+)(.*)", re.IGNORECASE | re.DOTALL
@@ -74,12 +79,15 @@ _DOT_SEGMENTS: Final = frozenset({".", ".."})
 
 class _Read(NamedTuple):
     """What a base model text names: the *name* of its package, its
-    *locator* (``None``: none), and whether it would be a Hub model but for
-    a ``.`` or ``..`` path part or revision part (*dotted*)."""
+    *locator* (``None``: none), whether it would be a Hub model but for
+    a ``.`` or ``..`` path part or revision part (*dotted*), and whether it
+    names a Hub model at a revision other than its default branch
+    (*revision*)."""
 
     name: str
     locator: str | None
     dotted: bool = False
+    revision: bool = False
 
 
 def _is_model_id(hub_id: str | None) -> TypeGuard[str]:
@@ -89,17 +97,42 @@ def _is_model_id(hub_id: str | None) -> TypeGuard[str]:
     return hub_id is not None and is_hub_model_id(hub_id)
 
 
+def _dot_part(part: str) -> bool:
+    """Whether the path part *part* is ``.`` or ``..``, a path parameter
+    after a ``;`` aside (``..;``: a server may read it as ``..``)."""
+    return part.partition(";")[0] in _DOT_SEGMENTS
+
+
 def _dotted(revision: str) -> bool:
-    """Whether a part of *revision*, percent-decoded once, is ``.`` or
-    ``..`` (``refs%2F..%2Fx`` too): a locator holding it reaches another
-    page than the one it names."""
-    return any(part in _DOT_SEGMENTS for part in unquote(revision).split("/"))
+    """Whether a part of *revision*, percent-decoded once and split at
+    ``/`` and ``\\``, is ``.`` or ``..`` (:func:`_dot_part`;
+    ``refs%2F..%2Fx``, ``x\\..\\y``, ``..;`` too): a locator holding it
+    reaches another page than the one it names."""
+    return any(map(_dot_part, _PART_SPLIT_RE.split(unquote(revision))))
+
+
+def _dotted_url(bare: str) -> bool:
+    """Whether the URL *bare* (no user information) is a Hub URL a part of
+    whose path, percent-decoded once, is ``.`` or ``..``
+    (:func:`~pitloom.core.hub_areas.hub_url_dot_segment`'s rule), after a
+    ``\\`` too, a ``;`` path parameter aside (:func:`_dot_part`:
+    ``/org\\..\\evil``, ``/org/..;/evil``). Read from the text alone: a
+    URL no parser takes (``https://[x/m``) is no Hub URL."""
+    url = _AUTHORITY_RE.fullmatch(bare)
+    if url is None or not is_hub_host(url.group(2).rpartition(":")[0] or url.group(2)):
+        return False
+    path = _URL_TAIL_RE.split(url.group(3), maxsplit=1)[0]
+    return any(
+        _dot_part(piece)
+        for part in path.split("/")
+        for piece in unquote(part).split("\\")
+    )
 
 
 def _hub_at(text: str) -> tuple[str, str] | None:
-    """The Hub model id and the revision the text *text* (``owner/name@<rev>``,
-    ``name@<rev>``) names; ``None`` for any other text, or a revision with a
-    ``.`` or ``..`` part."""
+    """The Hub model id and the revision the text *text*
+    (``owner/name@<rev>``) names; ``None`` for any other text, or a
+    revision with a ``.`` or ``..`` part."""
     at = _AT_REVISION_RE.fullmatch(text)
     if at is None or not _is_model_id(at.group(1)) or _dotted(at.group(2)):
         return None
@@ -111,7 +144,8 @@ def _at_revision(hub_id: str, revision: str | None) -> _Read:
     or the Hub's default branch: the model itself)."""
     if revision is None or unquote(revision) in DEFAULT_BRANCH_NAMES:
         return _Read(hub_id, f"{_HUB}/{hub_id}")
-    return _Read(f"{hub_id}@{revision}", f"{_HUB}/{hub_id}/tree/{revision}")
+    name = f"{hub_id}@{revision}"
+    return _Read(name, f"{_HUB}/{hub_id}/tree/{revision}", revision=True)
 
 
 def _read(base_model_str: str, *, weak: bool = True) -> _Read:
@@ -126,13 +160,17 @@ def _read(base_model_str: str, *, weak: bool = True) -> _Read:
         if _dotted(at.group(2)):
             return _Read(text, None, dotted=True)
         return _at_revision(at.group(1), at.group(2))
+    one = _ONE_PART_AT_RE.fullmatch(text)
+    if one is not None and _is_model_id(one.group(1)):
+        if unquote(one.group(2)) in DEFAULT_BRANCH_NAMES:
+            return _at_revision(one.group(1), None)
     return _Read(text, f"{_HUB}/{text}" if _is_model_id(text) else None)
 
 
 def _read_url(text: str, *, weak: bool) -> _Read:
     """:func:`_read` of the URL *text* (stripped)."""
     bare = _normal_authority(_without_userinfo(text))
-    dotted = hub_url_dot_segment(bare)  # refused before its parts are read
+    dotted = _dotted_url(bare)  # refused before its parts are read
     hub_id = None if dotted else hub_url_model_id(bare)
     one_part = HUB_ONE_PART_URL_RE.fullmatch(bare)  # a link to ``gpt2``
     if not dotted and one_part is not None and is_hub_repo_id(one_part.group(1)):
@@ -154,8 +192,11 @@ def base_model_key(base_model_str: str) -> tuple[str, str | None]:
     model's id (so the URL and the id of one model meet), both at the Hub's
     canonical URL, read without the URL's user information; a revision
     other than the default branch is part of the name, in either spelling
-    (``owner/name@<rev>``, ``name@<rev>`` and a page URL ``.../tree/<rev>``
-    are ``owner/name@<rev>``, at the revision's page). A Hub URL or id
+    (``owner/name@<rev>`` and a page URL ``.../tree/<rev>``, a one-part
+    id's too, are ``<id>@<rev>``, at the revision's page). A one-part text
+    with ``@`` is a Hub id only at the default branch (``gpt2@main`` is
+    ``gpt2``); any other (``user@example.com``, ``pkg@1.0``) is a plain
+    name. A Hub URL or id
     with a ``.`` or ``..`` part of its path or revision
     (:func:`has_dot_segment`) names no Hub model: it names itself as
     stated (a URL as :func:`_url_name` names it), with no locator. Any
@@ -191,7 +232,7 @@ def names_hub_revision(base_model_str: str) -> bool:
     """Whether the base model *base_model_str* names a Hub model at a
     revision other than its default branch (``org/m@v1``, a page URL
     ``.../tree/v1``)."""
-    return _hub_at(base_model_key(base_model_str)[0]) is not None
+    return _read(base_model_str).revision
 
 
 def _without_userinfo(url: str) -> str:
@@ -255,8 +296,8 @@ def package_key(name: str) -> str:
     """What a base model package's *name* is compared by: a Hub id in any
     letter case is one model
     (:func:`~pitloom.core.hub_repo_id.hub_repo_key`: ``Org-A/Llama`` is
-    ``org-a/llama``), and so is the id of ``owner/name@<rev>`` (or
-    ``name@<rev>``), its revision percent-decoded once (``refs%2Fpr%2F1``
+    ``org-a/llama``), and so is the id of ``owner/name@<rev>``, its
+    revision percent-decoded once (``refs%2Fpr%2F1``
     is ``refs/pr/1``, ``v%31`` is ``v1``) and otherwise as written
     (``refs/heads/v1`` is not ``v1``: a tag and a branch may differ); any
     other name is itself."""

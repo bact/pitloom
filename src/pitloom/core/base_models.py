@@ -42,6 +42,7 @@ if TYPE_CHECKING:
 __all__ = [
     "BASE_MODEL_FIELD",
     "BASE_MODELS_ENRICHED",
+    "BASE_MODEL_RELATION_TAGS_CAP",
     "CARD_BASE_MODEL_POINTER",
     "CARD_BASE_MODELS_CAP",
     "MAX_BASE_MODELS",
@@ -66,6 +67,11 @@ MAX_BASE_MODELS: Final = 100
 
 #: The cap of the base models one model card names (a Hub or a local one).
 CARD_BASE_MODELS_CAP: Final = Cap(MAX_BASE_MODELS, "entry", "model-card-base-models")
+#: The cap of the relation tags (``base_model:<relation>:<id>``) read of one
+#: Hub model: each is compared with every base model it states.
+BASE_MODEL_RELATION_TAGS_CAP: Final = Cap(
+    MAX_BASE_MODELS, "entry", "base-model-relation-tags"
+)
 
 #: The key of a card's base models, and the JSON Pointer of the key.
 _CARD_KEY: Final = "base_model"

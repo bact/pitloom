@@ -58,21 +58,21 @@ def test_parse_info_tags_unrecognised_base_model_relation_ignored() -> None:
     # "base_model:xyz:some/model" has the "base_model:{relation}:{id}"
     # shape, but "xyz" isn't a recognised relation keyword, so it's skipped
     # and base_model_relation stays None.
-    result = _parse_info_tags(["base_model:xyz:some/model"])
+    result = _parse_info_tags(["base_model:xyz:some/model"], "")
     assert result.base_model_relation is None
 
 
 def test_parse_info_tags_empty_arxiv_value_skipped() -> None:
     # "arxiv:" with only whitespace after the prefix strips to "" -- falsy,
     # so it's not appended to arxiv_ids.
-    result = _parse_info_tags(["arxiv:   "])
+    result = _parse_info_tags(["arxiv:   "], "")
     assert result.arxiv_ids == []
 
 
 def test_parse_info_tags_empty_dataset_value_skipped() -> None:
     # "dataset:" with only whitespace after the prefix strips to "" --
     # falsy, so it's not appended to info_dataset_ids.
-    result = _parse_info_tags(["dataset:   "])
+    result = _parse_info_tags(["dataset:   "], "")
     assert result.info_dataset_ids == []
 
 
@@ -86,7 +86,8 @@ def test_parse_info_tags_mixed_valid_and_invalid_tags() -> None:
             "arxiv:2301.00001",
             "dataset:   ",
             "dataset:squad",
-        ]
+        ],
+        "",
     )
     assert result.base_model_relation is None
     assert result.arxiv_ids == ["2301.00001"]

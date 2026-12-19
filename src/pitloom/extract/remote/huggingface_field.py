@@ -21,6 +21,7 @@ parameter count and revision the Hub states),
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Mapping
 from types import MappingProxyType
 from typing import Any, NamedTuple
@@ -29,6 +30,7 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import model_cap
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
+    BASE_MODEL_RELATION_TAGS_CAP,
     CARD_BASE_MODEL_POINTER,
     CARD_BASE_MODELS_CAP,
     base_models_entry,
@@ -56,6 +58,9 @@ from pitloom.extract.remote._hub_part_claims import (
     extra_lists_claims,
     table_entry,
 )
+from pitloom.messages.files import warn_over_cap
+
+log = logging.getLogger(__name__)
 
 # Sentinel used by some tokenizers for "unlimited" context length
 _TOKENIZER_MAX_LEN_UNLIMITED = 10**20
@@ -109,19 +114,29 @@ def _extract_description(
     return found.text
 
 
-def _relations(info_tags: list[str]) -> tuple[str | None, int | None, dict[str, str]]:
+def _relations(
+    info_tags: list[str], where: str
+) -> tuple[str | None, int | None, dict[str, str]]:
     """The relation of the first ``base_model:<relation>:<id>`` tag and its
     place, and the relation each such tag states of the base model its id
-    names (the first tag's of an id named twice)."""
+    names (the first tag's of an id named twice); at most
+    :data:`~pitloom.core.base_models.BASE_MODEL_RELATION_TAGS_CAP` tags
+    read, with one ``WARNING:`` naming the model *where* past them."""
     first: str | None = None
     first_at: int | None = None
     relations: dict[str, str] = {}
+    read = 0
     for index, tag in enumerate(info_tags):
         relation, colon, of = tag.removeprefix("base_model:").partition(":")
         if not (tag.startswith("base_model:") and colon):
             continue
         if relation not in _BASE_MODEL_RELATIONS:
             continue
+        if read == BASE_MODEL_RELATION_TAGS_CAP.limit:
+            cap = model_cap(BASE_MODEL_RELATION_TAGS_CAP, "huggingface")
+            warn_over_cap(log, cap, where, f"the first {cap.limit} read")
+            break
+        read += 1
         if first is None:
             first, first_at = relation, index
         if of.strip():
@@ -129,9 +144,10 @@ def _relations(info_tags: list[str]) -> tuple[str | None, int | None, dict[str, 
     return first, first_at, relations
 
 
-def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
-    """Parse prefix-encoded metadata from Hub API computed tags."""
-    base_model_relation, relation_at, relations = _relations(info_tags)
+def _parse_info_tags(info_tags: list[str], where: str) -> _InfoTagData:
+    """Parse prefix-encoded metadata from Hub API computed tags of the
+    model *where* (its URL, as a warning names it)."""
+    base_model_relation, relation_at, relations = _relations(info_tags, where)
     arxiv_ids: list[str] = []
     doi_val: str | None = None
     info_dataset_ids: list[str] = []

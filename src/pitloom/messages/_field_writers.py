@@ -250,6 +250,16 @@ def free_name_text(value: object) -> str:
     return cut_and_escaped(masked(plain_text(value)))
 
 
+def url_name_text(value: object) -> str:
+    """A text that may be one URL as a name in free text: its user
+    information masked whole as one URL's
+    (:func:`~pitloom.core.url_masking.sanitize_url`: a password holding
+    white space too), then as :func:`free_name_text` writes a name (masked,
+    cut, escaped). A text that is no URL is as :func:`free_name_text`
+    writes it."""
+    return cut_and_escaped(masked(sanitize_url(plain_text(value))))
+
+
 def failure_text(value: object) -> str:
     """What stopped a read, from the exception *value*, on one line: an
     :class:`OSError`'s own description (``strerror``, ``Permission

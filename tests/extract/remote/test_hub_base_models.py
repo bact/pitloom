@@ -159,6 +159,28 @@ def test_each_tag_s_relation_is_on_the_edge_of_the_base_it_names(
     assert meta.extra_data.get("hf.base_model_relation") == first
 
 
+def test_no_more_relation_tags_than_the_cap_are_read(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The Hub's tags are its answer: past 100 relation tags none is read,
+    said once; a relation of a tag past them is on no edge."""
+    tags = [f"base_model:finetune:org/t{i}" for i in range(100)]
+    tags += ["arxiv:2301.00001", "base_model:merge:org/late", "base_model:adapter:x"]
+    meta = _read({"base_model": ["org/t0", "org/late"]}, hub_info={"tags": tags})
+    relations = meta.base_model_relations or {}
+    assert len(relations) == 100 and "org/late" not in relations
+    assert meta.arxiv_ids == ["2301.00001"]
+    (record,) = [
+        r
+        for r in caplog.records
+        if r.levelno == logging.WARNING and "relation-tags" in r.getMessage()
+    ]
+    assert record.getMessage() == (
+        f"FORMAT=huggingface FILE={_REPO}: larger than the 100-entry "
+        "base-model-relation-tags cap; the first 100 read"
+    )
+
+
 @pytest.mark.parametrize("key", ["datasets", "base_model"])
 def test_an_aliased_text_is_read_once(key: str) -> None:
     """A YAML alias names one object again: a card naming one 20 KB text

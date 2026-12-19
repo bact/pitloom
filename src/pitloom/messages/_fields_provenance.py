@@ -21,7 +21,7 @@ from types import MappingProxyType
 from typing import Final
 
 from pitloom.messages._field_type import Field
-from pitloom.messages._field_writers import free_name_text, plain_text
+from pitloom.messages._field_writers import free_name_text, plain_text, url_name_text
 
 #: One step of a report key path: a known key, an index after it.
 _STEP: Final = r"[a-z][a-z0-9_]*(?:\[[0-9]+\])?"
@@ -40,7 +40,7 @@ PROVENANCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
         ),
         "base": Field(
             r".+",
-            free_name_text,
+            url_name_text,
             "<base>",
             "the base model the model declares (its card), as "
             "stated, cut short; escaped when it holds a control character",
@@ -48,14 +48,14 @@ PROVENANCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
         ),
         "kept_base": Field(
             r".+",
-            free_name_text,
+            url_name_text,
             "<kept-base>",
             "the earlier spelling of a base model, as `<base>` names one",
             free=True,
         ),
         "base_source": Field(
             r".+",
-            free_name_text,
+            url_name_text,
             "<base-source>",
             "the file that states a base model, as its claim names it "
             "(`README.md`), else the model's own; cut short, escaped when it "
@@ -64,7 +64,7 @@ PROVENANCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
         ),
         "kept_source": Field(
             r".+",
-            free_name_text,
+            url_name_text,
             "<kept-source>",
             "the file that states the earlier spelling, as `<base-source>` names one",
             free=True,

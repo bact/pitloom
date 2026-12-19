@@ -75,6 +75,26 @@ def _stated_identity(package: spdx3.ai_AIPackage) -> frozenset[str]:
     return keys
 
 
+def _finds(
+    obj: spdx3.ai_AIPackage,
+    names: frozenset[str],
+    identity: frozenset[str],
+    ctx: _LineageContext,
+) -> bool:
+    """Whether the package *obj* is the base model stated by *identity*
+    (whose name compares as *names*): a stub this document drew, by the
+    identity it was made for; any other package by its name, and when
+    *identity* holds more than the name (a URL parameter's value the name
+    leaves out), only when its locator names the same model
+    (:func:`_stated_identity`)."""
+    drawn = ctx.base_identities.get(require_spdx_id(obj))
+    if drawn is not None:
+        return bool(drawn & identity)
+    if name_key(obj) not in names:
+        return False
+    return identity == names or bool(_stated_identity(obj) & identity)
+
+
 def find_or_create_base_pkg(
     key: str,
     url: str | None,
@@ -83,29 +103,26 @@ def find_or_create_base_pkg(
     identity: frozenset[str] | None = None,
 ) -> tuple[str, spdx3.ai_AIPackage | None]:
     """Find the base model package named *key*
-    (:func:`~pitloom.core.base_model_key.base_model_key`) in any
-    letter case of a Hub id (:func:`name_keys`), so two cards'
-    spellings of one Hub id share one stub: of several, one spelt as *key*
-    (:func:`spellings`), then the lowest spdxId (the document's object set
-    has no order). Else create a stub of that name that points at *url* (no
-    locator when ``None``); return its spdxId and the package when created.
+    (:func:`~pitloom.core.base_model_key.base_model_key`) that states the
+    model *identity* names
+    (:func:`~pitloom.core.base_model_key.base_model_identity`; ``None``:
+    :func:`~pitloom.core.base_model_key.name_keys` of *key*,
+    :func:`_finds`), so two spellings of one model share one stub: of
+    several, one spelt as *key*
+    (:func:`~pitloom.core.base_model_key.spellings`), then the lowest
+    spdxId (the document's object set has no order). Else create a stub of
+    that name that points at *url* (no locator when ``None``), recorded by
+    *identity* in *ctx*; return its spdxId and the package when created.
     Only the whole key finds a package (two owners' models share a last
-    segment). *identity*: what the stated text is compared by
-    (:func:`~pitloom.core.base_model_key.base_model_identity`;
-    ``None``: :func:`name_keys` of *key*); when it holds more than the name
-    (a URL parameter's value the name leaves out), only a stub whose
-    locator names the same model is found. Every stub carries the external
-    reference commented
+    segment). Every stub carries the external reference commented
     :data:`~pitloom.core.model_stub.BASE_MODEL_REF_COMMENT`, the mark the
     ID registry leaves it out by."""
     exact, names = spellings(key), name_keys(key)
-    wider = None if identity is None or identity == names else identity
+    wanted = names if identity is None else identity
     found = [
         (str(obj.name) not in exact, require_spdx_id(obj))
         for obj in ctx.exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage)
-        and name_key(obj) in names
-        and (wider is None or _stated_identity(obj) & wider)
+        if isinstance(obj, spdx3.ai_AIPackage) and _finds(obj, names, wanted, ctx)
     ]
     if found:
         return min(found)[1], None
@@ -125,6 +142,7 @@ def find_or_create_base_pkg(
         ref.locator = [url]
     base_pkg.externalRef.append(ref)
     ctx.exporter.add_package(base_pkg)
+    ctx.base_identities[base_spdx_id] = wanted
     return base_spdx_id, base_pkg
 
 
@@ -224,6 +242,7 @@ def base_model_lineage_from(
         emit(log, MODEL_FIELD_INVALID_OWN_BASE, logging.WARNING, format=fmt, file=where)
     created: list[tuple[str, spdx3.Element]] = []
     drawn: dict[str, _Stated] = {}
+    relations = _relations(ai_model)
     for base in stated:
         if own_key in base.identity:
             continue
@@ -236,7 +255,7 @@ def base_model_lineage_from(
             _say_spelling(ai_model, base, drawn[base_spdx_id])
             continue
         drawn[base_spdx_id] = base
-        relation = _relation_of(ai_model, base.identity)
+        relation = _relation_of(relations, base.identity)
         created += _lineage_edge(from_id, base_spdx_id, relation, ctx)
     return created
 
@@ -258,26 +277,34 @@ def _say_spelling(ai_model: AiModelMetadata, base: _Stated, kept: _Stated) -> No
     )
 
 
-def _relation_of(ai_model: AiModelMetadata, identity: frozenset[str]) -> str | None:
-    """The relation *ai_model* states of its base model compared by
-    *identity*: of the first relation tag whose id names that model
-    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`);
-    when the model states no such tags (``None``), its one relation, of
-    every base model."""
-    relations = ai_model.base_model_relations
-    if relations is not None:
-        return next(
-            (
-                relation
-                for of, relation in relations.items()
-                if base_model_identity(of) & identity
-            ),
-            None,
-        )
+def _relations(
+    ai_model: AiModelMetadata,
+) -> list[tuple[frozenset[str], str]] | str | None:
+    """The relations *ai_model* states of its base models: each relation
+    tag's (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`),
+    with the identity of the model its id names, computed once, in tag
+    order; when the model states no such tags (``None``), its one relation
+    of every base model (``None``: none)."""
+    tags = ai_model.base_model_relations
+    if tags is not None:
+        return [(base_model_identity(of), relation) for of, relation in tags.items()]
     relation = ai_model.base_model_relation or ai_model.extra_data.get(
         "hf.base_model_relation"
     )
     return str(relation) if relation else None
+
+
+def _relation_of(
+    relations: list[tuple[frozenset[str], str]] | str | None,
+    identity: frozenset[str],
+) -> str | None:
+    """The relation of the base model compared by *identity*, of the
+    *relations* a model states (:func:`_relations`): the first relation
+    tag's whose id names that model, else none; or the one relation of
+    every base model."""
+    if isinstance(relations, list):
+        return next((rel for of, rel in relations if of & identity), None)
+    return relations
 
 
 def _lineage_edge(

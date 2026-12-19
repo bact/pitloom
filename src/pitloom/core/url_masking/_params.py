@@ -138,29 +138,42 @@ def plain_name(name: str) -> str:
     return plain
 
 
+def _plain_names(name: str) -> tuple[str, ...]:
+    """The readings of the parameter *name* the secret names are compared
+    with: :func:`plain_name` of it, and of it in lower case, so the
+    comparison is blind to letter case (``ToKeN`` is ``token``, though its
+    camelCase reading is ``to_ke_n``)."""
+    return tuple(dict.fromkeys((plain_name(name), plain_name(name.lower()))))
+
+
 def is_weak_name(name: str) -> bool:
     """Whether the parameter *name* holds a secret only sometimes
     (:data:`WEAK_SECRET_NAMES`, or a name ending in ``_key`` that is no
-    kind of secret key: ``sort_key``): never refused, masked in a
-    message."""
-    plain = plain_name(name)
-    return plain in WEAK_SECRET_NAMES or (
-        plain.endswith("_key") and not plain.endswith(_REFUSED_ENDINGS)
+    kind of secret key: ``sort_key``), in either reading
+    (:func:`_plain_names`): never refused, masked in a message."""
+    return any(
+        plain in WEAK_SECRET_NAMES
+        or (plain.endswith("_key") and not plain.endswith(_REFUSED_ENDINGS))
+        for plain in _plain_names(name)
     )
 
 
-def is_secret_name(name: str, *, weak: bool = True) -> bool:
-    """Whether the parameter *name* names a secret (:data:`_SECRET_NAMES`,
-    :data:`_SECRET_ENDINGS`), read as :func:`plain_name`; with *weak* false
-    (the refusal of the detector), only a whole name or an ending that is
-    a secret whatever the value: ``sort_key`` and the weak names
-    (:data:`WEAK_SECRET_NAMES`) are not."""
-    plain = plain_name(name)
+def _secret_plain(plain: str, *, weak: bool) -> bool:
+    """:func:`is_secret_name` of one reading *plain* of a name."""
     if plain in _SECRET_NAMES or plain in _SECRET_KEYS:
         return True
     if weak:
         return plain in WEAK_SECRET_NAMES or plain.endswith(_MASK_ENDINGS)
     return plain.endswith(_REFUSED_ENDINGS)
+
+
+def is_secret_name(name: str, *, weak: bool = True) -> bool:
+    """Whether the parameter *name* names a secret (:data:`_SECRET_NAMES`,
+    :data:`_SECRET_ENDINGS`) in either reading (:func:`_plain_names`: blind
+    to letter case); with *weak* false (the refusal of the detector), only
+    a whole name or an ending that is a secret whatever the value:
+    ``sort_key`` and the weak names (:data:`WEAK_SECRET_NAMES`) are not."""
+    return any(_secret_plain(plain, weak=weak) for plain in _plain_names(name))
 
 
 #: The most ``?`` a non-secret parameter's value may hold: a value with more

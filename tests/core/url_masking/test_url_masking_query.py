@@ -85,11 +85,33 @@ def test_a_secret_named_query_value_is_redacted(
         *("auth", "authorization", "x-auth", "x_sig", "x-credential"),
         *("accessToken", "apiKey", "X-Amz-Credential", "X-Amz-Signature"),
         *("ACCESS_TOKEN", "a" * 70 + "_token", "x_passwd", "x-jwt"),
+        *("ToKeN", "tOkEn", "PassWord", "aPiKeY"),
     ],
 )
 def test_every_secret_name_and_ending_is_redacted(name: str) -> None:
-    assert sanitize_url_credentials(f"https://h/r?{name}=S") == (
-        f"https://h/r?{name}=***"
+    """In any letter case: ``ToKeN`` is ``token``, though its camelCase
+    reading is not."""
+    url = f"https://h/r?{name}=S"
+    assert sanitize_url_credentials(url) == f"https://h/r?{name}=***"
+    assert strip_secret_params(url) == f"https://h/r?{name}"
+    lower = f"https://h/r?{name.lower()}=S"
+    assert [f.weak for f in find_url_credentials(url)] == [
+        f.weak for f in find_url_credentials(lower)
+    ]
+
+
+@pytest.mark.parametrize("weak", [True, False], ids=["masked", "compared"])
+def test_a_nested_weak_parameter_keeps_its_value_only_when_compared(
+    weak: bool,
+) -> None:
+    """A parameter inside another one's value (after a second ``?``) is read
+    with the same *weak* as the outer one."""
+    url = "https://e.org/m?q=1?model_key=x"
+    assert sanitize_url(url, weak=weak) == (
+        "https://e.org/m?q=1?model_key=***" if weak else url
+    )
+    assert strip_secret_params(url, weak=weak) == (
+        "https://e.org/m?q=1?model_key" if weak else url
     )
 
 

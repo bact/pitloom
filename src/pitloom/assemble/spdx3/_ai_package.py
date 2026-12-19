@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
@@ -192,6 +192,10 @@ class _LineageContext:
     doc_name: str
     doc_uuid: str
     exporter: Spdx3JsonExporter
+    #: The identity of the stated base model each stub this document drew
+    #: was made for, by its spdxId: a stub is found by it, not by its name
+    #: (two models may share a name; a stub may have no locator).
+    base_identities: dict[str, frozenset[str]] = field(default_factory=dict)
 
 
 def _model_where(ai_model: AiModelMetadata) -> tuple[str, str]:

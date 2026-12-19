@@ -53,8 +53,10 @@ _HUB = "https://huggingface.co"
         (f"{_HUB}/org/m/tree/refs%2Fpr%2F1", "org/m@refs/pr/1"),
         ("org/m@v%31", "org/m@v1"),
         ("org/a@refs%2Fheads%2Fmain", "org/a"),
-        (f"{_HUB}/GPT2/tree/v1", "gpt2@v1"),
+        (f"{_HUB}/gpt2/tree/v1", "gpt2@v1"),
         ("gpt2@main", f"{_HUB}/gpt2"),
+        ("gpt2@refs/heads/main", "gpt2"),
+        ("gpt2@refs%2Fheads%2Fmain", "gpt2"),
         (f"{_HUB}:/org/m", "org/m"),
         ("https://e.org:/m", "https://e.org/m"),
         ("https://e.org/m?", "https://e.org/m"),
@@ -78,6 +80,8 @@ _HUB = "https://huggingface.co"
         "default-branch-encoded",
         "one-part-revision",
         "one-part-default-branch",
+        "one-part-default-branch-ref",
+        "one-part-default-branch-encoded",
         "hub-empty-port",
         "empty-port",
         "empty-query",
@@ -149,7 +153,6 @@ def test_a_parameter_only_possibly_a_credential_tells_two_models_apart(
         ),
         (" Org/A@v1.0 ", ("Org/A@v1.0", f"{_HUB}/Org/A/tree/v1.0")),
         ("org/a@main", ("org/a", f"{_HUB}/org/a")),
-        ("gpt2@v1", ("gpt2@v1", f"{_HUB}/gpt2/tree/v1")),
         ("gpt2@main", ("gpt2", f"{_HUB}/gpt2")),
         (f"{_HUB}/gpt2/tree/v1", ("gpt2@v1", f"{_HUB}/gpt2/tree/v1")),
         # No model id before the "@", or a revision with "?" or "#": a text
@@ -183,12 +186,13 @@ def test_a_parameter_only_possibly_a_credential_tells_two_models_apart(
             ),
         ),
         ("HTTP://?x", ("HTTP://?x", None)),
+        # No parser takes it: a URL as written, never an error.
+        ("https://[x/m", ("https://[x/m", "https://[x/m")),
     ],
     ids=[
         "page-revision",
         "at-revision",
         "at-default-branch",
-        "one-part-at-revision",
         "one-part-at-default-branch",
         "one-part-page-revision",
         "empty-revision",
@@ -201,10 +205,33 @@ def test_a_parameter_only_possibly_a_credential_tells_two_models_apart(
         "weak-credential",
         "nested-userinfo",
         "no-host",
+        "unparsed-host",
     ],
 )
 def test_the_name_and_locator(text: str, key: tuple[str, str | None]) -> None:
     assert base_model_key(text) == key
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "user@example.com",
+        "gpt2@v1",
+        "llama@3.1",
+        "pkg@^1.0.0",
+        "git@hf.co:meta-llama/Llama-3.1-8B",
+        "gpt2@..",
+        "gpt2@refs%2Fpr%2F1",
+    ],
+    ids=["email", "revision", "version", "range", "ssh", "dots", "encoded"],
+)
+def test_a_one_part_text_with_an_at_is_a_plain_name(text: str) -> None:
+    """Only ``<id>@main`` (and its spellings) is a Hub id; any other one-part
+    text with ``@`` names itself, with no locator, no revision, no dot
+    segment."""
+    assert base_model_key(text) == (text, None)
+    assert not names_hub_revision(text) and not has_dot_segment(text)
+    assert hub_model_of(text) is None
 
 
 @pytest.mark.parametrize(
@@ -235,8 +262,31 @@ def test_the_hub_model_a_text_names(text: str, hub_id: str | None) -> None:
         (f"{_HUB}/org/./m", True, False),
         ("https://e.org/a/../b", False, False),
         ("Plain Name", False, False),
+        (f"{_HUB}/org\\..\\evil", True, False),
+        (f"{_HUB}/org/m\\..\\..\\evil\\x", True, False),
+        (f"{_HUB}/org/..;/evil", True, False),
+        (f"{_HUB}/org/m/tree/x%5C..%5Cy", True, False),
+        ("org/m@x\\..\\y", True, False),
+        ("org/m@..;x", True, False),
+        (f"{_HUB}/org/m;x/tree/v1", False, False),
     ],
-    ids=["id", "at", "page", "main", "dot-at", "dot-url", "other-site", "name"],
+    ids=[
+        "id",
+        "at",
+        "page",
+        "main",
+        "dot-at",
+        "dot-url",
+        "other-site",
+        "name",
+        "backslash",
+        "backslash-path",
+        "path-parameter",
+        "encoded-backslash-revision",
+        "backslash-at",
+        "path-parameter-at",
+        "parameter-no-dot",
+    ],
 )
 def test_a_dot_segment_and_a_revision(text: str, dotted: bool, revision: bool) -> None:
     assert has_dot_segment(text) is dotted
@@ -249,7 +299,7 @@ def test_a_dot_segment_and_a_revision(text: str, dotted: bool, revision: bool) -
         ("Org/A", "org/a"),
         ("Org/A@V1", "org/a@V1"),
         ("Org/A@refs%2Fpr%2F1", "org/a@refs/pr/1"),
-        ("GPT2@v1", "gpt2@v1"),
+        ("GPT2@v1", "GPT2@v1"),
         ("Org/A@..", "Org/A@.."),
         ("Plain Name", "Plain Name"),
         ("https://Example.org/m", "https://Example.org/m"),

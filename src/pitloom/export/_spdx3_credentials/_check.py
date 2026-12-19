@@ -17,6 +17,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from pitloom.core.credential_policy import full_fingerprint
+from pitloom.core.url_masking import masked_given_path
 from pitloom.export._spdx3_credentials._find import (
     GraphFinding,
     element_name,
@@ -47,7 +48,8 @@ def check_graph_credentials(
     per distinct value, in graph order, then the error. A value accepted by
     its fingerprint is stated as written with a quieter ``WARNING:`` in
     either mode; a weak one (a parameter of a weak name, an ``ssh`` account
-    name) is only warned of. An accepted fingerprint that matches no value
+    name) is only warned of, once per text shown (two values masked alike
+    are one line). An accepted fingerprint that matches no value
     found is warned of too. *graph* is never changed.
 
     *every_string* is for an SBOM Pitloom did not write and states as
@@ -63,9 +65,14 @@ def check_graph_credentials(
     """
     findings = find_graph_credentials(graph, every_string=every_string)
     unaccepted: list[GraphFinding] = []
+    weak_said: set[str] = set()
     for item in findings:
         if item.finding.weak:
-            say_weak(item.shown)
+            # Its line names no element: two values masked alike say it once.
+            shown = masked_given_path(item.shown)
+            if shown not in weak_said:
+                weak_said.add(shown)
+                say_weak(item.shown)
         elif policy.accepts_value(item.value):
             say_accepted(item.shown, item.fingerprint)
         else:
