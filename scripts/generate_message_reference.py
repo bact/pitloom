@@ -167,6 +167,9 @@ MODEL_OUTCOMES: Final = {
     ),
     "lfs-pointer": "no `ai_AIPackage`",
     "lfs-pointer-malformed": "no `ai_AIPackage`",
+    "model-field-conflict/card-base-models": (
+        "read, without the base models the card adds"
+    ),
     "model-field-invalid": "read, without the release time",
     "model-field-invalid/base-dot-segment": "read, that base model unlinked to the Hub",
     "model-field-invalid/own-base": "read, without that base model (others linked)",

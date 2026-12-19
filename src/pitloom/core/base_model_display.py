@@ -13,18 +13,19 @@ same model as a card's base model only when llama.cpp's ``gguf-py`` writes
 it from that card's id: the forward transform of
 ``gguf.metadata.Metadata.apply_metadata_heuristic`` (gguf 0.19.0), an id's
 name part through ``Metadata.id_to_title`` and its owner, as the
-organization, through the same (:func:`written_key`). A display name is
+organisation, through the same (:func:`_written_key`). A display name is
 never read back into an id.
 
 A stated base model is compared by one identity
-(:func:`base_identity`): the keys of its text and the ``version`` and
-``organization`` its source states. Two statements name one model when
-they share a key and no version or organization both state differs
+(:class:`BaseIdentity`): the keys of its text, the ``version`` and
+``organization`` its source states and the page it states. Two
+statements name one model when they share a key, the pages they state
+can be one and no version or organisation both state differs
 (:func:`same_base`): a value one leaves out is unknown, and agrees with
 any. Every route folds a model's statements into its base models by one
-rule (:func:`fold_bases`): the assembler's packages, an enrichment run's
-additions and an enrichment fragment's, and the Model Provenance Kit's
-count.
+rule, whatever their order (:func:`fold_bases`): the assembler's
+packages, an enrichment run's additions and an enrichment fragment's,
+and the Model Provenance Kit's count.
 
 See also: :mod:`pitloom.core.base_model_key` (a stated text's name,
 locator and identity) and :mod:`pitloom.core.base_models` (what a source
@@ -53,7 +54,6 @@ __all__ = [
     "BaseFold",
     "BaseGroup",
     "BaseIdentity",
-    "base_identity",
     "fold_bases",
     "id_to_title",
     "joined_identity",
@@ -64,7 +64,6 @@ __all__ = [
     "statement_is_own",
     "statement_key",
     "without_written",
-    "written_key",
 ]
 
 #: A word ``id_to_title`` keeps as written: a version (``v1.2``) or one that
@@ -79,7 +78,9 @@ class BaseDetail(NamedTuple):
     the text is a *display* name (``name``, never a Hub id), the
     *version* and *organization* it states, the *url* it states (the
     locator of a display name; ``None``: none), and whether the text is a
-    ``repo_url`` (*repo*: a Hub model page, as ``gguf-py`` writes one)."""
+    ``repo_url`` (*repo*: a Hub model page, as ``gguf-py`` writes one; of a
+    display name, whether its entry states a ``repo_url`` that cannot be a
+    locator)."""
 
     display: bool
     version: str | None = None
@@ -96,13 +97,16 @@ if TYPE_CHECKING:
 
 
 class BaseIdentity(NamedTuple):
-    """What a stated base model is compared by (:func:`base_identity`):
-    the *keys* of its text (:func:`statement_identity`), and the
-    *version* and *organization* its source states (``None``: unknown)."""
+    """What a stated base model is compared by: the *keys* of its text
+    (:func:`statement_identity`), the *version* and *organization* its
+    source states (``None``: unknown), and the keys of the page it states
+    (*locus*: :func:`~pitloom.core.base_model_key.base_model_identity` of
+    its locator; ``None``: none stated)."""
 
     keys: frozenset[str]
     version: str | None = None
     organization: str | None = None
+    locus: frozenset[str] | None = None
 
 
 class BaseGroup(NamedTuple):
@@ -137,7 +141,7 @@ def id_to_title(text: str) -> str:
     )
 
 
-def written_key(name: str, organization: str | None) -> str:
+def _written_key(name: str, organization: str | None) -> str:
     """The key a display *name* of *organization* meets a card's id by: the
     two as ``gguf-py`` writes them (no name key of a text is one)."""
     return _WRITTEN_MARK + json.dumps([name, organization])
@@ -145,12 +149,12 @@ def written_key(name: str, organization: str | None) -> str:
 
 def _exact_key(text: str) -> str:
     """The key a text meets the same text by, stripped (a JSON string: no
-    :func:`written_key`, a JSON list, is one)."""
+    :func:`_written_key`, a JSON list, is one)."""
     return _WRITTEN_MARK + json.dumps(text.strip())
 
 
 def without_written(keys: frozenset[str]) -> frozenset[str]:
-    """*keys* with no :func:`written_key` and no :func:`_exact_key`: the
+    """*keys* with no :func:`_written_key` and no :func:`_exact_key`: the
     keys a package's name or locator meets them by."""
     return frozenset(key for key in keys if not key.startswith(_WRITTEN_MARK))
 
@@ -164,7 +168,7 @@ def _written_of_id(text: str) -> frozenset[str]:
     if hub_id is None:
         return frozenset()
     owner, _, name = hub_id.rpartition("/")
-    return frozenset({written_key(id_to_title(name), id_to_title(owner) or None)})
+    return frozenset({_written_key(id_to_title(name), id_to_title(owner) or None)})
 
 
 def statement_key(text: str, detail: BaseDetail | None) -> tuple[str, str | None]:
@@ -185,21 +189,23 @@ def statement_key(text: str, detail: BaseDetail | None) -> tuple[str, str | None
 
 def statement_identity(text: str, detail: BaseDetail | None) -> frozenset[str]:
     """The keys the base model stated as *text* with *detail* is compared
-    by: a display name's :func:`written_key` (with the
+    by: a display name's :func:`_written_key` (with the
     :func:`~pitloom.core.base_model_key.base_model_identity` of its stated
     ``url``); any other text's identity and the written key of the Hub id
     it names. Two Hub ids that differ by more than letter case never share a
     written key (the Hub allows no ``--`` and no edge ``-``). A display name
-    of no organization also meets a text spelt exactly as it is
-    (:func:`_exact_key`)."""
+    of no organisation also meets a text that names no Hub model spelt
+    exactly as it is (:func:`_exact_key`); a Hub id only by its written
+    key."""
     if detail is not None and detail.display:
-        keys = frozenset({written_key(text, detail.organization)})
+        keys = frozenset({_written_key(text, detail.organization)})
         if detail.organization is None:
             keys |= {_exact_key(text)}
         if detail.url is not None:
             keys |= base_model_identity(detail.url)
         return keys
-    return base_model_identity(text) | _written_of_id(text) | {_exact_key(text)}
+    written = _written_of_id(text)
+    return base_model_identity(text) | (written or {_exact_key(text)})
 
 
 def statement_hub_id(text: str, detail: BaseDetail | None) -> str | None:
@@ -213,23 +219,37 @@ def statement_hub_id(text: str, detail: BaseDetail | None) -> str | None:
 def statement_is_own(own_key: str, text: str, detail: BaseDetail | None) -> bool:
     """Whether the base model stated as *text* with *detail* names the
     model whose name compares as *own_key*: a display name spelt as that
-    name (in any letter case) or whose ``url`` names it; any other text by
+    name, or as ``gguf-py`` writes it from that Hub id (its name part and
+    owner, the organisation, through :func:`id_to_title`), in any letter
+    case, or whose ``url`` names it; any other text by
     :func:`~pitloom.core.base_model_key.is_own_base`."""
+    if detail is None or not detail.display:
+        return is_own_base(own_key, text)
+    if detail.url is not None and is_own_base(own_key, detail.url):
+        return True
+    if package_key(text).lower() == own_key.lower():
+        return True
+    owner, _, name = own_key.rpartition("/")
+    said = (text.lower(), (detail.organization or "").lower())
+    return said == (id_to_title(name).lower(), id_to_title(owner).lower())
+
+
+def _identity(text: str, detail: BaseDetail | None) -> BaseIdentity:
+    """The identity of the base model stated as *text* with *detail*: its
+    keys, the version and the organisation its source states, and the
+    keys of the page it states (its *locus*: a display name's ``url``; any
+    other text's own, when it has a locator,
+    :func:`statement_key`)."""
+    keys = statement_identity(text, detail)
     if detail is not None and detail.display:
-        return package_key(text).lower() == own_key.lower() or (
-            detail.url is not None and is_own_base(own_key, detail.url)
-        )
-    return is_own_base(own_key, text)
-
-
-def base_identity(text: str, detail: BaseDetail | None) -> BaseIdentity:
-    """The identity of the base model stated as *text* with *detail*: the
-    one every route compares a stated base model by."""
+        locus = base_model_identity(detail.url) if detail.url else None
+    elif statement_key(text, detail)[1] is not None:
+        locus = base_model_identity(text)
+    else:
+        locus = None
     if detail is None:
-        return BaseIdentity(statement_identity(text, None))
-    return BaseIdentity(
-        statement_identity(text, detail), detail.version, detail.organization
-    )
+        return BaseIdentity(keys, locus=locus)
+    return BaseIdentity(keys, detail.version, detail.organization, locus)
 
 
 def _agree(first: str | None, second: str | None) -> bool:
@@ -237,13 +257,22 @@ def _agree(first: str | None, second: str | None) -> bool:
     return first is None or second is None or first == second
 
 
+def _one_page(first: frozenset[str] | None, second: frozenset[str] | None) -> bool:
+    """Whether two loci can be one page: one unknown, or they share a key
+    (two Hub ids that differ by more than letter case never do)."""
+    return first is None or second is None or bool(first & second)
+
+
 def same_base(first: BaseIdentity, second: BaseIdentity) -> bool:
-    """Whether two identities can name one model: they share a key, and
-    neither the version nor the organization differs where both state one
-    (a source that states none, such as a card, names any release; so does
-    a GGUF entry that leaves it out)."""
+    """Whether two identities can name one model: they share a key, the
+    pages they state can be one (a display name whose ``url`` names
+    another model is not that model, whatever its text), and neither the
+    version nor the organisation differs where both state one (a source
+    that states none, such as a card, names any release; so does a GGUF
+    entry that leaves it out)."""
     return (
         bool(first.keys & second.keys)
+        and _one_page(first.locus, second.locus)
         and _agree(first.version, second.version)
         and _agree(first.organization, second.organization)
     )
@@ -251,54 +280,196 @@ def same_base(first: BaseIdentity, second: BaseIdentity) -> bool:
 
 def joined_identity(first: BaseIdentity, second: BaseIdentity) -> BaseIdentity:
     """The identity of one model *first* and *second* both name
-    (:func:`same_base`): every key of either, and the version and the
-    organization either states (an unknown one never stays unknown, nor
-    becomes a value of its own)."""
+    (:func:`same_base`): every key and page key of either, and the version
+    and the organisation either states (an unknown one never stays
+    unknown, nor becomes a value of its own)."""
+    loci = [locus for locus in (first.locus, second.locus) if locus is not None]
     return BaseIdentity(
         first.keys | second.keys,
         first.version if first.version is not None else second.version,
         first.organization if first.organization is not None else second.organization,
+        frozenset().union(*loci) if loci else None,
+    )
+
+
+def _sort_key(text: str, detail: BaseDetail | None) -> tuple[str, str]:
+    """A total order of statements that does not depend on where they
+    stand: the text, then the detail."""
+    return text, json.dumps(detail)
+
+
+def _lead_rank(
+    text: str, detail: BaseDetail | None
+) -> tuple[bool, bool, bool, str, str, str]:
+    """How well the statement *text* with *detail* names its package (the
+    least is best): one naming a Hub model id, then one with a locator,
+    then one stating it (a URL over the id it names: a stated locator is
+    never dropped), then by its package's name and :func:`_sort_key`."""
+    key, locator = statement_key(text, detail)
+    return (
+        statement_hub_id(text, detail) is None,
+        locator is None,
+        text.strip() == key,
+        key,
+        *_sort_key(text, detail),
     )
 
 
 def lead_index(statements: Sequence[Statement]) -> int:
     """The index of the statement of *statements* (one model's) that names
-    its package: the first that names a Hub model id
-    (:func:`statement_hub_id`: a card's ``gpt2`` over the GGUF display
-    name ``Gpt2`` written from it), else the first."""
-    return next(
-        (i for i, stated in enumerate(statements) if statement_hub_id(*stated)), 0
+    its package, whatever their order (:func:`_lead_rank`): one that names
+    a Hub model id (a card's ``gpt2`` over the GGUF display name ``Gpt2``
+    written from it), a URL over the id it names, the same of either order
+    of ``[Org/A, org/a]``."""
+    return min(
+        range(len(statements)), key=lambda i: _lead_rank(*statements[i]), default=0
     )
 
 
+class _Parts:
+    """Statements joined into parts (a union-find), each part's identity
+    kept: a join that would put two pages in one part is refused."""
+
+    def __init__(self, identities: list[BaseIdentity]) -> None:
+        self.root = list(range(len(identities)))
+        self.identity = dict(enumerate(identities))
+
+    def find(self, index: int) -> int:
+        """The part *index* is in."""
+        while self.root[index] != index:
+            self.root[index] = self.root[self.root[index]]
+            index = self.root[index]
+        return index
+
+    def join(self, first: int, second: int) -> None:
+        """Join the parts of *first* and *second*, unless their pages
+        differ."""
+        one, other = self.find(first), self.find(second)
+        if one == other or not _one_page(
+            self.identity[one].locus, self.identity[other].locus
+        ):
+            return
+        self.root[other] = one
+        self.identity[one] = joined_identity(
+            self.identity[one], self.identity.pop(other)
+        )
+
+    def parts(self) -> dict[int, list[int]]:
+        """Each part, by its root, its indices in order."""
+        found: dict[int, list[int]] = {}
+        for index in range(len(self.root)):
+            found.setdefault(self.find(index), []).append(index)
+        return found
+
+
+def _detail_of(identity: BaseIdentity) -> tuple[str | None, str | None]:
+    """The version and the organisation *identity* states."""
+    return identity.version, identity.organization
+
+
+def _first_pass(
+    statements: Sequence[Statement], identities: list[BaseIdentity]
+) -> _Parts:
+    """Join each two statements that name one model and state the same
+    version and organisation (both none counts as the same), in an order
+    of their own (:func:`_sort_key`), so a refused join does not depend on
+    where they stand."""
+    parts = _Parts(identities)
+    order = sorted(range(len(statements)), key=lambda i: _sort_key(*statements[i]))
+    for at, first in enumerate(order):
+        for second in order[at + 1 :]:
+            one, other = identities[first], identities[second]
+            if _detail_of(one) == _detail_of(other) and same_base(one, other):
+                parts.join(first, second)
+    return parts
+
+
+def _stated(identity: BaseIdentity) -> int:
+    """How many of the version and the organisation *identity* states."""
+    return sum(value is not None for value in _detail_of(identity))
+
+
+def _broader(narrow: BaseIdentity, wide: BaseIdentity) -> bool:
+    """Whether *wide* states every value *narrow* states, and more, and
+    names the same model (:func:`same_base`)."""
+    return _stated(wide) > _stated(narrow) and same_base(narrow, wide)
+
+
+def _joining(
+    parts: _Parts, level: int, shared: dict[int, tuple[int, ...]]
+) -> dict[int, list[int]]:
+    """The parts stating *level* values that each join the one part they
+    name that states more (by its root: the roots joining it); each that
+    names several goes in *shared* instead."""
+    roots = [r for r in parts.parts() if r not in shared]
+    joining: dict[int, list[int]] = {}
+    for root in roots:
+        if _stated(parts.identity[root]) != level:
+            continue
+        named = tuple(
+            r for r in roots if _broader(parts.identity[root], parts.identity[r])
+        )
+        if len(named) > 1:
+            shared[root] = named
+        elif named:
+            joining.setdefault(named[0], []).append(root)
+    return joining
+
+
+def _second_pass(parts: _Parts) -> dict[int, tuple[int, ...]]:
+    """Join each part that leaves out a version or an organisation to the
+    one part it names that states more, those stating one value before
+    those stating none, each against the parts as the step before left
+    them; return each that names several (by its root: the roots it
+    names), which joins none. Parts that would put two pages in one part
+    stay apart."""
+    shared: dict[int, tuple[int, ...]] = {}
+    for level in (1, 0):
+        for target, joiners in _joining(parts, level, shared).items():
+            loci = [
+                parts.identity[r].locus
+                for r in (target, *joiners)
+                if parts.identity[r].locus is not None
+            ]
+            if all(
+                _one_page(a, b) for at, a in enumerate(loci) for b in loci[at + 1 :]
+            ):
+                for root in joiners:
+                    parts.join(target, root)
+    return shared
+
+
 def fold_bases(statements: Sequence[Statement]) -> BaseFold:
-    """*statements* (one model's, in order) folded into its base models:
-    each joins the one earlier base model it names (:func:`same_base`),
-    else is a base model of its own; one that names several (a card's
-    ``Llama`` beside two releases a GGUF file states) is a base model of
-    none, so it neither merges them nor adds one. The lead of each
-    (:func:`lead_index`) does not depend on the order of its statements."""
-    groups: list[tuple[list[int], BaseIdentity]] = []
-    shared: list[tuple[int, tuple[int, ...]]] = []
-    for index, (text, detail) in enumerate(statements):
-        identity = base_identity(text, detail)
-        meets = [i for i, (_, g) in enumerate(groups) if same_base(g, identity)]
-        if not meets:
-            groups.append(([index], identity))
-        elif len(meets) > 1:
-            shared.append((index, tuple(meets)))
-        else:
-            members, held = groups[meets[0]]
-            members.append(index)
-            groups[meets[0]] = (members, joined_identity(held, identity))
+    """*statements* (one model's) folded into its base models, whatever
+    their order. First, each two that name one model (:func:`same_base`)
+    and state the same version and organisation are one. Then each that
+    leaves either out joins the one base model it names that states more
+    (one stating a value before one stating none); one naming several
+    (a card's ``Llama`` beside two releases a GGUF file states) is a base
+    model of none, so it neither merges them nor adds one, and one naming
+    none is a base model of its own. No base model holds two pages (two
+    Hub ids that differ by more than letter case). Each is led by
+    :func:`lead_index`."""
+    identities = [_identity(*statement) for statement in statements]
+    parts = _first_pass(statements, identities)
+    shared = _second_pass(parts)
+    found = parts.parts()
+    groups = sorted((m, r) for r, m in found.items() if r not in shared)
+    position = {root: at for at, (_, root) in enumerate(groups)}
     return BaseFold(
         tuple(
             BaseGroup(
                 tuple(members),
                 members[lead_index([statements[i] for i in members])],
-                identity,
+                parts.identity[root],
             )
-            for members, identity in groups
+            for members, root in groups
         ),
-        tuple(shared),
+        tuple(
+            sorted(
+                (index, tuple(sorted(position[parts.find(r)] for r in named)))
+                for root, named in shared.items()
+                for index in found[root]
+            )
+        ),
     )

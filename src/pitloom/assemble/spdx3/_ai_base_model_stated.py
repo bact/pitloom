@@ -21,12 +21,13 @@ from pitloom.assemble.spdx3._ai_package import _model_where
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import (
     BaseDetail,
-    BaseGroup,
+    BaseFold,
     BaseIdentity,
     lead_index,
+    statement_hub_id,
     statement_key,
 )
-from pitloom.core.base_model_key import dot_segment_part
+from pitloom.core.base_model_key import dot_segment_part, package_key
 from pitloom.core.base_models import BASE_MODEL_FIELD, stated_bases
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.url_masking import masked_given_path, sanitize_url
@@ -38,14 +39,19 @@ from pitloom.messages.model_fields import (
     BASE_MODEL_SHARED_LINE,
     BASE_MODEL_SPELLING_LINE,
     FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
+    FRAGMENT_BASE_LINK_LINES,
     FRAGMENT_BASE_NAME_LINES,
+    FRAGMENT_BASE_RENAME_LINES,
     MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
     MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
 )
 
-__all__ = ["Stated", "say_held", "say_shared", "say_spelling", "stated_of"]
+__all__ = ["Stated", "say_held", "say_shared", "say_spellings", "stated_of"]
 
 log = logging.getLogger(__name__)
+
+#: What an enrichment fragment cannot record of a base model's package.
+_NAME, _LINK, _BOTH = "name", "link", "both"
 
 
 class Stated(NamedTuple):
@@ -73,7 +79,7 @@ def stated_of(ai_model: AiModelMetadata, first: int) -> list[Stated]:
     """The base models *ai_model* states, in order, a blank one left out;
     one ``WARNING:`` for each from index *first* on that names no Hub
     model for a ``.`` or ``..`` part
-    (:func:`~pitloom.core.base_model_key.has_dot_segment`; a display name
+    (:func:`~pitloom.core.base_model_key.dot_segment_part`; a display name
     names none)."""
     bases = stated_bases(ai_model)
     sources = _sources(ai_model, len(bases))
@@ -122,25 +128,62 @@ def say_held(
     """What an enrichment fragment says of the base model *members* name,
     which the base document drew from those before index *first*: each
     later statement's spelling, as the base document named the package
-    (the lead of its own statements); and that the fragment cannot rename
-    that package when the run's statement *lead* names it better."""
+    (the lead of its own statements); and what the fragment cannot record
+    when the run's statement *lead* names it better: another name (not
+    only another letter case of one Hub id), a link the package lacks."""
     held = [member for member in members if member.at < first]
     kept = held[lead_index([member.statement for member in held])]
-    for member in members:
-        if member.at >= first:
-            say_spelling(ai_model, member, kept)
-    if lead.at >= first and (lead.key, lead.url) != (kept.key, kept.url):
-        fmt, where = _model_where(ai_model)
-        emit(
-            log,
-            FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
-            logging.WARNING,
-            line=FRAGMENT_BASE_NAME_LINES,
-            format=fmt,
-            file=where,
-            base=lead.text,
-            kept_base=kept.text,
-        )
+    say_spellings(ai_model, members, kept, first)
+    cannot = None if lead.at < first else _not_recordable(lead, kept)
+    if cannot is None:
+        return
+    fmt, where = _model_where(ai_model)
+    emit(
+        log,
+        FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
+        logging.WARNING,
+        line={
+            _NAME: FRAGMENT_BASE_RENAME_LINES,
+            _LINK: FRAGMENT_BASE_LINK_LINES,
+            _BOTH: FRAGMENT_BASE_NAME_LINES,
+        }[cannot],
+        format=fmt,
+        file=where,
+        base=lead.text,
+        kept_base=kept.key,
+    )
+
+
+def _not_recordable(lead: Stated, kept: Stated) -> str | None:
+    """What a fragment cannot record of the package the statement *kept*
+    drew, which *lead* names better: another name (not only another
+    letter case of one Hub id), a link it lacks, or both; ``None``:
+    nothing."""
+    renamed = lead.key != kept.key and not (
+        statement_hub_id(*kept.statement) is not None
+        and package_key(lead.key) == package_key(kept.key)
+    )
+    linked = kept.url is None and lead.url is not None
+    if renamed:
+        return _BOTH if linked else _NAME
+    return _LINK if linked else None
+
+
+def say_spellings(
+    ai_model: AiModelMetadata, members: list[Stated], kept: Stated, first: int = 0
+) -> None:
+    """:func:`say_spelling` of each of *members* that names the package
+    *kept* drew, once per text (of one text stated in several files, the
+    first file by name), whatever their order: each as the member spelt
+    as the package's name (the first file by name), else as *kept*; of
+    two statements before index *first* (the base document's), none."""
+    named = [m for m in members if m.text.strip() == kept.key]
+    shown = min(named, key=lambda m: (m.source, m.text), default=kept)
+    said = {shown.text}
+    for member in sorted(members, key=lambda m: (m.text, m.source)):
+        if member.text not in said and max(member.at, shown.at) >= first:
+            said.add(member.text)
+            say_spelling(ai_model, member, shown)
 
 
 def _shown(text: str) -> str:
@@ -150,11 +193,9 @@ def _shown(text: str) -> str:
 
 def say_spelling(ai_model: AiModelMetadata, base: Stated, kept: Stated) -> None:
     """The ``INFO:`` that the base model *base* of *ai_model* names the
-    package the earlier spelling *kept* drew, each with its source; when
-    the two show alike (they differ only in a masked value), that they
-    differ only there."""
-    if base.text == kept.text:
-        return  # one spelling stated twice (a display name and a card id)
+    package the spelling *kept* names, each with its source; when the two
+    show alike (they differ only in a masked value), that they differ only
+    there."""
     fmt, where = _model_where(ai_model)
     if _shown(base.text) == _shown(kept.text):
         emit(
@@ -185,7 +226,7 @@ def say_spelling(ai_model: AiModelMetadata, base: Stated, kept: Stated) -> None:
 
 def _release(lead: Stated, identity: BaseIdentity) -> str:
     """The base model of *identity* as a line names it: its package's name
-    (*lead*'s), and the version and the organization stated of it."""
+    (*lead*'s), and the version and the organisation stated of it."""
     said = [
         f"{label} {value}"
         for label, value in (
@@ -198,22 +239,30 @@ def _release(lead: Stated, identity: BaseIdentity) -> str:
 
 
 def say_shared(
-    ai_model: AiModelMetadata,
-    base: Stated,
-    named: list[tuple[Stated, BaseGroup]],
+    ai_model: AiModelMetadata, bases: list[Stated], fold: BaseFold, first: int
 ) -> None:
-    """The ``INFO:`` that the base model *base* of *ai_model* names each
-    of several base models (*named*: each's lead and group), which differ
-    by a version or an organization: it adds no package of its own."""
-    fmt, where = _model_where(ai_model)
-    emit(
-        log,
-        MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
-        logging.INFO,
-        line=BASE_MODEL_SHARED_LINE,
-        format=fmt,
-        file=where,
-        base=base.text,
-        base_source=base.source,
-        kept_bases=[_release(lead, group.identity) for lead, group in named],
-    )
+    """The ``INFO:`` that a base model of *ai_model* (of *bases*, folded
+    as *fold*), from index *first* on, which states no version and no
+    organisation, names each of several base models (most often releases
+    that differ by a version or an organisation): it adds no package of
+    its own. Once per text (of one text stated in several files, the first
+    file by name), the base models it names in an order of their own."""
+    said: set[str] = set()
+    shared = [(bases[i], at) for i, at in fold.shared if bases[i].at >= first]
+    for base, positions in sorted(shared, key=lambda s: (s[0].text, s[0].source)):
+        if base.text in said:
+            continue
+        said.add(base.text)
+        named = [fold.groups[at] for at in positions]
+        fmt, where = _model_where(ai_model)
+        emit(
+            log,
+            MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+            logging.INFO,
+            line=BASE_MODEL_SHARED_LINE,
+            format=fmt,
+            file=where,
+            base=base.text,
+            base_source=base.source,
+            kept_bases=sorted(_release(bases[g.lead], g.identity) for g in named),
+        )

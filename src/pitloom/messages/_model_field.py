@@ -182,9 +182,9 @@ MODEL_FIELD_CONFLICT: Final = Message(
 )
 
 _CARD_KEPT: Final = "; the model file's statement kept"
-#: A local model card names base models where the model file states none.
+#: A card names base models where the model file states none (dropped).
 CARD_BASES_NOT_ADDED_LINE: Final = Line(
-    level="INFO",
+    level="WARNING",
     template="FILE=%(file)s: model card names %(number)s base model(s), the "
     "model file states none" + _CARD_KEPT,
 )
@@ -203,16 +203,19 @@ MODEL_FIELD_CONFLICT_CARD_BASE_MODELS: Final = Message(
     "it has none, or has some: a GGUF file's general.base_model.count of 0 "
     "(llama.cpp also writes 0 for a card's base_model that is neither a "
     "string nor a list: null, a mapping) "
-    "beside a card listing base models, or a card's empty list beside a "
-    "file naming some.",
+    "beside a card listing base models (a WARNING: the card's lineage is "
+    "not recorded), or a card's empty list beside a file naming some (an "
+    "INFO).",
     did="Kept the model file's statement: the card's base models are not "
     "added (no package, no descendantOf) and each is a candidate passed over "
     "in the conflict record of base_model, the file's statement first; or "
     "the file's stay. The line names the card and the count.",
-    effect="none",
-    actor="none",
-    advice="Nothing to do: the model file's own statement of its base models "
-    "stands over its card's; the line names the card and the count.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user, of the WARNING, that the SBOM records no base "
+    "model the card names: the model file's statement stands, and a GGUF "
+    "count of 0 may be llama.cpp's reading of a card it could not read; the "
+    "conflict record keeps them. Do not edit the file or the card for them.",
     subject_key="FILE",
     since="0.26.0",
 )
@@ -255,11 +258,13 @@ MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING: Final = Message(
     "statement (a card's id) names several base models that differ by a "
     "version or an organisation (two releases a GGUF file states). Said "
     "once per spelling and model.",
-    did="Drew one base model package, named by the first spelling that is "
-    "a Hugging Face id (else the first), and one descendantOf to it; each "
-    "spelling keeps its own claim of base_model. The line names the other "
-    "spelling and the one the package is named by (credentials masked), "
-    "each with the file that states it; when the two differ only in a "
+    did="Drew one base model package and one descendantOf to it, whatever "
+    "the order: drawn from a spelling that names a Hugging Face model (a "
+    "stated URL over the id it names, its locator kept; of letter cases the "
+    "least); each spelling keeps its own claim of base_model. The line names "
+    "the other spelling and the one spelt as the package's name, else the "
+    "one it is drawn from (credentials masked), each with the file that "
+    "states it; when the two differ only in a "
     "value the line masks, it names the other one and both files. A "
     "statement that names several base models adds no package: the line "
     "names each, with the version and organisation stated of it.",
@@ -332,44 +337,64 @@ FIELD_NOT_RECORDABLE_FRAGMENT: Final = Message(
     since="0.25.2",
 )
 
-_FRAGMENT_BASE: Final = (
+_FRAGMENT_KEPT: Final = (
     "FORMAT=%(format)s FILE=%(file)s: base model %(base)s names the one "
     "the model file states as %(kept_base)s; an enrichment fragment cannot "
-    "rename that package nor add its Hugging Face link; "
 )
+_FRAGMENT_RECORDS: Final = ("loom model --enrich", "generate_model_sbom(enrich=True)")
+
+
+def _fragment_base(template: str) -> Twins[Line]:
+    """The lines of a base model an enrichment fragment cannot record as
+    *template* says, ended by what records it on each surface (the hook
+    makes no fragment)."""
+    cli, library = (
+        Line(level="WARNING", template=f"{template}; {records} records it")
+        for records in _FRAGMENT_RECORDS
+    )
+    return Twins.no_hook(cli=cli, library=library)
+
+
 #: A card's Hub id naming the base model a GGUF display name names, whose
-#: package an enrichment fragment cannot rename, ended by what records it
-#: on each surface (the hook makes no fragment).
-FRAGMENT_BASE_NAME_LINES: Final = Twins.no_hook(
-    cli=Line(
-        level="WARNING", template=_FRAGMENT_BASE + "loom model --enrich records it"
-    ),
-    library=Line(
-        level="WARNING",
-        template=_FRAGMENT_BASE + "generate_model_sbom(enrich=True) records it",
-    ),
+#: package an enrichment fragment can neither rename nor link.
+FRAGMENT_BASE_NAME_LINES: Final = _fragment_base(
+    _FRAGMENT_KEPT + "rename that package nor add its link"
+)
+#: The same, of a package that already has that link.
+FRAGMENT_BASE_RENAME_LINES: Final = _fragment_base(
+    _FRAGMENT_KEPT + "rename that package"
+)
+#: A card's id naming a base model the model file names alike, with no link.
+FRAGMENT_BASE_LINK_LINES: Final = _fragment_base(
+    "FORMAT=%(format)s FILE=%(file)s: base model %(base)s names the one "
+    "the model file states as %(kept_base)s with no link; an enrichment "
+    "fragment cannot add it"
 )
 
 FIELD_NOT_RECORDABLE_FRAGMENT_BASE: Final = Message(
     code="field-not-recordable/fragment-base-model",
     condition="not-recordable",
-    lines=FRAGMENT_BASE_NAME_LINES.members,
+    lines=FRAGMENT_BASE_NAME_LINES.members
+    + FRAGMENT_BASE_RENAME_LINES.members
+    + FRAGMENT_BASE_LINK_LINES.members,
     summary="A local model card names, by a Hugging Face id, a base model "
     "the model file names another way (a GGUF display name llama.cpp wrote "
-    "from that id). The model's own SBOM names the package by the id, with "
-    "its Hub link; an enrichment fragment (loom enrich, enrich_model()) has "
-    "no element it can merge into the base document's package. Said once "
-    "per base model.",
+    "from that id) or with no link. The model's own SBOM names the package "
+    "by the id, with its Hub link; an enrichment fragment (loom enrich, "
+    "enrich_model()) cannot change the base document's package. Said once "
+    "per base model, only for another name (not only another letter case), "
+    "a link the package lacks, or both, as the line names.",
     did="Wrote the fragment with no second package and no second "
-    "descendantOf: the merged SBOM keeps the package named as the model "
-    "file states it, with no Hub link; the model's SBOM made with "
-    "enrichment (loom model --enrich, generate_model_sbom(enrich=True)) "
-    "names it by the id, with its link.",
+    "descendantOf: the merged SBOM keeps the package named and linked as "
+    "the model file states it; the model's SBOM made with enrichment (loom "
+    "model --enrich, generate_model_sbom(enrich=True)) names it by the id, "
+    "with its link.",
     effect="thinner",
     actor="user",
     advice="Tell the user the merged SBOM names that base model as the model "
-    "file does, without its Hugging Face link; generating the model's SBOM "
-    "with enrichment, as the line says, records both. Do not run it for them.",
+    "file does (the line says whether its name, its link or both differ); "
+    "generating the model's SBOM with enrichment, as the line says, records "
+    "both. Do not run it for them.",
     subject_key="FILE",
     since="0.26.0",
 )

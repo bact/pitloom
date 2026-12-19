@@ -335,14 +335,17 @@ def test_one_spelling_from_a_file_and_its_card_is_not_said(
     [
         ("my model", "My Model", BaseDetail(True)),
         ("org/m", "Other", BaseDetail(True, url="https://huggingface.co/org/m")),
+        ("acme/my-model", "My Model", BaseDetail(True, organization="Acme")),
+        ("acme/my-model", "my model", BaseDetail(True, organization="ACME")),
     ],
-    ids=["any-case", "stated-url"],
+    ids=["any-case", "stated-url", "written-from-the-id", "written-in-any-case"],
 )
 def test_a_display_name_of_the_model_s_own_draws_no_stub(
     name: str, base: str, detail: BaseDetail
 ) -> None:
-    """A display name is the model's own in any letter case, or by the
-    Hub model its stated url names."""
+    """A display name is the model's own in any letter case, by the Hub
+    model its stated url names, or as ``gguf-py`` writes it from the
+    model's own id (name part and owner, the organization)."""
     model = AiModelMetadata(
         name=name, base_models=[base], base_model_details={0: detail}
     )

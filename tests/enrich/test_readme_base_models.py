@@ -164,8 +164,9 @@ def test_a_base_the_model_names_in_another_spelling_is_no_addition(
 ) -> None:
     """A Hub URL the model file names and the card's id of it are one model:
     the card's claim is kept, and it is no added base model (a fragment
-    would draw a second package); the next spelling of a model the card
-    adds is none either."""
+    would draw a second package); a model the card adds in two spellings
+    is added once, by the one its package is drawn from (a URL over the id
+    it names)."""
     url = "https://huggingface.co/Org/A"
     held = AiModelMetadata(name="m", base_models=[url])
     held.provenance["base_model"] = claims_entry(_header("general.base_model.0.url"))
@@ -173,7 +174,7 @@ def test_a_base_the_model_names_in_another_spelling_is_no_addition(
     model, fields = _enrich(tmp_path, card, held)
     assert model.base_models == [url, "Org/A", "org/b", "https://huggingface.co/ORG/B"]
     assert len(_where(model)) == 4
-    assert fields == [("base_models:2", "org/b")]
+    assert fields == [("base_models:3", "https://huggingface.co/ORG/B")]
 
 
 def test_a_field_names_a_base_by_its_place_never_by_its_text(tmp_path: Path) -> None:
@@ -235,6 +236,52 @@ def test_an_entry_that_is_no_text_keeps_the_index_of_the_others(tmp_path: Path) 
     model, _ = _enrich(tmp_path, "base_model:\n  - {a: 1}\n  - org/b\n")
     assert model.base_models == ["org/b"]
     assert _where(model) == [("README.md", "#/base_model/1")]
+
+
+@pytest.mark.parametrize(
+    ("card", "bases", "said_of"),
+    [
+        ("base_model: {a: 1}\n", None, "is neither a text nor a list; no base"),
+        ("base_model: 5\n", None, "is neither a text nor a list; no base"),
+        ("base_model: true\n", None, "is neither a text nor a list; no base"),
+        ("base_model: [5, org/a, {a: 1}]\n", ["org/a"], "lists 2 item(s) that"),
+        ("base_model: null\n", None, None),
+        ("base_model: [org/a, ' ']\n", ["org/a"], None),
+    ],
+    ids=["mapping", "number", "boolean", "items", "null", "blank-item"],
+)
+def test_a_base_model_that_is_no_text_is_said_once(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    card: str,
+    bases: list[str] | None,
+    said_of: str | None,
+) -> None:
+    """A ``base_model`` the card states in a shape that names no model (a
+    mapping, a number, a boolean, a list item that is no text) is said
+    once; one stated as none (``null``) or blank is not."""
+    model, _ = _enrich(tmp_path, card)
+    assert model.base_models == bases
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", "") == "card-malformed"
+    ]
+    if said_of is None:
+        assert not lines
+    else:
+        (line,) = lines
+        assert line.startswith("FILE=") and f"model card base_model {said_of}" in line
+
+
+def test_each_added_base_model_carries_its_own_claim(tmp_path: Path) -> None:
+    model = AiModelMetadata(name="m", base_models=["org/x"])
+    path = tmp_path / "README.md"
+    fields, held = _readme_base_models.add_card_base_models(
+        model, ["org/a", "org/b"], path
+    )
+    assert held == 1 and [f.field for f in fields] == ["base_models:1", "base_models:2"]
+    assert fields[0].source != fields[1].source
 
 
 def test_a_lone_surrogate_in_a_base_model_is_escaped(tmp_path: Path) -> None:

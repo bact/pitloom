@@ -124,6 +124,16 @@ def test_a_name_is_read_in_camel_case_words_and_in_lower_case(
     )
 
 
+@pytest.mark.parametrize("name", ["SeSsIoN", "modelKey", "zzz"])
+def test_a_purl_qualifier_is_weak_in_either_reading(name: str) -> None:
+    """``SeSsIoN`` is weak by its lower-case reading (``session``), not
+    its camelCase one; ``modelKey`` by its camelCase one."""
+    found = find_url_credentials(f"pkg:pypi/x@1?{name}=v")
+    assert [(f.kind, f.weak) for f in found] == (
+        [] if name == "zzz" else [("weak", True)]
+    )
+
+
 @pytest.mark.parametrize("weak", [True, False], ids=["masked", "compared"])
 def test_a_nested_weak_parameter_keeps_its_value_only_when_compared(
     weak: bool,

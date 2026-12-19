@@ -9,12 +9,13 @@ llama.cpp's ``gguf-py`` writes ``general.base_model.count`` and
 ``general.base_model.{id}.{name, author, version, organization,
 description, url, doi, uuid, repo_url}`` from a model card's
 ``base_model``. Each entry names one base model by its ``repo_url`` (for a
-card's id with an owner, ``gguf-py`` writes the model's Hub page there;
-one on a Hub host that names no Hub model, as ``gguf-py`` writes a card's
-local path, has no locator), else its ``name``, a display name, never a
-Hub id, its locator the entry's ``url`` as stated
-(:mod:`pitloom.core.base_model_display`), else
-its ``url``, the text as stated. Its ``version`` and ``organization`` are
+card's id with an owner, ``gguf-py`` writes the model's Hub page there),
+else its ``name``, a display name, never a Hub id, its locator the
+entry's ``url`` as stated (:mod:`pitloom.core.base_model_display`), else
+its ``url``, the text as stated. A ``repo_url`` that cannot be a locator
+(one on a Hub host that names no Hub model, as ``gguf-py`` writes a
+card's local path, or one with a ``.`` or ``..`` part) gives way to the
+entry's ``name`` when it states one. Its ``version`` and ``organization`` are
 details beside the text (:class:`~pitloom.core.base_model_display.BaseDetail`),
 never part of it: the assembler maps them to the stub's version and
 originator, and two entries that state different ones are two base
@@ -39,7 +40,7 @@ import logging
 from collections.abc import Iterator, Mapping
 from typing import Any, Final
 
-from pitloom.core.base_model_display import BaseDetail
+from pitloom.core.base_model_display import BaseDetail, statement_key
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
     MAX_BASE_MODELS,
@@ -55,10 +56,10 @@ from pitloom.messages.model_fields import GGUF_BASE_COUNT_LINE, MODEL_FIELD_UNRE
 
 log = logging.getLogger(__name__)
 
-__all__ = ["BASE_MODEL_COUNT_KEY", "GGUF_BASE_MODELS_CAP", "read_gguf_base_models"]
+__all__ = ["GGUF_BASE_MODELS_CAP", "read_gguf_base_models"]
 
 #: llama.cpp's count of numbered base-model entries.
-BASE_MODEL_COUNT_KEY: Final = "general.base_model.count"
+_COUNT_KEY: Final = "general.base_model.count"
 #: The prefix of an entry's keys: ``general.base_model.<id>.<field>``.
 _ENTRY_PREFIX: Final = "general.base_model."
 #: The entry fields that name a base model, in the order tried.
@@ -76,16 +77,16 @@ def _entry_count(fields: Mapping[str, Any]) -> int | None:
     never more than the file has keys (a hostile count costs nothing);
     ``None`` when it is absent (silently) or is no such number (one
     ``WARNING:``: llama.cpp writes it as an unsigned integer)."""
-    if BASE_MODEL_COUNT_KEY not in fields:
+    if _COUNT_KEY not in fields:
         return None
-    count = fields[BASE_MODEL_COUNT_KEY]
+    count = fields[_COUNT_KEY]
     if isinstance(count, bool) or not isinstance(count, int) or count < 0:
         emit(
             log,
             MODEL_FIELD_UNREADABLE,
             logging.WARNING,
             line=GGUF_BASE_COUNT_LINE,
-            entry=BASE_MODEL_COUNT_KEY,
+            entry=_COUNT_KEY,
             fields=(BASE_MODEL_FIELD,),
         )
         return None
@@ -94,10 +95,11 @@ def _entry_count(fields: Mapping[str, Any]) -> int | None:
 
 def _entry(fields: Mapping[str, Any], index: int) -> StatedBase | None:
     """The base model the entry *index* names: by the first of its
-    ``repo_url``, ``name`` and ``url`` it states, with its ``version`` and
-    ``organization`` (and for a ``name``, the ``url`` it is at) as its
-    detail, read at each key that states one; ``None`` when it states none
-    of the three."""
+    ``repo_url``, ``name`` and ``url`` it states (by its ``name`` before a
+    ``repo_url`` that cannot be a locator, :func:`_unlocated`), with its
+    ``version`` and ``organization`` (and for a ``name``, the ``url`` it
+    is at) as its detail, read at each key that states one; ``None`` when
+    it states none of the three."""
 
     def key(field: str) -> str:
         return f"{_ENTRY_PREFIX}{index}.{field}"
@@ -108,17 +110,29 @@ def _entry(fields: Mapping[str, Any], index: int) -> StatedBase | None:
     naming = next((field for field in _NAMING_FIELDS if read(field)), None)
     if naming is None:
         return None
+    unlocated = naming == "repo_url" and _unlocated(str(read(naming)))
+    if unlocated and read("name"):
+        naming = "name"
     display = naming == "name"
     beside = [f for f in _DETAIL_FIELDS if (display or f != "url") and read(f)]
+    if display and unlocated:
+        beside.append("repo_url")
     detail = BaseDetail(
         display,
         read("version"),
         read("organization"),
         read("url") if display else None,
-        repo=naming == "repo_url",
+        repo=naming == "repo_url" or unlocated,
     )
     keys = tuple(key(field) for field in (naming, *beside))
     return StatedBase(str(read(naming)), keys[0] if len(keys) == 1 else keys, detail)
+
+
+def _unlocated(repo_url: str) -> bool:
+    """Whether the ``repo_url`` *repo_url* cannot be a locator
+    (:func:`~pitloom.core.base_model_display.statement_key`: one on a Hub
+    host that names no Hub model, one with a ``.`` or ``..`` part)."""
+    return statement_key(repo_url, BaseDetail(False, repo=True))[1] is None
 
 
 def _stated(fields: Mapping[str, Any], count: int) -> Iterator[StatedBase]:
@@ -144,7 +158,7 @@ def read_gguf_base_models(
     if count is None:
         return None
     if count == 0:  # the file states the model has none
-        claim = model_claim(BASE_MODEL_FIELD, label, BASE_MODEL_COUNT_KEY)
+        claim = model_claim(BASE_MODEL_FIELD, label, _COUNT_KEY)
         provenance[BASE_MODEL_FIELD] = base_models_entry([claim], cut=False)
         return [], {}
     kept, cut = distinct_bases(

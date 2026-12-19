@@ -23,7 +23,12 @@ from typing import Any, Final
 
 from pitloom.core.spdx_type import compact_type
 
-__all__ = ["BASE_MODEL_REF_COMMENT", "BASE_MODEL_STUB_COMMENT", "is_base_model_stub"]
+__all__ = [
+    "BASE_MODEL_REF_COMMENT",
+    "BASE_MODEL_STUB_COMMENT",
+    "BASE_MODEL_UNLOCATED_COMMENT",
+    "is_base_model_stub",
+]
 
 #: The ``comment`` of the external reference every base-model stub carries
 #: (its locator the base model's repository, when one is stated).
@@ -31,6 +36,15 @@ BASE_MODEL_REF_COMMENT: Final = "Base model repository"
 #: The ``comment`` of a base-model stub that states no repository (and so
 #: carries no external reference).
 BASE_MODEL_STUB_COMMENT: Final = "Base model stub: no repository stated"
+#: The ``comment`` of a base-model stub whose stated URL cannot be a
+#: locator (a Hub URL that names no model, one with a ``.`` or ``..`` part).
+BASE_MODEL_UNLOCATED_COMMENT: Final = (
+    "Base model stub: the stated URL is not a repository locator"
+)
+#: Every comment a stub with no external reference carries.
+_STUB_COMMENTS: Final = frozenset(
+    {BASE_MODEL_STUB_COMMENT, BASE_MODEL_UNLOCATED_COMMENT}
+)
 
 _AI_PACKAGE_TYPE: Final = "ai_AIPackage"
 
@@ -39,7 +53,8 @@ def is_base_model_stub(obj: Any) -> bool:
     """Whether *obj* (an SPDX 3 binding object) is a base-model stub: an
     ``ai_AIPackage`` with an external reference whose comment is
     :data:`BASE_MODEL_REF_COMMENT`, or whose own comment is
-    :data:`BASE_MODEL_STUB_COMMENT`, and no digest (``verifiedUsing``). A
+    :data:`BASE_MODEL_STUB_COMMENT` or :data:`BASE_MODEL_UNLOCATED_COMMENT`,
+    and no digest (``verifiedUsing``). A
     stub's content was never read, so a package that states a digest is a
     model's own, whatever its references say (the mark alone must not take
     a described model out of the registry). What else it states (a licence
@@ -48,7 +63,7 @@ def is_base_model_stub(obj: Any) -> bool:
         return False
     if getattr(obj, "verifiedUsing", None):
         return False
-    if getattr(obj, "comment", None) == BASE_MODEL_STUB_COMMENT:
+    if getattr(obj, "comment", None) in _STUB_COMMENTS:
         return True
     return any(
         getattr(ref, "comment", None) == BASE_MODEL_REF_COMMENT

@@ -57,8 +57,9 @@ Each with the alternative not taken.
    the id, a GGUF display name and the card id it is written from) into
    one package and one edge, said by one `INFO:` per later spelling, but
    their claims stay apart; an enrichment run lists such a spelling as
-   no addition (decision 10). A list entry that is not a non-blank string is dropped
-   silently, and the others keep their own index. *Not taken*: folding
+   no addition (decision 10). A list entry that is not a non-blank string is dropped,
+   said once (`card-malformed`, round 6; a blank one silently), and the
+   others keep their own index. *Not taken*: folding
    both spellings in extraction too, one claim per model (it would change what a claim's text records: record
    precisely, map loosely).
 3. **Cap.** At most 100 bases per source (card, GGUF), one `WARNING:`
@@ -92,7 +93,8 @@ Each with the alternative not taken.
 7. **A self-named base among several.** One `WARNING:` per model; the
    other bases are linked.
 8. **GGUF naming** (round 4). An entry is named by `repo_url`, else
-   `name`, else `url`, as stated. A `name` is a display name: never a
+   `name`, else `url`, as stated (a `repo_url` that cannot be a locator
+   yields to the `name`, round 6). A `name` is a display name: never a
    Hub id, linked only to the entry's `url`. `version` and `organization`
    are a detail beside the text: the stub's `software_packageVersion`
    and `originatedBy`, and part of the identity; one left out is unknown
@@ -120,7 +122,9 @@ Each with the alternative not taken.
     5 makes it one fold for every route (`core/base_models.model_bases`:
     keys, version and organization; a statement of several base models
     adds none; the first Hub id of a group names its package), used by
-    the assembler, the card enrichment, the fragment and the kit. *Not
+    the assembler, the card enrichment, the fragment and the kit. Round
+    6 makes the fold order-independent (two passes; a stated URL leads
+    over the id it names, then the least spelling). *Not
     taken*: a second check in the fragment against the model's other
     bases: the fragment cannot tell
     the run's folded spellings from the file's own (a card's
@@ -131,9 +135,10 @@ Each with the alternative not taken.
     `INFO: FILE=<card>: model card names <n> base model(s), the model file
     states none; the model file's statement kept
     [model-field-conflict/card-base-models]`. The mirror, a card's empty
-    list beside a file naming some, says the other line of the code. INFO,
-    not WARNING: no instruction of the user's is set aside, and rule R1
-    holds an INFO-only code to no effect and no actor.
+    list beside a file naming some, says the other line of the code. The
+    first is a `WARNING:` since round 6 (the card's stated lineage is not
+    recorded: effect `thinner`, actor `user`); the mirror stays `INFO:`
+    (nothing is dropped).
 12. **An empty list is a statement** (review). A card's `base_model: []`
     (local or Hub) and a GGUF count of 0 each give one claim, at
     `#/base_model` or `general.base_model.count`, and no base model; the

@@ -354,3 +354,138 @@ spelling (ruling 10); in its GGUF sets the kit counts two releases as
 two bases (ruling 1) and `name-org-card-exact` gives the fragment the
 same two edges as `--enrich` (it gave three, ruling 1). No probe loses
 a claim; only rulings 1 and 2 remove a package or an edge.
+
+## Fix round 6
+
+The owner's rulings on four reviews (health, journeys, properties,
+mutation), the last round of slice 5. Each fix has a test that fails on
+fae8788f; the mutant-killing tests (ruling 11) and boundary rows pass
+there by design.
+
+- **An order-independent fold** (ruling 1).
+  `core/base_model_display.fold_bases` folds in two passes over an order
+  of its own: statements that name one model and state the same version
+  and organisation are one; then each that leaves either out joins the one
+  base model it names that states more (one stating a value before one
+  stating none), one naming several joins none (the existing `names each
+  of` line), and one naming none is its own. A statement's identity
+  carries the page it states (`BaseIdentity.locus`: a display name's
+  `url`, any other text's own locator); two pages never join, which
+  also keeps two Hub ids apart (case-blind). A display name meets a Hub
+  id only by `id_to_title`'s spelling of it (`gpt2` as `Gpt2`, not
+  `gpt2`), and a text spelt exactly as it is only when that text names
+  no Hub model. The lead is the least by rank: one naming a Hub id, one
+  with a locator, a stated URL over the id it names (its locator is
+  never dropped), then by name, so `[Org/A, org/a]` and its reverse give
+  `Org/A`. A model's drawing never reuses a stub another of its groups
+  made (the fold decides). A GGUF display name `gguf-py` writes from the
+  model's own id (organisation included) is the model itself. A spelling
+  line is said once per text, naming the member spelt as the package's
+  name (else the lead), each with its file. Tests:
+  `test_ai_base_models_order.py` (every permutation of 14 sets, F's t1,
+  t2, t5, `p_order`'s and `p_real`'s repros among them: packages,
+  locators, versions, originators, comments, edges, kit names and the
+  lines in order), `test_a_display_name_of_the_model_s_own_draws_no_stub`
+  (written-from-the-id), `test_each_spelling_is_said_once_whatever_its_detail`.
+  *Not taken*: a partial detail that bridges two partial ones (`(None,
+  Meta)` beside `(v1, None)` stay two); a lower-case preference for the
+  lead (no spelling of a Hub id is canonical); `hypothesis` (not a
+  dependency).
+- **The kit's verdict on a display name** (ruling 2). `_verdict` is
+  `undecided` for a GGUF display name (never compared as an id); with
+  several bases a claim that agrees names the Hub id it agrees with as
+  `Value`. Tests: `test_a_scan_match_of_a_display_name_is_undecided`,
+  `test_a_scan_match_of_one_of_several_names_the_one_it_agrees_with`.
+  *Not taken*: a new location field on `Agrees`.
+- **What a fragment cannot record** (ruling 3). Said only for a rename
+  (not another letter case of one id), a missing link, or both, each its
+  own line; a held statement as good is said as none; a held dot
+  segment is not warned again. Tests:
+  `test_a_fragment_says_only_what_it_cannot_record` (name-and-link, name,
+  link, held-alike, letter-case),
+  `test_a_fragment_does_not_re_warn_a_held_dot_segment`, the routes
+  module's `display-and-its-one-part-id` case. *Not taken*: "Hugging
+  Face link" in the wording (a held URL elsewhere is a link too).
+- **No silent drop** (ruling 4). A card's `base_model` that is a mapping,
+  a number or a boolean, and list items that are no text, are one
+  `card-malformed` `WARNING:` each (two new lines). Test:
+  `test_a_base_model_that_is_no_text_is_said_once`. *Not taken*: the Hub
+  card's same drop (left for a follow-up: the Hub reader has its own
+  path).
+- **A count of 0 beside a card is a WARNING** (ruling 5): effect
+  `thinner`, actor `user`, in the model table; the mirror stays `INFO:`.
+- **A stated URL that cannot be a locator** (ruling 6). A GGUF entry
+  whose `repo_url` cannot be a locator is named by its `name`; its stub's
+  comment is `Base model stub: the stated URL is not a repository
+  locator` (also a URL with a dot segment). Tests:
+  `test_each_entry_states_its_detail_beside_its_text`
+  (repo-url-of-a-path), `test_a_stub_says_whether_a_url_was_stated`.
+- **Sortable edge ids** (ruling 7). Lineage relationship ids are
+  zero-padded to three digits (`Relationship-lineage-001`; the cap is
+  100 per source). Test: `test_edges_of_many_base_models_sort_in_stated_order`.
+  *Not taken*: padding every generated id.
+- **Clean-ups** (ruling 8). `has_dot_segment` deleted;
+  `find_or_create_base_pkg` is the one finder (the weight match calls it
+  with `base_model_key` and `is_own_base`; `_locator` and the Hub constant
+  copy gone, `core/hub_areas.HUB_BASE_URL` shared); `each_once` replaces
+  three wrappers; `written_key`, `ModelBases` and `BASE_MODEL_COUNT_KEY`
+  are no longer exported; `is_hub_url` drops the redundant
+  `_normal_authority` (K05); `say_spelling`'s equal-text guard is gone
+  (its caller never passes one); the GGUF dataset reader's copy of
+  `id_to_title` (`gguf_py_title`, the same rule) is gone.
+- **Complexity** (ruling 9). `_compare_with`, `find_or_create_base_pkg`,
+  `base_model_lineage_from`, `read_gguf` and the new fold within the
+  CLAUDE.md targets.
+- **Docs** (ruling 10). The base-model rules moved to their own page,
+  `docs/ai-model-formats-base-models.md` (the fields page was over 30
+  KB); the kit page, the skills' conflict wording, the CHANGELOG bullet,
+  `warn_not_compared`'s docstring, `_runner.py`'s stale comment,
+  "organisation" in prose. `/tree/%2E%2E` stays a path part, pinned by a
+  test: a whole `%2E%2E` segment is `..` to a browser (WHATWG URL), so
+  the Hub never reads it as a revision. *Not taken*: calling it a
+  revision part (J-N2): the line would name a part the URL does not
+  reach.
+- **Mutation gaps** (ruling 11). D27, D28 (`statement_key` rows), A03
+  (a stub another model drew takes the joined version), A26, R07, S03
+  (a mark-like comment), P05 (a PURL qualifier weak in either reading),
+  T19, T01, T07, T15; the routes module compares the spelling lines'
+  text and the kit's declared statements, with a T06-shaped case. `gguf`
+  is in the `ai` extra CI installs; the `id_to_title` cases are plain
+  values and the real-`gguf` drift test stays `importorskip`.
+- **Before/after sweep.** 1,134 probe runs (the round-4, round-5 and
+  journey inputs, each as `loom model`, `--enrich` and a merged
+  fragment) on fae8788f and on this round; 82 changed, every one by a
+  ruling: 43 in stderr only (the spelling line now says the other
+  spelling *is* the package's, the fragment line says "its link", a
+  count of 0 is a `WARNING:`, a malformed card `base_model` is said);
+  39 in packages or edges: a stub of a URL that cannot be a locator says
+  so (ruling 6), a case-only pair is named by its stable lead (`Org/M`
+  over `org/m`, ruling 1d), a stated Hub URL names its package over a
+  case variant of the id, a GGUF display name whose `repo_url` names no
+  Hub model names its stub by the display text, and a GGUF entry spelt
+  as a Hub id (`meta-llama/Llama-3.1-8B`, version `main`) no longer
+  meets the card's id: two packages (ruling 1a, pinned by the routes
+  case "display-spelt-as-the-id"). The route-parity harness agrees with
+  this except two sets (`gpt2`/`Gpt2`, `mistral`/`Mistral`): with the
+  card's spelling only in a fragment, the model's own document keeps
+  its first spelling, as the spelling line says. *Not taken*: ranking a
+  model file's statement first in the lead (the statements carry no
+  source in the fold).
+
+### Follow-ups after #761
+
+- J-M1: a one-part display name and a card id in another letter case
+  give two packages.
+- J-M4: a local card's `base_model_relation` is not read.
+- J-M6: two `?code=` values give two packages of one name.
+- `hf.base_model` keeps the first base only.
+- Three relation stores to one.
+- Typed key sets in `BaseIdentity` (name, written, exact, page).
+- One dot-segment rule shared with `hub_url_dot_segment`.
+- Rename `base_model_display.py` (it holds the fold; split it before 500
+  lines).
+- W03: the fragment reads `held_bases` from the first result only.
+- A09: a renamed stub stays in `unnamed_stubs`.
+- The Hub card's non-text `base_model` items are dropped silently.
+- `(None, Meta)` beside `(v1, None)` with no full statement: two
+  packages (no rule says which is broader).

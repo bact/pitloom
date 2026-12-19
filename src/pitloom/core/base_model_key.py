@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Final, NamedTuple, TypeGuard
 from urllib.parse import unquote
 
 from pitloom.core.hub_areas import (
+    HUB_BASE_URL,
     HUB_ONE_PART_URL_RE,
     is_hub_host,
     is_hub_model_id,
@@ -46,7 +47,6 @@ __all__ = [
     "base_model_identity",
     "base_model_key",
     "dot_segment_part",
-    "has_dot_segment",
     "hub_model_of",
     "is_hub_url",
     "is_own_base",
@@ -58,7 +58,6 @@ __all__ = [
     "spellings",
 ]
 
-_HUB: Final = "https://huggingface.co"
 _URL_RE: Final = re.compile(r"https?://", re.IGNORECASE)
 _URL_TAIL_RE: Final = re.compile(r"[?#]")
 #: A Hub model id at a revision, as a text states it: ``owner/name@<rev>``;
@@ -148,8 +147,7 @@ def is_hub_url(base_model_str: str) -> bool:
     """Whether the base model *base_model_str* (surrounding white space
     apart) is a URL on a Hub host, whatever page it names (a model, a
     dataset, a path no model has)."""
-    bare = _normal_authority(_without_userinfo(base_model_str.strip()))
-    return _hub_url_rest(bare) is not None
+    return _hub_url_rest(_without_userinfo(base_model_str.strip())) is not None
 
 
 def names_hub_model(base_model_str: str) -> bool:
@@ -175,9 +173,9 @@ def _at_revision(hub_id: str, revision: str | None) -> _Read:
     """The name and locator of the model *hub_id* at *revision* (``None``,
     or the Hub's default branch: the model itself)."""
     if revision is None or unquote(revision) in DEFAULT_BRANCH_NAMES:
-        return _Read(hub_id, f"{_HUB}/{hub_id}")
+        return _Read(hub_id, f"{HUB_BASE_URL}/{hub_id}")
     name = f"{hub_id}@{revision}"
-    return _Read(name, f"{_HUB}/{hub_id}/tree/{revision}", revision=True)
+    return _Read(name, f"{HUB_BASE_URL}/{hub_id}/tree/{revision}", revision=True)
 
 
 def _read(base_model_str: str, *, weak: bool = True) -> _Read:
@@ -196,7 +194,7 @@ def _read(base_model_str: str, *, weak: bool = True) -> _Read:
     if one is not None and _is_model_id(one.group(1)):
         if unquote(one.group(2)) in DEFAULT_BRANCH_NAMES:
             return _at_revision(one.group(1), None)
-    return _Read(text, f"{_HUB}/{text}" if _is_model_id(text) else None)
+    return _Read(text, f"{HUB_BASE_URL}/{text}" if _is_model_id(text) else None)
 
 
 def _read_url(text: str, *, weak: bool) -> _Read:
@@ -231,7 +229,7 @@ def base_model_key(base_model_str: str) -> tuple[str, str | None]:
     ``gpt2``); any other (``user@example.com``, ``pkg@1.0``) is a plain
     name. A Hub URL or id
     with a ``.`` or ``..`` part of its path or revision
-    (:func:`has_dot_segment`) names no Hub model: it names itself as
+    (:func:`dot_segment_part`) names no Hub model: it names itself as
     stated (a URL as :func:`_url_name` names it), with no locator. Any
     other URL (a Hub site page too) is its locator as written, less the
     trailing slashes of one with no query and no fragment, and is named by
@@ -242,21 +240,14 @@ def base_model_key(base_model_str: str) -> tuple[str, str | None]:
     return read.name, read.locator
 
 
-def has_dot_segment(base_model_str: str) -> bool:
-    """Whether the base model *base_model_str* is a Hub URL with a ``.``
-    or ``..`` path part, raw or percent-encoded
-    (:func:`~pitloom.core.hub_areas.hub_url_dot_segment`:
-    ``https://huggingface.co/org/m/../../evil/x``), or would name a Hub
-    model at a revision but for such a part of the revision
-    (``org/m@../../evil/x``, ``.../tree/refs%2F..%2Fx``). Such a text names
-    no Hub model (:func:`base_model_key`)."""
-    return dot_segment_part(base_model_str) is not None
-
-
 def dot_segment_part(base_model_str: str) -> str | None:
-    """Where the base model *base_model_str* holds the ``.`` or ``..`` part
-    :func:`has_dot_segment` finds: ``"path"`` (a Hub URL's path),
-    ``"revision"`` (the revision it names), else ``None``."""
+    """Where the base model *base_model_str* holds a ``.`` or ``..`` part,
+    raw or percent-encoded, that keeps it from naming a Hub model
+    (:func:`base_model_key`): ``"path"`` (a Hub URL's path,
+    :func:`~pitloom.core.hub_areas.hub_url_dot_segment`'s rule:
+    ``https://huggingface.co/org/m/../../evil/x``), ``"revision"`` (the
+    revision it would name: ``org/m@../../evil/x``,
+    ``.../tree/refs%2F..%2Fx``), else ``None``."""
     return _read(base_model_str).dotted
 
 

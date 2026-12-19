@@ -32,8 +32,8 @@ and this project adheres to
   are files of that model, with a `same-folder-grouping` claim ([#755])
 - `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder
   and records weight matches as claims; a missing kit is an error ([#758])
-- `--enrich` reads a local model card's `base_model`; one `descendantOf` per
-  base model of a card's list or GGUF `general.base_model.<id>.*` ([#758], [#761])
+- Every base model a GGUF header, a Hub card's `base_model` list or (`--enrich`)
+  a local card states gets its own `descendantOf`; spellings fold ([#758], [#761])
 - A model on disk takes `model_family`, and the type, architecture and
   hyperparameters its file lacks, from its `config.json` and
   `generation_config.json` ([#759])

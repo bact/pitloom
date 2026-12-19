@@ -19,9 +19,9 @@ card's ``datasets`` and ``language``) and :mod:`pitloom.core.base_models`
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import TypeVar
+from typing import TypeVar, overload
 
-__all__ = ["first_of_each"]
+__all__ = ["each_once", "first_of_each"]
 
 _T = TypeVar("_T")
 
@@ -41,3 +41,17 @@ def first_of_each(items: Sequence[_T]) -> list[_T | None]:
         seen.add(id(item))
         kept.append(item)
     return kept
+
+
+@overload
+def each_once(value: list[_T]) -> list[_T | None]: ...
+
+
+@overload
+def each_once(value: object) -> object: ...
+
+
+def each_once(value: object) -> object:
+    """A card's list *value* as :func:`first_of_each` gives it; any other
+    value as it is."""
+    return first_of_each(value) if isinstance(value, list) else value

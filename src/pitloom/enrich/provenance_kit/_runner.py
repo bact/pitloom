@@ -133,14 +133,9 @@ from pitloom.messages.provenance_kit import (
     warn_scan_timeout,
 )
 
-__all__ = [
-    "SUBCOMMANDS",
-    "KitRunner",
-    "RunResult",
-]
+__all__ = ["SUBCOMMANDS", "KitRunner", "RunResult"]
 
 log = logging.getLogger(__name__)
-
 
 #: The only subcommands of the kit ever run.
 SUBCOMMANDS: Final = ("scan", "compare")
@@ -327,29 +322,29 @@ class KitRunner:
         base model (:func:`._kit_bases.declared_statements`), and why."""
         bases = declared_statements(model)
         found = compared_hub_id(bases)
-        blocked: str | None = None
-        if self.offline:
-            blocked = _OFFLINE
-        elif self.endpoint_refusal is not None:
-            blocked = _ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
-        # hub_model_of gives only an id the strict grammar accepts.
-        compared = None if blocked is not None or found is None else found
+        blocked = self._blocked()
+        compared = None if blocked is not None else found
         for index, (base, detail) in enumerate(bases):
             if compared is not None and index == compared[0]:
                 continue
-            if statement_hub_id(base, detail) is not None:
-                # Not compared, though it names an id: only when blocked.
-                why = (
-                    str(blocked)
-                    if compared is None
-                    else _ONE_COMPARED.format(base=compared[1])
-                )
-            elif detail is None and names_hub_revision(base):
-                why = _AT_REVISION
+            if statement_hub_id(base, detail) is None:
+                revision = detail is None and names_hub_revision(base)
+                why = _AT_REVISION if revision else _NOT_HUB_ID
+            elif compared is None:
+                why = str(blocked)  # names an id: not compared, as blocked
             else:
-                why = _NOT_HUB_ID
+                why = _ONE_COMPARED.format(base=compared[1])
             warn_not_compared(log, shown, base, why)
         return None if compared is None else compared[1]
+
+    def _blocked(self) -> str | None:
+        """Why no compare can run (offline, or ``HF_ENDPOINT`` refused);
+        ``None`` when one can."""
+        if self.offline:
+            return _OFFLINE
+        if self.endpoint_refusal is not None:
+            return _ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
+        return None
 
     def _result(self, run: _Run) -> RunResult:
         """What *run* gave, run once per runner."""

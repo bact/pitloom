@@ -22,7 +22,9 @@ name the one `gguf-py` writes for the id; never the model itself) becomes
 an `ai_AIPackage` with a `descendantOf` from the model. A model file that
 states none (a GGUF `general.base_model.count` of 0) takes none: the
 card's base models are recorded only as candidates passed over in a
-conflict record of `base_model` (`INFO: ... [model-field-conflict/card-base-models]`).
+conflict record of `base_model` (`WARNING: ... [model-field-conflict/card-base-models]`).
+A `base_model` of another shape (a mapping, a number) is not read, and a
+list's items that are no text are left out: `WARNING: ... [card-malformed]`.
 A frontmatter `license` is only logged in the
 fragment's enrichment `Annotation`, with no licence element: a base regenerated
 with `--enrich` states it (or a step 6 fragment does). Read the fragment's

@@ -41,7 +41,7 @@ from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
 from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
 from pitloom.core.model_keys import DATASET_KEY
-from pitloom.core.repeated_objects import first_of_each
+from pitloom.core.repeated_objects import each_once
 from pitloom.extract.dataset.values import stated_texts
 from pitloom.extract.remote._card_description import card_paragraph
 from pitloom.extract.remote._hub_claims import (
@@ -212,15 +212,6 @@ def _extract_domains(
     return usage_domains
 
 
-def _each_once(value: object) -> object:
-    """A card's list *value* with each repeat of an object listed before
-    it as ``None``
-    (:func:`~pitloom.core.repeated_objects.first_of_each`: a YAML alias
-    names one text many times, and a reader walking each item would copy
-    it each time); any other value as it is."""
-    return first_of_each(value) if isinstance(value, list) else value
-
-
 def _card_dataset_entries(
     stated: object, repo: HubRepo
 ) -> Callable[[str, str, bool], str]:
@@ -271,7 +262,7 @@ def _extract_datasets(
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     # A card may state one dataset as a bare string; non-text items are left
     # out, and so is each repeat of an object (a YAML alias), at its index.
-    stated = _each_once(card_data.get("datasets"))
+    stated = each_once(card_data.get("datasets"))
     card_dataset_ids = stated_texts(
         stated, "Hugging Face model card", "datasets", split=False
     )
@@ -447,7 +438,7 @@ def _build_extra_lists(
     # Language normalisation: card YAML may give "language" as a string scalar
     # ("ja") or as a list. YAML 1.1 parses the ISO 639-1 code "no" (Norwegian)
     # as the boolean False - filter those out.
-    raw_language = _each_once(card_data.get("language"))
+    raw_language = each_once(card_data.get("language"))
     if isinstance(raw_language, str):
         language_list: list[Any] = [raw_language] if raw_language else []
     elif isinstance(raw_language, list):

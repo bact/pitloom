@@ -33,6 +33,7 @@ from pitloom.core.model_name_cap import (
 from pitloom.core.model_stub import (
     BASE_MODEL_REF_COMMENT,
     BASE_MODEL_STUB_COMMENT,
+    BASE_MODEL_UNLOCATED_COMMENT,
     is_base_model_stub,
 )
 from pitloom.core.models import generate_spdx_id
@@ -175,6 +176,7 @@ def test_add_base_model_lineage_no_relationship_when_build_relationship_none(
 
 
 _HUB = "https://huggingface.co"
+_STUB_COMMENTS = {BASE_MODEL_STUB_COMMENT, BASE_MODEL_UNLOCATED_COMMENT}
 _A, _B = "org-a/llama", "org-b/llama"
 _LONG = "o/" + "x" * 3000  # over the name cap
 _CUT = cap_model_name(_LONG)
@@ -444,10 +446,7 @@ def test_base_model_is_found_by_its_whole_id(
         name: next((str(loc) for ref in r for loc in ref.locator), None)
         for name, r in refs.items()
     } == stubs
-    assert all(
-        (pkg.comment == BASE_MODEL_STUB_COMMENT) is (not pkg.externalRef)
-        for pkg in made
-    )
+    assert all((pkg.comment in _STUB_COMMENTS) is (not pkg.externalRef) for pkg in made)
     assert len(by_id) == len(models) + len(stubs)  # no shared name or spdxId
     assert [r.getMessage() for r in caplog.records] == [
         f"FORMAT=unknown FILE={cap_model_name(name)}: base model is the model itself; "

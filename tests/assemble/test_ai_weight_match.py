@@ -110,12 +110,12 @@ def test_a_match_is_an_other_relationship_to_a_stub() -> None:
     assert sorted(stubs) == ["acme/base", "gpt2"]
     # The mark that keeps a stub out of the ID registry.
     assert all(is_base_model_stub(stub) for stub in stubs.values())
-    # Located at the Hub only by an owner/name id: a short name is one of
-    # the kit's database.
-    assert stubs["acme/base"].externalRef[0].locator == [
-        "https://huggingface.co/acme/base"
+    # Named and located as a declared base model of that text: a Hub id,
+    # one-part too, at its Hub page.
+    assert [stubs[n].externalRef[0].locator for n in ("acme/base", "gpt2")] == [
+        ["https://huggingface.co/acme/base"],
+        ["https://huggingface.co/gpt2"],
     ]
-    assert not stubs["gpt2"].externalRef  # no locator: no reference
     assert [_id(r.to[0]) for r in relationships] == [
         stubs["gpt2"].spdxId,
         stubs["acme/base"].spdxId,

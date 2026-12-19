@@ -180,7 +180,7 @@ def test_one_base_model_in_several_texts_is_one(second: str) -> None:
     [
         (
             ["org/a", " ORG/A ", "https://huggingface.co/org/a", "org/b"],
-            ["org/a", "org/b"],
+            ["https://huggingface.co/org/a", "org/b"],
         ),
         (["FT", "org/b", "  "], ["org/b"]),
         (["https://e.org/m?code=a", "https://e.org/m?code=b"], None),
@@ -192,6 +192,25 @@ def test_each_declared_base_model_is_listed_once(
 ) -> None:
     model = AiModelMetadata(name="ft", base_models=bases)
     assert declared_bases(model) == (bases if declared is None else declared)
+
+
+def test_a_scan_match_of_one_of_several_names_the_one_it_agrees_with() -> None:
+    """``Value`` is the declared Hub id the match agrees with, not the
+    reference set's name of it."""
+    model = _two_bases("acme/other", "openai-community/gpt2")
+    _enrich(model, _scan())
+    assert [c.value for c in _claims(model)] == ["openai-community/gpt2"] * 2
+
+
+@pytest.mark.parametrize("bases", [["Gpt2", "acme/other"], ["gpt2"]])
+def test_a_scan_match_of_a_display_name_is_undecided(bases: list[str]) -> None:
+    """A GGUF display name names no Hub id: a match spelt alike may be it
+    or not, so it agrees with none and is said as undecided."""
+    model = _two_bases(*bases) if len(bases) == 2 else _model(bases[0])
+    model.base_model_details = {0: BaseDetail(True)}
+    _enrich(model, _scan())
+    assert [(c.value, c.agrees) for c in _claims(model)] == [("gpt2", ())] * 2
+    assert model.weight_matches == ["gpt2"] and not model.base_model_conflicts
 
 
 def test_a_hub_url_base_is_the_model_its_id_names() -> None:
@@ -246,11 +265,11 @@ def test_the_compare_runs_with_the_first_hub_id(
         (
             ["Gpt2", "gpt2", "https://e.org/x"],
             {0: BaseDetail(True, url="https://e.org/x")},
-            ["gpt2"],
+            ["Gpt2", "gpt2"],
             "gpt2",
         ),
     ],
-    ids=["display-name", "card-id", "display-and-card", "own-name", "union"],
+    ids=["display-name", "card-id", "display-and-card", "own-name", "other-url"],
 )
 def test_a_display_name_is_never_compared_as_a_hub_id(
     bases: list[str],
@@ -260,7 +279,8 @@ def test_a_display_name_is_never_compared_as_a_hub_id(
 ) -> None:
     """A GGUF ``name`` names no Hub model: the compare runs with the
     first base that does; the card's id the name is written from is the
-    same base model, listed once, by the id compared."""
+    same base model, listed once, by the id compared, unless the name
+    states a URL of another page."""
     model = AiModelMetadata(name="ft", base_models=bases, base_model_details=details)
     assert declared_bases(model) == declared
     assert compared_base(model) == compared

@@ -179,7 +179,8 @@ def test_each_base_model_not_compared_is_said_once(
     why: str,
 ) -> None:
     """The first base that names a Hub model is compared by its id; each
-    other model is named once by its first spelling, with its reason."""
+    other model is named once by the spelling its package is named by (a
+    URL over the id it names), with its reason."""
     folder = make_hf_folder(tmp_path / "ft")
     model = _model(_BASES[0])
     model.base_models = list(_BASES)

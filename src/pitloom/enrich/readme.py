@@ -46,7 +46,7 @@ from pitloom.core.hub_dataset_id import (
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.provenance import provenance_segment, provenance_source
-from pitloom.core.repeated_objects import first_of_each
+from pitloom.core.repeated_objects import each_once
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.enrich._readme_base_models import (
     add_card_base_models,
@@ -323,15 +323,15 @@ class ReadmeEnricher:
         # Only the three keys read below, and only their strings: YAML aliases
         # make the whole frontmatter an expanded tree of exponential size (or
         # a cycle), and a list one text repeated past any size: each object
-        # is read once (first_of_each). A "\ud800" in YAML is a lone
+        # is read once (each_once). A "\ud800" in YAML is a lone
         # surrogate no output can hold.
         license_value = frontmatter.get("license")
         datasets_value = frontmatter.get("datasets")
         read = {
-            "base_model": base_model_texts(frontmatter.get("base_model")),
+            "base_model": base_model_texts(frontmatter.get("base_model"), card_path),
             "license": license_value if isinstance(license_value, str) else None,
             "datasets": (
-                [e for e in first_of_each(datasets_value) if isinstance(e, str)]
+                [e for e in each_once(datasets_value) if isinstance(e, str)]
                 if isinstance(datasets_value, list)
                 else None
             ),

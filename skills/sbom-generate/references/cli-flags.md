@@ -111,7 +111,8 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   `base_model_match` and, for a model that is not the declared base, an
   `other` relationship (comment `shares-weights-with`); a match that is
   none of the card's base models also gives a `base-model-conflict`
-  `WARNING:` naming the one compared, both kept.
+  `WARNING:` naming the first that names a Hub model (whether or not a
+  compare ran with it), both kept.
 - `--max-download-bytes BYTES` -- a PyPI URL, Git URL or Hugging Face model
   target only: the largest file downloaded, or the most disk a checkout takes
   (default 512 MiB; over it, `[over-cap]` and no SBOM; a Hugging Face

@@ -52,7 +52,6 @@ __all__ = [
     "CARD_BASE_MODEL_POINTER",
     "CARD_BASE_MODELS_CAP",
     "MAX_BASE_MODELS",
-    "ModelBases",
     "StatedBase",
     "base_models_entry",
     "card_base_models",

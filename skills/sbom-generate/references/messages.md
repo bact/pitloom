@@ -207,7 +207,7 @@ the table of prefixes.
 | [`model-config-conflict`](messages-provenance-kit.md#model-config-conflict) | WARNING | 0.26.0 |
 | [`model-field-conflict`](messages-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
 | [`model-field-conflict/base-model-spelling`](messages-model-fields.md#model-field-conflictbase-model-spelling) | INFO | 0.26.0 |
-| [`model-field-conflict/card-base-models`](messages-model-fields.md#model-field-conflictcard-base-models) | INFO | 0.26.0 |
+| [`model-field-conflict/card-base-models`](messages-model-fields.md#model-field-conflictcard-base-models) | WARNING, INFO | 0.26.0 |
 | [`model-field-invalid`](messages-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
 | [`model-field-invalid/base-dot-segment`](messages-model-fields.md#model-field-invalidbase-dot-segment) | WARNING | 0.26.0 |
 | [`model-field-invalid/own-base`](messages-model-fields.md#model-field-invalidown-base) | WARNING | 0.25.2 |

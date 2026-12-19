@@ -290,6 +290,14 @@ def test_a_file_with_no_count_states_none(tmp_path: Path) -> None:
             _entry(0, repo_url=_HUB, name="N", organization="O", url="https://p"),
             BaseDetail(False, None, "O", repo=True),
         ),
+        (
+            _entry(0, repo_url="https://huggingface.co//data/m", name="Local"),
+            BaseDetail(True, repo=True),
+        ),
+        (
+            _entry(0, repo_url="https://huggingface.co//data/m"),
+            BaseDetail(False, repo=True),
+        ),
         (_entry(0, url="https://p", version="2"), BaseDetail(False, "2")),
         # A version written as a number reads as its text.
         (
@@ -297,13 +305,22 @@ def test_a_file_with_no_count_states_none(tmp_path: Path) -> None:
             BaseDetail(True, "2"),
         ),
     ],
-    ids=["display-name", "blank-url", "repo-url", "url", "numeric-version"],
+    ids=[
+        "display-name",
+        "blank-url",
+        "repo-url",
+        "repo-url-of-a-path",
+        "repo-url-of-a-path-alone",
+        "url",
+        "numeric-version",
+    ],
 )
 def test_each_entry_states_its_detail_beside_its_text(
     entry: dict[str, object], detail: BaseDetail
 ) -> None:
     """A ``name`` is a display name, its ``url`` its locator; a
     ``repo_url`` or ``url`` names the model itself, a ``url`` beside it no
-    locator of it."""
+    locator of it. A ``repo_url`` that cannot be a locator (``gguf-py``'s
+    of a card's local path) yields to the ``name`` beside it."""
     read = read_gguf_base_models({_COUNT: 1, **entry}, "m.gguf", "m.gguf", {})
     assert read is not None and read[1] == {0: detail}

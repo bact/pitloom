@@ -21,8 +21,8 @@ start), so it adds no second package for one model.
 
 The model file's statement stands over its card's: a file that states
 none (a GGUF ``general.base_model.count`` of 0) takes no base model from
-the card, and a card that states none leaves the file's; each with one
-``INFO:`` (``model-field-conflict/card-base-models``).
+the card (a ``WARNING:``), and a card that states none leaves the file's (an
+``INFO:``), each said once (``model-field-conflict/card-base-models``).
 
 See also: :mod:`pitloom.enrich.readme` (the enricher) and
 :mod:`pitloom.core.base_models` (reading a card's ``base_model``).
@@ -63,7 +63,7 @@ from pitloom.core.field_conflict import (
     with_conflict,
 )
 from pitloom.core.legacy_entry import claims_entry
-from pitloom.core.repeated_objects import first_of_each
+from pitloom.core.repeated_objects import each_once
 from pitloom.enrich.base import EnrichedField
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
@@ -71,23 +71,47 @@ from pitloom.messages.model_fields import (
     CARD_NO_BASE_LINE,
     MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
 )
+from pitloom.messages.text import (
+    CARD_BASE_ITEMS_LINE,
+    CARD_BASE_SHAPE_LINE,
+    CARD_MALFORMED,
+)
 
 log = logging.getLogger(__name__)
 
 __all__ = ["add_card_base_models", "base_model_texts"]
 
 
-def base_model_texts(value: object) -> str | list[str | None] | None:
+def base_model_texts(value: object, card_path: Path) -> str | list[str | None] | None:
     """A card's ``base_model`` *value* with only its text kept: a string, a
     list with each item that is no string, or repeats an object listed
-    before it (:func:`~pitloom.core.repeated_objects.first_of_each`: a YAML
-    alias), as ``None`` (so each keeps its index), else ``None``."""
+    before it (:func:`~pitloom.core.repeated_objects.each_once`: a YAML
+    alias), as ``None`` (so each keeps its index), else ``None``. One
+    ``WARNING:`` naming the card at *card_path* for a value of another
+    shape (a mapping, a number, true/false), and one for a list holding
+    items that are no text (``card-malformed``)."""
     if isinstance(value, str):
         return value
     if isinstance(value, list):
-        return [
-            item if isinstance(item, str) else None for item in first_of_each(value)
-        ]
+        unread = sum(not isinstance(item, str) for item in value)
+        if unread:
+            emit(
+                log,
+                CARD_MALFORMED,
+                logging.WARNING,
+                line=CARD_BASE_ITEMS_LINE,
+                file=str(card_path),
+                number=unread,
+            )
+        return [item if isinstance(item, str) else None for item in each_once(value)]
+    if value is not None:
+        emit(
+            log,
+            CARD_MALFORMED,
+            logging.WARNING,
+            line=CARD_BASE_SHAPE_LINE,
+            file=str(card_path),
+        )
     return None
 
 
@@ -174,7 +198,7 @@ def _record_not_added(
     emit(
         log,
         MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
-        logging.INFO,
+        logging.WARNING,
         line=CARD_BASES_NOT_ADDED_LINE,
         file=str(card_path),
         number=len({base.text for base in stated}),

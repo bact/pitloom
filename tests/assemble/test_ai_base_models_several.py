@@ -75,29 +75,53 @@ def test_one_relationship_per_base_model_in_stated_order(
 
 
 @pytest.mark.parametrize(
-    ("bases", "kept"),
+    ("bases", "package", "kept", "others"),
     [
-        (["org/base", f"{_HUB}/Org/Base"], "org/base"),
-        (["Org/Base", "org/base", "ORG/BASE"], "Org/Base"),
-        ([f"{_HUB}/org/base/", "org/base"], "org/base"),
+        (
+            ["org/base", f"{_HUB}/Org/Base"],
+            "Org/Base",
+            f"{_HUB}/Org/Base",
+            ["org/base"],
+        ),
+        (
+            ["Org/Base", "org/base", "ORG/BASE"],
+            "ORG/BASE",
+            "ORG/BASE",
+            ["Org/Base", "org/base"],
+        ),
+        (
+            [f"{_HUB}/org/base/", "org/base"],
+            "org/base",
+            "org/base",
+            [f"{_HUB}/org/base/"],
+        ),
         (
             ["https://Example.org:443/m", "https://example.org/m/"],
             "https://example.org/m",
+            "https://Example.org:443/m",
+            ["https://example.org/m/"],
         ),
     ],
     ids=["id-then-url", "letter-case", "url-then-id", "url-host-and-port"],
 )
 def test_two_spellings_of_one_model_are_one_package_and_one_relationship(
-    bases: list[str], kept: str, caplog: pytest.LogCaptureFixture
+    bases: list[str],
+    package: str,
+    kept: str,
+    others: list[str],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Each later spelling is said once, naming the package kept."""
+    """One package, whatever the order: drawn from a stated URL over the
+    id it names (its locator kept), of letter cases the least. Each other
+    spelling is said once, as the one spelt as the package's name, else
+    the one it is drawn from."""
     caplog.set_level(logging.INFO, logger="pitloom")
     found, exporter = lineage(AiModelMetadata(name="m", base_models=bases))
-    assert found == [(kept, None)] and stubs(exporter) == [kept]
+    assert found == [(package, None)] and stubs(exporter) == [package]
     assert said(caplog, _SPELLING) == [
-        f"FORMAT=unknown FILE=m: base model {base} (from m) is {bases[0]} (from "
+        f"FORMAT=unknown FILE=m: base model {base} (from m) is {kept} (from "
         "m) spelt another way; one package and one descendantOf kept"
-        for base in bases[1:]
+        for base in others
     ]
 
 
@@ -251,8 +275,8 @@ def test_a_possible_credential_s_value_tells_two_models_apart(
 ) -> None:
     """``?model_key=`` is only possibly a credential: two values are two
     base models, each its own package (the name leaves the value out, the
-    locator keeps it as written); a third with the first value is the
-    first, said once."""
+    locator keeps it as written, of the least spelling); a third with the
+    first value is the first, said once."""
     caplog.set_level(logging.INFO, logger="pitloom")
     llama, mistral = (f"https://e.org/get?model_key={v}" for v in ("llama", "mistral"))
     model = AiModelMetadata(
@@ -268,7 +292,7 @@ def test_a_possible_credential_s_value_tells_two_models_apart(
         if isinstance(ref, spdx3.ExternalRef)
         for locator in ref.locator
     )
-    assert locators == [llama, mistral]
+    assert locators == [llama.replace("e.org", "E.ORG"), mistral]
     codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
     assert codes == ["model-field-conflict/base-model-spelling"]
 
@@ -359,8 +383,8 @@ def test_the_hub_part_s_relation_is_of_every_base_with_no_tags() -> None:
 def test_the_spelling_line_names_each_spelling_s_file(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Of a header's Hub URL and a card's id: the kept one is the header's,
-    each named with the file stating it."""
+    """Of a header's Hub URL and a card's id: the line names the URL as the
+    card's id, the package's name, each with the file stating it."""
     caplog.set_level(logging.INFO, logger="pitloom")
     model = AiModelMetadata(
         name="m",
@@ -383,8 +407,8 @@ def test_the_spelling_line_names_each_spelling_s_file(
     )
     assert lineage(model)[0] == [("meta/llama", None)]
     assert said(caplog, _SPELLING) == [
-        "FORMAT=unknown FILE=m: base model meta/llama (from README.md) is "
-        f"{_HUB}/meta/llama (from m.gguf) spelt another way; one package and "
+        f"FORMAT=unknown FILE=m: base model {_HUB}/meta/llama (from m.gguf) is "
+        "meta/llama (from README.md) spelt another way; one package and "
         "one descendantOf kept"
     ]
 

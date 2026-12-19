@@ -19,6 +19,8 @@ has no technique and no ``Reference``, carries ``Agrees``, pointing at the
 card's claim of the base model it compares with, and adds no second value
 when the model declares one base model (no ``Value``: the card's claim
 states the model); with several, ``Value`` names the one compared.
+With several, a ``scan`` claim that agrees with one names that one too
+(``Value``, the Hub id it names), not the reference set's name of it.
 
 Beside the base models the model declares (the claims of ``base_model``,
 which stand), a ``scan`` match that is one of them carries ``Agrees``
@@ -55,6 +57,7 @@ from typing import ClassVar, Final
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import statement_hub_id
+from pitloom.core.base_model_key import hub_model_of
 from pitloom.core.base_models import stated_base_models
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.claim.technique_names import (
@@ -192,16 +195,18 @@ class ProvenanceKitEnricher:
         candidate: KitCandidate,
         technique: str | None,
         agrees: tuple[cm.Agreeing, ...],
+        agreed: str = "",
     ) -> cm.Claim:
         """The claim that the weights of *model* match *candidate*'s model:
         of a scan by *technique*, with the model's name as the reference
         set names it; of a compare (no technique) with no value where it
         agrees with the card's claim (*agrees*) of the model's one base
-        model, which states the model (with several, ``Value`` says which
-        one the compare confirms)."""
+        model, which states the model. With several, a claim that agrees
+        with one names it (*agreed*, the Hub id it names) as ``Value``."""
         info = model.format_info
         compared = technique is None
         sole = len(declared_bases(model)) == 1
+        value = agreed if agrees and agreed and not sole else candidate.model_id.strip()
         return cm.Claim(
             field=MATCH_FIELD,
             source=cm.SourceRef(
@@ -217,7 +222,7 @@ class ProvenanceKitEnricher:
             reference=None if compared else self._runner.reference,
             basis=cm.DETECTED,
             agrees=agrees,
-            value=None if compared and agrees and sole else candidate.model_id.strip(),
+            value=None if compared and agrees and sole else value,
             note=_note(candidate, technique, self._runner.unsupported),
         )
 
@@ -227,8 +232,10 @@ class ProvenanceKitEnricher:
         """Add to *found* that a compare confirms the declared base model
         of *model*: one claim that agrees with the card's, and no link (the
         card's own stands)."""
-        agrees = _card_agreeing(model, compared_base(model))
-        found.claims.append(self._claim(model, candidate, None, agrees))
+        base = compared_base(model)
+        agrees = _card_agreeing(model, base)
+        agreed = hub_model_of(base) or ""
+        found.claims.append(self._claim(model, candidate, None, agrees, agreed))
         found.values.append(candidate.model_id.strip())
 
     def _confirmed(
@@ -254,10 +261,11 @@ class ProvenanceKitEnricher:
             return
         verdict, base = _verdict(candidate, model)
         agrees = _card_agreeing(model, base) if verdict == "same" else ()
+        agreed = hub_model_of(base) or ""
         techniques = [TECHNIQUE_WEIGHT_COMPARISON]
         if candidate.same_architecture:
             techniques.append(TECHNIQUE_ARCHITECTURE_COMPARISON)
-        claims = [self._claim(model, candidate, t, agrees) for t in techniques]
+        claims = [self._claim(model, candidate, t, agrees, agreed) for t in techniques]
         found.named.add(key)
         found.claims += claims
         found.values += [stated] * len(claims)
@@ -344,13 +352,19 @@ def _shown(model: AiModelMetadata) -> str:
 def _verdict(candidate: KitCandidate, model: AiModelMetadata) -> tuple[str, str]:
     """Whether the model *candidate* names is a base model *model* declares
     (:func:`~pitloom.core.kit_report.reference_verdict`, a Hub URL by the
-    id it names: :func:`~pitloom.core.base_model_display.statement_hub_id`),
-    and which, as stated: ``same`` and the first it is; else ``undecided``
-    and the first it may be; else ``different`` and the one a compare runs
+    id it names: :func:`~pitloom.core.base_model_display.statement_hub_id`;
+    a GGUF display name names no id, so it may be any: ``undecided``), and
+    which, as stated: ``same`` and the first it is; else ``undecided`` and
+    the first it may be; else ``different`` and the one a compare runs
     with (:func:`~pitloom.enrich.provenance_kit._kit_bases.compared_base`);
     ``none`` (and ``""``) when the model declares none."""
     verdicts = [
-        (reference_verdict(candidate, statement_hub_id(base, detail) or base), base)
+        (
+            "undecided"
+            if detail is not None and detail.display
+            else reference_verdict(candidate, statement_hub_id(base, detail) or base),
+            base,
+        )
         for base, detail in declared_statements(model)
     ]
     for wanted in ("same", "undecided"):

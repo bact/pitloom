@@ -146,8 +146,8 @@ def test_a_claim_with_no_source_label_names_the_model_s_file(
     )
     lineage(model)
     assert said(caplog, _SPELLING) == [
-        f"FORMAT=unknown FILE=m: base model org/a (from m) is {_HUB}/org/a (from "
-        "m.gguf) spelt another way; one package and one descendantOf kept"
+        f"FORMAT=unknown FILE=m: base model {_HUB}/org/a (from m.gguf) is org/a "
+        "(from m) spelt another way; one package and one descendantOf kept"
     ]
 
 

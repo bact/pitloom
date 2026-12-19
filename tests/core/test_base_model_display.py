@@ -139,6 +139,16 @@ def test_statements_fold_into_base_models(
                 "https://huggingface.co/datasets/o/d",
             ),
         ),
+        (
+            "https://huggingface.co/datasets/x",
+            BaseDetail(False),
+            ("https://huggingface.co/datasets/x", "https://huggingface.co/datasets/x"),
+        ),
+        (
+            "https://huggingface.co/org/m/tree/v1",
+            BaseDetail(False, repo=True),
+            ("org/m@v1", "https://huggingface.co/org/m/tree/v1"),
+        ),
         ("Gpt2", BaseDetail(True), ("Gpt2", None)),
         ("Gpt2", BaseDetail(True, url="https://e.org/g"), ("Gpt2", "https://e.org/g")),
     ],
@@ -148,6 +158,8 @@ def test_statements_fold_into_base_models(
         "repo-url-of-a-model",
         "repo-url-elsewhere",
         "card-url",
+        "url-on-the-hub",
+        "repo-url-at-a-revision",
         "display",
         "display-url",
     ],
@@ -156,7 +168,8 @@ def test_the_name_and_locator_of_a_statement(
     text: str, detail: BaseDetail | None, key: tuple[str, str | None]
 ) -> None:
     """A ``repo_url`` on a Hub host that names no Hub model is no page of
-    the model: no locator."""
+    the model: no locator; a ``url`` entry's, or a ``repo_url`` at a
+    revision of a model, keeps its own."""
     assert statement_key(text, detail) == key
 
 

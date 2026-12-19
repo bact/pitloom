@@ -7,10 +7,10 @@
 a GGUF header, a local card (``loom model --enrich``), an enrichment
 fragment (``loom model``, ``loom enrich``, ``loom merge``), a Hugging Face
 card (mocked), a library caller's ``AiModelMetadata`` and the Model
-Provenance Kit's count. Each compares the base model packages (name,
-locators, version), the ``descendantOf`` edges and their comments, and
-the coded lines, against one expectation; a route that differs does so
-by a documented rule, named in its case.
+Provenance Kit's declared texts. Each compares the base model packages
+(name, locators, version), the ``descendantOf`` edges and their comments,
+the coded lines and the spelling lines' text, against one expectation; a
+route that differs does so by a documented rule, named in its case.
 
 See also: :mod:`tests.assemble.test_ai_base_models_several` (the drawing)
 and :mod:`tests.enrich.test_readme_base_models` (what a card adds).
@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import struct
 import sys
 from collections import Counter
@@ -34,7 +35,8 @@ from pitloom import __main__
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3._document_model import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.enrich.provenance_kit._kit_bases import declared_bases
+from pitloom.core.base_model_display import statement_key
+from pitloom.enrich.provenance_kit._kit_bases import declared_statements
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.extract.remote.huggingface import read_huggingface
@@ -60,15 +62,17 @@ Stub = tuple[str, tuple[str, ...], str | None]
 
 class Case(NamedTuple):
     """A statement set: the GGUF header's entries and the card's list; the
-    packages and the coded lines every route gives; and where the
-    fragment or the library route differs, what it gives instead."""
+    packages, the coded lines and the spelling lines (each with no file
+    named) every route gives; and where the fragment or the library route
+    differs, what it gives instead."""
 
     entries: list[dict[str, str]]
     card: list[str] | None
     stubs: list[Stub]
     codes: dict[str, int]
-    frag: tuple[list[Stub], dict[str, int]] | None = None
-    lib: tuple[list[Stub], dict[str, int]] | None = None
+    spelt: tuple[str, ...] = ()
+    frag: tuple[list[Stub], dict[str, int], tuple[str, ...]] | None = None
+    lib: tuple[list[Stub], dict[str, int], tuple[str, ...]] | None = None
 
 
 def _hub(name: str) -> tuple[str, ...]:
@@ -76,6 +80,7 @@ def _hub(name: str) -> tuple[str, ...]:
 
 
 _HUNDRED = [f"org/m{i}" for i in range(101)]
+_ONE = "spelt another way; one package and one descendantOf kept"
 _MISTRAL = f"{_HUB}/mistralai/Mistral-7B-v0.1"
 
 CASES: dict[str, Case] = {
@@ -85,6 +90,7 @@ CASES: dict[str, Case] = {
         ["Org/A", "org/b"],
         [("Org/A", _hub("Org/A"), None), ("org/b", _hub("org/b"), None)],
         {_SPELLING: 1},
+        (f"base model {_HUB}/Org/A is Org/A {_ONE}",),
     ),
     # A display name of an organization and a card's text spelt alike: two
     # models (the display name meets the text only with no organization).
@@ -102,14 +108,29 @@ CASES: dict[str, Case] = {
         ["gpt2"],
         [("gpt2", _hub("gpt2"), None)],
         {_SPELLING: 1},
-        frag=([("Gpt2", (), None)], {_SPELLING: 1, _FRAGMENT: 1}),
+        (f"base model Gpt2 is gpt2 {_ONE}",),
+        frag=(
+            [("Gpt2", (), None)],
+            {_SPELLING: 1, _FRAGMENT: 1},
+            (f"base model gpt2 is Gpt2 {_ONE}",),
+        ),
     ),
-    # The written key keeps letter case.
-    "display-in-another-case": Case(
-        [{"name": "GPT2"}],
+    # A display name spelt as a card's id, not as gguf-py writes it: two
+    # models.
+    "display-spelt-as-the-id": Case(
+        [{"name": "gpt2"}],
         ["gpt2"],
-        [("GPT2", (), None), ("gpt2", _hub("gpt2"), None)],
+        [("gpt2", (), None), ("gpt2", _hub("gpt2"), None)],
         {},
+    ),
+    # A display name of no organization gguf-py writes for a one-part id:
+    # one package; a fragment cannot add its Hub link, and says so.
+    "display-and-its-one-part-id": Case(
+        [{"name": "Plain"}],
+        ["Plain"],
+        [("Plain", _hub("Plain"), None)],
+        {},
+        frag=([("Plain", (), None)], {_FRAGMENT: 1}, ()),
     ),
     # Two releases: two packages; the card's name names both, adds none.
     "two-versions-and-a-card": Case(
@@ -120,6 +141,10 @@ CASES: dict[str, Case] = {
         ["Mistral"],
         [("Mistral", (), "v0.1"), ("Mistral", (), "v0.2")],
         {_SPELLING: 1},
+        (
+            "base model Mistral names each of Mistral (version v0.1), Mistral "
+            "(version v0.2); no package of its own",
+        ),
     ),
     "two-versions-of-a-url": Case(
         [
@@ -139,6 +164,7 @@ CASES: dict[str, Case] = {
         None,
         [("mistralai/Mistral-7B-v0.1", (_MISTRAL,), "v0.1")],
         {_SPELLING: 1},
+        (f"base model {_MISTRAL}/ is {_MISTRAL} {_ONE}",),
     ),
     "two-organizations": Case(
         [
@@ -167,6 +193,10 @@ CASES: dict[str, Case] = {
         [f"{_HUB}/org/a", "org/a", "ORG/A"],
         [("org/a", _hub("org/a"), None)],
         {_SPELLING: 2},
+        (
+            f"base model ORG/A is org/a {_ONE}",
+            f"base model {_HUB}/org/a is org/a {_ONE}",
+        ),
     ),
     "dot-segment": Case(
         [],
@@ -180,7 +210,7 @@ CASES: dict[str, Case] = {
         _HUNDRED,
         [(name, _hub(name), None) for name in _HUNDRED[:100]],
         {_CAP: 1},
-        lib=([(name, _hub(name), None) for name in _HUNDRED], {}),
+        lib=([(name, _hub(name), None) for name in _HUNDRED], {}, ()),
     ),
 }
 
@@ -207,6 +237,14 @@ class _Route(NamedTuple):
     stubs: list[Stub]
     edges: list[tuple[str, str | None]]
     codes: dict[str, int]
+    spelt: list[str]
+
+
+def _spelt(record: logging.LogRecord) -> str:
+    """The text of a spelling line with no model file and no source file
+    named (each route names its own)."""
+    text = record.getMessage().split(": ", maxsplit=1)[1]
+    return re.sub(r" \(from [^()]*\)", "", text)
 
 
 def _code(record: logging.LogRecord) -> str | None:
@@ -239,12 +277,23 @@ def _route(text: str, caplog: pytest.LogCaptureFixture) -> _Route:
         for target in e["to"]
     )
     codes = Counter(code for r in caplog.records if (code := _code(r)) is not None)
+    spelt = sorted(_spelt(r) for r in caplog.records if _code(r) == _SPELLING)
     caplog.clear()
-    return _Route(stubs, edges, dict(codes))
+    return _Route(stubs, edges, dict(codes), spelt)
 
 
-def _expected(stubs: list[Stub], codes: dict[str, int]) -> _Route:
-    return _Route(sorted(stubs), sorted((s[0], None) for s in stubs), codes)
+def _expected(
+    stubs: list[Stub], codes: dict[str, int], spelt: tuple[str, ...] = ()
+) -> _Route:
+    edges: list[tuple[str, str | None]] = sorted((s[0], None) for s in stubs)
+    return _Route(sorted(stubs), edges, codes, sorted(spelt))
+
+
+def _declared(meta: AiModelMetadata, want: _Route) -> None:
+    """The kit declares one statement per package, the one its name is
+    drawn from."""
+    named = sorted(statement_key(*s)[0] for s in declared_statements(meta))
+    assert named == [name for name, _ in want.edges]
 
 
 def _library(case: Case, folder: Path) -> AiModelMetadata:
@@ -269,7 +318,7 @@ def test_every_route_draws_one_statement_set_alike(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     case = CASES[name]
-    want = _expected(case.stubs, case.codes)
+    want = _expected(case.stubs, case.codes, case.spelt)
     isolate(tmp_path, monkeypatch)
     _gguf(tmp_path, case.entries)
     if case.card is not None:
@@ -283,7 +332,7 @@ def test_every_route_draws_one_statement_set_alike(
     assert _route((tmp_path / "full.json").read_text("utf-8"), caplog) == want
     read = read_gguf(tmp_path / "m.gguf")
     ReadmeEnricher().enrich(read, model_dir=tmp_path)
-    assert len(declared_bases(read)) == len(want.edges)  # the kit's count
+    _declared(read, want)
     caplog.clear()
 
     _loom(monkeypatch, "model", "m.gguf", "-o", "fr/base.json")
@@ -296,11 +345,11 @@ def test_every_route_draws_one_statement_set_alike(
     caplog.clear()
     lib_want = want if case.lib is None else _expected(*case.lib)
     assert _route(build_model(lib, CREATED).to_json(), caplog) == lib_want
-    assert len(declared_bases(lib)) == len(lib_want.edges)
+    _declared(lib, lib_want)
 
     if case.entries or case.card is None:
         return  # the Hub states a card's list alone
     with _patch_hf_calls(card_data={"base_model": case.card}):
         hub = _route(generate_model_sbom(_OWN, creation_metadata=CREATED), caplog)
-        assert len(declared_bases(read_huggingface(_OWN))) == len(want.edges)
+        _declared(read_huggingface(_OWN), want)
     assert hub == want

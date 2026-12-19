@@ -176,7 +176,9 @@ holds several, put it in a directory of its own, as `model.safetensors`.
   too; anything else a card states (a plain name, a model at a revision
   other than `main`) is not compared.
 - **One base model is compared.** Each other base model the model
-  declares is said once, by its first spelling: `not a Hugging Face model id`,
+  declares is said once, by the spelling its SBOM package is drawn from
+  (a stated URL over the id it names), whatever the order: `not a Hugging
+  Face model id`,
   `a Hugging Face model at a revision other than main, which the kit does
   not compare with`, or `the kit compares with one base model, <id>`, in
   the line below. A base model naming the model itself is none of its
@@ -302,7 +304,7 @@ the relationship `descendantOf`). What the kit adds beside it:
 
 | The kit finds | In the SBOM |
 | --- | --- |
-| A `scan` match that is the declared base model (one of them) | The claims, each with `Agrees` pointing at that base model's claim |
+| A `scan` match that is the declared base model (one of them) | The claims, each with `Agrees` pointing at that base model's claim; with several base models, `Value` is the Hub id of the one it agrees with |
 | A `compare` that confirms the declared base model | One claim with `Agrees` pointing at that base model's claim, and no `Value`: it adds no second value, the card's claim states the model. With several base models (two spellings of one are one), `Value` names the one compared |
 | A match with another model, or the model declares none | The claims, and a relationship `other` with the comment `shares-weights-with` (SPDX 3.0.1 has no type for shared weights without a direction) to a package for that model |
 | A match with none of the declared base models | Also a conflict record of `base_model`, a declared value first (of several, the first that names a Hub model, whether or not a compare ran with it, as the `WARNING:` names it), then the kit's |

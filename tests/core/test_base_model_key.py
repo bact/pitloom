@@ -22,7 +22,6 @@ from pitloom.core.base_model_key import (
     base_model_identity,
     base_model_key,
     dot_segment_part,
-    has_dot_segment,
     hub_model_of,
     is_hub_url,
     names_hub_model,
@@ -243,7 +242,7 @@ def test_a_one_part_text_with_an_at_is_a_plain_name(text: str) -> None:
     text with ``@`` names itself, with no locator, no revision, no dot
     segment."""
     assert base_model_key(text) == (text, None)
-    assert not names_hub_revision(text) and not has_dot_segment(text)
+    assert not names_hub_revision(text) and dot_segment_part(text) is None
     assert hub_model_of(text) is None
 
 
@@ -306,7 +305,7 @@ def test_the_hub_model_a_text_names(text: str, hub_id: str | None) -> None:
     ],
 )
 def test_a_dot_segment_and_a_revision(text: str, dotted: bool, revision: bool) -> None:
-    assert has_dot_segment(text) is dotted
+    assert (dot_segment_part(text) is not None) is dotted
     assert names_hub_revision(text) is revision
 
 
@@ -316,9 +315,12 @@ def test_a_dot_segment_and_a_revision(text: str, dotted: bool, revision: bool) -
         (f"{_HUB}/org/m/tree/refs%2F..%2Fx", "revision"),
         ("org/m@../x", "revision"),
         (f"{_HUB}/org/../x", "path"),
+        # A whole segment of %2E%2E is ``..`` to a browser (WHATWG URL),
+        # resolved before the Hub reads a revision: a path part.
+        (f"{_HUB}/org/m/tree/%2E%2E", "path"),
         ("org/m", None),
     ],
-    ids=["encoded-revision", "at-revision", "path", "none"],
+    ids=["encoded-revision", "at-revision", "path", "encoded-tree-segment", "none"],
 )
 def test_where_a_dot_segment_stands(text: str, part: str | None) -> None:
     assert dot_segment_part(text) == part
