@@ -19,17 +19,20 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import time
 from pathlib import Path
 
 import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich import _readme_base_models
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.messages.files import Cap
+from tests._memory_peak import memory_peak
 
 pytestmark = pytest.mark.platform  # a card written and read
 
@@ -74,7 +77,7 @@ def _where(model: AiModelMetadata) -> list[tuple[str, object]]:
         ("base_model: [5, ' ']\n", None, []),
         ("base_model: org/base\n", ["org/base"], [("README.md", "#/base_model")]),
         (
-            "base_model: [5, org/a, Org/A, org/b, ' ', org/c]\n",
+            "base_model: [5, org/a, org/a, org/b, ' ', org/c]\n",
             ["org/a", "org/b", "org/c"],
             [
                 ("README.md", "#/base_model/1"),
@@ -99,15 +102,18 @@ def test_a_card_states_the_base_models(
 def test_a_card_adds_what_the_model_does_not_name_after_its_own(
     tmp_path: Path,
 ) -> None:
+    """A spelling that differs from the model's in any character, letter
+    case too, keeps its claim (no addition); the very spelling adds none."""
     held = AiModelMetadata(name="m", base_models=["org/a"])
     held.provenance["base_model"] = claims_entry(_header("general.base_model.0.name"))
-    model, fields = _enrich(tmp_path, "base_model: [ORG/A, org/b]\n", held)
-    assert model.base_models == ["org/a", "org/b"]
+    model, fields = _enrich(tmp_path, "base_model: [ORG/A, org/a, org/b]\n", held)
+    assert model.base_models == ["org/a", "ORG/A", "org/b"]
     assert _where(model) == [
         ("m.gguf", "general.base_model.0.name"),
-        ("README.md", "#/base_model/1"),
+        ("README.md", "#/base_model/0"),
+        ("README.md", "#/base_model/2"),
     ]
-    assert fields == [("base_models:1", "org/b")]
+    assert fields == [("base_models:2", "org/b")]
 
 
 @pytest.mark.parametrize(
@@ -115,14 +121,16 @@ def test_a_card_adds_what_the_model_does_not_name_after_its_own(
     [
         # The model states there is none: a card adds none, said.
         ([], "base_model: [org/b, org/c]\n", "names 2 base model(s), the model"),
-        # The card names only what the model names.
-        (["org/a"], "base_model: Org/A\n", None),
+        # A spelling repeated, or aliased, is named once.
+        ([], "base_model: [&b org/b, *b, org/b]\n", "names 1 base model(s), the"),
+        # The card names only what the model names, as the model spells it.
+        (["org/a"], "base_model: org/a\n", None),
         # The card states none: the model's stay, said.
-        (["org/a"], "base_model: []\n", "states no base model, the model file"),
+        (["org/a"], "base_model: []\n", "the model file names 1;"),
         # Both state none.
         ([], "base_model: []\n", None),
     ],
-    ids=["stated-none", "same", "card-empty", "both-none"],
+    ids=["stated-none", "stated-none-repeated", "same", "card-empty", "both-none"],
 )
 def test_a_card_adds_nothing_to_what_the_model_settles(
     tmp_path: Path,
@@ -156,8 +164,9 @@ def test_a_base_the_model_names_in_another_spelling_is_no_addition(
 ) -> None:
     """A Hub URL the model file names and the card's id of it are one model:
     the card's claim is kept, and it is no added base model (a fragment
-    would draw a second package); the next spelling of a model the card
-    adds is none either."""
+    would draw a second package); a model the card adds in two spellings
+    is added once, by the one its package is drawn from (a URL over the id
+    it names)."""
     url = "https://huggingface.co/Org/A"
     held = AiModelMetadata(name="m", base_models=[url])
     held.provenance["base_model"] = claims_entry(_header("general.base_model.0.url"))
@@ -165,7 +174,7 @@ def test_a_base_the_model_names_in_another_spelling_is_no_addition(
     model, fields = _enrich(tmp_path, card, held)
     assert model.base_models == [url, "Org/A", "org/b", "https://huggingface.co/ORG/B"]
     assert len(_where(model)) == 4
-    assert fields == [("base_models:2", "org/b")]
+    assert fields == [("base_models:3", "https://huggingface.co/ORG/B")]
 
 
 def test_a_field_names_a_base_by_its_place_never_by_its_text(tmp_path: Path) -> None:
@@ -181,9 +190,10 @@ def test_an_entry_in_another_form_is_kept(tmp_path: Path) -> None:
     replaced: the card's claims are then in the enrichment fields only."""
     held = AiModelMetadata(name="m", base_models=["org/a"])
     held.provenance["base_model"] = "Source: caller"
-    result = ReadmeEnricher()
-    (tmp_path / "README.md").write_text("---\nbase_model: org/b\n---\n")
-    (added,) = result.enrich(held, model_dir=tmp_path).fields
+    enricher = ReadmeEnricher()
+    card = "---\nbase_model: org/b\n---\n"
+    (tmp_path / "README.md").write_text(card, encoding="utf-8")
+    (added,) = enricher.enrich(held, model_dir=tmp_path).fields
     assert held.provenance["base_model"] == "Source: caller"
     assert held.base_models == ["org/a", "org/b"]
     assert "Location: #/base_model" in added.source
@@ -228,7 +238,132 @@ def test_an_entry_that_is_no_text_keeps_the_index_of_the_others(tmp_path: Path) 
     assert _where(model) == [("README.md", "#/base_model/1")]
 
 
+@pytest.mark.parametrize(
+    ("card", "bases", "said_of"),
+    [
+        ("base_model: {a: 1}\n", None, "is neither a text nor a list; no base"),
+        ("base_model: 5\n", None, "is neither a text nor a list; no base"),
+        ("base_model: true\n", None, "is neither a text nor a list; no base"),
+        ("base_model: [5, org/a, {a: 1}]\n", ["org/a"], "lists 2 item(s) that"),
+        ("base_model: null\n", None, None),
+        ("base_model: [org/a, ' ']\n", ["org/a"], None),
+    ],
+    ids=["mapping", "number", "boolean", "items", "null", "blank-item"],
+)
+def test_a_base_model_that_is_no_text_is_said_once(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    card: str,
+    bases: list[str] | None,
+    said_of: str | None,
+) -> None:
+    """A ``base_model`` the card states in a shape that names no model (a
+    mapping, a number, a boolean, a list item that is no text) is said
+    once, also for a second model enriched from the same card; one stated
+    as none (``null``) or blank is not."""
+    model, _ = _enrich(tmp_path, card)
+    assert model.base_models == bases
+    ReadmeEnricher().enrich(AiModelMetadata(name="m2"), model_dir=tmp_path)
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", "") == "card-malformed"
+    ]
+    if said_of is None:
+        assert not lines
+    else:
+        (line,) = lines
+        assert line.startswith("FILE=") and f"model card base_model {said_of}" in line
+
+
+def test_each_added_base_model_carries_its_own_claim(tmp_path: Path) -> None:
+    model = AiModelMetadata(name="m", base_models=["org/x"])
+    path = tmp_path / "README.md"
+    fields, held = _readme_base_models.add_card_base_models(
+        model, ["org/a", "org/b"], path
+    )
+    assert held == 1 and [f.field for f in fields] == ["base_models:1", "base_models:2"]
+    assert fields[0].source != fields[1].source
+
+
 def test_a_lone_surrogate_in_a_base_model_is_escaped(tmp_path: Path) -> None:
     model, _ = _enrich(tmp_path, 'base_model: [5, "o/b\\ud800"]\n')
     assert model.base_models == ["o/b\\ud800"]
     assert _where(model) == [("README.md", "#/base_model/1")]
+
+
+def test_a_base_that_is_the_model_itself_is_no_addition(tmp_path: Path) -> None:
+    """Kept with its claim, but listed as no added base model: the
+    assembler draws none for it (its WARNING says why)."""
+    held = AiModelMetadata(name="Org/M", base_models=["org/a"])
+    held.provenance["base_model"] = claims_entry(_header("general.base_model.0.name"))
+    model, fields = _enrich(tmp_path, "base_model: [org/m, org/b]\n", held)
+    assert model.base_models == ["org/a", "org/m", "org/b"]
+    assert fields == [("base_models:2", "org/b")]
+
+
+@pytest.mark.parametrize("key", ["base_model", "datasets"])
+def test_an_aliased_text_is_read_once(tmp_path: Path, key: str) -> None:
+    """A YAML alias repeats one object, not a copy: a card of 40 KB naming
+    one 20 KB text 2,000 times (with a lone surrogate to escape) costs what
+    the text costs once, not 40 MB."""
+    text = " o/" + "a" * 20_000 + "\\ud800 "
+    card = f'{key}:\n  - &t "{text}"\n' + "  - *t\n" * 2_000
+    (tmp_path / "README.md").write_text(f"---\n{card}---\n", encoding="utf-8")
+    model = AiModelMetadata(name="m")
+    start = time.monotonic()
+    with memory_peak() as peak:
+        result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
+    assert time.monotonic() - start < 10
+    assert peak.allocated < 10_000_000
+    assert len(result.fields) == 1
+
+
+@pytest.mark.parametrize(
+    ("bases", "details", "card", "after", "fields"),
+    [
+        # A card's text spelt as a display name: a statement of its own.
+        (["Mistral"], {0: BaseDetail(True, "v0.1")}, "Mistral", ["Mistral"], []),
+        # The card's id of a display name: no base model of its own.
+        (["Gpt2"], {0: BaseDetail(True)}, "gpt2", ["gpt2"], []),
+        # Of two releases: it names each, adds none.
+        (
+            ["Gpt2", "Gpt2"],
+            {0: BaseDetail(True, "v1"), 1: BaseDetail(True, "v2")},
+            "gpt2",
+            ["gpt2"],
+            [],
+        ),
+        # Another base model: added.
+        (
+            ["Gpt2"],
+            {0: BaseDetail(True)},
+            "org/b",
+            ["org/b"],
+            [("base_models:1", "org/b")],
+        ),
+    ],
+    ids=["spelt-alike", "card-id", "two-releases", "another"],
+)
+def test_a_card_beside_a_gguf_display_name_adds_by_the_fold(
+    tmp_path: Path,
+    bases: list[str],
+    details: dict[int, BaseDetail],
+    card: str,
+    after: list[str],
+    fields: list[tuple[str, object]],
+) -> None:
+    """A card's statement keeps its claim after the model's; it is an
+    added base model only when it folds into none the model states, and
+    the result says how many the model stated before the card's."""
+    (tmp_path / "README.md").write_text(
+        f"---\nbase_model: {card}\n---\n", encoding="utf-8"
+    )
+    model = AiModelMetadata(
+        name="m", base_models=list(bases), base_model_details=dict(details)
+    )
+    result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
+    assert model.base_models == [*bases, *after]
+    assert _where(model)[-1] == ("README.md", "#/base_model")
+    assert [(f.field, f.after) for f in result.fields] == fields
+    assert result.held_bases == len(bases)

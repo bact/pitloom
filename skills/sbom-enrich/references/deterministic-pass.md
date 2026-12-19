@@ -20,10 +20,18 @@ safe. Each `datasets:` entry becomes a `dataset_DatasetPackage` with a
 when a base model is drawn, one not naming the model itself, and the card's
 `base_model_relation` is `finetune`); a dataset the base already holds keeps
 its role. Each `base_model` entry the model file does not
-name (in any spelling: a Hub URL and its id are one model) becomes an `ai_AIPackage` with a `descendantOf` from the model, the card's relation as
-its `comment`. The base's own `descendantOf` (a base model the model file
+name (in any spelling: a Hub URL and its id are one model, a GGUF display
+name the one `gguf-py` writes for the id; never the model itself) becomes
+an `ai_AIPackage` with a `descendantOf` from the model, the card's relation
+as its `comment`. The base's own `descendantOf` (a base model the model file
 names) does not get the relation: the pass says so once,
-`[field-not-recordable/fragment-relation]`. A frontmatter `license` is only logged in the
+`[field-not-recordable/fragment-relation]`. A model file that
+states none (a GGUF `general.base_model.count` of 0) takes none: the
+card's base models are recorded only as candidates passed over in a
+conflict record of `base_model` (`WARNING: ... [model-field-conflict/card-base-models]`).
+A `base_model` of another shape (a mapping, a number) is not read, and a
+list's items that are no text are left out: `WARNING: ... [card-malformed]`.
+A frontmatter `license` is only logged in the
 fragment's enrichment `Annotation`, with no licence element: a base regenerated
 with `--enrich` states it (or a step 6 fragment does). Read the fragment's
 `@graph` to see what it filled. A card whose frontmatter does not parse fills
@@ -39,8 +47,9 @@ each dataset and `trainedOn`), and when the target is not a local AI model file
 Pitloom runs Cisco's Model Provenance Kit only with `--provenance-scan`
 (`provenance_scan=` in the library; no `[tool.pitloom]` key, so never in the
 build hook), with or without `--enrich`: one `scan` and one `compare` with
-the declared base model's Hub id, bounded, none of the latter with
-`--offline`. The kit is installed separately, loads the weights and may
+one declared base model's Hub id (of several, the first that names a Hub
+model, a Hub URL by its id; each other is said not compared), bounded, none
+of the latter with `--offline`. The kit is installed separately, loads the weights and may
 contact the Hugging Face Hub. Never add `--provenance-scan`, run the kit or
 install it on your own: if the user wants the declared base model checked,
 say the flag exists and ask first; with nobody to ask, report it only.
@@ -62,7 +71,8 @@ the kit does not load, as it loads only `model.safetensors`,
 
 Only a match the weights confirm is recorded: a claim under
 `base_model_match` (`Method: matched`, the kit as `Tool`; `Agrees` when it
-is the declared base model) and, for a model that is not the declared base,
+is a declared base model, a compare's `Value` naming the one it compared
+when the card lists several) and, for a model that is no declared base,
 an `other` relationship with the comment `shares-weights-with`. An
 `INFO:` `base-model-ambiguous` line (the kit matched the model under its
 own name) needs nothing done. A

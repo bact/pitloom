@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-19
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -32,8 +32,8 @@ and this project adheres to
   are files of that model, with a `same-folder-grouping` claim ([#755])
 - `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder
   and records weight matches as claims; a missing kit is an error ([#758])
-- `--enrich` reads a local model card's `base_model`: each base model the model
-  file does not name ([#758], [#761])
+- Every base model a GGUF header, a Hub card's `base_model` list or (`--enrich`)
+  a local card states gets its own `descendantOf`; spellings fold ([#758], [#761])
 - A model on disk takes `model_family`, and the type, architecture and
   hyperparameters its file lacks, from its `config.json` and
   `generation_config.json` ([#759])
@@ -41,8 +41,6 @@ and this project adheres to
   class and vocabulary size, as properties `tokenizer_*` ([#759])
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
-- Several base models, one `descendantOf` each: every entry of a card's
-  `base_model` list and of a GGUF file's `general.base_model.<id>.*` ([#761])
 - `--enrich` reads a local model card's `base_model_relation` into each
   `descendantOf` comment; a `loom enrich` fragment warns it cannot for a
   file's base ([#762])
@@ -171,6 +169,8 @@ and this project adheres to
 - A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
 - On Windows, a killed `--provenance-scan` kit or `git` run ends with all it
   started, including one started during the kill (a job object) ([#760])
+- Secret URL parameter names are matched in camelCase and lower case, so
+  `?ToKeN=` is masked and can be refused ([#761])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

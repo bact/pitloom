@@ -49,6 +49,7 @@ from urllib.parse import quote, urlsplit
 
 from pitloom.core import claim as cm
 from pitloom.core.fetch_policy import RemoteFetchPolicy
+from pitloom.core.hub_areas import HUB_BASE_URL
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
 from pitloom.core.quote_source import quote_source
@@ -107,7 +108,7 @@ __all__ = [
 ]
 
 #: The Hub ``huggingface_hub`` asks when ``HF_ENDPOINT`` is not set.
-DEFAULT_HUB_BASE: Final = "https://huggingface.co"
+DEFAULT_HUB_BASE: Final = HUB_BASE_URL
 
 #: The DNS domains any host under which a file is fetched from, on the
 #: default https port, besides the Hub's own host (which answers a file kept
