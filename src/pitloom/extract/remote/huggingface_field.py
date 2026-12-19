@@ -21,16 +21,27 @@ parameter count and revision the Hub states),
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Mapping
 from types import MappingProxyType
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import model_cap
+from pitloom.core.base_models import (
+    BASE_MODEL_FIELD,
+    BASE_MODEL_RELATION_TAGS_CAP,
+    CARD_BASE_MODEL_POINTER,
+    CARD_BASE_MODELS_CAP,
+    base_models_entry,
+    card_base_models,
+    distinct_bases,
+)
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
 from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
 from pitloom.core.model_keys import DATASET_KEY
+from pitloom.core.repeated_objects import each_once
 from pitloom.extract.dataset.values import stated_texts
 from pitloom.extract.remote._card_description import card_paragraph
 from pitloom.extract.remote._hub_claims import (
@@ -47,6 +58,9 @@ from pitloom.extract.remote._hub_part_claims import (
     extra_lists_claims,
     table_entry,
 )
+from pitloom.messages.files import warn_over_cap
+
+log = logging.getLogger(__name__)
 
 # Sentinel used by some tokenizers for "unlimited" context length
 _TOKENIZER_MAX_LEN_UNLIMITED = 10**20
@@ -69,6 +83,10 @@ class _InfoTagData(NamedTuple):
     relation_at: int | None = None
     doi_at: int | None = None
     dataset_at: Mapping[str, int] = MappingProxyType({})
+    #: The relation each relation tag (``base_model:<rel>:<id>``) states of
+    #: the base model its id names, in tag order, the first tag's for an id
+    #: named twice; ``None`` when there is no such tag.
+    relations: Mapping[str, str] | None = None
 
 
 def _extract_description(
@@ -96,25 +114,48 @@ def _extract_description(
     return found.text
 
 
-def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
-    """Parse prefix-encoded metadata from Hub API computed tags."""
-    base_model_relation: str | None = None
+def _relations(
+    info_tags: list[str], where: str
+) -> tuple[str | None, int | None, dict[str, str]]:
+    """The relation of the first ``base_model:<relation>:<id>`` tag and its
+    place, and the relation each such tag states of the base model its id
+    names (the first tag's of an id named twice); at most
+    :data:`~pitloom.core.base_models.BASE_MODEL_RELATION_TAGS_CAP` tags
+    read, with one ``WARNING:`` naming the model *where* past them."""
+    first: str | None = None
+    first_at: int | None = None
+    relations: dict[str, str] = {}
+    read = 0
+    for index, tag in enumerate(info_tags):
+        relation, colon, of = tag.removeprefix("base_model:").partition(":")
+        if not (tag.startswith("base_model:") and colon):
+            continue
+        if relation not in _BASE_MODEL_RELATIONS:
+            continue
+        if read == BASE_MODEL_RELATION_TAGS_CAP.limit:
+            cap = model_cap(BASE_MODEL_RELATION_TAGS_CAP, "huggingface")
+            warn_over_cap(log, cap, where, f"the first {cap.limit} read")
+            break
+        read += 1
+        if first is None:
+            first, first_at = relation, index
+        if of.strip():
+            relations.setdefault(of.strip(), relation)
+    return first, first_at, relations
+
+
+def _parse_info_tags(info_tags: list[str], where: str) -> _InfoTagData:
+    """Parse prefix-encoded metadata from Hub API computed tags of the
+    model *where* (its URL, as a warning names it)."""
+    base_model_relation, relation_at, relations = _relations(info_tags, where)
     arxiv_ids: list[str] = []
     doi_val: str | None = None
     info_dataset_ids: list[str] = []
-    relation_at: int | None = None
     doi_at: int | None = None
     dataset_at: dict[str, int] = {}
 
     for index, tag in enumerate(info_tags):
-        if tag.startswith("base_model:") and ":" in tag[11:]:
-            rest = tag[11:]
-            colon_pos = rest.index(":")
-            relation = rest[:colon_pos]
-            if base_model_relation is None and relation in _BASE_MODEL_RELATIONS:
-                base_model_relation = relation
-                relation_at = index
-        elif tag.startswith("arxiv:"):
+        if tag.startswith("arxiv:"):
             arxiv_id = tag[6:].strip()
             if arxiv_id:
                 arxiv_ids.append(arxiv_id)
@@ -129,6 +170,7 @@ def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
 
     return _InfoTagData(
         base_model_relation=base_model_relation,
+        relations=None if base_model_relation is None else relations,
         arxiv_ids=arxiv_ids,
         doi_val=doi_val,
         info_dataset_ids=info_dataset_ids,
@@ -218,14 +260,16 @@ def _extract_datasets(
     most :data:`~pitloom.core.dataset_names.MAX_CARD_DATASETS`, with one
     ``WARNING:`` naming the model when more are listed."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
-    # A card may state one dataset as a bare string; non-text items are left out.
+    # A card may state one dataset as a bare string; non-text items are left
+    # out, and so is each repeat of an object (a YAML alias), at its index.
+    stated = each_once(card_data.get("datasets"))
     card_dataset_ids = stated_texts(
-        card_data.get("datasets"), "Hugging Face model card", "datasets", split=False
+        stated, "Hugging Face model card", "datasets", split=False
     )
     if card_dataset_ids:
         names = card_dataset_ids
         source = hub_entry(card_claim(DATASET_KEY, "#/datasets", repo))
-        entries = _card_dataset_entries(card_data.get("datasets"), repo)
+        entries = _card_dataset_entries(stated, repo)
     elif tag_data.info_dataset_ids:
         names = tag_data.info_dataset_ids
         source = hub_entry(tag_claim(DATASET_KEY, "#/tags", note="prefix dataset:"))
@@ -241,15 +285,28 @@ def _extract_datasets(
     ]
 
 
-def _resolve_base_model_id(hf_data: dict[str, Any]) -> str | None:
-    """Return the fine-tuning base model ID from the model card YAML."""
-    card_data: dict[str, Any] = hf_data.get("card_data") or {}
-    raw_base_model = card_data.get("base_model")
-    if isinstance(raw_base_model, list) and raw_base_model:
-        return str(raw_base_model[0])
-    if isinstance(raw_base_model, str) and raw_base_model:
-        return raw_base_model
-    return None
+def _extract_base_models(
+    hf_data: dict[str, Any], provenance: dict[str, str], repo: HubRepo
+) -> list[str] | None:
+    """The base models the card of *repo* states
+    (:func:`~pitloom.core.base_models.card_base_models`), each once, at most
+    :data:`~pitloom.core.base_models.MAX_BASE_MODELS`, with one ``WARNING:``
+    naming the model when more are stated; their entry, one claim per base
+    model, goes in *provenance*; ``[]``, with the claim of the empty list,
+    when the card states the model has none; ``None`` when it states
+    nothing."""
+    stated = card_base_models(hf_data.get("card_data") or {})
+    if stated is None:
+        return None
+    if not stated:  # the card states the model has none
+        claim = card_claim(BASE_MODEL_FIELD, CARD_BASE_MODEL_POINTER, repo)
+        provenance[BASE_MODEL_FIELD] = base_models_entry([claim], cut=False)
+        return []
+    cap = model_cap(CARD_BASE_MODELS_CAP, "huggingface")
+    kept, cut = distinct_bases(stated, cap, repo.url)
+    claims = [card_claim(BASE_MODEL_FIELD, b.location, repo) for b in kept]
+    provenance[BASE_MODEL_FIELD] = base_models_entry(claims, cut=cut)
+    return [base.text for base in kept]
 
 
 def _get_library_name(hf_data: dict[str, Any]) -> str | None:
@@ -295,11 +352,9 @@ def _repeated_parts(
     repeats (the base model, its relation, the DOI), by the part's key."""
     shared: dict[str, cm.Claim] = {}
     if "hf.base_model" in extra_data:
-        # The first of a list (_resolve_base_model_id), else the one stated.
-        pointer = "#/base_model"
-        if isinstance(card_data.get("base_model"), list):
-            pointer = "#/base_model/0"
-        shared["hf.base_model"] = card_claim("base_model", pointer, repo)
+        # The first base model the card states (_extract_base_models).
+        first = next(iter(card_base_models(card_data) or ()))
+        shared["hf.base_model"] = card_claim(BASE_MODEL_FIELD, first.location, repo)
     if "hf.base_model_relation" in extra_data:
         shared["hf.base_model_relation"] = tag_claim(
             "base_model_relation", f"#/tags/{tag_data.relation_at}"
@@ -316,7 +371,7 @@ def _build_extra_data(
     hf_data: dict[str, Any],
     tag_data: _InfoTagData,
     vague_raw_license: str | None,
-    base_model_id: str | None,
+    base_models: list[str] | None,
     provenance: dict[str, str],
 ) -> dict[str, Any]:
     """Build the ``extra_data`` mapping with HF-specific fields. Each part
@@ -349,15 +404,16 @@ def _build_extra_data(
     if model_index:
         extra_data["hf.model_index"] = model_index
 
-    if base_model_id:
-        extra_data["hf.base_model"] = base_model_id
+    if base_models:
+        extra_data["hf.base_model"] = base_models[0]
     if tag_data.base_model_relation:
         extra_data["hf.base_model_relation"] = tag_data.base_model_relation
     if tag_data.doi_val:
         extra_data["hf.doi"] = tag_data.doi_val
     shared.update(_repeated_parts(extra_data, card_data, tag_data, repo))
     for claim in shared.values():
-        if claim.field != "name":
+        # A name has its own entry; the base models have one of all of them.
+        if claim.field not in ("name", BASE_MODEL_FIELD):
             provenance[claim.field] = hub_entry(claim)
     # Every table holds hf.url, which has no claim of its own.
     provenance[EXTRA_DATA] = table_entry()
@@ -382,7 +438,7 @@ def _build_extra_lists(
     # Language normalisation: card YAML may give "language" as a string scalar
     # ("ja") or as a list. YAML 1.1 parses the ISO 639-1 code "no" (Norwegian)
     # as the boolean False - filter those out.
-    raw_language = card_data.get("language")
+    raw_language = each_once(card_data.get("language"))
     if isinstance(raw_language, str):
         language_list: list[Any] = [raw_language] if raw_language else []
     elif isinstance(raw_language, list):

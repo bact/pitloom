@@ -208,12 +208,18 @@ def compute_doc_uuid(
 
 
 def generate_spdx_id(
-    prefix: str, doc_name: str = "pitloom", doc_uuid: str | None = None
+    prefix: str,
+    doc_name: str = "pitloom",
+    doc_uuid: str | None = None,
+    *,
+    width: int = 0,
 ) -> str:
     """Generate a unique SPDX ID with UUID following SPDX 3 best practices.
 
     *prefix* and *doc_name* are raw names: both pass through
     :func:`~pitloom.core.iri.iri_segment`, so the id is a valid IRI.
+    *width*: the number is written with at least that many digits
+    (zero-padded), so ids made in order sort in that order.
     """
     current_doc_uuid = doc_uuid or str(uuid4())
     namespace = doc_namespace(doc_name, current_doc_uuid)
@@ -229,7 +235,7 @@ def generate_spdx_id(
     while seq_id in reserved:
         seq_id += 1
     _ID_COUNTERS[counter_key] = seq_id
-    return f"{namespace}#{prefix}-{seq_id}"
+    return f"{namespace}#{prefix}-{seq_id:0{width}d}"
 
 
 def reserve_spdx_ids(doc_name: str, doc_uuid: str, spdx_ids: Iterable[str]) -> None:
@@ -271,14 +277,20 @@ def build_relationship(
     creation_info: spdx3.CreationInfo,
     rel_class: type[spdx3.Relationship] = spdx3.Relationship,
     id_suffix: str | None = None,
+    *,
+    id_width: int = 0,
     **kwargs: Any,
 ) -> spdx3.Relationship | None:
-    """Helper to cleanly instantiate SPDX 3 Relationship objects."""
+    """Helper to cleanly instantiate SPDX 3 Relationship objects; *id_width*
+    as :func:`generate_spdx_id`'s *width*."""
     if from_id is None:
         return None
 
     spdx_id = generate_spdx_id(
-        id_suffix or "Relationship", doc_name=doc_name, doc_uuid=doc_uuid
+        id_suffix or "Relationship",
+        doc_name=doc_name,
+        doc_uuid=doc_uuid,
+        width=id_width,
     )
     return rel_class(
         spdxId=spdx_id,

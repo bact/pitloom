@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -257,11 +257,14 @@ Fill AI-model metadata gaps (licence, datasets, base model) from a local
 `README.md`/`MODEL_CARD.md`'s YAML frontmatter (read up to 1 MiB: [Size and
 count caps](ai-model-scan-limits-caps.md#size-and-count-caps)). Off by default: opt
 in with `--enrich` on `loom model`/`project`/`generate`, which sets the model's
-licence, datasets and, where the model file names none, the base model the
-card declares (the first, when `base_model` lists several), or run it
+licence, datasets and each base model the card declares that the model file
+does not name (none when the file states it has none, said by one
+`INFO:` [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models);
+a base the file names in another spelling, a Hub URL and its id, or the
+model itself, is no addition), or run it
 standalone to produce a mergeable fragment.
-The fragment carries the datasets and their `trainedOn` link and the base
-model with its `descendantOf` link; the card's licence appears only in its
+The fragment carries the datasets and their `trainedOn` link and each base
+model the card added with its `descendantOf` link; the card's licence appears only in its
 enrichment annotation:
 
 ```bash

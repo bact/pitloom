@@ -14,11 +14,12 @@ the package of that model. The kit proves shared weights, not their
 direction, and SPDX 3.0.1 has no relationship type for that. The package
 is a stub made by the identity rule of a declared base model's
 (:func:`~pitloom.assemble.spdx3._ai_base_model.find_or_create_base_pkg`:
-left out of the ID registry), located at the Hub only when the kit names
-it by an ``owner/name`` id (a short name is one of the kit's database). A
-match that names the model itself is no link. The scores and the tool are
-in the claim (``base_model_match`` of the model's provenance), not in the
-comment.
+left out of the ID registry), named and located as a declared base model
+of that text is (:func:`~pitloom.core.base_model_key.base_model_key`: a
+Hub id at its Hub page). A match that names the model itself
+(:func:`~pitloom.core.base_model_key.is_own_base`) is no link. The
+scores and the tool are in the claim (``base_model_match`` of the model's
+provenance), not in the comment.
 
 A conflict of the field ``base_model`` (the card's base model, which
 stands, and a match that differs) is one ``conflict/1`` annotation on the
@@ -35,9 +36,11 @@ from typing import Final
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_base_model import (
+    LINEAGE_ID,
+    LINEAGE_ID_WIDTH,
+    BaseName,
     base_model_lineage_from,
     find_or_create_base_pkg,
-    name_keys,
 )
 from pitloom.assemble.spdx3._ai_package import _LineageContext
 from pitloom.assemble.spdx3._display_text import (
@@ -47,14 +50,14 @@ from pitloom.assemble.spdx3._display_text import (
 )
 from pitloom.assemble.spdx3.provenance import build_conflict_annotation
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_key import base_model_key, is_own_base, own_name_key
+from pitloom.core.base_models import BASE_MODEL_FIELD
 from pitloom.core.field_conflict import conflict_candidates
-from pitloom.core.hub_areas import is_hub_model_id
-from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
+from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.enrich.base import EnrichmentResult
 
 __all__ = [
-    "BASE_MODEL_FIELD",
     "SHARES_WEIGHTS_COMMENT",
     "add_weight_matches",
     "fragment_lineage",
@@ -62,17 +65,6 @@ __all__ = [
 
 #: The comment of an ``other`` relationship to a model the weights match.
 SHARES_WEIGHTS_COMMENT: Final = "shares-weights-with"
-#: The field of the conflict record.
-BASE_MODEL_FIELD: Final = "base_model"
-_HUB: Final = "https://huggingface.co"
-
-
-def _locator(name: str) -> str | None:
-    """Where the model the kit names *name* is: its Hub page for an
-    ``owner/name`` model id, else nowhere stated."""
-    if "/" in name and is_hub_model_id(name):
-        return f"{_HUB}/{name}"
-    return None
 
 
 def add_weight_matches(
@@ -93,9 +85,11 @@ def add_weight_matches(
     drawn: set[str] = set()
     for stated in ai_model.weight_matches:
         name = stated.strip()
-        if not is_hub_repo_id(name) or own_key in name_keys(name):
+        if not is_hub_repo_id(name) or is_own_base(own_key, name):
             continue  # no model's name, or the model itself
-        to_id, stub = find_or_create_base_pkg(name, _locator(name), ctx, ai_model)
+        to_id, stub = find_or_create_base_pkg(
+            BaseName(*base_model_key(name)), ctx, ai_model
+        )
         if to_id == from_id or to_id in drawn:
             continue
         drawn.add(to_id)
@@ -108,7 +102,8 @@ def add_weight_matches(
             doc_name=ctx.doc_name,
             doc_uuid=ctx.doc_uuid,
             creation_info=ctx.creation_info,
-            id_suffix="Relationship-lineage",
+            id_suffix=LINEAGE_ID,
+            id_width=LINEAGE_ID_WIDTH,
             comment=SHARES_WEIGHTS_COMMENT,
         )
         if rel is not None:
@@ -138,18 +133,25 @@ def fragment_lineage(
     escapes: StatementEscapes,
 ) -> list[tuple[str, spdx3.Element]]:
     """What an enrichment run adds to *model*'s lineage, in a fragment:
-    the base model its card declares, when the run read it (the field
-    ``base_model`` among *enrichment_results*), and the models a Model
-    Provenance Kit run found its weights to match; from the package
-    *ai_package_spdx_id* of the base document, named as *model* is."""
-    own_key = hub_repo_key(model.resolve_name()[0])
-    related: list[tuple[str, spdx3.Element]] = []
-    if any(
-        changed.field == BASE_MODEL_FIELD
-        for result in enrichment_results
-        for changed in result.fields
-    ):
-        related += base_model_lineage_from(ai_package_spdx_id, own_key, model, ctx)
+    the base models only the statements its card added name (those from
+    the index the run reports,
+    :attr:`~pitloom.enrich.base.EnrichmentResult.held_bases`, folded with
+    the model file's by the rule of every route: none the base document
+    drew, :mod:`pitloom.enrich._readme_base_models`), with the lines those
+    statements call for, and the models a Model Provenance Kit run found
+    its weights to match; from the package *ai_package_spdx_id* of the base
+    document, named as *model* is."""
+    own_key = own_name_key(model)
+    held = next(
+        (r.held_bases for r in enrichment_results if r.held_bases is not None), None
+    )
+    related = (
+        []
+        if held is None
+        else base_model_lineage_from(
+            ai_package_spdx_id, own_key, model, ctx, run_from=held
+        )
+    )
     related += add_weight_matches(
         ai_package_spdx_id, own_key, model, ctx, escapes=escapes
     )

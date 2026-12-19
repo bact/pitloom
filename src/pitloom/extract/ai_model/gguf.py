@@ -39,6 +39,7 @@ from pitloom.extract.ai_model._content_claims import (
     record_key_claims,
     record_model_claim,
 )
+from pitloom.extract.ai_model._gguf_base_models import read_gguf_base_models
 from pitloom.extract.ai_model._gguf_bounds import load_gguf_header, stop_cap
 from pitloom.extract.ai_model._gguf_datasets import (
     DATASETS_KEY,
@@ -408,6 +409,7 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
 
     hyperparameters, properties = _categorize_gguf_fields(loaded, label, provenance)
     license_expr = read_gguf_license(fields, label, provenance)
+    bases = read_gguf_base_models(fields, str(model_path), label, provenance)
 
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
@@ -431,5 +433,7 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         **source_metadata(loaded.raw_metadata),
         raw_metadata_unread=loaded.unread,
         datasets=loaded.datasets,
+        base_models=None if bases is None else bases[0],
+        base_model_details={} if bases is None else bases[1],
         provenance=provenance,
     )

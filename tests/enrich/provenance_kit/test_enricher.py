@@ -76,7 +76,7 @@ def test_a_confirmed_match_is_two_claims_of_the_tool(
     assert cm.claim_text(architecture) == cm.claim_text(weights).replace(
         "weight-comparison", "architecture-comparison"
     ).replace(_NOTE, _ARCH_NOTE)
-    assert model.weight_matches == ["gpt2"] and model.base_model is None
+    assert model.weight_matches == ["gpt2"] and model.base_models is None
     assert not model.base_model_conflicts and not model.source_outcome
     assert [(f.field, f.before, f.after, f.role) for f in result.fields] == [
         (f"{MATCH_FIELD}:gpt2", None, "gpt2", "detected")
@@ -183,7 +183,7 @@ def test_a_match_that_is_the_declared_base_agrees_with_the_card() -> None:
     _enrich(model, _scan())
     assert [(c.agrees, c.value) for c in _claims(model)] == [(_AGREES, "gpt2")] * 2
     assert not model.weight_matches and not model.base_model_conflicts
-    assert model.base_model == "openai-community/gpt2"
+    assert model.base_models == ["openai-community/gpt2"]
     assert model.provenance[BASE_FIELD] is card
 
 
@@ -196,7 +196,7 @@ def test_a_match_that_is_another_model_is_a_conflict_with_the_card_first(
     weights, _ = _claims(model)
     assert weights.agrees == ()
     assert model.weight_matches == ["gpt2"]
-    assert model.base_model == "acme/other" and model.provenance[BASE_FIELD] is card
+    assert model.base_models == ["acme/other"] and model.provenance[BASE_FIELD] is card
     assert conflict_candidates(model.base_model_conflicts) == [
         {"value": "acme/other", "role": "declared", "source": card},
         {"value": "gpt2", "role": "declared", "source": claims_entry(weights)},
@@ -204,8 +204,8 @@ def test_a_match_that_is_another_model_is_a_conflict_with_the_card_first(
     assert _said(caplog)[0] == (
         "WARNING",
         "base-model-conflict",
-        f"FILE={_SHOWN}: model ft shares weights with gpt2, which is not "
-        "declared base model acme/other; both kept",
+        f"FILE={_SHOWN}: model ft shares weights with gpt2, none of its "
+        "declared base models; both kept, acme/other first",
     )
     assert _warned(caplog) == ["base-model-conflict"]
 
@@ -267,7 +267,7 @@ def test_a_compare_the_weights_rule_out_is_said_and_the_card_stands(
     model = _model(base)
     result, _ = _enrich(model, _scan(_NO_MATCH), _compare(_NOT_MATCHED, base))
     assert not _claims(model) and not result.fields
-    assert model.base_model == base and not model.base_model_conflicts
+    assert model.base_models == [base] and not model.base_model_conflicts
     assert [(lvl, code, text) for lvl, code, text in _said(caplog) if code] == [
         (
             "WARNING",

@@ -33,6 +33,7 @@ from pitloom.core._ai_model_format import AiModelFormat as AiModelFormat
 from pitloom.core._ai_model_format import (  # noqa: F401
     model_file_suffixes as model_file_suffixes,
 )
+from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
@@ -310,11 +311,21 @@ class AiModelMetadata:
     arxiv_ids: list[str] = field(default_factory=list)
     url: str | None = None
 
-    # Base model lineage (parent model ID and relation type e.g. "finetune",
-    # "quantized")
-    # Maps to SPDX 3: Relationship (descendantOf)
-    base_model: str | None = None
+    # Base model lineage: each base model as stated (a Hub id, a URL or a
+    # name), in stated order; None when no source states one, [] when one
+    # states there is none (pitloom.core.base_models). Their claims are in
+    # provenance["base_model"], one per base model, in this order. The
+    # relation type ("finetune", "quantized", ...) of each base model is the
+    # one base_model_relations gives the id it names (a Hub tag's id and
+    # relation, in tag order); when that is None (a library caller's), the
+    # one base_model_relation is of every base model.
+    # Maps to SPDX 3: Relationship (descendantOf), one per base model
+    base_models: list[str] | None = None
+    # What a GGUF entry states beside the text of base_models[index]: a
+    # display name, its version, organization and url.
+    base_model_details: dict[int, BaseDetail] = field(default_factory=dict)
     base_model_relation: str | None = None
+    base_model_relations: dict[str, str] | None = None
 
     # General model metadata
     domain: list[str] = field(default_factory=list)

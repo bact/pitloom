@@ -5,11 +5,15 @@
 
 """A model read whole but for some of its fields: a part the reader could
 not read (``model-field-unreadable``), a key the file states twice
-(``model-field-conflict``), a field SPDX 3.0.1 has no property for
-(``field-not-recordable``; with ``/fragment``, a dataset location an
-enrichment fragment cannot carry), a value its property cannot hold
-(``model-field-invalid``), and a base model that is the model itself
-(``model-field-invalid/own-base``).
+(``model-field-conflict``; with ``/card-base-models``, a local model
+card's base models against the model file's; with
+``/base-model-spelling``, two spellings of one base model), a field
+SPDX 3.0.1 has no property for (``field-not-recordable``; with
+``/fragment``, a dataset location an enrichment fragment cannot carry), a
+value its property cannot hold
+(``model-field-invalid``), a base model that is the model itself
+(``model-field-invalid/own-base``) and one whose ``.`` or ``..`` part
+keeps it from naming a Hub model (``model-field-invalid/base-dot-segment``).
 
 A reader's line names no model: the scan puts
 :data:`~pitloom.messages.RELAY_FRAME` (``FORMAT=<fmt> FILE=<path>: ``)
@@ -104,6 +108,11 @@ KERAS_MEMBER_LINE: Final = _skipped(
     "%(part)s %(error)s; the other archive members are read"
 )
 
+#: A GGUF ``general.base_model.count`` that is no whole number of 0 or more.
+GGUF_BASE_COUNT_LINE: Final = _skipped(
+    "GGUF key %(entry)s is not a count of 0 or more", "0.26.0"
+)
+
 MODEL_FIELD_UNREADABLE: Final = Message(
     code="model-field-unreadable",
     condition="unreadable",
@@ -125,10 +134,12 @@ MODEL_FIELD_UNREADABLE: Final = Message(
         CONFIG_KEPT_LINE,
         TRAINING_CONFIG_LINE,
         KERAS_MEMBER_LINE,
+        GGUF_BASE_COUNT_LINE,
     ),
     summary="A model reader read the file but not one of its parts (a fastText "
     "call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute "
-    "or config): the fields the line names are not recorded, or are recorded "
+    "or config, a GGUF base-model count that is no whole number of 0 or "
+    "more): the fields the line names are not recorded, or are recorded "
     "weaker.",
     did="Recorded the rest of the model; the line names the fields skipped "
     "(not recorded) or degraded (kept in a weaker form, such as raw text), and "
@@ -168,6 +179,101 @@ MODEL_FIELD_CONFLICT: Final = Message(
     advice="the SBOM states what the model's own reader sees; the other value "
     "is still in the model.",
     since="0.23.0",
+)
+
+_CARD_KEPT: Final = "; the model file's statement kept"
+#: A card names base models where the model file states none (dropped).
+CARD_BASES_NOT_ADDED_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: model card names %(number)s base model(s), the "
+    "model file states none" + _CARD_KEPT,
+)
+#: A local model card states no base model where the model file names some.
+CARD_NO_BASE_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: model card states no base model, the model file "
+    "names %(number)s" + _CARD_KEPT,
+)
+MODEL_FIELD_CONFLICT_CARD_BASE_MODELS: Final = Message(
+    code="model-field-conflict/card-base-models",
+    condition="conflict",
+    lines=(CARD_BASES_NOT_ADDED_LINE, CARD_NO_BASE_LINE),
+    summary="An enrichment run (--enrich, loom enrich) read a local model "
+    "card whose base_model disagrees with the model file's statement that "
+    "it has none, or has some: a GGUF file's general.base_model.count of 0 "
+    "(llama.cpp also writes 0 for a card's base_model that is neither a "
+    "string nor a list: null, a mapping) "
+    "beside a card listing base models (a WARNING: the card's lineage is "
+    "not recorded), or a card's empty list beside a file naming some (an "
+    "INFO).",
+    did="Kept the model file's statement: the card's base models are not "
+    "added (no package, no descendantOf) and each is a candidate passed over "
+    "in the conflict record of base_model, the file's statement first; or "
+    "the file's stay. The line names the card and the count.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user, of the WARNING, that the SBOM records no base "
+    "model the card names: the model file's statement stands, and a GGUF "
+    "count of 0 may be llama.cpp's reading of a card it could not read; the "
+    "conflict record keeps them. Do not edit the file or the card for them.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+#: Two spellings of one base model a model states, drawn as one package.
+BASE_MODEL_SPELLING_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from "
+    "%(base_source)s) is %(kept_base)s (from %(kept_source)s) spelt another "
+    "way; one package and one descendantOf kept",
+)
+#: Two spellings of one base model that differ only in a masked value.
+BASE_MODEL_MASKED_SPELLING_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from "
+    "%(base_source)s) and the one from %(kept_source)s differ only in a "
+    "masked value; one package and one descendantOf kept",
+)
+#: One statement naming several base models that differ by a version or
+#: an organisation (a card's id beside two releases a GGUF file states).
+BASE_MODEL_SHARED_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from "
+    "%(base_source)s) names each of %(kept_bases)s; no package of its own",
+)
+MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING: Final = Message(
+    code="model-field-conflict/base-model-spelling",
+    condition="conflict",
+    lines=(
+        BASE_MODEL_SPELLING_LINE,
+        BASE_MODEL_MASKED_SPELLING_LINE,
+        BASE_MODEL_SHARED_LINE,
+    ),
+    summary="A model states one base model in two spellings: two letter "
+    "cases of a Hugging Face id, a Hub URL and the id it names, a Hub model "
+    "and its default branch (@main, /tree/main), a revision percent-encoded "
+    "or not, two URLs that differ only in the case of the scheme or host, a "
+    "default or empty port, an empty query or a credential's value, a "
+    "GGUF display name and the card id llama.cpp wrote it from. Or one "
+    "statement (a card's id) names several base models that differ by a "
+    "version or an organisation (two releases a GGUF file states). Said "
+    "once per spelling and model.",
+    did="Drew one base model package and one descendantOf to it, whatever "
+    "the order: drawn from a spelling that names a Hugging Face model (a "
+    "stated URL over the id it names, its locator kept; of letter cases the "
+    "least); each spelling keeps its own claim of base_model. The line names "
+    "the other spelling and the one spelt as the package's name, else the "
+    "one it is drawn from (credentials masked), each with the file that "
+    "states it; when the two differ only in a "
+    "value the line masks, it names the other one and both files. A "
+    "statement that names several base models adds no package: the line "
+    "names each, with the version and organisation stated of it.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: the spellings name one base model, recorded "
+    "once; each statement keeps its own claim.",
+    subject_key="FILE",
+    since="0.26.0",
 )
 
 FIELD_NOT_RECORDABLE: Final = Message(
@@ -231,6 +337,68 @@ FIELD_NOT_RECORDABLE_FRAGMENT: Final = Message(
     since="0.25.2",
 )
 
+_FRAGMENT_KEPT: Final = (
+    "FORMAT=%(format)s FILE=%(file)s: base model %(base)s names the one "
+    "the model file states as %(kept_base)s; an enrichment fragment cannot "
+)
+_FRAGMENT_RECORDS: Final = ("loom model --enrich", "generate_model_sbom(enrich=True)")
+
+
+def _fragment_base(template: str) -> Twins[Line]:
+    """The lines of a base model an enrichment fragment cannot record as
+    *template* says, ended by what records it on each surface (the hook
+    makes no fragment)."""
+    cli, library = (
+        Line(level="WARNING", template=f"{template}; {records} records it")
+        for records in _FRAGMENT_RECORDS
+    )
+    return Twins.no_hook(cli=cli, library=library)
+
+
+#: A card's Hub id naming the base model a GGUF display name names, whose
+#: package an enrichment fragment can neither rename nor link.
+FRAGMENT_BASE_NAME_LINES: Final = _fragment_base(
+    _FRAGMENT_KEPT + "rename that package nor add its link"
+)
+#: The same, of a package that already has that link.
+FRAGMENT_BASE_RENAME_LINES: Final = _fragment_base(
+    _FRAGMENT_KEPT + "rename that package"
+)
+#: A card's id naming a base model the model file names alike, with no link.
+FRAGMENT_BASE_LINK_LINES: Final = _fragment_base(
+    "FORMAT=%(format)s FILE=%(file)s: base model %(base)s names the one "
+    "the model file states as %(kept_base)s with no link; an enrichment "
+    "fragment cannot add it"
+)
+
+FIELD_NOT_RECORDABLE_FRAGMENT_BASE: Final = Message(
+    code="field-not-recordable/fragment-base-model",
+    condition="not-recordable",
+    lines=FRAGMENT_BASE_NAME_LINES.members
+    + FRAGMENT_BASE_RENAME_LINES.members
+    + FRAGMENT_BASE_LINK_LINES.members,
+    summary="A local model card names, by a Hugging Face id, a base model "
+    "the model file names another way (a GGUF display name llama.cpp wrote "
+    "from that id) or with no link. The model's own SBOM names the package "
+    "by the id, with its Hub link; an enrichment fragment (loom enrich, "
+    "enrich_model()) cannot change the base document's package. Said once "
+    "per base model, only for another name (not only another letter case), "
+    "a link the package lacks, or both, as the line names.",
+    did="Wrote the fragment with no second package and no second "
+    "descendantOf: the merged SBOM keeps the package named and linked as "
+    "the model file states it; the model's SBOM made with enrichment (loom "
+    "model --enrich, generate_model_sbom(enrich=True)) names it by the id, "
+    "with its link.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user the merged SBOM names that base model as the model "
+    "file does (the line says whether its name, its link or both differ); "
+    "generating the model's SBOM with enrichment, as the line says, records "
+    "both. Do not run it for them.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
 #: A release time stated (a Hub revision's, or a library caller's
 #: ``AiModelMetadata.release_time``) that is not an ISO 8601 time.
 RELEASE_TIME_LINE: Final = Line(
@@ -284,11 +452,48 @@ MODEL_FIELD_INVALID_OWN_BASE: Final = Message(
     since="0.25.2",
 )
 
+_NOT_HUB: Final = "; named as stated, not as a Hugging Face model, no locator"
+#: A Hub URL whose path holds a ``.`` or ``..`` part.
+BASE_DOT_PATH_LINE: Final = Line(
+    level="WARNING",
+    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s has a . or "
+    ".. path part" + _NOT_HUB,
+)
+#: A Hub model at a revision that holds a ``.`` or ``..`` part.
+BASE_DOT_REVISION_LINE: Final = Line(
+    level="WARNING",
+    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s has a . or "
+    ".. revision part" + _NOT_HUB,
+)
+MODEL_FIELD_INVALID_BASE_DOT_SEGMENT: Final = Message(
+    code="model-field-invalid/base-dot-segment",
+    condition="invalid",
+    lines=(BASE_DOT_PATH_LINE, BASE_DOT_REVISION_LINE),
+    summary="A model states a base model that would be a Hugging Face id at "
+    "a revision or a Hub URL but for a . or .. part of its path or revision "
+    "(raw or percent-encoded): a client collapses it, so the page it "
+    "reaches is not the model its parts name.",
+    did="Named the base model's package by the text as stated (a URL "
+    "without its credentials), with no locator, and drew its descendantOf; "
+    "the Model Provenance Kit does not compare with it.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user which base model was not read as a Hugging Face "
+    "model, and why. The model card or file is the source's. Do not edit "
+    "it for them.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
 ENTRIES: Final = (
     MODEL_FIELD_UNREADABLE,
     MODEL_FIELD_CONFLICT,
+    MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
+    MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
     FIELD_NOT_RECORDABLE,
     FIELD_NOT_RECORDABLE_FRAGMENT,
+    FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
     MODEL_FIELD_INVALID,
     MODEL_FIELD_INVALID_OWN_BASE,
+    MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
 )

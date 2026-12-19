@@ -19,6 +19,7 @@ the fields read here) and :mod:`tests.assemble.test_ai_base_model`.
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +33,9 @@ from pitloom.assemble.spdx3._ai_package import _build_ai_package, _LineageContex
 from pitloom.assemble.spdx3._ai_weight_match import (
     SHARES_WEIGHTS_COMMENT,
     add_weight_matches,
+    fragment_lineage,
 )
+from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
@@ -40,6 +43,7 @@ from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.model_stub import is_base_model_stub
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
+from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._author_routes import CREATED, isolate
 from tests._fake_kit import install_fake_launch, write_fake_kit
@@ -106,12 +110,12 @@ def test_a_match_is_an_other_relationship_to_a_stub() -> None:
     assert sorted(stubs) == ["acme/base", "gpt2"]
     # The mark that keeps a stub out of the ID registry.
     assert all(is_base_model_stub(stub) for stub in stubs.values())
-    # Located at the Hub only by an owner/name id: a short name is one of
-    # the kit's database.
-    assert stubs["acme/base"].externalRef[0].locator == [
-        "https://huggingface.co/acme/base"
+    # Named and located as a declared base model of that text: a Hub id,
+    # one-part too, at its Hub page.
+    assert [stubs[n].externalRef[0].locator for n in ("acme/base", "gpt2")] == [
+        ["https://huggingface.co/acme/base"],
+        ["https://huggingface.co/gpt2"],
     ]
-    assert not stubs["gpt2"].externalRef[0].locator
     assert [_id(r.to[0]) for r in relationships] == [
         stubs["gpt2"].spdxId,
         stubs["acme/base"].spdxId,
@@ -150,7 +154,7 @@ def test_a_match_shares_the_stub_of_a_declared_base_model() -> None:
     that cannot be told from it: one package, two relationships, and the
     first is never retyped."""
     model = AiModelMetadata(
-        name="ft", base_model="acme/base", weight_matches=["Acme/Base"]
+        name="ft", base_models=["acme/base"], weight_matches=["Acme/Base"]
     )
     exporter, _, _ = _drawn(model, declared_first=True)
     assert len(_of(exporter, spdx3.ai_AIPackage)) == 2
@@ -187,7 +191,7 @@ def test_a_conflict_is_one_annotation_with_the_card_first() -> None:
     )
     model = AiModelMetadata(
         name="ft",
-        base_model="acme/base",
+        base_models=["acme/base"],
         weight_matches=["gpt2"],
         base_model_conflicts=(conflict,),
     )
@@ -320,3 +324,28 @@ def test_an_enrichment_fragment_carries_what_the_run_added(
     assert edges == ([declared, matched] if enrich else [matched])
     assert _conflicts(fragment) == ([["acme/other", "gpt2"]] if enrich else [])
     assert "base_model_match:gpt2" in fragment  # the run's own annotation
+
+
+def test_a_fragment_compares_its_model_s_own_name_by_its_key(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The model ``Org/M`` is not its own base or match in another letter
+    case: no relationship, one ``WARNING:``."""
+    model = AiModelMetadata(
+        name="Org/M", base_models=["org/m"], weight_matches=["org/m"]
+    )
+    exporter = Spdx3JsonExporter()
+    ctx = _LineageContext(
+        creation_info=_make_ci(),
+        doc_name=_DOC_NAME,
+        doc_uuid=_DOC_UUID,
+        exporter=exporter,
+    )
+    added = EnrichedField("base_models:0", None, "org/m", "declared", "x")
+    results = [EnrichmentResult("readme", [added], held_bases=0)]
+    assert not fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
+    assert not _of(exporter, spdx3.Relationship)
+    warned = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert [getattr(r, "pitloom_code", None) for r in warned] == [
+        "model-field-invalid/own-base"
+    ]

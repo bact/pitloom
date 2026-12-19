@@ -79,7 +79,7 @@ def test_each_route_names_and_locates_a_page_and_its_id_alike(
 ) -> None:
     card = _extract_datasets(
         {"card_data": {"datasets": _ENTRIES}},
-        _parse_info_tags([]),
+        _parse_info_tags([], ""),
         {},
         HubRepo(_REPO),
     )

@@ -43,7 +43,7 @@ def test_card_datasets_read_as_text(
     with caplog.at_level(logging.WARNING):
         refs = _extract_datasets(
             {"card_data": {"datasets": value}},
-            _parse_info_tags([]),
+            _parse_info_tags([], ""),
             {},
             HubRepo(_REPO),
         )

@@ -17,13 +17,13 @@ import pytest
 from pitloom import __main__
 from pitloom.assemble import generate, generate_model_sbom
 from pitloom.core.fetch_policy import RemoteFetchPolicy
+from pitloom.core.hub_model_url import url_revision
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.extract.remote import is_git_url
 from pitloom.extract.remote._hub_url import (
     is_huggingface_source,
     parse_hf_model_id,
     require_hf_model_id,
-    url_revision,
 )
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.huggingface import read_huggingface

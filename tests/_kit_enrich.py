@@ -61,7 +61,7 @@ def kit_model(base: str | None = None, *, name: str | None = "ft") -> AiModelMet
     only), its card declaring *base*."""
     model = AiModelMetadata(
         name=name,
-        base_model=base,
+        base_models=None if base is None else [base],
         format_info=AiModelFormatInfo(
             file_name="model.safetensors",
             physical_path=SHOWN,
