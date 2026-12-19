@@ -137,7 +137,6 @@ def test_the_start_probe_and_a_run_hold_the_same_activity(tmp_path: Path) -> Non
     del tmp_path
 
 
-@pytest.mark.skipif(not _POSIX, reason="an exited process anchors no tree on Windows")
 def test_a_kit_that_exits_leaving_its_output_held_still_gives_its_report(
     tmp_path: Path,
     kit_dir: Path,
@@ -145,8 +144,9 @@ def test_a_kit_that_exits_leaving_its_output_held_still_gives_its_report(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A report written, exit status 0, and a child of the kit's group
-    still holding the pipe: the run ends at the kit's exit, not at the
-    time limit, the child is killed, and the report is read."""
+    (its job on Windows) still holding the pipe: the run ends at the kit's
+    exit, not at the time limit, the child is killed, and the report is
+    read."""
     monkeypatch.setattr(bounded_run, "AFTER_EXIT_SECONDS", 0.5)
     folder = make_hf_folder(tmp_path / "ft")
     runner = KitRunner.create(
