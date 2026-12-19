@@ -71,12 +71,14 @@ _PAGE = {
 }
 
 
-#: The techniques of model provenance, each with its class.
+#: The techniques of model provenance and of a model's format, each with
+#: its class.
 _MODEL = {
     "relation-implied": "synthesized",
     "same-folder-grouping": "synthesized",
     "weight-comparison": "matched",
     "architecture-comparison": "matched",
+    "conventional-file-name": "synthesized",
 }
 
 
@@ -115,7 +117,7 @@ def test_registry_is_the_page_plus_model_words_and_stand_ins() -> None:
     }
     for name, method_class in _MODEL.items():
         assert TECHNIQUES_BY_NAME[name].method_class == method_class
-        # final by the owner's ruling of 2026-12-17; the other three not ruled
+        # final by the owner's ruling of 2026-12-17; the others not ruled
         final = name == "same-folder-grouping"
         assert (name in _vocab.PROVISIONAL) is not final
         assert ("(provisional name)" in TECHNIQUES_BY_NAME[name].definition) is (

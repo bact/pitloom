@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -14,7 +14,8 @@ the claim form and its segments, the run record),
 metadata was not read), [AI model formats: fields](ai-model-formats-fields.md).
 
 Every value a model reader takes from a model file (GGUF, ONNX,
-Safetensors, Keras and HDF5, NumPy, PyTorch, PT2, fastText, CRFsuite) has a
+Safetensors, Keras and HDF5, NumPy, PyTorch, PT2, TensorFlow Lite, Core ML,
+fastText, CRFsuite) has a
 claim: a record under `field` in the model's `fields/2` statement and a
 claim string on the `Metadata provenance/2` line of its comment. Real
 entries of the fixture `tests/fixtures/aimodels/onnx/squeezenet1.1-7.onnx`:
@@ -27,7 +28,8 @@ property.opset.ai.onnx: Source: squeezenet1.1-7.onnx | Kind: artifact-content | 
 Each key is singular, as every key Pitloom writes: `property.<key>`,
 `hyperparameter.<key>` (the file's own key, or Pitloom's name of the
 property, kept as the property is named), `input`, `output`,
-`originator`, `dataset`; the model's own field names (`properties`,
+`originator`, `dataset`, `model_format`, `format_version`; the model's own
+field names (`properties`,
 `inputs`, ...) and the warnings that name a field keep their spelling.
 
 A value read as the file states it is `Asserter: originator`, `Basis:
@@ -38,22 +40,34 @@ is in [Measured or declared](#measured-or-declared):
 
 | `Technique` | `Method` | Meaning |
 | --- | --- | --- |
-| `code-lookup` | `derived` | (`Basis: declared`) The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, the type of model an ONNX-ML operator is, when the graph is one model of one kind (`Location: /graph/node/<i>/op_type`, the first model node; the rule and table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17). |
+| `code-lookup` | `derived` | (`Basis: declared`) The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, the type of model an ONNX-ML operator is, when the graph is one model of one kind (`Location: /graph/node/<i>/op_type`, the first model node; the rule and table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17); a Core ML model's `Type` member, the property `model_type`, and the type of model a generalised linear model, a support vector machine or a tree ensemble is (`Location: /<member>`, `/glmClassifier`; note 34 there). |
 | `element-count` | `derived` | (`Basis: measured`) A count of things Pitloom met one by one: a Keras model's layers (`layer_count`), a `.npz` archive's arrays (`array_count`), a ZIP archive's members (`archive_member_count`), the length of a GGUF array of strings or of arrays (`<key>.length`). |
 | `stated-count` | none written | (`Asserter: originator`, `Basis: declared`) A count a header states, taken as it is: Pitloom counted nothing. The length of a GGUF array of fixed-size elements (numbers, booleans), or of any GGUF array the read did not reach the end of; a CRFsuite model's parameter count (its `FEAT` feature count, one weight each). |
 | `packed-version` | `derived` | (`Basis: declared`) An ONNX integer `model_version` decoded as bit-packed SemVer. |
-| `format-signature` | `derived` | (`Basis: measured`) A PyTorch file told to be a raw pickle, not a ZIP, by its first bytes. |
+| `format-signature` | `derived` | (`Basis: measured`) A model's format told by its own bytes (`model_format`): a magic, a header only that format opens, an HDF5 file's `/@keras_version`; a model directory's by a marker file in it (`Location`: the marker). A PyTorch file told to be a raw pickle, not a ZIP. |
+| `file-extension` | `synthesized` | (`Kind: artifact-name`, `Basis: inferred`) A model's format told by its file's suffix (`model_format`), its bytes no signature; `Note: its bytes open a ZIP archive` (or a pickle) when they were checked. |
+| `conventional-file-name` | `synthesized` | The same, told by the exact name the format gives its file (`flax_model.msgpack`, `rust_model.ot`). The name is provisional. |
 | `list-split` | `parsed` | An ONNX `model_author` split on its commas; with `Change: split`. A name that holds a comma (`Doe, Jane`) is split too. |
 | `url-path` | `parsed` | A GGUF training dataset's name, the Hugging Face Hub id in its `repo_url`. |
 | `identifier-composition` | `synthesized` | A GGUF training dataset's download location, its Hub page built from the Hub id taken from the model-path URL its `repo_url` holds (`Basis: inferred`; the location is that key). A `repo_url` that is already the page is read as stated. |
 | `label-summary` | `synthesized` | A CRFsuite model's description, written from its labels (`Basis: inferred`). |
-| `format-implied` | `synthesized` | A value the format fixes and the file does not state: a fastText model's domain and outputs, a CRFsuite model's outputs (`Basis: inferred`). |
+| `format-implied` | `synthesized` | A value the format fixes and the file does not state: a fastText model's domain and outputs, a CRFsuite model's outputs, a `.keras` archive's format version (`Basis: inferred`). |
 | `file-name-stem` | `synthesized` | A model's name made from its file's name (`Kind: artifact-name`): the file names no model. |
 | `same-folder-grouping` | `synthesized` | Several model files judged to be one model, from the folder they lie in (`Basis: inferred`): [below](#files-judged-to-be-one-model). |
 
 A PyTorch model's type is `Method: parsed` with `Tool: fickling <version>`:
 the pickle's top-level class, read by fickling, which runs none of it (the
 library's name alone when its version cannot be read).
+
+The base models a model states are one entry under the field key
+`base_model`: one claim per base model, in the order the source states
+them, each at its own place (`Location: #/base_model/1` in a card,
+`general.base_model.1.repo_url` in a GGUF file). The claims a card adds
+follow those of the model file. `Change: cut` on the last claim of a
+source says that source stated more than the 100 kept; a card's claims may
+follow it. A source that states there is none (a card's empty list, a GGUF
+`general.base_model.count` of 0) gives one claim at that key, and no base
+model.
 
 A model the weights match, found by a run of the Model Provenance Kit
 (`--provenance-scan`; [Model Provenance Kit](model-provenance-kit.md)), is a
@@ -70,6 +84,21 @@ one of two techniques:
 Both technique names are provisional: each can change in a later version.
 A comparison with the one base model the card names is no best match in a
 set: its claim has no technique, and carries `Agrees`, the card's claim.
+
+A model card's relation to its base models (`base_model_relation`, one
+for the model) is a claim under that field key. When it is `finetune`,
+each dataset the card lists is the data the model was fine-tuned on
+(`finetunedOn`, not `trainedOn`), and the dataset's package has a claim
+under `relationship_type`, Pitloom's, citing where the relation is stated
+(a local card's `#/base_model_relation`, a Hub model's tag):
+
+```text
+relationship_type: Source: README.md | Kind: card | Location: #/base_model_relation | Asserter: sbom-tool | Method: synthesized | Technique: relation-implied | Basis: inferred
+```
+
+The `Technique` name `relation-implied` is provisional. Another relation,
+none, or no base model leaves the card's datasets `trainedOn`, with no
+such claim; a dataset the model file names keeps its own role.
 
 `Change: cut` says the value shown is the start of what the file holds:
 the archive listing past 20 names, an HDF5 `model_config` kept raw past 500
@@ -119,6 +148,8 @@ itself; a parameter count is as right as the shapes the file states.
 | NumPy `.npy` | a header field at fixed bytes; a key of the header dictionary | `header/<field>[bytes a-b]` (counted from 0, both ends included); `header/<key>` | `header/version[bytes 6-7]`, `header/shape` |
 | PyTorch ZIP | an archive member | its name as the ZIP lists it | `entire_model/data.pkl` |
 | PT2 | a member whose text is the value; a key in a JSON member | its name as the ZIP lists it, root folder included; that, `#`, a JSON Pointer | `rich_model/extra/author`, `rich_model/models/model.json#/graph_module/signature/input_specs` |
+| TensorFlow Lite | a field of the root `Model` table or of the first subgraph; a field met in every table of a vector; a key of the TFLite Model Metadata | `/<field>`, `/subgraphs/0/<field>`; the schema's field names joined by `.`; `TFLITE_METADATA#/<key>` | `/version`, `/subgraphs/0/inputs`, `subgraphs.tensors.type`, `TFLITE_METADATA#/author` |
+| Core ML | a field of the `Model` message; an entry of `userDefined` by its key; a field of a multi-function model's default function by its index | protobuf's JSON field names joined by `/` (a JSON Pointer) | `/specificationVersion`, `/description/metadata/author`, `/description/metadata/userDefined/com.github.apple.coremltools.version`, `/description/functions/0/input` |
 | fastText | a field of the `Args` block; the quantisation flag; the dictionary | `args/<name>`; `quant_input`; `dictionary` | `args/model` |
 | CRFsuite | a header field; a chunk's field; the labels chunk | `header/<field>[bytes a-b]`; `<chunk>/<field>` (a chunk lies where the header says: no fixed bytes); `labels` | `header/type[bytes 8-11]`, `FEAT/num` |
 
@@ -154,6 +185,16 @@ other_serialization: Source: model.safetensors | Kind: artifact-name | Asserter:
 `Source` is the model file, by its name: its place is what the judgement
 is made from. The list of the files of a model directory is no judgement
 and has no entry.
+
+Two model files Pitloom reads, in such a folder, may be one model in two
+formats ([the rule](ai-model-formats.md#several-serialisations-of-one-model)):
+each is its own package, and the primary's has a `hasVariant` to the
+other's. That judgement has one claim per relationship, on the variant's
+package, under the key `variant_of`, its `Source` the variant's own file:
+
+```text
+variant_of: Source: model.onnx | Kind: artifact-name | Asserter: sbom-tool | Method: synthesized | Technique: same-folder-grouping | Basis: inferred
+```
 
 ## Files beside a model
 
@@ -192,23 +233,22 @@ property.tokenizer_vocabulary_size: Source: tokenizer.json | Kind: companion-fil
 - **No entry** for a field the model file itself states (its own claim
   stands), nor for a field no file states.
 
-## Words registered, not written yet
+## Weights not counted
 
-Two words are part of the vocabulary and no reader writes them in this
-version. The name `weights-undecoded` is final. The `Technique` name
-`relation-implied` is provisional: it can change before a version writes
-it. (`companion-file`, above, is written, and its name is final.)
+A model file read whose weights Pitloom does not count has a parameter
+count claim `Basis: not-measured` and a [source
+outcome](metadata-provenance-source-outcomes.md) `partial` with the same
+`Reason` and `Note`, one of these two. (`companion-file` and
+`relation-implied`, above, are written too; the first name is final, the
+second provisional.)
 
 | Key | Word | Meaning |
 | --- | --- | --- |
-| `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. On a [source outcome](metadata-provenance-source-outcomes.md) `partial`, or with `Basis: not-measured`. |
-| `Technique` | `relation-implied` | (`Method: synthesized`, `Basis: inferred`) A value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation. |
+| `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights, `Note: mlProgram: compressed weights`). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. Its name is final. |
+| `Reason` | `format-unsupported` | On `partial`: the file was read and gave entries, and one part of it, named in `Note`, is in a form Pitloom does not interpret (a Core ML model type whose weights Pitloom has no rule to count: `Note: neuralNetwork`). On `failed` it keeps its meaning: the reader could not read the file. |
 
-`format-unsupported` is written today on a source outcome `failed` (the
-reader could not read the file). It can also stand on `partial`, which no
-reader writes in this version: the file was read and gave entries, and one
-part of it, named in `Note`, is in a form Pitloom does not interpret (a
-model type whose weights Pitloom has no rule to count).
+A model type that holds no weights (a Core ML `identity` or `normalizer`)
+has no parameter count claim and no outcome: there is nothing to count.
 
 ## Entries kept in the older form
 

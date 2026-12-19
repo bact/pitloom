@@ -1,0 +1,240 @@
+---
+Created: 2026-12-18
+Last-Modified: 2026-12-18
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Model claims replay, slice 5: several base models
+
+See also: [README.md](README.md) (the decision log this page is part of),
+[relationships.md](relationships.md) (how `main` states the provenance of
+a relationship; its "Several base models" note is answered here),
+[mapping.md](mapping.md) (the `base_model` row),
+[slice-8.md](slice-8.md) (the kit, which compares with a base model) and
+the user pages `docs/ai-model-formats-fields.md`,
+`docs/ai-model-scan-limits-caps.md` and `docs/model-provenance-kit.md`.
+
+Slice 5 brings old pull request 589 ("several base models") to `main`'s
+claim model, keeping every rule of pull request 604: a base model's stub
+stays out of the ID registry, a model that names itself as its own base
+gets `WARNING: [model-field-invalid/own-base]` and no link, and
+credentials are stripped from a base model URL. Written anew; the old
+branch (`model-provenance-kit`) was read only. No vocabulary word added.
+
+## What was built
+
+| Part | Where |
+| --- | --- |
+| the field, the cap, a card's `base_model` read as stated bases with their locations, each base once, the claims entry, the stated bases of a model | `core/base_models.py` (new) |
+| `AiModelMetadata.base_models: list[str] \| None`, replacing `base_model: str \| None` (a clean rename, no alias) | `core/ai_metadata.py` |
+| a GGUF file's `general.base_model.count` and `general.base_model.<id>.*` | `extract/ai_model/_gguf_base_models.py` (new), called from `gguf.py` |
+| every base of a Hub card, one claim each | `extract/remote/huggingface_field.py`, `huggingface.py` |
+| `--enrich` adds each card base the model file does not name | `enrich/_readme_base_models.py` (new), called from `enrich/readme.py` |
+| what names a base model (its package's name, its locator, the keys two spellings meet by), moved out of the assembler so that enrichment decides "new" by it too | `extract/remote/base_model_key.py` (new) |
+| `INFO: [model-field-conflict/card-base-models]` | `messages/_model_field.py` |
+| one `descendantOf` per distinct base package; a fragment draws only the bases its run added | `assemble/spdx3/_ai_base_model.py`, `_ai_weight_match.py` |
+| the kit's verdict over every base; the base it compares with | `enrich/provenance_kit/_enricher.py`, `_runner.py` (`compared_base`) |
+
+## Decisions
+
+Each with the alternative not taken.
+
+1. **One field, one claim per base.** `provenance["base_model"]` is a
+   claims entry (`claims_entry(*claims)`), one claim per base in stated
+   order, `Location` `#/base_model/<index>` on a card, the GGUF key on a
+   GGUF file. This is the shape [mapping.md](mapping.md) gave the row.
+   *Not taken*: a field per base (`base_model/0`, ...): a field name
+   that carries an index is not a field, and every reader of `base_model`
+   would need a pattern.
+2. **Order and duplicates.** Stated order is kept. Extraction keeps one
+   base per `hub_repo_key` of its text (the first spelling; Hub ids are
+   case-insensitive). Assembly folds further spellings (a Hub page URL
+   and the id) into one package and one edge, but their claims stay
+   apart; an enrichment run lists such a spelling as no addition
+   (decision 10). A list entry that is not a non-blank string is dropped
+   silently, and the others keep their own index. *Not taken*: folding
+   both spellings in extraction too, one claim per model (it would change what a claim's text records: record
+   precisely, map loosely).
+3. **Cap.** At most 100 bases per source (card, GGUF), one `WARNING:`
+   past them (so a model file and its card give up to 200), `Change: cut`
+   on the last kept claim of that source (decision 14). For GGUF the
+   reader's warning is relayed as `[over-cap/reader-field-limit]` and the
+   outcome is `partial`. A declared count never permits a read: entries
+   below the count, at most as many as the file has keys.
+4. **First or all bases for `base_model_match`.** All: the kit's verdict
+   over every stated base is `same` if any is the candidate, else
+   `undecided` if any could be, else `different`. The claim `Agrees`
+   with the claim of the base that matched. A conflict is recorded only
+   when none match, and its kept side is the first base with its own
+   claim. The kit compares with one base: the first that is a Hub id,
+   else the first non-blank (`compared_base`). *Not taken*: running the
+   kit once per base (a run per base costs a model download each), or
+   the first stated base only (a GGUF name first would hide a Hub id).
+5. **The relation comment.** `base_model_relation:<relation>` goes on
+   every edge: the relation is stated once for the model.
+   *Not taken*: a relation per base from the Hub tag naming that base
+   (the old stack did this; the tag is not a statement about one base).
+6. **A card and a GGUF header naming different bases.** Union: the
+   card adds the bases the header does not name, after the header's,
+   their claims appended to the entry, an `EnrichedField`
+   `base_models:<index>` each (decision 10). No conflict: a model file and its card
+   both stand, and a second source adds a relationship, never retypes
+   the first. A header with count 0 says "none": the card adds nothing,
+   said by one `INFO:` (decision 11).
+   *Not taken*: `conflict/1` in source order with the header first (two
+   lists that differ are not two answers to one question).
+7. **A self-named base among several.** One `WARNING:` per model; the
+   other bases are linked.
+8. **GGUF naming.** An entry is named by `repo_url`, else `name`, else
+   `url`, as stated. `author`, `version`, `organization`, `doi`, `uuid`
+   stay in properties only.
+9. **`hf.base_model`** in `extra_data` stays the first base only (the
+   Hub's own one-valued spelling). Assembly falls back to it only when
+   `base_models` is `None` (`main`'s fallback, kept).
+
+10. **One identity rule for "a new base model"** (review, H1 and M1).
+    An enrichment run lists a card base as added only when no base the
+    model already states names the same model by the assembler's rule
+    (`base_model_identity`: the package name's keys, so a Hub URL and its
+    id meet). A card's other spelling keeps its claim (the count of
+    claims stays the count of bases, so the kit still finds each base's
+    claim) but gets no enrichment field, so a fragment draws no second
+    package. The field is keyed by the base's index in the model's list
+    (`base_models:<index>`), its text only in `after`: a credential in a
+    URL is never part of a field's name. The fragment draws the texts the
+    run listed; the run is the one place "new" is decided. The rule moved
+    from `assemble/spdx3/_ai_base_model.py` to
+    `extract/remote/base_model_key.py`; enrichment imports it inside the
+    function, since `pitloom.extract.remote` imports `enrich.readme` while
+    it loads (both import orders checked). *Not taken*: a second check in
+    the fragment against the model's other bases: the fragment cannot tell
+    the run's folded spellings from the file's own (a card's
+    `https://huggingface.co/org/c` then `org/c` dropped the first).
+11. **The model file's statement stands, said** (review, M2). A GGUF
+    `general.base_model.count` of 0 (`gguf-py` also writes 0 for a card's
+    `base_model` that is no list) takes no base model from the card:
+    `INFO: FILE=<card>: model card names <n> base model(s), the model file
+    states none; the model file's statement kept
+    [model-field-conflict/card-base-models]`. The mirror, a card's empty
+    list beside a file naming some, says the other line of the code. INFO,
+    not WARNING: no instruction of the user's is set aside, and rule R1
+    holds an INFO-only code to no effect and no actor.
+12. **An empty list is a statement** (review). A card's `base_model: []`
+    (local or Hub) and a GGUF count of 0 each give one claim, at
+    `#/base_model` or `general.base_model.count`, and no base model; the
+    local card's also an enrichment field `base_models` with the value
+    `[]` when the model stated nothing.
+13. **A held entry in another form is kept** (review). When the model's
+    `base_model` entry is not claims (a library caller's own text), the
+    card's claims do not replace it; they are in the enrichment fields
+    only, and the kit gives no `Agrees` (it cannot tell whose claim is
+    whose). *Not taken*: dropping the held text for the card's claims.
+14. **`Change: cut` ends the list of its source** (review). With a card's
+    claims after a model file's, the file's marker stays on its last
+    claim, mid-entry; the card's on the card's last. The docs say "the last
+    claim of a source".
+15. **Credentials in a locator** (review, M3). A non-Hub base URL's
+    locator keeps user information as written, with `main`'s
+    `credentials-unsafe/written` warning (the rule of 604, unchanged).
+    This slice's new sources reach it: a GGUF entry's `url` or `repo_url`
+    and every item of a card's list.
+
+## The parity sweep
+
+Inputs (`make.py`): three cards with one, two and three bases, a GGUF
+file with 0, 1, 2 entries, entries with a URL only, a hostile count,
+duplicates by case and by URL, a blank first entry, a non-string entry, a
+credential in a base URL, a self-named base, a GGUF file and a card that
+differ. Each run: `pitloom model <file> -o - --creation-datetime
+2026-01-01T00:00:00Z --enrich --offline`, old tip against this branch.
+
+| Input | Difference (old -> new) |
+| --- | --- |
+| card with 1, 2, 3 bases | same elements and edges; provenance key `base_models` (one entry, `Field: base_model`) -> `base_model`, one card claim per base (dropped from the comment at minimal detail, a card being transparent there) |
+| GGUF header and a card that differ | same edges (union); old recorded only the header entry, new the header claims and the card's claims; the card's spelling of a base the header names by Hub URL is a second claim (decision 2) |
+| GGUF duplicate entries | old one claim, one edge; new two claims, one edge |
+| GGUF count 0, alone and with a card | old wrote an empty `base_models` entry; new one claim at `general.base_model.count` and no base model; the card's bases are not added, said by one `INFO:` (decision 11) |
+| GGUF entry named only by `name` ("Plain name") | the stub now has an external reference with the mark comment and no locator (rule of 604); old none |
+| credential in a base URL | old: the stub's name and `spdxId` held the credential, three credential warnings; new: name `https://example.org/m?token`, the locator as written, with `main`'s credential warning on it, one warning (before the review the enrichment field's name held the URL too: decision 10) |
+| self-named base | old drew `ft descendantOf ft`; new `WARNING: [model-field-invalid/own-base]`, no edge |
+| duplicate by case, by URL, blank first, non-string entry, one entry, URL-only entry, hostile count | same |
+
+Not swept: the Hub route (network). By reading: the old stack added a
+base named only by a `base_model:<relation>:<id>` tag; this branch does
+not (decision 5).
+
+## What differs from the old stack
+
+- No `base_models` provenance key; the field is `base_model`.
+- No base from a Hub tag alone, no relation per base.
+- GGUF `version`, `organization`, `converted_from` and `model_family`
+  of the old reader are not replayed as claims; they stay properties.
+- A credential never reaches a name or an identifier; a locator keeps
+  the URL as written and is warned about (`main`'s rule).
+
+## Checks
+
+- Branch coverage of the changed modules: 100% for each
+  (`core/base_models.py`, `_gguf_base_models.py`, `gguf.py`,
+  `base_model_key.py`, `huggingface.py`, `huggingface_field.py`,
+  `_ai_base_model.py`, `_ai_weight_match.py`, `readme.py`,
+  `_readme_base_models.py`, `_enricher.py`, `_runner.py`,
+  `_model_field.py`, `_provenance_scan_say.py`).
+- Review round (H1, M1-M3 and the minor points): the regression test
+  `tests/assemble/test_ai_base_models_routes.py` compares the packages
+  and `descendantOf` edges of `loom model --enrich` with `loom model` +
+  `loom enrich` + `loom merge` (a Hub URL in the header and the id in the
+  card; a URL alone; an id alone); it fails without decision 10.
+- Mutants tried by hand, first round (25), each a rule of this slice: 23
+  killed (one after a test of a base stated twice was added; one, the
+  count bound left out, by the hostile count's run not ending). Two were
+  equivalent and the code was simplified instead: a negative GGUF count
+  reads no entry without its own test (an empty range), and a fragment run
+  with no base added needs no guard before the lineage call.
+- Second round, after the review (29, the first round's rules again and
+  each new one: the identity rule, the index key, the empty statements,
+  the INFO lines, the kept entry, the cut): all killed but one equivalent
+  mutant, the blank guard of `base_model_identity` (no caller passes a
+  blank text), removed instead.
+
+## Awaiting the owner
+
+1. Decision 2: fold a Hub URL and its id in extraction too? Alternative:
+   one claim per base package rather than per spelling.
+2. Decision 4: compare with the first Hub-id base only, or run the kit
+   per base (cost: a download per base)?
+3. Decision 5: a relation per base from the Hub's tags, as the old stack
+   did?
+4. Decision 6: a card and a GGUF header that differ: union (built), or
+   `conflict/1` with the header kept?
+5. Decision 8: should a GGUF entry's `version` or `organization` be
+   carried onto the stub (the old stack carried them)?
+6. Decision 9: `hf.base_model` as the whole list instead of the first?
+7. Decision 11: a GGUF count of 0 beside a card listing base models: the
+   file stands (built, with an `INFO:`), or treat the count as weak
+   (`gguf-py` writes 0 for a card value it could not read) and take the
+   card's?
+8. Decision 15: strip user information from a non-Hub base URL's
+   locator too, now that GGUF entries and every card item reach it, or
+   keep `main`'s "as written, warned" rule?
+9. Decision 13: a held entry that is no claims: keep it (built), or
+   rewrite it as a claim of its own?
+
+## Known minor points (re-review, not fixed)
+
+- A card base URL with user information keeps it in the enrichment
+  annotation's `after` text; the credential scan names only the
+  locator, which still warns (or refuses with `--refuse-url-credentials`).
+  Goes with item 8 above.
+- `distinct_bases` folds by `hub_repo_key`, not `base_model_identity`:
+  a card repeating a held base in many URL spellings can fill the
+  100-entry cap and cut a real base after them.
+- Spellings never folded (the same on both routes): `hf.co/o/m` or
+  `huggingface.co/o/m` with no scheme, a `.git` suffix,
+  `/models/o/m`. A card writing one beside a GGUF `repo_url` gives a
+  second package.
+- A library-built model with only `extra_data["hf.base_model"]` loses
+  that base from lineage once a card sets `base_models`; the Hub reader
+  always sets both, so only a library caller reaches it.

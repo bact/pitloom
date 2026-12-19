@@ -177,8 +177,8 @@ def wheel_directories(
     for prefix, paths in sorted(under.items()):
         shown = _raw_directory(prefix, paths[0], by_name[paths[0]])
         read = _member_reader(zf, by_name, prefix, budget)
-        fmt = recognise_said(prefix, read, shown)
-        if fmt is None:
+        recognised = recognise_said(prefix, read, shown)
+        if recognised is None:
             continue
         rows = [ListedFile(path[len(prefix) + 1 :]) for path in paths]
         direct = {row.name for row in rows if "/" not in row.name}
@@ -186,7 +186,7 @@ def wheel_directories(
             DirectoryCandidate(
                 distribution_path=prefix,
                 physical_path=shown,
-                model_format=fmt,
+                recognition=recognised,
                 files=functools.partial(list, rows),
                 package_root=is_package_root(direct),
                 sibling=listed_beside(listed, prefix),

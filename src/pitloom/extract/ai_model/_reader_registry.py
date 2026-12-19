@@ -17,6 +17,7 @@ from pathlib import Path
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.extract._format_only import no_reader_outcome
+from pitloom.extract.ai_model.coreml import read_coreml
 from pitloom.extract.ai_model.crfsuite import read_crfsuite
 from pitloom.extract.ai_model.fasttext import read_fasttext
 from pitloom.extract.ai_model.gguf import read_gguf
@@ -27,6 +28,7 @@ from pitloom.extract.ai_model.onnx import read_onnx
 from pitloom.extract.ai_model.pytorch import read_pytorch
 from pitloom.extract.ai_model.pytorch_pt2 import read_pytorch_pt2
 from pitloom.extract.ai_model.safetensors import read_safetensors
+from pitloom.extract.ai_model.tflite import read_tflite
 
 __all__ = ["REGISTRY", "FormatInfo"]
 
@@ -65,12 +67,12 @@ def _no_reader(fmt: AiModelFormat) -> Callable[[Path], AiModelMetadata]:
 # Registry of all supported AI model formats - ordered alphabetically by name.
 # Format identification metadata (extensions, magic bytes) is on AiModelFormat.
 # Safetensors has no fixed magic: it uses an 8-byte LE uint64 header-size
-# followed by an opening '{'; this heuristic lives in reader._match_magic.
+# followed by an opening '{'; this heuristic lives in format_recognition._match_magic.
 # A format of pitloom.extract.ai_model.unread_formats or of
 # pitloom.extract.ai_model.directory_formats has no reader: its row gives the
 # format-only entry.
 REGISTRY: tuple[FormatInfo, ...] = (
-    FormatInfo(format=AiModelFormat.COREML, reader=_no_reader(AiModelFormat.COREML)),
+    FormatInfo(format=AiModelFormat.COREML, reader=read_coreml),
     FormatInfo(
         format=AiModelFormat.COREML_COMPILED,
         reader=_no_reader(AiModelFormat.COREML_COMPILED),
@@ -99,5 +101,5 @@ REGISTRY: tuple[FormatInfo, ...] = (
         format=AiModelFormat.TF_SAVEDMODEL,
         reader=_no_reader(AiModelFormat.TF_SAVEDMODEL),
     ),
-    FormatInfo(format=AiModelFormat.TFLITE, reader=_no_reader(AiModelFormat.TFLITE)),
+    FormatInfo(format=AiModelFormat.TFLITE, reader=read_tflite),
 )

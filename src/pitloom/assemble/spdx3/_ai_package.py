@@ -40,6 +40,7 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.creation import iso_datetime_or_none
 from pitloom.core.file_hash import HexDigests
+from pitloom.core.model_format_entry import format_entries
 from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
 from pitloom.core.model_name_cap import (
     MODEL_NAME_CAP,
@@ -333,6 +334,19 @@ def finish_ai_package(
     controls), so it still agrees with the registry; the artifact-metadata
     annotation keeps the model's metadata as read."""
     finish_display_text(ai_model, [("", ai_pkg), *related], escapes=escapes)
+
+
+def package_provenance(ai_model: AiModelMetadata) -> dict[str, str]:
+    """The provenance of *ai_model*'s package: its own entries with the
+    name shown (:meth:`~pitloom.core.ai_metadata.AiModelMetadata.
+    resolve_name`) and the claim of how Pitloom recognised its file's format
+    (:func:`~pitloom.core.model_format_entry.format_entries`), unless a
+    reader recorded its own claim of the format. The one provenance every
+    surface writes for the package."""
+    provenance = ai_model.resolve_name()[1]
+    for key, entry in format_entries(ai_model.format_info).items():
+        provenance.setdefault(key, entry)
+    return provenance
 
 
 def _release_time(ai_model: AiModelMetadata) -> datetime | None:

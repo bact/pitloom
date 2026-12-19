@@ -14,7 +14,7 @@ SPDX-License-Identifier: CC0-1.0
 paired with the
 [run-record](metadata-provenance-run-record.md#the-run-record) setting that
 caused it, where there is one.
-The table lists the reasons this version can write, plus two it registers
+The table lists the reasons this version can write, plus one it registers
 but does not write, marked so:
 
 | `Reason` | Setting | Meaning |
@@ -24,9 +24,9 @@ but does not write, marked so:
 | `over-model-extract-size` | `model_extract_size` | A model file in a wheel over `max-model-extract-bytes`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `over-reader-model-limit` | `reader_model_limit` | A model file over a built-in limit of its reader on the whole file, its metadata not read, or a [config or tokenizer file beside a model](ai-model-formats-companion-files.md) over its limit, nothing taken from it: a [source outcome](metadata-provenance-source-outcomes.md), the limit in its `Note`. |
 | `over-reader-field-limit` | `reader_field_limit` | A built-in limit of a model reader on one field or part of the file: a [source outcome](metadata-provenance-source-outcomes.md) `partial`, and the reason of a parameter count not summed. |
-| `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed (`source-malformed` also: a config or tokenizer file beside a model that is no JSON object): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. `tool-incompatible` also for a run of the [Model Provenance Kit](model-provenance-kit.md) that gave no report. |
+| `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed (`source-malformed` also: a config or tokenizer file beside a model that is no JSON object): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. `tool-incompatible` also for a run of the [Model Provenance Kit](model-provenance-kit.md) that gave no report. `format-unsupported` also on `partial`: a model file read whose weights are in a part Pitloom has no rule to count, named in the `Note` (a Core ML neural network); `source-malformed` also on a parameter count not summed because the file contradicts itself (a Core ML weight blob stated with two element counts). |
 | `no-reader` | -- | A model file or model directory in a format Pitloom recognises and has no reader for ([the formats](ai-model-formats-unread.md)): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. No install and no option changes it. |
-| `weights-undecoded` | -- | A model file that was read, whose stored weights need an operation Pitloom does not perform before they can be counted ([in full](metadata-provenance-model-claims.md#words-registered-not-written-yet)): a [source outcome](metadata-provenance-source-outcomes.md) `partial`. Registered; not written by this version. |
+| `weights-undecoded` | -- | A model file that was read, whose stored weights need an operation Pitloom does not perform before they can be counted ([in full](metadata-provenance-model-claims.md#weights-not-counted)): a [source outcome](metadata-provenance-source-outcomes.md) `partial`, and the reason of the parameter count not summed (a Core ML ML Program with compressed weights). |
 | `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `over-hub-timeout`, `over-hub-fetch-limit` | `hub_timeout`, `hub_fetch_limit` | A Hugging Face Hub request or file past the route's fixed limits: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `access-denied` | -- | The Hugging Face Hub's API, or the host of a dependency's authors file, refused the request (HTTP 401 or 403): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
@@ -58,5 +58,5 @@ no model the weights match.
   -- the claim form a `Reason` is a segment of.
 - [Source outcomes](metadata-provenance-source-outcomes.md) -- a source
   not read, or not in full.
-- [What a model reader records](metadata-provenance-model-claims.md#words-registered-not-written-yet)
-  -- `weights-undecoded` in full.
+- [What a model reader records](metadata-provenance-model-claims.md#weights-not-counted)
+  -- `weights-undecoded` and `format-unsupported` on `partial` in full.

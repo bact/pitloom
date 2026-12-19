@@ -56,12 +56,13 @@ from pitloom.extract._model_grouping import (
 )
 from pitloom.extract._model_grouping_attach import attach_planned
 from pitloom.extract._model_scan_plan import file_demotes, plan_scan, quiet_format
+from pitloom.extract._model_sniff import sniff_model_format
 from pitloom.extract.ai_model import LFS_POINTER_REASON, NotAModel, refusal_error
 from pitloom.extract.ai_model.directory_formats import container_part
 from pitloom.extract.ai_model.format_roles import probes_beside_quietly
 from pitloom.extract.ai_model.hf_config import CONFIG_FILE
 from pitloom.extract.scan_candidates import ModelCandidate, plausible_model_names
-from pitloom.extract.scanner import read_model_candidate, sniff_model_format
+from pitloom.extract.scanner import read_model_candidate
 from pitloom.extract.scanner_project import local_model_candidate, remote_reader_gate
 from pitloom.logging_config import loggable
 from pitloom.messages import (
@@ -221,12 +222,12 @@ def read_model_directory(
             model directory.
     """
     named = str(path) if shown is None else shown
-    fmt = recognise_on_disk(path, named)
-    if fmt is None:
+    found = recognise_on_disk(path, named)
+    if found is None:
         raise CodedValueError(
             MODEL_WRONG_FORMAT, line=NOT_A_MODEL_DIRECTORY_LINE, path=named
         )
-    candidate = local_directory_candidate(path, named, fmt)
+    candidate = local_directory_candidate(path, named, found)
     model = read_directory_candidate(candidate, listed=group)
     if group and candidate.sibling is not None and candidate.sibling(CONFIG_FILE):
         # Named from its parent, so it and the files beside it are in one
@@ -320,10 +321,11 @@ def own_container(folder: Path, shown: str) -> DirectoryCandidate | None:
     name alone, and only its own files listed
     (:func:`~pitloom.extract.ai_model.directory_formats.container_part`);
     else ``None``."""
-    fmt = recognise_on_disk(folder, shown)
-    if fmt is None or not is_container(fmt):
+    found = recognise_on_disk(folder, shown)
+    if found is None or not is_container(found.model_format):
         return None
-    candidate = local_directory_candidate(folder, shown, fmt, distribution_path=".")
+    fmt = found.model_format
+    candidate = local_directory_candidate(folder, shown, found, distribution_path=".")
     root = candidate.read_path or folder
 
     def own(rel: str) -> bool:

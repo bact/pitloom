@@ -4,10 +4,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The names of the techniques the model readers and the dependency
-writers write, and those of model provenance (``same-folder-grouping``,
-which alone has a writer, and three provisional ones), from the one
-registry
-(:mod:`pitloom.core.claim._techniques`), for a caller outside
+writers write, and those of model provenance (``same-folder-grouping``
+and the provisional ``relation-implied``, ``conventional-file-name``,
+``weight-comparison`` and ``architecture-comparison``), from the one
+registry (:mod:`pitloom.core.claim._techniques`), for a caller outside
 :mod:`pitloom.core.claim` (the package's ``__init__`` is at its size
 limit).
 
@@ -19,6 +19,7 @@ from __future__ import annotations
 from pitloom.core.claim._techniques import (
     TECHNIQUE_BUNDLED_LIBRARY,
     TECHNIQUE_ENVIRONMENT_INSPECTION,
+    TECHNIQUE_FILE_EXTENSION,
     TECHNIQUE_FILE_NAME_STEM,
     TECHNIQUE_FORMAT_IMPLIED,
     TECHNIQUE_IDENTIFIER_COMPOSITION,
@@ -29,6 +30,7 @@ from pitloom.core.claim._techniques import (
 )
 from pitloom.core.claim._vocab import (
     TECHNIQUE_ARCHITECTURE_COMPARISON,
+    TECHNIQUE_CONVENTIONAL_FILE_NAME,
     TECHNIQUE_RELATION_IMPLIED,
     TECHNIQUE_SAME_FOLDER_GROUPING,
     TECHNIQUE_WEIGHT_COMPARISON,
@@ -38,7 +40,9 @@ __all__ = [
     "GENERATED_TECHNIQUES",
     "TECHNIQUE_ARCHITECTURE_COMPARISON",
     "TECHNIQUE_BUNDLED_LIBRARY",
+    "TECHNIQUE_CONVENTIONAL_FILE_NAME",
     "TECHNIQUE_ENVIRONMENT_INSPECTION",
+    "TECHNIQUE_FILE_EXTENSION",
     "TECHNIQUE_FILE_NAME_STEM",
     "TECHNIQUE_FORMAT_IMPLIED",
     "TECHNIQUE_IDENTIFIER_COMPOSITION",

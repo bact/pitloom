@@ -26,6 +26,11 @@ Pitloom does not read under a model directory is a file of that directory's
 model only (:func:`~pitloom.extract.ai_model.format_roles.
 inner_file_is_own_model`; an unread name is not even sniffed).
 
+**Variants.** Read model files of one model in one folder stay one entry
+each; which are variants of the folder's primary is
+:func:`~pitloom.extract._model_variants.variant_sets`'s
+(:attr:`~pitloom.extract._model_grouping.ScanPlan.variants`).
+
 Nothing is sniffed but what a decision needs, each file once, quietly: the
 read uses the format found (:attr:`~pitloom.extract._model_grouping.
 ScanPlan.formats`), and a header that cannot be read, or is no model, is said
@@ -41,6 +46,7 @@ from collections.abc import Callable, Mapping, Sequence, Set
 from typing import TYPE_CHECKING
 
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
     is_container,
@@ -60,7 +66,8 @@ from pitloom.extract._model_grouping import (
     member_order,
     own_folder,
 )
-from pitloom.extract.ai_model import detect_ai_model_format_from_header
+from pitloom.extract._model_variants import variant_sets
+from pitloom.extract.ai_model.format_recognition import recognise_model_format
 from pitloom.extract.ai_model.format_roles import (
     SELF_DESCRIBING_FORMATS,
     demotes_container,
@@ -71,34 +78,44 @@ from pitloom.extract.scan_candidates import is_model_candidate_name
 if TYPE_CHECKING:
     from pitloom.extract.scan_candidates import ModelCandidate
 
-__all__ = ["file_demotes", "plan_scan", "quiet_format"]
+__all__ = ["file_demotes", "plan_scan", "quiet_format", "quiet_recognition"]
 
 
-def quiet_format(candidate: ModelCandidate) -> AiModelFormat | None:
-    """The format the header of *candidate* confirms, else ``None``, saying
-    nothing: a file whose header cannot be read, or that is no model, is
-    said when it is read."""
+def quiet_recognition(candidate: ModelCandidate) -> FormatRecognition | None:
+    """The format the header of *candidate* confirms, and how, else
+    ``None``, saying nothing: a file whose header cannot be read, or that is
+    no model, is said when it is read."""
     try:
         header = candidate.sniff()
     except OSError:
         return None
-    fmt = detect_ai_model_format_from_header(
+    return recognise_model_format(
         header, candidate.distribution_path, sibling=candidate.beside.sibling
     )
-    return None if fmt == AiModelFormat.UNKNOWN else fmt
+
+
+def quiet_format(candidate: ModelCandidate) -> AiModelFormat | None:
+    """The format of :func:`quiet_recognition`, else ``None``."""
+    found = quiet_recognition(candidate)
+    return None if found is None else found.model_format
 
 
 # pylint: disable-next=too-few-public-methods
 class _Sniffed:
-    """The formats one plan found, each candidate sniffed at most once."""
+    """The formats one plan found, each candidate sniffed at most once: a
+    format *known* by key is not sniffed, and has no recognition here."""
 
     def __init__(self, known: Mapping[Key, AiModelFormat]) -> None:
         self.found: dict[Key, AiModelFormat | None] = dict(known)
+        self.recognised: dict[Key, FormatRecognition] = {}
 
     def __call__(self, candidate: ModelCandidate) -> AiModelFormat | None:
         key = key_of(candidate)
         if key not in self.found:
-            self.found[key] = quiet_format(candidate)
+            found = quiet_recognition(candidate)
+            self.found[key] = None if found is None else found.model_format
+            if found is not None:
+                self.recognised[key] = found
         return self.found[key]
 
     def confirmed(self) -> dict[Key, AiModelFormat]:
@@ -321,6 +338,8 @@ def plan_scan(
         tuple(files),
         tuple(models),
         settled,
+        variant_sets(members, configured),
+        dict(sniffed.recognised),
     )
 
 

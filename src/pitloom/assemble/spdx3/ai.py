@@ -31,6 +31,7 @@ from pitloom.assemble.spdx3._ai_package import (
     _source_metadata_blob,
     finish_ai_package,
     finish_display_text,
+    package_provenance,
 )
 from pitloom.assemble.spdx3._ai_registry_hits import (
     ModelHits,
@@ -39,6 +40,7 @@ from pitloom.assemble.spdx3._ai_registry_hits import (
     of_model_file,
     resolve_ai_model_entity_hits,
 )
+from pitloom.assemble.spdx3._ai_variants import add_variant_relationships
 from pitloom.assemble.spdx3._ai_weight_match import add_weight_matches
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3.creation_info import build_enrichment_elements
@@ -202,7 +204,7 @@ def _add_single_ai_model(
 
     emit_provenance(
         subject=ai_pkg,
-        provenance=ai_model.resolve_name()[1],
+        provenance=package_provenance(ai_model),
         creation_info=creation_info,
         doc_name=doc_name,
         doc_uuid=doc_uuid,
@@ -314,7 +316,9 @@ def add_ai_models(
     enrichment_results_by_model: list[list[EnrichmentResult]] | None = None,
 ) -> list[str]:
     """Build ``ai_AIPackage`` and ``contains`` relationship elements for AI
-    models; return each package's spdxId, in *ai_models* order.
+    models, and a ``hasVariant`` from a primary to each of its variants
+    (:mod:`pitloom.assemble.spdx3._ai_variants`); return each package's
+    spdxId, in *ai_models* order.
 
     *resolved_entity_ids*, when given, is one pre-resolved registry hit
     (or ``None``) per ``ai_models`` element, same order -- see
@@ -356,4 +360,7 @@ def add_ai_models(
                 lineage_ctx,
             )
         )
+    add_variant_relationships(
+        ai_models, ids, (creation_info, doc_name, doc_uuid), exporter
+    )
     return ids

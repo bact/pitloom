@@ -46,6 +46,7 @@ from pitloom.core.claim._vocab import (
     STAND_IN_VERSION,
     SYNTHESIZED,
     TECHNIQUE_ARCHITECTURE_COMPARISON,
+    TECHNIQUE_CONVENTIONAL_FILE_NAME,
     TECHNIQUE_LICENSE_NAME,
     TECHNIQUE_LICENSE_TEXT,
     TECHNIQUE_RELATION_IMPLIED,
@@ -65,6 +66,7 @@ __all__ = [
     "TECHNIQUE_ELEMENT_COUNT",
     "TECHNIQUE_ENVIRONMENT_INSPECTION",
     "TECHNIQUE_FILE_DIRECTIVE",
+    "TECHNIQUE_FILE_EXTENSION",
     "TECHNIQUE_FILE_NAME_STEM",
     "TECHNIQUE_FILE_STAT",
     "TECHNIQUE_FIRST_PARAGRAPH",
@@ -132,6 +134,9 @@ TECHNIQUE_VCS_TAG: Final = "vcs-tag"
 TECHNIQUE_CALL_KEYWORD: Final = "call-keyword"
 #: The ``synthesized`` technique of a name made from a file's name.
 TECHNIQUE_FILE_NAME_STEM: Final = "file-name-stem"
+#: The ``synthesized`` technique of a content type (a model file's format)
+#: looked up from the file name's extension.
+TECHNIQUE_FILE_EXTENSION: Final = "file-extension"
 #: The ``derived`` technique of a value read from an installed environment
 #: (ruled 2026-12-09).
 TECHNIQUE_ENVIRONMENT_INSPECTION: Final = "environment-inspection"
@@ -348,10 +353,16 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "file_name_stem",
     ),
     _t(
-        "file-extension",
+        TECHNIQUE_FILE_EXTENSION,
         SYNTHESIZED,
         "content type looked up from the file name's extension",
         "extension_guess",
+    ),
+    _t(
+        TECHNIQUE_CONVENTIONAL_FILE_NAME,
+        SYNTHESIZED,
+        "a file's format told from the exact file name its format's "
+        "convention gives it (provisional name)",
     ),
     _t(
         TECHNIQUE_FORMAT_IMPLIED,
@@ -370,8 +381,7 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         SYNTHESIZED,
         "a value built from an identifier by a fixed pattern",
     ),
-    # Model provenance: provisional names, but for same-folder-grouping,
-    # which alone has a writer (pitloom.extract._model_grouping_attach).
+    # Model provenance: provisional names, but for same-folder-grouping.
     _t(
         TECHNIQUE_RELATION_IMPLIED,
         SYNTHESIZED,

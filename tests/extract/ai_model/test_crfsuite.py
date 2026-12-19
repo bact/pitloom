@@ -113,12 +113,13 @@ def test_labels_property_is_a_json_array_of_str_values(
 def test_provenance_cites_where_each_value_came_from(
     complete: AiModelMetadata,
 ) -> None:
-    """Every entry, whole. The magic and the format version have none:
-    the SBOM holds neither a framework nor a format version."""
+    """Every entry, whole. The magic has none: the SBOM holds no
+    framework; the format version is read in the header."""
     name = "complete.crfsuite"
     assert complete.format_info.framework == "crfsuite"
     assert complete.format_info.format_version
     assert complete.provenance == {
+        "format_version": stated(name, "header/version[bytes 12-15]"),
         "type_of_model": from_stated(name, "header/type[bytes 8-11]", "code-lookup"),
         "description": implied(name, "labels", "label-summary"),
         "output": implied(name, "header/type[bytes 8-11]", "format-implied"),

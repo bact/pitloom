@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.model_format_recognition import BY_MARKER, FormatRecognition
 from pitloom.core.model_member import COMPANION_ROLE, MemberFile
 from pitloom.extract.ai_model import reader as ai_model_reader
 from pitloom.extract.ai_model.reader_requirements import require_library
@@ -32,6 +33,7 @@ _ROOT = Path(__file__).resolve().parent / "fixtures" / "aimodels"
 
 #: Each supported format to its fixture, relative to ``tests/fixtures/aimodels``.
 FORMAT_FIXTURES: dict[AiModelFormat, str] = {
+    AiModelFormat.COREML: "coreml/rich.mlmodel",
     AiModelFormat.CRFSUITE: "crfsuite/complete.crfsuite",
     AiModelFormat.FASTTEXT: "fasttext/sentimentdemo.bin",
     AiModelFormat.GGUF: "gguf/ggml-vocab-bert-bge.gguf",
@@ -42,13 +44,15 @@ FORMAT_FIXTURES: dict[AiModelFormat, str] = {
     AiModelFormat.PYTORCH: "pytorch/example-model.pt",
     AiModelFormat.PYTORCH_PT2: "pytorch_pt2/example-model.pt2",
     AiModelFormat.SAFETENSORS: "safetensors/phi-tiny-random.safetensors",
+    AiModelFormat.TFLITE: "tflite/tiny.tflite",
 }
 
 #: Formats the header alone does not confirm: a ZIP (Keras, PT2, PyTorch)
-#: or protobuf (ONNX) file needs its suffix, so a copy named ``x.dat`` is
-#: not recognised by its content.
+#: or protobuf (ONNX, Core ML) file needs its suffix, so a copy named
+#: ``x.dat`` is not recognised by its content.
 NEEDS_SUFFIX: frozenset[AiModelFormat] = frozenset(
     {
+        AiModelFormat.COREML,
         AiModelFormat.KERAS,
         AiModelFormat.ONNX,
         AiModelFormat.PYTORCH,
@@ -59,11 +63,9 @@ NEEDS_SUFFIX: frozenset[AiModelFormat] = frozenset(
 #: Each file format with no reader to its fixture, relative to
 #: ``tests/fixtures/aimodels``: a reader is never called for it.
 UNREAD_FIXTURES: dict[AiModelFormat, str] = {
-    AiModelFormat.COREML: "coreml/tiny.mlmodel",
     AiModelFormat.FLAX: "flax/flax_model.msgpack",
     AiModelFormat.OPENVINO: "openvino/openvino_model.xml",
     AiModelFormat.RUST_OT: "rust_ot/rust_model.ot",
-    AiModelFormat.TFLITE: "tflite/tiny.tflite",
 }
 
 #: Each directory format (no reader) to its fixture directory, relative to
@@ -84,9 +86,7 @@ DIRECTORY_FORMATS: tuple[AiModelFormat, ...] = tuple(
 UNREAD_FORMATS: tuple[AiModelFormat, ...] = tuple(sorted(UNREAD_FIXTURES, key=str))
 
 #: Those a copy named ``x.dat`` loses: recognised by name, not by content.
-UNREAD_NEEDS_NAME: frozenset[AiModelFormat] = frozenset(UNREAD_FORMATS) - {
-    AiModelFormat.TFLITE
-}
+UNREAD_NEEDS_NAME: frozenset[AiModelFormat] = frozenset(UNREAD_FORMATS)
 
 #: A Hatchling project whose wheel (its build file list) is package ``demo``.
 _PYPROJECT = (
@@ -107,6 +107,16 @@ def fixture_path(fmt: AiModelFormat) -> Path:
 def directory_fixture(fmt: AiModelFormat) -> Path:
     """The absolute path of the directory format *fmt*'s fixture directory."""
     return _ROOT / DIRECTORY_FIXTURES[fmt]
+
+
+def marked(fmt: AiModelFormat, marker: str = "marker") -> FormatRecognition:
+    """The directory format *fmt* as a marker file named *marker* shows it."""
+    return FormatRecognition(fmt, BY_MARKER, marker=marker)
+
+
+def found_format(found: FormatRecognition | None) -> AiModelFormat | None:
+    """The format of the recognition *found*, ``None`` for none."""
+    return None if found is None else found.model_format
 
 
 def copy_directory_fixture(fmt: AiModelFormat, folder: Path) -> Path:

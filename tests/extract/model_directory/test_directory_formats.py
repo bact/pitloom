@@ -27,6 +27,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.clone_mark import reading_remote_clone
+from pitloom.core.model_format_recognition import BY_MARKER, FormatRecognition
 from pitloom.extract._model_directory import read_directory_candidate
 from pitloom.extract._model_directory_disk import (
     ROOT_DIRECTORY_NAME,
@@ -48,6 +49,8 @@ from tests._model_fixtures import (
     DIRECTORY_FORMATS,
     copy_directory_fixture,
     directory_fixture,
+    found_format,
+    marked,
 )
 from tests._symlink import CAN_SYMLINK
 
@@ -112,7 +115,10 @@ def _json(value: object) -> bytes:
 def test_each_format_is_recognised(
     name: str, files: dict[str, bytes], expected: AiModelFormat
 ) -> None:
-    assert recognise_directory(name, _reads(files)) == expected
+    (marker,) = files
+    assert recognise_directory(name, _reads(files)) == FormatRecognition(
+        expected, BY_MARKER, marker=marker
+    )
 
 
 @pytest.mark.parametrize(
@@ -181,7 +187,7 @@ def test_a_marker_over_the_cap_is_refused_not_read_on() -> None:
     exact = _json(_MANIFEST).ljust(MAX_MARKER_BYTES)
     assert len(exact) == MAX_MARKER_BYTES
     found = recognise_directory("m.mlpackage", _reads({"Manifest.json": exact}))
-    assert found == _F.COREML_PACKAGE
+    assert found_format(found) == _F.COREML_PACKAGE
 
 
 def test_on_disk_an_over_cap_manifest_is_said_once(
@@ -199,7 +205,7 @@ def test_on_disk_an_over_cap_manifest_is_said_once(
 
 @pytest.mark.parametrize("fmt", DIRECTORY_FORMATS, ids=str)
 def test_each_fixture_is_recognised_on_disk(fmt: AiModelFormat) -> None:
-    assert recognise_on_disk(directory_fixture(fmt), "x") == fmt
+    assert found_format(recognise_on_disk(directory_fixture(fmt), "x")) == fmt
 
 
 def test_a_marker_that_is_a_directory_is_no_marker(tmp_path: Path) -> None:
@@ -208,7 +214,7 @@ def test_a_marker_that_is_a_directory_is_no_marker(tmp_path: Path) -> None:
     assert recognise_on_disk(folder, "1") is None
     (folder / "saved_model.pb").rmdir()
     (folder / "saved_model.pb").write_bytes(b"\x08\x01\x12\x00")
-    assert recognise_on_disk(folder, "1") == _F.TF_SAVEDMODEL
+    assert found_format(recognise_on_disk(folder, "1")) == _F.TF_SAVEDMODEL
 
 
 def test_a_marker_must_be_spelt_exactly(tmp_path: Path) -> None:
@@ -235,7 +241,9 @@ def test_the_entry_names_the_directory_as_the_source_and_takes_no_fact(
     specification version and a tool) is not the entry's, and nothing has a
     claim."""
     path = directory_fixture(fmt)
-    entry = read_directory_candidate(local_directory_candidate(path, path.name, fmt))
+    entry = read_directory_candidate(
+        local_directory_candidate(path, path.name, marked(fmt))
+    )
     info = entry.format_info
     assert (info.model_format, info.file_name) == (fmt, path.name)
     assert [
@@ -268,9 +276,9 @@ def test_a_linked_directory_is_recognised_except_in_a_git_urls_clone(
     real = copy_directory_fixture(_F.COREML_PACKAGE, tmp_path)
     link = tmp_path / "link.mlpackage"
     link.symlink_to(real, target_is_directory=True)
-    assert recognise_on_disk(link, "link.mlpackage") == _F.COREML_PACKAGE
+    assert found_format(recognise_on_disk(link, "link.mlpackage")) == _F.COREML_PACKAGE
     with reading_remote_clone(str(tmp_path)):
-        assert recognise_on_disk(real, real.name) == _F.COREML_PACKAGE
+        assert found_format(recognise_on_disk(real, real.name)) == _F.COREML_PACKAGE
         assert recognise_on_disk(link, "link.mlpackage") is None
 
 
@@ -319,7 +327,7 @@ def test_a_known_clone_root_takes_the_repositorys_name_or_one_fixed_name(
         expected = path.name  # the directory is not known to be the root
     with reading_remote_clone(str(path) if root_is_path else None, url=url):
         assert model_directory_name(path) == expected
-        candidate = local_directory_candidate(path, "x", _F.TF_SAVEDMODEL)
+        candidate = local_directory_candidate(path, "x", marked(_F.TF_SAVEDMODEL))
     assert candidate.distribution_path == expected
     if root_is_path:
         assert candidate.source_label == expected
@@ -334,7 +342,7 @@ def test_a_clone_root_that_is_a_bundle_is_asked_by_its_repositorys_name(
     shutil.copytree(directory_fixture(_F.COREML_PACKAGE), path)
     assert recognise_on_disk(path, "x") is None
     with reading_remote_clone(str(path), url=f"{_URL}x.mlpackage.git"):
-        assert recognise_on_disk(path, "x") == _F.COREML_PACKAGE
+        assert found_format(recognise_on_disk(path, "x")) == _F.COREML_PACKAGE
     with reading_remote_clone(str(path), url=f"{_URL}plain.git"):
         assert recognise_on_disk(path, "x") is None
 

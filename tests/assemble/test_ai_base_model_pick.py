@@ -52,7 +52,7 @@ def test_of_several_spellings_of_a_base_one_is_picked_whatever_the_order(
     wins, then the lowest spdxId (``ORG/BASE``'s ``-1``)."""
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
-    model = AiModelMetadata(name="tuned", base_model="org/base")
+    model = AiModelMetadata(name="tuned", base_models=["org/base"])
     pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
     numbers = {"ORG/BASE": 1, "Org/Base": 2, "org/base": 3}
     bases = [

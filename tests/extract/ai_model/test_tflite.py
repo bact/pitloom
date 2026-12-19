@@ -1,0 +1,297 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The TensorFlow Lite adapter on built files: the fields and properties,
+the count once per buffer, the converter's description rule, the Model
+Metadata's mapping, the claim of every value, and how a failed read is
+said.
+
+See also: :mod:`pitloom.extract.ai_model.tflite`,
+``formats/test_tflite.py`` (the reader), ``test_tflite_bounds.py`` (caps,
+failures and a fuzz corpus through the adapter).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+
+import pytest
+
+from pitloom.extract.ai_model.tflite import read_tflite
+from pitloom.logging_config import CODE_ATTR
+from tests.extract.ai_model.entry_text import (
+    from_stated,
+    legacy,
+    made,
+    stated,
+    stated_count,
+)
+from tests.fixtures.tflite_build import (
+    buffer,
+    model,
+    offset_buffer,
+    opcode,
+    rich,
+    shared_buffers,
+    subgraph,
+    tensor,
+    tflite,
+    with_metadata,
+)
+
+pytestmark = pytest.mark.platform  # a memory map, closed before the file goes
+
+_COUNT_AT = "subgraphs.tensors, buffers"
+
+
+def _write(tmp_path: Path, data: bytes, name: str = "m.tflite") -> Path:
+    path = tmp_path / name
+    path.write_bytes(data)
+    return path
+
+
+def test_a_rich_model_maps_every_field(tmp_path: Path) -> None:
+    path = _write(tmp_path, rich())
+    meta = read_tflite(path)
+    info = meta.format_info
+    assert (info.model_format, info.format_version) == ("tflite", "3")
+    assert info.framework == "tensorflow-lite"
+    assert meta.parameter_count == 7844  # buffer 1 once, though two tensors
+    assert meta.inputs == [
+        {
+            "name": "features",
+            "dtype": "int8",
+            "shape": [1, 49, 40],
+            "shape_signature": [-1, 49, 40],
+        }
+    ]
+    assert meta.outputs == [{"name": "scores", "dtype": "int8", "shape": [1, 4]}]
+    assert (meta.name, meta.version) == ("Keyword spotter", "1.2.0")
+    assert meta.description == "Spots two words in audio features."
+    assert (meta.license, meta.originators) == ("Apache-2.0", ["Example Lab"])
+    assert meta.type_of_model is None and meta.quantization is None
+    props = meta.properties
+    assert (props["schema_version"], props["subgraph_count"]) == ("3", "2")
+    assert (props["tensor_count"], props["buffer_count"]) == ("5", "5")
+    assert props["weight_buffer_count"] == "2"
+    assert props["min_runtime_version"] == "2.3.0"
+    assert json.loads(props["operators"]) == ["CUSTOM", "FULLY_CONNECTED", "SOFTMAX"]
+    assert json.loads(props["custom_operators"]) == ["AudioSpectrogram"]
+    assert json.loads(props["tensor_types"]) == {"INT32": 1, "INT8": 4}
+    assert [s["key"] for s in json.loads(props["signature_defs"])] == [
+        "serving_default",
+        "tail",
+    ]
+    assert props["description"] == "MLIR Converted."  # the raw text kept
+    assert props["TFLITE_METADATA.min_parser_version"] == "1.0.0"
+    assert meta.raw_metadata["tensor_types"] == {"INT32": "1", "INT8": "4"}
+    assert meta.raw_metadata_types["tensor_count"] == "integer"
+    path.unlink()  # the file is closed: Windows refuses to remove a mapped one
+
+
+def test_every_value_has_its_claim(tmp_path: Path) -> None:
+    meta = read_tflite(_write(tmp_path, rich()))
+    label, meta_at = "m.tflite", "TFLITE_METADATA#/"
+    assert meta.provenance == {
+        "format_version": stated(label, "/version"),
+        "property.schema_version": stated(label, "/version"),
+        "property.subgraph_count": made(label, "/subgraphs", "element-count"),
+        "property.tensor_count": made(label, "subgraphs.tensors", "element-count"),
+        "property.buffer_count": stated_count(label, "/buffers"),
+        "property.weight_buffer_count": made(
+            label, "subgraphs.tensors.buffer", "element-count"
+        ),
+        "property.min_runtime_version": stated(label, "min_runtime_version"),
+        "property.operators": from_stated(
+            label, "operator_codes.builtin_code", "code-lookup"
+        ),
+        "property.custom_operators": stated(label, "operator_codes.custom_code"),
+        "property.tensor_types": from_stated(
+            label, "subgraphs.tensors.type", "code-lookup"
+        ),
+        "property.metadata_names": stated(label, "metadata.name"),
+        "property.signature_defs": stated(label, "/signature_defs"),
+        "description": stated(label, meta_at + "description"),
+        "property.description": stated(label, "/description"),
+        **{
+            f"property.TFLITE_METADATA.{key}": stated(label, meta_at + key)
+            for key in (
+                "name",
+                "description",
+                "version",
+                "author",
+                "license",
+                "min_parser_version",
+            )
+        },
+        "name": stated(label, meta_at + "name"),
+        "version": stated(label, meta_at + "version"),
+        "license": legacy(label, meta_at + "license"),
+        "originator": stated(label, meta_at + "author"),
+        "input": stated(label, "/subgraphs/0/inputs"),
+        "output": stated(label, "/subgraphs/0/outputs"),
+        "parameter_count": from_stated(label, _COUNT_AT, "tensor-element-sum"),
+    }
+
+
+@pytest.mark.parametrize(
+    ("data", "count", "buffers"),
+    [
+        (shared_buffers(), 10, "2"),  # 25 counting every tensor
+        (offset_buffer(), 8, "1"),  # the data after the FlatBuffer
+        (tflite(model([subgraph([tensor([4], 1)])], [buffer()])), None, "0"),
+        (tflite(model([])), None, "0"),
+    ],
+    ids=["shared", "offset", "no-data", "no-subgraph"],
+)
+def test_the_count_is_once_per_weight_buffer(
+    tmp_path: Path, data: bytes, count: int | None, buffers: str
+) -> None:
+    meta = read_tflite(_write(tmp_path, data))
+    assert meta.parameter_count == count
+    assert meta.properties["weight_buffer_count"] == buffers
+    assert ("parameter_count" in meta.provenance) is (count is not None)
+
+
+@pytest.mark.parametrize(
+    ("description", "kept"),
+    [
+        ("MLIR Converted.", "property"),
+        ("TOCO Converted.", "property"),
+        ("main", "property"),  # the subgraph's name (MediaPipe BlazeFace)
+        ("Detects faces.", "description"),
+        ("  ", None),  # blank: nothing stated, recorded nowhere
+        ("", None),
+    ],
+    ids=["mlir", "toco", "subgraph-name", "real", "blank", "empty"],
+)
+def test_a_converter_description_is_no_description(
+    tmp_path: Path, description: str, kept: str | None
+) -> None:
+    data = tflite(model([subgraph([], name="main")], description=description))
+    meta = read_tflite(_write(tmp_path, data))
+    assert meta.description == (description if kept == "description" else None)
+    assert ("description" in meta.properties) is (kept == "property")
+    assert ("property.description" in meta.provenance) is (kept == "property")
+    assert ("description" in meta.provenance) is (kept == "description")
+    if kept == "description":
+        assert meta.provenance["description"] == stated("m.tflite", "/description")
+
+
+def test_the_model_metadata_states_the_model(tmp_path: Path) -> None:
+    meta = read_tflite(_write(tmp_path, with_metadata()))
+    assert meta.name == "Tiny classifier"
+    assert meta.description == "Sorts inputs into two classes."
+    assert meta.version == "v2"
+    assert meta.originators == ["Example Team"]
+    assert meta.license == "Apache License. Version 2.0"
+    assert meta.properties["description"] == "MLIR Converted."
+    # The metadata's description wins over a real ``Model.description`` too.
+    real = with_metadata().replace(b"MLIR Converted.", b"A tiny model 01")
+    meta = read_tflite(_write(tmp_path, real))
+    assert meta.description == "Sorts inputs into two classes."
+    assert meta.properties["description"] == "A tiny model 01"
+
+
+@pytest.mark.parametrize(
+    ("field", "blank"),
+    [("name", b"Tiny classifier"), ("author", b"Example Team")],
+)
+def test_a_blank_metadata_field_is_absent(
+    tmp_path: Path, field: str, blank: bytes
+) -> None:
+    data = with_metadata().replace(blank, b" " * len(blank))
+    meta = read_tflite(_write(tmp_path, data))
+    key = "originator" if field == "author" else field
+    assert key not in meta.provenance
+    assert (meta.name, meta.originators)[field == "author"] in (None, [])
+    assert f"TFLITE_METADATA.{field}" in meta.properties  # kept as written
+
+
+def test_a_blank_licence_is_no_licence(tmp_path: Path) -> None:
+    data = with_metadata(licence="   ")
+    meta = read_tflite(_write(tmp_path, data))
+    assert meta.license is None and "license" not in meta.provenance
+
+
+def test_an_author_with_a_comma_is_one_originator(tmp_path: Path) -> None:
+    data = with_metadata().replace(b"Example Team", b"Doe, Jane   ")
+    assert read_tflite(_write(tmp_path, data)).originators == ["Doe, Jane"]
+
+
+def test_an_unknown_tensor_type_has_no_dtype_and_its_number(tmp_path: Path) -> None:
+    data = tflite(model([subgraph([tensor([1], dtype=99)], [0])]))
+    meta = read_tflite(_write(tmp_path, data))
+    assert meta.inputs == [{"shape": [1]}]
+    assert json.loads(meta.properties["tensor_types"]) == {"99": 1}
+
+
+def test_an_unknown_operator_is_named_by_its_number(tmp_path: Path) -> None:
+    data = tflite(model([subgraph([])], opcodes=[opcode(0, 250)]))
+    meta = read_tflite(_write(tmp_path, data))
+    assert json.loads(meta.properties["operators"]) == ["250"]
+
+
+def test_no_subgraph_has_no_input_or_output(tmp_path: Path) -> None:
+    meta = read_tflite(_write(tmp_path, tflite(model([]))))
+    assert (meta.inputs, meta.outputs) == ([], [])
+    assert "input" not in meta.provenance and "output" not in meta.provenance
+
+
+def test_a_long_list_is_cut_with_one_warning(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    codes = [opcode(32, 32, f"op{i:04}") for i in range(1001)]
+    meta = read_tflite(_write(tmp_path, tflite(model([subgraph([])], opcodes=codes))))
+    customs = json.loads(meta.properties["custom_operators"])
+    assert len(customs) == 1000 and customs[-1] == "op0999"
+    assert meta.provenance["property.custom_operators"] == stated(
+        "m.tflite", "operator_codes.custom_code", " | Change: cut"
+    )
+    assert meta.provenance["property.operators"].endswith("Basis: declared")
+    [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert getattr(record, CODE_ATTR) == "over-cap"
+    assert "the first 1000 kept in property.custom_operators" in record.getMessage()
+
+
+def test_a_signature_s_long_inputs_are_cut_with_one_warning(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A signature's inputs and outputs are cut as the other lists are:
+    1,000 kept and the cut said, once for both signatures over it."""
+    names = [f"in{i:04}" for i in range(1005)]
+    signatures = [
+        ("a", 0, names, ["out"]),
+        ("b", 0, names[:3], names),
+        ("c", 0, names, ["out"]),  # inputs cut again: still named once
+    ]
+    data = tflite(model([subgraph([])], signatures=signatures))
+    meta = read_tflite(_write(tmp_path, data))
+    first, second, third = json.loads(meta.properties["signature_defs"])
+    assert len(third["inputs"]) == 1000
+    assert len(first["inputs"]) == 1000 and first["inputs"][-1] == "in0999"
+    assert first["outputs"] == ["out"]
+    assert len(second["inputs"]) == 3 and len(second["outputs"]) == 1000
+    assert meta.provenance["property.signature_defs"].endswith(" | Change: cut")
+    [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert getattr(record, CODE_ATTR) == "over-cap"
+    assert (
+        "the first 1000 kept in property.signature_defs.inputs, "
+        "property.signature_defs.outputs"
+    ) in record.getMessage()
+
+
+def test_at_the_entry_bound_nothing_is_cut(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    codes = [opcode(32, 32, f"op{i:04}") for i in range(1000)]
+    meta = read_tflite(_write(tmp_path, tflite(model([subgraph([])], opcodes=codes))))
+    assert len(json.loads(meta.properties["custom_operators"])) == 1000
+    assert "Change" not in meta.provenance["property.custom_operators"]
+    assert not [r for r in caplog.records if r.levelno == logging.WARNING]

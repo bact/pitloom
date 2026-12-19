@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -116,3 +116,139 @@ limit. The rules of an entry are the ledger's.
 - Evidence: `tests/extract/model_sidecars/test_model_sidecar_surfaces.py`
 - Status: noted
 - Date: 2026-12-17
+
+### FG-35 No relationship type says a model was fine-tuned on a dataset
+
+- Format and version: SPDX 3.0.1, AI and Dataset profiles (the 3.1
+  development model adds `finetunedOn`, not checked against a release)
+- Element or property: `Relationship` from an `ai_AIPackage` to a
+  `dataset_DatasetPackage`. Nearest: `trainedOn` (true of fine-tuning
+  data, but it does not say the model had been trained before);
+  Pitloom writes `other`
+- Fact to record: that a dataset a fine-tune's card lists is the data it
+  was fine-tuned on, implied by the card's `base_model_relation`
+  (`finetune`)
+- Pitloom today: `relationshipType` `other` with the `comment` naming
+  `finetunedOn` (`assemble/spdx3/dataset.py`, `main`'s mapping of a role
+  SPDX 3.0.1 has no type for); the precise record is
+  `pitloom.core.dataset_metadata.DatasetReference.relationship_type`
+  and the `relationship_type` claim on the dataset's package
+  (`Technique: relation-implied`)
+- Why imprecise: a consumer that follows `trainedOn`/`testedOn` (a G7
+  check) does not see the dataset as the model's at all; `trainedOn` would
+  be true and lose only the fine-tuning
+- Proposal: `finetunedOn` in SPDX 3.1; until then, whether `trainedOn`
+  with the comment is the nearer mapping is for the owner
+  ([../implementation/model-claims-replay/slice-6.md](../implementation/model-claims-replay/slice-6.md))
+- Evidence: `tests/core/test_dataset_roles.py`
+- Status: noted
+- Date: 2026-12-18
+
+### FG-36 A `hasVariant` does not say "the same model in another format"
+
+- Format and version: SPDX 3.0.1 Core (`Relationship`,
+  `RelationshipType.hasVariant`)
+- Element or property: `Relationship` `hasVariant` between two
+  `ai_AIPackage` elements. Nearest: FG-32's `contains` (for a file that is
+  no package of its own)
+- Fact to record: that two read model files (`model.safetensors`,
+  `model.onnx`) are serialisations of one model, inferred from one
+  directory, a Hugging Face model `config.json` there, formats met once
+  and names alike; which file is the primary
+- Pitloom today: one `hasVariant` from the primary's package to each
+  variant's, with no comment (`assemble/spdx3/_ai_variants.py`); the
+  judgement is the `variant_of` claim on the variant's package
+  (`Technique: same-folder-grouping`, `Basis: inferred`), since a
+  Relationship carries no claim. The precise record is
+  `pitloom.core.ai_metadata.AiModelMetadata.variant_of`
+- Why imprecise: `hasVariant` says "a variant", which a fine-tune or a
+  quantisation is too; nothing says "the same weights, another encoding",
+  and nothing on the relationship says it is inferred (FG-13)
+- Proposal: a serialisation relationship type (with FG-32), or an
+  evidence property on `Relationship`, to SPDX 3.1 [maintainer to add link
+  and wording]
+- Evidence: `tests/assemble/test_ai_variants.py`,
+  `tests/extract/model_grouping/test_model_variants.py`
+- Status: noted
+- Date: 2026-12-18
+
+### FG-37 A model's runtime requirements have no property
+
+- Format and version: SPDX 3.0.1, AI profile
+- Element or property: `ai_AIPackage`; nearest is the artifact-metadata
+  annotation (a Pitloom schema, not SPDX)
+- Fact to record: what a runtime needs to run a TensorFlow Lite model:
+  the built-in operators it uses (`operator_codes`), the custom operators
+  a runtime must supply, the least runtime version
+  (`min_runtime_version`), and its signatures (several named entry
+  points, each with its own inputs and outputs)
+- Pitloom today: properties `operators`, `custom_operators`,
+  `min_runtime_version`, `signature_defs` in the artifact-metadata
+  annotation, each with its claim; `ai_informationAboutApplication` holds
+  the first subgraph's inputs and outputs only (FG-3)
+- Why imprecise: no property says what a model needs from its runtime;
+  `ai_autonomyType`, `ai_domain` and `software_additionalPurpose` are other
+  meanings, and a `dependsOn` to a runtime package would claim a package
+  Pitloom never saw
+- Proposal: a runtime-requirement property (operator set and version,
+  least runtime version) on `ai_AIPackage`, to SPDX 3.1 [maintainer to add
+  link and wording]
+- Evidence: `tests/extract/ai_model/test_tflite.py`,
+  `src/pitloom/extract/ai_model/_tflite_properties.py`
+- Status: noted
+- Date: 2026-12-18
+
+### FG-38 A model's state, its on-device training inputs and its functions have no property
+
+- Format and version: SPDX 3.0.1, AI profile
+- Element or property: `ai_AIPackage`; nearest is the artifact-metadata
+  annotation (a Pitloom schema, not SPDX)
+- Fact to record: what a Core ML model declares beyond one input and one
+  output list: the state it keeps between predictions (`state`: a
+  stateful model's key-value cache), the inputs an updatable model takes
+  to train on device (`trainingInput`, `isUpdatable`), and the named
+  functions of a multi-function model, each with its own inputs and
+  outputs, one of them the default
+- Pitloom today: properties `states`, `training_inputs`, `is_updatable`,
+  `functions` and `default_function_name` in the artifact-metadata
+  annotation, each with its claim; `ai_informationAboutApplication` holds
+  the top level's inputs and outputs, else the default function's (FG-3)
+- Why imprecise: `ai_informationAboutApplication` is free text with no
+  place for state or training inputs; `ai_autonomyType` and
+  `ai_limitation` are other meanings; no property names several entry
+  points of one model (FG-37 has the same for TensorFlow Lite signatures)
+- Proposal: structured input, output and state descriptions, and named
+  entry points, on `ai_AIPackage`, to SPDX 3.1 [maintainer to add link and
+  wording]
+- Evidence: `tests/extract/ai_model/test_coreml.py`,
+  `src/pitloom/extract/ai_model/_coreml_properties.py`
+- Status: noted
+- Date: 2026-12-18
+
+### FG-39 A model file's format and format version have no property
+
+- Format and version: SPDX 3.0.1, AI and Software profiles (read in the
+  bindings: `ai_AIPackage` has no format property; `contentType` is on
+  `software_Artifact` as a media type, and no media type is registered for
+  most model formats; `standardName` and `ai_standardCompliance` name a
+  standard the element complies with, another meaning)
+- Element or property: `ai_AIPackage`; nearest is `comment`
+- Fact to record: the model file's (or directory's) format, as Pitloom
+  names it (`gguf`, `onnx`, `tf_savedmodel`), and the format version the
+  file states (GGUF header version, ONNX `ir_version`, `.npy` version, PT2
+  `archive_version`, TensorFlow Lite `version`, Core ML
+  `specificationVersion`, CRFsuite version, Keras HDF5 generation, `.keras`
+  `v3`), each with how Pitloom knows it (its bytes, a marker file, its name)
+- Pitloom today: two lines of the package `comment`, `Model file format:
+  <format>` and `Model file format version: <version>`, with
+  `model_format` and `format_version` claims; the format is also the
+  artifact-metadata annotation's `format`
+- Why imprecise: no property; a comment is free text a consumer must parse
+- Proposal: a model file format and its version on `ai_AIPackage` or a
+  software artefact (a vocabulary of formats, or a media type where one is
+  registered), to SPDX 3.1 [maintainer to add link and wording]
+- Evidence: `tests/test_model_format_surfaces.py`,
+  `src/pitloom/core/model_format_entry.py`,
+  `src/pitloom/assemble/spdx3/_ai_package_comment.py`
+- Status: noted
+- Date: 2026-12-18

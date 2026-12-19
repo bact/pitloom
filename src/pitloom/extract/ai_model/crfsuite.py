@@ -29,7 +29,12 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim.technique_names import TECHNIQUE_LABEL_SUMMARY
 from pitloom.core.legacy_entry import record_claim
-from pitloom.core.model_keys import LABEL_PROPERTY, OUTPUT_KEY, property_key
+from pitloom.core.model_keys import (
+    LABEL_PROPERTY,
+    MODEL_FORMAT_VERSION_KEY,
+    OUTPUT_KEY,
+    property_key,
+)
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
     content_source,
@@ -63,6 +68,8 @@ _SHOWN_LABEL_CHARS = 64
 #: The model type in the header (version 100, the one read: the type is
 #: bytes 8-11 after the magic and the file size, crf1d_model.c header_t).
 _TYPE_AT = "header/type[bytes 8-11]"
+#: The format version in the header, after the model type.
+_VERSION_AT = "header/version[bytes 12-15]"
 # Where each property comes from in the file: its claim's location (a
 # header field at fixed bytes, a chunk's field, the labels chunk; a chunk
 # lies at an offset the header states, so its field has no fixed bytes).
@@ -184,6 +191,7 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
         record_format_implied(provenance, OUTPUT_KEY, label, _TYPE_AT)
         outputs = [{"name": "label_sequence", "shape": ["sequence_length"]}]
 
+    record_model_claim(provenance, MODEL_FORMAT_VERSION_KEY, label, _VERSION_AT)
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
             file_name=model_path.name,

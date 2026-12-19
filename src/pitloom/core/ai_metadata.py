@@ -38,6 +38,7 @@ from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.field_conflict import FieldConflict
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.model_member import MemberFile
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
 from pitloom.core.model_name_entry import cut_name_entry, file_name_entry
@@ -206,6 +207,9 @@ class AiModelFormatInfo:
     physical_path: str | None = None
 
     model_format: AiModelFormat = AiModelFormat.UNKNOWN  # e.g. AiModelFormat.GGUF
+    # How the format was recognised, by the scan or the reader's dispatch;
+    # None: not by Pitloom (a hand-built model, a Hub model with no file)
+    recognition: FormatRecognition | None = None
 
     # Version of the model file format (e.g. "v2" for Keras v2, "1.0" for NumPy 1.0)
     format_version: str | None = None
@@ -310,10 +314,14 @@ class AiModelMetadata:
     arxiv_ids: list[str] = field(default_factory=list)
     url: str | None = None
 
-    # Base model lineage (parent model ID and relation type e.g. "finetune",
-    # "quantized")
-    # Maps to SPDX 3: Relationship (descendantOf)
-    base_model: str | None = None
+    # Base model lineage: each base model as stated (a Hub id, a URL or a
+    # name), in stated order; None when no source states one, [] when one
+    # states there is none (pitloom.core.base_models). Their claims are in
+    # provenance["base_model"], one per base model, in this order. The
+    # relation type ("finetune", "quantized", ...) is the model's, one for
+    # every base model.
+    # Maps to SPDX 3: Relationship (descendantOf), one per base model
+    base_models: list[str] | None = None
     base_model_relation: str | None = None
 
     # General model metadata
@@ -401,6 +409,12 @@ class AiModelMetadata:
     # serialisation listed under this one), name-sorted, each with its
     # measured digests. Maps to SPDX 3: a software_File the package contains.
     member_files: list[MemberFile] = field(default_factory=list)
+
+    # The primary this model is a variant of (another serialisation of one
+    # model, read too), by its distribution and stable physical path; set
+    # only by pitloom.extract._model_variants.record_variants. Maps to
+    # SPDX 3: a hasVariant from the primary's package to this one's.
+    variant_of: tuple[str, str] | None = None
 
     # The Python scripts that use this model, each with what it does with the
     # file (read, write, both, or unknown), one entry per script, sorted by

@@ -183,16 +183,17 @@ def warn_not_scanned(log: logging.Logger, file: str, why: str) -> None:
     )
 
 
-def warn_not_compared(log: logging.Logger, file: str, bases: str, why: str) -> None:
-    """The ``WARNING:`` for the declared base models *bases* (joined) of the
-    model *file* no run compares with, *why*."""
+def warn_not_compared(log: logging.Logger, file: str, base: str, why: str) -> None:
+    """The ``WARNING:`` for the declared base model *base* of the model
+    *file* that no run compares with, *why*: the one a compare would run
+    with (:func:`~pitloom.enrich.provenance_kit._runner.compared_base`)."""
     emit(
         log,
         PROVENANCE_SCAN_NO_EFFECT,
         logging.WARNING,
         line=NOT_COMPARED_LINE,
         file=file,
-        base=bases,
+        base=base,
         why=why,
     )
 

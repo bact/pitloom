@@ -38,6 +38,8 @@ from tests.warning_helpers import logged_warnings
 _CREATION = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
 _WHERE = "FORMAT=gguf FILE=m.gguf: "
 _SKIPPED = "parameter count not recorded"
+#: The line saying the format of every model built here.
+_FORMAT = "Model file format: gguf"
 _PROVENANCE = {
     PARAMETER_COUNT_PROVENANCE_KEY: "Source: m.gguf | Field: tensor_infos",
     "name": "Source: m.gguf | Field: general.name",
@@ -94,7 +96,7 @@ def test_the_count_is_sorted_among_hyperparameters_after_quantization(
         ("q", "3"),
         ("z", "1"),
     ]
-    assert package["comment"] == PARAMETER_COUNT_NOTE
+    assert package["comment"] == f"{PARAMETER_COUNT_NOTE}\n{_FORMAT}"
     assert not logged_warnings(caplog)  # no ``parameters`` of its own: no conflict
 
 
@@ -130,7 +132,7 @@ def test_no_count_writes_no_entry_and_no_note_quietly(
 ) -> None:
     package = _package(_single(_model(count, hyperparameters={"a": 1})))
     assert _entries(package) == [("a", "1")]
-    assert "comment" not in package
+    assert package["comment"] == _FORMAT
     assert not logged_warnings(caplog)
 
 
@@ -149,7 +151,7 @@ def test_a_hand_built_bad_count_warns_once_and_writes_nothing(
 ) -> None:
     package = _package(_single(_model(count, hyperparameters={"a": 1})))
     assert _entries(package) == [("a", "1")]
-    assert "comment" not in package
+    assert package["comment"] == _FORMAT
     (message,) = logged_warnings(caplog)
     assert message.startswith(_WHERE)
     assert reason in message
@@ -162,7 +164,7 @@ def test_a_parameters_hyperparameter_is_replaced_by_the_count(
     model = _model(7, hyperparameters={PARAMETER_COUNT_KEY: "7B", "b": 1})
     package = _package(_single(model))
     assert _entries(package) == [("b", "1"), (PARAMETER_COUNT_KEY, "7")]
-    assert package["comment"] == PARAMETER_COUNT_NOTE  # the entry is the count
+    assert package["comment"] == f"{PARAMETER_COUNT_NOTE}\n{_FORMAT}"  # the count
     assert logged_warnings(caplog) == [
         _WHERE + "hyperparameter parameters replaced by the parameter count"
     ]
@@ -173,7 +175,7 @@ def test_without_a_count_a_parameters_hyperparameter_stays(
 ) -> None:
     package = _package(_single(_model(hyperparameters={PARAMETER_COUNT_KEY: "7B"})))
     assert _entries(package) == [(PARAMETER_COUNT_KEY, "7B")]
-    assert "comment" not in package  # not the count: no note
+    assert package["comment"] == _FORMAT  # not the count: no note
     assert not logged_warnings(caplog)
 
 
@@ -184,15 +186,15 @@ _PROV = "Metadata provenance: "
 @pytest.mark.parametrize(
     ("fmt", "count", "lines"),
     [
-        ("annotation", 7, [PARAMETER_COUNT_NOTE, _BIASES]),
-        ("annotation", None, [_BIASES]),
-        ("comment", 7, [PARAMETER_COUNT_NOTE, _BIASES, _PROV]),
-        ("both", 7, [PARAMETER_COUNT_NOTE, _BIASES, _PROV]),
-        ("both", None, [_BIASES, _PROV]),
+        ("annotation", 7, [PARAMETER_COUNT_NOTE, _FORMAT, _BIASES]),
+        ("annotation", None, [_FORMAT, _BIASES]),
+        ("comment", 7, [PARAMETER_COUNT_NOTE, _FORMAT, _BIASES, _PROV]),
+        ("both", 7, [PARAMETER_COUNT_NOTE, _FORMAT, _BIASES, _PROV]),
+        ("both", None, [_FORMAT, _BIASES, _PROV]),
     ],
     ids=["annotation", "annotation-no-count", "comment", "both", "both-no-count"],
 )
-def test_the_note_comes_first_then_biases_then_provenance(
+def test_the_note_comes_first_then_the_format_biases_and_provenance(
     fmt: str, count: int | None, lines: list[str]
 ) -> None:
     model = _model(count, provenance=dict(_PROVENANCE))
@@ -230,4 +232,4 @@ def test_both_routes_write_the_same_producer_count_and_comment(fmt: str) -> None
     assert single == project
     assert single[0] == ["Ann", "Org"]
     assert (PARAMETER_COUNT_KEY, "123") in single[1]
-    assert single[2].startswith(PARAMETER_COUNT_NOTE + "\nKnown biases: b1")
+    assert single[2].startswith(f"{PARAMETER_COUNT_NOTE}\n{_FORMAT}\nKnown biases: b1")
