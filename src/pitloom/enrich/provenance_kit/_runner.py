@@ -28,7 +28,8 @@ loads of the folder; a folder where that cannot be told is not scanned):
 - ``provenancekit scan --json --cache-dir <dir> -- <folder>``, once;
 - ``provenancekit compare --json --cache-dir <dir> -- <folder> <base>``,
   once, when the model declares a base model that is a Hugging Face model
-  id, unless offline or ``HF_ENDPOINT`` is refused.
+  id (the first such, of several: :func:`compared_base`), unless offline
+  or ``HF_ENDPOINT`` is refused.
 
 The folder is passed as an absolute path, checked first to be a directory
 holding a regular ``config.json`` (the kit takes a path that is not there
@@ -82,6 +83,7 @@ from typing import Final
 
 from pitloom.core import bounded_run
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_models import stated_base_models
 from pitloom.core.bounded_run import NotStopped, capture_started
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.kit_report import KitReport
@@ -126,9 +128,19 @@ from pitloom.messages.provenance_kit import (
     warn_scan_timeout,
 )
 
-__all__ = ["SUBCOMMANDS", "KitRunner", "RunResult"]
+__all__ = ["SUBCOMMANDS", "KitRunner", "RunResult", "compared_base"]
 
 log = logging.getLogger(__name__)
+
+
+def compared_base(model: AiModelMetadata) -> str:
+    """The base model a compare of *model* is run with: the first it states
+    that is a Hugging Face model id, else its first (said not compared);
+    ``""`` when it states none."""
+    bases = [base.strip() for base in stated_base_models(model)]
+    bases = [base for base in bases if base]
+    return next((base for base in bases if is_hub_repo_id(base)), "".join(bases[:1]))
+
 
 #: The only subcommands of the kit ever run.
 SUBCOMMANDS: Final = ("scan", "compare")
@@ -293,7 +305,7 @@ class KitRunner:
             warn_not_scanned(log, shown, why or "")
             return []
         runs = [_Run("scan", folder)]
-        base = (model.base_model or "").strip()
+        base = compared_base(model)
         if base and not is_hub_repo_id(base):
             warn_not_compared(log, shown, base, _NOT_HUB_ID)
         elif base and self.offline:

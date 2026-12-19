@@ -310,10 +310,14 @@ class AiModelMetadata:
     arxiv_ids: list[str] = field(default_factory=list)
     url: str | None = None
 
-    # Base model lineage (parent model ID and relation type e.g. "finetune",
-    # "quantized")
-    # Maps to SPDX 3: Relationship (descendantOf)
-    base_model: str | None = None
+    # Base model lineage: each base model as stated (a Hub id, a URL or a
+    # name), in stated order; None when no source states one, [] when one
+    # states there is none (pitloom.core.base_models). Their claims are in
+    # provenance["base_model"], one per base model, in this order. The
+    # relation type ("finetune", "quantized", ...) is the model's, one for
+    # every base model.
+    # Maps to SPDX 3: Relationship (descendantOf), one per base model
+    base_models: list[str] | None = None
     base_model_relation: str | None = None
 
     # General model metadata

@@ -66,14 +66,20 @@ def test_the_entries() -> None:
     assert [m.code for m in ENTRIES] == [
         "model-field-unreadable",
         "model-field-conflict",
+        "model-field-conflict/card-base-models",
         "field-not-recordable",
         "field-not-recordable/fragment",
         "model-field-invalid",
         "model-field-invalid/own-base",
     ]
-    assert [m.since for m in ENTRIES] == ["0.23.0"] * 3 + ["0.25.2", "0.25.0", "0.25.2"]
+    assert [m.since for m in ENTRIES] == ["0.23.0"] * 2 + ["0.26.0", "0.23.0"] + [
+        "0.25.2",
+        "0.25.0",
+        "0.25.2",
+    ]
     assert [(m.effect, m.actor) for m in ENTRIES] == [
         ("thinner", "user"),
+        ("none", "none"),
         ("none", "none"),
         ("weaker", "none"),
         ("thinner", "user"),
