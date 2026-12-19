@@ -28,6 +28,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit import _runner
 from pitloom.enrich.provenance_kit._runner import (
@@ -221,6 +222,29 @@ def test_the_model_itself_is_no_base_and_a_revision_is_said_as_one(
         "FILE=ft/model.safetensors: not compared with declared base model "
         "org/a@v1 by provenancekit: a Hugging Face model at a revision other "
         "than main, which the kit does not compare with"
+    ]
+
+
+def test_a_display_name_is_never_compared(
+    tmp_path: Path, kit_dir: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A GGUF display name names no Hub model, whatever it looks like (an
+    id, an id at a revision): not compared, and said so."""
+    folder = make_hf_folder(tmp_path / "ft")
+    model = _model("Gpt2")
+    model.base_models = ["Gpt2", "org/m@v1"]
+    model.base_model_details = {0: BaseDetail(True), 1: BaseDetail(True)}
+    _runner_of(write_fake_kit(kit_dir)).results_for(model, folder)
+    assert not [r for r in kit_record(kit_dir) if r["argv"][0] == "compare"]
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", None) == "provenance-scan-no-effect"
+    ]
+    head = "FILE=ft/model.safetensors: not compared with declared base model"
+    assert lines == [
+        f"{head} {base} by provenancekit: not a Hugging Face model id"
+        for base in ("Gpt2", "org/m@v1")
     ]
 
 

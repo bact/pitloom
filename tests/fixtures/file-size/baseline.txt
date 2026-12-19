@@ -50,7 +50,7 @@
 531 tests/extract/scanner/test_scanner.py
 689 tests/extract/test_license_resolve.py
 502 tests/messages/test_fragments.py
-516 tests/messages/test_generated_reference.py
+515 tests/messages/test_generated_reference.py
 515 tests/messages/test_git.py
 559 tests/messages/test_messages_fields.py
 503 tests/messages/test_metadata_relays.py

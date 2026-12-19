@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-16
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-19
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -321,8 +321,9 @@ no recorded key (a merged loom fragment, `id import`) follows three rules:
   the document; with none, it is not recorded.
 
 A base-model stub (the package a model's SBOM holds for the base model its
-card names, marked by the `Base model repository` external reference) is
-never recorded, by a harvest or by `id import`: it has the base model's name
+card names, marked by the `Base model repository` external reference, or,
+when no repository is stated, by its own comment `Base model stub: no
+repository stated`) is never recorded, by a harvest or by `id import`: it has the base model's name
 and an id in the other model's document, so it would take the base model's
 own entry. A marked package that states a digest (`verifiedUsing`, as an
 enrichment fragment can add to a stub) is no stub: its content was read, so

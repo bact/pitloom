@@ -13,8 +13,6 @@ See also: :mod:`tests.assemble.test_ai_base_models_several` and
 
 from __future__ import annotations
 
-from collections.abc import Collection
-
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -40,15 +38,17 @@ def context(exporter: Spdx3JsonExporter) -> _LineageContext:
 
 
 def lineage(
-    model: AiModelMetadata, only: Collection[str] | None = None
+    model: AiModelMetadata, run_from: int | None = None
 ) -> tuple[list[tuple[str, str | None]], Spdx3JsonExporter]:
-    """The ``descendantOf`` of *model*: each target's name and comment."""
+    """The ``descendantOf`` of *model* (of a fragment whose run added the
+    base models from index *run_from* on): each target's name and
+    comment."""
     exporter = Spdx3JsonExporter()
     pkg = _build_ai_package(model, _make_ci(), _DOC_NAME, _DOC_UUID)
     exporter.add_package(pkg)
     pkg_id = require_spdx_id(pkg)
     base_model_lineage_from(
-        pkg_id, package_key(str(pkg.name)), model, context(exporter), only
+        pkg_id, package_key(str(pkg.name)), model, context(exporter), run_from
     )
     return edges(exporter, pkg_id), exporter
 

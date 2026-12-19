@@ -21,7 +21,12 @@ from types import MappingProxyType
 from typing import Final
 
 from pitloom.messages._field_type import Field
-from pitloom.messages._field_writers import free_name_text, plain_text, url_name_text
+from pitloom.messages._field_writers import (
+    free_name_text,
+    plain_text,
+    url_name_text,
+    url_names_text,
+)
 
 #: One step of a report key path: a known key, an index after it.
 _STEP: Final = r"[a-z][a-z0-9_]*(?:\[[0-9]+\])?"
@@ -52,6 +57,15 @@ PROVENANCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             url_name_text,
             "<kept-base>",
             "the earlier spelling of a base model, as `<base>` names one",
+            free=True,
+        ),
+        "kept_bases": Field(
+            r".+",
+            url_names_text,
+            "<kept-bases>",
+            "the base models one statement names alike, each as `<base>` "
+            "names one, with the version and organisation stated of it, "
+            "comma-separated",
             free=True,
         ),
         "base_source": Field(

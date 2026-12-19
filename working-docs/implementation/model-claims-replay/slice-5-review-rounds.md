@@ -265,3 +265,92 @@ package, the version kept); eight say a dotted revision as such, a weak
 value once, or "differ only in a masked value" (rulings 5, 9). One GGUF
 probe (`repo_url` `org/a` and `name` `org/a`) gains a package (ruling 3).
 No other probe loses a package, an edge or a claim.
+
+## Fix round 5
+
+The owner's rulings on four reviews (GGUF, route parity, masking,
+mutation). Each fix has a test that fails on 6e358518; the
+mutant-killing tests (ruling 13) pass there by design.
+
+- **One base identity** (ruling 1). `core/base_model_display.py` holds
+  it: `BaseIdentity` (keys, version, organization), `same_base`,
+  `joined_identity` and `fold_bases`, which folds a model's statements
+  into its base models; `core/base_models.model_bases` applies it to a
+  model (stripped, blanks and the model's own name set aside). The
+  assembler draws one package per group, `--enrich` adds a card base
+  only when it starts a group of its own, the kit lists and counts the
+  group leads (two releases are two declared bases, as in the SBOM), and
+  the runner's `_compared_id` is gone (`_kit_bases.compared_hub_id`). A
+  fragment learns where its run starts from the enrichment result
+  (`EnrichmentResult.held_bases`) and folds the whole list, drawing only
+  groups that start in its run. *Not taken*: the fragment's index set
+  read back from field names (its own fold of only the run's texts
+  could not see the file's statements); folding in the readers (two
+  spellings would lose a claim each). The statements and their lines
+  moved out of `_ai_base_model.py` into `_ai_base_model_stated.py`
+  (the size limit; both import orders checked live).
+- **Absent is unknown** (ruling 2). A version or organization left out
+  agrees with any, in either order and on every route; two stated values
+  that differ never fold. Fixes `gguf-py`'s `repo_url`-only entry beside
+  the full one (m/slash, m/repoonly). *Not taken*: a GGUF entry that
+  leaves both out as "a release of none".
+- **A statement of several** (ruling 3). A card text that meets two
+  groups (two releases) adds no package and no edge; its claim stays;
+  one `INFO:` in the spelling family (`... names each of <kept-bases>;
+  no package of its own`). *Not taken*: folding into the lowest spdxId.
+- **The lead names the package** (ruling 4). Of a group, the first
+  statement naming a Hub model id leads (a card's `gpt2` over the
+  display name `Gpt2`), in any order: the package takes its name and
+  Hub locator; a stub drawn earlier for a display name is renamed (its
+  spdxId stays). The display name stays in its claim and the spelling
+  `INFO:`. A fragment cannot rename the base document's package: it
+  says so (`field-not-recordable/fragment-base-model`). *Not taken*: a
+  second stub in the fragment.
+- **Fragment lines** (ruling 5). The fragment says the own-name
+  `WARNING:` and the spelling `INFO:` as `--enrich` does, for the
+  statements its run added only, once per run.
+- **No empty reference** (ruling 6). A stub with no locator has no
+  `ExternalRef`; the comment `Base model stub: no repository stated`
+  marks it (`core/model_stub.BASE_MODEL_STUB_COMMENT`), so the ID
+  registry still skips it. *Not taken*: moving every stub's mark to the
+  comment.
+- **`repo_url` of no model** (ruling 7). A GGUF `repo_url` on a Hub host
+  that names no Hub model (`https://huggingface.co//data/m`, a dataset,
+  a Space) has no locator (`BaseDetail.repo`). *Not taken*: dropping
+  every non-Hub `repo_url` locator.
+- **GGUF version and organization stay declared** (ruling 8): ledger
+  FG-43 (the converter's guesses), owner question 13. The organization is
+  never rewritten from the `repo_url`.
+- **Docs** (rulings 9, 10). The count-0 conflict's `""` value; the cap
+  bounds readers, a library caller's list is not cut; a library text is
+  stripped before the spelling compare; the GGUF paragraph of
+  `ai-model-formats-fields.md`.
+- **Masking** (ruling 11). A CHANGELOG bullet; the camelCase/lower-case
+  matching rule in `url-credentials.md`; docstrings of `_plain_names`,
+  `is_secret_name`, `say_weak`; tests of `oauthKey` (refused),
+  `modelKey`, `sortKey`, `CoDe` (weak), `sortkey` (neither).
+- **Route comparison** (ruling 12). `test_ai_base_models_routes.py`:
+  13 statement sets through `--enrich`, the fragment, the library, the
+  Hub and the kit count.
+- **Mutation gaps** (ruling 13). `id_to_title` cases, the written key's
+  letter case, the organization branch, masking of the source fields,
+  W01 with its swap, the stub of another run found by its plain id
+  (fails with A03 reverted), the generated-reference test back to 515
+  lines.
+
+Sweep (the round-4 corpus of 322 probes, 9 extras, 17 round-5 GGUF
+cases; 6e358518 against this round): 153 change. 144 only lose the
+empty `ExternalRef` of a stub with no locator and gain the comment
+(ruling 6). The other 9: g-one and g-merge name `gpt2`, `t5-small` by
+the card's id with its Hub link (ruling 4), as do p314, p321 and
+x-hubname_ver_card for a display name beside a card's one-part id;
+g-slash and g-repoonly fold two packages into one (ruling 2); g-twover
+says the card's `meta/llama` names both releases (ruling 3); g-abspath
+loses the locator of `https://huggingface.co//data/...` (ruling 7). The
+route-parity driver (144 sets) changes in 45: the fragment now says the
+spelling and own-name lines (ruling 5), five `repo_url`s naming no Hub
+model lose their locator (ruling 7), a stripped library text is no
+spelling (ruling 10); in its GGUF sets the kit counts two releases as
+two bases (ruling 1) and `name-org-card-exact` gives the fragment the
+same two edges as `--enrich` (it gave three, ruling 1). No probe loses
+a claim; only rulings 1 and 2 remove a package or an edge.

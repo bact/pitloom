@@ -16,10 +16,15 @@ name part through ``Metadata.id_to_title`` and its owner, as the
 organization, through the same (:func:`written_key`). A display name is
 never read back into an id.
 
-The entry's ``version`` and ``organization`` tell apart two releases or
-two makers of one name (:func:`details_agree`): beside a source that
-states neither (a card), they agree; two entries agree only when both
-state the same.
+A stated base model is compared by one identity
+(:func:`base_identity`): the keys of its text and the ``version`` and
+``organization`` its source states. Two statements name one model when
+they share a key and no version or organization both state differs
+(:func:`same_base`): a value one leaves out is unknown, and agrees with
+any. Every route folds a model's statements into its base models by one
+rule (:func:`fold_bases`): the assembler's packages, an enrichment run's
+additions and an enrichment fragment's, and the Model Provenance Kit's
+count.
 
 See also: :mod:`pitloom.core.base_model_key` (a stated text's name,
 locator and identity) and :mod:`pitloom.core.base_models` (what a source
@@ -30,20 +35,30 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Final, NamedTuple
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core.base_model_key import (
     base_model_identity,
     base_model_key,
     hub_model_of,
+    is_hub_url,
     is_own_base,
+    names_hub_model,
     package_key,
 )
 
 __all__ = [
     "BaseDetail",
-    "details_agree",
+    "BaseFold",
+    "BaseGroup",
+    "BaseIdentity",
+    "base_identity",
+    "fold_bases",
     "id_to_title",
+    "joined_identity",
+    "lead_index",
+    "same_base",
     "statement_hub_id",
     "statement_identity",
     "statement_is_own",
@@ -62,13 +77,53 @@ _WRITTEN_MARK: Final = "\n"
 class BaseDetail(NamedTuple):
     """What a GGUF entry states of a base model beside its text: whether
     the text is a *display* name (``name``, never a Hub id), the
-    *version* and *organization* it states, and the *url* it states (the
-    locator of a display name; ``None``: none)."""
+    *version* and *organization* it states, the *url* it states (the
+    locator of a display name; ``None``: none), and whether the text is a
+    ``repo_url`` (*repo*: a Hub model page, as ``gguf-py`` writes one)."""
 
     display: bool
     version: str | None = None
     organization: str | None = None
     url: str | None = None
+    repo: bool = False
+
+
+if TYPE_CHECKING:
+    from typing import TypeAlias
+
+    #: A base model as stated: its text and the detail its source states.
+    Statement: TypeAlias = tuple[str, BaseDetail | None]
+
+
+class BaseIdentity(NamedTuple):
+    """What a stated base model is compared by (:func:`base_identity`):
+    the *keys* of its text (:func:`statement_identity`), and the
+    *version* and *organization* its source states (``None``: unknown)."""
+
+    keys: frozenset[str]
+    version: str | None = None
+    organization: str | None = None
+
+
+class BaseGroup(NamedTuple):
+    """One base model of a model's statements (:func:`fold_bases`): the
+    index of each statement that names it (*members*, in order), the one
+    its package is named by (*lead*, :func:`lead_index`) and the identity
+    of them all (*identity*, :func:`joined_identity`)."""
+
+    members: tuple[int, ...]
+    lead: int
+    identity: BaseIdentity
+
+
+class BaseFold(NamedTuple):
+    """A model's statements folded into its base models (:func:`fold_bases`):
+    the *groups*, in the order of their first statement, and each
+    statement that names several of them (*shared*: its index, and the
+    position of each group it names), which is a base model of none."""
+
+    groups: tuple[BaseGroup, ...]
+    shared: tuple[tuple[int, tuple[int, ...]], ...]
 
 
 def id_to_title(text: str) -> str:
@@ -116,10 +171,16 @@ def statement_key(text: str, detail: BaseDetail | None) -> tuple[str, str | None
     """The package name and locator of the base model stated as *text*
     with *detail*: a display name as written, its stated ``url`` the
     locator; any other text by
-    :func:`~pitloom.core.base_model_key.base_model_key`."""
+    :func:`~pitloom.core.base_model_key.base_model_key`, but a ``repo_url``
+    on a Hub host that names no Hub model (``gguf-py`` writes
+    ``https://huggingface.co//data/m`` for a card's local path) has no
+    locator: it is no page of the model."""
     if detail is not None and detail.display:
         return text, detail.url
-    return base_model_key(text)
+    name, locator = base_model_key(text)
+    if detail is not None and detail.repo and not names_hub_model(text):
+        return name, None if is_hub_url(text) else locator
+    return name, locator
 
 
 def statement_identity(text: str, detail: BaseDetail | None) -> frozenset[str]:
@@ -161,15 +222,83 @@ def statement_is_own(own_key: str, text: str, detail: BaseDetail | None) -> bool
     return is_own_base(own_key, text)
 
 
-def details_agree(first: BaseDetail | None, second: BaseDetail | None) -> bool:
-    """Whether two base models' details can name one model: any detail
-    agrees with none (a source that states no version, such as a card,
-    names any release); two GGUF entries' details only when the
-    ``version`` and the ``organization`` are each the same (stated by both,
-    or by neither)."""
-    if first is None or second is None:
-        return True
-    return (first.version, first.organization) == (
-        second.version,
-        second.organization,
+def base_identity(text: str, detail: BaseDetail | None) -> BaseIdentity:
+    """The identity of the base model stated as *text* with *detail*: the
+    one every route compares a stated base model by."""
+    if detail is None:
+        return BaseIdentity(statement_identity(text, None))
+    return BaseIdentity(
+        statement_identity(text, detail), detail.version, detail.organization
+    )
+
+
+def _agree(first: str | None, second: str | None) -> bool:
+    """Whether two stated values can be one: equal, or one unknown."""
+    return first is None or second is None or first == second
+
+
+def same_base(first: BaseIdentity, second: BaseIdentity) -> bool:
+    """Whether two identities can name one model: they share a key, and
+    neither the version nor the organization differs where both state one
+    (a source that states none, such as a card, names any release; so does
+    a GGUF entry that leaves it out)."""
+    return (
+        bool(first.keys & second.keys)
+        and _agree(first.version, second.version)
+        and _agree(first.organization, second.organization)
+    )
+
+
+def joined_identity(first: BaseIdentity, second: BaseIdentity) -> BaseIdentity:
+    """The identity of one model *first* and *second* both name
+    (:func:`same_base`): every key of either, and the version and the
+    organization either states (an unknown one never stays unknown, nor
+    becomes a value of its own)."""
+    return BaseIdentity(
+        first.keys | second.keys,
+        first.version if first.version is not None else second.version,
+        first.organization if first.organization is not None else second.organization,
+    )
+
+
+def lead_index(statements: Sequence[Statement]) -> int:
+    """The index of the statement of *statements* (one model's) that names
+    its package: the first that names a Hub model id
+    (:func:`statement_hub_id`: a card's ``gpt2`` over the GGUF display
+    name ``Gpt2`` written from it), else the first."""
+    return next(
+        (i for i, stated in enumerate(statements) if statement_hub_id(*stated)), 0
+    )
+
+
+def fold_bases(statements: Sequence[Statement]) -> BaseFold:
+    """*statements* (one model's, in order) folded into its base models:
+    each joins the one earlier base model it names (:func:`same_base`),
+    else is a base model of its own; one that names several (a card's
+    ``Llama`` beside two releases a GGUF file states) is a base model of
+    none, so it neither merges them nor adds one. The lead of each
+    (:func:`lead_index`) does not depend on the order of its statements."""
+    groups: list[tuple[list[int], BaseIdentity]] = []
+    shared: list[tuple[int, tuple[int, ...]]] = []
+    for index, (text, detail) in enumerate(statements):
+        identity = base_identity(text, detail)
+        meets = [i for i, (_, g) in enumerate(groups) if same_base(g, identity)]
+        if not meets:
+            groups.append(([index], identity))
+        elif len(meets) > 1:
+            shared.append((index, tuple(meets)))
+        else:
+            members, held = groups[meets[0]]
+            members.append(index)
+            groups[meets[0]] = (members, joined_identity(held, identity))
+    return BaseFold(
+        tuple(
+            BaseGroup(
+                tuple(members),
+                members[lead_index([statements[i] for i in members])],
+                identity,
+            )
+            for members, identity in groups
+        ),
+        tuple(shared),
     )

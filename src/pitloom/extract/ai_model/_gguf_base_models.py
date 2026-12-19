@@ -9,13 +9,16 @@ llama.cpp's ``gguf-py`` writes ``general.base_model.count`` and
 ``general.base_model.{id}.{name, author, version, organization,
 description, url, doi, uuid, repo_url}`` from a model card's
 ``base_model``. Each entry names one base model by its ``repo_url`` (for a
-card's id with an owner, ``gguf-py`` writes the model's Hub page there),
-else its ``name``, a display name, never a Hub id, its locator the
-entry's ``url`` as stated (:mod:`pitloom.core.base_model_display`), else
+card's id with an owner, ``gguf-py`` writes the model's Hub page there;
+one on a Hub host that names no Hub model, as ``gguf-py`` writes a card's
+local path, has no locator), else its ``name``, a display name, never a
+Hub id, its locator the entry's ``url`` as stated
+(:mod:`pitloom.core.base_model_display`), else
 its ``url``, the text as stated. Its ``version`` and ``organization`` are
 details beside the text (:class:`~pitloom.core.base_model_display.BaseDetail`),
 never part of it: the assembler maps them to the stub's version and
-originator, and two entries that differ by them are two base models. An
+originator, and two entries that state different ones are two base
+models (one that leaves either out names any). An
 entry that states none of the three names no base model, silently. The
 GGUF format states no relation (fine-tune, quantised, ...). Every key
 stays in ``properties``.
@@ -112,6 +115,7 @@ def _entry(fields: Mapping[str, Any], index: int) -> StatedBase | None:
         read("version"),
         read("organization"),
         read("url") if display else None,
+        repo=naming == "repo_url",
     )
     keys = tuple(key(field) for field in (naming, *beside))
     return StatedBase(str(read(naming)), keys[0] if len(keys) == 1 else keys, detail)

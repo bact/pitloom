@@ -115,7 +115,7 @@ def test_a_match_is_an_other_relationship_to_a_stub() -> None:
     assert stubs["acme/base"].externalRef[0].locator == [
         "https://huggingface.co/acme/base"
     ]
-    assert not stubs["gpt2"].externalRef[0].locator
+    assert not stubs["gpt2"].externalRef  # no locator: no reference
     assert [_id(r.to[0]) for r in relationships] == [
         stubs["gpt2"].spdxId,
         stubs["acme/base"].spdxId,
@@ -329,10 +329,10 @@ def test_an_enrichment_fragment_carries_what_the_run_added(
 def test_a_fragment_compares_its_model_s_own_name_by_its_key(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """The model ``org/m`` is not its own base or match in another letter
+    """The model ``Org/M`` is not its own base or match in another letter
     case: no relationship, one ``WARNING:``."""
     model = AiModelMetadata(
-        name="org/m", base_models=["Org/M"], weight_matches=["org/m"]
+        name="Org/M", base_models=["org/m"], weight_matches=["org/m"]
     )
     exporter = Spdx3JsonExporter()
     ctx = _LineageContext(
@@ -341,8 +341,8 @@ def test_a_fragment_compares_its_model_s_own_name_by_its_key(
         doc_uuid=_DOC_UUID,
         exporter=exporter,
     )
-    added = EnrichedField("base_models:0", None, "Org/M", "declared", "x")
-    results = [EnrichmentResult("readme", [added])]
+    added = EnrichedField("base_models:0", None, "org/m", "declared", "x")
+    results = [EnrichmentResult("readme", [added], held_bases=0)]
     assert not fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
     assert not _of(exporter, spdx3.Relationship)
     warned = [r for r in caplog.records if r.levelno == logging.WARNING]

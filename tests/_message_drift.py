@@ -93,6 +93,7 @@ SAMPLES: dict[str, object] = {
     "kit_versions": "==1.2.*",
     "base": "openai-community/gpt2",
     "kept_base": "https://huggingface.co/openai-community/gpt2",
+    "kept_bases": ["Llama (version v3)", "Llama (version v2)"],
     "base_source": "README.md",
     "kept_source": "model.gguf",
     "report_key": "matches[3].scores.eas",

@@ -6,15 +6,18 @@
 """The base models a local model card adds to a model: each the model file
 does not name, its claim after the file's, one enrichment field each.
 
-A base model is new when no base model the model already states names the
-same model (:func:`~pitloom.core.base_model_key.base_model_identity`,
-the rule the assembler names packages by: a Hub URL and its id are one
-model). A card's spelling of a base the file names (one that differs in
-any character, letter case too) is kept as a claim of it, never as an
-addition: an enrichment fragment draws only the additions, so it adds no
-second package for one model; the very spelling the file states adds
-nothing. Nor is a base model that names the model itself an addition (the
-assembler draws none, with its ``WARNING:``).
+A base model is new when the model's statements, the card's after the
+file's, fold into one that none of the file's names
+(:func:`~pitloom.core.base_model_display.fold_bases`, the rule the
+assembler draws packages by: a Hub URL and its id are one model, two
+releases two). A card's spelling of a base the file names (one that
+differs in any character, letter case too) is kept as a claim of it,
+never as an addition, as is one naming several of the file's; the very
+spelling the file states adds nothing. Nor is a base model that names
+the model itself an addition (the assembler draws none, with its
+``WARNING:``). An enrichment fragment draws the base models the run
+names alone, by the same fold (the run reports where its own statements
+start), so it adds no second package for one model.
 
 The model file's statement stands over its card's: a file that states
 none (a GGUF ``general.base_model.count`` of 0) takes no base model from
@@ -32,7 +35,6 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_model_display import statement_identity
 from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
@@ -43,6 +45,7 @@ from pitloom.core.base_models import (
     base_models_entry,
     card_base_models,
     distinct_bases,
+    model_bases,
     stated_bases,
 )
 from pitloom.core.claim import (
@@ -187,23 +190,25 @@ def _record_not_added(
 
 def add_card_base_models(
     model: AiModelMetadata, value: object, card_path: Path
-) -> list[EnrichedField]:
+) -> tuple[list[EnrichedField], int | None]:
     """Add to *model* each base model the card at *card_path* states under
     ``base_model`` (*value*, :func:`base_model_texts`) in a spelling the
     model does not state yet, after its own, with its claim after theirs;
-    an enrichment field for each that names a model none of the model's
-    base models names, and that is not the model itself. At most
+    an enrichment field for each base model only the card names
+    (:func:`_added`). At most
     :data:`~pitloom.core.base_models.CARD_BASE_MODELS_CAP` from the card,
     with one ``WARNING:`` naming the card when it states more
-    (``Change: cut`` on the card's last claim)."""
+    (``Change: cut`` on the card's last claim). Return the fields, and how
+    many base models the model stated before the card's (``None``: the
+    card added none to the list)."""
     stated = card_base_models({"base_model": value})
     if stated is None:
-        return []
+        return [], None
     if not stated:
-        return _states_none(model, card_path)
+        return _states_none(model, card_path), None
     if model.base_models == []:
         _record_not_added(model, list(stated), card_path)
-        return []
+        return [], None
     held = model.base_models or []
     bases = stated_bases(model)
     kept, cut = distinct_bases(
@@ -215,19 +220,29 @@ def add_card_base_models(
         say_on=log,
     )
     if not kept:
-        return []
+        return [], None
     claims = base_models_entry(
         [_claim(card_path.name, base.location) for base in kept], cut=cut
     ).claims
     _add_claims(model, claims)
     model.base_models = [*held, *(base.text for base in kept)]
-    # The model's own name is no base model: the assembler draws none for it.
-    named = {own_name_key(model)}
-    named = named.union(*(statement_identity(*base) for base in bases))
-    fields: list[EnrichedField] = []
-    for index, (base, claim) in enumerate(zip(kept, claims, strict=True)):
-        identity = statement_identity(base.text, None)
-        if not identity & named:
-            fields.append(_field(len(held) + index, base.text, claim))
-        named |= identity
-    return fields
+    fields = [
+        _field(index, model.base_models[index], claims[index - len(held)])
+        for index in _added(model, len(held))
+    ]
+    return fields, len(held)
+
+
+def _added(model: AiModelMetadata, held: int) -> list[int]:
+    """The index of each base model *model* states from index *held* on
+    (the card's) that is a base model of its own: the lead of each base
+    model of the fold of its statements
+    (:func:`~pitloom.core.base_models.model_bases`) that none of the first
+    *held* names, the model itself left out (the assembler draws no link
+    to it)."""
+    bases = model_bases(model, own_name_key(model))
+    return [
+        bases.stated[group.lead][0]
+        for group in bases.fold.groups
+        if bases.stated[group.members[0]][0] >= held
+    ]

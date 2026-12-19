@@ -26,6 +26,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich import _readme_base_models
@@ -267,3 +268,53 @@ def test_an_aliased_text_is_read_once(tmp_path: Path, key: str) -> None:
     assert time.monotonic() - start < 10
     assert peak.allocated < 10_000_000
     assert len(result.fields) == 1
+
+
+@pytest.mark.parametrize(
+    ("bases", "details", "card", "after", "fields"),
+    [
+        # A card's text spelt as a display name: a statement of its own.
+        (["Mistral"], {0: BaseDetail(True, "v0.1")}, "Mistral", ["Mistral"], []),
+        # The card's id of a display name: no base model of its own.
+        (["Gpt2"], {0: BaseDetail(True)}, "gpt2", ["gpt2"], []),
+        # Of two releases: it names each, adds none.
+        (
+            ["Gpt2", "Gpt2"],
+            {0: BaseDetail(True, "v1"), 1: BaseDetail(True, "v2")},
+            "gpt2",
+            ["gpt2"],
+            [],
+        ),
+        # Another base model: added.
+        (
+            ["Gpt2"],
+            {0: BaseDetail(True)},
+            "org/b",
+            ["org/b"],
+            [("base_models:1", "org/b")],
+        ),
+    ],
+    ids=["spelt-alike", "card-id", "two-releases", "another"],
+)
+def test_a_card_beside_a_gguf_display_name_adds_by_the_fold(
+    tmp_path: Path,
+    bases: list[str],
+    details: dict[int, BaseDetail],
+    card: str,
+    after: list[str],
+    fields: list[tuple[str, object]],
+) -> None:
+    """A card's statement keeps its claim after the model's; it is an
+    added base model only when it folds into none the model states, and
+    the result says how many the model stated before the card's."""
+    (tmp_path / "README.md").write_text(
+        f"---\nbase_model: {card}\n---\n", encoding="utf-8"
+    )
+    model = AiModelMetadata(
+        name="m", base_models=list(bases), base_model_details=dict(details)
+    )
+    result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
+    assert model.base_models == [*bases, *after]
+    assert _where(model)[-1] == ("README.md", "#/base_model")
+    assert [(f.field, f.after) for f in result.fields] == fields
+    assert result.held_bases == len(bases)

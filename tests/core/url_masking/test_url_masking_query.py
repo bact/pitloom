@@ -89,8 +89,8 @@ def test_a_secret_named_query_value_is_redacted(
     ],
 )
 def test_every_secret_name_and_ending_is_redacted(name: str) -> None:
-    """In any letter case: ``ToKeN`` is ``token``, though its camelCase
-    reading is not."""
+    """In camelCase words or as one lower-case word: ``ToKeN`` is
+    ``token``, though its camelCase reading is not."""
     url = f"https://h/r?{name}=S"
     assert sanitize_url_credentials(url) == f"https://h/r?{name}=***"
     assert strip_secret_params(url) == f"https://h/r?{name}"
@@ -98,6 +98,30 @@ def test_every_secret_name_and_ending_is_redacted(name: str) -> None:
     assert [f.weak for f in find_url_credentials(url)] == [
         f.weak for f in find_url_credentials(lower)
     ]
+
+
+@pytest.mark.parametrize(
+    ("name", "weak"),
+    [
+        ("oauthKey", False),  # its lower-case reading ends in ``authkey``
+        ("modelKey", True),  # its camelCase reading is ``model_key``
+        ("sortKey", True),
+        ("CoDe", True),  # its lower-case reading is ``code``
+        ("sortkey", None),  # neither reading is ``sort_key``
+    ],
+)
+def test_a_name_is_read_in_camel_case_words_and_in_lower_case(
+    name: str, weak: bool | None
+) -> None:
+    """A name is a secret, or a weak one, when either reading is; a value
+    of neither is no credential, and is not masked."""
+    url = f"https://h/r?{name}=S"
+    assert [f.weak for f in find_url_credentials(url)] == (
+        [] if weak is None else [weak]
+    )
+    assert sanitize_url_credentials(url) == (
+        url if weak is None else f"https://h/r?{name}=***"
+    )
 
 
 @pytest.mark.parametrize("weak", [True, False], ids=["masked", "compared"])

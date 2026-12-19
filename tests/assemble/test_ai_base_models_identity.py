@@ -32,17 +32,18 @@ from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_key import base_model_identity
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS
-from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
+from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT, BASE_MODEL_STUB_COMMENT
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from tests._author_routes import CREATED
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 
-from ._base_lineage import context, lineage, said, stub_packages
+from ._base_lineage import context, edges, lineage, said, stub_packages
 from .conftest import _make_ci
 
 _HUB = "https://huggingface.co"
 _SPELLING = "model-field-conflict/base-model-spelling"
 _DOTTED = "model-field-invalid/base-dot-segment"
+_WEAK = "https://e.org/get?model_key"
 
 
 def _locators(package: spdx3.ai_AIPackage) -> list[str]:
@@ -206,20 +207,31 @@ def test_two_spellings_masked_alike_differ_only_in_a_masked_value(
 
 
 @pytest.mark.parametrize(
-    ("value", "found"), [("llama", True), ("mistral", False)], ids=["same", "other"]
+    ("name", "locator", "stated", "found"),
+    [
+        ("org/a", None, "org/a", True),
+        ("org/a", None, "Org/A", True),
+        (_WEAK, f"{_WEAK}=llama", f"{_WEAK}=llama", True),
+        (_WEAK, f"{_WEAK}=llama", f"{_WEAK}=mistral", False),
+    ],
+    ids=["plain-id", "plain-id-cased", "same", "other"],
 )
-def test_a_stub_of_another_run_is_found_by_its_locator(value: str, found: bool) -> None:
-    """A stub this document did not draw (an earlier run's) is the base
-    model whose locator names the same model, a weak value included."""
-    url = "https://e.org/get?model_key"
+def test_a_package_of_another_run_is_found(
+    name: str, locator: str | None, stated: str, found: bool
+) -> None:
+    """A package this document did not draw (an earlier run's) is the
+    base model by its name, a Hub id in any letter case; when the
+    statement holds more than the name (a weak value), only by a locator
+    that names the same model."""
     exporter = Spdx3JsonExporter()
-    held = spdx3.ai_AIPackage(spdxId="urn:held", name=url, creationInfo=_make_ci())
-    ref = spdx3.ExternalRef(comment=BASE_MODEL_REF_COMMENT)
-    ref.externalRefType = spdx3.ExternalRefType.altWebPage
-    ref.locator = [f"{url}=llama"]
-    held.externalRef.append(ref)
+    held = spdx3.ai_AIPackage(spdxId="urn:held", name=name, creationInfo=_make_ci())
+    if locator is not None:
+        ref = spdx3.ExternalRef(comment=BASE_MODEL_REF_COMMENT)
+        ref.externalRefType = spdx3.ExternalRefType.altWebPage
+        ref.locator = [locator]
+        held.externalRef.append(ref)
     exporter.add_package(held)
-    model = AiModelMetadata(name="m", base_models=[f"{url}={value}"])
+    model = AiModelMetadata(name="m", base_models=[stated])
     base_model_lineage_from("urn:m", "m", model, context(exporter))
     assert (len(stub_packages(exporter)) == 1) is found
 
@@ -238,3 +250,50 @@ def test_a_long_organization_is_cut_and_said(
     assert len(str(agent.name)) <= MAX_MODEL_NAME_CHARS
     (line,) = said(caplog, "over-cap")
     assert "base model originator name cut" in line
+
+
+def test_a_base_that_is_no_id_and_no_url_gives_a_stub_with_no_locator() -> None:
+    """Never a Hub URL made of a text that is no repository id."""
+    with _patch_hf_calls(card_data={"base_model": "o/m@"}):
+        sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
+    graph = json.loads(sbom)["@graph"]
+    (stub,) = [e for e in graph if e.get("name") == "o/m@"]
+    assert "externalRef" not in stub  # no empty reference
+    assert stub["comment"] == BASE_MODEL_STUB_COMMENT
+    assert "huggingface.co/o/m" not in sbom
+    assert [e["to"] for e in graph if e.get("relationshipType") == "descendantOf"] == [
+        [stub["spdxId"]]
+    ]
+
+
+def test_a_hub_id_of_another_model_renames_a_display_name_s_stub() -> None:
+    """Two models of one document: one file's display name drew the stub,
+    the other's card id of it names it, with its Hub link."""
+    exporter = Spdx3JsonExporter()
+    ctx = context(exporter)
+    shown = AiModelMetadata(
+        name="a", base_models=["Gpt2"], base_model_details={0: BaseDetail(True)}
+    )
+    base_model_lineage_from("urn:a", "a", shown, ctx)
+    base_model_lineage_from(
+        "urn:b", "b", AiModelMetadata(name="b", base_models=["gpt2"]), ctx
+    )
+    (stub,) = stub_packages(exporter)
+    assert (str(stub.name), _locators(stub)) == ("gpt2", [f"{_HUB}/gpt2"])
+    assert stub.comment is None
+
+
+def test_two_releases_meet_one_package_of_another_run_once() -> None:
+    """A package of another run names no release: two that differ by their
+    version both find it, one edge."""
+    exporter = Spdx3JsonExporter()
+    held = spdx3.ai_AIPackage(spdxId="urn:held", name="org/a", creationInfo=_make_ci())
+    exporter.add_package(held)
+    model = AiModelMetadata(
+        name="m",
+        base_models=["org/a", "org/a"],
+        base_model_details={0: BaseDetail(False, "v1"), 1: BaseDetail(False, "v2")},
+    )
+    base_model_lineage_from("urn:m", "m", model, context(exporter))
+    assert len(stub_packages(exporter)) == 1
+    assert edges(exporter, "urn:m") == [("org/a", None)]

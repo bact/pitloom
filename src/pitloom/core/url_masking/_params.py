@@ -140,9 +140,11 @@ def plain_name(name: str) -> str:
 
 def _plain_names(name: str) -> tuple[str, ...]:
     """The readings of the parameter *name* the secret names are compared
-    with: :func:`plain_name` of it, and of it in lower case, so the
-    comparison is blind to letter case (``ToKeN`` is ``token``, though its
-    camelCase reading is ``to_ke_n``)."""
+    with: :func:`plain_name` of it (camelCase read as words: ``modelKey``
+    is ``model_key``), and of it in lower case (one word: ``ToKeN`` is
+    ``token``, though its camelCase reading is ``to_ke_n``). A name matches
+    when either reading does; no other case is folded (``sortkey`` is
+    neither ``sort_key`` reading)."""
     return tuple(dict.fromkeys((plain_name(name), plain_name(name.lower()))))
 
 
@@ -169,9 +171,10 @@ def _secret_plain(plain: str, *, weak: bool) -> bool:
 
 def is_secret_name(name: str, *, weak: bool = True) -> bool:
     """Whether the parameter *name* names a secret (:data:`_SECRET_NAMES`,
-    :data:`_SECRET_ENDINGS`) in either reading (:func:`_plain_names`: blind
-    to letter case); with *weak* false (the refusal of the detector), only
-    a whole name or an ending that is a secret whatever the value:
+    :data:`_SECRET_ENDINGS`) in either reading (:func:`_plain_names`: its
+    camelCase words, or the whole name in lower case); with *weak* false
+    (the refusal of the detector), only a whole name or an ending that is
+    a secret whatever the value:
     ``sort_key`` and the weak names (:data:`WEAK_SECRET_NAMES`) are not."""
     return any(_secret_plain(plain, weak=weak) for plain in _plain_names(name))
 

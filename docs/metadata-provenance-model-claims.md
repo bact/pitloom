@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-19
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -70,7 +70,9 @@ card's claims may follow it. A source that states there is none (a card's empty 
 GGUF `general.base_model.count` of 0) gives one claim at that key, and no
 base model; a card's base models beside a GGUF count of 0 are each a
 candidate passed over in a conflict record of `base_model`, the file's
-claim first.
+claim first. That first candidate's `value` is `""`: the file states no
+base model (its `source` names the claim at `general.base_model.count`),
+not a base model with an empty name.
 
 A model the weights match, found by a run of the Model Provenance Kit
 (`--provenance-scan`; [Model Provenance Kit](model-provenance-kit.md)), is a

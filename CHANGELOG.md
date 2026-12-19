@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-19
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -151,6 +151,8 @@ and this project adheres to
 - A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
 - On Windows, a killed `--provenance-scan` kit or `git` run ends with all it
   started, including one started during the kill (a job object) ([#760])
+- Secret URL parameter names are matched in camelCase and lower case, so
+  `?ToKeN=` is masked and can be refused ([#761])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

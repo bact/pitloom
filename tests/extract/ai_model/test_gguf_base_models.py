@@ -262,7 +262,7 @@ def test_the_reader_states_the_base_models_of_a_file(tmp_path: Path) -> None:
     )
     assert meta.base_models == [_HUB, "Second"]
     assert meta.base_model_details == {
-        0: BaseDetail(display=False),
+        0: BaseDetail(display=False, repo=True),
         1: BaseDetail(display=True),
     }
     assert meta.provenance["base_model"].splitlines() == [
@@ -288,14 +288,19 @@ def test_a_file_with_no_count_states_none(tmp_path: Path) -> None:
         (_entry(0, name="M", url=" "), BaseDetail(True)),
         (
             _entry(0, repo_url=_HUB, name="N", organization="O", url="https://p"),
-            BaseDetail(False, None, "O"),
+            BaseDetail(False, None, "O", repo=True),
         ),
         (_entry(0, url="https://p", version="2"), BaseDetail(False, "2")),
+        # A version written as a number reads as its text.
+        (
+            {**_entry(0, name="M"), "general.base_model.0.version": 2},
+            BaseDetail(True, "2"),
+        ),
     ],
-    ids=["display-name", "blank-url", "repo-url", "url"],
+    ids=["display-name", "blank-url", "repo-url", "url", "numeric-version"],
 )
 def test_each_entry_states_its_detail_beside_its_text(
-    entry: dict[str, str], detail: BaseDetail
+    entry: dict[str, object], detail: BaseDetail
 ) -> None:
     """A ``name`` is a display name, its ``url`` its locator; a
     ``repo_url`` or ``url`` names the model itself, a ``url`` beside it no

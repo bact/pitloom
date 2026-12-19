@@ -243,8 +243,14 @@ def test_the_compare_runs_with_the_first_hub_id(
         (["Gpt2", "org/b"], {}, ["Gpt2", "org/b"], "Gpt2"),
         (["Gpt2", "gpt2"], {0: BaseDetail(True)}, ["gpt2"], "gpt2"),
         (["Ft"], {0: BaseDetail(True)}, [], ""),
+        (
+            ["Gpt2", "gpt2", "https://e.org/x"],
+            {0: BaseDetail(True, url="https://e.org/x")},
+            ["gpt2"],
+            "gpt2",
+        ),
     ],
-    ids=["display-name", "card-id", "display-and-card", "own-name"],
+    ids=["display-name", "card-id", "display-and-card", "own-name", "union"],
 )
 def test_a_display_name_is_never_compared_as_a_hub_id(
     bases: list[str],

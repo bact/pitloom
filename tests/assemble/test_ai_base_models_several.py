@@ -29,16 +29,20 @@ from pitloom.assemble.spdx3._ai_weight_match import fragment_lineage
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._author_routes import CREATED
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 
-from ._base_lineage import edges, lineage, number, stubs
+from ._base_lineage import edges, lineage, number, said, stubs
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
 _HUB = "https://huggingface.co"
+_OWN_BASE = "model-field-invalid/own-base"
+_SPELLING = "model-field-conflict/base-model-spelling"
+_FRAGMENT = "field-not-recordable/fragment-base-model"
 
 
 @pytest.mark.parametrize(
@@ -90,13 +94,7 @@ def test_two_spellings_of_one_model_are_one_package_and_one_relationship(
     caplog.set_level(logging.INFO, logger="pitloom")
     found, exporter = lineage(AiModelMetadata(name="m", base_models=bases))
     assert found == [(kept, None)] and stubs(exporter) == [kept]
-    said = [
-        r.getMessage()
-        for r in caplog.records
-        if getattr(r, "pitloom_code", None)
-        == "model-field-conflict/base-model-spelling"
-    ]
-    assert said == [
+    assert said(caplog, _SPELLING) == [
         f"FORMAT=unknown FILE=m: base model {base} (from m) is {bases[0]} (from "
         "m) spelt another way; one package and one descendantOf kept"
         for base in bases[1:]
@@ -125,6 +123,17 @@ def test_two_models_that_differ_by_a_query_or_revision_are_two(
     assert not [r for r in caplog.records if r.levelno == logging.INFO]
 
 
+def test_a_text_and_its_stripped_spelling_are_not_said(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A library caller's text is stripped before it is compared, as a
+    card's is: white space around it is no other spelling."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    model = AiModelMetadata(name="m", base_models=[" org/a ", "org/a"])
+    assert lineage(model)[0] == [("org/a", None)]
+    assert not said(caplog, _SPELLING)
+
+
 def test_a_self_named_base_is_no_link_and_said_once(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -136,23 +145,62 @@ def test_a_self_named_base_is_no_link_and_said_once(
 
 
 @pytest.mark.parametrize(
-    ("only", "want"),
+    ("run_from", "want"),
     [
-        (set(), []),
-        ({"org/b"}, [("org/b", None)]),
-        ({"org/a", "org/c"}, [("org/a", None), ("org/c", None)]),
+        (3, []),
+        (2, [("org/c", None)]),
+        (1, [("org/b", None), ("org/c", None)]),
+        (0, [("org/a", None), ("org/b", None), ("org/c", None)]),
     ],
-    ids=["none", "one", "two"],
+    ids=["none", "one", "two", "all"],
 )
-def test_only_the_base_models_named_are_drawn(
-    only: set[str], want: list[tuple[str, str | None]]
+def test_a_fragment_draws_the_base_models_from_where_its_run_starts(
+    run_from: int, want: list[tuple[str, str | None]]
 ) -> None:
     model = AiModelMetadata(name="m", base_models=["org/a", "org/b", "org/c"])
-    assert lineage(model, only)[0] == want
+    assert lineage(model, run_from)[0] == want
 
 
 @pytest.mark.parametrize(
-    ("fields", "want"),
+    ("bases", "details", "run_from", "codes"),
+    [
+        (["org/a", "m", "ORG/A"], {}, 1, [_OWN_BASE, _SPELLING]),
+        (["m", "org/a", "ORG/A"], {}, 1, [_SPELLING]),
+        (["org/a", "m", "ORG/A"], {}, 3, []),
+        (["Gpt2", "gpt2"], {0: BaseDetail(True)}, 1, [_SPELLING, _FRAGMENT]),
+        (["gpt2", "Gpt2"], {1: BaseDetail(True)}, 1, [_SPELLING]),
+        (
+            ["Gpt2", "Gpt2", "gpt2"],
+            {0: BaseDetail(True, "v1"), 1: BaseDetail(True, "v2")},
+            3,
+            [],
+        ),
+    ],
+    ids=["own-in-run", "own-held", "none-in-run", "display-held", "id-held"]
+    + ["shared-held"],
+)
+def test_a_fragment_says_what_its_run_states_once(
+    caplog: pytest.LogCaptureFixture,
+    bases: list[str],
+    details: dict[int, BaseDetail],
+    run_from: int,
+    codes: list[str],
+) -> None:
+    """A fragment says the model's own name and another spelling of a base
+    model as ``--enrich`` does, for the statements its run added only;
+    a run's Hub id of a base model the model file names by a display name
+    is said as one it cannot record."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    model = AiModelMetadata(name="m", base_models=bases, base_model_details=details)
+    lineage(model, run_from)
+    assert [getattr(r, "pitloom_code", None) for r in caplog.records] == codes
+    if _FRAGMENT in codes:
+        (line,) = said(caplog, _FRAGMENT)
+        assert "base model gpt2 names the one the model file states as Gpt2" in line
+
+
+@pytest.mark.parametrize(
+    ("fields", "held", "want"),
     [
         (
             [
@@ -160,23 +208,24 @@ def test_only_the_base_models_named_are_drawn(
                 EnrichedField("base_model_match:org/x", None, "org/x", "detected", "x"),
                 EnrichedField("base_models", None, [], "declared", "x"),
             ],
+            1,
             [("org/card", None)],
         ),
-        ([], []),
+        ([], None, []),
     ],
     ids=["added", "none-added"],
 )
 def test_a_fragment_draws_the_base_models_its_run_added(
-    fields: list[EnrichedField], want: list[tuple[str, str | None]]
+    fields: list[EnrichedField], held: int | None, want: list[tuple[str, str | None]]
 ) -> None:
     """The file's own base model is the base document's edge; the card's
-    is the fragment's. A card's empty list adds none."""
+    is the fragment's. A run that added none to the list draws none."""
     model = AiModelMetadata(name="m", base_models=["org/header", "org/card"])
     ci, exporter = _make_ci(), Spdx3JsonExporter()
     ctx = _LineageContext(
         creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
     )
-    results = [EnrichmentResult("readme", fields)]
+    results = [EnrichmentResult("readme", fields, held_bases=held)]
     fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
     assert edges(exporter, "urn:m") == want
 
@@ -260,13 +309,8 @@ def test_a_base_with_a_dot_segment_is_named_as_stated_and_said(
         if isinstance(o, spdx3.ai_AIPackage) and o.name != "m"
     ]
     refs = [r for o in made for r in o.externalRef if isinstance(r, spdx3.ExternalRef)]
-    assert [list(ref.locator) for ref in refs] == [[], []]
-    said = [
-        r.getMessage()
-        for r in caplog.records
-        if getattr(r, "pitloom_code", None) == "model-field-invalid/base-dot-segment"
-    ]
-    assert said == [
+    assert not refs  # no locator: no reference
+    assert said(caplog, "model-field-invalid/base-dot-segment") == [
         f"FORMAT=unknown FILE=m: base model {base} has a . or .. {part} part; "
         "named as stated, not as a Hugging Face model, no locator"
         for base, part in ((dotted, "path"), ("org/m@../evil", "revision"))
@@ -338,13 +382,7 @@ def test_the_spelling_line_names_each_spelling_s_file(
         },
     )
     assert lineage(model)[0] == [("meta/llama", None)]
-    said = [
-        r.getMessage()
-        for r in caplog.records
-        if getattr(r, "pitloom_code", None)
-        == "model-field-conflict/base-model-spelling"
-    ]
-    assert said == [
+    assert said(caplog, _SPELLING) == [
         "FORMAT=unknown FILE=m: base model meta/llama (from README.md) is "
         f"{_HUB}/meta/llama (from m.gguf) spelt another way; one package and "
         "one descendantOf kept"
@@ -360,6 +398,6 @@ def test_a_fragment_s_own_name_is_compared_as_a_package_name() -> None:
         creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
     )
     field = EnrichedField("base_models:0", None, "plain name", "declared", "x")
-    results = [EnrichmentResult("readme", [field])]
+    results = [EnrichmentResult("readme", [field], held_bases=0)]
     fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
     assert edges(exporter, "urn:m") == [("plain name", None)]

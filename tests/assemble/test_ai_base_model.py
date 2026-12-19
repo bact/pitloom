@@ -30,7 +30,11 @@ from pitloom.core.ai_metadata import (
 from pitloom.core.model_name_cap import (
     cap_model_name,
 )
-from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT, is_base_model_stub
+from pitloom.core.model_stub import (
+    BASE_MODEL_REF_COMMENT,
+    BASE_MODEL_STUB_COMMENT,
+    is_base_model_stub,
+)
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -399,7 +403,8 @@ def test_base_model_is_found_by_its_whole_id(
     """A base model is the package of its whole repository id (a Hub URL
     names that id; another URL names itself), or a stub of that name with
     its canonical URL for its locator (none for a text that is neither an
-    id nor a URL); never the model itself. Every stub carries the mark."""
+    id nor a URL: no external reference, the stub's own comment the mark);
+    never the model itself. Every stub carries the mark."""
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
     ctx = _LineageContext(
@@ -428,11 +433,21 @@ def test_base_model_is_found_by_its_whole_id(
     assert all(built[name] not in to for name, to in links.items())
     assert {name: to[0].name for name, to in links.items()} == bases
     made = [pkg for pkg in by_id.values() if pkg not in built.values()]
-    refs = {str(pkg.name): cast(spdx3.ExternalRef, pkg.externalRef[0]) for pkg in made}
-    assert all(ref.comment == BASE_MODEL_REF_COMMENT for ref in refs.values())
+    refs = {
+        str(pkg.name): [cast(spdx3.ExternalRef, ref) for ref in pkg.externalRef]
+        for pkg in made
+    }
+    assert {ref.comment for r in refs.values() for ref in r} <= {BASE_MODEL_REF_COMMENT}
     assert all(is_base_model_stub(pkg) for pkg in made)
     assert not any(is_base_model_stub(pkg) for pkg in built.values())
-    assert {name: (*ref.locator, None)[0] for name, ref in refs.items()} == stubs
+    assert {
+        name: next((str(loc) for ref in r for loc in ref.locator), None)
+        for name, r in refs.items()
+    } == stubs
+    assert all(
+        (pkg.comment == BASE_MODEL_STUB_COMMENT) is (not pkg.externalRef)
+        for pkg in made
+    )
     assert len(by_id) == len(models) + len(stubs)  # no shared name or spdxId
     assert [r.getMessage() for r in caplog.records] == [
         f"FORMAT=unknown FILE={cap_model_name(name)}: base model is the model itself; "
@@ -465,21 +480,6 @@ def test_a_hub_model_whose_card_names_itself_as_base_has_no_lineage(
             "itself; no descendantOf relationship",
             "model-field-invalid/own-base",
         )
-    ]
-
-
-def test_a_base_that_is_no_id_and_no_url_gives_a_stub_with_no_locator() -> None:
-    """Never a Hub URL made of a text that is no repository id."""
-    with _patch_hf_calls(card_data={"base_model": "o/m@"}):
-        sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
-    graph = json.loads(sbom)["@graph"]
-    (stub,) = [e for e in graph if e.get("name") == "o/m@"]
-    assert stub["externalRef"] == [
-        {"type": "ExternalRef", "comment": BASE_MODEL_REF_COMMENT}
-    ]
-    assert "huggingface.co/o/m" not in sbom
-    assert [e["to"] for e in graph if e.get("relationshipType") == "descendantOf"] == [
-        [stub["spdxId"]]
     ]
 
 

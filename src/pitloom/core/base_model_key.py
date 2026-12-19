@@ -48,8 +48,10 @@ __all__ = [
     "dot_segment_part",
     "has_dot_segment",
     "hub_model_of",
+    "is_hub_url",
     "is_own_base",
     "name_keys",
+    "names_hub_model",
     "names_hub_revision",
     "own_name_key",
     "package_key",
@@ -122,14 +124,40 @@ def _dotted_url(bare: str) -> bool:
     ``\\`` too, a ``;`` path parameter aside (:func:`_dot_part`:
     ``/org\\..\\evil``, ``/org/..;/evil``). Read from the text alone: a
     URL no parser takes (``https://[x/m``) is no Hub URL."""
-    url = _AUTHORITY_RE.fullmatch(bare)
-    if url is None or not is_hub_host(url.group(2).rpartition(":")[0] or url.group(2)):
+    rest = _hub_url_rest(bare)
+    if rest is None:
         return False
-    path = _URL_TAIL_RE.split(url.group(3), maxsplit=1)[0]
+    path = _URL_TAIL_RE.split(rest, maxsplit=1)[0]
     return any(
         _dot_part(piece)
         for part in path.split("/")
         for piece in unquote(part).split("\\")
+    )
+
+
+def _hub_url_rest(bare: str) -> str | None:
+    """What follows the authority of the URL *bare* (no user information)
+    when its host is a Hub host (a port aside); ``None`` for any other text."""
+    url = _AUTHORITY_RE.fullmatch(bare)
+    if url is None or not is_hub_host(url.group(2).rpartition(":")[0] or url.group(2)):
+        return None
+    return url.group(3)
+
+
+def is_hub_url(base_model_str: str) -> bool:
+    """Whether the base model *base_model_str* (surrounding white space
+    apart) is a URL on a Hub host, whatever page it names (a model, a
+    dataset, a path no model has)."""
+    bare = _normal_authority(_without_userinfo(base_model_str.strip()))
+    return _hub_url_rest(bare) is not None
+
+
+def names_hub_model(base_model_str: str) -> bool:
+    """Whether the base model *base_model_str* names a Hub model, at its
+    default branch or at a revision (:func:`hub_model_of`,
+    :func:`names_hub_revision`)."""
+    return hub_model_of(base_model_str) is not None or names_hub_revision(
+        base_model_str
     )
 
 

@@ -28,15 +28,21 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom import __main__
-from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.assemble.spdx3.document import build_model
+from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.base_model_display import BaseDetail, id_to_title
+from pitloom.core.creation import CreationMetadata
 from tests._author_routes import isolate
+from tests.warning_helpers import logged_warnings
 
 from ._base_lineage import lineage, said, stub_packages
 
 pytestmark = pytest.mark.platform  # files written and read
 
 _SPELLING = "model-field-conflict/base-model-spelling"
+_REPO = "https://huggingface.co/mistralai/Mistral-7B-v0.1"
+_MISTRAL = BaseDetail(False, "v0.1", "Mistralai", repo=True)
+_HUB = "https://huggingface.co"
 
 
 def _loom(monkeypatch: pytest.MonkeyPatch, *argv: str) -> None:
@@ -64,6 +70,23 @@ def _stubs(graph: list[dict[str, Any]]) -> dict[str, tuple[Any, ...]]:
     }
 
 
+def _gguf_py_file(tmp_path: Path, bases: list[str]) -> None:
+    """``m.gguf`` as ``gguf-py`` writes it from a card stating *bases*,
+    and that card beside it as ``README.md``."""
+    gguf = pytest.importorskip("gguf")
+    metadata = gguf.metadata.Metadata.apply_metadata_heuristic(
+        gguf.metadata.Metadata(name="ft"), model_card={"base_model": bases}
+    )
+    writer = gguf.GGUFWriter(str(tmp_path / "m.gguf"), "llama")
+    metadata.set_gguf_meta_model(writer)
+    writer.write_header_to_file()
+    writer.write_kv_data_to_file()
+    writer.write_tensors_to_file()
+    writer.close()
+    front = "".join(f"  - {base}\n" for base in bases)
+    (tmp_path / "README.md").write_text(f"---\nbase_model:\n{front}---\n", "utf-8")
+
+
 @pytest.mark.parametrize(
     ("text", "title"),
     [
@@ -72,6 +95,9 @@ def _stubs(graph: list[dict[str, Any]]) -> dict[str, tuple[Any, ...]]:
         ("Mistral-7B-v0.1", "Mistral 7B v0.1"),
         ("t5-small", "T5 Small"),
         (" a--b ", "A B"),
+        ("llama-2-7b", "Llama 2 7b"),  # a word starting with a digit kept
+        ("DeepSeek-R1-Distill", "DeepSeek R1 Distill"),  # mixed case kept
+        ("bert_base-x", "Bert_Base X"),  # str.title, not capitalize
     ],
 )
 def test_the_title_is_the_one_gguf_py_writes(text: str, title: str) -> None:
@@ -89,31 +115,26 @@ def test_a_gguf_py_file_beside_its_card_draws_each_base_once(
 ) -> None:
     """A file ``gguf-py`` writes from a card, beside that card: each base
     model one package, the card's id met by the display name written for
-    it; the entry's version and organization on the stub."""
-    gguf = pytest.importorskip("gguf")
+    it and naming the package, with its Hub link (the display name stays
+    in its claim and the spelling line); the entry's version and
+    organization on the stub."""
     isolate(tmp_path, monkeypatch)
-    card = {"base_model": ["gpt2", "bert-base-uncased", "mistralai/Mistral-7B-v0.1"]}
-    metadata = gguf.metadata.Metadata(name="ft")
-    metadata = gguf.metadata.Metadata.apply_metadata_heuristic(
-        metadata, model_card=card
-    )
-    writer = gguf.GGUFWriter(str(tmp_path / "m.gguf"), "llama")
-    metadata.set_gguf_meta_model(writer)
-    writer.write_header_to_file()
-    writer.write_kv_data_to_file()
-    writer.write_tensors_to_file()
-    writer.close()
-    front = "".join(f"  - {base}\n" for base in card["base_model"])
-    (tmp_path / "README.md").write_text(f"---\nbase_model:\n{front}---\n", "utf-8")
+    _gguf_py_file(tmp_path, ["gpt2", "bert-base-uncased", "mistralai/Mistral-7B-v0.1"])
     caplog.set_level(logging.INFO, logger="pitloom")
     _loom(monkeypatch, "model", "m.gguf", "--enrich", "-o", "out.json")
-    hub = "https://huggingface.co/mistralai/Mistral-7B-v0.1"
+    hub = "https://huggingface.co/"
     assert _stubs(_graph(tmp_path / "out.json")) == {
-        "Gpt2": (None, [], []),
-        "Bert Base Uncased": (None, [], []),
-        "mistralai/Mistral-7B-v0.1": ("v0.1", ["Mistralai"], [hub]),
+        "gpt2": (None, [], [f"{hub}gpt2"]),
+        "bert-base-uncased": (None, [], [f"{hub}bert-base-uncased"]),
+        "mistralai/Mistral-7B-v0.1": (
+            "v0.1",
+            ["Mistralai"],
+            [f"{hub}mistralai/Mistral-7B-v0.1"],
+        ),
     }
-    assert len(said(caplog, _SPELLING)) == 3
+    lines = said(caplog, _SPELLING)
+    assert len(lines) == 3
+    assert "base model Gpt2 (from m.gguf) is gpt2 (from README.md)" in lines[0]
 
 
 @pytest.mark.parametrize(
@@ -131,20 +152,62 @@ def test_a_gguf_py_file_beside_its_card_draws_each_base_once(
             [("Mistral", "v0.1", ["Mistral AI"]), ("Mistral", "v0.2", [])]
             + [("Mistral", "v0.1", ["Other"])],
         ),
-        # A version stated by one route only: one package, the version kept.
+        # A version stated by one route only: one package, the version
+        # kept, named by the Hub id in either order.
         (["gpt2", "Gpt2"], {1: BaseDetail(True, "v1")}, [("gpt2", "v1", [])]),
-        (["Gpt2", "gpt2"], {0: BaseDetail(True, "v1")}, [("Gpt2", "v1", [])]),
-        # Two stated versions: two packages; the card meets the first.
+        (["Gpt2", "gpt2"], {0: BaseDetail(True, "v1")}, [("gpt2", "v1", [])]),
+        # Two stated versions: two packages; the card names both, adds none.
         (
             ["Gpt2", "Gpt2", "gpt2"],
             {0: BaseDetail(True, "v1"), 1: BaseDetail(True, "v2")},
             [("Gpt2", "v1", []), ("Gpt2", "v2", [])],
         ),
-        # An entry stated with no detail is one release apart from one with.
+        # A version or organization left out is unknown, in either order.
         (
             ["Base", "Base"],
             {0: BaseDetail(True), 1: BaseDetail(True, "v1")},
-            [("Base", None, []), ("Base", "v1", [])],
+            [("Base", "v1", [])],
+        ),
+        (
+            [_REPO, _REPO.lower()],
+            {0: BaseDetail(False, repo=True), 1: _MISTRAL},
+            [("mistralai/Mistral-7B-v0.1", "v0.1", ["Mistralai"])],
+        ),
+        (
+            ["mistralai/Mistral-7B-v0.1", _REPO, _REPO],
+            {1: BaseDetail(False, repo=True), 2: _MISTRAL},
+            [("mistralai/Mistral-7B-v0.1", "v0.1", ["Mistralai"])],
+        ),
+        # Two stated organizations of one URL: two packages.
+        (
+            [_REPO, _REPO],
+            {0: BaseDetail(False, "v1", "A"), 1: BaseDetail(False, "v1", "B")},
+            [("mistralai/Mistral-7B-v0.1", "v1", ["A"])]
+            + [("mistralai/Mistral-7B-v0.1", "v1", ["B"])],
+        ),
+        # The written key keeps letter case: GPT2 is no spelling of gpt2.
+        (
+            ["GPT2", "gpt2"],
+            {0: BaseDetail(True)},
+            [("GPT2", None, []), ("gpt2", None, [])],
+        ),
+        # The owner is written as gguf-py writes it, as the organization.
+        (
+            ["Mistral 7B v0.1", "mistralai/Mistral-7B-v0.1"],
+            {0: BaseDetail(True, organization="Mistralai")},
+            [("mistralai/Mistral-7B-v0.1", None, ["Mistralai"])],
+        ),
+        # A text spelt as a display name of an organization is another.
+        (
+            ["a@b.org", "a@b.org"],
+            {0: BaseDetail(True, organization="X")},
+            [("a@b.org", None, ["X"]), ("a@b.org", None, [])],
+        ),
+        # A display name's stated url meets the card's id.
+        (
+            ["Display", "org/a"],
+            {0: BaseDetail(True, url="https://huggingface.co/org/a")},
+            [("org/a", None, [])],
         ),
         # A name is never read back into an id: no fold, no Hub locator.
         (
@@ -161,6 +224,13 @@ def test_a_gguf_py_file_beside_its_card_draws_each_base_once(
         "file-first",
         "two-versions",
         "none",
+        "repo-url-alone",
+        "card-then-repo-url-alone",
+        "two-organizations",
+        "case-kept",
+        "owner-written",
+        "exact-with-organization",
+        "display-url",
         "no-id",
         "spelt-alike",
     ],
@@ -258,3 +328,128 @@ def test_one_spelling_from_a_file_and_its_card_is_not_said(
     found, _ = lineage(model)
     assert found == [("Mistral", None)]
     assert not said(caplog, _SPELLING)
+
+
+@pytest.mark.parametrize(
+    ("name", "base", "detail"),
+    [
+        ("my model", "My Model", BaseDetail(True)),
+        ("org/m", "Other", BaseDetail(True, url="https://huggingface.co/org/m")),
+    ],
+    ids=["any-case", "stated-url"],
+)
+def test_a_display_name_of_the_model_s_own_draws_no_stub(
+    name: str, base: str, detail: BaseDetail
+) -> None:
+    """A display name is the model's own in any letter case, or by the
+    Hub model its stated url names."""
+    model = AiModelMetadata(
+        name=name, base_models=[base], base_model_details={0: detail}
+    )
+    assert lineage(model)[0] == []
+
+
+def test_a_display_name_is_never_dot_warned(caplog: pytest.LogCaptureFixture) -> None:
+    """A display name names no Hub model, so a ``..`` in it is no dot
+    segment of one."""
+    model = AiModelMetadata(
+        name="m", base_models=["org/m@../x"], base_model_details={0: BaseDetail(True)}
+    )
+    assert lineage(model)[0] == [("org/m@../x", None)]
+    assert not said(caplog, "model-field-invalid/base-dot-segment")
+
+
+def test_a_base_model_s_organization_is_escaped_as_the_model_s(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A control character in a GGUF base model's organization is written
+    escaped, said in the model's own line."""
+    model = AiModelMetadata(
+        name="m",
+        base_models=["Base"],
+        base_model_details={0: BaseDetail(True, organization="Org\x1b[31mX")},
+        format_info=AiModelFormatInfo(
+            file_name="m.gguf", model_format=AiModelFormat.GGUF
+        ),
+    )
+    creation = CreationMetadata(creators=[], creation_datetime="2026-01-01T00:00:00Z")
+    graph = json.loads(build_model(model, creation).to_json())["@graph"]
+    assert [e["name"] for e in graph if e["type"] == "Agent"] == ["Org\\u001b[31mX"]
+    assert logged_warnings(caplog) == [
+        "FORMAT=gguf FILE=m.gguf: invisible or bidi control characters written "
+        "as \\uXXXX in model originator name"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("bases", "stubs"),
+    [
+        (["gpt2"], {"gpt2": (None, [], [f"{_HUB}/gpt2"])}),
+        (
+            ["mistralai/Mistral-7B-v0.1", f"{_REPO}/"],
+            {"mistralai/Mistral-7B-v0.1": ("v0.1", ["Mistralai"], [_REPO])},
+        ),
+    ],
+    ids=["one-part-id", "id-and-its-url"],
+)
+def test_a_gguf_py_file_draws_one_package_per_base_beside_its_card(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    bases: list[str],
+    stubs: dict[str, tuple[Any, ...]],
+) -> None:
+    """A one-part id keeps its Hub id and link beside the display name
+    written from it; an entry ``gguf-py`` writes with a ``repo_url`` only
+    (it reads no id from a URL ending in ``/``) states no version and no
+    organization, which is unknown: one package with the other entry's."""
+    isolate(tmp_path, monkeypatch)
+    _gguf_py_file(tmp_path, bases)
+    _loom(monkeypatch, "model", "m.gguf", "--enrich", "-o", "out.json")
+    assert _stubs(_graph(tmp_path / "out.json")) == stubs
+
+
+def test_a_card_naming_two_releases_adds_none_and_says_so(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A card's id the display names of two releases are written from
+    names each: no package and no edge of its own, one line naming both."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    model = AiModelMetadata(
+        name="m",
+        base_models=["Gpt2", "Gpt2", "gpt2"],
+        base_model_details={0: BaseDetail(True, "v1"), 1: BaseDetail(True, "v2")},
+    )
+    found, exporter = lineage(model)
+    assert found == [("Gpt2", None), ("Gpt2", None)]
+    assert len(stub_packages(exporter)) == 2
+    assert said(caplog, _SPELLING) == [
+        "FORMAT=unknown FILE=m: base model gpt2 (from m) names each of "
+        "Gpt2 (version v1), Gpt2 (version v2); no package of its own"
+    ]
+
+
+@pytest.mark.parametrize("first", [0, 1], ids=["display-first", "id-first"])
+def test_a_fold_keeps_the_hub_id_in_either_order(
+    caplog: pytest.LogCaptureFixture, first: int
+) -> None:
+    """The display name and the card's id it is written from: one package
+    named by the id, with its Hub link, the display name in the line."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    stated = [("Gpt2", BaseDetail(True, "v1")), ("gpt2", None)]
+    if first:
+        stated.reverse()
+    model = AiModelMetadata(
+        name="m",
+        base_models=[text for text, _ in stated],
+        base_model_details={
+            i: detail for i, (_, detail) in enumerate(stated) if detail is not None
+        },
+    )
+    found, exporter = lineage(model)
+    assert found == [("gpt2", None)]
+    (stub,) = stub_packages(exporter)
+    assert stub.software_packageVersion == "v1"
+    refs = [ref for ref in stub.externalRef if isinstance(ref, spdx3.ExternalRef)]
+    assert [str(loc) for ref in refs for loc in ref.locator] == [f"{_HUB}/gpt2"]
+    (line,) = said(caplog, _SPELLING)
+    assert "Gpt2" in line and "gpt2" in line

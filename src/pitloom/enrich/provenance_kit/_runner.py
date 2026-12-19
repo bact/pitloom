@@ -84,12 +84,13 @@ from typing import Final
 
 from pitloom.core import bounded_run
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_model_display import statement_hub_id, statement_identity
+from pitloom.core.base_model_display import statement_hub_id
 from pitloom.core.base_model_key import names_hub_revision
 from pitloom.core.bounded_run import NotStopped, capture_started
 from pitloom.core.kit_report import KitReport
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit._kit_bases import (
+    compared_hub_id,
     declared_statements,
 )
 from pitloom.enrich.provenance_kit._kit_env import kit_environment, refused_endpoint
@@ -309,7 +310,7 @@ class KitRunner:
             warn_not_scanned(log, shown, why or "")
             return []
         runs = [_Run("scan", folder)]
-        compared = self._compared_id(model, shown)
+        compared = self._compare_with(model, shown)
         if compared is not None:
             runs.append(_Run("compare", folder, compared))
         results: list[RunResult] = []
@@ -319,40 +320,36 @@ class KitRunner:
                 break  # a compare would load the same weights: not run
         return results
 
-    def _compared_id(self, model: AiModelMetadata, shown: str) -> str | None:
+    def _compare_with(self, model: AiModelMetadata, shown: str) -> str | None:
         """The Hub model id a compare of *model* (named *shown*) is run
-        with (:func:`._kit_bases.compared_base`); ``None`` when none is. Each other
-        base model it states is said not compared, once per model it names
-        (its first spelling: :func:`._kit_bases.declared_bases`), and why."""
-        hub_id = next(
-            (
-                found
-                for text, detail in declared_statements(model)
-                if (found := statement_hub_id(text, detail)) is not None
-            ),
-            None,
-        )
+        with (:func:`._kit_bases.compared_hub_id`); ``None`` when none is.
+        Each other base model it declares is said not compared, once per
+        base model (:func:`._kit_bases.declared_statements`), and why."""
+        bases = declared_statements(model)
+        found = compared_hub_id(bases)
         blocked: str | None = None
         if self.offline:
             blocked = _OFFLINE
         elif self.endpoint_refusal is not None:
             blocked = _ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
         # hub_model_of gives only an id the strict grammar accepts.
-        compared = None if blocked is not None else hub_id
-        said: frozenset[str] = (
-            frozenset() if compared is None else statement_identity(compared, None)
-        )
-        for base, detail in declared_statements(model):
-            if statement_identity(base, detail) & said:
+        compared = None if blocked is not None or found is None else found
+        for index, (base, detail) in enumerate(bases):
+            if compared is not None and index == compared[0]:
                 continue
             if statement_hub_id(base, detail) is not None:
-                why = blocked or _ONE_COMPARED.format(base=compared)
+                # Not compared, though it names an id: only when blocked.
+                why = (
+                    str(blocked)
+                    if compared is None
+                    else _ONE_COMPARED.format(base=compared[1])
+                )
             elif detail is None and names_hub_revision(base):
                 why = _AT_REVISION
             else:
                 why = _NOT_HUB_ID
             warn_not_compared(log, shown, base, why)
-        return compared
+        return None if compared is None else compared[1]
 
     def _result(self, run: _Run) -> RunResult:
         """What *run* gave, run once per runner."""

@@ -299,8 +299,8 @@ def say_weak(url: str) -> None:
     """The ``WARNING:`` that the SBOM states *url* (shown masked) as written
     though it holds what may be a credential only (a weak
     :class:`~pitloom.core.url_masking.Finding`: a parameter of a weak name,
-    an accepted ssh or git account name). Said every time, as
-    :func:`say_written` is."""
+    an accepted ssh or git account name). Its caller says it once per
+    masked text (two weak values shown alike are one line)."""
     emit(
         _log,
         CREDENTIALS_UNSAFE,

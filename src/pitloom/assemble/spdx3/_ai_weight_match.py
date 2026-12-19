@@ -47,7 +47,7 @@ from pitloom.assemble.spdx3._display_text import (
 from pitloom.assemble.spdx3.provenance import build_conflict_annotation
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_key import name_keys, own_name_key
-from pitloom.core.base_models import BASE_MODEL_FIELD, BASE_MODELS_ENRICHED
+from pitloom.core.base_models import BASE_MODEL_FIELD
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.hub_areas import is_hub_model_id
 from pitloom.core.hub_repo_id import is_hub_repo_id
@@ -136,21 +136,24 @@ def fragment_lineage(
     escapes: StatementEscapes,
 ) -> list[tuple[str, spdx3.Element]]:
     """What an enrichment run adds to *model*'s lineage, in a fragment:
-    the base models its card declares that the run added (the texts of
-    the fields ``base_models:<index>`` among *enrichment_results*: the run
-    lists none that names a model the base document names in another
-    spelling, :mod:`pitloom.enrich._readme_base_models`), and the models a
-    Model Provenance Kit run found its weights to match; from the package
-    *ai_package_spdx_id* of the base document, named as *model* is."""
+    the base models only the statements its card added name (those from
+    the index the run reports,
+    :attr:`~pitloom.enrich.base.EnrichmentResult.held_bases`, folded with
+    the model file's by the rule of every route: none the base document
+    drew, :mod:`pitloom.enrich._readme_base_models`), with the lines those
+    statements call for, and the models a Model Provenance Kit run found
+    its weights to match; from the package *ai_package_spdx_id* of the base
+    document, named as *model* is."""
     own_key = own_name_key(model)
-    added = {
-        str(changed.after)
-        for result in enrichment_results
-        for changed in result.fields
-        if changed.field.startswith(f"{BASE_MODELS_ENRICHED}:")
-    }
-    related = base_model_lineage_from(
-        ai_package_spdx_id, own_key, model, ctx, only=added
+    held = next(
+        (r.held_bases for r in enrichment_results if r.held_bases is not None), None
+    )
+    related = (
+        []
+        if held is None
+        else base_model_lineage_from(
+            ai_package_spdx_id, own_key, model, ctx, run_from=held
+        )
     )
     related += add_weight_matches(
         ai_package_spdx_id, own_key, model, ctx, escapes=escapes

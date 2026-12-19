@@ -95,8 +95,11 @@ Each with the alternative not taken.
    `name`, else `url`, as stated. A `name` is a display name: never a
    Hub id, linked only to the entry's `url`. `version` and `organization`
    are a detail beside the text: the stub's `software_packageVersion`
-   and `originatedBy`, and part of the identity. `author`, `doi`, `uuid`
-   stay in properties only.
+   and `originatedBy`, and part of the identity; one left out is unknown
+   and agrees with any (round 5). Both stay declared as the file states
+   them, the organization never rewritten from the `repo_url` (ledger
+   FG-43; question 13). A `repo_url` on the Hub that names no Hub model
+   has no locator. `author`, `doi`, `uuid` stay in properties only.
 9. **`hf.base_model`** in `extra_data` stays the first base only (the
    Hub's own one-valued spelling). Assembly falls back to it only when
    `base_models` is `None` (`main`'s fallback, kept).
@@ -113,7 +116,11 @@ Each with the alternative not taken.
     URL is never part of a field's name. The fragment draws the texts the
     run listed; the run is the one place "new" is decided. The rule moved
     from `assemble/spdx3/_ai_base_model.py` to `core/base_model_key.py`
-    (round 4; every import top level, both import orders checked). *Not
+    (round 4; every import top level, both import orders checked). Round
+    5 makes it one fold for every route (`core/base_models.model_bases`:
+    keys, version and organization; a statement of several base models
+    adds none; the first Hub id of a group names its package), used by
+    the assembler, the card enrichment, the fragment and the kit. *Not
     taken*: a second check in the fragment against the model's other
     bases: the fragment cannot tell
     the run's folded spellings from the file's own (a card's
@@ -233,6 +240,10 @@ Each with the default that stands until answered.
     refused names (`?key=a` and `?key=b` are one base).
 12. R1: another document's package named with a value left out and no
     locator: match it? Default: a second stub.
+13. Decision 8 (round 5): a GGUF `version` and `organization` are what
+    the converter guessed (`gguf-py` title-cases the owner, reads a
+    version from the name): keep, drop, or rewrite from the `repo_url`?
+    Default: keep declared, as stated.
 
 ## Known minor points (re-review, not fixed)
 

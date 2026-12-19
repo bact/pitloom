@@ -320,7 +320,11 @@ def test_a_library_action_naming_an_overrides_setting_has_an_overrides_twin() ->
 #: Entries the overrides route never says, by code: it reads neither a Git
 #: URL nor a PyPI URL, and makes no enrichment fragment.
 _OFF_THE_ROUTE_CODES = frozenset(
-    {"reader-unsafe/remote", "field-not-recordable/fragment"}
+    {
+        "reader-unsafe/remote",
+        "field-not-recordable/fragment",
+        "field-not-recordable/fragment-base-model",
+    }
 )
 
 

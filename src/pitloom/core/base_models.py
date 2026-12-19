@@ -31,7 +31,12 @@ from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.base_model_display import BaseDetail
+from pitloom.core.base_model_display import (
+    BaseDetail,
+    BaseFold,
+    fold_bases,
+    statement_is_own,
+)
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.repeated_objects import first_of_each
@@ -47,10 +52,12 @@ __all__ = [
     "CARD_BASE_MODEL_POINTER",
     "CARD_BASE_MODELS_CAP",
     "MAX_BASE_MODELS",
+    "ModelBases",
     "StatedBase",
     "base_models_entry",
     "card_base_models",
     "distinct_bases",
+    "model_bases",
     "stated_base_models",
     "stated_bases",
 ]
@@ -191,3 +198,37 @@ def stated_bases(model: AiModelMetadata) -> list[tuple[str, BaseDetail | None]]:
         (text, details.get(index))
         for index, text in enumerate(stated_base_models(model))
     ]
+
+
+class ModelBases(NamedTuple):
+    """A model's base models as every route counts them (:func:`model_bases`):
+    each statement that is a base model, by its index in the model's list,
+    its text stripped (*stated*); the index of each that names the model
+    itself (*own*); and the fold of *stated* (*fold*, its indices into
+    *stated*)."""
+
+    stated: list[tuple[int, tuple[str, BaseDetail | None]]]
+    own: list[int]
+    fold: BaseFold
+
+
+def model_bases(model: AiModelMetadata, own_key: str) -> ModelBases:
+    """The base models *model* (whose name compares as *own_key*) states
+    (:func:`stated_bases`), each text stripped, a blank one left out, one
+    naming the model itself
+    (:func:`~pitloom.core.base_model_display.statement_is_own`) set aside,
+    and the rest folded into base models
+    (:func:`~pitloom.core.base_model_display.fold_bases`): what the
+    assembler draws, an enrichment run adds and the Model Provenance Kit
+    counts."""
+    stated: list[tuple[int, tuple[str, BaseDetail | None]]] = []
+    own: list[int] = []
+    for index, (raw, detail) in enumerate(stated_bases(model)):
+        text = raw.strip()
+        if not text:
+            continue
+        if statement_is_own(own_key, text, detail):
+            own.append(index)
+        else:
+            stated.append((index, (text, detail)))
+    return ModelBases(stated, own, fold_bases([s for _, s in stated]))

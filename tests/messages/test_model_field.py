@@ -29,6 +29,7 @@ from unittest import mock
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.internal_error import InternalError
 from pitloom.extract.ai_model import (
     _hdf5_warnings,
     _onnx_properties,
@@ -43,6 +44,7 @@ from pitloom.extract.ai_model.keras_training_config import parse_training_config
 from pitloom.extract.ai_model.unrecordable import UNRECORDABLE, log_unrecordable
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import (
+    FIELDS,
     RELAY_FRAME,
     Line,
     relay_extra,
@@ -70,6 +72,7 @@ def test_the_entries() -> None:
         "model-field-conflict/base-model-spelling",
         "field-not-recordable",
         "field-not-recordable/fragment",
+        "field-not-recordable/fragment-base-model",
         "model-field-invalid",
         "model-field-invalid/own-base",
         "model-field-invalid/base-dot-segment",
@@ -77,6 +80,7 @@ def test_the_entries() -> None:
     assert [m.since for m in ENTRIES] == ["0.23.0"] * 2 + ["0.26.0"] * 2 + [
         "0.23.0",
         "0.25.2",
+        "0.26.0",
         "0.25.0",
         "0.25.2",
         "0.26.0",
@@ -87,6 +91,7 @@ def test_the_entries() -> None:
         ("none", "none"),
         ("none", "none"),
         ("weaker", "none"),
+        ("thinner", "user"),
         ("thinner", "user"),
         ("thinner", "user"),
         ("thinner", "user"),
@@ -375,3 +380,20 @@ def test_the_raw_config_cap_names_the_model_as_its_siblings_do(
         f"raw-model-config cap; the first 500 of {len(config)} characters kept "
         "in properties.model_config_raw"
     ]
+
+
+@pytest.mark.parametrize(
+    "field", ["base", "kept_base", "base_source", "kept_source", "kept_bases"]
+)
+def test_a_base_model_field_masks_a_password_holding_a_space(field: str) -> None:
+    """Each field naming a base model or the file stating one masks a
+    URL's user information whole, a password with a space in it too."""
+    url = "https://u:my pw@huggingface.co/org/a"
+    written = FIELDS[field].write([url] if field == "kept_bases" else url)
+    assert written == "https://***:***@huggingface.co/org/a"
+
+
+@pytest.mark.parametrize("value", ["org/a", ["org/a", 5]], ids=["text", "not-text"])
+def test_the_kept_bases_are_a_list_of_texts(value: object) -> None:
+    with pytest.raises(InternalError):
+        FIELDS["kept_bases"].write(value)

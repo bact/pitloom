@@ -21,8 +21,11 @@ import pytest
 from pitloom.core.base_model_key import (
     base_model_identity,
     base_model_key,
+    dot_segment_part,
     has_dot_segment,
     hub_model_of,
+    is_hub_url,
+    names_hub_model,
     names_hub_revision,
     package_key,
 )
@@ -279,6 +282,8 @@ def test_the_hub_model_a_text_names(text: str, hub_id: str | None) -> None:
         ("org/m@x\\..\\y", True, False),
         ("org/m@..;x", True, False),
         (f"{_HUB}/org/m;x/tree/v1", False, False),
+        ("https://huggingface.co:8443/org/../x", True, False),
+        (f"{_HUB}/org/m?next=/../x", False, False),
     ],
     ids=[
         "id",
@@ -296,11 +301,59 @@ def test_the_hub_model_a_text_names(text: str, hub_id: str | None) -> None:
         "backslash-at",
         "path-parameter-at",
         "parameter-no-dot",
+        "other-port",
+        "dots-in-query",
     ],
 )
 def test_a_dot_segment_and_a_revision(text: str, dotted: bool, revision: bool) -> None:
     assert has_dot_segment(text) is dotted
     assert names_hub_revision(text) is revision
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        (f"{_HUB}/org/m/tree/refs%2F..%2Fx", "revision"),
+        ("org/m@../x", "revision"),
+        (f"{_HUB}/org/../x", "path"),
+        ("org/m", None),
+    ],
+    ids=["encoded-revision", "at-revision", "path", "none"],
+)
+def test_where_a_dot_segment_stands(text: str, part: str | None) -> None:
+    assert dot_segment_part(text) == part
+
+
+@pytest.mark.parametrize(
+    ("text", "hub", "model"),
+    [
+        (f"{_HUB}/org/m", True, True),
+        (f" {_HUB}/org/m/tree/v1 ", True, True),
+        ("https://u:p@HF.CO/datasets/o/d", True, False),
+        (f"{_HUB}/org/../x", True, False),
+        (f"{_HUB}/", True, False),
+        ("https://github.com/org/m", False, False),
+        ("org/m", False, True),
+        ("org/m@v1", False, True),
+        ("Plain Name", False, False),
+    ],
+    ids=[
+        "model",
+        "revision",
+        "dataset",
+        "dotted",
+        "root",
+        "other-site",
+        "id",
+        "id-at",
+        "name",
+    ],
+)
+def test_a_hub_url_and_a_hub_model(text: str, hub: bool, model: bool) -> None:
+    """A Hub host's URL is one whatever page it names; only a model's
+    id, page or revision names a Hub model."""
+    assert is_hub_url(text) is hub
+    assert names_hub_model(text) is model
 
 
 @pytest.mark.parametrize(
