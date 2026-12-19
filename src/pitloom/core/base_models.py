@@ -13,10 +13,9 @@ model, in the order kept).
 there is none (a card's ``base_model: []``, a GGUF
 ``general.base_model.count`` of 0), else the texts in stated order.
 
-Two texts name one base model here when their
-:func:`~pitloom.core.hub_repo_id.hub_repo_key` is one (a Hub id in any
-letter case). The assembler folds further spellings of one model (a Hub
-URL and its id) into one package and one relationship
+Each text is kept as spelt, once: the assembler folds the spellings of
+one model (two letter cases of a Hub id, a Hub URL and its id) into one
+package and one relationship, said by one ``INFO:``
 (:mod:`pitloom.assemble.spdx3._ai_base_model`); their claims stay apart.
 
 See also: :mod:`pitloom.extract.remote.huggingface_field` (the Hub card),
@@ -32,9 +31,16 @@ from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.base_model_display import (
+    BaseDetail,
+    BaseFold,
+    fold_bases,
+    statement_is_own,
+)
+from pitloom.core.base_model_key import own_name_key
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.repeated_objects import first_of_each
 from pitloom.messages.files import Cap, warn_over_cap
 
 if TYPE_CHECKING:
@@ -45,6 +51,7 @@ __all__ = [
     "BASE_MODEL_RELATIONS",
     "BASE_MODEL_RELATION_FIELD",
     "BASE_MODELS_ENRICHED",
+    "BASE_MODEL_RELATION_TAGS_CAP",
     "CARD_BASE_MODEL_POINTER",
     "CARD_BASE_MODEL_RELATION_POINTER",
     "CARD_BASE_MODELS_CAP",
@@ -54,7 +61,10 @@ __all__ = [
     "card_base_model_relation",
     "card_base_models",
     "distinct_bases",
+    "draws_a_base_model",
+    "model_bases",
     "stated_base_models",
+    "stated_bases",
 ]
 
 log = logging.getLogger(__name__)
@@ -78,6 +88,11 @@ MAX_BASE_MODELS: Final = 100
 
 #: The cap of the base models one model card names (a Hub or a local one).
 CARD_BASE_MODELS_CAP: Final = Cap(MAX_BASE_MODELS, "entry", "model-card-base-models")
+#: The cap of the relation tags (``base_model:<relation>:<id>``) read of one
+#: Hub model: each is compared with every base model it states.
+BASE_MODEL_RELATION_TAGS_CAP: Final = Cap(
+    MAX_BASE_MODELS, "entry", "base-model-relation-tags"
+)
 
 #: The key of a card's base models, and the JSON Pointer of the key.
 _CARD_KEY: Final = "base_model"
@@ -87,32 +102,48 @@ CARD_BASE_MODEL_RELATION_POINTER: Final = "#/base_model_relation"
 
 
 class StatedBase(NamedTuple):
-    """One base model as a source states it: its *text*, stripped, and the
-    *location* it was read at (a JSON Pointer of a card, a GGUF key)."""
+    """One base model as a source states it: its *text*, stripped, the
+    *location* it was read at (a JSON Pointer of a card, or the GGUF keys of
+    its entry that state it) and the *detail* a GGUF entry states beside
+    the text (``None``: a source that states none)."""
 
     text: str
-    location: str
+    location: str | tuple[str, ...]
+    detail: BaseDetail | None = None
 
 
-def card_base_models(card: object) -> list[StatedBase] | None:
+def card_base_models(card: object) -> Iterable[StatedBase] | None:
     """The base models a model card's front matter *card* states under
     ``base_model``, in order: a string is one (``#/base_model``), each
     string of a list one (``#/base_model/<index>``). ``[]`` for an empty
     list (the card states there is none); ``None`` when it states none:
     absent, blank, another type, or a list with no string that is not
-    blank. An entry that is no string or is blank is left out, silently."""
+    blank. An entry that is no string or is blank is left out, silently,
+    as is a repeat of an object listed before it
+    (:func:`~pitloom.core.repeated_objects.first_of_each`: a YAML alias), so
+    each text is read once and the cost of a list is bounded by the card's
+    size, not by the expansion of its aliases. The list is walked whole
+    (a reader's cap, :func:`distinct_bases`, bounds what is kept, not what
+    is read); each text is stripped as it is taken."""
     value = card.get(_CARD_KEY) if isinstance(card, dict) else None
     if isinstance(value, str):
         text = value.strip()
         return [StatedBase(text, CARD_BASE_MODEL_POINTER)] if text else None
     if not isinstance(value, list):
         return None
-    stated = [
-        StatedBase(item.strip(), f"{CARD_BASE_MODEL_POINTER}/{index}")
-        for index, item in enumerate(value)
-        if isinstance(item, str) and item.strip()
+    if not value:
+        return []
+    named = [
+        (index, item)
+        for index, item in enumerate(first_of_each(value))
+        if isinstance(item, str) and item and not item.isspace()
     ]
-    return stated if stated or not value else None
+    if not named:
+        return None
+    return (
+        StatedBase(item.strip(), f"{CARD_BASE_MODEL_POINTER}/{index}")
+        for index, item in named
+    )
 
 
 def card_base_model_relation(value: object) -> str | None:
@@ -133,21 +164,22 @@ def distinct_bases(
     held: Iterable[str] = (),
     say_on: logging.Logger | None = None,
 ) -> tuple[list[StatedBase], bool]:
-    """Each base model of *stated* once (:func:`~pitloom.core.hub_repo_id.hub_repo_key`
-    of its text), by its first spelling, in order, leaving out one the texts
-    *held* already name; the first ``cap.limit`` of them, and whether more
-    were stated (one ``WARNING:`` naming *where*, on *say_on*, a reader's
-    logger so that a model scan relays it, or this module's)."""
-    seen = {hub_repo_key(text) for text in held}
+    """Each base model of *stated* once (by its text, as spelt, and its
+    detail), in order, leaving out one the texts *held* already spell; the
+    first ``cap.limit`` of them, and whether more were stated (one
+    ``WARNING:`` naming *where*, on *say_on*, a reader's logger so that a
+    model scan relays it, or this module's). Another spelling of one model
+    (a letter case, a Hub URL) is kept with its claim: the assembler folds
+    it, and says so."""
+    seen: set[tuple[str, BaseDetail | None]] = {(text, None) for text in held}
     kept: list[StatedBase] = []
     for base in stated:
-        key = hub_repo_key(base.text)
-        if key in seen:
+        if (base.text, base.detail) in seen:
             continue
         if len(kept) >= cap.limit:
             warn_over_cap(say_on or log, cap, where, f"the first {cap.limit} kept")
             return kept, True
-        seen.add(key)
+        seen.add((base.text, base.detail))
         kept.append(base)
     return kept, False
 
@@ -178,3 +210,64 @@ def stated_base_models(model: AiModelMetadata) -> list[str]:
         return list(model.base_models)
     part = model.extra_data.get("hf.base_model")
     return [part] if isinstance(part, str) else []
+
+
+def stated_bases(model: AiModelMetadata) -> list[tuple[str, BaseDetail | None]]:
+    """Each base model *model* states (:func:`stated_base_models`), in
+    order, with the detail its source states beside it
+    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_details`;
+    ``None``: none)."""
+    details = model.base_model_details
+    return [
+        (text, details.get(index))
+        for index, text in enumerate(stated_base_models(model))
+    ]
+
+
+class ModelBases(NamedTuple):
+    """A model's base models as every route counts them (:func:`model_bases`):
+    each statement that is a base model, by its index in the model's list,
+    its text stripped (*stated*); the index of each that names the model
+    itself (*own*); and the fold of *stated* (*fold*, its indices into
+    *stated*)."""
+
+    stated: list[tuple[int, tuple[str, BaseDetail | None]]]
+    own: list[int]
+    fold: BaseFold
+
+
+def model_bases(model: AiModelMetadata, own_key: str) -> ModelBases:
+    """The base models *model* (whose name compares as *own_key*) states
+    (:func:`stated_bases`), each text stripped, a blank one left out, one
+    naming the model itself
+    (:func:`~pitloom.core.base_model_display.statement_is_own`) set aside,
+    and the rest folded into base models
+    (:func:`~pitloom.core.base_model_display.fold_bases`): what the
+    assembler draws, an enrichment run adds and the Model Provenance Kit
+    counts."""
+    stated: list[tuple[int, tuple[str, BaseDetail | None]]] = []
+    own: list[int] = []
+    for index, (raw, detail) in enumerate(stated_bases(model)):
+        text = raw.strip()
+        if not text:
+            continue
+        if statement_is_own(own_key, text, detail):
+            own.append(index)
+        else:
+            stated.append((index, (text, detail)))
+    return ModelBases(stated, own, fold_bases([s for _, s in stated]))
+
+
+def draws_a_base_model(model: AiModelMetadata, before: int | None = None) -> bool:
+    """Whether *model*'s SBOM draws a base model for it: a base model of
+    the fold of its statements (:func:`model_bases`, the rule the assembler
+    draws by; a blank one, or one naming the model itself, draws none);
+    with *before*, one whose first statement is at an index below it (a
+    base model the base document drew, an enrichment run having added its
+    own statements from *before* on). A fact that rests on a drawn base
+    model (a relation, the dataset role it implies) asks it."""
+    bases = model_bases(model, own_name_key(model))
+    return any(
+        before is None or bases.stated[group.members[0]][0] < before
+        for group in bases.fold.groups
+    )

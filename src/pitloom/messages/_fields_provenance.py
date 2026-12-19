@@ -3,10 +3,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The values only the Model Provenance Kit lines name: the kit's reference
-model, a declared base model, the key a run's report holds of the wrong
-shape, a model's config contradictions and the kit versions Pitloom was
-tested with.
+"""The values the Model Provenance Kit and base model lines name: the
+kit's reference model, a declared base model (and, of two spellings of
+one, the one kept and where each was stated), the key a run's report
+holds of the wrong shape, a model's config contradictions and the kit
+versions Pitloom was tested with.
 
 See also: :mod:`pitloom.messages._fields` (every field, these included),
 :mod:`pitloom.messages._provenance_scan` and
@@ -20,7 +21,12 @@ from types import MappingProxyType
 from typing import Final
 
 from pitloom.messages._field_type import Field
-from pitloom.messages._field_writers import free_name_text, plain_text
+from pitloom.messages._field_writers import (
+    free_name_text,
+    plain_text,
+    url_name_text,
+    url_names_text,
+)
 
 #: One step of a report key path: a known key, an index after it.
 _STEP: Final = r"[a-z][a-z0-9_]*(?:\[[0-9]+\])?"
@@ -39,10 +45,43 @@ PROVENANCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
         ),
         "base": Field(
             r".+",
-            free_name_text,
+            url_name_text,
             "<base>",
-            "the base model the model declares (its card), as "
-            "stated, cut short; escaped when it holds a control character",
+            "a base model the model declares (its card, its file or the "
+            "Hub), as stated, credentials masked, cut short; escaped when it "
+            "holds a control character",
+            free=True,
+        ),
+        "kept_base": Field(
+            r".+",
+            url_name_text,
+            "<kept-base>",
+            "the earlier spelling of a base model, as `<base>` names one",
+            free=True,
+        ),
+        "kept_bases": Field(
+            r".+",
+            url_names_text,
+            "<kept-bases>",
+            "the base models one statement names alike, each as `<base>` "
+            "names one, with the version and organisation stated of it, "
+            "comma-separated",
+            free=True,
+        ),
+        "base_source": Field(
+            r".+",
+            url_name_text,
+            "<base-source>",
+            "the file that states a base model, as its claim names it "
+            "(`README.md`), else the model's own; cut short, escaped when it "
+            "holds a control character",
+            free=True,
+        ),
+        "kept_source": Field(
+            r".+",
+            url_name_text,
+            "<kept-source>",
+            "the file that states the earlier spelling, as `<base-source>` names one",
             free=True,
         ),
         "report_key": Field(

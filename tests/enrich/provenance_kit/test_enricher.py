@@ -204,8 +204,8 @@ def test_a_match_that_is_another_model_is_a_conflict_with_the_card_first(
     assert _said(caplog)[0] == (
         "WARNING",
         "base-model-conflict",
-        f"FILE={_SHOWN}: model ft shares weights with gpt2, which is not "
-        "declared base model acme/other; both kept",
+        f"FILE={_SHOWN}: model ft shares weights with gpt2, none of its "
+        "declared base models; both kept, acme/other first",
     )
     assert _warned(caplog) == ["base-model-conflict"]
 

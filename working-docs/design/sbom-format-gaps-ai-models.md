@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-19
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -252,3 +252,27 @@ limit. The rules of an entry are the ledger's.
   `src/pitloom/assemble/spdx3/_ai_package_comment.py`
 - Status: noted
 - Date: 2026-12-18
+
+### FG-43 A base model's version and organization a converter guessed
+
+- Format and version: SPDX 3.0.1, Software and AI profiles
+- Element or property: `software_Package` `software_packageVersion` and
+  `Artifact` `originatedBy` of a base-model stub (`ai_AIPackage`)
+- Fact to record: that a GGUF entry's `general.base_model.<id>.version`
+  and `.organization` were written by a converter from the card's id, not
+  stated by the model's author. llama.cpp's `gguf-py` (0.19.0) takes a
+  version from a fragment of the name (`microsoft/phi-2` gives `2`,
+  `whisper-large-v3` `v3`, `Llama-3.1-8B` none) and title-cases the owner
+  as the organization (`mistralai` gives `Mistralai`, `meta-llama`
+  `Meta Llama`), while the entry's `repo_url` holds the exact owner
+- Pitloom today: the values as the file states them, `Basis: declared`
+  with the GGUF file as the source (who states the fact decides
+  `declared`); the organization is never rewritten from `repo_url`
+- Why imprecise: no property or vocabulary word says a value is a
+  converter's guess from another field; a reader takes `2` as phi-2's
+  release and `Mistralai` as its maker's name
+- Proposal: a basis or a note for a value a tool derived from another
+  stated value, to SPDX 3.1 [maintainer to add link and wording]
+- Evidence: PR #761 (the GGUF base-model cases written with gguf 0.19.0)
+- Status: noted
+- Date: 2026-12-19
