@@ -56,7 +56,7 @@ def test_add_base_model_lineage_no_base_model_is_noop() -> None:
 def test_add_base_model_lineage_creates_stub_package() -> None:
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
-    model = AiModelMetadata(name="finetuned-model", base_model="org/base-model")
+    model = AiModelMetadata(name="finetuned-model", base_models=["org/base-model"])
     pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
     exporter.add_package(pkg)
     ctx = _LineageContext(
@@ -97,7 +97,7 @@ def test_add_base_model_lineage_reuses_existing_package() -> None:
     )
     exporter.add_package(existing_base)
 
-    model = AiModelMetadata(name="finetuned-model", base_model="org/base-model")
+    model = AiModelMetadata(name="finetuned-model", base_models=["org/base-model"])
     pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
     exporter.add_package(pkg)
     ctx = _LineageContext(
@@ -124,7 +124,7 @@ def test_add_base_model_lineage_relation_comment() -> None:
     exporter = Spdx3JsonExporter()
     model = AiModelMetadata(
         name="quantized-model",
-        base_model="org/base-model",
+        base_models=["org/base-model"],
         base_model_relation="quantized",
     )
     pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
@@ -150,7 +150,7 @@ def test_add_base_model_lineage_no_relationship_when_build_relationship_none(
     -- covers the "skip, no relationship built" exit branch."""
     ci = _make_ci()
     exporter = Spdx3JsonExporter()
-    model = AiModelMetadata(name="finetuned-model", base_model="org/base-model")
+    model = AiModelMetadata(name="finetuned-model", base_models=["org/base-model"])
     pkg = _build_ai_package(model, ci, _DOC_NAME, _DOC_UUID)
     exporter.add_package(pkg)
     ctx = _LineageContext(
@@ -408,7 +408,7 @@ def test_base_model_is_found_by_its_whole_id(
     built = {}
     caplog.set_level(logging.INFO, logger="pitloom")
     for name, base in models:
-        model = AiModelMetadata(name=name, base_model=base)
+        model = AiModelMetadata(name=name, base_models=None if base is None else [base])
         built[cap_model_name(name)] = pkg = _build_ai_package(
             model, ci, _DOC_NAME, _DOC_UUID
         )

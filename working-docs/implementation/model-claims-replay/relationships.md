@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-15
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -84,8 +84,11 @@ What follows for the later slices:
   needs a field on an element. A dataset package can be shared by two
   relationships of different types (`core/dataset_merge.py` keeps
   `relationship_types` as a list), so the dataset's own
-  `relationship_type` cannot always carry it. Open for slice 6.
-- Several base models: the Hub route claims one, by index
-  (`#/base_model/0`). Slice 5 needs one claim per base under one field
-  (a claims entry) or a field per base; `main` has no example of either
-  for a relationship.
+  `relationship_type` cannot always carry it. Settled in slice 6: the
+  claim sits on the dataset's package under `relationship_type` (each
+  model has its own dataset packages, and a card's datasets take one
+  role); [slice-6.md](slice-6.md).
+- Several base models: one claim per base under the one field
+  `base_model` (a claims entry, `#/base_model/<index>`), one
+  `descendantOf` per distinct base package. See
+  [slice-5.md](slice-5.md).

@@ -49,7 +49,8 @@ SECURITY: the kit loads the model's weights, and it may contact the Hugging
 Face Hub (a base model by its id, which it may download, and a model's Hub
 metadata). Use it only for models you trust, as you would run the kit by
 hand. The base model it compares with is the one the model's own card
-names: scanning model A makes the kit download repository B, whatever B
+names (of several, the first that is a Hub id): scanning model A makes the
+kit download repository B, whatever B
 is, load its weights, and keep them in your Hugging Face cache. That
 download is bounded by the run's time limit only: Pitloom puts no cap on
 its bytes or on the disk it takes. `--offline` passes the kit no base
@@ -284,17 +285,17 @@ base_model_match: Source: model.safetensors | Kind: artifact-content |
 | `Reference` | what identifies the set of reference models the scan compared with (below) |
 | `Value` | the matched model, as the kit names it (a short name of its database, such as `gpt2`) |
 | `Note` | the kit's scores of that technique, each number as the report spells it: `pipeline_score` and `identity_score` on a `weight-comparison` claim, `mfi_score` (the metadata fingerprint) on an `architecture-comparison` claim, all three on a `compare` claim |
-| `Agrees` | the card's claim of the base model, when the match is that model |
+| `Agrees` | the claim of the declared base model the match is, when it is one of them |
 
 The base model the card declares stays as it is (the field `base_model`,
 the relationship `descendantOf`). What the kit adds beside it:
 
 | The kit finds | In the SBOM |
 | --- | --- |
-| A `scan` match that is the declared base model | The claims, each with `Agrees` pointing at the card's claim |
+| A `scan` match that is the declared base model (one of them) | The claims, each with `Agrees` pointing at that base model's claim |
 | A `compare` that confirms the declared base model | One claim with `Agrees` and no `Value`: it adds no second value, the card's claim states the model |
 | A match with another model, or the model declares none | The claims, and a relationship `other` with the comment `shares-weights-with` (SPDX 3.0.1 has no type for shared weights without a direction) to a package for that model |
-| A match with another model than the declared base | Also a conflict record of `base_model`, the card's value first, then the kit's |
+| A match with none of the declared base models | Also a conflict record of `base_model`, the card's value first (the first, of several), then the kit's |
 | A `compare` against the declared base model that is `Not Matched` | No claim and no conflict record: the declared `descendantOf` stays, and the disagreement is said by a `WARNING:` only. The source outcome below is written when no other run confirms a match |
 | Nothing confirmed | No claim; a source outcome `inconclusive`, reason `no-match` |
 | A confirmed match that is not recorded (named by no Hugging Face model id, or by the model's own name) and no other | No claim, and no `no-match` outcome either: the runs did match |

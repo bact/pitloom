@@ -150,7 +150,7 @@ def test_a_match_shares_the_stub_of_a_declared_base_model() -> None:
     that cannot be told from it: one package, two relationships, and the
     first is never retyped."""
     model = AiModelMetadata(
-        name="ft", base_model="acme/base", weight_matches=["Acme/Base"]
+        name="ft", base_models=["acme/base"], weight_matches=["Acme/Base"]
     )
     exporter, _, _ = _drawn(model, declared_first=True)
     assert len(_of(exporter, spdx3.ai_AIPackage)) == 2
@@ -187,7 +187,7 @@ def test_a_conflict_is_one_annotation_with_the_card_first() -> None:
     )
     model = AiModelMetadata(
         name="ft",
-        base_model="acme/base",
+        base_models=["acme/base"],
         weight_matches=["gpt2"],
         base_model_conflicts=(conflict,),
     )

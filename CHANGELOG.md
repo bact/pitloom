@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,16 +24,16 @@ and this project adheres to
 
 ### Added
 
-- TensorFlow Lite, Flax, Core ML, OpenVINO IR and `rust_model.ot` files are
-  listed as models by file and hashes, with source outcome `no-reader` ([#755])
+- Flax, OpenVINO IR and `rust_model.ot` files are listed as models by
+  file and hashes, with source outcome `no-reader` ([#755])
 - A Core ML `.mlpackage` or `.mlmodelc`, a TensorFlow SavedModel or an Orbax
   checkpoint step is one model that `contains` its files: `loom model DIR` ([#755])
 - Files of such formats beside a read model, with a Hugging Face `config.json`,
   are files of that model, with a `same-folder-grouping` claim ([#755])
 - `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder
   and records weight matches as claims; a missing kit is an error ([#758])
-- `--enrich` reads a local model card's `base_model` (the first of several)
-  where the model file names none ([#758])
+- `--enrich` reads a local model card's `base_model`: each base model the model
+  file does not name ([#758], [#761])
 - A model on disk takes `model_family`, and the type, architecture and
   hyperparameters its file lacks, from its `config.json` and
   `generation_config.json` ([#759])
@@ -41,6 +41,20 @@ and this project adheres to
   class and vocabulary size, as properties `tokenizer_*` ([#759])
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
+- Several base models, one `descendantOf` each: every entry of a card's
+  `base_model` list and of a GGUF file's `general.base_model.<id>.*` ([#761])
+- `--enrich` reads a local model card's `base_model_relation` into each
+  `descendantOf` comment; a `loom enrich` fragment warns it cannot for a
+  file's base ([#762])
+- Read model files of one model in one folder with a Hugging Face
+  `config.json` (`model.safetensors`, `model.onnx`) get `hasVariant` and a
+  `variant_of` claim ([#763])
+- A TensorFlow Lite reader: name, description, version, licence, author,
+  inputs, outputs, operators and parameter count, by a bounded walk ([#764])
+- A Core ML `.mlmodel` reader: description, version, licence, author, inputs,
+  outputs, model type and an ML Program's parameter count ([#765])
+- A model whose weights Pitloom does not count (`weights-undecoded`,
+  `format-unsupported`) has source outcome `partial` ([#765])
 
 ### Changed
 
@@ -127,6 +141,12 @@ and this project adheres to
   (a lock entry Pitloom does not support), with no alias ([#751])
 - A model value computed from what the file states (parameter count, a code's
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
+- A fine-tune's card datasets are `finetunedOn`, written as `other` with a
+  comment, with a `relation-implied` claim on each dataset ([#762])
+- A folder with `model.safetensors` and `model.tflite` is `model-ambiguous` for
+  `loom model` and `loom generate DIR`, as with `model.onnx` ([#764])
+- The same for `model.mlmodel`, which is now a variant in a project scan
+  ([#765])
 
 ### Fixed
 
@@ -179,6 +199,11 @@ and this project adheres to
 [#758]: https://github.com/bact/pitloom/pull/758
 [#759]: https://github.com/bact/pitloom/pull/759
 [#760]: https://github.com/bact/pitloom/pull/760
+[#761]: https://github.com/bact/pitloom/pull/761
+[#762]: https://github.com/bact/pitloom/pull/762
+[#763]: https://github.com/bact/pitloom/pull/763
+[#764]: https://github.com/bact/pitloom/pull/764
+[#765]: https://github.com/bact/pitloom/pull/765
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

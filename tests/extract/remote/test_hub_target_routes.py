@@ -35,7 +35,6 @@ from pitloom.assemble import (
     generate_git_sbom,
     generate_model_sbom,
 )
-from pitloom.assemble.spdx3._ai_base_model import _base_model_key
 from pitloom.extract.remote import (
     fetch_git_project,
     git,
@@ -43,6 +42,7 @@ from pitloom.extract.remote import (
     read_huggingface,
 )
 from pitloom.extract.remote._hub_url import parse_hf_model_id, require_hf_model_id
+from pitloom.extract.remote.base_model_key import base_model_key
 from pitloom.logging_config import CODE_ATTR
 
 #: A bare id is a path asked of the file system; URLs are parsed per OS.
@@ -312,7 +312,7 @@ def test_a_one_part_base_model_link_keeps_its_model() -> None:
     """The refusal is a target's: a model card's link of that shape is
     read as before."""
     url = "https://huggingface.co/gpt2"
-    assert _base_model_key(url) == ("gpt2", url)
+    assert base_model_key(url) == ("gpt2", url)
     assert _raised(require_hf_model_id, url) == f"{_HF} URL={url}{_ONE_PART_SAID}"
 
 
@@ -370,7 +370,7 @@ def test_a_dotted_base_model_link_keeps_its_model() -> None:
     the model its parts name."""
     url = "https://huggingface.co/o/m/.."
     assert parse_hf_model_id(url) == "o/m"
-    assert _base_model_key(url) == ("o/m", "https://huggingface.co/o/m")
+    assert base_model_key(url) == ("o/m", "https://huggingface.co/o/m")
     assert _raised(require_hf_model_id, url) == f"{_HF} URL={url}{_DOTS}"
 
 
