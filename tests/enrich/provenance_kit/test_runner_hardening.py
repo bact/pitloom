@@ -302,7 +302,11 @@ def test_a_kit_that_cannot_be_killed_is_left_and_the_run_goes_on(
     )
     real_kill = process_kill.kill_tree
     handed: list[subprocess.Popen[bytes]] = []
+    # Each job kept open until the test's own kill (Windows): through the
+    # job, it reaches what the tree walk misses.
+    held: list[subprocess.Popen[bytes]] = []
     monkeypatch.setattr(bounded_run, "kill_tree", handed.append)
+    monkeypatch.setattr(bounded_run, "close_job", held.append)
     monkeypatch.setattr(bounded_run, "REFUSED_KILL_WAIT_SECONDS", 0.2)
     started = time.monotonic()
     try:
@@ -314,6 +318,8 @@ def test_a_kit_that_cannot_be_killed_is_left_and_the_run_goes_on(
         for proc in handed[:1]:
             real_kill(proc)
             proc.wait(30)
+        for proc in held:
+            process_kill.close_job(proc)
     coded = [r for r in caplog.records if getattr(r, "pitloom_code", None)]
     # Windows cannot remove a directory a running process works in.
     if _WINDOWS and len(coded) == 2:
