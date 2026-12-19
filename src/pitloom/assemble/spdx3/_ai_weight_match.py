@@ -52,7 +52,7 @@ from pitloom.core.hub_areas import is_hub_model_id
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.enrich.base import EnrichmentResult
-from pitloom.extract.remote.base_model_key import name_keys, package_key
+from pitloom.extract.remote.base_model_key import name_keys, own_name_key
 
 __all__ = [
     "SHARES_WEIGHTS_COMMENT",
@@ -142,7 +142,7 @@ def fragment_lineage(
     spelling, :mod:`pitloom.enrich._readme_base_models`), and the models a
     Model Provenance Kit run found its weights to match; from the package
     *ai_package_spdx_id* of the base document, named as *model* is."""
-    own_key = package_key(model.resolve_name()[0])
+    own_key = own_name_key(model)
     added = {
         str(changed.after)
         for result in enrichment_results

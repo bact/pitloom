@@ -20,7 +20,6 @@ from __future__ import annotations
 import dataclasses
 import logging
 import time
-import tracemalloc
 from pathlib import Path
 
 import pytest
@@ -32,6 +31,7 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich import _readme_base_models
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.messages.files import Cap
+from tests._memory_peak import memory_peak
 
 pytestmark = pytest.mark.platform  # a card written and read
 
@@ -261,13 +261,9 @@ def test_an_aliased_text_is_read_once(tmp_path: Path, key: str) -> None:
     card = f'{key}:\n  - &t "{text}"\n' + "  - *t\n" * 2_000
     (tmp_path / "README.md").write_text(f"---\n{card}---\n", encoding="utf-8")
     model = AiModelMetadata(name="m")
-    tracemalloc.start()
     start = time.monotonic()
-    try:
+    with memory_peak() as peak:
         result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
-        peak = tracemalloc.get_traced_memory()[1]
-    finally:
-        tracemalloc.stop()
     assert time.monotonic() - start < 10
-    assert peak < 10_000_000
+    assert peak.allocated < 10_000_000
     assert len(result.fields) == 1

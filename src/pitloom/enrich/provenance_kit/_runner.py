@@ -161,10 +161,27 @@ def _identity(text: str) -> frozenset[str]:
 
 
 def declared_bases(model: AiModelMetadata) -> list[str]:
-    """The base models *model* states, each text stripped, once as spelt,
-    in order; a blank one states none."""
-    texts = (base.strip() for base in stated_base_models(model))
-    return list(dict.fromkeys(text for text in texts if text))
+    """The base models *model* states, each text stripped, in order, once
+    per model it names (its first spelling,
+    :func:`~pitloom.extract.remote.base_model_key.base_model_identity`); a
+    blank one states none, and one naming the model itself
+    (:func:`~pitloom.extract.remote.base_model_key.is_own_base`, the rule
+    the assembler draws no link by) is none of its bases."""
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.remote.base_model_key import is_own_base, own_name_key
+
+    own = own_name_key(model)
+    kept: list[str] = []
+    seen: set[str] = set()
+    for stated in stated_base_models(model):
+        text = stated.strip()
+        if not text or is_own_base(own, text):
+            continue
+        identity = _identity(text)
+        if not identity & seen:
+            seen |= identity
+            kept.append(text)
+    return kept
 
 
 def compared_base(model: AiModelMetadata) -> str:
@@ -200,6 +217,10 @@ _ENDPOINT_NOT_USED: Final = (
     "HF_ENDPOINT is not used ({why}), and the kit would fetch it from the Hub"
 )
 _NOT_HUB_ID: Final = "not a Hugging Face model id"
+_AT_REVISION: Final = (
+    "a Hugging Face model at a revision other than main, which the kit "
+    "does not compare with"
+)
 _ONE_COMPARED: Final = "the kit compares with one base model, {base}"
 
 
@@ -358,7 +379,10 @@ class KitRunner:
         """The Hub model id a compare of *model* (named *shown*) is run
         with (:func:`compared_base`); ``None`` when none is. Each other
         base model it states is said not compared, once per model it names
-        (its first spelling), and why."""
+        (its first spelling: :func:`declared_bases`), and why."""
+        # pylint: disable-next=import-outside-toplevel
+        from pitloom.extract.remote.base_model_key import names_hub_revision
+
         hub_id = hub_model_of(compared_base(model))
         blocked: str | None = None
         if self.offline:
@@ -367,16 +391,16 @@ class KitRunner:
             blocked = _ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
         # hub_model_of gives only an id the strict grammar accepts.
         compared = None if blocked is not None else hub_id
-        said: set[str] = set(() if compared is None else _identity(compared))
+        said: frozenset[str] = frozenset() if compared is None else _identity(compared)
         for base in declared_bases(model):
-            identity = _identity(base)
-            if identity & said:
+            if _identity(base) & said:
                 continue
-            said |= identity
-            if hub_model_of(base) is None:
-                why = _NOT_HUB_ID
-            else:
+            if hub_model_of(base) is not None:
                 why = blocked or _ONE_COMPARED.format(base=compared)
+            elif names_hub_revision(base):
+                why = _AT_REVISION
+            else:
+                why = _NOT_HUB_ID
             warn_not_compared(log, shown, base, why)
         return compared
 

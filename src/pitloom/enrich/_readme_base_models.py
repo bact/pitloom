@@ -79,7 +79,7 @@ def base_model_texts(value: object) -> str | list[str | None] | None:
     return None
 
 
-def _claim(card_name: str, pointer: str) -> Claim:
+def _claim(card_name: str, pointer: str | tuple[str, ...]) -> Claim:
     """The claim that the card *card_name* beside the model states its base
     models at *pointer* of its front matter: the originator's, ``declared``,
     read."""
@@ -191,11 +191,11 @@ def add_card_base_models(
     # pylint: disable-next=import-outside-toplevel
     from pitloom.extract.remote.base_model_key import (
         base_model_identity,
-        package_key,
+        own_name_key,
     )
 
     # The model's own name is no base model: the assembler draws none for it.
-    named = {package_key(model.resolve_name()[0])}
+    named = {own_name_key(model)}
     named = named.union(*(base_model_identity(text) for text in held))
     fields: list[EnrichedField] = []
     for index, (base, claim) in enumerate(zip(kept, claims, strict=True)):

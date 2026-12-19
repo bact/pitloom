@@ -50,7 +50,7 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](messages-models.md): 15 codes
-- [Model fields](messages-model-fields.md): 10 codes
+- [Model fields](messages-model-fields.md): 11 codes
 - [Model formats not read](messages-model-formats.md): 3 codes
 - [Model Provenance Kit](messages-provenance-kit.md): 11 codes
 - [Targets](messages-targets.md): 14 codes
@@ -208,6 +208,7 @@ the table of prefixes.
 | [`model-field-conflict/base-model-spelling`](messages-model-fields.md#model-field-conflictbase-model-spelling) | INFO | 0.26.0 |
 | [`model-field-conflict/card-base-models`](messages-model-fields.md#model-field-conflictcard-base-models) | INFO | 0.26.0 |
 | [`model-field-invalid`](messages-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
+| [`model-field-invalid/base-dot-segment`](messages-model-fields.md#model-field-invalidbase-dot-segment) | WARNING | 0.26.0 |
 | [`model-field-invalid/own-base`](messages-model-fields.md#model-field-invalidown-base) | WARNING | 0.25.2 |
 | [`model-field-unreadable`](messages-model-fields.md#model-field-unreadable) | WARNING | 0.23.0 |
 | [`model-file-missing`](messages-datasets.md#model-file-missing) | WARNING | 0.25.0 |

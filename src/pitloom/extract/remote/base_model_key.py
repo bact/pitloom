@@ -17,10 +17,14 @@ source states once, by its text).
 from __future__ import annotations
 
 import re
-from typing import Final, TypeGuard
+from typing import TYPE_CHECKING, Final, NamedTuple, TypeGuard
 from urllib.parse import unquote
 
-from pitloom.core.hub_areas import HUB_ONE_PART_URL_RE, is_hub_model_id
+from pitloom.core.hub_areas import (
+    HUB_ONE_PART_URL_RE,
+    hub_url_dot_segment,
+    is_hub_model_id,
+)
 from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.model_name_cap import cap_model_name
 from pitloom.core.untrusted_text import escape_display_controls
@@ -29,13 +33,24 @@ from pitloom.core.url_masking import (
     split_userinfo,
     strip_secret_params,
 )
-from pitloom.extract.remote._hub_url import parse_hf_model_id, url_revision
+from pitloom.extract.remote._hub_url import (
+    DEFAULT_BRANCH_NAMES,
+    parse_hf_model_id,
+    url_revision,
+)
+
+if TYPE_CHECKING:
+    from pitloom.core.ai_metadata import AiModelMetadata
 
 __all__ = [
     "base_model_identity",
     "base_model_key",
+    "has_dot_segment",
     "hub_model_of",
+    "is_own_base",
     "name_keys",
+    "names_hub_revision",
+    "own_name_key",
     "package_key",
     "spellings",
 ]
@@ -43,16 +58,28 @@ __all__ = [
 _HUB: Final = "https://huggingface.co"
 _URL_RE: Final = re.compile(r"https?://", re.IGNORECASE)
 _URL_TAIL_RE: Final = re.compile(r"[?#]")
-#: A Hub model id at a revision, as a text states it: ``owner/name@<rev>``.
-_AT_REVISION_RE: Final = re.compile(r"([^@\s/]+/[^@\s/]+)@([^@\s?#]+)")
+#: A Hub model id at a revision, as a text states it: ``owner/name@<rev>``,
+#: or a one-part id's ``name@<rev>`` (``gpt2@v1``); the revision holds no
+#: ``?`` or ``#``.
+_AT_REVISION_RE: Final = re.compile(r"((?:[^@\s/]+/)?[^@\s/]+)@([^@\s?#]+)")
 #: The scheme and authority of a URL with no user information, and the rest.
 _AUTHORITY_RE: Final = re.compile(
     r"(https?)://([^/?#]+)(.*)", re.IGNORECASE | re.DOTALL
 )
 #: The port each scheme connects to when a URL names none.
 _DEFAULT_PORTS: Final = {"http": "80", "https": "443"}
-#: The spellings of the Hub's default branch: no revision of a model.
-_DEFAULT_BRANCH_NAMES: Final = frozenset({"main", "refs/heads/main"})
+#: The path parts a client collapses (RFC 3986, section 5.2.4).
+_DOT_SEGMENTS: Final = frozenset({".", ".."})
+
+
+class _Read(NamedTuple):
+    """What a base model text names: the *name* of its package, its
+    *locator* (``None``: none), and whether it would be a Hub model but for
+    a ``.`` or ``..`` path part or revision part (*dotted*)."""
+
+    name: str
+    locator: str | None
+    dotted: bool = False
 
 
 def _is_model_id(hub_id: str | None) -> TypeGuard[str]:
@@ -62,12 +89,63 @@ def _is_model_id(hub_id: str | None) -> TypeGuard[str]:
     return hub_id is not None and is_hub_model_id(hub_id)
 
 
-def _at_revision(hub_id: str, revision: str | None) -> tuple[str, str]:
+def _dotted(revision: str) -> bool:
+    """Whether a part of *revision*, percent-decoded once, is ``.`` or
+    ``..`` (``refs%2F..%2Fx`` too): a locator holding it reaches another
+    page than the one it names."""
+    return any(part in _DOT_SEGMENTS for part in unquote(revision).split("/"))
+
+
+def _hub_at(text: str) -> tuple[str, str] | None:
+    """The Hub model id and the revision the text *text* (``owner/name@<rev>``,
+    ``name@<rev>``) names; ``None`` for any other text, or a revision with a
+    ``.`` or ``..`` part."""
+    at = _AT_REVISION_RE.fullmatch(text)
+    if at is None or not _is_model_id(at.group(1)) or _dotted(at.group(2)):
+        return None
+    return at.group(1), at.group(2)
+
+
+def _at_revision(hub_id: str, revision: str | None) -> _Read:
     """The name and locator of the model *hub_id* at *revision* (``None``,
     or the Hub's default branch: the model itself)."""
-    if revision is None or unquote(revision) in _DEFAULT_BRANCH_NAMES:
-        return hub_id, f"{_HUB}/{hub_id}"
-    return f"{hub_id}@{revision}", f"{_HUB}/{hub_id}/tree/{revision}"
+    if revision is None or unquote(revision) in DEFAULT_BRANCH_NAMES:
+        return _Read(hub_id, f"{_HUB}/{hub_id}")
+    return _Read(f"{hub_id}@{revision}", f"{_HUB}/{hub_id}/tree/{revision}")
+
+
+def _read(base_model_str: str, *, weak: bool = True) -> _Read:
+    """:func:`base_model_key` of *base_model_str*, and whether it is
+    dotted; with *weak* false, the name keeps the value of each parameter
+    that is only possibly a credential (:func:`_url_name`)."""
+    text = base_model_str.strip()
+    if _URL_RE.match(text):
+        return _read_url(text, weak=weak)
+    at = _AT_REVISION_RE.fullmatch(text)
+    if at is not None and _is_model_id(at.group(1)):
+        if _dotted(at.group(2)):
+            return _Read(text, None, dotted=True)
+        return _at_revision(at.group(1), at.group(2))
+    return _Read(text, f"{_HUB}/{text}" if _is_model_id(text) else None)
+
+
+def _read_url(text: str, *, weak: bool) -> _Read:
+    """:func:`_read` of the URL *text* (stripped)."""
+    bare = _normal_authority(_without_userinfo(text))
+    dotted = hub_url_dot_segment(bare)  # refused before its parts are read
+    hub_id = None if dotted else parse_hf_model_id(bare)
+    one_part = HUB_ONE_PART_URL_RE.fullmatch(bare)  # a link to ``gpt2``
+    if not dotted and one_part is not None and is_hub_repo_id(one_part.group(1)):
+        hub_id = one_part.group(1)
+    if _is_model_id(hub_id):
+        revision = url_revision(bare)
+        if revision is None or not _dotted(revision):
+            return _at_revision(hub_id, revision)
+        dotted = True
+    name, hosted = _url_name(bare, weak=weak)
+    if dotted or not hosted:
+        return _Read(name, None, dotted=dotted)
+    return _Read(name, text if _URL_TAIL_RE.search(text) else text.rstrip("/"))
 
 
 def base_model_key(base_model_str: str) -> tuple[str, str | None]:
@@ -76,29 +154,29 @@ def base_model_key(base_model_str: str) -> tuple[str, str | None]:
     model's id (so the URL and the id of one model meet), both at the Hub's
     canonical URL, read without the URL's user information; a revision
     other than the default branch is part of the name, in either spelling
-    (``owner/name@<rev>`` and a page URL ``.../tree/<rev>`` are
-    ``owner/name@<rev>``, at the revision's page). Any other URL (a Hub
-    site page too) is its locator as written, less the trailing slashes of
-    one with no query and no fragment, and is named by :func:`_url_name`,
-    with no locator when it states no host; any other text (``hf.co/o/m``,
-    a plain name) names itself and states no locator."""
-    text = base_model_str.strip()
-    if not _URL_RE.match(text):
-        at = _AT_REVISION_RE.fullmatch(text)
-        if at is not None and _is_model_id(at.group(1)):
-            return _at_revision(at.group(1), at.group(2))
-        return text, f"{_HUB}/{text}" if _is_model_id(text) else None
-    bare = _normal_authority(_without_userinfo(text))
-    hub_id = parse_hf_model_id(bare)
-    one_part = HUB_ONE_PART_URL_RE.fullmatch(bare)  # a link to ``gpt2``
-    if one_part is not None and is_hub_repo_id(one_part.group(1)):
-        hub_id = one_part.group(1)
-    if _is_model_id(hub_id):
-        return _at_revision(hub_id, url_revision(bare))
-    name, hosted = _url_name(bare)
-    if not hosted:
-        return name, None
-    return name, text if _URL_TAIL_RE.search(text) else text.rstrip("/")
+    (``owner/name@<rev>``, ``name@<rev>`` and a page URL ``.../tree/<rev>``
+    are ``owner/name@<rev>``, at the revision's page). A Hub URL or id
+    with a ``.`` or ``..`` part of its path or revision
+    (:func:`has_dot_segment`) names no Hub model: it names itself as
+    stated (a URL as :func:`_url_name` names it), with no locator. Any
+    other URL (a Hub site page too) is its locator as written, less the
+    trailing slashes of one with no query and no fragment, and is named by
+    :func:`_url_name`, with no locator when it states no host; any other
+    text (``hf.co/o/m``, a plain name) names itself and states no
+    locator."""
+    read = _read(base_model_str)
+    return read.name, read.locator
+
+
+def has_dot_segment(base_model_str: str) -> bool:
+    """Whether the base model *base_model_str* is a Hub URL with a ``.``
+    or ``..`` path part, raw or percent-encoded
+    (:func:`~pitloom.core.hub_areas.hub_url_dot_segment`:
+    ``https://huggingface.co/org/m/../../evil/x``), or would name a Hub
+    model at a revision but for such a part of the revision
+    (``org/m@../../evil/x``, ``.../tree/refs%2F..%2Fx``). Such a text names
+    no Hub model (:func:`base_model_key`)."""
+    return _read(base_model_str).dotted
 
 
 def hub_model_of(base_model_str: str) -> str | None:
@@ -107,6 +185,13 @@ def hub_model_of(base_model_str: str) -> str | None:
     another site's URL, a model at a revision)."""
     key = base_model_key(base_model_str)[0]
     return key if _is_model_id(key) else None
+
+
+def names_hub_revision(base_model_str: str) -> bool:
+    """Whether the base model *base_model_str* names a Hub model at a
+    revision other than its default branch (``org/m@v1``, a page URL
+    ``.../tree/v1``)."""
+    return _hub_at(base_model_key(base_model_str)[0]) is not None
 
 
 def _without_userinfo(url: str) -> str:
@@ -118,21 +203,22 @@ def _without_userinfo(url: str) -> str:
 
 def _normal_authority(url: str) -> str:
     """*url* (no user information) with its scheme and host in lower case
-    and without the port its scheme connects to by default (RFC 3986: two
-    URLs that differ only so name one resource); one with no host as
-    written."""
+    and without the port its scheme connects to by default, or an empty
+    one (RFC 3986: two URLs that differ only so name one resource); one
+    with no host as written."""
     parts = _AUTHORITY_RE.fullmatch(url)
     if parts is None:
         return url
     scheme, authority, rest = parts.group(1).lower(), parts.group(2), parts.group(3)
     host, colon, port = authority.lower().rpartition(":")
     authority = authority.lower()
-    if colon and port == _DEFAULT_PORTS[scheme] and not host.endswith(":"):
+    default = port in ("", _DEFAULT_PORTS[scheme])
+    if colon and default and host and not host.endswith(":"):
         authority = host
     return f"{scheme}://{authority}{rest}"
 
 
-def _url_name(bare: str) -> tuple[str, bool]:
+def _url_name(bare: str, *, weak: bool = True) -> tuple[str, bool]:
     """What names the model at *bare* (``http(s)://...``, no user
     information: :func:`_without_userinfo`; scheme and host as
     :func:`_normal_authority` writes them), and whether it states a host:
@@ -143,11 +229,15 @@ def _url_name(bare: str) -> tuple[str, bool]:
     any other credential in them masked
     (:func:`~pitloom.core.url_masking.sanitize_url`: a URL with user
     information as a value), and without the trailing slashes of its path
-    when it states a host. Any other parameter is kept: two URLs that
-    differ by ``?id=`` are two models; two that differ only by a
-    credential's value are one. With no host (``https://``,
-    ``https:///m``) it is a plain text, no locator."""
-    masked = sanitize_url(strip_secret_params(bare))
+    when it states a host, nor an empty query (a bare trailing ``?``). Any
+    other parameter is kept: two URLs that differ by ``?id=`` are two
+    models; two that differ only by a credential's value are one. With
+    *weak* false (an identity, compared in memory and never written), a
+    parameter whose name is only possibly a credential (``model_key``,
+    ``code``) keeps its value, so two that differ by it are two models.
+    With no host (``https://``, ``https:///m``) it is a plain text, no
+    locator."""
+    masked = sanitize_url(strip_secret_params(bare, weak=weak), weak=weak)
     tail = _URL_TAIL_RE.search(masked)
     cut = len(masked) if tail is None else tail.start()
     head = masked[:cut]
@@ -157,18 +247,22 @@ def _url_name(bare: str) -> tuple[str, bool]:
     path = head.rstrip("/")
     if len(path) <= scheme.end():
         return masked, False
-    return path + masked[cut:], True
+    rest = masked[cut:]
+    return path + ("" if rest == "?" else rest), True
 
 
 def package_key(name: str) -> str:
     """What a base model package's *name* is compared by: a Hub id in any
     letter case is one model
     (:func:`~pitloom.core.hub_repo_id.hub_repo_key`: ``Org-A/Llama`` is
-    ``org-a/llama``), and so is the id of ``owner/name@<rev>``, its
-    revision as written; any other name is itself."""
-    at = _AT_REVISION_RE.fullmatch(name)
-    if at is not None and _is_model_id(at.group(1)):
-        return f"{hub_repo_key(at.group(1))}@{at.group(2)}"
+    ``org-a/llama``), and so is the id of ``owner/name@<rev>`` (or
+    ``name@<rev>``), its revision percent-decoded once (``refs%2Fpr%2F1``
+    is ``refs/pr/1``, ``v%31`` is ``v1``) and otherwise as written
+    (``refs/heads/v1`` is not ``v1``: a tag and a branch may differ); any
+    other name is itself."""
+    at = _hub_at(name)
+    if at is not None:
+        return f"{hub_repo_key(at[0])}@{unquote(at[1])}"
     return hub_repo_key(name)
 
 
@@ -188,6 +282,29 @@ def name_keys(key: str) -> frozenset[str]:
 
 def base_model_identity(text: str) -> frozenset[str]:
     """The keys the base model *text* states is compared by
-    (:func:`name_keys` of :func:`base_model_key`): two texts name one model
-    when they share one. *text* is not blank (a blank one names none)."""
-    return name_keys(base_model_key(text)[0])
+    (:func:`name_keys` of its name as :func:`base_model_key` reads it, but
+    with the value of each URL parameter that is only possibly a
+    credential kept: ``?model_key=llama`` and ``?model_key=mistral`` are
+    two models): two texts name one model when they share one. Only a
+    definite credential (user information, a ``token`` or ``password``
+    parameter) is left out. Compared in memory only: a key may hold such a
+    value, so it is never written out (a package is named by
+    :func:`base_model_key`). *text* is not blank (a blank one names
+    none)."""
+    return name_keys(_read(text, weak=False).name)
+
+
+def own_name_key(model: AiModelMetadata) -> str:
+    """What the name of *model* itself is compared by
+    (:func:`package_key`): a base model it names is no base model of it
+    (:func:`is_own_base`)."""
+    return package_key(model.resolve_name()[0])
+
+
+def is_own_base(own_key: str, text: str) -> bool:
+    """Whether the base model *text* names the model whose name compares
+    as *own_key* (:func:`own_name_key`, or a package's name by
+    :func:`package_key`): the one rule the assembler, an enrichment run
+    and the Model Provenance Kit's runner leave a model's own name out
+    by."""
+    return own_key in base_model_identity(text)

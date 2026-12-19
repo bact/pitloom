@@ -39,6 +39,7 @@ from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
 from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
 from pitloom.core.model_keys import DATASET_KEY
+from pitloom.core.repeated_objects import first_of_each
 from pitloom.extract.dataset.values import stated_texts
 from pitloom.extract.remote._card_description import card_paragraph
 from pitloom.extract.remote._hub_claims import (
@@ -77,8 +78,10 @@ class _InfoTagData(NamedTuple):
     relation_at: int | None = None
     doi_at: int | None = None
     dataset_at: Mapping[str, int] = MappingProxyType({})
-    #: The base model the relation's tag names (``base_model:<rel>:<id>``).
-    relation_of: str | None = None
+    #: The relation each relation tag (``base_model:<rel>:<id>``) states of
+    #: the base model its id names, in tag order, the first tag's for an id
+    #: named twice; ``None`` when there is no such tag.
+    relations: Mapping[str, str] | None = None
 
 
 def _extract_description(
@@ -106,27 +109,37 @@ def _extract_description(
     return found.text
 
 
+def _relations(info_tags: list[str]) -> tuple[str | None, int | None, dict[str, str]]:
+    """The relation of the first ``base_model:<relation>:<id>`` tag and its
+    place, and the relation each such tag states of the base model its id
+    names (the first tag's of an id named twice)."""
+    first: str | None = None
+    first_at: int | None = None
+    relations: dict[str, str] = {}
+    for index, tag in enumerate(info_tags):
+        relation, colon, of = tag.removeprefix("base_model:").partition(":")
+        if not (tag.startswith("base_model:") and colon):
+            continue
+        if relation not in _BASE_MODEL_RELATIONS:
+            continue
+        if first is None:
+            first, first_at = relation, index
+        if of.strip():
+            relations.setdefault(of.strip(), relation)
+    return first, first_at, relations
+
+
 def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
     """Parse prefix-encoded metadata from Hub API computed tags."""
-    base_model_relation: str | None = None
-    relation_of: str | None = None
+    base_model_relation, relation_at, relations = _relations(info_tags)
     arxiv_ids: list[str] = []
     doi_val: str | None = None
     info_dataset_ids: list[str] = []
-    relation_at: int | None = None
     doi_at: int | None = None
     dataset_at: dict[str, int] = {}
 
     for index, tag in enumerate(info_tags):
-        if tag.startswith("base_model:") and ":" in tag[11:]:
-            rest = tag[11:]
-            colon_pos = rest.index(":")
-            relation = rest[:colon_pos]
-            if base_model_relation is None and relation in _BASE_MODEL_RELATIONS:
-                base_model_relation = relation
-                relation_of = rest[colon_pos + 1 :].strip() or None
-                relation_at = index
-        elif tag.startswith("arxiv:"):
+        if tag.startswith("arxiv:"):
             arxiv_id = tag[6:].strip()
             if arxiv_id:
                 arxiv_ids.append(arxiv_id)
@@ -141,7 +154,7 @@ def _parse_info_tags(info_tags: list[str]) -> _InfoTagData:
 
     return _InfoTagData(
         base_model_relation=base_model_relation,
-        relation_of=relation_of,
+        relations=None if base_model_relation is None else relations,
         arxiv_ids=arxiv_ids,
         doi_val=doi_val,
         info_dataset_ids=info_dataset_ids,
@@ -181,6 +194,15 @@ def _extract_domains(
             pointer = read_at[0]
         provenance["domain"] = hub_entry(card_claim("domain", pointer, repo, note=note))
     return usage_domains
+
+
+def _each_once(value: object) -> object:
+    """A card's list *value* with each repeat of an object listed before
+    it as ``None``
+    (:func:`~pitloom.core.repeated_objects.first_of_each`: a YAML alias
+    names one text many times, and a reader walking each item would copy
+    it each time); any other value as it is."""
+    return first_of_each(value) if isinstance(value, list) else value
 
 
 def _card_dataset_entries(
@@ -231,14 +253,16 @@ def _extract_datasets(
     most :data:`~pitloom.core.dataset_names.MAX_CARD_DATASETS`, with one
     ``WARNING:`` naming the model when more are listed."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
-    # A card may state one dataset as a bare string; non-text items are left out.
+    # A card may state one dataset as a bare string; non-text items are left
+    # out, and so is each repeat of an object (a YAML alias), at its index.
+    stated = _each_once(card_data.get("datasets"))
     card_dataset_ids = stated_texts(
-        card_data.get("datasets"), "Hugging Face model card", "datasets", split=False
+        stated, "Hugging Face model card", "datasets", split=False
     )
     if card_dataset_ids:
         names = card_dataset_ids
         source = hub_entry(card_claim(DATASET_KEY, "#/datasets", repo))
-        entries = _card_dataset_entries(card_data.get("datasets"), repo)
+        entries = _card_dataset_entries(stated, repo)
     elif tag_data.info_dataset_ids:
         names = tag_data.info_dataset_ids
         source = hub_entry(tag_claim(DATASET_KEY, "#/tags", note="prefix dataset:"))
@@ -407,7 +431,7 @@ def _build_extra_lists(
     # Language normalisation: card YAML may give "language" as a string scalar
     # ("ja") or as a list. YAML 1.1 parses the ISO 639-1 code "no" (Norwegian)
     # as the boolean False - filter those out.
-    raw_language = card_data.get("language")
+    raw_language = _each_once(card_data.get("language"))
     if isinstance(raw_language, str):
         language_list: list[Any] = [raw_language] if raw_language else []
     elif isinstance(raw_language, list):

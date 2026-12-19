@@ -23,7 +23,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claim_entry, claims_entry
 from pitloom.enrich.provenance_kit import BASE_FIELD
-from pitloom.enrich.provenance_kit._runner import compared_base
+from pitloom.enrich.provenance_kit._runner import compared_base, declared_bases
 from tests._kit_enrich import compare_result as _compare
 from tests._kit_enrich import enrich_with as _enrich
 from tests._kit_enrich import kit_claims as _claims
@@ -146,7 +146,9 @@ def test_an_entry_that_keeps_no_claim_per_base_model_gives_no_agrees() -> None:
 
 
 @pytest.mark.parametrize(
-    "second", ["openai-community/gpt2", "https://huggingface.co/openai-community/gpt2"]
+    "second",
+    ["openai-community/gpt2", "https://huggingface.co/openai-community/gpt2"],
+    ids=["id", "url"],
 )
 def test_a_compare_agrees_with_the_claim_of_the_base_it_ran_with(second: str) -> None:
     """With several base models, ``Value`` says which one it confirms."""
@@ -155,6 +157,39 @@ def test_a_compare_agrees_with_the_claim_of_the_base_it_ran_with(second: str) ->
     (claim,) = _claims(model)
     assert claim.agrees == _agreeing(_CARD)
     assert claim.value == "openai-community/gpt2"
+
+
+@pytest.mark.parametrize(
+    "second",
+    ["https://huggingface.co/OpenAI-Community/GPT2", "  ", "ft"],
+    ids=["other-spelling", "blank", "the-model-itself"],
+)
+def test_one_base_model_in_several_texts_is_one(second: str) -> None:
+    """Another spelling, a blank text or the model's own name adds no base
+    model: the compare claim of the one names no ``Value``."""
+    model = _two_bases("openai-community/gpt2", second)
+    _enrich(model, _compare("compare-finetune-confirmed.json", "openai-community/gpt2"))
+    (claim,) = _claims(model)
+    assert claim.value is None
+
+
+@pytest.mark.parametrize(
+    ("bases", "declared"),
+    [
+        (
+            ["org/a", " ORG/A ", "https://huggingface.co/org/a", "org/b"],
+            ["org/a", "org/b"],
+        ),
+        (["FT", "org/b", "  "], ["org/b"]),
+        (["https://e.org/m?code=a", "https://e.org/m?code=b"], None),
+    ],
+    ids=["spellings", "own-and-blank", "possible-credential"],
+)
+def test_each_declared_base_model_is_listed_once(
+    bases: list[str], declared: list[str] | None
+) -> None:
+    model = AiModelMetadata(name="ft", base_models=bases)
+    assert declared_bases(model) == (bases if declared is None else declared)
 
 
 def test_a_hub_url_base_is_the_model_its_id_names() -> None:

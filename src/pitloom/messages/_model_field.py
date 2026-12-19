@@ -11,8 +11,9 @@ card's base models against the model file's; with
 SPDX 3.0.1 has no property for (``field-not-recordable``; with
 ``/fragment``, a dataset location an enrichment fragment cannot carry), a
 value its property cannot hold
-(``model-field-invalid``), and a base model that is the model itself
-(``model-field-invalid/own-base``).
+(``model-field-invalid``), a base model that is the model itself
+(``model-field-invalid/own-base``) and one whose ``.`` or ``..`` part
+keeps it from naming a Hub model (``model-field-invalid/base-dot-segment``).
 
 A reader's line names no model: the scan puts
 :data:`~pitloom.messages.RELAY_FRAME` (``FORMAT=<fmt> FILE=<path>: ``)
@@ -217,21 +218,24 @@ MODEL_FIELD_CONFLICT_CARD_BASE_MODELS: Final = Message(
 #: Two spellings of one base model a model states, drawn as one package.
 BASE_MODEL_SPELLING_LINE: Final = Line(
     level="INFO",
-    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s names "
-    "%(name)s too; one package and one descendantOf kept",
+    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from "
+    "%(base_source)s) is %(kept_base)s (from %(kept_source)s) spelt another "
+    "way; one package and one descendantOf kept",
 )
 MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING: Final = Message(
     code="model-field-conflict/base-model-spelling",
     condition="conflict",
     lines=(BASE_MODEL_SPELLING_LINE,),
     summary="A model states one base model in two spellings: two letter "
-    "cases of a Hugging Face id, a Hub URL and the id it names, two URLs "
-    "that differ only in the case of the scheme or host, a default port or "
-    "a credential's value. Said once per spelling and model.",
+    "cases of a Hugging Face id, a Hub URL and the id it names, a Hub model "
+    "and its default branch (@main, /tree/main), a revision percent-encoded "
+    "or not, two URLs that differ only in the case of the scheme or host, a "
+    "default or empty port, an empty query or a credential's value. Said "
+    "once per spelling and model.",
     did="Drew one base model package, named by the first spelling, and one "
     "descendantOf to it; each spelling keeps its own claim of base_model. "
-    "The line names the later spelling (credentials masked) and the "
-    "package's name.",
+    "The line names the later spelling and the earlier one (credentials "
+    "masked), each with the file that states it.",
     effect="none",
     actor="none",
     advice="Nothing to do: the spellings name one base model, recorded "
@@ -354,6 +358,33 @@ MODEL_FIELD_INVALID_OWN_BASE: Final = Message(
     since="0.25.2",
 )
 
+MODEL_FIELD_INVALID_BASE_DOT_SEGMENT: Final = Message(
+    code="model-field-invalid/base-dot-segment",
+    condition="invalid",
+    lines=(
+        Line(
+            level="WARNING",
+            template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s has "
+            "a . or .. path part; named as stated, not as a Hugging Face "
+            "model, no locator",
+        ),
+    ),
+    summary="A model states a base model that would be a Hugging Face id at "
+    "a revision or a Hub URL but for a . or .. part of its path or revision "
+    "(raw or percent-encoded): a client collapses it, so the page it "
+    "reaches is not the model its parts name.",
+    did="Named the base model's package by the text as stated (a URL "
+    "without its credentials), with no locator, and drew its descendantOf; "
+    "the Model Provenance Kit does not compare with it.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user which base model was not read as a Hugging Face "
+    "model, and why. The model card or file is the source's. Do not edit "
+    "it for them.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
 ENTRIES: Final = (
     MODEL_FIELD_UNREADABLE,
     MODEL_FIELD_CONFLICT,
@@ -363,4 +394,5 @@ ENTRIES: Final = (
     FIELD_NOT_RECORDABLE_FRAGMENT,
     MODEL_FIELD_INVALID,
     MODEL_FIELD_INVALID_OWN_BASE,
+    MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
 )

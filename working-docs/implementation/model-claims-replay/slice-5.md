@@ -209,10 +209,11 @@ and 5 above are replaced as F2, F4 and F6 say.
   its anchor's object again, so a 240 KB card can name one 30 KB text
   30,000 times; stripping each copied it (900 MB). Each repeat of an
   object is read as nothing (`core/repeated_objects.py`,
-  `first_of_each`), for `base_model` and `datasets` alike, before the
-  surrogate escape and any parse, and `card_base_models` strips a text
-  only as `distinct_bases` takes it, so reading stops at the cap. The
-  cost is then bounded by the card's size. *Not taken*: a YAML loader
+  `first_of_each`): a local card's `base_model` and `datasets`, before
+  the surrogate escape and any parse, and a Hub card's `base_model` (a
+  Hub card's `datasets` only from R2 on). The cost is bounded by the
+  card's size: the list is walked whole (the cap bounds what is kept),
+  each text stripped as `distinct_bases` takes it. *Not taken*: a YAML loader
   that refuses or counts aliases (aliases are legitimate YAML, and the
   load itself shares objects, costing nothing); a cap on the list's
   length before reading (a list of blanks or non-strings would then hide
@@ -240,7 +241,7 @@ and 5 above are replaced as F2, F4 and F6 say.
   credential's value in the name (a short digest of a weak secret can be
   searched); the revision in neither spelling (two releases would share
   one package). A one-part id with `@` (`user@example.com`) names
-  itself.
+  itself (replaced by R1 and R5).
 - **F4. The kit uses the identity rule** (replaces decision 4's
   choice). The compared base is the first, in source order, whose text
   names a Hub *model* (`hub_model_of`: an id, or a Hub URL by its id;
@@ -266,7 +267,7 @@ and 5 above are replaced as F2, F4 and F6 say.
   `None` (a library caller's one relation) keeps it on every edge.
   Confirmed with a mocked Hub response that before this every edge
   carried it. *Not taken*: a relation per base from every tag (the
-  first relation tag is the one read, as before).
+  first relation tag is the one read, as before). Replaced by R8.
 - **F7. A GGUF count of 0 beside a card** stays as decision 11 built it;
   the CHANGELOG bullet has no room, so `docs/ai-model-formats-fields.md`
   (the GGUF base models) says it.
@@ -302,6 +303,83 @@ enrich manual CLI sets (138 pass); branch coverage of each changed source
 file 100%. 50 of the changed or new tests fail on the tree before this
 round (two test files only once given HEAD's spelling of the new names).
 
+## Fix round 3
+
+Four reviews (identity fuzz, diff, end to end, tests); each fix has a
+test that fails on the tree before it (R3, R11 and R12 add mutant-killing
+tests, which pass there by design).
+
+- **R1. Only a definite credential leaves the identity.** A parameter
+  the detector refuses (`is_secret_name(weak=False)`: `token`, `password`,
+  `api_key`, and bare `key`, `sig`, `auth`) and user information are left
+  out; one that is only possibly a credential (`model_key`, `sort_key`,
+  `code`, `session`, `sid`, `ticket`, `otp`) keeps its value in
+  `base_model_identity`, so `?model_key=llama` and `?model_key=mistral`
+  are two bases. `sanitize_url` and `strip_secret_params` take `weak=`
+  (the existing split, no new list). The package name, spdxId, every
+  line and the claim are as before (the value left out or masked); the
+  identity is compared in memory only. Two such packages share one name:
+  a stub is found by its locator's identity
+  (`_stated_identity`). *Not taken*: a digest of the value in the name
+  (searchable for a weak secret, and written out); leaving the value out
+  (merges two models).
+- **R2. A Hub card's `datasets` and `language`** go through
+  `first_of_each` (`_each_once`), indexes kept. *Not taken*: one pass
+  over every key in `_load_model_card` (a `None` placeholder would read
+  as a stated null where a reader warns on one).
+- **R3.** A test for the guard in `card_base_models`; F1 and the
+  docstring say "bounded by the card's size", not "stops at the cap".
+- **R4. One self-name rule**: `own_name_key` and `is_own_base` in
+  `base_model_key.py`, used by the assembler, the README route, the
+  fragment and the kit's `declared_bases` (which now leaves out the
+  model itself and lists each model once).
+- **R5. Revisions.** A one-part id takes `@<rev>`, `/tree/<rev>` and
+  `@main` as a two-part one does, with a locator; a revision is compared
+  percent-decoded once (`package_key`: `refs%2Fpr%2F1` is `refs/pr/1`),
+  the name and locator keep the written spelling; `refs/heads/v1` stays
+  apart from `v1` (a tag and a branch may differ). `DEFAULT_BRANCH_NAMES`
+  is one public constant of `_hub_url.py`. So `user@example.com` is now
+  the Hub id `user` at `example.com`, with a locator, as a bare one-part
+  text already gets one. *Not taken*: keeping one-part `@` texts as names
+  (`gpt2@main` and `gpt2` would stay two).
+- **R6. Dot segments.** A Hub URL with a `.`/`..` part
+  (`hub_url_dot_segment`), or a Hub id or page whose revision has one
+  (decoded once), names no Hub model: named as stated, no locator, not
+  compared by the kit, one `WARNING: [model-field-invalid/base-dot-segment]`
+  (new: `hf-url-invalid` is a target's ERROR refusal). *Not taken*: the
+  URL as written as a locator (it reaches another model); dropping the
+  base (a stated fact lost).
+- **R7. GGUF version and organization.** An entry named by `name` with a
+  `version` or `organization` is `Mistral (version v0.1, organization X)`,
+  its claim at each key read, so two releases are two bases. *Not taken*:
+  one package with an `INFO:` (two releases in one); stub fields
+  (`packageVersion`: `base_models` holds texts; owner question 5).
+  A card's `Mistral` beside such an entry is now a second package.
+- **R8. A relation per tag.** `AiModelMetadata.base_model_relations`
+  (id to relation, tag order, the first tag of an id) replaces
+  `base_model_relation_of`; each edge carries its own base's relation;
+  `hf.base_model_relation` stays the first tag's; `None` (a library
+  caller) keeps the one relation on every edge.
+- **R9.** The spelling `INFO:` names both spellings and the file of each
+  (from the claims when one per base, else the model's file):
+  new fields `kept_base`, `base_source`, `kept_source`; its summary
+  lists the `@main` fold, an encoded revision, an empty port or query.
+- **R10.** The kit says a Hub model at a revision as one; `sole` and
+  `Value` count models, not spellings.
+- **R11, R12.** The GGUF count spy is back (time only a hang guard);
+  tests for each survivor T named; `tests/_memory_peak.py` (`reset_peak`,
+  tracing left as found) in the PR's memory tests. The six older
+  tracemalloc tests elsewhere are left as they are.
+- **R13.** `docs/ai-model-formats-fields.md` no longer says a local
+  card's `base_model_relation:` is read; it never was (pre-existing).
+
+Left as recorded: the credential written twice (item 8), case variants
+filling the cap, a raw newline in a name, a non-Hub URL's `#fragment`,
+a `.git` suffix and IDNA hosts kept apart, claim placement, the first
+spelling naming the package; a Hub card's nested `model-index` holds
+aliases as read, and `_unique_list` compares tags pairwise (both predate
+this PR).
+
 ## Awaiting the owner
 
 1. Decision 2: fold a Hub URL and its id in extraction too? Alternative:
@@ -332,6 +410,14 @@ round (two test files only once given HEAD's spelling of the new names).
     bases (built), or always?
 13. F6: a Hub relation tag naming no stated base model: no edge carries
     it (built); or every edge, as before?
+14. R1: bare `key`, `sig` and `auth` are refused names, so `?key=a` and
+    `?key=b` are one base; treat them as weak for identity only?
+15. R5: `user@example.com` reads as a Hub id at a revision (built); or
+    keep a one-part `@` text a name unless its revision looks like one?
+16. R7: GGUF `version`/`organization` in the base's name (built), or as
+    stub fields once base models are more than texts?
+17. R1: a package from another document named with a value left out and
+    no locator matches no such base (a second stub of that name): keep?
 
 ## Known minor points (re-review, not fixed)
 

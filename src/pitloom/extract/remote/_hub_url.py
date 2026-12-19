@@ -58,6 +58,7 @@ log = logging.getLogger(__name__)
 
 __all__ = [
     "CANONICAL_PREFIX",
+    "DEFAULT_BRANCH_NAMES",
     "is_hub_model_target",
     "is_huggingface_source",
     "log_hf_url_revision",
@@ -109,9 +110,9 @@ _NEXT_SEGMENT_RE: Final = re.compile(r"/([^/?#]+)")
 #: commit): ``<id>/tree/<rev>``, ``<id>/blob/<rev>/<file>``,
 #: ``<id>/commit/<sha>``.
 _REVISION_PAGES: Final = _PAGE_SEGMENTS - {"discussions", "settings"}
-#: The spellings of the Hub's default branch: a URL naming one asks for what
-#: is read anyway.
-_DEFAULT_BRANCH_NAMES: Final = frozenset({"main", "refs/heads/main"})
+#: The spellings of the Hub's default branch (percent-decoded): a URL naming
+#: one asks for what is read anyway, and a base model at it is the model.
+DEFAULT_BRANCH_NAMES: Final = frozenset({"main", "refs/heads/main"})
 
 
 def log_hf_url_rewrite(source: str, model_id: str) -> None:
@@ -224,7 +225,7 @@ def url_revision(source: str) -> str | None:
     if segments is None:
         return None
     revision = "/".join(segments[1 : 1 + _revision_width(segments)])
-    return None if unquote(revision) in _DEFAULT_BRANCH_NAMES else revision
+    return None if unquote(revision) in DEFAULT_BRANCH_NAMES else revision
 
 
 def url_path(source: str) -> str | None:

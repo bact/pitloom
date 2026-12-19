@@ -248,24 +248,31 @@ def sub_params(
     return "".join(parts) + text[done:]
 
 
-def mask_param(match: re.Match[str]) -> str:
+def mask_param(match: re.Match[str], *, weak: bool = True) -> str:
+    """The parameter *match* with its value masked when it is a secret
+    (:func:`is_secret_param`, with *weak*), and each parameter after a
+    ``?`` in any other value as the same."""
     delimiter, name, value = match.groups()
-    if is_secret_param(match):
+    if is_secret_param(match, weak=weak):
         value = "***"
     elif "?" in value:
-        value = sub_params(WHOLE_PARAM_RE, mask_param, value)
+        value = sub_params(
+            WHOLE_PARAM_RE, lambda inner: mask_param(inner, weak=weak), value
+        )
     return f"{delimiter}{name}={value}"
 
 
-def strip_param(match: re.Match[str]) -> str:
+def strip_param(match: re.Match[str], *, weak: bool = True) -> str:
     """The parameter *match* without ``=`` and its value when
-    :func:`mask_param` would mask it, so that what is left holds no
-    parameter the detector reports."""
+    :func:`mask_param` would mask it (with *weak*), so that what is left
+    holds no parameter the detector reports."""
     delimiter, name, value = match.groups()
-    if is_secret_param(match):
+    if is_secret_param(match, weak=weak):
         return f"{delimiter}{name}"
     if "?" in value:
-        value = sub_params(WHOLE_PARAM_RE, strip_param, value)
+        value = sub_params(
+            WHOLE_PARAM_RE, lambda inner: strip_param(inner, weak=weak), value
+        )
     return f"{delimiter}{name}={value}"
 
 

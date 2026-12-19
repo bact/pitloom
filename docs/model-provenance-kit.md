@@ -176,8 +176,11 @@ holds several, put it in a directory of its own, as `model.safetensors`.
   too; anything else a card states (a plain name, a model at a revision
   other than `main`) is not compared.
 - **One base model is compared.** Each other the model declares is said
-  once, by its first spelling: `not a Hugging Face model id`, or
-  `the kit compares with one base model, <id>`, in the line below.
+  once, by its first spelling: `not a Hugging Face model id`,
+  `a Hugging Face model at a revision other than main, which the kit does
+  not compare with`, or `the kit compares with one base model, <id>`, in
+  the line below. A base model naming the model itself is none of its
+  base models, here as in the SBOM: neither compared nor said.
 - **What the kit cannot read is not attempted, and said once per model,**
   never an error: a GGUF or ONNX file, a model with no `config.json` beside
   it, a file of a directory whose scan would not be of that file (above)
@@ -300,7 +303,7 @@ the relationship `descendantOf`). What the kit adds beside it:
 | The kit finds | In the SBOM |
 | --- | --- |
 | A `scan` match that is the declared base model (one of them) | The claims, each with `Agrees` pointing at that base model's claim |
-| A `compare` that confirms the declared base model | One claim with `Agrees` pointing at that base model's claim, and no `Value`: it adds no second value, the card's claim states the model. With several base models, `Value` names the one compared |
+| A `compare` that confirms the declared base model | One claim with `Agrees` pointing at that base model's claim, and no `Value`: it adds no second value, the card's claim states the model. With several base models (two spellings of one are one), `Value` names the one compared |
 | A match with another model, or the model declares none | The claims, and a relationship `other` with the comment `shares-weights-with` (SPDX 3.0.1 has no type for shared weights without a direction) to a package for that model |
 | A match with none of the declared base models | Also a conflict record of `base_model`, the card's value first (of several, the one the kit compares with, as the `WARNING:` names it), then the kit's |
 | A `compare` against the declared base model that is `Not Matched` | No claim and no conflict record: the declared `descendantOf` stays, and the disagreement is said by a `WARNING:` only. The source outcome below is written when no other run confirms a match |

@@ -17,7 +17,6 @@ header), :mod:`tests.enrich.test_readme_base_models` (a local card) and
 from __future__ import annotations
 
 import logging
-import tracemalloc
 from typing import Any
 
 import pytest
@@ -32,6 +31,7 @@ from pitloom.core.base_models import (
     stated_base_models,
 )
 from pitloom.messages.files import Cap
+from tests._memory_peak import memory_peak
 
 _CAP = Cap(2, "entry", "test-base-models")
 
@@ -75,19 +75,24 @@ def test_what_a_card_states(card: Any, expected: list[tuple[str, str]] | None) -
 
 
 def test_a_list_is_read_no_further_than_the_cap() -> None:
-    """Each text is stripped as it is taken: a long list costs the cap, not
-    its length (1,000 texts of 20 KB would copy 20 MB)."""
+    """Each text is stripped as it is taken: a long list's copies cost the
+    cap, not its length (1,000 texts of 20 KB would copy 20 MB)."""
     texts = [f" o/{index:04}{'a' * 20_000} " for index in range(1_000)]
-    tracemalloc.start()
-    try:
+    with memory_peak() as peak:
         stated = card_base_models({"base_model": texts})
         assert stated is not None
         found, cut = distinct_bases(stated, _CAP, "card")
-        peak = tracemalloc.get_traced_memory()[1]
-    finally:
-        tracemalloc.stop()
     assert [base.location for base in found] == ["#/base_model/0", "#/base_model/1"]
-    assert cut and peak < 1_000_000
+    assert cut and peak.allocated < 1_000_000
+
+
+def test_a_repeat_of_one_object_is_read_once() -> None:
+    """A YAML alias names one object again: on the Hub route too, it is
+    read (and stripped) once, at its first place."""
+    text = "".join(["o/", "a"])  # a string object of its own
+    stated = card_base_models({"base_model": [text, text, " o/b"]})
+    assert stated is not None
+    assert [base.location for base in stated] == ["#/base_model/0", "#/base_model/2"]
 
 
 def _bases(*texts: str) -> list[StatedBase]:

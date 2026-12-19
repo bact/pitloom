@@ -201,6 +201,29 @@ def test_each_base_model_not_compared_is_said_once(
     ]
 
 
+def test_the_model_itself_is_no_base_and_a_revision_is_said_as_one(
+    tmp_path: Path, kit_dir: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The model's own name is left out as the assembler leaves it out (no
+    compare with it, no line); a Hub model at a revision is said as one."""
+    folder = make_hf_folder(tmp_path / "ft")
+    model = _model("https://huggingface.co/FT")
+    model.base_models = ["https://huggingface.co/FT", "org/a@v1", "org/real"]
+    _runner_of(write_fake_kit(kit_dir)).results_for(model, folder)
+    compares = [r["argv"][6:] for r in kit_record(kit_dir) if r["argv"][0] == "compare"]
+    assert compares == [["org/real"]]
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", None) == "provenance-scan-no-effect"
+    ]
+    assert lines == [
+        "FILE=ft/model.safetensors: not compared with declared base model "
+        "org/a@v1 by provenancekit: a Hugging Face model at a revision other "
+        "than main, which the kit does not compare with"
+    ]
+
+
 def _no_config(folder: Path) -> None:
     (folder / "config.json").unlink()
 

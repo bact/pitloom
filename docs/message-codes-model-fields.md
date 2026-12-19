@@ -24,9 +24,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`field-not-recordable/fragment`](#field-not-recordablefragment) | WARNING | A local model card gives the download location of a dataset the model file already names (a Hub dataset page). An enrichment fragment (loom enrich, enrich_model()) has no element it can merge into that dataset, so it cannot carry the location. Said once per dataset. | 0.25.2 |
 | [`hyperparameter-conflict`](#hyperparameter-conflict) | WARNING | A model states a hyperparameter named parameters, the key the SBOM holds its parameter count under. | 0.22.0 |
 | [`model-field-conflict`](#model-field-conflict) | WARNING | A model states one key twice: a GGUF file states the length of an array as a key of its own, or an ONNX file repeats a metadata_props key. | 0.23.0 |
-| [`model-field-conflict/base-model-spelling`](#model-field-conflictbase-model-spelling) | INFO | A model states one base model in two spellings: two letter cases of a Hugging Face id, a Hub URL and the id it names, two URLs that differ only in the case of the scheme or host, a default port or a credential's value. Said once per spelling and model. | 0.26.0 |
+| [`model-field-conflict/base-model-spelling`](#model-field-conflictbase-model-spelling) | INFO | A model states one base model in two spellings: two letter cases of a Hugging Face id, a Hub URL and the id it names, a Hub model and its default branch (@main, /tree/main), a revision percent-encoded or not, two URLs that differ only in the case of the scheme or host, a default or empty port, an empty query or a credential's value. Said once per spelling and model. | 0.26.0 |
 | [`model-field-conflict/card-base-models`](#model-field-conflictcard-base-models) | INFO | An enrichment run (--enrich, loom enrich) read a local model card whose base_model disagrees with the model file's statement that it has none, or has some: a GGUF file's general.base_model.count of 0 (llama.cpp also writes 0 for a card's base_model that is no list) beside a card listing base models, or a card's empty list beside a file naming some. | 0.26.0 |
 | [`model-field-invalid`](#model-field-invalid) | WARNING | A model states a value its SBOM property cannot hold: a release time (a Hugging Face revision's, or a library caller's AiModelMetadata.release_time) that is not an ISO 8601 time. The line does not print the value. | 0.25.0 |
+| [`model-field-invalid/base-dot-segment`](#model-field-invalidbase-dot-segment) | WARNING | A model states a base model that would be a Hugging Face id at a revision or a Hub URL but for a . or .. part of its path or revision (raw or percent-encoded): a client collapses it, so the page it reaches is not the model its parts name. | 0.26.0 |
 | [`model-field-invalid/own-base`](#model-field-invalidown-base) | WARNING | A model names itself as its base model: the base model's name (a repository id, or the id a Hugging Face URL names) is the model's own name. The match is by name alone. | 0.25.2 |
 | [`model-field-unreadable`](#model-field-unreadable) | WARNING | A model reader read the file but not one of its parts (a fastText call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or config, a GGUF base-model count that is no whole number of 0 or more): the fields the line names are not recorded, or are recorded weaker. | 0.23.0 |
 | [`parameter-count-invalid`](#parameter-count-invalid) | WARNING | A model's parameter count cannot be had: a tensor dimension in the file, or the count its metadata or the Hugging Face Hub states, is not a non-negative integer. | 0.22.0 |
@@ -111,19 +112,21 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 - **Level**: INFO.
 - **Means**: A model states one base model in two spellings: two letter cases of
-  a Hugging Face id, a Hub URL and the id it names, two URLs that differ only in
-  the case of the scheme or host, a default port or a credential's value. Said
-  once per spelling and model.
+  a Hugging Face id, a Hub URL and the id it names, a Hub model and its default
+  branch (@main, /tree/main), a revision percent-encoded or not, two URLs that
+  differ only in the case of the scheme or host, a default or empty port, an
+  empty query or a credential's value. Said once per spelling and model.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Drew one base model package, named by the first spelling, and
   one descendantOf to it; each spelling keeps its own claim of base_model. The
-  line names the later spelling (credentials masked) and the package's name.
+  line names the later spelling and the earlier one (credentials masked), each
+  with the file that states it.
 - **Nothing to do**: Nothing to do: the spellings name one base model, recorded
   once; each statement keeps its own claim.
 - **Lines**:
 
   ```text
-  INFO: FORMAT=<format> FILE=<file>: base model <base> names <name> too; one package and one descendantOf kept [model-field-conflict/base-model-spelling]
+  INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) is <kept-base> (from <kept-source>) spelt another way; one package and one descendantOf kept [model-field-conflict/base-model-spelling]
   ```
 
 ### `model-field-conflict/card-base-models`
@@ -164,6 +167,25 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   WARNING: FORMAT=<format> FILE=<file>: release time is not ISO 8601; left out [model-field-invalid]
+  ```
+
+### `model-field-invalid/base-dot-segment`
+
+- **Level**: WARNING.
+- **Means**: A model states a base model that would be a Hugging Face id at a
+  revision or a Hub URL but for a . or .. part of its path or revision (raw or
+  percent-encoded): a client collapses it, so the page it reaches is not the
+  model its parts name.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Named the base model's package by the text as stated (a URL
+  without its credentials), with no locator, and drew its descendantOf; the
+  Model Provenance Kit does not compare with it.
+- **Tell the user**: which base model was not read as a Hugging Face model, and
+  why. The model card or file is the source's. Do not edit it for them.
+- **Lines**:
+
+  ```text
+  WARNING: FORMAT=<format> FILE=<file>: base model <base> has a . or .. path part; named as stated, not as a Hugging Face model, no locator [model-field-invalid/base-dot-segment]
   ```
 
 ### `model-field-invalid/own-base`

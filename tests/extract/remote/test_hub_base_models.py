@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Any
 
 import pytest
@@ -31,6 +32,7 @@ from pitloom.extract.remote import huggingface_field
 from pitloom.extract.remote.huggingface import read_huggingface
 from pitloom.messages.files import Cap
 from tests._author_routes import CREATED
+from tests._memory_peak import memory_peak
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 
 _REPO = "https://huggingface.co/acme/model"
@@ -89,17 +91,91 @@ def test_the_hub_part_names_the_first_base_model_at_its_place(
     assert _locations(meta.provenance["extra_data.hf.base_model"]) == [at]
 
 
-def test_a_tag_s_relation_is_on_the_edge_of_the_base_it_names() -> None:
-    """``base_model:quantized:org/a`` says nothing of ``org/b``."""
-    info = {"id": "acme/model", "tags": ["base_model:quantized:ORG/A"]}
+@pytest.mark.parametrize(
+    ("tags", "edges", "first"),
+    [
+        (
+            ["base_model:quantized:ORG/A"],
+            {"org/b": None, "org/a": "quantized"},
+            "quantized",
+        ),
+        (
+            ["base_model:org/a", "base_model:finetune", "base_model:other:org/a"],
+            {"org/b": None, "org/a": None},
+            None,
+        ),
+        (
+            ["base_model:finetune: ", "base_model:adapter:org/a"],
+            {"org/b": None, "org/a": "adapter"},
+            "finetune",
+        ),
+        (
+            ["base_model:merge:org/b", "base_model:merge:org/a"],
+            {"org/b": "merge", "org/a": "merge"},
+            "merge",
+        ),
+        (
+            ["base_model:finetune:org/a", "base_model:quantized:org/b"],
+            {"org/b": "quantized", "org/a": "finetune"},
+            "finetune",
+        ),
+        (
+            ["base_model:adapter:org/a", "base_model:merge:org/a"],
+            {"org/b": None, "org/a": "adapter"},
+            "adapter",
+        ),
+    ],
+    ids=[
+        "one-tag",
+        "no-relation-tag",
+        "blank-id",
+        "two-merge-tags",
+        "two-relations",
+        "first-tag-of-a-base",
+    ],
+)
+def test_each_tag_s_relation_is_on_the_edge_of_the_base_it_names(
+    tags: list[str], edges: dict[str, str | None], first: str | None
+) -> None:
+    """``base_model:quantized:org/a`` says nothing of ``org/b``; each tag
+    states the relation of its own base, the first for a base named twice,
+    and ``hf.base_model_relation`` is the first tag's."""
+    info = {"id": "acme/model", "tags": tags}
     card = {"base_model": ["org/b", "https://huggingface.co/org/a"]}
     with _patch_hf_calls(card_data=card, hub_info=info):
         sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
     graph = json.loads(sbom)["@graph"]
     names = {e.get("spdxId"): e.get("name") for e in graph}
-    edges = {
+    found = {
         names[e["to"][0]]: e.get("comment")
         for e in graph
         if e.get("relationshipType") == "descendantOf"
     }
-    assert edges == {"org/b": None, "org/a": "base_model_relation:quantized"}
+    assert found == {
+        name: None if rel is None else f"base_model_relation:{rel}"
+        for name, rel in edges.items()
+    }
+    meta = _read(card, hub_info=info)
+    assert meta.extra_data.get("hf.base_model_relation") == first
+
+
+@pytest.mark.parametrize("key", ["datasets", "base_model"])
+def test_an_aliased_text_is_read_once(key: str) -> None:
+    """A YAML alias names one object again: a card naming one 20 KB text
+    2,000 times costs what the text costs once, not 40 MB."""
+    text = " o/" + "a" * 20_000 + " "
+    start = time.monotonic()
+    with memory_peak() as peak:
+        meta = _read({key: [text] * 2_000 + ["org/real"]})
+    assert time.monotonic() - start < 10
+    assert peak.allocated < 10_000_000
+    if key == "base_model":
+        assert meta.base_models == [text.strip(), "org/real"]
+    else:
+        assert len(meta.datasets) == 2
+
+
+def test_a_repeated_language_object_is_listed_once() -> None:
+    language = "".join(["e", "n"])  # a string object of its own
+    meta = _read({"language": [language, language, "th"]})
+    assert meta.extra_lists["hf.language"] == ["en", "th"]

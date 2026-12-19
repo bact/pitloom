@@ -10,8 +10,9 @@ llama.cpp's ``gguf-py`` writes ``general.base_model.count`` and
 description, url, doi, uuid, repo_url}`` from a model card's
 ``base_model``. Each entry names one base model by its ``repo_url`` (for a
 card's Hub id, ``gguf-py`` writes the model's Hub page there), else its
-``name``, else its ``url``, the text as stated: the assembler reads a Hub
-page as that model's id
+``name`` (with its ``version`` and ``organization``, which tell apart two
+entries of one name), else its ``url``, the text as stated: the assembler
+reads a Hub page as that model's id
 (:mod:`pitloom.assemble.spdx3._ai_base_model`). An entry that states none
 of the three names no base model, silently. The GGUF format states no
 relation (fine-tune, quantised, ...). Every key stays in ``properties``.
@@ -40,7 +41,7 @@ from pitloom.core.base_models import (
     distinct_bases,
 )
 from pitloom.extract.ai_model._content_claims import model_claim
-from pitloom.extract.ai_model._stated_text import first_stated_text
+from pitloom.extract.ai_model._stated_text import first_stated_text, stated_text
 from pitloom.messages import emit
 from pitloom.messages.files import Cap
 from pitloom.messages.model_fields import GGUF_BASE_COUNT_LINE, MODEL_FIELD_UNREADABLE
@@ -55,6 +56,9 @@ BASE_MODEL_COUNT_KEY: Final = "general.base_model.count"
 _ENTRY_PREFIX: Final = "general.base_model."
 #: The entry fields that name a base model, in the order tried.
 _NAMING_FIELDS: Final = ("repo_url", "name", "url")
+#: The entry fields that tell apart two base models of one ``name``, in
+#: the order a name states them.
+_DETAIL_FIELDS: Final = ("version", "organization")
 
 #: The most base models read from one GGUF file, as for a model card.
 GGUF_BASE_MODELS_CAP: Final = Cap(MAX_BASE_MODELS, "entry", "GGUF-base-models")
@@ -81,14 +85,34 @@ def _entry_count(fields: Mapping[str, Any]) -> int | None:
     return min(count, len(fields))
 
 
+def _named(fields: Mapping[str, Any], index: int, key: str, text: str) -> StatedBase:
+    """The base model the entry *index* names by *text*, read at *key*:
+    a ``name`` with the entry's ``version`` and ``organization`` when it
+    states them (``Mistral (version v0.1, organization Mistral AI)``, read
+    at each key), so two entries of one name and two releases are two base
+    models; a ``repo_url`` or ``url`` as it is (a URL names one release)."""
+    if not key.endswith(".name"):
+        return StatedBase(text, key)
+    keys, details = [key], []
+    for field in _DETAIL_FIELDS:
+        detail_key = f"{_ENTRY_PREFIX}{index}.{field}"
+        detail = stated_text(fields.get(detail_key))
+        if detail:
+            keys.append(detail_key)
+            details.append(f"{field} {detail}")
+    if not details:
+        return StatedBase(text, key)
+    return StatedBase(f"{text} ({', '.join(details)})", tuple(keys))
+
+
 def _stated(fields: Mapping[str, Any], count: int) -> Iterator[StatedBase]:
-    """The base model each of the first *count* entries names, and the key
-    it is read at."""
+    """The base model each of the first *count* entries names
+    (:func:`_named`), and the key or keys it is read at."""
     for index in range(count):
         keys = (f"{_ENTRY_PREFIX}{index}.{field}" for field in _NAMING_FIELDS)
         found = first_stated_text(fields, keys)
         if found is not None:
-            yield StatedBase(found[1], found[0])
+            yield _named(fields, index, *found)
 
 
 def read_gguf_base_models(

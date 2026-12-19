@@ -3,10 +3,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The values only the Model Provenance Kit lines name: the kit's reference
-model, a declared base model, the key a run's report holds of the wrong
-shape, a model's config contradictions and the kit versions Pitloom was
-tested with.
+"""The values the Model Provenance Kit and base model lines name: the
+kit's reference model, a declared base model (and, of two spellings of
+one, the one kept and where each was stated), the key a run's report
+holds of the wrong shape, a model's config contradictions and the kit
+versions Pitloom was tested with.
 
 See also: :mod:`pitloom.messages._fields` (every field, these included),
 :mod:`pitloom.messages._provenance_scan` and
@@ -43,6 +44,29 @@ PROVENANCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "<base>",
             "the base model the model declares (its card), as "
             "stated, cut short; escaped when it holds a control character",
+            free=True,
+        ),
+        "kept_base": Field(
+            r".+",
+            free_name_text,
+            "<kept-base>",
+            "the earlier spelling of a base model, as `<base>` names one",
+            free=True,
+        ),
+        "base_source": Field(
+            r".+",
+            free_name_text,
+            "<base-source>",
+            "the file that states a base model, as its claim names it "
+            "(`README.md`), else the model's own; cut short, escaped when it "
+            "holds a control character",
+            free=True,
+        ),
+        "kept_source": Field(
+            r".+",
+            free_name_text,
+            "<kept-source>",
+            "the file that states the earlier spelling, as `<base-source>` names one",
             free=True,
         ),
         "report_key": Field(

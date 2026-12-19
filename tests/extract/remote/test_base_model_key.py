@@ -21,7 +21,9 @@ import pytest
 from pitloom.extract.remote.base_model_key import (
     base_model_identity,
     base_model_key,
+    has_dot_segment,
     hub_model_of,
+    names_hub_revision,
     package_key,
 )
 
@@ -44,8 +46,18 @@ _HUB = "https://huggingface.co"
         ("org/a@main", "org/a"),
         (f"{_HUB}/org/a/tree/v1.0", "ORG/A@v1.0"),
         (f"{_HUB}/org/a/blob/v1.0/README.md", "org/a@v1.0"),
-        # A credential's value is never part of a name: two values meet.
-        ("https://example.org/dl?key=llama", "https://example.org/dl?key=mistral"),
+        # A definite credential's value is never part of a name: two meet.
+        ("https://e.org/dl?token=llama", "https://e.org/dl?token=mistral"),
+        ("https://e.org/dl?key=llama", "https://e.org/dl?key=mistral"),
+        ("https://u:p@e.org/dl", "https://v:q@e.org/dl"),
+        (f"{_HUB}/org/m/tree/refs%2Fpr%2F1", "org/m@refs/pr/1"),
+        ("org/m@v%31", "org/m@v1"),
+        ("org/a@refs%2Fheads%2Fmain", "org/a"),
+        (f"{_HUB}/GPT2/tree/v1", "gpt2@v1"),
+        ("gpt2@main", f"{_HUB}/gpt2"),
+        (f"{_HUB}:/org/m", "org/m"),
+        ("https://e.org:/m", "https://e.org/m"),
+        ("https://e.org/m?", "https://e.org/m"),
     ],
     ids=[
         "host-case",
@@ -59,6 +71,16 @@ _HUB = "https://huggingface.co"
         "revision-spellings",
         "revision-file",
         "credential-value",
+        "credential-key",
+        "userinfo",
+        "revision-encoded",
+        "revision-encoded-letter",
+        "default-branch-encoded",
+        "one-part-revision",
+        "one-part-default-branch",
+        "hub-empty-port",
+        "empty-port",
+        "empty-query",
     ],
 )
 def test_two_spellings_name_one_model(first: str, second: str) -> None:
@@ -75,6 +97,11 @@ def test_two_spellings_name_one_model(first: str, second: str) -> None:
         ("https://[::443]/m", "https://[::]/m"),
         ("https://e.org/dl?x=https://v:q@h/a", "https://e.org/dl?x=https://v:q@h/b"),
         ("https://e.org/dl?x=https://h/a", "https://e.org/dl?x=https://h/b"),
+        (f"{_HUB}/org/m/tree/refs/heads/v1", "org/m@v1"),
+        (f"{_HUB}/org/m/../../evil/x", "org/m"),
+        (f"{_HUB}/org/m/tree/v1/../../../../evil/x", "org/m@v1"),
+        ("org/m@v1/../../../evil/x", "org/m@v1"),
+        ("gpt2@v1", "gpt2"),
     ],
     ids=[
         "two-revisions",
@@ -84,10 +111,33 @@ def test_two_spellings_name_one_model(first: str, second: str) -> None:
         "ipv6-no-port",
         "nested-userinfo",
         "query",
+        "branch-and-tag",
+        "dot-segment",
+        "dot-segment-revision",
+        "dot-segment-at",
+        "one-part-revision-and-model",
     ],
 )
 def test_two_spellings_name_two_models(first: str, second: str) -> None:
     assert not base_model_identity(first) & base_model_identity(second)
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["model_key", "sort-key", "code", "session", "sid", "ticket", "otp"],
+)
+def test_a_parameter_only_possibly_a_credential_tells_two_models_apart(
+    name: str,
+) -> None:
+    """Its value is no proof two URLs name one model, so it is part of the
+    identity; the name written out still leaves it out. (A name the
+    detector refuses, ``key`` or ``sig`` whole, is a credential: its value
+    is left out of both.)"""
+    llama, mistral = (f"https://e.org/get?{name}={v}" for v in ("llama", "mistral"))
+    assert not base_model_identity(llama) & base_model_identity(mistral)
+    assert base_model_key(llama)[0] == base_model_key(mistral)[0]
+    assert "llama" not in base_model_key(llama)[0]
+    assert base_model_identity(llama) == base_model_identity(f" {llama} ")
 
 
 @pytest.mark.parametrize(
@@ -99,10 +149,31 @@ def test_two_spellings_name_two_models(first: str, second: str) -> None:
         ),
         (" Org/A@v1.0 ", ("Org/A@v1.0", f"{_HUB}/Org/A/tree/v1.0")),
         ("org/a@main", ("org/a", f"{_HUB}/org/a")),
-        # No two-part model id before the "@": a text naming itself.
-        ("user@example.com", ("user@example.com", None)),
+        ("gpt2@v1", ("gpt2@v1", f"{_HUB}/gpt2/tree/v1")),
+        ("gpt2@main", ("gpt2", f"{_HUB}/gpt2")),
+        (f"{_HUB}/gpt2/tree/v1", ("gpt2@v1", f"{_HUB}/gpt2/tree/v1")),
+        # No model id before the "@", or a revision with "?" or "#": a text
+        # naming itself.
         ("org/a@", ("org/a@", None)),
         ("datasets/o@v1", ("datasets/o@v1", None)),
+        ("org/a@v1?x", ("org/a@v1?x", None)),
+        ("org/a@v1#x", ("org/a@v1#x", None)),
+        # A dot segment names no Hub model: as stated, no locator.
+        ("org/m@../../evil/m", ("org/m@../../evil/m", None)),
+        (
+            f"{_HUB}/org/m/%2e%2e/%2E%2E/evil/x",
+            (f"{_HUB}/org/m/%2e%2e/%2E%2E/evil/x", None),
+        ),
+        (
+            "https://u:p@hf.co/org/m/tree/refs%2F..%2Fx",
+            ("https://hf.co/org/m/tree/refs%2F..%2Fx", None),
+        ),
+        # The name leaves out a possible credential's value; the locator is
+        # as written.
+        (
+            "https://e.org/get?model_key=llama",
+            ("https://e.org/get?model_key", "https://e.org/get?model_key=llama"),
+        ),
         # The name masks a credential; the locator is as written.
         (
             "https://e.org/dl?x=https://v:q@h/a",
@@ -117,9 +188,17 @@ def test_two_spellings_name_two_models(first: str, second: str) -> None:
         "page-revision",
         "at-revision",
         "at-default-branch",
-        "mail",
+        "one-part-at-revision",
+        "one-part-at-default-branch",
+        "one-part-page-revision",
         "empty-revision",
         "dataset-revision",
+        "revision-query",
+        "revision-fragment",
+        "dot-segment-at",
+        "dot-segment-encoded",
+        "dot-segment-in-revision",
+        "weak-credential",
         "nested-userinfo",
         "no-host",
     ],
@@ -146,14 +225,36 @@ def test_the_hub_model_a_text_names(text: str, hub_id: str | None) -> None:
 
 
 @pytest.mark.parametrize(
+    ("text", "dotted", "revision"),
+    [
+        ("org/m", False, False),
+        ("org/m@v1", False, True),
+        (f"{_HUB}/gpt2/tree/v1", False, True),
+        (f"{_HUB}/org/m/tree/main", False, False),
+        ("org/m@./v1", True, False),
+        (f"{_HUB}/org/./m", True, False),
+        ("https://e.org/a/../b", False, False),
+        ("Plain Name", False, False),
+    ],
+    ids=["id", "at", "page", "main", "dot-at", "dot-url", "other-site", "name"],
+)
+def test_a_dot_segment_and_a_revision(text: str, dotted: bool, revision: bool) -> None:
+    assert has_dot_segment(text) is dotted
+    assert names_hub_revision(text) is revision
+
+
+@pytest.mark.parametrize(
     ("name", "key"),
     [
         ("Org/A", "org/a"),
         ("Org/A@V1", "org/a@V1"),
+        ("Org/A@refs%2Fpr%2F1", "org/a@refs/pr/1"),
+        ("GPT2@v1", "gpt2@v1"),
+        ("Org/A@..", "Org/A@.."),
         ("Plain Name", "Plain Name"),
         ("https://Example.org/m", "https://Example.org/m"),
     ],
-    ids=["id", "at-revision", "name", "url"],
+    ids=["id", "at-revision", "encoded-revision", "one-part", "dotted", "name", "url"],
 )
 def test_a_package_name_as_compared(name: str, key: str) -> None:
     assert package_key(name) == key

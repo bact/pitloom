@@ -11,8 +11,9 @@ walks such a list item by item (strips, escapes or parses each) walks
 card's size, not by the expansion.
 
 See also: :mod:`pitloom.enrich.readme` (a local card's ``datasets`` and
-``base_model``) and :mod:`pitloom.core.base_models` (a card's base
-models).
+``base_model``), :mod:`pitloom.extract.remote.huggingface_field` (a Hub
+card's ``datasets`` and ``language``) and :mod:`pitloom.core.base_models`
+(a card's base models, on both routes).
 """
 
 from __future__ import annotations

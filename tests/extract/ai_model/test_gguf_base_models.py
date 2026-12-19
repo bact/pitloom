@@ -26,7 +26,7 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim.entry import entry_claims
-from pitloom.extract.ai_model import _gguf_base_models
+from pitloom.extract.ai_model import _gguf_base_models, _stated_text
 from pitloom.extract.ai_model._gguf_base_models import read_gguf_base_models
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.messages.files import Cap
@@ -106,6 +106,41 @@ def _read(fields: dict[str, Any]) -> tuple[list[str] | None, list[object]]:
             ["org/base", "Org/Base"],
             ["general.base_model.0.name", "general.base_model.1.name"],
         ),
+        # Two releases or two makers of one name are two base models.
+        (
+            {
+                _COUNT: 3,
+                **_entry(0, name="Mistral", version="v0.1"),
+                **_entry(1, name="Mistral", version=" v0.2 ", organization=" "),
+                **_entry(2, name="Llama", organization="Other Org", url="u"),
+            },
+            [
+                "Mistral (version v0.1)",
+                "Mistral (version v0.2)",
+                "Llama (organization Other Org)",
+            ],
+            [
+                ("general.base_model.0.name", "general.base_model.0.version"),
+                ("general.base_model.1.name", "general.base_model.1.version"),
+                ("general.base_model.2.name", "general.base_model.2.organization"),
+            ],
+        ),
+        (
+            {_COUNT: 1, **_entry(0, repo_url=_HUB, version="v1", organization="O")},
+            [_HUB],
+            ["general.base_model.0.repo_url"],
+        ),
+        (
+            {_COUNT: 1, **_entry(0, name="M", version="v1", organization="O")},
+            ["M (version v1, organization O)"],
+            [
+                (
+                    "general.base_model.0.name",
+                    "general.base_model.0.version",
+                    "general.base_model.0.organization",
+                )
+            ],
+        ),
     ],
     ids=[
         "no-count",
@@ -123,23 +158,38 @@ def _read(fields: dict[str, Any]) -> tuple[list[str] | None, list[object]]:
         "several",
         "repeated",
         "other-case",
+        "version-and-organization",
+        "repo-url-is-one-release",
+        "both-details",
     ],
 )
 def test_the_entries_below_the_count(
-    fields: dict[str, Any], found: list[str] | None, at: list[str]
+    fields: dict[str, Any], found: list[str] | None, at: list[object]
 ) -> None:
     assert _read(fields) == (found, at)
 
 
-def test_a_hostile_count_reads_no_more_than_the_keys() -> None:
-    """The count is bounded by the keys the file has, never trusted: ten
-    million entries asked of two keys end at once."""
+def test_a_hostile_count_reads_no_more_than_the_keys(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The count is bounded by the keys the file has, never trusted: a
+    billion entries asked of two keys read two (the time bound only a
+    hang guard)."""
+    asked: list[object] = []
+    real = _stated_text.first_stated_text
+
+    def counted(fields: Any, keys: Any) -> Any:
+        asked.append(keys)
+        return real(fields, keys)
+
+    monkeypatch.setattr(_gguf_base_models, "first_stated_text", counted)
     start = time.monotonic()
-    assert _read({_COUNT: 10**7, **_entry(0, name="x")}) == (
+    assert _read({_COUNT: 10**9, **_entry(0, name="x")}) == (
         ["x"],
         ["general.base_model.0.name"],
     )
-    assert time.monotonic() - start < 2
+    assert len(asked) == 2  # the count capped at the two keys
+    assert time.monotonic() - start < 60
 
 
 @pytest.mark.parametrize(

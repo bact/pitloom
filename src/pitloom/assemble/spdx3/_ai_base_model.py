@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Collection
+from typing import NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -25,13 +26,19 @@ from pitloom.assemble.spdx3._display_text import BASE_MODEL, BASE_MODEL_RELATION
 from pitloom.core.ai_metadata import (
     AiModelMetadata,
 )
-from pitloom.core.base_models import stated_base_models
+from pitloom.core.base_models import (
+    BASE_MODEL_FIELD,
+    stated_base_models,
+)
+from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.extract.remote.base_model_key import (
     base_model_identity,
     base_model_key,
+    has_dot_segment,
+    is_own_base,
     name_keys,
     package_key,
     spellings,
@@ -39,6 +46,7 @@ from pitloom.extract.remote.base_model_key import (
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
     MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+    MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
     MODEL_FIELD_INVALID_OWN_BASE,
 )
 
@@ -53,8 +61,26 @@ def name_key(package: spdx3.ai_AIPackage) -> str:
     return package_key(str(package.name))
 
 
+def _stated_identity(package: spdx3.ai_AIPackage) -> frozenset[str]:
+    """The keys the base model each locator of the stub *package* names
+    is compared by
+    (:func:`~pitloom.extract.remote.base_model_key.base_model_identity`):
+    a locator keeps a URL parameter's value that its name leaves out
+    (``?model_key=llama``); none for a package that is no stub."""
+    keys: frozenset[str] = frozenset()
+    for ref in package.externalRef:
+        if isinstance(ref, spdx3.ExternalRef) and ref.comment == BASE_MODEL_REF_COMMENT:
+            for locator in ref.locator:
+                keys |= base_model_identity(str(locator))
+    return keys
+
+
 def find_or_create_base_pkg(
-    key: str, url: str | None, ctx: _LineageContext, ai_model: AiModelMetadata
+    key: str,
+    url: str | None,
+    ctx: _LineageContext,
+    ai_model: AiModelMetadata,
+    identity: frozenset[str] | None = None,
 ) -> tuple[str, spdx3.ai_AIPackage | None]:
     """Find the base model package named *key*
     (:func:`~pitloom.extract.remote.base_model_key.base_model_key`) in any
@@ -64,14 +90,22 @@ def find_or_create_base_pkg(
     has no order). Else create a stub of that name that points at *url* (no
     locator when ``None``); return its spdxId and the package when created.
     Only the whole key finds a package (two owners' models share a last
-    segment). Every stub carries the external reference commented
+    segment). *identity*: what the stated text is compared by
+    (:func:`~pitloom.extract.remote.base_model_key.base_model_identity`;
+    ``None``: :func:`name_keys` of *key*); when it holds more than the name
+    (a URL parameter's value the name leaves out), only a stub whose
+    locator names the same model is found. Every stub carries the external
+    reference commented
     :data:`~pitloom.core.model_stub.BASE_MODEL_REF_COMMENT`, the mark the
     ID registry leaves it out by."""
     exact, names = spellings(key), name_keys(key)
+    wider = None if identity is None or identity == names else identity
     found = [
         (str(obj.name) not in exact, require_spdx_id(obj))
         for obj in ctx.exporter.object_set.objects
-        if isinstance(obj, spdx3.ai_AIPackage) and name_key(obj) in names
+        if isinstance(obj, spdx3.ai_AIPackage)
+        and name_key(obj) in names
+        and (wider is None or _stated_identity(obj) & wider)
     ]
     if found:
         return min(found)[1], None
@@ -108,6 +142,60 @@ def _add_base_model_lineage(
     )
 
 
+class _Stated(NamedTuple):
+    """One base model a model states: its *text*, the *source* that
+    states it (a file's name, as its claim names it), its package's
+    *key* and *url*
+    (:func:`~pitloom.extract.remote.base_model_key.base_model_key`) and
+    its *identity*
+    (:func:`~pitloom.extract.remote.base_model_key.base_model_identity`)."""
+
+    text: str
+    source: str
+    key: str
+    url: str | None
+    identity: frozenset[str]
+
+
+def _stated(ai_model: AiModelMetadata, only: Collection[str] | None) -> list[_Stated]:
+    """The base models *ai_model* states (*only*: these texts alone), in
+    order, a blank one left out; one ``WARNING:`` for each that names no
+    Hub model for a ``.`` or ``..`` part
+    (:func:`~pitloom.extract.remote.base_model_key.has_dot_segment`)."""
+    texts = stated_base_models(ai_model)
+    sources = _sources(ai_model, len(texts))
+    stated: list[_Stated] = []
+    for text, source in zip(texts, sources, strict=True):
+        key, url = base_model_key(text)
+        if not key or (only is not None and text not in only):
+            continue  # a blank one states none
+        if has_dot_segment(text):
+            fmt, where = _model_where(ai_model)
+            emit(
+                log,
+                MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
+                logging.WARNING,
+                format=fmt,
+                file=where,
+                base=text,
+            )
+        stated.append(_Stated(text, source, key, url, base_model_identity(text)))
+    return stated
+
+
+def _sources(ai_model: AiModelMetadata, count: int) -> list[str]:
+    """The source that states each of the *count* base models of
+    *ai_model*, in order: the label of its claim, when the model's entry
+    keeps one claim per base model (and it names one); else the model's
+    own file."""
+    where = _model_where(ai_model)[1]
+    entry = ai_model.provenance.get(BASE_MODEL_FIELD)
+    claims = entry.claims if isinstance(entry, ClaimEntry) else ()
+    if len(claims) != count:
+        return [where] * count
+    return [c.source.label if c.source and c.source.label else where for c in claims]
+
+
 def base_model_lineage_from(
     from_id: str,
     own_key: str,
@@ -128,36 +216,34 @@ def base_model_lineage_from(
     later spelling (``INFO:``). Each carries the model's relation
     (``base_model_relation:<relation>``), when one is stated of that base
     model or of every one
-    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relation_of`)."""
-    stated = []
-    for text in stated_base_models(ai_model):
-        key, url = base_model_key(text)
-        if key and (only is None or text in only):  # a blank one states none
-            stated.append((text, key, url))
-    if any(own_key in name_keys(key) for _, key, _ in stated):
+    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`)."""
+    stated = _stated(ai_model, only)
+    if any(is_own_base(own_key, base.text) for base in stated):
         # Never its own base, nor a twin stub: said once, whatever the count.
         fmt, where = _model_where(ai_model)
         emit(log, MODEL_FIELD_INVALID_OWN_BASE, logging.WARNING, format=fmt, file=where)
     created: list[tuple[str, spdx3.Element]] = []
-    drawn: dict[str, str] = {}
-    for text, key, url in stated:
-        if own_key in name_keys(key):
+    drawn: dict[str, _Stated] = {}
+    for base in stated:
+        if own_key in base.identity:
             continue
-        base_spdx_id, base_pkg = find_or_create_base_pkg(key, url, ctx, ai_model)
+        base_spdx_id, base_pkg = find_or_create_base_pkg(
+            base.key, base.url, ctx, ai_model, base.identity
+        )
         if base_pkg is not None:
             created.append((BASE_MODEL, base_pkg))
         if base_spdx_id in drawn:
-            _say_spelling(ai_model, text, drawn[base_spdx_id])
+            _say_spelling(ai_model, base, drawn[base_spdx_id])
             continue
-        drawn[base_spdx_id] = key
-        relation = _relation_of(ai_model, key)
+        drawn[base_spdx_id] = base
+        relation = _relation_of(ai_model, base.identity)
         created += _lineage_edge(from_id, base_spdx_id, relation, ctx)
     return created
 
 
-def _say_spelling(ai_model: AiModelMetadata, text: str, kept: str) -> None:
-    """The ``INFO:`` that the base model *text* of *ai_model* names the
-    package *kept* another spelling drew."""
+def _say_spelling(ai_model: AiModelMetadata, base: _Stated, kept: _Stated) -> None:
+    """The ``INFO:`` that the base model *base* of *ai_model* names the
+    package the earlier spelling *kept* drew, each with its source."""
     fmt, where = _model_where(ai_model)
     emit(
         log,
@@ -165,24 +251,33 @@ def _say_spelling(ai_model: AiModelMetadata, text: str, kept: str) -> None:
         logging.INFO,
         format=fmt,
         file=where,
-        base=text,
-        name=kept,
+        base=base.text,
+        base_source=base.source,
+        kept_base=kept.text,
+        kept_source=kept.source,
     )
 
 
-def _relation_of(ai_model: AiModelMetadata, key: str) -> str | None:
-    """The relation *ai_model* states of its base model named *key*
-    (:func:`~pitloom.extract.remote.base_model_key.base_model_key`): its
-    relation when stated of every base model, or of the one *key* names."""
+def _relation_of(ai_model: AiModelMetadata, identity: frozenset[str]) -> str | None:
+    """The relation *ai_model* states of its base model compared by
+    *identity*: of the first relation tag whose id names that model
+    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`);
+    when the model states no such tags (``None``), its one relation, of
+    every base model."""
+    relations = ai_model.base_model_relations
+    if relations is not None:
+        return next(
+            (
+                relation
+                for of, relation in relations.items()
+                if base_model_identity(of) & identity
+            ),
+            None,
+        )
     relation = ai_model.base_model_relation or ai_model.extra_data.get(
         "hf.base_model_relation"
     )
-    of = ai_model.base_model_relation_of
-    if not relation or (
-        of is not None and not base_model_identity(of) & name_keys(key)
-    ):
-        return None
-    return str(relation)
+    return str(relation) if relation else None
 
 
 def _lineage_edge(

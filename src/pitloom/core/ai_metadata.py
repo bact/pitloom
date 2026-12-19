@@ -314,13 +314,14 @@ class AiModelMetadata:
     # name), in stated order; None when no source states one, [] when one
     # states there is none (pitloom.core.base_models). Their claims are in
     # provenance["base_model"], one per base model, in this order. The
-    # relation type ("finetune", "quantized", ...) is stated of the base
-    # model base_model_relation_of names (a Hub tag's id), or of every base
-    # model when that is None (a library caller's one relation).
+    # relation type ("finetune", "quantized", ...) of each base model is the
+    # one base_model_relations gives the id it names (a Hub tag's id and
+    # relation, in tag order); when that is None (a library caller's), the
+    # one base_model_relation is of every base model.
     # Maps to SPDX 3: Relationship (descendantOf), one per base model
     base_models: list[str] | None = None
     base_model_relation: str | None = None
-    base_model_relation_of: str | None = None
+    base_model_relations: dict[str, str] | None = None
 
     # General model metadata
     domain: list[str] = field(default_factory=list)

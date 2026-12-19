@@ -28,7 +28,9 @@ from pitloom.assemble.spdx3._ai_base_model import base_model_lineage_from
 from pitloom.assemble.spdx3._ai_package import _build_ai_package, _LineageContext
 from pitloom.assemble.spdx3._ai_weight_match import fragment_lineage
 from pitloom.assemble.spdx3._display_text import StatementEscapes
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.remote.base_model_key import package_key
@@ -141,8 +143,8 @@ def test_two_spellings_of_one_model_are_one_package_and_one_relationship(
         == "model-field-conflict/base-model-spelling"
     ]
     assert said == [
-        f"FORMAT=unknown FILE=m: base model {base} names {kept} too; one package "
-        "and one descendantOf kept"
+        f"FORMAT=unknown FILE=m: base model {base} (from m) is {bases[0]} (from "
+        "m) spelt another way; one package and one descendantOf kept"
         for base in bases[1:]
     ]
 
@@ -239,3 +241,171 @@ def test_a_hub_card_that_lists_several_base_models_links_each(
     assert [names[e["to"][0]] for e in lineage] == ["org/a", "org/b"]
     codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
     assert codes.count("model-field-invalid/own-base") == 1
+
+
+def test_a_possible_credential_s_value_tells_two_models_apart(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """``?model_key=`` is only possibly a credential: two values are two
+    base models, each its own package (the name leaves the value out, the
+    locator keeps it as written); a third with the first value is the
+    first, said once."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    llama, mistral = (f"https://e.org/get?model_key={v}" for v in ("llama", "mistral"))
+    model = AiModelMetadata(
+        name="m", base_models=[llama, mistral, llama.replace("e.org", "E.ORG")]
+    )
+    found, exporter = _lineage(model)
+    assert found == [("https://e.org/get?model_key", None)] * 2
+    locators = sorted(
+        str(locator)
+        for o in exporter.object_set.objects
+        if isinstance(o, spdx3.ai_AIPackage) and o.name != "m"
+        for ref in o.externalRef
+        if isinstance(ref, spdx3.ExternalRef)
+        for locator in ref.locator
+    )
+    assert locators == [llama, mistral]
+    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
+    assert codes == ["model-field-conflict/base-model-spelling"]
+
+
+def test_only_a_stub_s_locator_tells_a_package_s_model() -> None:
+    """A package of the name with another kind of link is not the base
+    model a possible credential's value names: a stub of its own."""
+    llama = "https://e.org/get?model_key=llama"
+    ci, exporter = _make_ci(), Spdx3JsonExporter()
+    other = spdx3.ai_AIPackage(
+        spdxId="urn:other",
+        name="https://e.org/get?model_key",
+        creationInfo=ci,
+        externalRef=[spdx3.ExternalRef(comment="docs", locator=[llama])],
+    )
+    exporter.add_package(other)
+    ctx = _LineageContext(
+        creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
+    )
+    model = AiModelMetadata(name="m", base_models=[llama])
+    base_model_lineage_from("urn:m", "m", model, ctx)
+    (edge,) = [
+        o for o in exporter.object_set.objects if isinstance(o, spdx3.Relationship)
+    ]
+    assert edge.to != ["urn:other"]
+
+
+def test_a_base_with_a_dot_segment_is_named_as_stated_and_said(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    dotted = f"{_HUB}/org/m/../../evil/x"
+    model = AiModelMetadata(name="m", base_models=[dotted, "org/m@../evil"])
+    found, exporter = _lineage(model)
+    assert found == [(dotted, None), ("org/m@../evil", None)]
+    stubs = [
+        o
+        for o in exporter.object_set.objects
+        if isinstance(o, spdx3.ai_AIPackage) and o.name != "m"
+    ]
+    refs = [r for o in stubs for r in o.externalRef if isinstance(r, spdx3.ExternalRef)]
+    assert [list(ref.locator) for ref in refs] == [[], []]
+    said = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", None) == "model-field-invalid/base-dot-segment"
+    ]
+    assert said == [
+        f"FORMAT=unknown FILE=m: base model {base} has a . or .. path part; "
+        "named as stated, not as a Hugging Face model, no locator"
+        for base in (dotted, "org/m@../evil")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("relations", "edges"),
+    [
+        (
+            {"org/a": "merge", "https://huggingface.co/Org/B": "merge"},
+            [("org/a", "merge"), ("org/b", "merge"), ("org/c", None)],
+        ),
+        (
+            {"org/a": "finetune", "ORG/A": "quantized", "org/b": "adapter"},
+            [("org/a", "finetune"), ("org/b", "adapter"), ("org/c", None)],
+        ),
+        ({}, [("org/a", None), ("org/b", None), ("org/c", None)]),
+    ],
+    ids=["two-merge-tags", "first-tag-of-a-base", "no-id"],
+)
+def test_each_tag_s_relation_is_on_the_edge_of_its_base(
+    relations: dict[str, str], edges: list[tuple[str, str | None]]
+) -> None:
+    model = AiModelMetadata(
+        name="m",
+        base_models=["org/a", "org/b", "org/c"],
+        base_model_relation="quantized",
+        base_model_relations=relations,
+    )
+    assert _lineage(model)[0] == [
+        (name, None if rel is None else f"base_model_relation:{rel}")
+        for name, rel in edges
+    ]
+
+
+def test_the_hub_part_s_relation_is_of_every_base_with_no_tags() -> None:
+    """A model built with the Hub parts alone (a library caller's)."""
+    model = AiModelMetadata(
+        name="m",
+        extra_data={"hf.base_model": "org/a", "hf.base_model_relation": "adapter"},
+    )
+    assert _lineage(model)[0] == [("org/a", "base_model_relation:adapter")]
+
+
+def test_the_spelling_line_names_each_spelling_s_file(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Of a header's Hub URL and a card's id: the kept one is the header's,
+    each named with the file stating it."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    model = AiModelMetadata(
+        name="m",
+        base_models=[f"{_HUB}/meta/llama", "meta/llama"],
+        provenance={
+            "base_model": claims_entry(
+                *(
+                    cm.Claim(
+                        field="base_model",
+                        source=cm.SourceRef(
+                            label=label, kind=cm.KIND_CARD, location=at
+                        ),
+                        asserter=cm.ORIGINATOR,
+                        basis=cm.DECLARED,
+                    )
+                    for label, at in (("m.gguf", "k"), ("README.md", "#/base_model"))
+                )
+            )
+        },
+    )
+    assert _lineage(model)[0] == [("meta/llama", None)]
+    said = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", None)
+        == "model-field-conflict/base-model-spelling"
+    ]
+    assert said == [
+        "FORMAT=unknown FILE=m: base model meta/llama (from README.md) is "
+        f"{_HUB}/meta/llama (from m.gguf) spelt another way; one package and "
+        "one descendantOf kept"
+    ]
+
+
+def test_a_fragment_s_own_name_is_compared_as_a_package_name() -> None:
+    """``Plain Name`` and ``plain name`` are two names (no Hub id): the
+    card's is a base model of the model, not the model itself."""
+    model = AiModelMetadata(name="Plain Name", base_models=["plain name"])
+    ci, exporter = _make_ci(), Spdx3JsonExporter()
+    ctx = _LineageContext(
+        creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
+    )
+    field = EnrichedField("base_models:0", None, "plain name", "declared", "x")
+    results = [EnrichmentResult("readme", [field])]
+    fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
+    assert _edges(exporter, "urn:m") == [("plain name", None)]

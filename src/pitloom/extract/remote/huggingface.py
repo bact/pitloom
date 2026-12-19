@@ -276,7 +276,9 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         url=hf_url,
         base_models=base_models,
         base_model_relation=tag_data.base_model_relation,
-        base_model_relation_of=tag_data.relation_of,
+        base_model_relations=(
+            None if tag_data.relations is None else dict(tag_data.relations)
+        ),
         type_of_model=type_of_model,
         architecture=architecture,
         hyperparameters=hyperparameters,

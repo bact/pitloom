@@ -74,10 +74,11 @@ CARD_BASE_MODEL_POINTER: Final = "#/base_model"
 
 class StatedBase(NamedTuple):
     """One base model as a source states it: its *text*, stripped, and the
-    *location* it was read at (a JSON Pointer of a card, a GGUF key)."""
+    *location* it was read at (a JSON Pointer of a card, a GGUF key, or the
+    GGUF keys its text is made of)."""
 
     text: str
-    location: str
+    location: str | tuple[str, ...]
 
 
 def card_base_models(card: object) -> Iterable[StatedBase] | None:
@@ -88,10 +89,11 @@ def card_base_models(card: object) -> Iterable[StatedBase] | None:
     absent, blank, another type, or a list with no string that is not
     blank. An entry that is no string or is blank is left out, silently,
     as is a repeat of an object listed before it
-    (:func:`~pitloom.core.repeated_objects.first_of_each`: a YAML alias).
-
-    A list's base models are read as they are taken: a reader that stops
-    at its cap (:func:`distinct_bases`) strips no text past it."""
+    (:func:`~pitloom.core.repeated_objects.first_of_each`: a YAML alias), so
+    each text is read once and the cost of a list is bounded by the card's
+    size, not by the expansion of its aliases. The list is walked whole
+    (a reader's cap, :func:`distinct_bases`, bounds what is kept, not what
+    is read); each text is stripped as it is taken."""
     value = card.get(_CARD_KEY) if isinstance(card, dict) else None
     if isinstance(value, str):
         text = value.strip()
