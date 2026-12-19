@@ -22,7 +22,7 @@ from shutil import which as _which
 from typing import IO, cast
 
 from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
-from pitloom.core.process_kill import POSIX, kill_tree
+from pitloom.core.process_kill import POSIX, contained, kill_tree
 from pitloom.core.url_masking import (
     mask_checkout,
     sanitize_url,
@@ -406,15 +406,18 @@ def _capture(
     its environment, and no ask-pass program when *command* resets the
     credential helpers (one rule for its settings and its environment)."""
     # An argv list, run without a shell.
-    with subprocess.Popen(  # nosec B603
-        command,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        env=_environment(credentials, reset=RESET_HELPERS in command),
-        # Its own process group, so a kill reaches what git started
-        # (git-remote-https holds the pipe open).
-        start_new_session=POSIX,
-    ) as proc:
+    with (
+        subprocess.Popen(  # nosec B603
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=_environment(credentials, reset=RESET_HELPERS in command),
+            # Its own process group (Windows: its job), so a kill reaches what
+            # git started (git-remote-https holds the pipe open).
+            start_new_session=POSIX,
+        ) as proc,
+        contained(proc),
+    ):
         timed_out = threading.Event()
 
         def expire() -> None:
