@@ -8,7 +8,8 @@ whatever happens: the spawn, read and kill path of the Model Provenance
 Kit (``--provenance-scan``).
 
 :func:`start` starts an argv list (never a shell) in its own process group
-(POSIX: its own session, so a kill reaches what it started).
+(POSIX: its own session, so a kill reaches what it started; Windows: a job
+object of its own, :func:`pitloom.core.process_kill.contain`).
 :func:`capture_started` reads its standard output up to a cap and drains
 its standard error, keeping the first or the last bytes up to another cap,
 each in a thread of its own, while the calling thread waits for its exit
@@ -16,11 +17,12 @@ with a deadline: it kills the whole group when the wall-clock limit
 passes, when the output passes its cap, or when the caller is interrupted
 (Ctrl-C, or what the caller's *watch* raises: a termination signal a
 :class:`~pitloom.core.build_signals.TerminationGuard` holds). Once the
-program has exited, what it left running in its group is killed and its
-outputs are read to their end within :data:`AFTER_EXIT_SECONDS`: a helper
-that keeps a pipe open costs that long at most, and what the program wrote
-is kept. Every wait is bounded. A kill the system refuses (or a process
-that outlives its kill) is waited for at most
+program has exited, what it left running in its group (Windows: its job)
+is killed and its outputs are read to their end within
+:data:`AFTER_EXIT_SECONDS`: a helper that keeps a pipe open costs that long
+at most, and what the program wrote is kept. Every wait is bounded. A
+kill the system refuses (or a process that outlives its kill) is waited
+for at most
 :data:`REFUSED_KILL_WAIT_SECONDS`, then reported (:class:`NotStopped`):
 the process is left as it is, and a pipe a reader thread still holds is
 left to that thread, never closed under it (a close would wait for the
@@ -30,10 +32,11 @@ The calling thread alone kills and reaps, in that order, so no kill is
 sent to an id that may name another process: the exit is seen without
 reaping where ``os.waitid`` can.
 
-Not covered: a descendant that leaves the process group (``setsid``) and
-keeps a pipe open keeps that pipe's reader thread waiting until it exits;
-the run itself still ends, :data:`AFTER_EXIT_SECONDS` after the program's
-own exit at the latest.
+Not covered: a descendant that leaves the process group (``setsid``; on
+Windows, a process outside the job, started before the program was put
+in it) and keeps a pipe open keeps that pipe's reader thread waiting until
+it exits; the run itself still ends, :data:`AFTER_EXIT_SECONDS` after the
+program's own exit at the latest.
 
 See also: :mod:`pitloom.core.process_kill` (the kill),
 :mod:`pitloom.core._bounded_read` (what is kept of an output) and
@@ -52,7 +55,14 @@ from typing import IO, Any, Final, NamedTuple
 
 from pitloom.core._bounded_read import Head, Sink, StderrKeep
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.process_kill import POSIX, kill_group, kill_tree
+from pitloom.core.process_kill import (
+    POSIX,
+    close_job,
+    contain,
+    end_job,
+    kill_group,
+    kill_tree,
+)
 
 __all__ = [
     "AFTER_EXIT_SECONDS",
@@ -72,8 +82,8 @@ __all__ = [
 REFUSED_KILL_WAIT_SECONDS = 5.0
 
 #: Seconds the outputs of a program that has exited may take to reach
-#: their end (what it left in its group is killed first): a helper outside
-#: the group, or on Windows, that holds a pipe open is waited for no longer.
+#: their end (what it left in its group or job is killed first): a helper
+#: outside them that holds a pipe open is waited for no longer.
 AFTER_EXIT_SECONDS = 5.0
 
 #: The first and the longest wait between two looks at whether a program
@@ -109,8 +119,8 @@ class Captured(NamedTuple):
             the last ones).
         held_open: Whether, :data:`AFTER_EXIT_SECONDS` after its own exit,
             an output was still held open: by a process it started outside
-            its process group (or, on Windows, any process it started),
-            which may still be running.
+            its process group (on Windows, its job, or any process it
+            started where it has no job), which may still be running.
     """
 
     status: int | None
@@ -217,14 +227,16 @@ def stop(proc: subprocess.Popen[bytes]) -> None:
     """Stop *proc*, a program :func:`start` started, on any way out: its
     tree killed unless its exit is collected, its exit waited for at most
     :data:`REFUSED_KILL_WAIT_SECONDS` and reaped, the pipes it still holds
-    closed (one left to a reader thread is that thread's). A kill that
-    fails is no error here (it would hide what the caller raises): a
-    process still running after the wait is left as it is."""
+    closed (one left to a reader thread is that thread's) and its job's
+    handle (Windows) closed. A kill that fails is no error here (it would
+    hide what the caller raises): a process still running after the wait
+    is left as it is, in its job."""
     if proc.returncode is None:
         with contextlib.suppress(OSError):
             kill_tree(proc)
         if _exit_seen(proc, monotonic() + REFUSED_KILL_WAIT_SECONDS):
             proc.wait()
+    close_job(proc)
     _release(proc, {})
 
 
@@ -237,8 +249,9 @@ def start(
     discard_output: bool = False,
 ) -> subprocess.Popen[bytes]:
     """Start *command* (an argv list, no shell) in *env* and *cwd*: its own
-    process group (POSIX), both outputs piped, *stdin* passed on
-    (``subprocess.DEVNULL`` for none; the default inherits the caller's).
+    process group (POSIX) or job (Windows), both outputs piped, *stdin*
+    passed on (``subprocess.DEVNULL`` for none; the default inherits the
+    caller's).
     Hand it to :func:`capture_started` at once, and to :func:`stop` on the
     way out: until then nothing bounds or kills it. With *discard_output*,
     both outputs go to ``subprocess.DEVNULL`` instead: a start that only
@@ -249,8 +262,9 @@ def start(
             format it does not run); nothing runs.
     """
     output = subprocess.DEVNULL if discard_output else subprocess.PIPE
-    # An argv list, no shell.
-    return subprocess.Popen(  # nosec B603
+    # An argv list, no shell; stop() ends it, not a with block.
+    # pylint: disable-next=consider-using-with
+    proc = subprocess.Popen(  # nosec B603
         command,
         stdin=stdin,
         stdout=output,
@@ -261,6 +275,12 @@ def start(
         # helper holds the pipe open).
         start_new_session=POSIX,
     )
+    try:
+        contain(proc)  # Windows: its job, the group's stand-in
+    except BaseException:  # Ctrl-C must not leave the program running
+        stop(proc)
+        raise
+    return proc
 
 
 def _await_end(
@@ -273,8 +293,9 @@ def _await_end(
     """Wait until *deadline* for *proc* to exit by itself, its standard
     output within the cap, calling *watch* at each look (what it raises
     ends the wait); then kill what it left running in its group (POSIX)
-    and give *readers* :data:`AFTER_EXIT_SECONDS` to reach the end of its
-    outputs. Whether it exited so; ``False`` leaves it to be killed."""
+    or job (Windows) and give *readers* :data:`AFTER_EXIT_SECONDS` to reach
+    the end of its outputs. Whether it exited so; ``False`` leaves it to
+    be killed."""
     wait = _FIRST_POLL_SECONDS
     while not _has_exited(proc):
         if watch is not None:
@@ -286,6 +307,8 @@ def _await_end(
         wait = min(wait * 2, _MAX_POLL_SECONDS)
     if POSIX:
         kill_group(proc.pid)
+    else:
+        end_job(proc)
     # Not the deadline: the program met it; a pipe held open past its exit
     # is waited for this long, and what was read is kept.
     grace = monotonic() + AFTER_EXIT_SECONDS
@@ -308,16 +331,15 @@ def capture_started(
     standard output and keeping *stderr_limit* bytes of its standard
     error: the first ones, or with *stderr_keep* ``tail`` the last ones.
 
-    The process group (the process tree on Windows) is killed when the
-    time passes before its exit, when the output passes its cap, and when
-    the caller is interrupted (any :class:`BaseException` while it runs,
-    one *watch* raises among them, which is then re-raised). *watch* is
-    called at each look at whether it has exited, every 50 ms at least.
-    What it left running in its process group after its own exit is killed
-    too (POSIX only: on Windows an exited process no longer anchors its
-    tree), and its outputs are then read for :data:`AFTER_EXIT_SECONDS` at
-    most. After a kill its exit is waited for at most
-    :data:`REFUSED_KILL_WAIT_SECONDS`.
+    The process group (on Windows its process tree, then its job) is
+    killed when the time passes before its exit, when the output passes
+    its cap, and when the caller is interrupted (any
+    :class:`BaseException` while it runs, one *watch* raises among them,
+    which is then re-raised). *watch* is called at each look at whether it
+    has exited, every 50 ms at least. What it left running in its process
+    group (Windows: its job) after its own exit is killed too, and its
+    outputs are then read for :data:`AFTER_EXIT_SECONDS` at most. After a
+    kill its exit is waited for at most :data:`REFUSED_KILL_WAIT_SECONDS`.
 
     Raises:
         NotStopped: It was killed and is still running: left as it is.
