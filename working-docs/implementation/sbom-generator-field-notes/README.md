@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-02
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-20
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -55,7 +55,8 @@ the day it was added (2026-10-02 to 2026-11-23).
   carry and what their fields mean (ONNX `domain`, exporter-default names,
   packed versions, standard keys, parameter-count shapes, a pickle's root
   class, licence placeholders, a trainer's parent-model key, fixture
-  descriptions that drift).
+  descriptions that drift, a GGUF header's base models one generation
+  up).
 - [messages-and-surfaces.md](messages-and-surfaces.md): absent vs
   failed; one message per event; surfaces that drift apart.
 - [datasets-and-reproducible-results.md](datasets-and-reproducible-results.md):
