@@ -24,6 +24,7 @@ from typing import Any, Final
 
 from pitloom.core.internal_error import InternalError
 from pitloom.messages._datasets import (
+    BLANK_ROLE_LINE,
     CONFLICT_LINE,
     DATASET_CONFLICT,
     DATASET_CONFLICT_SPELLING,
@@ -45,6 +46,8 @@ UNQUOTED_VERSION: Final = "unquoted-version"
 NOT_A_URL: Final = "not-a-url"
 #: A size or count that is not a whole number of zero or more.
 NOT_A_COUNT: Final = "not-a-count"
+#: A dataset relationship type that is empty or white space only.
+BLANK_ROLE: Final = "blank-role"
 
 #: Each kind's line.
 _FIELD_LINES: Final[Mapping[str, Line]] = MappingProxyType(
@@ -53,6 +56,7 @@ _FIELD_LINES: Final[Mapping[str, Line]] = MappingProxyType(
         UNQUOTED_VERSION: UNQUOTED_VERSION_LINE,
         NOT_A_URL: NOT_A_URL_LINE,
         NOT_A_COUNT: NOT_A_COUNT_LINE,
+        BLANK_ROLE: BLANK_ROLE_LINE,
     }
 )
 #: The kinds whose line names the value's type.
@@ -92,8 +96,8 @@ def warn_dataset_field(
     """The one ``WARNING:`` (``dataset-field-invalid``) that *field* of
     *source* holds *value*, of the *kind* its field cannot hold
     (:data:`NOT_TEXT`, :data:`UNQUOTED_VERSION`, :data:`NOT_A_URL`,
-    :data:`NOT_A_COUNT`); a typed kind names *value*'s type, never the
-    value.
+    :data:`NOT_A_COUNT`, :data:`BLANK_ROLE`); a typed kind names *value*'s
+    type, never the value.
 
     Raises:
         pitloom.core.internal_error.InternalError: *kind* is not a kind.

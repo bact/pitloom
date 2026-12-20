@@ -157,12 +157,14 @@ beside the entries of other open branches.
   relationship's comment starting with the role and a colon
   (`finetunedOn: SPDX 3.0.1 has no such type; trainedOn is the nearest true
   one`); any other role is `other` with `<role>: SPDX 3.0.1 has no such
-  type`. The reference keeps the precise role
+  type`. Several roles on one type give one edge naming each
+  (`finetunedOn, pretrainedOn: SPDX 3.0.1 has no such types; ...`). The
+  reference keeps the precise role
 - Why imprecise: the vocabulary is too coarse; a reader that does not parse
   the comment sees a fine-tuning set as the training set
 - Proposal: none needed: SPDX 3.1 adds `finetunedOn`, `pretrainedOn`,
   `validatedOn` (and `evaluatedOn`); a 3.1 output writes them natively
-  (`_ROLE_TO_RELATIONSHIP` in `src/pitloom/assemble/spdx3/dataset.py`)
+  (`ROLE_TO_RELATIONSHIP` in `src/pitloom/assemble/spdx3/dataset_roles.py`)
 - Evidence: `tests/assemble/test_spdx3_dataset_relationships.py`
 - Status: accepted (SPDX 3.1)
 - Date: 2026-12-20

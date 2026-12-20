@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._agents import generic_agent
@@ -17,6 +19,7 @@ from pitloom.assemble.spdx3._display_text import (
     DATASET_RELATIONSHIP,
     StatementEscapes,
 )
+from pitloom.assemble.spdx3.dataset_roles import is_blank_role, role_relationships
 from pitloom.assemble.spdx3.deps_license import add_license_relationships
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core.ai_metadata import AiModelMetadata
@@ -28,20 +31,9 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.purl import build_generic_purl
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.dataset.values import is_stated_count, stated_count
+from pitloom.messages.datasets import BLANK_ROLE, warn_dataset_field
 
-# DatasetReference.relationship_type (the role as recorded) -> the SPDX 3.0.1
-# RelationshipType written for it and whether that type only approximates
-# the role. An approximate type is the nearest true one: fine-tuning and
-# pretraining are training, validation is testing. SPDX 3.1 has finetunedOn,
-# pretrainedOn and validatedOn natively; a 3.1 output adds its column here.
-# RelationshipType members are plain str NamedIndividual IRIs, not an enum type.
-_ROLE_TO_RELATIONSHIP: dict[str, tuple[str, bool]] = {
-    "trainedOn": (spdx3.RelationshipType.trainedOn, False),
-    "testedOn": (spdx3.RelationshipType.testedOn, False),
-    "finetunedOn": (spdx3.RelationshipType.trainedOn, True),
-    "pretrainedOn": (spdx3.RelationshipType.trainedOn, True),
-    "validatedOn": (spdx3.RelationshipType.testedOn, True),
-}
+log = logging.getLogger(__name__)
 
 # PresenceType mapping for has_sensitive_personal_information.
 # PresenceType members are plain str NamedIndividual IRIs, not an enum type.
@@ -50,34 +42,6 @@ _PRESENCE_MAP: dict[str, str] = {
     "no": spdx3.PresenceType.no,
     "noAssertion": spdx3.PresenceType.noAssertion,
 }
-
-
-def _name_to_rel(relationship_type: str) -> tuple[str, str | None]:
-    """Return the SPDX 3.0.1 RelationshipType for the dataset role
-    *relationship_type*, and the comment naming the role when that type
-    does not say it exactly.
-
-    Returns:
-        A 2-tuple of ``(RelationshipType, comment_or_None)``. A role with
-        its own SPDX 3.0.1 type has no comment; one with only a nearest
-        true type (``finetunedOn`` -> ``trainedOn``) and any other role
-        (``other``) has a comment that starts with the role and a colon.
-    """
-    mapped = _ROLE_TO_RELATIONSHIP.get(relationship_type)
-    if mapped is None:
-        return (
-            spdx3.RelationshipType.other,
-            f"{relationship_type}: SPDX 3.0.1 has no such type",
-        )
-    rel_type, approximate = mapped
-    if not approximate:
-        return rel_type, None
-    nearest = rel_type.rsplit("/", 1)[-1]
-    return (
-        rel_type,
-        f"{relationship_type}: SPDX 3.0.1 has no such type; "
-        f"{nearest} is the nearest true one",
-    )
 
 
 def _resolve_dataset_types(dataset_types: list[str]) -> list[str]:
@@ -262,47 +226,28 @@ def _add_dataset_relationships(
     creation_info: spdx3.CreationInfo,
     doc: tuple[str, str, Spdx3JsonExporter],
 ) -> list[tuple[str, spdx3.Element]]:
-    """Add the relationship from the model to *dataset_pkg* for each of
-    *relationship_types* to the exporter of *doc* (with the document name and uuid);
-    return them, labelled for the display-text warning."""
+    """Add the relationships from the model to *dataset_pkg* for the roles
+    *relationship_types* (one per SPDX 3.0.1 type,
+    :func:`~pitloom.assemble.spdx3.dataset_roles.role_relationships`) to
+    the exporter of *doc* (with the document name and uuid); return them,
+    labelled for the display-text warning."""
     doc_name, doc_uuid, exporter = doc
     added: list[tuple[str, spdx3.Element]] = []
-    for relationship_type in relationship_types:
-        rel = _dataset_relationship(
-            ai_package_spdx_id,
-            dataset_pkg,
-            relationship_type,
-            creation_info,
-            (doc_name, doc_uuid),
+    for rel_type, comment in role_relationships(relationship_types):
+        rel = build_relationship(
+            from_id=ai_package_spdx_id,
+            to_ids=[require_spdx_id(dataset_pkg)],
+            rel_type=rel_type,
+            doc_name=doc_name,
+            doc_uuid=doc_uuid,
+            creation_info=creation_info,
         )
         if rel:
+            if comment is not None:
+                rel.comment = comment
             exporter.add_relationship(rel)
             added.append((DATASET_RELATIONSHIP, rel))
     return added
-
-
-def _dataset_relationship(
-    ai_package_spdx_id: str,
-    dataset_pkg: spdx3.dataset_DatasetPackage,
-    relationship_type: str,
-    creation_info: spdx3.CreationInfo,
-    doc: tuple[str, str],
-) -> spdx3.Relationship | None:
-    """The relationship from the model to *dataset_pkg* for
-    *relationship_type*; *doc* is
-    the document name and uuid."""
-    rel_type, fallback_comment = _name_to_rel(relationship_type)
-    rel = build_relationship(
-        from_id=ai_package_spdx_id,
-        to_ids=[require_spdx_id(dataset_pkg)],
-        rel_type=rel_type,
-        doc_name=doc[0],
-        doc_uuid=doc[1],
-        creation_info=creation_info,
-    )
-    if rel and fallback_comment:
-        rel.comment = fallback_comment
-    return rel
 
 
 # pylint: disable-next=too-many-arguments
@@ -392,6 +337,8 @@ def add_datasets_for_model(
             encoder,
             escapes=escapes,
         )
+        if any(is_blank_role(role) for role in dataset.relationship_types):
+            warn_dataset_field(log, BLANK_ROLE, meta.name, "relationship_type")
         created += _add_dataset_relationships(
             ai_package_spdx_id,
             dataset_pkg,

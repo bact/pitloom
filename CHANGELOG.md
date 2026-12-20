@@ -128,8 +128,8 @@ and this project adheres to
 - A model value computed from what the file states (parameter count, a code's
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
 - A `finetunedOn` or `pretrainedOn` dataset is written as `trainedOn`, a
-  `validatedOn` one as `testedOn`, with a comment naming the role, not as
-  `other` ([#NNN](https://github.com/bact/pitloom/pull/NNN))
+  `validatedOn` one (and `add_validation_dataset()`) as `testedOn`, with a
+  comment naming the role, not as `other` ([#767])
 
 ### Fixed
 
@@ -185,6 +185,7 @@ and this project adheres to
 [#759]: https://github.com/bact/pitloom/pull/759
 [#760]: https://github.com/bact/pitloom/pull/760
 [#761]: https://github.com/bact/pitloom/pull/761
+[#767]: https://github.com/bact/pitloom/pull/767
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -57,9 +57,10 @@ types between `ai_AIPackage` and `dataset_DatasetPackage`:
 - `add_datasets_for_model()` (`src/pitloom/assemble/spdx3/dataset.py`)
   creates the `dataset_DatasetPackage` element and emits the relationship,
   mapping each role to its native SPDX 3.0.1 `RelationshipType` where one
-  exists, falling back to `RelationshipType.other` plus an explanatory
-  comment for the three roles SPDX 3.0.1 doesn't have a term for yet
-  (`_role_to_rel()` in the same module).
+  exists, else to the nearest true type (`trainedOn` for `finetunedOn` and
+  `pretrainedOn`, `testedOn` for `validatedOn`) plus a comment naming the
+  role, and any other role to `other` plus a comment (`role_relationships()`
+  in `src/pitloom/assemble/spdx3/dataset_roles.py`).
 - Called from `pitloom.assemble.spdx3.ai` and `_document_model.py`, which
   also append `ProfileIdentifierType.dataset` to `profileConformance`
   whenever at least one dataset element is present

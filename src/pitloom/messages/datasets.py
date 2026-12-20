@@ -15,6 +15,7 @@ See also: :mod:`pitloom.messages` (the mechanism) and
 from __future__ import annotations
 
 from pitloom.messages._datasets import (
+    BLANK_ROLE_LINE,
     CONFLICT_LINE,
     DATASET_CONFLICT,
     DATASET_CONFLICT_SPELLING,
@@ -31,6 +32,7 @@ from pitloom.messages._datasets import (
     UNQUOTED_VERSION_LINE,
 )
 from pitloom.messages._datasets_say import (
+    BLANK_ROLE,
     NOT_A_COUNT,
     NOT_A_URL,
     NOT_TEXT,
@@ -50,6 +52,8 @@ from pitloom.messages._loom_sdk import (
 )
 
 __all__ = [
+    "BLANK_ROLE",
+    "BLANK_ROLE_LINE",
     "CALLER_INFO_LINE",
     "CALLER_INFO_UNREADABLE",
     "CALLER_SCRIPT_LINE",

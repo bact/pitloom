@@ -16,6 +16,7 @@ package fields.
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
 from pitloom.assemble.spdx3.document import build as build_doc
+from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata, Creator
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
@@ -232,6 +234,8 @@ def _nearest(role: str, rel_type: str) -> str:
     return f"{role}{_NO_TYPE}; {rel_type} is the nearest true one"
 
 
+_NEAREST_TRAINED = "trainedOn is the nearest true one"
+
 _ROLE_CASES = [
     ("trainedOn", "trainedOn", None),
     ("testedOn", "testedOn", None),
@@ -287,3 +291,94 @@ def test_document_with_every_role_is_valid_spdx3(tmp_path: Path) -> None:
     )
     assert kinds == sorted(rel_type for _, rel_type, _ in _ROLE_CASES)
     assert_spdx3_valid(out)
+
+
+# ---------------------------------------------------------------------------
+# Several roles, and a blank one
+# ---------------------------------------------------------------------------
+
+_BOTH = "finetunedOn, pretrainedOn: SPDX 3.0.1 has no such types; "
+
+
+def _document(roles: list[str]) -> list[dict[str, object]]:
+    """The model-to-dataset relationships, ``(type, comment)``, of a whole
+    document whose model has one dataset in each of *roles*, after the
+    merge every directory build runs (its relationship dedupe)."""
+    model = AiModelMetadata(
+        name="MyModel",
+        format_info=AiModelFormatInfo(model_format=AiModelFormat.ONNX),
+        datasets=[DatasetReference(role, DatasetMetadata(name="d")) for role in roles],
+    )
+    exporter = build_doc(
+        DocumentModel(
+            project=ProjectMetadata(name="roles", version="1.0"),
+            creation_metadata=CreationMetadata(creators=[Creator(name="Test")]),
+            ai_models=[model],
+        )
+    )
+    merge_fragments(Path("."), [], exporter)
+    graph = json.loads(exporter.to_json())["@graph"]
+    dataset_id = next(
+        e["spdxId"] for e in graph if e.get("type") == "dataset_DatasetPackage"
+    )
+    return [
+        {k: e[k] for k in ("spdxId", "relationshipType", "comment") if k in e}
+        for e in graph
+        if e.get("type") == "Relationship"
+        and e["to"] == [dataset_id]
+        and e["relationshipType"] != "publishedBy"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("roles", "wanted"),
+    [
+        (
+            ["trainedOn", "finetunedOn"],
+            [("trainedOn", _nearest("finetunedOn", "trainedOn"))],
+        ),
+        (["finetunedOn", "pretrainedOn"], [("trainedOn", _BOTH + _NEAREST_TRAINED)]),
+        (
+            ["validatedOn", "pretrainedOn", "testedOn"],
+            [
+                ("trainedOn", _nearest("pretrainedOn", "trainedOn")),
+                ("testedOn", _nearest("validatedOn", "testedOn")),
+            ],
+        ),
+        (["b", "a"], [("other", "a, b: SPDX 3.0.1 has no such types")]),
+    ],
+    ids=["exact-and-approximate", "two-approximate", "two-types", "two-unknown"],
+)
+def test_roles_on_one_type_give_one_edge_whatever_their_order(
+    roles: list[str], wanted: list[tuple[str, str]]
+) -> None:
+    forward = _document(roles)
+    backward = _document(roles[::-1])
+    assert roles != roles[::-1]
+    assert forward == backward  # ids, types and comments alike
+    assert [(r["relationshipType"], r.get("comment")) for r in forward] == wanted
+
+
+@pytest.mark.parametrize(
+    "blanks",
+    [[""], ["  \t"], ["", " "]],
+    ids=["empty", "white-space", "twice"],
+)
+def test_a_blank_role_is_other_and_said_once(
+    blanks: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        rels = _document(blanks)
+    assert [(r["relationshipType"], r.get("comment")) for r in rels] == [
+        ("other", "no role stated")
+    ]
+    said = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert [getattr(r, "pitloom_code", None) for r in said] == ["dataset-field-invalid"]
+    assert "FIELD=relationship_type: blank, names no role" in said[0].getMessage()
+
+
+def test_a_blank_role_beside_an_unknown_one_names_only_the_unknown() -> None:
+    rels = _document(["", "someNewRole"])
+    assert [(r["relationshipType"], r.get("comment")) for r in rels] == [
+        ("other", f"someNewRole{_NO_TYPE}")
+    ]

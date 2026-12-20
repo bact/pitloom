@@ -34,6 +34,7 @@ from pitloom._loom_dataset_meta import read_sources
 from pitloom._loom_model import LoomModels
 from pitloom._sbom_io import coded_write, write_text_lf
 from pitloom.assemble.spdx3.creation_info import build_creation_info
+from pitloom.assemble.spdx3.dataset_roles import dataset_edges
 from pitloom.core.config import PitloomConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
@@ -362,25 +363,24 @@ class _ActiveRun:
             self.exporter.add_relationship(rel)
 
     def _emit_model_dataset_relationships(self) -> None:
-        """Relate the run's model to its datasets: ``trainedOn`` each one
-        :meth:`add_dataset` added, ``testedOn`` each validation dataset. A
-        run that only uses the model (``use_model()``, ``generated=False``)
-        did not train it: every dataset it added is ``testedOn``, once."""
+        """Relate the run's model to its datasets: each one :meth:`add_dataset`
+        added is ``trainedOn`` (``testedOn`` in a run that only uses the
+        model: ``use_model()``, ``generated=False``), each validation dataset
+        ``validatedOn``, mapped as a model's dataset references are
+        (:func:`~pitloom.assemble.spdx3.dataset_roles.dataset_edges`)."""
         if not self.model:
             return
-        used_only = self._model_generated is False
-        trained = [] if used_only else self.datasets
-        tested = (
-            [*self.datasets, *self.validation_datasets]
-            if used_only
-            else self.validation_datasets
-        )
-        for datasets, rel_type in (
-            (trained, spdx3.RelationshipType.trainedOn),
-            (tested, spdx3.RelationshipType.testedOn),
+        plain_role = "testedOn" if self._model_generated is False else "trainedOn"
+        roles: dict[str, list[str]] = {}
+        for datasets, role in (
+            (self.datasets, plain_role),
+            (self.validation_datasets, "validatedOn"),
         ):
-            for dataset_id in dict.fromkeys(require_spdx_id(d) for d in datasets):
-                self._relate(self.model.spdxId, [dataset_id], rel_type)
+            for dataset in datasets:
+                roles.setdefault(require_spdx_id(dataset), []).append(role)
+        for rel_type, dataset_id, comment in dataset_edges(roles):
+            extra = {} if comment is None else {"comment": comment}
+            self._relate(self.model.spdxId, [dataset_id], rel_type, **extra)
 
     def _resolve_input_ids_for_output(
         self,

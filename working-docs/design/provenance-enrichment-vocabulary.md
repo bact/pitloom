@@ -228,8 +228,8 @@ entirely -- still true, that file is untouched by the 2026-08-13 fix
 Unrelated to this vocabulary: `tests/assemble/test_spdx3_dataset_relationships.py`
 (originally `tests/test_spdx3_dataset.py`, since moved and split --
 see `cli-test-coverage-roadmap.md`; line number not re-verified) uses
-`role="someNewRole"` to test the fallback-to-`other` behaviour in
-`_role_to_rel` -- a **different**, dataset-relationship role vocabulary
+`"someNewRole"` to test the fallback-to-`other` behaviour of
+`role_relationships()` (`src/pitloom/assemble/spdx3/dataset_roles.py`) -- a **different**, dataset-relationship role vocabulary
 (see §4), easy to confuse by name only.
 
 ### 3. SPDX `Annotation` kinds and `statement` schemas
@@ -305,8 +305,8 @@ sharing the field name `role`. Defined in
 | `validatedOn` | Dataset used for validation during training | No -- nearest true type `testedOn` + comment (native in SPDX 3.1) |
 | `pretrainedOn` | Dataset used to pre-train a foundation model | No -- nearest true type `trainedOn` + comment (native in SPDX 3.1) |
 
-Mapping logic: `_ROLE_TO_RELATIONSHIP` and `_name_to_rel()` in
-`src/pitloom/assemble/spdx3/dataset.py`.
+Mapping logic: `ROLE_TO_RELATIONSHIP` and `role_relationships()` in
+`src/pitloom/assemble/spdx3/dataset_roles.py`.
 Only `trainedOn`/`testedOn` are actually produced today
 (`enrich/readme.py:144`; `extract/remote/huggingface_field.py:248`, `:268`).
 

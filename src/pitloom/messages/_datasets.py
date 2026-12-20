@@ -5,7 +5,8 @@
 
 """The dataset lines every route shares (the CLI, the build hook, the
 library and the loom SDK): a dataset value that is not of its field's shape
-(``dataset-field-invalid``), a Croissant document with no name
+or a library caller's blank dataset role (``dataset-field-invalid``), a
+Croissant document with no name
 (``dataset-name-missing``), and two references to one dataset that differ
 (``dataset-conflict``) or spell its name two ways
 (``dataset-conflict/spelling``).
@@ -50,25 +51,42 @@ NOT_A_COUNT_LINE: Final = Line(
     level="WARNING",
     template=f"{_WHERE}not a whole number of zero or more; skipped",
 )
+#: A library caller's dataset relationship type that is empty or white
+#: space only: it names no role.
+BLANK_ROLE_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_WHERE}blank, names no role; written as other",
+    since="0.26.0",
+)
 
 DATASET_FIELD_INVALID: Final = Message(
     code="dataset-field-invalid",
     condition="invalid",
-    lines=(NOT_TEXT_LINE, UNQUOTED_VERSION_LINE, NOT_A_URL_LINE, NOT_A_COUNT_LINE),
+    lines=(
+        NOT_TEXT_LINE,
+        UNQUOTED_VERSION_LINE,
+        NOT_A_URL_LINE,
+        NOT_A_COUNT_LINE,
+        BLANK_ROLE_LINE,
+    ),
     summary="A dataset source (a dataset card, a Croissant document, a GGUF "
     "file's dataset keys, a Hugging Face model card's datasets) or a library "
     "caller's DatasetMetadata states a value its field cannot hold: a value "
     "that is not text, text in a URL field that is not a URL, or a size that "
     "is not a whole number of zero or more. A card version YAML read as a "
-    "number, a Boolean or a date was written unquoted (1.10 reads as 1.1).",
+    "number, a Boolean or a date was written unquoted (1.10 reads as 1.1). "
+    "A library caller's DatasetReference gives a relationship_type that is "
+    "empty or white space only.",
     did="Left that value out of the dataset (for a list, that item); the "
-    "dataset and its other fields are recorded.",
+    "dataset and its other fields are recorded. A blank relationship type "
+    "is written as an other relationship to the dataset, commented "
+    "'no role stated'.",
     effect="thinner",
     actor="user",
     advice="Tell the user which source and field the SBOM lacks, as the line "
     "names them. They may correct the value in the source (quote a card "
-    "version, give a URL with its scheme and host, a size in whole bytes) "
-    "and generate again. Do not edit the source for them.",
+    "version, give a URL with its scheme and host, a size in whole bytes, a "
+    "role such as trainedOn) and generate again. Do not edit the source for them.",
     subject_key="SOURCE",
     since=_SINCE,
 )
