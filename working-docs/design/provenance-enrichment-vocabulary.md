@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-13
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-20
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -301,11 +301,12 @@ sharing the field name `role`. Defined in
 | --- | --- | --- |
 | `trainedOn` | Primary dataset used to train the model | Yes -- `spdx3.RelationshipType.trainedOn` |
 | `testedOn` | Dataset(s) used to evaluate the trained model | Yes -- `spdx3.RelationshipType.testedOn` |
-| `finetunedOn` | Dataset used for fine-tuning a pre-trained model | No -- falls back to `RelationshipType.other` + explanatory comment |
-| `validatedOn` | Dataset used for validation during training | No -- same fallback |
-| `pretrainedOn` | Dataset used to pre-train a foundation model | No -- same fallback |
+| `finetunedOn` | Dataset used for fine-tuning a pre-trained model | No -- nearest true type `trainedOn` + a comment naming the role (native in SPDX 3.1) |
+| `validatedOn` | Dataset used for validation during training | No -- nearest true type `testedOn` + comment (native in SPDX 3.1) |
+| `pretrainedOn` | Dataset used to pre-train a foundation model | No -- nearest true type `trainedOn` + comment (native in SPDX 3.1) |
 
-Mapping logic: `_role_to_rel()` in `src/pitloom/assemble/spdx3/dataset.py:18-49`.
+Mapping logic: `_ROLE_TO_RELATIONSHIP` and `_name_to_rel()` in
+`src/pitloom/assemble/spdx3/dataset.py`.
 Only `trainedOn`/`testedOn` are actually produced today
 (`enrich/readme.py:144`; `extract/remote/huggingface_field.py:248`, `:268`).
 

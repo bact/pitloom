@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-10-20
+Last-Modified: 2026-12-20
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,9 +20,13 @@ past a summary.
 `AiModelMetadata` carries dataset references (`DatasetReference`,
 `pitloom.core.dataset_metadata`). `add_datasets_for_model()`
 (`src/pitloom/assemble/spdx3/dataset.py`) emits `trainedOn`/`testedOn`
-`Relationship`s natively, falling back to `RelationshipType.other` plus
-an explanatory comment for the three relationship types SPDX 3.0.1
-itself lacks: `finetunedOn`, `validatedOn`, `pretrainedOn`.
+`Relationship`s natively. For the three roles SPDX 3.0.1 lacks it writes
+the nearest true type with a comment that starts with the role and a colon:
+`finetunedOn` and `pretrainedOn` as `trainedOn`, `validatedOn` as `testedOn`
+(`finetunedOn: SPDX 3.0.1 has no such type; trainedOn is the nearest true
+one`). Any other role is `other` with `<role>: SPDX 3.0.1 has no such type`.
+The reference keeps the precise role; SPDX 3.1 has all three types natively
+(format gap FG-44).
 
 Wired in from `assemble/spdx3/ai.py` and `_document_model.py`.
 

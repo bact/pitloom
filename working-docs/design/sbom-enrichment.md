@@ -1,6 +1,6 @@
 ---
 Created: 2026-02-22
-Last-Modified: 2026-11-22
+Last-Modified: 2026-12-20
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -43,9 +43,9 @@ types between `ai_AIPackage` and `dataset_DatasetPackage`:
 | :---- | :---- | :---- |
 | `trainedOn` | Primary dataset used to train the model | Yes |
 | `testedOn` | Dataset(s) used to evaluate the trained model | Yes |
-| `finetunedOn` | Dataset used for fine-tuning a pre-trained model | No -- `other` + comment |
-| `validatedOn` | Dataset used for validation during training | No -- `other` + comment |
-| `pretrainedOn` | Dataset used to pre-train a foundation model | No -- `other` + comment |
+| `finetunedOn` | Dataset used for fine-tuning a pre-trained model | No -- `trainedOn` + comment |
+| `validatedOn` | Dataset used for validation during training | No -- `testedOn` + comment |
+| `pretrainedOn` | Dataset used to pre-train a foundation model | No -- `trainedOn` + comment |
 
 ### Implementation
 

@@ -29,14 +29,18 @@ from pitloom.core.purl import build_generic_purl
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.dataset.values import is_stated_count, stated_count
 
-# Mapping from DatasetReference.relationship_type strings to SPDX 3.0.1
-# RelationshipType.
-# finetunedOn, validatedOn, pretrainedOn do not exist in SPDX 3.0.1;
-# they fall back to RelationshipType.other with a comment (see _name_to_rel).
+# DatasetReference.relationship_type (the role as recorded) -> the SPDX 3.0.1
+# RelationshipType written for it and whether that type only approximates
+# the role. An approximate type is the nearest true one: fine-tuning and
+# pretraining are training, validation is testing. SPDX 3.1 has finetunedOn,
+# pretrainedOn and validatedOn natively; a 3.1 output adds its column here.
 # RelationshipType members are plain str NamedIndividual IRIs, not an enum type.
-_NAME_TO_RELATIONSHIP: dict[str, str] = {
-    "trainedOn": spdx3.RelationshipType.trainedOn,
-    "testedOn": spdx3.RelationshipType.testedOn,
+_ROLE_TO_RELATIONSHIP: dict[str, tuple[str, bool]] = {
+    "trainedOn": (spdx3.RelationshipType.trainedOn, False),
+    "testedOn": (spdx3.RelationshipType.testedOn, False),
+    "finetunedOn": (spdx3.RelationshipType.trainedOn, True),
+    "pretrainedOn": (spdx3.RelationshipType.trainedOn, True),
+    "validatedOn": (spdx3.RelationshipType.testedOn, True),
 }
 
 # PresenceType mapping for has_sensitive_personal_information.
@@ -49,22 +53,30 @@ _PRESENCE_MAP: dict[str, str] = {
 
 
 def _name_to_rel(relationship_type: str) -> tuple[str, str | None]:
-    """Return the SPDX RelationshipType and optional fallback comment for
-    *relationship_type*.
+    """Return the SPDX 3.0.1 RelationshipType for the dataset role
+    *relationship_type*, and the comment naming the role when that type
+    does not say it exactly.
 
     Returns:
-        A 2-tuple of ``(RelationshipType, comment_or_None)``.  ``comment``
-        is non-``None`` only when the name has no direct SPDX 3.0.1 equivalent
-        and ``RelationshipType.other`` is used as a stand-in.
+        A 2-tuple of ``(RelationshipType, comment_or_None)``. A role with
+        its own SPDX 3.0.1 type has no comment; one with only a nearest
+        true type (``finetunedOn`` -> ``trainedOn``) and any other role
+        (``other``) has a comment that starts with the role and a colon.
     """
-    rel_type = _NAME_TO_RELATIONSHIP.get(relationship_type)
-    if rel_type is not None:
+    mapped = _ROLE_TO_RELATIONSHIP.get(relationship_type)
+    if mapped is None:
+        return (
+            spdx3.RelationshipType.other,
+            f"{relationship_type}: SPDX 3.0.1 has no such type",
+        )
+    rel_type, approximate = mapped
+    if not approximate:
         return rel_type, None
+    nearest = rel_type.rsplit("/", 1)[-1]
     return (
-        spdx3.RelationshipType.other,
-        f"Intended relationship role '{relationship_type}' is not available "
-        f"in SPDX 3.0.1; "
-        f"upgrade to SPDX 3.1 for native support.",
+        rel_type,
+        f"{relationship_type}: SPDX 3.0.1 has no such type; "
+        f"{nearest} is the nearest true one",
     )
 
 
@@ -288,7 +300,7 @@ def _dataset_relationship(
         doc_uuid=doc[1],
         creation_info=creation_info,
     )
-    if rel and fallback_comment and rel_type == spdx3.RelationshipType.other:
+    if rel and fallback_comment:
         rel.comment = fallback_comment
     return rel
 
