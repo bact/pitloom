@@ -159,7 +159,7 @@ unless the linked doc says so.
   today `specVersion` is fixed at `3.0.1`. See
   [architecture-overview.md](architecture-overview.md).
 - [ ] **Model derivation relationship types** (upstream proposal): SPDX says
-  `descendantOf` only, not fine-tune, adapter, quantised or merge (FG-44).
+  `descendantOf` only, not fine-tune, adapter, quantised or merge (FG-45).
   See [model-derivation-relationship-types.md](model-derivation-relationship-types.md).
 - [ ] **Package-URL as `spdxId`**
   ([#30](https://github.com/bact/pitloom/issues/30), needs decision): where a

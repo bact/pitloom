@@ -13,7 +13,7 @@ See also:
 (the numbers, how they were made, and the licence cases),
 [model-derivation-relationship-types/upstream-issue-draft.md](model-derivation-relationship-types/upstream-issue-draft.md)
 (the text to file with SPDX),
-[sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md) (FG-44, the
+[sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md) (FG-45, the
 ledger entry this answers),
 [../../docs/ai-model-formats-fields.md](../../docs/ai-model-formats-fields.md)
 (what Pitloom writes for `base_models` today).

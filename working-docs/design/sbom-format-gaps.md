@@ -488,7 +488,7 @@ version and framework) and FG-31 (a dependency's declared requirement).
 FG-32 (no relationship marks a file as another serialisation of a model),
 FG-33 (no element says a directory is the model), FG-34 (no
 relationship marks a configuration or tokenizer file of a model), FG-43
-(a base model's version and organization a converter guessed) and FG-44
+(a base model's version and organization a converter guessed) and FG-45
 (SPDX cannot say how a model derives from its base) are in
 [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md).
 FG-40 to FG-42 (what a comparison of model weights finds) are in

@@ -141,9 +141,9 @@ limit. The rules of an entry are the ledger's.
 - Status: noted
 - Date: 2026-12-19
 
-### FG-44 SPDX cannot say how a model derives from its base
+### FG-45 SPDX cannot say how a model derives from its base
 
-Numbered after the highest entry on `main` (FG-43); branches not yet merged
+Numbered after FG-44, which #767 (dataset roles) takes; branches not yet merged
 hold FG-35 to FG-42, so this number may change at merge.
 
 - Format and version: SPDX 3.0.1 and the 3.1-dev model, Core profile
