@@ -114,11 +114,25 @@ Not tested here: the removal on a termination signal and the
 `temp-dir-unwritable` warning for a file still open (Windows) are the
 shared `registered_temp_dir()` paths, tested with `--allow-build`.
 
-## Open (found in review, 2026-12-21)
+## Fixed after the review (2026-12-21)
 
-- `get_wheel_files()` (`core/_models_wheel.py`): an `Exception` raised by
-  the exit of `warn_unlistable_dirs()` after discovery handed its files
-  over is swallowed (`_discovery_failure_result()`) without calling the
-  cleanup, so the directory stays. Older than this change (the
-  build-and-read directory has the same hole); it now reaches every PDM
-  discovery. Read, not reproduced.
+`get_wheel_files()` (`core/_models_wheel.py`) did not run a cleanup that
+discovery had handed over when a later step raised:
+
+- an `Exception` from the exit of `warn_unlistable_dirs()` was swallowed
+  as a discovery failure;
+- an `InternalError` or `KeyboardInterrupt` there, or an error from a
+  later step (`drop_outside_clone`, the registry, `on_left_out`), was
+  left to the guard, which removes the directory only when the error
+  ends the block of the guard that owns it: a caller with its own guard
+  that catches the error (a library loop with `file_cache=`) left it.
+
+Now every exit but the final return runs the cleanup. Ran: a real PDM
+directory left under an outer guard that catches the error (review
+probe), and `test_an_error_after_hand_over_still_runs_the_discovery_cleanup`
+(four sources: the warning step's `Exception`, `InternalError` and
+`KeyboardInterrupt`, and `drop_outside_clone`; each fails on the code
+before). The registry and `on_left_out` exits share the same `except`
+and have no test of their own. One visible change: with no readable file
+and a registry left out, the `registry-left-out` line now comes before a
+possible `temp-dir-unwritable` line, not after.

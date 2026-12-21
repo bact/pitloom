@@ -28,10 +28,13 @@ from typing import Any
 
 import pytest
 
+from pitloom.core._models_wheel_types import IncludedFile
 from pitloom.core._models_wheel_unlistable import (
     _project_relative,
     warn_unlistable_dirs,
 )
+from pitloom.core.build_signals import TerminationGuard
+from pitloom.core.internal_error import InternalError
 from pitloom.core.models import get_wheel_files
 from pitloom.logging_config import CODE_ATTR
 from tests._unreadable import POSIX_NON_ROOT, unlistable
@@ -292,3 +295,49 @@ def test_zero_inode_matches_nothing(
     monkeypatch.setattr(os, "stat", _stat)
     elsewhere = str(tmp_path / "elsewhere")
     assert _project_relative(elsewhere, tmp_path / "project", {}) is None
+
+
+_AFTER_HAND_OVER = [
+    ("_models_wheel_unlistable._warn", OSError("cannot log"), False),
+    ("_models_wheel_unlistable._warn", InternalError("bug"), True),
+    ("_models_wheel_unlistable._warn", KeyboardInterrupt(), True),
+    ("_models_wheel.drop_outside_clone", ValueError("bad path"), True),
+]
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize(
+    ("target", "error", "raises"),
+    _AFTER_HAND_OVER,
+    ids=["warn-error", "warn-internal", "warn-interrupt", "after-warn"],
+)
+def test_an_error_after_hand_over_still_runs_the_discovery_cleanup(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    target: str,
+    error: BaseException,
+    raises: bool,
+) -> None:
+    """Discovery handed its files and cleanup over, then a later step
+    raised. Under a caller's own guard that catches the error, the cleanup
+    still runs (no build directory is left in the temp directory); an
+    ordinary error of the warning step is a discovery failure."""
+    cleaned: list[bool] = []
+    (tmp_path / "a.py").write_bytes(b"a = 1\n")
+    found = [IncludedFile(path=str(tmp_path / "a.py"), distribution_path="a.py")]
+
+    def discover(*_: Any, **__: Any) -> tuple[list[IncludedFile], Any]:
+        return found, lambda: cleaned.append(True)
+
+    def fail(*_: Any) -> None:
+        raise error
+
+    monkeypatch.setattr("pitloom.core._models_wheel._discover_included_files", discover)
+    monkeypatch.setattr(f"pitloom.core.{target}", fail)
+    with TerminationGuard():
+        if raises:
+            with pytest.raises(type(error)):
+                get_wheel_files(tmp_path)
+        else:
+            assert get_wheel_files(tmp_path)[:2] == (None, [])
+    assert cleaned == [True]
