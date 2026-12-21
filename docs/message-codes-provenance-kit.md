@@ -46,12 +46,12 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   set, or another model of that name. The line names the model's file.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: For a short name, recorded the match (a claim under
-  base_model_match and an other relationship, comment shares-weights-with, to
-  the reference model), neither as agreeing with the card nor as a conflict. For
-  a name that is no model id, or the model's own name, recorded nothing of the
-  match, and no source outcome saying the runs matched nothing either (a run
-  that gave no report is still recorded as failed). The exit status does not
-  change.
+  base_model_match and an other relationship, comment weight match:
+  sharesWeightsWith, to the reference model), neither as agreeing with the card
+  nor as a conflict. For a name that is no model id, or the model's own name,
+  recorded nothing of the match, and no source outcome saying the runs matched
+  nothing either (a run that gave no report is still recorded as failed). The
+  exit status does not change.
 - **Tell the user**: the kit's match could not be tied to the declared base
   model, or to a model's name, as the line says. Pitloom compares with a
   declared base model that is a Hugging Face model id when not offline, which
@@ -61,7 +61,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Lines**:
 
   ```text
-  WARNING: FILE=<file>: cannot tell from the report whether <kit-model> is declared base model <base>; recorded as shares-weights-with [base-model-ambiguous]
+  WARNING: FILE=<file>: cannot tell from the report whether <kit-model> is declared base model <base>; recorded as a weight match [base-model-ambiguous]
   WARNING: FILE=<file>: model <name> matches a model the kit names by no Hugging Face model id; match not recorded [base-model-ambiguous]
   INFO: FILE=<file>: model <name> matches <kit-model> of the kit's reference set, the name it has itself; match not recorded [base-model-ambiguous]
   ```
@@ -76,11 +76,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Kept the declared descendantOf as stated. A confirmed match
   is recorded too: a claim under base_model_match, an other relationship
-  (comment shares-weights-with) to the reference model, and a conflict record of
-  the field base_model, that base model first. A Not Matched compare is said by
-  this line only: it writes no conflict record, and when no run confirms a match
-  the model's source outcome is inconclusive, reason no-match. The exit status
-  does not change.
+  (comment weight match: sharesWeightsWith) to the reference model, and a
+  conflict record of the field base_model, that base model first. A Not Matched
+  compare is said by this line only: it writes no conflict record, and when no
+  run confirms a match the model's source outcome is inconclusive, reason
+  no-match. The exit status does not change.
 - **Tell the user**: the model's declared lineage and the kit's weight
   comparison disagree, as the line says: the card may name the wrong base model,
   or the model may not be what it claims. They check the model's origin. Do not

@@ -77,7 +77,7 @@ Only a match the weights confirm is recorded: a claim under
 `base_model_match` (`Method: matched`, the kit as `Tool`; `Agrees` when it
 is a declared base model, a compare's `Value` naming the one it compared
 when the card lists several) and, for a model that is no declared base,
-an `other` relationship with the comment `shares-weights-with`. An
+an `other` relationship with the comment `weight match: sharesWeightsWith`. An
 `INFO:` `base-model-ambiguous` line (the kit matched the model under its
 own name) needs nothing done. A
 `base-model-conflict`

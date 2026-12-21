@@ -8,10 +8,11 @@ for every assembler (:func:`add_weight_matches`).
 
 Each model of
 :attr:`~pitloom.core.ai_metadata.AiModelMetadata.weight_matches` (the
-weights match it, and it is not shown to be the declared base model): a
-relationship ``other`` whose comment is :data:`SHARES_WEIGHTS_COMMENT`, to
-the package of that model. The kit proves shared weights, not their
-direction, and SPDX 3.0.1 has no relationship type for that. The package
+weights match it, and it is not shown to be the declared base model): the
+relationship :func:`~pitloom.assemble.spdx3.model_matches.weight_match_edge`
+gives (in SPDX 3.0.1 ``other``, comment ``weight match:
+sharesWeightsWith``), to the package of that model. The kit proves shared
+weights, not their direction. The package
 is a stub made by the identity rule of a declared base model's
 (:func:`~pitloom.assemble.spdx3._ai_base_model.find_or_create_base_pkg`:
 left out of the ID registry), named and located as a declared base model
@@ -31,8 +32,6 @@ both fields) and :mod:`pitloom.assemble.spdx3._ai_base_model`.
 
 from __future__ import annotations
 
-from typing import Final
-
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_base_model import (
@@ -48,6 +47,7 @@ from pitloom.assemble.spdx3._display_text import (
     BASE_MODEL_RELATIONSHIP,
     StatementEscapes,
 )
+from pitloom.assemble.spdx3.model_matches import weight_match_edge
 from pitloom.assemble.spdx3.provenance import build_conflict_annotation
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_key import base_model_key, is_own_base, own_name_key
@@ -58,13 +58,9 @@ from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.enrich.base import EnrichmentResult
 
 __all__ = [
-    "SHARES_WEIGHTS_COMMENT",
     "add_weight_matches",
     "fragment_lineage",
 ]
-
-#: The comment of an ``other`` relationship to a model the weights match.
-SHARES_WEIGHTS_COMMENT: Final = "shares-weights-with"
 
 
 def add_weight_matches(
@@ -83,6 +79,7 @@ def add_weight_matches(
     every assembler, after the model's declared lineage is drawn."""
     created: list[tuple[str, spdx3.Element]] = []
     drawn: set[str] = set()
+    edge = weight_match_edge()
     for stated in ai_model.weight_matches:
         name = stated.strip()
         if not is_hub_repo_id(name) or is_own_base(own_key, name):
@@ -98,13 +95,13 @@ def add_weight_matches(
         rel = build_relationship(
             from_id=from_id,
             to_ids=[to_id],
-            rel_type=spdx3.RelationshipType.other,
+            rel_type=edge.rel_type,
             doc_name=ctx.doc_name,
             doc_uuid=ctx.doc_uuid,
             creation_info=ctx.creation_info,
             id_suffix=LINEAGE_ID,
             id_width=LINEAGE_ID_WIDTH,
-            comment=SHARES_WEIGHTS_COMMENT,
+            comment=edge.comment,
         )
         if rel is not None:
             ctx.exporter.add_relationship(rel)

@@ -42,11 +42,15 @@ an enrichment fragment, both through `_ai_base_model.py`) reads it.
   runtime and `hasVariant` are exact, so they carry none.
 - Several words for one base are one `descendantOf` whose comment names
   each, in table order (`derivation: quantized, converted`).
-- Only the 3.0.1 column is populated. The proposed types (`finetunedFrom`,
-  `adapterOf`, `quantizedFrom`, `mergedFrom`, `distilledFrom`,
-  `convertedFrom`) are a code comment on the table, not live rows: a later
-  version's column is one exact edge per word, no comment, plus the
-  adapter's `dependsOn` and the conversion's `hasVariant`.
+- Only the 3.0.1 column is written. A second column, `PROPOSED`
+  (`relationship_edges.py`), holds the exact type for each word 3.0.1
+  writes with a comment, never written: the types Pitloom proposes
+  (`finetunedFrom`, `adapterOf`, `quantizedFrom`, `mergedFrom`,
+  `convertedFrom`; `distilledFrom` has no source word yet), one exact
+  edge per word, plus the adapter's `dependsOn` and the conversion's
+  `hasVariant`; for the dataset roles, SPDX 3.1's `finetunedOn`,
+  `pretrainedOn`, `validatedOn`, `evaluatedOn`. A later version's column
+  copies it once a type is accepted.
 - Alternative not taken: a per-word comment prefix
   `base_model_relation:<word>` (the old form, removed everywhere, no
   alias). `derivation:` names the concept, not Pitloom's field name, and
@@ -66,10 +70,10 @@ variant of the original. SPDX 3.0.1 has no type saying "converted from",
 and nothing that says `convertedFrom` is a form of `hasVariant`; writing
 both edges states both facts. Direction matters: `hasVariant` runs from
 the original (`from`) to the converted model (`to`), the opposite of
-`descendantOf`. Only `converted` gets it. When a same-folder variant rule
-already drew the same `hasVariant` between the same two elements, the
-edge is not written twice (`_holds_edge`): edge identity is (from, type,
-to), deterministic.
+`descendantOf`. Only `converted` gets it. When another rule already drew
+the same `hasVariant` between the same two elements (for a rule that
+draws one, #763), the edge is not written twice (`_holds_edge`): edge
+identity is (from, type, to), deterministic.
 
 ### Adapter: dependsOn runtime
 
@@ -87,14 +91,22 @@ words, comma-separated, in table order then the rest sorted) and
 `table_edges()` (merges the specs by type, direction and scope).
 `DERIVATION_EDGES` and `DATASET_ROLE_EDGES` are both such tables; the
 comments are `derivation: <word>` and `dataset role: <role>[, ...]`. A
+weight match takes the same shape (owner ruling 2026-12-21):
+`WEIGHT_MATCH_EDGES` in `model_matches.py`, one row, written in 3.0.1 as
+`other` with the comment `weight match: sharesWeightsWith`, its proposed
+column the symmetric `sharesWeightsWith` (FG-40). Not `descendantOf`:
+the kit measures weight similarity, not direction or lineage. The old
+comment `shares-weights-with` is gone, no alias. A
 comment appears only where the version has no exact type; why the type
 written is the nearest true one is in the docs and the format-gap ledger
 (FG-44, FG-45), not in the comment. `evaluatedOn` is `testedOn` with its
 comment, as `validatedOn` is. A blank dataset role stays `other`,
 commented `no role stated` (it names no word to prefix).
 
-`tests/assemble/test_relationship_consistency.py` checks every role and
-word together: the ends' types per direction (`hasVariant` from the base),
+`tests/assemble/test_relationship_consistency.py` checks every role,
+word and the weight match together: every inexact row has a proposed
+exact type in lowerCamelCase, every prefix is plain lowercase words and a
+colon; the ends' types per direction (`hasVariant` from the base),
 the `dependsOn` runtime scope, the comment rule, one dataset edge set on
 the CLI, library, hook, a fragment merge and the `loom` SDK, the same
 bytes twice.
@@ -154,7 +166,13 @@ writes it) instead of the GGUF metadata annotation.
   `Basis: declared`, location `#/base_model_relation`.
 - A Hub tag only (`base_model:<relation>:<repo>`): `Asserter:
   other-party`, `Basis: inferred` (the Hub may have inferred it).
-- The claim sits on the model package field `base_model_relation`.
+- The claim sits on the model package field `base_model_relation`: one
+  entry per model, its claims one per source that stated a relation,
+  read beside the edges of every base model. Alternative not taken: a
+  claim on each relationship. It would say which base each source's
+  relation is of, but a fragment merge cannot amend an edge's claim yet
+  (section 9), and every other base-model claim is on the model's
+  fields.
 - `hf.base_model` holds the card's whole list, its claim at
   `#/base_model` (was the first entry only, at `#/base_model/0`).
 

@@ -5,11 +5,15 @@
 
 """Every relationship a model gets from a stated word, across types: each
 dataset role (:data:`~pitloom.assemble.spdx3.dataset_roles.DATASET_ROLE_EDGES`,
-an unknown role, a blank one) and each derivation word
+an unknown role, a blank one), each derivation word
 (:data:`~pitloom.assemble.spdx3.model_derivations.DERIVATION_EDGES`, an
-unknown word). Each edge's ends have the types its direction states; a
-comment appears only where SPDX 3.0.1 has no exact type for the word, and
-starts with its table's prefix, the words after it; the dataset edges are
+unknown word) and a weight match
+(:data:`~pitloom.assemble.spdx3.model_matches.WEIGHT_MATCH_EDGES`). Every
+inexact row has a proposed exact type, in lowerCamelCase; every comment
+prefix is plain lowercase words and a colon. Each edge's ends have the
+types its direction states; a comment appears only where SPDX 3.0.1 has
+no exact type for the word, and starts with its table's prefix, the
+words after it; the dataset edges are
 the same on every route (CLI, library, Hatchling hook, a fragment merge,
 the ``loom`` SDK); the document is the same bytes twice.
 
@@ -23,6 +27,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import shutil
 import struct
 import sys
@@ -44,7 +49,13 @@ from pitloom.assemble.spdx3.model_derivations import (
     DERIVATION_COMMENT_PREFIX,
     DERIVATION_EDGES,
 )
+from pitloom.assemble.spdx3.model_matches import (
+    SHARES_WEIGHTS_WITH,
+    WEIGHT_MATCH_COMMENT_PREFIX,
+    WEIGHT_MATCH_EDGES,
+)
 from pitloom.assemble.spdx3.relationship_edges import (
+    PROPOSED,
     SPDX_3_0_1,
     EdgeSpec,
     EdgeTable,
@@ -67,29 +78,43 @@ _HUB = "https://huggingface.co"
 _RT = spdx3.RelationshipType
 _UNKNOWN_ROLE = "distilledOn"
 _UNKNOWN_WORD = "distilled"
+#: The model the weights match, named apart from every base model.
+_MATCHED = "org/weights"
 
 _ROLES = sorted({role for role, _ in DATASET_ROLE_EDGES})
 _WORDS = sorted({word for word, _ in DERIVATION_EDGES})
 
+_AI = (spdx3.ai_AIPackage,)
+_DATASET = (spdx3.dataset_DatasetPackage,)
 #: Relationship type -> the types of its ``from`` and ``to`` ends, as the
 #: SPDX 3.0.1 type's description states the direction: a model is trained
 #: or tested on a dataset, descends from and depends on its base, which
-#: has the model as a variant.
-_ENDS: dict[str, tuple[type[spdx3.Element], type[spdx3.Element]]] = {
-    _RT.trainedOn: (spdx3.ai_AIPackage, spdx3.dataset_DatasetPackage),
-    _RT.testedOn: (spdx3.ai_AIPackage, spdx3.dataset_DatasetPackage),
-    _RT.other: (spdx3.ai_AIPackage, spdx3.dataset_DatasetPackage),
-    _RT.descendantOf: (spdx3.ai_AIPackage, spdx3.ai_AIPackage),
-    _RT.dependsOn: (spdx3.ai_AIPackage, spdx3.ai_AIPackage),
-    _RT.hasVariant: (spdx3.ai_AIPackage, spdx3.ai_AIPackage),
+#: has the model as a variant; ``other`` is a dataset's unknown role or a
+#: model the weights match.
+_ENDS: dict[str, tuple[type[spdx3.Element], tuple[type[spdx3.Element], ...]]] = {
+    _RT.trainedOn: (spdx3.ai_AIPackage, _DATASET),
+    _RT.testedOn: (spdx3.ai_AIPackage, _DATASET),
+    _RT.other: (spdx3.ai_AIPackage, _DATASET + _AI),
+    _RT.descendantOf: (spdx3.ai_AIPackage, _AI),
+    _RT.dependsOn: (spdx3.ai_AIPackage, _AI),
+    _RT.hasVariant: (spdx3.ai_AIPackage, _AI),
 }
+#: Each table and its comment prefix, by the kind of word it maps.
+_TABLES: dict[str, tuple[EdgeTable, str]] = {
+    "role": (DATASET_ROLE_EDGES, DATASET_ROLE_COMMENT_PREFIX),
+    "word": (DERIVATION_EDGES, DERIVATION_COMMENT_PREFIX),
+    "match": (WEIGHT_MATCH_EDGES, WEIGHT_MATCH_COMMENT_PREFIX),
+}
+#: An SPDX relationship type's spelling: lowerCamelCase.
+_CAMEL = re.compile(r"[a-z]+(?:[A-Z][a-z]*)*")
 
 #: An edge read back: its type, from, relationship type, to, comment, scope.
 Edge = tuple[str, str, str, tuple[str, ...], str | None, str | None]
 
 
 def _model() -> AiModelMetadata:
-    """A model with a base per derivation word and a dataset per role."""
+    """A model with a base per derivation word, a dataset per role and a
+    model its weights match."""
     words = [*_WORDS, _UNKNOWN_WORD]
     roles = [*_ROLES, _UNKNOWN_ROLE, ""]
     return AiModelMetadata(
@@ -100,6 +125,7 @@ def _model() -> AiModelMetadata:
             DatasetReference(role, DatasetMetadata(name=f"ds-{role or 'blank'}"))
             for role in roles
         ],
+        weight_matches=[_MATCHED],
     )
 
 
@@ -144,10 +170,16 @@ def test_every_role_and_word_has_typed_ends_and_a_prefixed_comment(
             continue
         assert str(rel.from_.name) == _OWN
         stated = _stated(to)
-        dataset = isinstance(to, spdx3.dataset_DatasetPackage)
-        table = DATASET_ROLE_EDGES if dataset else DERIVATION_EDGES
-        prefix = DATASET_ROLE_COMMENT_PREFIX if dataset else DERIVATION_COMMENT_PREFIX
-        seen.add(f"{'role' if dataset else 'word'}:{stated}")
+        if isinstance(to, spdx3.dataset_DatasetPackage):
+            kind_of = "role"
+        elif str(to.name) == _MATCHED:
+            # Never descendantOf: the weights prove no lineage.
+            assert kind == _RT.other
+            kind_of, stated = "match", SHARES_WEIGHTS_WITH
+        else:
+            kind_of = "word"
+        table, prefix = _TABLES[kind_of]
+        seen.add(f"{kind_of}:{stated}")
         if kind == _RT.dependsOn:
             assert isinstance(rel, spdx3.LifecycleScopedRelationship)
             assert rel.scope == spdx3.LifecycleScopeType.runtime
@@ -162,8 +194,28 @@ def test_every_role_and_word_has_typed_ends_and_a_prefixed_comment(
     assert seen == {
         *(f"role:{role}" for role in [*_ROLES, _UNKNOWN_ROLE, "blank"]),
         *(f"word:{word}" for word in [*_WORDS, _UNKNOWN_WORD]),
+        f"match:{SHARES_WEIGHTS_WITH}",
         "variant:converted",
     }
+
+
+@pytest.mark.parametrize("kind_of", sorted(_TABLES))
+def test_every_inexact_row_has_a_proposed_exact_type(kind_of: str) -> None:
+    """A word SPDX 3.0.1 writes with a comment has a proposed row of as
+    many edges, none commented, its first type in lowerCamelCase; a word
+    3.0.1 has the exact type for has none. The comment prefix is plain
+    lowercase words, a colon and a space."""
+    table, prefix = _TABLES[kind_of]
+    assert re.fullmatch(r"[a-z]+(?: [a-z]+)*: ", prefix)
+    for word in sorted({word for word, _ in table}):
+        written = table[(word, SPDX_3_0_1)]
+        if all(spec.comment is None for spec in written):
+            assert (word, PROPOSED) not in table, word
+            continue
+        proposed = table[(word, PROPOSED)]
+        assert len(proposed) == len(written), word
+        assert all(spec.comment is None for spec in proposed), word
+        assert _CAMEL.fullmatch(proposed[0].rel_type), word
 
 
 def test_the_shared_builder_orders_words_and_merges_edges() -> None:
