@@ -190,7 +190,7 @@ def test_hermes_3_llama_3b_finetune_and_license() -> None:
     with _patch_hermes_3_llama_3b():
         meta = read_huggingface("NousResearch/Hermes-3-Llama-3.2-3B")
     assert meta.license == "llama3"
-    assert meta.extra_data.get("hf.base_model") == "meta-llama/Llama-3.2-3B"
+    assert meta.extra_data.get("hf.base_model") == ["meta-llama/Llama-3.2-3B"]
     assert meta.extra_data.get("hf.base_model_relation") == "finetune"
 
 

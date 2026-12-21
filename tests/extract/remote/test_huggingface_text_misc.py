@@ -238,7 +238,7 @@ def test_typhoon_pretrained_tag_in_extra_lists() -> None:
 def test_chinda_base_model_and_relation() -> None:
     with _patch_chinda():
         meta = read_huggingface("iapp/chinda-qwen3-4b")
-    assert meta.extra_data.get("hf.base_model") == "Qwen/Qwen3-4B"
+    assert meta.extra_data.get("hf.base_model") == ["Qwen/Qwen3-4B"]
     assert meta.extra_data.get("hf.base_model_relation") == "finetune"
 
 
@@ -259,7 +259,7 @@ def test_chinda_gguf_base_model_string_form() -> None:
     # base_model as a scalar string (not a list) must still be extracted.
     with _patch_chinda_gguf():
         meta = read_huggingface("iapp/chinda-qwen3-4b-gguf")
-    assert meta.extra_data.get("hf.base_model") == "iapp/chinda-qwen3-4b"
+    assert meta.extra_data.get("hf.base_model") == ["iapp/chinda-qwen3-4b"]
 
 
 def test_chinda_gguf_quantized_relation() -> None:

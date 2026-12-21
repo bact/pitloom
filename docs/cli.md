@@ -260,10 +260,13 @@ Fill AI-model metadata gaps (licence, datasets, base model) from a local
 count caps](ai-model-scan-limits-caps.md#size-and-count-caps)). Off by default: opt
 in with `--enrich` on `loom model`/`project`/`generate`, which sets the model's
 licence, datasets and each base model the card declares that the model file
-does not name (none when the file states it has none, said by one
-`INFO:` [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models);
+does not name (also when the file states it has none; where the two
+differ, both stating something, each is linked and the difference is in
+a conflict record, said by one
+`WARNING:` [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models);
 a base the file names in another spelling, a Hub URL and its id, or the
-model itself, is no addition), or run it
+model itself, is no addition), with the card's `base_model_relation` on
+its own base models, or run it
 standalone to produce a mergeable fragment.
 The fragment carries the datasets and their `trainedOn` link and each base
 model the card added with its `descendantOf` link; the card's licence appears only in its
@@ -368,8 +371,8 @@ Options: <target>: <flag> has no effect <reason>` and is dropped, never silently
 | local model file | `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--offline`, `--use-lockfile`, `--update-id-registry`, `--project-dir` |
 | model file at a Git URL | `--provenance-scan`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--max-model-extract-bytes`, `--content-type-detector`, `--use-lockfile`, `--update-id-registry`, `--project-dir` |
 | Hugging Face model | `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--content-type-detector`, `--use-lockfile`, `--id-registry`, `--update-id-registry`, `--project-dir` |
-| enrich --project-dir | `--describe-relationship`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--max-source-metadata-bytes`, `--update-id-registry` |
-| enrich without --project-dir | `--describe-relationship`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--max-source-metadata-bytes`, `--use-lockfile`, `--update-id-registry` |
+| enrich --project-dir | `--describe-relationship`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--max-source-metadata-bytes`, `--offline`, `--update-id-registry` |
+| enrich without --project-dir | `--describe-relationship`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--max-source-metadata-bytes`, `--offline`, `--use-lockfile`, `--update-id-registry` |
 | embed-wheel --project-dir | `--pretty`, `--describe-relationship`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--update-id-registry` |
 | embed-wheel without --project-dir | `--pretty`, `--describe-relationship`, `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--max-download-bytes`, `--update-id-registry` |
 | Hatchling build hook | `--describe-relationship`, `--update-id-registry` |
@@ -386,6 +389,9 @@ does the same for those two keys in the project's `[tool.pitloom]`, except
 one whose flag was also given (that flag has its own warning). Other keys
 these surfaces cannot act on (`pretty`, and `use-lockfile` in the hook) are
 not noted yet.
+
+`--offline` on a local model file (`model`, `enrich`) warns only without
+`--provenance-scan`: the kit's runs are the only network use there.
 
 The `--describe-relationship` warning on `embed-wheel`/`enrich` is a current
 decision, not a permanent one. `--use-lockfile` is offered only by `project`,
@@ -418,7 +424,7 @@ Without `-o`, an SBOM is written to the current directory:
 
 | Command | File name |
 | --- | --- |
-| `project` (also a Git or PyPI URL) | `<name>-<version>.spdx3.json`; `<name>.spdx3.json` when the project has no version; `sbom.spdx3.json` when it has no name or the name is not a safe file name (`con`). A character no file name may hold (a path separator, `:`, a control character, whitespace) becomes `_`. `[tool.pitloom] sbom-basename` replaces the base name. |
+| `project` (also a Git or PyPI URL) | `<name>-<version>.spdx3.json`; `<name>.spdx3.json` when the project has no version; `sbom.spdx3.json` when it has no name or the name is not a safe file name (`con`). A character no file name may hold (a path separator, `:`, `"<>\|?*`, a control character, whitespace) becomes `_`. `[tool.pitloom] sbom-basename` replaces the base name. |
 | `wheel` (also a PyPI URL) | `<wheel file name>.spdx3.json`, e.g. `demo-1.0-py3-none-any.whl.spdx3.json`; with `--embed`, no file unless `-o` is given |
 | `model` | `<model file name>.spdx3.json`; for a Hugging Face model, the last segment of its ID plus `.spdx3.json` |
 | `enrich` | `<model file name>.enrich.spdx3.json` |

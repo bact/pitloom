@@ -241,7 +241,7 @@ CASES = [
     Case(
         "NotAModel",
         ("pitloom.extract.ai_model", "NotAModel"),
-        ("src/pitloom/extract/scanner.py", "sniff_model_format"),
+        ("src/pitloom/extract/_model_sniff.py", "sniff_recognition"),
         "carrier",
         _not_a_model_scan,
         code="model-wrong-format",
@@ -251,7 +251,7 @@ CASES = [
     Case(
         "NotAModel",
         ("pitloom.extract.ai_model", "NotAModel"),
-        ("src/pitloom/extract/scanner.py", "sniff_model_format"),
+        ("src/pitloom/extract/_model_sniff.py", "sniff_recognition"),
         "detail",
         lambda env: _model_file(env, "m.gguf", b"no model here"),
         code="model-wrong-format",

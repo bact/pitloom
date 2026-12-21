@@ -94,6 +94,7 @@ _SOURCE = textwrap.dedent(
     FIXTURES = {fixtures!r}
     TOKEN = {token!r}
     SCAN, COMPARE = {scan!r}, {compare!r}
+    LOADER = json.loads({loader!r})
     if sys.argv[1:] == ["--help"]:  # the runner's start probe: no run
         sys.exit(0)
     with open(RECORD, "a", encoding="utf-8") as out:
@@ -123,6 +124,11 @@ _SOURCE = textwrap.dedent(
                 data = json.load(f)
             data["model_a"], data["model_b"] = operands[0], operands[1]
             data["time_seconds"] = time.time()
+        if LOADER is not None:  # the kit's cache entry of the folder
+            cache = sys.argv[sys.argv.index("--cache-dir") + 1]
+            safe = operands[0].strip().replace("/", "__").replace(chr(92), "__")
+            with open(os.path.join(cache, safe + ".json"), "w") as out:
+                json.dump({{"model_id": operands[0], "ws_loader": LOADER}}, out)
         sys.stdout.write(json.dumps(data))
         if SCENARIO in ("held", "escaped"):
             # escaped: out of the kit's process group, which a kill of it
@@ -186,13 +192,16 @@ def write_fake_kit(
     version: str | None = TESTED_VERSION,
     scan: str = "scan-confirmed.json",
     compare: str = "compare-finetune-confirmed.json",
+    loader: object = None,
 ) -> Path:
     """Write the fake kit of *scenario* into *directory* (created), stating
     *version*; return the executable to name, ``bin/provenancekit`` (the
     placeholder ``Scripts/provenancekit.exe`` on Windows) so a ``PATH``
     lookup of its directory finds it. Its record is :func:`kit_record` of
     *directory*. A ``report`` scenario answers a ``scan`` with the capture
-    *scan* and a ``compare`` with the capture *compare*."""
+    *scan* and a ``compare`` with the capture *compare*; with *loader* (any
+    JSON value) it also writes, as kit 1.2.0 does, a cache entry of the
+    folder whose ``ws_loader`` is *loader* in its ``--cache-dir``."""
     scripts = directory / ("Scripts" if _WINDOWS else "bin")
     scripts.mkdir(parents=True, exist_ok=True)
     if version is not None:
@@ -205,6 +214,7 @@ def write_fake_kit(
         token=KIT_TOKEN,
         scan=scan,
         compare=compare,
+        loader=json.dumps(loader),
     )
     if _WINDOWS:
         (scripts / "fake_kit.py").write_text(source, encoding="utf-8")

@@ -21,6 +21,7 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import BaseDetail
+from pitloom.core.base_model_key import hub_model_of
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claim_entry, claims_entry
 from pitloom.enrich.provenance_kit import BASE_FIELD
@@ -122,7 +123,7 @@ def test_a_match_that_is_none_of_them_is_a_conflict_with_the_compared_one(
     assert weights.agrees == () and model.weight_matches == ["gpt2"]
     assert conflict_candidates(model.base_model_conflicts) == [
         {"value": kept, "role": "declared", "source": claim_entry(claim)},
-        {"value": "gpt2", "role": "declared", "source": claims_entry(weights)},
+        {"value": "gpt2", "role": "detected", "source": claims_entry(weights)},
     ]
     ((_, code, line),) = _said(caplog)
     assert code == "base-model-conflict"
@@ -168,11 +169,14 @@ def test_a_compare_agrees_with_the_claim_of_the_base_it_ran_with(second: str) ->
 )
 def test_one_base_model_in_several_texts_is_one(second: str) -> None:
     """Another spelling, a blank text or the model's own name adds no base
-    model: the compare claim of the one names no ``Value``."""
+    model: the compare claim names the one, by the id of the spelling its
+    package is drawn from (a stated URL over the id it names), as the
+    compare is run with."""
     model = _two_bases("openai-community/gpt2", second)
     _enrich(model, _compare("compare-finetune-confirmed.json", "openai-community/gpt2"))
     (claim,) = _claims(model)
-    assert claim.value is None
+    assert claim.value == hub_model_of(compared_base(model))
+    assert str(claim.value).lower() == "openai-community/gpt2"
 
 
 @pytest.mark.parametrize(
@@ -292,4 +296,4 @@ def test_a_compare_agrees_with_a_base_stated_with_white_space() -> None:
     model = _model(" distilbert/distilgpt2 ")
     _enrich(model, _compare("compare-finetune-confirmed.json", "distilbert/distilgpt2"))
     (only,) = _claims(model)
-    assert only.agrees and only.value is None
+    assert only.agrees and only.value == "distilbert/distilgpt2"

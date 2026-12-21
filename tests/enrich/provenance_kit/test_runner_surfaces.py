@@ -55,12 +55,12 @@ _CARD = f"---\nbase_model:\n- {_BASE}\n---\n# ft\n"
 #: The edges of the fake's answers beside that card: the card's own base
 #: model, and the other model the scan's weights match.
 _DECLARED = ("descendantOf", _BASE, "")
-_MATCHED = ("other", "gpt2", "shares-weights-with")
+_MATCHED = ("other", "gpt2", "weight match: sharesWeightsWith")
 #: The claim of a compare that confirms the card's base model.
 _AGREES = (
     "base_model_match: Source: model.safetensors | Kind: artifact-content | "
     "Asserter: sbom-tool | Method: matched | Tool: cisco-ai-provenance-kit 1.2.0 | "
-    "Basis: detected | Agrees: README.md | Note: "
+    f"Basis: detected | Agrees: README.md | Value: {_BASE} | Note: "
 )
 
 
@@ -159,12 +159,15 @@ def test_the_library_runs_it_and_two_runs_give_the_same_bytes(tmp_path: Path) ->
 
 
 @pytest.mark.parametrize("surface", ["cli", "library"])
-def test_a_project_scan_runs_it_offline_without_a_hub_id(
+def test_a_project_scan_offline_compares_a_cached_base(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     surface: str,
 ) -> None:
+    """Offline mode does not stop a compare with a cached base model (it
+    makes no network request): both runs offline, said by one ``INFO:``."""
+    caplog.set_level(logging.INFO, logger="pitloom")
     kit = write_fake_kit(tmp_path / "kit")
     project = _project(tmp_path)
     if surface == "cli":
@@ -185,11 +188,17 @@ def test_a_project_scan_runs_it_offline_without_a_hub_id(
             provenance_scan=ProvenanceScanOptions(command=kit),
             creation_metadata=CREATED,
         )
-    (run,) = kit_record(tmp_path / "kit")
-    assert run["argv"][0] == "scan" and run["env"]["HF_HUB_OFFLINE"] == "1"
-    said = [m for m in caplog.messages if "not compared with declared base" in m]
+    runs = kit_record(tmp_path / "kit")
+    assert [r["argv"][0] for r in runs] == ["scan", "compare"]
+    assert all(r["env"]["HF_HUB_OFFLINE"] == "1" for r in runs)
+    assert not [m for m in caplog.messages if "not compared with declared" in m]
+    said = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", None) == "provenance-scan-no-effect/offline"
+    ]
     assert len(said) == 1 and _BASE in said[0]
-    assert _edges(sbom) == [_DECLARED, _MATCHED] and _AGREES not in sbom
+    assert _edges(sbom) == [_DECLARED, _MATCHED] and _AGREES in sbom
     _checked(sbom, tmp_path)
 
 

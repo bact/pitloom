@@ -19,10 +19,11 @@ container (a marker in a directory of any name) is one only when it is no
 Python package or project (:func:`is_package_root`) and no model file of a
 format Pitloom reads lies directly in it (the scan's plan decides that:
 :mod:`pitloom.extract._model_scan_plan`). Only the outermost of nested ones
-is a model (:func:`outermost`): a model file of a format Pitloom does not
-read under it (the ``model.mlmodel`` of an ``.mlpackage``) is a file of the
-directory's model, never a model of its own (:func:`under_any`); one of a
-format Pitloom reads is read as its own model.
+is a model (:func:`outermost`), and it owns its files: a model file under
+it of any format (the ``model.mlmodel`` of an ``.mlpackage``, an ``.onnx``)
+and a model directory in it are files of its model, never models of their
+own (:func:`under_any`). Each model directory in it is named in one
+``INFO:`` when its files are listed (:func:`say_inner_directories`).
 
 **Its files.** Every regular file under it, by its POSIX path from the
 directory, sorted, each with its measured digests and size: a project's or
@@ -52,11 +53,12 @@ See also: :mod:`pitloom.extract.scanner` (where a scan lists it),
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Collection, Iterable, Sequence, Set
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence, Set
 from dataclasses import dataclass
 from pathlib import Path, PurePath, PurePosixPath
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
+from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.model_member import (
     DIRECTORY_ROLE,
     SERIALISATION_ROLE,
@@ -65,6 +67,7 @@ from pitloom.core.model_member import (
 )
 from pitloom.core.project_markers import PROJECT_MARKERS
 from pitloom.core.source_path import label_names
+from pitloom.extract._beside import shown_in
 from pitloom.extract._format_only import no_reader_outcome
 from pitloom.extract._model_directory_walk import ListedFile
 from pitloom.extract._model_sidecar_facts import (
@@ -90,6 +93,7 @@ from pitloom.messages.model_formats import (
     NO_READER,
     NO_READER_DIRECTORY_LINE,
     NO_READER_DIRECTORY_UNLISTED_LINE,
+    SERIALISATION_AMBIGUOUS_NESTED,
 )
 
 __all__ = [
@@ -100,12 +104,15 @@ __all__ = [
     "directory_serialisation_files",
     "is_container",
     "directory_source",
+    "inner_directories",
     "is_package_root",
     "listed_files",
     "members_by_directory",
     "outermost",
     "read_directory_candidate",
     "recognise_said",
+    "recognised_inside",
+    "say_inner_directories",
     "sorted_candidates",
     "under_any",
 ]
@@ -117,6 +124,7 @@ PACKAGE_MARKER = "__init__.py"
 
 
 @dataclass(frozen=True)
+# pylint: disable-next=too-many-instance-attributes
 class DirectoryCandidate:
     """A directory confirmed as a model of a directory format, as one
     producer sees it.
@@ -127,7 +135,7 @@ class DirectoryCandidate:
             repository's name).
         physical_path: Its stable display path (as
             :attr:`~pitloom.extract.scan_candidates.ModelCandidate.physical_path`).
-        model_format: The format its marker showed.
+        recognition: The format its marker showed, and that marker.
         files: Its files, sorted by name (:class:`ListedFile`); each call
             lists them (and may warn) again, so a reader calls it once.
         package_root: Whether a Python package's or project's file is
@@ -150,11 +158,15 @@ class DirectoryCandidate:
         root: The directory a claim names the directory's parent from,
             when it names it as what holds a file beside the model (a
             project's directory); ``None``: by its name alone.
+        inner_format: The directory format of a directory in it, given by
+            its POSIX path from it, as the producer recognises one (its
+            marker read bounded, or a recognition the producer already
+            made); ``None`` for none. ``None`` here: none is looked for.
     """
 
     distribution_path: str
     physical_path: str
-    model_format: AiModelFormat
+    recognition: FormatRecognition
     files: Callable[[], list[ListedFile]]
     package_root: bool
     read_path: Path | None = None
@@ -164,6 +176,12 @@ class DirectoryCandidate:
     container_note: str | None = None
     disk: bool = False
     root: PurePath | None = None
+    inner_format: Callable[[str], AiModelFormat | None] | None = None
+
+    @property
+    def model_format(self) -> AiModelFormat:
+        """The format its marker showed."""
+        return self.recognition.model_format
 
 
 def is_package_root(names: Collection[str]) -> bool:
@@ -229,7 +247,7 @@ def outermost(paths: Iterable[str]) -> list[str]:
 
 def recognise_said(
     name: str, read: Callable[[Marker], bytes | None], shown: str
-) -> AiModelFormat | None:
+) -> FormatRecognition | None:
     """:func:`~pitloom.extract.ai_model.directory_formats.recognise_directory`
     of the directory *name* (named *shown*), a marker over its cap said once
     in an ``over-cap`` line: the directory is then no model."""
@@ -257,8 +275,65 @@ def listed_files(candidate: DirectoryCandidate) -> list[ListedFile]:
     and one listed under a model Pitloom reads alike. A cap bounds what is
     read, never what is said: the files read up to it are listed, and the
     listing says each cap and each file it could not read in its own
-    ``WARNING:``."""
-    return candidate.files()
+    ``WARNING:``. Each model directory in it is said
+    (:func:`say_inner_directories`): its files are this directory's."""
+    files = candidate.files()
+    say_inner_directories(candidate, files)
+    return files
+
+
+def inner_directories(
+    candidate: DirectoryCandidate, files: Iterable[ListedFile]
+) -> list[tuple[str, AiModelFormat]]:
+    """The model directories in the model directory *candidate*, whose
+    listed files are *files*, by POSIX path from it, sorted, each with its
+    format: of each directory that could be one by the names of *files*
+    (:func:`directory_paths`), the format the producer recognises
+    (:attr:`DirectoryCandidate.inner_format`). The one rule of every
+    route."""
+    recognise = candidate.inner_format
+    if recognise is None:
+        return []
+    found: list[tuple[str, AiModelFormat]] = []
+    for path in directory_paths(listed.name for listed in files):
+        fmt = recognise(path)
+        if fmt is not None:
+            found.append((path, fmt))
+    return found
+
+
+def recognised_inside(
+    formats: Mapping[str, AiModelFormat], prefix: str
+) -> Callable[[str], AiModelFormat | None]:
+    """The :attr:`DirectoryCandidate.inner_format` of the directory
+    *prefix* (a POSIX distribution path) of a producer that recognised its
+    directories from a list (a project's files, a wheel's members): the
+    format of a directory in it as *formats*, each directory's by
+    distribution path, holds it when it is asked (filled while the list is
+    read: no marker is read twice)."""
+
+    def inner_format(rel: str) -> AiModelFormat | None:
+        return formats.get(f"{prefix}/{rel}")
+
+    return inner_format
+
+
+def say_inner_directories(
+    candidate: DirectoryCandidate, files: Iterable[ListedFile]
+) -> None:
+    """Say, in one ``INFO:`` each, that a model directory in the model
+    directory *candidate* (:func:`inner_directories` of its *files*) is no
+    model of its own: the outermost model directory owns its files."""
+    outer = candidate.physical_path.rstrip("/\\")
+    for path, fmt in inner_directories(candidate, files):
+        emit(
+            log,
+            SERIALISATION_AMBIGUOUS_NESTED,
+            logging.INFO,
+            file=shown_in(outer, path),
+            format=fmt,
+            files=outer,
+        )
 
 
 def _members(
@@ -326,6 +401,7 @@ def read_directory_candidate(
         info.source_label, info.source_listed, info.file_name = label, listed_as, label
     info.file_path_relative = candidate.distribution_path
     info.physical_path = candidate.physical_path
+    info.recognition = candidate.recognition
     meta = AiModelMetadata(format_info=info)
     meta.source_outcome.append(
         no_reader_outcome(
@@ -373,8 +449,9 @@ def container_serialisation_files(candidate: DirectoryCandidate) -> list[MemberF
     (:func:`~pitloom.extract.ai_model.directory_formats.container_part`),
     named by their path from the directory, measured, with the format.
     Its files are listed once (each read once), as
-    :func:`directory_serialisation_files` lists them."""
-    files = listed_files(candidate)
+    :func:`directory_serialisation_files` lists them; it is no model
+    directory, so none in it is said as a model directory inside one."""
+    files = candidate.files()
     listed = {file.name for file in files}
     fmt = candidate.model_format
     own = [f for f in files if container_part(fmt, f.name, listed.__contains__)]

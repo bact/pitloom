@@ -20,8 +20,8 @@ Added for the replay of the model provenance work; registered in
 `core/claim/_techniques.py`. `same-folder-grouping` is final (owner,
 2026-12-17) and has a writer since slice 3 of the replay
 (`extract/_model_grouping_attach.py`); `relation-implied` is final
-(owner, 2026-12-20); the two comparisons are in `PROVISIONAL` until the
-owner rules each name. The two comparisons have a
+(owner, 2026-12-20); the two comparisons are final (owner, 2026-12-21).
+The two comparisons have a
 writer since slice 8 (`enrich/provenance_kit/_enricher.py`;
 [slice-8.md](../../implementation/model-claims-replay/slice-8.md));
 `relation-implied` since slice 6 (`core/dataset_roles.py`;

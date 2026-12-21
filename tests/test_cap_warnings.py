@@ -100,7 +100,6 @@ _SHOWN = "representation: the output text says what was left out"
 _NOT_INPUT = "not a cap on input"
 _HEURISTIC = "classification: a longer value is not that kind of value"
 _SUMMARY = "a summary: the description is a card's opening paragraph, cut short"
-_NO_EVIDENCE = "over it: the config is no evidence that a folder holds one model"
 
 #: ``module:constant`` -> why it does not warn through warn_over_cap.
 _DEFAULT = "a setting's default"
@@ -125,6 +124,9 @@ _ALLOWED = {
     "core/bounded_run.py:_MAX_POLL_SECONDS": _NOT_INPUT,
     "enrich/provenance_kit/_kit_folder.py:INDEX_MAX_BYTES": (
         "over it: the folder is not scanned, said by provenance-scan-no-effect"
+    ),
+    "enrich/provenance_kit/_kit_cache.py:_REF_MAX_BYTES": (
+        "a format rule: a ref holds a 40-hex commit"
     ),
     "enrich/provenance_kit/_shape.py:REPORT_DEPTH_MAX": (
         "over it: the output is no report, said by provenance-report-malformed"

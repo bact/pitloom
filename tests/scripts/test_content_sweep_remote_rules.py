@@ -152,6 +152,10 @@ def test_a_part_of_a_table_has_its_own_source(
     assert rules.part_source(
         "extra_data.hf.base_model", {**card, "location": "#/base_model/0"}
     )
+    relation = "extra_data.hf.base_model_relation"
+    assert rules.part_source(relation, {**api, "location": "#/tags/2"})
+    assert rules.part_source(relation, {**card, "location": "#/base_model_relation"})
+    assert not rules.part_source(relation, {**card, "location": "#/tags"})
     # Another source, pointer or kind; a part the reader does not write.
     assert not rules.part_source(
         "extra_data.hf.author", {**card, "location": "#/author"}

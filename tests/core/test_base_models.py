@@ -167,9 +167,10 @@ def test_the_entry_is_one_claim_per_base_model_the_last_cut(cut: bool) -> None:
         ([], {"hf.base_model": "org/part"}, []),
         (["org/a", "org/b"], {"hf.base_model": "org/a"}, ["org/a", "org/b"]),
         (None, {"hf.base_model": "org/part"}, ["org/part"]),
-        (None, {"hf.base_model": ["org/part"]}, []),
+        (None, {"hf.base_model": ["org/a", 5, "org/b"]}, ["org/a", "org/b"]),
+        (None, {"hf.base_model": 5}, []),
     ],
-    ids=["none", "stated-none", "several", "part-alone", "part-no-text"],
+    ids=["none", "stated-none", "several", "part-alone", "part-list", "part-no-text"],
 )
 def test_the_base_models_a_model_states(
     bases: list[str] | None, extra: dict[str, object], expected: list[str]

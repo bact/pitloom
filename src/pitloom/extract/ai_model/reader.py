@@ -32,7 +32,7 @@ from __future__ import annotations
 import os
 import stat
 from collections.abc import Callable
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import NoReturn
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
@@ -41,19 +41,13 @@ from pitloom.core.lfs_pointer import (
     opens_lfs_pointer,
     refuse_named_pointer,
 )
-from pitloom.extract.ai_model._header_confirm import MAGIC_CONFIRMS
+from pitloom.core.model_format_recognition import BY_SUFFIX, FormatRecognition
 from pitloom.extract.ai_model._reader_registry import REGISTRY, FormatInfo
-from pitloom.extract.ai_model.pytorch import opens_pickle, opens_zip
-from pitloom.extract.ai_model.safetensors import SAFETENSORS_FORMAT_MAX_HEADER_BYTES
-from pitloom.extract.ai_model.unread_formats import (
-    NEEDS_PAIR,
-    PREFIX_BYTES,
-    beside,
-    has_coreml_prefix,
-    has_tflite_identifier,
-    pair_name,
-    recognise,
+from pitloom.extract.ai_model.format_recognition import (
+    format_from_name,
+    recognise_model_format,
 )
+from pitloom.extract.ai_model.unread_formats import PREFIX_BYTES, beside
 from pitloom.messages import (
     CodedValueError,
 )
@@ -91,43 +85,9 @@ __all__ = [
 # opening line; the magic checks (8-byte HDF5 + 1 for Safetensors) need fewer.
 SNIFF_BYTES: int = max(LFS_OPENING_BYTES, PREFIX_BYTES)
 
-# Derived lookups - built from AiModelFormat enum members and REGISTRY.
-_EXTENSION_TO_FORMAT: dict[str, AiModelFormat] = {
-    ext: fmt for fmt in AiModelFormat.__members__.values() for ext in fmt.extensions
-}
 _READERS: dict[AiModelFormat, Callable[[Path], AiModelMetadata]] = {
     info.format: info.reader for info in REGISTRY if info.reader is not None
 }
-
-
-def _match_magic(header: bytes) -> AiModelFormat:
-    """Match *header* bytes against known magic signatures.
-
-    Checks fixed prefixes from :class:`AiModelFormat` members first, then
-    applies the Safetensors heuristic (no fixed magic).
-
-    Args:
-        header: The first :data:`SNIFF_BYTES` bytes of a file.
-
-    Returns:
-        Detected :class:`AiModelFormat`, or :attr:`AiModelFormat.UNKNOWN`.
-    """
-    for fmt in AiModelFormat.__members__.values():
-        if fmt.magic is not None:
-            n = len(fmt.magic)
-            if len(header) >= n and header[:n] == fmt.magic:
-                return fmt
-
-    # Safetensors: 8-byte LE uint64 header size, then JSON opening brace.
-    if len(header) >= 9:
-        header_size = int.from_bytes(header[:8], byteorder="little")
-        if (
-            0 < header_size <= SAFETENSORS_FORMAT_MAX_HEADER_BYTES
-            and header[8:9] == b"{"
-        ):
-            return AiModelFormat.SAFETENSORS
-
-    return AiModelFormat.UNKNOWN
 
 
 def is_git_lfs_pointer(header: bytes) -> bool:
@@ -136,39 +96,6 @@ def is_git_lfs_pointer(header: bytes) -> bool:
     be complete (``/spec/v1x`` is not one); see
     :func:`pitloom.core.lfs_pointer.opens_lfs_pointer`."""
     return opens_lfs_pointer(header)
-
-
-def _looks_like_pytorch(header: bytes) -> bool:
-    """Whether *header* opens a ZIP archive or a protocol 2..5 pickle: what
-    ``torch.save`` writes (an archive, or a legacy pickle).
-
-    A ``.pth`` can also be a Python path-configuration file (plain text).
-    """
-    return opens_zip(header) or opens_pickle(header)
-
-
-def _any(_header: bytes) -> bool:
-    """A suffix whose format has no signature at offset 0."""
-    return True
-
-
-# Suffix -> whether a non-empty header without a magic match still admits the
-# format. A suffix absent here (``.gguf``, ``.ftz``, ``.npy``,
-# ``.safetensors``) needs its magic (or the Safetensors heuristic in
-# _match_magic). ONNX (protobuf) has no signature; HDF5 may start with a
-# userblock, which moves its signature to 512, 1024, ... bytes.
-_EXTENSION_ADMITS: dict[str, Callable[[bytes], bool]] = {
-    ".keras": opens_zip,
-    ".pt2": opens_zip,
-    ".npz": opens_zip,
-    ".pt": _looks_like_pytorch,
-    ".pth": _looks_like_pytorch,
-    ".onnx": _any,
-    ".h5": _any,
-    ".hdf5": _any,
-    ".tflite": has_tflite_identifier,
-    ".mlmodel": has_coreml_prefix,
-}
 
 
 def read_ai_model_header(model_path: Path) -> bytes:
@@ -202,9 +129,7 @@ def detect_ai_model_format_from_name(name: str) -> AiModelFormat:
     For a file whose bytes cannot be read. Case-insensitive; *name* is a file
     name or POSIX archive name, and only its suffix is used.
     """
-    return _EXTENSION_TO_FORMAT.get(
-        PurePosixPath(name).suffix.lower(), AiModelFormat.UNKNOWN
-    )
+    return format_from_name(name)
 
 
 def detect_ai_model_format_from_header(
@@ -260,30 +185,8 @@ def detect_ai_model_format_from_header(
     Returns:
         Detected :class:`AiModelFormat`, or :attr:`AiModelFormat.UNKNOWN`.
     """
-    if is_git_lfs_pointer(header):
-        return AiModelFormat.UNKNOWN
-    fmt = _match_magic(header)
-    confirms = MAGIC_CONFIRMS.get(fmt)
-    if (
-        confirms is not None
-        and detect_ai_model_format_from_name(name) != fmt
-        and not confirms(header)
-    ):
-        fmt = AiModelFormat.UNKNOWN
-    if fmt != AiModelFormat.UNKNOWN or not header:
-        return fmt
-    suffix = PurePosixPath(name).suffix.lower()
-    if suffix not in _EXTENSION_TO_FORMAT:  # a read format's suffix decides
-        recognised = recognise(header, name)
-        if recognised is not None and (
-            recognised not in NEEDS_PAIR
-            or (sibling is not None and sibling(pair_name(name)))
-        ):
-            return recognised
-    admits = _EXTENSION_ADMITS.get(suffix)
-    if admits is not None and admits(header):
-        return detect_ai_model_format_from_name(name)
-    return AiModelFormat.UNKNOWN
+    found = recognise_model_format(header, name, sibling=sibling)
+    return AiModelFormat.UNKNOWN if found is None else found.model_format
 
 
 def contradicted_format(header: bytes, name: str) -> AiModelFormat | None:
@@ -400,24 +303,36 @@ class NotAModel(Exception):
         super().__init__(message or reason or NOT_A_MODEL_MESSAGE)
 
 
-def detect_ai_model_format(model_path: Path) -> AiModelFormat:
-    """Detect the format of an AI model file.
-
-    Magic bytes first, then the file extension; see
-    :func:`detect_ai_model_format_from_header`. Never raises on an
+def recognise_model_file(model_path: Path) -> FormatRecognition | None:
+    """The format of the AI model file *model_path* and how it was decided:
+    magic bytes first, then the file extension (see
+    :func:`detect_ai_model_format_from_header`). Never raises on an
     unreadable file: a file that is absent, not a regular file or cannot be
-    read falls back to the extension alone, as ``read_ai_model`` reports
-    absence itself.
-    """
+    read is recognised by its extension alone, as ``read_ai_model`` reports
+    absence itself."""
     try:
         header = read_ai_model_header(model_path)
     except OSError:
-        return detect_ai_model_format_from_name(model_path.name)
+        return _by_name(model_path.name)
     if not header and not os.path.isfile(model_path):
-        return detect_ai_model_format_from_name(model_path.name)
-    return detect_ai_model_format_from_header(
-        header, model_path.name, sibling=beside(model_path)
+        return _by_name(model_path.name)
+    return recognise_model_format(header, model_path.name, sibling=beside(model_path))
+
+
+def _by_name(name: str) -> FormatRecognition | None:
+    """The format the suffix of *name* alone names, else ``None``."""
+    named = format_from_name(name)
+    return (
+        None if named == AiModelFormat.UNKNOWN else FormatRecognition(named, BY_SUFFIX)
     )
+
+
+def detect_ai_model_format(model_path: Path) -> AiModelFormat:
+    """Detect the format of an AI model file
+    (:func:`recognise_model_file`), :attr:`AiModelFormat.UNKNOWN` for
+    none."""
+    found = recognise_model_file(model_path)
+    return AiModelFormat.UNKNOWN if found is None else found.model_format
 
 
 def read_ai_model(
@@ -451,12 +366,16 @@ def read_ai_model(
     if not os.path.isfile(model_path):
         raise refusal_error(model_path, None, None)
 
-    if model_format is None:
-        model_format = detect_ai_model_format(model_path)
+    found: FormatRecognition | None = None
+    if model_format is None:  # the caller's recognition is the caller's
+        found = recognise_model_file(model_path)
+        model_format = AiModelFormat.UNKNOWN if found is None else found.model_format
     reader = _READERS.get(model_format)
     if reader is None:
         _refuse_unsupported(model_path)
-    return reader(model_path)
+    meta = reader(model_path)
+    meta.format_info.recognition = found
+    return meta
 
 
 def _refuse_unsupported(model_path: Path) -> NoReturn:

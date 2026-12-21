@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -269,6 +269,10 @@ one freshly computed from the model's own
 identity. Raises `ValueError` (`target-wrong-format`) for a Hugging Face Hub
 source -- Hugging Face model cards are already parsed natively when
 generating the SBOM, so local enrichment doesn't apply there.
+Pass `offline=` (else `pitloom_config=`'s `offline`) for the offline mode of
+a `provenance_scan=` run, as for `generate_model_sbom()`; without a scan
+nothing here uses the network. A value that is not a `bool` raises
+`TypeError` (`option-invalid`).
 
 `generate_model_sbom()` and `generate()` also take a folder that holds exactly
 one model file and no project. A folder with neither raises `ValueError`:

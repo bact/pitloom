@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -204,7 +204,10 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
 24. Model card `license`, or a licence file detected when the card has none
     or a vague one (`other`, `custom`, `proprietary`, `unlicensed`, `N/A`,
     `unknown`). Also from the Hub: DOI, arXiv IDs, page URL, base model,
-    datasets, domains (pipeline tag).
+    datasets, domains (pipeline tag). A licence file matched to an id is the
+    model's own statement, as on `loom project` (asserter `originator`, basis
+    `declared`); one beside a local model file is not read (`loom model`,
+    `loom enrich`).
 25. Selected values of `config.json` and `generation_config.json`.
 26. The model card's `model-index` evaluation results, as read.
 27. Properties, as text: `date_saved` (`metadata.json`, as written; it has no
@@ -335,20 +338,21 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `usage.intended_use`, `usage.unintended_use` | none | `ai_informationAboutApplication`, JSON keys `intended_use`, `unintended_use` |
 | `usage.limitations` | none | `ai_limitation`, joined with `; ` |
 | `usage.safety_risk_assessment` | none | `ai_safetyRiskAssessment` (`high`, `medium`, `low`, `serious`) |
-| `usage.known_biases` | none | `ai_AIPackage.comment`, `Known biases: ...`, after the parameter-count and writing-tool lines when they are there |
+| `usage.known_biases` | none | `ai_AIPackage.comment`, `Known biases: ...`, after the parameter-count, format and writing-tool lines when they are there |
 | `doi` | HF | `externalIdentifier`, type `other`, comment `DOI` |
 | `arxiv_ids` | HF | `externalRef`, type `documentation` |
 | `url` | HF | `externalRef`, type `altWebPage` |
-| `base_models`, `base_model_relation` | GGUF, HF, card | One `Relationship` `descendantOf` per base model, in stated order, to an `ai_AIPackage` for it (made if absent); at most 100 from each source, with one `WARNING:` past them. How spellings of one model fold, how a GGUF entry is named and linked, and what a stub's `comment` says: [base models](ai-model-formats-base-models.md). A Hub tag `base_model:<relation>:<id>` puts its relation in the `comment` of the relationship to the base model its id names (the first 100 tags read); a library caller's `base_model_relation` is of every base model with no tag, and so is a local card's `base_model_relation`, read with `--enrich` when it is `finetune`, `quantized`, `merge` or `adapter`, a base model is drawn and the model states no relation itself; a `loom enrich` fragment writes it only on the base models it draws, not on one the model file names, with one `WARNING:` [`field-not-recordable/fragment-relation`](message-codes-model-fields.md#field-not-recordablefragment-relation) |
-| `datasets` | GGUF, HF, card | `dataset_DatasetPackage` plus `Relationship` `trainedOn` or `testedOn`; a card's datasets (on the Hub, its `dataset:<id>` tags when it lists none) are a fine-tune's fine-tuning data when the relation of a base model drawn is `finetune` or `adapter` (each base model's own relation tag on the Hub), except one an earlier source named, which keeps its role (`INFO:` [`model-field-conflict/card-dataset-role`](message-codes-model-fields.md#model-field-conflictcard-dataset-role)): `finetunedOn` (`trainedOn` with a role `comment`, as below), and a `relationship_type` claim on the dataset (`Technique: relation-implied`; [Metadata provenance: what an AI model reader records](metadata-provenance-model-claims.md)); references to one dataset (a Hub id in any letter case, or one name with different spacing) give one package with one relationship per SPDX 3.0.1 type (`trainedOn`, `testedOn`, `other`), its `comment` naming each role the type does not say (`finetunedOn` and `pretrainedOn` are `trainedOn`, `validatedOn` is `testedOn`, any other role is `other`), a later reference only filling what the first leaves unset; a licence the dataset's metadata states becomes a licence element and `hasDeclaredLicense` (or `hasConcludedLicense` for a licence with no source named), as for the model. A Hub card's dataset gets the licence, description, revision and owner of its own Hub dataset repository (see [Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models)) |
+| `base_models`, `base_model_relation` | GGUF, HF, card | One `Relationship` `descendantOf` per base model, in stated order, to an `ai_AIPackage` for it (made if absent); at most 100 from each source, with one `WARNING:` past them. How spellings of one model fold, how a GGUF entry is named and linked, what a stub's `comment` says, and how the way the model was derived from each base model is written (`derivation: <word>`, an adapter's `dependsOn`, a conversion's `hasVariant`): [base models](ai-model-formats-base-models.md) |
+| `datasets` | GGUF, HF, card | `dataset_DatasetPackage` plus `Relationship` `trainedOn` or `testedOn`; a card's datasets (on the Hub, its `dataset:<id>` tags when it lists none) are a fine-tune's fine-tuning data when the relation of a base model drawn is `finetune` or `adapter` (each base model's own relation, as above), except one an earlier source named, which keeps its role (`INFO:` [`model-field-conflict/card-dataset-role`](message-codes-model-fields.md#model-field-conflictcard-dataset-role)): `finetunedOn` (`trainedOn` with a role `comment`, as below), and a `relationship_type` claim on the dataset (`Technique: relation-implied`; [Metadata provenance: what an AI model reader records](metadata-provenance-model-claims.md)); references to one dataset (a Hub id in any letter case, or one name with different spacing) give one package with one relationship per SPDX 3.0.1 type (`trainedOn`, `testedOn`, `other`), its `comment` `dataset role: <role>[, <role>]` naming each role the type does not say, in the order `finetunedOn`, `pretrainedOn`, `validatedOn`, `evaluatedOn`, then any other sorted (`finetunedOn` and `pretrainedOn` are `trainedOn`, `validatedOn` and `evaluatedOn` are `testedOn`: SPDX 3.0.1 has no such types, and the type written is the nearest true one; any other role is `other`; a blank role alone is `other`, `no role stated`), a later reference only filling what the first leaves unset; a licence the dataset's metadata states becomes a licence element and `hasDeclaredLicense` (or `hasConcludedLicense` for a licence with no source named), as for the model. A Hub card's dataset gets the licence, description, revision and owner of its own Hub dataset repository (see [Hugging Face Hub models](ai-model-formats-hugging-face.md#hugging-face-hub-models)) |
 | `properties`, `raw_metadata`, `raw_metadata_types` | every format | `Annotation` of kind `artifact-metadata` (schema `https://bact.github.io/pitloom/provenance/artifact-metadata/2`): `metadata`, `valueTypes`, `format`; only when preserved, see below |
 | `raw_metadata_dropped` | any format, over the entry cap | that annotation's `truncatedKeyCount` and `maxEntries` |
 | `raw_metadata_unread` | GGUF, the pairs a header read in part did not reach | that annotation's `truncatedKeyCount` |
 | `extra_data`, `extra_lists` | HF | that annotation, `format` `huggingface` |
 | `provenance` | every format | `ai_AIPackage.comment` (`Metadata provenance/2: ...`) and/or a provenance `Annotation`, by `[tool.pitloom.provenance] format` |
-| `format_info.model_format` | every format | the artifact-metadata annotation's `format` |
-| `format_info.format_version`, `framework`, `framework_version` | most formats | not written, and no provenance entry: SPDX 3.0.1 has no property for them |
-| `format_info.writing_tool`, `writing_tool_version` | ONNX (`producer_name`, `producer_version`), Core ML (`coremltools` and the version in `userDefined`) | a line of `ai_AIPackage.comment`, `Model file written by: <tool> <version>`, after the parameter-count line; the exporter or converter, not the model's producer |
+| `format_info.model_format` | every format but a Hub model's | a line of `ai_AIPackage.comment`, `Model file format: <format>` (and the artifact-metadata annotation's `format`), with a claim of how Pitloom told it |
+| `format_info.format_version` | GGUF, ONNX, `.npy`, PT2, Keras, TFLite, Core ML, CRFsuite, fastText | the next line, `Model file format version: <version>` |
+| `format_info.framework`, `framework_version` | most formats | not written, and no provenance entry: SPDX 3.0.1 has no property for them |
+| `format_info.writing_tool`, `writing_tool_version` | ONNX (`producer_name`, `producer_version`), Core ML (`coremltools` and the version in `userDefined`) | a line of `ai_AIPackage.comment`, `Model file written by: <tool> <version>`, after the format lines; the exporter or converter, not the model's producer |
 | `format_info.file_path_relative` | project and wheel scans | `Relationship` `contains` from the `ai_AIPackage` to the model's `software_File` (which has the SHA-256 and SHA-512) |
 | `usage_files` | `--scan-model-usage` | `LifecycleScopedRelationship` `hasDataFile`, scope `runtime`, `comment` `read access` / `write access` / `read and write access` / `unknown access`, from each `.py` `software_File` to the model's |
 

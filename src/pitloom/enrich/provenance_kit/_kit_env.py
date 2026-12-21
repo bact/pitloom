@@ -18,7 +18,11 @@ offline switches and implicit-token switch, the Hub it asks
 database root: that one as an absolute path (the kit runs in a working
 directory of its own, where a relative one would name another directory
 than the one Pitloom identifies the reference set from), and not at all
-when blank (:func:`._kit_reference.db_root`). Every other ``PROVENANCEKIT_*`` variable
+when blank (:func:`._kit_reference.db_root`). The cache as Pitloom worked
+it out (:func:`._kit_cache.kit_cache_variables`): ``HF_HUB_CACHE`` the
+expanded, rooted directory Pitloom looked a base model up in, and
+``HF_HOME`` expanded, so a variable set for Pitloom only names the same
+directory in the kit. Every other ``PROVENANCEKIT_*`` variable
 (``PROVENANCEKIT_TRUST_REMOTE_CODE`` among them), ``PYTHONPATH``,
 ``PYTHONSTARTUP`` and anything else is not.
 
@@ -49,6 +53,7 @@ import os
 from collections.abc import Mapping
 from typing import Final, NamedTuple
 
+from pitloom.enrich.provenance_kit._kit_cache import kit_cache_variables
 from pitloom.enrich.provenance_kit._kit_reference import DB_ROOT_VARIABLE, db_root
 
 __all__ = ["RefusedEndpoint", "kit_environment", "refused_endpoint"]
@@ -155,6 +160,7 @@ def kit_environment(
         # One variable on Windows, whose names are of no letter case.
         if name in given and not (os.name == "nt" and name.islower())
     }
+    env.update(kit_cache_variables(given))
     database = db_root(given)
     if database is not None:
         env[DB_ROOT_VARIABLE] = database

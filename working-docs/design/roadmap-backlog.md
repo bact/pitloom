@@ -77,6 +77,10 @@ Highest priority first.
 Questions that need a decision before code. Nothing below is decided
 unless the linked doc says so.
 
+- [ ] **Fetching base models up a lineage**: an explicit opt-in depth (0 =
+  cache only, the default) for how far Pitloom downloads base models (the
+  kit's compare operands; maybe a base model's card later). See
+  [base-model-lineage-fetch.md](base-model-lineage-fetch.md).
 - [ ] **Generation gaps, sorted into extraction and recording gaps**: can we
   extract a minimum element, and can the format record it? See
   [generation-gaps-extraction-and-recording.md](generation-gaps-extraction-and-recording.md),

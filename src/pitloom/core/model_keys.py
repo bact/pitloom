@@ -25,6 +25,8 @@ __all__ = [
     "HYPERPARAMETER_PREFIX",
     "INPUT_KEY",
     "LABEL_PROPERTY",
+    "MODEL_FORMAT_KEY",
+    "MODEL_FORMAT_VERSION_KEY",
     "OUTPUT_KEY",
     "PROPERTY_PREFIX",
     "property_key",
@@ -36,6 +38,10 @@ DATASET_KEY: Final = "dataset"
 INPUT_KEY: Final = "input"
 #: The key of a model's outputs (``outputs``).
 OUTPUT_KEY: Final = "output"
+#: The key of the model file's format (``format_info.model_format``) and
+#: of its version (``format_info.format_version``).
+MODEL_FORMAT_KEY: Final = "model_format"
+MODEL_FORMAT_VERSION_KEY: Final = "format_version"
 #: The prefix of a hyperparameter's key (``hyperparameters``).
 HYPERPARAMETER_PREFIX: Final = "hyperparameter"
 #: The prefix of a property's key (``properties``).

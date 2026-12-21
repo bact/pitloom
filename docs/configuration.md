@@ -142,7 +142,8 @@ non-boolean (e.g. the TOML string `"true"`) is
 coercion. So is a non-string or empty `sbom-basename`/`id-registry` (an
 empty `sbom-basename` is no request for the default name: leave the key
 out), and an `sbom-basename` that is a path rather than a file name (a
-`/`, `\`, `:` or NUL, or `.`/`..`), or is only `.spdx3.json` -- the same
+`/`, `\`, `:`, NUL or a character Windows refuses, `"<>|?*`, or
+`.`/`..`), or is only `.spdx3.json` -- the same
 rules as `embed-wheel --sbom-basename`. `extract-file-header` off never errors and never blocks content-type detection -- see below.
 
 In `setup.cfg`'s `[tool:pitloom]`, where every value is text, a boolean is

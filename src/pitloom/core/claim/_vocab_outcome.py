@@ -52,7 +52,9 @@ OUTCOMES: Final[tuple[Outcome, ...]] = (
 # written today, then the provisional names of the cases that have none
 # yet (a reader not run, a file outside the project, a missing library or
 # licence database, access denied), then the ruled names of the model
-# readers (wiring step 3), then the two of model provenance.
+# readers (wiring step 3), then the two of model provenance, then the
+# two of a tool Pitloom runs (ruled 2026-12-21): one held to a local
+# cache, one that did not finish.
 REASON_OVER_DATASET_HASH_SIZE: Final = "over-dataset-hash-size"
 REASON_OVER_MODEL_EXTRACT_SIZE: Final = "over-model-extract-size"
 REASON_OVER_SIZE_NUMBER_LIMIT: Final = "over-size-number-limit"
@@ -103,6 +105,19 @@ REASON_WEIGHTS_UNDECODED: Final = "weights-undecoded"
 #: and has no reader for it, so no fact is taken from its content; no
 #: install and no option changes that. The source is ``failed``.
 REASON_NO_READER: Final = "no-reader"
+#: Ruled 2026-12-20, its name 2026-12-21: what a run needs from
+#: the Hugging Face Hub is not in the local cache, and Pitloom runs it from
+#: the cache only (a Model Provenance Kit ``compare`` whose base model is
+#: not cached), so it is not run; ``Note`` names the run and what it needs.
+#: The source is ``refused``.
+REASON_NOT_CACHED: Final = "not-cached"
+#: Ruled 2026-12-21: a tool Pitloom runs started and did not finish
+#: properly (stopped at the time limit, its output over the cap, exited
+#: with an error status, wrote nothing, broke off, or was left running
+#: after its kill), so it gave nothing to read; ``Note`` names the run and
+#: how it ended. Output the tool wrote that Pitloom cannot read is
+#: ``tool-incompatible``. The source is ``failed``.
+REASON_TOOL_FAILED: Final = "tool-failed"
 REASONS: Final[tuple[str, ...]] = (
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_MODEL_EXTRACT_SIZE,
@@ -126,6 +141,8 @@ REASONS: Final[tuple[str, ...]] = (
     REASON_FORMAT_UNSUPPORTED,
     REASON_WEIGHTS_UNDECODED,
     REASON_NO_READER,
+    REASON_NOT_CACHED,
+    REASON_TOOL_FAILED,
 )
 #: An entry of a source that Pitloom does not support: the entry is there
 #: and readable, and Pitloom cannot interpret its shape (a lock entry with
@@ -141,6 +158,10 @@ NO_CLAIM_NEAR_MISS: Final = "near-miss"
 NO_CLAIM_TIE_UNBROKEN: Final = "tie-unbroken"
 NO_CLAIM_NO_MATCH: Final = "no-match"
 NO_CLAIM_NAMES_NO_LICENSE: Final = "names-no-license"
+#: Ruled 2026-12-21 (provisional name): a tool's report says it computed
+#: no weight signals for the model (a Model Provenance Kit run whose
+#: ``has_weight_signals`` is false), so it matched nothing it could tell.
+NO_CLAIM_NO_WEIGHT_SIGNALS: Final = "no-weight-signals"
 NO_CLAIM_REASONS: Final[tuple[str, ...]] = (
     NO_CLAIM_SEVERAL_TEXTS,
     NO_CLAIM_PARTIAL_NOTICE,
@@ -148,6 +169,7 @@ NO_CLAIM_REASONS: Final[tuple[str, ...]] = (
     NO_CLAIM_TIE_UNBROKEN,
     NO_CLAIM_NO_MATCH,
     NO_CLAIM_NAMES_NO_LICENSE,
+    NO_CLAIM_NO_WEIGHT_SIGNALS,
 )
 #: The no-claim reasons of a source that names a licence without declaring
 #: it, so that the licence is a ``passed-over`` candidate (conflict.md,

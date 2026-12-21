@@ -22,7 +22,12 @@ from pitloom.core.claim import TECHNIQUE_CODE_LOOKUP, Claim
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
-from pitloom.core.model_keys import DATASET_KEY, HYPERPARAMETER_PREFIX, PROPERTY_PREFIX
+from pitloom.core.model_keys import (
+    DATASET_KEY,
+    HYPERPARAMETER_PREFIX,
+    MODEL_FORMAT_VERSION_KEY,
+    PROPERTY_PREFIX,
+)
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names,
@@ -39,7 +44,10 @@ from pitloom.extract.ai_model._content_claims import (
     record_key_claims,
     record_model_claim,
 )
-from pitloom.extract.ai_model._gguf_base_models import read_gguf_base_models
+from pitloom.extract.ai_model._gguf_base_models import (
+    drop_own_source,
+    read_gguf_base_models,
+)
 from pitloom.extract.ai_model._gguf_bounds import load_gguf_header, stop_cap
 from pitloom.extract.ai_model._gguf_datasets import (
     DATASETS_KEY,
@@ -398,6 +406,13 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         provenance[DATASET_KEY] = loaded.datasets_provenance
     # The header version is always read (2 or 3).
     format_version = stated_text(fields.get(FORMAT_VERSION_KEY), scalar=True)
+    if format_version:
+        record_model_claim(
+            provenance,
+            MODEL_FORMAT_VERSION_KEY,
+            label,
+            HEADER_LOCATIONS[FORMAT_VERSION_KEY],
+        )
 
     (
         name,
@@ -411,7 +426,7 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
     license_expr = read_gguf_license(fields, label, provenance)
     bases = read_gguf_base_models(fields, str(model_path), label, provenance)
 
-    return AiModelMetadata(
+    model = AiModelMetadata(
         format_info=AiModelFormatInfo(
             file_name=model_path.name,
             model_format=AiModelFormat.GGUF,
@@ -433,7 +448,10 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         **source_metadata(loaded.raw_metadata),
         raw_metadata_unread=loaded.unread,
         datasets=loaded.datasets,
-        base_models=None if bases is None else bases[0],
-        base_model_details={} if bases is None else bases[1],
+        base_models=None if bases is None else bases.texts,
+        base_model_details={} if bases is None else bases.details,
+        base_model_relations_at={} if bases is None else bases.relations,
         provenance=provenance,
     )
+    drop_own_source(model)
+    return model

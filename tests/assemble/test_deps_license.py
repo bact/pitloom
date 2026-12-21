@@ -17,6 +17,7 @@ higher-level, pipeline-integration license tests.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 from unittest.mock import patch
 
@@ -36,6 +37,9 @@ from pitloom.assemble.spdx3.provenance import (
     is_license_concluded,
     parse_provenance_value,
 )
+from pitloom.core import claim as cm
+from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.invocation import invocation_claim
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._license import clear_resolution_cache
@@ -415,3 +419,74 @@ def test_a_text_ref_expression_of_a_user_stays_its_own_element() -> None:
     ]
     assert len(targets) == 3
     assert targets[0] == targets[2] != targets[1]
+
+
+def _claim_entry(asserter: cm.Asserter) -> ClaimEntry:
+    """A provenance entry that keeps one claim of *asserter*."""
+    source = cm.SourceRef(label="build.py", kind=cm.KIND_CALLER)
+    claim = cm.Claim(
+        field="license", source=source, asserter=asserter, basis=cm.DECLARED
+    )
+    return ClaimEntry.of((claim,))
+
+
+#: A library caller's ``license_concluded`` argument, as its claim.
+_CALLER = ClaimEntry.of((invocation_claim("license_concluded", "license_concluded"),))
+
+
+_STATED = "Source: pyproject.toml | Field: project.license"
+_DETECTED = "Source: LICENSE | Method: licenseid_detection"
+
+
+@pytest.mark.parametrize(
+    ("declared", "second", "roles"),
+    [
+        (_STATED, ("concluded", _DETECTED), ["declared", "detected"]),
+        (_STATED, ("concluded", None), ["declared", "detected"]),
+        (_STATED, ("other", _STATED), ["declared", "declared"]),
+        (
+            _STATED,
+            ("concluded", _CALLER),
+            ["declared", "sbomAuthorSupplied"],
+        ),
+        (
+            _claim_entry(cm.OTHER_PARTY),
+            ("other", _claim_entry(cm.SBOM_TOOL)),
+            ["externalReported", "detected"],
+        ),
+    ],
+    ids=["detected", "no-source", "two-declared", "caller", "claims"],
+)
+def test_a_licence_conflict_candidate_takes_its_own_claims_role(
+    declared: str, second: tuple[str, str | None], roles: list[str]
+) -> None:
+    """Each candidate's role is that of the one claim its provenance keeps
+    (a library caller's ``license_concluded`` is ``sbom-author``); a
+    provenance not in the claim form gives its slot's role: ``declared``
+    for a declared licence, ``detected`` for the concluded one."""
+    slot, provenance = second
+    keys: dict[str, Any] = (
+        {"other_declared_id": "Apache-2.0", "other_declared_provenance": provenance}
+        if slot == "other"
+        else {
+            "concluded_license_id": "Apache-2.0",
+            "concluded_license_provenance": provenance,
+        }
+    )
+    doc_uuid = compute_doc_uuid("roles", "1.0", [])
+    _clear_doc_counters(doc_uuid)
+    exporter = Spdx3JsonExporter()
+    build_license_elements(
+        license_id="MIT",
+        package_spdx_id="https://example.com/Package-1",
+        license_provenance=declared,
+        creation_info=_make_ci(),
+        doc_name="roles",
+        doc_uuid=doc_uuid,
+        exporter=exporter,
+        **keys,
+    )
+    (found,) = _conflicts(exporter)
+    statement = json.loads(str(getattr(found, "statement", "")))
+    assert [c["role"] for c in statement["candidates"]] == roles
+    assert [c["value"] for c in statement["candidates"]] == ["MIT", "Apache-2.0"]

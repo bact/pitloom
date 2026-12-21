@@ -85,6 +85,7 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.extract._beside import shown_beside
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
@@ -292,15 +293,17 @@ class ScanPlan:
             its other serialisations, in path order.
         directory_primary: Each such directory's key to its primary's key.
         files: The candidates a scan lists or reads, in path order: none
-            under a model directory in a format Pitloom does not read (a
-            file of it).
+            under a model directory, whatever its format (a file of it).
         models: The model directories a scan lists, outermost only, in path
             order (a container with a read model file in it, or in a
             Python package, is none).
-        demoted: The containers that are no model directory, in path order.
+        demoted: The containers that are no model directory, in path order;
+            none under a model directory (a file of it).
         variants: Each primary read model file's key to the keys of the read
             files that are variants of its model, in path order
             (:func:`~pitloom.extract._model_variants.variant_sets`).
+        recognitions: How each format of :attr:`formats` the plan sniffed
+            was decided, by key (none for a format it was given).
     """
 
     grouping: Grouping = field(default_factory=Grouping)
@@ -314,6 +317,7 @@ class ScanPlan:
     models: tuple[DirectoryCandidate, ...] = ()
     demoted: tuple[Demoted, ...] = ()
     variants: Mapping[Key, tuple[Key, ...]] = field(default_factory=dict)
+    recognitions: Mapping[Key, FormatRecognition] = field(default_factory=dict)
 
     def is_attached(self, candidate: ModelCandidate | DirectoryCandidate) -> bool:
         """Whether *candidate* is listed as a file of another's model."""
@@ -327,6 +331,11 @@ class ScanPlan:
         if isinstance(candidate, DirectoryCandidate):
             return self.directory_primary.get(key_of(candidate))
         return self.grouping.primary_of.get(key_of(candidate))
+
+    def recognition_of(self, candidate: ModelCandidate) -> FormatRecognition | None:
+        """How *candidate*'s format was decided when the plan sniffed it,
+        else ``None``."""
+        return self.recognitions.get(key_of(candidate))
 
     def format_of(self, candidate: ModelCandidate) -> AiModelFormat | None:
         """The format *candidate*'s header confirmed when it was sniffed for

@@ -210,10 +210,7 @@ def test_a_name_the_kit_finds_in_another_spelling_gives_no_run(
     alone: dict[str, bytes | None] = {"MODEL.SAFETENSORS": None}
     assert _why(tmp_path / "a", alone, "MODEL.SAFETENSORS") == _SPELLED
     beside = {"MODEL.SAFETENSORS": None, _ST_INDEX: index_of(_X), _X: None}
-    assert _why(tmp_path / "b", beside) == (
-        "its directory lists several of what the kit loads (model.safetensors, "
-        f"{_ST_INDEX}), and which of them loaded cannot be told"
-    )
+    assert _why(tmp_path / "b", beside) == _SPELLED
     assert (
         _why(tmp_path / "c", {"model.safetensors": None}, "model.safetensors") is None
     )

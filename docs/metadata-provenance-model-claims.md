@@ -28,7 +28,8 @@ property.opset.ai.onnx: Source: squeezenet1.1-7.onnx | Kind: artifact-content | 
 Each key is singular, as every key Pitloom writes: `property.<key>`,
 `hyperparameter.<key>` (the file's own key, or Pitloom's name of the
 property, kept as the property is named), `input`, `output`,
-`originator`, `dataset`; the model's own field names (`properties`,
+`originator`, `dataset`, `model_format`, `format_version`; the model's own
+field names (`properties`,
 `inputs`, ...) and the warnings that name a field keep their spelling.
 
 A value read as the file states it is `Asserter: originator`, `Basis:
@@ -39,17 +40,19 @@ is in [Measured or declared](#measured-or-declared):
 
 | `Technique` | `Method` | Meaning |
 | --- | --- | --- |
-| `code-lookup` | `derived` | (`Basis: declared`) The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, the type of model an ONNX-ML operator is, when the graph is one model of one kind (`Location: /graph/node/<i>/op_type`, the first model node; the rule and table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17); a Core ML model's `Type` member, the property `model_type`, and the type of model a generalised linear model, a support vector machine or a tree ensemble is (`Location: /<member>`, `/glmClassifier`; note 34 there). |
+| `code-lookup` | `derived` | (`Basis: declared`) The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, a Keras HDF5 file's format generation (`format_version`, `Location: /@keras_version`: `v1` for Keras 1.x, `v2` for any later version, none when the version's major part is not a number), the type of model an ONNX-ML operator is, when the graph is one model of one kind (`Location: /graph/node/<i>/op_type`, the first model node; the rule and table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17); a Core ML model's `Type` member, the property `model_type`, and the type of model a generalised linear model, a support vector machine or a tree ensemble is (`Location: /<member>`, `/glmClassifier`; note 34 there). |
 | `element-count` | `derived` | (`Basis: measured`) A count of things Pitloom met one by one: a Keras model's layers (`layer_count`), a `.npz` archive's arrays (`array_count`), a ZIP archive's members (`archive_member_count`), the length of a GGUF array of strings or of arrays (`<key>.length`). |
 | `stated-count` | none written | (`Asserter: originator`, `Basis: declared`) A count a header states, taken as it is: Pitloom counted nothing. The length of a GGUF array of fixed-size elements (numbers, booleans), or of any GGUF array the read did not reach the end of; a CRFsuite model's parameter count (its `FEAT` feature count, one weight each). |
 | `packed-version` | `derived` | (`Basis: declared`) An ONNX integer `model_version` decoded as bit-packed SemVer. |
-| `format-signature` | `derived` | (`Basis: measured`) A PyTorch file told to be a raw pickle, not a ZIP, by its first bytes. |
+| `format-signature` | `derived` | (`Basis: measured`) A model's format told by its own bytes (`model_format`): a magic, a header only that format opens, an HDF5 file's `/@keras_version`; a model directory's by a marker file in it (`Location`: the marker). A PyTorch file told to be a raw pickle, not a ZIP. Bytes told under the file's suffix only (Core ML, OpenVINO, an unconfirmed GGUF or CRFsuite magic) say `Note: admitted by its .mlmodel suffix`. |
+| `file-extension` | `synthesized` | (`Kind: artifact-name`, `Basis: inferred`) A model's format told by its file's suffix (`model_format`), its bytes no signature; `Note: its bytes open a ZIP archive` (or a pickle) when they were checked. |
+| `conventional-file-name` | `synthesized` | The same, told by the exact name the format gives its file (`flax_model.msgpack`, `rust_model.ot`). The name is provisional. |
 | `list-split` | `parsed` | An ONNX `model_author` split on its commas; with `Change: split`. A name that holds a comma (`Doe, Jane`) is split too. |
 | `url-path` | `parsed` | A GGUF training dataset's name, the Hugging Face Hub id in its `repo_url`. |
 | `identifier-composition` | `synthesized` | A GGUF training dataset's download location, its Hub page built from the Hub id taken from the model-path URL its `repo_url` holds (`Basis: inferred`; the location is that key). A `repo_url` that is already the page is read as stated. |
 | `label-summary` | `synthesized` | A CRFsuite model's description, written from its labels (`Basis: inferred`). |
-| `format-implied` | `synthesized` | A value the format fixes and the file does not state: a fastText model's domain and outputs, a CRFsuite model's outputs (`Basis: inferred`). |
-| `file-name-stem` | `synthesized` | A model's name made from its file's name (`Kind: artifact-name`): the file names no model. |
+| `format-implied` | `synthesized` | A value the format fixes and the file does not state: a fastText model's domain and outputs, a CRFsuite model's outputs, a `.keras` archive's format version (`Basis: inferred`). |
+| `file-name-stem` | `synthesized` | A model's name made from its file's name (`Kind: artifact-name`): the file names no model. `Note: named m.onnx in the distribution` when the name it was made from is not its source's (a Git URL clone's file renamed in the distribution). |
 | `same-folder-grouping` | `synthesized` | Several model files judged to be one model, from the folder they lie in (`Basis: inferred`): [below](#files-judged-to-be-one-model). |
 
 A PyTorch model's type is `Method: parsed` with `Tool: fickling <version>`:
@@ -87,7 +90,6 @@ one of two techniques:
 | `weight-comparison` | The model, among a reference set, whose weights best match this one's, by the tool's similarity measure (a scan; not a comparison with one named model). |
 | `architecture-comparison` | The model, among a reference set, whose stated configuration best matches this one's, by the tool's similarity measure (a scan, as above). Written only beside a `weight-comparison` claim of the same model. |
 
-Both technique names are provisional: each can change in a later version.
 A comparison with one declared base model (of several, the first that names
 a Hugging Face model) is no best match in a set: its claim has no
 technique, and carries `Agrees`, the claim of that base model.
@@ -105,6 +107,14 @@ naming the relation and whether the card states it or only a Hub tag:
 ```text
 relationship_type: Source: README.md | Kind: card | Location: #/base_model_relation | Asserter: sbom-tool | Method: synthesized | Technique: relation-implied | Basis: inferred | Note: derivation: finetune (card-stated)
 ```
+
+A local card that names no base model states its relation of the base
+models the model file names; the `Note` then ends `, relation from the
+card, which names no base model`, as the relation's own claim's `Note`
+says. A card relation recorded on no edge (each base already has a
+relation, none is drawn, or the card states `base_model: []`) still
+gives the role; the role's `Note` ends with that claim's `Note`, for
+example `, the card states no base model`.
 
 Another relation (`quantized`, `merge`), none, or no base model leaves
 the card's datasets `trainedOn`, with no such claim; a dataset the model

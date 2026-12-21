@@ -336,7 +336,8 @@ def test_a_scan_and_a_folder_target_look_at_the_same_names(tmp_path: Path) -> No
         for candidate in project_candidates(tmp_path, files)
         if is_scan_candidate(candidate)
     )
-    assert scanned == scan_candidate_names(tmp_path) == plausible_model_names(_NAMES)
+    named = scan_candidate_names(tmp_path, str, ".")
+    assert scanned == named == plausible_model_names(_NAMES)
     assert set(_NAMES) - set(scanned) == {"lone.xml", "a.txt", "a.tflite.bak"}
     assert [n for n in _NAMES if is_model_candidate_name(n)] == _NAMES[:4]
     unknown = local_model_candidate(tmp_path / "a.xml")

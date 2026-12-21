@@ -225,7 +225,7 @@ def test_nllb_no_language_when_no_card() -> None:
 def test_talkie_no_config_base_model_finetune() -> None:
     with _patch_talkie():
         meta = read_huggingface("talkie-lm/talkie-1930-13b-it")
-    assert meta.extra_data.get("hf.base_model") == "talkie-lm/talkie-1930-13b-base"
+    assert meta.extra_data.get("hf.base_model") == ["talkie-lm/talkie-1930-13b-base"]
     assert meta.extra_data.get("hf.base_model_relation") == "finetune"
     assert meta.type_of_model is None  # no config.json
 

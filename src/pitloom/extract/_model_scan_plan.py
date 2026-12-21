@@ -18,13 +18,17 @@ and no model file of a format Pitloom reads lies directly in it (its header
 sniffed, quietly: :func:`file_demotes`, the one question a scan and a named
 file ask; the file a user named is asked whatever its name); else it is
 :class:`~pitloom.extract._model_grouping.Demoted`, and that read model file is read
-alone. Only the outermost model directories are listed.
+alone.
 
-**Files.** A model file of a format Pitloom reads is a candidate wherever it
-lies, inside a model directory too, and is read as its own model; one of a format
-Pitloom does not read under a model directory is a file of that directory's
-model only (:func:`~pitloom.extract.ai_model.format_roles.
-inner_file_is_own_model`; an unread name is not even sniffed).
+**The outermost model directory owns its files.** Nothing under a model
+directory is looked at as a model: no directory in it is settled (a
+container there is neither a model directory nor demoted, so no read model
+file lists its files), and no file in it is a candidate, whatever its
+format (none is sniffed); each is a file of that directory's model only.
+The model directories in it are named where its files are listed
+(:func:`~pitloom.extract._model_directory.say_inner_directories`).
+
+**Files.** A model file outside every model directory is a candidate.
 
 **Variants.** Read model files of one model in one folder stay one entry
 each; which are variants of the folder's primary is
@@ -46,6 +50,7 @@ from collections.abc import Callable, Mapping, Sequence, Set
 from typing import TYPE_CHECKING
 
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
     is_container,
@@ -66,45 +71,54 @@ from pitloom.extract._model_grouping import (
     own_folder,
 )
 from pitloom.extract._model_variants import variant_sets
-from pitloom.extract.ai_model import detect_ai_model_format_from_header
+from pitloom.extract.ai_model.format_recognition import recognise_model_format
 from pitloom.extract.ai_model.format_roles import (
     SELF_DESCRIBING_FORMATS,
     demotes_container,
-    inner_file_is_own_model,
 )
 from pitloom.extract.scan_candidates import is_model_candidate_name
 
 if TYPE_CHECKING:
     from pitloom.extract.scan_candidates import ModelCandidate
 
-__all__ = ["file_demotes", "plan_scan", "quiet_format"]
+__all__ = ["file_demotes", "plan_scan", "quiet_format", "quiet_recognition"]
 
 
-def quiet_format(candidate: ModelCandidate) -> AiModelFormat | None:
-    """The format the header of *candidate* confirms, else ``None``, saying
-    nothing: a file whose header cannot be read, or that is no model, is
-    said when it is read."""
+def quiet_recognition(candidate: ModelCandidate) -> FormatRecognition | None:
+    """The format the header of *candidate* confirms, and how, else
+    ``None``, saying nothing: a file whose header cannot be read, or that is
+    no model, is said when it is read."""
     try:
         header = candidate.sniff()
     except OSError:
         return None
-    fmt = detect_ai_model_format_from_header(
+    return recognise_model_format(
         header, candidate.distribution_path, sibling=candidate.beside.sibling
     )
-    return None if fmt == AiModelFormat.UNKNOWN else fmt
+
+
+def quiet_format(candidate: ModelCandidate) -> AiModelFormat | None:
+    """The format of :func:`quiet_recognition`, else ``None``."""
+    found = quiet_recognition(candidate)
+    return None if found is None else found.model_format
 
 
 # pylint: disable-next=too-few-public-methods
 class _Sniffed:
-    """The formats one plan found, each candidate sniffed at most once."""
+    """The formats one plan found, each candidate sniffed at most once: a
+    format *known* by key is not sniffed, and has no recognition here."""
 
     def __init__(self, known: Mapping[Key, AiModelFormat]) -> None:
         self.found: dict[Key, AiModelFormat | None] = dict(known)
+        self.recognised: dict[Key, FormatRecognition] = {}
 
     def __call__(self, candidate: ModelCandidate) -> AiModelFormat | None:
         key = key_of(candidate)
         if key not in self.found:
-            self.found[key] = quiet_format(candidate)
+            found = quiet_recognition(candidate)
+            self.found[key] = None if found is None else found.model_format
+            if found is not None:
+                self.recognised[key] = found
         return self.found[key]
 
     def confirmed(self) -> dict[Key, AiModelFormat]:
@@ -148,43 +162,42 @@ def _settle_containers(
     """*directories* split into model directories and the containers that
     are none, each of those with whether it is a Python package (else a
     read model file lies in it; the file a user gave by name, of key
-    *named*, is asked whatever its name)."""
+    *named*, is asked whatever its name). One under a model directory kept
+    is neither: settled in path order, an outer one first, it is a file of
+    that directory's model, and no file in it is sniffed."""
     kept: list[DirectoryCandidate] = []
     demoted: list[tuple[DirectoryCandidate, bool]] = []
+    owners: set[str] = set()
     for directory in sorted(directories, key=key_of):
-        if not is_container(directory.model_format):
-            kept.append(directory)
-        elif directory.package_root:
-            demoted.append((directory, True))
-        elif any(
-            file_demotes(candidate, sniffed, named=key_of(candidate) == named)
-            for candidate in by_folder.get(own_folder(directory), [])
+        if under_any(directory.distribution_path, owners):
+            continue  # the outermost model directory owns it
+        package = directory.package_root
+        if is_container(directory.model_format) and (
+            package
+            or any(
+                file_demotes(candidate, sniffed, named=key_of(candidate) == named)
+                for candidate in by_folder.get(own_folder(directory), [])
+            )
         ):
-            demoted.append((directory, False))
-        else:
-            kept.append(directory)
+            demoted.append((directory, package))
+            continue
+        kept.append(directory)  # a bundle always
+        owners.add(directory.distribution_path)
     return kept, demoted
 
 
 def _files(
-    candidates: Sequence[ModelCandidate],
-    models: Sequence[DirectoryCandidate],
-    sniffed: _Sniffed,
+    candidates: Sequence[ModelCandidate], models: Sequence[DirectoryCandidate]
 ) -> list[ModelCandidate]:
-    """The *candidates* a scan reads, in path order: under a model directory
-    of *models*, only one of a format Pitloom reads (or whose header is said
-    when read)."""
+    """The *candidates* a scan reads, in path order: none under a model
+    directory of *models* (a file of that directory's model, whatever its
+    format)."""
     inside = frozenset(model.distribution_path for model in models)
-    files: list[ModelCandidate] = []
-    for candidate in sorted(candidates, key=key_of):
-        if under_any(candidate.distribution_path, inside):
-            if not is_model_candidate_name(candidate.distribution_path):
-                continue  # a file of the directory's model
-            fmt = sniffed(candidate)
-            if fmt is not None and not inner_file_is_own_model(fmt):
-                continue
-        files.append(candidate)
-    return files
+    return [
+        candidate
+        for candidate in sorted(candidates, key=key_of)
+        if not under_any(candidate.distribution_path, inside)
+    ]
 
 
 # pylint: disable-next=too-few-public-methods
@@ -306,7 +319,7 @@ def plan_scan(
         directories, _by_folder(candidates), sniffed, named
     )
     models = sorted_candidates(kept)
-    files = _files(candidates, models, sniffed)
+    files = _files(candidates, models)
     configured = _Evidence(_by_folder(files))
     beside = {folder_of(model) for model in models}
     beside.update(own_folder(directory) for directory, _ in demoted)
@@ -328,6 +341,7 @@ def plan_scan(
         tuple(models),
         settled,
         variant_sets(members, configured),
+        dict(sniffed.recognised),
     )
 
 

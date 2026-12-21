@@ -13,7 +13,7 @@ See also :mod:`pitloom.enrich.provenance_kit._runner` (the runs) and
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import statement_hub_id
@@ -24,11 +24,34 @@ if TYPE_CHECKING:
     from pitloom.core.base_model_display import Statement
 
 __all__ = [
+    "AT_REVISION",
+    "ENDPOINT_NOT_USED",
+    "NOT_CACHED",
+    "NOT_HUB_ID",
+    "ONE_COMPARED",
+    "SCAN_UNATTRIBUTED",
     "compared_base",
     "compared_hub_id",
     "declared_bases",
     "declared_statements",
 ]
+
+
+#: Why a base model is not compared.
+ENDPOINT_NOT_USED: Final = "HF_ENDPOINT is not used ({why})"
+NOT_CACHED: Final = (
+    "not in the local Hugging Face cache, and a compare does not download "
+    "it; download it first (hf download {base}) to compare with it"
+)
+SCAN_UNATTRIBUTED: Final = (
+    "the scan's report is not tied to this file, so a compare would not be"
+)
+NOT_HUB_ID: Final = "not a Hugging Face model id"
+AT_REVISION: Final = (
+    "a Hugging Face model at a revision other than main, which the kit "
+    "does not compare with"
+)
+ONE_COMPARED: Final = "the kit compares with one base model, {base}"
 
 
 def declared_statements(model: AiModelMetadata) -> list[Statement]:

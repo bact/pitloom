@@ -27,6 +27,7 @@ from typing import Any
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.outcome_names import REASON_TOOL_FAILED
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.provenance_kit import BASE_FIELD, MATCH_FIELD
@@ -199,7 +200,7 @@ def test_a_match_that_is_another_model_is_a_conflict_with_the_card_first(
     assert model.base_models == ["acme/other"] and model.provenance[BASE_FIELD] is card
     assert conflict_candidates(model.base_model_conflicts) == [
         {"value": "acme/other", "role": "declared", "source": card},
-        {"value": "gpt2", "role": "declared", "source": claims_entry(weights)},
+        {"value": "gpt2", "role": "detected", "source": claims_entry(weights)},
     ]
     assert _said(caplog)[0] == (
         "WARNING",
@@ -220,7 +221,9 @@ def test_a_short_name_that_cannot_be_told_from_the_base_is_linked_only(
     assert _warned(caplog) == ["base-model-ambiguous"]
 
 
-def test_a_compare_agrees_with_the_card_and_adds_no_second_value() -> None:
+def test_a_compare_agrees_with_the_card_and_names_the_base_it_ran_with() -> None:
+    """One claim shape: ``Value`` on every compare claim, one base model
+    declared too (#761, question 9)."""
     base = "distilbert/distilgpt2"
     model = _model(base)
     result, _ = _enrich(model, _compare(_COMPARED, base))
@@ -228,9 +231,10 @@ def test_a_compare_agrees_with_the_card_and_adds_no_second_value() -> None:
     assert cm.claim_text(only) == (
         "Source: model.safetensors | Kind: artifact-content | Asserter: sbom-tool | "
         f"Method: matched | Tool: {_TOOL} | Basis: detected | Agrees: README.md | "
+        f"Value: {base} | "
         "Note: pipeline_score 0.8293; identity_score 0.8293; mfi_score 1.0"
     )
-    assert (only.value, only.technique, only.reference) == (None, None, None)
+    assert (only.value, only.technique, only.reference) == (base, None, None)
     assert not model.weight_matches and not model.base_model_conflicts
     assert [(f.field, f.after) for f in result.fields] == [
         (f"{MATCH_FIELD}:{base}", base)
@@ -255,7 +259,7 @@ def test_a_scan_and_a_compare_of_one_base_are_each_recorded() -> None:
     assert [(c.technique, c.value, c.agrees) for c in _claims(model)] == [
         ("weight-comparison", "gpt2", _AGREES),
         ("architecture-comparison", "gpt2", _AGREES),
-        (None, None, _AGREES),
+        (None, base, _AGREES),
     ]
     assert not model.weight_matches
 
@@ -296,13 +300,13 @@ def test_a_compare_the_weights_rule_out_is_said_and_the_card_stands(
         (
             [RunResult("scan", failure=FAILED_TIMEOUT)],
             cm.OUTCOME_FAILED,
-            cm.REASON_TOOL_INCOMPATIBLE,
+            REASON_TOOL_FAILED,
             f"cisco-ai-provenance-kit scan: {FAILED_TIMEOUT}",
         ),
         (
             [_scan(_NO_MATCH), RunResult("compare", "a/b", failure=FAILED_EXIT)],
             cm.OUTCOME_FAILED,
-            cm.REASON_TOOL_INCOMPATIBLE,
+            REASON_TOOL_FAILED,
             "cisco-ai-provenance-kit scan; cisco-ai-provenance-kit compare: "
             f"{FAILED_EXIT}",
         ),
@@ -324,10 +328,13 @@ def test_runs_that_gave_no_claim_leave_one_source_outcome(
     )
 
 
-def test_a_claim_beside_a_failed_run_leaves_no_outcome() -> None:
+def test_a_claim_beside_a_failed_run_keeps_the_run_s_outcome() -> None:
+    """Owner ruling 2026-12-21 (slice-8 point 4): the claims stay, and the
+    failed run has its own outcome."""
     model = _model()
     _enrich(model, _scan(), RunResult("compare", "a/b", failure=FAILED_EXIT))
-    assert len(_claims(model)) == 2 and not model.source_outcome
+    assert len(_claims(model)) == 2
+    assert [o.reason for o in model.source_outcome] == [REASON_TOOL_FAILED]
 
 
 def test_a_model_the_kit_does_not_read_is_left_as_it_is() -> None:

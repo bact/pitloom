@@ -15,7 +15,9 @@ facets of their claims, the one that stands ``selected``, the others
 ``passed-over``, and the rule of the slot), or, where no typed record is
 built, as an :class:`UntypedConflict`: the candidates as ``conflict/1``
 writes them. :func:`ruled_conflict` says which a conflict gets;
-:func:`conflict_candidates` is the one printer of both.
+:func:`conflict_candidates` is the one printer of both, each candidate's
+``role`` that of its own claim (:func:`candidate_role`,
+:func:`entry_role`).
 
 See also: :mod:`pitloom.extract.project._field_agreement` (when two values
 agree, and the writer of ``field_conflicts``),
@@ -27,10 +29,11 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
-from typing import Any, Final, NamedTuple, TypeAlias, TypedDict
+from typing import Any, NamedTuple, TypeAlias, TypedDict
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import loggable
 
 __all__ = [
@@ -38,17 +41,16 @@ __all__ = [
     "ConflictSide",
     "FieldConflict",
     "UntypedConflict",
+    "candidate_role",
     "claim_candidate",
     "conflict_candidates",
+    "entry_role",
     "ruled_conflict",
     "source_order_conflict",
     "with_conflict",
 ]
 
 log = logging.getLogger(__name__)
-
-#: The ``role`` ``conflict/1`` writes for every project-metadata candidate.
-_ROLE: Final = "declared"
 
 
 class _ConflictCandidateRequired(TypedDict):
@@ -117,6 +119,36 @@ def claim_candidate(
     )
 
 
+def candidate_role(asserter: cm.Asserter | None) -> str:
+    """The ``role`` of a ``conflict/1`` candidate whose claim is by
+    *asserter*: the ``Role`` word the taxonomy's mapping gives the asserter
+    (:func:`~pitloom.core.claim.legacy_role`; ``originator`` is
+    ``declared``, ``sbom-tool`` ``detected``, ``other-party``
+    ``externalReported``, ``sbom-author`` ``sbomAuthorSupplied``,
+    ``ai-agent`` ``inferred``). The asserter alone decides: the claim's
+    basis and method do not. A claim with no asserter is read as the
+    originator's statement: ``declared``."""
+    role = cm.legacy_role(asserter)
+    if role is None:
+        role = cm.legacy_role(cm.ORIGINATOR)
+    if role is None:
+        raise InternalError("the legacy role mapping has no originator row")
+    return role
+
+
+def entry_role(entry: object, slot_role: str | None = None) -> str:
+    """The ``role`` of a ``conflict/1`` candidate whose source is the
+    provenance *entry*: that of the one claim it keeps
+    (:func:`candidate_role`). An entry that keeps no claim (a string not
+    in the claim form) or several gives *slot_role*, the role of the slot
+    its value sits in, when given, else that of a claim with no asserter
+    (``declared``)."""
+    claim = _one_claim_of(entry)
+    if claim is not None:
+        return candidate_role(claim.asserter)
+    return slot_role if slot_role is not None else candidate_role(None)
+
+
 def _source_text(field: str, candidate: cm.Candidate) -> str:
     """The claim string of the claim *candidate* is, with no value: the
     ``source`` of a ``conflict/1`` candidate."""
@@ -141,7 +173,7 @@ def _written(conflict: FieldConflict) -> Sequence[ConflictCandidate]:
     return [
         {
             "value": candidate.value,
-            "role": _ROLE,
+            "role": candidate_role(candidate.asserter),
             "source": _source_text(conflict.field, candidate),
         }
         for candidate in conflict.candidates
@@ -160,18 +192,27 @@ def conflict_candidates(conflicts: Iterable[FieldConflict]) -> list[ConflictCand
 
 
 def _as_written(side: ConflictSide) -> ConflictCandidate:
-    return {"value": side.value, "role": _ROLE, "source": side.entry}
+    """*side* as a ``conflict/1`` candidate: its value, its entry as the
+    ``source``, and the ``role`` of the one claim its entry keeps
+    (:func:`entry_role`)."""
+    return {"value": side.value, "role": entry_role(side.entry), "source": side.entry}
+
+
+def _one_claim_of(entry: object) -> cm.Claim | None:
+    """The one claim *entry* keeps; ``None`` when it is no
+    :class:`~pitloom.core.claim.entry.ClaimEntry` or keeps several."""
+    if not isinstance(entry, ClaimEntry) or len(entry.claims) != 1:
+        return None
+    return entry.claims[0]
 
 
 def _one_claim(side: ConflictSide) -> cm.Claim | None:
     """The claim *side* is a candidate of: the one its entry keeps.
     ``None`` when its value is no text, or its entry keeps no claim (a
     string not in the claim form) or several."""
-    if not isinstance(side.value, str) or not isinstance(side.entry, ClaimEntry):
+    if not isinstance(side.value, str):
         return None
-    if len(side.entry.claims) != 1:
-        return None
-    return side.entry.claims[0]
+    return _one_claim_of(side.entry)
 
 
 def _candidate_pair(

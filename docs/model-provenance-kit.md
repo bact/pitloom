@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -10,8 +10,9 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [Metadata provenance](metadata-provenance.md) (how a claim is
 written), [Command line flags](cli-flags.md),
-[Configuration](configuration.md) and the
-[message codes](message-codes-provenance-kit.md) of this page.
+[Configuration](configuration.md) and the message codes of this page:
+[running the kit](message-codes-provenance-kit.md) and
+[what it found](message-codes-provenance-match.md).
 
 A model card can say which base model a model was fine-tuned from; nothing in
 the card proves it. Cisco's Model Provenance Kit compares the weights
@@ -45,18 +46,17 @@ The library takes `provenance_scan=` on `generate_model_sbom()`,
 `--enrich`; the base model a local model card declares is read with
 `--enrich`, and only then can the kit's finding be set against it.
 
-SECURITY: the kit loads the model's weights, and it may contact the Hugging
-Face Hub (a base model by its id, which it may download, and a model's Hub
-metadata). Use it only for models you trust, as you would run the kit by
-hand. The base model it compares with is the one the model's own card
-names (of several, the first that names a Hub model, a Hub URL by the id
-it names): scanning model A makes the
-kit download repository B, whatever B
-is, load its weights, and keep them in your Hugging Face cache. That
-download is bounded by the run's time limit only: Pitloom puts no cap on
-its bytes or on the disk it takes. `--offline` passes the kit no base
-model. A `provenance-scan` key in a configuration file is an unknown key,
-said with one `WARNING:`, and the Hatchling build hook never runs the kit.
+SECURITY: the kit loads the model's weights, and a scan may contact the
+Hugging Face Hub (a model's Hub metadata); a compare always runs offline,
+from your local Hugging Face cache, and downloads nothing. Use it only for
+models you trust, as you would run the kit by hand. The base model it
+compares with is the one the model's own card names (of several, the
+first that names a Hub model, a Hub URL by the id it names), and only
+when it is already in your local Hugging Face cache
+([below](#the-base-model-a-compare-needs)): a compare never downloads it,
+so it runs with `--offline` too. A `provenance-scan` key in a
+configuration file is an unknown key, said with one `WARNING:`, and the
+Hatchling build hook never runs the kit.
 
 ### When the kit is not there
 
@@ -129,8 +129,9 @@ provenancekit compare --json --cache-dir <private> -- <model directory> <base id
 ```
 
 One `scan`, and one `compare` when the model declares a base model by a
-Hugging Face model id or a Hub URL of one: of several, the first such, by
-its id. Each other base model is not compared, each said once (below).
+Hugging Face model id or a Hub URL of one (of several, the first such, by
+its id) and that model is in your local Hugging Face cache. Each other base
+model is not compared, each said once (below).
 Each run starts with an
 `INFO: Model Provenance Kit: $ <command line>` line.
 
@@ -145,14 +146,16 @@ any name, in a subdirectory too), then `pytorch_model.bin` or the shards
 another config file `configuration_files` names, and adds an adapter's
 weights when there is an `adapter_config.json` (with `peft`). Pitloom records
 a run as a claim about one file's content, so it records it only of the
-file the kit loads. Exactly one of the four names must be there, so the
-order does not matter:
+file the kit loads: of the four names, the one it tries first
+(`model.safetensors`, then `model.safetensors.index.json`, then
+`pytorch_model.bin.index.json`, then `pytorch_model.bin`).
 
 | The directory lists | The kit runs for |
 | --- | --- |
 | Exactly one of the four names, naming this file alone (the file itself, or an index whose `weight_map` lists it and nothing else) | That file. Another weight file beside it is not what the kit scans: `not scanned`, said once for it |
 | One of the four, naming other files, or this one among other shards | No run for this file: `not scanned`, said once for it |
-| None of the four (for example `weights.safetensors` alone), or several | No file: the kit is not run for the directory, said once per weight file |
+| Several of the four, the first naming this file alone (`model.safetensors` beside `pytorch_model.bin`) | That file, and a run is recorded only once the kit's own record shows it loaded that file (below) |
+| None of the four (for example `weights.safetensors` alone) | No file: the kit is not run for the directory, said once per weight file |
 
 Pitloom reads no `*.bin` file as a model, so a PyTorch model is scanned
 only as a `.pt` or `.pth` file that `pytorch_model.bin.index.json` lists
@@ -168,6 +171,63 @@ or an `adapter_config.json`, gives no run, and says why. A
 directory whose absolute path ends in white space gives none either: the
 kit strips the path it is given. To scan one model of a directory that
 holds several, put it in a directory of its own, as `model.safetensors`.
+
+The kit goes on to the next weights, without saying so, when the first
+fails to load, so where the directory holds several of the four a run
+could measure weights other than the file's. Its report does not say
+which it loaded; the kit records it in its cache, which for a Pitloom run
+is the run's private `--cache-dir`. Pitloom reads that record after the
+run (for a supported kit version only, within a cap, every value checked)
+and keeps the run only when it shows the kit loaded, in full, the file
+the run is of. Otherwise the run's findings give no claim and no source
+outcome, and one line per run says why (the record is missing, the kit
+streamed the weights of a model too large to load whole, or it loaded
+other weights):
+`WARNING: FILE=<file>: cannot tell that provenancekit loaded this file of its directory, not other weights beside it: <why> (provenancekit <subcommand>); that run's findings not recorded [base-model-ambiguous]`.
+A record over Pitloom's 64 MiB cap is not read, said first:
+`WARNING: FILE=<file>: larger than the 67108864-byte provenance-kit-record cap; not read [over-cap]`.
+A known limitation: on Windows, for a model directory on another drive
+than Pitloom's temporary directory, the kit writes no such record (the
+name it gives the record keeps the directory's drive letter, as in
+`D:__models__ft.json`, which then names a path outside its cache
+directory), so there a run of a directory holding several of the four is
+never recorded. A directory on the same drive, or on a network share
+(`\\server\share\...`), is recorded: Pitloom finds the record by the
+directory it names, not by the record's file name.
+
+### The base model a compare needs
+
+A compare runs only with a base model already in your local Hugging Face
+cache, and with the Hub offline for that run (`HF_HUB_OFFLINE=1` and
+`TRANSFORMERS_OFFLINE=1`, which the kit's `huggingface_hub` and
+`transformers` honour for every download and Hub request): scanning model
+A never makes the kit download repository B. The cache is the one the kit
+reads: `HF_HUB_CACHE`, else `HUGGINGFACE_HUB_CACHE`, else `hub` under
+`HF_HOME`, else `~/.cache/huggingface/hub` (under `XDG_CACHE_HOME` when
+set), with `~` and variables expanded as Pitloom sees them; the kit is
+passed that directory as `HF_HUB_CACHE`, so both look in one place. A
+relative one, or on Windows one rooted with no drive (`\hf`), names no
+cache. The base model is there when `models--<owner>--<name>/refs/main`
+names a snapshot holding `config.json` (the kit loads the configuration
+first) and whole weights: `model.safetensors`, `pytorch_model.bin`, or the
+index of either with every shard it lists; only those names and the
+shards are looked at. When it is not, no
+compare starts, one line says so, and the model's provenance records it as
+a source outcome `refused`, reason `not-cached`:
+
+```text
+WARNING: FILE=<file>: not compared with declared base model <base> by provenancekit: not in the local Hugging Face cache, and a compare does not download it; download it first (hf download <id>) to compare with it [provenance-scan-no-effect]
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: refused | Reason: not-cached | Note: cisco-ai-provenance-kit compare: <id> not in the local Hugging Face cache
+```
+
+To compare, download the base model yourself (`hf download <id>`, or a
+`from_pretrained` of it) and run again. A cache Pitloom cannot read (a
+`refs/main` it cannot open or that names no commit, or an index that gives
+no list of shards where no weights before it are whole) does not stop the
+compare: the kit then finds the base model in the cache or fails, offline
+either way, and a run that fails is recorded as below. An index over
+Pitloom's 8 MiB cap is said once:
+`WARNING: FILE=<index>: larger than the 8388608-byte provenance-kit-index cap; not read, so the compare runs [over-cap]`.
 
 - **Operands are checked before anything starts.** The model directory must
   exist and hold a regular `config.json`, and is passed as an absolute path
@@ -187,15 +247,21 @@ holds several, put it in a directory of its own, as `model.safetensors`.
   never an error: a GGUF or ONNX file, a model with no `config.json` beside
   it, a file of a directory whose scan would not be of that file (above)
   (`WARNING: FILE=<file>: not scanned with provenancekit: <why> [provenance-scan-no-effect]`).
-- **Offline** (`--offline`, or `offline` in the `--config` file), no Hub id is
-  passed, and the kit gets `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`;
-  each base model not compared is said once:
+- **Offline** (`--offline`, `offline=` in the library, or `offline` in the
+  `--config` file), the scan gets `HF_HUB_OFFLINE=1` and
+  `TRANSFORMERS_OFFLINE=1`, as a compare always does. A compare with a
+  cached base model still runs, since it makes no network request, said
+  once per model after the compare gave a report (a compare that fails has
+  its own `WARNING:` instead):
+  `INFO: FILE=<file>: offline mode is on, and a compare from the local Hugging Face cache makes no network request; compared with declared base model <base> by provenancekit [provenance-scan-no-effect/offline]`.
+  Each base model not compared is said once:
   `WARNING: FILE=<file>: not compared with declared base model <base> by provenancekit: <why> [provenance-scan-no-effect]`.
   With `--provenance-scan`, `--offline` takes effect for a local model file
   too.
 - **An `HF_ENDPOINT` Pitloom does not use** (not an https URL with a host,
   or holding credentials, a query or a fragment, as for Pitloom's own Hub
-  reads) is not passed to the kit, which then runs offline, as above.
+  reads) is not passed to the kit, which then runs offline, and no base
+  model is compared, offline or not, even a cached one.
 - **Bounds.** Each run has its own process group, killed as a whole (with
   what it started) when it passes
   `--provenance-scan-timeout` (600 seconds by default, at most 7 days), when
@@ -265,7 +331,9 @@ change:
   `WARNING: FILE=<file>: output holds no JSON object at its top level; nothing read [provenance-report-malformed]`,
   `WARNING: FILE=<file>: output is not a provenancekit compare or scan report; <key> is missing or of the wrong type; nothing read [provenance-report-malformed]`.
 
-Each of these is recorded: the model's source outcome is `failed` (below).
+Each of these is recorded: the model's source outcome is `failed` (below),
+or `inconclusive`, reason `no-weight-signals`, for a report of no weight
+signals.
 
 `--provenance-kit-command` and `--provenance-scan-timeout` have no effect
 without `--provenance-scan`, and say so.
@@ -305,13 +373,16 @@ the relationship `descendantOf`). What the kit adds beside it:
 | The kit finds | In the SBOM |
 | --- | --- |
 | A `scan` match that is the declared base model (one of them) | The claims, each with `Agrees` pointing at that base model's claim; with several base models, `Value` is the Hub id of the one it agrees with |
-| A `compare` that confirms the declared base model | One claim with `Agrees` pointing at that base model's claim, and no `Value`: it adds no second value, the card's claim states the model. With several base models (two spellings of one are one), `Value` names the one compared |
-| A match with another model, or the model declares none | The claims, and a relationship `other` with the comment `shares-weights-with` (SPDX 3.0.1 has no type for shared weights without a direction) to a package for that model |
+| A `compare` that confirms the declared base model | One claim with `Agrees` pointing at that base model's claim, and `Value` the Hub id of the one compared, however many the model declares (two spellings of one are one), so every compare claim has one shape |
+| A match with another model, or the model declares none | The claims, and a relationship `other` with the comment `weight match: sharesWeightsWith` to a package for that model: SPDX 3.0.1 has no type for shared weights without a direction, and `sharesWeightsWith` is the symmetric type Pitloom proposes (not `descendantOf`: shared weights prove no lineage) |
 | A match with none of the declared base models | Also a conflict record of `base_model`, a declared value first (of several, the first that names a Hub model, whether or not a compare ran with it, as the `WARNING:` names it), then the kit's |
 | A `compare` against the declared base model that is `Not Matched` | No claim and no conflict record: the declared `descendantOf` stays, and the disagreement is said by a `WARNING:` only. The source outcome below is written when no other run confirms a match |
 | Nothing confirmed | No claim; a source outcome `inconclusive`, reason `no-match` |
 | A confirmed match that is not recorded (named by no Hugging Face model id, or by the model's own name) and no other | No claim, and no `no-match` outcome either: the runs did match |
-| A run that gave no report, or a report of no weight signals | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words |
+| A run that did not finish properly (stopped at the time limit, its output over the cap, exited with an error status, wrote nothing, broke off, or left running after its kill) | A source outcome `failed`, reason `tool-failed`, its note saying why in fixed words, beside any claim |
+| A run whose output is no report Pitloom reads | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words, beside any claim |
+| A report saying the kit computed no weight signals | No claim, no compare; a source outcome `inconclusive`, reason `no-weight-signals` (provisional), note `no weight signals` |
+| A `compare` not run, its base model not in the local Hugging Face cache | A source outcome `refused`, reason `not-cached`, beside any claim of the scan |
 
 A disagreement is said, never resolved for you; both records stay and the
 exit status does not change:
@@ -324,12 +395,14 @@ The kit names its reference models by short names of its database (`gpt2`),
 the owner only in its family id (`openaicommunity--gpt`). When that cannot be
 tied to the declared base model, Pitloom says so instead of guessing, and
 records neither agreement nor conflict:
-`WARNING: FILE=<file>: cannot tell from the report whether <kit-model> is declared base model <base>; recorded as shares-weights-with [base-model-ambiguous]`.
+`WARNING: FILE=<file>: cannot tell from the report whether <kit-model> is declared base model <base>; recorded as a weight match [base-model-ambiguous]`.
 A match the kit names by anything but a Hugging Face model id is not recorded
 (`base-model-ambiguous`). Nor is a match the kit names as the scanned model
 is named (the name the model's files state, else its file's name without the
 suffix, compared as model ids are): a relationship would link the model to
-itself. That one is said too:
+itself. A name only inferred from the file's name counts too (`gpt2` of
+`gpt2.safetensors`), and such a match leaves no source outcome. That one
+is said too:
 `INFO: FILE=<file>: model <name> matches <kit-model> of the kit's reference set, the name it has itself; match not recorded [base-model-ambiguous]`.
 
 ### The reference set
@@ -349,8 +422,9 @@ files of the kit's database, without running the kit:
 
 ## Reproducibility
 
-A run of the kit depends on the kit's version, its reference set and what it
-fetches from the Hub; the claim names the first two. The kit's timing fields
-are not recorded and the SBOM holds no temporary path, so the same kit on the
-same model gives the same SBOM, byte for byte. A build that must be
-reproducible without the kit installed does not run it.
+A run of the kit depends on the kit's version, its reference set and, for
+a compare, what your Hugging Face cache holds (whether the base model is
+there, and which snapshot); the claim names the first two. The kit's
+timing fields are not recorded and the SBOM holds no temporary path, so the
+same kit on the same model gives the same SBOM, byte for byte. A build
+that must be reproducible without the kit installed does not run it.

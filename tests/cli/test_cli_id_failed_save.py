@@ -37,7 +37,7 @@ from pitloom.id_registry import (
 )
 from pitloom.id_registry._counters import MAX_ID_NUMBER
 from pitloom.messages import trusted_message
-from pitloom.messages.files import FILE_UNWRITABLE
+from pitloom.messages.build import FILE_UNWRITABLE
 from tests.id_registry.shared import _write_sample_sbom
 
 #: Whether a read-only file refuses this process (root writes through 0o444).

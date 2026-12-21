@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -30,8 +30,15 @@ model claims replay that land first.
   same model)
 - Fact to record: that the weights of the model match those of a named
   model, by a tool's measure, with no statement of which came from which
+- Measured basis: the Model Provenance Kit compares the weights (a
+  similarity score per reference model, a `Matched`/`Not Matched`
+  verdict); it measures similarity only, not which model came from which
 - Pitloom today: `relationshipType` `other` with the `comment`
-  `shares-weights-with`, to a stub package of the matched model; none
+  `weight match: sharesWeightsWith` (the proposed type after a prefix a
+  tool can match; one row of `WEIGHT_MATCH_EDGES` in
+  `src/pitloom/assemble/spdx3/model_matches.py`, on the table shape the
+  derivations and dataset roles share, its proposed column holding
+  `sharesWeightsWith`), to a stub package of the matched model; none
   when the match is the declared base model (its `descendantOf` stands,
   and the claim says the weights agree). The precise record is the claim
   under `base_model_match` in the model's provenance (the tool, the
@@ -40,11 +47,15 @@ model claims replay that land first.
 - Why imprecise: `other` says nothing a consumer can act on without the
   comment; `descendantOf` would state a direction the comparison does not
   prove
-- Proposal: a symmetric relationship type for shared or matching weights
-  to SPDX 3.1 [maintainer to add link and wording]
-- Evidence: `tests/assemble/test_ai_weight_match.py`
+- Proposal: `sharesWeightsWith`, a symmetric relationship type: "the
+  weights of the `from` Element match those of each `to` Element, by a
+  measure that states no direction" (owner ruling 2026-12-21); SPDX 3.0.1
+  output keeps `other` plus the comment until a version has it
+  [maintainer to add link]
+- Evidence: `tests/assemble/test_ai_weight_match.py`,
+  `tests/assemble/test_relationship_consistency.py`
 - Status: noted
-- Date: 2026-12-17
+- Date: 2026-12-17; proposal and comment 2026-12-21
 
 ### FG-41 No property names the reference set a match was made in
 
@@ -85,8 +96,11 @@ model claims replay that land first.
   value (slice 4 does), so there is no kept claim for a conflict record
   to stand beside
 - Why imprecise: the finding is on stderr only
-- Proposal: once `config.json` values are claims, a `conflict/1` record
-  per key, the stated value kept; no format change needed
+- Proposal: a `conflict/1` record per key, the stated value kept, once
+  both sides are claims: the `config.json` value and a claim Pitloom
+  records itself of the same field (a layer count it reads from the
+  weights); the kit's list alone stays a `WARNING:` (owner, 2026-12-21);
+  no format change needed
 - Evidence: `tests/enrich/provenance_kit/test_enricher.py`
 - Status: noted
 - Date: 2026-12-17

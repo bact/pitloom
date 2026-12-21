@@ -24,6 +24,7 @@ from pitloom.assemble.spdx3._ai_base_model_stated import (
     say_held,
     say_shared,
     say_spellings,
+    say_unmatched_tags,
     stated_of,
 )
 from pitloom.assemble.spdx3._ai_originators import originator_agents
@@ -37,6 +38,7 @@ from pitloom.assemble.spdx3._display_text import (
     BASE_MODEL,
     BASE_MODEL_RELATIONSHIP,
 )
+from pitloom.assemble.spdx3.model_derivations import derivation_edges
 from pitloom.core.ai_metadata import (
     AiModelMetadata,
 )
@@ -53,7 +55,11 @@ from pitloom.core.base_model_key import (
     package_key,
     spellings,
 )
-from pitloom.core.base_models import model_bases
+from pitloom.core.base_models import (
+    BaseRelations,
+    base_relations,
+    model_bases,
+)
 from pitloom.core.model_stub import (
     BASE_MODEL_REF_COMMENT,
     BASE_MODEL_STUB_COMMENT,
@@ -264,9 +270,11 @@ def base_model_lineage_from(
     id over a display name), and one ``descendantOf`` per base model, in
     stated order, each later spelling said once (``INFO:``); a statement
     that names several base models adds none (one ``INFO:`` naming them).
-    Each edge carries the model's relation (``base_model_relation:<relation>``),
-    when one is stated of that base model or of every one
-    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`)."""
+    Each base model's edges say how the model was derived from it
+    (:func:`~pitloom.core.base_models.base_relations`, mapped by
+    :func:`~pitloom.assemble.spdx3.model_derivations.derivation_edges`); a
+    Hub relation tag naming none of them is said once (``INFO:``) in the
+    model's own document."""
     first = run_from or 0
     by_index = {base.at: base for base in stated_of(ai_model, first)}
     folded = model_bases(ai_model, own_key)
@@ -275,14 +283,17 @@ def base_model_lineage_from(
         fmt, where = _model_where(ai_model)
         emit(log, MODEL_FIELD_INVALID_OWN_BASE, logging.WARNING, format=fmt, file=where)
     bases = [by_index[index] for index, _ in folded.stated]
-    draw = _Drawing(from_id, ai_model, ctx, _relations(ai_model))
-    for group in folded.fold.groups:
+    draw = _Drawing(from_id, ai_model, ctx)
+    relations = base_relations(ai_model, folded)
+    for group, related in zip(folded.fold.groups, relations.per_base, strict=True):
         members = [bases[i] for i in group.members]
         if members[0].at < first:
             say_held(ai_model, members, bases[group.lead], first)
         else:  # else the base document drew it
-            draw.group(members, bases[group.lead], group.identity)
+            draw.group(members, bases[group.lead], group.identity, related)
     say_shared(ai_model, bases, folded.fold, first)
+    if run_from is None:
+        say_unmatched_tags(ai_model, relations.unmatched)
     return draw.created
 
 
@@ -296,18 +307,22 @@ class _Drawing:
     from_id: str
     ai_model: AiModelMetadata
     ctx: _LineageContext
-    relations: list[tuple[frozenset[str], str]] | str | None
     created: list[tuple[str, spdx3.Element]] = field(default_factory=list)
     drawn: dict[str, Stated] = field(default_factory=dict)
     made: set[str] = field(default_factory=set)
 
     def group(
-        self, members: list[Stated], lead: Stated, identity: BaseIdentity
+        self,
+        members: list[Stated],
+        lead: Stated,
+        identity: BaseIdentity,
+        related: BaseRelations,
     ) -> None:
         """Draw the base model *members* name (of *identity*), its package
-        named by *lead*: each other member's spelling said, one edge per
-        package (a package of another model an earlier base model found is
-        said as that one's spelling)."""
+        named by *lead*: each other member's spelling said, the edges of
+        its *related* relations once per package (a package of another
+        model an earlier base model found is said as that one's
+        spelling)."""
         named = BaseName(
             lead.key,
             lead.url,
@@ -326,8 +341,9 @@ class _Drawing:
             say_spellings(self.ai_model, [lead], self.drawn[stub_id])
             return
         self.drawn[stub_id] = lead
-        relation = _relation_of(self.relations, identity.keys)
-        self.created += _lineage_edge(self.from_id, stub_id, relation, self.ctx)
+        self.created += _lineage_edges(
+            self.from_id, stub_id, related.relations, self.ctx
+        )
 
 
 def _states_url(stated: Stated) -> bool:
@@ -366,55 +382,56 @@ def _add_detail(
     return created
 
 
-def _relations(
-    ai_model: AiModelMetadata,
-) -> list[tuple[frozenset[str], str]] | str | None:
-    """The relations *ai_model* states of its base models: each relation
-    tag's (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`),
-    with the identity of the model its id names, computed once, in tag
-    order; when the model states no such tags (``None``), its one relation
-    of every base model (``None``: none)."""
-    tags = ai_model.base_model_relations
-    if tags is not None:
-        return [(base_model_identity(of), relation) for of, relation in tags.items()]
-    relation = ai_model.base_model_relation or ai_model.extra_data.get(
-        "hf.base_model_relation"
+def _holds_edge(ctx: _LineageContext, from_id: str, rel_type: str, to_id: str) -> bool:
+    """Whether the document of *ctx* holds a relationship of *rel_type*
+    from *from_id* to *to_id* only: an edge another rule drew is not
+    drawn twice (a ``hasVariant``, for a rule that draws one, #763)."""
+    return any(
+        isinstance(obj, spdx3.Relationship)
+        and obj.from_ == from_id
+        and obj.relationshipType == rel_type
+        and list(obj.to) == [to_id]
+        for obj in ctx.exporter.object_set.objects
     )
-    return str(relation) if relation else None
 
 
-def _relation_of(
-    relations: list[tuple[frozenset[str], str]] | str | None,
-    identity: frozenset[str],
-) -> str | None:
-    """The relation of the base model compared by *identity*, of the
-    *relations* a model states (:func:`_relations`): the first relation
-    tag's whose id names that model, else none; or the one relation of
-    every base model."""
-    if isinstance(relations, list):
-        return next((rel for of, rel in relations if of & identity), None)
-    return relations
-
-
-def _lineage_edge(
-    from_id: str, base_spdx_id: str, relation: str | None, ctx: _LineageContext
+def _lineage_edges(
+    from_id: str, base_spdx_id: str, relations: tuple[str, ...], ctx: _LineageContext
 ) -> list[tuple[str, spdx3.Element]]:
-    """The ``descendantOf`` from *from_id* to *base_spdx_id*, its comment
-    the *relation* when one is stated of that base model, added to the
-    document of *ctx*; labelled, or none when it cannot be built."""
-    rel = build_relationship(
-        from_id=from_id,
-        to_ids=[base_spdx_id],
-        rel_type=spdx3.RelationshipType.descendantOf,
-        doc_name=ctx.doc_name,
-        doc_uuid=ctx.doc_uuid,
-        creation_info=ctx.creation_info,
-        id_suffix=LINEAGE_ID,
-        id_width=LINEAGE_ID_WIDTH,
-    )
-    if not rel:
-        return []
-    if relation:
-        rel.comment = f"base_model_relation:{relation}"
-    ctx.exporter.add_relationship(rel)
-    return [(BASE_MODEL_RELATIONSHIP, rel)]
+    """The relationships between *from_id* and *base_spdx_id* for the
+    *relations* stated of that base model
+    (:func:`~pitloom.assemble.spdx3.model_derivations.derivation_edges`: a
+    ``descendantOf``, its comment naming them; an adapter's ``dependsOn``
+    of scope ``runtime``; a conversion's ``hasVariant`` from the base),
+    added to the document of *ctx* unless it holds one already; labelled."""
+    created: list[tuple[str, spdx3.Element]] = []
+    for edge in derivation_edges(relations):
+        start, end = (
+            (base_spdx_id, from_id) if edge.reverse else (from_id, base_spdx_id)
+        )
+        if _holds_edge(ctx, start, edge.rel_type, end):
+            continue
+        scoped: dict[str, str] = {}
+        rel_class: type[spdx3.Relationship] = spdx3.Relationship
+        if edge.scope is not None:
+            scoped = {"scope": edge.scope}
+            rel_class = spdx3.LifecycleScopedRelationship
+        rel = build_relationship(
+            from_id=start,
+            to_ids=[end],
+            rel_type=edge.rel_type,
+            doc_name=ctx.doc_name,
+            doc_uuid=ctx.doc_uuid,
+            creation_info=ctx.creation_info,
+            rel_class=rel_class,
+            id_suffix=LINEAGE_ID,
+            id_width=LINEAGE_ID_WIDTH,
+            **scoped,
+        )
+        if rel is None:
+            continue
+        if edge.comment is not None:
+            rel.comment = edge.comment
+        ctx.exporter.add_relationship(rel)
+        created.append((BASE_MODEL_RELATIONSHIP, rel))
+    return created

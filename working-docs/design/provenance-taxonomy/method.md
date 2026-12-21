@@ -156,7 +156,7 @@ format or product name; no basis word (`detected`, `declared`,
 | `derived` | `element-count` | count of array elements, archive members, layers or labels, each met by Pitloom's read of the part that holds them: always `measured`. A count a header states and Pitloom takes as it is is not this technique but `stated-count` (ruled 2026-12-17): a CRFsuite feature count, a GGUF array of fixed-size elements | `array_length` (an array whose elements were each met), `member_count` |
 | `derived` | `packed-version` | integer decoded as a packed version; `declared`, as it rests on the integer the file states | `semver_bit_packed` |
 | `derived` | `code-lookup` | a header code mapped to its documented meaning; `declared`, as it rests on the code the file states | `crfsuite_model_type` |
-| `derived` | `format-signature` | a file's format or container told from its signature bytes (taken for wiring step 3, not ruled; registered in PR 3.0, first used by site Y3 in PR 3.2) | (none: Y3 writes no `Method` today) |
+| `derived` | `format-signature` | a file's format or container told from its signature bytes (taken for wiring step 3, not ruled; registered in PR 3.0, first used by site Y3 in PR 3.2); also a model's format (`model_format`) told by its file's bytes, or a model directory's by a marker file in it, `Location` the marker ([format-fact.md](../../implementation/model-claims-replay/format-fact.md)) | (none: Y3 writes no `Method` today) |
 | `derived` | `caller-frame` | the calling script found by stack inspection | `inspect_caller (tool: ..., function: ...)` |
 | `derived` | `environment-inspection` | a value read from an installed environment (ruled 2026-12-09, step 5; in place of the proposed `installed-version`; class from the step 5 claims page) | the note `Version resolved: Build-time environment (importlib.metadata)` |
 | `matched` | `installed-requirement-match` | a requirement in installed metadata matched to an installed package (RULED 2026-12-09, owner "B"; class `matched`, basis `detected`, `Tool: pipdeptree <version>`: the builder's pick, [wiring-step-5/output-change-rulings.md](wiring-step-5/output-change-rulings.md)) | (none: no edge entry before) |
@@ -165,7 +165,8 @@ format or product name; no basis word (`detected`, `declared`,
 | `synthesized` | `template-composition` | text built from values by a fixed template (ruled 2026-12-09, step 5; in place of the proposed `reference-sentence`; class from the step 5 claims page) | the note `Fetched from AUTHORS at <url>` |
 | `synthesized` | `vcs-tag` | a version a build backend makes from the nearest tag of a repository, both on a tag and off one (ruled 2026-12-08, [wiring-step-4/claims.md](wiring-step-4/claims.md); registered in PR 4.2, written by PDM `scm`) | `pdm_dynamic_version(scm)` |
 | `synthesized` | `file-name-stem` | a name made from the file name | `file_name_stem` |
-| `synthesized` | `file-extension` | content type looked up from the file name's extension | `extension_guess` |
+| `synthesized` | `file-extension` | content type looked up from the file name's extension; also a model's format told by its file's suffix alone (`model_format`, `Kind: artifact-name`) | `extension_guess` |
+| `synthesized` | `conventional-file-name` | a file's format told from the exact file name its format's convention gives it (`flax_model.msgpack`, `rust_model.ot`). Provisional (2026-12-18, [format-fact.md](../../implementation/model-claims-replay/format-fact.md)) | (none) |
 | `synthesized` | `format-implied` | a value the format implies and the file does not state | `derived_from_format` |
 | `synthesized` | `label-summary` | a description written from a label list | `generated_from_labels` |
 | `synthesized` | `identifier-composition` | a value built from an identifier by a fixed pattern (ruled 2026-12-09, step 6 Q-a; a Hub dataset's page from its id, step 3 Q-d) | -- |
@@ -323,8 +324,7 @@ Moved for size to [method-model-techniques.md](method-model-techniques.md):
 `architecture-comparison`, each against its nearest existing technique,
 and what the two comparisons do not cover (narrowed 2026-12-16).
 `same-folder-grouping` is final (owner, 2026-12-17), `relation-implied`
-too (owner, 2026-12-20); the two comparisons are provisional
-(2026-12-15).
+too (owner, 2026-12-20); the two comparisons too (owner, 2026-12-21).
 
 ## Mappings (loose)
 

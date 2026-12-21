@@ -123,12 +123,20 @@ a batch is done, not after each fix.
 
 After a merge of `main` into the branch:
 
-- **No full-suite run** when the merge brought only `CHANGELOG.md` link
-  lines, a ratchet baseline (`tests/fixtures/message-inventory/`) or a
-  generated page. Run the tests that read those files
-  (`tests/test_message_ratchet.py`; `grep -rl <file> tests/` for others)
-  and the generator's check (`scripts/generate_message_reference.py
-  --check`).
+- **No local suite run** when every file both sides changed is a doc:
+  `CHANGELOG.md`, a page under `docs/` or `working-docs/`, a ratchet
+  baseline (`tests/fixtures/message-inventory/`) or a generated page
+  (regenerated, never hand-merged). Run the tests that read those files
+  (`tests/test_changelog.py`, `tests/test_file_size_limits.py`,
+  `tests/test_skill_frontmatter.py`, `tests/test_message_ratchet.py`;
+  `grep -rl <file> tests/` for others) and the generator's check
+  (`scripts/generate_message_reference.py --check`), then push: CI runs
+  the full suite on every OS.
+- **Not when a code or test file changed on both sides**, conflicting or
+  not: two PRs' code can fail only once combined, which the doc checks do
+  not see (2026-12-21: two merges each pushed a module over the 500-line
+  limit, and one merged a test's model-word list with a vocabulary
+  ruling only the other branch had made).
 - Otherwise, the targeted tests of the files both sides touched, plus
   the full manual CLI checks if the merge reached `assemble/`,
   `extract/`, `core/`, `embed.py`, `__main__.py` or `plugins/hatch.py`
@@ -349,3 +357,6 @@ after measurement. From the measurement above, largest first:
   merge tree equals a green PR head's tree.
 - 2026-11-02: the skip now needs the newest run of the head to be green on
   base `main`, not any green run (PR #428).
+- 2026-12-21: a merge of `main` where every file both sides changed is a
+  doc runs only the checks of those files, then pushes; a code or test
+  file changed on both sides keeps the targeted local run.

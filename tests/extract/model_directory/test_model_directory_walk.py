@@ -28,6 +28,7 @@ import pytest
 from pitloom.core import path_confine
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.file_hash import HexDigests
+from pitloom.core.model_member import LINK_OUT_OF_FOLDER
 from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
 from pitloom.extract import _model_directory_walk as walk_module
 from pitloom.extract._beside import open_regular
@@ -46,6 +47,7 @@ from pitloom.extract._model_directory_walk import (
     walk_directory,
 )
 from pitloom.logging_config import CODE_ATTR
+from tests._model_fixtures import marked
 from tests._symlink import CAN_SYMLINK
 
 pytestmark = pytest.mark.platform
@@ -116,27 +118,30 @@ def test_the_depth_cap_names_the_first_directory_not_entered(
 
 
 @_NO_SYMLINK
-def test_a_file_link_is_hashed_wherever_it_leads_a_directory_link_never(
-    tmp_path: Path,
+def test_a_file_link_is_hashed_only_where_it_stays_a_directory_link_never(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A link to a file is hashed wherever its file is (a Hugging Face
-    cache's ``snapshots/<rev>/`` links into ``blobs/``), as a single-file
-    read follows it; a link to a directory is never followed."""
-    blobs = _tree(tmp_path / "blobs", {"36a1": b"outside"})
+    """A link to a file is hashed where its file is inside the directory;
+    one out of it is listed with why and said once
+    (``file-unreadable/outside-model``); a link to a directory is never
+    followed. The hub cache's own layout: test_model_directory_links.py."""
+    elsewhere = _tree(tmp_path / "blobs", {"36a1": b"outside"})
     root = _tree(tmp_path / "snapshots" / "abc" / "d", {"real": b"in", "sub/x": b""})
     (root / "in-link").symlink_to(root / "real")
-    (root / "out-link").symlink_to(blobs / "36a1")
+    (root / "out-link").symlink_to(elsewhere / "36a1")
     (root / "dangling").symlink_to(root / "gone")
     (root / "dir-link").symlink_to(root / "sub", target_is_directory=True)
     (root / "loop").symlink_to(root, target_is_directory=True)
-    listed = {f.name: f for f in walk_directory(root, "d")}
+    with caplog.at_level(logging.WARNING):
+        listed = {f.name: f for f in walk_directory(root, "d")}
     assert listed["in-link"].sha256 == hashlib.sha256(b"in").hexdigest()
     assert listed["out-link"] == ListedFile(
-        "out-link",
-        hashlib.sha256(b"outside").hexdigest(),
-        hashlib.sha512(b"outside").hexdigest(),
-        7,
-    )
+        "out-link", unmeasured=LINK_OUT_OF_FOLDER
+    )  # not under a models--*/snapshots/: no cache of the hub
+    assert caplog.messages == [
+        "FILE=d/out-link: a link out of the model's directory; not read"
+    ]
+    assert _codes(caplog) == ["file-unreadable/outside-model"]
     assert listed["dangling"] == ListedFile("dangling", unmeasured=DANGLING)
     assert listed["dir-link"] == ListedFile("dir-link", unmeasured=LINK_TO_DIRECTORY)
     assert listed["loop"] == ListedFile("loop", unmeasured=LINK_TO_DIRECTORY)
@@ -207,10 +212,10 @@ def test_an_unreadable_file_is_a_path_with_no_digest(
     root = _tree(tmp_path / "d", {"bad": b"x", "good": b"y"})
     real = open_regular
 
-    def denied(path: Path) -> Any:
+    def denied(path: Path, **kwargs: Any) -> Any:
         if path.name == "bad":
             raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
-        return real(path)
+        return real(path, **kwargs)
 
     monkeypatch.setattr(walk_module, "open_regular", denied)
     listed = walk_directory(root, "d")
@@ -323,7 +328,7 @@ def test_a_file_the_open_refuses_is_listed_with_why(
 ) -> None:
     root = _tree(tmp_path / "d", {"f": b"x"})
 
-    def refused(_path: Path) -> Any:
+    def refused(_path: Path, **_kwargs: Any) -> Any:
         raise raised
 
     monkeypatch.setattr(walk_module, "open_regular", refused)
@@ -372,13 +377,13 @@ def test_a_directory_is_listed_alike_on_its_own_and_under_a_read_model(
     file that could not be read with why) and the same ``WARNING:`` lines."""
     root = _tree(tmp_path / "m.mlpackage", {"a": b"1", "b": b"2", "c": b"3"})
     candidate = local_directory_candidate(
-        root, "m.mlpackage", AiModelFormat.COREML_PACKAGE
+        root, "m.mlpackage", marked(AiModelFormat.COREML_PACKAGE)
     )
     whole = directory_serialisation_files(candidate)
     assert [f.name for f in whole] == [f"m.mlpackage/{name}" for name in "abc"]
     assert not _warnings(caplog)
 
-    def denied(_path: Path) -> Any:
+    def denied(_path: Path, **_kwargs: Any) -> Any:
         raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
 
     expected: list[tuple[str, str | None, str | None]]

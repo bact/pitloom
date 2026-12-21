@@ -41,6 +41,7 @@ _PINNED_PROVISIONAL = frozenset(
         "tie-unbroken",
         "no-match",
         "names-no-license",
+        "no-weight-signals",
         "not-comparable",
         "license-name",
         "split",
@@ -48,20 +49,19 @@ _PINNED_PROVISIONAL = frozenset(
         "outside-project",
         "tool-missing",
         "access-denied",
-        # Model provenance: two techniques.
-        "weight-comparison",
-        "architecture-comparison",
         "no-statement",
         "differs",
         "relation-unknown",
         "notice-not-agreed",
         "not-combined",
         "statement-blocks",
+        # Model format: the exact name a format's convention gives a file.
+        "conventional-file-name",
     }
 )
 
 #: The words of model provenance that are final (owner, 2026-12-17;
-#: relation-implied 2026-12-20).
+#: relation-implied 2026-12-20; the two comparisons 2026-12-21).
 _FINAL_MODEL_WORDS = frozenset(
     {
         "companion-file",
@@ -69,6 +69,8 @@ _FINAL_MODEL_WORDS = frozenset(
         "no-reader",
         "same-folder-grouping",
         "relation-implied",
+        "weight-comparison",
+        "architecture-comparison",
     }
 )
 
@@ -84,6 +86,7 @@ _SLOTS: dict[str, frozenset[str]] = {
             _vocab.TECHNIQUE_SAME_FOLDER_GROUPING,
             _vocab.TECHNIQUE_WEIGHT_COMPARISON,
             _vocab.TECHNIQUE_ARCHITECTURE_COMPARISON,
+            _vocab.TECHNIQUE_CONVENTIONAL_FILE_NAME,
         }
     ),
     "field": frozenset({_vocab.LICENSE_FIELD}),

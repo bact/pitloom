@@ -16,9 +16,11 @@ the equivalent gap for a *local* model file sitting next to a local
 Not prose parsing -- no NLP, no regex-hunting through free text. Only
 structured YAML frontmatter fields are read, which keeps this
 deterministic and easy to unit test. A card is read up to
-:data:`MODEL_CARD_MAX_BYTES`, not confined to the model's directory: a
-Hugging Face cache ``snapshots/<rev>/README.md`` is a symlink into
-``blobs/``. See
+:data:`MODEL_CARD_MAX_BYTES`, confined to the model's directory as every
+file of a model is (:func:`~pitloom.extract._beside.link_leaves`): a
+Hugging Face cache ``snapshots/<rev>/README.md``, a symlink into the
+cache's own ``blobs/``, is read; a card that links anywhere else is not,
+said once. See
 ``working-docs/design/sbom-enrichment.md`` for the broader enrichment
 design this is one piece of.
 """
@@ -57,13 +59,15 @@ from pitloom.core.repeated_objects import each_once
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.enrich._readme_base_models import (
     add_card_base_models,
-    add_card_relation,
     base_model_texts,
 )
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
+from pitloom.extract._beside import LeftFolderError, link_leaves, open_regular
 from pitloom.logging_config import field_loss_suffix
 from pitloom.messages import emit
 from pitloom.messages.files import (
+    FILE_UNREADABLE_OUTSIDE_MODEL,
+    OUTSIDE_MODEL_LINE,
     Cap,
     warn_dir_unlistable,
     warn_file_unreadable,
@@ -209,7 +213,9 @@ def _parse_frontmatter(
     return data if isinstance(data, dict) else None
 
 
-def _read_card(card_path: Path, kind: CardKind, shown: str) -> str | None:
+def _read_card(
+    card_path: Path, kind: CardKind, shown: str, folder: Path | None
+) -> str | None:
     """*card_path*'s text, its first :data:`MODEL_CARD_MAX_BYTES` (one byte
     past them read, never the rest), a UTF-8 BOM dropped; ``None``, with a
     ``WARNING:`` naming it *shown*, when it cannot be read
@@ -217,10 +223,24 @@ def _read_card(card_path: Path, kind: CardKind, shown: str) -> str | None:
     names) or is over the cap with a frontmatter not closed within it. A
     frontmatter closed within the cap is the one the whole card holds, and a
     card not starting with one holds none, so neither warns. A card that
-    vanished since it was found is absent: quiet."""
+    vanished since it was found is absent: quiet. With *folder* (the
+    model's directory), a card that is a link out of it is not opened, and
+    one that leaves it once opened is not read
+    (:func:`~pitloom.extract._beside.open_regular`): ``None``, said once
+    (``file-unreadable/outside-model``)."""
+    if folder is not None and link_leaves(card_path, folder):
+        _say_outside(shown)
+        return None
     try:
-        with card_path.open("rb") as fh:
+        with (
+            card_path.open("rb")
+            if folder is None
+            else open_regular(card_path, folder=folder)
+        ) as fh:
             raw = fh.read(MODEL_CARD_MAX_BYTES + 1)
+    except LeftFolderError:
+        _say_outside(shown)
+        return None
     except OSError as exc:
         if not is_missing_errno(exc):
             warn_file_unreadable(log, exc, file=shown, use=kind.use)
@@ -234,41 +254,65 @@ def _read_card(card_path: Path, kind: CardKind, shown: str) -> str | None:
     return text
 
 
+def _say_outside(shown: str) -> None:
+    """Say, once, that the card named *shown* is a link out of its model's
+    directory and is not read."""
+    emit(
+        log,
+        FILE_UNREADABLE_OUTSIDE_MODEL,
+        logging.WARNING,
+        line=OUTSIDE_MODEL_LINE,
+        once=f"outside-model:{shown}",
+        file=shown,
+    )
+
+
 def read_card(
-    card_path: Path, kind: CardKind = MODEL_CARD, *, name: str | None = None
+    card_path: Path,
+    kind: CardKind = MODEL_CARD,
+    *,
+    name: str | None = None,
+    folder: Path | None = None,
 ) -> tuple[str, dict[str, Any] | None] | None:
     """The text of the *kind* card at *card_path*, within
     :data:`MODEL_CARD_MAX_BYTES`, and its frontmatter as
     :func:`read_card_frontmatter` gives it; ``None`` when the card cannot
-    be read (one ``WARNING:``). A warning names the card by *name* when
+    be read (one ``WARNING:``), or, with *folder*, is a link out of it
+    (:func:`_read_card`). A warning names the card by *name* when
     given (a downloaded card's local path is no name for it), else by
     *card_path*; it gives the failure without a path in it."""
     shown = str(card_path) if name is None else name
-    text = _read_card(card_path, kind, shown)
+    text = _read_card(card_path, kind, shown, folder)
     if text is None:
         return None
     return text, _parse_frontmatter(text, kind, shown=shown)
 
 
 def read_card_frontmatter(
-    card_path: Path, kind: CardKind = MODEL_CARD
+    card_path: Path, kind: CardKind = MODEL_CARD, *, folder: Path | None = None
 ) -> dict[str, Any] | None:
     """The leading YAML frontmatter of the *kind* card at *card_path*, as a
     mapping; ``None`` when it has none (silently) or it cannot be read or
-    parsed (one ``WARNING:``). Read within :data:`MODEL_CARD_MAX_BYTES`.
+    parsed (one ``WARNING:``), or, with *folder*, is a link out of it
+    (:func:`read_card`). Read within :data:`MODEL_CARD_MAX_BYTES`.
     A caller reads only the keys it uses, and only their plain values: YAML
     aliases can make the rest an expanded tree of exponential size."""
-    read = read_card(card_path, kind)
+    read = read_card(card_path, kind, folder=folder)
     return None if read is None else read[1]
 
 
 def _add_card_datasets(
-    model: AiModelMetadata, texts: list[str], source: str, card_path: Path
+    model: AiModelMetadata,
+    texts: list[str],
+    source: str,
+    card_path: Path,
+    unapplied: str | None = None,
 ) -> tuple[list[EnrichedField], list[str]]:
     """Add the datasets the local card's ``datasets`` entries *texts* name
     (cited as *source*) to *model*, each as a new ``trainedOn`` reference
     (or the role the model's relation to its base models implies:
-    :func:`~pitloom.core.dataset_roles.imply_dataset_roles`), or filling the
+    :func:`~pitloom.core.dataset_roles.imply_dataset_roles`; *unapplied*:
+    the card's relation recorded of no base model), or filling the
     unset location of the reference already naming it, whose role stays;
     return the new ones as changed fields, and the names of those whose
     location it filled.
@@ -315,19 +359,23 @@ def _add_card_datasets(
         added.append(
             DatasetReference(relationship_type=CARD_DATASET_ROLE, metadata=meta)
         )
-    imply_dataset_roles(model, added)
-    _say_kept_roles(model, kept.values(), card_path)
+    imply_dataset_roles(model, added, unapplied=unapplied)
+    _say_kept_roles(model, kept.values(), card_path, unapplied)
     model.datasets += added
     return changed, filled
 
 
 def _say_kept_roles(
-    model: AiModelMetadata, kept: Iterable[DatasetReference], card_path: Path
+    model: AiModelMetadata,
+    kept: Iterable[DatasetReference],
+    card_path: Path,
+    unapplied: str | None,
 ) -> None:
     """Say (``INFO:``, once per dataset) each of *kept*, the datasets the
     model file names that the card at *card_path* lists, whose role stands
-    where the model's relation implies another for the card's datasets."""
-    implied = implied_dataset_role(model)
+    where the model's relation (or the card's *unapplied* one) implies
+    another for the card's datasets."""
+    implied = implied_dataset_role(model, unapplied=unapplied)
     if implied is None:
         return
     for reference in kept:
@@ -359,7 +407,7 @@ class ReadmeEnricher:
         if card_path is None:
             return EnrichmentResult(source_name=self.name)
 
-        frontmatter = read_card_frontmatter(card_path, MODEL_CARD)
+        frontmatter = read_card_frontmatter(card_path, MODEL_CARD, folder=model_dir)
         if frontmatter is None:
             return EnrichmentResult(source_name=self.name)
         # Only the four keys read below, and only their strings: YAML aliases
@@ -410,19 +458,23 @@ class ReadmeEnricher:
             model.license = license_value.strip()
             model.provenance["license"] = source
 
-        added, held_bases = add_card_base_models(model, base_value, card_path)
-        changed += added
-        changed += add_card_relation(model, read["base_model_relation"], card_path)
+        bases = add_card_base_models(
+            model, base_value, card_path, read["base_model_relation"]
+        )
+        changed += bases.fields
         filled: list[str] = []
         if isinstance(datasets_value, list):
-            added, filled = _add_card_datasets(model, datasets_value, source, card_path)
+            added, filled = _add_card_datasets(
+                model, datasets_value, source, card_path, bases.unapplied
+            )
             changed.extend(added)
 
         return EnrichmentResult(
             source_name=self.name,
             fields=changed,
             filled_datasets=filled,
-            held_bases=held_bases,
+            held_bases=bases.held,
+            related_held=bases.related_held,
         )
 
 

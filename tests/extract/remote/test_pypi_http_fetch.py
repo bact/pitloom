@@ -42,7 +42,8 @@ from pitloom.extract.remote._http_fetch import (
 )
 from pitloom.extract.remote._http_watch import Watch
 from pitloom.extract.remote.errors import RemoteSourceError
-from pitloom.messages.files import OVER_CAP, TEMP_DIR_UNUSABLE
+from pitloom.messages.build import TEMP_DIR_UNUSABLE
+from pitloom.messages.files import OVER_CAP
 from pitloom.messages.network import (
     DOWNLOAD_FAILED,
     DOWNLOAD_TIMEOUT,

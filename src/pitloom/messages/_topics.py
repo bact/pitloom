@@ -36,6 +36,7 @@ TOPIC_TITLES: Final[Mapping[str, str]] = MappingProxyType(
         "model-fields": "Model fields",
         "model-formats": "Model formats not read",
         "provenance-kit": "Model Provenance Kit",
+        "provenance-match": "Model Provenance Kit findings",
         "targets": "Targets",
         "options": "Options",
         "config": "Configuration",
@@ -89,15 +90,17 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "serialization-ambiguous",
         ),
         "provenance-kit": (
-            "base-model-ambiguous",
-            "base-model-conflict",
-            "model-config-conflict",
             "provenance-kit-missing",
             "provenance-kit-unsupported",
-            "provenance-report-malformed",
             "provenance-scan-no-effect",
             "provenance-scan-unsafe",
             "provenance-scan-unusable",
+        ),
+        "provenance-match": (
+            "base-model-ambiguous",
+            "base-model-conflict",
+            "model-config-conflict",
+            "provenance-report-malformed",
         ),
         "targets": (
             "config-unsafe",
@@ -147,6 +150,8 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "build-timeout",
             "hook-no-effect",
             "interrupted",
+            "file-unwritable",
+            "temp-dir-unusable",
             "temp-dir-unwritable",
         ),
         "file-discovery": (
@@ -157,9 +162,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "files": (
             "dir-unlistable",
             "file-unreadable",
-            "file-unwritable",
             "over-cap",
-            "temp-dir-unusable",
         ),
         "text": (
             "card-malformed",

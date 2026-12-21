@@ -140,6 +140,14 @@ review before each release tag. See
   taxonomy code stage lands (owner, 2026-12-03), one at a time, so it covers
   the licence and provenance modules as that stage leaves them. See
   [mutation-backfill.md](../implementation/mutation-backfill.md#backlog).
+- [ ] **`--provenance-report`** (read a Model Provenance Kit report from a
+  file; not built, owner 2026-12-21): first study the kit's report format
+  spec, then decide whose claim such a report is.
+- [ ] **`config_inconsistent` as a conflict record**: a `WARNING:` only
+  today (owner, 2026-12-21); revisit once Pitloom records its own claim of
+  the same field (a layer count it reads from the weights), so both sides
+  are claims. See FG-42 in
+  [sbom-format-gaps-model-provenance.md](sbom-format-gaps-model-provenance.md).
 
 ### Carried over from 0.21.0
 
@@ -231,9 +239,15 @@ and counts are in
   that flaked on CI runners now size their input by measurement and time
   a growth ratio (#727, #738, #741, #749, #773).
 - [ ] **PR 14a follow-ups** (round 5): the PDM
-  discoverer's `pitloom-unused-<uuid>` directory, made by pdm-backend, is
-  never removed (`_models_wheel_pdm.py:181`, `extract/project/pdm.py:160`);
-  a signal test depends on the child's inherited SIGINT disposition (a
+  discoverer's `pitloom-unused-<uuid>` directory is never removed
+  (`core/_models_wheel_pdm.py`). Checked 2026-12-21 (pdm-backend 2.5.0): a
+  plain project leaves none; a build hook that writes to the build
+  directory (`run-setuptools`, a custom hook, a plugin) makes it, and the
+  file list then names files inside it, so removing it after discovery
+  needs a design first (copy, or remove after the SBOM is written). The
+  version reader (`extract/project/pdm.py`) strips `write_to`, the one
+  option that would write it (read, not run). Also: a
+  signal test depends on the child's inherited SIGINT disposition (a
   backgrounded shell ignores it).
 - [ ] **Unexplained CI hang** (2026-11-21, PR #507's first 3.14 ubuntu run):
   the first test was fixed in #538; the second is unexplained. See
@@ -245,10 +259,9 @@ and counts are in
   downloads), then drop the warning.
   Step 6, PR 6.3, only records the revision asked for (the run record's
   `asked`, Q9).
-- [ ] **The hook accepts an `sbom-basename` that cannot be a file on Windows**
-  (found in PR 14c round 1): a `"` in `sbom-basename` passes
-  `sbom_base_name`, then `write_text_lf` fails late with a bare `OSError` on
-  Win32. Refuse it where the basename is read (`core/file_names.py`).
+- [x] **The hook accepts an `sbom-basename` that cannot be a file on Windows**:
+  `"<>|?*` refused where it is read (#784). Left: the refusal still says
+  "a file name, not a path" for these characters.
 - [ ] **Hub API calls bypass the fetch policy**: `model_info()` and
   `dataset_info()` carry a 30 s socket timeout (#507) but no total deadline,
   no response cap, and `huggingface_hub` follows redirects unchecked. Replace

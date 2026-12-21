@@ -288,7 +288,7 @@ def test_the_line_names_the_parameter_as_the_surface_spells_it(
     assert warnings[0].startswith(f"WARNING: {label}: a string ' x ' ")
 
 
-@pytest.mark.parametrize("base", ["a/b", "..", 5])
+@pytest.mark.parametrize("base", ["a/b", "..", 'a"b', "a|b", 5])
 def test_a_built_config_refuses_a_base_name_that_is_no_file_name(base: Any) -> None:
     """At construction, named as the field, before anything is generated: a
     ``TypeError`` for a value that is no string."""
@@ -329,11 +329,24 @@ def test_an_empty_configured_base_name_is_refused_by_the_cli(
     assert not list(tmp_path.glob("*.spdx3.json"))
 
 
-def test_an_empty_configured_base_name_fails_the_hook() -> None:
+@pytest.mark.parametrize(
+    ("base", "expected"),
+    [
+        ("", "a non-empty string"),
+        ('a\\"b', "a file name"),
+        ("a?b", "a file name"),
+    ],
+    ids=["empty", "quote", "wildcard"],
+)
+def test_a_configured_base_name_that_is_no_file_name_fails_the_hook(
+    base: str, expected: str
+) -> None:
     """The build hook reads the key as the CLI does: the build fails rather
-    than embed under a name the user did not choose."""
+    than embed under a name the user did not choose. A ``"`` or ``?``
+    (TOML-escaped here) is refused on every platform, not late as a bare
+    ``OSError`` when Windows writes the file."""
     with tempfile.TemporaryDirectory() as tmp:
-        pyproject = _PYPROJECT.format(base="")
+        pyproject = _PYPROJECT.format(base=base)
         (Path(tmp) / "pyproject.toml").write_text(pyproject, encoding="utf-8")
         (Path(tmp) / "demo").mkdir()
         (Path(tmp) / "demo" / "__init__.py").write_text("", encoding="utf-8")
@@ -341,7 +354,7 @@ def test_an_empty_configured_base_name_fails_the_hook() -> None:
         with pytest.raises(ValueError) as raised:
             hook.initialize("standard", {})
     assert code_of(raised.value) == "config-invalid"
-    assert "sbom-basename: must be a non-empty string" in str(raised.value)
+    assert f"sbom-basename: must be {expected}" in str(raised.value)
 
 
 def test_a_built_config_keeps_the_callers_logger() -> None:

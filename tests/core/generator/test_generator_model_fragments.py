@@ -334,4 +334,4 @@ def test_build_model_base_model_lineage() -> None:
         and base_pkg["spdxId"] in r.get("to", [])
     ]
     assert len(lineage_rels) == 1
-    assert lineage_rels[0].get("comment") == "base_model_relation:finetune"
+    assert lineage_rels[0].get("comment") == "derivation: finetune"

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -38,11 +38,19 @@ and its tokenizer. Pitloom reads those files for a model on disk:
 - **Which names**: a regular file of exactly that name. A directory, a
   FIFO or a dangling link under the name is no such file. In a project
   scan, only a file of the project's own file list. A symbolic link under
-  the name is followed wherever it leads, as a Hugging Face cache links
-  its `snapshots/` into `blobs/`: the file it leads to is read and
-  listed with its hashes under the link's name, also when it lies outside
-  the folder. Only a repository read from a Git URL is different: a link
-  out of it is not followed.
+  the name is followed only where its file lies in the model's folder, or
+  from a Hugging Face hub cache's `snapshots/` into its `blobs/`
+  (`models--org--name/snapshots/<rev>/` into `models--org--name/blobs/`):
+  the file it leads to is read and listed with its hashes under the
+  link's name. A link out of the folder is listed with no hash, nothing is
+  read from it, and one
+  [`file-unreadable/outside-model`](message-codes-files.md#file-unreadableoutside-model)
+  `WARNING:` says so. Where `models--org--name` or its `blobs/` is itself a
+  link, the cache's exception does not hold: its links are listed with no
+  hash, said in one
+  [`file-unreadable/linked-hub-repo`](message-codes-files.md#file-unreadablelinked-hub-repo)
+  `WARNING:` for the model instead. In a repository read from a Git URL a link out of
+  the repository is not followed, nor listed.
 - **Which commands**: `loom model` on the file or its folder, `loom
   generate`, `loom project`, the Hatchling build hook, the library
   (`generate_model_sbom()`, `generate_project_sbom()`), and a model in a

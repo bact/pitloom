@@ -18,6 +18,13 @@ base models, one relation),
 (`relation-implied`) and the user pages `docs/ai-model-formats-fields.md`
 and `docs/metadata-provenance-model-claims.md`.
 
+Since the merge into the derivation mapping
+([derivation-mapping.md](derivation-mapping.md)): `drawn_base_relations`
+and `draws_a_base_model` are gone; the role follows
+`core.base_models.base_relations`, the relations each base model's edges
+are mapped from, and a card's relation is stated of the card's base
+models only. The edge comment is `derivation: <word>`.
+
 Slice 6 brings to `main`'s claim model what old pull request 589 recorded
 of the datasets a model card names beyond what `main` ships: the role a
 dataset plays for a fine-tune, implied by the model's relation to its base

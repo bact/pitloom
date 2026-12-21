@@ -67,7 +67,7 @@ def _no_reader(fmt: AiModelFormat) -> Callable[[Path], AiModelMetadata]:
 # Registry of all supported AI model formats - ordered alphabetically by name.
 # Format identification metadata (extensions, magic bytes) is on AiModelFormat.
 # Safetensors has no fixed magic: it uses an 8-byte LE uint64 header-size
-# followed by an opening '{'; this heuristic lives in reader._match_magic.
+# followed by an opening '{'; this heuristic lives in format_recognition._match_magic.
 # A format of pitloom.extract.ai_model.unread_formats or of
 # pitloom.extract.ai_model.directory_formats has no reader: its row gives the
 # format-only entry.

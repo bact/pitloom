@@ -24,6 +24,7 @@ from pathlib import Path, PurePosixPath
 from typing import Final
 
 from pitloom.core.lfs_pointer import refuse_named_pointer, warn_pointers_not_read
+from pitloom.extract._beside import shown_in
 from pitloom.extract._model_directory import DirectoryCandidate
 from pitloom.extract._model_directory_disk import (
     child_directories,
@@ -36,9 +37,10 @@ from pitloom.extract._model_named import (
     scan_candidate_names,
 )
 from pitloom.extract._model_scan_plan import plan_scan, quiet_format
+from pitloom.extract._model_sniff import sniff_model_format
 from pitloom.extract.ai_model import detect_ai_model_format_from_name
 from pitloom.extract.scan_candidates import ModelCandidate, is_model_candidate_name
-from pitloom.extract.scanner import scan_step, sniff_model_format
+from pitloom.extract.scanner import scan_step
 from pitloom.extract.scanner_project import local_model_candidate
 from pitloom.messages import CodedValueError, emit, escaped_name
 from pitloom.messages.files import Cap, file_unreadable_error, warn_over_cap
@@ -56,7 +58,6 @@ __all__ = [
     "model_files_in",
     "read_models",
     "say_unlisted",
-    "shown_in",
     "unread_models",
 ]
 
@@ -71,23 +72,20 @@ MAX_FOLDER_CANDIDATES = 1000
 _NAMES_SHOWN: Final = 5
 
 
-def shown_in(prefix: str, name: str) -> str:
-    """*name* under the POSIX *prefix* (none: *name* alone)."""
-    return f"{prefix}/{name}" if prefix else name
-
-
 class FolderModels:
     """One folder read for its model: its files that could be models by
     their names, split into those of a format Pitloom reads and the others,
     each named *shown_prefix* ``/`` its name, and what sniffing them met."""
 
     def __init__(self, folder: Path, shown_prefix: str, subject: str | None) -> None:
-        names = scan_candidate_names(folder)
         self.folder = folder
         self.shown_prefix = shown_prefix
         self.where = str(folder) if subject is None else subject
         #: How a line names the folder itself: as the user named it.
         self.shown_where = shown_prefix or self.where.rstrip("/\\") or "."
+        names = scan_candidate_names(
+            folder, functools.partial(shown_in, shown_prefix), self.shown_where
+        )
         self.read_names = [n for n in names if is_model_candidate_name(n)]
         self.unread_names = [n for n in names if not is_model_candidate_name(n)]
         self.pointers: list[str] = []
@@ -173,8 +171,8 @@ def say_unlisted(folder: FolderModels, read: tuple[ModelCandidate, ModelFile]) -
         for d in folder.directories(quiet=True)
         if not plan.is_attached(d)
     )
-    fmt = recognise_on_disk(folder.folder, folder.shown_where)
-    if fmt is not None and not any(d.primary is not None for d in plan.demoted):
+    found = recognise_on_disk(folder.folder, folder.shown_where)
+    if found is not None and not any(d.primary is not None for d in plan.demoted):
         unlisted.append(folder.shown_where)
     if unlisted:
         emit(

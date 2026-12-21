@@ -50,17 +50,18 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](messages-models.md): 15 codes
-- [Model fields](messages-model-fields.md): 14 codes
-- [Model formats not read](messages-model-formats.md): 3 codes
-- [Model Provenance Kit](messages-provenance-kit.md): 11 codes
+- [Model fields](messages-model-fields.md): 16 codes
+- [Model formats not read](messages-model-formats.md): 4 codes
+- [Model Provenance Kit](messages-provenance-kit.md): 8 codes
+- [Model Provenance Kit findings](messages-provenance-match.md): 4 codes
 - [Targets](messages-targets.md): 14 codes
 - [Options](messages-options.md): 6 codes
 - [Configuration](messages-config.md): 6 codes
 - [Project metadata](messages-metadata.md): 11 codes
 - [Authors](messages-authors.md): 3 codes
 - [File discovery](messages-file-discovery.md): 3 codes
-- [Builds and temporary directories](messages-build.md): 7 codes
-- [Files and size caps](messages-files.md): 15 codes
+- [Builds and temporary directories](messages-build.md): 10 codes
+- [Files and size caps](messages-files.md): 14 codes
 - [Text and documents](messages-text.md): 6 codes
 - [Lock files](messages-lock-files.md): 7 codes
 - [Dependencies](messages-dependencies.md): 7 codes
@@ -85,8 +86,8 @@ the table of prefixes.
 | [`archive-member-unsafe`](messages-wheels.md#archive-member-unsafe) | WARNING | 0.25.0 |
 | [`author-ambiguous`](messages-authors.md#author-ambiguous) | WARNING, INFO | 0.25.0 |
 | [`author-invalid`](messages-authors.md#author-invalid) | WARNING | 0.25.0 |
-| [`base-model-ambiguous`](messages-provenance-kit.md#base-model-ambiguous) | WARNING, INFO | 0.26.0 |
-| [`base-model-conflict`](messages-provenance-kit.md#base-model-conflict) | WARNING | 0.26.0 |
+| [`base-model-ambiguous`](messages-provenance-match.md#base-model-ambiguous) | WARNING, INFO | 0.26.0 |
+| [`base-model-conflict`](messages-provenance-match.md#base-model-conflict) | WARNING | 0.26.0 |
 | [`build-code-unsafe`](messages-build.md#build-code-unsafe) | WARNING | 0.25.0 |
 | [`build-failed`](messages-build.md#build-failed) | WARNING | 0.25.0 |
 | [`build-processes-unsafe`](messages-build.md#build-processes-unsafe) | WARNING, INFO | 0.25.0 |
@@ -137,12 +138,14 @@ the table of prefixes.
 | [`file-discovery-needs-build`](messages-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
 | [`file-discovery-unusable`](messages-file-discovery.md#file-discovery-unusable) | WARNING | 0.25.0 |
 | [`file-unreadable`](messages-files.md#file-unreadable) | ERROR, WARNING | 0.22.0 |
+| [`file-unreadable/linked-hub-repo`](messages-files.md#file-unreadablelinked-hub-repo) | WARNING | 0.26.0 |
 | [`file-unreadable/not-declared-encoding`](messages-files.md#file-unreadablenot-declared-encoding) | WARNING | 0.25.2 |
 | [`file-unreadable/not-utf8`](messages-files.md#file-unreadablenot-utf8) | ERROR, WARNING | 0.22.0 |
+| [`file-unreadable/outside-model`](messages-files.md#file-unreadableoutside-model) | WARNING | 0.26.0 |
 | [`file-unreadable/outside-project`](messages-files.md#file-unreadableoutside-project) | WARNING | 0.22.0 |
 | [`file-unreadable/outside-repository`](messages-files.md#file-unreadableoutside-repository) | WARNING | 0.23.4 |
-| [`file-unwritable`](messages-files.md#file-unwritable) | ERROR, WARNING | 0.25.0 |
-| [`file-unwritable/mode`](messages-files.md#file-unwritablemode) | WARNING | 0.25.0 |
+| [`file-unwritable`](messages-build.md#file-unwritable) | ERROR, WARNING | 0.25.0 |
+| [`file-unwritable/mode`](messages-build.md#file-unwritablemode) | WARNING | 0.25.0 |
 | [`fragment-conflict`](messages-fragment-merges.md#fragment-conflict) | WARNING | 0.25.0 |
 | [`fragment-digest-invalid`](messages-fragments.md#fragment-digest-invalid) | WARNING | 0.25.0 |
 | [`fragment-hash-conflict`](messages-fragment-merges.md#fragment-hash-conflict) | WARNING | 0.25.0 |
@@ -206,10 +209,12 @@ the table of prefixes.
 | [`metadata-no-effect`](messages-metadata.md#metadata-no-effect) | WARNING | 0.25.0 |
 | [`model-ambiguous`](messages-models.md#model-ambiguous) | ERROR, INFO | 0.23.4 |
 | [`model-ambiguous/over-cap`](messages-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
-| [`model-config-conflict`](messages-provenance-kit.md#model-config-conflict) | WARNING | 0.26.0 |
+| [`model-config-conflict`](messages-provenance-match.md#model-config-conflict) | WARNING | 0.26.0 |
 | [`model-field-conflict`](messages-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
 | [`model-field-conflict/base-model-spelling`](messages-model-fields.md#model-field-conflictbase-model-spelling) | INFO | 0.26.0 |
-| [`model-field-conflict/card-base-models`](messages-model-fields.md#model-field-conflictcard-base-models) | WARNING, INFO | 0.26.0 |
+| [`model-field-conflict/base-relation-tag`](messages-model-fields.md#model-field-conflictbase-relation-tag) | INFO | 0.26.0 |
+| [`model-field-conflict/base-relation-tags`](messages-model-fields.md#model-field-conflictbase-relation-tags) | INFO | 0.26.0 |
+| [`model-field-conflict/card-base-models`](messages-model-fields.md#model-field-conflictcard-base-models) | WARNING | 0.26.0 |
 | [`model-field-conflict/card-dataset-role`](messages-model-fields.md#model-field-conflictcard-dataset-role) | INFO | 0.26.0 |
 | [`model-field-invalid`](messages-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
 | [`model-field-invalid/base-dot-segment`](messages-model-fields.md#model-field-invalidbase-dot-segment) | WARNING | 0.26.0 |
@@ -240,8 +245,9 @@ the table of prefixes.
 | [`project-version-missing`](messages-metadata.md#project-version-missing) | INFO | 0.26.0 |
 | [`provenance-kit-missing`](messages-provenance-kit.md#provenance-kit-missing) | ERROR | 0.26.0 |
 | [`provenance-kit-unsupported`](messages-provenance-kit.md#provenance-kit-unsupported) | WARNING | 0.26.0 |
-| [`provenance-report-malformed`](messages-provenance-kit.md#provenance-report-malformed) | WARNING | 0.26.0 |
+| [`provenance-report-malformed`](messages-provenance-match.md#provenance-report-malformed) | WARNING | 0.26.0 |
 | [`provenance-scan-no-effect`](messages-provenance-kit.md#provenance-scan-no-effect) | WARNING | 0.26.0 |
+| [`provenance-scan-no-effect/offline`](messages-provenance-kit.md#provenance-scan-no-effectoffline) | INFO | 0.26.0 |
 | [`provenance-scan-unsafe`](messages-provenance-kit.md#provenance-scan-unsafe) | WARNING | 0.26.0 |
 | [`provenance-scan-unusable`](messages-provenance-kit.md#provenance-scan-unusable) | WARNING | 0.26.0 |
 | [`provenance-scan-unusable/kit-command`](messages-provenance-kit.md#provenance-scan-unusablekit-command) | ERROR | 0.26.0 |
@@ -291,13 +297,14 @@ the table of prefixes.
 | [`sbom-wrong-format`](messages-fragments.md#sbom-wrong-format) | ERROR | 0.25.0 |
 | [`serialization-ambiguous`](messages-model-formats.md#serialization-ambiguous) | INFO | 0.26.0 |
 | [`serialization-ambiguous/marker`](messages-model-formats.md#serialization-ambiguousmarker) | INFO | 0.26.0 |
+| [`serialization-ambiguous/nested`](messages-model-formats.md#serialization-ambiguousnested) | INFO | 0.26.0 |
 | [`source-date-epoch-invalid`](messages-config.md#source-date-epoch-invalid) | ERROR | 0.25.0 |
 | [`target-ambiguous`](messages-targets.md#target-ambiguous) | INFO | 0.23.4 |
 | [`target-ambiguous/git-page`](messages-targets.md#target-ambiguousgit-page) | INFO | 0.25.0 |
 | [`target-ambiguous/hf-url`](messages-targets.md#target-ambiguoushf-url) | INFO | 0.25.0 |
 | [`target-ambiguous/hf-url-path`](messages-targets.md#target-ambiguoushf-url-path) | WARNING | 0.25.2 |
 | [`target-wrong-format`](messages-targets.md#target-wrong-format) | ERROR | 0.25.0 |
-| [`temp-dir-unusable`](messages-files.md#temp-dir-unusable) | ERROR, WARNING | 0.24.0 |
+| [`temp-dir-unusable`](messages-build.md#temp-dir-unusable) | ERROR, WARNING | 0.24.0 |
 | [`temp-dir-unwritable`](messages-build.md#temp-dir-unwritable) | WARNING | 0.25.0 |
 | [`text-malformed`](messages-text.md#text-malformed) | WARNING | 0.23.0 |
 | [`text-malformed/registry`](messages-text.md#text-malformedregistry) | ERROR, WARNING | 0.25.0 |

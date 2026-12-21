@@ -24,7 +24,7 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
+from pitloom.core.model_keys import INPUT_KEY, MODEL_FORMAT_VERSION_KEY, OUTPUT_KEY
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.ai_model._content_claims import (
     content_source,
@@ -272,6 +272,7 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
     format_version: str | None = None
     if model.ir_version:
         format_version = str(model.ir_version)
+        record_model_claim(provenance, MODEL_FORMAT_VERSION_KEY, label, "/ir_version")
 
     # The exporter or converter that wrote the file (``pytorch``,
     # ``tf2onnx``, ``skl2onnx``): neither the model's producer nor, for a

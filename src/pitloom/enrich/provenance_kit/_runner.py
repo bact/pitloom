@@ -28,9 +28,14 @@ loads of the folder; a folder where that cannot be told is not scanned):
 - ``provenancekit scan --json --cache-dir <dir> -- <folder>``, once;
 - ``provenancekit compare --json --cache-dir <dir> -- <folder> <base>``,
   once, when the model declares a base model that names a Hugging Face
-  model (the first such, of several, by its id: :func:`._kit_bases.compared_base`),
-  unless offline or ``HF_ENDPOINT`` is refused; each other base model is
-  said not compared.
+  model (the first such, of several, by its id: :func:`._kit_bases.compared_base`)
+  and that model is in the local Hugging Face cache
+  (:func:`._kit_cache.not_cached`), unless ``HF_ENDPOINT`` is refused;
+  each other base model, and one not cached, is said not compared. A
+  compare always runs with the Hub offline: it compares with a cached base
+  model only, and never downloads one, so offline mode does not stop it
+  (said once per model, after a compare that gave a report,
+  ``provenance-scan-no-effect/offline``).
 
 The folder is passed as an absolute path, checked first to be a directory
 holding a regular ``config.json`` (the kit takes a path that is not there
@@ -38,12 +43,14 @@ for a Hub id, and looks it up). A base model is passed only as a Hub id the
 strict grammar accepts (:func:`pitloom.core.hub_repo_id.is_hub_repo_id`:
 no leading ``-``, no ``..``, no ``:``, no white space): a model card is
 attacker text, and an id can then be no option, path or URL. The kit loads
-the model's weights, and it contacts the Hugging Face Hub for a Hub id (it
-may download the base model's weights) and for a model's Hub metadata;
-offline (``--offline``), or with an ``HF_ENDPOINT`` Pitloom's own Hub route
-refuses (said once, ``url-unsafe/hf-endpoint``; not passed on), Pitloom
-passes it no Hub id and sets ``HF_HUB_OFFLINE=1`` and
-``TRANSFORMERS_OFFLINE=1`` (:mod:`._kit_env`).
+the model's weights, and it contacts the Hugging Face Hub for a Hub id and
+for a model's Hub metadata. A compare gets ``HF_HUB_OFFLINE=1`` and
+``TRANSFORMERS_OFFLINE=1`` (:mod:`._kit_env`), which kit 1.2.0's
+``huggingface_hub`` and ``transformers`` (5.5, whose offline mode is
+``huggingface_hub.is_offline_mode()``) honour for every download and Hub
+request; the kit itself reads neither. A scan gets them offline
+(``--offline``), or with an ``HF_ENDPOINT`` Pitloom's own Hub route refuses
+(said once, ``url-unsafe/hf-endpoint``; not passed on).
 
 Each run is started (:func:`._kit_start.kit_process`: a start the
 system refuses stops the command; the process is stopped however the run
@@ -90,12 +97,20 @@ from pitloom.core.bounded_run import NotStopped, capture_started
 from pitloom.core.kit_report import KitReport
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit._kit_bases import (
+    AT_REVISION,
+    ENDPOINT_NOT_USED,
+    NOT_CACHED,
+    NOT_HUB_ID,
+    ONE_COMPARED,
+    SCAN_UNATTRIBUTED,
     compared_hub_id,
     declared_statements,
 )
+from pitloom.enrich.provenance_kit._kit_cache import not_cached
 from pitloom.enrich.provenance_kit._kit_env import kit_environment, refused_endpoint
 from pitloom.enrich.provenance_kit._kit_executable import KIT_PROGRAM, find_kit
-from pitloom.enrich.provenance_kit._kit_folder import kit_folder
+from pitloom.enrich.provenance_kit._kit_folder import expected_load, kit_folder
+from pitloom.enrich.provenance_kit._kit_loaded import unattributed
 from pitloom.enrich.provenance_kit._kit_reference import reference_set
 from pitloom.enrich.provenance_kit._kit_start import (
     PROBE_ARGUMENT,
@@ -122,6 +137,7 @@ from pitloom.messages.files import warn_over_cap
 from pitloom.messages.network import ENDPOINT_REFUSED
 from pitloom.messages.provenance_kit import (
     say_kit_command,
+    say_offline_compare,
     warn_not_compared,
     warn_not_scanned,
     warn_scan_broken,
@@ -133,7 +149,13 @@ from pitloom.messages.provenance_kit import (
     warn_scan_timeout,
 )
 
-__all__ = ["SUBCOMMANDS", "KitRunner", "RunResult"]
+__all__ = [
+    "NOT_RUN_NOT_CACHED",
+    "SUBCOMMANDS",
+    "UNFINISHED",
+    "KitRunner",
+    "RunResult",
+]
 
 log = logging.getLogger(__name__)
 
@@ -150,28 +172,37 @@ FAILED_BROKEN: Final = "run broke off"
 FAILED_NOT_STOPPED: Final = "left running after its kill"
 FAILED_NO_REPORT: Final = "output is no report"
 FAILED_NO_SIGNALS: Final = "no weight signals"
+#: The failures of a run that started and did not finish properly, its
+#: output over the cap among them (``tool-failed``); a report of no weight
+#: signals is no failure of the run (``inconclusive``,
+#: ``no-weight-signals``); every other failure is output Pitloom cannot
+#: read (``tool-incompatible``).
+UNFINISHED: Final = frozenset(
+    {
+        FAILED_TIMEOUT,
+        FAILED_OVER_CAP,
+        FAILED_EXIT,
+        FAILED_EMPTY,
+        FAILED_BROKEN,
+        FAILED_NOT_STOPPED,
+    }
+)
 
-#: Why a base model is not compared.
-_OFFLINE: Final = "offline mode is on, and the kit would fetch it from the Hub"
-_ENDPOINT_NOT_USED: Final = (
-    "HF_ENDPOINT is not used ({why}), and the kit would fetch it from the Hub"
-)
-_NOT_HUB_ID: Final = "not a Hugging Face model id"
-_AT_REVISION: Final = (
-    "a Hugging Face model at a revision other than main, which the kit "
-    "does not compare with"
-)
-_ONE_COMPARED: Final = "the kit compares with one base model, {base}"
+#: Why a compare was not run, as a source outcome's ``Note`` says it.
+NOT_RUN_NOT_CACHED: Final = "{base} not in the local Hugging Face cache"
 
 
 @dataclass(frozen=True)
 class _Run:
-    """One run of the kit: its subcommand, the model folder (absolute) and,
-    for ``compare``, the base model's Hub id."""
+    """One run of the kit: its subcommand, the model folder (absolute),
+    for ``compare`` the base model's Hub id, and the loader ``source`` the
+    kit must record for its report to be kept, when the folder holds
+    several weights it loads (:func:`._kit_folder.expected_load`)."""
 
     kind: str
     folder: str
     base: str | None = None
+    expected: str | None = None
 
     @property
     def operands(self) -> tuple[str, ...]:
@@ -191,12 +222,20 @@ class RunResult:
         base: For ``compare``, the base model's Hub id it was run against.
         report: The report read; ``None`` when the run gave none.
         failure: Why it gave none, in fixed words (``FAILED_*``).
+        not_run: Why the run was not started, in fixed words
+            (:data:`NOT_RUN_NOT_CACHED`); ``None`` for a run started.
+        unattributed: Why the report read cannot be tied to the file the
+            run is of, in fixed words (:func:`._kit_loaded.unattributed`;
+            its report is then not kept); ``None`` when it can, or needs
+            no check.
     """
 
     kind: str
     base: str | None = None
     report: KitReport | None = None
     failure: str | None = None
+    not_run: str | None = None
+    unattributed: str | None = None
 
 
 @dataclass
@@ -220,8 +259,8 @@ class KitRunner:
             kit's version does, or nothing can be told.
         endpoint_refusal: Why the ``HF_ENDPOINT`` the kit would get is not
             used, when Pitloom's own Hub check refuses it (then no Hub id
-            is passed and the run is offline for the kit); ``None`` when
-            it is unset or accepted, or offline.
+            is passed and the run is offline for the kit), offline too;
+            ``None`` when it is unset or accepted.
         leading: Arguments between the executable and the subcommand: none
             for the kit's own executable. Internal: a test runs a fake
             kit's script through an interpreter with it, where one file
@@ -243,9 +282,10 @@ class KitRunner:
         """The runner of *options*: its executable found, its version read
         and checked (one outside the supported range, or one that cannot be
         told, is one ``WARNING:``, ``provenance-kit-unsupported``), its
-        reference set identified and, not *offline*, ``HF_ENDPOINT``
-        checked as Pitloom's own Hub route checks it (a refused one said
-        once, ``url-unsafe/hf-endpoint``, unless it is blank).
+        reference set identified and ``HF_ENDPOINT`` checked as Pitloom's
+        own Hub route checks it (a refused one said once,
+        ``url-unsafe/hf-endpoint``, unless it is blank or *offline*: then
+        each model's "not compared" line says why).
 
         Once found, before its version is read, the executable is started
         and stopped at once (:func:`._kit_start.probe_kit`), so a kit the
@@ -265,10 +305,10 @@ class KitRunner:
         probe_kit([executable, PROBE_ARGUMENT])
         version = kit_version(executable)
         unsupported = warn_if_unsupported(version)
-        refused = None if offline else refused_endpoint()
-        # A blank value is no URL a line can show: each model's
-        # "not compared" line says why instead.
-        if refused is not None and refused.url.strip():
+        refused = refused_endpoint()
+        # A blank value is no URL a line can show, and offline Pitloom
+        # asks no Hub: each model's "not compared" line says why instead.
+        if refused is not None and refused.url.strip() and not offline:
             emit(
                 log,
                 ENDPOINT_REFUSED,
@@ -304,22 +344,33 @@ class KitRunner:
         if folder is None:
             warn_not_scanned(log, shown, why or "")
             return []
-        runs = [_Run("scan", folder)]
         compared = self._compare_with(model, shown)
-        if compared is not None:
-            runs.append(_Run("compare", folder, compared))
-        results: list[RunResult] = []
-        for run in runs:
-            results.append(self._result(run))
-            if results[-1].failure == FAILED_NO_SIGNALS:
-                break  # a compare would load the same weights: not run
-        return results
+        expected = expected_load(folder)
+        results = [self._result(_Run("scan", folder, expected=expected))]
+        if compared is None or results[0].failure == FAILED_NO_SIGNALS:
+            return results  # no base, or the same weights: no compare
+        stated, hub_id = compared
+        if results[0].unattributed is not None:
+            # The compare reads the same weights: it would be unattributed.
+            warn_not_compared(log, shown, stated, SCAN_UNATTRIBUTED)
+            return results
+        if not_cached(hub_id):
+            warn_not_compared(log, shown, stated, NOT_CACHED.format(base=hub_id))
+            not_run = NOT_RUN_NOT_CACHED.format(base=hub_id)
+            return [*results, RunResult("compare", hub_id, not_run=not_run)]
+        compare = self._result(_Run("compare", folder, hub_id, expected))
+        if self.offline and compare.failure is None and compare.unattributed is None:
+            say_offline_compare(log, shown, stated)
+        return [*results, compare]
 
-    def _compare_with(self, model: AiModelMetadata, shown: str) -> str | None:
-        """The Hub model id a compare of *model* (named *shown*) is run
-        with (:func:`._kit_bases.compared_hub_id`); ``None`` when none is.
-        Each other base model it declares is said not compared, once per
-        base model (:func:`._kit_bases.declared_statements`), and why."""
+    def _compare_with(
+        self, model: AiModelMetadata, shown: str
+    ) -> tuple[str, str] | None:
+        """The base model a compare of *model* (named *shown*) is run with
+        (:func:`._kit_bases.compared_hub_id`), as stated and by its Hub
+        id; ``None`` when none is. Each other base model it declares is
+        said not compared, once per base model
+        (:func:`._kit_bases.declared_statements`), and why."""
         bases = declared_statements(model)
         found = compared_hub_id(bases)
         blocked = self._blocked()
@@ -329,21 +380,19 @@ class KitRunner:
                 continue
             if statement_hub_id(base, detail) is None:
                 revision = detail is None and names_hub_revision(base)
-                why = _AT_REVISION if revision else _NOT_HUB_ID
+                why = AT_REVISION if revision else NOT_HUB_ID
             elif compared is None:
                 why = str(blocked)  # names an id: not compared, as blocked
             else:
-                why = _ONE_COMPARED.format(base=compared[1])
+                why = ONE_COMPARED.format(base=compared[1])
             warn_not_compared(log, shown, base, why)
-        return None if compared is None else compared[1]
+        return None if compared is None else (bases[compared[0]][0], compared[1])
 
     def _blocked(self) -> str | None:
-        """Why no compare can run (offline, or ``HF_ENDPOINT`` refused);
-        ``None`` when one can."""
-        if self.offline:
-            return _OFFLINE
+        """Why no compare runs (``HF_ENDPOINT`` refused); ``None`` when one
+        can, offline too (a compare reads the cache only)."""
         if self.endpoint_refusal is not None:
-            return _ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
+            return ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
         return None
 
     def _result(self, run: _Run) -> RunResult:
@@ -373,7 +422,9 @@ class KitRunner:
                 *run.operands,
             ]
             say_kit_command(log, shlex.join(argv))
-            env = kit_environment(str(dirs.temp), offline=self.offline)
+            # A compare runs from the cache only: never a download.
+            offline = self.offline or run.kind == "compare"
+            env = kit_environment(str(dirs.temp), offline=offline)
             # Stopped however the block ends: an interrupt before
             # capture_started() takes over kills it too.
             with kit_process(argv, env=env, cwd=str(dirs.work)) as proc:
@@ -392,19 +443,32 @@ class KitRunner:
                 except OSError as exc:  # started: the run failed, not the kit
                     warn_scan_broken(log, run.shown(), exc)
                     return RunResult(run.kind, run.base, failure=FAILED_BROKEN)
-        if captured.held_open:
-            warn_scan_held_open(log, run.shown(), bounded_run.AFTER_EXIT_SECONDS)
-        err = whole_lines(captured.stderr, captured.stderr_dropped)
-        failure = self._failure(run, captured.status, captured.stdout, err)
-        report = None
-        if failure is None and captured.stdout is not None:
-            report = read_report(captured.stdout, run.shown(), base=run.base)
-            if report is None:
-                failure = FAILED_NO_REPORT
-            elif report.weight_signals is False:
-                warn_scan_no_signals(log, run.shown())
-                report, failure = None, FAILED_NO_SIGNALS
+            if captured.held_open:
+                warn_scan_held_open(log, run.shown(), bounded_run.AFTER_EXIT_SECONDS)
+            err = whole_lines(captured.stderr, captured.stderr_dropped)
+            failure = self._failure(run, captured.status, captured.stdout, err)
+            report = None
+            if failure is None and captured.stdout is not None:
+                report = read_report(captured.stdout, run.shown(), base=run.base)
+                if report is None:
+                    failure = FAILED_NO_REPORT
+                elif report.weight_signals is False:
+                    warn_scan_no_signals(log, run.shown())
+                    report, failure = None, FAILED_NO_SIGNALS
+                elif (untold := self._untold(run, str(dirs.cache))) is not None:
+                    return RunResult(run.kind, run.base, unattributed=untold)
         return RunResult(run.kind, run.base, report, failure)
+
+    def _untold(self, run: _Run, cache: str) -> str | None:
+        """Why the report of *run*, which gave one, cannot be tied to the
+        file it is of, read from the kit's *cache* (before the run's
+        directory is removed: only for a run that gave a report);
+        ``None`` when it can, or when only one file is loaded."""
+        if run.expected is None:
+            return None
+        return unattributed(
+            cache, run.folder, run.expected, run.shown(), supported=not self.unsupported
+        )
 
     def _failure(
         self, run: _Run, status: int | None, out: bytes | None, err: bytes

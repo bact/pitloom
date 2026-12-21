@@ -30,7 +30,7 @@ from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import MESSAGES, code_of, trusted_message
 from pitloom.messages import wheel_sboms as s
 from pitloom.messages._templates import template_names
-from pitloom.messages.files import MODE_NOT_RESTORED_LINE
+from pitloom.messages.build import MODE_NOT_RESTORED_LINE
 from pitloom.messages.fragments import (
     VALIDATOR_LINE_CHARS,
     relay_validator_text,

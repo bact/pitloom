@@ -93,7 +93,7 @@ def test_sealion_vl_gemma3_architecture_and_base_model() -> None:
     with _patch_sealion_vl():
         meta = read_huggingface("aisingapore/Gemma-SEA-LION-v4-4B-VL")
     assert meta.type_of_model == "gemma3"
-    assert meta.extra_data.get("hf.base_model") == "google/gemma-3-4b-it"
+    assert meta.extra_data.get("hf.base_model") == ["google/gemma-3-4b-it"]
     assert meta.extra_data.get("hf.base_model_relation") == "finetune"
 
 
@@ -112,7 +112,7 @@ def test_vilt_vqa_domain() -> None:
 def test_vilt_vqa_base_model_finetune() -> None:
     with _patch_vilt_vqa():
         meta = read_huggingface("dandelin/vilt-b32-finetuned-vqa")
-    assert meta.extra_data.get("hf.base_model") == "dandelin/vilt-b32"
+    assert meta.extra_data.get("hf.base_model") == ["dandelin/vilt-b32"]
     assert meta.extra_data.get("hf.base_model_relation") == "finetune"
 
 
@@ -221,9 +221,9 @@ def test_blenderllm_gguf_quantized_relation() -> None:
     with _patch_blenderllm_gguf():
         meta = read_huggingface("hellork/BlenderLLM-IQ3_XXS-GGUF")
     assert (meta.extra_data or {}).get("hf.base_model_relation") == "quantized"
-    assert (meta.extra_data or {}).get(
-        "hf.base_model"
-    ) == "FreedomIntelligence/BlenderLLM"
+    assert (meta.extra_data or {}).get("hf.base_model") == [
+        "FreedomIntelligence/BlenderLLM"
+    ]
 
 
 def test_hy_motion_text_to_3d_domain() -> None:

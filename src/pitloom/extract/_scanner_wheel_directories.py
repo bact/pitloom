@@ -22,6 +22,7 @@ import zipfile
 from collections.abc import Callable
 from typing import Protocol
 
+from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.wheel_dist_info import MEMBER_READ_ERRORS
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
@@ -29,6 +30,7 @@ from pitloom.extract._model_directory import (
     is_package_root,
     members_by_directory,
     recognise_said,
+    recognised_inside,
 )
 from pitloom.extract._model_directory_walk import ListedFile
 from pitloom.extract._model_evidence import listed_beside
@@ -173,26 +175,29 @@ def wheel_directories(
     names = sorted(by_name)
     listed = frozenset(names)
     found: list[DirectoryCandidate] = []
+    formats: dict[str, AiModelFormat] = {}
     under = members_by_directory(names, directory_paths(names))
     for prefix, paths in sorted(under.items()):
         shown = _raw_directory(prefix, paths[0], by_name[paths[0]])
         read = _member_reader(zf, by_name, prefix, budget)
-        fmt = recognise_said(prefix, read, shown)
-        if fmt is None:
+        recognised = recognise_said(prefix, read, shown)
+        if recognised is None:
             continue
+        formats[prefix] = recognised.model_format
         rows = [ListedFile(path[len(prefix) + 1 :]) for path in paths]
         direct = {row.name for row in rows if "/" not in row.name}
         found.append(
             DirectoryCandidate(
                 distribution_path=prefix,
                 physical_path=shown,
-                model_format=fmt,
+                recognition=recognised,
                 files=functools.partial(list, rows),
                 package_root=is_package_root(direct),
                 sibling=listed_beside(listed, prefix),
                 source_label=prefix,
                 container=None if container is None else container.name,
                 container_note=None if container is None else container.note,
+                inner_format=recognised_inside(formats, prefix),
             )
         )
     return found

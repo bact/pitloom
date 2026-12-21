@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-17
-Last-Modified: 2026-11-06
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -170,7 +170,7 @@ model type. No tier-1 reader or the Hub reads such a value and drops it.
 | Hub | model-architecture | `config.json` `architectures[0]` | appended to `ai_typeOfModel` | INFO |
 | Hub | model-context-length | `max_position_embeddings`, `seq_length`, `sliding_window` | hyperparameters under the source's keys | none |
 | Hub | model-parameter-count | `safetensors.total`, else `gguf.total` | `parameters` + comment | none |
-| Hub | model-post-training-technique | `base_model:<relation>:` tag | `comment` `base_model_relation:<relation>` on the `descendantOf` relationship | none |
+| Hub, card, GGUF | model-post-training-technique | `base_model:<relation>:` tag, a card's `base_model_relation`, GGUF `general.source.*` (`converted`) | `comment` `derivation: <word>` on the `descendantOf` relationship (an adapter also a `dependsOn`, runtime) | none (a tag naming no stated base: INFO) |
 | any | known biases | not read by any extractor | package `comment` from a fragment | none |
 
 ## Rules for each coverage increment
