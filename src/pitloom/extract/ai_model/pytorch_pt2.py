@@ -27,14 +27,7 @@ from collections.abc import Callable
 from pathlib import Path
 from zipfile import ZipFile
 
-from pitloom.core.ai_metadata import (
-    AiModelFormat,
-    AiModelFormatInfo,
-    AiModelMetadata,
-    SourceMetadata,
-    source_element_text,
-    source_metadata,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import MODEL_FORMAT_VERSION_KEY, property_key
@@ -43,6 +36,11 @@ from pitloom.core.model_originators import (
     originator_names,
 )
 from pitloom.core.quote_source import quote_source
+from pitloom.core.source_metadata import (
+    SourceMetadata,
+    source_element_text,
+    source_metadata,
+)
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.extract.ai_model._content_claims import (
     pointer_location,
@@ -253,7 +251,7 @@ def _tag_text(tag: object) -> str:
     """One ``extra/tags`` element as text: an array or an object as its
     :func:`~pitloom.core.canonical_json.canonical_json` (key order and
     number spelling fixed), anything else its
-    :func:`~pitloom.core.ai_metadata.source_element_text`.
+    :func:`~pitloom.core.source_metadata.source_element_text`.
 
     RFC 8785 cannot write a lone surrogate (``"\\ud800"``, which
     ``json.loads`` accepts) in a string or a key, and raises

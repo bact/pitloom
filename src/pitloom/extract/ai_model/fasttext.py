@@ -12,13 +12,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from pitloom.core.ai_metadata import (
-    MAX_MODEL_ENTRIES,
-    AiModelFormat,
-    AiModelFormatInfo,
-    AiModelMetadata,
-    source_metadata,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import (
@@ -29,6 +23,7 @@ from pitloom.core.model_keys import (
     property_key,
 )
 from pitloom.core.quote_source import quote_source
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES, source_metadata
 from pitloom.extract.ai_model._content_claims import (
     record_format_implied,
     record_key_claims,

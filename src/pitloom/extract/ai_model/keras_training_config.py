@@ -21,10 +21,10 @@ from __future__ import annotations
 import copy
 from typing import Any, NamedTuple
 
-from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import property_key
+from pitloom.core.source_metadata import record_scalar_property
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.extract.ai_model._content_claims import (
     pointer_location,
@@ -146,7 +146,7 @@ def _record_json_value(
 ) -> None:
     """Record JSON *value* of the training config at *where* under *key*: a
     string as is; a number or a boolean as by
-    :func:`~pitloom.core.ai_metadata.record_scalar_property`; a list or an
+    :func:`~pitloom.core.source_metadata.record_scalar_property`; a list or an
     object as its JSON text (:func:`_collection_text`) in *properties* and
     as read in *natives*.
 
@@ -197,7 +197,7 @@ def parse_training_config_object(
         provenance: Updated in-place with per-field entries.
         natives: Updated in-place with ``loss`` and ``metrics`` as read,
             when not a string, for
-            :func:`pitloom.core.ai_metadata.source_metadata`.
+            :func:`pitloom.core.source_metadata.source_metadata`.
         layout: Where the config sits, and what its optimizer may be.
 
     Returns:

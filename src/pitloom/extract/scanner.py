@@ -57,13 +57,14 @@ from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path, PurePosixPath
 from typing import TypeVar
 
-from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata, model_cap
+from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.claim import REASON_READER_NOT_RUN, SourceRef
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.legacy_entry import place_entry
 from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.model_usage import merge_usages
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.core.source_metadata import model_cap
 from pitloom.extract._format_only import format_only, own_source, set_paths
 from pitloom.extract._model_directory import (
     DirectoryCandidate,

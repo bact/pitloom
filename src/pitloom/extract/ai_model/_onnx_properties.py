@@ -24,7 +24,6 @@ import logging
 from typing import Any
 
 from pitloom.core import claim as cm
-from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.field_origin import split_claim
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import PROPERTY_PREFIX
@@ -34,6 +33,7 @@ from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names_cut,
 )
+from pitloom.core.source_metadata import record_scalar_property
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     from_stated_claim,
@@ -82,7 +82,7 @@ def onnx_properties(
 
     Returns ``(properties, natives, locations)``: *natives* holds each
     opset version as the integer it is, for
-    :func:`~pitloom.core.ai_metadata.source_metadata`; *locations* where
+    :func:`~pitloom.core.source_metadata.source_metadata`; *locations* where
     each property is in the file: the field names of ``onnx.proto`` joined
     by ``/``, an entry of a repeated field by its index (ruled,
     ``/metadata_props/2/value``), the entry kept for a repeated key.

@@ -9,7 +9,7 @@ is a JSON array (or object), a scalar is text, the same text as in
 :func:`~pitloom.core.scalar_text.scalar_text` and typed in ``valueTypes``;
 the keys are the reader's own.
 
-See also: :func:`pitloom.core.ai_metadata.source_metadata` (the one rule
+See also: :func:`pitloom.core.source_metadata.source_metadata` (the one rule
 every reader applies) and :mod:`tests.core.test_ai_metadata` (its unit
 tests).
 """
@@ -31,9 +31,10 @@ from typing import Any, NamedTuple
 import pytest
 
 from pitloom.assemble import generate_model_sbom
-from pitloom.core.ai_metadata import SOURCE_METADATA_MAX_DEPTH, AiModelFormat
+from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.scalar_text import scalar_text
+from pitloom.core.source_metadata import SOURCE_METADATA_MAX_DEPTH
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.ai_model.directory_formats import DIRECTORY_FORMATS
 from tests.extract.ai_model.gguf_builders import (

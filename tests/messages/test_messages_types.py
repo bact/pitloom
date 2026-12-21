@@ -215,7 +215,7 @@ def test_line_for_refuses_when_it_cannot_tell(
         "pitloom.messages.files",
         "pitloom.logging_config",
         "pitloom.core.lfs_pointer",
-        "pitloom.core.ai_metadata",
+        "pitloom.core.source_metadata",
         "pitloom.messages._over_cap_warning",
         "pitloom.messages._model_stub",
         "pitloom.core.optional_libraries",

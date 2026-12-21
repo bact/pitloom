@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-25
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -168,7 +168,7 @@ in one envelope: `truncatedKeys`/`maxMetadataBytes` stay the byte
 budget's, `truncatedKeyCount` counts both (so it exceeds
 `len(truncatedKeys)` by exactly the entry-cap count when `maxEntries` is
 present), and the budget check sizes the envelope with the entry-cap
-markers in it. `MAX_MODEL_ENTRIES` moved to `core/ai_metadata.py` (still
+markers in it. `MAX_MODEL_ENTRIES` moved to `core/source_metadata.py` (still
 importable from `extract/ai_model/limits.py`) so `assemble` names it
 without importing the readers.
 

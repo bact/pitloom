@@ -57,16 +57,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 from pitloom.core import claim as cm
-from pitloom.core.ai_metadata import (
-    AiModelFormat,
-    AiModelMetadata,
-    source_metadata_value,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.field_origin import stated_claim
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX, property_key
 from pitloom.core.model_member import COMPANION_ROLE, MemberFile
 from pitloom.core.scalar_text import scalar_text, text_type
+from pitloom.core.source_metadata import source_metadata_value
 from pitloom.extract._beside import shown_from_parent
 from pitloom.extract._model_sidecar_folder import SidecarFolder, sidecar_folder
 from pitloom.extract._model_sidecars import (

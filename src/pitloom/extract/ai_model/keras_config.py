@@ -97,7 +97,7 @@ class KerasFields:
         inputs: The model's input shape, when stated.
         properties: Text properties.
         natives: The native value of each property held as text, for
-            :func:`pitloom.core.ai_metadata.source_metadata`.
+            :func:`pitloom.core.source_metadata.source_metadata`.
         provenance: Per-field source descriptions.
     """
 

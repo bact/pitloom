@@ -56,7 +56,7 @@ class Cap:
     #: ``"SDIST"`` (:data:`~pitloom.messages._field_tables.CAP_KEYS`).
     subject: str = "FILE"
     #: The format of the model whose file is the input (``"gguf"``), named
-    #: first (:func:`pitloom.core.ai_metadata.model_cap`); ``None`` otherwise.
+    #: first (:func:`pitloom.core.source_metadata.model_cap`); ``None`` otherwise.
     model_format: str | None = None
     #: The name of the run record's setting that sets the limit
     #: (``"model_extract_size"``), a key of :data:`SETTING_VARIANTS`;
