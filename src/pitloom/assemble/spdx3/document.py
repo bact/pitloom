@@ -27,7 +27,6 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_batches import ModelBatches
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
-from pitloom.assemble.spdx3._display_text_elements import escape_built_display_text
 from pitloom.assemble.spdx3._document_conflicts import attach_metadata_field_conflicts
 from pitloom.assemble.spdx3._document_deployed import build_deployed
 from pitloom.assemble.spdx3._document_file_hits import resolve_file_hits
@@ -36,6 +35,7 @@ from pitloom.assemble.spdx3._document_files import (
     _emit_file_header_metadata,
     _magika_version,
 )
+from pitloom.assemble.spdx3._document_finish import finish_built_document
 from pitloom.assemble.spdx3._document_lfs import report_lfs_pointers
 from pitloom.assemble.spdx3._document_locked_deps import (
     _dedup_and_locked_versions,
@@ -440,4 +440,4 @@ def build(
     model_hits.record(models.all_ids())
     apply_licensing_profiles(spdx_doc, exporter.object_set.objects)
     # Last: after every lookup and record_key of this build.
-    return _with_recorded_keys(escape_built_display_text(exporter), session)
+    return _with_recorded_keys(finish_built_document(exporter), session)

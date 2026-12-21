@@ -55,7 +55,9 @@ from pitloom.core.provenance import (
     parse_provenance_value,
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
-from pitloom.messages.fragments import say_model_name_replaced
+from pitloom.messages.fragment_merges import (
+    say_model_name_replaced,
+)
 
 log = logging.getLogger(__name__)
 

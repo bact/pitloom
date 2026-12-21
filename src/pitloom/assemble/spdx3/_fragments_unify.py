@@ -101,6 +101,49 @@ def _as_id_ref(value: Any, id_map: dict[str, str], seen: set[int]) -> Any:
     return value
 
 
+def _list_to_id_refs(
+    obj: spdx3.SHACLObject,
+    pyname: str,
+    items: list[Any],
+    state: tuple[dict[str, str], set[int]],
+) -> None:
+    """Rewrite the list *items* of *obj*'s *pyname* as :func:`_to_id_refs`
+    does (*state* is its *id_map* and *seen*); a surviving id the rewrite
+    repeats is kept once, at its first place."""
+    id_map, seen = state
+    rewritten = False
+    for i, item in enumerate(items):
+        new = _as_id_ref(item, id_map, seen)
+        if new is not item:
+            items[i] = new
+            rewritten = True
+    if not rewritten:
+        return
+    survivors = set(id_map.values())
+    met: set[str] = set()
+    kept: list[Any] = []
+    for item in items:
+        if isinstance(item, str) and item in survivors:
+            if item in met:
+                continue
+            met.add(item)
+        kept.append(item)
+    if len(kept) != len(items):
+        setattr(obj, pyname, kept)
+
+
+def rewrite_references(
+    objects: Iterable[spdx3.SHACLObject], id_map: dict[str, str]
+) -> None:
+    """Rewrite every element reference of each of *objects* in place as an
+    id string through *id_map* (dropped id -> surviving id), as
+    :func:`_to_id_refs` does; a nested object two of them share is
+    rewritten once."""
+    seen: set[int] = set()
+    for obj in objects:
+        _to_id_refs(obj, id_map, seen)
+
+
 def _to_id_refs(obj: spdx3.SHACLObject, id_map: dict[str, str], seen: set[int]) -> None:
     """Rewrite *obj*'s element references in place as id strings through
     *id_map* (dropped id -> surviving id), nested objects with no id
@@ -116,11 +159,7 @@ def _to_id_refs(obj: spdx3.SHACLObject, id_map: dict[str, str], seen: set[int]) 
             continue
         value = getattr(obj, pyname, None)
         if isinstance(value, spdx3.ListProxy):
-            items = cast(list[Any], value)
-            for i, item in enumerate(items):
-                new = _as_id_ref(item, id_map, seen)
-                if new is not item:
-                    items[i] = new
+            _list_to_id_refs(obj, pyname, cast(list[Any], value), (id_map, seen))
             continue
         new = _as_id_ref(value, id_map, seen)
         if new is not value:
@@ -150,6 +189,14 @@ class _MergeIndex:
         #: Every element a fragment folded into, by object id: the only ones
         #: whose ``not_measured`` provenance a merge can supersede.
         self.folded: dict[int, spdx3.SHACLObject] = {}
+        #: The ids of the relationships the document holds before any
+        #: fragment: kept first when a fragment restates one (see
+        #: :mod:`pitloom.assemble.spdx3._fragments_relationships`).
+        self.own_relationships = frozenset(
+            require_spdx_id(o)
+            for o in exporter.object_set.objects
+            if isinstance(o, spdx3.Relationship)
+        )
         #: The elements each run record reaches, through every fold and
         #: rename (:class:`~pitloom.assemble.spdx3._run_record_merge.RunReach`).
         self.run_reach = RunReach(exporter.object_set.objects, namespace)
@@ -218,9 +265,7 @@ class _MergeIndex:
         old_id = require_spdx_id(survivor)
         survivor.spdxId = new_id
         self.exporter.object_set.create_index()
-        seen: set[int] = set()
-        for obj in self.exporter.object_set.objects:
-            _to_id_refs(obj, {old_id: new_id}, seen)
+        rewrite_references(self.exporter.object_set.objects, {old_id: new_id})
         if old_id in events:
             events[new_id] = events.pop(old_id)
         non_readers = self.exporter.registry_non_readers
@@ -412,10 +457,9 @@ def _merge_fragment_set(
 
     # While each Annotation's subject is still the fragment's own.
     index.model_names.open_fragment(kept, fragment_ids, folds)
-    seen: set[int] = set()
-    for obj in objects:
-        if not isinstance(obj, _ENVELOPE_TYPES):
-            _to_id_refs(obj, id_map, seen)
+    rewrite_references(
+        (obj for obj in objects if not isinstance(obj, _ENVELOPE_TYPES)), id_map
+    )
     for survivor, obj in folds:
         index.fold(survivor, obj)
     for obj in kept:

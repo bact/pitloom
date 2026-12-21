@@ -30,12 +30,14 @@ from pitloom.core.config import FragmentConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.logging_config import EXCERPT_CHARS, configure_logging
 from pitloom.messages import MESSAGES, code_of, trusted_message
-from pitloom.messages.fragments import (
+from pitloom.messages.fragment_merges import (
     FRAGMENT_CONFLICT,
-    FRAGMENT_MISSING,
-    FragmentReadError,
     warn_id_conflict,
     warn_property_conflict,
+)
+from pitloom.messages.fragments import (
+    FRAGMENT_MISSING,
+    FragmentReadError,
 )
 from tests._license_graph import fragment_graph
 
