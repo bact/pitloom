@@ -44,9 +44,8 @@ and this project adheres to
 - `--enrich` reads a local model card's `base_model_relation` into each
   `descendantOf` comment; a fragment warns it cannot for a file's base
   ([#762])
-- Read model files of one model in one folder with a Hugging Face
-  `config.json` (`model.safetensors`, `model.onnx`) get `hasVariant` and a
-  `variant_of` claim ([#763])
+- Read model files of one model in a folder with a Hugging Face
+  `config.json` get `hasVariant` and a `variant_of` claim ([#763])
 - A TensorFlow Lite reader: name, description, version, licence, author,
   inputs, outputs, operators and parameter count, by a bounded walk ([#764])
 
