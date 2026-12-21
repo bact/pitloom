@@ -147,14 +147,12 @@ and this project adheres to
 - `finetunedOn`/`pretrainedOn` datasets are written as `trainedOn`,
   `validatedOn` (and `add_validation_dataset()`) as `testedOn`, with a role
   comment ([#767])
-- No file under a model directory is a model: an inner `.mlmodelc`, SavedModel
-  or ONNX file is the outer one's, said `[serialization-ambiguous/nested]` ([#781])
-- A link in a model folder is hashed only inside it or into the Hub cache's
-  `blobs/`; one out is listed unhashed, `[file-unreadable/outside-model]` ([#781])
-- A model file, model directory, marker or card linking out of the folder
-  scanned is not read; a linked Hub repository folder: `[.../linked-hub-repo]` ([#781])
-- A `config.json` over a cap, taken as no evidence to group the models beside
-  it, now says so in an `[over-cap]` `WARNING:` ([#781])
+- A model inside a model directory is the outer one's file, said
+  `[serialization-ambiguous/nested]` ([#781])
+- A link out of a model folder (bar the Hub cache's `blobs/`) is not read or
+  hashed: `[file-unreadable/outside-model]`, `/linked-hub-repo` ([#781])
+- A `config.json` over a cap, so not used to group models, says so in an
+  `[over-cap]` `WARNING:` ([#781])
 
 ### Fixed
 
