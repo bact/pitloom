@@ -53,7 +53,7 @@ So:
   | any metadata source or assembly | add `1,2,S1` and `M/<cmd>/*` for each command that reads it |
 
 - Gate B, once before handoff, and again after a merge of main that
-  brought code: the full run (`-j 4`; add `--network` when network code changed).
+  brought code: the full run (`-j` at most `nproc`; add `--network` when network code changed).
 
 A new numbered check gets a row here. The map is by hand and can drift;
 an area field on each check, selectable by `--only`, is a possible

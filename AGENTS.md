@@ -211,13 +211,13 @@ SPDX-License-Identifier: Apache-2.0  # or CC0-1.0 for docs
 - **Green CI is merge-ready only once the full tests ran on every OS**: the PR has `test-all-os` and the `Unit tests` and `Build wheels` runs for the head SHA started after the label (re-run if not), and each leg's test count is the full suite's; else report "green on the platform subset only", name the label, ask the user. Neither `Unit tests` alone nor the push-to-`main` run counts. Why: [rationale](working-docs/implementation/agents-md-rationale.md#tests-platform-and-ci).
 - **Test tiers, two gates per PR** ([policy](working-docs/implementation/testing-and-review-policy.md)):
   - Tier 1, between gates and fix rounds: touched tests (`-k`, `--lf`), linters, an SBOM/stderr/`--json` diff vs main; never the full suite or coverage.
-  - Gate A, once reviews converge: full suite (`-n 2`; two agents test at a time), every CI linter (pyrefly too), each new regression test failing on the base tree, branch coverage of changed files; timing tests use small inputs.
+  - Gate A, once reviews converge: full suite (agents' workers <= `nproc`), every CI linter (pyrefly too), each new regression test failing on the base tree, branch coverage of changed files; timing tests use small inputs.
   - Gate B (Tier 3), at handoff: mutation testing, full manual CLI checks, parity/determinism harness, Windows dry-run, a fresh-context sweep, a fresh read of changed `SKILL.md`s.
   - Batch review fixes; a main merge of only CHANGELOG links, baselines or generated pages runs just the tests reading them.
 
 ### Manual CLI integration checks (post-pytest, pre-commit)
 
-`.venv/bin/python scripts/manual_cli_checks` covers what in-process pytest misses (entry point, argv, real I/O, surface drift). Skip it for a docs-, tests- or `working-docs/`-only change; Gate A touching `assemble/`, `extract/`, `core/`, `embed.py`, `__main__.py` or `plugins/hatch.py`: that area's `--only` set ([when to run](working-docs/implementation/manual-cli-checks.md#when-to-run)); Gate B, and after a main merge with code: the full run (`-j 4`).
+`.venv/bin/python scripts/manual_cli_checks` covers what in-process pytest misses (entry point, argv, real I/O, surface drift). Skip it for a docs-, tests- or `working-docs/`-only change; Gate A touching `assemble/`, `extract/`, `core/`, `embed.py`, `__main__.py` or `plugins/hatch.py`: that area's `--only` set ([when to run](working-docs/implementation/manual-cli-checks.md#when-to-run)); Gate B, and after a main merge with code: the full run (`-j` <= `nproc`).
 
 A new CLI option or subcommand needs an entry in `scripts/manual_cli_checks/_matrix_plan.py` (`M/completeness` fails in CI otherwise).
 
