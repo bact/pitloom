@@ -152,7 +152,7 @@ publication, against Q5 (an older reader skips it with one INFO)?
   statement and C reverses Q5. Pitloom's own check (`claim_problems`) still
   refuses an unregistered word when writing. Confidence: medium.
 
-Ruling:
+Ruling: B, open the lists in the schemas (owner, 2026-12-21).
 
 ### R-79 Reason-Class written beside the reason
 

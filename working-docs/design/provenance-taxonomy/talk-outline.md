@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -421,8 +421,8 @@ Notes: "Typed claims, same output" means the code builds claims in the
 new model, but the SBOM still shows the old words. Licences and the
 conflict record are the areas still at that stage. Step 9 is the final
 switch: the old form goes, every version number restarts at 1, and
-release 0.26.0 is cut. Eighteen step 9 questions are answered, Q1 to
-Q18; Q19 is open. A report counts what still uses the old form: 680
+release 0.26.0 is cut. All nineteen step 9 questions are answered,
+Q19 on 2026-12-21. A report counts what still uses the old form: 680
 references on main at a4b5c845 (PR 716). Source: summary.md, "Status".
 
 ## Backup slide B5: Where it sits in SPDX 3

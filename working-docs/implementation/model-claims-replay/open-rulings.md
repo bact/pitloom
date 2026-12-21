@@ -165,7 +165,7 @@ code at `main` (8f66113c); the ruling is the owner's.
 | R-75 | The reason no-weight-signals | keep | high |
 | R-76 | Provisional reasons with no model writer | third | medium |
 | R-77 | Weights kept outside the model file | keep | high |
-| R-78 | Closed lists in a published schema (Q19) | alternative | medium |
+| R-78 | Closed lists in a published schema (Q19); ruled B, 2026-12-21 | alternative | medium |
 | R-79 | Reason-Class written beside the reason | keep | medium |
 | R-80 | The class name unable | keep | high |
 | R-81 | conflict/2 | keep | medium |
@@ -228,7 +228,7 @@ built.
 - R-76 (third): `tool-missing`, `reader-not-run` and `access-denied` final;
   `outside-project` waits for a writer.
 - R-78 (alternative): option B: open the lists in the schemas, closed lists in
-  the term pages.
+  the term pages. Ruled B (owner, 2026-12-21).
 
 Not built, so no default to go against, but an option is named: R-17 (downloads
 go to the user's Hugging Face cache), R-18 (a byte cap per model, a setting of
