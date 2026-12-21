@@ -267,6 +267,46 @@ CASES: dict[str, Case] = {
         [(f"{_HUB}//data/models/my-model", (), None)],
         {},
     ),
+    # A card's local path and the entry gguf-py writes from it: one
+    # package, named by the entry (R-03).
+    "local-path-and-its-entry": Case(
+        [{"name": "M"}],
+        ["./m"],
+        [("M", (), None)],
+        {_SPELLING: 1},
+        (f"base model ./m is M {_ONE}",),
+    ),
+    "absolute-path-and-its-entry": Case(
+        [{"name": "Data/M", "organization": "", "repo_url": f"{_HUB}//data/m"}],
+        ["/data/m"],
+        [("Data/M", (), None)],
+        {_SPELLING: 1},
+        (f"base model /data/m is Data/M {_ONE}",),
+    ),
+    # Two paths gguf-py writes one entry from: neither joins it, said.
+    "two-paths-of-one-entry": Case(
+        [{"name": "M"}],
+        ["./m", "../m"],
+        [("../m", (), None), ("./m", (), None), ("M", (), None)],
+        {_SPELLING: 2},
+        (
+            "base model ../m is a local path; gguf-py writes its GGUF entry "
+            "from ./m too, so a base model of its own",
+            "base model ./m is a local path; gguf-py writes its GGUF entry "
+            "from ../m too, so a base model of its own",
+        ),
+    ),
+    # A path whose entry is not the one gguf-py writes from it.
+    "path-and-another-entry": Case(
+        [{"name": "m"}],
+        ["./m"],
+        [("./m", (), None), ("m", (), None)],
+        {_SPELLING: 1},
+        (
+            "base model ./m is a local path; no GGUF entry is the one gguf-py "
+            "writes from it, so a base model of its own",
+        ),
+    ),
     "own-name": Case(
         [],
         [_OWN, "org/b"],

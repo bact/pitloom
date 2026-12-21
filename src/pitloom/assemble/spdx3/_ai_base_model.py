@@ -24,6 +24,7 @@ from pitloom.assemble.spdx3._ai_base_model_stated import (
     Stated,
     say_held,
     say_link_not_recorded,
+    say_paths,
     say_shared,
     say_spellings,
     say_ties,
@@ -311,11 +312,12 @@ def _say_folded(
 ) -> None:
     """What the fold of *bases* says from index *first* on: a run's
     locator a fragment cannot add, a statement naming several base
-    models, a tie."""
+    models, a tie, a local path kept apart."""
     for base, kept in _unlinked(bases, fold.groups, first):
         say_link_not_recorded(ai_model, base, kept)
     say_shared(ai_model, bases, fold, first)
     say_ties(ai_model, bases, fold, first)
+    say_paths(ai_model, bases, fold, first)
 
 
 def _located(bases: list[Stated], group: BaseGroup) -> Stated | None:

@@ -254,6 +254,21 @@ BASE_MODEL_TIE_LINE: Final = Line(
     "%(base_source)s) names each of %(kept_bases)s; joined to %(kept_base)s, "
     "the first by sort order",
 )
+#: A card's local path no GGUF display name beside it was written from.
+BASE_MODEL_PATH_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from "
+    "%(base_source)s) is a local path; no GGUF entry is the one gguf-py "
+    "writes from it, so a base model of its own",
+)
+#: A card's local path whose GGUF entry gguf-py also writes from another
+#: of the card's texts.
+BASE_MODEL_PATH_SHARED_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from "
+    "%(base_source)s) is a local path; gguf-py writes its GGUF entry from "
+    "%(kept_base)s too, so a base model of its own",
+)
 MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING: Final = Message(
     code="model-field-conflict/base-model-spelling",
     condition="conflict",
@@ -262,6 +277,8 @@ MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING: Final = Message(
         BASE_MODEL_MASKED_SPELLING_LINE,
         BASE_MODEL_SHARED_LINE,
         BASE_MODEL_TIE_LINE,
+        BASE_MODEL_PATH_LINE,
+        BASE_MODEL_PATH_SHARED_LINE,
     ),
     summary="A model states one base model in two spellings: two letter "
     "cases of a Hugging Face id, a Hub URL and the id it names, a Hub model "
@@ -272,7 +289,10 @@ MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING: Final = Message(
     "statement (a card's id) names several base models that differ by a "
     "version or an organisation (two releases a GGUF file states), or "
     "that state different pages (two GGUF display names, each with its "
-    "url). Said once per spelling and model.",
+    "url). Or a card's local path (./m, /data/m) beside GGUF display "
+    "names, which is one with the entry llama.cpp's gguf-py writes from it "
+    "only when no other card text gives that entry. Said once per spelling "
+    "and model.",
     did="Drew one base model package and one descendantOf to it, whatever "
     "the order: drawn from a spelling that names a Hugging Face model (a "
     "stated URL over the id it names, its locator kept; of letter cases the "
@@ -285,7 +305,11 @@ MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING: Final = Message(
     "names each, with the version and organisation stated of it, and each "
     "keeps the locator the statement states. One stating no page that "
     "names several of different pages joins the first by sort order: the "
-    "line names each, at its page, and the one joined.",
+    "line names each, at its page, and the one joined. A local path is "
+    "recorded as stated, never resolved: one with its GGUF entry, else a "
+    "base model of its own, the line saying why (no entry is the one "
+    "gguf-py writes from it, or it writes that entry from another text "
+    "the line names).",
     effect="none",
     actor="none",
     advice="Nothing to do: the spellings name one base model, recorded "

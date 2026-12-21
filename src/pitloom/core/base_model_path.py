@@ -1,0 +1,151 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A card's local path (``./m``, ``../org/m``, ``/data/m``) as a base model,
+and the GGUF entry llama.cpp's ``gguf-py`` writes from it.
+
+A path names a place, not a model; it is recorded as stated, never
+resolved. It names the same base model as a GGUF entry only where
+``gguf-py``'s own transform of the card's text
+(``gguf.metadata.Metadata.apply_metadata_heuristic``, gguf 0.19.0:
+``get_model_id_components``, ``id_to_title`` and the ``repo_url`` it
+builds, :func:`written_entry`) gives exactly that entry's display name,
+organisation and ``repo_url``, as the GGUF reader reads them, and no other
+text the card states gives the same entry (owner ruling R-03): the model's
+own tooling wrote the entry from that text. Otherwise the two are two
+base models, said once (:class:`PathFold`).
+
+See also: :mod:`pitloom.core.base_model_display` (the identity of a
+statement, and the display name ``gguf-py`` writes from a Hub id) and
+:mod:`pitloom.core.base_model_fold` (the fold, which joins them).
+"""
+
+from __future__ import annotations
+
+import heapq
+import re
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Final, NamedTuple
+
+from pitloom.core.base_model_display import entry_key, id_to_title
+from pitloom.core.base_model_key import names_hub_model
+
+if TYPE_CHECKING:
+    from pitloom.core.base_model_display import Statement
+
+__all__ = ["PathFold", "WrittenEntry", "fold_paths", "is_local_path", "written_entry"]
+
+#: A text that starts as a local path: ``/``, ``./``, ``../`` or ``~/``
+#: (``gguf-py`` reads the first part of ``./m`` and ``../m`` as no owner).
+_LOCAL_PATH_RE: Final = re.compile(r"(?:\.{1,2}|~)?/")
+#: The schemes ``gguf-py`` reads a card's text as a URL by.
+_URL_SCHEMES: Final = ("http://", "https://", "ssh://")
+#: The Hub URL ``gguf-py`` reads a model id from (its ``re.match``).
+_HUB_URL_RE: Final = re.compile(r"https?://huggingface.co/([^/]+/[^/]+)$")
+#: The Hub page ``gguf-py`` writes for an id with an owner.
+_HUB_PAGE: Final = "https://huggingface.co/"
+
+
+class WrittenEntry(NamedTuple):
+    """The GGUF base-model entry ``gguf-py`` writes from one card text, as
+    the GGUF reader reads it (a blank value is none): its display *name*,
+    *organization* and *repo_url*."""
+
+    name: str | None
+    organization: str | None
+    repo_url: str | None
+
+
+def _stated(value: str | None) -> str | None:
+    """*value* as the GGUF reader reads it: stripped, a blank one none."""
+    return None if value is None else value.strip() or None
+
+
+def _components(model_id: str) -> tuple[str | None, str | None]:
+    """The full name and the owner ``gguf-py``'s ``get_model_id_components``
+    reads from *model_id*: a text with a space is a name alone; else the
+    owner is what precedes the first ``/``, none when it starts with
+    ``.``."""
+    if " " in model_id:
+        return model_id, None
+    if "/" not in model_id:
+        return model_id, None
+    owner, full_name = model_id.split("/", 1)
+    return full_name, None if owner.startswith(".") else owner
+
+
+def written_entry(text: str) -> WrittenEntry:
+    """The entry ``gguf-py`` (gguf 0.19.0) writes from the card's base
+    model *text*: a URL is its ``repo_url``, with the name and the
+    organisation of the id a Hub URL ends in; any other text's full name
+    and owner through ``id_to_title``, its ``repo_url`` the Hub page of
+    ``<owner>/<name>`` when it has an owner (``/data/m`` has the empty one:
+    ``https://huggingface.co//data/m``)."""
+    if text.startswith(_URL_SCHEMES):
+        hub = _HUB_URL_RE.match(text) if "huggingface.co" in text else None
+        if hub is None:
+            return WrittenEntry(None, None, _stated(text))
+        full_name, owner = _components(hub.group(1))
+    else:
+        full_name, owner = _components(text)
+    name = None if full_name is None else _stated(id_to_title(full_name))
+    organization = None if owner is None else _stated(id_to_title(owner))
+    if text.startswith(_URL_SCHEMES):
+        return WrittenEntry(name, organization, _stated(text))
+    repo_url = None if owner is None else f"{_HUB_PAGE}{owner}/{full_name}"
+    return WrittenEntry(name, organization, _stated(repo_url))
+
+
+def is_local_path(text: str) -> bool:
+    """Whether the base model *text* is a local path: it starts as one
+    (``/``, ``./``, ``../``, ``~/``) and names no Hub model."""
+    return bool(_LOCAL_PATH_RE.match(text)) and not names_hub_model(text)
+
+
+class PathFold(NamedTuple):
+    """What a model's local paths are (:func:`fold_paths`): the key each
+    statement joined by its path's written entry gains (*keys*, by its
+    index), and each path that stays a base model of its own beside a GGUF
+    display name (*apart*, by its index): the index of another card text
+    that gives the entry ``gguf-py`` writes from it, the least by text
+    (``None``: no GGUF entry is that one)."""
+
+    keys: dict[int, str]
+    apart: dict[int, int | None]
+
+
+def fold_paths(statements: Sequence[Statement]) -> PathFold:
+    """Join each local path (:func:`is_local_path`) of *statements* (a card
+    text: no detail) to the GGUF display names that are the entry
+    ``gguf-py`` writes from it (:func:`written_entry`), when no other card
+    text gives that entry: they share a key (:func:`entry_key`). Each path
+    that joins none, where the model has a display name, is set apart with
+    why. Each text is transformed once: linear in the statements."""
+    entries: dict[WrittenEntry, list[int]] = {}
+    texts: dict[WrittenEntry, dict[str, int]] = {}
+    cards: dict[int, WrittenEntry] = {}
+    for index, (text, detail) in enumerate(statements):
+        if detail is None:
+            cards[index] = written_entry(text)
+            texts.setdefault(cards[index], {}).setdefault(text, index)
+        elif detail.display:
+            entry = WrittenEntry(text, detail.organization, detail.repo_url)
+            entries.setdefault(entry, []).append(index)
+    # The two least texts of each entry: another text than one is either.
+    least = {entry: heapq.nsmallest(2, held) for entry, held in texts.items()}
+    found = PathFold({}, {})
+    for index, written in cards.items():
+        text = statements[index][0]
+        if not is_local_path(text):
+            continue
+        other = next((t for t in least[written] if t != text), None)
+        named = entries.get(written, [])
+        if named and other is None:
+            key = entry_key(*written)
+            found.keys[index] = key
+            found.keys.update(dict.fromkeys(named, key))
+        elif entries:
+            found.apart[index] = None if other is None else texts[written][other]
+    return found

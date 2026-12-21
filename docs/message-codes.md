@@ -27,7 +27,8 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](message-codes-models.md): 15 codes
-- [Model fields](message-codes-model-fields.md): 16 codes
+- [Model fields](message-codes-model-fields.md): 12 codes
+- [Model fields not recordable](message-codes-model-fields-unrecordable.md): 4 codes
 - [Model formats not read](message-codes-model-formats.md): 4 codes
 - [Model Provenance Kit](message-codes-provenance-kit.md): 8 codes
 - [Model Provenance Kit findings](message-codes-provenance-match.md): 4 codes
@@ -106,10 +107,10 @@ the table of prefixes.
 | [`environment-unreadable`](message-codes-dependencies.md#environment-unreadable) | ERROR | 0.25.0 |
 | [`extra-gate-ambiguous`](message-codes-dependencies.md#extra-gate-ambiguous) | WARNING | 0.25.0 |
 | [`extra-gate-unusable`](message-codes-dependencies.md#extra-gate-unusable) | WARNING | 0.25.0 |
-| [`field-not-recordable`](message-codes-model-fields.md#field-not-recordable) | INFO | 0.23.0 |
-| [`field-not-recordable/fragment`](message-codes-model-fields.md#field-not-recordablefragment) | WARNING | 0.25.2 |
-| [`field-not-recordable/fragment-base-model`](message-codes-model-fields.md#field-not-recordablefragment-base-model) | WARNING | 0.26.0 |
-| [`field-not-recordable/fragment-relation`](message-codes-model-fields.md#field-not-recordablefragment-relation) | WARNING | 0.26.0 |
+| [`field-not-recordable`](message-codes-model-fields-unrecordable.md#field-not-recordable) | INFO | 0.23.0 |
+| [`field-not-recordable/fragment`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment) | WARNING | 0.25.2 |
+| [`field-not-recordable/fragment-base-model`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment-base-model) | WARNING | 0.26.0 |
+| [`field-not-recordable/fragment-relation`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment-relation) | WARNING | 0.26.0 |
 | [`file-ambiguous`](message-codes-pypi.md#file-ambiguous) | INFO | 0.24.0 |
 | [`file-discovery-conflict`](message-codes-file-discovery.md#file-discovery-conflict) | WARNING | 0.25.0 |
 | [`file-discovery-needs-build`](message-codes-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |

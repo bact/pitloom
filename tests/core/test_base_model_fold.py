@@ -122,8 +122,16 @@ _PAGE_A, _PAGE_B = (f"https://huggingface.co/{o}/llama" for o in ("a", "b"))
             [((0, 2), 0), ((1,), 1)],
             [],
         ),
+        # The other page names two releases: no base model of its own.
+        (
+            [("Llama", BaseDetail(True, url=_PAGE_A))]
+            + [("Llama", BaseDetail(True, url=_PAGE_B)), ("Llama", BaseDetail(True))]
+            + [("Llama", BaseDetail(True, v, url=_PAGE_B)) for v in ("v1", "v2")],
+            [((0, 2), 0), ((3,), 3), ((4,), 4)],
+            [],
+        ),
     ],
-    ids=["tie", "tie-repeated", "one-page", "other-detail"],
+    ids=["tie", "tie-repeated", "one-page", "other-detail", "page-shared"],
 )
 def test_a_statement_of_no_page_naming_several_pages_is_a_tie(
     statements: list[Statement],

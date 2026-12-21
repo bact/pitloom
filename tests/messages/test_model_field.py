@@ -52,12 +52,14 @@ from pitloom.messages import (
 )
 from pitloom.messages._model_field import ENTRIES
 from pitloom.messages.model_fields import (
-    FIELD_NOT_RECORDABLE,
-    FIELD_NOT_RECORDABLE_FRAGMENT,
-    FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
     MODEL_FIELD_CONFLICT,
     MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE,
     MODEL_FIELD_UNREADABLE,
+)
+from pitloom.messages.model_fields_unrecordable import (
+    FIELD_NOT_RECORDABLE,
+    FIELD_NOT_RECORDABLE_FRAGMENT,
+    FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
 )
 from tests._message_drift import SAMPLES
 from tests.extract.ai_model.gguf_builders import UINT8, UINT32, array, gguf_file, kv

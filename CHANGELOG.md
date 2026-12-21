@@ -188,6 +188,8 @@ and this project adheres to
 - A GGUF base model's display name, organisation or version meets the card's
   Hub id in any letter case; a Hub card's `base_model` that is no text is said
   ([#792])
+- A card's local path joins the GGUF entry gguf-py writes from it; `?code=` and
+  `?model_key=` values name one base model; a shared base's link is kept ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -233,6 +235,7 @@ and this project adheres to
 [#788]: https://github.com/bact/pitloom/pull/788
 [#790]: https://github.com/bact/pitloom/pull/790
 [#792]: https://github.com/bact/pitloom/pull/792
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

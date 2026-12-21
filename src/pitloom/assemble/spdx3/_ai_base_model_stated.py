@@ -36,25 +36,30 @@ from pitloom.messages.model_fields import (
     BASE_DOT_PATH_LINE,
     BASE_DOT_REVISION_LINE,
     BASE_MODEL_MASKED_SPELLING_LINE,
+    BASE_MODEL_PATH_LINE,
+    BASE_MODEL_PATH_SHARED_LINE,
     BASE_MODEL_SHARED_LINE,
     BASE_MODEL_SPELLING_LINE,
     BASE_MODEL_TIE_LINE,
     BASE_RELATION_TAG_LINE,
+    MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+    MODEL_FIELD_CONFLICT_BASE_RELATION_TAG,
+    MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
+)
+from pitloom.messages.model_fields_unrecordable import (
     FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
     FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
     FRAGMENT_BASE_LINK_LINES,
     FRAGMENT_BASE_NAME_LINES,
     FRAGMENT_BASE_RENAME_LINES,
     FRAGMENT_RELATION_LINES,
-    MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
-    MODEL_FIELD_CONFLICT_BASE_RELATION_TAG,
-    MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
 )
 
 __all__ = [
     "Stated",
     "say_held",
     "say_link_not_recorded",
+    "say_paths",
     "say_related_held",
     "say_shared",
     "say_spellings",
@@ -390,6 +395,46 @@ def say_ties(
             base_source=base.source,
             kept_bases=sorted(_paged(bases[fold.groups[at].lead]) for at in positions),
             kept_base=_paged(bases[joined[index]]),
+        )
+
+
+def say_paths(
+    ai_model: AiModelMetadata, bases: list[Stated], fold: BaseFold, first: int
+) -> None:
+    """The ``INFO:`` that a card's local path of *ai_model* (of *bases*,
+    folded as *fold*), from index *first* on, is a base model of its own
+    beside GGUF display names, and why (owner ruling R-03): no entry is
+    the one ``gguf-py`` writes from it, or it writes that entry from
+    another card text too. Once per text."""
+    said: set[str] = set()
+    for index, other in fold.apart:
+        base = bases[index]
+        if base.at < first or base.text in said:
+            continue
+        said.add(base.text)
+        fmt, where = _model_where(ai_model)
+        if other is None:
+            emit(
+                log,
+                MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+                logging.INFO,
+                line=BASE_MODEL_PATH_LINE,
+                format=fmt,
+                file=where,
+                base=base.text,
+                base_source=base.source,
+            )
+            continue
+        emit(
+            log,
+            MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+            logging.INFO,
+            line=BASE_MODEL_PATH_SHARED_LINE,
+            format=fmt,
+            file=where,
+            base=base.text,
+            base_source=base.source,
+            kept_base=bases[other].text,
         )
 
 

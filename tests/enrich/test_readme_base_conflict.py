@@ -24,6 +24,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE, CARD_STATES_NO_BASE_NOTE
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.field_conflict import conflict_candidates
@@ -278,3 +279,27 @@ def test_a_held_entry_in_another_form_is_its_own_candidate(
     _enrich(tmp_path, "base_model: org/a\n", model)
     assert _candidates(model)[0] == ("org/x", "my notes")
     assert len(_warned(caplog)) == 1
+
+
+@pytest.mark.parametrize(
+    ("card", "differ"),
+    [("./m", False), ("../org/m", True), ("[./m, ../m]", True)],
+    ids=["path-of-the-entry", "path-of-another-entry", "two-paths-of-one-entry"],
+)
+def test_a_local_path_and_the_entry_written_from_it_do_not_differ(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, card: str, differ: bool
+) -> None:
+    """Owner ruling R-03: gguf-py writes the display name ``M`` from the
+    card's ``./m``; the two are one base model, no difference recorded,
+    unless another of the card's texts gives that entry too."""
+    model = AiModelMetadata(
+        name="acme/model",
+        base_models=["M"],
+        base_model_details={0: BaseDetail(True)},
+        provenance={"base_model": _header("general.base_model.0.name")},
+    )
+    caplog.set_level(logging.WARNING, logger="pitloom")
+    _enrich(tmp_path, f"base_model: {card}\n", model)
+    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
+    assert (_CODE in codes) is differ
+    assert bool(model.base_model_conflicts) is differ

@@ -50,7 +50,8 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](messages-models.md): 15 codes
-- [Model fields](messages-model-fields.md): 16 codes
+- [Model fields](messages-model-fields.md): 12 codes
+- [Model fields not recordable](messages-model-fields-unrecordable.md): 4 codes
 - [Model formats not read](messages-model-formats.md): 4 codes
 - [Model Provenance Kit](messages-provenance-kit.md): 8 codes
 - [Model Provenance Kit findings](messages-provenance-match.md): 4 codes
@@ -129,10 +130,10 @@ the table of prefixes.
 | [`environment-unreadable`](messages-dependencies.md#environment-unreadable) | ERROR | 0.25.0 |
 | [`extra-gate-ambiguous`](messages-dependencies.md#extra-gate-ambiguous) | WARNING | 0.25.0 |
 | [`extra-gate-unusable`](messages-dependencies.md#extra-gate-unusable) | WARNING | 0.25.0 |
-| [`field-not-recordable`](messages-model-fields.md#field-not-recordable) | INFO | 0.23.0 |
-| [`field-not-recordable/fragment`](messages-model-fields.md#field-not-recordablefragment) | WARNING | 0.25.2 |
-| [`field-not-recordable/fragment-base-model`](messages-model-fields.md#field-not-recordablefragment-base-model) | WARNING | 0.26.0 |
-| [`field-not-recordable/fragment-relation`](messages-model-fields.md#field-not-recordablefragment-relation) | WARNING | 0.26.0 |
+| [`field-not-recordable`](messages-model-fields-unrecordable.md#field-not-recordable) | INFO | 0.23.0 |
+| [`field-not-recordable/fragment`](messages-model-fields-unrecordable.md#field-not-recordablefragment) | WARNING | 0.25.2 |
+| [`field-not-recordable/fragment-base-model`](messages-model-fields-unrecordable.md#field-not-recordablefragment-base-model) | WARNING | 0.26.0 |
+| [`field-not-recordable/fragment-relation`](messages-model-fields-unrecordable.md#field-not-recordablefragment-relation) | WARNING | 0.26.0 |
 | [`file-ambiguous`](messages-pypi.md#file-ambiguous) | INFO | 0.24.0 |
 | [`file-discovery-conflict`](messages-file-discovery.md#file-discovery-conflict) | WARNING | 0.25.0 |
 | [`file-discovery-needs-build`](messages-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |

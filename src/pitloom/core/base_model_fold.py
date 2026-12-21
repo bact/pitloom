@@ -35,6 +35,7 @@ from pitloom.core.base_model_display import (
     statement_hub_id,
     statement_key,
 )
+from pitloom.core.base_model_path import fold_paths, is_local_path
 
 if TYPE_CHECKING:
     from typing import TypeAlias
@@ -65,11 +66,15 @@ class BaseFold(NamedTuple):
     each group it names), which is a base model of none; and each that
     states no page and names several that state different pages (*ties*:
     its index and the position of each), joined to the one its group is
-    by sort order."""
+    by sort order; and each card's local path no GGUF entry joined beside
+    a GGUF display name (*apart*: its index, and that of another card
+    text that gives the entry ``gguf-py`` writes from it, ``None``: none,
+    :func:`~pitloom.core.base_model_path.fold_paths`)."""
 
     groups: tuple[BaseGroup, ...]
     shared: tuple[tuple[int, tuple[int, ...]], ...]
     ties: tuple[tuple[int, tuple[int, ...]], ...] = ()
+    apart: tuple[tuple[int, int | None], ...] = ()
 
 
 def _sort_key(text: str, detail: BaseDetail | None) -> tuple[str, str]:
@@ -80,15 +85,18 @@ def _sort_key(text: str, detail: BaseDetail | None) -> tuple[str, str]:
 
 def _lead_rank(
     text: str, detail: BaseDetail | None
-) -> tuple[bool, bool, bool, str, str, str]:
+) -> tuple[bool, bool, bool, bool, str, str, str]:
     """How well the statement *text* with *detail* names its package (the
     least is best): one naming a Hub model id, then one with a locator,
-    then one stating it (a URL over the id it names: a stated locator is
-    never dropped), then by its package's name and :func:`_sort_key`."""
+    then one that is no local path (a path names a place, not a model:
+    the GGUF display name written from it names the package), then one
+    stating it (a URL over the id it names: a stated locator is never
+    dropped), then by its package's name and :func:`_sort_key`."""
     key, locator = statement_key(text, detail)
     return (
         statement_hub_id(text, detail) is None,
         locator is None,
+        detail is None and is_local_path(text),
         text.strip() == key,
         key,
         *_sort_key(text, detail),
@@ -368,29 +376,28 @@ def fold_bases(statements: Sequence[Statement]) -> BaseFold:
     (a card's ``Llama`` beside two releases a GGUF file states) is a base
     model of none, so it neither merges them nor adds one, and one naming
     none is a base model of its own; its locator is kept on each it
-    names whose lead states none. No base model holds two pages (two
-    Hub ids that differ by more than letter case). Each is led by
-    :func:`lead_index`."""
+    names whose lead states none. A card's local path and the GGUF
+    display name ``gguf-py`` writes from it alone share a key
+    (:func:`~pitloom.core.base_model_path.fold_paths`). No base model
+    holds two pages (two Hub ids that differ by more than letter case).
+    Each is led by :func:`lead_index`."""
     identities = [base_identity(*statement) for statement in statements]
+    paths = fold_paths(statements)
+    for index, key in paths.keys.items():
+        identities[index] = identities[index]._replace(
+            keys=identities[index].keys | {key}
+        )
     parts, ties = _first_pass(statements, identities)
     shared = _second_pass(parts)
     found = parts.parts()
     groups = sorted((m, r) for r, m in found.items() if r not in shared)
     position = {root: at for at, (_, root) in enumerate(groups)}
     located = _located(statements, found, shared)
-    built: list[BaseGroup] = []
-    for members, root in groups:
-        lead = members[lead_index([statements[i] for i in members])]
-        identity, by = parts.identity[root], located.get(root)
-        if by is None or statement_key(*statements[lead])[1] is not None:
-            by = None
-        else:
-            identity = joined_identity(
-                identity, BaseIdentity(frozenset(), locus=identities[by].locus)
-            )
-        built.append(BaseGroup(tuple(members), lead, identity, by))
     return BaseFold(
-        tuple(built),
+        tuple(
+            _group(statements, members, parts.identity[root], located.get(root))
+            for members, root in groups
+        ),
         tuple(
             sorted(
                 (index, tuple(sorted(position[parts.find(r)] for r in named)))
@@ -399,7 +406,26 @@ def fold_bases(statements: Sequence[Statement]) -> BaseFold:
             )
         ),
         _tied(ties, parts, position),
+        tuple(sorted(paths.apart.items())),
     )
+
+
+def _group(
+    statements: Sequence[Statement],
+    members: list[int],
+    identity: BaseIdentity,
+    located: int | None,
+) -> BaseGroup:
+    """The base model of the statements at *members*, of *identity*, led
+    by :func:`lead_index`; when its lead states no locator, at the one the
+    statement at *located* (naming several, :func:`_located`) states, its
+    page joined to *identity*."""
+    lead = members[lead_index([statements[i] for i in members])]
+    if located is None or statement_key(*statements[lead])[1] is not None:
+        return BaseGroup(tuple(members), lead, identity)
+    page = base_identity(*statements[located]).locus
+    joined = joined_identity(identity, BaseIdentity(frozenset(), locus=page))
+    return BaseGroup(tuple(members), lead, joined, located)
 
 
 def _tied(

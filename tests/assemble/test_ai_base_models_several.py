@@ -467,3 +467,25 @@ def test_a_fragment_s_own_name_is_compared_as_a_package_name() -> None:
     results = [EnrichmentResult("readme", [field], held_bases=0)]
     fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
     assert edges(exporter, "urn:m") == [("plain name", None)]
+
+
+def test_a_tie_and_a_path_apart_are_said_once_per_text(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Owner rulings R-07 and R-03: a text that ties (here a display name
+    and a card's text alike, of no page) and a local path no GGUF entry
+    joins are each said once, however often stated."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    pages = [f"{_HUB}/{owner}/llama" for owner in ("a", "b")]
+    shown = [("my llama", BaseDetail(True, url=page)) for page in pages]
+    stated = [*shown, ("my llama", BaseDetail(True)), ("my llama", None)]
+    stated += [("./m", None), ("./m", None), ("Other", BaseDetail(True))]
+    model = AiModelMetadata(
+        name="acme/model",
+        base_models=[text for text, _ in stated],
+        base_model_details={i: d for i, (_, d) in enumerate(stated) if d},
+    )
+    lineage(model)
+    lines = said(caplog, "model-field-conflict/base-model-spelling")
+    assert sum("joined to" in line for line in lines) == 1
+    assert sum("is a local path" in line for line in lines) == 1

@@ -52,6 +52,7 @@ __all__ = [
     "BaseDetail",
     "BaseIdentity",
     "base_identity",
+    "entry_key",
     "id_to_title",
     "joined_identity",
     "one_page",
@@ -85,13 +86,15 @@ class BaseDetail(NamedTuple):
     locator of a display name; ``None``: none), and whether the text is a
     ``repo_url`` (*repo*: a Hub model page, as ``gguf-py`` writes one; of a
     display name, whether its entry states a ``repo_url`` that cannot be a
-    locator)."""
+    locator, and that ``repo_url``, *repo_url*: a card's local path is
+    matched by it, :mod:`pitloom.core.base_model_path`)."""
 
     display: bool
     version: str | None = None
     organization: str | None = None
     url: str | None = None
     repo: bool = False
+    repo_url: str | None = None
 
 
 if TYPE_CHECKING:
@@ -156,6 +159,14 @@ def _exact_key(text: str) -> str:
     """The key a text meets the same text by, stripped (a JSON string: no
     :func:`_written_key`, a JSON list, is one)."""
     return _WRITTEN_MARK + json.dumps(text.strip())
+
+
+def entry_key(name: str | None, organization: str | None, repo_url: str | None) -> str:
+    """The key a card's local path and the GGUF display name ``gguf-py``
+    writes from it meet by (:func:`~pitloom.core.base_model_path.fold_paths`):
+    the entry's *name*, *organization* and *repo_url*, exactly (no name key
+    of a text, no :func:`_written_key` and no :func:`_exact_key` is one)."""
+    return _WRITTEN_MARK + json.dumps(["gguf-py", name, organization, repo_url])
 
 
 def without_written(keys: frozenset[str]) -> frozenset[str]:
