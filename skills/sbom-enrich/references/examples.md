@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -286,6 +286,14 @@ Notes:
   restate what Pitloom already extracted.
 - IDs (`spdxId`) must be unique; namespacing them under a distinct path
   (e.g. `.../pitloom-agent/...`) avoids collisions with the main SBOM.
+
+### Adding to a base relationship
+
+To add to a relationship the base SBOM already has (a `comment` on its
+`descendantOf`), restate it: the same `from`, `relationshipType` and `to`
+(and `scope`), with an id of your own. Not the base's id: under it a second
+`completeness` or time is a `fragment-conflict` and dropped. The merge keeps
+one relationship with both comments.
 
 ## 3. Pre-merge check (mandatory)
 
