@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-24
-Last-Modified: 2026-12-10
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -341,3 +341,19 @@ that hides or causes the failure it is meant to catch.
   no size cap; a wheel's `METADATA` is capped at 16 MiB.
   Open item, for a later decision: a size cap on text given to the
   credential scan.
+
+## From the Python 3.14 coverage leg's linear-time failures (2026-12)
+
+- **A timing verdict taken on one run fails on one pause of the machine.**
+  The quick check at 16 times (`tests/_linear_time.py`) failed a linear call
+  on a single run: `repeats` gave 247.8 and `embedded` 179.5 and 191.2 on the
+  coverage leg only, never twice in a row. A full collection in a worker
+  late in the suite took 0.65 s at 0.9 million objects (3.14.11, coverage
+  on); one forced into that run gave 236.8 locally. Every timed size is now
+  the best of up to three runs, stopping at the first that passes.
+- **A budget too small for a linear call at the larger factor is not a
+  super-linear call.** `decoded-values` (detector) at 64 times is 1.9 million characters,
+  about 6 s a run here and 18 to 25 s on the coverage leg: the guard refused
+  it as "likely super-linear" every run. Only one passing long run is
+  needed now, and where the guard would refuse a run at 64 times even if
+  linear, the ratio is measured at 16 times (bound 80), as at the memory cap.
