@@ -47,6 +47,23 @@ _TEXTS = [
     f"{_HUB}//data/m",
     "https://e.org/x",
     "ssh://h/x",
+    "m/",
+    "//m",
+    "~/m",
+    ".hidden/m",
+    "./M",
+    "./\u00fcn\u00ef",
+    "./--",
+    "./ m",
+    " ./m",
+    "./m ",
+    ".\\m",
+    "..\\org\\m",
+    "C:/x/m",
+    "C:\\x\\m",
+    "~user/m",
+    "file:///x/m",
+    "\\\\srv\\share\\m",
 ]
 
 
@@ -92,6 +109,20 @@ def test_the_entries_the_ruling_names(text: str, entry: tuple[str | None, ...]) 
         (".m", False),
         (f"{_HUB}/m", False),
         ("/", True),
+        (".\\m", True),
+        ("..\\org\\m", True),
+        ("C:/x/m", True),
+        ("c:\\m", True),
+        ("~user/m", True),
+        ("~user\\m", True),
+        ("file:///x/m", True),
+        ("FILE:x/m", True),
+        ("\\\\srv\\share\\m", True),
+        ("\\m", True),
+        ("org/model", False),
+        (f"{_HUB}/org/model", False),
+        ("D:m", False),
+        (".hidden/m", False),
     ],
 )
 def test_a_local_path(text: str, path: bool) -> None:
@@ -148,6 +179,24 @@ def test_a_path_joins_the_entry_written_from_it_alone(
     assert set(found.keys) == joined
     assert len(set(found.keys.values())) <= 1
     assert found.apart == apart
+
+
+@pytest.mark.parametrize(
+    ("raw", "name", "joined"),
+    [(" ./m", "./M", True), (" ./m", "M", False), ("./m", "M", True)],
+    ids=["spaced", "spaced-stripped-entry", "plain"],
+)
+def test_the_entry_is_written_from_the_text_as_stated(
+    raw: str, name: str, joined: bool
+) -> None:
+    """``gguf-py`` does not strip a card's text: `` ./m`` gives ``./M``, so
+    only that entry is the one written from it."""
+    statements = [(raw.strip(), None), _display(name)]
+    found = fold_paths(statements, [raw, name])
+    assert bool(found.keys) is joined
+    assert fold_bases(statements, [raw, name]).groups[0].members == (
+        (0, 1) if joined else (0,)
+    )
 
 
 def test_the_fold_joins_a_path_and_its_entry_in_either_order() -> None:

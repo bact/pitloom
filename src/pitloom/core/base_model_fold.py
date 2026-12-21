@@ -69,12 +69,15 @@ class BaseFold(NamedTuple):
     by sort order; and each card's local path no GGUF entry joined beside
     a GGUF display name (*apart*: its index, and that of another card
     text that gives the entry ``gguf-py`` writes from it, ``None``: none,
-    :func:`~pitloom.core.base_model_path.fold_paths`)."""
+    :func:`~pitloom.core.base_model_path.fold_paths`); and each statement
+    naming several whose locator none of them takes (*unkept*: its index,
+    and that of the statement whose locator they take instead)."""
 
     groups: tuple[BaseGroup, ...]
     shared: tuple[tuple[int, tuple[int, ...]], ...]
     ties: tuple[tuple[int, tuple[int, ...]], ...] = ()
     apart: tuple[tuple[int, int | None], ...] = ()
+    unkept: tuple[tuple[int, int], ...] = ()
 
 
 def _sort_key(text: str, detail: BaseDetail | None) -> tuple[str, str]:
@@ -346,26 +349,39 @@ def _second_pass(parts: _Parts) -> dict[int, tuple[int, ...]]:
 
 def _located(
     statements: Sequence[Statement],
+    identities: list[BaseIdentity],
     found: dict[int, list[int]],
     shared: dict[int, tuple[int, ...]],
-) -> dict[int, int]:
+) -> tuple[dict[int, int], set[tuple[int, int]]]:
     """The statement naming several base models (of *shared*, by root)
     whose locator each part it names takes (by its root): of those with a
-    locator, the one :func:`lead_index` ranks first (a stated locator is
-    never dropped; owner ruling R-07)."""
+    locator, the one :func:`lead_index` ranks first (owner ruling R-07);
+    and each other one whose page is not that one's and whose locator no
+    part takes, with the one taken instead (said by the caller)."""
     offered: dict[int, list[int]] = {}
     for root, named in shared.items():
         for index in found[root]:
             if statement_key(*statements[index])[1] is not None:
                 for target in named:
                     offered.setdefault(target, []).append(index)
-    return {
-        target: held[lead_index([statements[i] for i in held])]
-        for target, held in offered.items()
-    }
+    located: dict[int, int] = {}
+    unkept: set[tuple[int, int]] = set()
+    for target, held in offered.items():
+        kept = held[lead_index([statements[i] for i in held])]
+        located[target] = kept
+        page = identities[kept].locus
+        unkept.update(
+            (index, kept)
+            for index in held
+            if not one_page(identities[index].locus, page)
+        )
+    taken = set(located.values())
+    return located, {pair for pair in unkept if pair[0] not in taken}
 
 
-def fold_bases(statements: Sequence[Statement]) -> BaseFold:
+def fold_bases(
+    statements: Sequence[Statement], raw: Sequence[str] | None = None
+) -> BaseFold:
     """*statements* (one model's) folded into its base models, whatever
     their order. First, each two that name one model (:func:`same_base`)
     and state the same version and organisation are one; one stating no
@@ -375,14 +391,18 @@ def fold_bases(statements: Sequence[Statement]) -> BaseFold:
     (one stating a value before one stating none); one naming several
     (a card's ``Llama`` beside two releases a GGUF file states) is a base
     model of none, so it neither merges them nor adds one, and one naming
-    none is a base model of its own; its locator is kept on each it
-    names whose lead states none. A card's local path and the GGUF
+    none is a base model of its own; each it names whose lead states no
+    locator takes its locator, of several such statements of different
+    pages the one :func:`lead_index` ranks first (the others' are
+    *unkept*). A card's local path and the GGUF
     display name ``gguf-py`` writes from it alone share a key
     (:func:`~pitloom.core.base_model_path.fold_paths`). No base model
     holds two pages (two Hub ids that differ by more than letter case).
-    Each is led by :func:`lead_index`."""
+    Each is led by :func:`lead_index`. *raw*: each statement's text as its
+    source states it, before it was stripped, which ``gguf-py`` writes an
+    entry from (``None``: as given)."""
     identities = [base_identity(*statement) for statement in statements]
-    paths = fold_paths(statements)
+    paths = fold_paths(statements, raw)
     for index, key in paths.keys.items():
         identities[index] = identities[index]._replace(
             keys=identities[index].keys | {key}
@@ -392,7 +412,7 @@ def fold_bases(statements: Sequence[Statement]) -> BaseFold:
     found = parts.parts()
     groups = sorted((m, r) for r, m in found.items() if r not in shared)
     position = {root: at for at, (_, root) in enumerate(groups)}
-    located = _located(statements, found, shared)
+    located, unkept = _located(statements, identities, found, shared)
     return BaseFold(
         tuple(
             _group(statements, members, parts.identity[root], located.get(root))
@@ -407,6 +427,7 @@ def fold_bases(statements: Sequence[Statement]) -> BaseFold:
         ),
         _tied(ties, parts, position),
         tuple(sorted(paths.apart.items())),
+        tuple(sorted(unkept)),
     )
 
 
@@ -432,9 +453,13 @@ def _tied(
     ties: dict[int, set[int]], parts: _Parts, position: dict[int, int]
 ) -> tuple[tuple[int, tuple[int, ...]], ...]:
     """Each tie (:func:`_ties`) whose statement still names several base
-    models once the fold is done, with the position of each, in order."""
+    models once the fold is done, with the position of each, in order; one
+    whose own part names several (a statement naming several, by
+    *position*'s absence) is left out: the shared line says it."""
     found: list[tuple[int, tuple[int, ...]]] = []
     for index, roots in sorted(ties.items()):
+        if parts.find(index) not in position:
+            continue
         named = {parts.find(r) for r in roots} | {parts.find(index)}
         at = sorted(position[r] for r in named if r in position)
         if len(at) > 1:

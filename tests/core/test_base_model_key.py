@@ -28,6 +28,7 @@ from pitloom.core.base_model_key import (
     names_hub_revision,
     package_key,
 )
+from pitloom.core.url_masking import sanitize_url, strip_named_params
 
 #: A bare id is a path asked of the file system.
 pytestmark = pytest.mark.platform
@@ -148,6 +149,48 @@ def test_a_parameter_only_possibly_a_credential_tells_two_models_apart(
     assert base_model_key(llama)[0] == base_model_key(mistral)[0]
     assert "llama" not in base_model_key(llama)[0]
     assert base_model_identity(llama) == base_model_identity(f" {llama} ")
+
+
+_GET = "https://e.org/get"
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "one"),
+    [
+        ("#code=A", "#code=B", True),
+        ("?%63ode=A", "?%63ode=B", True),
+        ("?code=A&code=B", "?code=B&code=A", True),
+        ("?Code=A", "?code=B", False),
+        ("?modelKey=a", "?model_key=b", False),
+    ],
+    ids=["fragment", "encoded-name", "repeated", "name-case", "name-spelling"],
+)
+def test_the_boundaries_of_a_value_left_out_of_the_identity(
+    first: str, second: str, one: bool
+) -> None:
+    """Owner ruling R-05: a ``code`` or ``model_key`` value is no part of
+    the identity wherever the parameter stands, however its name is
+    encoded and in whatever order its values come; its name stays part of
+    it, spelt as stated."""
+    shared = base_model_identity(_GET + first) & base_model_identity(_GET + second)
+    assert bool(shared) is one
+
+
+def test_an_identity_keeps_no_secret_value() -> None:
+    identity = base_model_identity(f"{_GET}?code=SECRETVAL&token=TOKENVAL")
+    assert identity
+    assert not any("SECRETVAL" in k or "TOKENVAL" in k for k in identity)
+
+
+def test_a_named_parameter_alone_loses_its_value() -> None:
+    """``strip_named_params`` leaves user information and any other
+    parameter as they are, for ``sanitize_url`` to mask."""
+    url = "https://u:pw@e.org/get?code=A&id=3&token=T#code=B"
+    stripped = strip_named_params(url, frozenset({"code"}))
+    assert stripped == "https://u:pw@e.org/get?code&id=3&token=T#code"
+    assert (
+        sanitize_url(stripped) == "https://***:***@e.org/get?code&id=3&token=***#code"
+    )
 
 
 @pytest.mark.parametrize(

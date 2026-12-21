@@ -39,10 +39,13 @@ from pitloom.messages.model_fields import (
     BASE_MODEL_PATH_LINE,
     BASE_MODEL_PATH_SHARED_LINE,
     BASE_MODEL_SHARED_LINE,
+    BASE_MODEL_SHARED_UNKEPT_LINE,
     BASE_MODEL_SPELLING_LINE,
     BASE_MODEL_TIE_LINE,
     BASE_RELATION_TAG_LINE,
+    MODEL_FIELD_CONFLICT_BASE_MODEL_PATH,
     MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+    MODEL_FIELD_CONFLICT_BASE_MODEL_TIE,
     MODEL_FIELD_CONFLICT_BASE_RELATION_TAG,
     MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
 )
@@ -336,16 +339,42 @@ def say_shared(
     as *fold*), from index *first* on, which states no version and no
     organisation, names each of several base models (most often releases
     that differ by a version or an organisation): it adds no package of
-    its own. Once per text (of one text stated in several files, the first
+    its own; and, when another such statement's locator is the one they
+    take (``BaseFold.unkept``), that its own is on none, naming that one.
+    Once per text and locator (of one stated in several files, the first
     file by name), the base models it names in an order of their own."""
-    said: set[str] = set()
-    shared = [(bases[i], at) for i, at in fold.shared if bases[i].at >= first]
-    for base, positions in sorted(shared, key=lambda s: (s[0].text, s[0].source)):
-        if base.text in said:
+    unkept: dict[int, int] = {}
+    for index, kept in fold.unkept:
+        unkept.setdefault(index, kept)
+    said: set[tuple[str, str | None]] = set()
+    shared = [(i, at) for i, at in fold.shared if bases[i].at >= first]
+    for index, positions in sorted(
+        shared, key=lambda s: (bases[s[0]].text, bases[s[0]].source)
+    ):
+        base = bases[index]
+        key = (base.text, base.url if index in unkept else None)
+        if key in said:
             continue
-        said.add(base.text)
-        named = [fold.groups[at] for at in positions]
+        said.add(key)
+        named = sorted(
+            _release(bases[fold.groups[at].lead], fold.groups[at].identity)
+            for at in positions
+        )
         fmt, where = _model_where(ai_model)
+        if index in unkept:
+            emit(
+                log,
+                MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+                logging.INFO,
+                line=BASE_MODEL_SHARED_UNKEPT_LINE,
+                format=fmt,
+                file=where,
+                base=_paged(base),
+                base_source=base.source,
+                kept_bases=named,
+                kept_base=_paged(bases[unkept[index]]),
+            )
+            continue
         emit(
             log,
             MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
@@ -355,13 +384,13 @@ def say_shared(
             file=where,
             base=base.text,
             base_source=base.source,
-            kept_bases=sorted(_release(bases[g.lead], g.identity) for g in named),
+            kept_bases=named,
         )
 
 
 def _paged(lead: Stated) -> str:
-    """The base model *lead* names as a tie's line names it: its package's
-    name, at its locator when it has one."""
+    """The base model *lead* names as a tie's or a locator's line names it:
+    its package's name, at its locator when it has one."""
     return lead.key if lead.url is None else f"{lead.key} at {lead.url}"
 
 
@@ -386,7 +415,7 @@ def say_ties(
         fmt, where = _model_where(ai_model)
         emit(
             log,
-            MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+            MODEL_FIELD_CONFLICT_BASE_MODEL_TIE,
             logging.INFO,
             line=BASE_MODEL_TIE_LINE,
             format=fmt,
@@ -405,9 +434,12 @@ def say_paths(
     folded as *fold*), from index *first* on, is a base model of its own
     beside GGUF display names, and why (owner ruling R-03): no entry is
     the one ``gguf-py`` writes from it, or it writes that entry from
-    another card text too. Once per text."""
+    another card text too. Once per text (of one text stated in several
+    files, the first file by name)."""
     said: set[str] = set()
-    for index, other in fold.apart:
+    for index, other in sorted(
+        fold.apart, key=lambda a: (bases[a[0]].text, bases[a[0]].source)
+    ):
         base = bases[index]
         if base.at < first or base.text in said:
             continue
@@ -416,7 +448,7 @@ def say_paths(
         if other is None:
             emit(
                 log,
-                MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+                MODEL_FIELD_CONFLICT_BASE_MODEL_PATH,
                 logging.INFO,
                 line=BASE_MODEL_PATH_LINE,
                 format=fmt,
@@ -427,7 +459,7 @@ def say_paths(
             continue
         emit(
             log,
-            MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+            MODEL_FIELD_CONFLICT_BASE_MODEL_PATH,
             logging.INFO,
             line=BASE_MODEL_PATH_SHARED_LINE,
             format=fmt,

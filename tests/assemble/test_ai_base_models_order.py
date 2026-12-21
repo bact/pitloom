@@ -97,6 +97,27 @@ _SETS: dict[str, list[Statement]] = {
         ("org/x/../y", None),
         ("my model", None),
     ],
+    # A statement of no page beside two pages (a tie, R-07); and one whose
+    # own page names two releases (said as shared, no tie).
+    "tie": [
+        ("Llama", BaseDetail(True, url=f"{_HUB}/b/llama")),
+        ("Llama", BaseDetail(True)),
+        ("Llama", BaseDetail(True, url=f"{_HUB}/a/llama")),
+    ],
+    "tie-own-shared": [
+        ("Llama", BaseDetail(True)),
+        *(("Llama", BaseDetail(True, url=f"{_HUB}/{o}/llama")) for o in "abc"),
+        *(("Llama", BaseDetail(True, v, url=f"{_HUB}/a/llama")) for v in ("v1", "v2")),
+    ],
+    # A shared locator no release takes, said with the one taken.
+    "unkept": [
+        ("Llama", BaseDetail(True, "v1", "Meta")),
+        ("Llama", BaseDetail(True, None, "Meta", "https://e.org/other/llama")),
+        ("meta/llama", None),
+        ("Llama", BaseDetail(True, "v2", "Meta")),
+    ],
+    # Two local paths gguf-py writes one entry from: each said (R-03).
+    "paths": [("./llama", None), ("Llama", BaseDetail(True)), ("../llama", None)],
 }
 
 

@@ -27,7 +27,7 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](message-codes-models.md): 15 codes
-- [Model fields](message-codes-model-fields.md): 12 codes
+- [Model fields](message-codes-model-fields.md): 14 codes
 - [Fields not recordable](message-codes-model-fields-unrecordable.md): 4 codes
 - [Model formats not read](message-codes-model-formats.md): 4 codes
 - [Model Provenance Kit](message-codes-provenance-kit.md): 8 codes
@@ -189,7 +189,9 @@ the table of prefixes.
 | [`model-ambiguous/over-cap`](message-codes-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
 | [`model-config-conflict`](message-codes-provenance-match.md#model-config-conflict) | WARNING | 0.26.0 |
 | [`model-field-conflict`](message-codes-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
+| [`model-field-conflict/base-model-path`](message-codes-model-fields.md#model-field-conflictbase-model-path) | INFO | 0.26.0 |
 | [`model-field-conflict/base-model-spelling`](message-codes-model-fields.md#model-field-conflictbase-model-spelling) | INFO | 0.26.0 |
+| [`model-field-conflict/base-model-tie`](message-codes-model-fields.md#model-field-conflictbase-model-tie) | INFO | 0.26.0 |
 | [`model-field-conflict/base-relation-tag`](message-codes-model-fields.md#model-field-conflictbase-relation-tag) | INFO | 0.26.0 |
 | [`model-field-conflict/base-relation-tags`](message-codes-model-fields.md#model-field-conflictbase-relation-tags) | INFO | 0.26.0 |
 | [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models) | WARNING | 0.26.0 |

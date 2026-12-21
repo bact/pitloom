@@ -486,6 +486,5 @@ def test_a_tie_and_a_path_apart_are_said_once_per_text(
         base_model_details={i: d for i, (_, d) in enumerate(stated) if d},
     )
     lineage(model)
-    lines = said(caplog, "model-field-conflict/base-model-spelling")
-    assert sum("joined to" in line for line in lines) == 1
-    assert sum("is a local path" in line for line in lines) == 1
+    assert len(said(caplog, "model-field-conflict/base-model-tie")) == 1
+    assert len(said(caplog, "model-field-conflict/base-model-path")) == 1

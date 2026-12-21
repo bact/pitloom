@@ -7,11 +7,15 @@
 document of its own, read back each ``descendantOf`` and each stub, and
 the lines a code said.
 
-See also: :mod:`tests.assemble.test_ai_base_models_several` and
-:mod:`tests.assemble.test_ai_base_models_identity` (their users).
+See also: :mod:`tests.assemble.test_ai_base_models_several`,
+:mod:`tests.assemble.test_ai_base_models_identity` and
+:mod:`tests.assemble.test_ai_base_models_said` (their users).
 """
 
 from __future__ import annotations
+
+import struct
+from pathlib import Path
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -21,10 +25,19 @@ from pitloom.assemble.spdx3._ai_package import _build_ai_package, _LineageContex
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_key import package_key
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from tests.extract.ai_model.gguf_builders import UINT32, gguf_file, kv, text_kv
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
-__all__ = ["context", "edges", "lineage", "said", "stub_packages", "stubs"]
+__all__ = [
+    "context",
+    "edges",
+    "gguf_with_bases",
+    "lineage",
+    "said",
+    "stub_packages",
+    "stubs",
+]
 
 
 def context(exporter: Spdx3JsonExporter) -> _LineageContext:
@@ -105,3 +118,19 @@ def said(caplog: pytest.LogCaptureFixture, code: str) -> list[str]:
         for r in caplog.records
         if getattr(r, "pitloom_code", None) == code
     ]
+
+
+def gguf_with_bases(folder: Path, name: str, entries: list[dict[str, str]]) -> None:
+    """``m.gguf`` in *folder*, the model *name* whose
+    ``general.base_model.*`` header states *entries* (each key a field of
+    one entry; no count when there is none)."""
+    pairs = [text_kv("general.name", name), text_kv("general.architecture", "llama")]
+    if entries:
+        count = struct.pack("<I", len(entries))
+        pairs.append(kv(b"general.base_model.count", UINT32, count))
+    pairs += [
+        text_kv(f"general.base_model.{i}.{key}", value)
+        for i, entry in enumerate(entries)
+        for key, value in entry.items()
+    ]
+    (folder / "m.gguf").write_bytes(gguf_file(0, len(pairs), b"".join(pairs)))

@@ -158,7 +158,8 @@ CARD_RELATION_UNAPPLIED_NOTES: Final = frozenset(
 
 
 class StatedBase(NamedTuple):
-    """One base model as a source states it: its *text*, stripped, the
+    """One base model as a source states it: its *text* (a card's as stated,
+    white space and all; a GGUF entry's stripped), the
     *location* it was read at (a JSON Pointer of a card, or the GGUF keys of
     its entry that state it) and the *detail* a GGUF entry states beside
     the text (``None``: a source that states none)."""
@@ -180,11 +181,13 @@ def card_base_models(card: object) -> Iterable[StatedBase] | None:
     each text is read once and the cost of a list is bounded by the card's
     size, not by the expansion of its aliases. The list is walked whole
     (a reader's cap, :func:`distinct_bases`, bounds what is kept, not what
-    is read); each text is stripped as it is taken."""
+    is read); each text is kept as stated, its surrounding white space
+    too (``gguf-py`` writes a GGUF entry from it so; each comparison
+    strips it)."""
     value = card.get(_CARD_KEY) if isinstance(card, dict) else None
     if isinstance(value, str):
-        text = value.strip()
-        return [StatedBase(text, CARD_BASE_MODEL_POINTER)] if text else None
+        blank = not value or value.isspace()
+        return None if blank else [StatedBase(value, CARD_BASE_MODEL_POINTER)]
     if not isinstance(value, list):
         return None
     if not value:
@@ -197,8 +200,7 @@ def card_base_models(card: object) -> Iterable[StatedBase] | None:
     if not named:
         return None
     return (
-        StatedBase(item.strip(), f"{CARD_BASE_MODEL_POINTER}/{index}")
-        for index, item in named
+        StatedBase(item, f"{CARD_BASE_MODEL_POINTER}/{index}") for index, item in named
     )
 
 
@@ -327,7 +329,8 @@ class ModelBases(NamedTuple):
 
 def model_bases(model: AiModelMetadata, own_key: str) -> ModelBases:
     """The base models *model* (whose name compares as *own_key*) states
-    (:func:`stated_bases`), each text stripped, a blank one left out, one
+    (:func:`stated_bases`), each text stripped (``gguf-py``'s entry
+    written from its text as stated), a blank one left out, one
     naming the model itself
     (:func:`~pitloom.core.base_model_display.statement_is_own`) set aside,
     and the rest folded into base models
@@ -335,6 +338,7 @@ def model_bases(model: AiModelMetadata, own_key: str) -> ModelBases:
     assembler draws, an enrichment run adds and the Model Provenance Kit
     counts."""
     stated: list[tuple[int, tuple[str, BaseDetail | None]]] = []
+    raws: list[str] = []
     own: list[int] = []
     for index, (raw, detail) in enumerate(stated_bases(model)):
         text = raw.strip()
@@ -344,7 +348,8 @@ def model_bases(model: AiModelMetadata, own_key: str) -> ModelBases:
             own.append(index)
         else:
             stated.append((index, (text, detail)))
-    return ModelBases(stated, own, fold_bases([s for _, s in stated]))
+            raws.append(raw)
+    return ModelBases(stated, own, fold_bases([s for _, s in stated], raws))
 
 
 class BaseRelations(NamedTuple):

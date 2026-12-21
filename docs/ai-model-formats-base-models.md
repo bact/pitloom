@@ -115,9 +115,14 @@ The entry's `version` and `organization` are the package's
 `gguf-py` takes from the id's spelling: `Microsoft` and `MICROSOFT`, `v0.2`
 and `V0.2` are one) are two packages; a card's id (stating
 neither) joins the one it names, and adds none when it names two, with
-one `INFO:` naming them; the link it states is kept on each. An entry
-stating no `url` beside two entries of its name that state different
-ones joins the first by sort order, with one `INFO:` naming each. A
+one `INFO:` naming them; each that states no link takes the one it
+states. When several such statements state different links, each takes
+that of the one naming a package best (a Hub id first), and the `INFO:`
+of each other one says its link is on none and names the one taken. An
+entry stating no `url` beside two entries of its name that state
+different ones joins the first by sort order, with one `INFO:` naming
+each
+([`model-field-conflict/base-model-tie`](message-codes-model-fields.md#model-field-conflictbase-model-tie)). A
 display name spelt as a Hub id (`gpt2`) is not that id: two packages.
 
 A GGUF `repo_url` on the Hub that names no Hub model (`gguf-py` writes
@@ -129,7 +134,11 @@ a GGUF entry are one base model, named by the entry, when the entry's
 from that path (`M` from `./m`; `Data/M` with `repo_url`
 `https://huggingface.co//data/m` from `/data/m`) and no other text of the
 card gives the same entry. Otherwise they are two, with one `INFO:`
-saying why.
+saying why
+([`model-field-conflict/base-model-path`](message-codes-model-fields.md#model-field-conflictbase-model-path)).
+A Windows path (`.\m`, `C:\m`, `\\server\share\m`), `~user/m` and a
+`file:` URL are local paths too, and the entry is the one `gguf-py` writes
+from the card's text as stated, its surrounding spaces kept.
 
 ## Links and stubs
 

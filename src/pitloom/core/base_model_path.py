@@ -3,8 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A card's local path (``./m``, ``../org/m``, ``/data/m``) as a base model,
-and the GGUF entry llama.cpp's ``gguf-py`` writes from it.
+"""A card's local path (``./m``, ``../org/m``, ``/data/m``, ``C:\\m``) as a
+base model, and the GGUF entry llama.cpp's ``gguf-py`` writes from it.
 
 A path names a place, not a model; it is recorded as stated, never
 resolved. It names the same base model as a GGUF entry only where
@@ -37,9 +37,14 @@ if TYPE_CHECKING:
 
 __all__ = ["PathFold", "WrittenEntry", "fold_paths", "is_local_path", "written_entry"]
 
-#: A text that starts as a local path: ``/``, ``./``, ``../`` or ``~/``
-#: (``gguf-py`` reads the first part of ``./m`` and ``../m`` as no owner).
-_LOCAL_PATH_RE: Final = re.compile(r"(?:\.{1,2}|~)?/")
+#: A text that starts as a local path, POSIX or Windows: ``/``, ``\\``
+#: (a root, or a ``\\\\server\\share``), ``./``, ``../``, ``~/``,
+#: ``~user/`` (each also with ``\\``), a drive (``C:/``, ``C:\\``) or a
+#: ``file:`` URL. ``gguf-py`` reads the first part of ``./m`` and ``../m``
+#: as no owner.
+_LOCAL_PATH_RE: Final = re.compile(
+    r"\.{1,2}[/\\]|~[^/\\\s]*[/\\]|[/\\]|[A-Za-z]:[/\\]|file:", re.IGNORECASE
+)
 #: The schemes ``gguf-py`` reads a card's text as a URL by.
 _URL_SCHEMES: Final = ("http://", "https://", "ssh://")
 #: The Hub URL ``gguf-py`` reads a model id from (its ``re.match``).
@@ -100,7 +105,9 @@ def written_entry(text: str) -> WrittenEntry:
 
 def is_local_path(text: str) -> bool:
     """Whether the base model *text* is a local path: it starts as one
-    (``/``, ``./``, ``../``, ``~/``) and names no Hub model."""
+    (:data:`_LOCAL_PATH_RE`: ``/data/m``, ``./m``, ``..\\m``, ``~user/m``,
+    ``C:\\m``, ``\\\\server\\share\\m``, ``file:///m``) and names no Hub
+    model."""
     return bool(_LOCAL_PATH_RE.match(text)) and not names_hub_model(text)
 
 
@@ -116,19 +123,23 @@ class PathFold(NamedTuple):
     apart: dict[int, int | None]
 
 
-def fold_paths(statements: Sequence[Statement]) -> PathFold:
+def fold_paths(
+    statements: Sequence[Statement], raw: Sequence[str] | None = None
+) -> PathFold:
     """Join each local path (:func:`is_local_path`) of *statements* (a card
     text: no detail) to the GGUF display names that are the entry
-    ``gguf-py`` writes from it (:func:`written_entry`), when no other card
-    text gives that entry: they share a key (:func:`entry_key`). Each path
-    that joins none, where the model has a display name, is set apart with
-    why. Each text is transformed once: linear in the statements."""
+    ``gguf-py`` writes from it (:func:`written_entry`, of its text as
+    stated, *raw*: ``gguf-py`` does not strip it; ``None``: as given),
+    when no other card text gives that entry: they share a key
+    (:func:`entry_key`). Each path that joins none, where the model has a
+    display name, is set apart with why. Each text is transformed once:
+    linear in the statements."""
     entries: dict[WrittenEntry, list[int]] = {}
     texts: dict[WrittenEntry, dict[str, int]] = {}
     cards: dict[int, WrittenEntry] = {}
     for index, (text, detail) in enumerate(statements):
         if detail is None:
-            cards[index] = written_entry(text)
+            cards[index] = written_entry(text if raw is None else raw[index])
             texts.setdefault(cards[index], {}).setdefault(text, index)
         elif detail.display:
             entry = WrittenEntry(text, detail.organization, detail.repo_url)

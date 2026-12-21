@@ -51,6 +51,7 @@ from pitloom.messages import (
     trusted_message,
 )
 from pitloom.messages._model_field import ENTRIES
+from pitloom.messages._model_field_lineage import ENTRIES as LINEAGE_ENTRIES
 from pitloom.messages.model_fields import (
     MODEL_FIELD_CONFLICT,
     MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE,
@@ -73,7 +74,6 @@ def test_the_entries() -> None:
         "model-field-unreadable",
         "model-field-conflict",
         "model-field-conflict/card-base-models",
-        "model-field-conflict/base-model-spelling",
         "model-field-conflict/card-dataset-role",
         "field-not-recordable",
         "field-not-recordable/fragment",
@@ -83,7 +83,7 @@ def test_the_entries() -> None:
         "model-field-invalid/own-base",
         "model-field-invalid/base-dot-segment",
     ]
-    assert [m.since for m in ENTRIES] == ["0.23.0"] * 2 + ["0.26.0"] * 3 + [
+    assert [m.since for m in ENTRIES] == ["0.23.0"] * 2 + ["0.26.0"] * 2 + [
         "0.23.0",
         "0.25.2",
         "0.26.0",
@@ -97,7 +97,6 @@ def test_the_entries() -> None:
         ("none", "none"),
         ("none", "user"),
         ("none", "none"),
-        ("none", "none"),
         ("weaker", "none"),
         ("thinner", "user"),
         ("thinner", "user"),
@@ -110,6 +109,23 @@ def test_the_entries() -> None:
     assert FIELD_NOT_RECORDABLE_FRAGMENT.levels == {"WARNING"}
     assert FIELD_NOT_RECORDABLE_FRAGMENT_RELATION.levels == {"WARNING"}
     assert MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE.levels == {"INFO"}
+
+
+def test_the_base_model_entries() -> None:
+    """A tie and a local path kept apart are their own codes, with their
+    own advice: neither is a spelling of one base model."""
+    assert [(m.code, m.actor) for m in LINEAGE_ENTRIES] == [
+        ("model-field-conflict/base-model-spelling", "none"),
+        ("model-field-conflict/base-model-tie", "none"),
+        ("model-field-conflict/base-model-path", "none"),
+        ("model-field-conflict/base-relation-tag", "none"),
+        ("model-field-conflict/base-relation-tags", "none"),
+    ]
+    assert [len(m.lines) for m in LINEAGE_ENTRIES[:3]] == [4, 1, 2]
+    assert all(
+        "spellings" not in m.advice and m.advice.startswith("Nothing to do")
+        for m in LINEAGE_ENTRIES[1:3]
+    )
 
 
 @pytest.mark.parametrize(

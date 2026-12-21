@@ -195,7 +195,7 @@ def test_an_aliased_text_is_read_once(key: str) -> None:
     assert time.monotonic() - start < 10
     assert peak.allocated < 10_000_000
     if key == "base_model":
-        assert meta.base_models == [text.strip(), "org/real"]
+        assert meta.base_models == [text, "org/real"]
     else:
         assert len(meta.datasets) == 2
 
