@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from pitloom import logging_config
-from pitloom.core.ai_metadata import model_cap
+from pitloom.core.source_metadata import model_cap
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES, read_license_members
 from pitloom.messages.files import (
     Cap,
@@ -136,7 +136,7 @@ _ALLOWED = {
     "core/provenance_scan_options.py:MAX_SCAN_TIMEOUT_SECONDS": "over it: ERROR",
     "core/_models_wheel_types.py:_ECHO_LIMIT": _DISPLAY,
     "core/_models_wheel_types.py:_MAX_SIGNIFICANT_DIGITS": "over it: ERROR",
-    "core/ai_metadata.py:SOURCE_METADATA_MAX_DEPTH": _SHOWN,
+    "core/source_metadata.py:SOURCE_METADATA_MAX_DEPTH": _SHOWN,
     "core/claim/_string.py:_MAX_NUMBER_DIGITS": "over it: the parser gives a problem",
     "core/canonical_json.py:MAX_SAFE_INTEGER": _NOT_INPUT,
     "core/given_file.py:FETCH_MAX_BYTES": "over it: the reader's own warning",

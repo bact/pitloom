@@ -24,7 +24,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from pitloom.core.ai_metadata import source_metadata
+from pitloom.core.source_metadata import source_metadata
 from pitloom.extract.ai_model import keras_training_config
 from pitloom.extract.ai_model.hdf5 import _decode_h5_attr
 from pitloom.extract.ai_model.hdf5_config import (

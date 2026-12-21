@@ -19,7 +19,6 @@ from collections.abc import Mapping
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.ai_metadata import model_cap
 from pitloom.core.base_model_key import base_model_identity
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
@@ -40,6 +39,7 @@ from pitloom.core.field_conflict import (
     FieldConflict,
     UntypedConflict,
 )
+from pitloom.core.source_metadata import model_cap
 from pitloom.extract.remote._hub_claims import HubRepo, card_claim, tag_claim
 from pitloom.messages import emit
 from pitloom.messages.files import warn_over_cap

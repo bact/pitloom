@@ -19,17 +19,12 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import IO, Any, cast
 
-from pitloom.core.ai_metadata import (
-    MAX_MODEL_ENTRIES,
-    AiModelFormat,
-    AiModelFormatInfo,
-    AiModelMetadata,
-    source_metadata,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.claim import TECHNIQUE_ELEMENT_COUNT
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import MODEL_FORMAT_VERSION_KEY, property_key
 from pitloom.core.quote_source import quote_source
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES, source_metadata
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     record_looked_up,

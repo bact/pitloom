@@ -19,7 +19,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from pitloom.core.ai_metadata import MAX_MODEL_ENTRIES
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES
 from pitloom.extract.ai_model.fasttext import read_fasttext
 from pitloom.messages.files import over_cap_of
 from tests.extract.ai_model.fasttext_builders import fasttext_file

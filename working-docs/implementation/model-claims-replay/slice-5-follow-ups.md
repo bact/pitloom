@@ -12,6 +12,9 @@ See also: [slice-5.md](slice-5.md) (what was built) and
 [slice-5-review-rounds.md](slice-5-review-rounds.md) (the review fix
 rounds these come from).
 
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-01 to R-07
+([identity of base models](open-rulings/identity-of-base-models.md)).
+
 Points the review rounds found and left for later PRs, each with its
 status (triage of 2026-12-21): **built** (in the base-model identity
 pull request), **settled** (built or ruled before it), **refactor** (no

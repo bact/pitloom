@@ -15,7 +15,7 @@ NumPy is optional: its scalars are recognised through the :mod:`numbers`
 ABCs it registers them with, and ``numpy.bool_`` (registered with none)
 through the already imported module, so this module never imports it.
 
-See also: :mod:`pitloom.core.ai_metadata` (``source_metadata``, its main
+See also: :mod:`pitloom.core.source_metadata` (``source_metadata``, its main
 user).
 """
 
@@ -120,7 +120,7 @@ def scalar_text(value: Any) -> str:
     reader does).
 
     A ``decimal.Decimal`` is no scalar here (not a :class:`numbers.Real`)
-    and raises; :func:`pitloom.core.ai_metadata.value_text` spells it with
+    and raises; :func:`pitloom.core.source_metadata.value_text` spells it with
     ``str()``, as it does a ``numpy.timedelta64`` (no scalar either). No
     reader yields one, nor a ``numpy.longdouble``.
 

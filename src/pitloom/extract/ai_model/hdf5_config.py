@@ -26,10 +26,10 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
-from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.claim import TECHNIQUE_ELEMENT_COUNT
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX, INPUT_KEY, property_key
+from pitloom.core.source_metadata import record_scalar_property
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     pointer_location,
@@ -261,7 +261,7 @@ class _Progress:
         provenance: Filled in place.
         layout: Where the config sits, and how it is read.
         natives: Filled in place with the native value of each property
-            held as text, for :func:`pitloom.core.ai_metadata.source_metadata`.
+            held as text, for :func:`pitloom.core.source_metadata.source_metadata`.
         problems: Each name skipped by :attr:`ConfigLayout.skip_bad_names`,
             then the part that stopped reading, if any.
         type_of_model: The model class, once read.
@@ -437,7 +437,7 @@ def parse_model_config_object(
     *hyperparameters*, *inputs*, *properties* and *provenance* are filled in
     place; *natives*, when given, with the native value of each property
     held as text (``layer_count``), for
-    :func:`pitloom.core.ai_metadata.source_metadata`.
+    :func:`pitloom.core.source_metadata.source_metadata`.
 
     Returns:
         ``(type_of_model, name, problem)``. *problem* is ``None``, or why the

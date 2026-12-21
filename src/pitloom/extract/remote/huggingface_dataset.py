@@ -38,7 +38,6 @@ from typing import Any
 
 from pitloom.core import claim as cm
 from pitloom.core import run_settings
-from pitloom.core.ai_metadata import model_cap
 from pitloom.core.dataset_metadata import (
     DatasetMetadata,
     DatasetReference,
@@ -48,6 +47,7 @@ from pitloom.core.hub_dataset_id import HUB_DATASETS_PREFIX, is_hub_dataset_id
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_originators import originator_names
 from pitloom.core.purl import commit_hash
+from pitloom.core.source_metadata import model_cap
 from pitloom.enrich.readme import MODEL_CARD_MAX_BYTES, CardKind, read_card
 from pitloom.extract.dataset.card import card_tags
 from pitloom.extract.dataset.licence import (

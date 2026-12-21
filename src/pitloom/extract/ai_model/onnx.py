@@ -17,15 +17,11 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from pitloom.core.ai_metadata import (
-    AiModelFormat,
-    AiModelFormatInfo,
-    AiModelMetadata,
-    source_metadata,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import INPUT_KEY, MODEL_FORMAT_VERSION_KEY, OUTPUT_KEY
 from pitloom.core.quote_source import quote_source
+from pitloom.core.source_metadata import source_metadata
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     record_model_claim,

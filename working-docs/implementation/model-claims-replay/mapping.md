@@ -225,6 +225,9 @@ the slice that writes one (the kit slice) writes exactly this.
 
 ## Ruled on `main`, not built
 
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-78 to R-81
+([vocabulary and schema](open-rulings/vocabulary-and-schema.md)).
+
 Each of these is ruled in the taxonomy and is not in the code of
 `main` (read at the merge of 2026-12-16). No later slice may depend on
 one; a slice that needs it builds it, or asks.

@@ -227,6 +227,11 @@ branch, a fixed creation time.
 
 ## Awaiting the owner
 
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-30 to R-33
+([formats and readers](open-rulings/formats-and-readers.md)); R-71 to R-73
+([vocabulary and schema](open-rulings/vocabulary-and-schema.md)); R-85 ([output
+shape](open-rulings/output-shape.md)).
+
 1. **SPDX home**: two `comment` lines (decision 1), FG-39. Alternative: an
    artifact-metadata `property.*` entry.
 2. **`file-extension` for a format told by a suffix** (decision 5),
@@ -240,7 +245,7 @@ branch, a fixed creation time.
 6. **Format names as `AiModelFormat` values** (decision 2).
 7. **`.keras` `v3` as `format-implied`** with no `Location`, and the Keras
    HDF5 generation as `code-lookup` (decision 11).
-8. **FG-39's number**: slices landing first may take it; renumber at merge.
+8. (Removed: the format gap numbers are fixed, FG-36 to FG-45 published.)
 9. Ruled (2026-12-21): the renamed-file `Note` stays and the
    `file-name-stem` claim says the same; a name-needed signature always
    names its suffix (decision 15).

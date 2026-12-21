@@ -25,12 +25,12 @@ import mmap
 import os
 from pathlib import Path
 
-from pitloom.core.ai_metadata import model_cap
 from pitloom.core.claim.outcome_names import (
     REASON_FORMAT_UNSUPPORTED,
     REASON_SOURCE_MALFORMED,
 )
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.source_metadata import model_cap
 from pitloom.extract.ai_model.formats import FormatError, Limits
 from pitloom.extract.ai_model.formats.gguf_header import (
     DeclaredBeyondFile,

@@ -29,14 +29,7 @@ from pitloom.assemble.spdx3._provenance_artifact_metadata import (
     build_source_metadata_annotation,
 )
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
-from pitloom.core.ai_metadata import (
-    AiModelFormat,
-    AiModelMetadata,
-    SourceMetadata,
-    model_cap,
-    source_metadata,
-    value_text,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.base_model_display import BaseIdentity
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.creation import iso_datetime_or_none
@@ -55,6 +48,12 @@ from pitloom.core.model_parameters import (
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.path_below import nfc
 from pitloom.core.purl import build_generic_purl, build_huggingface_purl
+from pitloom.core.source_metadata import (
+    SourceMetadata,
+    model_cap,
+    source_metadata,
+    value_text,
+)
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
     file_hashes,
@@ -94,7 +93,7 @@ def _source_metadata_blob(ai_model: AiModelMetadata) -> tuple[str, SourceMetadat
     ``raw_metadata_types``. Only a model of no file format (a Hugging Face
     model) falls back to ``properties`` and the ``extra_data``/
     ``extra_lists`` slots, through the same
-    :func:`~pitloom.core.ai_metadata.source_metadata` as a reader: scalars
+    :func:`~pitloom.core.source_metadata.source_metadata` as a reader: scalars
     as text, typed in ``valueTypes``.
     """
     fmt = str(ai_model.format_info.model_format)

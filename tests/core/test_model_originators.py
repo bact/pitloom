@@ -18,13 +18,13 @@ from typing import Any
 import pytest
 
 from pitloom.core import model_originators
-from pitloom.core.ai_metadata import MAX_MODEL_ENTRIES
 from pitloom.core.model_originators import (
     MAX_ORIGINATOR_PARTS,
     ORIGINATOR_PARTS_CAP,
     originator_names,
     originator_names_cut,
 )
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES
 from tests._linear_time import assert_linear_time
 
 #: The time a run takes depends on the operating system's clock and

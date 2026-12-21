@@ -11,7 +11,7 @@ walking every element (``derived``, ``element-count``, ``measured``); the
 length a vector's head states, its elements not each read
 (``stated-count``, ``declared``); a name looked up for a stored code
 (``derived``, ``code-lookup``, ``declared``). A list kept to its first
-:data:`~pitloom.core.ai_metadata.MAX_MODEL_ENTRIES` entries (the
+:data:`~pitloom.core.source_metadata.MAX_MODEL_ENTRIES` entries (the
 signatures' input and output names: that many of them all together) is
 said once (``over-cap``) and its claim says ``Change: cut``.
 
@@ -26,14 +26,14 @@ from collections.abc import Iterable
 from typing import Any, Final
 
 from pitloom.core import claim as cm
-from pitloom.core.ai_metadata import (
+from pitloom.core.canonical_json import canonical_json
+from pitloom.core.legacy_entry import record_claim
+from pitloom.core.model_keys import property_key
+from pitloom.core.source_metadata import (
     MAX_MODEL_ENTRIES,
     MODEL_ENTRIES_CAP,
     record_scalar_property,
 )
-from pitloom.core.canonical_json import canonical_json
-from pitloom.core.legacy_entry import record_claim
-from pitloom.core.model_keys import property_key
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     cut_claim,

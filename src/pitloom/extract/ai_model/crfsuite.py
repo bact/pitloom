@@ -18,14 +18,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from pitloom.core.ai_metadata import (
-    MAX_MODEL_ENTRIES,
-    AiModelFormat,
-    AiModelFormatInfo,
-    AiModelMetadata,
-    record_scalar_property,
-    source_metadata,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim.technique_names import TECHNIQUE_LABEL_SUMMARY
 from pitloom.core.legacy_entry import record_claim
@@ -36,6 +29,11 @@ from pitloom.core.model_keys import (
     property_key,
 )
 from pitloom.core.quote_source import quote_source
+from pitloom.core.source_metadata import (
+    MAX_MODEL_ENTRIES,
+    record_scalar_property,
+    source_metadata,
+)
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     feature_count_claim,

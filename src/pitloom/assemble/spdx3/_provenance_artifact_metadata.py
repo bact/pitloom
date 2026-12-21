@@ -22,7 +22,6 @@ from typing import Any, NamedTuple, cast
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.provenance import build_json_annotation
-from pitloom.core.ai_metadata import MAX_MODEL_ENTRIES
 from pitloom.core.canonical_json import (
     canonical_json,
     canonical_json_bytes,
@@ -31,6 +30,7 @@ from pitloom.core.canonical_json import (
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import require_max_source_metadata_bytes
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES
 from pitloom.messages.config import Parameter
 from pitloom.messages.files import Cap, warn_metadata_budget
 
@@ -42,7 +42,7 @@ _BUDGET = "max-source-metadata-bytes"
 class KeysLeftOut(NamedTuple):
     """The metadata keys of a file a reader left out of ``raw_metadata``,
     counted, not named: *capped* over
-    :data:`~pitloom.core.ai_metadata.MAX_MODEL_ENTRIES`
+    :data:`~pitloom.core.source_metadata.MAX_MODEL_ENTRIES`
     (``AiModelMetadata.raw_metadata_dropped``), *unread* not reached by a
     read in part (``AiModelMetadata.raw_metadata_unread``)."""
 

@@ -5,7 +5,7 @@
 
 """Tests for :mod:`pitloom.core.scalar_text`: the one spelling of a scalar.
 
-See also: :mod:`tests.core.test_ai_metadata` (``source_metadata``) and
+See also: :mod:`tests.core.test_source_metadata` (``source_metadata``) and
 :mod:`tests.extract.ai_model.test_gguf_scalar_text` (GGUF float32).
 """
 

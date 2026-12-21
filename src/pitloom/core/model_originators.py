@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 
-from pitloom.core.ai_metadata import MAX_MODEL_ENTRIES
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES
 from pitloom.messages.files import Cap
 
 #: The provenance key of the originators, singular as every key Pitloom

@@ -58,13 +58,7 @@ import logging
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from pitloom.core.ai_metadata import (
-    AiModelFormat,
-    AiModelFormatInfo,
-    AiModelMetadata,
-    source_metadata,
-    value_text,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.claim import TECHNIQUE_FORMAT_SIGNATURE
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
@@ -75,6 +69,7 @@ from pitloom.core.model_keys import (
 )
 from pitloom.core.quote_source import quote_source
 from pitloom.core.scalar_text import scalar_type
+from pitloom.core.source_metadata import source_metadata, value_text
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     cut_claim,
@@ -142,7 +137,7 @@ def _decode_h5_attr(value: Any) -> str | None:
     differ per run.
 
     A numeric or boolean attribute is its
-    :func:`~pitloom.core.ai_metadata.value_text`. An attribute with an
+    :func:`~pitloom.core.source_metadata.value_text`. An attribute with an
     empty dataspace (``h5py.Empty``) has a dtype but no data, and decodes to
     ``None``.
 

@@ -24,12 +24,7 @@ from unittest import mock
 
 import pytest
 
-from pitloom.core.ai_metadata import (
-    MAX_MODEL_ENTRIES,
-    AiModelFormat,
-    AiModelFormatInfo,
-    AiModelMetadata,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.claim import (
     ClaimText,
     Outcome,
@@ -38,6 +33,7 @@ from pitloom.core.claim import (
     outcome_string,
 )
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES
 from pitloom.extract import scanner
 from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import read_ai_model
