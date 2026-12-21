@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -215,7 +215,20 @@ such a fill, and says so in one `WARNING:` line per dataset
 each Hub dataset id, Pitloom also reads that
 dataset's own card and repository information, the first 20 datasets only. A dataset listed twice (a Hub id is
 case-insensitive, so `O/D` is `o/d`) is one dataset, and a card lists at most
-1000, with one `WARNING:` when it lists more:
+1000, with one `WARNING:` when it lists more. The card's datasets
+(its `datasets` list, or the `dataset:<id>` tags the Hub adds from it when
+the list is absent) are `finetunedOn` for a fine-tune or an adapter: the
+relation is a Hub model's `base_model:finetune:<id>` (or `adapter`) tag of
+a base model the SBOM draws (each base model's own tag; the first that
+implies the role gives it), or a local card's `base_model_relation:
+finetune` (or `adapter`), and the SBOM draws a base model for it
+from a `base_model` list (the card's, or a model file's base models), not
+from the tag, and not one naming the model itself
+([What each format holds](ai-model-formats-fields.md#what-each-format-holds)).
+A dataset an earlier source named keeps its role, with one `INFO:`
+([`model-field-conflict/card-dataset-role`](message-codes-model-fields.md#model-field-conflictcard-dataset-role)).
+A base model's own card is not read for its datasets. Each dataset's
+fields:
 
 | Dataset field | From | Provenance |
 | :------------ | :--- | :------------------ |

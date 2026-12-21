@@ -30,7 +30,9 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import model_cap
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
+    BASE_MODEL_RELATION_FIELD,
     BASE_MODEL_RELATION_TAGS_CAP,
+    BASE_MODEL_RELATIONS,
     CARD_BASE_MODEL_POINTER,
     CARD_BASE_MODELS_CAP,
     base_models_entry,
@@ -39,6 +41,7 @@ from pitloom.core.base_models import (
 )
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
+from pitloom.core.dataset_roles import CARD_DATASET_ROLE
 from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
 from pitloom.core.model_keys import DATASET_KEY
 from pitloom.core.repeated_objects import each_once
@@ -65,11 +68,6 @@ log = logging.getLogger(__name__)
 # Sentinel used by some tokenizers for "unlimited" context length
 _TOKENIZER_MAX_LEN_UNLIMITED = 10**20
 
-# Relation keywords that can appear in ``base_model:{relation}:{id}`` Hub tags.
-_BASE_MODEL_RELATIONS: frozenset[str] = frozenset(
-    {"finetune", "quantized", "merge", "adapter"}
-)
-
 
 class _InfoTagData(NamedTuple):
     """Structured data extracted from prefix-encoded Hub API tags."""
@@ -87,6 +85,8 @@ class _InfoTagData(NamedTuple):
     #: the base model its id names, in tag order, the first tag's for an id
     #: named twice; ``None`` when there is no such tag.
     relations: Mapping[str, str] | None = None
+    #: The JSON Pointer of the tag each of *relations* was read from.
+    relation_pointers: Mapping[str, str] = MappingProxyType({})
 
 
 def _extract_description(
@@ -116,21 +116,21 @@ def _extract_description(
 
 def _relations(
     info_tags: list[str], where: str
-) -> tuple[str | None, int | None, dict[str, str]]:
+) -> tuple[str | None, int | None, dict[str, tuple[str, int]]]:
     """The relation of the first ``base_model:<relation>:<id>`` tag and its
     place, and the relation each such tag states of the base model its id
-    names (the first tag's of an id named twice); at most
+    names, with its place (the first tag's of an id named twice); at most
     :data:`~pitloom.core.base_models.BASE_MODEL_RELATION_TAGS_CAP` tags
     read, with one ``WARNING:`` naming the model *where* past them."""
     first: str | None = None
     first_at: int | None = None
-    relations: dict[str, str] = {}
+    relations: dict[str, tuple[str, int]] = {}
     read = 0
     for index, tag in enumerate(info_tags):
         relation, colon, of = tag.removeprefix("base_model:").partition(":")
         if not (tag.startswith("base_model:") and colon):
             continue
-        if relation not in _BASE_MODEL_RELATIONS:
+        if relation not in BASE_MODEL_RELATIONS:
             continue
         if read == BASE_MODEL_RELATION_TAGS_CAP.limit:
             cap = model_cap(BASE_MODEL_RELATION_TAGS_CAP, "huggingface")
@@ -140,7 +140,7 @@ def _relations(
         if first is None:
             first, first_at = relation, index
         if of.strip():
-            relations.setdefault(of.strip(), relation)
+            relations.setdefault(of.strip(), (relation, index))
     return first, first_at, relations
 
 
@@ -170,7 +170,12 @@ def _parse_info_tags(info_tags: list[str], where: str) -> _InfoTagData:
 
     return _InfoTagData(
         base_model_relation=base_model_relation,
-        relations=None if base_model_relation is None else relations,
+        relations=(
+            None
+            if base_model_relation is None
+            else {of: relation for of, (relation, _) in relations.items()}
+        ),
+        relation_pointers={of: f"#/tags/{at}" for of, (_, at) in relations.items()},
         arxiv_ids=arxiv_ids,
         doi_val=doi_val,
         info_dataset_ids=info_dataset_ids,
@@ -280,7 +285,7 @@ def _extract_datasets(
     provenance[DATASET_KEY] = source
     card = CardDatasetSource(source, source, locate_ids=True, claims=entries)
     return [
-        DatasetReference(relationship_type="trainedOn", metadata=meta)
+        DatasetReference(relationship_type=CARD_DATASET_ROLE, metadata=meta)
         for meta in hub_card_datasets(names, card, cap, repo.url)
     ]
 
@@ -357,7 +362,7 @@ def _repeated_parts(
         shared["hf.base_model"] = card_claim(BASE_MODEL_FIELD, first.location, repo)
     if "hf.base_model_relation" in extra_data:
         shared["hf.base_model_relation"] = tag_claim(
-            "base_model_relation", f"#/tags/{tag_data.relation_at}"
+            BASE_MODEL_RELATION_FIELD, f"#/tags/{tag_data.relation_at}"
         )
     if "hf.doi" in extra_data:
         shared["hf.doi"] = tag_claim("doi", f"#/tags/{tag_data.doi_at}")

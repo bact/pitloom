@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The base models a local model card adds to a model: each the model file
-does not name, its claim after the file's, one enrichment field each.
+does not name, its claim after the file's, one enrichment field each; and
+the card's relation to them, when the model states none.
 
 A base model is new when the model's statements, the card's after the
 file's, fold into one that none of the file's names
@@ -38,13 +39,16 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
+    BASE_MODEL_RELATION_FIELD,
     BASE_MODELS_ENRICHED,
     CARD_BASE_MODEL_POINTER,
+    CARD_BASE_MODEL_RELATION_POINTER,
     CARD_BASE_MODELS_CAP,
     StatedBase,
     base_models_entry,
     card_base_models,
     distinct_bases,
+    draws_a_base_model,
     model_bases,
     stated_bases,
 )
@@ -79,7 +83,7 @@ from pitloom.messages.text import (
 
 log = logging.getLogger(__name__)
 
-__all__ = ["add_card_base_models", "base_model_texts"]
+__all__ = ["add_card_base_models", "add_card_relation", "base_model_texts"]
 
 
 def base_model_texts(value: object, card_path: Path) -> str | list[str | None] | None:
@@ -117,12 +121,14 @@ def base_model_texts(value: object, card_path: Path) -> str | list[str | None] |
     return None
 
 
-def _claim(card_name: str, pointer: str | tuple[str, ...]) -> Claim:
+def _claim(
+    card_name: str, pointer: str | tuple[str, ...], field: str = BASE_MODEL_FIELD
+) -> Claim:
     """The claim that the card *card_name* beside the model states its base
-    models at *pointer* of its front matter: the originator's, ``declared``,
-    read."""
+    models (or another *field*) at *pointer* of its front matter: the
+    originator's, ``declared``, read."""
     return Claim(
-        field=BASE_MODEL_FIELD,
+        field=field,
         source=SourceRef(label=card_name, kind=KIND_CARD, location=pointer),
         asserter=ORIGINATOR,
         basis=DECLARED,
@@ -271,4 +277,36 @@ def _added(model: AiModelMetadata, held: int) -> list[int]:
         bases.stated[group.lead][0]
         for group in bases.fold.groups
         if bases.stated[group.members[0]][0] >= held
+    ]
+
+
+def add_card_relation(
+    model: AiModelMetadata, relation: str | None, card_path: Path
+) -> list[EnrichedField]:
+    """Set *model*'s relation to its base models to the one the card at
+    *card_path* states (*relation*, its ``base_model_relation`` as
+    :func:`~pitloom.core.base_models.card_base_model_relation` reads it),
+    with its claim and one enrichment field, when the card states one, the
+    model states no relation of its own (which stands) and its SBOM draws a
+    base model the relation is about
+    (:func:`~pitloom.core.base_models.draws_a_base_model`)."""
+    if relation is None or model.base_model_relation is not None:
+        return []
+    if not draws_a_base_model(model):
+        return []
+    entry = claims_entry(
+        _claim(
+            card_path.name, CARD_BASE_MODEL_RELATION_POINTER, BASE_MODEL_RELATION_FIELD
+        )
+    )
+    model.base_model_relation = relation
+    model.provenance[BASE_MODEL_RELATION_FIELD] = entry
+    return [
+        EnrichedField(
+            field=BASE_MODEL_RELATION_FIELD,
+            before=None,
+            after=relation,
+            role="declared",
+            source=entry,
+        )
     ]

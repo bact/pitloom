@@ -16,7 +16,12 @@ with no reader, model directories, the grouping of one folder's files),
 [slice-4.md](slice-4.md) (slice 4: the files beside a model),
 [slice-5.md](slice-5.md) (slice 5: several base models; its review
 rounds: [slice-5-review-rounds.md](slice-5-review-rounds.md); its
-follow-ups: [slice-5-follow-ups.md](slice-5-follow-ups.md)),
+follow-ups: [slice-5-follow-ups.md](slice-5-follow-ups.md); the GGUF
+header against card study behind its 2026-12-20 rulings:
+[gguf-card-study/README.md](gguf-card-study/README.md)),
+[slice-6.md](slice-6.md) (slice 6: the role of a card's datasets),
+[slice-7.md](slice-7.md) (slice 7: model variants, `hasVariant`),
+[slice-9.md](slice-9.md) (slice 9: the TensorFlow Lite reader),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:
 [source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-final-2026-12-17),
@@ -33,13 +38,13 @@ with the alternative not taken, every new vocabulary word, and what a
 user of the old branches would see change. It starts with slice 2, the
 vocabulary; later slices add to it, each on a page of its own
 (slice 3: [slice-3.md](slice-3.md); slice 4: [slice-4.md](slice-4.md); slice 5: [slice-5.md](slice-5.md);
+slice 6: [slice-6.md](slice-6.md); slice 7: [slice-7.md](slice-7.md);
 slice 8, the Model Provenance Kit: [slice-8.md](slice-8.md), its review
 fix round: [slice-8-review.md](slice-8-review.md), its points for the
-owner: [slice-8-owner-points.md](slice-8-owner-points.md)). It was one page
+owner: [slice-8-owner-points.md](slice-8-owner-points.md); slice 9, the TensorFlow
+Lite reader: [slice-9.md](slice-9.md)). It was one page
 (`model-claims-replay.md`) and a second on relationships until
-2026-12-16; at three pages it became this folder. The replay plan in
-the session's scratch (`PLAN.md`) is older than the rulings of
-2026-12-16 and is not kept up: this log is the record.
+2026-12-16; at three pages it became this folder.
 
 ## Decisions of the owner (2026-12-15)
 
@@ -160,7 +165,7 @@ Consequences of `main`'s own rules, applied with the rulings.
 | C3 | `weight-comparison` and `architecture-comparison` are for the kit's scan mode only; compare mode, relayed values, the reference set, a scan with no match and a kit that could not run each have another form | [mapping.md](mapping.md#the-model-provenance-kit-c3) |
 | C4 | eight corrections of the mapping table; `artifact-content` widened by one sentence so a directory may be a `Source` (provisional) | [mapping.md](mapping.md#mapping-of-the-old-stacks-words); source.md, "Kinds" |
 | C5 | what `main` ruled and did not build, which no later slice may depend on | [mapping.md](mapping.md#ruled-on-main-not-built) |
-| C6 | the scratch `PLAN.md` is stale against these rulings and is not edited | the intro, above |
+| C6 | the scratch `PLAN.md` is stale against these rulings and is not edited | this log is the record |
 
 The local-project-scan case of C1 is this slice's reading, not a
 ruling (the reason is in source.md, precedence step 5): open for the
@@ -172,7 +177,8 @@ Seven words, registered and documented, with no writer when the slice
 landed. Each was put in `PROVISIONAL` (`core/claim/_vocab.py`) and in
 `_PINNED_PROVISIONAL` (`tests/core/claim/test_vocab.py`), and the
 generated term pages mark such a word `provisional`; four are final
-since 2026-12-17 ([below](#open-for-the-owner)). For each word the
+since 2026-12-17 ([below](#open-for-the-owner)), `relation-implied`
+since 2026-12-20. For each word the
 existing words were read first (definition and uses); none says the
 same.
 
@@ -340,10 +346,10 @@ Split before adding, along the seam named.
 
 ## Open for the owner
 
-- Whether the three techniques `relation-implied`, `weight-comparison`
-  and `architecture-comparison` leave `PROVISIONAL`: none has a
-  writer, and no name is ruled. One line each to lift. (`companion-file`
-  has had a writer since slice 4.)
+- Whether the two techniques `weight-comparison` and
+  `architecture-comparison` leave `PROVISIONAL`: no name is ruled. One
+  line each to lift. (`companion-file` has had a writer since slice 4;
+  `relation-implied` is final, ruled 2026-12-20, below.)
 - Whether the check should hold `no-reader` to `failed` and
   `weights-undecoded` to `partial`. `main`'s rule gives `refused` and
   `failed` one list; this slice added no restriction.
@@ -358,13 +364,18 @@ Split before adding, along the seam named.
   cause with no word, since `weights-undecoded` does not cover it. No
   reader of the plan needs it yet.
 - Where a `relation-implied` role and several base models sit
-  ([relationships.md](relationships.md)).
+  ([relationships.md](relationships.md)): built in slice 6 on the
+  dataset's package, one role per model; its alternatives are in
+  [slice-6.md](slice-6.md#awaiting-the-owner).
 - The rows of `format-unsupported` in the user docs
   (`docs/metadata-provenance.md`, at its size limit, and
   `metadata-provenance-source-outcomes.md`) say `failed` only; they
   gain `partial` with the first writer. The model page says it now.
 - The published schemas list each vocabulary as an `enum` (step 9, Q19,
   open): an older copy refuses the seven words.
+- The TensorFlow Lite reader (slice 9): the weights bound, malformed
+  files, `.tflite` as a read suffix;
+  [slice-9.md](slice-9.md#awaiting-the-owner).
 
 Closed on 2026-12-16: the name `reader-absent` and its exception (R1);
 a local card dropped at `minimal` beside a kept `config.json` (R3).
@@ -387,7 +398,8 @@ Ruled by the owner on 2026-12-17:
   the kind `companion-file`, the reasons `no-reader` and
   `weights-undecoded`, the technique `same-folder-grouping`. Their
   rows are in the user tables; the other three techniques stay
-  provisional;
+  provisional (`relation-implied` final since 2026-12-20,
+  [slice-6.md](slice-6.md#ruled-by-the-owner));
 - the field key of the kit's finding is `base_model_match`
   ([mapping.md](mapping.md#the-kits-finding-and-the-model-card-r4));
 - a count not made for `weights-undecoded`, or for a part that is
@@ -412,3 +424,12 @@ Ruled by the owner on 2026-12-17:
   the identity of its reference set is written under the key
   `Reference`, looked at again as basis.md foresaw for a match whose
   data ships apart from its tool and has no property in the format.
+
+Ruled by the owner on 2026-12-21:
+
+- model variants (slice 7): the rule, GGUF quantisations unrelated, the
+  claim `variant_of` on the variant's package, no comment, as built; a
+  variant whose read failed or was refused stays linked; the set of
+  network formats in its own module; a stated conversion gets both
+  `hasVariant` and `descendantOf`
+  ([slice-7.md](slice-7.md#ruled-by-the-owner-2026-12-21)).

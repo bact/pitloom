@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,11 +19,13 @@ the Model Provenance Kit's outputs map to).
 Added for the replay of the model provenance work; registered in
 `core/claim/_techniques.py`. `same-folder-grouping` is final (owner,
 2026-12-17) and has a writer since slice 3 of the replay
-(`extract/_model_grouping_attach.py`); the other three are in
-`PROVISIONAL` until the owner rules each name. The two comparisons have a
+(`extract/_model_grouping_attach.py`); `relation-implied` is final
+(owner, 2026-12-20); the two comparisons are in `PROVISIONAL` until the
+owner rules each name. The two comparisons have a
 writer since slice 8 (`enrich/provenance_kit/_enricher.py`;
 [slice-8.md](../../implementation/model-claims-replay/slice-8.md));
-`relation-implied` has none yet. Each was checked against the 38 techniques
+`relation-implied` since slice 6 (`core/dataset_roles.py`;
+[slice-6.md](../../implementation/model-claims-replay/slice-6.md)). Each was checked against the 38 techniques
 registered on `main` (34 and the four stand-ins) first
 ([method.md](method.md), "Adding a technique"): none is the same
 operation.
@@ -47,6 +49,13 @@ holds are a listing, read from the file system; nothing is judged, so
 it gets no claim and no technique (a fact with no judgement and no
 value on an element has no entry, as on `main`). The first definition
 covered both; the listing is dropped from it.
+
+Two writers make the judgement (2026-12-18): a primary's entry, of the
+unread files listed under it (`other_serialization`, slice 3), and a
+variant's entry, of the read file it is another serialisation of
+(`variant_of`, slice 7: the same folder and config, each format once,
+names alike). One technique for both: the judgement is the same, only
+the SPDX form differs (`contains`, `hasVariant`).
 
 ## The two comparisons: a scan's best match only (narrowed 2026-12-16)
 

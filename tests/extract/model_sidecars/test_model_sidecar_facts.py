@@ -143,11 +143,11 @@ def test_a_caller_that_lists_no_file_of_the_model_reads_none_beside_it(
     folder = make_hf_model_folder(tmp_path / "hf")
     (folder / "config.json").write_bytes(b"{")
     directory = copy_directory_fixture(AiModelFormat.TF_SAVEDMODEL, folder)
-    tflite = folder / "tiny.tflite"
-    shutil.copyfile(unread_files(AiModelFormat.TFLITE)["tiny.tflite"], tflite)
+    coreml = folder / "tiny.mlmodel"
+    shutil.copyfile(unread_files(AiModelFormat.COREML)["tiny.mlmodel"], coreml)
     read: list[str] = []
     monkeypatch.setattr(SidecarCache, "read", lambda *args: read.append(args[2]))
-    for path in (folder / "model.safetensors", tflite, directory):
+    for path in (folder / "model.safetensors", coreml, directory):
         meta = read_model_file(path, group=False)
         assert not meta.member_files and "tokenizer_class" not in meta.properties
         assert [o.reason for o in meta.source_outcome if o.reason] in (
@@ -403,8 +403,8 @@ def test_what_a_file_states_is_text_of_another_s_and_is_settled(
     model = folder / "model.safetensors"
     if route == "no-reader-file":
         model.unlink()
-        model = folder / "tiny.tflite"
-        shutil.copyfile(unread_files(AiModelFormat.TFLITE)["tiny.tflite"], model)
+        model = folder / "tiny.mlmodel"
+        shutil.copyfile(unread_files(AiModelFormat.COREML)["tiny.mlmodel"], model)
     elif route == "directory":
         model.unlink()
         model = copy_directory_fixture(AiModelFormat.TF_SAVEDMODEL, folder)

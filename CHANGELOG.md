@@ -24,8 +24,8 @@ and this project adheres to
 
 ### Added
 
-- TensorFlow Lite, Flax, Core ML, OpenVINO IR and `rust_model.ot` files are
-  listed as models by file and hashes, with source outcome `no-reader` ([#755])
+- Flax, Core ML, OpenVINO IR and `rust_model.ot` files are listed as
+  models by file and hashes, with source outcome `no-reader` ([#755])
 - A Core ML `.mlpackage` or `.mlmodelc`, a TensorFlow SavedModel or an Orbax
   checkpoint step is one model that `contains` its files: `loom model DIR` ([#755])
 - Files of such formats beside a read model, with a Hugging Face `config.json`,
@@ -41,6 +41,13 @@ and this project adheres to
   class and vocabulary size, as properties `tokenizer_*` ([#759])
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
+- `--enrich` reads a local model card's `base_model_relation` into each
+  `descendantOf` comment; a fragment warns it cannot for a file's base
+  ([#762])
+- Read model files of one model in a folder with a Hugging Face
+  `config.json` get `hasVariant` and a `variant_of` claim ([#763])
+- A TensorFlow Lite reader: name, description, version, licence, author,
+  inputs, outputs, operators and parameter count, by a bounded walk ([#764])
 
 ### Changed
 
@@ -127,6 +134,13 @@ and this project adheres to
   (a lock entry Pitloom does not support), with no alias ([#751])
 - A model value computed from what the file states (parameter count, a code's
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
+- A fine-tune's or an adapter's card datasets are `finetunedOn`, with a
+  `relation-implied` claim on each dataset ([#762])
+- A folder with `model.safetensors` and `model.tflite` is `model-ambiguous` for
+  `loom model` and `loom generate DIR`, as with `model.onnx` ([#764])
+- `finetunedOn`/`pretrainedOn` datasets are written as `trainedOn`,
+  `validatedOn` (and `add_validation_dataset()`) as `testedOn`, with a role
+  comment ([#767])
 - `--provenance-scan` compares only with a base model in the local Hugging Face
   cache, offline, `--offline` too; else outcome `refused`, reason `not-cached`
   ([#NNN])
@@ -190,6 +204,10 @@ and this project adheres to
 [#759]: https://github.com/bact/pitloom/pull/759
 [#760]: https://github.com/bact/pitloom/pull/760
 [#761]: https://github.com/bact/pitloom/pull/761
+[#762]: https://github.com/bact/pitloom/pull/762
+[#763]: https://github.com/bact/pitloom/pull/763
+[#764]: https://github.com/bact/pitloom/pull/764
+[#767]: https://github.com/bact/pitloom/pull/767
 [#NNN]: https://github.com/bact/pitloom/pull/NNN
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

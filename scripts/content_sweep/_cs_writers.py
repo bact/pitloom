@@ -36,7 +36,10 @@ SOURCE_OUTCOME = "source-outcome"
 
 #: Writer to the case that reaches it (``None``: the corpus cannot).
 REACHED_BY: dict[str, str | None] = {
-    "W1": "model-safetensors-*, model-gguf-*, model-onnx-*, model-pytorch_pt2-*",
+    "W1": (
+        "model-safetensors-*, model-gguf-*, model-onnx-*, model-pytorch_pt2-*, "
+        "model-tflite-*"
+    ),
     "W2": "model-crfsuite-*",
     "W3": (
         "model-gguf-* (array lengths), model-gguf-array-over-bound "

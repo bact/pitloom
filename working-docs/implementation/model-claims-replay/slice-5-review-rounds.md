@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-19
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-20
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -170,7 +170,8 @@ tests, which pass there by design).
   `version` or `organization` is `Mistral (version v0.1, organization X)`,
   its claim at each key read, so two releases are two bases. *Not taken*:
   one package with an `INFO:` (two releases in one); stub fields
-  (`packageVersion`: `base_models` holds texts; owner question 5).
+  (`packageVersion`: `base_models` holds texts; an owner question then,
+  ruled 2026-12-20: slice-5.md, "Ruled by the owner", was 13).
   A card's `Mistral` beside such an entry is now a second package.
 - **R8. A relation per tag.** `AiModelMetadata.base_model_relations`
   (id to relation, tag order, the first tag of an id) replaces
@@ -190,7 +191,8 @@ tests, which pass there by design).
 - **R13.** `docs/ai-model-formats-fields.md` no longer says a local
   card's `base_model_relation:` is read; it never was (pre-existing).
 
-Left as recorded: the credential written twice (item 8), case variants
+Left as recorded: the credential written twice (slice-5.md ruling
+3 of the second batch, 2026-12-20, decision 15), case variants
 filling the cap, a raw newline in a name, a non-Hub URL's `#fragment`,
 a `.git` suffix and IDNA hosts kept apart, claim placement, the first
 spelling naming the package; a Hub card's nested `model-index` holds
@@ -320,7 +322,8 @@ mutant-killing tests (ruling 13) pass there by design.
   a Space) has no locator (`BaseDetail.repo`). *Not taken*: dropping
   every non-Hub `repo_url` locator.
 - **GGUF version and organization stay declared** (ruling 8): ledger
-  FG-43 (the converter's guesses), owner question 13. The organization is
+  FG-43 (the converter's guesses), owner question 13 (ruled 2026-12-20:
+  kept as declared). The organization is
   never rewritten from the `repo_url`.
 - **Docs** (rulings 9, 10). The count-0 conflict's `""` value; the cap
   bounds readers, a library caller's list is not cut; a library text is
