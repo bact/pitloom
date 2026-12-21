@@ -322,7 +322,8 @@ def test_get_wheel_files_dispatches_pdm_backend_to_its_module(
         "pitloom.core._models_wheel_hatchling.discover", _fail_if_called
     )
 
-    _root, files, _ = get_wheel_files(tmp_path)
+    _root, files, cleanup = get_wheel_files(tmp_path)
+    cleanup()
 
     assert not hatchling_called
     assert [f.distribution_path for f in files] == ["pkg/a.py"]

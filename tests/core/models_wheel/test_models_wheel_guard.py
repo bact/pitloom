@@ -72,9 +72,9 @@ _CHILD = (
     "assert sys.path[0] == ''\n"
     "if sys.argv[2] == 'clone':\n"
     "    with reading_remote_clone(str(root)):\n"
-    "        get_wheel_files(root)\n"
+    "        get_wheel_files(root)[2]()\n"
     "else:\n"
-    "    get_wheel_files(root)\n"
+    "    get_wheel_files(root)[2]()\n"
 )
 
 

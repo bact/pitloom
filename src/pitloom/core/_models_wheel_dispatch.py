@@ -291,7 +291,6 @@ def _discover_with_registered_backend(
     build_dir, remove_build_dir = (
         _owned_build_dir() if registered.needs_build_dir else (None, _noop_cleanup)
     )
-    handed_over = False
     try:
         with lock_ctx:
             files = (
@@ -301,12 +300,13 @@ def _discover_with_registered_backend(
                     project_dir, pyproject_data=pyproject_data, build_dir=build_dir
                 )
             )
-        if files is not None:
-            handed_over = True
-            return files, remove_build_dir
-    finally:
-        if not handed_over:
-            remove_build_dir()
+    except BaseException:
+        # An InternalError, a KeyboardInterrupt: nothing is handed over.
+        remove_build_dir()
+        raise
+    if files is not None:
+        return files, remove_build_dir
+    remove_build_dir()
     failed = take_discovery_failure()
     # The registered backend's own static discoverer gave up. This is
     # the "robustness fallback for Track A" of the build-and-read
