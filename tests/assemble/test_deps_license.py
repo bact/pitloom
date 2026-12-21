@@ -465,7 +465,7 @@ def test_a_licence_conflict_candidate_takes_its_own_claims_role(
     provenance not in the claim form gives its slot's role: ``declared``
     for a declared licence, ``detected`` for the concluded one."""
     slot, provenance = second
-    keys = (
+    keys: dict[str, Any] = (
         {"other_declared_id": "Apache-2.0", "other_declared_provenance": provenance}
         if slot == "other"
         else {
