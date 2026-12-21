@@ -25,6 +25,7 @@ from pitloom import logging_config
 from pitloom.cli.kv_output import log_kv
 from pitloom.core import _models_wheel_poetry_relay as poetry_relay
 from pitloom.core import _models_wheel_setuptools_relay as setuptools_relay
+from pitloom.enrich.provenance_kit import _kit_stderr as kit_stderr
 from pitloom.extract import _licenseid_relay
 from pitloom.extract.ai_model import pytorch
 from pitloom.logging_config import CODE_ATTR, KIND_ATTR, print_error
@@ -106,6 +107,7 @@ def test_each_relay_module_s_prefix_is_declared() -> None:
         poetry_relay._PREFIX,
         pytorch.FICKLING_PREFIX,
         VALIDATOR_PREFIX,
+        kit_stderr.STDERR_PREFIX,
     }
     assert own == set(RELAY_PREFIXES)
     assert len(RELAY_PREFIXES) == len(own)

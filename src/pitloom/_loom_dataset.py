@@ -72,6 +72,7 @@ from pitloom.core.file_hash import FileDigests, HexDigests, file_digests
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import LfsPointer, UnreadPointers
 from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.core.path_below import nfc
 from pitloom.core.path_probe import is_missing_errno, is_regular_file
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id, sha256_hash
 from pitloom.id_registry import (
@@ -182,7 +183,8 @@ class LoomElements:
     ) -> spdx3.dataset_DatasetPackage:
         """The ``dataset_DatasetPackage`` for *name*, with what it holds.
 
-        The package is named *name* as first declared. A regular file gets
+        The package is named *name* as first declared (a path on disk:
+        in NFC). A regular file gets
         its own ``software_File`` and a ``contains`` edge to it, each
         element with its own ``Hash``; a directory, its Merkle root. One
         key (:meth:`_package_key`) holding one content is one package per
@@ -207,11 +209,14 @@ class LoomElements:
             if sources is not None:
                 self._details[id(held_package)].sources.extend(sources)
             return self._add_kind(held_package, dataset_type)
-        package = self._package(name, lookup, found.hex_digest)
+        # A name that is a path on disk is NFC in the element and its ids,
+        # as a file's is; a name of the caller's own is data, kept as given.
+        shown = nfc(name) if os.path.lexists(name) else name
+        package = self._package(shown, lookup, found.hex_digest)
         self._details[id(package)] = _Detail(
             package,
             caller_info,
-            generate_spdx_id("Annotation", name, self._doc_uuid),
+            generate_spdx_id("Annotation", shown, self._doc_uuid),
             sources or DatasetSources(),
             digest_evidence(found, cwd_relative_label(name)),
         )
@@ -428,11 +433,11 @@ class LoomElements:
 
     def _file_name(self, name: str, path: Path) -> tuple[str, bool]:
         """The element name of the file at *path*, and whether it is a
-        registry key. Outside the project root: *name*, with one
+        registry key. Outside the project root: *name* in NFC, with one
         ``WARNING:`` per path per run."""
         registry = self._session.registry
         if registry is None:
-            return name, False
+            return nfc(name), False
         key = path_key(registry, path, on_disk=True)
         if key is not None:
             return key, True
@@ -446,7 +451,7 @@ class LoomElements:
                 entity=name,
                 root=registry.root_dir(),
             )
-        return name, False
+        return nfc(name), False
 
     def _package(
         self, name: str, lookup: LookupKey, digest: str | None

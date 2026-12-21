@@ -193,7 +193,7 @@ _CLAIM_ROWS = [
 #: The rows where today's rule and the ruling's disagree on a transparent
 #: label, sorted: ``(legacy, variant, outcome)``. Reported to the owner, not
 #: resolved here. ``lfs_pointer`` and the header budget's ``array_length``
-#: agree: their technique (``pointer-oid``, ``stated-length``) keeps them.
+#: agree: their technique (``pointer-oid``, ``stated-count``) keeps them.
 #: ``hub_dataset_id`` (``location``) and ``yaml_frontmatter`` are of the
 #: source kind ``card``, transparent whatever the label: they differ on every
 #: label (see :func:`_expected_on_other_label`); the rest differ because the
@@ -256,8 +256,8 @@ def test_the_two_rules_agree_on_every_claim_row_but_the_listed() -> None:
 #: The variant of a ``Method`` value read in two ways, by the ``Evidence``
 #: beside it (the GGUF header budget) and by the source (a model file).
 _VARIANTS: dict[tuple[str, str | None], str] = {
-    ("array_length", None): "whole array",
-    ("array_length", "declared"): "header budget",
+    ("array_length", None): "each element met",
+    ("array_length", "declared"): "stated by the head",
     ("tensor_element_sum", None): "file route",
 }
 
@@ -285,9 +285,9 @@ def test_the_two_rules_agree_on_every_golden_string() -> None:
     golden: dict[str, dict[str, str]] = json.loads(_GOLDEN.read_bytes())
     every = [text for entries in golden.values() for text in entries.values()]
     # A claim string (it has a ``Kind``) has no legacy string to map: the
-    # string left is the entry a model reader keeps in today's form (a PT2
-    # licence).
+    # strings left are the entries a model reader keeps in today's form (a
+    # licence: PT2's and TensorFlow Lite's).
     strings = [text for text in every if " | Kind: " not in text]
-    assert len(strings) == 1 and len(strings) < len(every)
+    assert len(strings) == 2 and len(strings) < len(every)
     for text in strings:
         assert _kept(text) == _kept(_marked(_claim_of_golden(text))), text

@@ -47,15 +47,25 @@ def claim_text(claim: Claim) -> ClaimText:
     return ClaimText(claim_string(claim))
 
 
+_SEPARATOR = " | "
+_LISTED = "Listed: "
+#: The segments of a source a string writes before its ``Listed``.
+_BEFORE_LISTED = ("Kind: ", "Location: ", "Container: ")
+
+
 def _source_segment(label: str) -> str:
     """The ``Source`` segment a claim string writes for *label*."""
     return claim_string(Claim(field="", source=SourceRef(label=label)))
 
 
-def relabel_claim_text(text: ClaimText, old: str, new: str) -> ClaimText:
+def relabel_claim_text(
+    text: ClaimText, old: str, new: str, listed: str | None = None
+) -> ClaimText:
     """*text* with its source label *old* (as read, unsanitised) written as
     *new*, still a :class:`ClaimText`; *text* itself when it does not parse
-    whole or names another source.
+    whole or names another source. The ``Listed`` of the old name goes
+    with it: the new name's own, *listed*, is written in its place (none:
+    no ``Listed``).
 
     The parser checks the string; the ``Source`` segment, always first, is
     then replaced and the rest kept byte for byte: a value the sanitiser
@@ -65,4 +75,15 @@ def relabel_claim_text(text: ClaimText, old: str, new: str) -> ClaimText:
     copied = _source_segment(old)
     if parsed.problems or not (text == copied or text.startswith(copied + " | ")):
         return text
-    return ClaimText(_source_segment(new) + text[len(copied) :])
+    named = Claim(field="", source=SourceRef(label=new, listed=listed))
+    head = _source_segment(new)
+    own = claim_string(named)[len(head) :].split(_SEPARATOR)[1:]
+    rest = [
+        part
+        for part in text[len(copied) :].split(_SEPARATOR)[1:]
+        if not part.startswith(_LISTED)
+    ]
+    before = 0
+    while before < len(rest) and rest[before].startswith(_BEFORE_LISTED):
+        before += 1
+    return ClaimText(_SEPARATOR.join([head, *rest[:before], *own, *rest[before:]]))

@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -120,20 +120,25 @@ Generate an **Analyzed SBOM** for a single AI model file (a Python project
 is not needed, and one beside the file is not read; also a folder that holds
 exactly one model file). Supported formats: GGUF, ONNX, Safetensors, PyTorch
 (`.pt`/`.pth`, PT2 `.pt2`), Keras, HDF5, NumPy, fastText,
-CRFsuite; see [AI model formats](ai-model-formats.md) for extensions and
+CRFsuite, TensorFlow Lite; see [AI model formats](ai-model-formats.md) for extensions and
 install extras:
 
 ```bash
 loom model path/to/model.safetensors -o model.spdx3.json
 loom model path/to/model.gguf --pretty
 loom model path/to/models/      # a folder with one model file
+loom model path/to/tiny.mlpackage   # a directory that is a model
 ```
 
 A file is read as a model by its content, not only its suffix (a GGUF file
 named `x.dat` is GGUF, for `loom model` and `loom generate` alike); a folder
 is read non-recursively, by suffix, and holds one model file: several are an
 error (`several AI model files`; name one file) and none is a path that is
-not a model. See [AI model formats](ai-model-formats.md#how-a-file-is-recognised).
+not a model. A folder that is itself a model directory (a Core ML
+`.mlpackage`, a TensorFlow SavedModel) is that model, listed by its files
+and hashes; so is a file of a format Pitloom recognises and has no reader
+for. See [AI model formats](ai-model-formats.md#how-a-file-is-recognised)
+and [formats recognised with no reader](ai-model-formats-unread.md).
 
 A model file, or a folder holding one, in a **Git repository** is read the same
 way from its web address (a `blob`, `raw` or `tree` page, or the repository):
@@ -150,7 +155,9 @@ with name, format and hash only, with one `INFO:`: their readers open the
 file with a C/C++ library (fastText, HDF5, ONNX), parse a pickle (PyTorch) or
 run a parsing loop a crafted file can make very slow or very large (GGUF).
 Keras, Safetensors (its Rust library, read in full on purpose), NumPy,
-CRFsuite and PT2 files are read in full. Clone the repository and run `loom
+CRFsuite and PT2 files are read in full; a TensorFlow Lite file is
+memory-mapped and no weight byte of it is read. Clone the
+repository and run `loom
 model <file>` on a file you trust to read the others. The same formats are
 gated in a project from a Git URL (`loom project <url>`, or `loom generate` on
 a folder with a project): each model file in its build file list is listed by
@@ -248,13 +255,19 @@ of its file ([project metadata](metadata-provenance-project.md#claims)).
 
 ### Enrich an SBOM
 
-Fill AI-model metadata gaps (licence, datasets) from a local
+Fill AI-model metadata gaps (licence, datasets, base model) from a local
 `README.md`/`MODEL_CARD.md`'s YAML frontmatter (read up to 1 MiB: [Size and
 count caps](ai-model-scan-limits-caps.md#size-and-count-caps)). Off by default: opt
 in with `--enrich` on `loom model`/`project`/`generate`, which sets the model's
-licence and datasets, or run it standalone to produce a mergeable fragment.
-The fragment carries the datasets and their `trainedOn` link; the card's
-licence appears only in its enrichment annotation:
+licence, datasets and each base model the card declares that the model file
+does not name (none when the file states it has none, said by one
+`INFO:` [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models);
+a base the file names in another spelling, a Hub URL and its id, or the
+model itself, is no addition), or run it
+standalone to produce a mergeable fragment.
+The fragment carries the datasets and their `trainedOn` link and each base
+model the card added with its `descendantOf` link; the card's licence appears only in its
+enrichment annotation:
 
 ```bash
 loom model path/to/model.safetensors --enrich -o model.spdx3.json
@@ -264,6 +277,11 @@ loom enrich path/to/model.safetensors -o model.enrich.spdx3.json
 # When merging into a project-level (not single-model) base SBOM, add:
 loom enrich path/to/model.safetensors --project-dir . -o model.enrich.spdx3.json
 ```
+
+`--provenance-scan` also runs Cisco's Model Provenance Kit on the model's
+weights, to record which known models they match and whether that agrees
+with the declared base model: an opt-in of its own, with or without
+`--enrich`. See [Model Provenance Kit](model-provenance-kit.md).
 
 Register the fragment under `[tool.pitloom.fragment]` and re-run `loom
 project`/`loom generate` to merge it in. For an AI agent that reads the README
@@ -337,22 +355,22 @@ Options: <target>: <flag> has no effect <reason>` and is dropped, never silently
 | Target | Options that warn |
 | --- | --- |
 | project directory | `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--project-dir` |
-| remote Git repository | `--max-model-extract-bytes`, `--project-dir` |
-| sdist archive | `--enrich`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--use-lockfile` |
-| wheel | `--enrich`, `--extract-file-header`, `--content-type`, `--max-download-bytes`, `--use-lockfile` |
-| wheel --embed | `--pretty`, `--describe-relationship`, `--enrich`, `--extract-file-header`, `--content-type`, `--max-download-bytes`, `--update-id-registry` |
-| wheel at a PyPI URL | `--enrich`, `--extract-file-header`, `--content-type`, `--use-lockfile`, `--project-dir` |
-| sdist at a PyPI URL | `--enrich`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--use-lockfile`, `--project-dir` |
-| installed environment | `--enrich`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--use-lockfile`, `--project-dir` |
+| remote Git repository | `--provenance-scan`, `--max-model-extract-bytes`, `--project-dir` |
+| sdist archive | `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--use-lockfile` |
+| wheel | `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--max-download-bytes`, `--use-lockfile` |
+| wheel --embed | `--pretty`, `--describe-relationship`, `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--max-download-bytes`, `--update-id-registry` |
+| wheel at a PyPI URL | `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--use-lockfile`, `--project-dir` |
+| sdist at a PyPI URL | `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--use-lockfile`, `--project-dir` |
+| installed environment | `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--use-lockfile`, `--project-dir` |
 | local model file | `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--offline`, `--use-lockfile`, `--update-id-registry`, `--project-dir` |
-| model file at a Git URL | `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--max-model-extract-bytes`, `--content-type-detector`, `--use-lockfile`, `--update-id-registry`, `--project-dir` |
-| Hugging Face model | `--enrich`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--content-type-detector`, `--use-lockfile`, `--id-registry`, `--update-id-registry`, `--project-dir` |
+| model file at a Git URL | `--provenance-scan`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--max-model-extract-bytes`, `--content-type-detector`, `--use-lockfile`, `--update-id-registry`, `--project-dir` |
+| Hugging Face model | `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--content-type-detector`, `--use-lockfile`, `--id-registry`, `--update-id-registry`, `--project-dir` |
 | enrich --project-dir | `--describe-relationship`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--max-source-metadata-bytes`, `--update-id-registry` |
 | enrich without --project-dir | `--describe-relationship`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--max-source-metadata-bytes`, `--use-lockfile`, `--update-id-registry` |
 | embed-wheel --project-dir | `--pretty`, `--describe-relationship`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--update-id-registry` |
-| embed-wheel without --project-dir | `--pretty`, `--describe-relationship`, `--enrich`, `--extract-file-header`, `--content-type`, `--max-download-bytes`, `--update-id-registry` |
+| embed-wheel without --project-dir | `--pretty`, `--describe-relationship`, `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--max-download-bytes`, `--update-id-registry` |
 | Hatchling build hook | `--describe-relationship`, `--update-id-registry` |
-| embed-wheel --sbom | `--pretty`, `--describe-relationship`, `--enrich`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--max-source-metadata-bytes`, `--offline`, `--id-registry`, `--update-id-registry`, `--creator-*`, `--config`, `--project-dir` |
+| embed-wheel --sbom | `--pretty`, `--describe-relationship`, `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--max-source-metadata-bytes`, `--offline`, `--id-registry`, `--update-id-registry`, `--creator-*`, `--config`, `--project-dir` |
 
 Each `--flag` also covers its `--no-flag` form where one exists (e.g.
 `--no-enrich`); the warning names both, e.g. `--enrich/--no-enrich`.

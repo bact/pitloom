@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,7 +16,8 @@ the same day), [conflict.md](conflict.md),
 
 **Status:** a ruling of 2026-11-28, the answers of 2026-12-05 to its
 three questions (one of them superseded on 2026-12-09: the class is
-now written in the SBOM) and the names ruled 2026-12-08. Built in part: a
+now written in the SBOM), the names ruled 2026-12-08 and one rename of
+2026-12-16 (`entry-unusable` is `entry-unsupported`). Built in part: a
 reason is written on a not-measured content fact (#694, for example
 `Reason: over-dataset-hash-size`, `docs/metadata-provenance.md`) and on a
 source outcome (#705, `over-model-extract-size`); the reasons of the other
@@ -84,7 +85,7 @@ both places").
   (one table from reason to class) holds. The spellings kept are
   superseded in part: `over-cap` becomes `over-` and the setting's name
   (O-14 of [flip-rulings.md](wiring-step-2/flip-rulings.md); built in
-  `core/claim/_vocab.py` as `over-dataset-hash-size`, `over-model-extract-size`,
+  `core/claim/_vocab_outcome.py` as `over-dataset-hash-size`, `over-model-extract-size`,
   `over-size-number-limit`) and `download-timeout` is to be retired (O-17,
   2026-12-09, [below](#ruled-2026-12-09-a-time-limit-is-named-for-its-setting)).
   `lfs-pointer`, `download-network-failed`, `file-unreadable` and
@@ -222,7 +223,7 @@ manifest that does not parse too).
 
 Not chosen: `file-unreadable` for all (its meaning would widen from
 access to content); nothing until a later step. Not built: neither word
-is in `core/claim/_vocab.py`. Not checked: which of the two each of the
+is in `core/claim/_vocab_outcome.py`. Not checked: which of the two each of the
 five `zipfile` cases is; each is sorted when the step is built.
 
 ## Ruled 2026-12-09: a library that is present and does not behave
@@ -242,7 +243,7 @@ for a library that is absent).
 `tool-missing` keeps its meaning (absent). The other options put to
 the owner, not chosen: widening `tool-missing`; an internal error that
 stops the run. Built as a word: it is
-`REASON_TOOL_INCOMPATIBLE` in `core/claim/_vocab.py` (`grep` finds no writer of it in `src`).
+`REASON_TOOL_INCOMPATIBLE` in `core/claim/_vocab_outcome.py` (`grep` finds no writer of it in `src`).
 
 ## Ruled 2026-12-09: a lock entry that cannot be used
 
@@ -259,9 +260,12 @@ Its class, `unable`, was ruled on 2026-12-09 ([below](#ruled-2026-12-09-the-clas
 A package pinned at several versions is not this reason: it is
 a conflict record (step 8). Built (2026-12-09, the first output change of
 step 5): the word `REASON_ENTRY_UNUSABLE` and the outcome `partial` in
-`core/claim/_vocab.py`; its class is in `REASON_TO_CLASS` as `not-able`
+`core/claim/_vocab_outcome.py`; its class is in `REASON_TO_CLASS` as `not-able`
 (the code's spelling of `unable`) and written nowhere (the class is not
-written yet, 9.2d).
+written yet, 9.2d). **Renamed (owner, 2026-12-16): `entry-unsupported`**,
+in the code `REASON_ENTRY_UNSUPPORTED`
+([below](#ruled-2026-12-16-entry-unusable-is-renamed-entry-unsupported)).
+The words of 2026-12-09 stay here as they were ruled.
 
 ## Ruled 2026-12-09: the Hub route's fetch limits and a refused address
 
@@ -279,8 +283,13 @@ The classes of both were ruled on 2026-12-09
 (`on`, `off` for `HF_HUB_OFFLINE`, `endpoint-refused` for a refused
 `HF_ENDPOINT`), at which no reason on an element points, as for
 `network_access`. The two reasons are in `src/pitloom/core/claim/`
-(`_vocab.py`), with `over-hub-timeout`, and written by the Hub route; `hub_access` is not built
+(`_vocab_outcome.py`), with `over-hub-timeout`, and written by the Hub route; `hub_access` is not built
 (ruled 2026-12-09, "B": written only in a run that asks the Hub).
+
+## Final (2026-12-17): two reasons of model provenance
+
+`no-reader` and `weights-undecoded`, and `partial` widened by two
+reasons: see [reason-model-provenance.md](reason-model-provenance.md).
 
 ## Ruled 2026-12-09: the reason class is written
 
@@ -350,7 +359,48 @@ their mixed parts of speech.
 `over-hub-fetch-limit` is `limit`, `address-refused` is `policy`,
 `entry-unusable` is `unable`, with `unable` defined as "our side lacks
 the means: a needed tool, or support for this shape of input".
+(`entry-unusable` is `entry-unsupported` since 2026-12-16,
+[below](#ruled-2026-12-16-entry-unusable-is-renamed-entry-unsupported).)
 
 Not built: the code still spells the class `not-able`
 (`REASON_TO_CLASS` in `src/pitloom/core/claim/_reasons.py`); the rename
 belongs to step 9's reason-class pull request, not to this change.
+
+## Ruled 2026-12-16: `entry-unusable` is renamed `entry-unsupported`
+
+**Ruled (owner, 2026-12-16):** the reason `entry-unusable` (ruled
+2026-12-09, [above](#ruled-2026-12-09-a-lock-entry-that-cannot-be-used))
+is renamed `entry-unsupported`, on the pattern of its sibling
+`format-unsupported`. Its meaning and its class (`unable`, `not-able`
+in the code) stay.
+
+| Reason | Class | Meaning |
+| --- | --- | --- |
+| `entry-unsupported` (was `entry-unusable`) | `unable` | an entry of the source that Pitloom does not support (a package of a lock file with a directory or path source, or a version per marker); `Note` names the package |
+
+Why (the owner's): `entry-unusable` reads as if the entry were at
+fault, when the shortcoming is Pitloom's, as `unable` says ("our side
+lacks the means"). `format-unsupported` and `entry-unsupported` are
+alike: the content is there and its bytes can be read, but Pitloom
+does not know how to interpret it.
+
+No migration: the reason was never released. It was added on
+2026-12-09 (edfcf285, #721); release 0.25.2 (2026-12-03, tag `v0.25.2`)
+does not contain that commit and holds no reason of that spelling, so
+rule 10 of [README.md](README.md) ("A released term is never renamed or
+reused") does not apply yet, and no marker or schema version changes.
+
+**With it (owner, 2026-12-16: "don't worry about backward
+compatibility; do a clean rename"):** the message catalogue code the
+lock readers say with this outcome, `lock-entry-unusable`, is renamed
+`lock-entry-unsupported`, with a new condition word `unsupported` in
+the catalogue's closed vocabulary (26 words). That code was released
+(since 0.25.0, in 0.25.0 to 0.25.2); it has no alias. The entry's
+`since` is now 0.26.0, as the released-lines snapshot
+(`tests/fixtures/message-catalogue/released-lines.tsv`, 0.25.2's lines,
+not edited) requires of a line no release printed. The two strings are
+linked by the reader (`note_unsupported_entry`, then
+`core/lock_origin.py`), not by `CATALOGUE_TO_REASON`.
+Built: `REASON_ENTRY_UNSUPPORTED` in `core/claim/_vocab.py`, written
+by `core/lock_origin.py`; `LOCK_ENTRY_UNSUPPORTED` in
+`messages/_lock_entry.py`.

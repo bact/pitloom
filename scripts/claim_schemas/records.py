@@ -128,6 +128,7 @@ def outcome_pattern() -> str:
         "Kind": f"{_JOIN}Kind: (?:{'|'.join(cm.SOURCE_KINDS)})",
         "Location": f"(?:{_JOIN}Location: {_VALUE})?",
         "Container": f"(?:{_JOIN}Container: {_VALUE})?",
+        "Listed": f"(?:{_JOIN}Listed: {_VALUE})?",
         "Outcome": f"{_JOIN}Outcome: (?:{'|'.join(_outcome_ends())})",
         "Reason": "",
         "Note": f"(?:{_JOIN}Note: {_VALUE})?",

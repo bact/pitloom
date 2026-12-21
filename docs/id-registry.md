@@ -150,6 +150,8 @@ pinned as it was first minted:
   `software_Sbom`, relationships, annotations, and an element the registry
   does not hold yet. Its `<uuid>` is derived from the project's content
   (name, version, dependencies, lock pins, file set), so it changes with it.
+  A `<name>` taken from a file or directory name on disk (a model named by
+  its file's stem) is in Unicode NFC, so it is the same on every OS.
   [Harvesting](#harvesting-new-ids) then pins those ids, as minted, so
   after a release one SBOM can hold the registry's namespace and the
   namespaces of earlier documents.

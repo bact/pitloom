@@ -32,13 +32,14 @@ from pitloom.core.scalar_text import scalar_text
 from pitloom.extract.ai_model._content_claims import (
     array_length_claim,
     content_source,
+    from_stated_claim,
     keys_location,
-    measured_claim,
     model_claim,
     not_measured_count_claim,
     record_key_claims,
     record_model_claim,
 )
+from pitloom.extract.ai_model._gguf_base_models import read_gguf_base_models
 from pitloom.extract.ai_model._gguf_bounds import load_gguf_header, stop_cap
 from pitloom.extract.ai_model._gguf_datasets import (
     DATASETS_KEY,
@@ -176,7 +177,7 @@ def _quantization_claim(label: str, quantization: str, code: Any) -> Claim:
     if quantization == str(code):
         return model_claim("quantization", label, _GGUF_FILE_TYPE_KEY)
     source = content_source(label, _GGUF_FILE_TYPE_KEY)
-    return measured_claim("quantization", source, TECHNIQUE_CODE_LOOKUP)
+    return from_stated_claim("quantization", source, TECHNIQUE_CODE_LOOKUP)
 
 
 def _extract_gguf_core_fields(
@@ -257,9 +258,11 @@ def _categorize_gguf_fields(
 
     A derived key (an array's length, see
     :func:`~pitloom.extract.ai_model._gguf_fields.read_fields`) is always a
-    property, recorded as counted at the array's own key, or as the length
-    its header states (``declared``) when the read did not reach the
-    array's end.
+    property, recorded at the array's own key: as counted by Pitloom
+    (``measured``) when the read met every element, else as the count the
+    array's head states (the file's statement, ``declared``: elements of
+    a fixed size, passed as one block, or a read that did not reach the
+    array's end).
     """
     fields, derived = loaded.fields, loaded.derived
     hyperparameters: dict[str, Any] = {}
@@ -283,7 +286,7 @@ def _categorize_gguf_fields(
         claim = array_length_claim(
             length_key,
             content_source(label, array_key),
-            declared=length_key in loaded.declared,
+            walked=length_key in loaded.walked,
         )
         record_claim(provenance, claim)
     return hyperparameters, properties
@@ -298,7 +301,7 @@ class _Loaded(NamedTuple):
     fields: dict[str, Any]
     raw_metadata: dict[str, Any]
     derived: dict[str, str]
-    declared: frozenset[str]
+    walked: frozenset[str]
     shapes: list[list[int]] | None
     unread: int
     datasets: list[DatasetReference]
@@ -367,7 +370,7 @@ def _load_fields(model_path: Path) -> _Loaded:
         read.fields,
         read.raw_metadata,
         read.derived,
-        read.declared,
+        read.walked,
         shapes,
         header.kv_count - len(header.fields),
         datasets,
@@ -406,6 +409,7 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
 
     hyperparameters, properties = _categorize_gguf_fields(loaded, label, provenance)
     license_expr = read_gguf_license(fields, label, provenance)
+    bases = read_gguf_base_models(fields, str(model_path), label, provenance)
 
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
@@ -429,5 +433,7 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         **source_metadata(loaded.raw_metadata),
         raw_metadata_unread=loaded.unread,
         datasets=loaded.datasets,
+        base_models=None if bases is None else bases[0],
+        base_model_details={} if bases is None else bases[1],
         provenance=provenance,
     )

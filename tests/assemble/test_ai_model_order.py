@@ -145,7 +145,7 @@ def test_enrichment_results_stay_with_their_model(
     """Catches a sort placed after enrichment; the sort itself is pinned by
     the byte-identity and scanner tests."""
 
-    def _fake(model: AiModelMetadata, *_: Any) -> list[EnrichmentResult]:
+    def _fake(model: AiModelMetadata, *_: Any, **__: Any) -> list[EnrichmentResult]:
         tag = f"tag::{model.format_info.file_path_relative}"
         return [
             EnrichmentResult(

@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core.claim import _vocab
+from pitloom.core.claim import _vocab, _vocab_outcome
 from pitloom.core.claim._legacy import (
     LEGACY_EVIDENCE,
     LEGACY_MAPPINGS,
@@ -44,9 +44,9 @@ pytestmark = pytest.mark.platform
 _SRC = Path(__file__).parents[3] / "src" / "pitloom"
 _FAMILIES = ("method", "role", "evidence", "reason", "label", "key")
 _BY_CLASS = {
-    _vocab.DERIVED: _vocab.MEASURED,
-    _vocab.MATCHED: _vocab.DETECTED,
-    _vocab.SYNTHESIZED: _vocab.INFERRED,
+    _vocab.DERIVED: (_vocab.MEASURED, _vocab.DECLARED),
+    _vocab.MATCHED: (_vocab.DETECTED,),
+    _vocab.SYNTHESIZED: (_vocab.INFERRED,),
 }
 _TOOL_ONLY = (_vocab.MEASURED, _vocab.LOWER_BOUND, _vocab.NOT_MEASURED)
 
@@ -57,11 +57,14 @@ def _pair_problem(row: LegacyMapping) -> str | None:
     asserter, basis, cls = row.asserter, row.basis, row.method_class
     tool = asserter == _vocab.SBOM_TOOL
     problems = [
-        (tool and basis == _vocab.DECLARED, "sbom-tool never declares"),
+        (
+            tool and basis == _vocab.DECLARED and cls != _vocab.DERIVED,
+            "sbom-tool has declared for a derived value only",
+        ),
         (tool and cls in (_vocab.READ, _vocab.PARSED), "sbom-tool states nothing"),
         (
-            tool and cls in _BY_CLASS and basis != _BY_CLASS.get(cls),
-            "basis is not the default of the class",
+            tool and cls in _BY_CLASS and basis not in _BY_CLASS[cls],
+            "basis is not one of the class",
         ),
         (not tool and basis in _TOOL_ONLY, "this basis is the tool's only"),
         (
@@ -108,7 +111,7 @@ def test_every_row_is_well_formed() -> None:
         assert row.method_class is None or row.method_class in _vocab.METHOD_CLASSES
         assert row.source_kind is None or row.source_kind in _vocab.SOURCE_KINDS
         assert row.rule is None or row.rule in _vocab.SELECTION_RULES
-        assert row.reason is None or row.reason in _vocab.REASONS
+        assert row.reason is None or row.reason in _vocab_outcome.REASONS
         assert (
             row.technique is None
             or row.lands_on != "stand-in"
@@ -209,6 +212,7 @@ def test_roles_found_in_the_code_are_mapped() -> None:
             "detected",
             {
                 ("sbom-tool", "measured"),
+                ("sbom-tool", "declared"),
                 ("sbom-tool", "detected"),
                 ("sbom-tool", "inferred"),
                 ("originator", "declared"),

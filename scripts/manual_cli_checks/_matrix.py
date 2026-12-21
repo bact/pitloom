@@ -45,6 +45,7 @@ from _harness import (
     Check,
     CheckFunc,
     Context,
+    Result,
     child_env,
     expect,
     require,
@@ -190,8 +191,14 @@ def _cell_variant(
     def run(ctx: Context) -> None:
         rc, base = mx.baseline(command)
         args = tuple(variant.args(_fixtures.get(), ctx.work))
-        result, artefact = mx.run(command, ctx.work, extra=args, network=network)
+        env = None if variant.env is None else child_env(**variant.env(ctx.work))
+        result, artefact = mx.run(
+            command, ctx.work, extra=args, env=env, network=network
+        )
         kind, _, value = variant.expect.partition(":")
+        if kind == "fails":
+            _expect_failure(command, result, artefact, value, network)
+            return
         if kind == "exit":
             expect(
                 result.returncode == int(value),
@@ -234,6 +241,25 @@ def _cell_variant(
             expect((ctx.work / value).is_file(), f"{value} not written")
 
     return run
+
+
+def _expect_failure(
+    command: Command, result: Result, artefact: str | None, code: str, network: bool
+) -> None:
+    """A run that stops with *code*: exit 1, one ``ERROR:`` line ending in
+    ``[code]``, the universal invariants, no artefact written (a wheel
+    holding no SBOM)."""
+    universal(result, debug=False, network_ok=network or command.network)
+    expect(result.returncode == 1, f"exit {result.returncode}, want 1")
+    errors = [ln for ln in result.stderr_lines if ln.startswith("ERROR: ")]
+    expect(
+        len(errors) == 1 and errors[0].endswith(f"[{code}]"),
+        f"want one ERROR [{code}], got {errors}\n{result.describe()}",
+    )
+    written = artefact is not None and (
+        command.artefact != "wheel-sbom" or bool(artefact.strip())
+    )
+    expect(not written, "an artefact was written")
 
 
 def _cell_parity(mx: Matrix, generate: Command, dedicated: Command) -> CheckFunc:

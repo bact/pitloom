@@ -5,8 +5,10 @@
 
 """The mark of the reads of a temporary clone of a remote repository: whether
 the run is within one (:func:`in_remote_clone`), the clone's root
-(:func:`remote_clone_root`), nothing out of which is read, and the
-repository's URL as a source outcome names it (:func:`remote_clone_url`).
+(:func:`remote_clone_root`), nothing out of which is read, the
+repository's URL as a source outcome names it (:func:`remote_clone_url`),
+its name (:func:`remote_clone_name`) and a file's path in it
+(:func:`clone_path`).
 
 The mark is a stack of open blocks in a context variable: a block left out
 of order (enter A, enter B, leave A) removes its own entry only, so the
@@ -21,14 +23,20 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
+import os
 from collections.abc import Iterator
+from pathlib import PurePath
 from typing import Final
+from urllib.parse import urlsplit
 
 from pitloom.core.url_masking import split_userinfo, strip_secret_params
 
 __all__ = [
+    "clone_path",
     "in_remote_clone",
+    "path_inside",
     "reading_remote_clone",
+    "remote_clone_name",
     "remote_clone_root",
     "remote_clone_trusted",
     "remote_clone_url",
@@ -113,6 +121,58 @@ def remote_clone_url() -> str | None:
     if not blocks:
         return None
     return blocks[-1].url
+
+
+#: Last path segments of a URL that name no repository: empty, the
+#: directory itself, its parent, and a non-bare repository's ``.git``.
+_NO_NAME: Final = frozenset({"", ".", "..", ".git"})
+
+
+def remote_clone_name() -> str | None:
+    """The name of the repository of the last entered
+    :func:`reading_remote_clone` block still open: the last path segment of
+    its URL, without ``.git``, which names what the clone's root directory
+    would otherwise be named by, its temporary name; ``None`` outside one,
+    or when its URL is not given, has no path, or ends in a segment that
+    names no repository (``.``, ``..``, ``.git``, with or without a
+    ``.git`` after it)."""
+    url = remote_clone_url()
+    if url is None:
+        return None
+    parts = [part for part in urlsplit(url).path.split("/") if part]
+    if not parts or parts[-1] in _NO_NAME:
+        return None
+    name = parts[-1].removesuffix(".git")
+    return None if name in _NO_NAME else name
+
+
+def path_inside(root: PurePath, path: PurePath) -> str | None:
+    """*path* relative to *root*, with ``/`` on every OS, both already
+    lexically normal; ``None`` when *path* is not below *root*."""
+    if not path.is_relative_to(root):
+        return None
+    return path.relative_to(root).as_posix()
+
+
+def clone_path(path: str | os.PathLike[str]) -> str | None:
+    """The path of the file or directory *path* in the repository a Git
+    URL's temporary clone holds (the label of its source outcome; ``.`` for
+    the clone's root); ``None`` outside a clone, or when the clone's root
+    is not known or does not hold it. The paths are compared lexically
+    first (``normpath``), resolved (``realpath``) only when that finds
+    *path* outside the root (a root named through a link, such as ``/tmp``
+    for ``/private/tmp``)."""
+    root = remote_clone_root()
+    if root is None:
+        return None
+    found = path_inside(
+        PurePath(os.path.normpath(root)), PurePath(os.path.normpath(path))
+    )
+    if found is not None:
+        return found
+    return path_inside(
+        PurePath(os.path.realpath(root)), PurePath(os.path.realpath(path))
+    )
 
 
 def _without_userinfo(url: str) -> str:

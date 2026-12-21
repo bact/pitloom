@@ -8,92 +8,43 @@
 These classes are the format-neutral internal representation of AI model
 metadata. They have no dependency on any SBOM library or model file format
 library, making them easy to test and to consume from any serialiser.
+
+See also: :mod:`pitloom.core._ai_model_format` for
+:class:`AiModelFormat` and the model file suffixes (re-exported here).
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
-from enum import Enum
 from pathlib import PurePosixPath
 from typing import Any, TypedDict
 
+# Re-exported (``as``): callers import the format and its suffixes from here.
+# pylint: disable-next=useless-import-alias,unused-import
+from pitloom.core._ai_model_format import (  # noqa: F401
+    SHARED_MODEL_SUFFIXES as SHARED_MODEL_SUFFIXES,
+)
+
+# pylint: disable-next=useless-import-alias
+from pitloom.core._ai_model_format import AiModelFormat as AiModelFormat
+
+# pylint: disable-next=useless-import-alias,unused-import
+from pitloom.core._ai_model_format import (  # noqa: F401
+    model_file_suffixes as model_file_suffixes,
+)
+from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
+from pitloom.core.field_conflict import FieldConflict
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_member import MemberFile
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
-from pitloom.core.model_name_entry import cut_name_entry, stem_name_entry
+from pitloom.core.model_name_entry import cut_name_entry, file_name_entry
 from pitloom.core.model_usage import ModelUsage
 from pitloom.core.scalar_text import key_text, scalar_text, scalar_type, text_type
 from pitloom.messages.files import Cap
-
-
-class AiModelFormat(str, Enum):
-    """Supported AI model file formats.
-
-    Attributes:
-        extensions: File extensions (lowercase, with leading dot) that
-            unambiguously identify this format and are used as the
-            extension-fallback detection step.  Extensions shared across
-            formats (e.g. ``.bin``) are omitted; those files are identified
-            by magic bytes instead.
-        magic: Fixed magic-byte prefix at byte offset 0, or ``None`` when
-            the format has no fixed file-level signature or shares its
-            signature with other formats (like ZIP-based formats).
-    """
-
-    # Declare instance attributes so static type checkers recognise them.
-    extensions: tuple[str, ...]
-    magic: bytes | None
-
-    def __new__(
-        cls,
-        value: str,
-        extensions: tuple[str, ...] = (),
-        magic: bytes | None = None,
-    ) -> AiModelFormat:
-        obj = str.__new__(cls, value)
-        obj._value_ = value  # pyrefly: ignore[missing-attribute]
-        return obj  # pyrefly: ignore[bad-return]
-
-    def __init__(
-        self,
-        # pylint: disable-next=unused-argument  # consumed by __new__
-        value: str,
-        extensions: tuple[str, ...] = (),
-        magic: bytes | None = None,
-    ) -> None:
-        self.extensions = extensions
-        self.magic = magic
-
-    def __str__(self) -> str:
-        return str(self.value)
-
-    UNKNOWN = "unknown"
-    CRFSUITE = ("crfsuite", (".crfsuite",), b"lCRF")
-    FASTTEXT = ("fasttext", (".ftz",), b"\xba\x16\x4f\x2f")
-    GGUF = ("gguf", (".gguf",), b"GGUF")
-    HDF5 = ("hdf5", (".h5", ".hdf5"), b"\x89HDF\r\n\x1a\n")
-    KERAS = ("keras", (".keras",))
-    NUMPY = ("numpy", (".npy", ".npz"), b"\x93NUMPY")
-    ONNX = ("onnx", (".onnx",))
-    PYTORCH = ("pytorch", (".pt", ".pth"))
-    PYTORCH_PT2 = ("pytorch_pt2", (".pt2",))
-    SAFETENSORS = ("safetensors", (".safetensors",))
-
-
-# Suffixes several formats share; a file with one is a model only when its
-# header proves a format.
-SHARED_MODEL_SUFFIXES: frozenset[str] = frozenset({".bin", ".model"})
-
-
-def model_file_suffixes() -> frozenset[str]:
-    """Every suffix a model file of a supported format can have."""
-    return SHARED_MODEL_SUFFIXES | {
-        ext for fmt in AiModelFormat for ext in fmt.extensions
-    }
-
 
 # Nesting levels of a collection kept as JSON in raw_metadata; a deeper part
 # becomes its JSON text, so a hostile nesting never exhausts the stack in
@@ -229,6 +180,7 @@ def source_metadata(
 
 
 @dataclass
+# pylint: disable-next=too-many-instance-attributes
 class AiModelFormatInfo:
     """Physical model file and format/framework metadata: *how* the model is
     stored on disk, rather than what the model does."""
@@ -239,6 +191,7 @@ class AiModelFormatInfo:
     # it and what holds it (its path there; the wheel's canonical name, the
     # repository's URL). None: the file's name, and no container.
     source_label: str | None = None
+    source_listed: str | None = None  # a file on disk: its name as listed
     container: str | None = None
 
     # Canonical distribution path of the file inside the project
@@ -358,11 +311,21 @@ class AiModelMetadata:
     arxiv_ids: list[str] = field(default_factory=list)
     url: str | None = None
 
-    # Base model lineage (parent model ID and relation type e.g. "finetune",
-    # "quantized")
-    # Maps to SPDX 3: Relationship (descendantOf)
-    base_model: str | None = None
+    # Base model lineage: each base model as stated (a Hub id, a URL or a
+    # name), in stated order; None when no source states one, [] when one
+    # states there is none (pitloom.core.base_models). Their claims are in
+    # provenance["base_model"], one per base model, in this order. The
+    # relation type ("finetune", "quantized", ...) of each base model is the
+    # one base_model_relations gives the id it names (a Hub tag's id and
+    # relation, in tag order); when that is None (a library caller's), the
+    # one base_model_relation is of every base model.
+    # Maps to SPDX 3: Relationship (descendantOf), one per base model
+    base_models: list[str] | None = None
+    # What a GGUF entry states beside the text of base_models[index]: a
+    # display name, its version, organization and url.
+    base_model_details: dict[int, BaseDetail] = field(default_factory=dict)
     base_model_relation: str | None = None
+    base_model_relations: dict[str, str] | None = None
 
     # General model metadata
     domain: list[str] = field(default_factory=list)
@@ -432,6 +395,30 @@ class AiModelMetadata:
     # only by pitloom.extract._format_only.source_outcome().
     source_outcome: list[SourceOutcome] = field(default_factory=list)
 
+    # The models a run of the Model Provenance Kit (--provenance-scan) found
+    # to share weights with this one and that are not shown to be its
+    # declared base model, each by a Hugging Face model id, in the order
+    # found. Maps to SPDX 3: an "other" relationship to a stub of the model.
+    # Their claims are in provenance["base_model_match"]. Written only by
+    # pitloom.enrich.provenance_kit.
+    weight_matches: list[str] = field(default_factory=list)
+
+    # The conflicts of the field base_model: the base model the card
+    # declares, which stands, and a model the weights match that differs.
+    base_model_conflicts: tuple[FieldConflict, ...] = ()
+
+    # The files that are part of the model and are not its model file (the
+    # weights of an OpenVINO IR pair, a model directory's files, another
+    # serialisation listed under this one), name-sorted, each with its
+    # measured digests. Maps to SPDX 3: a software_File the package contains.
+    member_files: list[MemberFile] = field(default_factory=list)
+
+    # The primary this model is a variant of (another serialisation of one
+    # model, read too), by its distribution and stable physical path; set
+    # only by pitloom.extract._model_variants.record_variants. Maps to
+    # SPDX 3: a hasVariant from the primary's package to this one's.
+    variant_of: tuple[str, str] | None = None
+
     # The Python scripts that use this model, each with what it does with the
     # file (read, write, both, or unknown), one entry per script, sorted by
     # distribution path by the scanner
@@ -498,10 +485,8 @@ class AiModelMetadata:
         if not name:
             provenance.pop("name", None)
             return str(self.format_info.model_format), provenance
-        info = self.format_info
         if not self.own_name:
-            label = info.source_label or info.file_name or ""
-            provenance["name"] = stem_name_entry(label, info.container)
+            provenance["name"] = file_name_entry(self.format_info)
         if self.name_cut_length() is not None and "name" in provenance:
             provenance["name"] = cut_name_entry(provenance["name"])
         return name, provenance

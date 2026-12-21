@@ -73,13 +73,6 @@ from pitloom.core.claim._vocab import (
     OTHER_PARTY,
     PARSED,
     READ,
-    REASON_DIR_UNLISTABLE,
-    REASON_DOWNLOAD_NETWORK_FAILED,
-    REASON_DOWNLOAD_TIMEOUT,
-    REASON_FILE_UNREADABLE,
-    REASON_LFS_POINTER,
-    REASON_OVER_DATASET_HASH_SIZE,
-    REASON_OVER_SIZE_NUMBER_LIMIT,
     RULE_LATEST,
     RULE_RUNNING_ENVIRONMENT,
     SBOM_AUTHOR,
@@ -89,6 +82,15 @@ from pitloom.core.claim._vocab import (
     Asserter,
     Basis,
     MethodClass,
+)
+from pitloom.core.claim._vocab_outcome import (
+    REASON_DIR_UNLISTABLE,
+    REASON_DOWNLOAD_NETWORK_FAILED,
+    REASON_DOWNLOAD_TIMEOUT,
+    REASON_FILE_UNREADABLE,
+    REASON_LFS_POINTER,
+    REASON_OVER_DATASET_HASH_SIZE,
+    REASON_OVER_SIZE_NUMBER_LIMIT,
 )
 
 __all__ = [
@@ -283,8 +285,10 @@ def _role(
     basis: Basis,
     variant: str | None = None,
     note: str = "",
+    method_class: MethodClass | None = None,
 ) -> LegacyMapping:
-    """A ``Role`` value: its asserter and the one basis of this reading."""
+    """A ``Role`` value: its asserter and the one basis of this reading,
+    with the *method_class* the reading holds for, when it is of one."""
     return LegacyMapping(
         family="role",
         area="cross-cutting",
@@ -293,17 +297,26 @@ def _role(
         variant=variant,
         asserter=asserter,
         basis=basis,
+        method_class=method_class,
         note=note,
     )
 
 
 #: The five roles. ``detected`` was fixed by the slot a value sat in, not
-#: by how it was got, so it splits into four readings; ``externalReported``
+#: by how it was got, so it splits into five readings; ``externalReported``
 #: into two (renames-and-migration.md, "Role splits into Asserter and
 #: Basis").
 LEGACY_ROLES: Final[tuple[LegacyMapping, ...]] = (
     _role("declared", ORIGINATOR, DECLARED),
     _role("detected", SBOM_TOOL, MEASURED, "derived by Pitloom"),
+    _role(
+        "detected",
+        SBOM_TOOL,
+        DECLARED,
+        "derived by Pitloom from what the source states",
+        "a parameter count summed from tensor shapes, the word for a code",
+        DERIVED,
+    ),
     _role("detected", SBOM_TOOL, DETECTED, "matched by Pitloom"),
     _role("detected", SBOM_TOOL, INFERRED, "synthesized by Pitloom"),
     _role(

@@ -53,6 +53,7 @@ def test_an_outcome_is_written_in_the_page_s_order() -> None:
         "Kind",
         "Location",
         "Container",
+        "Listed",
         "Outcome",
         "Reason",
         "Note",
@@ -175,7 +176,7 @@ def test_the_problems_of_an_outcome_text_are_its_grammar_s_and_rules() -> None:
     [
         (
             "Source: uv.lock | Kind: lock-file | Outcome: partial | "
-            "Reason: entry-unusable | Note: click",
+            "Reason: entry-unsupported | Note: click",
             [],
         ),
         (
@@ -196,10 +197,10 @@ def test_the_problems_of_an_outcome_text_are_its_grammar_s_and_rules() -> None:
     ],
     ids=["dependency", "model", "hub", "failure-reason"],
 )
-def test_partial_takes_a_limit_or_an_unusable_entry(
+def test_partial_takes_a_limit_or_an_unsupported_entry(
     text: str, expected: list[tuple[str, str]]
 ) -> None:
-    """One ``partial`` serves three writers: a lock entry that could not be
-    used, a Hub fetch limit and a model reader's field limit pass R12; a
+    """One ``partial`` serves three writers: a lock entry Pitloom does not
+    support, a Hub fetch limit and a model reader's field limit pass R12; a
     failure's reason does not."""
     assert _codes(outcome_text_problems(text)) == expected

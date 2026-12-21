@@ -4,8 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """``card-malformed``: a model or dataset card whose YAML frontmatter does
-not parse. A card that has no frontmatter, or one that is valid YAML but no
-mapping, is not malformed: it states nothing, quietly.
+not parse, or a model card's ``base_model`` of a shape no reader takes. A
+card that has no frontmatter, or one that is valid YAML but no mapping, is
+not malformed: it states nothing, quietly.
 
 See also: :mod:`pitloom.enrich.readme` (the one reader of a card) and
 :data:`pitloom.messages._field_tables.CARD_KINDS` (the kinds of card).
@@ -23,25 +24,45 @@ CARD_LINE: Final = Line(
     template="FILE=%(file)s: %(card)s frontmatter is not valid YAML; %(failure)s",
 )
 
+#: A local model card's ``base_model`` that is neither a text nor a list.
+CARD_BASE_SHAPE_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: model card base_model is neither a text nor a "
+    "list; no base model read from it",
+    since="0.26.0",
+)
+#: A local model card's ``base_model`` list holding items that are no text.
+CARD_BASE_ITEMS_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: model card base_model lists %(number)s item(s) "
+    "that are no text; left out",
+    since="0.26.0",
+)
+
 CARD_MALFORMED: Final = Message(
     code="card-malformed",
     condition="malformed",
-    lines=(CARD_LINE,),
+    lines=(CARD_LINE, CARD_BASE_SHAPE_LINE, CARD_BASE_ITEMS_LINE),
     summary="The YAML frontmatter at the top of a card (the block between "
     "two --- lines) does not parse: a model card beside a local model, a "
     "dataset's own card, a Hugging Face model's card, or a Hugging Face "
     "dataset card a Hub model lists. "
-    "The line gives what the parser reported.",
+    "The line gives what the parser reported. Or a model card beside a "
+    "local model states base_model in a shape no reader takes: a mapping, "
+    "a number or true/false, or a list holding such items (or null).",
     did="Used nothing of the frontmatter and went on: a model card beside a "
     "local model sets no license or datasets; a Hugging Face model card "
     "also no tags, base_model, library_name, language, pipeline_tag or "
     "model-index; a dataset card no license, license_name, license_link, "
     "version, tags or pretty_name; a Hugging Face dataset card no license or "
-    "keywords (the description is still read from the card's text).",
+    "keywords (the description is still read from the card's text). Of a "
+    "base_model of another shape, read no base model from it; of a list, "
+    "left out each item that is no text and read the rest.",
     effect="thinner",
     actor="user",
     advice="Tell the user which card's frontmatter is not valid YAML and what "
-    "the parser reported, as the line says. They fix the card and generate "
+    "the parser reported, or which card's base_model was not read whole, as "
+    "the line says. They fix the card and generate "
     "again; a Hugging Face dataset card only its maintainers can fix. Do not "
     f"edit the card for them; {ASK_FIRST}",
     subject_key="FILE",

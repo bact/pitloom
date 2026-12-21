@@ -28,6 +28,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_identity import on_disk_name
 from pitloom.core.models import archive_base_name, compute_doc_uuid
+from pitloom.core.path_below import nfc
 from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import FilesOrigin, PhantomDependency, ProjectMetadata
 
@@ -105,7 +106,8 @@ def archive_identity(known: bool, archive_path: PurePath | str) -> ArchiveIdenti
         return {"identity_known": True, "identity_seed": None}
     text = os.fspath(archive_path)
     listed = on_disk_name(os.path.dirname(text) or os.curdir, os.path.basename(text))
-    return {"identity_known": False, "identity_seed": archive_base_name(listed)}
+    seed = nfc(archive_base_name(listed))  # a disk name: one form on every OS
+    return {"identity_known": False, "identity_seed": seed}
 
 
 def project_identity(

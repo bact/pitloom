@@ -34,7 +34,7 @@ from pitloom.extract.remote._git_say import no_target_hint_error
 from pitloom.extract.remote._http_errors import remote_error
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.git import GitCheckout
-from pitloom.extract.scanner import is_model_candidate_name
+from pitloom.extract.scan_candidates import is_model_candidate_name
 from pitloom.messages import (
     CodedValueError,
     code_of,

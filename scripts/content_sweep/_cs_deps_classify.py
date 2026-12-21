@@ -142,7 +142,7 @@ def _package_entry(
 def _head_entry(add: Any, mapping: str, field: str, value: str) -> None:
     """Classify a head entry the base has no counterpart of."""
     if mapping == OUTCOME_MAP:
-        cls = OUTCOME if "entry-unusable" in value else UNEXPLAINED
+        cls = OUTCOME if "entry-unsupported" in value else UNEXPLAINED
         add(cls, OUTCOME_MAP, "source outcome", "", value)
         return
     claims = entry_claims(value)

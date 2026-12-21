@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 
 from pitloom.extract.ai_model.gguf import _resolve_quantization, read_gguf
-from tests.extract.ai_model.entry_text import legacy, made, stated
+from tests.extract.ai_model.entry_text import from_stated, legacy, stated
 from tests.extract.ai_model.gguf_builders import (
     BOOL,
     FLOAT32,
@@ -126,7 +126,7 @@ def test_a_stated_value_is_read(
     """A code is looked up, a version read as written; a licence's entry
     keeps today's form."""
     entry = {
-        "quantization": made("m.gguf", "general.file_type", "code-lookup"),
+        "quantization": from_stated("m.gguf", "general.file_type", "code-lookup"),
         "version": stated("m.gguf", "general.version"),
         "license": legacy("m.gguf", "general.license"),
     }[field]

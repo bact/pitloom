@@ -59,6 +59,10 @@ from pitloom.core.model_extract_limit import (
     require_positive_ceiling,
 )
 from pitloom.core.provenance import ProvenanceConfig, require_max_source_metadata_bytes
+from pitloom.core.provenance_scan_options import (
+    ScanArgument,
+    provenance_scan_argument,
+)
 from pitloom.core.quote_source import quote_source
 from pitloom.messages import code_of, emit
 from pitloom.messages.config import Parameter
@@ -125,6 +129,14 @@ class ConfigOverrides:
             wheel. Like ``build_options``, no ``[tool.pitloom]`` cascade (a config must
             not opt in) and :func:`apply_overrides` never touches it; only a
             standalone wheel embed reads it, and any other embed warns.
+        provenance_scan: ``--provenance-scan``: run the Model Provenance
+            Kit on each local AI model folder (``True``, or a
+            :class:`~pitloom.core.provenance_scan_options.ProvenanceScanOptions`);
+            ``False`` or ``None`` runs it not. Like ``trust_model_files``,
+            no ``[tool.pitloom]`` key sets it (a config must not opt in):
+            :func:`apply_overrides` copies it to
+            :attr:`~pitloom.core.config.PitloomConfig.provenance_scan`,
+            which no configuration file sets.
         credentials: ``--accept-url-credential`` and
             ``--refuse-url-credentials``. Unlike every other field it adds to
             the config rather than replacing it: :func:`apply_overrides`
@@ -160,6 +172,7 @@ class ConfigOverrides:
     max_download_bytes: int | None = None
     trust_model_files: bool | None = None
     credentials: CredentialPolicy | None = None
+    provenance_scan: ScanArgument = None
     build_options: BuildOptions = BuildOptions()
 
     def __post_init__(self) -> None:
@@ -168,9 +181,11 @@ class ConfigOverrides:
         never read as either value.
 
         Raises:
-            pitloom.messages.CodedTypeError: ``option-invalid``.
+            pitloom.messages.CodedTypeError: ``option-invalid``, also for a
+                ``provenance_scan`` of another type than it takes.
         """
         check_bool_fields(self)
+        provenance_scan_argument(self.provenance_scan)
 
 
 def require_model_extract_override(value: object) -> int:
@@ -320,6 +335,8 @@ def apply_overrides(cfg: PitloomConfig, overrides: ConfigOverrides) -> PitloomCo
         )
     if overrides.credentials is not None:
         changes.update(_united_credentials(cfg, overrides.credentials))
+    if overrides.provenance_scan is not None:
+        changes["provenance_scan"] = provenance_scan_argument(overrides.provenance_scan)
     merged = dataclasses.replace(cfg, **changes)
     _require_valid_content_type_detector(merged.content_type_detector)
     return merged

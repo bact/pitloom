@@ -18,14 +18,21 @@ Modules:
 - :mod:`.fasttext_layout`: whether a fastText model holds every byte its
   header declares, checked before the native loader runs.
 - :mod:`.gguf_header`: the key/value pairs and tensor infos of a GGUF file,
-  arrays passed over unless asked for.
+  arrays passed over unless asked for; :mod:`.gguf_types`: its value
+  types.
 - :mod:`.pickle_walk`: the opcodes of a pickle, without converting its
   decimal numbers.
+- :mod:`.tflite`: what a TensorFlow Lite model says about itself (its
+  subgraphs' inputs and outputs, operator codes, metadata, one weight per
+  stored buffer), through :mod:`.flatbuffers`, a bounded FlatBuffer view
+  with a work budget; :mod:`.tflite_model` (the values) and
+  :mod:`.tflite_tables` (the schema's enumerations).
 
 See also: :mod:`pitloom.extract.ai_model._pickle_bounds`,
 :mod:`pitloom.extract.ai_model.crfsuite`,
-:mod:`pitloom.extract.ai_model.fasttext` and
-:mod:`pitloom.extract.ai_model._gguf_bounds` (Pitloom's adapters).
+:mod:`pitloom.extract.ai_model.fasttext`,
+:mod:`pitloom.extract.ai_model._gguf_bounds` and
+:mod:`pitloom.extract.ai_model.tflite` (Pitloom's adapters).
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -38,7 +38,7 @@ A file over the cap whose reader is not run anyway records only
 `reader-not-run`: the file is never copied out, and no
 `[over-cap/model-extract-size]` line is printed.
 
-Three more come from the model's reader
+Four more come from the model's reader, or from there being none
 ([its limits](ai-model-scan-limits-caps.md)):
 
 - a model file over a built-in limit on the whole file (a Safetensors
@@ -62,7 +62,31 @@ Three more come from the model's reader
   expected, named in the `Note`). `loom model FILE` on a file it cannot
   open stops before any reader runs (`ERROR:`, exit 1, no SBOM), so
   `file-unreadable` comes from a model found in a scan (a project, a
-  wheel, a checkout) or from an I/O error during the read.
+  wheel, a checkout) or from an I/O error during the read;
+- a model file or a model directory in a format Pitloom recognises and
+  has no reader for ([the formats](ai-model-formats-unread.md)), listed by
+  its files and hashes only, on stderr `INFO: ... no reader for this
+  format ... [no-reader]`: `Outcome: failed`, reason `no-reader`.
+  Pitloom went to the source and took no fact from it, and no install and
+  no option changes that: it differs from `tool-missing` (a library is
+  absent and can be installed), from `reader-not-run` (a reader exists and
+  a setting held it back) and from `format-unsupported` (a reader ran and
+  could not read the file). For a directory format the directory is the
+  `Source`, as its own content (`artifact-content`). A file of such a
+  format listed under a model Pitloom read
+  ([beside a model Pitloom reads](ai-model-formats-unread.md#beside-a-model-pitloom-reads))
+  is no source of that model and has no outcome.
+
+A config or tokenizer file
+[beside a model on disk](ai-model-formats-companion-files.md#when-a-file-gives-nothing)
+that is there and gave no fact is a source of that model too, with an
+outcome of its own beside the model file's: `Outcome: failed`, reason
+`source-malformed` (no JSON object) or `file-unreadable`; `Outcome:
+refused`, reason `over-reader-model-limit`, with the limit in `Note` (on
+stderr the plain `[over-cap]`, whose line names the file). Its `Kind` is
+`companion-file` and its `Container` the folder (`repository` and the
+address in a checkout fetched from a Git URL). A file that is absent has
+no outcome.
 
 Real output for a Safetensors file with a header one byte over the limit,
 one with 1001 `__metadata__` keys, and one cut two bytes short:
@@ -71,6 +95,27 @@ one with 1001 `__metadata__` keys, and one cut two bytes short:
 Source outcome/1: Source: m-header.safetensors | Kind: artifact-content | Outcome: refused | Reason: over-reader-model-limit | Note: Safetensors header, byte limit 16777216
 Source outcome/1: Source: f-entries.safetensors | Kind: artifact-content | Outcome: partial | Reason: over-reader-field-limit | Note: per field, entry limit 1000
 Source outcome/1: Source: e-truncated.safetensors | Kind: artifact-content | Outcome: failed | Reason: source-malformed
+```
+
+Real output for a Core ML model file and a Core ML package (a
+directory), neither of which has a reader:
+
+```text
+Source outcome/1: Source: tiny.mlmodel | Kind: artifact-content | Outcome: failed | Reason: no-reader
+Source outcome/1: Source: tiny.mlpackage | Kind: artifact-content | Outcome: failed | Reason: no-reader
+```
+
+A run of the Model Provenance Kit (`--provenance-scan`,
+[Model Provenance Kit](model-provenance-kit.md)) that gave no claim of the
+model leaves one outcome, its `Source` the model file: `Outcome:
+inconclusive`, reason `no-match`, when the kit ran and its reference set
+holds no model the weights match; `Outcome: failed`, reason
+`tool-incompatible`, when a run gave no report, its `Note` naming each run
+and why in fixed words (never the kit's own text). Real output:
+
+```text
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: inconclusive | Reason: no-match | Note: cisco-ai-provenance-kit scan
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: failed | Reason: tool-incompatible | Note: cisco-ai-provenance-kit scan: stopped at the time limit
 ```
 
 A source outcome names the source, what kind it is, what holds it, what
@@ -134,7 +179,7 @@ by `loom model FILE`, is named by its file name alone, in its claims and
 in its source outcome.
 
 `Outcome` is `refused` (Pitloom chose not to read the file), `partial` (it
-read the source and left out or cut a part, or could not use an entry) or
+read the source and left out or cut a part, or does not support an entry) or
 `failed` (it tried and could not).
 
 The Hugging Face Hub route records a source that gave nothing the same way,
@@ -167,15 +212,15 @@ keeps it with the model's provenance. A merge drops a fragment's
 the rest of the statement and says so once per fragment
 (`WARNING: ... [fragment-invalid/provenance]`).
 
-A lock or pin file whose entries were read while some could not be used (a
-directory, path, VCS or URL source, a version per marker, a `Pipfile.lock`
-version that is no exact pin; each said by `WARNING: ...
-[lock-entry-unusable]`) records one outcome per package on the main
-package, `Outcome: partial`, `Reason: entry-unusable`, the package in
+A lock or pin file whose entries were read while Pitloom does not support
+some of them (a directory, path, VCS or URL source, a version per marker, a
+`Pipfile.lock` version that is no exact pin; each said by `WARNING: ...
+[lock-entry-unsupported]`) records one outcome per package on the main
+package, `Outcome: partial`, `Reason: entry-unsupported`, the package in
 `Note` (see [dependencies](metadata-provenance-dependencies.md)):
 
 ```text
-Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unusable | Note: click
+Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Note: click
 ```
 
 Nothing else writes one yet: a model after a wheel's scan budget is

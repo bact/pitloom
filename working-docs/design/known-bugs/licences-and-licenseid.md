@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-11
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,6 +24,15 @@ entries come first; fixed entries stay in the last section for history.
 
 ### P2: 0.21.0 and later
 
+- [ ] **An exception text beside a licence text gives no licence, and no
+  message (M).** LicenseID 0.10.2 refuses (`REASON=exception text`, with
+  `EXCEPTIONS`) a file holding a licence text with an exception text right
+  beside it. A `LICENSE` of the Apache-2.0 text then the LLVM exception gave
+  `Apache-2.0` with 0.10.1 and now gives no licence in `loom project`, with
+  nothing on stderr; Pitloom reads no `exceptions` field. Say it with a
+  catalogue message, and record `EXCEPTIONS` beside `TEXTS`. See
+  [licenseid-0-10-2-adoption.md](../licenseid-0-10-2-adoption.md).
+  *Found 2026-12-11, real run with LicenseID 0.10.2.*
 - [ ] **Two `SPDX-License-Identifier` tags, one stated, conclude only the
   stated one (S).** Found in the #287 review, same on `main`: a file
   tagged `MIT` and `Apache-2.0` with `stated="MIT"` concludes `MIT` and
@@ -139,7 +148,9 @@ entries come first; fixed entries stay in the last section for history.
   License`, `Expat license`, `PSFL`) whose package's classifier narrows
   the same way or, for mccabe, names `MIT`; rfc8785 and pip-audit too
   (`Apache Software License`, an Apache 2.0 file). Waits on LicenseID relation API
-  (narrowing): `trovenames` reads these generic names as `none` today; the
+  (narrowing; 0.10.2 has `family_of()` and `in_family()` but no `relation()`,
+  and Pitloom calls neither yet, so the same five packages of `loom env` still
+  conflict, checked 2026-12-11): `trovenames` reads these generic names as `none` today; the
   ask is
   [licence-families-handoff.md](../../implementation/licenseid/licence-families-handoff.md).
   Narrowing then needs a Pitloom record (perhaps `Relation: narrowing` in

@@ -22,27 +22,26 @@ No leading underscore: imported by :mod:`pitloom.assemble`,
 :mod:`pitloom._embed_generate`, :mod:`pitloom.cli` and
 :mod:`pitloom.extract.scanner`.
 
-See also: :mod:`pitloom.core.no_effect` (the message shape) and
-:mod:`pitloom.core.build_options` (the same idea for the build flags).
+See also: :mod:`pitloom.core.no_effect` (the message shape),
+:mod:`pitloom.core.build_options` (the same idea for the build flags) and
+:mod:`pitloom.core._inert_config_keys` (the ``[tool.pitloom]`` keys a
+surface cannot act on; re-exported here).
 """
 
 from __future__ import annotations
 
-import dataclasses
 import inspect
 import logging
 import os
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
+from pitloom.core._inert_config_keys import configured_options, overridden_by_flags
 from pitloom.core.build_options import EXTERNAL_SBOM_REASON, NO_PROJECT_DIR_REASON
 from pitloom.core.internal_error import InternalError
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.option_names import PARAM_TO_FLAG, option_name
-
-if TYPE_CHECKING:
-    from pitloom.core.config import PitloomConfig
 
 # Target kinds. One kind per distinct set of options a target can act on.
 PROJECT = "project"
@@ -90,6 +89,18 @@ _FRAGMENT_NO_USAGE = (
     "for an enrichment fragment (scan usage when generating the base SBOM instead)"
 )
 _NO_MODELS = "for this target (it has no AI models to enrich)"
+_NO_KIT = (
+    "for this target (the Model Provenance Kit is run on the AI models of a "
+    "local project or on a local model file only)"
+)
+_HF_NO_SCAN = (
+    "for a Hugging Face model (the Model Provenance Kit is run on a local "
+    "model directory only)"
+)
+_GIT_NO_SCAN = (
+    "for a Git URL target (the Model Provenance Kit would load the weights of "
+    "an untrusted clone; run it on a local copy you trust)"
+)
 _NO_LOCKFILE = (
     "for this target (no lock-file concept applies to env/wheel/"
     "model-file/Hugging-Face targets)"
@@ -103,7 +114,11 @@ _MODEL_NO_DEPENDENCIES = (
     "for a model file (no files or dependencies here for a content-type "
     "method to steer)"
 )
-_MODEL_NO_NETWORK = "for a local model file (nothing here uses the network)"
+#: Said only when no provenance scan is on: the kit may ask the Hub.
+_MODEL_NO_NETWORK = (
+    "for a local model file without a provenance scan (nothing else here "
+    "uses the network)"
+)
 _HF_NO_REGISTRY = "for a Hugging Face model (its ids are not looked up in a registry)"
 _HF_NO_LOCAL_ENRICH = (
     "for a Hugging Face model (its model card is already parsed natively)"
@@ -189,19 +204,25 @@ _SDIST_ROW: dict[str, str] = {
     **_NOT_A_WHEEL_ROW,
     **dict.fromkeys(_FILE_SCAN, _SDIST_FILE_SCAN),
     "enrich": _SDIST_NO_ENRICH,
+    "provenance_scan": _SDIST_NO_ENRICH,
     "scan_model_usage": _SDIST_NO_MODELS,
     "use_lockfile": _SDIST_NO_LOCKFILE,
 }
 _WHEEL_ROW: dict[str, str] = {
     **dict.fromkeys(_FILE_SCAN, _NO_FILE_SCAN),
     "enrich": _WHEEL_NO_ENRICH,
+    "provenance_scan": _NO_KIT,
     "use_lockfile": _NO_LOCKFILE,
 }
 
 #: :data:`INERT` but the download cap's entries.
 _ROWS: dict[str, dict[str, str]] = {
     PROJECT: {**_NOT_A_WHEEL_ROW, "project_dir": _PROJECT_IS_DIR},
-    GIT: {**_NO_EXTRACT_ROW, "project_dir": _GIT_PROJECT_DIR},
+    GIT: {
+        **_NO_EXTRACT_ROW,
+        "project_dir": _GIT_PROJECT_DIR,
+        "provenance_scan": _GIT_NO_SCAN,
+    },
     SDIST: _SDIST_ROW,
     WHEEL: _WHEEL_ROW,
     # A downloaded file is read as the local one; only the cap is its own.
@@ -211,6 +232,7 @@ _ROWS: dict[str, dict[str, str]] = {
         **_NOT_A_WHEEL_ROW,
         **dict.fromkeys(_FILE_SCAN, _NO_FILE_SCAN),
         "enrich": _NO_MODELS,
+        "provenance_scan": _NO_MODELS,
         "scan_model_usage": _ENV_NO_MODEL_SCAN,
         "use_lockfile": _NO_LOCKFILE,
         "project_dir": _NOT_AN_ARCHIVE,
@@ -225,6 +247,7 @@ _ROWS: dict[str, dict[str, str]] = {
     # The fetch consumes offline; the folder is no project of its own.
     GIT_MODEL: {
         **_MODEL_FILE_ROW,
+        "provenance_scan": _GIT_NO_SCAN,
         "use_lockfile": _NO_LOCKFILE,
         "project_dir": _NOT_AN_ARCHIVE,
     },
@@ -232,6 +255,7 @@ _ROWS: dict[str, dict[str, str]] = {
         **_MODEL_FILE_ROW,
         **_NO_GATE_ROW,
         "enrich": _HF_NO_LOCAL_ENRICH,
+        "provenance_scan": _HF_NO_SCAN,
         "id_registry": _HF_NO_REGISTRY,
         "use_lockfile": _NO_LOCKFILE,
         "project_dir": _NOT_AN_ARCHIVE,
@@ -249,13 +273,16 @@ _ROWS: dict[str, dict[str, str]] = {
     },
     EMBED_STANDALONE: {
         **_EMBED_COMMON,
-        **dict.fromkeys((*_FILE_SCAN, "enrich"), NO_PROJECT_DIR_REASON),
+        **dict.fromkeys(
+            (*_FILE_SCAN, "enrich", "provenance_scan"), NO_PROJECT_DIR_REASON
+        ),
     },
     EMBED_SBOM: {
         **dict.fromkeys(
             (
                 *_FILE_SCAN,
                 "enrich",
+                "provenance_scan",
                 "scan_model_usage",
                 *_WHEEL_MODEL_SCAN,
                 "content_type_detector",
@@ -343,41 +370,6 @@ def settle_inert(
             level=logging.INFO if configured else logging.WARNING,
         )
     return frozenset(inert)
-
-
-def configured_options(config: PitloomConfig) -> dict[str, object]:
-    """The options *config* (``[tool.pitloom]``) sets to ``true`` that a
-    surface cannot act on, for :func:`settle_inert` with ``configured``.
-    Only a value the surface contradicts counts: ``false`` agrees with what
-    it does, and an unset key (or the ``update-id-registry`` default) was
-    never a choice."""
-    explicit: dict[str, object] = {
-        "describe_relationship": config.describe_relationship,
-        "update_id_registry": (
-            config.update_id_registry
-            if "update-id-registry" in config.table_keys
-            else None
-        ),
-    }
-    return {name: True for name, value in explicit.items() if value is True}
-
-
-def overridden_by_flags(config: PitloomConfig, names: Iterable[str]) -> PitloomConfig:
-    """*config* without the :func:`configured_options` keys in *names*: a
-    command-line flag that wins over the file, and that the caller already
-    warned about, so the file's key is not noted again."""
-    flagged = set(names)
-    return dataclasses.replace(
-        config,
-        describe_relationship=(
-            None if "describe_relationship" in flagged else config.describe_relationship
-        ),
-        table_keys=(
-            config.table_keys - {"update-id-registry"}
-            if "update_id_registry" in flagged
-            else config.table_keys
-        ),
-    )
 
 
 def forward_options(

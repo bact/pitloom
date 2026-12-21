@@ -1,0 +1,283 @@
+---
+Created: 2026-12-16
+Last-Modified: 2026-12-21
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# SBOM format gaps: AI model files and directories
+
+See also: [sbom-format-gaps.md](sbom-format-gaps.md) (the ledger, its
+rules for an entry, and FG-1 to FG-20) and
+[sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (FG-21 to
+FG-31).
+
+The ledger's entries from FG-32 on, about the files and directories of an
+AI model, kept here because the ledger's other pages are near their size
+limit. The rules of an entry are the ledger's.
+
+### FG-32 No relationship marks a file as another serialisation of a model
+
+- Format and version: SPDX 3.0.1, Core, Software and AI profiles
+- Element or property: `Relationship` `contains` from an `ai_AIPackage` to
+  a `software_File`; the file's `comment`. Nearest unused:
+  `contentType` (Core, on `software_File`; no registered media type for
+  Flax, TensorFlow Lite, Core ML, OpenVINO IR or `rust_model.ot`);
+  `hasVariant` (says "a variant", not "the same model in another
+  encoding")
+- Fact to record: that a file beside the model file (`flax_model.msgpack`,
+  `64.tflite`, `rust_model.ot`, an OpenVINO IR `.xml` and its `.bin`) is
+  the same model in another serialisation, not read; its format; for an
+  OpenVINO `.bin`, which `.xml` it is the weights of. Also its byte size
+  (FG-9). A SavedModel's or Orbax step's own files in the read model
+  file's own directory are recorded the same way, each named by its path
+  from that directory
+- Pitloom today: one `contains` from the model package to those files with
+  the comment `Other serialisations of the model, not read`; each file's
+  own `comment` names its format and that it was not read; an OpenVINO
+  `.bin` says which `.xml` it is the weights of. The precise record keeps
+  the format, the pair and the directory per file
+  (`pitloom.core.model_member.Serialisation`) and its size. That the files
+  are one model is a judgement, and has a claim in the model's provenance
+  (`other_serialization`, technique `same-folder-grouping`)
+- Why imprecise: `contains` says only that the package holds the file; no
+  relationship type or property says "another encoding of the same model"
+  or names a file's model format
+- Proposal: a serialisation (or alternate-encoding) relationship, or a
+  role on an associated file, with a model-format property, to SPDX 3.1
+  [maintainer to add link and wording]
+- Evidence: `tests/extract/model_grouping/test_model_grouping_surfaces.py`,
+  `tests/extract/model_grouping/test_model_grouping_rulings.py`
+- Status: noted
+- Date: 2026-12-16
+
+### FG-33 No element says a directory is the model
+
+- Format and version: SPDX 3.0.1, Core, Software and AI profiles
+  (`software_FileKindType` has `directory` for a `software_File`, but
+  nothing ties an `ai_AIPackage` to one as its content; 3.1-dev the same,
+  read 2026-12-21)
+- Element or property: the `ai_AIPackage` of a Core ML `.mlpackage` or
+  `.mlmodelc`, a TensorFlow SavedModel or an Orbax checkpoint step;
+  `Relationship` `contains` to each `software_File` in it;
+  `verifiedUsing`. Nearest unused: a `software_File` of kind `directory`
+  (it would carry no digest either) and a package verification code (a
+  digest Pitloom would compute over the file set, not one any tool states)
+- Fact to record: that the directory is the model, each file in it with
+  its digests and size, and for a directory that is another serialisation
+  of a model beside it, which directory each such file belongs to
+- Pitloom today: the package is named after the directory and has no
+  `verifiedUsing` (no single file); one `contains` (comment `Files of the
+  model directory`) to each file, named by its path from the directory's
+  parent (`tiny.mlpackage/Manifest.json`); a file not measured (a dangling
+  link) has no digest and its `comment` says why. Under another model,
+  each file's `comment` names the directory (`File of tiny.mlpackage,
+  another serialisation ...`). The precise record keeps the format, the
+  directory and each file's reason (`pitloom.core.model_member`)
+- Why imprecise: `contains` says the package holds the files, not that
+  they are the model's one directory; the package has no digest a consumer
+  can check the directory against
+- Proposal: none for the digest (corrected 2026-12-21): SPDX 3.0.1
+  `software_contentIdentifier` of type `swhid` covers directories ("trees
+  (also known as directories or folders)"), so a directory SWHID
+  (`swh:1:dir:...`) on the package is the digest; Pitloom does not write
+  one yet
+- Evidence: `tests/extract/model_directory/test_model_directory_surfaces.py`
+- Status: noted
+- Date: 2026-12-16
+
+### FG-34 No relationship marks a configuration or tokenizer file of a model
+
+- Format and version: SPDX 3.0.1, Core, Software and AI profiles. 3.1-dev
+  (read 2026-12-21) adds `AI/Classes/InteractionTemplate` (a subclass of
+  `Artifact`) for an interaction template; a chat (inference) template is
+  linked by a
+  `LifecycleScopedRelationship` `configures` (scope `runtime`) from the
+  `ai_AIPackage` to the template, the reverse of the direction in the
+  definition of `configures`; it has no tokenizer type or property
+- Element or property: `Relationship` `contains` from an `ai_AIPackage`
+  to the `software_File` of a `config.json`, `generation_config.json`,
+  `tokenizer_config.json`, `tokenizer.json` or another tokenizer file
+  beside the model. Nearest unused: `hasMetadata` (direction and meaning
+  are of an element that *is* metadata about another, which fits a
+  config file and not a vocabulary), `dependsOn` (a model does need its
+  tokenizer; it does not need a config file whose facts it states itself),
+  `configures` ("a configuration applied to each `to` Element", from the
+  config file; a candidate for the configuration, added 2026-12-21)
+- Fact to record: that the file is the model's configuration, or its
+  tokenizer (or a part of it), saved with the model and not part of the
+  model file; and three facts those files state that have no property: the
+  model family (`model_type`), the tokenizer's class and the size of its
+  vocabulary
+- Pitloom today: one `contains` (comment `Configuration and tokenizer
+  files of the model`) to each file, with its digests; the three facts are
+  properties of the model under Pitloom's own names (`model_family`,
+  `tokenizer_class`, `tokenizer_vocabulary_size`), kept in the
+  `artifact-metadata` annotation, each with a claim. The precise record
+  keeps each file's role (`pitloom.core.model_member`, role `companion`)
+  and each fact's file and JSON Pointer
+- Why imprecise: `contains` says the package holds the file, where the
+  file lies beside the model's file; one comment covers two roles
+  (configuration, tokenizer); a consumer finds the tokenizer's class only
+  by reading an annotation in Pitloom's own schema
+- Proposal: a relationship type for a model's tokenizer (and for its
+  configuration, unless `configures` fits), and tokenizer properties on
+  `ai_AIPackage`, to SPDX 3.1 [maintainer to add link and wording]
+- Evidence: `tests/extract/model_sidecars/test_model_sidecar_surfaces.py`
+- Status: noted
+- Date: 2026-12-17
+
+### FG-36 A `hasVariant` does not say "the same model in another format"
+
+- Format and version: SPDX 3.0.1 Core (`Relationship`,
+  `RelationshipType.hasVariant`)
+- Element or property: `Relationship` `hasVariant` between two
+  `ai_AIPackage` elements. Nearest: FG-32's `contains` (for a file that is
+  no package of its own)
+- Fact to record: that two read model files (`model.safetensors`,
+  `model.onnx`) are serialisations of one model, inferred from one
+  directory, a Hugging Face model `config.json` there, formats met once
+  and names alike; which file is the primary
+- Pitloom today: one `hasVariant` from the primary's package to each
+  variant's, with no comment (`assemble/spdx3/_ai_variants.py`); the
+  judgement is the `variant_of` claim on the variant's package
+  (`Technique: same-folder-grouping`, `Basis: inferred`), since a
+  Relationship carries no claim. The precise record is
+  `pitloom.core.ai_metadata.AiModelMetadata.variant_of`
+- Why imprecise: `hasVariant` says "a variant", which a fine-tune or a
+  quantisation is too; nothing says "the same weights, another encoding",
+  and nothing on the relationship says it is inferred (FG-13). A
+  conversion is both a variant and a descendant; SPDX 3.0.1 has no type
+  linking them, so Pitloom writes two edges when a source states a
+  conversion (`original hasVariant converted`, `converted descendantOf
+  original`, comment `derivation: converted`; ruled 2026-12-21, built with
+  the lineage reader); see FG-45
+- Proposal: a serialisation relationship type (with FG-32), or an
+  evidence property on `Relationship`, to SPDX 3.1 [maintainer to add link
+  and wording]
+- Evidence: `tests/assemble/test_ai_variants.py`,
+  `tests/extract/model_grouping/test_model_variants.py`
+- Status: noted
+- Date: 2026-12-18
+
+### FG-37 A model's runtime requirements have no property
+
+- Format and version: SPDX 3.0.1, AI profile
+- Element or property: `ai_AIPackage`; nearest is the artifact-metadata
+  annotation (a Pitloom schema, not SPDX)
+- Fact to record: what a runtime needs to run a TensorFlow Lite model:
+  the built-in operators it uses (`operator_codes`), the custom operators
+  a runtime must supply, the least runtime version
+  (`min_runtime_version`), and its signatures (several named entry
+  points, each with its own inputs and outputs)
+- Pitloom today: properties `operators`, `custom_operators`,
+  `min_runtime_version`, `signature_defs` in the artifact-metadata
+  annotation, each with its claim; `ai_informationAboutApplication` holds
+  the first subgraph's inputs and outputs only (FG-3)
+- Why imprecise: no property says what a model needs from its runtime;
+  `ai_autonomyType`, `ai_domain` and `software_additionalPurpose` are other
+  meanings, and a `dependsOn` to a runtime package would claim a package
+  Pitloom never saw
+- Proposal: a runtime-requirement property (operator set and version,
+  least runtime version) on `ai_AIPackage`, to SPDX 3.1 [maintainer to add
+  link and wording]
+- Evidence: `tests/extract/ai_model/test_tflite.py`,
+  `src/pitloom/extract/ai_model/_tflite_properties.py`
+- Status: noted
+- Date: 2026-12-18
+
+### FG-43 A base model's version and organization a converter guessed
+
+- Format and version: SPDX 3.0.1, Software and AI profiles
+- Element or property: `software_Package` `software_packageVersion` and
+  `Artifact` `originatedBy` of a base-model stub (`ai_AIPackage`)
+- Fact to record: that a GGUF entry's `general.base_model.<id>.version`
+  and `.organization` were written by a converter from the card's id, not
+  stated by the model's author. llama.cpp's `gguf-py` (0.19.0) takes a
+  version from a fragment of the name (`microsoft/phi-2` gives `2`,
+  `whisper-large-v3` `v3`, `Llama-3.1-8B` none) and title-cases the owner
+  as the organization (`mistralai` gives `Mistralai`, `meta-llama`
+  `Meta Llama`), while the entry's `repo_url` holds the exact owner
+- Pitloom today: the values as the file states them, `Basis: declared`
+  with the GGUF file as the source (who states the fact decides
+  `declared`); the organization is never rewritten from `repo_url`
+- Why imprecise: no property or vocabulary word says a value is a
+  converter's guess from another field; a reader takes `2` as phi-2's
+  release and `Mistralai` as its maker's name
+- Proposal: a basis or a note for a value a tool derived from another
+  stated value, to SPDX 3.1 [maintainer to add link and wording]
+- Evidence: PR #761 (the GGUF base-model cases written with gguf 0.19.0)
+- Status: noted
+- Date: 2026-12-19
+
+### FG-44 A dataset's fine-tuning, pretraining or validation role has no type
+
+Number taken after the highest on `main`; it may be renumbered at merge
+beside the entries of other open branches.
+
+- Format and version: SPDX 3.0.1, Core and AI profiles
+- Element or property: `Relationship` `relationshipType` from an
+  `ai_AIPackage` to a `dataset_DatasetPackage`
+- Fact to record: the stage a dataset served, as its source states it:
+  `finetunedOn`, `pretrainedOn` or `validatedOn` (a
+  `DatasetReference.relationship_type`); also a fine-tune's or an
+  adapter's card datasets, `finetunedOn` as implied by the relation of a
+  base model drawn (`finetune`, `adapter`; ruled 2026-12-20, PR #762)
+- Pitloom today: the nearest true type, `trainedOn` for fine-tuning and
+  pretraining (both are training), `testedOn` for validation, with the
+  relationship's comment starting with the role and a colon
+  (`finetunedOn: SPDX 3.0.1 has no such type; trainedOn is the nearest true
+  one`); any other role is `other` with `<role>: SPDX 3.0.1 has no such
+  type`. Several roles on one type give one edge naming each
+  (`finetunedOn, pretrainedOn: SPDX 3.0.1 has no such types; ...`). An
+  exact role beside an approximate one on the same type (`trainedOn` with
+  `finetunedOn`) is not named in the comment: the edge says only that the
+  approximate role is there, not that the dataset was also the training set
+  proper. A role is not normalised (letter case, spacing): `FinetunedOn` is
+  an unknown role, `other` (unchanged by this mapping). The
+  reference keeps the precise role; a relation-implied role also has a
+  `relationship_type` claim on the dataset's package
+  (`Technique: relation-implied`)
+- Why imprecise: the vocabulary is too coarse; a reader that does not parse
+  the comment sees a fine-tuning set as the training set
+- Proposal: none needed: SPDX 3.1 adds `finetunedOn`, `pretrainedOn`,
+  `validatedOn` (and `evaluatedOn`); a 3.1 output writes them natively
+  (`ROLE_TO_RELATIONSHIP` in `src/pitloom/assemble/spdx3/dataset_roles.py`)
+- Evidence: `tests/assemble/test_spdx3_dataset_relationships.py`,
+  `tests/core/test_dataset_roles.py`
+- Status: accepted (SPDX 3.1-dev, spdx-3-model #1081 and #1121; 3.1 not
+  released)
+
+### FG-45 SPDX cannot say how a model derives from its base
+
+Numbered after FG-44, which #767 (dataset roles) takes; FG-35 is unused
+(folded into FG-44); FG-38 and FG-39 belong to branches not yet merged.
+
+- Format and version: SPDX 3.0.1 and the 3.1-dev model, Core profile
+- Element or property: `RelationshipType` `descendantOf` (and `ancestorOf`,
+  `hasVariant`) between two `ai_AIPackage`s
+- Fact to record: the method a model was derived by from each base model:
+  fine-tune, adapter, quantisation or merge (the Hugging Face
+  `base_model_relation` values), distillation, or conversion to another
+  format (GGUF `general.source.*`)
+- Pitloom today: `descendantOf` per base model, the relation in its
+  `comment` `base_model_relation:<relation>`
+  (`assemble/spdx3/_ai_base_model.py`, `_lineage_edge`). A stated
+  conversion (ruled 2026-12-21, not yet built): two edges, `original
+  hasVariant converted` and `converted descendantOf original` with the
+  comment `derivation: converted`, because a conversion is both a variant
+  and a descendant and no 3.0.1 type says both; a folder-grouped variant with
+  no direction evidence gets `hasVariant` only (the hasVariant gap, FG-36,
+  may be renumbered)
+- Why imprecise: relationship type too coarse; the method, which decides
+  what a consumer may assume is inherited (licence, training data,
+  behaviour, a runtime need for the base), is in free text
+- Proposal: relationship types `finetunedFrom`, `adapterOf`,
+  `quantizedFrom`, `mergedFrom`, `distilledFrom`, `convertedFrom`, each a
+  more specific form
+  of `descendantOf`, to SPDX 3.1 or later. See
+  [model-derivation-relationship-types.md](model-derivation-relationship-types.md)
+- Evidence: [model-derivation-relationship-types/evidence.md](model-derivation-relationship-types/evidence.md)
+- Status: to propose
+- Date: 2026-12-20

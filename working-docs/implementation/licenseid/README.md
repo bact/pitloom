@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-06
-Last-Modified: 2026-12-05
+Last-Modified: 2026-12-11
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -38,6 +38,9 @@ See also:
   licence families (`in_family`, `family_of`, `relation`) so a generic
   trove classifier can narrow to its file's licence without a conflict
   (#569).
+- [licenseid-0-10-2-adoption.md](../../design/licenseid-0-10-2-adoption.md):
+  what 0.10.2 answers of Pitloom's handoff items, measured with real runs
+  (2026-12-11), and what Pitloom has not adopted.
 - [licence-relation-handoff-prompt.md](licence-relation-handoff-prompt.md):
   the prompt to paste into a LicenseID session (2026-12-05): families,
   the relation by level and kind, a variant the input does not state,

@@ -31,7 +31,10 @@ from pitloom.core import claim as cm
 from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import claims_entry
-from pitloom.extract.project._setup_cfg_directives import listed_file_readable
+from pitloom.extract.project._setup_cfg_directives import (
+    listed_file_readable,
+    project_file_source,
+)
 from pitloom.messages import emit
 from pitloom.messages.metadata import DYNAMIC_FIELD_UNUSABLE, FLIT_FAILED_LINE
 
@@ -83,9 +86,7 @@ def _flit_claim(
     return claims_entry(
         cm.Claim(
             field=field,
-            source=cm.SourceRef(
-                label=label, kind=cm.KIND_PACKAGE_FILE, location=location
-            ),
+            source=project_file_source(label, project_dir, location),
             asserter=cm.ORIGINATOR,
             method=cm.PARSED,
             technique=technique,

@@ -398,9 +398,9 @@ def test_the_keys_are_singular_snake_case_and_no_key_has_two_meanings() -> None:
     every = CONFLICT_STATEMENT_KEYS | CANDIDATE_OWN_KEYS | CANDIDATE_CLAIM_KEYS
     assert all(_SNAKE.fullmatch(key) for key in every)
     assert not every & {"candidates", "grades", "rules", "fragments", "value-type"}
-    # Each field of the typed candidate has its key; the source has four.
+    # Each field of the typed candidate has its key; the source has five.
     fields = {field.name for field in dataclasses.fields(Candidate)} - {"source"}
-    parts = {"source", "kind", "location", "container"}
+    parts = {"source", "kind", "location", "container", "listed"}
     assert fields | parts == CANDIDATE_OWN_KEYS | CANDIDATE_CLAIM_KEYS
     written = {key for key in _statement(PAGE) if key != "candidate"}
     assert written | {"candidate", "rule", "no_conclusion"} == CONFLICT_STATEMENT_KEYS

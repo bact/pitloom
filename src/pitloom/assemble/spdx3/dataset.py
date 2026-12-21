@@ -7,6 +7,9 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Sequence
+
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._agents import generic_agent
@@ -17,6 +20,7 @@ from pitloom.assemble.spdx3._display_text import (
     DATASET_RELATIONSHIP,
     StatementEscapes,
 )
+from pitloom.assemble.spdx3.dataset_roles import is_blank_role, role_relationships
 from pitloom.assemble.spdx3.deps_license import add_license_relationships
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core.ai_metadata import AiModelMetadata
@@ -28,16 +32,13 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.purl import build_generic_purl
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.dataset.values import is_stated_count, stated_count
+from pitloom.messages.datasets import (
+    BLANK_ROLE,
+    NOT_TEXT_ROLE,
+    warn_dataset_field,
+)
 
-# Mapping from DatasetReference.relationship_type strings to SPDX 3.0.1
-# RelationshipType.
-# finetunedOn, validatedOn, pretrainedOn do not exist in SPDX 3.0.1;
-# they fall back to RelationshipType.other with a comment (see _name_to_rel).
-# RelationshipType members are plain str NamedIndividual IRIs, not an enum type.
-_NAME_TO_RELATIONSHIP: dict[str, str] = {
-    "trainedOn": spdx3.RelationshipType.trainedOn,
-    "testedOn": spdx3.RelationshipType.testedOn,
-}
+log = logging.getLogger(__name__)
 
 # PresenceType mapping for has_sensitive_personal_information.
 # PresenceType members are plain str NamedIndividual IRIs, not an enum type.
@@ -46,26 +47,6 @@ _PRESENCE_MAP: dict[str, str] = {
     "no": spdx3.PresenceType.no,
     "noAssertion": spdx3.PresenceType.noAssertion,
 }
-
-
-def _name_to_rel(relationship_type: str) -> tuple[str, str | None]:
-    """Return the SPDX RelationshipType and optional fallback comment for
-    *relationship_type*.
-
-    Returns:
-        A 2-tuple of ``(RelationshipType, comment_or_None)``.  ``comment``
-        is non-``None`` only when the name has no direct SPDX 3.0.1 equivalent
-        and ``RelationshipType.other`` is used as a stand-in.
-    """
-    rel_type = _NAME_TO_RELATIONSHIP.get(relationship_type)
-    if rel_type is not None:
-        return rel_type, None
-    return (
-        spdx3.RelationshipType.other,
-        f"Intended relationship role '{relationship_type}' is not available "
-        f"in SPDX 3.0.1; "
-        f"upgrade to SPDX 3.1 for native support.",
-    )
 
 
 def _resolve_dataset_types(dataset_types: list[str]) -> list[str]:
@@ -243,6 +224,18 @@ def add_dataset_license(
     ]
 
 
+def _warn_unstated_roles(roles: Sequence[object], source: str) -> None:
+    """The one ``WARNING:`` (``dataset-field-invalid``) for a role of *roles*
+    of the dataset *source* that is not text, and the one for a blank role:
+    each names no role, so is written as ``other``
+    (:func:`~pitloom.assemble.spdx3.dataset_roles.role_relationships`)."""
+    not_text = [role for role in roles if not isinstance(role, str)]
+    if not_text:
+        warn_dataset_field(log, NOT_TEXT_ROLE, source, "relationship_type", not_text[0])
+    if any(isinstance(role, str) and is_blank_role(role) for role in roles):
+        warn_dataset_field(log, BLANK_ROLE, source, "relationship_type")
+
+
 def _add_dataset_relationships(
     ai_package_spdx_id: str,
     dataset_pkg: spdx3.dataset_DatasetPackage,
@@ -250,47 +243,28 @@ def _add_dataset_relationships(
     creation_info: spdx3.CreationInfo,
     doc: tuple[str, str, Spdx3JsonExporter],
 ) -> list[tuple[str, spdx3.Element]]:
-    """Add the relationship from the model to *dataset_pkg* for each of
-    *relationship_types* to the exporter of *doc* (with the document name and uuid);
-    return them, labelled for the display-text warning."""
+    """Add the relationships from the model to *dataset_pkg* for the roles
+    *relationship_types* (one per SPDX 3.0.1 type,
+    :func:`~pitloom.assemble.spdx3.dataset_roles.role_relationships`) to
+    the exporter of *doc* (with the document name and uuid); return them,
+    labelled for the display-text warning."""
     doc_name, doc_uuid, exporter = doc
     added: list[tuple[str, spdx3.Element]] = []
-    for relationship_type in relationship_types:
-        rel = _dataset_relationship(
-            ai_package_spdx_id,
-            dataset_pkg,
-            relationship_type,
-            creation_info,
-            (doc_name, doc_uuid),
+    for rel_type, comment in role_relationships(relationship_types):
+        rel = build_relationship(
+            from_id=ai_package_spdx_id,
+            to_ids=[require_spdx_id(dataset_pkg)],
+            rel_type=rel_type,
+            doc_name=doc_name,
+            doc_uuid=doc_uuid,
+            creation_info=creation_info,
         )
         if rel:
+            if comment is not None:
+                rel.comment = comment
             exporter.add_relationship(rel)
             added.append((DATASET_RELATIONSHIP, rel))
     return added
-
-
-def _dataset_relationship(
-    ai_package_spdx_id: str,
-    dataset_pkg: spdx3.dataset_DatasetPackage,
-    relationship_type: str,
-    creation_info: spdx3.CreationInfo,
-    doc: tuple[str, str],
-) -> spdx3.Relationship | None:
-    """The relationship from the model to *dataset_pkg* for
-    *relationship_type*; *doc* is
-    the document name and uuid."""
-    rel_type, fallback_comment = _name_to_rel(relationship_type)
-    rel = build_relationship(
-        from_id=ai_package_spdx_id,
-        to_ids=[require_spdx_id(dataset_pkg)],
-        rel_type=rel_type,
-        doc_name=doc[0],
-        doc_uuid=doc[1],
-        creation_info=creation_info,
-    )
-    if rel and fallback_comment and rel_type == spdx3.RelationshipType.other:
-        rel.comment = fallback_comment
-    return rel
 
 
 # pylint: disable-next=too-many-arguments
@@ -380,6 +354,7 @@ def add_datasets_for_model(
             encoder,
             escapes=escapes,
         )
+        _warn_unstated_roles(dataset.relationship_types, meta.name)
         created += _add_dataset_relationships(
             ai_package_spdx_id,
             dataset_pkg,

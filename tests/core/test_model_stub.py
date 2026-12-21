@@ -17,7 +17,12 @@ from __future__ import annotations
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT, is_base_model_stub
+from pitloom.core.model_stub import (
+    BASE_MODEL_REF_COMMENT,
+    BASE_MODEL_STUB_COMMENT,
+    BASE_MODEL_UNLOCATED_COMMENT,
+    is_base_model_stub,
+)
 
 
 def _ref(comment: str | None) -> spdx3.ExternalRef:
@@ -67,9 +72,30 @@ def _ref(comment: str | None) -> spdx3.ExternalRef:
             ),
             True,
         ),
+        # A stub with no locator is marked by its own comment.
+        (spdx3.ai_AIPackage(name="Gpt2", comment=BASE_MODEL_STUB_COMMENT), True),
+        (spdx3.ai_AIPackage(name="Gpt2", comment="x"), False),
+        (spdx3.ai_AIPackage(name="Gpt2", comment="Base model notes"), False),
+        (spdx3.ai_AIPackage(name="Gpt2", comment=BASE_MODEL_UNLOCATED_COMMENT), True),
+        (
+            spdx3.software_Package(name="Gpt2", comment=BASE_MODEL_STUB_COMMENT),
+            False,
+        ),
+        (
+            spdx3.ai_AIPackage(
+                name="Gpt2",
+                comment=BASE_MODEL_STUB_COMMENT,
+                verifiedUsing=[
+                    spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue="0" * 64)
+                ],
+            ),
+            False,
+        ),
     ],
     ids=["other-ref", "no-ref", "marked", "marked-enriched", "package", "dataset"]
-    + ["no-element", "none", "marked-digest", "marked-no-digest"],
+    + ["no-element", "none", "marked-digest", "marked-no-digest"]
+    + ["comment", "other-comment", "mark-like-comment", "unlocated-comment"]
+    + ["comment-package", "comment-digest"],
 )
 def test_a_stub_is_a_model_with_the_marked_reference(obj: object, stub: bool) -> None:
     assert is_base_model_stub(obj) is stub

@@ -25,6 +25,7 @@ import pytest
 
 from pitloom.core.claim import _check
 from pitloom.core.claim import _vocab as v
+from pitloom.core.claim import _vocab_outcome as vo
 from pitloom.core.claim._check import (
     SHARED_WORDS,
     claim_problems,
@@ -47,6 +48,8 @@ _MANIFEST = SourceRef(label="pyproject.toml", kind="manifest", location="license
 _LICENSE = SourceRef(label="LICENSE", kind="package-file")
 _LINKED = SourceRef(label="https://example.org/l", kind="linked-document")
 _MODEL = SourceRef(label="model.gguf", kind="artifact-content")
+# A name in Unicode form NFD: "e" then a combining acute accent.
+_NFD = "cafe\u0301.py"
 # Values outside a closed list, as a parsed fragment can hold them.
 _BAD: dict[str, Any] = {"kind": "website", "change": "renamed"}
 
@@ -89,6 +92,10 @@ GOOD_CLAIMS = {
     "hash": HASH,
     "agent": AGENT,
     "not-measured": NOT_MEASURED,
+    # derived from what the file states: Pitloom's work, the file's word
+    "derived-from-stated": dataclasses.replace(
+        HASH, field="parameter_count", technique="tensor-element-sum", basis="declared"
+    ),
     "lower-bound": dataclasses.replace(
         HASH, technique="element-count", basis="lower-bound", budget="1000"
     ),
@@ -190,7 +197,25 @@ BAD_CLAIMS: dict[str, tuple[Claim, dict[str, Any], tuple[str, ...]]] = {
         {"asserter": "other-party", "basis": "lower-bound", "budget": "9"},
         ("basis-tool-only",),
     ),
-    "tool-declared": (HASH, {"basis": "declared"}, ("tool-declared",)),
+    # sbom-tool has declared for a derived value only: not for a match, a
+    # value it composed, or one with no method
+    "tool-declared-matched": (
+        dataclasses.replace(MATCH, asserter="sbom-tool", basis="detected"),
+        {"basis": "declared"},
+        ("tool-declared",),
+    ),
+    "tool-declared-synthesized": (
+        Claim(
+            field="name", asserter="sbom-tool", method="synthesized", basis="inferred"
+        ),
+        {"basis": "declared"},
+        ("tool-declared",),
+    ),
+    "tool-declared-no-method": (
+        dataclasses.replace(HASH, method=None, technique=None),
+        {"basis": "declared"},
+        ("tool-declared",),
+    ),
     "agent-declared": (AGENT, {"basis": "declared"}, ("asserter-basis-pair",)),
     "author-detected": (
         AGENT,
@@ -251,6 +276,21 @@ BAD_CLAIMS: dict[str, tuple[Claim, dict[str, Any], tuple[str, ...]]] = {
         {"source": SourceRef(label="m", kind="manifest", location=("k",))},
         ("location-not-several",),
     ),
+    "listed-same": (
+        ORIG,
+        {"source": SourceRef(label="a.py", kind="manifest", listed="a.py")},
+        ("listed-same-as-source",),
+    ),
+    "listed-other-name": (
+        ORIG,
+        {"source": SourceRef(label="a.py", kind="manifest", listed="b.py")},
+        ("listed-not-of-source",),
+    ),
+    "listed-of-unnormalised-source": (
+        ORIG,
+        {"source": SourceRef(label=_NFD, kind="manifest", listed=_NFD)},
+        ("listed-same-as-source",),
+    ),
     "no-source-orig": (ORIG, {"source": None}, ("source-missing",)),
     "no-source-derived": (HASH, {"source": None}, ("source-missing",)),
     "no-source-other": (
@@ -308,6 +348,16 @@ BAD_CLAIMS: dict[str, tuple[Claim, dict[str, Any], tuple[str, ...]]] = {
         {"change": ChangeSteps(written="x", kinds=("expanded",))},
         ("written-matched",),
     ),
+    "reference-on-a-read-value": (
+        ORIG,
+        {"reference": "deep-signals-v2 sha256:00"},
+        ("reference-not-matched",),
+    ),
+    "reference-on-a-derived-value": (
+        HASH,
+        {"reference": "deep-signals-v2 sha256:00"},
+        ("reference-not-matched",),
+    ),
 }
 
 
@@ -358,7 +408,7 @@ def test_a_default_has_no_source_and_still_breaks_the_other_rules() -> None:
     + ["no-reason", "wrong-list", "wrong-list-2", "no-kind"],
 )
 def test_outcome_problems(
-    outcome: v.Outcome,
+    outcome: vo.Outcome,
     reason: str | None,
     kind: v.SourceKind | None,
     expected: tuple[str, ...],

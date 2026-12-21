@@ -20,42 +20,66 @@ a Git URL's clone or a wheel downloaded from a PyPI URL, is one ``INFO:`` per
 scan); it is never dropped, so the entry set does not depend on the order of
 the files, the budget or the installed libraries. A file that is not a
 confirmed model gives no entry (:class:`~pitloom.extract.ai_model.NotAModel`).
+A confirmed model file in a format Pitloom has no reader for, beside another
+serialisation of its model (one directory whose ``config.json`` is a Hugging
+Face model config), gives no entry of its own either: it is a file of that
+model's entry (:mod:`pitloom.extract._model_grouping`). A directory that is
+a model (:mod:`pitloom.extract._model_directory`) gives one entry; a file
+under it gives none of its own unless it is of a format Pitloom reads
+(:mod:`pitloom.extract._model_scan_plan`).
+
+A model on disk is filled, where its own file left a field absent, from
+the Hugging Face config and tokenizer files of its directory, each read
+once per scan and listed as a file of the model
+(:mod:`pitloom.extract._model_sidecar_facts`); an archive member has none
+read.
 
 The file's source outcome says the same in the SBOM: ``refused`` for a
 gated format (``reader-not-run``) and a model over a limit on the whole of
 it (``over-`` and the name of its run-record setting, the variant of its
 ``over-cap`` line), ``partial`` for a limit on one field or part,
 ``failed`` for a read that raised
-(:mod:`pitloom.extract._source_outcomes`). A spent scan budget records none.
+(:mod:`pitloom.extract._source_outcomes`) and for a recognised format with
+no reader (``no-reader``; of a model directory, the directory is the
+source). A spent scan budget records none.
 
-See also: :mod:`pitloom.extract.scanner_project`,
+See also: :mod:`pitloom.extract.scan_candidates` (what a producer hands
+it), :mod:`pitloom.extract.scanner_project`,
 :mod:`pitloom.extract.scanner_wheel` and :mod:`pitloom.extract._scanner_messages`.
 """
 
 from __future__ import annotations
 
+import functools
 import logging
 import operator
 import os
 from collections.abc import Callable, Iterable, Sequence
-from contextlib import AbstractContextManager
-from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import IO, TypeVar
+from typing import TypeVar
 
-from pitloom.core.ai_metadata import (
-    AiModelFormat,
-    AiModelMetadata,
-    model_cap,
-    model_file_suffixes,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata, model_cap
 from pitloom.core.claim import REASON_READER_NOT_RUN, SourceRef
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.legacy_entry import place_entry
-from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.model_usage import merge_usages
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.extract._format_only import format_only, set_paths
+from pitloom.extract._format_only import format_only, own_source, set_paths
+from pitloom.extract._model_directory import (
+    DirectoryCandidate,
+    read_directory_candidate,
+)
+from pitloom.extract._model_grouping import (
+    ScanPlan,
+    key_of,
+    say_containers_left,
+    say_unlisted_containers,
+)
+from pitloom.extract._model_grouping_attach import attach_planned
+from pitloom.extract._model_scan_plan import plan_scan
+from pitloom.extract._model_sidecar_facts import beside_file, fill_from_sidecars
+from pitloom.extract._model_sidecars import SidecarCache
+from pitloom.extract._model_variants import record_variants
 from pitloom.extract._reader_log import capture_reader_logs
 from pitloom.extract._scanner_messages import (
     relog_reader_records,
@@ -63,6 +87,7 @@ from pitloom.extract._scanner_messages import (
     say_unread,
 )
 from pitloom.extract._source_outcomes import failed, record_partial, refused
+from pitloom.extract._unread_entry import unread_entry
 from pitloom.extract._usage_attach import attach_from_source, usage_models
 from pitloom.extract._usage_parse import decode_python
 from pitloom.extract.ai_model import (
@@ -74,18 +99,20 @@ from pitloom.extract.ai_model import (
     read_ai_model,
     refusal_reason,
 )
+from pitloom.extract.ai_model.format_roles import is_unread
 from pitloom.extract.ai_model.limits import (
     ModelOverCap,
     ScanBudgetExceeded,
     cap_and_warn,
 )
 from pitloom.extract.ai_model.reader_requirements import require_library
-from pitloom.logging_config import loggable
-from pitloom.messages import (
-    Message,
-    emit,
-    say_summary,
+from pitloom.extract.scan_candidates import (
+    ModelCandidate,
+    UsageSource,
+    is_scan_candidate,
 )
+from pitloom.logging_config import loggable
+from pitloom.messages import emit, say_summary
 from pitloom.messages.files import (
     METADATA_NOT_READ,
     Cap,
@@ -93,8 +120,6 @@ from pitloom.messages.files import (
     warn_over_cap,
 )
 from pitloom.messages.models import (
-    READER_UNSAFE,
-    READER_UNSAFE_TWINS,
     USAGE_HINTS,
     USAGE_TARGET_PROJECT,
     USAGE_UNUSABLE,
@@ -104,11 +129,6 @@ log = logging.getLogger(__name__)
 _T = TypeVar("_T")
 
 
-# Extensions that might genuinely be AI models.
-_ALLOWED_EXTS: frozenset[str] = model_file_suffixes() | {".zip"}
-
-# The outcome of a model kept as a format-only entry over a bound.
-
 # A usage source larger than this is skipped, not read whole.
 _USAGE_SCAN_MAX_BYTES = 1024 * 1024
 
@@ -117,118 +137,6 @@ _USAGE_SCAN_MAX_BYTES = 1024 * 1024
 # case-insensitively). Positional consumers (enrichment results, registry
 # claims in pitloom.assemble.spdx3.ai) rely on this order.
 _PATH_ORDER = operator.attrgetter("distribution_path", "physical_path")
-
-
-def is_model_candidate_name(distribution_path: str) -> bool:
-    """Whether *distribution_path*'s suffix could be an AI model file."""
-    return PurePosixPath(distribution_path).suffix.lower() in _ALLOWED_EXTS
-
-
-@dataclass(frozen=True)
-class ReaderGate:
-    """Formats a producer does not read, because their reader can crash,
-    hang or exhaust memory on a hostile file, and Ctrl-C cannot interrupt
-    it. Such a model keeps a format-only entry.
-
-    Attributes:
-        formats: The gated formats.
-        announce: Called by :meth:`report` once per gated format met, with
-            that format; returns whether to name it in the ``INFO:`` line. The
-            producer makes it claim a once-per-run slot for the format.
-        met: The gated formats met so far.
-        message: The ``reader-unsafe`` entry :meth:`report` says: a
-            wheel's (the default) or a download's (``reader-unsafe/remote``).
-        file: The downloaded wheel its line names, which picks the PyPI
-            URL's line of ``reader-unsafe/remote``; ``None`` for the others.
-    """
-
-    formats: frozenset[AiModelFormat]
-    announce: Callable[[AiModelFormat], bool]
-    met: set[AiModelFormat] = field(default_factory=set)
-    message: Message = READER_UNSAFE
-    file: str | None = None
-
-    def report(self) -> None:
-        """Log one :attr:`message` line naming the gated formats met
-        (sorted) that *announce* allows; nothing when it allows none."""
-        named = [str(fmt) for fmt in sorted(self.met, key=str) if self.announce(fmt)]
-        if not named:
-            return
-        line = READER_UNSAFE_TWINS[(self.message.code, self.file is not None)]
-        if self.file is None:
-            emit(log, self.message, logging.INFO, line=line, formats=named)
-        else:
-            emit(
-                log,
-                self.message,
-                logging.INFO,
-                line=line,
-                file=self.file,
-                formats=named,
-            )
-
-
-@dataclass(frozen=True)
-class ModelCandidate:
-    """A file that may be an AI model, as seen by one producer.
-
-    Attributes:
-        distribution_path: POSIX in-distribution path. Decides the suffix
-            filter, the suffix check on the header and ``file_name``.
-        physical_path: Stable display/lookup path: project-relative
-            (``distribution_path`` for an absolute one), or the raw archive
-            member name in a wheel. Never a temporary path; the shared code
-            trusts this. Printed as ``FILE=`` in warnings.
-        sniff: Returns at most ``SNIFF_BYTES`` leading bytes, ``b""`` when
-            the file is absent. Raises :class:`OSError` when it exists but
-            cannot be read; a scan warns and skips the candidate,
-            :func:`read_model_candidate` lets it propagate.
-        materialize: Returns a context manager yielding a real path for
-            :func:`pitloom.extract.ai_model.read_ai_model`. May raise.
-        read_path: The file ``sniff`` reads, when it is one; the scanner
-            removes it, in every spelling, from the messages it logs.
-        gate: Formats left unread (see :class:`ReaderGate`); the
-            header sniff alone decides, and nothing is materialised.
-        pointer: Returns the Git LFS pointer the whole file is (reading at
-            most the pointer's size), else ``None``; ``None`` here: unknown,
-            so a pointer-like header is a defect. Never raises.
-        source_label: The file's path inside :attr:`container` (POSIX), the
-            label of its source outcome; ``None``: its base name.
-        container: The name of what holds the file (a wheel's canonical
-            file name, a Git URL's repository URL), when its source outcome
-            names one;
-            ``None`` otherwise.
-        container_note: The ``Note`` of its source outcome: the limit a
-            name of :attr:`container` reached; ``None``: none reached.
-    """
-
-    distribution_path: str
-    physical_path: str
-    sniff: Callable[[], bytes]
-    materialize: Callable[[], AbstractContextManager[Path]]
-    read_path: Path | None = None
-    gate: ReaderGate | None = None
-    pointer: Callable[[], LfsPointer | None] | None = None
-    source_label: str | None = None
-    container: str | None = None
-    container_note: str | None = None
-
-
-@dataclass(frozen=True)
-class UsageSource:
-    """A file that may reference model files by name.
-
-    Attributes:
-        distribution_path: Path recorded in ``usage_files``; the ``.py``
-            filter applies to it.
-        physical_path: Stable path (never a temporary one), printed as
-            ``FILE=`` in warnings.
-        open: Returns a context manager yielding a binary stream. May raise.
-    """
-
-    distribution_path: str
-    physical_path: str
-    open: Callable[[], AbstractContextManager[IO[bytes]]]
 
 
 def _restore_source_name(
@@ -249,19 +157,19 @@ def _restore_source_name(
     inside: SourceRef | None = None
     if candidate.source_label is not None:
         inside = SourceRef(label=candidate.source_label, container=candidate.container)
+    own = None if inside is not None else own_source(candidate)
     maps = [meta.provenance]
     maps.extend(ref.metadata.provenance for ref in meta.datasets)
     for provenance in maps:
         for key, value in provenance.items():
-            provenance[key] = place_entry(value, path.name, dist_name, inside)
+            provenance[key] = place_entry(value, path.name, dist_name, inside, own)
 
 
 def _read_materialized(
     candidate: ModelCandidate, fmt: AiModelFormat, path: Path
-) -> AiModelMetadata:
-    """Read the file at *path*, relaying the reader's log records; then
-    the cut every surface shares, and the file's outcome ``partial`` when
-    a limit on one field or part was reached."""
+) -> tuple[AiModelMetadata, list[Cap]]:
+    """Read the file at *path*, relaying the reader's log records: the
+    model, and the limits on one field or part its reader reached."""
     reached: list[Cap] = []
     with capture_reader_logs() as records:
         try:
@@ -270,6 +178,18 @@ def _read_materialized(
             reached += relog_reader_records(log, records, fmt, candidate, path)
     _restore_source_name(meta, path, candidate)
     set_paths(meta.format_info, candidate)
+    return meta, reached
+
+
+def _settled(
+    meta: AiModelMetadata,
+    candidate: ModelCandidate,
+    fmt: AiModelFormat,
+    reached: list[Cap],
+) -> AiModelMetadata:
+    """*meta*, read and filled, with the cut every surface shares, and the
+    file's outcome ``partial`` when a limit on one field or part was
+    reached (*reached*, the reader's)."""
     reached += cap_and_warn(meta, fmt, loggable(candidate.physical_path))
     record_partial(meta, candidate, reached)
     return meta
@@ -284,7 +204,9 @@ def sniff_model_format(candidate: ModelCandidate) -> AiModelFormat:
     """
     header = candidate.sniff()
     name = candidate.distribution_path
-    fmt = detect_ai_model_format_from_header(header, name)
+    fmt = detect_ai_model_format_from_header(
+        header, name, sibling=candidate.beside.sibling
+    )
     if fmt != AiModelFormat.UNKNOWN:
         return fmt
     path = candidate.read_path
@@ -296,18 +218,52 @@ def sniff_model_format(candidate: ModelCandidate) -> AiModelFormat:
     )
 
 
-def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
+def read_model_candidate(
+    candidate: ModelCandidate,
+    *,
+    listed: bool = True,
+    sidecars: SidecarCache | None = None,
+) -> AiModelMetadata:
     """Detect and read one candidate, the one rule for every surface.
 
     Returns the model, or, when it is a confirmed model whose read fails or is
     over a limit, a format-only entry (one ``WARNING:`` for the failure kinds
-    that have one).
+    that have one). A model read from a file on disk (not an archive
+    member) has what its file leaves absent filled from the Hugging Face
+    files beside it, each listed as a file of the model
+    (:mod:`pitloom.extract._model_sidecar_facts`; through *sidecars*, the
+    scan's memory of the files it read), before its entries are capped;
+    not a format that describes itself (GGUF). That fill runs after the
+    model's own read and outside its guard: what a file beside it raises
+    unexpectedly is no failure of the model file, and goes to the caller.
+
+    A file in a recognised format with no reader
+    (:data:`~pitloom.extract.ai_model.format_roles.UNREAD_FORMATS`) is
+    listed through no reader, gate or library
+    (:func:`~pitloom.extract._unread_entry.unread_entry`): a format-only
+    entry, its source outcome ``failed`` with the reason ``no-reader``, one
+    ``no-reader`` line. With ``listed=False`` (a caller that writes no
+    file of the model) an entry holds no member file and hashes none.
 
     Raises:
         NotAModel: The header does not confirm a model format.
         OSError: The header cannot be read, so the format is not known.
     """
     fmt = sniff_model_format(candidate)
+    return _read_confirmed(candidate, fmt, listed=listed, sidecars=sidecars)
+
+
+def _read_confirmed(
+    candidate: ModelCandidate,
+    fmt: AiModelFormat,
+    *,
+    listed: bool = True,
+    sidecars: SidecarCache | None = None,
+) -> AiModelMetadata:
+    """:func:`read_model_candidate` of *candidate*, whose header confirmed
+    *fmt*."""
+    if is_unread(fmt):  # nothing is read: no gate, no library
+        return unread_entry(fmt, candidate, listed=listed, sidecars=sidecars)
     where = loggable(candidate.physical_path)
     if candidate.gate is not None and fmt in candidate.gate.formats:
         candidate.gate.met.add(fmt)
@@ -318,13 +274,7 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
         # Before the model is copied out of its archive.
         require_library(fmt)
         with candidate.materialize() as path:
-            meta = _read_materialized(candidate, fmt, path)
-        log.debug(
-            "Discovered AI model: %s (format: %s)",
-            loggable(candidate.distribution_path),
-            fmt,
-        )
-        return meta
+            meta, reached = _read_materialized(candidate, fmt, path)
     except ModelOverCap as e:
         path_in = candidate.physical_path
         if e.member is not None:
@@ -333,13 +283,21 @@ def read_model_candidate(candidate: ModelCandidate) -> AiModelMetadata:
         return refused(fmt, candidate, e.cap)
     except ScanBudgetExceeded:
         log.debug("Scan budget spent; %s kept without metadata", where)
+        return format_only(fmt, candidate)
     except InternalError:
         raise  # a programming error (a reader's record not relayable)
     # pylint: disable-next=broad-exception-caught
     except Exception as e:
         say_unread(log, fmt, candidate, e, path)
         return failed(fmt, candidate, e)
-    return format_only(fmt, candidate)
+    log.debug(
+        "Discovered AI model: %s (format: %s)",
+        loggable(candidate.distribution_path),
+        fmt,
+    )
+    if listed:  # outside the guard: a file beside it is not the model file
+        fill_from_sidecars(meta, beside_file(candidate, fmt), sidecars)
+    return _settled(meta, candidate, fmt, reached)
 
 
 def scan_step(
@@ -374,27 +332,82 @@ def scan_step(
     return None
 
 
-def _discover_one(candidate: ModelCandidate) -> AiModelMetadata | None:
-    """:func:`read_model_candidate` for a scan (:func:`scan_step`); a
-    candidate whose suffix could not be a model is not even read."""
-    if not is_model_candidate_name(candidate.distribution_path):
-        return None
-    return scan_step(candidate, read_model_candidate)
+def _discover_one(
+    candidate: ModelCandidate, plan: ScanPlan, sidecars: SidecarCache
+) -> AiModelMetadata | None:
+    """:func:`read_model_candidate` for a scan (:func:`scan_step`), with the
+    format *plan* already sniffed (else sniffed here, said in the scan's
+    words)."""
+    fmt = plan.format_of(candidate)
+    if fmt is None:
+        read = functools.partial(read_model_candidate, sidecars=sidecars)
+        return scan_step(candidate, read)
+    return scan_step(
+        candidate, functools.partial(_read_confirmed, fmt=fmt, sidecars=sidecars)
+    )
 
 
-def discover_ai_models(candidates: Iterable[ModelCandidate]) -> list[AiModelMetadata]:
-    """Detect and read AI models among *candidates*.
+def _read_item(
+    item: ModelCandidate | DirectoryCandidate, plan: ScanPlan, sidecars: SidecarCache
+) -> AiModelMetadata | None:
+    """The entry of the scan's *item*, a model file (else ``None``: no
+    model) or a model directory."""
+    if isinstance(item, DirectoryCandidate):
+        return read_directory_candidate(item, sidecars=sidecars)
+    return _discover_one(item, plan, sidecars)
+
+
+def discover_ai_models(
+    candidates: Iterable[ModelCandidate],
+    directories: Iterable[DirectoryCandidate] = (),
+) -> list[AiModelMetadata]:
+    """Detect and read AI models among *candidates* and the model
+    *directories* (:mod:`pitloom.extract._model_directory`).
 
     Returns models sorted by (distribution_path, physical_path), whatever the
-    order of *candidates*; reads and warnings follow the same order. See the
-    module docstring for what becomes an entry.
+    order of *candidates*; reads and warnings follow the same order. A
+    candidate whose name could not be a model's is not even read, nor one of
+    a format with no reader under a model directory (a file of that model);
+    one of a format Pitloom reads is read wherever it lies. One model in
+    several serialisations in one folder is one entry
+    (:mod:`pitloom.extract._model_grouping`): a file or directory listed
+    under another's model gives none, unless that model gives no entry
+    either (then it is read as its own, after the others). A read model file
+    that is a variant of its folder's primary stays its own entry, which
+    records that primary (:mod:`pitloom.extract._model_variants`). A container
+    marker in a directory that is no model directory is said in one
+    ``INFO:`` when nothing lists its files. See the module docstring for
+    what becomes an entry.
     """
-    models: list[AiModelMetadata] = []
-    for candidate in sorted(candidates, key=_PATH_ORDER):
-        meta = _discover_one(candidate)
+    plan = plan_scan(
+        [c for c in candidates if is_scan_candidate(c)],
+        directories=list(directories),
+    )
+    say_unlisted_containers(plan.demoted)
+    sidecars = SidecarCache()  # this scan's: each file beside a model read once
+    items: list[ModelCandidate | DirectoryCandidate] = [*plan.files, *plan.models]
+    read: list[tuple[tuple[str, str], AiModelMetadata]] = []
+    waiting: list[ModelCandidate | DirectoryCandidate] = []
+    for item in sorted(items, key=_PATH_ORDER):
+        if plan.is_attached(item):
+            waiting.append(item)  # listed by its primary, if that has an entry
+            continue
+        meta = _read_item(item, plan, sidecars)
+        if meta is None:
+            continue
+        if isinstance(item, ModelCandidate):
+            attach_planned(meta, item, plan)
+        read.append((key_of(item), meta))
+    listed = {key for key, _ in read}
+    for item in waiting:
+        if plan.primary_of(item) in listed:
+            continue
+        meta = _read_item(item, plan, sidecars)  # its primary gave no entry
         if meta is not None:
-            models.append(meta)
-    return models
+            read.append((key_of(item), meta))
+    say_containers_left(plan, listed)
+    record_variants(read, plan.variants)
+    return [meta for _, meta in sorted(read, key=operator.itemgetter(0))]
 
 
 def attach_usage_references(
@@ -443,6 +456,7 @@ def attach_usage_references(
         meta.usage_files = merge_usages(meta.usage_files)
 
 
+# pylint: disable-next=too-many-arguments
 def scan_ai_models(
     candidates: Iterable[ModelCandidate],
     sources: Iterable[UsageSource],
@@ -450,6 +464,7 @@ def scan_ai_models(
     scan_usage: bool,
     usage_hint: Callable[[], bool],
     usage_target: str = USAGE_TARGET_PROJECT,
+    directories: Iterable[DirectoryCandidate] = (),
 ) -> list[AiModelMetadata]:
     """Discover AI models, then attach their usages if *scan_usage*.
 
@@ -459,9 +474,10 @@ def scan_ai_models(
     returns true one ``INFO:`` line names how the surface that runs turns
     the scan on for *usage_target* (a key of
     :data:`~pitloom.messages.models.USAGE_HINTS`).
+    The model *directories* are listed as :func:`discover_ai_models` says.
     Order: see :func:`discover_ai_models`.
     """
-    models = discover_ai_models(candidates)
+    models = discover_ai_models(candidates, directories)
     if scan_usage:
         attach_usage_references(models, sources)
     elif models and usage_hint():

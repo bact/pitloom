@@ -32,6 +32,7 @@ from pitloom.core.current_dir import absolute_path
 from pitloom.core.given_path import TypedPath
 from pitloom.core.internal_error import InternalError
 from pitloom.core.iri import doc_namespace, iri_segment, namespace_problem
+from pitloom.core.path_below import nfc
 from pitloom.core.walk_rules import same_path
 from pitloom.id_registry._ambiguous import RecordedHashes, RecordedKeys
 from pitloom.id_registry._counters import (
@@ -214,14 +215,14 @@ class IdRegistry:
         The namespace is *namespace* (an absolute IRI without ``#`` or
         credentials; a ``ValueError`` otherwise, see :class:`IdRegistry`),
         else one minted from *project_name* (the
-        CLI passes the project directory's name) and a random UUID4. It is
+        CLI passes the project directory's name; NFC) and a random UUID4. It is
         fixed once the registry is created: the registry file is an input, so
         a committed one gives identical ids.
         A name-derived UUID would give two unrelated projects of one name the
         same ids.
         """
         if namespace is None:
-            namespace = doc_namespace(project_name, str(uuid4()))
+            namespace = doc_namespace(nfc(project_name), str(uuid4()))
         return cls(
             namespace=namespace,
             path=path,

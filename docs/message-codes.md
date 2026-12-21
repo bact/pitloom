@@ -26,9 +26,11 @@ is one of the code's lines on its page (the table links it), a value in place of
 each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
-- [AI models](message-codes-models.md): 13 codes
-- [Model fields](message-codes-model-fields.md): 8 codes
-- [Targets](message-codes-targets.md): 16 codes
+- [AI models](message-codes-models.md): 15 codes
+- [Model fields](message-codes-model-fields.md): 14 codes
+- [Model formats not read](message-codes-model-formats.md): 3 codes
+- [Model Provenance Kit](message-codes-provenance-kit.md): 11 codes
+- [Targets](message-codes-targets.md): 14 codes
 - [Options](message-codes-options.md): 6 codes
 - [Configuration](message-codes-config.md): 6 codes
 - [Project metadata](message-codes-metadata.md): 11 codes
@@ -59,6 +61,8 @@ the table of prefixes.
 | [`archive-member-unsafe`](message-codes-wheels.md#archive-member-unsafe) | WARNING | 0.25.0 |
 | [`author-ambiguous`](message-codes-authors.md#author-ambiguous) | WARNING, INFO | 0.25.0 |
 | [`author-invalid`](message-codes-authors.md#author-invalid) | WARNING | 0.25.0 |
+| [`base-model-ambiguous`](message-codes-provenance-kit.md#base-model-ambiguous) | WARNING, INFO | 0.26.0 |
+| [`base-model-conflict`](message-codes-provenance-kit.md#base-model-conflict) | WARNING | 0.26.0 |
 | [`build-code-unsafe`](message-codes-build.md#build-code-unsafe) | WARNING | 0.25.0 |
 | [`build-failed`](message-codes-build.md#build-failed) | WARNING | 0.25.0 |
 | [`build-processes-unsafe`](message-codes-build.md#build-processes-unsafe) | WARNING, INFO | 0.25.0 |
@@ -102,6 +106,8 @@ the table of prefixes.
 | [`extra-gate-unusable`](message-codes-dependencies.md#extra-gate-unusable) | WARNING | 0.25.0 |
 | [`field-not-recordable`](message-codes-model-fields.md#field-not-recordable) | INFO | 0.23.0 |
 | [`field-not-recordable/fragment`](message-codes-model-fields.md#field-not-recordablefragment) | WARNING | 0.25.2 |
+| [`field-not-recordable/fragment-base-model`](message-codes-model-fields.md#field-not-recordablefragment-base-model) | WARNING | 0.26.0 |
+| [`field-not-recordable/fragment-relation`](message-codes-model-fields.md#field-not-recordablefragment-relation) | WARNING | 0.26.0 |
 | [`file-ambiguous`](message-codes-pypi.md#file-ambiguous) | INFO | 0.24.0 |
 | [`file-discovery-conflict`](message-codes-file-discovery.md#file-discovery-conflict) | WARNING | 0.25.0 |
 | [`file-discovery-needs-build`](message-codes-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
@@ -164,7 +170,7 @@ the table of prefixes.
 | [`license-relationship-invalid`](message-codes-licences.md#license-relationship-invalid) | ERROR, WARNING | 0.24.0 |
 | [`lock-entry-conflict`](message-codes-lock-files.md#lock-entry-conflict) | WARNING | 0.25.0 |
 | [`lock-entry-malformed`](message-codes-lock-files.md#lock-entry-malformed) | WARNING | 0.25.0 |
-| [`lock-entry-unusable`](message-codes-lock-files.md#lock-entry-unusable) | WARNING | 0.25.0 |
+| [`lock-entry-unsupported`](message-codes-lock-files.md#lock-entry-unsupported) | WARNING | 0.26.0 |
 | [`lock-file-conflict`](message-codes-lock-files.md#lock-file-conflict) | WARNING | 0.25.0 |
 | [`lock-file-malformed`](message-codes-lock-files.md#lock-file-malformed) | WARNING | 0.25.0 |
 | [`lock-file-unusable`](message-codes-lock-files.md#lock-file-unusable) | WARNING | 0.25.0 |
@@ -174,15 +180,21 @@ the table of prefixes.
 | [`metadata-invalid/kept`](message-codes-metadata.md#metadata-invalidkept) | WARNING | 0.26.0 |
 | [`metadata-malformed`](message-codes-metadata.md#metadata-malformed) | ERROR, WARNING | 0.25.0 |
 | [`metadata-no-effect`](message-codes-metadata.md#metadata-no-effect) | WARNING | 0.25.0 |
-| [`model-ambiguous`](message-codes-targets.md#model-ambiguous) | ERROR, INFO | 0.23.4 |
-| [`model-ambiguous/over-cap`](message-codes-targets.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
+| [`model-ambiguous`](message-codes-models.md#model-ambiguous) | ERROR, INFO | 0.23.4 |
+| [`model-ambiguous/over-cap`](message-codes-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
+| [`model-config-conflict`](message-codes-provenance-kit.md#model-config-conflict) | WARNING | 0.26.0 |
 | [`model-field-conflict`](message-codes-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
+| [`model-field-conflict/base-model-spelling`](message-codes-model-fields.md#model-field-conflictbase-model-spelling) | INFO | 0.26.0 |
+| [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models) | WARNING, INFO | 0.26.0 |
+| [`model-field-conflict/card-dataset-role`](message-codes-model-fields.md#model-field-conflictcard-dataset-role) | INFO | 0.26.0 |
 | [`model-field-invalid`](message-codes-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
+| [`model-field-invalid/base-dot-segment`](message-codes-model-fields.md#model-field-invalidbase-dot-segment) | WARNING | 0.26.0 |
 | [`model-field-invalid/own-base`](message-codes-model-fields.md#model-field-invalidown-base) | WARNING | 0.25.2 |
 | [`model-field-unreadable`](message-codes-model-fields.md#model-field-unreadable) | WARNING | 0.23.0 |
 | [`model-file-missing`](message-codes-datasets.md#model-file-missing) | WARNING | 0.25.0 |
 | [`model-unreadable`](message-codes-models.md#model-unreadable) | WARNING | 0.22.0 |
 | [`model-wrong-format`](message-codes-models.md#model-wrong-format) | ERROR, WARNING | 0.22.0 |
+| [`no-reader`](message-codes-model-formats.md#no-reader) | INFO | 0.26.0 |
 | [`offline-unusable`](message-codes-network.md#offline-unusable) | ERROR, WARNING | 0.24.0 |
 | [`option-conflict`](message-codes-options.md#option-conflict) | ERROR | 0.25.0 |
 | [`option-invalid`](message-codes-options.md#option-invalid) | ERROR | 0.25.0 |
@@ -202,6 +214,14 @@ the table of prefixes.
 | [`project-or-model-not-found`](message-codes-targets.md#project-or-model-not-found) | ERROR | 0.23.4 |
 | [`project-unreadable`](message-codes-authors.md#project-unreadable) | WARNING | 0.25.0 |
 | [`project-version-missing`](message-codes-metadata.md#project-version-missing) | INFO | 0.26.0 |
+| [`provenance-kit-missing`](message-codes-provenance-kit.md#provenance-kit-missing) | ERROR | 0.26.0 |
+| [`provenance-kit-unsupported`](message-codes-provenance-kit.md#provenance-kit-unsupported) | WARNING | 0.26.0 |
+| [`provenance-report-malformed`](message-codes-provenance-kit.md#provenance-report-malformed) | WARNING | 0.26.0 |
+| [`provenance-scan-no-effect`](message-codes-provenance-kit.md#provenance-scan-no-effect) | WARNING | 0.26.0 |
+| [`provenance-scan-unsafe`](message-codes-provenance-kit.md#provenance-scan-unsafe) | WARNING | 0.26.0 |
+| [`provenance-scan-unusable`](message-codes-provenance-kit.md#provenance-scan-unusable) | WARNING | 0.26.0 |
+| [`provenance-scan-unusable/kit-command`](message-codes-provenance-kit.md#provenance-scan-unusablekit-command) | ERROR | 0.26.0 |
+| [`provenance-scan-unusable/start`](message-codes-provenance-kit.md#provenance-scan-unusablestart) | ERROR | 0.26.0 |
 | [`pypi-response-invalid`](message-codes-pypi.md#pypi-response-invalid) | ERROR, WARNING | 0.24.0 |
 | [`pypi-url-invalid`](message-codes-pypi.md#pypi-url-invalid) | ERROR | 0.24.0 |
 | [`pypi-url-unusable`](message-codes-pypi.md#pypi-url-unusable) | ERROR | 0.24.0 |
@@ -244,6 +264,8 @@ the table of prefixes.
 | [`sbom-name-conflict`](message-codes-wheel-sboms.md#sbom-name-conflict) | ERROR | 0.25.0 |
 | [`sbom-name-invalid`](message-codes-options.md#sbom-name-invalid) | WARNING | 0.25.0 |
 | [`sbom-wrong-format`](message-codes-fragments.md#sbom-wrong-format) | ERROR | 0.25.0 |
+| [`serialization-ambiguous`](message-codes-model-formats.md#serialization-ambiguous) | INFO | 0.26.0 |
+| [`serialization-ambiguous/marker`](message-codes-model-formats.md#serialization-ambiguousmarker) | INFO | 0.26.0 |
 | [`source-date-epoch-invalid`](message-codes-config.md#source-date-epoch-invalid) | ERROR | 0.25.0 |
 | [`target-ambiguous`](message-codes-targets.md#target-ambiguous) | INFO | 0.23.4 |
 | [`target-ambiguous/git-page`](message-codes-targets.md#target-ambiguousgit-page) | INFO | 0.25.0 |
@@ -292,4 +314,5 @@ A line may start with one prefix before its text:
 | `PyPI source: <text>` | WARNING | a PyPI URL download, its temporary directory |
 | `AI model scan: <text>` | WARNING | the AI model scan of a wheel, its temporary copy |
 | `Pitloom build hook: <text>` | WARNING, INFO | the Hatchling build hook, its own warnings and notes |
+| `Model Provenance Kit: <text>` | WARNING | --provenance-scan: a run of the Model Provenance Kit, its temporary directory, a termination signal during it |
 <!-- END GENERATED -->

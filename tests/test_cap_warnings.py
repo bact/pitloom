@@ -100,6 +100,7 @@ _SHOWN = "representation: the output text says what was left out"
 _NOT_INPUT = "not a cap on input"
 _HEURISTIC = "classification: a longer value is not that kind of value"
 _SUMMARY = "a summary: the description is a card's opening paragraph, cut short"
+_NO_EVIDENCE = "over it: the config is no evidence that a folder holds one model"
 
 #: ``module:constant`` -> why it does not warn through warn_over_cap.
 _DEFAULT = "a setting's default"
@@ -121,7 +122,16 @@ _ALLOWED = {
     "core/model_extract_limit.py:DEFAULT_MAX_DATASET_HASH_BYTES": _DEFAULT,
     "core/model_extract_limit.py:DEFAULT_MAX_MODEL_EXTRACT_BYTES": _DEFAULT,
     "core/_models_wheel_build_kill.py:_GROUP_POLL_MAX_SECONDS": _NOT_INPUT,
+    "core/bounded_run.py:_MAX_POLL_SECONDS": _NOT_INPUT,
+    "enrich/provenance_kit/_kit_folder.py:INDEX_MAX_BYTES": (
+        "over it: the folder is not scanned, said by provenance-scan-no-effect"
+    ),
+    "enrich/provenance_kit/_shape.py:REPORT_DEPTH_MAX": (
+        "over it: the output is no report, said by provenance-report-malformed"
+    ),
+    "core/temp_dirs.py:MAX_PATIENCE_SECONDS": _NOT_INPUT,
     "core/_models_wheel_types.py:MAX_BUILD_TIMEOUT_SECONDS": "over it: ERROR",
+    "core/provenance_scan_options.py:MAX_SCAN_TIMEOUT_SECONDS": "over it: ERROR",
     "core/_models_wheel_types.py:_ECHO_LIMIT": _DISPLAY,
     "core/_models_wheel_types.py:_MAX_SIGNIFICANT_DIGITS": "over it: ERROR",
     "core/ai_metadata.py:SOURCE_METADATA_MAX_DEPTH": _SHOWN,
@@ -158,6 +168,10 @@ _ALLOWED = {
     ),
     "extract/ai_model/formats/gguf_header.py:MAX_DIMS": (
         "a format rule: ggml refuses more dimensions"
+    ),
+    "extract/ai_model/hf_tokenizer.py:MAX_DEPTH": (
+        "a parser's rule: deeper nesting is json-malformed, as a parser's "
+        "recursion limit refuses it"
     ),
     "extract/_file_headers.py:_HEADER_SCAN_MAX_BYTES": "headers lead a file",
     "extract/_file_headers.py:_HEADER_SCAN_MAX_LINES": "headers lead a file",
@@ -240,24 +254,37 @@ def _assigned(node: ast.AST) -> tuple[list[str | None], ast.AST | None]:
     return [], None
 
 
+def _carried(node: ast.AST, carriers: set[str], holders: set[str]) -> set[str]:
+    """The names *node* makes carriers, given those known (:func:`_flow`)."""
+    targets, value = _assigned(node)
+    if isinstance(node, ast.Call) and _calls(node, {"warn_over_cap", *holders}):
+        return {n for arg in [*node.args, *node.keywords] for n in _names(arg)}
+    if value is not None and carriers.intersection(targets):
+        return _names(value)
+    if isinstance(node, ast.FunctionDef) and node.name in carriers:
+        return {
+            n
+            for returned in ast.walk(node)
+            if isinstance(returned, ast.Return) and returned.value is not None
+            for n in _names(returned.value)
+        }
+    return set()
+
+
 def _flow(trees: list[ast.Module]) -> tuple[set[str], set[str]]:
     """The carriers and holders of *trees*, to a fixed point. A carrier is
     a name or attribute in the arguments of ``warn_over_cap`` or of a
-    holder, or one in a value assigned to a carrier; a holder, a class
-    keeping a carrier attribute (``self.cap = cap``)."""
+    holder, or one in a value assigned to a carrier or returned by a
+    function that is one; a holder, a class keeping a carrier attribute
+    (``self.cap = cap``)."""
     carriers: set[str] = set()
     holders: set[str] = set()
     size = -1
     while size != len(carriers) + len(holders):
         size = len(carriers) + len(holders)
         for node in (n for tree in trees for n in ast.walk(tree)):
-            targets, value = _assigned(node)
-            if isinstance(node, ast.Call) and _calls(node, {"warn_over_cap", *holders}):
-                for arg in [*node.args, *(k.value for k in node.keywords)]:
-                    carriers |= _names(arg)
-            elif value is not None and carriers.intersection(targets):
-                carriers |= _names(value)
-            elif isinstance(node, ast.ClassDef) and any(
+            carriers |= _carried(node, carriers, holders)
+            if isinstance(node, ast.ClassDef) and any(
                 isinstance(t, ast.Attribute) and t.attr in carriers
                 for n in ast.walk(node)
                 for t in getattr(n, "targets", [])
@@ -333,12 +360,15 @@ _IMPORT = "from pitloom.messages.files import Cap, over_cap_of, warn_over_cap\n"
         ("def f():\n    if x:\n        return Cap(A, 'b', 'c')\n"
          "warn_over_cap(log, f(), w)", {"A"}),
         ("self.c = Cap(A, 'b', 'c')\nwarn_over_cap(log, self.c, w)", {"A"}),
+        ("C = Cap(A, 'b', 'c')\ndef f():\n    return L(C)\nT = {1: f()}\n"
+         "s = T[1]\nwarn_over_cap(log, s, w)", {"A"}),
         ("C = Cap(A, 'b', 'c')\nwarn_over_cap(log, D, w)", set()),
         ("f(Cap(A, 'b', 'c'))\nwarn_over_cap(log, D, w)", set()),
         ("def f():\n    return Cap(A, 'b', 'c')\nwarn_over_cap(log, g(), w)", set()),
     ],
     ids=["argument", "named", "either", "held", "assigned-into", "returned",
-         "attribute", "never-passed", "passed-elsewhere", "returned-elsewhere"],
+         "attribute", "returned-inside", "never-passed", "passed-elsewhere",
+         "returned-elsewhere"],
 )  # fmt: skip
 def test_routed_needs_the_cap_passed_to_the_helper(
     source: str, routed: set[str]

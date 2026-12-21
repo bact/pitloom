@@ -27,8 +27,14 @@ import pytest
 from pitloom._loom_caller import cwd_relative_label
 from pitloom.core import file_identity
 from pitloom.core import source_path as sp
-from pitloom.core.path_below import below
-from pitloom.core.source_path import single_file_source, source_path
+from pitloom.core.path_below import below, nfc
+from pitloom.core.source_path import (
+    label_names,
+    single_file_names,
+    single_file_source,
+    source_names,
+    source_path,
+)
 from pitloom.id_registry import path_key
 from tests.registry_helpers import make_registry
 
@@ -165,8 +171,7 @@ def test_the_text_is_nfc_and_agrees_with_the_registry_key(root: Path) -> None:
     (root.parent / "other" / _NFD).write_bytes(b"")
     listed = next(n for n in os.listdir(root) if n != "src")
     if listed != _NFD:  # the file system stored another form: text level
-        # pylint: disable-next=protected-access
-        assert sp._nfc(_NFD) == _NFC
+        assert nfc(_NFD) == _NFC
     assert _NFD != _NFC
     registry = make_registry(project_root=root)
     for typed in (_NFD, _NFC, listed):
@@ -355,3 +360,120 @@ def test_the_loom_label_agrees_on_a_parent_step_after_a_link(witness: Path) -> N
         os.path.join("in", "..", "dsroot", "ds.json"),
     ):
         assert single_file_source(typed) == cwd_relative_label(typed)
+
+
+def _exact_names_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make a name open only under the bytes its directory lists, as a
+    Linux file system does: a path whose last part is not listed so has
+    no identity, so it is another, absent file."""
+    real = file_identity.file_id
+
+    def exact(path: PurePath | str | int) -> file_identity.FileId | None:
+        if not isinstance(path, int):
+            parent, name = os.path.split(os.fspath(path))
+            if name and name not in os.listdir(parent or os.curdir):
+                return None
+        return real(path)
+
+    monkeypatch.setattr(file_identity, "file_id", exact)
+
+
+@pytest.fixture(name="one_file_both_forms", params=["as-is", "exact-names"])
+def one_file_both_forms_fixture(
+    request: pytest.FixtureRequest, root: Path, monkeypatch: pytest.MonkeyPatch
+) -> bool:
+    """A file stored decomposed in ``src``, beside the root and in the
+    root; whether its composed name finds the same file (macOS) or is the
+    name of another, absent file (Linux, and here ``exact-names`` on any
+    file system)."""
+    for directory in (root / "src", root.parent / "other", root):
+        (directory / _NFD).write_bytes(b"")
+    if _NFD not in os.listdir(root / "src"):
+        pytest.skip("the file system does not keep a decomposed name")
+    if request.param == "exact-names":
+        _exact_names_only(monkeypatch)
+        return False
+    return (root / "src" / _NFC).is_file()
+
+
+def test_the_listed_name_is_given_only_when_it_differs(
+    root: Path, one_file_both_forms: bool
+) -> None:
+    """A file stored decomposed, named as it is stored: ``Source``
+    composed, ``Listed`` as the directory lists it, inside the root and
+    outside it. Typed composed: the same where that opens the file; where
+    it is another file, absent, the name as typed and no ``Listed``. A
+    file stored composed, a lone surrogate and a root: no ``Listed``."""
+    base = PurePath(root)
+    inside, outside = root / "src", root.parent / "other"
+    stored = source_names(inside / _NFD, base)
+    assert unicodedata.normalize("NFC", stored.listed or "") == stored.label
+    assert stored == (f"src/{_NFC}", f"src/{_NFD}")
+    assert source_names(outside / _NFD, base) == (_NFC, _NFD)
+    listed = _NFD if one_file_both_forms else None
+    assert source_names(inside / _NFC, base) == (
+        f"src/{_NFC}",
+        listed and f"src/{listed}",
+    )
+    assert source_names(outside / _NFC, base) == (_NFC, listed)
+    assert source_names(root / "src" / "pk" / "a.py", base) == ("src/pk/a.py", None)
+    assert source_names(root.parent / "other" / "a.py", base) == ("a.py", None)
+    assert source_names(root / "src" / "\udcff.py", base) == ("src/\udcff.py", None)
+    assert source_names(root, base) == (".", None)
+    assert source_names(root.anchor, base) == (".", None)
+
+
+def test_the_listed_name_of_a_file_given_alone(
+    root: Path, monkeypatch: pytest.MonkeyPatch, one_file_both_forms: bool
+) -> None:
+    monkeypatch.chdir(root)
+    assert single_file_names(_NFD) == (_NFC, _NFD)
+    assert single_file_names(_NFC) == (_NFC, _NFD if one_file_both_forms else None)
+    assert single_file_names("src/pk/a.py") == ("src/pk/a.py", None)
+    # Never an empty Source, in either form, on either kind of file system.
+    assert all(single_file_names(typed).label for typed in (_NFD, _NFC))
+
+
+def test_a_file_outside_is_named_as_its_directory_lists_it(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The typed case of a file outside the root does not reach the text:
+    by the file system on a case-insensitive one, else through a hard link
+    the listing hides."""
+    typed = root.parent / "other" / "A.py"
+    try:
+        os.link(root.parent / "other" / "a.py", typed)
+    except FileExistsError:  # case-insensitive: already the same name
+        pass
+    except OSError:
+        pytest.skip("hard links unavailable on this file system")
+    real = os.listdir
+    monkeypatch.setattr(
+        file_identity, "_listdir", lambda d: [n for n in real(d) if n != "A.py"]
+    )
+    assert source_path(typed, PurePath(root)) == "a.py"
+
+
+def test_a_writer_s_own_label_in_nfc_with_its_listed_form(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``label_names``: the label a writer already has, composed; the
+    listed form only of that very label. An ASCII label never asks the
+    disk; a label that names the file another way has no listed form."""
+    (root / "src" / _NFD).write_bytes(b"")
+    if _NFD not in os.listdir(root / "src"):
+        pytest.skip("the file system does not keep a decomposed name")
+    base = PurePath(root)
+    for typed in (_NFD, _NFC):
+        if not (root / "src" / typed).is_file():
+            continue  # a file system that opens only the stored form
+        found = label_names(f"src/{typed}", root / "src" / typed, base)
+        assert found == (f"src/{_NFC}", f"src/{_NFD}")
+    # Named by its name alone though it is below the root: not its listed form.
+    assert label_names(_NFD, root / "src" / _NFD, base) == (_NFC, None)
+    assert label_names(_NFD, root / "src" / _NFD, None) == (_NFC, _NFD)
+    monkeypatch.setattr(sp, "source_names", None)  # never called
+    assert label_names("src/pk/a.py", root / "src" / _NFD, base) == (
+        "src/pk/a.py",
+        None,
+    )

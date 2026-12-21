@@ -40,6 +40,7 @@ from pitloom.core.claim import (
     parse_claim_string,
 )
 from pitloom.core.claim.entry import ClaimEntry, StandInText, entry_claims
+from pitloom.core.claim.kind_names import KIND_COMPANION_FILE
 from pitloom.core.evidence import EVIDENCE_KEY
 from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import parse_provenance_value, provenance_record
@@ -69,10 +70,16 @@ TRANSPARENT_SOURCES: frozenset[str] = frozenset(
 #: the ``minimal`` detail (the kind does the work of the labels above for
 #: the claim form; a label of that set still counts for an area not yet
 #: flipped): a manifest, a build backend's reading of it, a repository's
-#: card and its files. Not ``registry``: what a registry's API answers is
-#: kept.
+#: card and its files, and a file beside a local model. Not
+#: ``registry``: what a registry's API answers is kept.
 TRANSPARENT_KINDS: frozenset[str] = frozenset(
-    {KIND_MANIFEST, KIND_BUILD_BACKEND, KIND_CARD, KIND_REPOSITORY}
+    {
+        KIND_MANIFEST,
+        KIND_BUILD_BACKEND,
+        KIND_CARD,
+        KIND_REPOSITORY,
+        KIND_COMPANION_FILE,
+    }
 )
 
 #: A dependency's installed copy, read for a project SBOM: a record of the

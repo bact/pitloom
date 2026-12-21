@@ -111,7 +111,12 @@ _V1_KEYS: Final[frozenset[str]] = (
     - _RECORD_KEYS
 )
 _V1_NUMBERED: Final = re.compile(r"(?:resolution|expansion)-[0-9]+")
-_SOURCE_PARTS: Final[tuple[str, ...]] = ("container", "kind", "location")
+_SOURCE_PARTS: Final[tuple[str, ...]] = (
+    "container",
+    "kind",
+    "listed",
+    "location",
+)
 
 _T = TypeVar("_T", bound=str)
 
@@ -189,6 +194,7 @@ class _RecordReader:
             kind=self.term("kind", SOURCE_KINDS),
             location=self.location(),
             container=self.text("container"),
+            listed=self.text("listed"),
         )
 
     def location(self) -> str | tuple[str, ...] | None:
@@ -250,6 +256,7 @@ def parse_claim_record(
         method=reader.term("method", METHOD_CLASSES),
         technique=reader.text("technique"),
         tool=reader.text("tool"),
+        reference=reader.text("reference"),
         basis=reader.term("basis", BASES),
         agrees=parse_agrees(reader.values, reader.problems),
         reason=reader.text("reason"),

@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.model_member import COMPANION_ROLE, MemberFile
 from pitloom.extract.ai_model import reader as ai_model_reader
 from pitloom.extract.ai_model.reader_requirements import require_library
 from pitloom.logging_config import CODE_ATTR
@@ -41,6 +42,7 @@ FORMAT_FIXTURES: dict[AiModelFormat, str] = {
     AiModelFormat.PYTORCH: "pytorch/example-model.pt",
     AiModelFormat.PYTORCH_PT2: "pytorch_pt2/example-model.pt2",
     AiModelFormat.SAFETENSORS: "safetensors/phi-tiny-random.safetensors",
+    AiModelFormat.TFLITE: "tflite/tiny.tflite",
 }
 
 #: Formats the header alone does not confirm: a ZIP (Keras, PT2, PyTorch)
@@ -54,6 +56,35 @@ NEEDS_SUFFIX: frozenset[AiModelFormat] = frozenset(
         AiModelFormat.PYTORCH_PT2,
     }
 )
+
+#: Each file format with no reader to its fixture, relative to
+#: ``tests/fixtures/aimodels``: a reader is never called for it.
+UNREAD_FIXTURES: dict[AiModelFormat, str] = {
+    AiModelFormat.COREML: "coreml/tiny.mlmodel",
+    AiModelFormat.FLAX: "flax/flax_model.msgpack",
+    AiModelFormat.OPENVINO: "openvino/openvino_model.xml",
+    AiModelFormat.RUST_OT: "rust_ot/rust_model.ot",
+}
+
+#: Each directory format (no reader) to its fixture directory, relative to
+#: ``tests/fixtures/aimodels``: the directory is the model.
+DIRECTORY_FIXTURES: dict[AiModelFormat, str] = {
+    AiModelFormat.COREML_COMPILED: "coreml_compiled/tiny.mlmodelc",
+    AiModelFormat.COREML_PACKAGE: "coreml_package/tiny.mlpackage",
+    AiModelFormat.ORBAX: "orbax/1",
+    AiModelFormat.TF_SAVEDMODEL: "tf_savedmodel/tiny_savedmodel",
+}
+
+#: The formats of :data:`DIRECTORY_FIXTURES`, sorted, as ``parametrize`` values.
+DIRECTORY_FORMATS: tuple[AiModelFormat, ...] = tuple(
+    sorted(DIRECTORY_FIXTURES, key=str)
+)
+
+#: The formats of :data:`UNREAD_FIXTURES`, sorted, as ``parametrize`` values.
+UNREAD_FORMATS: tuple[AiModelFormat, ...] = tuple(sorted(UNREAD_FIXTURES, key=str))
+
+#: Those a copy named ``x.dat`` loses: recognised by name, not by content.
+UNREAD_NEEDS_NAME: frozenset[AiModelFormat] = frozenset(UNREAD_FORMATS)
 
 #: A Hatchling project whose wheel (its build file list) is package ``demo``.
 _PYPROJECT = (
@@ -71,6 +102,30 @@ def fixture_path(fmt: AiModelFormat) -> Path:
     return _ROOT / FORMAT_FIXTURES[fmt]
 
 
+def directory_fixture(fmt: AiModelFormat) -> Path:
+    """The absolute path of the directory format *fmt*'s fixture directory."""
+    return _ROOT / DIRECTORY_FIXTURES[fmt]
+
+
+def copy_directory_fixture(fmt: AiModelFormat, folder: Path) -> Path:
+    """A copy of *fmt*'s fixture directory in *folder* (created if missing),
+    under its own name; its path."""
+    source = directory_fixture(fmt)
+    folder.mkdir(parents=True, exist_ok=True)
+    return Path(shutil.copytree(source, folder / source.name))
+
+
+def unread_files(fmt: AiModelFormat) -> dict[str, Path]:
+    """The files of *fmt*'s fixture folder that belong to the model (the
+    ``.xml`` and ``.bin`` of an OpenVINO IR), by name."""
+    folder = (_ROOT / UNREAD_FIXTURES[fmt]).parent
+    return {
+        p.name: p
+        for p in sorted(folder.iterdir())
+        if p.is_file() and p.suffix not in {".md", ".py"}
+    }
+
+
 def write_model_project(folder: Path, models: list[Path]) -> Path:
     """A ``demo`` project in the new *folder* whose package, and so its build
     file list, holds a copy of each of *models*."""
@@ -80,6 +135,37 @@ def write_model_project(folder: Path, models: list[Path]) -> Path:
     for model in models:
         shutil.copy(model, folder / "demo")
     return folder
+
+
+#: The files of ``hf-folder/``: the config and tokenizer files of a model.
+HF_FOLDER_SIDECARS: tuple[str, ...] = (
+    "config.json",
+    "generation_config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+)
+
+
+def make_hf_model_folder(
+    dest: Path, *, weights_name: str = "model.safetensors"
+) -> Path:
+    """Build a local Hugging Face model folder in *dest* (created if
+    missing): the files of :data:`HF_FOLDER_SIDECARS` and one small
+    safetensors fixture as *weights_name*. Returns *dest*."""
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in HF_FOLDER_SIDECARS:
+        shutil.copyfile(_ROOT / "hf-folder" / name, dest / name)
+    shutil.copyfile(
+        _ROOT / "safetensors" / "phi-tiny-random.safetensors", dest / weights_name
+    )
+    return dest
+
+
+def grouped_files(model: AiModelMetadata) -> list[MemberFile]:
+    """The member files of *model* that are of it by grouping or by its
+    format (weights, serialisations, a directory's files): all but the
+    config and tokenizer files beside it."""
+    return [f for f in model.member_files if f.role != COMPANION_ROLE]
 
 
 def has_reader_library(fmt: AiModelFormat) -> bool:

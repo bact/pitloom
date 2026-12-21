@@ -195,8 +195,9 @@ one file; Pitloom doesn't evaluate environment markers to pick one, so
 such a dependency is simply omitted from the additional (transitive)
 list rather than added with a possibly-wrong version. Check stderr for a
 `WARNING:` naming the skipped package (`lock-entry-conflict`, or
-`lock-entry-malformed` or `lock-entry-unusable` for an entry that cannot be
-read) if a dependency you expected is missing; see [What Pitloom says about
+`lock-entry-malformed` for an entry that cannot be read, or
+`lock-entry-unsupported` for one Pitloom does not support) if a dependency
+you expected is missing; see [What Pitloom says about
 a lock file or a requirement](#what-pitloom-says-about-a-lock-file-or-a-requirement).
 
 ## Version comparison: PEP 440, not SemVer
@@ -262,7 +263,7 @@ in place of each `<name>`:
 | :--- | :--- |
 | `lock-entry-conflict` | `WARNING: FILE=<file> PACKAGE=<package>: pinned to several versions; skipped, dropped <dropped> [lock-entry-conflict]` |
 | `lock-entry-malformed` | `WARNING: FILE=<file> PACKAGE=<package>: referenced but not in the lock's package table; skipped [lock-entry-malformed]` |
-| `lock-entry-unusable` | `WARNING: FILE=<file> PACKAGE=<package>: a <source-kind> source, not a registry version; skipped [lock-entry-unusable]` |
+| `lock-entry-unsupported` | `WARNING: FILE=<file> PACKAGE=<package>: a <source-kind> source, not a registry version; skipped [lock-entry-unsupported]` |
 | `lock-file-conflict` | `WARNING: two lock files hold resolved dependencies; kept <kept>, dropped <dropped> [lock-file-conflict]` |
 | `lock-file-malformed` | `WARNING: FILE=<file>: does not parse: <failure>; no pins read from it [lock-file-malformed]` |
 | `lock-file-unusable` | `WARNING: FILE=<file>: no entry for the project (no editable or virtual source); no pins read from it [lock-file-unusable]` |

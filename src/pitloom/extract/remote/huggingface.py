@@ -36,8 +36,9 @@ Standard fields populated:
 * ``usage.domains`` - pipeline tag and broad category tags (-> SPDX ``ai_domain``)
 * ``datasets`` - from model card ``datasets:`` list; falls back to
   ``dataset:*`` prefix tags in ``model_info()`` when no card datasets exist
-  (-> SPDX ``trainedOn``); each one's licence, description, keywords,
-  version and owner from its own Hub dataset repository
+  (-> SPDX ``trainedOn``; ``finetunedOn`` for a fine-tune or an adapter
+  of a base model, :mod:`pitloom.core.dataset_roles`); each one's licence,
+  description, keywords, version and owner from its own Hub dataset repository
   (:mod:`pitloom.extract.remote.huggingface_dataset`)
 
 Extension slots populated:
@@ -78,6 +79,7 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
     AiModelUsage,
 )
+from pitloom.core.dataset_roles import imply_dataset_roles
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.optional_libraries import HUB, import_failed
@@ -85,6 +87,7 @@ from pitloom.extract.ai_model.limits import settle_read_text
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_api import hub_model_name, hub_named_id
 from pitloom.extract.remote._hub_claims import HubRepo, name_entry
+from pitloom.extract.remote._hub_config_fields import parse_config_data
 from pitloom.extract.remote._hub_files import ROUTE, HubFiles, hub_files
 from pitloom.extract.remote._hub_outcomes import FAILURE_KEY
 from pitloom.extract.remote._hub_url import (
@@ -107,13 +110,12 @@ from pitloom.extract.remote.huggingface_fetch import (
 from pitloom.extract.remote.huggingface_field import (
     _build_extra_data,
     _build_extra_lists,
+    _extract_base_models,
     _extract_datasets,
     _extract_description,
     _extract_domains,
     _get_library_name,
-    _parse_config_data,
     _parse_info_tags,
-    _resolve_base_model_id,
 )
 from pitloom.extract.remote.huggingface_hub_info import (
     hub_producer_and_count,
@@ -230,21 +232,21 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     provenance["name"] = name_entry(model_id, hub_info)
     description = _extract_description(hf_data, provenance, repo)
     license_val, vague_raw_license = _resolve_license(hub, hf_data, repo_id, provenance)
-    type_of_model, architecture, hyperparameters = _parse_config_data(
+    type_of_model, architecture, hyperparameters = parse_config_data(
         hf_data, provenance, repo
     )
-    tag_data = _parse_info_tags([str(t) for t in hub_info.get("tags", [])])
+    tag_data = _parse_info_tags([str(t) for t in hub_info.get("tags", [])], hf_url)
     usage_domains = _extract_domains(hf_data, provenance, repo)
     datasets = _extract_datasets(hf_data, tag_data, provenance, repo)
     add_hub_dataset_metadata(datasets, hf_url, hub)
-    base_model_id = _resolve_base_model_id(hf_data)
+    base_models = _extract_base_models(hf_data, provenance, repo)
     extra_data = _build_extra_data(
         model_id,
         repo,
         hf_data,
         tag_data,
         vague_raw_license,
-        base_model_id,
+        base_models,
         provenance,
     )
     extra_lists = _build_extra_lists(hf_data, tag_data.arxiv_ids, provenance, repo)
@@ -274,8 +276,11 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         doi=tag_data.doi_val,
         arxiv_ids=tag_data.arxiv_ids,
         url=hf_url,
-        base_model=base_model_id,
+        base_models=base_models,
         base_model_relation=tag_data.base_model_relation,
+        base_model_relations=(
+            None if tag_data.relations is None else dict(tag_data.relations)
+        ),
         type_of_model=type_of_model,
         architecture=architecture,
         hyperparameters=hyperparameters,
@@ -286,5 +291,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         extra_data=extra_data,
         extra_lists=extra_lists,
     )
+    # A fine-tune's (or an adapter's) card datasets are its fine-tuning data.
+    imply_dataset_roles(meta, meta.datasets, tag_data.relation_pointers)
     settle_read_text(meta, "huggingface", url_text(hf_url))
     return meta

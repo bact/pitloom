@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-05
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -448,3 +448,22 @@ and takes `unusable` from the closed vocabulary (no word says "forbidden"). See
   said once per value, masked; PR 2 (#490) replaced the strip with the
   detector and retired the line (`credentials-unsafe/written`, `/refused` and
   `/accepted` took its place: warn by default, refuse opt-in).
+
+## `lock-entry-unsupported` (2026-12-16)
+
+- `lock-entry-unusable` is renamed `lock-entry-unsupported` (owner,
+  2026-12-16, with the provenance reason `entry-unsupported`:
+  [reason.md](../design/provenance-taxonomy/reason.md#ruled-2026-12-16-entry-unusable-is-renamed-entry-unsupported)).
+  The shortcoming is Pitloom's, not the entry's. No alias.
+- New condition `unsupported` (26 words now): the content is there and
+  readable, and Pitloom does not know how to interpret its shape.
+- The entry's `since` is 0.26.0: the released-lines snapshot keeps
+  0.25.2's lines under the old code, so the renamed lines are new.
+
+## `no-reader` (2026-12-17)
+
+- New family `no-reader`, said for a model format Pitloom recognises and
+  has no reader for. Its code is the provenance reason's own word
+  (owner, 2026-12-17), as `lfs-pointer` is.
+- New condition `no-reader` (27 words now): the cause does not depend
+  on the subject, so the family is the bare condition.

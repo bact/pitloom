@@ -37,6 +37,7 @@ from pitloom.core.build_signals import (
     say_termination,
 )
 from pitloom.core.internal_error import InternalError
+from pitloom.enrich.provenance_kit._kit_start import KIT_ACTIVITY
 from pitloom.logging_config import configure_logging
 from pitloom.messages import (
     BUILD_FRAME,
@@ -283,8 +284,8 @@ _NO_ACTIVITY = build_signals._NO_ACTIVITY
 
 @pytest.mark.parametrize(
     "activity",
-    [BUILD_ACTIVITY, MODEL_SCAN_ACTIVITY, _NO_ACTIVITY],
-    ids=["build", "scan", "none"],
+    [BUILD_ACTIVITY, MODEL_SCAN_ACTIVITY, KIT_ACTIVITY, _NO_ACTIVITY],
+    ids=["build", "scan", "kit", "none"],
 )
 @pytest.mark.parametrize("in_hold", [True, False], ids=["during", "after"])
 def test_the_signal_line_of_each_activity_is_coded_and_trusted(
@@ -307,9 +308,12 @@ def test_every_signal_and_activity_is_a_value_of_the_line(name: str) -> None:
     for activity in ACTIVITIES:
         text = INTERRUPTED_DURING_LINE.render({"signal": name, "activity": activity})
         assert trusted_message(f"WARNING: {text} [interrupted]") is INTERRUPTED
-    assert {BUILD_ACTIVITY.name, MODEL_SCAN_ACTIVITY.name, _NO_ACTIVITY.name} == set(
-        ACTIVITIES
-    )
+    assert {
+        BUILD_ACTIVITY.name,
+        MODEL_SCAN_ACTIVITY.name,
+        KIT_ACTIVITY.name,
+        _NO_ACTIVITY.name,
+    } == set(ACTIVITIES)
 
 
 def _keyword(node: ast.Call, name: str) -> ast.expr | None:
@@ -415,7 +419,7 @@ def test_every_code_a_frame_allows_is_said_after_it() -> None:
     line nothing prints."""
     said = _said_after_each_frame()
     checked = [f for f in FRAMES if f.codes is not None and f is not RELAY_FRAME]
-    assert len(checked) == 6
+    assert len(checked) == 7
     for frame in checked:
         assert frozenset(said[frame]) == frame.codes, frame.template
 

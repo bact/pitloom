@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
@@ -34,9 +35,15 @@ from typing import Any, ClassVar
 import yaml
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_models import card_base_model_relation
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP, dataset_key
+from pitloom.core.dataset_roles import (
+    CARD_DATASET_ROLE,
+    implied_dataset_role,
+    imply_dataset_roles,
+)
 from pitloom.core.frontmatter import opens_frontmatter, split_frontmatter
 from pitloom.core.hub_dataset_id import (
     CARD_DATASETS_FIELD,
@@ -46,7 +53,13 @@ from pitloom.core.hub_dataset_id import (
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.provenance import provenance_segment, provenance_source
+from pitloom.core.repeated_objects import each_once
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
+from pitloom.enrich._readme_base_models import (
+    add_card_base_models,
+    add_card_relation,
+    base_model_texts,
+)
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.logging_config import field_loss_suffix
 from pitloom.messages import emit
@@ -56,6 +69,7 @@ from pitloom.messages.files import (
     warn_file_unreadable,
     warn_over_cap,
 )
+from pitloom.messages.model_fields import MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE
 from pitloom.messages.text import CARD_MALFORMED, warn_lone_surrogates
 
 log = logging.getLogger(__name__)
@@ -95,12 +109,15 @@ class CardKind:
     use: str
 
 
-#: A model card: ``license`` and ``datasets`` are read.
+#: A model card: ``license``, ``datasets``, ``base_model`` and
+#: ``base_model_relation`` are read.
 MODEL_CARD = CardKind(
     _MODEL_CARD_STEMS,
     "model card",
     MODEL_CARD_CAP,
-    field_loss_suffix("skipped", "license", "datasets"),
+    field_loss_suffix(
+        "skipped", "license", "datasets", "base_model", "base_model_relation"
+    ),
     use="for the model card",
 )
 #: A dataset card (Hugging Face convention: the dataset's ``README.md``),
@@ -249,8 +266,10 @@ def _add_card_datasets(
     model: AiModelMetadata, texts: list[str], source: str, card_path: Path
 ) -> tuple[list[EnrichedField], list[str]]:
     """Add the datasets the local card's ``datasets`` entries *texts* name
-    (cited as *source*) to *model*, each as a new ``trainedOn`` reference,
-    or filling the unset location of the reference already naming it;
+    (cited as *source*) to *model*, each as a new ``trainedOn`` reference
+    (or the role the model's relation to its base models implies:
+    :func:`~pitloom.core.dataset_roles.imply_dataset_roles`), or filling the
+    unset location of the reference already naming it, whose role stays;
     return the new ones as changed fields, and the names of those whose
     location it filled.
 
@@ -265,20 +284,24 @@ def _add_card_datasets(
         ),
         locate_ids=False,
     )
-    existing = {dataset_key(ref.metadata.name): ref.metadata for ref in model.datasets}
+    existing = {dataset_key(ref.metadata.name): ref for ref in model.datasets}
     # A conflict is said of the model, by its file as its reader's are.
     said_of = dataset_model(model)
     changed: list[EnrichedField] = []
     filled: list[str] = []
+    added: list[DatasetReference] = []
+    kept: dict[int, DatasetReference] = {}
     for meta in hub_card_datasets(texts, card, CARD_DATASETS_CAP, str(card_path)):
-        known = existing.get(dataset_key(meta.name))
-        if known is not None:
+        reference = existing.get(dataset_key(meta.name))
+        if reference is not None:
             # Filled in place only: an enrichment fragment would mint the
             # dataset a second id, which a fragment merge cannot unify.
+            known = reference.metadata
             was = known.download_url
             merge_dataset_into(known, meta, set(), said_of)
             if known.download_url != was:
                 filled.append(known.name)
+            kept[id(reference)] = reference
             continue
         changed.append(
             EnrichedField(
@@ -289,15 +312,40 @@ def _add_card_datasets(
                 source=source,
             )
         )
-        model.datasets.append(
-            DatasetReference(relationship_type="trainedOn", metadata=meta)
+        added.append(
+            DatasetReference(relationship_type=CARD_DATASET_ROLE, metadata=meta)
         )
+    imply_dataset_roles(model, added)
+    _say_kept_roles(model, kept.values(), card_path)
+    model.datasets += added
     return changed, filled
+
+
+def _say_kept_roles(
+    model: AiModelMetadata, kept: Iterable[DatasetReference], card_path: Path
+) -> None:
+    """Say (``INFO:``, once per dataset) each of *kept*, the datasets the
+    model file names that the card at *card_path* lists, whose role stands
+    where the model's relation implies another for the card's datasets."""
+    implied = implied_dataset_role(model)
+    if implied is None:
+        return
+    for reference in kept:
+        if reference.relationship_type != implied[0]:
+            emit(
+                log,
+                MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE,
+                logging.INFO,
+                file=str(card_path),
+                dataset=reference.metadata.name,
+                kept=reference.relationship_type,
+            )
 
 
 # pylint: disable-next=too-few-public-methods
 class ReadmeEnricher:
-    """Fills license/dataset gaps from a local model card's YAML frontmatter.
+    """Fills license/dataset gaps from a local model card's YAML frontmatter,
+    and adds the base models it declares that the model does not name.
 
     Gap-filling only: never overwrites a value the model's own extractor
     already populated, same "primary wins" discipline as
@@ -314,15 +362,21 @@ class ReadmeEnricher:
         frontmatter = read_card_frontmatter(card_path, MODEL_CARD)
         if frontmatter is None:
             return EnrichmentResult(source_name=self.name)
-        # Only the two keys read below, and only their strings: YAML aliases
+        # Only the four keys read below, and only their strings: YAML aliases
         # make the whole frontmatter an expanded tree of exponential size (or
-        # a cycle). A "\ud800" in YAML is a lone surrogate no output can hold.
+        # a cycle), and a list one text repeated past any size: each object
+        # is read once (each_once). A "\ud800" in YAML is a lone
+        # surrogate no output can hold.
         license_value = frontmatter.get("license")
         datasets_value = frontmatter.get("datasets")
         read = {
+            "base_model": base_model_texts(frontmatter.get("base_model"), card_path),
+            "base_model_relation": card_base_model_relation(
+                frontmatter.get("base_model_relation")
+            ),
             "license": license_value if isinstance(license_value, str) else None,
             "datasets": (
-                [e for e in datasets_value if isinstance(e, str)]
+                [e for e in each_once(datasets_value) if isinstance(e, str)]
                 if isinstance(datasets_value, list)
                 else None
             ),
@@ -331,6 +385,7 @@ class ReadmeEnricher:
         if lone:
             warn_lone_surrogates(log, file=card_path)
         license_value, datasets_value = read["license"], read["datasets"]
+        base_value = read["base_model"]
 
         source = provenance_segment(
             provenance_source(card_path.name), "Method", "yaml_frontmatter"
@@ -355,13 +410,19 @@ class ReadmeEnricher:
             model.license = license_value.strip()
             model.provenance["license"] = source
 
+        added, held_bases = add_card_base_models(model, base_value, card_path)
+        changed += added
+        changed += add_card_relation(model, read["base_model_relation"], card_path)
         filled: list[str] = []
         if isinstance(datasets_value, list):
             added, filled = _add_card_datasets(model, datasets_value, source, card_path)
             changed.extend(added)
 
         return EnrichmentResult(
-            source_name=self.name, fields=changed, filled_datasets=filled
+            source_name=self.name,
+            fields=changed,
+            filled_datasets=filled,
+            held_bases=held_bases,
         )
 
 

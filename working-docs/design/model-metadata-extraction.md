@@ -1,6 +1,6 @@
 ---
 Created: 2026-03-05
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-20
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -86,11 +86,12 @@ the dataset may have metadata in machine-readable Croissant format.
 
 For dataset-to-model linking within the SBOM, SPDX 3 provides dedicated
 relationship types between `ai_AIPackage` and `dataset_DatasetPackage`:
-`trainedOn`, `testedOn`, `finetunedOn`, `validatedOn`, and `pretrainedOn`.
-`trainedOn`/`testedOn` are implemented and emitted today (from Hugging
-Face Hub extraction and the `sbom-enrich` README/model-card enricher);
-`finetunedOn`/`validatedOn`/`pretrainedOn` are defined vocabulary with a
-working fallback (`RelationshipType.other` plus an explanatory comment)
-but not yet produced by any extractor or enricher. See
+`trainedOn` and `testedOn` in 3.0.1; 3.1 adds `finetunedOn`, `validatedOn`
+and `pretrainedOn`. `trainedOn`/`testedOn` are emitted today, from Hugging
+Face Hub extraction and the `sbom-enrich` README/model-card enricher.
+`finetunedOn`, `validatedOn` and `pretrainedOn` are recorded roles. SPDX
+3.0.1 output writes each as its nearest true type (`trainedOn`, `testedOn`,
+`trainedOn`), with a comment naming the role. Only `validatedOn` is
+produced today, by the `loom` SDK's `add_validation_dataset()`. See
 [sbom-enrichment.md](sbom-enrichment.md) for the dataset linking design
 plan.

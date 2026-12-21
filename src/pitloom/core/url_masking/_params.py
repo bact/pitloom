@@ -138,29 +138,45 @@ def plain_name(name: str) -> str:
     return plain
 
 
+def _plain_names(name: str) -> tuple[str, ...]:
+    """The readings of the parameter *name* the secret names are compared
+    with: :func:`plain_name` of it (camelCase read as words: ``modelKey``
+    is ``model_key``), and of it in lower case (one word: ``ToKeN`` is
+    ``token``, though its camelCase reading is ``to_ke_n``). A name matches
+    when either reading does; no other case is folded (``sortkey`` is
+    neither ``sort_key`` reading)."""
+    return tuple(dict.fromkeys((plain_name(name), plain_name(name.lower()))))
+
+
 def is_weak_name(name: str) -> bool:
     """Whether the parameter *name* holds a secret only sometimes
     (:data:`WEAK_SECRET_NAMES`, or a name ending in ``_key`` that is no
-    kind of secret key: ``sort_key``): never refused, masked in a
-    message."""
-    plain = plain_name(name)
-    return plain in WEAK_SECRET_NAMES or (
-        plain.endswith("_key") and not plain.endswith(_REFUSED_ENDINGS)
+    kind of secret key: ``sort_key``), in either reading
+    (:func:`_plain_names`): never refused, masked in a message."""
+    return any(
+        plain in WEAK_SECRET_NAMES
+        or (plain.endswith("_key") and not plain.endswith(_REFUSED_ENDINGS))
+        for plain in _plain_names(name)
     )
 
 
-def is_secret_name(name: str, *, weak: bool = True) -> bool:
-    """Whether the parameter *name* names a secret (:data:`_SECRET_NAMES`,
-    :data:`_SECRET_ENDINGS`), read as :func:`plain_name`; with *weak* false
-    (the refusal of the detector), only a whole name or an ending that is
-    a secret whatever the value: ``sort_key`` and the weak names
-    (:data:`WEAK_SECRET_NAMES`) are not."""
-    plain = plain_name(name)
+def _secret_plain(plain: str, *, weak: bool) -> bool:
+    """:func:`is_secret_name` of one reading *plain* of a name."""
     if plain in _SECRET_NAMES or plain in _SECRET_KEYS:
         return True
     if weak:
         return plain in WEAK_SECRET_NAMES or plain.endswith(_MASK_ENDINGS)
     return plain.endswith(_REFUSED_ENDINGS)
+
+
+def is_secret_name(name: str, *, weak: bool = True) -> bool:
+    """Whether the parameter *name* names a secret (:data:`_SECRET_NAMES`,
+    :data:`_SECRET_ENDINGS`) in either reading (:func:`_plain_names`: its
+    camelCase words, or the whole name in lower case); with *weak* false
+    (the refusal of the detector), only a whole name or an ending that is
+    a secret whatever the value:
+    ``sort_key`` and the weak names (:data:`WEAK_SECRET_NAMES`) are not."""
+    return any(_secret_plain(plain, weak=weak) for plain in _plain_names(name))
 
 
 #: The most ``?`` a non-secret parameter's value may hold: a value with more
@@ -248,24 +264,31 @@ def sub_params(
     return "".join(parts) + text[done:]
 
 
-def mask_param(match: re.Match[str]) -> str:
+def mask_param(match: re.Match[str], *, weak: bool = True) -> str:
+    """The parameter *match* with its value masked when it is a secret
+    (:func:`is_secret_param`, with *weak*), and each parameter after a
+    ``?`` in any other value as the same."""
     delimiter, name, value = match.groups()
-    if is_secret_param(match):
+    if is_secret_param(match, weak=weak):
         value = "***"
     elif "?" in value:
-        value = sub_params(WHOLE_PARAM_RE, mask_param, value)
+        value = sub_params(
+            WHOLE_PARAM_RE, lambda inner: mask_param(inner, weak=weak), value
+        )
     return f"{delimiter}{name}={value}"
 
 
-def strip_param(match: re.Match[str]) -> str:
+def strip_param(match: re.Match[str], *, weak: bool = True) -> str:
     """The parameter *match* without ``=`` and its value when
-    :func:`mask_param` would mask it, so that what is left holds no
-    parameter the detector reports."""
+    :func:`mask_param` would mask it (with *weak*), so that what is left
+    holds no parameter the detector reports."""
     delimiter, name, value = match.groups()
-    if is_secret_param(match):
+    if is_secret_param(match, weak=weak):
         return f"{delimiter}{name}"
     if "?" in value:
-        value = sub_params(WHOLE_PARAM_RE, strip_param, value)
+        value = sub_params(
+            WHOLE_PARAM_RE, lambda inner: strip_param(inner, weak=weak), value
+        )
     return f"{delimiter}{name}={value}"
 
 

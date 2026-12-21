@@ -9,10 +9,12 @@ A technique names the operation Pitloom did to get a value, and belongs
 to one method class (``method.md``, "Techniques"). The registry is open:
 a new technique is a new entry here. It holds the registered techniques
 of the design page (``pointer-oid``, a pointer file's digest, and
-``stated-length``, an array length a header states;
+``stated-count``, a count a header states;
 ``format-signature``, for the model readers),
-the provisional ``license-name`` (a licence named in prose) and the four
-``stand-in-`` stand-ins.
+the provisional ``license-name`` (a licence named in prose), the four
+techniques of model provenance (two of them provisional) and the
+four ``stand-in-``
+stand-ins.
 Each entry keeps the old provenance ``Method`` values it replaces in
 :attr:`Technique.was`.
 
@@ -43,8 +45,12 @@ from pitloom.core.claim._vocab import (
     STAND_IN_ROOT,
     STAND_IN_VERSION,
     SYNTHESIZED,
+    TECHNIQUE_ARCHITECTURE_COMPARISON,
     TECHNIQUE_LICENSE_NAME,
     TECHNIQUE_LICENSE_TEXT,
+    TECHNIQUE_RELATION_IMPLIED,
+    TECHNIQUE_SAME_FOLDER_GROUPING,
+    TECHNIQUE_WEIGHT_COMPARISON,
     MethodClass,
 )
 
@@ -70,7 +76,7 @@ __all__ = [
     "TECHNIQUE_MODULE_DOCSTRING",
     "TECHNIQUE_PACKED_VERSION",
     "TECHNIQUE_POINTER_OID",
-    "TECHNIQUE_STATED_LENGTH",
+    "TECHNIQUE_STATED_COUNT",
     "TECHNIQUE_TAG_PREFIX",
     "TECHNIQUE_TEMPLATE_COMPOSITION",
     "TECHNIQUE_TENSOR_ELEMENT_SUM",
@@ -100,9 +106,9 @@ TECHNIQUE_URL_PATH: Final = "url-path"
 #: The ``read`` technique of the digest a pointer file (a Git LFS
 #: pointer) states for the content it stands for.
 TECHNIQUE_POINTER_OID: Final = "pointer-oid"
-#: The ``read`` technique of an array length as a header states it, the
-#: array not read to its end.
-TECHNIQUE_STATED_LENGTH: Final = "stated-length"
+#: The ``read`` technique of a count as a header states it (an array's
+#: length, a number of records), taken as it is.
+TECHNIQUE_STATED_COUNT: Final = "stated-count"
 #: The ``read`` technique of the content of a file a ``file:`` directive
 #: names.
 TECHNIQUE_FILE_DIRECTIVE: Final = "file-directive"
@@ -183,9 +189,13 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "lfs_pointer",
     ),
     _t(
-        TECHNIQUE_STATED_LENGTH,
+        TECHNIQUE_STATED_COUNT,
         READ,
-        "an array length as the header states it, the array not read to its end",
+        "a count as a header states it (an array's length, a number of "
+        "records), taken as it is: Pitloom did not count the things",
+        # ``array_length`` named a stated length too; an old word is listed
+        # under one technique only, and that one is ``element-count``.
+        "one_weight_per_feature",
     ),
     _t(
         TECHNIQUE_MODULE_ATTRIBUTE,
@@ -271,11 +281,10 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
     _t(
         TECHNIQUE_ELEMENT_COUNT,
         DERIVED,
-        "count of array elements, archive members, layers or labels, as the "
-        "part that holds them gives it",
+        "count of array elements, archive members, layers or labels, each "
+        "met by Pitloom's read of the part that holds them",
         "array_length",
         "member_count",
-        "one_weight_per_feature",
     ),
     _t(
         TECHNIQUE_PACKED_VERSION,
@@ -360,6 +369,33 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         TECHNIQUE_IDENTIFIER_COMPOSITION,
         SYNTHESIZED,
         "a value built from an identifier by a fixed pattern",
+    ),
+    # Model provenance: the two comparisons are provisional names.
+    _t(
+        TECHNIQUE_RELATION_IMPLIED,
+        SYNTHESIZED,
+        "a value set from the kind of relationship another claim states",
+    ),
+    _t(
+        TECHNIQUE_SAME_FOLDER_GROUPING,
+        SYNTHESIZED,
+        "several model files judged to be one model, because they lie in one "
+        "folder whose configuration file describes a model; a listing of a "
+        "directory's files is no judgement and has no claim",
+    ),
+    _t(
+        TECHNIQUE_WEIGHT_COMPARISON,
+        MATCHED,
+        "the model, among a reference set, whose weights best match this "
+        "one's, by a tool's similarity measure: a scan's result, never a "
+        "comparison with one named model (provisional name)",
+    ),
+    _t(
+        TECHNIQUE_ARCHITECTURE_COMPARISON,
+        MATCHED,
+        "the model, among a reference set, whose stated configuration best "
+        "matches this one's, by a tool's similarity measure: a scan's result, "
+        "never a comparison with one named model (provisional name)",
     ),
     _t(
         STAND_IN_ROOT,

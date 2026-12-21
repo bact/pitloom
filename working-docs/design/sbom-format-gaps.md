@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,7 +16,9 @@ view and the honesty rules),
 [external-references-to-review.md](external-references-to-review.md),
 [AGENTS.md](../../AGENTS.md) ("SPDX / Output Specifics"),
 [sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (FG-21
-on: the entries of the provenance claim model, then later entries).
+on: the entries of the provenance claim model, then later entries),
+[sbom-format-gaps-proposals/](sbom-format-gaps-proposals/README.md) (the
+SPDX terms the entries ask for, grouped for upstream proposals).
 
 The ledger of places where an SBOM format (SPDX today, CycloneDX when Pitloom
 writes it) or a mapping to a standard cannot record something precisely. It is
@@ -213,8 +215,8 @@ declined or fixed entry with its outcome.
   in the SBOM (its SHA-256 and SHA-512 are in `verifiedUsing`)
 - Why imprecise: no property, on `software_File`, on `ai_AIPackage` or on
   `Artifact`
-- Proposal: an optional byte size on `software_File` (or on `Artifact`, so a
-  package that stands for a file can carry it)
+- Proposal: an optional byte size on files and packages; the SPDX 3.1-dev
+  `byteSize` on `SoftwareArtifact` is one (spdx-3-model #966, #1463)
 - Evidence: `tests/assemble/test_document_files_lfs.py`;
   `tests/fixtures/aimodels/details/keras.md` (size listed, not recordable)
 - Status: noted
@@ -263,8 +265,8 @@ declined or fixed entry with its outcome.
   (`totalItems` is not a Croissant term), and writing a count into
   `dataset_datasetSize` would be a false size in bytes
 - Why imprecise: no property
-- Proposal: a `counts` property in SPDX 3.1 [maintainer to add link and
-  wording]
+- Proposal: an item count, as the open spdx-3-model issue #1258 and pull
+  request #1259 add (`itemCount`); not in 3.1-dev (read 2026-12-21)
 - Evidence: `tests/extract/dataset/test_croissant.py`
   (`test_read_croissant_ignores_total_items`),
   `tests/conformance/test_g7ai_dataset_size.py`
@@ -341,13 +343,12 @@ declined or fixed entry with its outcome.
   download is still verified against the declared one), the wheel's tags,
   the count of wheels passed over, and the release's status and yank
   reason (said on stderr only, where a line exists)
-- Why imprecise: no property for the archive a package was read from as
-  distinct from the package, for a digest's evidence level (see FG-10,
-  FG-13) or for the reason a distribution was selected
-- Proposal: a distribution-artifact element or property on a package
-  (an archive with its own location, hashes and their source), and a
-  selection-reason or acquisition property, to SPDX 3.1 [maintainer to add
-  link and wording]
+- Why imprecise: no property for a digest's evidence level (see FG-10,
+  FG-13), the reason a distribution was selected or a release's status.
+  The archive itself fits SPDX 3.0.1 `hasDistributionArtifact` to an
+  element of its own, not used yet (corrected 2026-12-21)
+- Proposal: a selection-reason or acquisition property and a release
+  status, to SPDX [maintainer to add link and wording]
 - Evidence: `tests/assemble/test_generate_pypi_provenance.py`
 - Status: noted
 - Date: 2026-11-10
@@ -461,12 +462,12 @@ declined or fixed entry with its outcome.
   entry used (ruled 2026-12-09, no conflict record, no `tie-break`:
   [wiring-step-5/questions.md](provenance-taxonomy/wiring-step-5/questions.md),
   question Q3)
-- Why imprecise: no property says which artefact a package's digest is of,
-  or that the package stands for several; a reader takes the digest as
-  the package's, though another file of the release has another digest
-- Proposal: a way to state a digest per file of a release (a file element
-  with its own digest, related to the package), or a note of which file a
-  package's digest is of, to SPDX
+- Why imprecise: a reader takes the digest as the package's, though
+  another file of the release has another digest. Pitloom's mapping, not
+  the format (corrected 2026-12-21): SPDX 3.0.1 `hasDistributionArtifact`
+  relates the package to an element per file, each with its own digest
+- Proposal: none to SPDX; write each file with `hasDistributionArtifact`
+  (not built)
 - Evidence: [wiring-step-5/hashes.md](provenance-taxonomy/wiring-step-5/hashes.md)
   (H1, H2)
 - Status: noted
@@ -484,3 +485,15 @@ name has no one spelling), FG-26 (nothing says why a field is absent) and
 FG-27 to FG-29 (a package's Python requirement, keywords and readme, which
 no property holds) are there too, and FG-30 (a model file's format
 version and framework) and FG-31 (a dependency's declared requirement).
+
+FG-32 (no relationship marks a file as another serialisation of a model),
+FG-33 (no element says a directory is the model), FG-34 (no
+relationship marks a configuration or tokenizer file of a model), FG-36
+(a `hasVariant` does not say "the same model in another format"), FG-37
+(a model's runtime requirements), FG-43
+(a base model's version and organization a converter guessed), FG-44 (a
+dataset's fine-tuning, pretraining or validation role has no type) and
+FG-45 (SPDX cannot say how a model derives from its base) are in
+[sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md).
+FG-40 to FG-42 (what a comparison of model weights finds) are in
+[sbom-format-gaps-model-provenance.md](sbom-format-gaps-model-provenance.md).

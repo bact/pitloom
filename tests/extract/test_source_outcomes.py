@@ -41,7 +41,7 @@ from pitloom.extract.ai_model.limits import (
     ScanBudgetExceeded,
     field_cap,
 )
-from pitloom.extract.scanner import ModelCandidate
+from pitloom.extract.scan_candidates import ModelCandidate
 from pitloom.messages.files import Cap
 
 _GGUF = AiModelFormat.GGUF

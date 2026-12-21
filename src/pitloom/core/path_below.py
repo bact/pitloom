@@ -15,6 +15,7 @@ or identity) and :mod:`pitloom.core.file_identity` (the on-disk name).
 from __future__ import annotations
 
 import os
+import unicodedata
 from collections.abc import Callable
 from pathlib import PurePath
 
@@ -26,6 +27,15 @@ __all__ = ["Below", "anchored", "below", "below_root", "on_disk_parts"]
 
 #: A path's ancestor that is the root, and the parts below it.
 Below = tuple[PurePath, tuple[str, ...]]
+
+
+def nfc(text: str) -> str:
+    """*text*, a file's name or path, in Unicode normalisation form C: the
+    one form of an ID registry path key, of a ``Source`` and of the name
+    of an element for a file on disk, so one file has one name on every
+    file system. A lone surrogate (an undecodable byte of a name) stays
+    as it is."""
+    return unicodedata.normalize("NFC", text)
 
 
 def below(path: PurePath, root: PurePath) -> Below | None:

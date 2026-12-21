@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,8 +16,10 @@ points in [asserter-licence-points.md](asserter-licence-points.md) and
 its measurement in
 [asserter-licence-measurement.md](asserter-licence-measurement.md)),
 [source.md](source.md),
-[method.md](method.md), [basis.md](basis.md) (with
-[basis-mappings.md](basis-mappings.md)),
+[method.md](method.md) (with
+[method-model-techniques.md](method-model-techniques.md)),
+[basis.md](basis.md) (with [basis-mappings.md](basis-mappings.md) and
+[basis-open-points.md](basis-open-points.md)),
 [reason.md](reason.md) (why a source gave nothing),
 [value-strength.md](value-strength.md), [change.md](change.md),
 [conflict.md](conflict.md),
@@ -343,7 +345,7 @@ version is an illustration too: `main` at dfa11c14 pins
 | Licence from the manifest | `Source: pyproject.toml \| Field: project.license` | `Source: pyproject.toml \| Kind: manifest \| Location: project.license \| Asserter: originator \| Basis: declared` |
 | Licence matched from `LICENSE` | `Source: LICENSE \| Method: licenseid_detection \| Tool: licenseid==0.10.0` | `Source: LICENSE \| Kind: package-file \| Asserter: originator \| Method: matched \| Technique: license-text \| Tool: licenseid 0.10.0 \| Basis: declared` (form ruled 2026-11-21: [asserter-licence.md](asserter-licence.md)) |
 | Dependency licence from PyPI | `Source: PyPI JSON API \| Package: requests` | `Source: PyPI JSON API \| Kind: registry \| Package: requests \| Asserter: originator \| Basis: declared` |
-| Parameter count summed from tensors | `Source: model.safetensors \| Method: tensor_element_sum` | `Source: model.safetensors \| Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: tensor-element-sum \| Basis: measured` |
+| Parameter count summed from tensors | `Source: model.safetensors \| Method: tensor_element_sum` | `Source: model.safetensors \| Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: tensor-element-sum \| Basis: declared` |
 | Hash from a Git LFS pointer | `Source: weights.bin \| Method: lfs_pointer` | `Source: weights.bin \| Kind: pointer \| Location: oid \| Asserter: originator \| Basis: declared` |
 | Hash not computed, file over the cap | `Source: data.bin \| Evidence: not_measured \| Reason: over-cap` | `Source: data.bin \| Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: content-hash \| Basis: not-measured \| Reason: over-<setting>` (`over-cap` is today's code; the reason is `over-` and the setting's name, for a dataset's hash `over-dataset-hash-size`: [reason.md](reason.md), `core/claim/_vocab.py`) |
 | Dataset named by an agent from README prose | `Source: AI agent \| Role: inferred` | `Source: README.md \| Kind: card \| Asserter: ai-agent \| Tool: <agent> <version> \| Basis: inferred` |

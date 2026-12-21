@@ -32,6 +32,7 @@ rules lean on), :mod:`pitloom.core.claim._techniques`,
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -39,6 +40,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from pitloom.core.claim import _vocab as v
+from pitloom.core.claim import _vocab_outcome as vo
 from pitloom.core.claim._agrees import AGREES_KEY, AGREES_VOCABULARIES, entry_values
 from pitloom.core.claim._defaults import default_basis, effective_method
 from pitloom.core.claim._problems import ClaimProblem, problem
@@ -76,7 +78,14 @@ ALLOWED_PAIRS: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
     {
         v.ORIGINATOR: frozenset({v.DECLARED}),
         v.SBOM_TOOL: frozenset(
-            {v.MEASURED, v.DETECTED, v.INFERRED, v.LOWER_BOUND, v.NOT_MEASURED}
+            {
+                v.DECLARED,
+                v.MEASURED,
+                v.DETECTED,
+                v.INFERRED,
+                v.LOWER_BOUND,
+                v.NOT_MEASURED,
+            }
         ),
         v.OTHER_PARTY: frozenset({v.DECLARED, v.DETECTED, v.INFERRED}),
         v.AI_AGENT: frozenset({v.INFERRED}),
@@ -178,7 +187,9 @@ def _pair(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
     if basis in _TOOL_ONLY_BASES and asserter != v.SBOM_TOOL:
         return [problem("basis-tool-only", "basis")]
     if asserter == v.SBOM_TOOL and basis == v.DECLARED:
-        return [problem("tool-declared", "basis")]
+        # Pitloom states nothing of its own: only a value it derived from
+        # what the source states rests on a statement (rule 3).
+        return [] if method == v.DERIVED else [problem("tool-declared", "basis")]
     if basis not in allowed:
         return [problem("asserter-basis-pair", "basis")]
     by_method = default_basis(v.SBOM_TOOL, method)
@@ -246,7 +257,25 @@ def _source(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
         return [problem("source-missing", "source")]
     if facets.source.kind is None:
         return [problem("kind-missing", "kind")]
-    return location_problems(facets.source.location)
+    return source_part_problems(facets.source)
+
+
+def listed_problems(source: SourceRef) -> list[ClaimProblem]:
+    """R10: ``Listed`` is written only when it differs from ``Source``,
+    and ``Source`` is its NFC form."""
+    if source.listed is None:
+        return []
+    if source.listed == source.label:
+        return [problem("listed-same-as-source", "listed")]
+    if unicodedata.normalize("NFC", source.listed) != source.label:
+        return [problem("listed-not-of-source", "listed")]
+    return []
+
+
+def source_part_problems(source: SourceRef) -> list[ClaimProblem]:
+    """R10 for the parts of a source beside its label and kind: of a
+    claim's source and of a source outcome's."""
+    return location_problems(source.location) + listed_problems(source)
 
 
 def location_problems(location: str | tuple[str, ...] | None) -> list[ClaimProblem]:
@@ -285,9 +314,16 @@ def _bounds(claim: Claim) -> list[ClaimProblem]:
         problems.append(problem("reason-not-allowed", "reason"))
     elif claim.basis == v.NOT_MEASURED and claim.reason is None:
         problems.append(problem("reason-missing", "reason"))
-    elif claim.reason is not None and claim.reason not in v.REASONS:
+    elif claim.reason is not None and claim.reason not in vo.REASONS:
         problems.append(problem("reason-unknown", "reason"))
     return problems
+
+
+def _reference(claim: Claim, method: MethodClass | None) -> list[ClaimProblem]:
+    """R9: ``Reference`` names the reference set of a ``matched`` value."""
+    if claim.reference is None or method == v.MATCHED:
+        return []
+    return [problem("reference-not-matched", "reference")]
 
 
 def rule_problems(rule: str | None, place: str = "rule") -> list[ClaimProblem]:
@@ -348,7 +384,8 @@ def claim_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
     kebab-case), R16 (always written), R4 and R3 (Asserter-Basis pairs), R7
     and R6 (asserter by method), R8 (technique and class), R9 (``matched``,
     ``parsed`` by ``license-name``, carries ``Tool``), R10 (``Source`` and
-    ``Kind``), R11 and R12 (budget, value and reason by basis), R1 for
+    ``Kind``), R9 again (``Reference`` on a ``matched`` claim only), R11
+    and R12 (budget, value and reason by basis), R1 for
     ``Rule``, then for the change R1 (closed list, each kind once), R9 (a
     ``respelled`` or ``expanded`` step carries ``Tool``) and R13
     (``Written``; an empty change is not written), R1 and R10 for each
@@ -360,6 +397,7 @@ def claim_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
     method = effective_method(claim.asserter, claim.method)
     problems = [
         *facet_problems(claim, tool),
+        *_reference(claim, method),
         *_bounds(claim),
         *rule_problems(claim.rule),
         *_change(claim.change, method, tool),
@@ -387,15 +425,15 @@ def outcome_problems(outcome: SourceOutcome) -> tuple[ClaimProblem, ...]:
     a ``Location`` of several keys has at least two (R10)."""
     problems: list[ClaimProblem] = []
     allowed = reasons_of_outcome(outcome.outcome)
-    if outcome.outcome == v.OUTCOME_UNAVAILABLE:
+    if outcome.outcome == vo.OUTCOME_UNAVAILABLE:
         problems.append(problem("outcome-unavailable", "outcome"))
-    elif outcome.outcome == v.OUTCOME_USED and outcome.reason is not None:
+    elif outcome.outcome == vo.OUTCOME_USED and outcome.reason is not None:
         problems.append(problem("reason-not-allowed", "reason"))
-    elif outcome.outcome != v.OUTCOME_USED and outcome.reason not in allowed:
+    elif outcome.outcome != vo.OUTCOME_USED and outcome.reason not in allowed:
         problems.append(problem("reason-not-of-outcome", "reason"))
     if outcome.source.kind is None:
         problems.append(problem("kind-missing", "kind"))
-    problems += location_problems(outcome.source.location)
+    problems += source_part_problems(outcome.source)
     return tuple(problems)
 
 

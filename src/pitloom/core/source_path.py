@@ -20,13 +20,21 @@ project-relative path the caller already holds).
 from __future__ import annotations
 
 import os
-import unicodedata
 from pathlib import PurePath
+from typing import NamedTuple
 
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.path_below import anchored, below_root, on_disk_parts
+from pitloom.core.path_below import anchored, below_root, nfc, on_disk_parts
 
-__all__ = ["single_file_root", "single_file_source", "source_path"]
+__all__ = [
+    "SourceNames",
+    "single_file_names",
+    "single_file_root",
+    "single_file_source",
+    "label_names",
+    "source_names",
+    "source_path",
+]
 
 #: What names a path with no last part (a drive or share root, ``/``) or
 #: the root directory itself; a ``Source`` is never empty.
@@ -43,19 +51,25 @@ def single_file_root() -> PurePath | None:
         return None
 
 
-def _nfc(text: str) -> str:
-    """The text of a ``Source`` for the path *text*: in Unicode
-    normalisation form C, as an ID registry path key is, so one file has
-    one name on every file system. A lone surrogate (an undecodable byte
-    of a name) stays as it is."""
-    return unicodedata.normalize("NFC", text)
-
-
 def _last_part(path: PurePath) -> str:
     """The file name of *path* (``..`` already collapsed), or
     :data:`NAMELESS` when it has none (a root) or only a parent step."""
     name = path.name
     return NAMELESS if name in ("", ".", "..") else name
+
+
+class SourceNames(NamedTuple):
+    """How provenance names a file on disk: *label*, its ``Source`` (NFC),
+    and *listed*, the same path as the directories list it, ``None`` when
+    that is the label (``Listed`` is written only when it differs)."""
+
+    label: str
+    listed: str | None = None
+
+
+def _names(listed: str) -> SourceNames:
+    label = nfc(listed)
+    return SourceNames(label, None if listed == label else listed)
 
 
 #: Whether the OS collapses a ``..`` in the text of a path before it opens
@@ -86,10 +100,11 @@ def _opened(path: str | os.PathLike[str]) -> str | os.PathLike[str]:
         return path
 
 
-def source_path(path: str | os.PathLike[str], root: PurePath | None) -> str:
-    """*path* as a provenance ``Source`` names it. Never raises.
+def source_names(path: str | os.PathLike[str], root: PurePath | None) -> SourceNames:
+    """*path* as a provenance ``Source`` names it, with its listed form
+    when that differs (:class:`SourceNames`). Never raises.
 
-    The text is NFC. Below *root* (or *root* itself: :data:`NAMELESS`):
+    The label is NFC. Below *root* (or *root* itself: :data:`NAMELESS`):
     the parts below it, each spelt as its directory lists it, joined with
     ``/``. A *path* with a ``..`` part is first resolved as the OS opens
     it (:func:`_opened`: on POSIX a ``..`` after a symbolic link leaves
@@ -99,17 +114,48 @@ def source_path(path: str | os.PathLike[str], root: PurePath | None) -> str:
     absolute from the current directory, the root found by spelling or by
     file identity, else through ``os.path.realpath``. Anywhere else
     (another drive or share, a ``..`` leaving the root, no *root*): the
-    file's name alone.
+    file's name alone, as its directory lists it.
     """
     path = _opened(path)
     found = None if root is None else below_root(root, path)
     if found is not None:
         ancestor, parts = found
-        return _nfc("/".join(on_disk_parts(ancestor, parts)) or NAMELESS)
+        return _names("/".join(on_disk_parts(ancestor, parts)) or NAMELESS)
     lexical = anchored(path)
     if lexical is None:  # relative, and no current directory to take it from
-        lexical = PurePath(os.path.normpath(path))
-    return _nfc(_last_part(lexical))
+        return _names(_last_part(PurePath(os.path.normpath(path))))
+    name = _last_part(lexical)
+    if name == NAMELESS:
+        return SourceNames(name)
+    return _names(on_disk_parts(lexical.parent, (name,))[0])
+
+
+def label_names(
+    label: str, path: str | os.PathLike[str], root: PurePath | None
+) -> SourceNames:
+    """*label*, the name a writer already gives the file at *path*, in
+    NFC, with the listed form :func:`source_names` finds for *path* below
+    *root* when that is the listed form of this very label. An ASCII
+    label is its own NFC and listed form: the disk is not asked. A label
+    that names the file another way (a typed letter case, a link) has no
+    listed form of its own."""
+    if label.isascii():
+        return SourceNames(label)
+    composed = nfc(label)
+    names = source_names(path, root)
+    return SourceNames(composed, names.listed if names.label == composed else None)
+
+
+def source_path(path: str | os.PathLike[str], root: PurePath | None) -> str:
+    """The label of :func:`source_names`: *path* as a ``Source`` names
+    it, in NFC."""
+    return source_names(path, root).label
+
+
+def single_file_names(path: str | os.PathLike[str]) -> SourceNames:
+    """:func:`source_names` of a file given with no project directory,
+    from :func:`single_file_root`."""
+    return source_names(path, single_file_root())
 
 
 def single_file_source(path: str | os.PathLike[str]) -> str:

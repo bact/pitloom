@@ -244,7 +244,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     ),
     "lock-entry-conflict": ("pinned to several versions",),
     "lock-entry-malformed": ("referenced but not in the lock",),
-    "lock-entry-unusable": ("not a registry version",),
+    "lock-entry-unsupported": ("not a registry version",),
     "lock-file-conflict": ("two lock files hold resolved dependencies",),
     "lock-file-malformed": ("does not parse: ",),
     "lock-file-unusable": ("no entry for the project",),
@@ -349,6 +349,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "the query and fragment have no effect",
         "the version names no branch",
     ),
+    "no-reader": ("no reader for this format",),
     "reader-unsafe": ("pass --trust-model-files", "run on a downloaded file"),
     "reference-not-found": (
         "which is not in the merged document",
@@ -437,6 +438,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     ),
     "sbom-name-conflict": ("also the name, ignoring case",),
     "sbom-wrong-format": ("named .spdx3.json but not SPDX 3",),
+    "serialization-ambiguous": ("other serialisation(s) of this model",),
     "source-date-epoch-invalid": (
         "of seconds since the Unix epoch",
         "out of range for a date",

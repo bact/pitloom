@@ -1,0 +1,62 @@
+---
+Created: 2026-12-16
+Last-Modified: 2026-12-17
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Metadata provenance: reasons
+
+`Reason` is a short code, never free text: why a fact was not measured
+(`Basis: not-measured`), or why a source gave less than it holds (a
+[source outcome](metadata-provenance-source-outcomes.md)). A reason is
+paired with the
+[run-record](metadata-provenance-run-record.md#the-run-record) setting that
+caused it, where there is one.
+The table lists the reasons this version can write, plus two it registers
+but does not write, marked so:
+
+| `Reason` | Setting | Meaning |
+| --- | --- | --- |
+| `over-dataset-hash-size` | `dataset_hash_size` | A dataset file or directory over `max-dataset-hash-bytes`. |
+| `over-size-number-limit` | `size_number_limit` | A size or count above 2^53-1, the largest integer canonical JSON writes. |
+| `over-model-extract-size` | `model_extract_size` | A model file in a wheel over `max-model-extract-bytes`: a [source outcome](metadata-provenance-source-outcomes.md). |
+| `over-reader-model-limit` | `reader_model_limit` | A model file over a built-in limit of its reader on the whole file, its metadata not read, or a [config or tokenizer file beside a model](ai-model-formats-companion-files.md) over its limit, nothing taken from it: a [source outcome](metadata-provenance-source-outcomes.md), the limit in its `Note`. |
+| `over-reader-field-limit` | `reader_field_limit` | A built-in limit of a model reader on one field or part of the file: a [source outcome](metadata-provenance-source-outcomes.md) `partial`, and the reason of a parameter count not summed. |
+| `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed (`source-malformed` also: a config or tokenizer file beside a model that is no JSON object): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. `tool-incompatible` also for a run of the [Model Provenance Kit](model-provenance-kit.md) that gave no report. |
+| `no-reader` | -- | A model file or model directory in a format Pitloom recognises and has no reader for ([the formats](ai-model-formats-unread.md)): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. No install and no option changes it. |
+| `weights-undecoded` | -- | A model file that was read, whose stored weights need an operation Pitloom does not perform before they can be counted ([in full](metadata-provenance-model-claims.md#words-registered-not-written-yet)): a [source outcome](metadata-provenance-source-outcomes.md) `partial`. Registered; not written by this version. |
+| `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
+| `over-hub-timeout`, `over-hub-fetch-limit` | `hub_timeout`, `hub_fetch_limit` | A Hugging Face Hub request or file past the route's fixed limits: a [source outcome](metadata-provenance-source-outcomes.md). |
+| `access-denied` | -- | The Hugging Face Hub's API, or the host of a dependency's authors file, refused the request (HTTP 401 or 403): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
+| `address-refused` | -- | A Hugging Face Hub file whose download address was refused (a redirect to a host not allowed): a [source outcome](metadata-provenance-source-outcomes.md) `refused`. |
+| `entry-unsupported` | -- | An entry of a lock or pin file that Pitloom does not support (a directory, path, VCS or URL source, a version per marker), the package in its `Note`: a [source outcome](metadata-provenance-source-outcomes.md) `partial`. |
+| `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
+| `download-network-failed` | -- | A request that failed: a Hugging Face Hub file or API request (the code of the `WARNING:` that said why), or a dependency's authors file (an HTTP status other than 401, 403 or 404, a connection that failed, or an answer shorter than the length it declared; no line): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
+| `download-timeout` | -- | A dependency's authors file whose request waited over 5 seconds at one step (connecting or reading): a [source outcome](metadata-provenance-source-outcomes.md) `failed` (no line). |
+| `lfs-pointer` | -- | The code of the `WARNING:` that would say why. Registered; not written by this version. |
+
+A reason over a setting's limit is `over-` and the setting's name, and the
+`WARNING:` says it as a variant of `[over-cap]`: `[over-cap/dataset-hash-size]`
+and `[over-cap/size-number-limit]` (a wheel's model over
+`max-model-extract-bytes` is `[over-cap/model-extract-size]`; a model
+reader's built-in limit, `[over-cap/reader-model-limit]` or
+`[over-cap/reader-field-limit]`). A config or tokenizer file beside a
+model that is over its limit records `over-reader-model-limit` and says
+the plain `[over-cap]`, in a line that names the file.
+
+One reason is of another kind, for a source that was read and gave no
+claim (a [source outcome](metadata-provenance-source-outcomes.md)
+`inconclusive`): `no-match`, a scan of the
+[Model Provenance Kit](model-provenance-kit.md) whose reference set holds
+no model the weights match.
+
+## See also
+
+- [Metadata provenance](metadata-provenance.md#content-facts-the-claim-form)
+  -- the claim form a `Reason` is a segment of.
+- [Source outcomes](metadata-provenance-source-outcomes.md) -- a source
+  not read, or not in full.
+- [What a model reader records](metadata-provenance-model-claims.md#words-registered-not-written-yet)
+  -- `weights-undecoded` in full.

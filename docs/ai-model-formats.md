@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,6 +15,8 @@ for a model file in a Git repository. The per-field reference is on
 [AI model formats, fields read](ai-model-formats-fields.md), and models
 read from the Hub on
 [AI model formats, Hugging Face Hub](ai-model-formats-hugging-face.md).
+The `config.json` and tokenizer files in a local model's folder are on
+[AI model formats, files beside a model](ai-model-formats-companion-files.md).
 
 Use this when you want to know which AI model file formats `loom model`
 reads, what each format can hold, what Pitloom takes from it, and where
@@ -59,6 +61,7 @@ file only); see
 | PyTorch classic | `.pt`, `.pth` | ZIP, or pickle protocol 2-5 (a text `.pth` path file is not a model) | archive listing, top of `data.pkl` | `fickling` (`pytorch`), optional: without it, no type of model |
 | PT2 (`torch.export`) | `.pt2` | ZIP | archive listing, small text and JSON members | none |
 | Safetensors | `.safetensors` | 8-byte little-endian header size, then `{` | JSON header | `safetensors` (`safetensors`) |
+| TensorFlow Lite | `.tflite` | bytes `TFL3` at offset 4, under any name | FlatBuffer tables (subgraphs, tensors, operator codes, signatures, metadata) and the TFLite Model Metadata, by Pitloom's own bounded walk (memory-mapped; weight bytes not read) | none |
 | Hugging Face Hub | model ID or URL, not a file | -- | Hub API, model card, config files | `huggingface_hub` (`huggingface_hub`) |
 
 An HDF5 file with a `keras_version` attribute is reported as format
@@ -73,6 +76,12 @@ for CRFsuite but is not its own suffix for this rule (only `.crfsuite` is), so
 a `.model` file needs the magic and `FOMC`. A text file
 `notes.txt` that begins `GGUF` is not a model; one named `x.gguf` is still
 read as GGUF, and the reader says what is wrong with it.
+
+A file no row above claims can still be a model of a format Pitloom
+recognises and has no reader for (Flax, Core ML, OpenVINO IR,
+`rust_model.ot`), and so can a directory (a Core ML `.mlpackage` or
+`.mlmodelc`, a TensorFlow SavedModel, an Orbax checkpoint step): see
+[AI model formats, recognised with no reader](ai-model-formats-unread.md).
 
 ## What each format holds
 
@@ -91,6 +100,7 @@ prose) is left to [the `sbom-enrich` Skill](agent-skills.md).
 | PT2 (`torch.export`) | `extra/author`: one name | -- | Sum over the sizes of every stored weight (parameters and buffers) in `data/weights/model_weights_config.json` |
 | CRFsuite | -- | -- | The feature count of the `FEAT` chunk: each feature stores one weight |
 | Safetensors | `modelspec.author` in `__metadata__` (ModelSpec): one name | -- | Sum over every tensor shape in the header (the tensor shapes in the header) |
+| TensorFlow Lite | `author` in the `TFLITE_METADATA` buffer (TFLite Model Metadata): one name | -- | Sum over the shapes of the tensors whose buffer holds data, each buffer once (a shared buffer counted once) |
 | Hugging Face Hub | The repository owner (`author`): one name | The same name | `safetensors.total`, else `gguf.total`, as the Hub states it |
 
 In the provenance the values are keyed `originator` (singular, as every
@@ -164,7 +174,8 @@ it labels that too.
 
 - A count read from the file is the sum of the **element** counts of its
   tensors, not bytes: a `[32, 2]` tensor adds 64 whatever its type. It is
-  recorded with `Technique: tensor-element-sum`; the Hub's: its
+  recorded with `Technique: tensor-element-sum | Basis: declared` (it rests
+  on the shapes the file states; no tensor is read); the Hub's: its
   `safetensors.total` (or `gguf.total` when there is no `safetensors` field;
   `safetensors` wins when both exist) is the same sum, computed by the Hub,
   and its provenance says so: `Source: Hugging Face Hub API | Kind:
@@ -180,7 +191,15 @@ it labels that too.
   of one blob count each; lifted
   constants, in their own config, are not counted. A symbolic size gives
   none, with the malformed-dimension `WARNING:` below.
-- CRFsuite counts its features (`Technique: element-count`, at `FEAT.num`): each
+- TensorFlow Lite counts each buffer that holds data once, by the shape of
+  the first tensor that uses it (a shared buffer, tied weights, counts
+  once; a tensor with no buffer, buffer 0, is no weight), a sparse tensor
+  by its dense shape and an external buffer by its tensor's shape; no
+  buffer is read and quantisation does not change the count. Past 65,536
+  weight buffers there is no count (`Basis: not-measured`).
+- CRFsuite takes its feature count (`Asserter: originator | Technique:
+  stated-count | Basis: declared`, at `FEAT.num`, which states it;
+  Pitloom counts nothing): each feature
   stores one weight, and CRFsuite keeps only the features whose weight is
   not zero.
 - A Safetensors file that is one shard of a model gives that file's count,
@@ -221,6 +240,46 @@ int8 weights are parameters.
   `stabilityai/stable-diffusion-xl-base-1.0`, whose `safetensors.total` is
   the UNet only, the Hub's total may cover only part of the repository.
 
+## Several serialisations of one model
+
+A folder often holds one model saved in several formats Pitloom reads
+(`model.safetensors` beside `model.onnx`, `model.pt`, `tf_model.h5` or
+`model.tflite`).
+Each file stays its own `ai_AIPackage`. In a project, a wheel, the
+Hatchling hook or the library's project route, the package of the
+folder's primary has one `hasVariant` relationship to the package of each
+other file when all of these hold:
+
+- the files are in the same directory, whose `config.json` is a Hugging
+  Face model config (the evidence of
+  [files beside a model Pitloom reads](ai-model-formats-unread.md#beside-a-model-pitloom-reads));
+- each file stores a network's weights or graph: Safetensors, ONNX,
+  PyTorch (`.pt`, `.pth`, `.pt2`), Keras, HDF5 or TensorFlow Lite. A
+  GGUF file describes itself, not the folder's `config.json`, so several
+  GGUF quantisations in one folder stay separate models with no
+  relationship; an array, a fastText or a CRFsuite model is never a
+  variant;
+- each format is met once in the folder: two files of one format may be
+  shards of one model, or two models;
+- the names are alike: the same stem (`model.safetensors`, `model.onnx`),
+  or both Hugging Face conventional weight file names (`model.safetensors`,
+  `tf_model.h5`, and `model.tflite`, which Optimum's TFLite export
+  writes). Names are compared exactly, letter case included, so
+  `optimizer.pt` or `scheduler.pt` beside `model.safetensors` is no
+  variant.
+
+The primary is the first by format (Safetensors, ONNX, PyTorch, then the
+others by name), then by path. That two files are one model is a
+judgement, so the variant's package has a claim of it, under the key
+`variant_of`
+([what a model reader records](metadata-provenance-model-claims.md#files-judged-to-be-one-model)).
+The judgement rests on the names, the formats and the folder only, so a
+file whose read failed, was refused or was not run is still a variant, as
+it is still one of the files of a model; its own source outcome says what
+was read. The relationship has no comment. `loom model FOLDER` on such a folder
+still asks which file to describe (`model-ambiguous`), and a file named on
+its own is one model.
+
 ## Where each field goes
 
 Moved to [AI model formats, fields read](ai-model-formats-fields.md#where-each-field-goes).
@@ -231,8 +290,12 @@ Moved to [AI model formats, Hugging Face Hub](ai-model-formats-hugging-face.md#h
 
 ## Not yet supported
 
-JAX (Orbax), TensorFlow SavedModel, TensorFlow Lite, and scikit-learn
-(pickle/joblib) are on the roadmap but not implemented yet.
+A reader for JAX (Orbax), TensorFlow SavedModel, Core ML and scikit-learn
+(pickle/joblib) is on the roadmap but not implemented yet.
+Flax, Core ML, OpenVINO IR and `rust_model.ot` files, and
+Core ML, SavedModel and Orbax directories, are recognised and listed as a
+model with their files and hashes only: see
+[AI model formats, recognised with no reader](ai-model-formats-unread.md).
 
 ## Adding a format
 
@@ -259,9 +322,13 @@ output format, so that either grows by one line or one column.
   the format has no magic); its library in
   `pitloom.extract.ai_model.reader_requirements` and a `pyproject.toml`
   extra; a decision on the wheel gate
-  (`pitloom.extract.scanner_wheel.WHEEL_GATED_FORMATS`); and fixtures
-  under `tests/fixtures/aimodels/`. A reader that knows the producer or the
-  tensor shapes fills `originators` with `originator_names()`
+  (`pitloom.extract.scanner_wheel.WHEEL_GATED_FORMATS`); a decision on
+  whether the format stores a network's weights or graph, and if it does,
+  its member in `pitloom.extract.ai_model.network_formats.NETWORK_FORMATS`
+  (only read files of those formats can be variants, `hasVariant`, in
+  [several serialisations of one model](#several-serialisations-of-one-model));
+  and fixtures under `tests/fixtures/aimodels/`. A reader that knows the
+  producer or the tensor shapes fills `originators` with `originator_names()`
   (`pitloom.core.model_originators`, which bounds the read; the reader
   records the `originator` provenance) and `parameter_count` with
   `derived_parameter_count()` (`pitloom.extract.ai_model.parameter_count`,
@@ -276,6 +343,9 @@ output format, so that either grows by one line or one column.
   each format holds and where each field goes.
 - [AI model formats, Hugging Face Hub](ai-model-formats-hugging-face.md)
   -- models read from the Hugging Face Hub.
+- [AI model formats, recognised with no reader](ai-model-formats-unread.md)
+  -- formats listed by their files and hashes only, files grouped as one
+  model, and model directories.
 - [Metadata provenance](metadata-provenance.md) -- the provenance and
   artifact-metadata annotations.
 - [Command line](cli.md) -- the `loom model` command in context with

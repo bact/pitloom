@@ -4,7 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The names of the techniques the model readers and the dependency
-writers write, from the one registry
+writers write, and those of model provenance (``same-folder-grouping``,
+which alone has a writer, and three provisional ones), from the one
+registry
 (:mod:`pitloom.core.claim._techniques`), for a caller outside
 :mod:`pitloom.core.claim` (the package's ``__init__`` is at its size
 limit).
@@ -25,9 +27,16 @@ from pitloom.core.claim._techniques import (
     TECHNIQUE_LIBRARY_FILE_SUFFIX,
     TECHNIQUE_TEMPLATE_COMPOSITION,
 )
+from pitloom.core.claim._vocab import (
+    TECHNIQUE_ARCHITECTURE_COMPARISON,
+    TECHNIQUE_RELATION_IMPLIED,
+    TECHNIQUE_SAME_FOLDER_GROUPING,
+    TECHNIQUE_WEIGHT_COMPARISON,
+)
 
 __all__ = [
     "GENERATED_TECHNIQUES",
+    "TECHNIQUE_ARCHITECTURE_COMPARISON",
     "TECHNIQUE_BUNDLED_LIBRARY",
     "TECHNIQUE_ENVIRONMENT_INSPECTION",
     "TECHNIQUE_FILE_NAME_STEM",
@@ -36,7 +45,10 @@ __all__ = [
     "TECHNIQUE_INSTALLED_REQUIREMENT_MATCH",
     "TECHNIQUE_LABEL_SUMMARY",
     "TECHNIQUE_LIBRARY_FILE_SUFFIX",
+    "TECHNIQUE_RELATION_IMPLIED",
+    "TECHNIQUE_SAME_FOLDER_GROUPING",
     "TECHNIQUE_TEMPLATE_COMPOSITION",
+    "TECHNIQUE_WEIGHT_COMPARISON",
 ]
 
 #: The techniques of a claim for a value Pitloom made from a file's own

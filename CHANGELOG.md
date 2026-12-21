@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-10
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,6 +21,33 @@ and this project adheres to
 - Commit history: <https://github.com/bact/pitloom/compare/v0.25.2...HEAD>
 
 ## [Unreleased]
+
+### Added
+
+- Flax, Core ML, OpenVINO IR and `rust_model.ot` files are listed as
+  models by file and hashes, with source outcome `no-reader` ([#755])
+- A Core ML `.mlpackage` or `.mlmodelc`, a TensorFlow SavedModel or an Orbax
+  checkpoint step is one model that `contains` its files: `loom model DIR` ([#755])
+- Files of such formats beside a read model, with a Hugging Face `config.json`,
+  are files of that model, with a `same-folder-grouping` claim ([#755])
+- `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder
+  and records weight matches as claims; a missing kit is an error ([#758])
+- Every base model a GGUF header, a Hub card's `base_model` list or (`--enrich`)
+  a local card states gets its own `descendantOf`; spellings fold ([#758], [#761])
+- A model on disk takes `model_family`, and the type, architecture and
+  hyperparameters its file lacks, from its `config.json` and
+  `generation_config.json` ([#759])
+- `tokenizer_config.json` and `tokenizer.json` beside it give the tokenizer's
+  class and vocabulary size, as properties `tokenizer_*` ([#759])
+- Those files are files the model `contains`, with hashes; their claims have
+  the kind `companion-file`, their failures a source outcome ([#759])
+- `--enrich` reads a local model card's `base_model_relation` into each
+  `descendantOf` comment; a fragment warns it cannot for a file's base
+  ([#762])
+- Read model files of one model in a folder with a Hugging Face
+  `config.json` get `hasVariant` and a `variant_of` claim ([#763])
+- A TensorFlow Lite reader: name, description, version, licence, author,
+  inputs, outputs, operators and parameter count, by a bounded walk ([#764])
 
 ### Changed
 
@@ -99,6 +126,21 @@ and this project adheres to
   `[project-version-missing]` naming the file ([#732])
 - A Croissant file or dataset card read with no label is named in `Source` from
   the current directory, else by file name, never by an absolute path ([#740])
+- A model file on disk and a version's project file are NFC in `Source`, with
+  `Listed`, the directory's spelling, when it differs ([#744])
+- A name taken from disk (file element, model PURL, document namespace, ids) is
+  NFC: ids for a name stored decomposed change once ([#744])
+- Message code `[lock-entry-unusable]` is renamed `[lock-entry-unsupported]`
+  (a lock entry Pitloom does not support), with no alias ([#751])
+- A model value computed from what the file states (parameter count, a code's
+  word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
+- A fine-tune's or an adapter's card datasets are `finetunedOn`, with a
+  `relation-implied` claim on each dataset ([#762])
+- A folder with `model.safetensors` and `model.tflite` is `model-ambiguous` for
+  `loom model` and `loom generate DIR`, as with `model.onnx` ([#764])
+- `finetunedOn`/`pretrainedOn` datasets are written as `trainedOn`,
+  `validatedOn` (and `add_validation_dataset()`) as `testedOn`, with a role
+  comment ([#767])
 
 ### Fixed
 
@@ -123,6 +165,10 @@ and this project adheres to
 - A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
 - The credential check of an id, registry key, namespace or URL no longer
   slows quadratically on a value with many secret or encoded parameters ([#741])
+- On Windows, a killed `--provenance-scan` kit or `git` run ends with all it
+  started, including one started during the kill (a job object) ([#760])
+- Secret URL parameter names are matched in camelCase and lower case, so
+  `?ToKeN=` is masked and can be refused ([#761])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -145,6 +191,18 @@ and this project adheres to
 [#739]: https://github.com/bact/pitloom/pull/739
 [#740]: https://github.com/bact/pitloom/pull/740
 [#741]: https://github.com/bact/pitloom/pull/741
+[#744]: https://github.com/bact/pitloom/pull/744
+[#751]: https://github.com/bact/pitloom/pull/751
+[#755]: https://github.com/bact/pitloom/pull/755
+[#756]: https://github.com/bact/pitloom/pull/756
+[#758]: https://github.com/bact/pitloom/pull/758
+[#759]: https://github.com/bact/pitloom/pull/759
+[#760]: https://github.com/bact/pitloom/pull/760
+[#761]: https://github.com/bact/pitloom/pull/761
+[#762]: https://github.com/bact/pitloom/pull/762
+[#763]: https://github.com/bact/pitloom/pull/763
+[#764]: https://github.com/bact/pitloom/pull/764
+[#767]: https://github.com/bact/pitloom/pull/767
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

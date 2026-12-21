@@ -35,6 +35,7 @@ from pitloom.core.ai_metadata import SOURCE_METADATA_MAX_DEPTH, AiModelFormat
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.scalar_text import scalar_text
 from pitloom.extract.ai_model import read_ai_model
+from pitloom.extract.ai_model.directory_formats import DIRECTORY_FORMATS
 from tests.extract.ai_model.gguf_builders import (
     BOOL,
     FLOAT32,
@@ -47,8 +48,15 @@ from tests.extract.ai_model.gguf_builders import (
 _AIMODELS = Path(__file__).parents[1] / "fixtures" / "aimodels"
 
 # Fixture folder -> format. The hdf5/ fixture carries keras_version, so it
-# reads as Keras; a plain HDF5 model is a crafted case below.
+# reads as Keras; a plain HDF5 model is a crafted case below. The formats
+# with no reader (coreml, flax, openvino, rust_ot, tflite) have fixtures of
+# a few bytes: no metadata, so nothing to preserve.
 _FOLDER_FORMATS = {
+    "coreml": AiModelFormat.COREML,
+    "flax": AiModelFormat.FLAX,
+    "openvino": AiModelFormat.OPENVINO,
+    "rust_ot": AiModelFormat.RUST_OT,
+    "tflite": AiModelFormat.TFLITE,
     "crfsuite": AiModelFormat.CRFSUITE,
     "fasttext": AiModelFormat.FASTTEXT,
     "gguf": AiModelFormat.GGUF,
@@ -78,6 +86,13 @@ _FOLDER_LISTS = {
     "keras": {"archive_content"},
     "pytorch": {"archive_content"},
     "pytorch_pt2": {"archive_content", "tags"},
+    "tflite": {
+        "custom_operators",
+        "metadata_names",
+        "operators",
+        "signature_defs",
+        "tensor_types",
+    },
 }
 
 _TRAINING_CONFIG = {
@@ -228,7 +243,11 @@ _FIXTURES = sorted(
     p
     for folder in _FOLDER_FORMATS
     for p in (_AIMODELS / folder).iterdir()
-    if p.is_file() and p.suffix not in {".md", ".py"} and p.name != ".gitkeep"
+    if p.is_file()
+    and p.suffix not in {".md", ".py"}
+    and p.name != ".gitkeep"
+    # An OpenVINO IR's weights are a member file of its model, not a model.
+    and not (p.suffix == ".bin" and p.with_suffix(".xml").exists())
 )
 _CASES = {f"{p.parent.name}/{p.name}": _fixture(p) for p in _FIXTURES} | _CRAFTED
 
@@ -301,10 +320,15 @@ def _file_keys(path: Path, fmt: AiModelFormat) -> dict[str, str] | None:
 _INTEGER_PROPERTIES = frozenset(
     {
         "archive_member_count",
+        "buffer_count",
         "layer_count",
         "num_attributes",
         "num_features",
         "num_labels",
+        "schema_version",
+        "subgraph_count",
+        "tensor_count",
+        "weight_buffer_count",
     }
 )
 
@@ -438,13 +462,16 @@ def test_every_embedded_json_text_is_canonical(case_id: str, tmp_path: Path) -> 
 
 def test_every_model_format_has_a_case() -> None:
     covered = {case.fmt for case in _CASES.values()}
-    assert covered == set(AiModelFormat) - {AiModelFormat.UNKNOWN}
+    # A directory format has no file to read source metadata from.
+    assert not covered & DIRECTORY_FORMATS
+    assert covered | DIRECTORY_FORMATS == set(AiModelFormat) - {AiModelFormat.UNKNOWN}
     model_folders = {
         p.parent.name
         for p in _AIMODELS.glob("*/*")
         if p.is_file() and p.suffix not in {".md", ".py"} and p.name != ".gitkeep"
     }
-    assert model_folders - {"hostile"} == set(_FOLDER_FORMATS)
+    # hf-folder: the config and tokenizer files of a model, no model file.
+    assert model_folders - {"hostile", "hf-folder"} == set(_FOLDER_FORMATS)
 
 
 @pytest.mark.parametrize("depth", [500, 800], ids=["500", "800"])

@@ -144,8 +144,8 @@ def test_spellings_of_one_dataset_are_one_package(
     cwd: str,
     second: str,
 ) -> None:
-    """Two spellings of one file: one package, named as first declared,
-    with the id pinned under its path key; one file, one ``contains``."""
+    """Two spellings of one file: one package, named as first declared
+    (in NFC), with the id pinned under its path key; one file, one ``contains``."""
     first = _NFD if key == _NFC else key
     if second == "absolute":
         second = str(project / first)
@@ -160,7 +160,9 @@ def test_spellings_of_one_dataset_are_one_package(
 
     (package,) = _of(graph, "dataset_DatasetPackage")
     (held,) = _of(graph, "software_File")
-    assert (package["spdxId"], package["name"]) == (_PIN, first)
+    # Named as first declared; a name stored decomposed is written in NFC.
+    named = unicodedata.normalize("NFC", first)
+    assert (package["spdxId"], package["name"]) == (_PIN, named)
     assert (held["spdxId"], held["name"]) == (f"{_NS}#File-7", key)
     contains = [r for r in _relationships(graph) if r["relationshipType"] == "contains"]
     assert [(r["from"], r["to"]) for r in contains] == [(_PIN, [held["spdxId"]])]

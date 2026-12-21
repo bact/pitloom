@@ -66,11 +66,17 @@ PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
         "tool-missing-matched": "R9",
         "tool-missing-license-name": "R9",
         "tool-missing-change": "R9",
+        # Reference names the reference set of a matched value.
+        "reference-not-matched": "R9",
         # R10: Source and Kind.
         "source-missing": "R10",
         "kind-missing": "R10",
         # A tuple location names two keys or more; one key is a string.
         "location-not-several": "R10",
+        # Listed is a file's name as its directory lists it, written only
+        # when it differs from Source, which is its NFC form.
+        "listed-same-as-source": "R10",
+        "listed-not-of-source": "R10",
         # R11: budget and value by basis.
         "budget-missing": "R11",
         "value-not-allowed": "R11",

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-19
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -78,6 +78,15 @@ ends in `_key` and is no kind of secret key (`sort_key`), and a user name alone
 on an `ssh` or `git` URL (`ssh://git@github.com/o/r`) may hold a credential
 only. These are **only warned of, in either mode**: the SBOM states them as
 written, and the warning shows the value masked, once.
+
+A parameter name is compared with these names in two readings, each
+percent-decoded and with `-` and `.` read as `_`: its camelCase words in lower
+case (`accessToken` is `access_token`, `modelKey` is `model_key`) and the whole
+name in lower case (`ToKeN` is `token`, `oauthKey` is `oauthkey`, which ends in
+`authkey`). A name is a secret, or a weak one, when either reading is: `ToKeN=`
+is masked and refused like `token=`, `CoDe=` and `sortKey=` are weak, and
+`oauthKey=` is refused. Matching is not blind to letter case otherwise:
+`sortkey=` has neither reading `sort_key`, and is no credential.
 
 ## Fields read
 

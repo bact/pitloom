@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-16
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -90,7 +90,7 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
 
 | Old | New |
 | --- | --- |
-| `measured_read` (written, or "no segment") | `measured`: the default of a `derived` claim by `sbom-tool` (`content-hash`, `tensor-element-sum`, `element-count`); written, as every basis is |
+| `measured_read` (written, or "no segment") | `measured`: the basis of a `derived` claim by `sbom-tool` of what Pitloom read itself (`content-hash`, `byte-count`, `element-count` of entries); written, as every basis is. A value derived from what the source states (`tensor-element-sum`) is `declared` (ruled 2026-12-17, [basis-who-says.md](basis-who-says.md)) |
 | `measured_stat` | `measured`, `Technique: file-stat` |
 | `declared` | `declared`: the one basis of `originator`, the default of `other-party`; `detected` where the field table says the other party computed the value (a change from the released reading) |
 | `lower_bound` | `lower-bound` |
@@ -98,7 +98,7 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
 | (role `detected`) | `detected`: the default of a `matched` claim |
 | (role `inferred`) | `inferred`: the default of `ai-agent` and of a `synthesized` claim |
 | outcome `declared_only` | dropped: the outcome is `used`; the claim's `Asserter` and `Basis` say the rest |
-| reason codes | the taxonomy's own closed list, which a catalogue code maps to (ruled 2026-11-28, C2; [reason.md](reason.md); the list itself is not agreed). `main` renamed two since the inventory (`timeout` to `download-timeout`, `network-failed` to `download-network-failed`) |
+| reason codes | the taxonomy's own closed list, which a catalogue code maps to (ruled 2026-11-28, C2; [reason.md](reason.md); the list itself is not agreed). `main` renamed two since the inventory (`timeout` to `download-timeout`, `network-failed` to `download-network-failed`); the owner renamed one never released, `entry-unusable` to `entry-unsupported` (2026-12-16, [reason.md](reason.md#ruled-2026-12-16-entry-unusable-is-renamed-entry-unsupported)) |
 | skills' `Reason: <free text>` | `Note: <free text>` |
 
 ## Source labels

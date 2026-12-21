@@ -11,7 +11,7 @@ release (:func:`pitloom.extract.lock.common.distinct_pins`), kept on the
 (:func:`pitloom.core.lock_origin.lock_conflicts`), not written.
 
 See also: tests/core/test_locked_conflict.py (the record),
-tests/extract/lock/test_unusable_entries.py (the sibling collector),
+tests/extract/lock/test_unsupported_entries.py (the sibling collector),
 tests/assemble/test_locked_conflicts_document.py (the document's records).
 """
 

@@ -251,7 +251,7 @@ _C_ENTRY = '[[package]]\nname = "c"\nversion = "1"\n'
         (
             '{name = "c", version = "1"}',
             _C_ENTRY,
-            "lock-entry-unusable",
+            "lock-entry-unsupported",
             ("PACKAGE=c", "version per marker"),
         ),
         (

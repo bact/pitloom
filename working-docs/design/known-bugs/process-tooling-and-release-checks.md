@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-30
+Last-Modified: 2026-12-10
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -78,6 +78,12 @@ the last section for history.
   `-n 3` run there (the worker gets the interrupt) and pass serially and in
   CI.
   *Found 2026-11-05, review of #446.*
+- [ ] **`docs/api.md` omits names the narrative pages point to (S).** Found
+  in the 0.25.0 pre-release review (LIB-12). `CredentialPolicy`,
+  `PitloomConfig`, `RemoteFetchPolicy`, `InternalError` and
+  `CodedValueError` are named in `docs/python-api*.md` but have no `:::`
+  entry, so the test walking `api.md` misses them. Add them, and a test
+  that every library name a page cites is in `api.md`.
 
 ## Fixed
 
@@ -94,6 +100,9 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **A test holds a literal combining accent (S).** Fixed by #657:
+  `tests/id_registry/test_registry_nfc.py` writes U+0301 and U+00E9 as
+  escapes. *Found in the 0.25.0 pre-release review (REG-7).*
 - [x] **`test.yml` keeps workflow-level `permissions: read-all` (S).** Fixed
   by #608: the workflow grants `contents: read`; the jobs that need more say
   so. *Found 2026-11-02, cold review of #415.*

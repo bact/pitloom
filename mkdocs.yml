@@ -33,9 +33,13 @@ nav:
   - AI model formats: ai-model-formats.md
   - AI model formats, fields read: ai-model-formats-fields.md
   - AI model formats, Hugging Face Hub: ai-model-formats-hugging-face.md
+  - AI model formats, base models: ai-model-formats-base-models.md
+  - AI model formats, files beside a model: ai-model-formats-companion-files.md
+  - AI model formats, recognised with no reader: ai-model-formats-unread.md
   - AI model scan limits: ai-model-scan-limits.md
   - AI model scan limits, size and count caps: ai-model-scan-limits-caps.md
   - AI model scan limits, known limitations: ai-model-scan-limits-known-limitations.md
+  - Model Provenance Kit: model-provenance-kit.md
   - Python API:
       - Guide: python-api.md
       - Python API, remote targets: python-api-remote.md
@@ -52,6 +56,7 @@ nav:
       - Credentials in URLs: url-credentials.md
       - Creation metadata: creation-metadata.md
       - Metadata provenance: metadata-provenance.md
+      - Metadata provenance, reasons: metadata-provenance-reasons.md
       - Metadata provenance, source outcomes: metadata-provenance-source-outcomes.md
       - Metadata provenance, run record: metadata-provenance-run-record.md
       - Metadata provenance, AI model readers: metadata-provenance-model-claims.md
@@ -68,6 +73,8 @@ nav:
           - Index: message-codes.md
           - AI models: message-codes-models.md
           - Model fields: message-codes-model-fields.md
+          - Model formats not read: message-codes-model-formats.md
+          - Model Provenance Kit: message-codes-provenance-kit.md
           - Targets: message-codes-targets.md
           - Options: message-codes-options.md
           - Configuration: message-codes-config.md

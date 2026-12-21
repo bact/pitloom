@@ -156,6 +156,25 @@ def open_nonblocking(path: str, flags: int) -> int:
     return os.open(path, flags | _NONBLOCK)
 
 
+def open_regular_file(path: str | os.PathLike[str]) -> BinaryIO:
+    """*path* opened for binary reading when it is a regular file: a FIFO
+    opens without waiting for a writer and, like a directory or a device,
+    is refused before any read.
+
+    Raises:
+        NotRegularFileError: It is no regular file.
+        OSError: It cannot be looked at or opened.
+    """
+    if not stat.S_ISREG(os.stat(path).st_mode):
+        raise NotRegularFileError
+    # pylint: disable-next=consider-using-with
+    handle = open(path, "rb", opener=open_nonblocking)  # closed by the caller
+    if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+        handle.close()
+        raise NotRegularFileError  # replaced since the look
+    return handle
+
+
 def open_inside(written: Path, root: Path) -> BinaryIO:
     """*written*, opened for binary reading as written (the OS, not
     ``resolve()``, decides whether ``missing/../a.txt`` exists), when it is

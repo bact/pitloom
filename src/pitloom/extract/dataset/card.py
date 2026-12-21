@@ -21,6 +21,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from pitloom.core.dataset_metadata import DatasetMetadata
+from pitloom.core.path_below import nfc
 from pitloom.core.source_path import single_file_source
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.enrich.readme import DATASET_CARD, find_card_file, read_card_frontmatter
@@ -89,7 +90,7 @@ def read_dataset_card(
     if tags:
         provenance["keywords"] = field_provenance(source, "tags")
     meta = DatasetMetadata(
-        name=pretty_name or directory.name,
+        name=pretty_name or nfc(directory.name),  # a disk name: NFC
         version=version,
         keywords=tags,
         provenance=provenance,

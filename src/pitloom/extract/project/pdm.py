@@ -57,6 +57,7 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.extract.project._setup_cfg_directives import (
     listed_file_readable,
+    project_file_source,
     read_listed_file,
 )
 from pitloom.messages import emit
@@ -107,10 +108,8 @@ def _pdm_entry(
     if source == "file":
         claim = cm.Claim(
             field="version",
-            source=cm.SourceRef(
-                label=options["path"],
-                kind=cm.KIND_PACKAGE_FILE,
-                location=_assigned_name(project_dir, options),
+            source=project_file_source(
+                options["path"], project_dir, _assigned_name(project_dir, options)
             ),
             asserter=cm.ORIGINATOR,
             method=cm.PARSED,

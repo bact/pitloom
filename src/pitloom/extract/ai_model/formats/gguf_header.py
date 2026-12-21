@@ -20,15 +20,17 @@ infos and their dimensions, array elements asked for) counts against
 :attr:`Limits.max_gguf_parsed`, keys and strings decoded against the string
 caps. A bound reached stops the walk where it is: the pairs read so far are
 returned, with the bound in :attr:`GgufHeader.stop`, and no tensor infos. An
-array whose end the walk did not reach keeps its declared length and type
-(:attr:`GgufArray.complete` false).
+array whose end the walk did not reach keeps its declared length and type;
+:attr:`GgufArray.walked` says whether the walk met each element or took the
+declared count for them.
 
-A declaration that cannot fit in the file, an unknown type code, a
-duplicate key or tensor name, a tensor of more than :data:`MAX_DIMS`
-dimensions, a key that is no UTF-8, a bad
-``general.alignment`` or a structure cut short raise :class:`Malformed`.
+A declaration that cannot fit in the file, an unknown type code, a duplicate
+key or tensor name, a tensor of more than :data:`MAX_DIMS` dimensions, a key
+that is no UTF-8, a bad ``general.alignment`` or a structure cut short raise
+:class:`Malformed`.
 
-See also: :mod:`pitloom.extract.ai_model._gguf_bounds` (Pitloom's adapter).
+See also: :mod:`.gguf_types` (the value types) and
+:mod:`pitloom.extract.ai_model._gguf_bounds` (Pitloom's adapter).
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from ._errors import Malformed, UnsupportedVersion
 from ._limits import Limits
+from .gguf_types import ARRAY, SCALAR_FORMATS, STRING, UINT32
 
 if TYPE_CHECKING:
     import mmap
@@ -51,39 +54,6 @@ SUPPORTED_VERSIONS = (2, 3)
 #: ``general.alignment``.
 DEFAULT_ALIGNMENT = 32
 ALIGNMENT_KEY = "general.alignment"
-
-UINT32 = 4
-STRING = 8
-ARRAY = 9
-#: The value type names, as the ``gguf`` package spells them.
-VALUE_TYPE_NAMES = {
-    0: "UINT8",
-    1: "INT8",
-    2: "UINT16",
-    3: "INT16",
-    4: "UINT32",
-    5: "INT32",
-    6: "FLOAT32",
-    7: "BOOL",
-    8: "STRING",
-    9: "ARRAY",
-    10: "UINT64",
-    11: "INT64",
-    12: "FLOAT64",
-}
-_SCALAR_FORMATS = {
-    0: "B",
-    1: "b",
-    2: "H",
-    3: "h",
-    4: "I",
-    5: "i",
-    6: "f",
-    7: "?",
-    10: "Q",
-    11: "q",
-    12: "d",
-}
 
 _HEADER_BYTES = 24
 # Smallest possible records: a tensor info (name length, n_dims, type,
@@ -110,14 +80,17 @@ class GgufArray(NamedTuple):
         length: The declared element count.
         values: The first elements, for a key the caller asked for (strings
             decoded with ``surrogateescape``); ``None`` otherwise.
-        complete: Whether the walk reached the array's end, so its length
-            is measured; false when a bound stopped the walk inside it.
+        walked: Whether the walk met every element (a string's length
+            prefix, a nested array's head), so *length* is a count of them;
+            false for elements of a fixed size, passed in one offset step
+            on the declared count, and for an array whose end a bound
+            kept the walk from reaching.
     """
 
     element_type: int
     length: int
     values: tuple[Scalar, ...] | None
-    complete: bool
+    walked: bool
 
 
 class GgufField(NamedTuple):
@@ -223,7 +196,7 @@ class _Walker:
         self.u32 = struct.Struct(endian + "I")
         self.u64 = struct.Struct(endian + "Q")
         self.scalars = {
-            code: struct.Struct(endian + fmt) for code, fmt in _SCALAR_FORMATS.items()
+            code: struct.Struct(endian + fmt) for code, fmt in SCALAR_FORMATS.items()
         }
         self.limits = limits
         self.parsed = 0
@@ -287,7 +260,7 @@ class _Walker:
         self, vtype: int, offset: int, keep: int
     ) -> tuple[Scalar | GgufArray, int]:
         """A pair's value; an array's first *keep* string elements parsed."""
-        if vtype in _SCALAR_FORMATS:
+        if vtype in SCALAR_FORMATS:
             return self.scalar(vtype, offset)
         if vtype == STRING:
             return self.read_string(offset, key=False)
@@ -302,7 +275,7 @@ class _Walker:
         count = self.number(self.u64, offset + 4)
         offset += _MIN_ARRAY_BYTES
         if count:
-            if elem in _SCALAR_FORMATS:
+            if elem in SCALAR_FORMATS:
                 need = self.scalars[elem].size
             elif elem == STRING:
                 need = _MIN_STRING_BYTES
@@ -332,14 +305,14 @@ class _Walker:
             rest = count - taken
         offset = self.pass_over(elem, rest, offset, 1)
         self.current_array = None
-        return GgufArray(elem, count, values, True), offset
+        return GgufArray(elem, count, values, elem in (STRING, ARRAY)), offset
 
     def pass_over(self, elem: int, count: int, offset: int, depth: int) -> int:
         """The offset after *count* elements of type *elem* at *offset*,
         none of them parsed."""
         if not count:
             return offset
-        if elem in _SCALAR_FORMATS:
+        if elem in SCALAR_FORMATS:
             # Inside the file: array_head checked the count.
             return offset + count * self.scalars[elem].size
         self.charge_skipped(count)

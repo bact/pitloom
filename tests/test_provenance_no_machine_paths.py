@@ -25,6 +25,7 @@ import os
 import re
 import shutil
 import tempfile
+import unicodedata
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -182,3 +183,31 @@ def test_dataset_readers(work: Path) -> None:
     read = [read_croissant(outside / "ds.json").provenance, card.provenance]
     assert all(read)
     assert not _breaches(iter(read), work)
+
+
+def _records(statements: list[Any]) -> list[dict[str, Any]]:
+    """Every claim record of the ``fields`` *statements*."""
+    found: list[dict[str, Any]] = []
+    for statement in statements:
+        if isinstance(statement, dict) and isinstance(statement.get("field"), dict):
+            found += [r for r in statement["field"].values() if isinstance(r, dict)]
+    return found
+
+
+@pytest.mark.parametrize("route", ["project", "model"])
+def test_a_listed_name_is_the_listed_form_of_its_source(work: Path, route: str) -> None:
+    """Drift guard between the two names of a source: where a record has
+    ``listed``, it differs from ``source`` and ``source`` is its NFC form;
+    an ASCII-named input has none."""
+    if route == "project":
+        sbom = generate(work / "proj", offline=True, extract_file_header=True)
+    else:
+        sbom = generate(work / "outside" / "m.gguf")
+    records = _records(list(_statements(sbom)))
+    assert any("source" in record for record in records)
+    for record in records:
+        if "listed" in record:
+            assert record["listed"] != record["source"]
+            assert unicodedata.normalize("NFC", record["listed"]) == record["source"]
+    assert not any("listed" in record for record in records)
+    assert "Listed: " not in sbom

@@ -56,9 +56,11 @@ __all__ = [
 #: type in :func:`claim_properties` stops the generator.
 PLAIN_KEYS: Final[tuple[str, ...]] = (
     "source",
+    "listed",
     "container",
     "package",
     "tool",
+    "reference",
     "budget",
     "count",
     "written",
@@ -159,10 +161,11 @@ def claim_properties() -> Schema:
 
 def _pair_rules() -> list[Rule]:
     """R3, R4: the bases of each asserter, and of ``sbom-tool`` by its
-    method class."""
+    method class; ``declared`` is ``sbom-tool``'s for a ``derived`` value
+    only."""
     rules = [
         Rule(
-            ("asserter-basis-pair", "basis-tool-only", "tool-declared"),
+            ("asserter-basis-pair", "basis-tool-only"),
             when(
                 holds(asserter=asserter),
                 {"properties": {"basis": words(ordered(allowed, cm.BASES))}},
@@ -170,6 +173,15 @@ def _pair_rules() -> list[Rule]:
         )
         for asserter, allowed in cm.ALLOWED_PAIRS.items()
     ]
+    rules.append(
+        Rule(
+            ("tool-declared",),
+            when(
+                holds(asserter=cm.SBOM_TOOL, basis=cm.DECLARED),
+                holds(method=cm.DERIVED),
+            ),
+        )
+    )
     by_method = {
         method: cm.default_basis(cm.SBOM_TOOL, method) for method in own_methods()
     }
@@ -259,6 +271,7 @@ def _tool_and_source_rules(source: bool) -> list[Rule]:
                     "kind": ["source"],
                     "location": ["source"],
                     "container": ["source"],
+                    "listed": ["source"],
                 }
             },
         ),
@@ -320,6 +333,10 @@ def _claim_only_rules() -> list[Rule]:
             ),
         ),
         Rule(("written-matched",), when(holds(method=cm.MATCHED), lacks("written"))),
+        Rule(
+            ("reference-not-matched",),
+            when(has("reference"), holds(method=cm.MATCHED)),
+        ),
     ]
 
 

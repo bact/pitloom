@@ -31,11 +31,13 @@ _ALLOWED: Final = {
     ("file-ambiguous", "%(number)s sdists"): _TWO_OR_MORE,
     ("file-ambiguous", "%(number)s wheels"): _TWO_OR_MORE,
     ("metadata-invalid", "%(number)s digits"): _CAP,
+    ("model-ambiguous", "%(number)s files"): _TWO_OR_MORE,
     ("model-ambiguous/over-cap", "%(limit)s files"): _CAP,
     ("model-field-unreadable", "%(number)s characters"): "a text longer than "
     "its cap (limit)",
     ("option-invalid", "%(limit)s seconds"): _CAP,
     ("pypi-url-invalid", "%(limit)s characters"): _CAP,
+    ("provenance-report-malformed", "%(number)s levels"): _CAP,
     ("registry-key-ambiguous", "%(number)s files"): _TWO_OR_MORE,
     ("url-unsafe", "%(number)s redirects"): _CAP,
     ("wheel-sbom-ambiguous", "%(number)s SBOMs"): _TWO_OR_MORE,

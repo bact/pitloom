@@ -23,7 +23,7 @@ from pitloom.core.document import DocumentModel
 from pitloom.core.file_names import default_sbom_basename
 from pitloom.core.models import get_wheel_files
 from pitloom.core.project import FilesOrigin
-from pitloom.enrich import run_enrichers_for_models
+from pitloom.enrich import run_enrichers_for_models, without_scan
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract.binary import find_phantom_dependencies
 from pitloom.extract.project.hatchling import metadata_from_hatchling
@@ -130,7 +130,11 @@ def build_document_model(
     )
     phantom_deps = find_phantom_dependencies(project_files)
     enrichment_results_by_model = run_enrichers_for_models(
-        ai_models, pitloom_config.enrich, project_dir
+        # The hook reads a project's own configuration only, which never
+        # asks for a Model Provenance Kit scan: none runs in a build.
+        ai_models,
+        without_scan(pitloom_config.enrich),
+        project_dir,
     )
     document = DocumentModel(
         project=metadata,

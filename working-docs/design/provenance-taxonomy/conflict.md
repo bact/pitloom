@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-17
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -257,9 +257,9 @@ originator writes apart both stand (`CITATION.cff` and
 | --- | --- | --- | --- |
 | 1 | `strength` | a `placeholder` gives way to a `real` or `none` value | `first_license`; setup.py `UNKNOWN` against a real setup.cfg licence; a static placeholder against installed metadata; a project's version `UNKNOWN` (ruled 2026-12-09, step 8 Q15, C: the reader takes it as not stated, so no candidate, and no `Rule: strength` is written either) |
 | 2 | `synthesized-yields` | a `synthesized` value gives way to any other claim | a fragment's description over one generated from labels; a fragment's model name over a file-name stem |
-| 3 | `basis-order` | for a content fact, Pitloom's `measured` value stands over another party's ([basis.md](basis.md), precedence); the rule was `evidence-level` until 2026-11-22; the name is ruled (2026-11-23) | `record_fact`; a measured size against a stated one |
+| 3 | `basis-order` | for a content fact, Pitloom's `measured` value stands over another party's ([basis.md](basis.md), precedence); the rule was `evidence-level` until 2026-11-22; the name is ruled (2026-11-23). Two claims of the same basis are not its case: they go by `source-order` (ruled 2026-12-17, [basis-who-says.md](basis-who-says.md), point 5) | `record_fact`; a measured size against a stated one |
 | 4 | `explicit-pin` | a version the project pinned stands over a resolved or installed one | exact pin over lock over environment |
-| 5 | `source-order` | the field's documented order of sources and locations | `License-Expression` over `License` over classifier (ruled 2026-11-23: the fields of one Core Metadata file are one statement; [asserter-licence-points.md](asserter-licence-points.md)); `setup.py` over `setup.cfg`; static over installed; for an sdist, `PKG-INFO` first for every field and the archived `pyproject.toml` filling in what it lacks, but authors the other way round (the manifest first when it gives a literal list, `PKG-INFO` the fallback: its author headers lose data) and the name from the manifest, as the code has it; a difference between the two is recorded as a conflict (ruled 2026-12-08; [wiring-step-4/questions.md](wiring-step-4/questions.md), Q6); the lock file cascade; `CITATION.cff` over `codemeta.json`; base document over fragment |
+| 5 | `source-order` | the field's documented order of sources and locations | `License-Expression` over `License` over classifier (ruled 2026-11-23: the fields of one Core Metadata file are one statement; [asserter-licence-points.md](asserter-licence-points.md)); `setup.py` over `setup.cfg`; static over installed; for an sdist, `PKG-INFO` first for every field and the archived `pyproject.toml` filling in what it lacks, but authors the other way round (the manifest first when it gives a literal list, `PKG-INFO` the fallback: its author headers lose data) and the name from the manifest, as the code has it; a difference between the two is recorded as a conflict (ruled 2026-12-08; [wiring-step-4/questions.md](wiring-step-4/questions.md), Q6); the lock file cascade; `CITATION.cff` over `codemeta.json`; base document over fragment; for a parameter count, the model file's own tensor table before a sidecar, both `declared` (ruled 2026-12-17; no writer yet: no sidecar gives a count) |
 | 6 | `latest` | of several releases, the newest, when none was asked for | `latest-release` |
 | 7 | `running-environment` | of several files, the one compatible with the running interpreter and platform | `running-environment` |
 | 8 | `default-branch` | of several branches, the one the repository names as its default, when none was asked for (ruled 2026-11-23; [source.md](source.md), rule C) | (none: the Git and Hub routes read the default branch and record nothing) |

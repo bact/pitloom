@@ -25,7 +25,8 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.lfs_pointer import parse_lfs_pointer
-from pitloom.extract.scanner import ModelCandidate, discover_ai_models
+from pitloom.extract.scan_candidates import ModelCandidate
+from pitloom.extract.scanner import discover_ai_models
 from tests._lfs import lfs_pointer_bytes
 from tests.warning_helpers import logged_warnings
 
@@ -67,6 +68,10 @@ _NOT_FMT_WARNING = "FORMAT=gguf FILE=src/m.gguf: header is not gguf; "
         # the header contradicts the suffix: one WARNING
         ("m.gguf", b"plain text", _NOT_FMT_WARNING),
         ("m.crfsuite", b"plain text", _NOT_FMT_WARNING.replace("gguf", "crfsuite")),
+        # TensorFlow Lite's identifier is at offset 4: at 0, or absent, no
+        # model under its own suffix either
+        ("m.tflite", b"TFL3" + bytes(12), _NOT_FMT_WARNING.replace("gguf", "tflite")),
+        ("m.tflite", bytes(16), _NOT_FMT_WARNING.replace("gguf", "tflite")),
         # an exact pointer opening whose whole file is not known to be a
         # valid pointer is a defect, said per file, under any candidate
         # suffix: a magic one, one that admits any header, PyTorch's, and one

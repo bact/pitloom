@@ -116,6 +116,8 @@ NOT_SAID: Final[Mapping[str, str]] = {
     "grade-pair-repeated": "compares the pairs of two grades, in either order",
     "key-in-both-maps": "compares the keys of two maps",
     "numbering-gap": "the one-line string of a claim has no schema",
+    "listed-same-as-source": "compares `listed` with `source`",
+    "listed-not-of-source": "compares the NFC form of `listed` with `source`",
 }
 #: What else the schemas do not say, or say more narrowly than the
 #: reader; none has a problem code.

@@ -41,6 +41,7 @@ _ORIGINATOR_KINDS = (
     v.KIND_POINTER,
     v.KIND_CARD,
     v.KIND_REPOSITORY,
+    v.KIND_COMPANION_FILE,
 )
 
 
@@ -87,11 +88,12 @@ def test_every_kind_has_a_read_default_route() -> None:
     [
         (v.KIND_PACKAGE_FILE, v.MATCHED, True, v.ORIGINATOR),
         (v.KIND_REPOSITORY, v.MATCHED, True, v.ORIGINATOR),
+        (v.KIND_COMPANION_FILE, v.MATCHED, True, v.ORIGINATOR),
         (v.KIND_PACKAGE_FILE, v.DERIVED, True, v.SBOM_TOOL),
         (v.KIND_PACKAGE_FILE, v.MATCHED, False, v.SBOM_TOOL),
         (v.KIND_LINKED_DOCUMENT, v.MATCHED, True, v.SBOM_TOOL),
     ],
-    ids=["own", "repo", "not-matched", "not-own", "linked"],
+    ids=["own", "repo", "companion", "not-matched", "not-own", "linked"],
 )
 def test_own_licence_text(
     kind: v.SourceKind, method: v.MethodClass, own: bool, expected: v.Asserter

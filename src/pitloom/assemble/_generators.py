@@ -13,6 +13,8 @@ See also:
   generator.
 - :mod:`pitloom.assemble._generators_pypi` for an sdist named by a PyPI URL,
   which it delegates to and which reads the download here.
+- :mod:`pitloom.assemble._generators_project_options` for the options it
+  settles before it resolves its config.
 """
 
 from __future__ import annotations
@@ -26,6 +28,9 @@ from pitloom._sbom_io import (
     refuse_empty_output,
     refuse_empty_path,
     write_sbom_output,
+)
+from pitloom.assemble._generators_project_options import (
+    warn_if_metadata_without_config,
 )
 from pitloom.assemble._generators_pypi import generate_pypi_sbom
 from pitloom.assemble._generators_shared import _sync_registry, archive_project_dir
@@ -56,8 +61,12 @@ from pitloom.core.models import get_wheel_files
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.project import FilesOrigin, ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.provenance_scan_options import (
+    ScanArgument,
+    provenance_scan_argument,
+)
 from pitloom.core.walk_rules import without_registry_copies
-from pitloom.enrich import run_enrichers_for_models
+from pitloom.enrich import kit_runner, run_enrichers_for_models, without_scan
 from pitloom.extract.project import resolve_project_with_lockfile
 from pitloom.extract.remote.huggingface import refuse_hub_model_target
 from pitloom.extract.remote.pypi import SDIST as SDIST_FILE
@@ -73,27 +82,6 @@ from pitloom.id_registry import (
 from pitloom.logging_config import configure_logging
 from pitloom.messages.config import require_path_argument
 from pitloom.messages.targets import refuse_empty_input
-
-
-def _warn_if_metadata_without_config(
-    project_metadata: ProjectMetadata | None,
-    pitloom_config: PitloomConfig | None,
-    target_path: Path,
-) -> None:
-    """Warn when *project_metadata* is pre-supplied without *pitloom_config*
-    -- the metadata is re-read from *target_path* and the supplied value
-    discarded, so silently doing so would violate "no silent deviations".
-
-    *pitloom_config* alone is supported: it replaces the target's own
-    ``[tool.pitloom]`` (an explicit ``--config``).
-    """
-    if project_metadata is None or pitloom_config is not None:
-        return
-    warn_no_effect(
-        target_path,
-        ["project_metadata"],
-        "without pitloom_config (the project's metadata is read again from it)",
-    )
 
 
 @checked_bools
@@ -125,6 +113,7 @@ def generate_project_sbom(
     max_download_bytes: int | None = None,
     acquisition: Acquisition | None = None,
     credentials: CredentialPolicy | None = None,
+    provenance_scan: ScanArgument = None,
 ) -> str:
     """Generate a Source SPDX 3 SBOM for a Python project or sdist archive.
 
@@ -185,6 +174,17 @@ def generate_project_sbom(
     *credentials* (:class:`~pitloom.core.credential_policy.CredentialPolicy`)
     adds to the credentials *pitloom_config* accepts; it never replaces them.
 
+    *provenance_scan* (``True``, or a
+    :class:`~pitloom.core.provenance_scan_options.ProvenanceScanOptions`)
+    runs Cisco's Model Provenance Kit on each local AI model folder of a
+    project directory (:mod:`pitloom.enrich.provenance_kit._runner`),
+    whether or not *enrich* is set. The kit must be there: the call fails
+    before anything is scanned or built when it is not
+    (``provenance-kit-missing``, ``input-not-found``,
+    ``provenance-scan-unusable/kit-command``,
+    ``provenance-scan-unusable/start``). No ``[tool.pitloom]`` key sets it.
+    It has no effect for an sdist archive or a PyPI URL.
+
     Raises:
         pitloom.messages.CodedTypeError: An argument is of the wrong type
             (a path that is no ``str`` or ``os.PathLike``, a ``bool``
@@ -212,6 +212,7 @@ def generate_project_sbom(
         refuse_empty_path(project_dir, "project_dir")
     refuse_empty_input(project_target, "project path")
     refuse_hub_model_target(project_target)
+    scan_given = provenance_scan_argument(provenance_scan)
     if isinstance(project_target, str) and is_pypi_url(project_target):
         if project_metadata is not None:
             warn_no_effect(
@@ -245,6 +246,7 @@ def generate_project_sbom(
             max_source_metadata_bytes=max_source_metadata_bytes,
             project_dir=project_dir,
             credentials=credentials,
+            provenance_scan=scan_given,
         )
     if max_download_bytes is not None:
         require_download_override(max_download_bytes)  # even if inert
@@ -278,8 +280,10 @@ def generate_project_sbom(
                 "use_lockfile": use_lockfile,
                 "project_dir": project_dir,
                 "max_download_bytes": max_download_bytes,
+                "provenance_scan": scan_given,
             },
         )
+        scan_given = None
     else:
         settle_inert(
             PROJECT,
@@ -292,7 +296,7 @@ def generate_project_sbom(
         )
 
     if project_metadata is None or pitloom_config is None:
-        _warn_if_metadata_without_config(project_metadata, pitloom_config, target_path)
+        warn_if_metadata_without_config(project_metadata, pitloom_config, target_path)
         project_metadata, pitloom_config, _ = resolve_project_with_lockfile(
             target_path, use_lockfile, pitloom_config
         )
@@ -312,8 +316,14 @@ def generate_project_sbom(
             update_id_registry=update_id_registry,
             max_source_metadata_bytes=max_source_metadata_bytes,
             credentials=credentials,
+            provenance_scan=scan_given,
         ),
     )
+    # Looked for before the scan and any build: a kit that is not there
+    # fails fast. None for an sdist archive, whose models are not scanned,
+    # also when a library caller's own config asks for the scan.
+    enrich_config = cfg.enrich if target_path.is_dir() else without_scan(cfg.enrich)
+    runner = kit_runner(enrich_config)
 
     resolved_registry = resolve_registry(
         id_registry,
@@ -385,7 +395,7 @@ def generate_project_sbom(
             )
 
             enrichment_results_by_model = run_enrichers_for_models(
-                ai_models, cfg.enrich, target_path
+                ai_models, enrich_config, target_path, runner=runner
             )
         finally:
             cleanup_discovery()

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,8 +23,11 @@ pitloom/
 │       │   ├── spdx3/  # SPDX 3 specific (future: spdx23, cyclonedx)
 │       │   │   ├── _agents.py  # The one generic Agent per name (originators, supplier, dataset creators)
 │       │   │   ├── _ai_base_model.py  # Base-model stub and descendantOf lineage
+│       │   │   ├── _ai_batches.py  # AI models of a project document in two batches: read, then formats with no reader
+│       │   │   ├── _ai_member_files.py  # Member files of an AI model: File elements and contains / hasMetadata edges
 │       │   │   ├── _ai_originators.py  # Model originators and supplier as Agents
 │       │   │   ├── _ai_package.py  # AIPackage creation and optional field mapping
+│       │   │   ├── _ai_registry_hits.py  # Each AI model's ai_AIPackage ID registry lookup and a document's hits
 │       │   │   ├── _dep_groups.py  # Declared dependencies resolved and grouped into packages
 │       │   │   ├── _dep_scope.py  # Edge kind of a dependency: required or optional (extras)
 │       │   │   ├── _display_text.py  # Display text of an element from untrusted model data
@@ -71,9 +74,12 @@ pitloom/
 │       │   ├── _generators_env.py  # Installed-environment (Deployed) SBOM generator
 │       │   ├── _generators_git.py  # SBOM generator for a project or a model file in a remote Git repository (generate_git_sbom)
 │       │   ├── _generators_merge.py  # Merged SBOM generator: a directory of fragments
+│       │   ├── _generators_project_options.py # Options the project generator settles before its config
 │       │   ├── _generators_shared.py # Helpers shared by every generator (_sync_registry)
 │       │   ├── _generators_wheel.py # Built-wheel (Analyzed) SBOM generator
-│       │   ├── _model_generator.py # Model SBOM generator and enrichment orchestration
+│       │   ├── _model_enrich.py # Model enrichment fragment generator (enrich_model), project document id
+│       │   ├── _model_generator.py # Model SBOM generator (generate_model_sbom)
+│       │   ├── _model_local.py # Local model file read, hash and registry lookup both model generators share
 │       │   └── __init__.py  # Public assemble facade and generate() entrypoint
 │       ├── cli/                    # CLI: argparse, options, dispatch
 │       │   ├── commands/  # One module per subcommand: _run_<verb>_command() + add_parser()
@@ -103,12 +109,14 @@ pitloom/
 │       │   ├── _parser_credentials.py  # --accept-url-credential, --refuse-url-credentials -> CredentialPolicy
 │       │   └── verbose.py  # --verbose effective-options report (project targets only)
 │       ├── core/                   # Format-neutral data models (no SBOM lib deps)
+│       │   ├── _ai_model_format.py  # AiModelFormat and the model file suffixes
 │       │   ├── _config_keys.py  # Keys of [tool.pitloom] and the warning for any other key
 │       │   ├── _config_legacy.py  # Migration error checks and constants
 │       │   ├── _config_parse.py  # TOML parser for [tool.pitloom]
 │       │   ├── _config_parse_scan.py # File/model scanning keys (content-type, extract-file-header)
 │       │   ├── _config_read.py  # Leaf read primitives (bool/int/table/choice) for the parsers
 │       │   ├── _config_types.py  # Configuration dataclasses and type definitions
+│       │   ├── _inert_config_keys.py  # [tool.pitloom] keys a surface cannot act on
 │       │   ├── _models_wheel.py  # get_wheel_files(): discovery facade + shared per-file processing loop
 │       │   ├── _models_wheel_build_and_read.py  # --allow-build: build a real wheel, extract its files
 │       │   ├── _models_wheel_build_kill.py  # Kill the build's process tree
@@ -123,7 +131,7 @@ pitloom/
 │       │   ├── _models_wheel_setuptools_relay.py # setuptools' warnings relayed as tagged records
 │       │   ├── _models_wheel_unlistable.py  # Warn about project directories file discovery could not list
 │       │   ├── _models_wheel_types.py # IncludedFile, BackendDiscoverer protocol, shared helpers
-│       │   ├── ai_metadata.py  # AiModelMetadata, ModelFormat
+│       │   ├── ai_metadata.py  # AiModelMetadata; re-exports AiModelFormat
 │       │   ├── archive_member_names.py # zip_file_members()/archive_members(): member -> install location
 │       │   ├── build_options.py  # BuildOptions: --allow-build flags, validation, no-effect warnings
 │       │   ├── build_signals.py  # TerminationGuard: SIGTERM/SIGHUP cleanup of a build-and-read
@@ -156,6 +164,7 @@ pitloom/
 │       │   ├── model_extract_limit.py  # Validation of max-model-extract-bytes and max-dataset-hash-bytes
 │       │   ├── model_originators.py  # A model's originators: the names a source states
 │       │   ├── model_parameters.py  # A model's parameter count: derived from shapes or stated
+│       │   ├── model_member.py  # MemberFile: one file a model consists of or is published with
 │       │   ├── model_stub.py  # The mark of a base-model stub, read by the ID registry
 │       │   ├── model_usage.py  # How a Python file uses an AI model file (UsageAccess)
 │       │   ├── models.py  # Deterministic UUIDs, Merkle root, SPDX ID generation facade
@@ -189,12 +198,12 @@ pitloom/
 │       │   ├── spdx3_describe.py  # One way to name an SPDX 3 element or value in a message
 │       │   └── spdx3_json.py  # SPDX 3 JSON-LD serialiser
 │       ├── extract/                # Layer 1 -- read sources
-│       │   ├── ai_model/  # AI model extractors (crfsuite, fasttext, gguf, hdf5, hdf5_config, keras, keras_config, keras_training_config, numpy, onnx, pytorch, pytorch_pt2, safetensors, reader)
+│       │   ├── ai_model/  # AI model extractors (crfsuite, fasttext, gguf, hdf5, hdf5_config, keras, keras_config, keras_training_config, numpy, onnx, pytorch, pytorch_pt2, safetensors, reader, reader_requirements, network_formats, _reader_registry; unread_formats, directory_formats, format_roles, hf_config: formats recognised with no reader)
 │       │   │   └── formats/  # Metadata-only format readers, stdlib only, no Pitloom import (pickle_walk, crfsuite)
 │       │   ├── dataset/  # Dataset extractors (card, croissant, croissant_key, licence, reader)
 │       │   ├── lock/  # Lockfile extractors (cascade, poetry, pdm, uv, pylock, pipfile, requirements, _common, _hash, etc.)
 │       │   ├── project/  # Build backend & project metadata extractors (pyproject, poetry, pdm, flit, setuptools, sdist, hatchling, reader)
-│       │   ├── remote/  # Remote sources (git, git_url, git_target, _git_* helpers, errors, huggingface, huggingface_dataset, huggingface_fetch, huggingface_field, _hub_files, pypi*, _http_fetch/_http_errors/_http_credential/_http_watch)
+│       │   ├── remote/  # Remote sources (git, git_url, git_target, _git_* helpers, errors, huggingface, huggingface_dataset, huggingface_fetch, huggingface_field, _hub_config_fields, _hub_files, pypi*, _http_fetch/_http_errors/_http_credential/_http_watch)
 │       │   ├── _author_parts.py  # Where a free-text author field is cut into entries
 │       │   ├── _author_warnings.py  # WARNING: lines of the free-text author reading
 │       │   ├── _core_metadata.py  # Shared RFC 822 Core-Metadata parsing helpers
@@ -216,6 +225,9 @@ pitloom/
 │       │   ├── binary.py  # Bundled third-party binary ("phantom dependency") detection
 │       │   ├── env.py  # Deployed SBOM: installed-environment dependency tree
 │       │   ├── license_refs.py  # Several License:: classifiers as one licence expression
+│       │   ├── _beside.py, scan_candidates.py, _unread_entry.py  # Files beside a model; the scanner's candidate types; the entry of a format with no reader
+│       │   ├── _model_directory.py, _model_directory_disk.py, _model_directory_walk.py, _scanner_wheel_directories.py  # A model that is a directory: recognition, bounded listing, wheel members
+│       │   ├── _model_grouping.py, _model_grouping_attach.py, _model_scan_plan.py, _model_evidence.py, _model_folder.py  # Files of one folder judged to be one model, and the claim that says so
 │       │   ├── model_target.py  # What a path, folder or Git folder names: a project or one model file (resolve_sbom_target)
 │       │   ├── scanner.py  # AI model discovery policy: ModelCandidate, discover/attach passes
 │       │   ├── scanner_project.py  # Project-directory producer for the AI model scanner

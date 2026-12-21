@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-10
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -94,7 +94,7 @@ for example:
   "field": {
     "parameter_count": {
       "asserter": "sbom-tool",
-      "basis": "measured",
+      "basis": "declared",
       "kind": "artifact-content",
       "location": "tensor_infos",
       "method": "derived",
@@ -134,12 +134,11 @@ control character stays escaped in both forms
 
 A claim is written in the comment on a second line,
 `Metadata provenance/2: `, as `field: <claim string>` entries joined by `; `
-(the content facts of the real line of the GGUF fixture `stories260K.gguf`,
-in the order the reader records them; the line holds the model's other
-claims too):
+(the counts of the real line of the GGUF fixture `stories260K.gguf`, in
+the reader's order; the line holds its other claims too):
 
 ```text
-Metadata provenance/2: property.tokenizer.ggml.scores.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.scores | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; property.tokenizer.ggml.token_type.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.token_type | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; property.tokenizer.ggml.tokens.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; parameter_count: Source: stories260K.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: measured
+Metadata provenance/2: property.tokenizer.ggml.scores.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.scores | Asserter: originator | Technique: stated-count | Basis: declared; property.tokenizer.ggml.token_type.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.token_type | Asserter: originator | Technique: stated-count | Basis: declared; property.tokenizer.ggml.tokens.length: Source: stories260K.gguf | Kind: artifact-content | Location: tokenizer.ggml.tokens | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured; parameter_count: Source: stories260K.gguf | Kind: artifact-content | Location: tensor_infos | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared
 ```
 
 That line holds only the claims `detail = "minimal"` keeps, at every
@@ -212,12 +211,16 @@ Both say the same things, in this order of segments:
 | Segment | Meaning |
 | --- | --- |
 | `Source` | The file (or service) the value is from, as named when read. |
-| `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub's API, a package index), `card` (a Hub model or dataset card), `repository` (another file of a Hub repository, such as `config.json`). |
+| `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub's API, a package index), `card` (a Hub model or dataset card), `repository` (another file of a Hub repository, such as `config.json`), `companion-file` (a config or tokenizer file [beside a local model](metadata-provenance-model-claims.md#files-beside-a-model), not part of it). |
 | `Location` | Where in the source: `tensor_infos`, `tokenizer.ggml.scores`, `oid`; a JSON pointer into an API answer, a card's YAML or a JSON file (`#/author`, `#/urls/0/url`). Absent when the field says it. |
 | `Container` | What holds the source: the Hub repository's page for a card or a file of it. |
-| `Asserter` | Who brought the value in: `sbom-tool` (Pitloom measured it), `originator` (the file's own claim), `other-party` (a service), `sbom-author` (the user, who typed it: a Hub model's id kept as its name, `Source: command line \| Kind: config \| Location: target`, or through the library the calling script, `Kind: caller`; a notebook cell's file name changes per kernel, so that label can differ between runs, as for `loom`). |
-| `Method`, `Technique` | What Pitloom did to get it (`derived`, `parsed`) and the named technique. |
-| `Basis` | How sure the fact is: see below. |
+| `Listed` | Only when it differs from `Source`: a file's name as its directory lists it ([paths](#paths-in-source)). |
+| `Asserter` | Who brought the value in: `sbom-tool` (Pitloom), `originator` (the file's own claim), `other-party` (a service), `sbom-author` (the user, who typed it: a Hub model's id kept as its name, `Source: command line \| Kind: config \| Location: target`, or through the library the calling script, `Kind: caller`; a notebook cell's file name changes per kernel, so that label can differ between runs, as for `loom`). |
+| `Method`, `Technique` | What Pitloom did to get it (`derived`, `parsed`, `matched`) and the named technique. |
+| `Tool` | The tool Pitloom got it with, and its version (`fickling <version>`, `cisco-ai-provenance-kit 1.2.0`). |
+| `Reference` | Only with `Method: matched`: what identifies the reference set the value was matched against, when the tool's version alone does not ([Model Provenance Kit](model-provenance-kit.md#the-reference-set)). |
+| `Basis` | What the value rests on: see below. |
+| `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model). |
 | `Reason` | Only with `Basis: not-measured`: why. |
 | `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known). |
 | `Value` | A fact no SPDX property holds, such as the hashes a merge writes out. |
@@ -226,9 +229,9 @@ Both say the same things, in this order of segments:
 
 | `Technique` | Meaning |
 | --- | --- |
-| `tensor-element-sum` | An AI model's parameter count: the sum of the element counts of its tensors (GGUF `tensor_infos`, Safetensors tensor shapes, ONNX `graph.initializer` and `graph.sparse_initializer`, PT2 `data/weights/model_weights_config.json` sizes). All stored tensors count: [what that means](ai-model-formats.md#what-the-count-counts). |
-| `element-count` | A count of elements Pitloom reached the end of: a GGUF array's length (property `<key>.length`), a CRFsuite model's parameter count (the feature count of its `FEAT` chunk, each feature storing one weight), a ZIP model archive's member count (`archive_member_count`, from the central directory). |
-| `stated-length` | A GGUF array length its header states, the array not read to its end (`Basis: declared`). |
+| `tensor-element-sum` | An AI model's parameter count: the sum of the element counts of its tensors (GGUF `tensor_infos`, Safetensors tensor shapes, ONNX `graph.initializer` and `graph.sparse_initializer`, PT2 `data/weights/model_weights_config.json` sizes, TensorFlow Lite tensor shapes over `subgraphs.tensors, buffers`, each buffer once). All stored tensors count: [what that means](ai-model-formats.md#what-the-count-counts). |
+| `element-count` | A count of things Pitloom met one by one (`Basis: measured`): the length (`<key>.length`) of a GGUF array of strings or of arrays, a ZIP model archive's member count (`archive_member_count`, central directory). |
+| `stated-count` | A count a header states, taken as it is (`Asserter: originator`, `Basis: declared`; Pitloom counted nothing): the length of a GGUF array of numbers or booleans, or of an array not read to its end; a CRFsuite model's parameter count (`FEAT` feature count, one weight each). |
 | `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured, or came from elsewhere. |
 | `byte-count` | A size counted from the bytes read. |
 | `file-stat` | A size taken from the file system without reading the content. |
@@ -243,42 +246,15 @@ Basis: detected`.
 
 | `Basis` | Meaning |
 | --- | --- |
-| `measured` | Pitloom measured it: from the content (`byte-count`, `content-hash`, `element-count`, `tensor-element-sum`) or from the file system (`file-stat`). |
-| `declared` | Stated by the source and not checked (a file's own metadata, an archive header, a Git LFS pointer, a Hub card, a registry's record). |
+| `measured` | Pitloom read or counted the thing itself: content (`byte-count`, `content-hash`, entries counted) or the file system (`file-stat`). |
+| `declared` | Stated by the source and not checked (a file's own metadata, an archive header, a Git LFS pointer, a Hub card, a registry's record), or [derived by Pitloom from one](metadata-provenance-model-claims.md#measured-or-declared). |
 | `detected` | Found by another party's service (the Hub's parameter count, a tag the Hub adds). |
 | `lower-bound` | A read stopped at its limit: "at least N". |
 | `not-measured` | Not read, and nothing declared; always with a `Reason`. |
 
-`Reason` is a short code, never free text. A reason is paired with the
-[run-record](metadata-provenance-run-record.md#the-run-record) setting that
-caused it, where there is one.
-The table lists the reasons this version can write, plus one it registers
-but does not write, marked so:
-
-| `Reason` | Setting | Meaning |
-| --- | --- | --- |
-| `over-dataset-hash-size` | `dataset_hash_size` | A dataset file or directory over `max-dataset-hash-bytes`. |
-| `over-size-number-limit` | `size_number_limit` | A size or count above 2^53-1, the largest integer canonical JSON writes. |
-| `over-model-extract-size` | `model_extract_size` | A model file in a wheel over `max-model-extract-bytes`: a [source outcome](metadata-provenance-source-outcomes.md). |
-| `over-reader-model-limit` | `reader_model_limit` | A model file over a built-in limit of its reader on the whole file, its metadata not read: a [source outcome](metadata-provenance-source-outcomes.md), the limit in its `Note`. |
-| `over-reader-field-limit` | `reader_field_limit` | A built-in limit of a model reader on one field or part of the file: a [source outcome](metadata-provenance-source-outcomes.md) `partial`, and the reason of a parameter count not summed. |
-| `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed: a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
-| `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
-| `over-hub-timeout`, `over-hub-fetch-limit` | `hub_timeout`, `hub_fetch_limit` | A Hugging Face Hub request or file past the route's fixed limits: a [source outcome](metadata-provenance-source-outcomes.md). |
-| `access-denied` | -- | The Hugging Face Hub's API, or the host of a dependency's authors file, refused the request (HTTP 401 or 403): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
-| `address-refused` | -- | A Hugging Face Hub file whose download address was refused (a redirect to a host not allowed): a [source outcome](metadata-provenance-source-outcomes.md) `refused`. |
-| `entry-unusable` | -- | An entry of a lock or pin file that cannot be used (a directory, path, VCS or URL source, a version per marker), the package in its `Note`: a [source outcome](metadata-provenance-source-outcomes.md) `partial`. |
-| `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
-| `download-network-failed` | -- | A request that failed: a Hugging Face Hub file or API request (the code of the `WARNING:` that said why), or a dependency's authors file (an HTTP status other than 401, 403 or 404, a connection that failed, or an answer shorter than the length it declared; no line): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
-| `download-timeout` | -- | A dependency's authors file whose request waited over 5 seconds at one step (connecting or reading): a [source outcome](metadata-provenance-source-outcomes.md) `failed` (no line). |
-| `lfs-pointer` | -- | The code of the `WARNING:` that would say why. Registered; not written by this version. |
-
-A reason over a setting's limit is `over-` and the setting's name, and the
-`WARNING:` says it as a variant of `[over-cap]`: `[over-cap/dataset-hash-size]`
-and `[over-cap/size-number-limit]` (a wheel's model over
-`max-model-extract-bytes` is `[over-cap/model-extract-size]`; a model
-reader's built-in limit, `[over-cap/reader-model-limit]` or
-`[over-cap/reader-field-limit]`).
+`Reason` is a short code, never free text: the
+[table of reasons](metadata-provenance-reasons.md) lists each one this
+version can write, with the run-record setting that caused it.
 
 For a dataset in `loom` (a file or a directory; the
 [Python API](python-api-tracking.md)), a fact is written as follows; a hash
@@ -359,16 +335,20 @@ directory by what the file is, not by how its path was typed (a symbolic
 link, another letter case, macOS `/tmp` for `/private/tmp`), and each
 part is spelt as its directory lists it. On Linux and macOS a backslash
 can be part of a file name (`c\d.py`); it stays, and is not read as a
-separator. The dataset readers of the library (`read_croissant`,
-`read_dataset_card`) write the path in Unicode normalisation form C (NFC)
-on every operating system, as an ID registry key is; project files, model
-files and the labels of a `loom` run are not yet NFC in this version: they
-are written as listed or typed. In NFC a name one file system
-stores decomposed (`e` and a combining accent) and another composed is
-one `Source`; two files of one Linux directory whose names differ only in
-that form share a `Source`. A name's exact form on disk is not recorded
-in this version; on a volume that stores names decomposed, such as older
-macOS volumes, the listed form can differ from what the author typed.
+separator. A `Source` is in Unicode normalisation form C (NFC), as an ID
+registry key is, when it names a model file read from disk, the project
+file a version was read from, or what a dataset reader of the library
+(`read_croissant`, `read_dataset_card`) was given; other entries of a
+project file and the labels of a `loom` run are not yet: they are written
+as listed or typed. In NFC a name one file system stores decomposed (`e`
+and a combining accent) and another composed is one `Source`; two files
+of one Linux directory whose names differ only in that form share a
+`Source`. A claim keeps the name as the directory lists it beside it, as
+`Listed`, only when the two differ:
+`"source": "caf\u00e9.py", "listed": "cafe\u0301.py"` (the dataset
+readers write none). On a volume that stores names decomposed, as older
+macOS volumes do, the listed form is the volume's and may not be what
+the author typed.
 
 The escaping of a one-line form ([provenance examples](#provenance-examples))
 applies after the path is made: the file `data/c\d.json` is

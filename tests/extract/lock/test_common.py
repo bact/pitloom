@@ -432,7 +432,7 @@ def test_warn_non_registry_source_logs_expected_message(
         warn_non_registry_source("uv.lock", "requests", "git")
 
     [(code, text)] = coded(caplog)
-    assert code == "lock-entry-unusable"
+    assert code == "lock-entry-unsupported"
     assert has_parts(text, "FILE=uv.lock", "PACKAGE=requests", "git source")
 
 

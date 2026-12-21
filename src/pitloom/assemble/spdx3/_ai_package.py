@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
@@ -37,6 +37,7 @@ from pitloom.core.ai_metadata import (
     source_metadata,
     value_text,
 )
+from pitloom.core.base_model_display import BaseIdentity
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.creation import iso_datetime_or_none
 from pitloom.core.file_hash import HexDigests
@@ -51,6 +52,7 @@ from pitloom.core.model_parameters import (
     stated_parameter_count,
 )
 from pitloom.core.models import generate_spdx_id
+from pitloom.core.path_below import nfc
 from pitloom.core.purl import build_generic_purl, build_huggingface_purl
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
@@ -191,6 +193,13 @@ class _LineageContext:
     doc_name: str
     doc_uuid: str
     exporter: Spdx3JsonExporter
+    #: The identity of the base model each stub this document drew stands
+    #: for, by its spdxId: a stub is found by it, not by its name (two
+    #: models may share a name; a stub may have no locator).
+    base_identities: dict[str, BaseIdentity] = field(default_factory=dict)
+    #: The stubs this document drew named by a statement that names no Hub
+    #: model id (a GGUF display name): a later one that does renames it.
+    unnamed_stubs: set[str] = field(default_factory=set)
 
 
 def _model_where(ai_model: AiModelMetadata) -> tuple[str, str]:
@@ -354,8 +363,11 @@ def _model_purl(ai_model: AiModelMetadata, digest: HexDigests | None) -> str | N
     hub_id = ai_model.extra_data.get("hf.model_id")
     if isinstance(hub_id, str):
         return build_huggingface_purl(hub_id, ai_model.extra_data.get("hf.sha"))
-    file_name = ai_model.format_info.file_name
+    info = ai_model.format_info
+    file_name = info.file_name
     if digest and file_name:
+        if info.source_label == nfc(file_name):  # a file on disk: named in NFC
+            file_name = info.source_label
         return build_generic_purl(file_name, checksum=f"sha256:{digest.sha256}")
     return None
 
