@@ -412,6 +412,9 @@ class AiModelMetadata:
     # The conflicts of the field base_model: the base model the card
     # declares, which stands, and a model the weights match that differs.
     base_model_conflicts: tuple[FieldConflict, ...] = ()
+    # The conflicts of the field base_model_relation: Hub relation tags
+    # naming one base model with two relations, the first tag's kept.
+    base_model_relation_conflicts: tuple[FieldConflict, ...] = ()
 
     # The files that are part of the model and are not its model file (the
     # weights of an OpenVINO IR pair, a model directory's files, another

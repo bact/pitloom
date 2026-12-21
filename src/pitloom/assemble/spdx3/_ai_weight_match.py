@@ -51,7 +51,7 @@ from pitloom.assemble.spdx3._display_text import (
 from pitloom.assemble.spdx3.provenance import build_conflict_annotation
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_key import base_model_key, is_own_base, own_name_key
-from pitloom.core.base_models import BASE_MODEL_FIELD
+from pitloom.core.base_models import BASE_MODEL_FIELD, BASE_MODEL_RELATION_FIELD
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.models import build_relationship, generate_spdx_id
@@ -109,19 +109,26 @@ def add_weight_matches(
         if rel is not None:
             ctx.exporter.add_relationship(rel)
             created.append((BASE_MODEL_RELATIONSHIP, rel))
-    if ai_model.base_model_conflicts:
-        ctx.exporter.add_annotation(
-            build_conflict_annotation(
-                subject_spdx_id=from_id,
-                field=BASE_MODEL_FIELD,
-                candidates=conflict_candidates(ai_model.base_model_conflicts),
-                creation_info=ctx.creation_info,
-                annotation_spdx_id=generate_spdx_id(
-                    "Annotation", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
-                ),
-                escapes=escapes,
+    # One record of the base models; one of each base model's relation.
+    records = [(BASE_MODEL_FIELD, ai_model.base_model_conflicts)]
+    records += [
+        (BASE_MODEL_RELATION_FIELD, (conflict,))
+        for conflict in ai_model.base_model_relation_conflicts
+    ]
+    for field, conflicts in records:
+        if conflicts:
+            ctx.exporter.add_annotation(
+                build_conflict_annotation(
+                    subject_spdx_id=from_id,
+                    field=field,
+                    candidates=conflict_candidates(conflicts),
+                    creation_info=ctx.creation_info,
+                    annotation_spdx_id=generate_spdx_id(
+                        "Annotation", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
+                    ),
+                    escapes=escapes,
+                )
             )
-        )
     return created
 
 

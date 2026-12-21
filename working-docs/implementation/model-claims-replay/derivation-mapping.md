@@ -155,6 +155,24 @@ the model states, the first <repo>; its relation is on no edge
   base. A renamed repository is the likely cause, but a guess is not a
   claim.
 
+Two tags naming one stated base with two relations (in two spellings,
+`base_model:quantized:O/B` and `base_model:finetune:o/b`, or one spelling
+twice), the card stating no relation (#762 review): the first tag's
+relation, in the Hub's tag order, is on the edges (deterministic, as
+before), now said. One coded INFO per model:
+`INFO: FORMAT=huggingface FILE=...: the Hub's relation tags state two relations
+of <n> base model(s), the first <base>; the first tag's kept: '<kept>'
+[model-field-conflict/base-relation-tags]`, and one `conflict/1` record
+of `base_model_relation` per such base model, each tag's relation with
+its tag's claim (`#/tags/<i>`, `other-party`, `inferred`), the kept one
+first. Found where the tags are read (`_hub_base_models.py`, the only
+source of relation tags); a card relation, a single relation or tags
+naming no stated base give none.
+
+- Alternative not taken: drop both relations (no comment). The first
+  tag is as good a guess as the Hub gives, and the record keeps the
+  other.
+
 ## 6. Unknown card relation words
 
 A card `base_model_relation` value outside the four Hub words is ignored

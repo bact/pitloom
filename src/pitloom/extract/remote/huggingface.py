@@ -89,6 +89,7 @@ from pitloom.extract.remote._hub_api import hub_model_name, hub_named_id
 from pitloom.extract.remote._hub_base_models import (
     card_relations_at,
     extract_base_models,
+    tag_relation_conflicts,
 )
 from pitloom.extract.remote._hub_claims import HubRepo, name_entry
 from pitloom.extract.remote._hub_config_fields import parse_config_data
@@ -285,6 +286,12 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
             None if tag_data.relations is None else dict(tag_data.relations)
         ),
         base_model_relations_at=card_relations_at(hf_data, base_models),
+        base_model_relation_conflicts=tag_relation_conflicts(
+            tag_data.relation_tags,
+            base_models,
+            bool(card_relations_at(hf_data, base_models)),
+            hf_url,
+        ),
         type_of_model=type_of_model,
         architecture=architecture,
         hyperparameters=hyperparameters,

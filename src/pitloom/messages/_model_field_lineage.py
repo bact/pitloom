@@ -5,7 +5,8 @@
 
 """What is said of how a model was derived from its base models: a
 Hugging Face Hub relation tag naming no base model the model states
-(``model-field-conflict/base-relation-tag``); a relation an enrichment
+(``model-field-conflict/base-relation-tag``); tags naming one with two
+relations (``model-field-conflict/base-relation-tags``); a relation an enrichment
 fragment cannot add to a base model the base document drew
 (``field-not-recordable/fragment-relation``).
 
@@ -43,6 +44,33 @@ MODEL_FIELD_CONFLICT_BASE_RELATION_TAG: Final = Message(
     actor="none",
     advice="Nothing to do: the base models the card states are linked; a "
     "relation the tag alone gives is not recorded.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+#: Hub relation tags name one base model with two relations.
+BASE_RELATION_TAGS_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: the Hub's relation tags state two "
+    "relations of %(number)s base model(s), the first %(base)s; the first "
+    "tag's kept: %(kept)s",
+)
+MODEL_FIELD_CONFLICT_BASE_RELATION_TAGS: Final = Message(
+    code="model-field-conflict/base-relation-tags",
+    condition="conflict",
+    lines=(BASE_RELATION_TAGS_LINE,),
+    summary="A Hugging Face Hub model's base_model:<relation>:<id> tags name "
+    "one base model its card states (in two spellings, or one spelling "
+    "twice) with two relations, and the card states no relation of its own. "
+    "Said once per model.",
+    did="Put the first such tag's relation, in the Hub's tag order, on the "
+    "base model's relationships, and recorded every tag's relation in a "
+    "conflict/1 annotation of base_model_relation. The line counts such base "
+    "models and names the first, with the relation kept.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: the relation kept is the Hub's first; the other is "
+    "in the conflict record.",
     subject_key="FILE",
     since="0.26.0",
 )
@@ -90,5 +118,6 @@ FIELD_NOT_RECORDABLE_FRAGMENT_BASE_RELATION: Final = Message(
 
 ENTRIES: Final = (
     MODEL_FIELD_CONFLICT_BASE_RELATION_TAG,
+    MODEL_FIELD_CONFLICT_BASE_RELATION_TAGS,
     FIELD_NOT_RECORDABLE_FRAGMENT_BASE_RELATION,
 )

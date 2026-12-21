@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,6 +27,9 @@ GGUF `general.base_model.count` of 0 is a statement), every one is linked
 and both statements are in a conflict record of `base_model`
 (`WARNING: ... [model-field-conflict/card-base-models]`); a base only the
 file names is labelled a probable base of the model it was converted from.
+A fragment cannot add the card's relation to a base the base SBOM already
+links (`WARNING: ... [field-not-recordable/fragment-relation]`): a base
+regenerated with `--enrich` states it.
 A `base_model` of another shape (a mapping, a number) is not read, and a
 list's items that are no text are left out: `WARNING: ... [card-malformed]`.
 A frontmatter `license` is only logged in the

@@ -28,6 +28,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`model-field-conflict`](#model-field-conflict) | WARNING | A model states one key twice: a GGUF file states the length of an array as a key of its own, or an ONNX file repeats a metadata_props key. | 0.23.0 |
 | [`model-field-conflict/base-model-spelling`](#model-field-conflictbase-model-spelling) | INFO | A model states one base model in two spellings: two letter cases of a Hugging Face id, a Hub URL and the id it names, a Hub model and its default branch (@main, /tree/main), a revision percent-encoded or not, two URLs that differ only in the case of the scheme or host, a default or empty port, an empty query or a credential's value, a GGUF display name and the card id llama.cpp wrote it from. Or one statement (a card's id) names several base models that differ by a version or an organisation (two releases a GGUF file states). Said once per spelling and model. | 0.26.0 |
 | [`model-field-conflict/base-relation-tag`](#model-field-conflictbase-relation-tag) | INFO | A Hugging Face Hub model's base_model:<relation>:<id> tag names a base model its card does not state: in most such repositories the base model was renamed on the Hub after the card named it. Said once per model. | 0.26.0 |
+| [`model-field-conflict/base-relation-tags`](#model-field-conflictbase-relation-tags) | INFO | A Hugging Face Hub model's base_model:<relation>:<id> tags name one base model its card states (in two spellings, or one spelling twice) with two relations, and the card states no relation of its own. Said once per model. | 0.26.0 |
 | [`model-field-conflict/card-base-models`](#model-field-conflictcard-base-models) | WARNING | An enrichment run (--enrich, loom enrich) read a local model card whose base_model names base models the model file does not, or the other way round, both stating something: a GGUF file's general.base_model.* entries or its general.source.* (the model it was converted from). A count of 0 is a statement (llama.cpp writes it when the converted model's own card names no base, or one it cannot read), as is a card's empty list; a source that states nothing is no difference. In most such repositories the file names the bases of the model it was converted from, and the card the model itself. | 0.26.0 |
 | [`model-field-invalid`](#model-field-invalid) | WARNING | A model states a value its SBOM property cannot hold: a release time (a Hugging Face revision's, or a library caller's AiModelMetadata.release_time) that is not an ISO 8601 time. The line does not print the value. | 0.25.0 |
 | [`model-field-invalid/base-dot-segment`](#model-field-invalidbase-dot-segment) | WARNING | A model states a base model that would be a Hugging Face id at a revision or a Hub URL but for a . or .. part of its path or revision (raw or percent-encoded): a client collapses it, so the page it reaches is not the model its parts name. | 0.26.0 |
@@ -212,6 +213,25 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   INFO: FORMAT=<format> FILE=<file>: <number> Hub relation tag(s) name no base model the model states, the first <base>; its relation is on no edge [model-field-conflict/base-relation-tag]
+  ```
+
+### `model-field-conflict/base-relation-tags`
+
+- **Level**: INFO.
+- **Means**: A Hugging Face Hub model's base_model:<relation>:<id> tags name one
+  base model its card states (in two spellings, or one spelling twice) with two
+  relations, and the card states no relation of its own. Said once per model.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Put the first such tag's relation, in the Hub's tag order, on
+  the base model's relationships, and recorded every tag's relation in a
+  conflict/1 annotation of base_model_relation. The line counts such base models
+  and names the first, with the relation kept.
+- **Nothing to do**: Nothing to do: the relation kept is the Hub's first; the
+  other is in the conflict record.
+- **Lines**:
+
+  ```text
+  INFO: FORMAT=<format> FILE=<file>: the Hub's relation tags state two relations of <number> base model(s), the first <base>; the first tag's kept: <kept> [model-field-conflict/base-relation-tags]
   ```
 
 ### `model-field-conflict/card-base-models`

@@ -38,6 +38,7 @@ from pitloom.core.repeated_objects import each_once
 from pitloom.extract.dataset.values import stated_texts
 from pitloom.extract.remote._card_description import card_paragraph
 from pitloom.extract.remote._hub_base_models import (
+    RelationTag,
     card_relation,
     relation_claim,
     tag_relations,
@@ -79,6 +80,8 @@ class _InfoTagData(NamedTuple):
     #: the base model its id names, in tag order, the first tag's for an id
     #: named twice; ``None`` when there is no such tag.
     relations: Mapping[str, str] | None = None
+    #: Every relation tag read with an id, in tag order.
+    relation_tags: tuple[RelationTag, ...] = ()
 
 
 def _extract_description(
@@ -109,7 +112,8 @@ def _extract_description(
 def _parse_info_tags(info_tags: list[str], where: str) -> _InfoTagData:
     """Parse prefix-encoded metadata from Hub API computed tags of the
     model *where* (its URL, as a warning names it)."""
-    base_model_relation, relation_at, relations = tag_relations(info_tags, where)
+    read = tag_relations(info_tags, where)
+    base_model_relation, relation_at, relations = read[:3]
     arxiv_ids: list[str] = []
     doi_val: str | None = None
     info_dataset_ids: list[str] = []
@@ -139,6 +143,7 @@ def _parse_info_tags(info_tags: list[str], where: str) -> _InfoTagData:
         relation_at=relation_at,
         doi_at=doi_at,
         dataset_at=dataset_at,
+        relation_tags=read.tags,
     )
 
 
