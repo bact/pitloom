@@ -316,8 +316,8 @@ fact-check of the LLMSC 2027 workshop paper draft against 0.24.0 (#483,
   that never saw the card. A count of 0 is the source's "none" too (an
   empty `base_model` on its card). So "the file wins" is wrong for
   lineage: it drops the true direct base from the strong links in 255 of
-  328 repos (78%), and a licence-bearing family (Qwen 58, Llama 13,
-  Gemma 11, Mistral 10, ...) from them altogether in 102 (31%); a union of
+  328 repos (78%), and a licence-bearing family (Qwen 58, Llama 15,
+  Gemma 11, Mistral 10, ...) from them altogether in 104 (32%); a union of
   both drops it in none, and links a grandparent as a base in the same 88
   repos either way. In one repo in four (83 of 328), a converter also
   wrote `general.source.url`; it names a card base in 80. Do: union the

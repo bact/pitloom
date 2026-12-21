@@ -32,20 +32,26 @@ LICENCE_FAMILIES = {
     "olmo": "Apache-2.0 (AI2)",
 }
 
-# Tokens that name a family member without being the family word, or that
-# contain a family word without being that family (None: no licence family).
-# Only glued product names go here. TinyLlama is trained from scratch under
-# Apache-2.0; CodeLlama is a Llama derivative.
+# Tokens that name a family member without being the family word or starting
+# with it, or that start with a family word without being that family (None:
+# no licence family). Only glued product names go here. TinyLlama is trained
+# from scratch under Apache-2.0; CodeLlama, AlphaLLaMA, CataLlama, GoldenLlama,
+# NousLlama and RoLlama are Llama derivatives.
 FAMILY_ALIASES = {
+    "alphallama": "llama",
+    "catallama": "llama",
     "codegemma": "gemma",
     "codellama": "llama",
     "devstral": "mistral",
+    "goldenllama": "llama",
     "magistral": "mistral",
     "mathstral": "mistral",
     "ministral": "mistral",
     "mixtral": "mistral",
+    "nousllama": "llama",
     "pixtral": "mistral",
     "qwencoder": "qwen",
+    "rollama": "llama",
     "tinyllama": None,
     "voxtral": "mistral",
 }
@@ -56,6 +62,16 @@ _SPLIT = re.compile(r"[-_. /:]+|(?<=[a-z])(?=[0-9])|(?<=[0-9])(?=[a-z])")
 
 # Each family as its token sequence ("command-r" is "command", "r").
 _FAMILY_TOKENS = {f: tuple(t for t in _SPLIT.split(f) if t) for f in LICENCE_FAMILIES}
+
+# A token starting with a one-token family word of at least this length names
+# that family ("qwenm", "llamafoo"). Shorter words (phi, glm, lfm) would take
+# unrelated words ("phind", "philosophy"), so they match whole tokens only.
+_PREFIX_MIN = 4
+_PREFIX_WORDS = tuple(
+    ft[0]
+    for ft in _FAMILY_TOKENS.values()
+    if len(ft) == 1 and len(ft[0]) >= _PREFIX_MIN
+)
 
 
 def tokens(name):
@@ -76,13 +92,23 @@ def family(key):
     as a set (empty if none); no family takes precedence over another.
 
     A family matches when a token, or a run of tokens, equals the family's
-    tokens, or a token is in FAMILY_ALIASES; a family word inside a longer
-    token does not match ("dolphin" is not Phi). The owner is not matched, so
+    tokens, a token is in FAMILY_ALIASES, or a token not in FAMILY_ALIASES
+    starts with a one-token family word of _PREFIX_MIN letters or more
+    ("qwenm"). A family word elsewhere inside a longer token does not match
+    ("dolphin" is not Phi), nor does a prefix of a multi-token family
+    ("commander" is not Command R). The owner is not matched, so
     an owner such as "unsloth-llama" names none. A name sized in millions only
     names no Llama: the smallest Llama release is 1B, so "llama" there names
     the architecture of a model trained from scratch, not the release."""
     toks = tokens(key.split("/")[-1])
     found = {FAMILY_ALIASES[t] for t in toks if FAMILY_ALIASES.get(t)}
+    found.update(
+        w
+        for t in toks
+        if t not in FAMILY_ALIASES
+        for w in _PREFIX_WORDS
+        if t.startswith(w)
+    )
     for f, ft in _FAMILY_TOKENS.items():
         n = len(ft)
         if any(tuple(toks[i : i + n]) == ft for i in range(len(toks) - n + 1)):

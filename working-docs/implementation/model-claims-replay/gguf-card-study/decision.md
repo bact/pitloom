@@ -102,12 +102,12 @@ machine reader meets one shape whatever the model states.
   87 (32%) come from an old or foreign writer (53) or a converter that
   never saw the card's base or lost it (34).
 - **File wins** drops the true direct base from the strong lineage in 255
-  repos (78%), and a licence-bearing family from it altogether in 102
-  (31%: Qwen 58, Llama 13, Gemma 11, Mistral 10, ...). **Union** drops it
+  repos (78%), and a licence-bearing family from it altogether in 104
+  (32%: Qwen 58, Llama 15, Gemma 11, Mistral 10, ...). **Union** drops it
   in 0.
 - Both rules link a grandparent in the same 88 repos (27%): file wins
   links it as the *only* strong base, union beside the true one. Union
-  adds no error file wins avoids, and in 27 repos (8%) it surfaces a
+  adds no error file wins avoids, and in 24 repos (7%) it surfaces a
   licence family the card omits.
 - The direction is the same in each of the three samples (file wins: hub
   122 of 152, public sbomminbench 14 of 19, private 139 of 185; union 0
