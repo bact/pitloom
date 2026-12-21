@@ -151,7 +151,9 @@ beside the entries of other open branches.
   `ai_AIPackage` to a `dataset_DatasetPackage`
 - Fact to record: the stage a dataset served, as its source states it:
   `finetunedOn`, `pretrainedOn` or `validatedOn` (a
-  `DatasetReference.relationship_type`)
+  `DatasetReference.relationship_type`); also a fine-tune's or an
+  adapter's card datasets, `finetunedOn` as implied by the relation of a
+  base model drawn (`finetune`, `adapter`; ruled 2026-12-20, PR #762)
 - Pitloom today: the nearest true type, `trainedOn` for fine-tuning and
   pretraining (both are training), `testedOn` for validation, with the
   relationship's comment starting with the role and a colon
@@ -164,13 +166,16 @@ beside the entries of other open branches.
   approximate role is there, not that the dataset was also the training set
   proper. A role is not normalised (letter case, spacing): `FinetunedOn` is
   an unknown role, `other` (unchanged by this mapping). The
-  reference keeps the precise role
+  reference keeps the precise role; a relation-implied role also has a
+  `relationship_type` claim on the dataset's package
+  (`Technique: relation-implied`)
 - Why imprecise: the vocabulary is too coarse; a reader that does not parse
   the comment sees a fine-tuning set as the training set
 - Proposal: none needed: SPDX 3.1 adds `finetunedOn`, `pretrainedOn`,
   `validatedOn` (and `evaluatedOn`); a 3.1 output writes them natively
   (`ROLE_TO_RELATIONSHIP` in `src/pitloom/assemble/spdx3/dataset_roles.py`)
-- Evidence: `tests/assemble/test_spdx3_dataset_relationships.py`
+- Evidence: `tests/assemble/test_spdx3_dataset_relationships.py`,
+  `tests/core/test_dataset_roles.py`
 - Status: accepted (SPDX 3.1)
 
 ### FG-45 SPDX cannot say how a model derives from its base

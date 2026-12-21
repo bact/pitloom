@@ -31,6 +31,7 @@ both fields) and :mod:`pitloom.assemble.spdx3._ai_base_model`.
 
 from __future__ import annotations
 
+import logging
 from typing import Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -42,7 +43,7 @@ from pitloom.assemble.spdx3._ai_base_model import (
     base_model_lineage_from,
     find_or_create_base_pkg,
 )
-from pitloom.assemble.spdx3._ai_package import _LineageContext
+from pitloom.assemble.spdx3._ai_package import _LineageContext, _model_where
 from pitloom.assemble.spdx3._display_text import (
     BASE_MODEL,
     BASE_MODEL_RELATIONSHIP,
@@ -51,11 +52,20 @@ from pitloom.assemble.spdx3._display_text import (
 from pitloom.assemble.spdx3.provenance import build_conflict_annotation
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_key import base_model_key, is_own_base, own_name_key
-from pitloom.core.base_models import BASE_MODEL_FIELD
+from pitloom.core.base_models import (
+    BASE_MODEL_FIELD,
+    BASE_MODEL_RELATION_FIELD,
+    draws_a_base_model,
+)
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.enrich.base import EnrichmentResult
+from pitloom.messages import emit
+from pitloom.messages.model_fields import (
+    FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
+    FRAGMENT_RELATION_LINES,
+)
 
 __all__ = [
     "SHARES_WEIGHTS_COMMENT",
@@ -65,6 +75,7 @@ __all__ = [
 
 #: The comment of an ``other`` relationship to a model the weights match.
 SHARES_WEIGHTS_COMMENT: Final = "shares-weights-with"
+log = logging.getLogger(__name__)
 
 
 def add_weight_matches(
@@ -125,6 +136,32 @@ def add_weight_matches(
     return created
 
 
+def _say_relation_not_carried(
+    model: AiModelMetadata,
+    enrichment_results: list[EnrichmentResult],
+    held: int | None,
+) -> None:
+    """Say (one ``WARNING:``) that an enrichment fragment cannot carry the
+    relation the run read (the field ``base_model_relation`` among
+    *enrichment_results*) onto a base model the base document drew: one of
+    *model*'s first *held* statements (``None``: every one, the run added
+    none) (:func:`~pitloom.core.base_models.draws_a_base_model`)."""
+    fields = (changed.field for r in enrichment_results for changed in r.fields)
+    if BASE_MODEL_RELATION_FIELD not in fields:
+        return
+    if not draws_a_base_model(model, before=held):
+        return
+    fmt, where = _model_where(model)
+    emit(
+        log,
+        FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
+        logging.WARNING,
+        line=FRAGMENT_RELATION_LINES,
+        format=fmt,
+        file=where,
+    )
+
+
 def fragment_lineage(
     model: AiModelMetadata,
     enrichment_results: list[EnrichmentResult],
@@ -140,11 +177,17 @@ def fragment_lineage(
     drew, :mod:`pitloom.enrich._readme_base_models`), with the lines those
     statements call for, and the models a Model Provenance Kit run found
     its weights to match; from the package *ai_package_spdx_id* of the base
-    document, named as *model* is."""
+    document, named as *model* is.
+
+    A relation the run read (the field ``base_model_relation``) is the
+    comment of each ``descendantOf`` drawn here; the base document's own
+    ``descendantOf`` (a base model the model file names) cannot take it,
+    with one ``WARNING:``."""
     own_key = own_name_key(model)
     held = next(
         (r.held_bases for r in enrichment_results if r.held_bases is not None), None
     )
+    _say_relation_not_carried(model, enrichment_results, held)
     related = (
         []
         if held is None
