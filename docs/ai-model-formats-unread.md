@@ -28,13 +28,13 @@ second check is not of the format and is treated as any other file.
 | Format | File | Recognised by |
 | :----- | :--- | :------------ |
 | Flax | `flax_model.msgpack` | exactly that name, and a first byte that opens a MessagePack map (`0x80`-`0x8f`, `0xde`, `0xdf`) |
-| Core ML model | `.mlmodel` | the extension, and the bytes `0x08`, a byte under `0x80`, `0x12` |
 | OpenVINO IR | `.xml` and a same-stem `.bin` | the `.xml` root element is `net` with a whole-number `version`, a `layers` element follows within the first 4 KiB, and the `.bin` is beside it |
 | `rust_model.ot` | `rust_model.ot` | exactly that name, and the ZIP signature |
 
 A file whose suffix names one format Pitloom reads (`x.onnx`, `x.pt`,
 `x.safetensors`, `x.gguf`) is never one of these, whatever its bytes.
-TensorFlow Lite is read: see [AI model formats](ai-model-formats.md).
+TensorFlow Lite and Core ML `.mlmodel` files are read: see
+[AI model formats](ai-model-formats.md).
 
 What the SBOM holds for such a model:
 
@@ -58,8 +58,8 @@ On stderr, one `INFO:` line per model says so
 
 A project or wheel scan, and `loom model` on a folder, find these models
 by the names above (`flax_model.msgpack` and `rust_model.ot` exactly,
-`.mlmodel`, and an `.xml` only beside its same-stem `.bin`), and by the
-suffixes of the formats Pitloom reads (`.tflite` among them). The rule is
+and an `.xml` only beside its same-stem `.bin`), and by the suffixes of
+the formats Pitloom reads (`.tflite` and `.mlmodel` among them). The rule is
 the same on each of them: an `.xml` with no same-stem `.bin` beside it is
 not looked at.
 
@@ -110,7 +110,7 @@ does from its members. The grouping asks only that one question of
   its own model, which a scan may relate to the first as a variant
   ([several serialisations](ai-model-formats.md#several-serialisations-of-one-model)).
 - **Several formats with no reader and no model file Pitloom reads** are
-  one model: the first by format name (Core ML, Flax, OpenVINO IR,
+  one model: the first by format name (Flax, OpenVINO IR,
   `rust_model.ot`), then by path, is its package and
   lists the others.
 - **Naming one of them** (`loom model flax_model.msgpack`) makes it the
@@ -146,9 +146,10 @@ no-reader`. One `INFO:` per model says so
 | TensorFlow SavedModel | any | a `saved_model.pb` opening with the bytes `08 01 12`, or a `saved_model.pbtxt` opening with `saved_model_schema_version` or `meta_graphs` |
 | Orbax checkpoint | any (a `CheckpointManager` step) | its `_CHECKPOINT_METADATA`: a JSON object with an `item_handlers` key |
 
-A model file with no reader inside such a directory (the `model.mlmodel`
-of an `.mlpackage`) is one of its files, never a model of its own, and so
-is a TensorFlow Lite file in a scan. Any other model file Pitloom reads
+A model file with no reader inside such a directory is one of its files,
+never a model of its own, and so, in a scan, is a TensorFlow Lite file
+or a Core ML `.mlmodel` (the `model.mlmodel` of an `.mlpackage`, which
+is not read: the bundle is listed by its files). Any other model file Pitloom reads
 inside it (an `.onnx`) is read as its own model too.
 
 A bundle (`.mlpackage`, `.mlmodelc`) is always a model directory. A

@@ -34,7 +34,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`model-field-invalid/base-dot-segment`](#model-field-invalidbase-dot-segment) | WARNING | A model states a base model that would be a Hugging Face id at a revision or a Hub URL but for a . or .. part of its path or revision (raw or percent-encoded): a client collapses it, so the page it reaches is not the model its parts name. | 0.26.0 |
 | [`model-field-invalid/own-base`](#model-field-invalidown-base) | WARNING | A model names itself as its base model: the base model's name (a repository id, or the id a Hugging Face URL names) is the model's own name. The match is by name alone. | 0.25.2 |
 | [`model-field-unreadable`](#model-field-unreadable) | WARNING | A model reader read the file but not one of its parts (a fastText call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or config, a GGUF base-model count that is no whole number of 0 or more): the fields the line names are not recorded, or are recorded weaker. | 0.23.0 |
-| [`parameter-count-invalid`](#parameter-count-invalid) | WARNING | A model's parameter count cannot be had: a tensor dimension in the file, or the count its metadata or the Hugging Face Hub states, is not a non-negative integer. | 0.22.0 |
+| [`parameter-count-invalid`](#parameter-count-invalid) | WARNING | A model's parameter count cannot be had: a tensor dimension in the file, or the count its metadata or the Hugging Face Hub states, is not a non-negative integer, or a Core ML ML Program states one weight blob with two element counts. | 0.22.0 |
 
 ### `field-not-recordable`
 
@@ -389,14 +389,15 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Level**: WARNING.
 - **Means**: A model's parameter count cannot be had: a tensor dimension in the
   file, or the count its metadata or the Hugging Face Hub states, is not a
-  non-negative integer.
+  non-negative integer, or a Core ML ML Program states one weight blob with two
+  element counts.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Recorded no parameter count, never a partial one, and read
   the rest of the model.
 - **Tell the user**: the SBOM has no parameter count for the model, and why, as
-  the line says: a malformed tensor shape, or a malformed count its metadata or
-  the Hub states. The rest of the model is read. Do not edit the file or state a
-  count for them.
+  the line says: a malformed tensor shape, a weight blob stated with two element
+  counts, or a malformed count its metadata or the Hub states. The rest of the
+  model is read. Do not edit the file or state a count for them.
 - **Printed after**: `FORMAT=<format> FILE=<file>: <text>` (a model scan, before
   a model reader's own line), on its WARNING lines; the prefix is not part of
   the line.
@@ -405,4 +406,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   WARNING: tensor dimension <value> is not a non-negative integer; parameter count not recorded [parameter-count-invalid]
   WARNING: FORMAT=<format> FILE=<file>: stated parameter count is not a non-negative integer; parameter count not recorded [parameter-count-invalid]
+  WARNING: FORMAT=<format> FILE=<file>: an ML Program weight blob is stated with two element counts; parameter count not recorded [parameter-count-invalid]
   ```
+
+- **Since**: 0.22.0; line 3: 0.26.0

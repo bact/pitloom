@@ -49,6 +49,7 @@ from pitloom.extract.ai_model.unread_formats import (
     NEEDS_PAIR,
     PREFIX_BYTES,
     beside,
+    has_coreml_prefix,
     has_tflite_identifier,
     pair_name,
     recognise,
@@ -166,6 +167,7 @@ _EXTENSION_ADMITS: dict[str, Callable[[bytes], bool]] = {
     ".h5": _any,
     ".hdf5": _any,
     ".tflite": has_tflite_identifier,
+    ".mlmodel": has_coreml_prefix,
 }
 
 
@@ -227,7 +229,9 @@ def detect_ai_model_format_from_header(
        ZIP header or a protocol 2..5 pickle (``.pth`` is also the suffix of
        Python path-configuration files), ONNX and HDF5 any non-empty header
        (no signature at offset 0), TensorFlow Lite (``.tflite``) its
-       identifier ``TFL3`` at offset 4. A suffix whose format has a magic
+       identifier ``TFL3`` at offset 4, Core ML (``.mlmodel``) the bytes
+       ``0x08``, a byte under ``0x80``, ``0x12`` (a protobuf ``Model``
+       opening with its version and description). A suffix whose format has a magic
        (GGUF, fastText ``.ftz``, NumPy ``.npy``, Safetensors) is not a
        model without it: a Git LFS pointer is text.
     3. **Recognised by a rule of its own** - between the two, and only for
@@ -235,12 +239,11 @@ def detect_ai_model_format_from_header(
        ``TFL3`` at offset 4 is decided by step 2, an ONNX model whose read
        fails): a file of a format of
        :mod:`pitloom.extract.ai_model.unread_formats` (TensorFlow Lite, Flax,
-       Core ML, OpenVINO IR, ``rust_model.ot``) by its leading bytes and
-       name: TensorFlow Lite by its identifier alone, whatever else its name;
-       Flax and ``rust_model.ot`` by their exact names, Core ML by its
-       ``.mlmodel`` suffix and OpenVINO IR by its ``.xml`` suffix (and the
-       ``.bin`` beside it), each also by its bytes; no name admits a file
-       alone.
+       OpenVINO IR, ``rust_model.ot``) by its leading bytes and name:
+       TensorFlow Lite by its identifier alone, whatever else its name;
+       Flax and ``rust_model.ot`` by their exact names and OpenVINO IR by
+       its ``.xml`` suffix (and the ``.bin`` beside it), each also by its
+       bytes; no name admits a file alone.
 
     An empty *header* (an absent, empty or non-regular file) and a Git LFS
     pointer (see :func:`is_git_lfs_pointer`) are never a model, whatever the

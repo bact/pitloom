@@ -51,9 +51,10 @@ _F = AiModelFormat
 #: The file formats with no reader that every ruling's row starts from.
 _UNREAD_AT_B0 = frozenset({_F.COREML, _F.FLAX, _F.OPENVINO, _F.RUST_OT, _F.TFLITE})
 #: The file formats given a reader since the split, each leaving the rows
-#: (and sets) of the rulings its reader changes: TensorFlow Lite leaves
-#: every ruling but the two about a file inside a model directory.
-_READ_SINCE = frozenset({_F.TFLITE})
+#: (and sets) of the rulings its reader changes: TensorFlow Lite and Core
+#: ML each leave every ruling but the two about a file inside a model
+#: directory.
+_READ_SINCE = frozenset({_F.COREML, _F.TFLITE})
 #: The file formats with no reader today.
 _UNREAD = _UNREAD_AT_B0 - _READ_SINCE
 #: The directory formats.
@@ -89,8 +90,10 @@ def test_every_predicate_has_a_ruling_row() -> None:
 
 def test_the_recognised_formats_are_those_of_the_split() -> None:
     """The sets are literals, derived from neither: a format newly
-    recognised fails here until each ruling's row and set say what it is."""
-    assert RECOGNISED_FORMATS == _UNREAD_AT_B0
+    recognised fails here until each ruling's row and set say what it is.
+    Core ML left the recogniser when it was read: its ``.mlmodel`` suffix
+    admits it, and it has no magic for another name."""
+    assert RECOGNISED_FORMATS == _UNREAD_AT_B0 - {_F.COREML}
     assert DIRECTORY_FORMATS == _DIRECTORY_AT_B0
 
 
@@ -124,8 +127,9 @@ def test_each_ruling_answers_every_format_as_at_the_split(name: str) -> None:
 #: The formats given a reader since the split that a wheel, a download and
 #: a Git URL's clone read with no ``--trust-model-files``: each one a
 #: decision that its reader cannot crash, hang or exhaust memory on a
-#: hostile file. TensorFlow Lite: its reader is Pitloom's own bounded walk.
-_READ_UNGATED: frozenset[AiModelFormat] = frozenset({_F.TFLITE})
+#: hostile file. TensorFlow Lite and Core ML: each reader is Pitloom's own
+#: bounded walk.
+_READ_UNGATED: frozenset[AiModelFormat] = frozenset({_F.COREML, _F.TFLITE})
 
 
 def test_the_gate_is_decided_for_each_format_by_itself() -> None:
@@ -330,6 +334,7 @@ def test_moving_tflite_across_one_ruling_changes_that_ruling_only(
         pytest.param(_F.SAFETENSORS, "weights.dat", ["."], id="read-odd-name"),
         pytest.param(_F.TFLITE, "tiny.tflite", [], id="tflite"),
         pytest.param(_F.TFLITE, "w.zip", [], id="tflite-read-name"),
+        pytest.param(_F.COREML, "model.mlmodel", [], id="coreml"),
     ],
 )
 @pytest.mark.parametrize("beside", [False, True], ids=["alone", "read-beside"])

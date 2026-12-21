@@ -120,7 +120,7 @@ def test_an_unread_file_beside_a_read_model_is_a_file_of_it(
 def test_several_unread_files_each_say_their_format(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    folder = hf_folder(tmp_path / "hf", _F.COREML, _F.OPENVINO, _F.RUST_OT)
+    folder = hf_folder(tmp_path / "hf", _F.FLAX, _F.OPENVINO, _F.RUST_OT)
     with caplog.at_level(logging.INFO):
         meta = read_model_file(folder / "model.safetensors")
     found = {f.name: f for f in grouped_files(meta)}
@@ -128,10 +128,10 @@ def test_several_unread_files_each_say_their_format(
     assert {
         n: (f.serialisation and f.serialisation.model_format) for n, f in found.items()
     } == {
+        "flax_model.msgpack": "flax",
         "openvino_model.bin": "openvino",
         "openvino_model.xml": "openvino",
         "rust_model.ot": "rust_ot",
-        "tiny.mlmodel": "coreml",
     }
     weights = found["openvino_model.bin"]
     assert weights.serialisation is not None
@@ -222,8 +222,8 @@ def test_unread_files_alone_with_a_config_are_one_model_under_the_first_by_forma
 @pytest.mark.parametrize(
     ("config", "unread"),
     [
-        (False, (_F.COREML, _F.RUST_OT, _F.FLAX)),
-        (True, (_F.COREML,)),
+        (False, (_F.RUST_OT, _F.FLAX)),
+        (True, (_F.RUST_OT,)),
     ],
     ids=["no-config", "lone-unread"],
 )
@@ -284,11 +284,11 @@ def test_a_read_model_and_an_unread_file_without_a_model_config_are_two_models(
 def test_files_in_different_directories_are_never_grouped(tmp_path: Path) -> None:
     hf_folder(tmp_path / "a", _F.FLAX)
     hf_folder(tmp_path / "b", _F.FLAX, weights=False)  # the same name, alone
-    hf_folder(tmp_path / "a" / "sub", _F.COREML, weights=False)
+    hf_folder(tmp_path / "a" / "sub", _F.RUST_OT, weights=False)
     rels = (
         "a/flax_model.msgpack",
         "a/model.safetensors",
-        "a/sub/tiny.mlmodel",
+        "a/sub/rust_model.ot",
         "b/flax_model.msgpack",
     )
     # a file named on its own has its name as its distribution path: two
@@ -316,15 +316,15 @@ def test_a_gguf_beside_an_unread_file_does_not_take_it(tmp_path: Path) -> None:
 def test_an_unread_file_named_on_its_own_is_its_own_model_as_named(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    folder = hf_folder(tmp_path / "hf", _F.COREML, _F.FLAX)
-    shown = "hf/tiny.mlmodel"
+    folder = hf_folder(tmp_path / "hf", _F.RUST_OT, _F.FLAX)
+    shown = "hf/rust_model.ot"
     with caplog.at_level(logging.INFO):
-        meta = read_model_file(folder / "tiny.mlmodel", shown=shown)
-    assert meta.format_info.model_format is _F.COREML
+        meta = read_model_file(folder / "rust_model.ot", shown=shown)
+    assert meta.format_info.model_format is _F.RUST_OT
     assert not grouped_files(meta)
     assert codes(caplog.records)[-2:] == ["no-reader", CODE]
     assert _info(caplog) == [
-        "FILE=hf/tiny.mlmodel: another serialisation of this model, "
+        "FILE=hf/rust_model.ot: another serialisation of this model, "
         "hf/model.safetensors, is its directory's model; listed as its own model, "
         "as named"
     ]
@@ -347,7 +347,7 @@ def test_a_named_file_beside_too_many_files_is_not_grouped(
     """Over the cap nothing is grouped: a model file Pitloom reads is then
     listed alone, with no line; a file of a format it does not read says the cap once,
     naming the folder as the user named it."""
-    folder = hf_folder(tmp_path / "hf", _F.FLAX, _F.COREML)
+    folder = hf_folder(tmp_path / "hf", _F.FLAX, _F.RUST_OT)
     monkeypatch.setattr(_model_named, "MAX_SIBLINGS", 1)
     with caplog.at_level(logging.INFO):
         meta = read_model_file(
@@ -359,7 +359,7 @@ def test_a_named_file_beside_too_many_files_is_not_grouped(
     caplog.clear()
     with caplog.at_level(logging.INFO):
         for _ in range(2):
-            read_model_file(folder / "tiny.mlmodel", shown="hf/tiny.mlmodel")
+            read_model_file(folder / "rust_model.ot", shown="hf/rust_model.ot")
     [over] = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert codes([over]) == ["over-cap"] and "DIR=hf:" in over.getMessage()
     monkeypatch.setattr(_model_named, "MAX_SIBLINGS", 2)  # at the cap: grouped
@@ -390,7 +390,7 @@ def test_a_folder_with_two_read_files_is_refused_as_before(
     folder = hf_folder(tmp_path / "hf")
     put_read(_F.ONNX, folder, "a-model.onnx")
     said: list[list[str]] = []
-    for unread in ((), (_F.FLAX, _F.COREML)):
+    for unread in ((), (_F.FLAX, _F.RUST_OT)):
         for fmt in unread:
             put_unread(fmt, folder)
         caplog.clear()
@@ -407,7 +407,7 @@ def test_a_folder_with_two_read_files_is_refused_as_before(
 
 
 def test_the_entries_do_not_depend_on_the_order_of_the_files(tmp_path: Path) -> None:
-    folder = hf_folder(tmp_path / "hf", _F.FLAX, _F.COREML, _F.OPENVINO)
+    folder = hf_folder(tmp_path / "hf", _F.FLAX, _F.RUST_OT, _F.OPENVINO)
     put_read(_F.ONNX, folder, "a-model.onnx")
     names = sorted(p.name for p in folder.iterdir())
     seen = []

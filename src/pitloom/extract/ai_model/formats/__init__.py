@@ -14,6 +14,13 @@ state.
 
 Modules:
 
+- :mod:`.coreml`: what a Core ML ``.mlmodel`` says about itself (its type,
+  description, metadata, features), through :mod:`.protobuf_wire`, a
+  schema-less protobuf reader with a work budget; :mod:`.coreml_features`
+  (a feature description), :mod:`.coreml_program` (an ML Program's
+  constant tensors, for its parameter count), :mod:`.coreml_tensor` (a
+  tensor's size) and :mod:`.coreml_tables` (the schema's field numbers and
+  enumerations).
 - :mod:`.crfsuite`: the header and label strings of a CRFsuite model.
 - :mod:`.fasttext_layout`: whether a fastText model holds every byte its
   header declares, checked before the native loader runs.
@@ -31,8 +38,9 @@ Modules:
 See also: :mod:`pitloom.extract.ai_model._pickle_bounds`,
 :mod:`pitloom.extract.ai_model.crfsuite`,
 :mod:`pitloom.extract.ai_model.fasttext`,
-:mod:`pitloom.extract.ai_model._gguf_bounds` and
-:mod:`pitloom.extract.ai_model.tflite` (Pitloom's adapters).
+:mod:`pitloom.extract.ai_model._gguf_bounds`,
+:mod:`pitloom.extract.ai_model.tflite` and
+:mod:`pitloom.extract.ai_model.coreml` (Pitloom's adapters).
 """
 
 from __future__ import annotations

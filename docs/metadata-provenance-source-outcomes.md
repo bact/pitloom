@@ -38,7 +38,7 @@ A file over the cap whose reader is not run anyway records only
 `reader-not-run`: the file is never copied out, and no
 `[over-cap/model-extract-size]` line is printed.
 
-Four more come from the model's reader, or from there being none
+Five more come from the model's reader, or from there being none
 ([its limits](ai-model-scan-limits-caps.md)):
 
 - a model file over a built-in limit on the whole file (a Safetensors
@@ -52,6 +52,13 @@ Four more come from the model's reader, or from there being none
   file: its `Note` names each limit reached, `; ` between them. A kept
   value that was cut short has `cut` in its claim's `Change`; a parameter
   count not summed is a `not-measured` claim with the same reason;
+- a model file read whose weights Pitloom does not count (Core ML: a type
+  with no counting rule, or compressed weights), with no stderr line of
+  its own: `Outcome: partial`, its `Reason` and `Note` those of its
+  parameter count claim, `format-unsupported` (the type in the `Note`) or
+  `weights-undecoded`. A file that also reached a limit on one field
+  has two `partial` records, one for each reason (a record holds one
+  reason);
 - a model file whose read failed, listed by file, format and hashes only,
   on stderr `WARNING: ... [model-unreadable]` (`[library-missing]`,
   `[library-unusable]`): `Outcome: failed`, reason `source-malformed` (a
@@ -97,11 +104,15 @@ Source outcome/1: Source: f-entries.safetensors | Kind: artifact-content | Outco
 Source outcome/1: Source: e-truncated.safetensors | Kind: artifact-content | Outcome: failed | Reason: source-malformed
 ```
 
-Real output for a Core ML model file and a Core ML package (a
-directory), neither of which has a reader:
+For a model file read whose weights Pitloom does not count, see
+[Weights not counted](metadata-provenance-model-claims.md#weights-not-counted).
+Real output for a Core ML neural network, a Core ML ML Program with
+palettised weights, and a Core ML package (a directory, which has no
+reader):
 
 ```text
-Source outcome/1: Source: tiny.mlmodel | Kind: artifact-content | Outcome: failed | Reason: no-reader
+Source outcome/1: Source: nn-classifier.mlmodel | Kind: artifact-content | Outcome: partial | Reason: format-unsupported | Note: neuralNetworkClassifier
+Source outcome/1: Source: linear-ml-program-palettised.mlmodel | Kind: artifact-content | Outcome: partial | Reason: weights-undecoded | Note: mlProgram: compressed weights
 Source outcome/1: Source: tiny.mlpackage | Kind: artifact-content | Outcome: failed | Reason: no-reader
 ```
 

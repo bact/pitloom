@@ -141,8 +141,8 @@ def test_no_route_taking_a_name_names_a_temporary_folder(
     model = folder / "model.safetensors"
     if route == "no-reader-file":
         model.unlink()
-        model = folder / "tiny.mlmodel"
-        shutil.copyfile(unread_files(AiModelFormat.COREML)["tiny.mlmodel"], model)
+        model = folder / "rust_model.ot"
+        shutil.copyfile(unread_files(AiModelFormat.RUST_OT)["rust_model.ot"], model)
     elif route == "directory":
         model.unlink()
         model = copy_directory_fixture(AiModelFormat.TF_SAVEDMODEL, folder)

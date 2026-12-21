@@ -490,7 +490,8 @@ FG-32 (no relationship marks a file as another serialisation of a model),
 FG-33 (no element says a directory is the model), FG-34 (no
 relationship marks a configuration or tokenizer file of a model), FG-36
 (a `hasVariant` does not say "the same model in another format"), FG-37
-(a model's runtime requirements), FG-43
+(a model's runtime requirements), FG-38 (a model's state, on-device
+training inputs and functions), FG-43
 (a base model's version and organization a converter guessed), FG-44 (a
 dataset's fine-tuning, pretraining or validation role has no type) and
 FG-45 (SPDX cannot say how a model derives from its base) are in

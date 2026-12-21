@@ -38,7 +38,7 @@ SOURCE_OUTCOME = "source-outcome"
 REACHED_BY: dict[str, str | None] = {
     "W1": (
         "model-safetensors-*, model-gguf-*, model-onnx-*, model-pytorch_pt2-*, "
-        "model-tflite-*"
+        "model-tflite-*, model-coreml-*"
     ),
     "W2": "model-crfsuite-*",
     "W3": (
