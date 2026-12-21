@@ -148,13 +148,13 @@ and this project adheres to
   `validatedOn` (and `add_validation_dataset()`) as `testedOn`, with a role
   comment ([#767])
 - No file under a model directory is a model: an inner `.mlmodelc`, SavedModel
-  or ONNX file is the outer one's, said `[serialization-ambiguous/nested]` ([#NNN])
+  or ONNX file is the outer one's, said `[serialization-ambiguous/nested]` ([#781])
 - A link in a model folder is hashed only inside it or into the Hub cache's
-  `blobs/`; one out is listed unhashed, `[file-unreadable/outside-model]` ([#NNN])
+  `blobs/`; one out is listed unhashed, `[file-unreadable/outside-model]` ([#781])
 - A model file, model directory, marker or card linking out of the folder
-  scanned is not read; a linked Hub repository folder: `[.../linked-hub-repo]` ([#NNN])
+  scanned is not read; a linked Hub repository folder: `[.../linked-hub-repo]` ([#781])
 - A `config.json` over a cap, taken as no evidence to group the models beside
-  it, now says so in an `[over-cap]` `WARNING:` ([#NNN])
+  it, now says so in an `[over-cap]` `WARNING:` ([#781])
 
 ### Fixed
 
@@ -218,7 +218,7 @@ and this project adheres to
 [#764]: https://github.com/bact/pitloom/pull/764
 [#765]: https://github.com/bact/pitloom/pull/765
 [#767]: https://github.com/bact/pitloom/pull/767
-[#NNN]: https://github.com/bact/pitloom/pull/NNN
+[#781]: https://github.com/bact/pitloom/pull/781
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
