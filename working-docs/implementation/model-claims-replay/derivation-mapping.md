@@ -77,11 +77,27 @@ An adapter (LoRA) cannot run without its base. `dependsOn` binds no end
 type in the 3.0.1 bindings; both ends are `ai_AIPackage`, which is a
 `software_Package`, the type a runtime dependency names elsewhere.
 
-### EdgeSpec is shared
+### One table shape for derivations and dataset roles
 
-`EdgeSpec` is a public frozen dataclass so the dataset-role table
-(`dataset_roles.py`, PR #767) can move onto it. Not done here: that file
-is another branch's. Follow-up below.
+Owner ruling 2026-12-21 ("relationship consistency"): model-dataset roles
+and model-model derivations share one table shape and one comment
+builder. `relationship_edges.py` holds `EdgeSpec`, the `EdgeTable` alias
+(keyed by (word, output version)), `prefixed_comment()` (prefix plus the
+words, comma-separated, in table order then the rest sorted) and
+`table_edges()` (merges the specs by type, direction and scope).
+`DERIVATION_EDGES` and `DATASET_ROLE_EDGES` are both such tables; the
+comments are `derivation: <word>` and `dataset role: <role>[, ...]`. A
+comment appears only where the version has no exact type; why the type
+written is the nearest true one is in the docs and the format-gap ledger
+(FG-44, FG-45), not in the comment. `evaluatedOn` is `testedOn` with its
+comment, as `validatedOn` is. A blank dataset role stays `other`,
+commented `no role stated` (it names no word to prefix).
+
+`tests/assemble/test_relationship_consistency.py` checks every role and
+word together: the ends' types per direction (`hasVariant` from the base),
+the `dependsOn` runtime scope, the comment rule, one dataset edge set on
+the CLI, library, hook, a fragment merge and the `loom` SDK, the same
+bytes twice.
 
 ## 2. A GGUF's general.source is a declared base
 
@@ -214,6 +230,5 @@ The ledger entry is FG-45 in
 - A fragment cannot amend the relation of an edge the model's document
   already holds (needs the fragment-relationship-amend work). Today it
   says so: section 7.
-- Move the dataset-role table onto `EdgeSpec` after #767 merges.
 - A later SPDX version's column in `DERIVATION_EDGES`, once a proposed
   type is accepted.

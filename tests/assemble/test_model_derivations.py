@@ -25,11 +25,10 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._ai_base_model import base_model_lineage_from
 from pitloom.assemble.spdx3.model_derivations import (
     DERIVATION_EDGES,
-    SPDX_3_0_1,
-    EdgeSpec,
     derivation_comment,
     derivation_edges,
 )
+from pitloom.assemble.spdx3.relationship_edges import SPDX_3_0_1, EdgeSpec
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id

@@ -136,6 +136,8 @@ and this project adheres to
   naming different bases link both and record a conflict, with a warning ([#NNN])
 - A local card's `base_model_relation` is read; a Hub tag's relation is
   `Basis: inferred`; `hf.base_model` holds the card's whole list ([#NNN])
+- A dataset role's comment is `dataset role: <role>[, ...]`; `evaluatedOn` is
+  written as `testedOn`, as `validatedOn` is ([#NNN])
 
 ### Fixed
 
