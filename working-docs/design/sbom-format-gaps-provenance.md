@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -195,14 +195,14 @@ ledger's.
 ### FG-28 A package's keywords have no property
 
 - Format and version: SPDX 3.0.1, Software profile
-- Element or property: `software_Package` (the Dataset profile has
-  `dataset_keyword`; the Software profile has none)
+- Element or property: `software_Package`; no profile has a keyword
+  property, in 3.0.1 or 3.1-dev (corrected 2026-12-21)
 - Fact to record: the keywords a project declares (`keywords`, Core
   Metadata `Keywords`)
 - Pitloom today: read and not written, with no provenance entry (step 4 of
   the claim-model wiring)
 - Why imprecise: no property on a software package
-- Proposal: a keyword property on `software_Package`, as datasets have
+- Proposal: a keyword property on `Artifact`, for packages and datasets
   [maintainer to add link and wording]
 - Evidence: as FG-27
 - Status: noted
@@ -211,16 +211,18 @@ ledger's.
 ### FG-29 A package's readme has no property
 
 - Format and version: SPDX 3.0.1, Software profile
-- Element or property: `software_Package`; nearest: `description` (a
-  summary), a `software_File` with a documentation purpose
+- Element or property: `software_Package` `description` ("a detailed
+  description"; `summary` is "a short description"); `hasDocumentation`
+  to the readme file (corrected 2026-12-21)
 - Fact to record: the readme a project names (`readme`,
   `long_description`), its file or its text
 - Pitloom today: read and not written, with no provenance entry (step 4 of
   the claim-model wiring)
-- Why imprecise: no property for a package's long description; listing the
-  file as documentation loses that it is the project's readme
-- Proposal: a long-description property, or a documentation-file purpose
-  for the readme [maintainer to add link and wording]
+- Why imprecise: Pitloom's mapping, not the format: the one-line summary
+  goes in `description`, where `summary` fits it and `description` fits
+  the readme; only "this file is the readme" has no term
+- Proposal: none to SPDX; map the summary to `summary` and the readme to
+  `description` (not built)
 - Evidence: as FG-27
 - Status: noted
 - Date: 2026-12-09
