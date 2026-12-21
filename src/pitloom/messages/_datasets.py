@@ -5,8 +5,8 @@
 
 """The dataset lines every route shares (the CLI, the build hook, the
 library and the loom SDK): a dataset value that is not of its field's shape
-or a library caller's blank dataset role (``dataset-field-invalid``), a
-Croissant document with no name
+or a library caller's blank or non-text dataset role
+(``dataset-field-invalid``), a Croissant document with no name
 (``dataset-name-missing``), and two references to one dataset that differ
 (``dataset-conflict``) or spell its name two ways
 (``dataset-conflict/spelling``).
@@ -76,11 +76,11 @@ DATASET_FIELD_INVALID: Final = Message(
     "is not a whole number of zero or more. A card version YAML read as a "
     "number, a Boolean or a date was written unquoted (1.10 reads as 1.1). "
     "A library caller's DatasetReference gives a relationship_type that is "
-    "empty or white space only.",
+    "not text, or empty or white space only.",
     did="Left that value out of the dataset (for a list, that item); the "
-    "dataset and its other fields are recorded. A blank relationship type "
-    "is written as an other relationship to the dataset, commented "
-    "'no role stated'.",
+    "dataset and its other fields are recorded. A relationship type that is "
+    "not text or blank is written as an other relationship to the dataset, "
+    "commented 'no role stated'.",
     effect="thinner",
     actor="user",
     advice="Tell the user which source and field the SBOM lacks, as the line "

@@ -47,9 +47,10 @@ _TYPE_ORDER: Final = (
 NO_ROLE_COMMENT: Final = "no role stated"
 
 
-def is_blank_role(role: str) -> bool:
-    """Whether *role* is empty or white space only: it names no role."""
-    return not role.strip()
+def is_blank_role(role: object) -> bool:
+    """Whether *role* names no role: it is not text, or it is empty or white
+    space only."""
+    return not isinstance(role, str) or not role.strip()
 
 
 def _role_comment(roles: list[str], nearest: str | None) -> str:
@@ -61,7 +62,7 @@ def _role_comment(roles: list[str], nearest: str | None) -> str:
     return text if nearest is None else f"{text}; {nearest} is the nearest true one"
 
 
-def role_relationships(roles: Iterable[str]) -> list[tuple[str, str | None]]:
+def role_relationships(roles: Iterable[object]) -> list[tuple[str, str | None]]:
     """The SPDX 3.0.1 relationships, ``(RelationshipType, comment)``, a model
     has to one dataset that served *roles*: one per type, ``trainedOn``,
     ``testedOn``, then ``other``, whatever the order of *roles*.
@@ -70,24 +71,25 @@ def role_relationships(roles: Iterable[str]) -> list[tuple[str, str | None]]:
     role). Otherwise the comment names each approximated role, in the
     order of :data:`ROLE_TO_RELATIONSHIP` (an exact role beside them is
     said by the type). Any other role is ``other``, named in sorted order;
-    a blank one names nothing (:data:`NO_ROLE_COMMENT` when it is alone).
+    a blank one, or one that is not text, names nothing
+    (:data:`NO_ROLE_COMMENT` when it is alone).
     """
     approximated: dict[str, list[str]] = {}
     exact: set[str] = set()
-    unknown: set[str] = set()
+    stated: set[str] = set()
     blank = False
-    stated = set(roles)
+    for role in roles:
+        if isinstance(role, str) and not is_blank_role(role):
+            stated.add(role)
+        else:
+            blank = True
     for role, (rel_type, approximate) in ROLE_TO_RELATIONSHIP.items():
         if role in stated:
             if approximate:
                 approximated.setdefault(rel_type, []).append(role)
             else:
                 exact.add(rel_type)
-    for role in stated.difference(ROLE_TO_RELATIONSHIP):
-        if is_blank_role(role):
-            blank = True
-        else:
-            unknown.add(role)
+    unknown = stated.difference(ROLE_TO_RELATIONSHIP)
     edges: list[tuple[str, str | None]] = []
     for rel_type in _TYPE_ORDER[:2]:
         if rel_type in approximated:

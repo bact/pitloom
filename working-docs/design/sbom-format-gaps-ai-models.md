@@ -158,7 +158,12 @@ beside the entries of other open branches.
   (`finetunedOn: SPDX 3.0.1 has no such type; trainedOn is the nearest true
   one`); any other role is `other` with `<role>: SPDX 3.0.1 has no such
   type`. Several roles on one type give one edge naming each
-  (`finetunedOn, pretrainedOn: SPDX 3.0.1 has no such types; ...`). The
+  (`finetunedOn, pretrainedOn: SPDX 3.0.1 has no such types; ...`). An
+  exact role beside an approximate one on the same type (`trainedOn` with
+  `finetunedOn`) is not named in the comment: the edge says only that the
+  approximate role is there, not that the dataset was also the training set
+  proper. A role is not normalised (letter case, spacing): `FinetunedOn` is
+  an unknown role, `other` (unchanged by this mapping). The
   reference keeps the precise role
 - Why imprecise: the vocabulary is too coarse; a reader that does not parse
   the comment sees a fine-tuning set as the training set

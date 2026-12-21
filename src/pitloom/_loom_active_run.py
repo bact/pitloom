@@ -278,7 +278,7 @@ class _ActiveRun:
         croissant: str | os.PathLike[str] | None = None,
         declared_license: str | None = None,
     ) -> None:
-        """Add a dataset used for validation/testing."""
+        """Add a validation dataset."""
         _append_once(
             self.validation_datasets,
             self._build_dataset_package(

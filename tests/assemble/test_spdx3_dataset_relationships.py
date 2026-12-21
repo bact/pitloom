@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Sequence
 from pathlib import Path
+from typing import cast
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -300,23 +302,8 @@ def test_document_with_every_role_is_valid_spdx3(tmp_path: Path) -> None:
 _BOTH = "finetunedOn, pretrainedOn: SPDX 3.0.1 has no such types; "
 
 
-def _document(roles: list[str]) -> list[dict[str, object]]:
-    """The model-to-dataset relationships, ``(type, comment)``, of a whole
-    document whose model has one dataset in each of *roles*, after the
-    merge every directory build runs (its relationship dedupe)."""
-    model = AiModelMetadata(
-        name="MyModel",
-        format_info=AiModelFormatInfo(model_format=AiModelFormat.ONNX),
-        datasets=[DatasetReference(role, DatasetMetadata(name="d")) for role in roles],
-    )
-    exporter = build_doc(
-        DocumentModel(
-            project=ProjectMetadata(name="roles", version="1.0"),
-            creation_metadata=CreationMetadata(creators=[Creator(name="Test")]),
-            ai_models=[model],
-        )
-    )
-    merge_fragments(Path("."), [], exporter)
+def _dataset_edges(exporter: Spdx3JsonExporter) -> list[dict[str, object]]:
+    """The model-to-dataset relationships of *exporter*'s document."""
     graph = json.loads(exporter.to_json())["@graph"]
     dataset_id = next(
         e["spdxId"] for e in graph if e.get("type") == "dataset_DatasetPackage"
@@ -328,6 +315,34 @@ def _document(roles: list[str]) -> list[dict[str, object]]:
         and e["to"] == [dataset_id]
         and e["relationshipType"] != "publishedBy"
     ]
+
+
+def _document(roles: Sequence[object]) -> list[dict[str, object]]:
+    """The model-to-dataset relationships, ``(type, comment)``, of a whole
+    document whose model has one dataset in each of *roles*, after the
+    merge every directory build runs. That merge drops a repeated edge, so
+    the edges before it must be as many: it hides none."""
+    model = AiModelMetadata(
+        name="MyModel",
+        format_info=AiModelFormatInfo(model_format=AiModelFormat.ONNX),
+        # A role that is not text is a caller's mistake the build survives.
+        datasets=[
+            DatasetReference(cast(str, role), DatasetMetadata(name="d"))
+            for role in roles
+        ],
+    )
+    exporter = build_doc(
+        DocumentModel(
+            project=ProjectMetadata(name="roles", version="1.0"),
+            creation_metadata=CreationMetadata(creators=[Creator(name="Test")]),
+            ai_models=[model],
+        )
+    )
+    built = len(_dataset_edges(exporter))
+    merge_fragments(Path("."), [], exporter)
+    edges = _dataset_edges(exporter)
+    assert len(edges) == built
+    return edges
 
 
 @pytest.mark.parametrize(
@@ -382,3 +397,23 @@ def test_a_blank_role_beside_an_unknown_one_names_only_the_unknown() -> None:
     assert [(r["relationshipType"], r.get("comment")) for r in rels] == [
         ("other", f"someNewRole{_NO_TYPE}")
     ]
+
+
+@pytest.mark.parametrize(
+    ("roles", "type_name"),
+    [([None], "NoneType"), ([3, "trainedOn"], "int")],
+    ids=["none", "int"],
+)
+def test_a_role_that_is_not_text_is_other_and_said(
+    roles: list[object], type_name: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        rels = _document(roles)
+    assert [(r["relationshipType"], r.get("comment")) for r in rels][-1] == (
+        "other",
+        "no role stated",
+    )
+    said = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert [getattr(r, "pitloom_code", None) for r in said] == ["dataset-field-invalid"]
+    message = said[0].getMessage()
+    assert f"FIELD=relationship_type: a value of type {type_name}, not text" in message

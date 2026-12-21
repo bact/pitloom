@@ -127,9 +127,9 @@ and this project adheres to
   (a lock entry Pitloom does not support), with no alias ([#751])
 - A model value computed from what the file states (parameter count, a code's
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
-- A `finetunedOn` or `pretrainedOn` dataset is written as `trainedOn`, a
-  `validatedOn` one (and `add_validation_dataset()`) as `testedOn`, with a
-  comment naming the role, not as `other` ([#767])
+- `finetunedOn`/`pretrainedOn` datasets are written as `trainedOn`,
+  `validatedOn` (and `add_validation_dataset()`) as `testedOn`, with a role
+  comment ([#767])
 
 ### Fixed
 
