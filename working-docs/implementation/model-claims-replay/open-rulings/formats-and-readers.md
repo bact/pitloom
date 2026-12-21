@@ -22,6 +22,9 @@ When a `.tflite` file exceeds the weights bound, keep the model with the count
 - Alternative: Refuse the model, as the old branch.
 - Effect on output: A package with no parameter count against none.
 - Source: [slice 9](../slice-9.md#awaiting-the-owner)
+- Recommended: keep as built -- caps bound reading, never reporting: the bound
+  stops the count only, so the model is kept and the count is `not-measured`
+  with its reason. Confidence: high.
 
 Ruling:
 
@@ -33,6 +36,9 @@ Is `source-malformed` enough for a malformed `.tflite`?
 - Alternative: Closed reasons per defect (`buffer-beyond-file` and the like).
 - Effect on output: Reason words in the outcome; more vocabulary to rule.
 - Source: [slice 9](../slice-9.md#awaiting-the-owner)
+- Recommended: keep as built -- one reason with the defect in the line; a word
+  per defect is vocabulary no consumer needs, in lists a published schema closes
+  (R-78). Confidence: high.
 
 Ruling:
 
@@ -45,6 +51,9 @@ Is `.tflite` a read suffix in `format_roles`?
   target `format_roles` instead.
 - Effect on output: None for a file; folder targets may differ.
 - Source: [slice 9](../slice-9.md#awaiting-the-owner)
+- Recommended: keep as built -- without it a folder target named a
+  `model.tflite` "not listed" (slice 9, decision 11); one role table read by
+  every route beats teaching the folder target apart. Confidence: high.
 
 Ruling:
 
@@ -58,6 +67,9 @@ read files are?
 - Effect on output: One package against several; the `serialization-ambiguous`
   line goes.
 - Source: [slice 9](../slice-9.md#awaiting-the-owner)
+- Recommended: keep as built -- the user named a folder of two read files:
+  saying `model-ambiguous` is an explicit answer, a single-model rule a silent
+  pick; the project scan relates the two by `hasVariant`. Confidence: medium.
 
 Ruling:
 
@@ -70,6 +82,8 @@ recognised?
 - Suggested alternative: Recognise Core ML by its bytes alone.
 - Effect on output: A renamed file is read against not read.
 - Source: [slice 10](../slice-10.md#awaiting-the-owner)
+- Recommended: keep as built -- Core ML has no magic; protobuf bytes alone would
+  admit other protobuf files as models. Confidence: high.
 
 Ruling:
 
@@ -81,6 +95,9 @@ Is Core ML in `NETWORK_FORMATS` with no conventional file name?
 - Suggested alternative: A conventional name entry.
 - Effect on output: Variant linking of Core ML files.
 - Source: [slice 10](../slice-10.md#awaiting-the-owner)
+- Recommended: keep as built -- no exporter convention fixes a `.mlmodel` name,
+  so a conventional name would be invented; the same-stem rule already links
+  `model.mlmodel`. Confidence: medium.
 
 Ruling:
 
@@ -92,6 +109,9 @@ Is a Core ML `writing_tool` recorded as `format-implied`?
 - Suggested alternative: Another technique for it.
 - Effect on output: One claim's technique.
 - Source: [slice 10](../slice-10.md#awaiting-the-owner)
+- Recommended: keep as built -- the key names the tool and the file states no
+  value, which is what `format-implied` means; no other technique says it more
+  truly. Confidence: medium.
 
 Ruling:
 
@@ -107,6 +127,12 @@ before minting `File-member-N`?
   and say so.
 - Effect on output: Ids of member files on the model route.
 - Source: [slice 3](../slice-3.md#awaiting-the-owner)
+- Recommended: alternative (look each member up first) -- every route that
+  builds one entity shares its identity rule: with one registry the project
+  route reuses the registry's id and the model route mints `File-member-N` for
+  the same file (`assemble/spdx3/_ai_member_files.py:29`). The user gave the
+  registry to get stable ids; mint the series only for a file it does not hold.
+  Confidence: medium.
 
 Ruling:
 
@@ -120,6 +146,9 @@ Is the format written as the `AiModelFormat` word (`gguf`, `tf_savedmodel`), in
   most).
 - Effect on output: The comment text and claim value.
 - Source: [format-fact](../format-fact.md#awaiting-the-owner)
+- Recommended: keep as built -- one vocabulary, already used by `FORMAT=` and
+  the annotation; a display name is a second list to keep in step and a media
+  type exists for few formats. Confidence: high.
 
 Ruling:
 
@@ -132,6 +161,8 @@ archive`), not a second claim?
 - Alternative: A second `format-signature` claim of the container.
 - Effect on output: One `Note` against one more claim.
 - Source: [format-fact](../format-fact.md#awaiting-the-owner)
+- Recommended: keep as built -- the bytes show a container, not the format; a
+  second claim would be of a value no element holds. Confidence: high.
 
 Ruling:
 
@@ -144,6 +175,9 @@ generation `code-lookup`?
 - Suggested alternative: Not proposed in the source.
 - Effect on output: Basis and technique of the version claim.
 - Source: [format-fact](../format-fact.md#awaiting-the-owner)
+- Recommended: keep as built -- follows the basis rule of decision 11 (a name is
+  `inferred`, a value looked up from a stated one is `declared`); the source
+  proposes no other. Confidence: medium.
 
 Ruling:
 
@@ -157,6 +191,10 @@ stay a line with no claim?
   names a library caller).
 - Effect on output: One claim on library-built models.
 - Source: [format-fact](../format-fact.md#awaiting-the-owner)
+- Recommended: alternative (a `declared` claim, asserter `sbom-author`) -- every
+  fact has an evidence level: the format line is written with no claim today.
+  The asserter word exists (`core/claim/_vocab.py:57`), so the source's
+  objection no longer holds. Follows R-13. Confidence: medium.
 
 Ruling:
 
@@ -168,6 +206,9 @@ Should `.mlpackage` and `.mlmodelc` bundles be read now?
 - Suggested alternative: A reader for each bundle.
 - Effect on output: New facts for bundles; a follow-up with its own reader.
 - Source: [slice 10](../slice-10.md#awaiting-the-owner)
+- Recommended: keep as built -- a bundle's reader needs the weight file's
+  evidence too: a follow-up with its own reader and review, not a change to this
+  slice. The bundle is listed by its files meanwhile. Confidence: medium.
 
 Ruling:
 
@@ -179,6 +220,9 @@ Should a Core ML neural network or ML Program get a type of model?
 - Alternative: Coin `neural network`.
 - Effect on output: `ai_typeOfModel` on the package.
 - Source: [slice 10](../slice-10.md#awaiting-the-owner)
+- Recommended: keep as built -- no ruled word fits, and the member's name is
+  kept as `model_type`, so nothing is lost; coining `neural network` maps more
+  loosely than the source states. Confidence: high.
 
 Ruling:
 
@@ -192,5 +236,9 @@ comment `not measured: ...`?
 - Suggested alternative: A `not-measured` claim on the file.
 - Effect on output: Provenance entries on file elements.
 - Source: [slice 3](../slice-3.md#awaiting-the-owner)
+- Recommended: keep as built for now -- the reason is recorded (`not measured:
+  ...` on the file), so the evidence rule is met in free text; a claim needs
+  claim entries on file elements, which is OP6 and one decision for every file,
+  not this point's. Confidence: medium.
 
 Ruling:

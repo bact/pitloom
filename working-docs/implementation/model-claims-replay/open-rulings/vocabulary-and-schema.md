@@ -23,6 +23,9 @@ mapping c3's reading of its definition?
 - Alternative: A new provisional word (`model-file-suffix`).
 - Effect on output: The technique word on those claims.
 - Source: [format-fact](../format-fact.md#awaiting-the-owner)
+- Recommended: keep as built -- class and basis are the same and the meaning
+  (what kind of file, from its extension) holds; a new word for the same act
+  widens a closed list. Confidence: medium.
 
 Ruling:
 
@@ -35,6 +38,9 @@ Is a marker file (`Manifest.json`, `saved_model.pb`) a `format-signature` with
 - Alternative: A new technique `marker-file`.
 - Effect on output: The technique word of directory formats.
 - Source: [format-fact](../format-fact.md#awaiting-the-owner)
+- Recommended: keep as built -- the marker's bytes are read and must be of the
+  format, which is a signature; `Location` says where it was found. Confidence:
+  medium.
 
 Ruling:
 
@@ -50,6 +56,10 @@ still in `PROVISIONAL` (`core/claim/_vocab.py`).
 - Effect on output: The word on 6 claims in the sweep; its registry row and
   generated term page.
 - Source: [format-fact](../format-fact.md#awaiting-the-owner)
+- Recommended: keep as built, final under this name -- the whole name decides,
+  which neither `file-extension` nor `file-name-stem` says; a `Note` on
+  `file-extension` would hide that the suffix alone did not decide. Confidence:
+  medium.
 
 Ruling:
 
@@ -64,6 +74,9 @@ Is `inconclusive` final under its name? The kit writes it; it is in
   tables.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: final under this name -- the owner's kit rulings of 2026-12-21
+  already use the word (`no-match`, `no-weight-signals`); the docs, schemas and
+  tables carry it. Confidence: high.
 
 Ruling:
 
@@ -77,14 +90,17 @@ still provisional in the code.
 - Effect on output: One reason word.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: final under this name -- ruled in use on 2026-12-21 and it says
+  the cause in the kit's own terms (`has_weight_signals`). Confidence: high.
 
 Ruling:
 
 ### R-76 Provisional reasons with no model writer
 
-Which of `tool-missing` (no writer: a missing kit stops the command),
-`reader-not-run`, `outside-project` (no writer on a model) and `access-denied`
-(the Hub route) are final, renamed or dropped?
+Which of `tool-missing` (no writer for the kit: a missing kit stops the command;
+written for a model reader's missing library, `extract/_source_outcomes.py`;
+corrected 2026-12-21), `reader-not-run`, `outside-project` (no writer on a
+model) and `access-denied` (the Hub route) are final, renamed or dropped?
 
 - Built: All four provisional (`_vocab_outcome.py`).
 - Suggested alternative: Drop `tool-missing` and `outside-project` until a
@@ -92,6 +108,12 @@ Which of `tool-missing` (no writer: a missing kit stops the command),
 - Effect on output: Registry, schemas and term pages.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: third option: three final, one waits -- `tool-missing` has a
+  writer (a model reader's missing library, `extract/_source_outcomes.py:167`;
+  the entry is corrected), `reader-not-run` (`extract/scanner.py:264`) and
+  `access-denied` (`extract/remote/_hub_api.py:221`) too: final.
+  `outside-project` has no writer of a source outcome: keep it provisional, or
+  drop it, until one exists (R-49 adds none). Confidence: medium.
 
 Ruling:
 
@@ -104,6 +126,8 @@ word, `weights-undecoded` not covering it?
 - Alternative: A new `reference` reason.
 - Effect on output: A reason word, when a reader needs it.
 - Source: [README](../README.md#open-for-the-owner)
+- Recommended: keep as built (no word yet) -- no reader needs it; a word with no
+  writer is a placeholder in a closed list. Confidence: high.
 
 Ruling:
 
@@ -122,6 +146,11 @@ publication, against Q5 (an older reader skips it with one INFO)?
 - Source: [step 9,
   Q19](../../../design/provenance-taxonomy/wiring-step-9/questions-12-to-18.md#q19-closed-lists-in-a-published-schema-against-q5),
   [mapping, ruled on main, not built](../mapping.md#ruled-on-main-not-built)
+- Recommended: alternative B (open lists, closed in the term pages) -- it is the
+  only option under which Q5, ruled 2026-12-09, holds for a reader with a pinned
+  schema (an older reader skips a new word); A makes that reader reject the
+  statement and C reverses Q5. Pitloom's own check (`claim_problems`) still
+  refuses an unregistered word when writing. Confidence: medium.
 
 Ruling:
 
@@ -136,6 +165,9 @@ beside the reason is not written today: no printer or reader has either key.
 - Effect on output: A new key on source outcomes.
 - Source: [mapping, ruled on main, not
   built](../mapping.md#ruled-on-main-not-built)
+- Recommended: with step 9 (the default) -- no printer or reader has the key, so
+  writing it now changes every source outcome and its goldens twice. Confidence:
+  medium.
 
 Ruling:
 
@@ -149,6 +181,9 @@ request?
 - Effect on output: A word in the schemas, term pages and user tables.
 - Source: [mapping, ruled on main, not
   built](../mapping.md#ruled-on-main-not-built)
+- Recommended: with step 9 (the default) -- the rename is ruled into step 9's
+  pull request; one change of the schemas, term pages and user tables, not two.
+  Confidence: high.
 
 Ruling:
 
@@ -162,5 +197,8 @@ exist in `core/claim`; every conflict Annotation is `conflict/1`.
 - Effect on output: Every conflict Annotation's schema string.
 - Source: [mapping, ruled on main, not
   built](../mapping.md#ruled-on-main-not-built)
+- Recommended: with step 9 (the default) -- every conflict Annotation's schema
+  string changes; do it once, with the readers of step 9. R-68 waits on it.
+  Confidence: medium.
 
 Ruling:

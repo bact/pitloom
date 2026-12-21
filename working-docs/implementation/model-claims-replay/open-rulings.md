@@ -35,6 +35,212 @@ An alternative is marked *Suggested* where the source states none.
 | [Output shape](open-rulings/output-shape.md) | 8 | R-82 to R-89 |
 | Total | 89 | |
 
+## How to read the recommendations
+
+Each entry of the group files carries a `Recommended:` line above its blank
+`Ruling:` line: the option, the reason (the principle of `AGENTS.md`, the
+ruling or the code that decides it, as `file:line` below `src/pitloom/`) and a
+confidence. It is a reviewer's advice, made from the source section and the
+code at `main` (8f66113c); the ruling is the owner's.
+
+- **keep**: the built default (for a point not built, R-15 to R-21, what the
+  design note proposes or assumes; for a name, final under that name; for
+  R-79 to R-81, the default "with step 9").
+- **alternative**: the entry's alternative.
+- **third**: an option the entry does not state, named in the line.
+- Confidence: **high** where a ruling, a principle or the code decides it;
+  **medium** where it is the better of two defensible options; **low** where
+  the point turns on a number or a design not yet made, or is a close call.
+- R-02, R-04 and R-06 are being built on a pending branch
+  (`base-model-identity`); their lines judge the options as the questions
+  state them.
+- R-51 and R-57 were found settled by a later ruling and the code; their
+  entries are corrected and their line asks only for a confirmation.
+
+## Summary of the recommendations
+
+### Identity of base models
+
+| Id | Point | Recommendation | Confidence |
+| --- | --- | --- | --- |
+| R-01 | None and Meta beside v1 and None | keep | medium |
+| R-02 | Organisation case against gguf-py | alternative | high |
+| R-03 | A card's local path and its GGUF entry | keep | medium |
+| R-04 | One-part display name in another case | third | medium |
+| R-05 | Two code query values | alternative | medium |
+| R-06 | Non-text base model items in a Hub card | third | medium |
+| R-07 | Hand-written display entries | third | medium |
+
+### Lineage and datasets
+
+| Id | Point | Recommendation | Confidence |
+| --- | --- | --- | --- |
+| R-08 | Card relation recorded on no edge | keep | high |
+| R-09 | A card stating no base model | keep | high |
+| R-10 | Two Hub relation tags for one base | keep | high |
+| R-11 | Unknown card relation word | third | medium |
+| R-12 | Fragment amends the relation edge | alternative | high |
+| R-13 | A library caller's base model text | alternative | medium |
+| R-14 | Online Hub rename lookup | keep | medium |
+| R-15 | Lineage fetch: name and config | keep | medium |
+| R-16 | Lineage fetch: who downloads | keep | high |
+| R-17 | Lineage fetch: where downloads go | third | medium |
+| R-18 | Lineage fetch: byte cap | third | low |
+| R-19 | Lineage fetch: base models per generation | third | low |
+| R-20 | Lineage fetch: depth and base model cards | alternative | low |
+| R-21 | Lineage fetch: reason for a depth refusal | keep | medium |
+
+### Formats and readers
+
+| Id | Point | Recommendation | Confidence |
+| --- | --- | --- | --- |
+| R-22 | TensorFlow Lite weights bound | keep | high |
+| R-23 | TensorFlow Lite malformed files | keep | high |
+| R-24 | .tflite as a read suffix | keep | high |
+| R-25 | A folder of several serialisations | keep | medium |
+| R-26 | .mlmodel as a read suffix | keep | high |
+| R-27 | Core ML has no conventional name | keep | medium |
+| R-28 | Writing tool as format-implied | keep | medium |
+| R-29 | Member series with an ID registry | alternative | medium |
+| R-30 | Format as an AiModelFormat value | keep | high |
+| R-31 | A container seen by a name rule | keep | high |
+| R-32 | Keras v3 and the HDF5 generation | keep | medium |
+| R-33 | No claim for a caller-stated format | alternative | medium |
+| R-34 | Core ML bundles unread | keep | medium |
+| R-35 | Type of model for a neural network | keep | high |
+| R-36 | Member file that could not be hashed | keep | medium |
+
+### Formats and readers: files beside a model
+
+| Id | Point | Recommendation | Confidence |
+| --- | --- | --- | --- |
+| R-37 | Which tokenizer facts are kept | third | medium |
+| R-38 | A file over a limit is refused | keep | high |
+| R-39 | Which file a folder describes | keep | medium |
+| R-40 | A model whose own read gave nothing | third | medium |
+| R-41 | Container of a model named on its own | keep | medium |
+| R-42 | NaN and Infinity in a config | keep | medium |
+| R-43 | Config files not in UTF-8 | keep | low |
+| R-44 | An unexpected exception in a companion read | keep | high |
+| R-45 | loom enrich reads none of the files | keep | high |
+| R-46 | Entries share the model's per-field limits | keep | medium |
+| R-47 | A blank hyperparameter string | keep | high |
+| R-48 | Wheel and sdist members | keep | medium |
+| R-49 | A link out of a clone | keep | medium |
+| R-50 | A Git LFS pointer in a file's place | keep | medium |
+| R-51 | A link under a companion file's name | keep | high |
+| R-52 | Vocabulary count without a parse | keep | medium |
+| R-53 | tokenizer.json limits | keep | medium |
+| R-54 | Companion file over the reader limit | alternative | medium |
+
+### Kit
+
+| Id | Point | Recommendation | Confidence |
+| --- | --- | --- | --- |
+| R-55 | Kit unsupported code name | keep | high |
+| R-56 | A model the kit is not run on | keep | medium |
+| R-57 | The conflict record's role | keep | high |
+| R-58 | The enrich fragment carries no claims | keep | medium |
+| R-59 | Where the scan has no effect | keep | high |
+| R-60 | provenance-scan-unsafe code | keep | medium |
+| R-61 | A folder path ending in white space | keep | high |
+| R-62 | transformers_weights other than the file | keep | medium |
+| R-63 | A model Pitloom could not read is still scanned | keep | medium |
+| R-64 | configuration_files in config.json | keep | medium |
+| R-65 | adapter_config.json in the folder | keep | medium |
+| R-66 | Skill discovery of the kit | alternative | medium |
+| R-67 | compare is Method matched with no technique | keep | high |
+| R-68 | A Not Matched compare | keep | medium |
+| R-69 | A scan of a folder | keep | high |
+| R-70 | Caps of the report | third | low |
+
+### Vocabulary and schema
+
+| Id | Point | Recommendation | Confidence |
+| --- | --- | --- | --- |
+| R-71 | file-extension for a format told by a suffix | keep | medium |
+| R-72 | A marker file as format-signature | keep | medium |
+| R-73 | conventional-file-name technique | keep | medium |
+| R-74 | The outcome word inconclusive | keep | high |
+| R-75 | The reason no-weight-signals | keep | high |
+| R-76 | Provisional reasons with no model writer | third | medium |
+| R-77 | Weights kept outside the model file | keep | high |
+| R-78 | Closed lists in a published schema (Q19) | alternative | medium |
+| R-79 | Reason-Class written beside the reason | keep | medium |
+| R-80 | The class name unable | keep | high |
+| R-81 | conflict/2 | keep | medium |
+
+### Output shape
+
+| Id | Point | Recommendation | Confidence |
+| --- | --- | --- | --- |
+| R-82 | Fold in every builder (#777 a) | keep | high |
+| R-83 | Conflicting completeness or time (#777 b) | keep | high |
+| R-84 | A restatement under the base's own spdxId (#777 c) | keep | medium |
+| R-85 | SPDX home of the format | keep | medium |
+| R-86 | contains for a config file | keep | low |
+| R-87 | Operators and signatures as properties | keep | high |
+| R-88 | Properties visible in an annotation only | keep | high |
+| R-89 | A model's own type against the folder's | keep | medium |
+
+### Counts
+
+| Group | keep | alternative | third |
+| --- | --- | --- | --- |
+| Identity of base models | 2 | 2 | 3 |
+| Lineage and datasets | 7 | 3 | 4 |
+| Formats and readers | 13 | 2 | 0 |
+| Formats and readers: files beside a model | 15 | 1 | 2 |
+| Kit | 14 | 1 | 1 |
+| Vocabulary and schema | 9 | 1 | 1 |
+| Output shape | 8 | 0 | 0 |
+| Total | 68 | 10 | 11 |
+
+## Recommended against the built default
+
+The points to read first: the line recommends something other than what is
+built.
+
+- R-02 (alternative): compare organisations case-blind, as the Hub does.
+- R-04 (third): fold a one-part display name in another case only where gguf-py
+  could have written it.
+- R-05 (alternative): `code` and `model_key` are no part of a base model's
+  identity.
+- R-06 (third): a coded `WARNING:` for a `base_model` item that is no text.
+- R-07 (third): keep the locator on both releases and say the sort-order join;
+  the name spelt as an id stays.
+- R-11 (third): keep an unknown card relation word as stated (`derivation:
+  <word>`), or at least say it.
+- R-12 (alternative): the fragment restates the edge and the merge amends it;
+  the `fragment-relation` variant goes.
+- R-13 (alternative): a library caller's base-model text is an `sbom-author`
+  claim, with the conflict record.
+- R-29 (alternative): look a member file up in the ID registry before minting
+  `File-member-N`.
+- R-33 (alternative): a caller-stated format gets a `declared` claim, asserter
+  `sbom-author` (follows R-13).
+- R-37 (third): add the stated maximum length, which the Hub route already
+  writes.
+- R-40 (third): a gated model and one whose library is missing take the folder's
+  facts.
+- R-54 (alternative): a line of the `reader-model-limit` variant for a file
+  beside a model, so code and reason agree.
+- R-66 (alternative): make the kit discoverable from the skill's description
+  (trim or split).
+- R-70 (third): write `pipeline_score` on the claim of the technique its tier
+  says.
+- R-76 (third): `tool-missing`, `reader-not-run` and `access-denied` final;
+  `outside-project` waits for a writer.
+- R-78 (alternative): option B: open the lists in the schemas, closed lists in
+  the term pages.
+
+Not built, so no default to go against, but an option is named: R-17 (downloads
+go to the user's Hugging Face cache), R-18 (a byte cap per model, a setting of
+its own, counted on bytes received), R-19 (depth 0 and 1 only for now), R-20
+(the depth also governs a base model's card, when that is built).
+
+Low confidence: R-18, R-19, R-20, R-43, R-70, R-86.
+
 ## Settled since
 
 Points the sources still listed as open and the code or a later ruling has
@@ -89,3 +295,5 @@ settled; they are not in the groups.
 The hand-written display entries (slice 5 follow-ups) and the
 companion-file points of slice 4 are listed as the source states them,
 with no check of the code at `main`. J-M1 and J-M6 were checked in review.
+Checked since against the code, with the recommendations: R-50, R-51 and R-54
+of slice 4 (R-51 and R-54 corrected), R-57 and R-76 (corrected).

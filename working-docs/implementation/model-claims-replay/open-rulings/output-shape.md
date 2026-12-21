@@ -23,6 +23,10 @@ project, model, deployed, enrichment fragment), not only at a merge?
 - Effect on output: A document with a restated edge: one edge or two.
 - Source:
   [fragment-relationship-amend](../../fragment-relationship-amend.md#awaiting-the-owner)
+- Recommended: keep as built -- two routes that built one document disagreed
+  before (the directory build folded, the library `build_doc()` did not); one
+  shared finishing step is the identity rule every route shares. Confidence:
+  high.
 
 Ruling:
 
@@ -35,6 +39,9 @@ Does a conflicting `completeness` or time keep both edges, with a coded INFO?
 - Effect on output: Two edges and an INFO against one edge.
 - Source:
   [fragment-relationship-amend](../../fragment-relationship-amend.md#awaiting-the-owner)
+- Recommended: keep as built -- `complete` against `incomplete` and two times
+  are two statements; folding them drops one, and neither is the stronger. The
+  `INFO:` says what was kept. Confidence: high.
 
 Ruling:
 
@@ -48,6 +55,9 @@ Does a restatement under the base's own `spdxId` not amend completeness or times
 - Effect on output: Completeness and times of that element.
 - Source:
   [fragment-relationship-amend](../../fragment-relationship-amend.md#awaiting-the-owner)
+- Recommended: keep as built -- one `spdxId` is one element and cannot hold two
+  values; the `WARNING:` says the conflict, and the docs and the skill tell a
+  fragment to use an id of its own. Confidence: medium.
 
 Ruling:
 
@@ -61,6 +71,9 @@ Are the format and its version two lines of `ai_AIPackage.comment` (FG-39)?
   (another meaning).
 - Effect on output: Package comment text and where a consumer finds the format.
 - Source: [format-fact](../format-fact.md#awaiting-the-owner)
+- Recommended: keep as built -- the nearest true SPDX field plus the ledger
+  (FG-39); the annotation's `format` already holds the value for a Pitloom
+  reader, and the other fields mean something else. Confidence: medium.
 
 Ruling:
 
@@ -73,6 +86,10 @@ Is a config file related by `contains` like the other eight companion files
 - Alternative: `hasMetadata` for the config.
 - Effect on output: One relationship type.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- `contains` is true of all nine files and FG-34
+  records the gap; `hasMetadata` for one of them needs a rule for which file is
+  metadata (`generation_config.json`, `tokenizer_config.json`), and a second
+  source adds a relationship, never retypes one. Confidence: low.
 
 Ruling:
 
@@ -85,6 +102,8 @@ Are a TensorFlow Lite model's operators and signatures written as properties
 - Alternative: Leave them out until SPDX has a property.
 - Effect on output: Properties of `ai_AIPackage`.
 - Source: [slice 9](../slice-9.md#awaiting-the-owner)
+- Recommended: keep as built -- a fact not recorded is lost even after formats
+  improve; FG-37 records the gap. Confidence: high.
 
 Ruling:
 
@@ -99,6 +118,10 @@ config hyperparameters already reach `ai_hyperparameter`.
   element and to a G7 reader.
 - Effect on output: Package fields.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- a model family, a tokenizer class and a
+  vocabulary size are no hyperparameters; writing them as `ai_hyperparameter`
+  maps untruly. Stated hyperparameters already reach the element. Confidence:
+  high.
 
 Ruling:
 
@@ -113,5 +136,9 @@ disagreement?
   file states a type.
 - Effect on output: A conflict Annotation, or one property fewer.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- the two are different fields from different
+  vocabularies (a GGUF architecture word against a config's `model_type`), each
+  with its claim, so nothing is lost; a record comparing them would manufacture
+  conflicts. Confidence: medium.
 
 Ruling:
