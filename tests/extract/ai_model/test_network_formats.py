@@ -5,7 +5,8 @@
 
 """The set of read formats that store a network
 (:mod:`pitloom.extract.ai_model.network_formats`), pinned: a format added
-or taken out changes the variant rule, so the change is made here too.
+or taken out changes what the variant rule may relate, so the change is made
+here too.
 
 See also: tests/extract/model_grouping/test_model_variants.py (the rule
 that asks the set).

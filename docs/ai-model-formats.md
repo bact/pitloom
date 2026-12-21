@@ -314,10 +314,10 @@ output format, so that either grows by one line or one column.
   (`pitloom.extract.scanner_wheel.WHEEL_GATED_FORMATS`); a decision on
   whether the format stores a network's weights or graph, and if it does,
   its member in `pitloom.extract.ai_model.network_formats.NETWORK_FORMATS`
-  (only files of those formats can be
-  [serialisations of one model](#several-serialisations-of-one-model));
-  and fixtures under `tests/fixtures/aimodels/`. A reader that knows the producer or the
-  tensor shapes fills `originators` with `originator_names()`
+  (only read files of those formats can be variants, `hasVariant`, in
+  [several serialisations of one model](#several-serialisations-of-one-model));
+  and fixtures under `tests/fixtures/aimodels/`. A reader that knows the
+  producer or the tensor shapes fills `originators` with `originator_names()`
   (`pitloom.core.model_originators`, which bounds the read; the reader
   records the `originator` provenance) and `parameter_count` with
   `derived_parameter_count()` (`pitloom.extract.ai_model.parameter_count`,
