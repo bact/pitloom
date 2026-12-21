@@ -87,13 +87,13 @@ medians in seconds, step times at 1 s resolution):
 
 The slow checks run at two gates only, not in every loop.
 
-- **Gate A, once before the first push.** Full suite (`pytest -n 2`),
+- **Gate A, once before the first push.** Full suite (`pytest -n 2`; see below),
   every CI linter (the list in CLAUDE.md, pyrefly and bandit included),
   each new regression test failing on the base tree, branch coverage of
   the changed files, the area's manual CLI checks (`--only`, see
   [manual-cli-checks.md](manual-cli-checks.md#when-to-run)).
 - **Gate B, once before handoff.** Tier 3: mutation testing (a mutant
-  runs only its module's tests), the full manual CLI checks (`-j 4`;
+  runs only its module's tests), the full manual CLI checks (`-j` at most `nproc`;
   `--network` when network code changed), the parity/determinism
   harness, the Windows dry-run, one fresh-context sweep, a fresh read of
   every changed `SKILL.md`. Gate B includes Gate A's full suite and
@@ -167,13 +167,18 @@ load, not from the change. [ci-test-speed.md](ci-test-speed.md) measured
 4 workers at 63-72 s for the suite and 10 workers at 46.5 s: more
 workers buy little.
 
-A cloud session container has 4 CPUs (`nproc`), shared by every agent and
+The budget depends on the machine: keep the test workers of all agents
+together (`-n` times the agents testing, plus `-j` of the manual checks)
+at or below `nproc`. A 4-CPU cloud session container allows two agents at
+`-n 2`; a 10-core Mac mini M4 about four agents at `-n 2`, or two at
+`-n 4`. A cloud session container's CPUs are shared by every agent and
 background command of the session. On 2026-12-21 six test runs at `-n 2`
 plus a type checker held the load near 20: every run took about five
 times as long, and no agent finished sooner for starting earlier. So:
 
-- At most two agents run tests at once; a third agent (a reviewer, a fix
-  round) waits until one finishes, and a paused agent resumes alone.
+- No more agents test at once than the budget allows; the next one (a
+  reviewer, a fix round) waits until one finishes, and a paused agent
+  resumes alone.
 - Prefer read-only review agents to run when no fix round is testing.
 - Run the touched tests between gates (Tier 1); leave the full per-OS
   runs to CI, which does not use the container.
