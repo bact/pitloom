@@ -86,7 +86,7 @@ def _say_declared_empty(
         once=f"declared-empty|{project_dir}|{provenance_key}",
         dir=project_dir,
         field=provenance_key,
-        kept=installed_side.value,
+        license=installed_side.value,
     )
 
 

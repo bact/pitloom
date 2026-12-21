@@ -253,29 +253,30 @@ METADATA_NO_EFFECT: Final = Message(
     since=_SINCE,
 )
 
-#: The declared metadata states a version or licence empty, so the
-#: installed metadata's value of the field is used.
+#: ``[project] license`` declared empty, so the installed metadata's
+#: licence is used.
 DECLARED_EMPTY_LINE: Final = Line(
     level="INFO",
     template="DIR=%(dir)s: %(field)s: declared empty, which states nothing; "
-    "took the installed %(kept)s",
+    "used the installed value %(license)s",
 )
 
 METADATA_NO_EFFECT_EMPTY: Final = Message(
     code="metadata-no-effect/empty",
     condition="no-effect",
     lines=(DECLARED_EMPTY_LINE,),
-    summary="The declared metadata (pyproject.toml, setup.cfg, setup.py) "
-    "states the project's version or licence as an empty or blank value, "
-    "which states nothing, and an installed .dist-info or .egg-info beside "
-    "the project states one.",
-    did="Took the installed metadata's value for the field, as for a field "
-    "not declared at all; no conflict is recorded. Said once per field.",
-    effect="none",
+    summary="pyproject.toml states project.license, or its "
+    "project.license.text, as an empty or blank text, which states nothing, "
+    "and an installed .dist-info or .egg-info beside the project states a "
+    "licence.",
+    did="Wrote the installed metadata's licence (a placeholder or NONE "
+    "too) as the declared licence, as for a licence not declared at all; "
+    "no conflict is recorded. Said once per field.",
+    effect="weaker",
     actor="none",
-    advice="Nothing to do: an empty value states nothing, so the SBOM states "
-    "what the installed metadata does. A value set in the declared metadata "
-    "is written in the next SBOM.",
+    advice="Nothing to do: the installed metadata can be stale, so the "
+    "licence is less sure. Set a value in the declared metadata to use it "
+    "in place of the installed one.",
     subject_key="DIR",
     since="0.26.0",
 )

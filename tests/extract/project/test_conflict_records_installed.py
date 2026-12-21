@@ -302,8 +302,8 @@ def test_a_licence_declared_empty_takes_the_installed_word(
         said[0]
         .getMessage()
         .endswith(
-            f"license: declared empty, which states nothing; took the installed "
-            f"{installed!r}"
+            "license: declared empty, which states nothing; used the installed "
+            f"value {installed!r}"
         )
     )
 

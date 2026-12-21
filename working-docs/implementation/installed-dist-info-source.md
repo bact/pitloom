@@ -52,10 +52,16 @@ metadata only fills gaps the static source left undeclared (e.g. a
 `dynamic = ["version"]` field only the build backend actually resolved
 -- static parsing categorically cannot see it). A version or licence the
 static source states empty or blank is taken as not stated, so it is a
-gap too: the installed value fills it, with one `INFO:`
-(`metadata-no-effect/empty`), and neither side's empty value is ever a
-conflict candidate (step 8 Q16, ruled 2026-12-21;
-`core/value_strength.py`). An empty `requires-python` is not such a gap:
+gap too: the installed value fills it, and neither side's empty value is
+ever a conflict candidate (step 8 Q16, ruled 2026-12-21;
+`core/value_strength.py`). Only `[project] license = ""` (or
+`{text = ""}`) reaches the reconcile as declared, so only it says one
+`INFO:` (`metadata-no-effect/empty`). `[project] version = ""` is an
+error (no PEP 440 version). Follow-up, not built: `setup.cfg`,
+`setup.py` and `[tool.poetry]` record no provenance for an empty
+version or licence, so the installed value fills it silently, as before
+the ruling; recording the empty value would let the line say it there
+too. An empty `requires-python` is not such a gap:
 it is PEP 621's "no constraint", and the field is gap-fill only. A real disagreement is
 recorded as an SPDX G2 conflict Annotation on the main project package,
 never silently substituted -- reusing the same `ConflictCandidate`/

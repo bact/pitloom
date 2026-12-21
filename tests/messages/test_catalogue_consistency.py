@@ -157,6 +157,8 @@ R1_OUTLIERS: Final[Mapping[str, str]] = MappingProxyType(
         "git-link-unsafe": "catalogue PR 13, Q13: the links are removed",
         "dependency-name-ambiguous": "catalogue PRs 10-11, Q6",
         "option-missing/project-dir": "catalogue PR 16, E5",
+        "metadata-no-effect/empty": "step 8 Q16 review, 2026-12-21: the "
+        "installed licence replaces an empty one",
     }
 )
 
