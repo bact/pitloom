@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -72,6 +72,11 @@ shape described, not just the module where each was first found.
     exact ambiguity a presence check downstream is trying to eliminate --
     propagate "unresolvable" as its own outcome, distinct from both
     "absent" and "empty".
+  - **Whether an empty value is absent depends on the field.** A version
+    or licence stated empty is `absent` (value-strength.md, rule 1);
+    `dependencies = []` or `requires-python = ""` is empty-but-real.
+    `core/value_strength.py` classifies the first kind: `None` is absent
+    only, a source's "none" is `Strength.NONE` (step 8 Q16).
   - **The provenance dict's tri-state signal isn't container-specific --
     it's the same rule for a scalar that can legitimately resolve to
     `None`.** `merge_project_metadata()`'s "was this explicitly declared"

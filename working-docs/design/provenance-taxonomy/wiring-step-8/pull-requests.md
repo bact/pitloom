@@ -172,7 +172,7 @@ the output is the same either way.
 
 Also as today, not decided here: a version stated and empty is a
 candidate with the value `""` (now
-[step 8 Q16](questions-7-to-12.md#step-8-q16-an-empty-stated-value-as-a-candidate-open));
+[step 8 Q16](questions-7-to-12.md#step-8-q16-an-empty-stated-value-as-a-candidate-ruled));
 `UNKNOWN` as a version was a candidate until
 [step 8 Q15](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
 was ruled (C) and built (below); `role` is
@@ -221,7 +221,7 @@ writes `Rule: explicit-pin` on the standing claim for both (ruled: step
 
 Open (not decided, held as today): [Q15](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
 (`six===UNKNOWN` stands over the lock: a dependency's version is out of
-the ruling), [Q16](questions-7-to-12.md#step-8-q16-an-empty-stated-value-as-a-candidate-open)
+the ruling), [Q16](questions-7-to-12.md#step-8-q16-an-empty-stated-value-as-a-candidate-ruled)
 (the uv entry with no version), [Q17](questions-17-to-18.md) (a
 `locked_dependency` candidate's value), [Q18](questions-17-to-18.md)
 (a pin that agrees with the lock beside a range that does not: the

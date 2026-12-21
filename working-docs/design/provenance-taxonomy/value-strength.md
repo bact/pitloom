@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -65,7 +65,8 @@ output does not show them yet.
 | author, maintainer, e-mail, URL | `UNKNOWN` | - |
 | version (of the project) | `UNKNOWN`: exact, upper case, after stripping the surrounding white space (ruled 2026-12-09, step 8 Q15 C; [questions-7-to-12.md](wiring-step-8/questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled)). Not `0.0.0` (a valid version, which setuptools writes for a missing one), not `unknown`. Pitloom's own `"unknown"` fallback for an unresolved dependency version is not a source's word; it becomes an absent version: ruled 2026-12-08, [method.md](method.md), "Stand-ins". A dependency's version: none read today | - |
 | name of a model | an exporter's default graph name | - |
-| any text field | none read today. `N/A`, `n/a`, `TBD`, `-` are a proposal for the code stage (ruled 2026-11-23: not adopted here; the class is the taxonomy's, the word list is data, to be added with real inputs and a before and after sweep) | - |
+| dataset text field (card, Croissant) | `unknown`, `noassertion`, `n/a` (any case): read since before this page; built as the `dataset` row (2026-12-21) | - |
+| any other text field | none read today. `N/A`, `n/a`, `TBD`, `-` are a proposal for the code stage (ruled 2026-11-23: not adopted here; the class is the taxonomy's, the word list is data, to be added with real inputs and a before and after sweep) | - |
 
 Built (2026-12-09) for the name, the author and the version: one table,
 `core/placeholder_words.py` (`is_placeholder_word`), which the name's
@@ -83,8 +84,58 @@ reading for these three fields), with one `INFO:`
 `[tool.poetry]`, an in-tree `.egg-info`/`.dist-info`, an sdist's
 `PKG-INFO` and archived `[project]` table, a wheel's `METADATA`.
 `[project].version` and the Hatchling hook refuse the word as no PEP
-440 version. Not classified: a dependency's version (open). The licence keeps
-its own classifier (`is_weak_licence`, any case).
+440 version. Not classified: a dependency's version (open).
+
+Built (2026-12-21, step 8 Q16 and the owner's "a better way to hold
+absent"): one classifier, `core/value_strength.py`. `Strength` has the
+members `PLACEHOLDER`, `NONE` and `REAL`; there is no `ABSENT`, because
+Python's `None` means absent only. `Stated[T]` holds a strength and the
+value as read; `classify(field_type, raw)` gives a `Stated` or `None`.
+Empty or blank text is `None` for every field type in the table (rule 1:
+no format read for these fields gives the empty value a meaning).
+A value that is not text is `real`. The table has one row per field
+type: `licence` (`NOASSERTION`, `UNKNOWN`; `NONE`; any case), `name`,
+`author` and `version` (`UNKNOWN`, exact), and `dataset` (`unknown`,
+`noassertion`, `n/a`, any case; any text field of a dataset card or a
+Croissant file). The rows' readers:
+
+- `core/placeholder_words.py` (`is_placeholder_word`) reads the rows for
+  the name, the author and the version.
+- The licence classifier (`extract/_license_classify.py`) reads the
+  licence row. `classify_license` and `is_weak_licence` give the same
+  answers as before, and `ClassifiedLicense.strength` names a kind's
+  class.
+- `core/dataset_metadata.py` (`is_placeholder`) and `core/dataset_merge.py`
+  read the dataset row.
+- The conflict rule of the project metadata
+  (`extract/project/_field_agreement.py`: `stated`, `disagree`) is shared
+  by `setup.py` against `setup.cfg` and by the static metadata against
+  in-tree installed metadata. An absent side is never a candidate
+  ([conflict.md](conflict.md), "What is recorded", item 4). At the
+  installed site, an absent side gives way: a static version or licence
+  stated empty is filled from the installed metadata.
+- A `uv.lock` entry with no version, or an empty one, is no candidate of
+  a record of several versions.
+
+What changed in the output, measured on hand-made projects with `loom
+project --offline` against `main` (the 25 fixtures of
+`tests/fixtures/projects` write the same SBOM and stderr):
+
+- An empty installed `Version:` against `version = 1.0.0` no longer
+  writes a conflict or its `WARNING:`. An empty `License:` against
+  `license = MIT` behaves the same way.
+- `license = {text = ""}` against an installed `License: MIT` used to
+  write a conflict with `""` selected and no licence. Now `MIT` is the
+  declared licence, from `PKG-INFO`.
+
+Not changed: the roughly 290 `X | None` returns that already mean "not
+stated", and the readers that hold a value stated empty as `None` with
+its provenance recorded; the conflict rule classifies the value there. A
+conflict candidate keeps the text a source wrote (`NONE` for a licence's
+none), so `ConflictCandidate.value` stays `str`: after Q16 no field needs
+a candidate that is `none` with no text. The licence's vague Hub words are
+still `absent` by a cascade step ([license-rules.md](../license-rules.md)),
+not by a row.
 
 The Hub card's vague licence words (`other`, `custom`, `proprietary`,
 `unlicensed`) are `absent`, as today: they give no value, not a weak one,

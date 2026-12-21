@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,7 +24,9 @@ Q13, opened by PR 714 while the typed record was built, is ruled
 Q13, the lossless handling of `|`); the
 second half of Q9 a was superseded later the same day. Step 8 Q14 to
 Q16 come from PR 725 and its review: Q15 is ruled (owner, 2026-12-09:
-C, then "A" on its points a and b) and built; Q14 and Q16 are OPEN. Each
+C, then "A" on its points a and b) and built; Q16 is ruled (owner,
+2026-12-21: by the existing rules) and built by the branch
+`value-strength-classifier`; Q14 is OPEN. Each
 ruling is under its question; what this session reads into a ruling is
 marked "proposed" or "not ruled". The pull request that records the
 answers changes no code.
@@ -456,7 +458,7 @@ today. Pinned by
 `tests/assemble/test_dep_version_conflict.py`
 (`test_held_open_step_8_q15_...`).
 
-## Step 8 Q16. An empty stated value as a candidate (open)
+## Step 8 Q16. An empty stated value as a candidate (ruled)
 
 Question: is a value a source states as empty a candidate of a
 conflict, or is it absent for the conflict rules?
@@ -464,35 +466,35 @@ conflict, or is it absent for the conflict rules?
 Example (measured in review of PR 725, hand-made project,
 `loom project --offline`): an installed `egg-info` whose `PKG-INFO` has
 an empty `Version:`, the static metadata a version. The typed record
-holds the static version `selected` and a candidate `""` with status
-`passed-over`. Read in the code: `_installed_reconcile.py`
-(`_reconcile_conflict_checked_field`) turns a stated-empty side (held
-as `None`, its field declared) into `""` and records it; the tests pin
-it (cases `installed-empty` and `static-empty`; in the second the
-record holds `""` as `selected` while the element has no version). The
-other site does not: `_setuptools_conflicts.py` records no conflict
-when either file's value is empty (case `cfg-empty`).
+held the static version `selected` and a candidate `""` with status
+`passed-over`: `_installed_reconcile.py` turned a stated-empty side
+(held as `None`, its field declared) into `""` (tests `installed-empty`,
+`static-empty`). `_setuptools_conflicts.py` recorded no conflict when
+either file's value is empty (case `cfg-empty`).
 
 The rules: [conflict.md](../conflict.md), "What is recorded", item 4:
 "Absent sources are never candidates." The project's rule (CLAUDE.md,
 "Recurring bug patterns"): "`None`/absent vs `[]`/`{}`
-(empty-but-present) are different signals: absent = try the next
-source; empty-but-real = authoritative, stop".
+(empty-but-present) are different signals".
 
-Options:
+Options: A. an empty stated value is a candidate (as held at the
+installed site); B. an empty value is absent for conflicts.
 
-- A. an empty stated value is a candidate (as held today at the
-  installed site);
-- B. an empty value is treated as absent for conflicts (no candidate).
+Ruled (owner, 2026-12-21): by the existing rules, so B
+([value-strength.md](../value-strength.md), rule 1: empty is `absent`
+where the format gives it no meaning; conflict.md item 4). With it,
+"a better way to hold absent": `None` means absent only. Built by the
+branch `value-strength-classifier`, one rule for both sites; what
+changed in the output: [value-strength.md](../value-strength.md), the
+second "Built" note.
 
-Pick: to be given with the question to the owner.
-
-Met again by 8.1b (measured, a test project): a `uv.lock` whose package
-`dup` has one entry with no `version` and one with `2`. The package is
-left out with the `lock-entry-conflict` line, which lists
-`'no version'`, as today; no record of several versions is built (an
-absent version would be a candidate, or not, by this question). Pinned
-by `tests/extract/lock/test_several_versions.py`
-(`test_held_open_step_8_q16_...`). A version stated empty cannot reach
-a dependency's version conflict: a lock reader refuses it and a pin
-`six==` does not parse (read).
+Met again by 8.1b (a test project): a `uv.lock` whose package `dup` has
+one entry with no `version` and one with `2`. Ruled with B: the entry
+with no version (or an empty one) is no candidate, so one stated release
+builds no record of several versions; two others build one. The package
+is still left out with the `lock-entry-conflict` line (which entry a
+reference names is a fact about the lock, not a candidate). Pinned by
+`tests/extract/lock/test_several_versions.py`
+(`test_a_uv_entry_with_no_version_is_no_candidate`). A version stated
+empty cannot reach a dependency's version conflict: a lock reader
+refuses it and a pin `six==` does not parse (read).
