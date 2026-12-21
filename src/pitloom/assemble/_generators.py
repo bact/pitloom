@@ -364,14 +364,14 @@ def generate_project_sbom(
                 exclude_path=registry_file_path(resolved_registry),
             )
 
-        # cleanup_discovery (a no-op unless --allow-build's build-and-read
-        # sourced project_files) must stay alive -- and this whole block
-        # must run inside its try -- through every step below that either
-        # re-reads a ProjectFile's bytes from disk via physical_path (AI-
-        # model scanning, enrichment) or could itself raise before reaching
-        # them (the fresh-containers copy): any of these raising before
-        # cleanup_discovery() runs would leak the build-and-read temp
-        # directory. Nothing after this block reads file bytes again
+        # cleanup_discovery (removes --allow-build's extraction directory
+        # or a PDM discovery's build directory) must stay alive -- and this
+        # whole block must run inside its try -- through every step below
+        # that either re-reads a ProjectFile's bytes from disk via
+        # physical_path (AI-model scanning, enrichment) or could itself
+        # raise before reaching them (the fresh-containers copy): any of
+        # these raising before cleanup_discovery() runs would leak that
+        # temp directory. Nothing after this block reads file bytes again
         # (document assembly only uses distribution_path/physical_path as
         # string keys, never re-opens the file).
         try:

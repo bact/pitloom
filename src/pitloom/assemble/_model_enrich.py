@@ -89,7 +89,8 @@ def doc_identity_of(
     SBOM, so both compute the same Merkle root.
     """
     # No build_options (no --allow-build) for either caller, enrich_model()
-    # and project_document_id(), so the returned cleanup is a no-op.
+    # and project_document_id(); the cleanup still removes a PDM
+    # discovery's build directory, after the Merkle root is taken.
     merkle_root: str | None = None
     if not project_dir.is_file():  # an sdist has no file walk, as in its SBOM
         merkle_root, project_files, _cleanup = get_wheel_files(

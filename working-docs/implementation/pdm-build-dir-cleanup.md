@@ -105,9 +105,20 @@ owns".
 project's own code): a hook's file is listed, still on disk after
 discovery, and gone with its directory after the cleanup; a plain project
 leaves an empty directory that the cleanup removes; a failed discovery
-removes it at once; a direct call removes its own; a given directory is
-used and kept.
+removes it at once, and so does an `InternalError` escaping it; through
+`get_wheel_files()` a hook's file is scanned (its SHA-256) before the
+cleanup removes the directory; a direct call removes its own; a given
+directory is used and kept.
 
 Not tested here: the removal on a termination signal and the
 `temp-dir-unwritable` warning for a file still open (Windows) are the
 shared `registered_temp_dir()` paths, tested with `--allow-build`.
+
+## Open (found in review, 2026-12-21)
+
+- `get_wheel_files()` (`core/_models_wheel.py`): an `Exception` raised by
+  the exit of `warn_unlistable_dirs()` after discovery handed its files
+  over is swallowed (`_discovery_failure_result()`) without calling the
+  cleanup, so the directory stays. Older than this change (the
+  build-and-read directory has the same hole); it now reaches every PDM
+  discovery. Read, not reproduced.

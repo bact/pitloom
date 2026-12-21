@@ -164,8 +164,9 @@ def _uv_overrides_unseen(
 
 
 def _noop_cleanup() -> None:
-    """Cleanup for every discovery path that never allocates a temp
-    directory -- i.e. every path except a successful build-and-read."""
+    """Cleanup for every discovery path that allocates no temp directory:
+    every path but a successful build-and-read or a backend registered
+    with ``needs_build_dir`` (PDM)."""
 
 
 def _owned_build_dir() -> tuple[Path, Callable[[], None]]:
@@ -350,9 +351,10 @@ def _discover_included_files(
     back to Hatchling.
 
     Returns the resolved files plus a cleanup callback the caller MUST
-    invoke once done consuming the files' ``.path`` values -- a no-op
-    for every path except a successful build-and-read, whose real files
-    live in a temp directory the callback removes.
+    invoke once done consuming the files' ``.path`` values: it removes
+    the temp directory of a successful build-and-read (where the files
+    live) or of a PDM discovery (where a build hook may have written
+    some); a no-op for every other path.
 
     *assume_backend*, when given, skips reading ``pyproject.toml`` and
     detecting the backend entirely and dispatches straight to that

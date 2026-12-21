@@ -14,15 +14,19 @@ discoverer), tests/core/models_wheel/test_models_wheel_dispatch.py.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import hashlib
+import shutil
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from pitloom.core import _models_wheel_dispatch, _models_wheel_pdm
+from pitloom.core._models_wheel import get_wheel_files
 from pitloom.core._models_wheel_dispatch import _discover_included_files
 from pitloom.core._models_wheel_types import IncludedFile
+from pitloom.core.internal_error import InternalError
 
 pytestmark = pytest.mark.platform
 
@@ -72,8 +76,9 @@ def _writing_hook(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(name="made_dirs")
-def _made_dirs(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
-    """Record each build directory the dispatch makes."""
+def _made_dirs(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[Path]]:
+    """Record each build directory the dispatch makes; remove any a failed
+    test left."""
     made: list[Path] = []
     # pylint: disable-next=protected-access
     real = _models_wheel_dispatch._owned_build_dir
@@ -84,7 +89,9 @@ def _made_dirs(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
         return path, remove
 
     monkeypatch.setattr(_models_wheel_dispatch, "_owned_build_dir", record)
-    return made
+    yield made
+    for path in made:
+        shutil.rmtree(path, ignore_errors=True)
 
 
 def _generated(files: list[IncludedFile]) -> IncludedFile:
@@ -138,6 +145,37 @@ def test_a_failed_discovery_removes_the_build_directory_at_once(
         _discover_included_files(_project(tmp_path))
     assert "PDM" in caplog.text
     (build_dir,) = made_dirs
+    assert not build_dir.exists()
+
+
+def test_an_error_escaping_discovery_removes_the_build_directory(
+    tmp_path: Path, made_dirs: list[Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An ``InternalError`` goes on through the dispatch, and the directory
+    goes with it: nothing was handed over."""
+
+    def broken(project_dir: Path, plugins: list[Any] | None = None) -> Any:
+        raise InternalError(f"broken for {project_dir} {plugins}")
+
+    monkeypatch.setattr(_models_wheel_pdm, "wheel_builder", broken)
+    with pytest.raises(InternalError):
+        _discover_included_files(_project(tmp_path))
+    (build_dir,) = made_dirs
+    assert not build_dir.exists()
+
+
+@pytest.mark.usefixtures("writing_hook")
+def test_the_scan_reads_a_hook_file_before_the_cleanup(
+    tmp_path: Path, made_dirs: list[Path]
+) -> None:
+    """Through ``get_wheel_files()``: the hook's file is scanned (it has a
+    digest), its directory outlives the scan, and the cleanup removes it."""
+    _root, files, cleanup = get_wheel_files(_project(tmp_path))
+    (scanned,) = [f for f in files if f.distribution_path == _GENERATED]
+    assert scanned.digest_sha256 == hashlib.sha256(b"x = 1\n").hexdigest()
+    (build_dir,) = made_dirs
+    assert build_dir.is_dir()
+    cleanup()
     assert not build_dir.exists()
 
 
