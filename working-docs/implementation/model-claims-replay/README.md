@@ -21,6 +21,7 @@ header against card study behind its 2026-12-20 rulings:
 [gguf-card-study/README.md](gguf-card-study/README.md)),
 [slice-6.md](slice-6.md) (slice 6: the role of a card's datasets),
 [slice-7.md](slice-7.md) (slice 7: model variants, `hasVariant`),
+[slice-9.md](slice-9.md) (slice 9: the TensorFlow Lite reader),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:
 [source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-final-2026-12-17),
@@ -39,11 +40,10 @@ vocabulary; later slices add to it, each on a page of its own
 (slice 3: [slice-3.md](slice-3.md); slice 4: [slice-4.md](slice-4.md); slice 5: [slice-5.md](slice-5.md);
 slice 6: [slice-6.md](slice-6.md); slice 7: [slice-7.md](slice-7.md);
 slice 8, the Model Provenance Kit: [slice-8.md](slice-8.md), its review
-fix round: [slice-8-review.md](slice-8-review.md)). It was one page
+fix round: [slice-8-review.md](slice-8-review.md); slice 9, the TensorFlow
+Lite reader: [slice-9.md](slice-9.md)). It was one page
 (`model-claims-replay.md`) and a second on relationships until
-2026-12-16; at three pages it became this folder. The replay plan in
-the session's scratch (`PLAN.md`) is older than the rulings of
-2026-12-16 and is not kept up: this log is the record.
+2026-12-16; at three pages it became this folder.
 
 ## Decisions of the owner (2026-12-15)
 
@@ -164,7 +164,7 @@ Consequences of `main`'s own rules, applied with the rulings.
 | C3 | `weight-comparison` and `architecture-comparison` are for the kit's scan mode only; compare mode, relayed values, the reference set, a scan with no match and a kit that could not run each have another form | [mapping.md](mapping.md#the-model-provenance-kit-c3) |
 | C4 | eight corrections of the mapping table; `artifact-content` widened by one sentence so a directory may be a `Source` (provisional) | [mapping.md](mapping.md#mapping-of-the-old-stacks-words); source.md, "Kinds" |
 | C5 | what `main` ruled and did not build, which no later slice may depend on | [mapping.md](mapping.md#ruled-on-main-not-built) |
-| C6 | the scratch `PLAN.md` is stale against these rulings and is not edited | the intro, above |
+| C6 | the scratch `PLAN.md` is stale against these rulings and is not edited | this log is the record |
 
 The local-project-scan case of C1 is this slice's reading, not a
 ruling (the reason is in source.md, precedence step 5): open for the
@@ -372,6 +372,9 @@ Split before adding, along the seam named.
   gain `partial` with the first writer. The model page says it now.
 - The published schemas list each vocabulary as an `enum` (step 9, Q19,
   open): an older copy refuses the seven words.
+- The TensorFlow Lite reader (slice 9): the weights bound, malformed
+  files, `.tflite` as a read suffix;
+  [slice-9.md](slice-9.md#awaiting-the-owner).
 
 Closed on 2026-12-16: the name `reader-absent` and its exception (R1);
 a local card dropped at `minimal` beside a kept `config.json` (R3).

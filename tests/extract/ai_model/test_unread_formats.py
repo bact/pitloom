@@ -30,6 +30,7 @@ from pitloom.extract.ai_model import (
     read_ai_model,
 )
 from pitloom.extract.ai_model._reader_registry import REGISTRY
+from pitloom.extract.ai_model.format_roles import UNREAD_FORMATS
 from pitloom.extract.ai_model.unread_formats import (
     PREFIX_BYTES,
     RECOGNISED_FORMATS,
@@ -170,7 +171,7 @@ def test_pair_name_is_the_same_stem_with_bin(name: str, expected: str) -> None:
     assert pair_name(name) == expected
 
 
-@pytest.mark.parametrize("fmt", sorted(RECOGNISED_FORMATS, key=str), ids=str)
+@pytest.mark.parametrize("fmt", sorted(UNREAD_FORMATS, key=str), ids=str)
 def test_a_read_gives_the_format_and_the_outcome_and_no_fact(
     fmt: AiModelFormat, tmp_path: Path
 ) -> None:
@@ -194,7 +195,7 @@ def test_the_no_reader_pair_is_failed_never_refused_or_tool_missing() -> None:
     took nothing, and no install and no option changes that."""
     assert NO_READER == (OUTCOME_FAILED, REASON_NO_READER)
     assert (OUTCOME_FAILED, REASON_NO_READER) == ("failed", "no-reader")
-    made = no_reader_outcome("d/x.tflite", "pkg-1.0-py3-none-any.whl")
+    made = no_reader_outcome("d/x.mlmodel", "pkg-1.0-py3-none-any.whl")
     assert (made.outcome, made.reason) == NO_READER
     assert made.source.container == "pkg-1.0-py3-none-any.whl"
     assert reason_class(REASON_NO_READER) == "not-able"

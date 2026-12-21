@@ -28,5 +28,6 @@ def test_network_formats_are_pinned_and_each_has_a_reader() -> None:
         AiModelFormat.PYTORCH,
         AiModelFormat.PYTORCH_PT2,
         AiModelFormat.SAFETENSORS,
+        AiModelFormat.TFLITE,
     }
     assert not any(is_unread(fmt) for fmt in NETWORK_FORMATS)

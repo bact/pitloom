@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -97,11 +97,11 @@ Source outcome/1: Source: f-entries.safetensors | Kind: artifact-content | Outco
 Source outcome/1: Source: e-truncated.safetensors | Kind: artifact-content | Outcome: failed | Reason: source-malformed
 ```
 
-Real output for a TensorFlow Lite file and a Core ML package (a
+Real output for a Core ML model file and a Core ML package (a
 directory), neither of which has a reader:
 
 ```text
-Source outcome/1: Source: tiny.tflite | Kind: artifact-content | Outcome: failed | Reason: no-reader
+Source outcome/1: Source: tiny.mlmodel | Kind: artifact-content | Outcome: failed | Reason: no-reader
 Source outcome/1: Source: tiny.mlpackage | Kind: artifact-content | Outcome: failed | Reason: no-reader
 ```
 

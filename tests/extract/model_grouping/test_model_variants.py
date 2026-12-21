@@ -167,6 +167,21 @@ _PAIR = {"d/model.safetensors": ("d/model.onnx",)}
             id="only-the-variant-conventional",
         ),
         pytest.param(
+            [_m("model.safetensors", _F.SAFETENSORS), _m("model.tflite", _F.TFLITE)],
+            {"d/model.safetensors": ("d/model.tflite",)},
+            id="tflite-same-stem",
+        ),
+        pytest.param(
+            [_m("tf_model.h5", _F.HDF5), _m("model.tflite", _F.TFLITE)],
+            {"d/tf_model.h5": ("d/model.tflite",)},
+            id="tflite-conventional-pair",
+        ),
+        pytest.param(
+            [_m("model.safetensors", _F.SAFETENSORS), _m("detect.tflite", _F.TFLITE)],
+            {},
+            id="tflite-other-name",
+        ),
+        pytest.param(
             [_m("model.safetensors", _F.SAFETENSORS), _m("foo.h5", _F.HDF5)],
             {},
             id="only-the-primary-conventional",

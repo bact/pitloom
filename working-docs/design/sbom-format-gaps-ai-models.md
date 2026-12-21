@@ -161,6 +161,32 @@ limit. The rules of an entry are the ledger's.
 - Status: noted
 - Date: 2026-12-18
 
+### FG-37 A model's runtime requirements have no property
+
+- Format and version: SPDX 3.0.1, AI profile
+- Element or property: `ai_AIPackage`; nearest is the artifact-metadata
+  annotation (a Pitloom schema, not SPDX)
+- Fact to record: what a runtime needs to run a TensorFlow Lite model:
+  the built-in operators it uses (`operator_codes`), the custom operators
+  a runtime must supply, the least runtime version
+  (`min_runtime_version`), and its signatures (several named entry
+  points, each with its own inputs and outputs)
+- Pitloom today: properties `operators`, `custom_operators`,
+  `min_runtime_version`, `signature_defs` in the artifact-metadata
+  annotation, each with its claim; `ai_informationAboutApplication` holds
+  the first subgraph's inputs and outputs only (FG-3)
+- Why imprecise: no property says what a model needs from its runtime;
+  `ai_autonomyType`, `ai_domain` and `software_additionalPurpose` are other
+  meanings, and a `dependsOn` to a runtime package would claim a package
+  Pitloom never saw
+- Proposal: a runtime-requirement property (operator set and version,
+  least runtime version) on `ai_AIPackage`, to SPDX 3.1 [maintainer to add
+  link and wording]
+- Evidence: `tests/extract/ai_model/test_tflite.py`,
+  `src/pitloom/extract/ai_model/_tflite_properties.py`
+- Status: noted
+- Date: 2026-12-18
+
 ### FG-43 A base model's version and organization a converter guessed
 
 - Format and version: SPDX 3.0.1, Software and AI profiles
@@ -225,8 +251,8 @@ beside the entries of other open branches.
 
 ### FG-45 SPDX cannot say how a model derives from its base
 
-Numbered after FG-44, which #767 (dataset roles) takes; FG-37 to FG-42 belong
-to branches not yet merged.
+Numbered after FG-44, which #767 (dataset roles) takes; FG-35 is unused
+(folded into FG-44); FG-38 and FG-39 belong to branches not yet merged.
 
 - Format and version: SPDX 3.0.1 and the 3.1-dev model, Core profile
 - Element or property: `RelationshipType` `descendantOf` (and `ancestorOf`,

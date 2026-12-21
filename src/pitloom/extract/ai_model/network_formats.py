@@ -37,5 +37,6 @@ NETWORK_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
         AiModelFormat.PYTORCH,
         AiModelFormat.PYTORCH_PT2,
         AiModelFormat.SAFETENSORS,
+        AiModelFormat.TFLITE,
     }
 )
