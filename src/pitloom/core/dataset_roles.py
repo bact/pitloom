@@ -4,21 +4,24 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The role a model card's datasets play for the model, implied by the
-model's relation to its base models: a fine-tune's card datasets are the
-data it was fine-tuned on (``finetunedOn``), not the data it was trained on
-from scratch.
+model's relation to its base models: the card datasets of a fine-tune, or
+of an adapter, are the data it was fine-tuned on (``finetunedOn``), not the
+data it was trained on from scratch.
 
 A model card's ``datasets`` list states training data (``trainedOn``); the
 relation narrows that, it does not contradict it, so the narrowed role
-replaces ``trainedOn`` and no conflict is recorded. The relation is the
-model's, one for every base model it names, so one role is implied for all
-of the card's datasets whatever the number of base models. Only
-``finetune`` implies a role: a quantised copy, a merge or an adapter states
-nothing about what the card's datasets were used for beyond training.
+replaces ``trainedOn`` and no conflict is recorded. The relation is read of
+each base model the SBOM draws (a Hub model's relation tags state one per
+base model); the first drawn base model whose relation implies a role
+gives it, to all of the card's datasets. ``finetune`` and ``adapter`` imply
+one: a quantised copy or a merge states nothing about what the card's
+datasets were used for beyond training.
 
 The role's claim sits on each dataset's package under
 :data:`DATASET_ROLE_FIELD`: Pitloom's own (``sbom-tool``), ``synthesized``
-by ``relation-implied``, ``inferred``, citing where the relation is stated.
+by ``relation-implied``, ``inferred``, citing where the relation is stated
+(a card's ``base_model_relation``, or a Hub relation tag), with a ``Note``
+naming the relation and whether a card states it or only a Hub tag.
 
 See also: :mod:`pitloom.core.base_models` (the relation's kinds),
 :mod:`pitloom.enrich.readme` (a local card) and
@@ -27,12 +30,13 @@ See also: :mod:`pitloom.core.base_models` (the relation's kinds),
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Iterable, Mapping
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from pitloom.core import claim as cm
-from pitloom.core.base_models import BASE_MODEL_RELATION_FIELD, draws_a_base_model
+from pitloom.core.base_models import BASE_MODEL_RELATION_FIELD, drawn_base_relations
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.claim.technique_names import TECHNIQUE_RELATION_IMPLIED
 from pitloom.core.legacy_entry import claims_entry
@@ -54,56 +58,81 @@ CARD_DATASET_ROLE: Final = "trainedOn"
 #: The field key of a dataset role's claim, on the dataset's package.
 DATASET_ROLE_FIELD: Final = "relationship_type"
 #: The role of a card's datasets each relation to a base model implies.
-RELATION_ROLES: Final[Mapping[str, str]] = MappingProxyType({"finetune": "finetunedOn"})
+RELATION_ROLES: Final[Mapping[str, str]] = MappingProxyType(
+    {"finetune": "finetunedOn", "adapter": "finetunedOn"}
+)
 
 
-def _role_claim(model: AiModelMetadata) -> cm.ClaimText | None:
-    """The claim of the role implied by *model*'s relation: Pitloom's,
-    citing the source of the relation's own claim; ``None`` when the
-    relation has no claim that reads whole (a library caller's own
-    text)."""
+def _relation_note(relation: str, source: cm.SourceRef | None) -> str:
+    """The ``Note`` of a role's claim: the *relation* it is implied by
+    (``derivation: <relation>``), and whether a card states it (*source* a
+    card) or only a Hub tag (a registry's answer)."""
+    kind = None if source is None else source.kind
+    if kind == cm.KIND_CARD:
+        return f"derivation: {relation} (card-stated)"
+    if kind == cm.KIND_REGISTRY:
+        return f"derivation: {relation} (Hub tag only)"
+    return f"derivation: {relation}"
+
+
+def _role_claim(
+    model: AiModelMetadata, relation: str, pointer: str | None
+) -> cm.ClaimText | None:
+    """The claim of the role implied by *relation*, *model*'s relation to a
+    base model: Pitloom's, citing the source of the relation's own claim
+    (at *pointer*, the relation tag that states it, where it is not the
+    claim's own); ``None`` when the relation has no claim that reads whole
+    (a library caller's own text)."""
     stated = model.provenance.get(BASE_MODEL_RELATION_FIELD)
     held = entry_claims(stated) if isinstance(stated, cm.ClaimText) else None
     if not held:
         return None
+    source = held[0].source
+    if pointer is not None and source is not None:
+        source = dataclasses.replace(source, location=pointer)
     return claims_entry(
         cm.Claim(
             field=DATASET_ROLE_FIELD,
-            source=held[0].source,
+            source=source,
             asserter=cm.SBOM_TOOL,
             method=cm.SYNTHESIZED,
             technique=TECHNIQUE_RELATION_IMPLIED,
             basis=cm.INFERRED,
+            note=_relation_note(relation, source),
         )
     )
 
 
 def implied_dataset_role(
-    model: AiModelMetadata,
+    model: AiModelMetadata, pointers: Mapping[str, str] | None = None
 ) -> tuple[str, cm.ClaimText | None] | None:
     """The role of *model*'s card datasets its relation to its base models
     implies (:data:`RELATION_ROLES`), and its claim (``None`` when the
-    relation has none); ``None`` when the relation implies none, or its
-    SBOM draws no base model for it
-    (:func:`~pitloom.core.base_models.draws_a_base_model`: a
-    blank one, or one naming the model itself, is not drawn)."""
-    role = RELATION_ROLES.get(model.base_model_relation or "")
-    if role is None:
-        return None
-    if not draws_a_base_model(model):
-        return None
-    return role, _role_claim(model)
+    relation has none): of the first base model its SBOM draws whose
+    relation implies one
+    (:func:`~pitloom.core.base_models.drawn_base_relations`: a blank base
+    model, or one naming the model itself, is not drawn). *pointers*: the
+    JSON Pointer of each relation tag, by the id it names (a Hub model's).
+    ``None`` when no drawn base model's relation implies a role."""
+    for relation, of in drawn_base_relations(model):
+        if relation is None or relation not in RELATION_ROLES:
+            continue
+        pointer = None if pointers is None or of is None else pointers.get(of)
+        return RELATION_ROLES[relation], _role_claim(model, relation, pointer)
+    return None
 
 
 def imply_dataset_roles(
-    model: AiModelMetadata, references: Iterable[DatasetReference]
+    model: AiModelMetadata,
+    references: Iterable[DatasetReference],
+    pointers: Mapping[str, str] | None = None,
 ) -> None:
     """Give each of *references*, the datasets *model*'s card states (its
     ``datasets`` list, or on the Hub route the card's ``dataset:<id>`` tags
     when the list is absent: both state training data), the role its
-    relation implies (:func:`implied_dataset_role`), with the claim on the
-    dataset; nothing when it implies none."""
-    implied = implied_dataset_role(model)
+    relation implies (:func:`implied_dataset_role`, *pointers* as there),
+    with the claim on the dataset; nothing when it implies none."""
+    implied = implied_dataset_role(model, pointers)
     if implied is None:
         return
     role, claim = implied

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-18
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,13 +26,15 @@ models. `main` already ships a card's datasets on both routes (#650, #653:
 dataset; #712: `relationship_type`, and `finetunedOn` written as `other`
 with a comment). Written anew; the old branch (`model-provenance-kit`) was
 read only. No vocabulary word added; the first writer of
-`relation-implied`, which stays provisional.
+`relation-implied`, final since the owner's ruling of 2026-12-20
+([below](#ruled-by-the-owner)).
 
 ## What was built
 
 | Part | Where |
 | --- | --- |
 | the relation's kinds (moved from the Hub reader), the field key `base_model_relation`, a card's `base_model_relation` read | `core/base_models.py` |
+| the relation of each drawn base model (the assembler's rule) | `core/base_models.py` (`drawn_base_relations`) |
 | the role a relation implies, its claim, applied to a card's datasets | `core/dataset_roles.py` (new) |
 | `--enrich` reads a local card's `base_model_relation`: the model's relation, its claim, one enrichment field | `enrich/_readme_base_models.py`, `enrich/readme.py` |
 | a local card's new datasets take the implied role | `enrich/readme.py` |
@@ -46,18 +48,20 @@ model.safetensors --enrich`, the card `base_model: org/base`,
 ```text
 REL model other org/ds1: Intended relationship role 'finetunedOn' is not available in SPDX 3.0.1; upgrade to SPDX 3.1 for native support.
 REL model descendantOf org/base: base_model_relation:finetune
-org/ds1: Metadata provenance/2: relationship_type: Source: README.md | Kind: card | Location: #/base_model_relation | Asserter: sbom-tool | Method: synthesized | Technique: relation-implied | Basis: inferred
+org/ds1: Metadata provenance/2: relationship_type: Source: README.md | Kind: card | Location: #/base_model_relation | Asserter: sbom-tool | Method: synthesized | Technique: relation-implied | Basis: inferred | Note: derivation: finetune (card-stated)
 ```
 
-On the Hub route the claim cites the tag: `Source: Hugging Face Hub API |
-Kind: registry | Location: #/tags/<i> | Asserter: sbom-tool | Method:
-synthesized | Technique: relation-implied | Basis: inferred`.
+On the Hub route the claim cites the tag of the base model whose
+relation implies the role: `Source: Hugging Face Hub API | Kind:
+registry | Location: #/tags/<i> | Asserter: sbom-tool | Method:
+synthesized | Technique: relation-implied | Basis: inferred | Note:
+derivation: finetune (Hub tag only)`.
 
 ## Mapping
 
 | Old stack | Claim model |
 | --- | --- |
-| `role: Source: README.md \| Field: base_model_relation \| Method: dataset_role_from_base_model_relation` on the dataset | `relationship_type`, on the dataset's package: the relation's own source (`Kind: card`, `#/base_model_relation`; or `Kind: registry`, `#/tags/<i>`), `sbom-tool`, `synthesized`, `relation-implied`, `inferred` |
+| `role: Source: README.md \| Field: base_model_relation \| Method: dataset_role_from_base_model_relation` on the dataset | `relationship_type`, on the dataset's package: the relation's own source (`Kind: card`, `#/base_model_relation`; or `Kind: registry`, `#/tags/<i>`, the tag of the base model whose relation implies the role), `sbom-tool`, `synthesized`, `relation-implied`, `inferred`, `Note: derivation: <relation> (card-stated)` or `(Hub tag only)` |
 | `trainedOn` with `comment` `dataset_role:finetunedOn` | `other` with `main`'s comment (#712) |
 | the card's `base_model_relation`, read with the card's `base_model` | `base_model_relation`: `originator`, `declared`, `Kind: card`, `#/base_model_relation`; an enrichment field of that name |
 | a dataset a card names | unchanged from `main`: a Hub card's in the claim form, `originator`/`declared`; a local card's in the older form (`yaml_frontmatter`), as `main` writes it |
@@ -84,22 +88,31 @@ Each with the alternative not taken.
    source adds, never retypes). *Not taken*: keep `trainedOn` and write
    `finetunedOn` only as a claim's `Note`; or a `conflict/1` with the
    card's `trainedOn` kept.
-3. **Which relation implies which role.** Only `finetune`, as in the old
-   stack: `finetunedOn`. `quantized`, `merge` and `adapter` leave
-   `trainedOn` with no claim. *Not taken*: `adapter` as `finetunedOn`
-   too (an adapter is trained on its data; its card's datasets are
-   usually that data), `quantized` as `pretrainedOn` (a quantised copy's
-   card usually repeats the base's datasets).
-4. **Several base models.** The relation is the model's, one for every
-   base (slice 5, decision 5), so one role is implied for all of the
-   card's datasets, with one claim citing the one relation, whatever the
-   number of bases. No base model (absent, or a card's `base_model: []`)
-   implies nothing, though the card states a relation. *Not taken*: a
-   role per base (waits on a relation per base, slice 5's item 3). Since
-   #761's R8 a Hub model's edges carry a relation per tag; the role
-   still follows `AiModelMetadata.base_model_relation`, the first
-   relation tag's (as before the merge), and a local card's relation is
-   of every base model.
+3. **Which relation implies which role.** `finetune` (as in the old
+   stack) and `adapter` (ruled 2026-12-20: an adapter is trained on its
+   data; its card's datasets are usually that data): `finetunedOn`.
+   `quantized` and `merge` leave `trainedOn` with no claim. *Not taken*:
+   `quantized` as `pretrainedOn` (a quantised copy's card usually repeats
+   the base's datasets).
+4. **Several base models: each drawn base's own relation** (ruled
+   2026-12-20, #762-9). The relation is read of each base model the SBOM
+   draws, by the rule the assembler puts it on that base's
+   `descendantOf` (`core.base_models.drawn_base_relations`: a Hub
+   model's relation tag naming that base, since #761's R8; else the
+   model's one relation, a local card's or a library caller's). The
+   first drawn base, in stated order, whose relation implies a role
+   gives it to all of the card's datasets (one list, one role: only
+   `finetunedOn` is implied), with one claim citing that base's tag (or
+   the card's `#/base_model_relation`). A tag naming no drawn base (a
+   renamed base, the model itself) implies nothing, though it is the
+   first tag. No base model (absent, or a card's `base_model: []`)
+   implies nothing, though the card states a relation. *Not taken*: the
+   first relation tag's (`AiModelMetadata.base_model_relation`), the
+   rule before the ruling, which could type a fine-tune's datasets by a
+   tag of a base the SBOM does not draw. The assembler's own copy of the
+   rule (`assemble/spdx3/_ai_base_model.py`, lineage code) is held equal
+   by a drift-guard test
+   (`test_the_role_follows_the_relation_on_each_drawn_edge`).
 5. **Datasets of a base model's own card: not read.** The old stack
    fetched each base model's Hub card with `--enrich` online and drew
    `trainedOn` from the base's package to its datasets. On `main`
@@ -135,8 +148,10 @@ Each with the alternative not taken.
    `model_bases`, #761's one rule of every route): a blank base or one
    naming the model itself (any letter case, its Hub URL) draws none, so
    implies none. The fragment's `WARNING:` (decision 12) asks the same
-   helper with `before=held_bases`: a base the base document drew. *Not taken*: `model.base_models` non-empty (a role with no edge
-   to the base it is relative to).
+   helper with `before=held_bases`: a base the base document drew. The
+   role asks the same fold, base by base (`drawn_base_relations`,
+   decision 4). *Not taken*: `model.base_models` non-empty (a role with
+   no edge to the base it is relative to).
 10. **Tag-only datasets are retyped** (review fix). On the Hub route a
     card with no `datasets` list falls back to its `dataset:<id>` tags,
     which the Hub derives from that list: they state the same training
@@ -180,16 +195,30 @@ model --enrich`.
 | all | model-level provenance of slices 2 to 5 (claims; `base_models` -> `base_model`), not of this slice |
 
 Not swept: the Hub route (network); held by
-`tests/core/test_dataset_roles.py` with the Hub calls patched.
+`tests/core/test_dataset_roles.py` and `test_dataset_roles_bases.py`
+with the Hub calls patched.
 
 ## What differs from the old stack
 
 - A fine-tune's datasets are `other`, not `trainedOn` (`main`'s mapping;
-  FG-35, and Awaiting item 1).
+  FG-35; `trainedOn` with the comment once PR #767 lands, ruled item 1).
+- An adapter's card datasets are `finetunedOn` too (ruled item 3).
 - No datasets of a base model's own card, and no network read for them.
 - The relation of a local card is an enrichment field of its own.
 
 ## Checks
+
+- Rulings round (2026-12-21): `tests/core/test_dataset_roles.py` adds
+  `adapter` (unit, local card) and the `Note`;
+  `tests/core/test_dataset_roles_bases.py` (new, split for size; shared
+  cases in `_dataset_roles_support.py`) adds `adapter` on the Hub, two bases with relations of their
+  own (the second's tag implying the role, cited at its tag; a first tag
+  naming no drawn base; the first drawn base winning), the Hub part
+  `hf.base_model_relation` with no tags, the `Note` for a card, a Hub
+  tag and another kind, and a drift guard against the assembler's
+  edges; `tests/core/claim/` and
+  `tests/assemble/test_provenance_model_words.py` hold `relation-implied`
+  final.
 
 - Review fix round: `tests/core/test_dataset_roles.py` adds a self-named
   base (local and unit), a base as the model's Hub URL, a blank base, a
@@ -233,29 +262,34 @@ Not swept: the Hub route (network); held by
   `scripts/manual_cli_checks -j 4` for `M/model/*` and `M/enrich/*`: 138
   pass, 2 skipped (network).
 
-## Awaiting the owner
+## Ruled by the owner
 
-1. **`finetunedOn` as `other`** (`main`'s mapping, kept). A check that
-   follows `trainedOn`/`testedOn` (G7's) no longer counts a fine-tune's
-   card datasets, which it counted before this slice. Alternative: map
-   `finetunedOn` (and `pretrainedOn`) to `trainedOn` with the comment, the
-   nearest true type (the old stack's form).
-2. Decision 5: read a base model's own card for its datasets? Alternative:
-   an explicit flag (its name, a `[tool.pitloom]` key or none), the read
-   `linked-document`/`other-party`, edges from the base's package.
-3. Decision 3: `adapter` as `finetunedOn`; `quantized` as `pretrainedOn`?
-4. Decision 1: the claim on the model's package instead?
-5. Decision 2: keep `trainedOn` and put the role in a `Note`, or a
-   `conflict/1`?
-6. Whether `relation-implied` leaves `PROVISIONAL` now it has a writer.
-7. Decision 10: retype a Hub card's `dataset:<id>` tags (done) or keep
-   them `trainedOn`?
-8. Decision 12: is the fragment route's `WARNING:` enough, or should the
-   merge carry a relation onto the base's `descendantOf` (a fragment
-   field naming the edge to amend, which the merge does not have)?
-9. Decision 4 after #761's R8: with Hub relation tags per base (say
-   `finetune` of one base, `quantized` of another), should the role follow
-   the relation of a drawn base rather than the first tag's?
+The open questions, numbered #762-1 to #762-9 (rulings of 2026-12-20
+and 2026-12-21), and where each lands:
+
+| # | Question | Ruling | Lands |
+| --- | --- | --- | --- |
+| 1 | `finetunedOn` as `other` | reversed #712: SPDX 3.0.1 maps `finetunedOn` and `pretrainedOn` to `trainedOn`, `validatedOn` to `testedOn`, each with a comment naming the role; SPDX 3.1 native. The precise role is recorded as before | PR #767 (`assemble/spdx3/dataset.py`); this branch keeps `main`'s mapping until it merges |
+| 2 | read a base model's own card for its datasets (decision 5) | under the explicit lineage-depth fetch option (the one of the kit's base-model comparison: an opt-in download with a user-set depth) | design only; nothing built |
+| 3 | `adapter` (and `quantized`) as a role (decision 3) | `adapter` and `finetune` imply `finetunedOn`; `quantized` and `merge` stay `trainedOn` | this commit (`RELATION_ROLES`) |
+| 4 | the claim on the model's package (decision 1) | default kept: on the dataset's package | - |
+| 5 | keep `trainedOn` with a `Note`, or a `conflict/1` (decision 2) | default kept: a fine-tune narrows "datasets used to train", no conflict | - |
+| 6 | `relation-implied` leaves `PROVISIONAL` | final | this commit (`_vocab.PROVISIONAL`, the registry, the tests, the generated term page, the design pages) |
+| 7 | retype a Hub card's `dataset:<id>` tags (decision 10) | default kept: typed like the list (the `base_model` tag itself carries the relation) | - |
+| 8 | a fragment's relation onto the base's `descendantOf` (decision 12) | proper fix: a merge amends an existing edge (PR fragment-relationship-amend, which also ends the silent dedupe of edges differing in comment) | that PR; it replaces this branch's `field-not-recordable/fragment-relation` `WARNING:` |
+| 9 | the role of a drawn base's relation, not the first tag's (decision 4) | each drawn base's own relation | this commit (`drawn_base_relations`) |
+
+Relation provenance (2026-12-21): a relation the card states
+(`base_model_relation`) is the originator's, `declared`; one only a Hub
+tag states is another party's, inferred. A dataset role derived from
+either is `inferred` (`relation-implied`), and its claim's `Note` says
+which: `derivation: <relation> (card-stated)` (the relation's claim
+cites a card) or `(Hub tag only)` (it cites the Hub API's tags). The
+relation's own claim on this branch is unchanged (a card's
+`originator`/`declared`; a Hub tag's `other-party`/`detected`, `main`'s
+`tag_claim`); moving a tag-only relation to `inferred` is the lineage
+PR's, with the comment prefix `derivation: <word>` on the
+`descendantOf`.
 
 ## Merge with #761's rework
 
@@ -265,8 +299,10 @@ Merged after #761 moved the base-model identity into `pitloom.core`
 - `drawn_base_keys` and `draws_a_base_model` of the deleted
   `extract/remote/base_model_key.py` became one helper,
   `core.base_models.draws_a_base_model(model, before=None)`, over
-  `model_bases`; its three callers (the role, the local relation, the
-  fragment's `WARNING:`) ask it, and the deferred import is gone.
+  `model_bases`; its callers (the local relation, the fragment's
+  `WARNING:`) ask it, and the deferred import is gone. The role asks
+  `drawn_base_relations` over the same fold since the rulings round
+  (decision 4).
 - The fragment's `WARNING:` finds the base document's bases by
   `EnrichmentResult.held_bases` (#761) instead of the texts not added.
 - The fragment messages moved to `messages/_model_field_fragment.py`
@@ -280,7 +316,7 @@ Merged after #761 moved the base-model identity into `pitloom.core`
   silent (decision 12).
 - The `INFO:` of a held dataset does not name the implied role (no message
   field types a relationship role; `value` is a file's value): the line
-  names the kept one, and only `finetune` implies a role.
+  names the kept one, and only `finetunedOn` is implied.
 - A local card's dataset names keep the older provenance form
   (`yaml_frontmatter`), beside the claim of their role.
 - `model-field-conflict/card-dataset-role` always says "the model file

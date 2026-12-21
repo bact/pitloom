@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-15
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -173,7 +173,8 @@ Seven words, registered and documented, with no writer when the slice
 landed. Each was put in `PROVISIONAL` (`core/claim/_vocab.py`) and in
 `_PINNED_PROVISIONAL` (`tests/core/claim/test_vocab.py`), and the
 generated term pages mark such a word `provisional`; four are final
-since 2026-12-17 ([below](#open-for-the-owner)). For each word the
+since 2026-12-17 ([below](#open-for-the-owner)), `relation-implied`
+since 2026-12-20. For each word the
 existing words were read first (definition and uses); none says the
 same.
 
@@ -341,10 +342,10 @@ Split before adding, along the seam named.
 
 ## Open for the owner
 
-- Whether the three techniques `relation-implied`, `weight-comparison`
-  and `architecture-comparison` leave `PROVISIONAL`: none has a
-  writer, and no name is ruled. One line each to lift. (`companion-file`
-  has had a writer since slice 4.)
+- Whether the two techniques `weight-comparison` and
+  `architecture-comparison` leave `PROVISIONAL`: no name is ruled. One
+  line each to lift. (`companion-file` has had a writer since slice 4;
+  `relation-implied` is final, ruled 2026-12-20, below.)
 - Whether the check should hold `no-reader` to `failed` and
   `weights-undecoded` to `partial`. `main`'s rule gives `refused` and
   `failed` one list; this slice added no restriction.
@@ -390,7 +391,8 @@ Ruled by the owner on 2026-12-17:
   the kind `companion-file`, the reasons `no-reader` and
   `weights-undecoded`, the technique `same-folder-grouping`. Their
   rows are in the user tables; the other three techniques stay
-  provisional;
+  provisional (`relation-implied` final since 2026-12-20,
+  [slice-6.md](slice-6.md#ruled-by-the-owner));
 - the field key of the kit's finding is `base_model_match`
   ([mapping.md](mapping.md#the-kits-finding-and-the-model-card-r4));
 - a count not made for `weights-undecoded`, or for a part that is

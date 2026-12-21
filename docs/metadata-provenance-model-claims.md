@@ -92,19 +92,22 @@ a Hugging Face model) is no best match in a set: its claim has no
 technique, and carries `Agrees`, the claim of that base model.
 
 A model card's relation to its base models (`base_model_relation`, one
-for the model) is a claim under that field key. When it is `finetune`,
-each dataset the card lists is the data the model was fine-tuned on
-(`finetunedOn`, not `trainedOn`), and the dataset's package has a claim
-under `relationship_type`, Pitloom's, citing where the relation is stated
-(a local card's `#/base_model_relation`, a Hub model's tag):
+for the model) is a claim under that field key; a Hub model's relation
+tags state one per base model. When the relation of a base model the SBOM
+draws is `finetune` or `adapter` (the first such base model's, in stated
+order), each dataset the card lists is the data the model was fine-tuned
+on (`finetunedOn`, not `trainedOn`), and the dataset's package has a claim
+under `relationship_type`, Pitloom's, citing where that relation is stated
+(a local card's `#/base_model_relation`, a Hub model's tag), with a `Note`
+naming the relation and whether the card states it or only a Hub tag:
 
 ```text
-relationship_type: Source: README.md | Kind: card | Location: #/base_model_relation | Asserter: sbom-tool | Method: synthesized | Technique: relation-implied | Basis: inferred
+relationship_type: Source: README.md | Kind: card | Location: #/base_model_relation | Asserter: sbom-tool | Method: synthesized | Technique: relation-implied | Basis: inferred | Note: derivation: finetune (card-stated)
 ```
 
-The `Technique` name `relation-implied` is provisional. Another relation,
-none, or no base model leaves the card's datasets `trainedOn`, with no
-such claim; a dataset the model file names keeps its own role.
+Another relation (`quantized`, `merge`), none, or no base model leaves
+the card's datasets `trainedOn`, with no such claim; a dataset the model
+file names keeps its own role.
 
 `Change: cut` says the value shown is the start of what the file holds:
 the archive listing past 20 names, an HDF5 `model_config` kept raw past 500

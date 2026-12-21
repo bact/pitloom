@@ -130,8 +130,8 @@ and this project adheres to
   (a lock entry Pitloom does not support), with no alias ([#751])
 - A model value computed from what the file states (parameter count, a code's
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
-- A fine-tune's card datasets are `finetunedOn`, written as `other` with a
-  comment, with a `relation-implied` claim on each dataset ([#762])
+- A fine-tune's or an adapter's card datasets are `finetunedOn`, written as
+  `other` with a comment, with a `relation-implied` claim on each dataset ([#762])
 
 ### Fixed
 

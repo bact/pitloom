@@ -211,6 +211,7 @@ def test_each_dataset_entry_is_its_claim() -> None:
     implied = {
         "relationship_type": _API + "#/tags/2 | Asserter: sbom-tool"
         " | Method: synthesized | Technique: relation-implied | Basis: inferred"
+        " | Note: derivation: finetune (Hub tag only)"
     }
     assert first.provenance == {
         **implied,

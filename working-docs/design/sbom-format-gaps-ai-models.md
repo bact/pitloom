@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -125,9 +125,9 @@ limit. The rules of an entry are the ledger's.
   `dataset_DatasetPackage`. Nearest: `trainedOn` (true of fine-tuning
   data, but it does not say the model had been trained before);
   Pitloom writes `other`
-- Fact to record: that a dataset a fine-tune's card lists is the data it
-  was fine-tuned on, implied by the card's `base_model_relation`
-  (`finetune`)
+- Fact to record: that a dataset a fine-tune's or an adapter's card lists
+  is the data it was fine-tuned on, implied by the relation of a base
+  model drawn (`finetune`, `adapter`; ruled 2026-12-20)
 - Pitloom today: `relationshipType` `other` with the `comment` naming
   `finetunedOn` (`assemble/spdx3/dataset.py`, `main`'s mapping of a role
   SPDX 3.0.1 has no type for); the precise record is
@@ -137,9 +137,9 @@ limit. The rules of an entry are the ledger's.
 - Why imprecise: a consumer that follows `trainedOn`/`testedOn` (a G7
   check) does not see the dataset as the model's at all; `trainedOn` would
   be true and lose only the fine-tuning
-- Proposal: `finetunedOn` in SPDX 3.1; until then, whether `trainedOn`
-  with the comment is the nearer mapping is for the owner
-  ([../implementation/model-claims-replay/slice-6.md](../implementation/model-claims-replay/slice-6.md))
+- Proposal: `finetunedOn` in SPDX 3.1; until then `trainedOn` with the
+  comment, the nearest true type (owner, 2026-12-20; mapped by PR #767,
+  [../implementation/model-claims-replay/slice-6.md](../implementation/model-claims-replay/slice-6.md#ruled-by-the-owner))
 - Evidence: `tests/core/test_dataset_roles.py`
 - Status: noted
 - Date: 2026-12-18
