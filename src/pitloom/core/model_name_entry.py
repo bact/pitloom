@@ -12,7 +12,8 @@ and :mod:`pitloom.core.model_name_cap` (the cut).
 
 from __future__ import annotations
 
-from typing import Protocol
+from pathlib import PurePosixPath
+from typing import Final, Protocol
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_FILE_NAME_STEM
@@ -21,7 +22,17 @@ from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_name_cap import MODEL_NAME_CUT_NOTE
 from pitloom.core.provenance import provenance_segment
 
-__all__ = ["cut_name_entry", "file_name_entry", "stem_name_entry"]
+__all__ = [
+    "RENAMED_NOTE",
+    "cut_name_entry",
+    "file_name_entry",
+    "renamed_note",
+    "stem_name_entry",
+]
+
+#: The ``Note`` of a claim made from the file's name when that name is not
+#: its source's (a force-include renames the file in the distribution).
+RENAMED_NOTE: Final = "named %s in the distribution"
 
 
 # pylint: disable-next=too-few-public-methods
@@ -35,22 +46,44 @@ class _NamedFile(Protocol):
     container: str | None
 
 
+def renamed_note(info: _NamedFile) -> str | None:
+    """The ``Note`` naming *info*'s file name, the name a claim was made
+    from, when its source's label names the file otherwise
+    (:data:`RENAMED_NOTE`); ``None`` when it does not."""
+    label = info.source_label
+    if (
+        label is not None
+        and info.file_name
+        and PurePosixPath(label).name != info.file_name
+    ):
+        return RENAMED_NOTE % info.file_name
+    return None
+
+
 def file_name_entry(info: _NamedFile) -> cm.ClaimText:
     """:func:`stem_name_entry` of the file *info* is of: by its source
     label (its path inside what holds it, or its NFC name on disk), else
-    by its file name."""
+    by its file name; the name made from is in ``Note`` when the label
+    names the file otherwise (:func:`renamed_note`)."""
     label = info.source_label or info.file_name or ""
-    return stem_name_entry(label, info.container, info.source_listed)
+    return stem_name_entry(
+        label, info.container, info.source_listed, note=renamed_note(info)
+    )
 
 
 def stem_name_entry(
-    label: str, container: str | None, listed: str | None = None
+    label: str,
+    container: str | None,
+    listed: str | None = None,
+    *,
+    note: str | None = None,
 ) -> cm.ClaimText:
     """The entry of a name Pitloom made from the stem of the model file's
     name: ``sbom-tool``, ``synthesized``, ``file-name-stem``, ``inferred``;
     its source the name of the file *label* (``artifact-name``) in
     *container*, what holds the file (``None``: nothing known), *listed*
-    its name as its directory lists it, when that differs."""
+    its name as its directory lists it, when that differs; *note* its
+    ``Note``."""
     source = cm.SourceRef(
         label=label, kind=cm.KIND_ARTIFACT_NAME, container=container, listed=listed
     )
@@ -62,6 +95,7 @@ def stem_name_entry(
             method=cm.SYNTHESIZED,
             technique=TECHNIQUE_FILE_NAME_STEM,
             basis=cm.INFERRED,
+            note=note,
         )
     )
 

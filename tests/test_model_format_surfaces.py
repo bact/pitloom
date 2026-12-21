@@ -68,7 +68,7 @@ _Facts = tuple[str, str, str, "str | None", "str | None"]
 #: Each format to the format its element states (a Keras HDF5 file is
 #: ``keras``) and its claim's technique, basis, location and note.
 _EXPECTED: dict[AiModelFormat, _Facts] = {
-    _F.COREML: ("coreml", *_SIG, None, None),
+    _F.COREML: ("coreml", *_SIG, None, "admitted by its .mlmodel suffix"),
     _F.CRFSUITE: ("crfsuite", *_SIG, None, None),
     _F.FASTTEXT: ("fasttext", *_SIG, None, None),
     _F.GGUF: ("gguf", *_SIG, None, None),
@@ -81,7 +81,7 @@ _EXPECTED: dict[AiModelFormat, _Facts] = {
     _F.SAFETENSORS: ("safetensors", *_SIG, None, None),
     _F.TFLITE: ("tflite", *_SIG, None, None),
     _F.FLAX: ("flax", *_NAME, None, "its bytes open a MessagePack map"),
-    _F.OPENVINO: ("openvino", *_SIG, None, None),
+    _F.OPENVINO: ("openvino", *_SIG, None, "admitted by its .xml suffix"),
     _F.RUST_OT: ("rust_ot", *_NAME, None, _ZIP),
     _F.COREML_COMPILED: ("coreml_compiled", *_SIG, "metadata.json", None),
     _F.COREML_PACKAGE: ("coreml_package", *_SIG, "Manifest.json", None),
@@ -125,6 +125,19 @@ def _claims(sbom: Path, key: str, prefix: str) -> list[tuple[str, dict[str, Any]
             (stated,) = lines[element["subject"]]
             out.append((stated, claim))
     return out
+
+
+def _field_claims(sbom: Path, key: str) -> list[dict[str, Any]]:
+    """Each claim on *key* in the annotations of *sbom*."""
+    graph: list[dict[str, Any]] = json.loads(sbom.read_bytes())["@graph"]
+    statements = [
+        json.loads(e["statement"]) for e in graph if e.get("type") == "Annotation"
+    ]
+    return [
+        claim
+        for statement in statements
+        if (claim := statement.get("field", {}).get(key)) is not None
+    ]
 
 
 def _named(claim: dict[str, Any]) -> str:
@@ -269,7 +282,15 @@ def test_the_library_says_each_models_format_the_same_twice(
     ("fmt", "named", "facts"),
     [
         (_F.ONNX, "m.onnx", ("onnx", "file-extension", _RENAMED % "m.onnx")),
-        (_F.COREML, "m.mlmodel", ("coreml", _SIG[0], _RENAMED % "m.mlmodel")),
+        (
+            _F.COREML,
+            "m.mlmodel",
+            (
+                "coreml",
+                _SIG[0],
+                _RENAMED % "m.mlmodel" + "; admitted by its .mlmodel suffix",
+            ),
+        ),
         (_F.GGUF, "m.gguf", ("gguf", _SIG[0], None)),
     ],
     ids=["suffix", "signature-under-suffix", "signature-any-name"],
@@ -297,3 +318,8 @@ def test_a_clone_names_the_name_that_decided_a_renamed_files_format(
     stated, claim = found[0]
     assert claim["source"] == "assets/m.bin"
     assert (stated, claim["technique"], claim.get("note")) == facts
+    [name] = _field_claims(out, "name")
+    assert (name["technique"], name.get("note")) == (
+        "file-name-stem",
+        _RENAMED % named,
+    )

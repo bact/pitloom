@@ -35,9 +35,11 @@ from pitloom.core.model_format_recognition import (
     FormatRecognition,
 )
 from pitloom.core.model_keys import MODEL_FORMAT_KEY
+from pitloom.extract.ai_model.format_recognition import recognise_model_format
 
 _F = AiModelFormat
 _RENAMED = "named m.gguf in the distribution"
+_ADMITTED = "admitted by its .gguf suffix"
 #: Its bytes, told under that name only.
 _NAME_NEEDED = FormatRecognition(_F.GGUF, BY_SIGNATURE, name_needed=True)
 
@@ -169,8 +171,8 @@ def test_the_source_is_named_as_the_models_other_claims() -> None:
         ),
         (FormatRecognition(_F.GGUF, BY_SUFFIX), "pkg/m.gguf", None),
         (FormatRecognition(_F.GGUF, BY_SIGNATURE), "assets/m.bin", None),
-        (_NAME_NEEDED, "assets/m.bin", _RENAMED),
-        (_NAME_NEEDED, "pkg/m.gguf", None),
+        (_NAME_NEEDED, "assets/m.bin", f"{_RENAMED}; {_ADMITTED}"),
+        (_NAME_NEEDED, "pkg/m.gguf", _ADMITTED),
     ],
     ids=[
         "renamed",
@@ -192,6 +194,58 @@ def test_a_name_that_is_not_the_sources_is_in_note(
     assert claim.source is not None
     assert claim.source.label == label
     assert claim.note == note
+
+
+_GGUF_V0 = b"GGUF" + bytes(12)  # version 0: confirmed by its suffix only
+_TFL3 = b"\x1c\x00\x00\x00TFL3" + bytes(8)
+_XML = b'<?xml version="1.0"?>\n<net name="x" version="11">\n\t<layers>\n'
+
+
+@pytest.mark.parametrize(
+    ("header", "name", "note"),
+    [
+        (b"\x08\x04\x12\x02ab", "m.mlmodel", "admitted by its .mlmodel suffix"),
+        (b"\x08\x04\x12\x02ab", "m.MLModel", "admitted by its .MLModel suffix"),
+        (_XML, "m.xml", "admitted by its .xml suffix"),
+        (_GGUF_V0, "m.gguf", "admitted by its .gguf suffix"),
+        (b"lCRF" + bytes(12), "m.crfsuite", "admitted by its .crfsuite suffix"),
+        (b"GGUF" + bytes([3]) + bytes(11), "m.gguf", None),
+        (_TFL3, "m.tflite", None),
+        (_TFL3, "m.dat", None),
+    ],
+    ids=[
+        "coreml",
+        "coreml-spelt",
+        "openvino",
+        "gguf-unconfirmed",
+        "crfsuite-unconfirmed",
+        "gguf-confirmed",
+        "tflite",
+        "tflite-any-name",
+    ],
+)
+def test_bytes_told_under_a_suffix_only_name_the_suffix(
+    header: bytes, name: str, note: str | None
+) -> None:
+    # TensorFlow Lite's identifier, and a confirmed GGUF magic, are told
+    # under any name: no suffix took part.
+    found = recognise_model_format(header, name, sibling=lambda _: True)
+    assert found is not None
+    info = AiModelFormatInfo(
+        file_name=name, model_format=found.model_format, recognition=found
+    )
+    claim = format_claim(info)
+    assert claim is not None
+    assert claim.note == note
+
+
+def test_a_name_with_no_suffix_names_none() -> None:
+    info = AiModelFormatInfo(
+        file_name="model", model_format=_F.GGUF, recognition=_NAME_NEEDED
+    )
+    claim = format_claim(info)
+    assert claim is not None
+    assert claim.note is None
 
 
 @pytest.mark.parametrize(

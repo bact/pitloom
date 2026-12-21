@@ -100,7 +100,14 @@ ONNX, Keras v3, PyTorch, PT2, `.npz`, an HDF5 file with no signature at
 its start), with `Note: its bytes open a ZIP archive` (or a pickle) when
 they were checked, and the name that decided (`named m.onnx in the
 distribution`) when a Git URL clone's file is renamed in the
-distribution; see
+distribution. Bytes told under the file's suffix only (Core ML's
+`.mlmodel`, OpenVINO's `.xml` beside its `.bin`, a GGUF or CRFsuite
+magic only its own suffix confirms; never TensorFlow Lite, whose
+identifier is told under any name) always carry `Note: admitted by its
+.mlmodel suffix` (the suffix as the name spells it), after the renamed
+`Note` when there is one, joined by `; `. A name made from a renamed
+file's name (`Technique: file-name-stem`) carries the renamed `Note`
+too; see
 [what a model reader records](metadata-provenance-model-claims.md). A
 library caller that names the format (`read_ai_model(path,
 model_format=...)`) or builds the model itself gets the line with no

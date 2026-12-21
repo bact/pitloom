@@ -73,7 +73,7 @@ a name) needs an answer.
 
 | Fact | SBOM | Claim |
 | - | - | - |
-| format, told by the file's bytes (a magic, the Safetensors header, TFLite `TFL3` at 4, Core ML's leading bytes with `.mlmodel`, OpenVINO `<net>` with its `.bin`) | `comment`: `Model file format: <format>` | `model_format`: `artifact-content`, `sbom-tool`, `derived`, `format-signature`, `measured`, no `Location` |
+| format, told by the file's bytes (a magic, the Safetensors header, TFLite `TFL3` at 4, Core ML's leading bytes with `.mlmodel`, OpenVINO `<net>` with its `.bin`) | `comment`: `Model file format: <format>` | `model_format`: `artifact-content`, `sbom-tool`, `derived`, `format-signature`, `measured`, no `Location`; told under its suffix only (Core ML, OpenVINO, an unconfirmed GGUF or CRFsuite magic): `Note: admitted by its <suffix> suffix` |
 | format of a directory, told by its marker | the same | the same, `Location` the marker (`Manifest.json`, `metadata.json`, `saved_model.pb`, `_CHECKPOINT_METADATA`) |
 | format, told by the suffix alone (ONNX, `.h5` with no signature at 0) | the same | `artifact-name`, `sbom-tool`, `synthesized`, `file-extension`, `inferred` |
 | the same, the bytes checked for a container (`.keras`, `.pt2`, `.npz`, `.pt`, `.pth`) | the same | as above, `Note: its bytes open a ZIP archive` (or `a pickle`) |
@@ -164,13 +164,16 @@ a name) needs an answer.
     distribution name's. The `Source` stays the clone path, as every other
     claim of the file names it. *Alternative*: the distribution name as
     `Source` (one file under two labels). The name made from the file
-    name (`file-name-stem`) has the same gap and still names the clone
-    path alone; it predates this change and is left as it is.
+    name (`file-name-stem`) names the clone path too, with the same
+    renamed `Note` (*ruled #766-9*).
     A signature that the name took part in (Core ML bytes checked under
     `.mlmodel` only, an OpenVINO `.xml` with its `.bin` beside it, a GGUF
     or CRFsuite magic its own suffix let stand unconfirmed:
-    `FormatRecognition.name_needed`) carries the same `Note`; bytes that
-    tell the format under any name carry none.
+    `FormatRecognition.name_needed`) carries the same `Note` when renamed,
+    and always `Note: admitted by its <suffix> suffix`, the suffix as the
+    file name spells it, after the renamed one (`; `-joined, as the name
+    rules join theirs) (*ruled*, the suffix `Note`); bytes that tell the
+    format under any name (TensorFlow Lite) carry neither.
 
 ## The output sweep
 
@@ -238,8 +241,8 @@ branch, a fixed creation time.
 7. **`.keras` `v3` as `format-implied`** with no `Location`, and the Keras
    HDF5 generation as `code-lookup` (decision 11).
 8. **FG-39's number**: slices landing first may take it; renumber at merge.
-9. **The renamed-file `Note`** (decision 15), wording `named <name> in
-   the distribution`, and whether the `file-name-stem` claim should say
-   the same.
+9. Ruled (2026-12-21): the renamed-file `Note` stays and the
+   `file-name-stem` claim says the same; a name-needed signature always
+   names its suffix (decision 15).
 10. **No claim for a caller-stated format** (decision 14). Alternative: a
     `declared` claim with a caller asserter.

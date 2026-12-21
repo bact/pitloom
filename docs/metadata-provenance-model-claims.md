@@ -44,7 +44,7 @@ is in [Measured or declared](#measured-or-declared):
 | `element-count` | `derived` | (`Basis: measured`) A count of things Pitloom met one by one: a Keras model's layers (`layer_count`), a `.npz` archive's arrays (`array_count`), a ZIP archive's members (`archive_member_count`), the length of a GGUF array of strings or of arrays (`<key>.length`). |
 | `stated-count` | none written | (`Asserter: originator`, `Basis: declared`) A count a header states, taken as it is: Pitloom counted nothing. The length of a GGUF array of fixed-size elements (numbers, booleans), or of any GGUF array the read did not reach the end of; a CRFsuite model's parameter count (its `FEAT` feature count, one weight each). |
 | `packed-version` | `derived` | (`Basis: declared`) An ONNX integer `model_version` decoded as bit-packed SemVer. |
-| `format-signature` | `derived` | (`Basis: measured`) A model's format told by its own bytes (`model_format`): a magic, a header only that format opens, an HDF5 file's `/@keras_version`; a model directory's by a marker file in it (`Location`: the marker). A PyTorch file told to be a raw pickle, not a ZIP. |
+| `format-signature` | `derived` | (`Basis: measured`) A model's format told by its own bytes (`model_format`): a magic, a header only that format opens, an HDF5 file's `/@keras_version`; a model directory's by a marker file in it (`Location`: the marker). A PyTorch file told to be a raw pickle, not a ZIP. Bytes told under the file's suffix only (Core ML, OpenVINO, an unconfirmed GGUF or CRFsuite magic) say `Note: admitted by its .mlmodel suffix`. |
 | `file-extension` | `synthesized` | (`Kind: artifact-name`, `Basis: inferred`) A model's format told by its file's suffix (`model_format`), its bytes no signature; `Note: its bytes open a ZIP archive` (or a pickle) when they were checked. |
 | `conventional-file-name` | `synthesized` | The same, told by the exact name the format gives its file (`flax_model.msgpack`, `rust_model.ot`). The name is provisional. |
 | `list-split` | `parsed` | An ONNX `model_author` split on its commas; with `Change: split`. A name that holds a comma (`Doe, Jane`) is split too. |
@@ -52,7 +52,7 @@ is in [Measured or declared](#measured-or-declared):
 | `identifier-composition` | `synthesized` | A GGUF training dataset's download location, its Hub page built from the Hub id taken from the model-path URL its `repo_url` holds (`Basis: inferred`; the location is that key). A `repo_url` that is already the page is read as stated. |
 | `label-summary` | `synthesized` | A CRFsuite model's description, written from its labels (`Basis: inferred`). |
 | `format-implied` | `synthesized` | A value the format fixes and the file does not state: a fastText model's domain and outputs, a CRFsuite model's outputs, a `.keras` archive's format version (`Basis: inferred`). |
-| `file-name-stem` | `synthesized` | A model's name made from its file's name (`Kind: artifact-name`): the file names no model. |
+| `file-name-stem` | `synthesized` | A model's name made from its file's name (`Kind: artifact-name`): the file names no model. `Note: named m.onnx in the distribution` when the name it was made from is not its source's (a Git URL clone's file renamed in the distribution). |
 | `same-folder-grouping` | `synthesized` | Several model files judged to be one model, from the folder they lie in (`Basis: inferred`): [below](#files-judged-to-be-one-model). |
 
 A PyTorch model's type is `Method: parsed` with `Tool: fickling <version>`:

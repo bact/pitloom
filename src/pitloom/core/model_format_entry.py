@@ -27,6 +27,9 @@ of its source (a Git URL clone's ``assets/m.bin`` a force-include puts in
 the distribution as ``m.onnx``): the name that decided is in ``Note``; as
 does a format its bytes told under that name only
 (:attr:`~pitloom.core.model_format_recognition.FormatRecognition.name_needed`).
+Such a format's ``Note`` also always names the suffix that admitted it
+(:data:`SUFFIX_NOTE`), renamed or not; a format whose bytes are told under
+any name (TensorFlow Lite) has none.
 
 See also: :mod:`pitloom.core.model_name_entry` (the name made from the
 file name, whose source it names alike) and
@@ -36,7 +39,7 @@ file name, whose source it names alike) and
 from __future__ import annotations
 
 from pathlib import PurePosixPath
-from typing import Protocol
+from typing import Final, Protocol
 
 from pitloom.core import claim as cm
 from pitloom.core._ai_model_format import AiModelFormat
@@ -53,13 +56,15 @@ from pitloom.core.model_format_recognition import (
     FormatRecognition,
 )
 from pitloom.core.model_keys import MODEL_FORMAT_KEY
+from pitloom.core.model_name_entry import renamed_note
 
-__all__ = ["CONTAINER_NOTE", "RENAMED_NOTE", "format_claim", "format_entries"]
+__all__ = ["CONTAINER_NOTE", "SUFFIX_NOTE", "format_claim", "format_entries"]
 
 #: The ``Note`` of a format a name decided, whose bytes open a container.
-CONTAINER_NOTE = "its bytes open a %s"
-#: The ``Note`` of a format a name decided that is not its source's name.
-RENAMED_NOTE = "named %s in the distribution"
+CONTAINER_NOTE: Final = "its bytes open a %s"
+#: The ``Note`` of a format its bytes told under its suffix only, the
+#: suffix as the file name spells it.
+SUFFIX_NOTE: Final = "admitted by its %s suffix"
 
 #: The technique of each rule a name decides.
 _NAME_TECHNIQUES = {
@@ -96,28 +101,30 @@ def _source(
     )
 
 
-def _renamed_note(info: _RecognisedFile) -> str | None:
-    """The name that took part in deciding the format, when the source's
-    label names the file otherwise; ``None`` when it does not."""
-    label = info.source_label
-    if (
-        label is not None
-        and info.file_name
-        and PurePosixPath(label).name != info.file_name
-    ):
-        return RENAMED_NOTE % info.file_name
-    return None
+def _joined(*notes: str | None) -> str | None:
+    """The *notes* given, in order, joined by ``"; "``; ``None`` when none
+    is."""
+    return "; ".join(note for note in notes if note) or None
 
 
 def _name_note(info: _RecognisedFile, found: FormatRecognition) -> str | None:
     """The ``Note`` of a format *found* by a name: the name that decided
     when the source's label names the file otherwise
-    (:func:`_renamed_note`), then the container its bytes open; ``None``
-    when neither applies."""
-    notes = [_renamed_note(info)]
-    if found.container is not None:
-        notes.append(CONTAINER_NOTE % found.container)
-    return "; ".join(note for note in notes if note) or None
+    (:func:`~pitloom.core.model_name_entry.renamed_note`), then the
+    container its bytes open; ``None`` when neither applies."""
+    container = None if found.container is None else CONTAINER_NOTE % found.container
+    return _joined(renamed_note(info), container)
+
+
+def _signature_note(info: _RecognisedFile, found: FormatRecognition) -> str | None:
+    """The ``Note`` of a format *found* by its bytes: for one told under its
+    name only (``name_needed``), the name that took part when the source's
+    label names the file otherwise, then the suffix that admitted it
+    (:data:`SUFFIX_NOTE`); ``None`` for any other."""
+    if not found.name_needed:
+        return None
+    suffix = PurePosixPath(info.file_name or "").suffix
+    return _joined(renamed_note(info), SUFFIX_NOTE % suffix if suffix else None)
 
 
 def format_claim(info: _RecognisedFile) -> cm.Claim | None:
@@ -138,7 +145,7 @@ def format_claim(info: _RecognisedFile) -> cm.Claim | None:
             method=cm.DERIVED,
             technique=cm.TECHNIQUE_FORMAT_SIGNATURE,
             basis=cm.MEASURED,
-            note=_renamed_note(info) if found.name_needed else None,
+            note=_signature_note(info, found),
         )
     return cm.Claim(
         field=MODEL_FORMAT_KEY,
