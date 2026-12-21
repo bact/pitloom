@@ -119,12 +119,15 @@ to its file) at 25. Points 4, 7, 8 to 12, 18 and 22 were ruled the same day.
     (`assemble/spdx3/_provenance_agrees.py`). An `Agrees` records a
     source, not a field, so every claim of that source with those facets
     is kept (the card's other plain fields with it).
+    **Ruled (owner, 2026-12-21, follow-up)**: kept as built; no
+    narrowing to the named field.
 12. **`enrich_model()` has no `offline` argument** (as on `main`); offline
     comes from its `pitloom_config`. **Ruled (owner, 2026-12-21)**: add
     `offline: bool | None = None`, over `pitloom_config`'s `offline`
     (`ConfigOverrides`, as `generate_model_sbom()`), a non-`bool` refused
     (`option-invalid`). `loom enrich` has no `--offline` flag; offline
-    there stays the `--config` file's.
+    there stays the `--config` file's; **ruled (owner, 2026-12-21)**: add
+    `loom enrich --offline` as a follow-up, for parity.
 13. **The fragment of `loom enrich` carries the relationship and the
     enrichment records, not the claims or the outcome** (`main`'s
     fragment has no `fields/2` statement).
