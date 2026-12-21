@@ -194,6 +194,19 @@ core-metadata `Version:` has none), and conflict.md item 4: absent
 sources are never candidates. So B: the installed site stops
 recording `""` (cases `installed-empty`, `static-empty`). A
 stated `none` (`NoneLicense`, `NoneElement`) is a claim and
-conflicts with a real value (rule 3); it is not absent. Also asked:
-a better way than Python's `None` to hold `absent` in the code.
-Ruled, not built.
+conflicts with a real value (rule 3); it is not absent. Ruled, not
+built.
+
+**How `absent` is held in the code (owner, 2026-12-21: B).** The
+owner asked for a better way than Python's `None`; of three options
+(A: an `ABSENT` sentinel in place of `None` everywhere; B: `None`
+means absent only, plus one classifier; C: a `Stated[T]` wrapper on
+every source field) the owner chose B. Python `None` is `absent` and
+nothing else. One classifier, grown from the licence one
+(`ClassifiedLicense`), returns a `Stated[T]` of a class `placeholder`,
+`none` or `real` (no `absent` member), or `None`. A stated `NONE` is
+`Stated(none, "NONE")`, written `NoneLicense` or `NoneElement`;
+`dependencies = []` is `Stated(real, [])`. Used where a source can
+state none or a placeholder: licences, conflict candidates, and the
+readers that turn a stated-empty value into `None`; the `X | None`
+returns that mean "not stated" stay. Not built.
