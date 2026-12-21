@@ -231,9 +231,15 @@ and counts are in
   that flaked on CI runners now size their input by measurement and time
   a growth ratio (#727, #738, #741, #749, #773).
 - [ ] **PR 14a follow-ups** (round 5): the PDM
-  discoverer's `pitloom-unused-<uuid>` directory, made by pdm-backend, is
-  never removed (`_models_wheel_pdm.py:181`, `extract/project/pdm.py:160`);
-  a signal test depends on the child's inherited SIGINT disposition (a
+  discoverer's `pitloom-unused-<uuid>` directory is never removed
+  (`core/_models_wheel_pdm.py`). Checked 2026-12-21 (pdm-backend 2.5.0): a
+  plain project leaves none; a build hook that writes to the build
+  directory (`run-setuptools`, a custom hook, a plugin) makes it, and the
+  file list then names files inside it, so removing it after discovery
+  needs a design first (copy, or remove after the SBOM is written). The
+  version reader (`extract/project/pdm.py`) strips `write_to`, the one
+  option that would write it (read, not run). Also: a
+  signal test depends on the child's inherited SIGINT disposition (a
   backgrounded shell ignores it).
 - [ ] **Unexplained CI hang** (2026-11-21, PR #507's first 3.14 ubuntu run):
   the first test was fixed in #538; the second is unexplained. See

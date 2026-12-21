@@ -28,8 +28,9 @@ log = logging.getLogger(__name__)
 CONFIG_BASENAME_PLACE = ConfigPlace("tool.pitloom", "sbom-basename")
 
 #: A path separator (either platform), a Windows drive or alternate-data-
-#: stream colon, or NUL.
-_NOT_IN_A_FILE_NAME = frozenset({"/", "\\", ":", "\x00"})
+#: stream colon, NUL, or a character Win32 refuses in a file name (a
+#: wildcard, a quote, a redirection or a pipe).
+_NOT_IN_A_FILE_NAME = frozenset({"/", "\\", ":", "\x00", '"', "<", ">", "|", "?", "*"})
 
 #: Names Windows opens as a device whatever follows the first dot
 #: (``con.spdx3.json`` is the console).
@@ -51,8 +52,9 @@ def _is_unsafe_character(char: str) -> bool:
 
 def is_plain_file_name(name: str) -> bool:
     """Whether *name* (surrounding whitespace ignored) is a non-empty file
-    name that cannot name another directory or a device: no separator,
-    colon, NUL, control or display-control character; not ``.``/``..``; not
+    name that cannot name another directory or a device, on any platform:
+    no separator, colon, NUL, ``"<>|?*``, control or display-control
+    character; not ``.``/``..``; not
     ending in a dot (Windows drops it); not a Windows device name (``CON``,
     ``NUL``, ``COM1``... with or without an extension)."""
     clean = name.strip()
@@ -148,7 +150,8 @@ def escape_file_name_part(part: str) -> str:
     in a file name replaced by ``_``: a control character (Unicode category
     ``C*``: ESC, newline, DEL, C1, format characters), a code point of
     :data:`~pitloom.core.untrusted_text.DISPLAY_CONTROLS`, whitespace, and
-    what :func:`is_plain_file_name` refuses (a separator, a colon). Every
+    what :func:`is_plain_file_name` refuses (a separator, a colon,
+    ``"<>|?*``). Every
     other character stays, ``-``, ``+`` and ``.`` included, so a name that is
     already safe is unchanged."""
     return "".join(
