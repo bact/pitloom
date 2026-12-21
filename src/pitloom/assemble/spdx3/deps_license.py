@@ -33,12 +33,21 @@ from pitloom.assemble.spdx3.provenance import (
     is_license_concluded,
     parse_provenance_value,
 )
+from pitloom.core import claim as cm
+from pitloom.core.field_conflict import candidate_role
 from pitloom.core.internal_error import InternalError
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license import classify_license
+
+#: The ``conflict/1`` roles of the two licences of a package: the
+#: originator's stated licence and the licence Pitloom matched from text.
+#: Their provenance is a string, so each role is that of the claim its slot
+#: holds, through the one mapping of :func:`candidate_role`.
+_DECLARED_ROLE = candidate_role(cm.ORIGINATOR, cm.DECLARED)
+_CONCLUDED_ROLE = candidate_role(cm.SBOM_TOOL, cm.DETECTED)
 
 
 # Shared document context plus the element; see build_license_elements.
@@ -256,9 +265,9 @@ def build_license_elements(
     # licence element and no conflict; the element's provenance records a
     # normalisation (see get_or_create_license_element).
     second_type, second_role = (
-        (spdx3.RelationshipType.hasDeclaredLicense, "declared")
+        (spdx3.RelationshipType.hasDeclaredLicense, _DECLARED_ROLE)
         if other_declared_id
-        else (spdx3.RelationshipType.hasConcludedLicense, "detected")
+        else (spdx3.RelationshipType.hasConcludedLicense, _CONCLUDED_ROLE)
     )
     concluded = element_of(
         other_declared_id or concluded_license_id or "",
@@ -278,7 +287,7 @@ def build_license_elements(
         candidates: list[ConflictCandidate] = [
             {
                 "value": declared.value,
-                "role": "declared",
+                "role": _DECLARED_ROLE,
                 "source": declared.provenance,
                 "ref": declared.spdx_id,
             },

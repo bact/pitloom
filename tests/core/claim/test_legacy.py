@@ -32,6 +32,7 @@ from pitloom.core.claim._legacy import (
     UNMAPPED_LEGACY,
     legacy_counts,
     legacy_lookup,
+    legacy_role,
     normalise_legacy_method,
 )
 from pitloom.core.claim._legacy_methods import AREAS, LANDINGS, LegacyMapping
@@ -276,3 +277,28 @@ def test_counts_by_area() -> None:
     total = sum(c[1] for c in counts)
     assert total == sum(len(v) for v in by_family.values()) + len(UNMAPPED_LEGACY)
     assert sum(c[3] for c in counts) == len(UNMAPPED_LEGACY)
+
+
+@pytest.mark.parametrize(
+    ("asserter", "basis", "role"),
+    [
+        ("originator", "declared", "declared"),
+        ("originator", "detected", None),
+        ("originator", None, None),
+        ("sbom-tool", "detected", "detected"),
+        ("sbom-tool", "declared", "detected"),
+        ("sbom-tool", None, "detected"),
+        ("other-party", "declared", "externalReported"),
+        ("other-party", "inferred", "externalReported"),
+        ("ai-agent", "inferred", "inferred"),
+        ("sbom-author", "declared", "sbomAuthorSupplied"),
+        (None, "declared", None),
+    ],
+)
+def test_legacy_role_reads_the_role_rows(
+    asserter: _vocab.Asserter | None, basis: _vocab.Basis | None, role: str | None
+) -> None:
+    """The role whose reading with no variant is the pair (``originator``
+    on ``declared`` is not the "read as stated" ``detected``), else the
+    one role of every row of the asserter, else none."""
+    assert legacy_role(asserter, basis) == role

@@ -380,7 +380,8 @@ applies to a dependency's resolved version, once a project lock file is in play
 (see [Dependency sources and precedence](dependency-sources.md)). Unlike
 licence, there's no independent-detection procedure here -- both candidates are
 the project's own stated claims, just from two different files, so **both are
-`role: "declared"`**, not a `declared`/`detected` pair:
+`role: "declared"`** ([conflict candidate roles](#conflict-candidate-roles)),
+not a `declared`/`detected` pair:
 
 - A direct dependency pinned exactly (e.g. `requests==2.31.0`) whose
   pinned version doesn't match what the lock file separately resolved to.
@@ -422,6 +423,24 @@ not. `loom env` names each installed distribution the same way (`PyYAML` is
 `pyyaml`), whatever its `.dist-info` spells. The SBOM's own root package
 keeps the name the project declares (`Foo_Bar`), on every route; only its
 PURL is PEP 503.
+
+## Conflict candidate roles
+
+Each candidate of a `conflict` Annotation has a `role`: whose
+determination it is, from the asserter of the candidate's own claim.
+
+| Asserter of the claim | `role` |
+| --- | --- |
+| `originator` | `declared` |
+| `sbom-tool` (Pitloom), on any basis | `detected` |
+| `other-party` (a registry, a hub) | `externalReported` |
+| `sbom-author` | `sbomAuthorSupplied` |
+| `ai-agent` | `inferred` |
+
+A candidate whose source is no single claim (an entry string not in the
+claim form, or one that keeps several claims) is `declared`. So a
+declared base model against the model a weight match of the Provenance
+Kit names is a `declared`/`detected` pair.
 
 ## See also
 

@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -161,6 +161,8 @@ and this project adheres to
   started, including one started during the kill (a job object) ([#760])
 - Secret URL parameter names are matched in camelCase and lower case, so
   `?ToKeN=` is masked and can be refused ([#761])
+- A conflict candidate's `role` follows its own claim: a Provenance Kit weight
+  match is `detected`, no longer `declared` ([#NNN])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -192,6 +194,7 @@ and this project adheres to
 [#761]: https://github.com/bact/pitloom/pull/761
 [#762]: https://github.com/bact/pitloom/pull/762
 [#767]: https://github.com/bact/pitloom/pull/767
+[#NNN]: https://github.com/bact/pitloom/pull/NNN
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
