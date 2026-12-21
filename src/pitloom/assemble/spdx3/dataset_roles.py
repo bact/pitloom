@@ -83,10 +83,9 @@ def _other(role: str) -> EdgeSpec:
     return named_edge(_OTHER, DATASET_ROLE_COMMENT_PREFIX, role)
 
 
-def is_blank_role(role: object) -> bool:
-    """Whether *role* names no role: it is not text, or it is empty or white
-    space only."""
-    return not isinstance(role, str) or not role.strip()
+def is_blank_role(role: str) -> bool:
+    """Whether *role* names no role: it is empty or white space only."""
+    return not role.strip()
 
 
 def role_relationships(

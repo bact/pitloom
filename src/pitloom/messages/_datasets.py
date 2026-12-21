@@ -58,6 +58,14 @@ BLANK_ROLE_LINE: Final = Line(
     template=f"{_WHERE}blank, names no role; written as other",
     since="0.26.0",
 )
+#: A library caller's dataset relationship type that is not text (``None``,
+#: a number): it names no role.
+NOT_TEXT_ROLE_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_WHERE}a value of type %(dataset_value_type)s, not text, names no "
+    "role; written as other",
+    since="0.26.0",
+)
 
 DATASET_FIELD_INVALID: Final = Message(
     code="dataset-field-invalid",
@@ -68,6 +76,7 @@ DATASET_FIELD_INVALID: Final = Message(
         NOT_A_URL_LINE,
         NOT_A_COUNT_LINE,
         BLANK_ROLE_LINE,
+        NOT_TEXT_ROLE_LINE,
     ),
     summary="A dataset source (a dataset card, a Croissant document, a GGUF "
     "file's dataset keys, a Hugging Face model card's datasets) or a library "
@@ -79,7 +88,7 @@ DATASET_FIELD_INVALID: Final = Message(
     "not text, or empty or white space only.",
     did="Left that value out of the dataset (for a list, that item); the "
     "dataset and its other fields are recorded. A relationship type that is "
-    "not text or blank is written as an other relationship to the dataset, "
+    "not text, or is blank, is written as an other relationship to the dataset, "
     "commented 'no role stated'.",
     effect="thinner",
     actor="user",

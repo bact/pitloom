@@ -33,6 +33,7 @@ from pitloom.messages._datasets import (
     NOT_A_COUNT_LINE,
     NOT_A_URL_LINE,
     NOT_TEXT_LINE,
+    NOT_TEXT_ROLE_LINE,
     UNQUOTED_VERSION_LINE,
 )
 from pitloom.messages._emit import emit
@@ -48,6 +49,8 @@ NOT_A_URL: Final = "not-a-url"
 NOT_A_COUNT: Final = "not-a-count"
 #: A dataset relationship type that is empty or white space only.
 BLANK_ROLE: Final = "blank-role"
+#: A dataset relationship type that is not text.
+NOT_TEXT_ROLE: Final = "not-text-role"
 
 #: Each kind's line.
 _FIELD_LINES: Final[Mapping[str, Line]] = MappingProxyType(
@@ -57,10 +60,11 @@ _FIELD_LINES: Final[Mapping[str, Line]] = MappingProxyType(
         NOT_A_URL: NOT_A_URL_LINE,
         NOT_A_COUNT: NOT_A_COUNT_LINE,
         BLANK_ROLE: BLANK_ROLE_LINE,
+        NOT_TEXT_ROLE: NOT_TEXT_ROLE_LINE,
     }
 )
 #: The kinds whose line names the value's type.
-_TYPED: Final = frozenset({NOT_TEXT, UNQUOTED_VERSION})
+_TYPED: Final = frozenset({NOT_TEXT, UNQUOTED_VERSION, NOT_TEXT_ROLE})
 
 #: The types YAML gives an unquoted scalar it does not read as text
 #: (``1.10``, ``yes``, ``2024-01-01``): only these are kept as written by
@@ -96,8 +100,8 @@ def warn_dataset_field(
     """The one ``WARNING:`` (``dataset-field-invalid``) that *field* of
     *source* holds *value*, of the *kind* its field cannot hold
     (:data:`NOT_TEXT`, :data:`UNQUOTED_VERSION`, :data:`NOT_A_URL`,
-    :data:`NOT_A_COUNT`, :data:`BLANK_ROLE`); a typed kind names *value*'s
-    type, never the value.
+    :data:`NOT_A_COUNT`, :data:`BLANK_ROLE`, :data:`NOT_TEXT_ROLE`); a typed
+    kind names *value*'s type, never the value.
 
     Raises:
         pitloom.core.internal_error.InternalError: *kind* is not a kind.

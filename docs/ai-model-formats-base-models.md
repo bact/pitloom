@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-19
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,14 +20,51 @@ A model gets one `Relationship` `descendantOf` per base model, in stated
 order, to an `ai_AIPackage` for it (made if absent); at most 100 from each
 source (a GGUF header, a card), with one `WARNING:` past them.
 
-## The model file's statement stands
+## A card and the model file
 
-A model file that states none (a GGUF `general.base_model.count` of 0)
-takes none from its card: one `WARNING:`, and the card's base models are
-candidates passed over in a conflict record of `base_model`. A card's
-`base_model` that names no model (a mapping, a number, a boolean, a list
-item that is no text) is said once
+Every base model the card and the model file state is linked: the union
+of the two statements. Where both state something and the base models
+differ (a GGUF `general.base_model.count` of 0 is a statement of none),
+both statements are in a `conflict/1` record of `base_model`, with one
+`WARNING:`
+([`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models));
+a source that states nothing is no conflict. A base model only the file
+names is labelled a probable base of the model it was converted from. A
+card's `base_model` that names no model (a mapping, a number, a boolean, a
+list item that is no text) is said once
 ([`card-malformed`](message-codes-text.md#card-malformed)).
+
+## How the model was derived
+
+The `comment` of a base model's `descendantOf` says how the model was
+derived from it: `derivation: <word>` (`finetune`, `adapter`,
+`quantized`, `merge`, `converted`; two words comma-separated when two
+sources state them of one base model). No relation stated, no comment.
+SPDX 3.0.1 has no relationship type for any of them. An adapter also gets
+a `LifecycleScopedRelationship` `dependsOn`, scope `runtime`, to its base
+(it cannot run without it); a converted model's base also gets a
+`hasVariant` to the model. Neither has a comment: both types are exact.
+
+Where the relation comes from:
+
+- A card's `base_model_relation` (Hub or local) is stated of the card's
+  base models only, never of a base model only the model file names.
+- A GGUF file's `general.source.repo_url` (else `general.source.url`) is
+  one more base model, the model it was converted from, with `converted`;
+  a source that names the model itself is no base model and states no
+  relation.
+- A Hub tag `base_model:<relation>:<id>` gives the relation of the base
+  model its id names where the card states none (the first 100 tags
+  read). A tag naming no stated base model is said once, `INFO:`
+  ([`model-field-conflict/base-relation-tag`](message-codes-model-fields.md#model-field-conflictbase-relation-tag));
+  two naming one base model with two relations keep the first tag's, said
+  once, `INFO:`, both in a `conflict/1` record of `base_model_relation`
+  ([`model-field-conflict/base-relation-tags`](message-codes-model-fields.md#model-field-conflictbase-relation-tags)).
+- A library caller's `base_model_relation` is of every base model no
+  statement and no tag states one of.
+
+The claim of `base_model_relation` says which source stated it: the
+card's or the GGUF file's is `declared`, a tag's `inferred`.
 
 ## Spellings of one model
 
@@ -88,3 +125,9 @@ so
 ([`field-not-recordable/fragment-base-model`](message-codes-model-fields.md#field-not-recordablefragment-base-model)),
 naming whether the name, the link or both differ. `loom model --enrich`
 records both.
+
+A fragment cannot add a card's relation to a base model the model file
+names, which the base SBOM already links: one `WARNING:` per base model
+([`field-not-recordable/fragment-relation`](message-codes-model-fields.md#field-not-recordablefragment-relation)).
+A base model only the card names is drawn in the fragment, with the
+relation. `loom model --enrich` records it.

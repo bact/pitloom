@@ -84,7 +84,10 @@ What follows for the later slices:
   needs a field on an element. A dataset package can be shared by two
   relationships of different types (`core/dataset_merge.py` keeps
   `relationship_types` as a list), so the dataset's own
-  `relationship_type` cannot always carry it. Open for slice 6.
+  `relationship_type` cannot always carry it. Settled in slice 6: the
+  claim sits on the dataset's package under `relationship_type` (each
+  model has its own dataset packages, and a card's datasets take one
+  role); [slice-6.md](slice-6.md).
 - Several base models: one claim per base under the one field
   `base_model` (a claims entry, `#/base_model/<index>`), one
   `descendantOf` per distinct base package. See

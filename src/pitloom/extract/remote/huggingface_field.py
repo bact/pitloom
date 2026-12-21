@@ -32,6 +32,7 @@ from pitloom.core.ai_metadata import model_cap
 from pitloom.core.base_models import BASE_MODEL_FIELD, CARD_BASE_MODEL_POINTER
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
+from pitloom.core.dataset_roles import CARD_DATASET_ROLE
 from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
 from pitloom.core.model_keys import DATASET_KEY
 from pitloom.core.repeated_objects import each_once
@@ -82,6 +83,8 @@ class _InfoTagData(NamedTuple):
     relations: Mapping[str, str] | None = None
     #: Every relation tag read with an id, in tag order.
     relation_tags: tuple[RelationTag, ...] = ()
+    #: The JSON Pointer of the tag each of *relations* was read from.
+    relation_pointers: Mapping[str, str] = MappingProxyType({})
 
 
 def _extract_description(
@@ -107,6 +110,14 @@ def _extract_description(
         )
     )
     return found.text
+
+
+def _first_pointers(tags: tuple[RelationTag, ...]) -> dict[str, str]:
+    """The JSON Pointer of the first of *tags* naming each id."""
+    pointers: dict[str, str] = {}
+    for tag in tags:
+        pointers.setdefault(tag.of, f"#/tags/{tag.at}")
+    return pointers
 
 
 def _parse_info_tags(info_tags: list[str], where: str) -> _InfoTagData:
@@ -137,6 +148,7 @@ def _parse_info_tags(info_tags: list[str], where: str) -> _InfoTagData:
     return _InfoTagData(
         base_model_relation=base_model_relation,
         relations=None if base_model_relation is None else relations,
+        relation_pointers=_first_pointers(read.tags),
         arxiv_ids=arxiv_ids,
         doi_val=doi_val,
         info_dataset_ids=info_dataset_ids,
@@ -247,7 +259,7 @@ def _extract_datasets(
     provenance[DATASET_KEY] = source
     card = CardDatasetSource(source, source, locate_ids=True, claims=entries)
     return [
-        DatasetReference(relationship_type="trainedOn", metadata=meta)
+        DatasetReference(relationship_type=CARD_DATASET_ROLE, metadata=meta)
         for meta in hub_card_datasets(names, card, cap, repo.url)
     ]
 

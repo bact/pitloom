@@ -32,7 +32,11 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.purl import build_generic_purl
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.dataset.values import is_stated_count, stated_count
-from pitloom.messages.datasets import BLANK_ROLE, NOT_TEXT, warn_dataset_field
+from pitloom.messages.datasets import (
+    BLANK_ROLE,
+    NOT_TEXT_ROLE,
+    warn_dataset_field,
+)
 
 log = logging.getLogger(__name__)
 
@@ -227,7 +231,7 @@ def _warn_unstated_roles(roles: Sequence[object], source: str) -> None:
     (:func:`~pitloom.assemble.spdx3.dataset_roles.role_relationships`)."""
     not_text = [role for role in roles if not isinstance(role, str)]
     if not_text:
-        warn_dataset_field(log, NOT_TEXT, source, "relationship_type", not_text[0])
+        warn_dataset_field(log, NOT_TEXT_ROLE, source, "relationship_type", not_text[0])
     if any(isinstance(role, str) and is_blank_role(role) for role in roles):
         warn_dataset_field(log, BLANK_ROLE, source, "relationship_type")
 

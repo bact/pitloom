@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
@@ -38,6 +39,11 @@ from pitloom.core.base_models import card_base_model_relation
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP, dataset_key
+from pitloom.core.dataset_roles import (
+    CARD_DATASET_ROLE,
+    implied_dataset_role,
+    imply_dataset_roles,
+)
 from pitloom.core.frontmatter import opens_frontmatter, split_frontmatter
 from pitloom.core.hub_dataset_id import (
     CARD_DATASETS_FIELD,
@@ -62,6 +68,7 @@ from pitloom.messages.files import (
     warn_file_unreadable,
     warn_over_cap,
 )
+from pitloom.messages.model_fields import MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE
 from pitloom.messages.text import CARD_MALFORMED, warn_lone_surrogates
 
 log = logging.getLogger(__name__)
@@ -258,8 +265,10 @@ def _add_card_datasets(
     model: AiModelMetadata, texts: list[str], source: str, card_path: Path
 ) -> tuple[list[EnrichedField], list[str]]:
     """Add the datasets the local card's ``datasets`` entries *texts* name
-    (cited as *source*) to *model*, each as a new ``trainedOn`` reference,
-    or filling the unset location of the reference already naming it;
+    (cited as *source*) to *model*, each as a new ``trainedOn`` reference
+    (or the role the model's relation to its base models implies:
+    :func:`~pitloom.core.dataset_roles.imply_dataset_roles`), or filling the
+    unset location of the reference already naming it, whose role stays;
     return the new ones as changed fields, and the names of those whose
     location it filled.
 
@@ -274,20 +283,24 @@ def _add_card_datasets(
         ),
         locate_ids=False,
     )
-    existing = {dataset_key(ref.metadata.name): ref.metadata for ref in model.datasets}
+    existing = {dataset_key(ref.metadata.name): ref for ref in model.datasets}
     # A conflict is said of the model, by its file as its reader's are.
     said_of = dataset_model(model)
     changed: list[EnrichedField] = []
     filled: list[str] = []
+    added: list[DatasetReference] = []
+    kept: dict[int, DatasetReference] = {}
     for meta in hub_card_datasets(texts, card, CARD_DATASETS_CAP, str(card_path)):
-        known = existing.get(dataset_key(meta.name))
-        if known is not None:
+        reference = existing.get(dataset_key(meta.name))
+        if reference is not None:
             # Filled in place only: an enrichment fragment would mint the
             # dataset a second id, which a fragment merge cannot unify.
+            known = reference.metadata
             was = known.download_url
             merge_dataset_into(known, meta, set(), said_of)
             if known.download_url != was:
                 filled.append(known.name)
+            kept[id(reference)] = reference
             continue
         changed.append(
             EnrichedField(
@@ -298,10 +311,34 @@ def _add_card_datasets(
                 source=source,
             )
         )
-        model.datasets.append(
-            DatasetReference(relationship_type="trainedOn", metadata=meta)
+        added.append(
+            DatasetReference(relationship_type=CARD_DATASET_ROLE, metadata=meta)
         )
+    imply_dataset_roles(model, added)
+    _say_kept_roles(model, kept.values(), card_path)
+    model.datasets += added
     return changed, filled
+
+
+def _say_kept_roles(
+    model: AiModelMetadata, kept: Iterable[DatasetReference], card_path: Path
+) -> None:
+    """Say (``INFO:``, once per dataset) each of *kept*, the datasets the
+    model file names that the card at *card_path* lists, whose role stands
+    where the model's relation implies another for the card's datasets."""
+    implied = implied_dataset_role(model)
+    if implied is None:
+        return
+    for reference in kept:
+        if reference.relationship_type != implied[0]:
+            emit(
+                log,
+                MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE,
+                logging.INFO,
+                file=str(card_path),
+                dataset=reference.metadata.name,
+                kept=reference.relationship_type,
+            )
 
 
 # pylint: disable-next=too-few-public-methods

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -90,6 +90,24 @@ Both technique names are provisional: each can change in a later version.
 A comparison with one declared base model (of several, the first that names
 a Hugging Face model) is no best match in a set: its claim has no
 technique, and carries `Agrees`, the claim of that base model.
+
+A model card's relation to its base models (`base_model_relation`, one
+for the model) is a claim under that field key; a Hub model's relation
+tags state one per base model. When the relation of a base model the SBOM
+draws is `finetune` or `adapter` (the first such base model's, in stated
+order), each dataset the card lists is the data the model was fine-tuned
+on (`finetunedOn`, not `trainedOn`), and the dataset's package has a claim
+under `relationship_type`, Pitloom's, citing where that relation is stated
+(a local card's `#/base_model_relation`, a Hub model's tag), with a `Note`
+naming the relation and whether the card states it or only a Hub tag:
+
+```text
+relationship_type: Source: README.md | Kind: card | Location: #/base_model_relation | Asserter: sbom-tool | Method: synthesized | Technique: relation-implied | Basis: inferred | Note: derivation: finetune (card-stated)
+```
+
+Another relation (`quantized`, `merge`), none, or no base model leaves
+the card's datasets `trainedOn`, with no such claim; a dataset the model
+file names keeps its own role.
 
 `Change: cut` says the value shown is the start of what the file holds:
 the archive listing past 20 names, an HDF5 `model_config` kept raw past 500
@@ -214,15 +232,13 @@ property.tokenizer_vocabulary_size: Source: tokenizer.json | Kind: companion-fil
 
 ## Words registered, not written yet
 
-Two words are part of the vocabulary and no reader writes them in this
-version. The name `weights-undecoded` is final. The `Technique` name
-`relation-implied` is provisional: it can change before a version writes
-it. (`companion-file`, above, is written, and its name is final.)
+One word is part of the vocabulary and no reader writes it in this
+version. Its name, `weights-undecoded`, is final. (`companion-file` and
+`relation-implied`, above, are written; both names are final.)
 
 | Key | Word | Meaning |
 | --- | --- | --- |
 | `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. On a [source outcome](metadata-provenance-source-outcomes.md) `partial`, or with `Basis: not-measured`. |
-| `Technique` | `relation-implied` | (`Method: synthesized`, `Basis: inferred`) A value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation. |
 
 `format-unsupported` is written today on a source outcome `failed` (the
 reader could not read the file). It can also stand on `partial`, which no

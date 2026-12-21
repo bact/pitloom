@@ -41,6 +41,8 @@ and this project adheres to
   class and vocabulary size, as properties `tokenizer_*` ([#759])
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
+- `--enrich` reads a local model card's `base_model_relation` onto each base
+  model the card names; a `loom enrich` fragment warns it cannot for a file's base ([#762])
 - An adapter also `dependsOn` its base (scope runtime); a conversion's base
   `hasVariant` it; a GGUF's `general.source.*` is a converted-from base ([#NNN])
 
@@ -129,6 +131,8 @@ and this project adheres to
   (a lock entry Pitloom does not support), with no alias ([#751])
 - A model value computed from what the file states (parameter count, a code's
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
+- A fine-tune's or an adapter's card datasets are `finetunedOn`, with a
+  `relation-implied` claim on each dataset ([#762])
 - `finetunedOn`/`pretrainedOn` datasets are written as `trainedOn`,
   `validatedOn` (and `add_validation_dataset()`) as `testedOn`, with a role
   comment ([#767])
@@ -193,6 +197,7 @@ and this project adheres to
 [#759]: https://github.com/bact/pitloom/pull/759
 [#760]: https://github.com/bact/pitloom/pull/760
 [#761]: https://github.com/bact/pitloom/pull/761
+[#762]: https://github.com/bact/pitloom/pull/762
 [#767]: https://github.com/bact/pitloom/pull/767
 [#NNN]: https://github.com/bact/pitloom/pull/NNN
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
