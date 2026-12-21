@@ -284,7 +284,9 @@ def _usages(first: UsageAccess, second: UsageAccess) -> AiModelMetadata:
 @pytest.mark.parametrize(
     ("make", "first", "second", "rel_type", "said"),
     [
-        (_roles, "finetunedOn", "validatedOn", "other", ("finetunedOn", "validatedOn")),
+        # Roles no SPDX type or mapping names: both stay "other", whatever
+        # role a later SPDX version or mapping gives a known one.
+        (_roles, "auditedOn", "curatedOn", "other", ("auditedOn", "curatedOn")),
         (
             _usages,
             UsageAccess.READ,
