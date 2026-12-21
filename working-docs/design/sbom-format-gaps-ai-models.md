@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -151,7 +151,8 @@ hold FG-35 to FG-42, so this number may change at merge.
   `hasVariant`) between two `ai_AIPackage`s
 - Fact to record: the method a model was derived by from each base model:
   fine-tune, adapter, quantisation or merge (the Hugging Face
-  `base_model_relation` values), or distillation
+  `base_model_relation` values), distillation, or conversion to another
+  format (GGUF `general.source.*`)
 - Pitloom today: `descendantOf` per base model, the relation in its
   `comment` `base_model_relation:<relation>`
   (`assemble/spdx3/_ai_base_model.py`, `_lineage_edge`)
@@ -159,7 +160,8 @@ hold FG-35 to FG-42, so this number may change at merge.
   what a consumer may assume is inherited (licence, training data,
   behaviour, a runtime need for the base), is in free text
 - Proposal: relationship types `finetunedFrom`, `adapterOf`,
-  `quantizedFrom`, `mergedFrom`, `distilledFrom`, each a more specific form
+  `quantizedFrom`, `mergedFrom`, `distilledFrom`, `convertedFrom`, each a
+  more specific form
   of `descendantOf`, to SPDX 3.1 or later. See
   [model-derivation-relationship-types.md](model-derivation-relationship-types.md)
 - Evidence: [model-derivation-relationship-types/evidence.md](model-derivation-relationship-types/evidence.md)

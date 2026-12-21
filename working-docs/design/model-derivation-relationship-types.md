@@ -143,12 +143,29 @@ each a specialisation of `descendantOf`:
 | `quantizedFrom` | The `from` Element has been quantized from each `to` Element. | `quantized` |
 | `mergedFrom` | The `from` Element has been merged from the `to` Elements. | `merge` |
 | `distilledFrom` | The `from` Element has been distilled from each `to` Element (its teacher). | none |
+| `convertedFrom` | The `from` Element has been converted from each `to` Element into another serialisation format. | none (folded into `quantized`) |
 
 Each definition would add: "This is a more specific form of `descendantOf`."
 
 Per edge, so mixed lineage is exact: a merge of A and B is one `mergedFrom`
 with two `to`; an adapter trained on a quantised copy Q of B is `adapterOf`
 Q, and Q `quantizedFrom` B.
+
+**`convertedFrom`** (owner ruling 2026-12-21). A conversion changes the
+serialisation format (safetensors to GGUF, ONNX, Core ML); the weights may
+stay at the same precision or be quantised on the way. GGUF states it: the
+header names the model it was converted from (`general.source.url`,
+`general.source.repo_url`: "the model that was converted from", ggml
+`docs/gguf.md`) apart from that model's own parents
+(`general.base_model.*`, which the converter copies from the source's
+card), so one file names two generations. Example:
+`mradermacher/Qwen2.5-72B-Instruct-i1-GGUF` states the source
+`Qwen/Qwen2.5-72B-Instruct` and the base `Qwen/Qwen2.5-72B`. In the GGUF
+study, 80 of the 83 headers with `general.source.url` named a base the card
+lists. A conversion that also quantises is both: a producer writes each
+type it knows (two relationships on one pair), or SPDX states that one
+implies the other (open question below). The Hub has no value for it and
+files a GGUF conversion as `quantized`.
 
 **Names against SPDX patterns.** The 3.1-dev list
 (<https://spdx.github.io/spdx-spec/v3.1-dev/model/Core/Vocabularies/RelationshipType/>,
@@ -174,7 +191,7 @@ only precedent is prose: `hasDataFile`'s definition says that for training
 data, test data and others "the more specific relationship types
 `configures`, `hasInput`, `hasOutput`, `hasTest`, `testedOn`, and `trainedOn`
 shall be used". So a consumer that asks "what does X descend from" must know
-that the five new types imply `descendantOf`: from the definitions, or from
+that the six new types imply `descendantOf`: from the definitions, or from
 a table the spec could publish (an open question below).
 
 **Deferred, with reason:**
@@ -184,15 +201,6 @@ a table the spec could publish (an open question below).
 - *Continued pretraining*: what differs is the data and its scale; the
   dataset types (`pretrainedOn`) say that, and the model edge is a
   `finetunedFrom` in the Hub's terms.
-- *Format conversion* (safetensors to GGUF at the same precision): no new
-  weights, so not a derivation; it is another serialisation of the same
-  model, ledger entry FG-32. A conversion that also quantises is
-  `quantizedFrom`. A GGUF header states the model it was converted from
-  (`general.source.url`, `general.source.repo_url`: "the model that was
-  converted from", ggml `docs/gguf.md`) apart from that model's own parents
-  (`general.base_model.*`, which the converter copies from the source's
-  card), so the file names two generations; in the GGUF study 80 of the 83
-  headers with `general.source.url` named a base the card lists.
 
 ### Option B: `descendantOf` plus a qualifier
 
@@ -247,6 +255,7 @@ for SPDX: whether `adapterOf` should imply the dependency by definition.
 | `merge` | `descendantOf`, comment `base_model_relation:merge` | `mergedFrom` | `trainedOn` | `trainedOn` |
 | none stated | `descendantOf`, no comment | `descendantOf` | as recorded | as recorded |
 | (distillation) | `descendantOf` | `distilledFrom` | as recorded | as recorded |
+| (conversion; GGUF `general.source.*`) | `descendantOf` | `convertedFrom` (+ `quantizedFrom` when quantised) | as recorded | as recorded |
 
 The dataset columns are the 2026-12-20 rulings: a dataset listed on a
 quantised or merged model's card is the base's training data as far as the
@@ -266,8 +275,8 @@ can match.
 
 For the owner:
 
-1. Ruled (2026-12-21): one issue with five types, the four the Hub has
-   and `distilledFrom`.
+1. Ruled (2026-12-21): one issue with six types, the four the Hub has,
+   `distilledFrom` and `convertedFrom`.
 2. Should Pitloom record whether a relation was stated on the card or
    inferred by the Hub (the API returns `cardData` beside the tags)? Today
    both read as the tag, and 98 of 100 sampled relations were inferred,
@@ -286,6 +295,8 @@ For the SPDX AI team:
    consumers that know only `descendantOf`?
 5. Scope: `from` and `to` any `Element`, or `ai_AIPackage` (a dataset can be
    distilled or merged too)?
+6. A conversion that also quantises: two relationships (`convertedFrom`,
+   `quantizedFrom`) on one pair, or one implying the other?
 
 ## 10. Upstream
 

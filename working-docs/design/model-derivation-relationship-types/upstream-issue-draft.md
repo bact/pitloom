@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-20
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -51,7 +51,10 @@ free-text `comment`.
   Element;
 - `mergedFrom`: the `from` Element has been merged from the `to` Elements;
 - `distilledFrom`: the `from` Element has been distilled from each `to`
-  Element.
+  Element;
+- `convertedFrom`: the `from` Element has been converted from each `to`
+  Element into another serialisation format (GGUF states this source in
+  `general.source.*`, apart from the source's own base models).
 
 Being per edge, a merge of two bases or an adapter on a quantized copy is
 exact. An adapter's need for its base at run time would stay a `dependsOn`
