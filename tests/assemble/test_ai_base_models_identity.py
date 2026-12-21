@@ -267,17 +267,18 @@ def test_a_base_that_is_no_id_and_no_url_gives_a_stub_with_no_locator() -> None:
 
 
 def test_a_hub_id_of_another_model_renames_a_display_name_s_stub() -> None:
-    """Two models of one document: one file's display name drew the stub,
-    the other's card id of it names it, with its Hub link."""
+    """Models of one document: one file's display name drew the stub, the
+    next one's card id of it names it, with its Hub link; a third's other
+    spelling of the id finds it named, and renames it no more."""
     exporter = Spdx3JsonExporter()
     ctx = context(exporter)
     shown = AiModelMetadata(
         name="a", base_models=["Gpt2"], base_model_details={0: BaseDetail(True)}
     )
     base_model_lineage_from("urn:a", "a", shown, ctx)
-    base_model_lineage_from(
-        "urn:b", "b", AiModelMetadata(name="b", base_models=["gpt2"]), ctx
-    )
+    for name, base in [("b", "gpt2"), ("c", "GPT2")]:
+        model = AiModelMetadata(name=name, base_models=[base])
+        base_model_lineage_from(f"urn:{name}", name, model, ctx)
     (stub,) = stub_packages(exporter)
     assert (str(stub.name), _locators(stub)) == ("gpt2", [f"{_HUB}/gpt2"])
     assert stub.comment is None
