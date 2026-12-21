@@ -297,7 +297,8 @@ MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE: Final = Message(
     lines=(CARD_DATASET_ROLE_LINE,),
     summary="An enrichment run (--enrich, loom enrich) read a local model "
     "card whose base_model_relation implies a role for its datasets (a "
-    "fine-tune's are finetunedOn), and the card lists a dataset the model "
+    "fine-tune's or an adapter's are finetunedOn), and the card lists a "
+    "dataset the model "
     "file already names with another role. Said once per dataset.",
     did="Kept the model file's role for that dataset; the card's other "
     "datasets take the implied role. The line names the card, the dataset "

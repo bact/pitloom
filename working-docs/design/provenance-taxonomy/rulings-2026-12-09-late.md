@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-20
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -106,6 +106,12 @@ The SBOM comment text changes for documents with such a fallback; a
 CHANGELOG mention. To be built in the step 9 label pass (row 9.2a).
 
 **Not decided.** Nothing further was said.
+
+**Superseded (2026-12-20).** A later ruling maps `finetunedOn` and
+`pretrainedOn` to `trainedOn`, `validatedOn` to `testedOn`, with a comment
+that starts with the role (`finetunedOn: SPDX 3.0.1 has no such type;
+trainedOn is the nearest true one`); an unknown role is `other` with
+`<role>: SPDX 3.0.1 has no such type`. See format gap FG-44.
 
 ## 4. `Reason` as a facet of its own
 

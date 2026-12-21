@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,8 +19,9 @@ the Model Provenance Kit's outputs map to).
 Added for the replay of the model provenance work; registered in
 `core/claim/_techniques.py`. `same-folder-grouping` is final (owner,
 2026-12-17) and has a writer since slice 3 of the replay
-(`extract/_model_grouping_attach.py`); the other three are in
-`PROVISIONAL` until the owner rules each name. The two comparisons have a
+(`extract/_model_grouping_attach.py`); `relation-implied` is final
+(owner, 2026-12-20); the two comparisons are in `PROVISIONAL` until the
+owner rules each name. The two comparisons have a
 writer since slice 8 (`enrich/provenance_kit/_enricher.py`;
 [slice-8.md](../../implementation/model-claims-replay/slice-8.md));
 `relation-implied` since slice 6 (`core/dataset_roles.py`;

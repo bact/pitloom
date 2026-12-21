@@ -217,9 +217,11 @@ dataset's own card and repository information, the first 20 datasets only. A dat
 case-insensitive, so `O/D` is `o/d`) is one dataset, and a card lists at most
 1000, with one `WARNING:` when it lists more. The card's datasets
 (its `datasets` list, or the `dataset:<id>` tags the Hub adds from it when
-the list is absent) are `finetunedOn` for a fine-tune: the relation is a
-Hub model's `base_model:finetune:<id>` tag or a local card's
-`base_model_relation: finetune`, and the SBOM draws a base model for it
+the list is absent) are `finetunedOn` for a fine-tune or an adapter: the
+relation is a Hub model's `base_model:finetune:<id>` (or `adapter`) tag of
+a base model the SBOM draws (each base model's own tag; the first that
+implies the role gives it), or a local card's `base_model_relation:
+finetune` (or `adapter`), and the SBOM draws a base model for it
 from a `base_model` list (the card's, or a model file's base models), not
 from the tag, and not one naming the model itself
 ([What each format holds](ai-model-formats-fields.md#what-each-format-holds)).

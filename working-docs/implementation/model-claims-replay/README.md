@@ -16,7 +16,9 @@ with no reader, model directories, the grouping of one folder's files),
 [slice-4.md](slice-4.md) (slice 4: the files beside a model),
 [slice-5.md](slice-5.md) (slice 5: several base models; its review
 rounds: [slice-5-review-rounds.md](slice-5-review-rounds.md); its
-follow-ups: [slice-5-follow-ups.md](slice-5-follow-ups.md)),
+follow-ups: [slice-5-follow-ups.md](slice-5-follow-ups.md); the GGUF
+header against card study behind its 2026-12-20 rulings:
+[gguf-card-study/README.md](gguf-card-study/README.md)),
 [slice-6.md](slice-6.md) (slice 6: the role of a card's datasets),
 [slice-7.md](slice-7.md) (slice 7: model variants, `hasVariant`),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
@@ -174,7 +176,8 @@ Seven words, registered and documented, with no writer when the slice
 landed. Each was put in `PROVISIONAL` (`core/claim/_vocab.py`) and in
 `_PINNED_PROVISIONAL` (`tests/core/claim/test_vocab.py`), and the
 generated term pages mark such a word `provisional`; four are final
-since 2026-12-17 ([below](#open-for-the-owner)). For each word the
+since 2026-12-17 ([below](#open-for-the-owner)), `relation-implied`
+since 2026-12-20. For each word the
 existing words were read first (definition and uses); none says the
 same.
 
@@ -342,10 +345,10 @@ Split before adding, along the seam named.
 
 ## Open for the owner
 
-- Whether the three techniques `relation-implied`, `weight-comparison`
-  and `architecture-comparison` leave `PROVISIONAL`: none has a
-  writer, and no name is ruled. One line each to lift. (`companion-file`
-  has had a writer since slice 4.)
+- Whether the two techniques `weight-comparison` and
+  `architecture-comparison` leave `PROVISIONAL`: no name is ruled. One
+  line each to lift. (`companion-file` has had a writer since slice 4;
+  `relation-implied` is final, ruled 2026-12-20, below.)
 - Whether the check should hold `no-reader` to `failed` and
   `weights-undecoded` to `partial`. `main`'s rule gives `refused` and
   `failed` one list; this slice added no restriction.
@@ -391,7 +394,8 @@ Ruled by the owner on 2026-12-17:
   the kind `companion-file`, the reasons `no-reader` and
   `weights-undecoded`, the technique `same-folder-grouping`. Their
   rows are in the user tables; the other three techniques stay
-  provisional;
+  provisional (`relation-implied` final since 2026-12-20,
+  [slice-6.md](slice-6.md#ruled-by-the-owner));
 - the field key of the kit's finding is `base_model_match`
   ([mapping.md](mapping.md#the-kits-finding-and-the-model-card-r4));
 - a count not made for `weights-undecoded`, or for a part that is
