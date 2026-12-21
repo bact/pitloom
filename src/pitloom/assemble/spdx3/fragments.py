@@ -14,7 +14,9 @@ digest conflicts: :mod:`~pitloom.assemble.spdx3._fragments_hashes`; ids:
 generated for it: :mod:`~pitloom.assemble.spdx3._fragments_generated`; a
 superseded ``not_measured`` entry:
 :mod:`~pitloom.assemble.spdx3._fragments_evidence`),
-:mod:`pitloom.assemble.spdx3._fragments_refs` for the dangling-reference check
+:mod:`pitloom.assemble.spdx3._fragments_refs` for the dangling-reference check,
+:mod:`pitloom.assemble.spdx3._fragments_relationships` for a relationship
+stated twice
 and :mod:`pitloom.assemble.spdx3._fragments_envelope` for ``loom merge``'s
 document envelope.
 """
@@ -25,7 +27,6 @@ import logging
 import os
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -61,6 +62,7 @@ from pitloom.assemble.spdx3._fragments_refs import (
     _find_main_document,
     _is_dangling,
 )
+from pitloom.assemble.spdx3._fragments_relationships import amend_relationships
 from pitloom.assemble.spdx3._fragments_unify import (
     _ENVELOPE_TYPES,
     _HASHABLE_TYPES,
@@ -118,7 +120,6 @@ __all__ = [
     "_class_properties",
     "_dangling_refs_for_object",
     "_declared_external_ids",
-    "_dedupe_relationships",
     "_emit_unification_annotations",
     "_endpoint_id",
     "_find_dangling_references",
@@ -175,24 +176,15 @@ def _fragment_is_missing(fragment_path: Path) -> bool:
     return False
 
 
-def _dedupe_relationships(exporter: Spdx3JsonExporter) -> None:
-    """Drop duplicate ``Relationship`` elements."""
-    seen: set[tuple[Any, Any, frozenset[Any]]] = set()
-    duplicates: list[spdx3.Relationship] = []
-
-    for obj in sorted(exporter.object_set.objects, key=_canonical_merge_key):
-        if not isinstance(obj, spdx3.Relationship):
-            continue
-        from_id = _endpoint_id(obj.from_)
-        to_ids = frozenset(_endpoint_id(t) for t in obj.to)
-        key = (from_id, obj.relationshipType, to_ids)
-        if key in seen:
-            duplicates.append(obj)
-        else:
-            seen.add(key)
-
-    for dup in duplicates:
-        exporter.object_set.objects.remove(dup)
+def _amend_relationships(
+    exporter: Spdx3JsonExporter, index: _MergeIndex, roots: list[str]
+) -> list[str]:
+    """Fold each relationship stated twice
+    (:func:`~pitloom.assemble.spdx3._fragments_relationships.amend_relationships`),
+    the document's own kept first; return *roots* with a folded id as the
+    one kept."""
+    folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
+    return [folded.get(root, root) for root in roots]
 
 
 def _raise_on_dangling_references(exporter: Spdx3JsonExporter) -> None:
@@ -412,7 +404,9 @@ def merge_fragments(
     :mod:`pitloom.assemble.spdx3._fragments_model_names`). A
     ``not_measured`` provenance entry of a field the merged element now
     holds goes, with one ``INFO:`` each (see
-    :mod:`pitloom.assemble.spdx3._fragments_evidence`).
+    :mod:`pitloom.assemble.spdx3._fragments_evidence`). A relationship
+    stated twice is amended, not dropped
+    (:func:`~pitloom.assemble.spdx3._fragments_relationships.amend_relationships`).
 
     A fragment left out is said in one ``WARNING:`` naming it as
     configured (with *adopt_fragment_roots*, the directory *project_dir* as
@@ -468,7 +462,7 @@ def merge_fragments(
         roots.extend(_merge_fragment_set(fragment_set, index, frag.path, events))
 
     index.finish()
-    _dedupe_relationships(exporter)
+    roots = _amend_relationships(exporter, index, roots)
 
     if main_doc is not None:
         _update_profile_conformance(main_doc, exporter, profiles)

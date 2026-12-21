@@ -12,8 +12,9 @@ calls these) and :mod:`pitloom.assemble.spdx3.fragments` (facade).
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Iterable
-from typing import Any
+from typing import Any, Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -33,12 +34,21 @@ from pitloom.core.model_parameters import (
 )
 from pitloom.export.spdx3_describe import describe_value, property_names
 from pitloom.export.spdx3_json import require_spdx_id
-from pitloom.messages.fragments import DescribedValue, warn_property_conflict
+from pitloom.messages.fragment_merges import (
+    DescribedValue,
+    warn_property_conflict,
+)
 
 log = logging.getLogger(__name__)
 
 _SKIP_MERGE_PROPS = frozenset({"creationInfo", "_id"})
 _KEYED_DICT_PROPS = frozenset({"ai_hyperparameter", "ai_metric"})
+#: A relationship's ``completeness``, whose ``noAssertion`` is a
+#: placeholder (:func:`is_no_assertion`).
+COMPLETENESS: Final = "completeness"
+_NO_ASSERTION: Final = str(spdx3.RelationshipCompleteness.noAssertion)
+#: What :func:`_comment_separator` can put between two comment parts.
+_COMMENT_PARTS: Final = re.compile(r"; |\n")
 
 
 def _class_properties(obj: spdx3.SHACLObject) -> Iterable[str]:
@@ -90,6 +100,22 @@ def _is_empty(value: Any) -> bool:
     if isinstance(value, (str, list, spdx3.ListProxy)):
         return len(value) == 0
     return False
+
+
+def is_no_assertion(value: Any) -> bool:
+    """Whether *value* is the ``noAssertion`` completeness: a placeholder,
+    not a claim, so a stated ``complete`` or ``incomplete`` replaces it."""
+    return str(value) == _NO_ASSERTION
+
+
+def _without_placeholder(canonical_val: Any, dup_val: Any) -> tuple[Any, Any]:
+    """The two completeness values to merge, a ``noAssertion`` dropped
+    where the other side states a value: it then states nothing."""
+    if is_no_assertion(dup_val) and not _is_empty(canonical_val):
+        return canonical_val, None
+    if is_no_assertion(canonical_val):
+        return None, dup_val
+    return canonical_val, dup_val
 
 
 def _paths_suffix_match(a: Any, b: Any) -> bool:
@@ -175,15 +201,39 @@ def _comment_separator(first: str, second: str) -> str:
     return "; "
 
 
+def _joined(whole: str, more: str) -> str:
+    """*whole* with each part of *more* (what :data:`_COMMENT_PARTS`
+    splits) it does not hold yet appended, in *more*'s order: two parts
+    adjacent in *more* keep the separator between them, another one gets
+    :func:`_comment_separator`'s. A ``"; "`` inside one comment separates
+    two parts too."""
+    pieces = _COMMENT_PARTS.split(more)
+    separators = _COMMENT_PARTS.findall(more)
+    present = set(_COMMENT_PARTS.split(whole))
+    joined, adjacent = whole, False
+    for index, part in enumerate(pieces):
+        if part in present:
+            adjacent = False
+            continue
+        if adjacent:
+            joined += separators[index - 1] + part
+        else:
+            joined += _comment_separator(joined, part) + part
+        present.add(part)
+        adjacent = True
+    return joined
+
+
 def _merge_comment(canonical: spdx3.Element, canonical_val: Any, dup_val: Any) -> None:
     """*canonical*'s comment once a duplicate's (*dup_val*) is merged into
-    it: the two joined, or the one given, each time read through
+    it: the parts of *dup_val* it lacks appended (:func:`_joined`), or the
+    one given, each time read through
     :func:`~pitloom.assemble.spdx3._fragments_flip.one_comment_form` (one
     form per field; a field Pitloom no longer writes left out, ruled
     2026-12-09); none when nothing is left."""
     texts = [str(v) for v in (canonical_val, dup_val) if not _is_empty(v)]
-    if len(texts) == 2 and texts[0] != texts[1]:
-        merged = f"{texts[0]}{_comment_separator(*texts)}{texts[1]}"
+    if len(texts) == 2:
+        merged = _joined(*texts)
     elif texts:
         merged = texts[0]
     else:
@@ -296,6 +346,10 @@ def _merge_properties(
                 canonical_val = with_parameter_count_note(canonical_val, False)
                 dup_val = with_parameter_count_note(dup_val, False)
             _merge_comment(canonical, canonical_val, dup_val)
+        elif pyname == COMPLETENESS:
+            _merge_scalar(
+                canonical, pyname, *_without_placeholder(canonical_val, dup_val)
+            )
         elif isinstance(canonical_val, spdx3.ListProxy) or isinstance(
             dup_val, spdx3.ListProxy
         ):

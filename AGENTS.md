@@ -30,7 +30,7 @@ Rationale and examples for rules marked "Why:":
 
 ### Usage surfaces
 
-Surfaces: CLI, Hatchling hook, library API, GitHub Action, AI skills (`skills/*/SKILL.md`), Claude Code plugin (`.claude-plugin/`). A change to one ships without the others. Skills/plugin have no tests: when a command/flag/output shape a `SKILL.md` documents changes, grep `skills/` and update it in the same change.
+Surfaces: CLI, Hatchling hook, library API, GitHub Action, AI skills (`skills/*/SKILL.md`), Claude Code plugin (`.claude-plugin/`). A change to one ships without the others. Skills/plugin have no behaviour tests: when a command/flag/output shape a `SKILL.md` documents changes, grep `skills/` and update it in the same change; a `skills/` change runs `tests/test_skill_frontmatter.py` (size cap).
 
 - **Route a cross-cutting choice through one shared, explicit mechanism** every surface already reads, not per-call-site updates.
 - **A docstring/comment saying "how surface X does Y" (or "how this mechanism decides") is a claim, not a fact**: verify it against the entry-point code (`__main__.main()`, `plugins/hatch.py`, the library) before trusting or writing it.
@@ -155,7 +155,7 @@ Unix philosophy: consistent, predictable, parseable.
 - Fully qualified names in docstrings for non-stdlib types.
 - No `assert` in production (tests only). No wildcard imports. All config in `pyproject.toml` where possible.
 - **Import order**: stdlib -> third-party -> local, alphabetical within each; do not reorder imports that a comment says must stay in order (circular import/init). `ruff check --fix --select I` automates it.
-- Type completeness: annotate all visible class/instance vars, methods, params and returns; give generic bases type args (except simple literals, enum members, standard dunders).
+- Type completeness: annotate visible class/instance vars, methods, params and returns; give generic bases type args (not simple literals, enum members, dunders).
 
 ## Cross-platform compatibility
 
@@ -178,7 +178,7 @@ flake8
 ```
 
 - pylint needs `tests/*/` too (it does not descend into subfolders without `__init__.py`); pass directories, not single files (a file loses its dotted name: false E0402).
-- Avoid ambiguous variable names (E741). Max line length 88 (prefer 80). Remove unused imports and trailing whitespace.
+- No ambiguous names (E741). Lines <= 88 (prefer 80).
 - Complexity targets: Returns<=6, Args<=5, Locals<=15, Nesting<=5, Branches<=20, Statements<=80, McCabe<=10, Cognitive<=15. Enforced ceilings (`pyproject.toml`, `.flake8`) are interim ratchets; backlog: `working-docs/design/complexity-and-file-size-roadmap.md`.
 - Pylint suppressions go on the preceding line as `# pylint: disable-next=<msg>`.
 
