@@ -15,8 +15,7 @@ See also: [questions-7-to-12.md](questions-7-to-12.md) (questions 7 to
 
 Status (2026-12-21): all three ruled. Q15 (owner, 2026-12-09) is built
 (#732); Q14 (B) and Q16 (the existing rules) are ruled 2026-12-21. Q16
-and its "how absent is held" are built by the branch
-`value-strength-classifier`; Q14 is not built.
+and its "how absent is held" are built by #795; Q14 is not built.
 
 ## Step 8 Q14. A licence over another in one statement (ruled)
 
@@ -194,8 +193,7 @@ core-metadata `Version:` has none), and conflict.md item 4: absent
 sources are never candidates. So B: the installed site stops
 recording `""` (cases `installed-empty`, `static-empty`). A
 stated `none` (`NoneLicense`, `NoneElement`) is a claim and
-conflicts with a real value (rule 3); it is not absent. Built by the
-branch `value-strength-classifier`: both sites share one rule
+conflicts with a real value (rule 3); it is not absent. Built by #795: both sites share one rule
 (`_field_agreement.disagree`), and an absent side is no candidate. At
 the installed site, an absent static value gives way to the installed
 one, as an undeclared one does. What changed in the output:

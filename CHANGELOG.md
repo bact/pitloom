@@ -189,7 +189,7 @@ and this project adheres to
   Hub id in any letter case; a Hub card's `base_model` that is no text is said
   ([#792])
 - A version or licence stated empty, in the project or an in-tree install, is
-  taken as not stated: the other source's value is used, no conflict ([#000])
+  taken as not stated: the other source's value is used, no conflict ([#795])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -235,7 +235,7 @@ and this project adheres to
 [#788]: https://github.com/bact/pitloom/pull/788
 [#790]: https://github.com/bact/pitloom/pull/790
 [#792]: https://github.com/bact/pitloom/pull/792
-[#000]: https://github.com/bact/pitloom/pull/000
+[#795]: https://github.com/bact/pitloom/pull/795
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
