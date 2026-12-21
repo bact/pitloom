@@ -144,7 +144,15 @@ def test_every_surface_lists_the_file_with_the_same_facts(
     assert "ai_typeOfModel" not in package
     assert "ai_hyperparameter" not in package
     provenance = _provenance(sbom)
-    assert set(provenance["field"]) == {"name"}
+    assert set(provenance["field"]) == {"model_format", "name"}
+    # its format, told by its bytes or by the name its format gives the file
+    told = provenance["field"]["model_format"]
+    signature = fmt == AiModelFormat.OPENVINO
+    assert told["technique"] == (
+        "format-signature" if signature else "conventional-file-name"
+    )
+    assert told["source"].endswith(name)
+    assert f"Model file format: {fmt}\n" in package["comment"]
     # one outcome, the same on every surface: the file as its own content
     [outcome] = provenance["source_outcome"]
     assert outcome.endswith(_OUTCOME_TAIL)

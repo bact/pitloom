@@ -163,8 +163,17 @@ def test_the_command_line_says_the_metadata_does_not_fit(
     ]
 
 
-def _info(**paths: str) -> AiModelFormatInfo:
-    return AiModelFormatInfo(model_format=AiModelFormat.GGUF, **paths)
+def _info(
+    physical_path: str | None = None,
+    file_path_relative: str | None = None,
+    file_name: str | None = None,
+) -> AiModelFormatInfo:
+    return AiModelFormatInfo(
+        model_format=AiModelFormat.GGUF,
+        physical_path=physical_path,
+        file_path_relative=file_path_relative,
+        file_name=file_name,
+    )
 
 
 @pytest.mark.parametrize(

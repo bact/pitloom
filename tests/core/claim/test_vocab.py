@@ -55,6 +55,8 @@ _PINNED_PROVISIONAL = frozenset(
         "notice-not-agreed",
         "not-combined",
         "statement-blocks",
+        # Model format: the exact name a format's convention gives a file.
+        "conventional-file-name",
     }
 )
 
@@ -84,6 +86,7 @@ _SLOTS: dict[str, frozenset[str]] = {
             _vocab.TECHNIQUE_SAME_FOLDER_GROUPING,
             _vocab.TECHNIQUE_WEIGHT_COMPARISON,
             _vocab.TECHNIQUE_ARCHITECTURE_COMPARISON,
+            _vocab.TECHNIQUE_CONVENTIONAL_FILE_NAME,
         }
     ),
     "field": frozenset({_vocab.LICENSE_FIELD}),

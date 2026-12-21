@@ -53,7 +53,6 @@ from __future__ import annotations
 import functools
 import logging
 import operator
-import os
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path, PurePosixPath
 from typing import TypeVar
@@ -62,6 +61,7 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata, model_cap
 from pitloom.core.claim import REASON_READER_NOT_RUN, SourceRef
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.legacy_entry import place_entry
+from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.model_usage import merge_usages
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.extract._format_only import format_only, own_source, set_paths
@@ -79,6 +79,7 @@ from pitloom.extract._model_grouping_attach import attach_planned
 from pitloom.extract._model_scan_plan import plan_scan
 from pitloom.extract._model_sidecar_facts import beside_file, fill_from_sidecars
 from pitloom.extract._model_sidecars import SidecarCache
+from pitloom.extract._model_sniff import sniff_recognition
 from pitloom.extract._model_variants import record_variants
 from pitloom.extract._reader_log import capture_reader_logs
 from pitloom.extract._scanner_messages import (
@@ -97,12 +98,8 @@ from pitloom.extract._usage_attach import attach_from_source, usage_models
 from pitloom.extract._usage_parse import decode_python
 from pitloom.extract.ai_model import (
     NotAModel,
-    contradicted_format,
-    detect_ai_model_format_from_header,
     detect_ai_model_format_from_name,
-    not_a_model_reason,
     read_ai_model,
-    refusal_reason,
 )
 from pitloom.extract.ai_model.format_roles import is_unread
 from pitloom.extract.ai_model.limits import (
@@ -201,29 +198,6 @@ def _settled(
     return meta
 
 
-def sniff_model_format(candidate: ModelCandidate) -> AiModelFormat:
-    """The candidate's format from its header.
-
-    Raises:
-        NotAModel: The header does not confirm a model format.
-        OSError: The header cannot be read.
-    """
-    header = candidate.sniff()
-    name = candidate.distribution_path
-    fmt = detect_ai_model_format_from_header(
-        header, name, sibling=candidate.beside.sibling
-    )
-    if fmt != AiModelFormat.UNKNOWN:
-        return fmt
-    path = candidate.read_path
-    message = refusal_reason(
-        header, name, is_file=path is not None and os.path.isfile(path)
-    )
-    raise NotAModel(
-        contradicted_format(header, name), not_a_model_reason(header, name), message
-    )
-
-
 def read_model_candidate(
     candidate: ModelCandidate,
     *,
@@ -255,19 +229,32 @@ def read_model_candidate(
         NotAModel: The header does not confirm a model format.
         OSError: The header cannot be read, so the format is not known.
     """
-    fmt = sniff_model_format(candidate)
-    return _read_confirmed(candidate, fmt, listed=listed, sidecars=sidecars)
+    found = sniff_recognition(candidate)
+    return _read_confirmed(candidate, found, listed=listed, sidecars=sidecars)
 
 
 def _read_confirmed(
     candidate: ModelCandidate,
-    fmt: AiModelFormat,
+    found: FormatRecognition,
     *,
     listed: bool = True,
     sidecars: SidecarCache | None = None,
 ) -> AiModelMetadata:
     """:func:`read_model_candidate` of *candidate*, whose header confirmed
-    *fmt*."""
+    a format (*found*): the entry, read or format-only, carries how."""
+    meta = _entry(candidate, found.model_format, listed=listed, sidecars=sidecars)
+    meta.format_info.recognition = found
+    return meta
+
+
+def _entry(
+    candidate: ModelCandidate,
+    fmt: AiModelFormat,
+    *,
+    listed: bool,
+    sidecars: SidecarCache | None,
+) -> AiModelMetadata:
+    """The entry of *candidate*, whose header confirmed *fmt*."""
     if is_unread(fmt):  # nothing is read: no gate, no library
         return unread_entry(fmt, candidate, listed=listed, sidecars=sidecars)
     where = loggable(candidate.physical_path)
@@ -312,8 +299,9 @@ def scan_step(
     pointers: list[str] | None = None,
     unreadable: list[tuple[str, OSError]] | None = None,
 ) -> _T | None:
-    """*step* (:func:`read_model_candidate`, :func:`sniff_model_format`) on
-    a scan's candidate, else ``None``, said in the scan's words: an
+    """*step* (:func:`read_model_candidate`,
+    :func:`~pitloom.extract._model_sniff.sniff_model_format`) on a scan's
+    candidate, else ``None``, said in the scan's words: an
     unreadable header, its path and error added to *unreadable*; a header
     contradicting a model suffix; a whole Git LFS pointer only with
     ``--debug``, its path added to *pointers*."""
@@ -344,12 +332,12 @@ def _discover_one(
     """:func:`read_model_candidate` for a scan (:func:`scan_step`), with the
     format *plan* already sniffed (else sniffed here, said in the scan's
     words)."""
-    fmt = plan.format_of(candidate)
-    if fmt is None:
+    found = plan.recognition_of(candidate)
+    if found is None:
         read = functools.partial(read_model_candidate, sidecars=sidecars)
         return scan_step(candidate, read)
     return scan_step(
-        candidate, functools.partial(_read_confirmed, fmt=fmt, sidecars=sidecars)
+        candidate, functools.partial(_read_confirmed, found=found, sidecars=sidecars)
     )
 
 

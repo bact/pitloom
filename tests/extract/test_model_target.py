@@ -62,6 +62,7 @@ from tests._model_fixtures import (
     UNREAD_FIXTURES,
     directory_fixture,
     fixture_path,
+    found_format,
 )
 from tests._symlink import CAN_SYMLINK
 
@@ -91,7 +92,7 @@ def test_every_format_has_a_fixture_that_sniffs_as_it() -> None:
         set(AiModelFormat) - {AiModelFormat.UNKNOWN}
     )
     for fmt in DIRECTORY_FIXTURES:
-        assert recognise_on_disk(directory_fixture(fmt), "x") == fmt
+        assert found_format(recognise_on_disk(directory_fixture(fmt), "x")) == fmt
     by_content = set()
     for fmt in FORMATS:
         header = read_ai_model_header(fixture_path(fmt))

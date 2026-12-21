@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.model_format_recognition import BY_MARKER, FormatRecognition
 from pitloom.core.model_member import COMPANION_ROLE, MemberFile
 from pitloom.extract.ai_model import reader as ai_model_reader
 from pitloom.extract.ai_model.reader_requirements import require_library
@@ -106,6 +107,16 @@ def fixture_path(fmt: AiModelFormat) -> Path:
 def directory_fixture(fmt: AiModelFormat) -> Path:
     """The absolute path of the directory format *fmt*'s fixture directory."""
     return _ROOT / DIRECTORY_FIXTURES[fmt]
+
+
+def marked(fmt: AiModelFormat, marker: str = "marker") -> FormatRecognition:
+    """The directory format *fmt* as a marker file named *marker* shows it."""
+    return FormatRecognition(fmt, BY_MARKER, marker=marker)
+
+
+def found_format(found: FormatRecognition | None) -> AiModelFormat | None:
+    """The format of the recognition *found*, ``None`` for none."""
+    return None if found is None else found.model_format
 
 
 def copy_directory_fixture(fmt: AiModelFormat, folder: Path) -> Path:

@@ -3,8 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The ``ai_AIPackage`` comment lines: the tool that wrote the model file
-and the known biases, after the parameter-count note.
+"""The ``ai_AIPackage`` comment lines: the model file's format and its
+version, the tool that wrote the file and the known biases, after the
+parameter-count note.
 
 See also: :mod:`tests.assemble.test_ai_parameter_count` (the note and the
 provenance after these lines).
@@ -21,6 +22,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble.spdx3._ai_package_comment import (
+    format_lines,
     package_comment,
     writing_tool_line,
 )
@@ -39,6 +41,7 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract.ai_model.onnx import read_onnx
 
 _CREATION = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
+_FORMAT = "Model file format: onnx\nModel file format version: 9"
 
 
 @pytest.mark.parametrize(
@@ -60,6 +63,32 @@ def test_the_writing_tool_line(
     assert writing_tool_line(info) == line
 
 
+@pytest.mark.parametrize(
+    ("fmt", "version", "lines"),
+    [
+        (
+            AiModelFormat.GGUF,
+            "3",
+            ["Model file format: gguf", "Model file format version: 3"],
+        ),
+        (AiModelFormat.GGUF, None, ["Model file format: gguf"]),
+        (
+            AiModelFormat.ONNX,
+            " 1\n 2 ",
+            ["Model file format: onnx", "Model file format version: 1 2"],
+        ),
+        (AiModelFormat.GGUF, "  ", ["Model file format: gguf"]),
+        (AiModelFormat.UNKNOWN, "3", []),
+    ],
+    ids=["both", "no-version", "one-line", "blank-version", "unknown"],
+)
+def test_the_format_lines(
+    fmt: AiModelFormat, version: str | None, lines: list[str]
+) -> None:
+    info = AiModelFormatInfo(model_format=fmt, format_version=version)
+    assert format_lines(info) == lines
+
+
 def test_a_long_writing_tool_is_capped_as_a_model_name() -> None:
     line = writing_tool_line(AiModelFormatInfo(writing_tool="x" * 5000))
     assert line is not None
@@ -69,17 +98,23 @@ def test_a_long_writing_tool_is_capped_as_a_model_name() -> None:
 @pytest.mark.parametrize(
     ("count", "expected"),
     [
-        (False, "Model file written by: t 1\nKnown biases: b1; b2"),
+        (False, f"{_FORMAT}\nModel file written by: t 1\nKnown biases: b1; b2"),
         (
             True,
-            f"{PARAMETER_COUNT_NOTE}\nModel file written by: t 1\nKnown biases: b1; b2",
+            f"{PARAMETER_COUNT_NOTE}\n{_FORMAT}\nModel file written by: t 1\n"
+            "Known biases: b1; b2",
         ),
     ],
     ids=["no-count", "count"],
 )
 def test_the_lines_keep_their_order(count: bool, expected: str) -> None:
     model = AiModelMetadata(
-        format_info=AiModelFormatInfo(writing_tool="t", writing_tool_version="1")
+        format_info=AiModelFormatInfo(
+            model_format=AiModelFormat.ONNX,
+            format_version="9",
+            writing_tool="t",
+            writing_tool_version="1",
+        )
     )
     model.usage.known_biases = ["b1", "b2"]
     assert package_comment(model, count) == expected
