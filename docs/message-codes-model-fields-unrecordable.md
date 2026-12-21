@@ -4,7 +4,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Message codes: Model fields not recordable
+# Message codes: Fields not recordable
 
 See also: [Message codes](message-codes.md) (the index of every code) and
 [Messages and codes](messages.md) (the line grammar, what a code guarantees and

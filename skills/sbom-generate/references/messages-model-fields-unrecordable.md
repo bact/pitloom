@@ -4,7 +4,7 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Pitloom's catalogued messages: Model fields not recordable
+# Pitloom's catalogued messages: Fields not recordable
 
 See also: `messages.md` (the index of every code), `../SKILL.md` (which holds
 the rule: explain and relay, never run the fix).

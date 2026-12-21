@@ -34,7 +34,7 @@ TOPIC_TITLES: Final[Mapping[str, str]] = MappingProxyType(
     {
         "models": "AI models",
         "model-fields": "Model fields",
-        "model-fields-unrecordable": "Model fields not recordable",
+        "model-fields-unrecordable": "Fields not recordable",
         "model-formats": "Model formats not read",
         "provenance-kit": "Model Provenance Kit",
         "provenance-match": "Model Provenance Kit findings",

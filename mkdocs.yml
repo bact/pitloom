@@ -73,7 +73,7 @@ nav:
           - Index: message-codes.md
           - AI models: message-codes-models.md
           - Model fields: message-codes-model-fields.md
-          - Model fields not recordable: message-codes-model-fields-unrecordable.md
+          - Fields not recordable: message-codes-model-fields-unrecordable.md
           - Model formats not read: message-codes-model-formats.md
           - Model Provenance Kit: message-codes-provenance-kit.md
           - Model Provenance Kit findings: message-codes-provenance-match.md

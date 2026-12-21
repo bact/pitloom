@@ -51,7 +51,7 @@ the table of prefixes.
 
 - [AI models](messages-models.md): 15 codes
 - [Model fields](messages-model-fields.md): 12 codes
-- [Model fields not recordable](messages-model-fields-unrecordable.md): 4 codes
+- [Fields not recordable](messages-model-fields-unrecordable.md): 4 codes
 - [Model formats not read](messages-model-formats.md): 4 codes
 - [Model Provenance Kit](messages-provenance-kit.md): 8 codes
 - [Model Provenance Kit findings](messages-provenance-match.md): 4 codes
