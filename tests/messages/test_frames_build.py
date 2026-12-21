@@ -419,7 +419,7 @@ def test_every_code_a_frame_allows_is_said_after_it() -> None:
     line nothing prints."""
     said = _said_after_each_frame()
     checked = [f for f in FRAMES if f.codes is not None and f is not RELAY_FRAME]
-    assert len(checked) == 7
+    assert len(checked) == 8
     for frame in checked:
         assert frozenset(said[frame]) == frame.codes, frame.template
 

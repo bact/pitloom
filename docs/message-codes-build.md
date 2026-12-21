@@ -244,6 +244,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ask, report it only.
 - **Printed after**: `Build: <text>` (--allow-build: the build and its temporary
   directories), on its WARNING lines; the prefix is not part of the line.
+- **Printed after**: `PDM file discovery: <text>` (the file discovery of a PDM
+  project, its temporary build directory, a termination signal while it is
+  made), on its WARNING lines; the prefix is not part of the line.
 - **Printed after**: `AI model scan: <text>` (the AI model scan of a wheel, its
   temporary copy), on its WARNING lines; the prefix is not part of the line.
 - **Printed after**: `Model Provenance Kit: <text>` (--provenance-scan: a run of
@@ -303,6 +306,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   line.
 - **Printed after**: `PyPI source: <text>` (a PyPI URL download, its temporary
   directory), on its WARNING lines; the prefix is not part of the line.
+- **Printed after**: `PDM file discovery: <text>` (the file discovery of a PDM
+  project, its temporary build directory, a termination signal while it is
+  made), on its WARNING lines; the prefix is not part of the line.
 - **Printed after**: `AI model scan: <text>` (the AI model scan of a wheel, its
   temporary copy), on its WARNING lines; the prefix is not part of the line.
 - **Printed after**: `Pitloom build hook: <text>` (the Hatchling build hook, its

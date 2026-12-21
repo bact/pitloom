@@ -19,9 +19,8 @@ construction pattern and its custom-build-hook caveat, documented there),
 from __future__ import annotations
 
 import logging
-import tempfile
-import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from importlib.metadata import entry_points
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -35,6 +34,8 @@ from pitloom.core._models_wheel_types import (
 )
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.temp_dirs import temp_dir
+from pitloom.messages import PDM_FRAME
 
 if TYPE_CHECKING:
     from pdm.backend.hooks import BuildHookInterface
@@ -98,6 +99,7 @@ def discover(
     *,
     # pylint: disable-next=unused-argument
     pyproject_data: dict[str, object] | None = None,
+    build_dir: Path | None = None,
 ) -> list[IncludedFile] | None:
     """Discover a wheel's file set using pdm-backend's own ``WheelBuilder``.
 
@@ -139,15 +141,16 @@ def discover(
     ``metadata["version"]``), so skipping ``initialize()`` changes
     nothing about the returned file set either -- only avoids the write.
 
-    ``context.build_dir`` points at a path guaranteed never to exist on
-    disk, never *project_dir* / ``.pdm-build`` itself: the base
-    ``Builder``'s ``get_files()`` unconditionally globs ``build_dir`` for
-    extra files via ``_collect_build_files()``, so pointing it at the
-    project's own ``.pdm-build/`` would leak any *stale* content left
-    over from a real ``pdm build`` the user ran earlier (that
-    directory is normally only gitignored, not cleaned up) straight into
-    the returned file list -- a static rescan must reflect the source
-    tree, not leftovers of a past build.
+    ``context.build_dir`` is *build_dir*, an empty directory Pitloom made
+    (the dispatch's, removed once the SBOM is written), never *project_dir*
+    / ``.pdm-build``: the base ``Builder``'s ``get_files()`` globs
+    ``build_dir`` for extra files via ``_collect_build_files()``, so the
+    project's own ``.pdm-build/`` would leak *stale* content of a real
+    ``pdm build`` the user ran earlier into the returned file list. A build
+    hook that writes there (``run-setuptools``, a custom hook, a plugin)
+    adds files the returned list names inside *build_dir*. Without
+    *build_dir* (a direct call), a directory of this call's own is used
+    and removed before it returns, so such files are listed but gone.
 
     Returns ``None`` on any discovery failure (e.g. not a PDM project,
     malformed config) -- the caller falls back accordingly.
@@ -172,26 +175,16 @@ def discover(
         plugins = plugin_hooks() if in_remote_clone() else None
         with discovery_chdir(project_dir), discovery_deadline(project_dir):
             builder = wheel_builder(project_dir, plugins)
-            context = Context(
-                # A path that never exists (a random UUID under the
-                # system temp root, never created), so
-                # _collect_build_files()'s `if not
-                # context.build_dir.exists()` guard short-circuits and
-                # never picks up stale build output (see docstring). Not
-                # tempfile.TemporaryDirectory(): that creates a directory
-                # only to prove non-existence, and this call holds the
-                # discovery dispatcher's exclusive write lock (see
-                # discovery_chdir's docstring), so extra I/O blocks every other
-                # discoverer for longer.
-                build_dir=Path(tempfile.gettempdir())
-                / f"pitloom-unused-{uuid.uuid4().hex}",
-                dist_dir=project_dir,
-                kwargs={},
-                builder=builder,
-            )
-            files = list(PDMBuilder.get_files(builder, context))
-            # pylint: disable-next=protected-access
-            files.extend(builder._get_wheel_data(context))
+            with _build_dir_for(build_dir) as context_build_dir:
+                context = Context(
+                    build_dir=context_build_dir,
+                    dist_dir=project_dir,
+                    kwargs={},
+                    builder=builder,
+                )
+                files = list(PDMBuilder.get_files(builder, context))
+                # pylint: disable-next=protected-access
+                files.extend(builder._get_wheel_data(context))
         return [
             IncludedFile(
                 path=str(full_path),
@@ -204,3 +197,14 @@ def discover(
         reraise_internal(exc)
         warn_discovery_failed(log, "PDM", project_dir, exc)
         return None
+
+
+@contextmanager
+def _build_dir_for(build_dir: Path | None) -> Iterator[Path]:
+    """*build_dir*, else a temporary directory of the call's own, removed
+    on exit."""
+    if build_dir is not None:
+        yield build_dir
+        return
+    with temp_dir("pitloom-pdm-build-", frame=PDM_FRAME) as own:
+        yield own

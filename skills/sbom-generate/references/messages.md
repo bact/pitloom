@@ -342,6 +342,7 @@ A line may start with one prefix before its text:
 | `Build: <text>` | WARNING, INFO | --allow-build: the build and its temporary directories |
 | `Hugging Face source: <text>` | WARNING | a Hugging Face model fetch, its temporary directory |
 | `PyPI source: <text>` | WARNING | a PyPI URL download, its temporary directory |
+| `PDM file discovery: <text>` | WARNING | the file discovery of a PDM project, its temporary build directory, a termination signal while it is made |
 | `AI model scan: <text>` | WARNING | the AI model scan of a wheel, its temporary copy |
 | `Pitloom build hook: <text>` | WARNING, INFO | the Hatchling build hook, its own warnings and notes |
 | `Model Provenance Kit: <text>` | WARNING | --provenance-scan: a run of the Model Provenance Kit, its temporary directory, a termination signal during it |

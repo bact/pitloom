@@ -59,7 +59,7 @@ from types import FrameType, TracebackType
 from typing import Final
 
 from pitloom.core.internal_error import InternalError
-from pitloom.messages import BUILD_FRAME, SCAN_FRAME, Frame, emit
+from pitloom.messages import BUILD_FRAME, PDM_FRAME, SCAN_FRAME, Frame, emit
 from pitloom.messages.build import (
     ACTIVITIES,
     INTERRUPTED,
@@ -119,6 +119,9 @@ MODEL_SCAN_ACTIVITY: Final = GuardedActivity(SCAN_FRAME, "the AI model file copy
 end. While a reader parses the copy no hold is active, so a signal acts as
 usual, which for a native parser (libhdf5, protobuf, fastText) means not
 until it returns to Python; see ``working-docs/design/model-metadata-readers.md``."""
+
+PDM_DISCOVERY_ACTIVITY: Final = GuardedActivity(PDM_FRAME, "a guarded activity")
+"""Making the PDM file discovery's temporary build directory."""
 
 # Before the first hold. Handlers install only in a hold, so no
 # termination message names it; generic rather than claiming a build.

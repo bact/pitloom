@@ -211,6 +211,16 @@ PYPI_FRAME: Final = Frame(
     codes=frozenset({"temp-dir-unwritable"}),
 )
 
+#: What the file discovery of a PDM project puts before the lines about its
+#: temporary build directory.
+PDM_FRAME: Final = Frame(
+    levels=frozenset({"WARNING"}),
+    template="PDM file discovery: ",
+    surface="the file discovery of a PDM project, its temporary build "
+    "directory, a termination signal while it is made",
+    codes=frozenset({"interrupted", "temp-dir-unwritable"}),
+)
+
 #: What the model scan of a wheel puts before the lines about the temporary
 #: copy of a model file.
 SCAN_FRAME: Final = Frame(
@@ -255,6 +265,7 @@ FRAMES: Final = (
     BUILD_FRAME,
     HF_FRAME,
     PYPI_FRAME,
+    PDM_FRAME,
     SCAN_FRAME,
     HOOK_STEP_FRAME,
     KIT_FRAME,
