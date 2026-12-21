@@ -323,7 +323,13 @@ class ProvenanceKitEnricher:
                 why = f"{result.unattributed} ({KIT_PROGRAM} {result.kind})"
                 warn_unattributed(log, _shown(model), why)
         ran = [r for r in results if r.not_run is None and r.unattributed is None]
+        not_run = [
+            _not_run_outcome(model, result)
+            for result in results
+            if result.not_run is not None
+        ]
         if not ran:
+            model.source_outcome += not_run
             return EnrichmentResult(self.name)
         found = _Found()
         for result in ran:
@@ -336,11 +342,7 @@ class ProvenanceKitEnricher:
             outcome = _outcome(model, ran, matched=found.unrecorded)
             if outcome is not None:
                 model.source_outcome.append(outcome)
-        model.source_outcome += [
-            _not_run_outcome(model, result)
-            for result in results
-            if result.not_run is not None
-        ]
+        model.source_outcome += not_run
         if not found.claims:
             return EnrichmentResult(self.name)
         entry = claims_entry(*found.claims)

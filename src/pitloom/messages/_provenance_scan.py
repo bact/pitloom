@@ -333,26 +333,29 @@ PROVENANCE_SCAN_NO_EFFECT: Final = Message(
     "of either lists (Pitloom reads no .bin file as a model: a PyTorch "
     "model is scanned only as a .pt or .pth shard listed alone), so another "
     "weight file is not what it scans; where what it loads is none, "
-    "several, not this one file, a name spelled otherwise in the directory, "
+    "not this one file, a name spelled otherwise in the directory, "
     "an index or config.json it cannot read as strict UTF-8, or a "
     "config.json naming other weights or config files, an "
     "adapter_config.json, or a path ending in white space, it is not run "
     "for that file. Only the first declared base model with a Hugging "
-    "Face model id is compared, never offline (--offline, "
-    "offline in the --config file or [tool.pitloom]) or with an HF_ENDPOINT "
-    "Pitloom does not "
-    "use (url-unsafe/hf-endpoint), since the kit would fetch it from the "
-    "Hub. The line names the model file and, for a base model, each one "
-    "not compared.",
+    "Face model id is compared, and only when it is in the local Hugging "
+    "Face cache (HF_HUB_CACHE, else HF_HOME/hub): a compare runs offline "
+    "and never downloads it. None is compared offline (--offline, offline "
+    "in the --config file or [tool.pitloom]) or with an HF_ENDPOINT "
+    "Pitloom does not use (url-unsafe/hf-endpoint). The line names the "
+    "model file and, for a base model, each one not compared.",
     did="Started no program for it; the model is still listed with what its "
     "own files and card state, and a declared base model with its "
-    "descendantOf as stated. The exit status does not change.",
+    "descendantOf as stated. For a base model not in the cache, the model "
+    "records a source outcome refused, reason not-cached, naming the base "
+    "model. The exit status does not change.",
     effect="thinner",
     actor="user",
     advice="Tell the user which model or base model the kit did not check "
     "and why, as the line says. For a weight file the kit does not load, "
-    "they put the model alone in a directory, as model.safetensors. For an "
-    "offline run, "
+    "they put the model alone in a directory, as model.safetensors. For a "
+    "base model not in the cache, they download it first (hf download "
+    "<id>) and run again. For an offline run, "
     "they run again without --offline; for a refused HF_ENDPOINT, they set "
     "it to an https URL without credentials, or unset it. Do not turn "
     f"offline mode off or change HF_ENDPOINT for them; {ASK_FIRST}",

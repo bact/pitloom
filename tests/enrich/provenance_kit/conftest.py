@@ -16,6 +16,7 @@ See also: :mod:`tests._fake_kit`.
 
 from __future__ import annotations
 
+import json
 import tempfile
 from pathlib import Path
 
@@ -26,6 +27,8 @@ from tests._fake_kit import install_fake_launch
 
 #: A commit as ``refs/main`` names one.
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
+#: The end of the name of an index of shards.
+INDEX_SUFFIX = ".index.json"
 
 
 @pytest.fixture(autouse=True)
@@ -50,17 +53,31 @@ def _hub_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def cache_base(
-    cache: Path, hub_id: str, weights: str = "model.safetensors", ref: str = COMMIT
+    cache: Path,
+    hub_id: str,
+    weights: str = "model.safetensors",
+    ref: str = COMMIT,
+    *,
+    config: bool = True,
 ) -> Path:
     """Put *hub_id* in *cache* as ``huggingface_hub`` lays it out: its
-    ``refs/main`` naming *ref*, and *weights* in the snapshot of
-    :data:`COMMIT`; the snapshot."""
+    ``refs/main`` naming *ref*, and in the snapshot of :data:`COMMIT`
+    ``config.json`` (when *config*) and *weights*: an index listing one
+    shard, there too, for an index name; the snapshot."""
     repo = cache / ("models--" + hub_id.replace("/", "--"))
     (repo / "refs").mkdir(parents=True)
     (repo / "refs" / "main").write_bytes(ref.encode("ascii"))
     snapshot = repo / "snapshots" / COMMIT
     snapshot.mkdir(parents=True)
-    (snapshot / weights).write_bytes(b"w")
+    if config:
+        (snapshot / "config.json").write_bytes(b"{}")
+    if weights.endswith(INDEX_SUFFIX):
+        shard = "shard-1-" + weights[: -len(INDEX_SUFFIX)]
+        index = {"weight_map": {"w": shard}}
+        (snapshot / weights).write_bytes(json.dumps(index).encode("ascii"))
+        (snapshot / shard).write_bytes(b"w")
+    else:
+        (snapshot / weights).write_bytes(b"w")
     return snapshot
 
 

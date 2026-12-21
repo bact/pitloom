@@ -1,0 +1,122 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What counts as a base model in the local Hugging Face cache
+(:mod:`pitloom.enrich.provenance_kit._kit_cache`): ``config.json`` and
+whole weights the kit loads, and the cache the kit is passed is the one
+Pitloom looked in.
+
+See also: :mod:`tests.enrich.provenance_kit.test_runner_cache` (the
+layout of the cache, and the runs it lets start).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from pitloom.enrich.provenance_kit._kit_cache import (
+    is_rooted,
+    kit_cache_variables,
+    not_cached,
+)
+from pitloom.enrich.provenance_kit._kit_env import kit_environment
+
+from .conftest import cache_base
+
+pytestmark = pytest.mark.platform  # paths, an environment
+
+_BASE = "distilbert/distilgpt2"
+_ST_INDEX = "model.safetensors.index.json"
+
+
+def _absent(cache: Path) -> bool:
+    return not_cached(_BASE, {"HF_HUB_CACHE": str(cache)})
+
+
+def test_weights_with_no_config_are_not_cached(tmp_path: Path) -> None:
+    """The kit loads ``AutoConfig`` first, offline: no compare without it."""
+    cache_base(tmp_path, _BASE, config=False)
+    assert _absent(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("index", "absent"),
+    [
+        ({"weight_map": {"a": "s1", "b": "s2"}}, False),
+        ({"weight_map": {"a": "s1", "b": "gone"}}, True),
+        ({"weight_map": {"a": "../s1"}}, True),
+        (None, True),
+    ],
+    ids=["whole", "shard-missing", "outside", "not-json"],
+)
+def test_an_index_is_cached_only_with_every_shard_it_lists(
+    tmp_path: Path, index: object, absent: bool
+) -> None:
+    snapshot = cache_base(tmp_path, _BASE, "s1")
+    (snapshot / "s2").write_bytes(b"w")
+    text = b"{" if index is None else json.dumps(index).encode("ascii")
+    (snapshot / _ST_INDEX).write_bytes(text)
+    assert _absent(tmp_path) == absent
+
+
+def test_whole_weights_after_an_incomplete_index_are_cached(tmp_path: Path) -> None:
+    """The kit goes on to the next weights when an index fails."""
+    snapshot = cache_base(tmp_path, _BASE, "pytorch_model.bin")
+    index = {"weight_map": {"a": "gone"}}
+    (snapshot / _ST_INDEX).write_bytes(json.dumps(index).encode("ascii"))
+    assert not _absent(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("path", "windows", "rooted"),
+    [
+        ("/hf", False, True),
+        ("hf", False, False),
+        ("C:\\hf", True, True),
+        ("C:/hf", True, True),
+        ("\\\\srv\\share\\hf", True, True),
+        ("\\hf", True, False),
+        ("C:hf", True, False),
+        ("hf", True, False),
+    ],
+    ids=["posix", "posix-rel", "drive", "drive-slash", "unc", "no-drive",
+         "drive-rel", "win-rel"],
+)  # fmt: skip
+def test_a_cache_is_rooted_only_with_a_drive_on_windows(
+    path: str, windows: bool, rooted: bool
+) -> None:
+    """A Windows path rooted with no drive would name a directory on the
+    drive of each process's working directory: not one cache."""
+    assert is_rooted(path, windows=windows) == rooted
+
+
+def test_a_variable_set_for_pitloom_only_names_one_cache_in_both(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``HF_HOME=$X/hf``, ``X`` set in Pitloom's environment and not
+    passed to the kit: the kit is passed the directory Pitloom looked in."""
+    for name in ("HF_HUB_CACHE", "HUGGINGFACE_HUB_CACHE", "XDG_CACHE_HOME"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("PITLOOM_TEST_X", str(tmp_path))
+    monkeypatch.setenv("HF_HOME", os.path.join("$PITLOOM_TEST_X", "hf"))
+    cache = tmp_path / "hf" / "hub"
+    cache_base(cache, _BASE)
+    env = kit_environment("t", offline=True)
+    assert "PITLOOM_TEST_X" not in env
+    assert env["HF_HOME"] == str(tmp_path / "hf")
+    assert env["HF_HUB_CACHE"] == str(cache)
+    assert not not_cached(_BASE) and not not_cached(_BASE, env)
+
+
+def test_a_cache_not_rooted_is_passed_as_set() -> None:
+    assert not kit_cache_variables({"HF_HUB_CACHE": "rel"})
+    env = kit_environment("t", offline=True, source={"HF_HUB_CACHE": "rel"})
+    assert env["HF_HUB_CACHE"] == "rel"

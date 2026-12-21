@@ -140,9 +140,18 @@ def test_a_compare_that_ran_leaves_no_refused_outcome() -> None:
     assert not model.source_outcome
 
 
-def test_only_a_compare_not_run_gives_nothing_to_read() -> None:
-    """No run read (a stand-in that gives the not-run compare alone): the
-    model is left as it was."""
+@pytest.mark.parametrize(
+    "others",
+    [(), (RunResult("scan", unattributed="it streamed the weights"),)],
+    ids=["alone", "beside-unattributed-scan"],
+)
+def test_a_compare_not_run_always_records_its_outcome(
+    others: tuple[RunResult, ...],
+) -> None:
+    """With no run read (none other, or a scan not tied to the model's
+    file), the compare not started still records why: refused,
+    ``not-cached``, and nothing else."""
     model = kit_model(_BASE)
-    enrich_with(model, _NOT_RUN)
-    assert not model.source_outcome and not kit_claims(model)
+    enrich_with(model, *others, _NOT_RUN)
+    found = [(o.outcome, o.reason, o.note) for o in model.source_outcome]
+    assert found == [_REFUSED] and not kit_claims(model)

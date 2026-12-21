@@ -82,6 +82,7 @@ __all__ = [
     "LOAD_SOURCES",
     "Unread",
     "expected_load",
+    "index_shards",
     "json_within",
     "kit_folder",
 ]
@@ -223,7 +224,7 @@ def _shard_name(name: str) -> str | None:
     return posixpath.normpath(path)
 
 
-def _shards(path: str) -> frozenset[str] | Unread:
+def index_shards(path: str) -> frozenset[str] | Unread:
     """The files the index *path* lists (``weight_map`` values), each as a
     path below its directory; or why it gives none."""
     data = json_within(path, INDEX_MAX_BYTES)
@@ -247,7 +248,7 @@ def _loaded(folder: str, name: str) -> tuple[str, frozenset[str]] | str:
     gives no list of shards, why."""
     if not name.endswith(_INDEX_SUFFIX):
         return f"{name} of it", frozenset({name})
-    files = _shards(os.path.join(folder, name))
+    files = index_shards(os.path.join(folder, name))
     if isinstance(files, Unread):
         return _UNREAD.format(name=name, why=files)
     return f"the files {name} lists", files

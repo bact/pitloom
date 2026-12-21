@@ -433,30 +433,32 @@ class KitRunner:
                 except OSError as exc:  # started: the run failed, not the kit
                     warn_scan_broken(log, run.shown(), exc)
                     return RunResult(run.kind, run.base, failure=FAILED_BROKEN)
-            # Read before the run's directory is removed.
-            untold = None
-            if run.expected is not None:
-                untold = unattributed(
-                    str(dirs.cache),
-                    run.folder,
-                    run.expected,
-                    supported=not self.unsupported,
-                )
-        if captured.held_open:
-            warn_scan_held_open(log, run.shown(), bounded_run.AFTER_EXIT_SECONDS)
-        err = whole_lines(captured.stderr, captured.stderr_dropped)
-        failure = self._failure(run, captured.status, captured.stdout, err)
-        report = None
-        if failure is None and captured.stdout is not None:
-            report = read_report(captured.stdout, run.shown(), base=run.base)
-            if report is None:
-                failure = FAILED_NO_REPORT
-            elif report.weight_signals is False:
-                warn_scan_no_signals(log, run.shown())
-                report, failure = None, FAILED_NO_SIGNALS
-            elif untold is not None:
-                return RunResult(run.kind, run.base, unattributed=untold)
+            if captured.held_open:
+                warn_scan_held_open(log, run.shown(), bounded_run.AFTER_EXIT_SECONDS)
+            err = whole_lines(captured.stderr, captured.stderr_dropped)
+            failure = self._failure(run, captured.status, captured.stdout, err)
+            report = None
+            if failure is None and captured.stdout is not None:
+                report = read_report(captured.stdout, run.shown(), base=run.base)
+                if report is None:
+                    failure = FAILED_NO_REPORT
+                elif report.weight_signals is False:
+                    warn_scan_no_signals(log, run.shown())
+                    report, failure = None, FAILED_NO_SIGNALS
+                elif (untold := self._untold(run, str(dirs.cache))) is not None:
+                    return RunResult(run.kind, run.base, unattributed=untold)
         return RunResult(run.kind, run.base, report, failure)
+
+    def _untold(self, run: _Run, cache: str) -> str | None:
+        """Why the report of *run*, which gave one, cannot be tied to the
+        file it is of, read from the kit's *cache* (before the run's
+        directory is removed: only for a run that gave a report);
+        ``None`` when it can, or when only one file is loaded."""
+        if run.expected is None:
+            return None
+        return unattributed(
+            cache, run.folder, run.expected, supported=not self.unsupported
+        )
 
     def _failure(
         self, run: _Run, status: int | None, out: bytes | None, err: bytes

@@ -46,14 +46,15 @@ The library takes `provenance_scan=` on `generate_model_sbom()`,
 `--enrich`; the base model a local model card declares is read with
 `--enrich`, and only then can the kit's finding be set against it.
 
-SECURITY: the kit loads the model's weights, and it may contact the Hugging
-Face Hub (a base model by its id, which it may download, and a model's Hub
-metadata). Use it only for models you trust, as you would run the kit by
+SECURITY: the kit loads the model's weights, and a scan may contact the
+Hugging Face Hub (a model's Hub metadata); a compare always runs offline,
+from your local Hugging Face cache, and downloads nothing. Use it only for models you trust, as you would run the kit by
 hand. The base model it compares with is the one the model's own card
 names (of several, the first that names a Hub model, a Hub URL by the id
 it names), and only when it is already in your local Hugging Face cache
 ([below](#the-base-model-a-compare-needs)): a compare never downloads it.
-`--offline` passes the kit no base model. A `provenance-scan` key in a configuration file is an unknown key,
+For now `--offline` still passes the kit no base model, even one in the
+cache (whether it should is an open point). A `provenance-scan` key in a configuration file is an unknown key,
 said with one `WARNING:`, and the Hatchling build hook never runs the kit.
 
 ### When the kit is not there
@@ -195,9 +196,14 @@ cache, and with the Hub offline for that run (`HF_HUB_OFFLINE=1` and
 A never makes the kit download repository B. The cache is the one the kit
 reads: `HF_HUB_CACHE`, else `HUGGINGFACE_HUB_CACHE`, else `hub` under
 `HF_HOME`, else `~/.cache/huggingface/hub` (under `XDG_CACHE_HOME` when
-set). The base model is there when `models--<owner>--<name>/refs/main`
-names a snapshot holding `model.safetensors`, `pytorch_model.bin` or the
-index of either; only those names are looked at. When it is not, no
+set), with `~` and variables expanded as Pitloom sees them; the kit is
+passed that directory as `HF_HUB_CACHE`, so both look in one place. A
+relative one, or on Windows one rooted with no drive (`\hf`), names no
+cache. The base model is there when `models--<owner>--<name>/refs/main`
+names a snapshot holding `config.json` (the kit loads the configuration
+first) and whole weights: `model.safetensors`, `pytorch_model.bin`, or the
+index of either with every shard it lists; only those names and the
+shards are looked at. When it is not, no
 compare starts, one line says so, and the model's provenance records it as
 a source outcome `refused`, reason `not-cached`:
 
@@ -231,7 +237,7 @@ either way, and a run that fails is recorded as below.
   it, a file of a directory whose scan would not be of that file (above)
   (`WARNING: FILE=<file>: not scanned with provenancekit: <why> [provenance-scan-no-effect]`).
 - **Offline** (`--offline`, or `offline` in the `--config` file), no Hub id is
-  passed, even of a cached base model, and the kit gets `HF_HUB_OFFLINE=1`
+  passed, for now even of a cached base model (an open point), and the kit gets `HF_HUB_OFFLINE=1`
   and `TRANSFORMERS_OFFLINE=1`; each base model not compared is said once:
   `WARNING: FILE=<file>: not compared with declared base model <base> by provenancekit: <why> [provenance-scan-no-effect]`.
   With `--provenance-scan`, `--offline` takes effect for a local model file

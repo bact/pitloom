@@ -25,7 +25,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.enrich.provenance_kit import ProvenanceKitEnricher
+from pitloom.enrich.provenance_kit import ProvenanceKitEnricher, _runner
 from pitloom.enrich.provenance_kit._kit_folder import (
     KIT_ORDER,
     LOAD_SOURCES,
@@ -238,3 +238,27 @@ def test_a_folder_with_one_file_needs_no_record(tmp_path: Path, kit_dir: Path) -
         model, model_dir=make_hf_folder(tmp_path / "ft")
     )
     assert model.provenance
+
+
+@pytest.mark.parametrize("scenario", ["fail", "garbage"])
+def test_a_failed_run_reads_no_record(
+    tmp_path: Path,
+    kit_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    scenario: str,
+) -> None:
+    """A run that gave no report is its failure, whatever the kit's record
+    says: the record is not read."""
+    read: list[str] = []
+
+    def spy(cache: str, *_args: object, **_kwargs: object) -> None:
+        read.append(cache)
+
+    monkeypatch.setattr(_runner, "unattributed", spy)
+    kit = write_fake_kit(kit_dir, scenario)
+    runner = KitRunner.create(ProvenanceScanOptions(command=kit), offline=False)
+    results = runner.results_for(
+        _model("distilbert/distilgpt2"), _both(tmp_path / "ft")
+    )
+    assert [r.kind for r in results] == ["scan", "compare"]
+    assert all(r.failure is not None for r in results) and not read
