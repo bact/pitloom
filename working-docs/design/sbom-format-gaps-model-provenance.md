@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -85,8 +85,11 @@ model claims replay that land first.
   value (slice 4 does), so there is no kept claim for a conflict record
   to stand beside
 - Why imprecise: the finding is on stderr only
-- Proposal: once `config.json` values are claims, a `conflict/1` record
-  per key, the stated value kept; no format change needed
+- Proposal: a `conflict/1` record per key, the stated value kept, once
+  both sides are claims: the `config.json` value and a claim Pitloom
+  records itself of the same field (a layer count it reads from the
+  weights); the kit's list alone stays a `WARNING:` (owner, 2026-12-21);
+  no format change needed
 - Evidence: `tests/enrich/provenance_kit/test_enricher.py`
 - Status: noted
 - Date: 2026-12-17

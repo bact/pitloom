@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -295,7 +295,11 @@ from the `classifiers`; in an old-form string, one with no `Method`,
 `Evidence`, `Normalized-From`, `Deprecated-License-Id` or `classifiers`
 location. Anything else is kept, so a claim from a manifest that says how its
 value was got or changed stays, and so does a string that cannot be read
-whole. `detail = "full"` keeps every entry.
+whole. An entry holding a claim that a kept claim names in `Agrees` is kept
+too, so `Agrees` always names a claim in the statement (the card's
+`base_model` claim beside a weight match that agrees with it); a claim is
+named when its source label and each facet the `Agrees` entry records (kind,
+asserter, basis) are its own. `detail = "full"` keeps every entry.
 
 ## Paths in `Source`
 

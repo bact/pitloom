@@ -149,6 +149,10 @@ and this project adheres to
 - A kit run that did not finish, or overran its output cap, is reason
   `tool-failed`; a report of no weight signals is `inconclusive`, reason
   `no-weight-signals`; every compare claim has a `Value` ([#NNN])
+- At `detail = "minimal"`, a claim that a kept claim names in `Agrees` is kept
+  too, so `Agrees` never names a claim left out ([#NNN])
+- `enrich_model()` takes `offline=`, over `pitloom_config=`'s `offline`, for
+  a `provenance_scan=` run ([#NNN])
 
 ### Fixed
 

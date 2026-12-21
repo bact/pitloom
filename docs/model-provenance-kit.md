@@ -247,11 +247,12 @@ Pitloom's 8 MiB cap is said once:
   never an error: a GGUF or ONNX file, a model with no `config.json` beside
   it, a file of a directory whose scan would not be of that file (above)
   (`WARNING: FILE=<file>: not scanned with provenancekit: <why> [provenance-scan-no-effect]`).
-- **Offline** (`--offline`, or `offline` in the `--config` file), the scan
-  gets `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`, as a compare always
-  does. A compare with a cached base model still runs, since it makes no
-  network request, said once per model after the compare gave a report (a
-  compare that fails has its own `WARNING:` instead):
+- **Offline** (`--offline`, `offline=` in the library, or `offline` in the
+  `--config` file), the scan gets `HF_HUB_OFFLINE=1` and
+  `TRANSFORMERS_OFFLINE=1`, as a compare always does. A compare with a
+  cached base model still runs, since it makes no network request, said
+  once per model after the compare gave a report (a compare that fails has
+  its own `WARNING:` instead):
   `INFO: FILE=<file>: offline mode is on, and a compare from the local Hugging Face cache makes no network request; compared with declared base model <base> by provenancekit [provenance-scan-no-effect/offline]`.
   Each base model not compared is said once:
   `WARNING: FILE=<file>: not compared with declared base model <base> by provenancekit: <why> [provenance-scan-no-effect]`.

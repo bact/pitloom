@@ -124,6 +124,7 @@ def project_document_id(project_dir: Path) -> str:
 def enrich_model(
     source: Path | str,
     *,
+    offline: bool | None = None,
     output_path: Path | None = None,
     creation_metadata: CreationMetadata | None = None,
     pretty: bool | None = None,
@@ -149,7 +150,9 @@ def enrich_model(
     *provenance_scan* (as :func:`generate_model_sbom` takes it) runs the
     Model Provenance Kit on the model's folder, also with ``enrich=False``;
     the kit must be there (the call fails before the model is read when it
-    is not). Offline mode for it is *pitloom_config*'s.
+    is not). *offline* (else *pitloom_config*'s ``offline``) keeps the
+    kit's runs off the network, as for :func:`generate_model_sbom`;
+    without *provenance_scan* nothing here uses the network.
 
     Raises:
         pitloom.messages.CodedTypeError: An argument is of the wrong type
@@ -180,6 +183,7 @@ def enrich_model(
     cfg = resolve_standalone_config(
         pitloom_config,
         ConfigOverrides(
+            offline=offline,
             pretty=pretty,
             credentials=credentials,
             provenance_scan=provenance_scan_argument(provenance_scan),

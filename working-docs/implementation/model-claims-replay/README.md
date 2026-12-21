@@ -39,10 +39,10 @@ user of the old branches would see change. It starts with slice 2, the
 vocabulary; later slices add to it, each on a page of its own
 (slice 3: [slice-3.md](slice-3.md); slice 4: [slice-4.md](slice-4.md); slice 5: [slice-5.md](slice-5.md);
 slice 6: [slice-6.md](slice-6.md); slice 7: [slice-7.md](slice-7.md);
-slice 8, the Model Provenance Kit: [slice-8.md](slice-8.md), its review
-fix round: [slice-8-review.md](slice-8-review.md), its points for the
-owner: [slice-8-owner-points.md](slice-8-owner-points.md); slice 9, the TensorFlow
-Lite reader: [slice-9.md](slice-9.md)). It was one page
+slice 8, the Model Provenance Kit: [slice-8.md](slice-8.md), review:
+[slice-8-review.md](slice-8-review.md), owner points:
+[slice-8-owner-points.md](slice-8-owner-points.md); slice 9, the
+TensorFlow Lite reader: [slice-9.md](slice-9.md)). It was one page
 (`model-claims-replay.md`) and a second on relationships until
 2026-12-16; at three pages it became this folder.
 

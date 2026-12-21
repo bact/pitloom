@@ -22,7 +22,7 @@ at their points: 1 (`not-cached`, `tool-failed` final) at points 2 and
 under `--offline`) at 19; 4 (output over the cap is `tool-failed`) at 2;
 5 (`no weight signals`, ruled `inconclusive` later that day) at 2 and
 22; 6 (Windows, a known limitation) and 7 (no outcome for a run not tied
-to its file) at 25. Points 4, 7, 18 and 22 were ruled the same day.
+to its file) at 25. Points 4, 7, 8 to 12, 18 and 22 were ruled the same day.
 
 1. **Code `provenance-kit-unsupported`** (old: `provenance-kit-untested`).
    *Alternative*: keep the old code; it was never released.
@@ -79,7 +79,12 @@ to its file) at 25. Points 4, 7, 18 and 22 were ruled the same day.
 8. **Not written**: the `mpk.*` hashes and the report's digest (no claim
    key fits; `Note` would hold them as text), an SPDX `Tool` element for
    the kit, a match the weights do not confirm (`architecture` only).
+   **Ruled (owner, 2026-12-21)**: kept as is.
 9. **`config_inconsistent` is a `WARNING:` only** (FG-42).
+   **Ruled (owner, 2026-12-21)**: a `WARNING:` for now; revisit as a
+   conflict record once Pitloom records its own claim of the same field
+   (a layer count it reads from the weights), so both sides are claims
+   (`design/roadmap.md`; FG-42's proposal says so).
 10. **`Reference` against the basis rule** (`main` since #756: what the
     artefact states and Pitloom takes as it is: `declared`, asserter
     `originator`; what Pitloom reads or counts: `measured`; a derived
@@ -100,14 +105,26 @@ to its file) at 25. Points 4, 7, 18 and 22 were ruled the same day.
     only. The card's `base_model` claim is `originator`, `declared`.
     *To rule*: whether the two forms need a word telling them apart in
     the value (today the first word does: an archive's name, or
-    `catalog`).
+    `catalog`). **Ruled (owner, 2026-12-21)**: the first word
+    (`deep-signals-v2` / `catalog`) is enough; no extra marker.
 11. **At `detail = "minimal"` the card's `base_model` claim is not in the
     `fields/2` statement** (`main`'s rule for a transparent source), so
     `Agrees: README.md` names a claim the reader finds in the enrichment
     annotation, or at `detail = "full"`. *Alternative*: keep a claim
-    another claim's `Agrees` names.
+    another claim's `Agrees` names. **Ruled (owner, 2026-12-21)**: the
+    alternative, for any claim: at `minimal` an entry holding a claim a
+    kept claim's `Agrees` names is kept (its source label and each facet
+    the `Agrees` entry records match), repeated until none is added, in
+    the statement and the comment line alike
+    (`assemble/spdx3/_provenance_agrees.py`). An `Agrees` records a
+    source, not a field, so every claim of that source with those facets
+    is kept (the card's other plain fields with it).
 12. **`enrich_model()` has no `offline` argument** (as on `main`); offline
-    comes from its `pitloom_config`.
+    comes from its `pitloom_config`. **Ruled (owner, 2026-12-21)**: add
+    `offline: bool | None = None`, over `pitloom_config`'s `offline`
+    (`ConfigOverrides`, as `generate_model_sbom()`), a non-`bool` refused
+    (`option-invalid`). `loom enrich` has no `--offline` flag; offline
+    there stays the `--config` file's.
 13. **The fragment of `loom enrich` carries the relationship and the
     enrichment records, not the claims or the outcome** (`main`'s
     fragment has no `fields/2` statement).
