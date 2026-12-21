@@ -47,26 +47,29 @@ How a model relates to the models and datasets it came from.
   comment `base_model_relation:<relation>`.
 - **Ledger**: [FG-45][fg45] ([GitHub][fg45-gh]).
 
-Today, and as proposed:
+SPDX 3.0.1 (Pitloom today):
 
 ```json
-[
-  {
-    "type": "Relationship",
-    "spdxId": "https://example.org/spdx/rel-1",
-    "from": "https://example.org/spdx/model-finetuned",
-    "relationshipType": "descendantOf",
-    "to": ["https://example.org/spdx/model-base"],
-    "comment": "base_model_relation:finetune"
-  },
-  {
-    "type": "Relationship",
-    "spdxId": "https://example.org/spdx/rel-1",
-    "from": "https://example.org/spdx/model-finetuned",
-    "relationshipType": "finetunedFrom",
-    "to": ["https://example.org/spdx/model-base"]
-  }
-]
+{
+  "type": "Relationship",
+  "spdxId": "https://example.org/spdx/rel-1",
+  "from": "https://example.org/spdx/model-finetuned",
+  "relationshipType": "descendantOf",
+  "to": ["https://example.org/spdx/model-base"],
+  "comment": "base_model_relation:finetune"
+}
+```
+
+Proposed (illustrative; not valid SPDX 3.0.1):
+
+```json
+{
+  "type": "Relationship",
+  "spdxId": "https://example.org/spdx/rel-1-proposed",
+  "from": "https://example.org/spdx/model-finetuned",
+  "relationshipType": "finetunedFrom",
+  "to": ["https://example.org/spdx/model-base"]
+}
 ```
 
 ## Dataset roles: fine-tuned, pretrained, validated on
@@ -87,26 +90,29 @@ Today, and as proposed:
   is `other`.
 - **Ledger**: [FG-44][fg44] ([GitHub][fg44-gh]).
 
-SPDX 3.0.1 today, and SPDX 3.1-dev:
+SPDX 3.0.1 (Pitloom today):
 
 ```json
-[
-  {
-    "type": "Relationship",
-    "spdxId": "https://example.org/spdx/rel-2",
-    "from": "https://example.org/spdx/model",
-    "relationshipType": "trainedOn",
-    "to": ["https://example.org/spdx/dataset"],
-    "comment": "finetunedOn: SPDX 3.0.1 has no such type; trainedOn is the nearest true one"
-  },
-  {
-    "type": "Relationship",
-    "spdxId": "https://example.org/spdx/rel-2",
-    "from": "https://example.org/spdx/model",
-    "relationshipType": "finetunedOn",
-    "to": ["https://example.org/spdx/dataset"]
-  }
-]
+{
+  "type": "Relationship",
+  "spdxId": "https://example.org/spdx/rel-2",
+  "from": "https://example.org/spdx/model",
+  "relationshipType": "trainedOn",
+  "to": ["https://example.org/spdx/dataset"],
+  "comment": "finetunedOn: SPDX 3.0.1 has no such type; trainedOn is the nearest true one"
+}
+```
+
+SPDX 3.1-dev (not valid SPDX 3.0.1):
+
+```json
+{
+  "type": "Relationship",
+  "spdxId": "https://example.org/spdx/rel-2-31",
+  "from": "https://example.org/spdx/model",
+  "relationshipType": "finetunedOn",
+  "to": ["https://example.org/spdx/dataset"]
+}
 ```
 
 ## Shared weights

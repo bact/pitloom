@@ -25,20 +25,26 @@ and [model-derivation-relationship-types.md](../model-derivation-relationship-ty
 
 [Pitloom](https://github.com/bact/pitloom) is an open-source SBOM generator
 for Python projects (Hatchling, setuptools, Poetry and others) and for
-AI model files (GGUF, ONNX, PyTorch, Safetensors, Keras, Core ML and
-others), with the model cards and configuration files beside them. It
-writes SPDX 3.0.1 JSON-LD.
+AI model files (GGUF, ONNX, PyTorch, Safetensors, Keras and others read;
+Core ML, TensorFlow Lite and others recognised), with the model cards and
+configuration files beside them. It writes SPDX 3.0.1 JSON-LD.
 
 Reading packages, model files and model cards, Pitloom meets facts that
 SPDX 3.0.1 has no precise term for: a model's parameter count, the way a
 model was derived from its base, the role a dataset played, the tool that
 wrote a model file, whether a hash was computed or copied from a
-statement. Pitloom then writes the nearest true SPDX term and records the
-precise fact twice: in a free-text `comment` on the element or
-relationship, and in an `Annotation` whose statement is a JSON record in
-Pitloom's own schema (a claim per value, with its source, technique and
-evidence level). Other SPDX consumers read neither. Each such gap is an
+statement. Where it can, Pitloom then writes the nearest true SPDX term
+and records the precise fact in a free-text `comment`, in an `Annotation`
+whose statement is a JSON record in Pitloom's own schema (a claim per
+value, with its source, technique and evidence level), or in both; some
+facts it reads and does not write yet. Each proposal's "Pitloom today"
+says which. Other SPDX consumers read neither form. Each such gap is an
 entry (FG-n) in Pitloom's format-gap ledger.
+
+Pitloom does not put these facts in the SPDX 3.0.1 Extension profile
+([`extension`][ext-301] on `Element`): an extension class is defined by
+its author, and a tool that does not know it reads nothing from it. The
+proposals aim for terms all SPDX tools share.
 
 This page groups the ledger entries into proposals for new SPDX terms,
 so that one upstream proposal can carry several entries. For each it says
@@ -65,13 +71,14 @@ Sources checked on 2026-12-21:
   (<https://spdx.github.io/spdx-spec/v3.0.1/>) and the
   `spdx-python-model` 0.0.6 bindings (`bindings.v3_0_1`).
 - SPDX 3.1 development model: `spdx/spdx-3-model`, branch `develop`,
-  commit `2e89a90` (2026-12-18), linked as
-  <https://github.com/spdx/spdx-3-model/blob/develop/model/>. SPDX 3.1 is
-  not released; "3.1-dev" means a term there today.
+  commit `2e89a90` (2026-12-18), linked as the
+  [`develop` model files](https://github.com/spdx/spdx-3-model/tree/develop/model).
+  SPDX 3.1 is not released; "3.1-dev" means a term there today.
 
 Examples are fragments of SPDX 3.0.1 JSON-LD in compact form (the SPDX
 context): required properties such as `creationInfo` are left out, and ids
-are under `https://example.org/`.
+are under `https://example.org/`. A fragment labelled proposed or 3.1-dev
+uses a term SPDX 3.0.1 does not have and is illustrative only.
 
 ## Summary
 
@@ -91,7 +98,7 @@ fully or in part: in 3.0.1 (Pitloom does not use it yet) or in 3.1-dev.
 | [Model file format and framework](ai-model-files.md#model-file-format-and-framework) | `ai_AIPackage` or file | no | noted | FG-30 |
 | [Tool that wrote a model file](ai-model-files.md#tool-that-wrote-a-model-file) | software artefact | 3.1-dev, partly | noted | FG-16 |
 | [Another serialisation of a model](ai-model-files.md#another-serialisation-of-a-model) | model to file | 3.0.1, partly | noted | FG-32 |
-| [Configuration and tokenizer of a model](ai-model-files.md#configuration-and-tokenizer-of-a-model) | model to file; `ai_AIPackage` | 3.0.1, partly | noted | FG-34 |
+| [Configuration and tokenizer of a model](ai-model-files.md#configuration-and-tokenizer-of-a-model) | model to file; `ai_AIPackage` | 3.0.1 and 3.1-dev, partly | noted | FG-34 |
 | [Model directory digest](ai-model-files.md#model-directory-digest) | package | 3.0.1, largely | noted | FG-33 |
 | [Byte size](packages-and-files.md#byte-size) | software artefact | 3.1-dev, fully | noted | FG-9 |
 | [Dataset record count](packages-and-files.md#dataset-record-count) | `dataset_DatasetPackage` | open upstream proposal | noted | FG-12 |
@@ -112,18 +119,19 @@ fully or in part: in 3.0.1 (Pitloom does not use it yet) or in 3.1-dev.
 | [Licence identification method](evidence-and-provenance.md#licence-identification-method) | licence relationship | no | noted | FG-7 |
 | [Generator among creation tools](evidence-and-provenance.md#generator-among-creation-tools) | `CreationInfo` | no | noted | FG-8 |
 
-Ledger entries FG-35 to FG-39 are on open Pitloom branches; they add
-rows here when they merge.
+Ledger entries FG-35 to FG-39 are not yet published; they add rows here
+when they are.
 
 ## Not a request to SPDX
 
 These entries need a decision by a mapping's owner, or no change to the
 format:
 
-- G7 AI SBOM mapping: FG-3 (also above), FG-4 (twenty G7 elements with no
-  SPDX 3.0.1 property, to group by theme), FG-5 (publisher versus
-  originator of a dataset).
-- FSCT mapping: FG-17 (a declared licence for `COMP-007`).
+- Mapping to the [G7 SBOM for AI: Minimum Elements][g7]: FG-3 (also
+  above), FG-4 (twenty G7 elements with no SPDX 3.0.1 property, to group
+  by theme), FG-5 (publisher versus originator of a dataset).
+- Mapping to Framing Software Component Transparency (2024), FSCT: FG-17
+  (a declared licence for `COMP-007`).
 - No format change: FG-23 (Pitloom's own choice of download location),
   FG-25 (comparing wheel names), FG-42 (a configuration value the weights
   contradict, a Pitloom record).
@@ -138,3 +146,6 @@ When a change adds a ledger entry whose proposal is a new SPDX term, it
 adds a proposal to a group file and a row here. When a proposal is filed,
 its row gets the link; when SPDX answers, the status changes here and in
 the entry.
+
+[ext-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Properties/extension/
+[g7]: https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/KI/SBOM-for-AI_minimum-elements.pdf

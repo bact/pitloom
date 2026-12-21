@@ -21,19 +21,21 @@ model, which `ai_AIPackage` has no property for.
   of the tensors stored in the file, or a total a model hub reports).
 - **SPDX 3.0.1**: nearest is [`ai_hyperparameter`][hyper-301], a list of
   `DictionaryEntry` items. A parameter count is not a hyperparameter: the
-  3.1-dev text of that property says hyperparameters "differ from model
-  parameters, which are learned from the data during training"
-  ([hyperparameter.md][hyper-31]).
+  3.0.1 text of that property says hyperparameters "differ from model
+  parameters, which are learned from the data during training".
 - **SPDX 3.1-dev**: no property. The open upstream proposal on sizes
   other than bytes ([spdx-3-model #1258][is1258], pull request
-  [#1259][pr1259]) covers token counts, item counts and durations of a
-  dataset, not a model's parameters; it may be the place to raise this.
+  [#1259][pr1259]) adds `itemCount`, `tokenCount`
+  (`xsd:nonNegativeInteger`) and `contentDuration` (`xsd:duration`) on
+  `SoftwareArtifact`, motivated by datasets. None is a model's parameter
+  count; it may be the place to raise this.
 - **Proposed**: a property on `ai_AIPackage`, *parameterCount*
   (`xsd:nonNegativeInteger`, 0..1), with a way to say what was counted
   (stored tensor elements, or a stated total), from a small vocabulary.
 - **Motivation**: GGUF states a size class in `general.size_label`
-  ([GGUF specification][gguf-general]); the Hugging Face Hub shows a
-  parameter count for a model with Safetensors weights.
+  ([GGUF specification][gguf-general]); the Hugging Face Hub reads
+  Safetensors headers to show a model's parameter count per data type
+  ([Safetensors metadata parsing][hf-st-meta]).
 - **Pitloom today**: an `ai_hyperparameter` entry `parameters`, and a
   package comment saying that it holds the count of stored tensor elements
   because SPDX 3.0.1 has no model-size property.
@@ -58,9 +60,10 @@ model, which `ai_AIPackage` has no property for.
   instance, if it is a supervised model, unsupervised model, reinforcement
   learning model". With no architecture property, an architecture goes in
   the same list, and a reader cannot tell the two meanings apart.
-- **SPDX 3.1-dev**: no change. Upstream issue [#1262][is1262] (model
-  version pinning) maps "model architecture" to `typeOfModel`, the reading
-  this proposal would separate.
+- **SPDX 3.1-dev**: no change. The draft mapping table in the open
+  upstream issue [#1262][is1262] (model version pinning) lists "model
+  architecture" under `typeOfModel`, the reading this proposal would
+  separate.
 - **Proposed**: an *architecture* property on `ai_AIPackage` (`xsd:string`,
   0..*), or a clarified definition of `ai_typeOfModel` that says which
   of the two it holds.
@@ -109,8 +112,9 @@ model, which `ai_AIPackage` has no property for.
   vocabulary SPDX maintains.
 - **Motivation**: the [ONNX IR specification][onnx-ir] (`ir_version`);
   the [GGUF specification][gguf-structure] (header `version`).
-- **Pitloom today**: read and kept in its own record, written nowhere in
-  the SBOM.
+- **Pitloom today**: the format version, the framework and its version
+  are written nowhere; the format's name only in Pitloom's metadata
+  annotation and a sibling file's comment.
 - **Ledger**: [FG-30][fg30] ([GitHub][fg30-gh]).
 
 ## Tool that wrote a model file
@@ -130,8 +134,8 @@ model, which `ai_AIPackage` has no property for.
   in `serializedInArtifact`).
 - **Motivation**: the [ONNX IR specification][onnx-ir] (model metadata
   `producer_name`, `producer_version`).
-- **Pitloom today**: a package comment line `Model file written by: <tool>
-  <version>`.
+- **Pitloom today**: a package comment line
+  `Model file written by: <tool> <version>`.
 - **Ledger**: [FG-16][fg16] ([GitHub][fg16-gh]).
 
 ## Another serialisation of a model
@@ -141,9 +145,9 @@ model, which `ai_AIPackage` has no property for.
   `.xml` and its `.bin`), and which format it is.
 - **SPDX 3.0.1**: `contains` says only that the package holds the file.
   The nearest type, [`hasVariant`][rel-301] ("Every `to` Element is a
-  variant the `from` Element"), says "a variant", not "the same model in
-  another encoding", and the ledger entry did not consider it. A
-  [`contentType`][ctype-301] needs a registered media type.
+  variant [sic] the `from` Element"), says "a variant", not "the same
+  model in another encoding". A [`contentType`][ctype-301] needs a
+  registered media type.
 - **SPDX 3.1-dev**: no change.
 - **Proposed**: a relationship type for another encoding of the same
   model, *alternateSerializationOf*, or a definition of `hasVariant` that
@@ -165,14 +169,18 @@ model, which `ai_AIPackage` has no property for.
   model family, the tokenizer class and the vocabulary size.
 - **SPDX 3.0.1**: [`configures`][rel-301] ("The `from` Element is a
   configuration applied to each `to` Element, during a LifecycleScopeType
-  period") fits a configuration file and was not considered in the
-  ledger entry; whether it fits a configuration the model's own loader
-  reads is for the SPDX team to say. No type fits a tokenizer:
-  `hasMetadata` is for metadata about an element, `dependsOn` states a
-  need, not a role. No property holds a tokenizer's class or vocabulary
-  size.
-- **SPDX 3.1-dev**: no change (`configures` must be a
-  `LifecycleScopedRelationship` there).
+  period") fits a configuration file; whether it fits a configuration
+  the model's own loader reads is for the SPDX team to say. No type fits
+  a tokenizer: `hasMetadata` is for metadata about an element,
+  `dependsOn` states a need, not a role. No property holds a tokenizer's
+  class or vocabulary size.
+- **SPDX 3.1-dev**: partly. [`InteractionTemplate`][itpl-31], a
+  subclass of `Artifact`, records a chat template; its definition links
+  it by a `LifecycleScopedRelationship` `configures` (scope `runtime`)
+  from the `ai_AIPackage` to the template, the reverse of the direction
+  in the definition of `configures` (and of the example below). No
+  tokenizer type or property. `configures` must be a
+  `LifecycleScopedRelationship` there.
 - **Proposed**: a tokenizer relationship type, *hasTokenizer*, from an
   `ai_AIPackage` to the tokenizer's files; tokenizer properties on
   `ai_AIPackage` (*tokenizerClass*, *vocabularySize*); and an example in
@@ -203,18 +211,23 @@ A candidate in SPDX 3.0.1 already:
 - **Fact**: some models are a directory, not a file (a Core ML
   `.mlpackage`, a TensorFlow SavedModel, an Orbax checkpoint step); a
   consumer needs one digest to check the whole directory against.
-- **SPDX 3.0.1**: largely covered, and the ledger entry missed it:
+- **SPDX 3.0.1**: largely covered:
   [`software_contentIdentifier`][cid-301] on any software artefact, with
   [`ContentIdentifierType`][cidtype-301] `swhid`, whose definition covers
   "trees (also known as directories or folders)". A SWHID of a directory
   (`swh:1:dir:...`, [SWHID specification][swhid]) is a standard digest
-  of a file tree. [`PackageVerificationCode`][pvc-301] is a digest over a
-  package's files too.
+  of a file tree. [`PackageVerificationCode`][pvc-301] is a digest over
+  a package's files too, kept for SPDX 2 compatibility; its 3.0.1 text
+  says "Use of this verification code method is discouraged except for
+  scenarios where the `contentIdentifier` property on `Artifact` can not
+  be used".
 - **SPDX 3.1-dev**: no change.
 - **Proposed**: none for the digest. An example in the spec of a
   directory SWHID on a package would help adoption.
-- **Motivation**: Core ML model packages
-  ([Core ML Tools: ML programs][coreml]).
+- **Motivation**: Core ML Tools describes the `.mlpackage` as a
+  "container format that separates the model into components"
+  ([Core ML Tools: ML programs][coreml]); Pitloom finds it as a
+  directory of files.
 - **Pitloom today**: the package named after the directory, no
   `verifiedUsing`, and `contains` to each file with its digests. Writing
   a directory SWHID is Pitloom's work to do.
@@ -238,7 +251,6 @@ A candidate in SPDX 3.0.1 already (the value is illustrative):
 ```
 
 [hyper-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/AI/Properties/hyperparameter/
-[hyper-31]: https://github.com/spdx/spdx-3-model/blob/develop/model/AI/Properties/hyperparameter.md
 [type-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/AI/Properties/typeOfModel/
 [info-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/AI/Properties/informationAboutApplication/
 [use-31]: https://github.com/spdx/spdx-3-model/blob/develop/model/Core/Properties/intendedUse.md
@@ -248,6 +260,7 @@ A candidate in SPDX 3.0.1 already (the value is illustrative):
 [purpose-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/Software/Vocabularies/SoftwarePurpose/
 [tool-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Classes/Tool/
 [tool-31]: https://github.com/spdx/spdx-3-model/blob/develop/model/Core/Classes/Tool.md
+[itpl-31]: https://github.com/spdx/spdx-3-model/blob/develop/model/AI/Classes/InteractionTemplate.md
 [cu-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Properties/createdUsing/
 [rel-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Vocabularies/RelationshipType/
 [cid-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/Software/Classes/ContentIdentifier/
@@ -263,6 +276,7 @@ A candidate in SPDX 3.0.1 already (the value is illustrative):
 [gguf-tokenizer]: https://github.com/ggml-org/ggml/blob/master/docs/gguf.md#tokenizer
 [hf-config]: https://huggingface.co/docs/transformers/main_classes/configuration
 [hf-tokenizer]: https://huggingface.co/docs/transformers/main_classes/tokenizer
+[hf-st-meta]: https://huggingface.co/docs/safetensors/metadata_parsing
 [onnx-ir]: https://onnx.ai/onnx/repo-docs/IR.html
 [openvino-ir]: https://docs.openvino.ai/2024/documentation/openvino-ir-format.html
 [coreml]: https://apple.github.io/coremltools/docs-guides/source/convert-to-ml-program.html

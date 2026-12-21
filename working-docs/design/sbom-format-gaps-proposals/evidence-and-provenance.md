@@ -32,9 +32,9 @@ own provenance `Annotation`; none has an SPDX property.
   `Element` or a URI), and for a digest of digests, whether any input was
   stated.
 - **Pitloom today**: the `oid` as `hashValue` with the comment
-  `Git LFS pointer oid; content not read; size N bytes`, and a claim
-  with technique `pointer-oid`, basis `declared`, in its provenance
-  annotation.
+  `Git LFS pointer oid; content not read; size N bytes`, and a claim in
+  its provenance annotation with technique `pointer-oid` (taken from a
+  pointer file's `oid`) and basis `declared` (stated, not measured).
 - **Ledger**: [FG-10][fg10] ([GitHub][fg10-gh]), [FG-11][fg11]
   ([GitHub][fg11-gh]).
 
@@ -65,9 +65,12 @@ Today:
   property value or an `IntegrityMethod`, with an optional source and
   reason. Whether SPDX qualifies single property values at all (it has no
   reification of a value today) is the first question.
-- **Motivation**: the GGUF `general.base_model.*` keys
-  ([GGUF specification][gguf-source]) are written by converters from the
-  source model's card.
+- **Motivation**: the GGUF specification defines only the keys
+  `general.base_model.{id}.*` ([GGUF specification][gguf-source]);
+  llama.cpp's converter fills them from the base model id in the source
+  model's card, taking the version from a fragment of the name and
+  title-casing the owner as the organisation
+  ([gguf-py `metadata.py`][gguf-py-meta]).
 - **Pitloom today**: claims with `Basis:` and `Reason:` in its provenance
   comment and annotation.
 - **Ledger**: [FG-13][fg13] ([GitHub][fg13-gh]), [FG-43][fg43]
@@ -79,10 +82,13 @@ Today:
   refused, a reader not run, over a size limit), and why a property has
   no value, in a class (`fault`, `limit`, `policy`, `denied`,
   `reference`, `not-able`; names provisional).
-- **SPDX 3.0.1**: absence states nothing. The nearest terms are for one
-  domain each: [`security_justificationType`][just-301] for a VEX status;
-  [`NoAssertionElement`][noassert-301] and `NoneElement` for a
-  relationship's `to` end, with [`completeness`][compl-301].
+- **SPDX 3.0.1**: absence states nothing. The nearest terms are narrow:
+  [`security_justificationType`][just-301] for a VEX status only;
+  [`NoAssertionElement`][noassert-301] and `NoneElement` wherever the
+  value is an `Element` (a relationship's `to`, with
+  [`completeness`][compl-301]). `NoAssertionElement` folds three reasons
+  (not determinable, not attempted, withheld) into one value and does not
+  say which.
 - **SPDX 3.1-dev**: no change.
 - **Proposed**: a general "why this property is absent" statement
   (property name, reason class from a closed list, free-text reason) on
@@ -111,13 +117,16 @@ Today:
 
 - **Fact**: a package is a stub for an element the document does not
   describe (a base model named by a model card, no content read).
-- **SPDX 3.0.1**: [`ExternalMap`][extmap-301] maps an id to an element
-  described in another document, when that document is known; nothing
-  marks a local element as a reference only.
+- **SPDX 3.0.1**: [`ExternalMap`][extmap-301] needs only
+  `externalSpdxId` (`definingArtifact` and `locationHint` are optional).
+  It declares an id defined outside the document, so it replaces a local
+  element rather than marking one, and cannot carry the stub's name,
+  version or `ExternalRef`. Nothing marks a local element as a reference
+  only.
 - **SPDX 3.1-dev**: no change.
-- **Proposed**: a "reference only" flag on `Artifact` (*isReferenceOnly*,
-  `xsd:boolean`), or `ExternalMap` usable with no known defining
-  document.
+- **Proposed**: a "reference only" flag on `Artifact` (illustrative
+  *isReferenceOnly*, `xsd:boolean`), or a way to give an `ExternalMap`
+  entry a name and a locator.
 - **Pitloom today**: an `ExternalRef` with the comment
   `Base model repository` on the stub.
 - **Ledger**: [FG-18][fg18] ([GitHub][fg18-gh]).
@@ -126,11 +135,13 @@ Today:
 
 - **Fact**: the source states no name; the element's name is a
   placeholder (`unknown`).
-- **SPDX 3.0.1**: [`name`][name-301] is required on a `software_Package`
-  and has no "not stated" value.
+- **SPDX 3.0.1**: [`name`][name-301] is optional (0..1) on every
+  `Element`; only the [SPDX Lite profile][lite-301] makes it mandatory on
+  a `software_Package`. Neither has a "not stated" value.
 - **SPDX 3.1-dev**: no change.
 - **Proposed**: a way to say a name is not stated by its source: a
-  `NOASSERTION`-like value for `name`, or a flag.
+  `NOASSERTION`-like value for `name`, a flag, or a statement that `name`
+  is absent because the source states none.
 - **Pitloom today**: the name `unknown`, no `software_packageUrl`, and a
   provenance mark `stand-in-name`.
 - **Ledger**: [FG-19][fg19] ([GitHub][fg19-gh]).
@@ -183,10 +194,12 @@ Today:
 [cu-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Properties/createdUsing/
 [extmap-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Classes/ExternalMap/
 [name-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Properties/name/
+[lite-301]: https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-lite/
 [le-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/SimpleLicensing/Classes/LicenseExpression/
 [llv-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/SimpleLicensing/Properties/licenseListVersion/
 [lfs-spec]: https://github.com/git-lfs/git-lfs/blob/main/docs/spec.md
 [gguf-source]: https://github.com/ggml-org/ggml/blob/master/docs/gguf.md#source-metadata
+[gguf-py-meta]: https://github.com/ggml-org/llama.cpp/blob/master/gguf-py/gguf/metadata.py
 [fg6]: ../sbom-format-gaps.md#fg-6-a-licence-value-as-written-has-no-place-beside-its-spdx-reading
 [fg6-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps.md#fg-6-a-licence-value-as-written-has-no-place-beside-its-spdx-reading
 [fg7]: ../sbom-format-gaps.md#fg-7-how-a-licence-was-identified-and-how-sure-has-no-property

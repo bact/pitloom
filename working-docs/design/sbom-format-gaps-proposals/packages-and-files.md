@@ -58,9 +58,9 @@ and of files and datasets, that SPDX 3.0.1 has no precise term for.
 - **Fact**: whether code reads a data file (an AI model file), writes it,
   or both, as a static scan of the code finds, without a claim about when
   (build or run).
-- **SPDX 3.0.1**: [`hasDataFile`][rel-301] has no direction of access;
-  `hasInput`, `hasOutput` and `generates` imply a build step that a
-  static scan cannot know.
+- **SPDX 3.0.1**: [`hasDataFile`][rel-301] has no direction of access.
+  `hasInput` and `hasOutput` are from a `Build`, and `generates` says the
+  code made the file; a static scan knows neither.
 - **SPDX 3.1-dev**: no change.
 - **Proposed**: an access-mode property on a file relationship
   (*accessMode*: `read`, `write`, `readWrite`, `unknown`), or read and
@@ -76,7 +76,7 @@ and of files and datasets, that SPDX 3.0.1 has no precise term for.
   several files (wheels and an sdist), each with its own digest; Pitloom
   downloads one of them, checks it against the digest the index states,
   and knows why it chose that file and whether the release is yanked.
-- **SPDX 3.0.1**: partly covered, and the ledger entries missed it:
+- **SPDX 3.0.1**: partly covered:
   [`hasDistributionArtifact`][rel-301] ("The `from` Element is distributed
   as an artifact in each `to` Element (e.g. an RPM or archive file)") from
   the package to one element per file, each with its own `verifiedUsing`
@@ -89,9 +89,9 @@ and of files and datasets, that SPDX 3.0.1 has no precise term for.
   why).
 - **SPDX 3.1-dev**: as above.
 - **Proposed**: an *acquisitionReason* or selection note on the
-  distribution relationship, and a release-status property on a package
-  (for a yanked release: [PEP 592][pep592], the [PyPI JSON API][pypi-json]
-  `yanked_reason`).
+  distribution relationship, and a status property on a package or a
+  distribution file (a yanked file: [PEP 592][pep592]; per release and per
+  file in the [PyPI JSON API][pypi-json], with `yanked_reason`).
 - **Pitloom today**: the file URL as the package's
   `software_downloadLocation` and one file's digest as the package's
   `verifiedUsing`; no element per distribution file. Using
@@ -130,10 +130,10 @@ A candidate in SPDX 3.0.1 already (digest shortened):
   [`ExternalRefType`][extref-301] `vcs` names a repository, not a commit
   and a folder.
 - **SPDX 3.1-dev**: no change.
-- **Proposed**: restore the SPDX 2.3 syntax,
-  `<vcs_tool>+<transport>://<host_name>[/<path>][@<revision>][#<sub_path>]`
-  ([SPDX 2.3.1, package download location][spdx23-dl]), as a stated form
-  of `downloadLocation`; pip uses the same form
+- **Proposed**: restore the SPDX 2.3 syntax as a stated form of
+  `downloadLocation`. [SPDX 2.3.1, section 7.7][spdx23-dl] gives it as
+  `<vcs_tool>+<transport>://<host_name>[/<path_to_repository>][@<revision_tag_or_branch>][#<sub_path>]`.
+  pip uses a similar form, with the folder as `#subdirectory=<path>`
   ([pip VCS support][pip-vcs]).
 - **Pitloom today**: nothing; the commit is resolved and not written.
 - **Ledger**: [FG-24][fg24] ([GitHub][fg24-gh]).
@@ -158,8 +158,7 @@ A candidate in SPDX 3.0.1 already (digest shortened):
 - **Fact**: the keywords a project declares (Core Metadata `Keywords`), or
   a dataset's.
 - **SPDX 3.0.1**: no keyword property in any profile (checked in the
-  3.0.1 bindings; the ledger entry said the Dataset profile has one, and
-  is corrected).
+  3.0.1 bindings).
 - **SPDX 3.1-dev**: no change.
 - **Proposed**: *keyword* (`xsd:string`, 0..*) on `Artifact` or on
   `SoftwareArtifact`.
@@ -171,7 +170,7 @@ A candidate in SPDX 3.0.1 already (digest shortened):
 ## Long description
 
 - **Fact**: a project's readme, the long description it publishes.
-- **SPDX 3.0.1**: largely covered, and the ledger entry missed it:
+- **SPDX 3.0.1**: largely covered:
   [`description`][desc-301] is "a detailed description of the Element"
   and [`summary`][summary-301] "a short description", so a project's
   one-line summary fits `summary` and its readme text `description`.

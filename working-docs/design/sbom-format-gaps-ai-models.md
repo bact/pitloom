@@ -22,9 +22,10 @@ limit. The rules of an entry are the ledger's.
 - Format and version: SPDX 3.0.1, Core, Software and AI profiles
 - Element or property: `Relationship` `contains` from an `ai_AIPackage` to
   a `software_File`; the file's `comment`. Nearest unused:
-  `software_contentType` (no registered media type for Flax, TensorFlow
-  Lite, Core ML, OpenVINO IR or `rust_model.ot`); `hasVariant` (says "a
-  variant", not "the same model in another encoding")
+  `contentType` (Core, on `software_File`; no registered media type for
+  Flax, TensorFlow Lite, Core ML, OpenVINO IR or `rust_model.ot`);
+  `hasVariant` (says "a variant", not "the same model in another
+  encoding")
 - Fact to record: that a file beside the model file (`flax_model.msgpack`,
   `64.tflite`, `rust_model.ot`, an OpenVINO IR `.xml` and its `.bin`) is
   the same model in another serialisation, not read; its format; for an
@@ -88,8 +89,12 @@ limit. The rules of an entry are the ledger's.
 
 ### FG-34 No relationship marks a configuration or tokenizer file of a model
 
-- Format and version: SPDX 3.0.1, Core, Software and AI profiles (3.1-dev
-  the same, read 2026-12-21)
+- Format and version: SPDX 3.0.1, Core, Software and AI profiles. 3.1-dev
+  (read 2026-12-21) adds `AI/Classes/InteractionTemplate` (a subclass of
+  `Artifact`) for a chat template, linked by a
+  `LifecycleScopedRelationship` `configures` (scope `runtime`) from the
+  `ai_AIPackage` to the template, the reverse of the direction in the
+  definition of `configures`; it has no tokenizer type or property
 - Element or property: `Relationship` `contains` from an `ai_AIPackage`
   to the `software_File` of a `config.json`, `generation_config.json`,
   `tokenizer_config.json`, `tokenizer.json` or another tokenizer file
