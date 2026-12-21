@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-20
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -186,7 +186,13 @@ a table the spec could publish (an open question below).
   `finetunedFrom` in the Hub's terms.
 - *Format conversion* (safetensors to GGUF at the same precision): no new
   weights, so not a derivation; it is another serialisation of the same
-  model, ledger entry FG-32.
+  model, ledger entry FG-32. A conversion that also quantises is
+  `quantizedFrom`. A GGUF header states the model it was converted from
+  (`general.source.url`, `general.source.repo_url`: "the model that was
+  converted from", ggml `docs/gguf.md`) apart from that model's own parents
+  (`general.base_model.*`, which the converter copies from the source's
+  card), so the file names two generations; in the GGUF study 80 of the 83
+  headers with `general.source.url` named a base the card lists.
 
 ### Option B: `descendantOf` plus a qualifier
 
@@ -227,7 +233,9 @@ dependency, so `dependsOn` in a `LifecycleScopedRelationship` with `scope`
 `hasPrerequisite` is undefined beyond its name and suits a condition to meet
 beforehand (install or configure) better than a thing loaded together.
 `adapterOf` states lineage, `dependsOn` states need; a producer can write
-both. Open: whether `adapterOf` should imply the dependency by definition.
+both. Ruled by the owner (2026-12-21): Pitloom writes the `dependsOn`
+(runtime) from an adapter to its base now, beside its `descendantOf`. Open
+for SPDX: whether `adapterOf` should imply the dependency by definition.
 
 ## 7. Mapping
 
@@ -258,13 +266,14 @@ can match.
 
 For the owner:
 
-1. File as one issue (five types) or start with the four the Hub has, and
-   `distilledFrom` as a question?
+1. Ruled (2026-12-21): one issue with five types, the four the Hub has
+   and `distilledFrom`.
 2. Should Pitloom record whether a relation was stated on the card or
    inferred by the Hub (the API returns `cardData` beside the tags)? Today
    both read as the tag, and 98 of 100 sampled relations were inferred,
    some by name wrongly (evidence, section 2.2).
-3. Write `dependsOn` (runtime) for an adapter's base now, in 3.0.1?
+3. Ruled (2026-12-21): yes, `dependsOn` (runtime) for an adapter's base,
+   in 3.0.1 now (section 6).
 
 For the SPDX AI team:
 
