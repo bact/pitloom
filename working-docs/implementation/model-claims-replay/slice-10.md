@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-18
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -120,9 +120,13 @@ stated by two shapes, and a memory test that measured the allocator.
 5. **One blob, two shapes** (a review finding): one element count stated
    under two shapes (a second layout of the same data) counts once; two
    different element counts give no count, `source-malformed`, `Note:
-   mlProgram: a weight blob stated with two element counts`, and no
-   outcome. #621's review raised the case. *Alternatives*: fail the whole read;
-   a `WARNING:` (no catalogue code exists for it).
+   mlProgram: a weight blob stated with two element counts`, no outcome,
+   and one `parameter-count-invalid` warning per file (`FORMAT=coreml
+   FILE=<file>: an ML Program weight blob is stated with two element
+   counts; parameter count not recorded`); every other field is kept.
+   #621's review raised the case. *Ruled 2026-12-21* (was question 2,
+   see "Ruled by the owner"). *Alternative not taken*: fail the whole
+   read.
 6. **The count's basis is `declared`** (ruling d3): the shapes are
    stated, the weight file is never opened.
 7. **`.mlmodel` is a read format's suffix** (as slice 9's decision 11 for
@@ -243,8 +247,7 @@ by the old tip (`4a2a9ce4`) and by this branch, through `read_coreml` and
 
 1. **No type of model for a neural network or an ML Program**
    (decision 10). Alternative: coin `neural network`.
-2. **One blob, two element counts** (decision 5): `source-malformed`
-   with no outcome. Alternatives: fail the read; a `WARNING:`.
+2. Ruled; see below.
 3. **`.mlmodel` as a read suffix** (decision 7), and so no recognition
    of a Core ML file under another name.
 4. **Core ML in `NETWORK_FORMATS` with no conventional name** (decision
@@ -253,3 +256,11 @@ by the old tip (`4a2a9ce4`) and by this branch, through `read_coreml` and
 6. **`writing_tool` as `format-implied`** (decision 12).
 7. **FG-38's number**: slices landing first may take it; renumber at
    merge.
+
+## Ruled by the owner (2026-12-21)
+
+- **Was 2** (decision 5): one blob, two element counts. Ruled: a coded
+  `WARNING:` (`parameter-count-invalid`, a third line of the existing
+  code), no parameter count (never a partial or a guessed one), the
+  model kept with every other field. The `not-measured` claim
+  (`source-malformed`) stays.

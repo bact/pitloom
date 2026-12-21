@@ -207,7 +207,7 @@ owner, below.
   files, `.tflite` as a read suffix;
   [slice-9.md](slice-9.md#awaiting-the-owner).
 - The Core ML reader (slice 10): no type of model for a neural network,
-  a blob of two element counts, `.mlmodel` as a read suffix, variants,
+  `.mlmodel` as a read suffix, variants,
   bundles still unread; [slice-10.md](slice-10.md#awaiting-the-owner).
 
 Closed on 2026-12-16: the name `reader-absent` and its exception (R1);

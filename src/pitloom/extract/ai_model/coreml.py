@@ -60,8 +60,13 @@ from pitloom.extract.ai_model.formats.coreml import CoremlModel
 from pitloom.extract.ai_model.formats.coreml import read_coreml as read_coreml_file
 from pitloom.extract.ai_model.limits import ModelOverCap
 from pitloom.extract.ai_model.parameter_count import derived_parameter_count
+from pitloom.messages import emit
 from pitloom.messages.files import Cap, warn_over_cap
-from pitloom.messages.model_fields import PARAMETER_COUNT_SKIPPED
+from pitloom.messages.model_fields import (
+    BLOB_COUNTS_LINE,
+    PARAMETER_COUNT_INVALID,
+    PARAMETER_COUNT_SKIPPED,
+)
 
 log = logging.getLogger(__name__)
 
@@ -186,8 +191,9 @@ def _parameter_count(
     is ``not-measured``: ``format-unsupported`` for a type Pitloom has no
     rule to count, ``weights-undecoded`` for compressed weights,
     ``over-reader-field-limit`` for a walk a bound stopped and
-    ``source-malformed`` for a blob stated by two element counts; the
-    scanner gives the first two a ``partial`` outcome."""
+    ``source-malformed`` for a blob stated by two element counts, said in
+    one ``parameter-count-invalid`` warning; the scanner gives the first
+    two a ``partial`` outcome."""
     program = model.ml_program
     if model.model_type_number is None or model.model_type in WEIGHTLESS_MODEL_TYPES:
         return None
@@ -210,6 +216,14 @@ def _parameter_count(
         )
         return None
     if program.ambiguous:
+        emit(
+            log,
+            PARAMETER_COUNT_INVALID,
+            logging.WARNING,
+            line=BLOB_COUNTS_LINE,
+            format=_FORMAT,
+            file=where,
+        )
         _not_counted(
             provenance,
             label,
