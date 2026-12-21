@@ -25,10 +25,14 @@ from pitloom.messages._file_unreadable import (
     DIR_READ_LINE,
     DIR_UNLISTABLE,
     FILE_UNREADABLE,
+    FILE_UNREADABLE_LINKED_HUB_REPO,
     FILE_UNREADABLE_NOT_DECLARED_ENCODING,
     FILE_UNREADABLE_NOT_UTF8,
     FILE_UNREADABLE_OUTSIDE,
+    FILE_UNREADABLE_OUTSIDE_MODEL,
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
+    OUTSIDE_MODEL_LINE,
+    OUTSIDE_SCANNED_LINE,
 )
 from pitloom.messages._file_unreadable_warning import (
     current_dir_error,
@@ -38,13 +42,6 @@ from pitloom.messages._file_unreadable_warning import (
     system_failure,
     warn_dir_unlistable,
     warn_file_unreadable,
-)
-from pitloom.messages._file_unwritable import (
-    FILE_UNWRITABLE,
-    FILE_UNWRITABLE_MODE,
-    MODE_NOT_RESTORED_LINE,
-    WRITE_ERROR_LINE,
-    WRITE_LINE,
 )
 from pitloom.messages._over_cap import (
     CLONE_LINE,
@@ -68,11 +65,6 @@ from pitloom.messages._over_cap_warning import (
     warn_metadata_budget,
     warn_over_cap,
 )
-from pitloom.messages._remote_fetch import (
-    SAVE_FAILED_LINE,
-    SAVE_FAILED_WARNING_LINE,
-    TEMP_DIR_UNUSABLE,
-)
 
 __all__ = [
     "CLONE_LINE",
@@ -81,32 +73,28 @@ __all__ = [
     "DIR_UNLISTABLE",
     "DOWNLOAD_LINE",
     "FILE_UNREADABLE",
+    "FILE_UNREADABLE_LINKED_HUB_REPO",
     "FILE_UNREADABLE_NOT_DECLARED_ENCODING",
     "FILE_UNREADABLE_NOT_UTF8",
     "FILE_UNREADABLE_OUTSIDE",
+    "FILE_UNREADABLE_OUTSIDE_MODEL",
     "FILE_UNREADABLE_OUTSIDE_REPOSITORY",
-    "FILE_UNWRITABLE",
-    "FILE_UNWRITABLE_MODE",
     "GIT_OUTPUT_LINE",
     "METADATA_NOT_READ",
-    "MODE_NOT_RESTORED_LINE",
+    "OUTSIDE_SCANNED_LINE",
+    "OUTSIDE_MODEL_LINE",
     "OVER_CAP",
     "OVER_CAP_DATASET_HASH_SIZE",
     "OVER_CAP_MODEL_EXTRACT_SIZE",
     "OVER_CAP_READER_FIELD_LIMIT",
     "OVER_CAP_READER_MODEL_LIMIT",
     "OVER_CAP_SIZE_NUMBER_LIMIT",
-    "SAVE_FAILED_LINE",
-    "SAVE_FAILED_WARNING_LINE",
     "CONFIG_USE",
     "INPUT_USE",
     "METADATA_USE",
     "REGISTRY_USE",
     "SBOM_USE",
     "SOURCE_LINE",
-    "TEMP_DIR_UNUSABLE",
-    "WRITE_ERROR_LINE",
-    "WRITE_LINE",
     "current_dir_error",
     "dir_unlistable_error",
     "file_unreadable_error",

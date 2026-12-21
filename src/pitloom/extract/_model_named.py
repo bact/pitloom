@@ -27,6 +27,7 @@ import functools
 import logging
 import os
 import stat
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, NoReturn
@@ -37,7 +38,7 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import refuse_named_pointer
 from pitloom.core.path_confine import regular_file_inside
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.extract._beside import shown_beside, shown_from_parent
+from pitloom.extract._beside import folder_shown, shown_beside, shown_from_parent
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
     is_container,
@@ -55,6 +56,7 @@ from pitloom.extract._model_grouping import (
     say_named_not_primary,
 )
 from pitloom.extract._model_grouping_attach import attach_planned
+from pitloom.extract._model_link_out import candidate_out
 from pitloom.extract._model_scan_plan import file_demotes, plan_scan, quiet_format
 from pitloom.extract._model_sniff import sniff_model_format
 from pitloom.extract.ai_model import LFS_POINTER_REASON, NotAModel, refusal_error
@@ -243,13 +245,18 @@ def read_model_directory(
     return model
 
 
-def scan_candidate_names(folder: Path) -> list[str]:
+def scan_candidate_names(
+    folder: Path, shown_of: Callable[[str], str], where: str
+) -> list[str]:
     """The names of *folder*'s regular files that could be AI model files
     by their names
     (:func:`~pitloom.extract.scan_candidates.plausible_model_names`: an
     OpenVINO IR ``.xml`` only beside its ``.bin``), sorted as plain
     ``str``. In a Git URL's temporary clone a link is not followed: it could
-    lead out of the clone.
+    lead out of the clone. Elsewhere a link out of *folder* (named *where*)
+    is none, said once by its name *shown_of* it
+    (:func:`~pitloom.extract._model_link_out.candidate_out`): its
+    header is not read.
 
     Raises:
         OSError: *folder* cannot be listed.
@@ -259,7 +266,11 @@ def scan_candidate_names(folder: Path) -> list[str]:
         files = [
             entry.name for entry in entries if entry.is_file(follow_symlinks=follow)
         ]
-    return plausible_model_names(files)
+    return [
+        name
+        for name in plausible_model_names(files)
+        if not candidate_out(folder, name, shown_of(name), where)
+    ]
 
 
 def _is_named(path: Path, name: str) -> bool:
@@ -276,12 +287,6 @@ def _is_named(path: Path, name: str) -> bool:
         return False
 
 
-def folder_shown(shown: str) -> str:
-    """How a line names the folder of the file named *shown*: as the user
-    named it, ``.`` for none."""
-    return shown_beside(shown, "").rstrip("/\\") or "."
-
-
 def _siblings(
     path: Path, shown: str, *, exclude: Path | None, quiet: bool = False
 ) -> list[ModelCandidate] | None:
@@ -293,7 +298,9 @@ def _siblings(
     user named it; ``DEBUG`` only when *quiet*: a model file of a format
     Pitloom reads is then listed alone)."""
     try:
-        names = scan_candidate_names(path.parent)
+        names = scan_candidate_names(
+            path.parent, functools.partial(shown_beside, shown), folder_shown(shown)
+        )
     except OSError:
         return None
     if exclude is not None:

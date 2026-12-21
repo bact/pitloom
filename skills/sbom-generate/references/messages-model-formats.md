@@ -22,6 +22,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`no-reader`](#no-reader) | INFO | A model file is in a format Pitloom recognises (Flax, OpenVINO IR, rust_model.ot) and has no reader for, or a model is a directory in such a format (a Core ML .mlpackage or compiled .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint): no weight, tensor type or format metadata is parsed. | 0.26.0 |
 | [`serialization-ambiguous`](#serialization-ambiguous) | INFO | A directory holds one model in several serialisations (model files of different formats in one directory whose config.json is a Hugging Face model config), some in a format Pitloom recognises but does not read (Flax, OpenVINO IR, rust_model.ot, a model directory). | 0.26.0 |
 | [`serialization-ambiguous/marker`](#serialization-ambiguousmarker) | INFO | A SavedModel or Orbax marker is in a directory that is no model directory (a model file Pitloom reads is in it, or it is a Python package). | 0.26.0 |
+| [`serialization-ambiguous/nested`](#serialization-ambiguousnested) | INFO | A directory laid out as a model directory (a Core ML .mlpackage or .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint step) lies inside another model directory. | 0.26.0 |
 
 ### `no-reader`
 
@@ -109,4 +110,28 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   INFO: FILE=<file>: holds a <format> marker beside a model file of a format that describes itself (GGUF), which the directory's config.json does not describe; not listed as a model, its files left as they are [serialization-ambiguous/marker]
   INFO: FILE=<file>: holds a <format> marker beside <files>, whose model would list its files but gave no entry; not listed as a model, its files left as they are [serialization-ambiguous/marker]
   INFO: FILE=<file>: holds a <format> marker but is a Python package or project directory; not listed as a model, its files left as they are [serialization-ambiguous/marker]
+  ```
+
+### `serialization-ambiguous/nested`
+
+- **Level**: INFO.
+- **Means**: A directory laid out as a model directory (a Core ML .mlpackage or
+  .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint step) lies inside
+  another model directory.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Listed the outermost model directory as the one model: each
+  file under it, the inner directory's files and any model file of a format
+  Pitloom reads included, is a file of its package only, and nothing in it is
+  looked at as a model of its own; said once per inner directory each time the
+  outer directory's files are listed.
+- **Nothing to do**: The outer model directory is listed with every file in it;
+  nothing is missing. Mention it only when the user asks why the inner
+  directory, or a model file in it, is not its own model; to have it listed as
+  one, they name it on its own (loom model DIR). Named so, a SavedModel or Orbax
+  directory that holds a model file Pitloom reads is no model directory: that
+  file is read as the model (serialization-ambiguous/marker).
+- **Lines**:
+
+  ```text
+  INFO: FILE=<file>: laid out as a <format> model directory inside the model directory <files>; not listed as a model, its files listed as the outer directory's [serialization-ambiguous/nested]
   ```

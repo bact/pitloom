@@ -57,32 +57,28 @@ def test_a_header_that_cannot_be_read_confirms_no_format(tmp_path: Path) -> None
     assert quiet_format(unreadable) is None
 
 
-def test_a_file_in_a_model_directory_is_its_own_unless_it_is_read(
-    tmp_path: Path,
-) -> None:
-    """Under a model directory a file with a model suffix (``.zip`` is the
-    one whose content decides) is a file of the directory's model when its
-    header shows a format held as such a file (TensorFlow Lite, read or
-    not); any other read format, or no format, keeps it listed."""
+def test_no_file_in_a_model_directory_is_a_candidate(tmp_path: Path) -> None:
+    """Under a model directory no file is a candidate, whatever its format
+    (a read one, an unread one, none): each is a file of the directory's
+    model, and none is sniffed."""
     bundle = tmp_path / "m.mlpackage"
     bundle.mkdir()
     directory = local_directory_candidate(
         bundle, "m.mlpackage", marked(_F.COREML_PACKAGE)
     )
-    # a model suffix (.zip), a format held as a file of the directory's model
-    put_read(_F.TFLITE, bundle, "w-unread.zip")
+    # a read format (TensorFlow Lite) under a model suffix whose content decides
+    put_read(_F.TFLITE, bundle, "w-tflite.zip")
     put_read(_F.SAFETENSORS, bundle, "w-read.safetensors")
     (bundle / "w-unknown.zip").write_bytes(b"not a model")
+    put_read(_F.SAFETENSORS, tmp_path, "beside.safetensors")
     files = [
         _candidate(bundle / name, f"m.mlpackage/{name}")
-        for name in ("w-read.safetensors", "w-unknown.zip", "w-unread.zip")
+        for name in ("w-read.safetensors", "w-unknown.zip", "w-tflite.zip")
     ]
+    files.append(_candidate(tmp_path / "beside.safetensors", "beside.safetensors"))
     plan = plan_scan(files, directories=[directory])
-    assert [c.distribution_path for c in plan.files] == [
-        "m.mlpackage/w-read.safetensors",
-        "m.mlpackage/w-unknown.zip",
-    ]
-    assert plan.format_of(files[2]) == _F.TFLITE  # sniffed, then left out
+    assert [c.distribution_path for c in plan.files] == ["beside.safetensors"]
+    assert not plan.formats  # nothing sniffed
     assert [m.distribution_path for m in plan.models] == ["m.mlpackage"]
 
 

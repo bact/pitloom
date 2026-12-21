@@ -154,6 +154,12 @@ and this project adheres to
   naming different bases link both and record a conflict, with a warning ([#776])
 - A Hub tag's base model relation is `Basis: inferred`; `hf.base_model` holds
   the card's whole list ([#776])
+- A model inside a model directory is the outer one's file, said
+  `[serialization-ambiguous/nested]` ([#781])
+- A link out of a model folder (bar the Hub cache's `blobs/`) is not read or
+  hashed: `[file-unreadable/outside-model]`, `/linked-hub-repo` ([#781])
+- A `config.json` over a cap, so not used to group models, says so in an
+  `[over-cap]` `WARNING:` ([#781])
 
 ### Fixed
 
@@ -226,6 +232,7 @@ and this project adheres to
 [#775]: https://github.com/bact/pitloom/pull/775
 [#776]: https://github.com/bact/pitloom/pull/776
 [#777]: https://github.com/bact/pitloom/pull/777
+[#781]: https://github.com/bact/pitloom/pull/781
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

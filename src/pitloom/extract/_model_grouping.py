@@ -293,12 +293,12 @@ class ScanPlan:
             its other serialisations, in path order.
         directory_primary: Each such directory's key to its primary's key.
         files: The candidates a scan lists or reads, in path order: none
-            under a model directory in a format Pitloom does not read (a
-            file of it).
+            under a model directory, whatever its format (a file of it).
         models: The model directories a scan lists, outermost only, in path
             order (a container with a read model file in it, or in a
             Python package, is none).
-        demoted: The containers that are no model directory, in path order.
+        demoted: The containers that are no model directory, in path order;
+            none under a model directory (a file of it).
         variants: Each primary read model file's key to the keys of the read
             files that are variants of its model, in path order
             (:func:`~pitloom.extract._model_variants.variant_sets`).

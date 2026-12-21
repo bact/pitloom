@@ -369,6 +369,7 @@ def _wheel_candidates(
                         CONFIG_READ_BYTES,
                         scratch.beside,
                     ),
+                    info.orig_filename,
                 ),
             ),
             source_label=name,

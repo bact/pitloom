@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -314,32 +314,6 @@ outcome's source kind `artifact-name`.
   user tables: `same-folder-grouping` in the technique table of
   `docs/metadata-provenance-model-claims.md`, `no-reader` in
   `docs/metadata-provenance-reasons.md`.
-- **A `config.json` over 4 MiB, or of more than 100,000 arrays and
-  objects,** is no evidence that a folder holds one model, and nothing
-  says so: the grouping reads it quietly, as the old stack did (at
-  16 MiB), where the old stack's sidecar reading said the over-cap
-  `WARNING:`. That reading is slice 4; until then both caps are listed
-  as exceptions in `tests/test_cap_warnings.py`.
-- **A container inside a model directory puts files under two
-  packages.** An `.mlpackage` holding a SavedModel's files, a read
-  model file and a model `config.json`: the container's files are
-  contained by the directory's package ("Files of the model directory")
-  and by the read model's ("Other serialisations of the model"), and the
-  shared file element's comment says "Another serialisation of the
-  model", which is false for the directory's package. Options: no
-  grouping inside a model directory (its files are its own only); or
-  keep both and word the comment per relationship, not per file.
-- **A link to a file is hashed wherever it leads; a project's list
-  follows a link to a directory.** `m.mlpackage/outlink ->
-  /etc/hostname` puts that file's SHA-256 and SHA-512 in the SBOM
-  (documented, as the old stack; never in a clone), so a hostile
-  directory can confirm the content of any file the user can read. And
-  `loom model DIR` does not follow a link to a directory where the
-  project's file list (`main`'s) does: a project listed 1,285 files of
-  `/etc` as files of a model. Options: hash a link's file only when it
-  resolves inside the model directory or a known cache layout; make the
-  project's member list drop what lies under a linked directory; or
-  leave both and say so on the user page.
 - **`loom model DIR --id-registry` mints `File-member-N`** for files the
   registry already holds an id for; a project with the same registry
   reuses the registry's ids. The package id is the registry's on both
@@ -351,6 +325,69 @@ outcome's source kind `artifact-name`.
   `not-measured` claim is the same question as OP6 in the README.
 - **The skill description** of `sbom-generate` lost some trigger words
   to stay within 1,024 characters after the new formats were added.
+
+## Ruled by the owner (2026-12-20)
+
+- **The outermost model directory owns its files.** Once a directory is
+  a model directory, Pitloom looks for no further model inside it: no
+  directory in it is settled as a model directory or a demoted container
+  (`_model_scan_plan._settle_containers`, in path order, an outer one
+  first), and no file in it is a candidate, whatever its format
+  (`_model_scan_plan._files`). The repro above now gives one package,
+  `outer`, holding every file once, each comment true (none). Each inner
+  model directory is said in one `INFO:`, a new variant
+  `serialization-ambiguous/nested`, when the outer directory's files are
+  listed (`_model_directory.say_inner_directories`, the one helper of
+  every route; a producer recognises an inner directory by its marker
+  read bounded on disk, or by the recognition its list already made:
+  `DirectoryCandidate.inner_format`). This also reverses an earlier
+  reading: a model file of a format Pitloom reads under a model directory
+  (an `.onnx` in an `.mlpackage`) was read as its own model by a project
+  and a wheel, never by `loom model DIR`; now by none, so every route
+  gives the same element counts (`format_roles.DIRECTORY_FILE_FORMATS`
+  and `inner_file_is_own_model` are gone). *Not taken*: keep both
+  packages and word the comment per relationship.
+- **A link is hashed only where it stays.** A symbolic link among a
+  model's files is hashed or read only when its file resolves inside the
+  model's folder (the model directory; the model file's folder for a
+  file beside it) or, from a Hugging Face hub cache's
+  `<repo>/snapshots/<rev>/`, inside `<repo>/blobs/` (the one cache layout
+  the code knew of; `_beside.link_leaves`, `hub_cache_blobs`), compared
+  after `realpath` by spelling, else by `(st_dev, st_ino)`
+  (`path_confine.is_inside`). Any other link is listed with no digest,
+  `MemberFile.unmeasured` = `symbolic link out of the model's directory, not
+  followed`, and said in one `WARNING:`, a new variant
+  `file-unreadable/outside-model`. A project's member list drops what it
+  reaches through a link out of the directory (one record per link,
+  `_model_directory_walk.confined`), and assembly claims no such record
+  of a project (its own file element of the path, with what the build
+  ships, stays). In a Git URL's clone a link out of the clone keeps its
+  own refusal (`outside-repository`). *Not taken*: drop only the
+  directory links of a project's list; leave both and document them.
+  A licence file (`LICENSE`, `COPYING`) in a model's folder is read by
+  no model route: no model reader, enricher or folder target opens one
+  (the card enricher reads `README.md`/`MODEL_CARD.md` only, confined as
+  above); the walk lists it as any other file of the model, so a link
+  out is listed unhashed. The licence reads that exist are a project's
+  (`_license_detect.read_license_file`, `read_license_members`: a
+  `License-File` or `license-files` entry, confined to the project by
+  `open_inside`) and a Hub model's (fetched from the Hub, never from
+  disk): neither is a model folder's read, so neither takes the refusal.
+- **A `config.json` over its cap warns.** The grouping's read says the
+  `over-cap` `WARNING:` (the same caps and wording shape as the sidecar
+  read: `model-config` 4 MiB, `model-config-array-or-object` 100,000),
+  outcome `not taken as evidence that the model files beside it are one
+  model`, once per file (`_model_evidence.model_config_evidence`). Where
+  the sidecar read also reads it, its own line (`no fact read from it`)
+  says the other half. `tests/test_cap_warnings.py` held no exception for
+  these caps any more (slice 4 routed them); its unused `_NO_EVIDENCE`
+  is gone. *Not taken*: stay quiet until a sidecar read says it.
+
+The new `outside-model` entry pushed the reference page "Files and size
+caps" over its size limit, so the family `temp-dir-unusable` moved to the
+page "Builds and temporary directories" (`pitloom.messages.build`; the
+one link to it, in `docs/pypi-urls.md`, rewritten). Its wording says
+"directory", never "folder", as every catalogue entry does.
 
 ## Accepted by the owner, 2026-12-17
 
