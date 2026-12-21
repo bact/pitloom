@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-15
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,6 +19,7 @@ rounds: [slice-5-review-rounds.md](slice-5-review-rounds.md); its
 follow-ups: [slice-5-follow-ups.md](slice-5-follow-ups.md); the GGUF
 header against card study behind its 2026-12-20 rulings:
 [gguf-card-study/README.md](gguf-card-study/README.md)),
+[slice-6.md](slice-6.md) (slice 6: the role of a card's datasets),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:
 [source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-final-2026-12-17),
@@ -35,6 +36,7 @@ with the alternative not taken, every new vocabulary word, and what a
 user of the old branches would see change. It starts with slice 2, the
 vocabulary; later slices add to it, each on a page of its own
 (slice 3: [slice-3.md](slice-3.md); slice 4: [slice-4.md](slice-4.md); slice 5: [slice-5.md](slice-5.md);
+slice 6: [slice-6.md](slice-6.md);
 slice 8, the Model Provenance Kit: [slice-8.md](slice-8.md), its review
 fix round: [slice-8-review.md](slice-8-review.md)). It was one page
 (`model-claims-replay.md`) and a second on relationships until
@@ -173,7 +175,8 @@ Seven words, registered and documented, with no writer when the slice
 landed. Each was put in `PROVISIONAL` (`core/claim/_vocab.py`) and in
 `_PINNED_PROVISIONAL` (`tests/core/claim/test_vocab.py`), and the
 generated term pages mark such a word `provisional`; four are final
-since 2026-12-17 ([below](#open-for-the-owner)). For each word the
+since 2026-12-17 ([below](#open-for-the-owner)), `relation-implied`
+since 2026-12-20. For each word the
 existing words were read first (definition and uses); none says the
 same.
 
@@ -341,10 +344,10 @@ Split before adding, along the seam named.
 
 ## Open for the owner
 
-- Whether the three techniques `relation-implied`, `weight-comparison`
-  and `architecture-comparison` leave `PROVISIONAL`: none has a
-  writer, and no name is ruled. One line each to lift. (`companion-file`
-  has had a writer since slice 4.)
+- Whether the two techniques `weight-comparison` and
+  `architecture-comparison` leave `PROVISIONAL`: no name is ruled. One
+  line each to lift. (`companion-file` has had a writer since slice 4;
+  `relation-implied` is final, ruled 2026-12-20, below.)
 - Whether the check should hold `no-reader` to `failed` and
   `weights-undecoded` to `partial`. `main`'s rule gives `refused` and
   `failed` one list; this slice added no restriction.
@@ -359,7 +362,9 @@ Split before adding, along the seam named.
   cause with no word, since `weights-undecoded` does not cover it. No
   reader of the plan needs it yet.
 - Where a `relation-implied` role and several base models sit
-  ([relationships.md](relationships.md)).
+  ([relationships.md](relationships.md)): built in slice 6 on the
+  dataset's package, one role per model; its alternatives are in
+  [slice-6.md](slice-6.md#awaiting-the-owner).
 - The rows of `format-unsupported` in the user docs
   (`docs/metadata-provenance.md`, at its size limit, and
   `metadata-provenance-source-outcomes.md`) say `failed` only; they
@@ -388,7 +393,8 @@ Ruled by the owner on 2026-12-17:
   the kind `companion-file`, the reasons `no-reader` and
   `weights-undecoded`, the technique `same-folder-grouping`. Their
   rows are in the user tables; the other three techniques stay
-  provisional;
+  provisional (`relation-implied` final since 2026-12-20,
+  [slice-6.md](slice-6.md#ruled-by-the-owner));
 - the field key of the kit's finding is `base_model_match`
   ([mapping.md](mapping.md#the-kits-finding-and-the-model-card-r4));
 - a count not made for `weights-undecoded`, or for a part that is

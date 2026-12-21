@@ -120,7 +120,7 @@ fully or in part: in 3.0.1 (Pitloom does not use it yet) or in 3.1-dev.
 | [Licence identification method](evidence-and-provenance.md#licence-identification-method) | licence relationship | no | noted | FG-7 |
 | [Generator among creation tools](evidence-and-provenance.md#generator-among-creation-tools) | `CreationInfo` | no | noted | FG-8 |
 
-Ledger entries FG-35 to FG-39 are not yet published; they add rows here
+Ledger entries FG-36 to FG-39 are not yet published; they add rows here
 when they are.
 
 ## Not a request to SPDX

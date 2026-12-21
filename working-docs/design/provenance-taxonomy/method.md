@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [README.md](README.md) (the claim model),
 [basis.md](basis.md), [change.md](change.md),
 [method-model-techniques.md](method-model-techniques.md) (four
-techniques of model provenance, three of them provisional),
+techniques of model provenance, two of them provisional),
 [renames-and-migration.md](renames-and-migration.md) (every old `Method`
 value), [resweep-rulings.md](resweep-rulings.md) (rulings C4 and C7 of
 2026-11-28, written in here). Replaces section 1 of
@@ -169,10 +169,10 @@ format or product name; no basis word (`detected`, `declared`,
 | `synthesized` | `format-implied` | a value the format implies and the file does not state | `derived_from_format` |
 | `synthesized` | `label-summary` | a description written from a label list | `generated_from_labels` |
 | `synthesized` | `identifier-composition` | a value built from an identifier by a fixed pattern (ruled 2026-12-09, step 6 Q-a; a Hub dataset's page from its id, step 3 Q-d) | -- |
-| `synthesized` | `relation-implied` | a value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation (the datasets of a model this one is fine-tuned from). Provisional (2026-12-15, [below](#model-provenance-four-techniques-one-final-2026-12-17)); no writer yet | (none on `main`; the old stack's `dataset_role_from_base_model_relation`) |
+| `synthesized` | `relation-implied` | a value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation (a fine-tune's card datasets are `finetunedOn`). Final (owner, 2026-12-20; provisional from 2026-12-15, [below](#model-provenance-four-techniques-two-final)); written by `core/dataset_roles.py` since slice 6 of the replay | (none on `main`; the old stack's `dataset_role_from_base_model_relation`) |
 | `synthesized` | `same-folder-grouping` | several model files judged to be one model (serialisations of it), because they lie in one folder whose configuration file describes a model; a listing of a model directory's files is no judgement and gets no claim. Final (2026-12-17); written since slice 3 of the replay, on a primary's entry under the key `other_serialization` | `extract/_model_grouping_attach.py` |
-| `matched` | `weight-comparison` | the model, among a reference set, whose weights best match this one's, by a tool's similarity measure (a scan; a comparison with one named model is no best match); `Tool` names it. Provisional (as `relation-implied`); written by `enrich/provenance_kit/_enricher.py` | (none) |
-| `matched` | `architecture-comparison` | the model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure (a scan, as above); `Tool` names it. Provisional (as `relation-implied`); written by `enrich/provenance_kit/_enricher.py` | (none) |
+| `matched` | `weight-comparison` | the model, among a reference set, whose weights best match this one's, by a tool's similarity measure (a scan; a comparison with one named model is no best match); `Tool` names it. Provisional (2026-12-15); written by `enrich/provenance_kit/_enricher.py` | (none) |
+| `matched` | `architecture-comparison` | the model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure (a scan, as above); `Tool` names it. Provisional (as `weight-comparison`); written by `enrich/provenance_kit/_enricher.py` | (none) |
 | `synthesized` | `stand-in-root` | a root package standing for an environment | `synthetic environment root` |
 
 Not registered: `dependency-tree` (ruled 2026-12-09 and withdrawn the same day, owner "B": no site uses it; a true resolver's tree gets a word when a site needs one; owner to confirm).
@@ -316,14 +316,15 @@ matches no licence text; a negation, or several names with no "either"
 or "or", gives no id (the outcome `inconclusive`, [reason.md](reason.md)); how the names of an
 "either ... or" sentence become one expression.
 
-## Model provenance: four techniques (one final, 2026-12-17)
+## Model provenance: four techniques (two final)
 
 Moved for size to [method-model-techniques.md](method-model-techniques.md):
 `relation-implied`, `same-folder-grouping`, `weight-comparison` and
 `architecture-comparison`, each against its nearest existing technique,
 and what the two comparisons do not cover (narrowed 2026-12-16).
-`same-folder-grouping` is final (owner, 2026-12-17); the other three
-are provisional (2026-12-15).
+`same-folder-grouping` is final (owner, 2026-12-17), `relation-implied`
+too (owner, 2026-12-20); the two comparisons are provisional
+(2026-12-15).
 
 ## Mappings (loose)
 

@@ -205,9 +205,16 @@ def test_each_dataset_entry_is_its_claim() -> None:
     """A dataset looked up: the API answer and the card are its own
     repository's; its name is the model card's, at its place in the list.
     A page's id is parsed out of its URL, which is the location stated; a
-    composed location has no entry."""
+    composed location has no entry. The model is a fine-tune, so each
+    dataset's role is implied by the relation the tag states."""
     first, page, plain = (ref.metadata for ref in _read().datasets)
+    implied = {
+        "relationship_type": _API + "#/tags/2 | Asserter: sbom-tool"
+        " | Method: synthesized | Technique: relation-implied | Basis: inferred"
+        " | Note: derivation: finetune (Hub tag only)"
+    }
     assert first.provenance == {
+        **implied,
         "name": _card("#/datasets/0"),
         "version": _API + "#/sha" + _OWNER_SAYS + " | Rule: default-branch",
         "creator": _API + "#/author" + _HUB_SAYS,
@@ -215,6 +222,7 @@ def test_each_dataset_entry_is_its_claim() -> None:
     }
     assert first.download_url == _DATA
     assert page.provenance == {
+        **implied,
         "name": _card(
             "#/datasets/1",
             says=" | Asserter: originator | Method: parsed | Technique: url-path"
@@ -222,7 +230,7 @@ def test_each_dataset_entry_is_its_claim() -> None:
         ),
         "download_url": _card("#/datasets/1"),
     }
-    assert plain.provenance == {"name": _card("#/datasets/2")}
+    assert plain.provenance == {**implied, "name": _card("#/datasets/2")}
 
 
 @pytest.mark.parametrize(
