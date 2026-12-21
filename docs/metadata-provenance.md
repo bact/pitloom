@@ -438,7 +438,9 @@ determination it is, from the asserter of the candidate's own claim.
 | `ai-agent` | `inferred` |
 
 The asserter alone decides the role; the claim's basis and method do
-not. A claim with no asserter is `declared`. So a declared base model
+not. A claim with no asserter is `declared`, and an `originator` claim is
+`declared` even where its field's provenance basis reads `detected` (a
+value read as stated). So a declared base model
 against the model a weight match of the Provenance Kit names is a
 `declared`/`detected` pair.
 
