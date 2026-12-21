@@ -38,6 +38,7 @@ KIT_MARKERS: dict[str, tuple[str, ...]] = {
     "provenance-scan-no-effect": (
         "not scanned with provenancekit",
         "by provenancekit: ",
+        "compare from the local Hugging Face cache makes no network request",
     ),
     "provenance-scan-unsafe": ("after it exited, and may still be running",),
     "provenance-scan-unusable": (

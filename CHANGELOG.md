@@ -154,6 +154,12 @@ and this project adheres to
   naming different bases link both and record a conflict, with a warning ([#776])
 - A Hub tag's base model relation is `Basis: inferred`; `hf.base_model` holds
   the card's whole list ([#776])
+- `--provenance-scan` compares only with a base in the local Hugging Face cache,
+  offline, else `refused`, `not-cached`; `loom enrich --offline` added ([#780])
+- A kit run counts only if it loaded the file Pitloom read (a folder of several
+  is scanned); unfinished is `tool-failed`, no signals `no-weight-signals` ([#780])
+- At `detail = "minimal"`, a claim named in a kept claim's `Agrees` is kept too
+  ([#780])
 - A model inside a model directory is the outer one's file, said
   `[serialization-ambiguous/nested]` ([#781])
 - A link out of a model folder (bar the Hub cache's `blobs/`) is not read or
@@ -234,6 +240,7 @@ and this project adheres to
 [#775]: https://github.com/bact/pitloom/pull/775
 [#776]: https://github.com/bact/pitloom/pull/776
 [#777]: https://github.com/bact/pitloom/pull/777
+[#780]: https://github.com/bact/pitloom/pull/780
 [#781]: https://github.com/bact/pitloom/pull/781
 [#784]: https://github.com/bact/pitloom/pull/784
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/

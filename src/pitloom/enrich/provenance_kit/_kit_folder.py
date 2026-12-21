@@ -25,20 +25,24 @@ weights ``adapter_config.json`` points at.
 
 A run's report is recorded as a claim about a file's content, so it is
 recorded of one file, and only of a file the kit loads (:func:`kit_folder`).
-The rule needs no order, as exactly one of the four must be there:
+Of the four, the one the kit tries first (:data:`KIT_ORDER`) is the one:
 
-- of the four, exactly one is a file, spelled exactly so in the listing,
-  and what it names is the model's file alone (the file itself, or an
-  index whose ``weight_map`` lists only it): the run is of that file;
-- the one is spelled otherwise in the listing: which file the kit opened
-  under it cannot be told against the listing, and it is not run;
+- each of the four there is spelled exactly so in the listing, and what
+  the one names is the model's file alone (the file itself, or an index
+  whose ``weight_map`` lists only it): the run is of that file;
+- one of them is spelled otherwise in the listing: which file the kit
+  opened under it cannot be told against the listing, and it is not run;
 - the one is an index that lists the model's file among other shards:
   the kit loads them as one model, so the run is of no one file;
 - the model's file is not what the one names: another file of the
   directory is loaded, and this one is not scanned;
 - none of the four is there: the kit would load nothing (or what
-  ``transformers_weights`` names), and is not run for it;
-- several are: which one loaded cannot be told, and the kit is not run.
+  ``transformers_weights`` names), and is not run for it.
+
+With several of the four there, a run is recorded only once the kit's own
+record of what it loaded shows the one (:func:`expected_load`,
+:mod:`._kit_loaded`): it goes on to the next without saying so when one
+fails to load.
 
 An index and ``config.json`` are read as regular files within a cap, and
 decoded as strict UTF-8 as the kit opens them (a byte order mark is
@@ -70,7 +74,20 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import open_regular_file
 from pitloom.extract.ai_model.hf_config import MODEL_CONFIG_MAX_BYTES
 
-__all__ = ["INDEX_MAX_BYTES", "KIT_FORMATS", "LOADED_NAMES", "kit_folder"]
+__all__ = [
+    "INDEX_MAX_BYTES",
+    "INDEX_SUFFIX",
+    "KIT_FORMATS",
+    "KIT_ORDER",
+    "LOADED_NAMES",
+    "LOAD_SOURCES",
+    "OverCap",
+    "Unread",
+    "expected_load",
+    "index_shards",
+    "json_within",
+    "kit_folder",
+]
 
 #: The weight formats the kit reads (safetensors, ``torch.save``).
 KIT_FORMATS: Final = frozenset({AiModelFormat.SAFETENSORS, AiModelFormat.PYTORCH})
@@ -85,7 +102,26 @@ LOADED_NAMES: Final = (
     "pytorch_model.bin",
     "pytorch_model.bin.index.json",
 )
-_INDEX_SUFFIX: Final = ".index.json"
+#: :data:`LOADED_NAMES` in the order kit 1.2.0 tries them for a folder:
+#: ``model.safetensors``, then the safetensors index, then the PyTorch
+#: index, then ``pytorch_model.bin`` (``_try_pytorch_bin`` takes the index
+#: when there is one).
+KIT_ORDER: Final = (
+    "model.safetensors",
+    "model.safetensors.index.json",
+    "pytorch_model.bin.index.json",
+    "pytorch_model.bin",
+)
+#: What kit 1.2.0's loader records as its ``source`` when it loads each of
+#: :data:`KIT_ORDER` (``LoadResult.source``).
+LOAD_SOURCES: Final = {
+    "model.safetensors": "safetensors",
+    "model.safetensors.index.json": "safetensors_sharded",
+    "pytorch_model.bin.index.json": "pytorch_bin_raw",
+    "pytorch_model.bin": "pytorch_bin_raw",
+}
+#: The end of the name of an index of shards (of :data:`LOADED_NAMES`).
+INDEX_SUFFIX: Final = ".index.json"
 #: The most bytes of an index read; a larger one gives no run. An index
 #: names each tensor once: hundreds of KiB for the largest models.
 INDEX_MAX_BYTES: Final = 8 * 1024 * 1024
@@ -108,10 +144,6 @@ _NOTHING: Final = (
     "its directory lists no file the kit loads (one named exactly "
     "model.safetensors or pytorch_model.bin, or the shards an index of that "
     "name lists)"
-)
-_SEVERAL: Final = (
-    "its directory lists several of what the kit loads ({names}), and which "
-    "of them loaded cannot be told"
 )
 _SPELLED: Final = (
     "the kit loads {name} of its directory, spelled otherwise in the "
@@ -149,36 +181,44 @@ _ADAPTER: Final = (
 )
 
 
-class _Unread(str):
-    """Why a file gives no value (:func:`_json_of`)."""
+class Unread(str):
+    """Why a file gives no value (:func:`json_within`)."""
 
     __slots__ = ()
 
 
-def _json_of(path: str, cap: int) -> object:
+class OverCap(Unread):
+    """A file larger than the cap it is read within (:func:`json_within`):
+    a caller that warns of a cap tells it from another :class:`Unread`."""
+
+    __slots__ = ()
+
+
+def json_within(path: str, cap: int) -> object:
     """The JSON value of the regular file *path*, read at most *cap* bytes
     and decoded as strict UTF-8 as the kit opens it (``json.loads`` of the
     bytes would take a byte order mark, UTF-16 and UTF-32); or, as a
-    :class:`_Unread`, why it gives none."""
+    :class:`Unread`, why it gives none (an :class:`OverCap` when it is
+    larger than *cap*)."""
     try:
         with open_regular_file(path) as handle:
             raw = handle.read(cap + 1)
     except OSError as exc:
-        return _Unread(exc.strerror or "not a regular file")
+        return Unread(exc.strerror or "not a regular file")
     if len(raw) > cap:
-        return _Unread(_LARGE.format(cap=cap))
+        return OverCap(_LARGE.format(cap=cap))
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
-        return _Unread(_NOT_UTF8)
+        return Unread(_NOT_UTF8)
     if text.startswith("\ufeff"):
-        return _Unread(_NOT_UTF8)
+        return Unread(_NOT_UTF8)
     try:
         return json.loads(text)
     # A RecursionError: nesting too deep to parse.
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
-        return _Unread("not JSON")
+        return Unread("not JSON")
 
 
 def _shard_name(name: str) -> str | None:
@@ -195,21 +235,21 @@ def _shard_name(name: str) -> str | None:
     return posixpath.normpath(path)
 
 
-def _shards(path: str) -> frozenset[str] | _Unread:
+def index_shards(path: str) -> frozenset[str] | Unread:
     """The files the index *path* lists (``weight_map`` values), each as a
     path below its directory; or why it gives none."""
-    data = _json_of(path, INDEX_MAX_BYTES)
-    if isinstance(data, _Unread):
+    data = json_within(path, INDEX_MAX_BYTES)
+    if isinstance(data, Unread):
         return data
     weight_map = data.get("weight_map") if isinstance(data, dict) else None
     if not isinstance(weight_map, dict) or not weight_map:
-        return _Unread(_INDEX_SHAPE)
+        return Unread(_INDEX_SHAPE)
     files = list(weight_map.values())
     if not all(isinstance(name, str) and name for name in files):
-        return _Unread(_INDEX_SHAPE)
+        return Unread(_INDEX_SHAPE)
     names = {_shard_name(name) for name in files}
     if None in names:
-        return _Unread(_INDEX_NAME)
+        return Unread(_INDEX_NAME)
     return frozenset(name for name in names if name is not None)
 
 
@@ -217,10 +257,10 @@ def _loaded(folder: str, name: str) -> tuple[str, frozenset[str]] | str:
     """What the kit loads by *name* (one of :data:`LOADED_NAMES`) of
     *folder*: how a line names it, and the files; or, for an index that
     gives no list of shards, why."""
-    if not name.endswith(_INDEX_SUFFIX):
+    if not name.endswith(INDEX_SUFFIX):
         return f"{name} of it", frozenset({name})
-    files = _shards(os.path.join(folder, name))
-    if isinstance(files, _Unread):
+    files = index_shards(os.path.join(folder, name))
+    if isinstance(files, Unread):
         return _UNREAD.format(name=name, why=files)
     return f"the files {name} lists", files
 
@@ -236,8 +276,19 @@ def _present(folder: str) -> tuple[list[str], set[str]] | None:
         return None
     # isfile follows a link and never raises: a dangling one, a directory
     # or a FIFO is none.
-    found = [n for n in LOADED_NAMES if isfile(os.path.join(folder, n))]
+    found = [n for n in KIT_ORDER if isfile(os.path.join(folder, n))]
     return found, listed
+
+
+def expected_load(folder: str) -> str | None:
+    """The ``source`` the kit's loader must record for a run of *folder*
+    (:func:`kit_folder` gave it) to be of the one it tries first
+    (:data:`LOAD_SOURCES`), when *folder* holds several of
+    :data:`KIT_ORDER`; ``None`` when it holds one, which needs no check."""
+    present = _present(folder)
+    if present is None or len(present[0]) < 2:
+        return None
+    return LOAD_SOURCES[present[0][0]]
 
 
 def _not_the_loaded_file(folder: str, file_name: str) -> str | None:
@@ -248,10 +299,11 @@ def _not_the_loaded_file(folder: str, file_name: str) -> str | None:
     if present is None:
         return _UNLISTABLE
     found, listed = present
-    if len(found) != 1:
-        return _SEVERAL.format(names=", ".join(found)) if found else _NOTHING
-    if found[0] not in listed:
-        return _SPELLED.format(name=found[0])
+    if not found:
+        return _NOTHING
+    spelled = next((name for name in found if name not in listed), None)
+    if spelled is not None:
+        return _SPELLED.format(name=spelled)
     return _not_of_the_one(folder, found[0], file_name)
 
 
@@ -275,8 +327,8 @@ def _other_weights(folder: str, file_name: str) -> str | None:
     # lexists: anything by that name, a dangling link too, may be read.
     if os.path.lexists(os.path.join(folder, _ADAPTER_NAME)):
         return _ADAPTER
-    data = _json_of(os.path.join(folder, _CONFIG_NAME), MODEL_CONFIG_MAX_BYTES)
-    if isinstance(data, _Unread):
+    data = json_within(os.path.join(folder, _CONFIG_NAME), MODEL_CONFIG_MAX_BYTES)
+    if isinstance(data, Unread):
         return _UNREAD.format(name=_CONFIG_NAME, why=data)
     if not isinstance(data, dict):
         return _UNREAD.format(name=_CONFIG_NAME, why=_CONFIG_SHAPE)

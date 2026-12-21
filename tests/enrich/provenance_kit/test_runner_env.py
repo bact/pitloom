@@ -16,6 +16,7 @@ See also: :mod:`tests.enrich.provenance_kit.test_runner` (the runs).
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 from pathlib import Path
 
@@ -31,6 +32,7 @@ from tests._provenance_kit import scanned_model as _model
 pytestmark = pytest.mark.platform  # processes, paths, an environment
 
 _BASE = "distilbert/distilgpt2"
+_OFFLINE_CODE = "provenance-scan-no-effect/offline"
 
 
 def _runner_of(kit: Path, *, offline: bool = False) -> KitRunner:
@@ -110,47 +112,106 @@ def test_the_token_goes_to_a_hub_pitloom_itself_would_ask(
     ) == ((None, None, None) if passed else kit_offline)
 
 
+@pytest.mark.parametrize("offline", [False, True], ids=["online", "offline"])
 @pytest.mark.parametrize(
     "endpoint",
     ["http://hub.example.invalid", "https://user:s3cret@hub.example.invalid", " "],
     ids=["plain-http", "userinfo", "blank"],
 )
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_refused_endpoint_compares_with_no_hub_id(
     tmp_path: Path,
     kit_dir: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     endpoint: str,
+    offline: bool,
 ) -> None:
     """Said once per runner (url-unsafe/hf-endpoint; a blank one is no URL
-    to show), and once per model through the not-compared line; the scan
-    still runs, offline."""
+    to show, and offline Pitloom asks no Hub), and once per model through
+    the not-compared line, offline too (a cached base model is not
+    compared); the scan still runs, offline."""
     monkeypatch.setenv("HF_ENDPOINT", endpoint)
-    runner = _runner_of(write_fake_kit(kit_dir))
+    runner = _runner_of(write_fake_kit(kit_dir), offline=offline)
     for name in ("ft", "ft2"):
         runner.results_for(_model(_BASE), make_hf_folder(tmp_path / name))
     assert [r["argv"][0] for r in kit_record(kit_dir)] == ["scan", "scan"]
     codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
-    assert codes.count("url-unsafe/hf-endpoint") == (1 if endpoint.strip() else 0)
+    said_url = endpoint.strip() and not offline
+    assert codes.count("url-unsafe/hf-endpoint") == (1 if said_url else 0)
+    assert _OFFLINE_CODE not in codes
     said = [m for m in caplog.messages if "not compared with declared base" in m]
     assert len(said) == 2
     assert all("HF_ENDPOINT is not used (" in m and _BASE in m for m in said)
     assert all("s3cret" not in m for m in caplog.messages)
 
 
-def test_offline_passes_no_hub_id_and_says_so_once(
-    tmp_path: Path, kit_dir: Path, caplog: pytest.LogCaptureFixture
+def test_offline_compares_a_cached_base_and_says_so_once(
+    tmp_path: Path,
+    kit_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    folder = make_hf_folder(tmp_path / "ft")
+    """Offline, a compare with a cached base model runs (owner ruling
+    2026-12-21: it makes no network call), with the Hub offline and no
+    token, said by one coded ``INFO:``; online it is not said."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    monkeypatch.setenv("HF_TOKEN", KIT_TOKEN)
+    monkeypatch.delenv("HF_ENDPOINT", raising=False)
     runner = _runner_of(write_fake_kit(kit_dir), offline=True)
-    runner.results_for(_model(_BASE), folder)
-    assert [r["argv"][0] for r in kit_record(kit_dir)] == ["scan"]
-    said = [m for m in caplog.messages if "not compared with declared base" in m]
-    assert said == [
-        "FILE=ft/model.safetensors: not compared with declared base model "
-        f"{_BASE} by provenancekit: offline mode is on, "
-        "and the kit would fetch it from the Hub"
+    results = runner.results_for(_model(_BASE), make_hf_folder(tmp_path / "ft"))
+    runs = kit_record(kit_dir)
+    assert [r["argv"][0] for r in runs] == ["scan", "compare"]
+    assert runs[1]["argv"][6:] == [_BASE]
+    assert [(r.kind, r.failure, r.not_run) for r in results] == [
+        ("scan", None, None),
+        ("compare", None, None),
     ]
+    for run in runs:
+        assert run["env"]["HF_HUB_OFFLINE"] == "1" and "HF_TOKEN" not in run["env"]
+    said = [
+        (r.levelname, r.getMessage())
+        for r in caplog.records
+        if getattr(r, "pitloom_code", None) == _OFFLINE_CODE
+    ]
+    assert said == [
+        (
+            "INFO",
+            "FILE=ft/model.safetensors: offline mode is on, and a compare from "
+            "the local Hugging Face cache makes no network request; compared "
+            f"with declared base model {_BASE} by provenancekit",
+        )
+    ]
+    assert not [m for m in caplog.messages if "not compared" in m]
+    said_at = [i for i, r in enumerate(caplog.records) if r.getMessage() == said[0][1]]
+    started = [i for i, m in enumerate(caplog.messages) if " compare --json " in m]
+    assert len(started) == 1 and said_at[0] > started[0]  # after the run
+    caplog.clear()
+    online = _runner_of(write_fake_kit(tmp_path / "kit2"))
+    online.results_for(_model(_BASE), make_hf_folder(tmp_path / "ft2"))
+    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
+    assert _OFFLINE_CODE not in codes
+
+
+def test_offline_a_compare_that_fails_is_not_said_compared(
+    tmp_path: Path,
+    kit_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A compare that gives no report says so in its own line
+    (``provenance-scan-unusable``), never that it compared."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    monkeypatch.delenv("HF_ENDPOINT", raising=False)
+    kit = write_fake_kit(kit_dir, compare="absent.json")  # the compare exits 1
+    results = _runner_of(kit, offline=True).results_for(
+        _model(_BASE), make_hf_folder(tmp_path / "ft")
+    )
+    assert [r["argv"][0] for r in kit_record(kit_dir)] == ["scan", "compare"]
+    assert results[1].kind == "compare" and results[1].failure is not None
+    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
+    assert _OFFLINE_CODE not in codes
+    assert "provenance-scan-unusable" in codes
 
 
 def test_the_kit_gets_no_standard_input(tmp_path: Path, kit_dir: Path) -> None:

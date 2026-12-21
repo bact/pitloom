@@ -44,10 +44,11 @@ user of the old branches would see change. It starts with slice 2, the
 vocabulary ([slice-2.md](slice-2.md)); later slices add to it, each on a page of its own
 (slice 3: [slice-3.md](slice-3.md); slice 4: [slice-4.md](slice-4.md); slice 5: [slice-5.md](slice-5.md);
 slice 6: [slice-6.md](slice-6.md); slice 7: [slice-7.md](slice-7.md);
-slice 8, the Model Provenance Kit: [slice-8.md](slice-8.md), its review
-fix round: [slice-8-review.md](slice-8-review.md); slice 9, the TensorFlow
-Lite reader: [slice-9.md](slice-9.md); slice 10, the Core ML reader:
-[slice-10.md](slice-10.md); a model's format as a fact:
+slice 8, the Model Provenance Kit: [slice-8.md](slice-8.md), review:
+[slice-8-review.md](slice-8-review.md), owner points:
+[slice-8-owner-points.md](slice-8-owner-points.md); slice 9, the
+TensorFlow Lite reader: [slice-9.md](slice-9.md); slice 10, the Core ML
+reader: [slice-10.md](slice-10.md); a model's format as a fact:
 [format-fact.md](format-fact.md)). It was one page
 (`model-claims-replay.md`) and a second on relationships until
 2026-12-16; at three pages it became this folder.
@@ -187,18 +188,6 @@ checks and the size limits the later slices meet: see
 
 ## Open for the owner
 
-- Whether the two techniques `weight-comparison` and
-  `architecture-comparison` leave `PROVISIONAL`: no name is ruled. One
-  line each to lift. (`companion-file` has had a writer since slice 4;
-  `relation-implied` is final, ruled 2026-12-20, below.)
-- Whether the check should hold `no-reader` to `failed` and
-  `weights-undecoded` to `partial`. `main`'s rule gives `refused` and
-  `failed` one list; this slice added no restriction.
-- Whether a licence file beside a model keeps `originator` when its
-  text is matched: the code's exception covers every kind but
-  `linked-document`, so it does today
-  (`tests/core/claim/test_defaults.py`, `test_own_licence_text`,
-  case `companion`).
 - A word for a format recognised by a file's name: none is needed
   while no element holds the value (mapping.md, c3); now one does:
   [format-fact.md](format-fact.md).
@@ -242,9 +231,10 @@ Ruled by the owner on 2026-12-17:
 - four words leave `PROVISIONAL` and are final under their names:
   the kind `companion-file`, the reasons `no-reader` and
   `weights-undecoded`, the technique `same-folder-grouping`. Their
-  rows are in the user tables; the other three techniques stay
-  provisional (`relation-implied` final since 2026-12-20,
-  [slice-6.md](slice-6.md#ruled-by-the-owner));
+  rows are in the user tables; the other three techniques were
+  ruled later (`relation-implied` 2026-12-20,
+  [slice-6.md](slice-6.md#ruled-by-the-owner); the two comparisons
+  2026-12-21, below);
 - the field key of the kit's finding is `base_model_match`
   ([mapping.md](mapping.md#the-kits-finding-and-the-model-card-r4));
 - a count not made for `weights-undecoded`, or for a part that is
@@ -277,4 +267,15 @@ Ruled by the owner on 2026-12-21:
   variant whose read failed or was refused stays linked; the set of
   network formats in its own module; a stated conversion gets both
   `hasVariant` and `descendantOf`
-  ([slice-7.md](slice-7.md#ruled-by-the-owner-2026-12-21)).
+  ([slice-7.md](slice-7.md#ruled-by-the-owner-2026-12-21));
+- the techniques `weight-comparison` and `architecture-comparison` are
+  final under these names: out of `PROVISIONAL`, the "(provisional
+  name)" mark gone from their registry entries and the claim schemas;
+  their rows were already in the user table;
+- the check pins two reasons: `no-reader` only under `failed`,
+  `weights-undecoded` only under `partial` (`reasons_of_outcome`;
+  `refused` takes neither);
+- a licence file whose text is matched keeps `originator`, `declared`,
+  the same on every command: `loom project` writes its `LICENSE` so;
+  `loom model` and `loom enrich` read no licence file beside a local
+  model (`tests/assemble/test_model_licence_file_asserter.py`).

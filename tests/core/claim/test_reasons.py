@@ -55,6 +55,8 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         ("tool-missing", "not-able"),
         ("weights-undecoded", "not-able"),
         ("no-reader", "not-able"),
+        ("not-cached", "policy"),
+        ("tool-failed", "fault"),
         ("access-denied", "denied"),
         ("no-match", None),
         ("", None),
@@ -75,6 +77,8 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         "means",
         "weights",
         "no-reader",
+        "not-cached",
+        "tool-failed",
         "denied",
         "no-claim-reason",
         "empty",
@@ -99,8 +103,9 @@ def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
         "reader-not-run",
         "outside-project",
         "address-refused",
+        "not-cached",
     )
-    assert reasons_of_class("fault")[-1] == "source-malformed"
+    assert reasons_of_class("fault")[-2:] == ("source-malformed", "tool-failed")
     assert reasons_of_class("not-able")[-3:] == (
         "format-unsupported",
         "weights-undecoded",
@@ -122,8 +127,18 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
 @pytest.mark.parametrize(
     ("outcome", "expected"),
     [
-        ("refused", _vocab_outcome.REASONS),
-        ("failed", _vocab_outcome.REASONS),
+        (
+            "refused",
+            tuple(
+                r
+                for r in _vocab_outcome.REASONS
+                if r not in ("no-reader", "weights-undecoded")
+            ),
+        ),
+        (
+            "failed",
+            tuple(r for r in _vocab_outcome.REASONS if r != "weights-undecoded"),
+        ),
         ("inconclusive", _vocab_outcome.NO_CLAIM_REASONS),
         (
             "partial",
@@ -148,10 +163,9 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
 )
 def test_reasons_of_outcome(outcome: str, expected: tuple[str, ...]) -> None:
     assert reasons_of_outcome(outcome) == expected
-    # both words of model provenance are of the one list ``refused`` and
-    # ``failed`` take; of the two only ``weights-undecoded`` is one of ``partial``
+    # both words of model provenance are reasons, each pinned to one
+    # outcome (owner, 2026-12-21)
     assert {"no-reader", "weights-undecoded"} <= set(_vocab_outcome.REASONS)
-    assert "no-reader" not in reasons_of_outcome("partial")
 
 
 def test_catalogue_codes_exist_and_map_to_reasons() -> None:

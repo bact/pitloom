@@ -21,6 +21,7 @@ import logging
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.outcome_names import REASON_TOOL_FAILED
 from pitloom.enrich.provenance_kit._runner import FAILED_EXIT, RunResult
 from tests._kit_enrich import SHOWN, enrich_with, kit_claims, kit_model, said
 from tests._kit_enrich import scan_result as scan
@@ -81,6 +82,6 @@ def test_an_unrecorded_match_beside_a_failed_run_still_records_the_failure() -> 
     (found,) = model.source_outcome
     assert (found.outcome, found.reason) == (
         cm.OUTCOME_FAILED,
-        cm.REASON_TOOL_INCOMPATIBLE,
+        REASON_TOOL_FAILED,
     )
     assert not kit_claims(model)

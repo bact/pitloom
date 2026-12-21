@@ -420,7 +420,7 @@
     },
     "kind": {"const": "conflict"},
     "no_conclusion": {
-      "enum": ["several-texts", "partial-notice", "near-miss", "tie-unbroken", "no-match", "names-no-license", "no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"],
+      "enum": ["several-texts", "partial-notice", "near-miss", "tie-unbroken", "no-match", "names-no-license", "no-weight-signals", "no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"],
       "type": "string"
     },
     "rule": {

@@ -10,7 +10,7 @@ Annotation, or a source outcome, and reads back, the checks take a
 correct claim and refuse a wrong pairing, and the ``minimal`` detail
 drops a plain statement of a companion file and keeps a value Pitloom
 made from one. Of these words a writer uses ``no-reader`` and
-``same-folder-grouping``; three of the techniques are provisional.
+``same-folder-grouping``; every one of these words is final.
 
 See also: tests/core/claim/test_check.py (the rules),
 ``working-docs/implementation/model-claims-replay/README.md`` (the words).
@@ -158,8 +158,8 @@ _WORDS = frozenset({*_GOOD, "no-reader"})
 
 def test_every_word_with_a_case_is_registered() -> None:
     assert len(_GOOD) == 6 and len(_WORDS) == 7
-    # the two techniques the owner has not ruled
-    assert _WORDS & cm.PROVISIONAL == {"weight-comparison", "architecture-comparison"}
+    # every word here is final (owner, 2026-12-17 to 2026-12-21)
+    assert not _WORDS & cm.PROVISIONAL
     assert outcome_names.REASON_NO_READER == "no-reader"
     for word in ("no-reader", "weights-undecoded"):
         assert word in cm.REASONS and cm.reason_class(word) == "not-able"
@@ -330,25 +330,46 @@ def test_the_two_reasons_are_not_able_and_partial_widens_by_two() -> None:
     assert cm.reason_class(outcome_names.REASON_NO_READER) == "not-able"
     assert cm.reason_class("reader-not-run") == "policy"  # a gate, not a lack
     # ``partial`` takes two reasons of the class's list (and an entry's,
-    # which is of no list a claim may carry); ``refused`` and ``failed``
-    # take one list, so the check cannot hold a reason of it to one of the
-    # two: the outcome a writer gives is documented (reason.md), ``failed``
-    # for ``no-reader``
+    # which is of no list a claim may carry); ``no-reader`` is held to
+    # ``failed`` and ``weights-undecoded`` to ``partial`` (owner, 2026-12-21)
     not_able = set(cm.reasons_of_class("not-able"))
     assert not_able & set(cm.reasons_of_outcome("partial")) == {
         "weights-undecoded",
         "format-unsupported",
     }
-    assert cm.reasons_of_outcome("refused") == cm.reasons_of_outcome("failed")
     homes = {
         reason: {o for o in cm.OUTCOMES if reason in cm.reasons_of_outcome(o)}
         for reason in ("weights-undecoded", "format-unsupported", "no-reader")
     }
     assert homes == {
-        "weights-undecoded": {"refused", "failed", "partial"},
+        "weights-undecoded": {"partial"},
         "format-unsupported": {"refused", "failed", "partial"},
-        "no-reader": {"refused", "failed"},
+        "no-reader": {"failed"},
     }
+
+
+@pytest.mark.parametrize(
+    ("reason", "outcome", "refused"),
+    [
+        ("no-reader", "failed", False),
+        ("no-reader", "refused", True),
+        ("no-reader", "partial", True),
+        ("no-reader", "inconclusive", True),
+        ("weights-undecoded", "partial", False),
+        ("weights-undecoded", "failed", True),
+        ("weights-undecoded", "refused", True),
+        ("weights-undecoded", "inconclusive", True),
+    ],
+)
+def test_the_check_holds_each_pinned_reason_to_its_outcome(
+    reason: str, outcome: cm.Outcome, refused: bool
+) -> None:
+    """Owner, 2026-12-21: the check refuses each reason under any outcome
+    but its own."""
+    source = cm.SourceRef(label="model.bin", kind="artifact-content")
+    said = cm.SourceOutcome(source=source, outcome=outcome, reason=reason)
+    codes = [p.code for p in cm.outcome_problems(said)]
+    assert codes == (["reason-not-of-outcome"] if refused else [])
 
 
 def test_minimal_drops_a_plain_statement_of_a_companion_file() -> None:

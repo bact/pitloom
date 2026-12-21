@@ -324,8 +324,7 @@ Moved for size to [method-model-techniques.md](method-model-techniques.md):
 `architecture-comparison`, each against its nearest existing technique,
 and what the two comparisons do not cover (narrowed 2026-12-16).
 `same-folder-grouping` is final (owner, 2026-12-17), `relation-implied`
-too (owner, 2026-12-20); the two comparisons are provisional
-(2026-12-15).
+too (owner, 2026-12-20); the two comparisons too (owner, 2026-12-21).
 
 ## Mappings (loose)
 

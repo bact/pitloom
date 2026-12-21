@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -86,13 +86,11 @@ was read and gave claims ([basis.md](basis.md#outcome-of-a-source)).
 parameter count not summed).
 
 **What the check holds, and what a writer must do.**
-`reasons_of_outcome` gives `refused` and `failed` one list, every
-reason of `REASONS`, as before this change; so the check cannot refuse
-`no-reader` on `refused`, nor `weights-undecoded` on `failed` or
-`refused`, and no restriction was added for either. The outcome is the
-writer's duty: `no-reader` on `failed`, `weights-undecoded` on
-`partial`. The check does refuse `no-reader` on `partial` and all
-three on `inconclusive` (`reason-not-of-outcome`), and
+Each of the two is pinned to one outcome (owner, 2026-12-21):
+`reasons_of_outcome` gives `no-reader` under `failed` only and
+`weights-undecoded` under `partial` only; `refused` takes neither. The
+check refuses either under any other outcome (`reason-not-of-outcome`),
+and
 `weights-undecoded` with a basis other than `not-measured`
 (`reason-not-allowed`). The general rule lets any reason of `REASONS`
 stand on a `not-measured` claim; none is planned for `no-reader` (a

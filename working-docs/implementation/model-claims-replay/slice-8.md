@@ -10,6 +10,8 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [README.md](README.md) (the decision log this page is part of),
 [slice-8-review.md](slice-8-review.md) (the review fix round),
+[slice-8-owner-points.md](slice-8-owner-points.md) (the open points and
+rulings),
 [mapping.md](mapping.md) (what the kit's outputs map to),
 [../../design/provenance-taxonomy/method-model-techniques.md](../../design/provenance-taxonomy/method-model-techniques.md)
 (the two comparison techniques),
@@ -87,7 +89,9 @@ Note: pipeline_score 1.0; identity_score 1.0
 - `Agrees` (the card's claim of `base_model`) when the match is the
   declared base model.
 - `Value` is the model as the kit names it; several matches are several
-  claims, one per model (`hub_repo_key` decides "the same model").
+  claims, one per model (`hub_repo_key` decides "the same model"). A
+  `compare` claim always carries one: the Hub id of the base compared
+  with when it agrees with the card's claim, else the kit's name.
 - A match the kit names by no Hugging Face model id is not recorded
   (`base-model-ambiguous`, a `WARNING:`); nor is one named as the scanned
   model is (`base-model-ambiguous`, an `INFO:`). Neither then leaves a
@@ -241,164 +245,6 @@ of `main` and what was found on the way are in
 
 ## Awaiting the owner
 
-Each was decided by the taxonomy or `main`'s precedent, with the
-alternative.
-
-1. **Code `provenance-kit-unsupported`** (old: `provenance-kit-untested`).
-   *Alternative*: keep the old code; it was never released.
-2. **A failed run is outcome `failed`, reason `tool-incompatible`**, the
-   cause in `Note` in fixed words (`stopped at the time limit`, `output
-   over the cap`, `exited with an error status`, `empty output`, `run
-   broke off`, `left running after its kill`, `output is no report`,
-   `no weight signals`).
-   `tool-missing` has no writer, since a missing kit stops the command.
-   *Missing words*: a reason for a run cut at its time limit (nearest on
-   `main`: the `over-*` reasons, each tied to a run-record setting; a
-   `provenance_scan_timeout` setting would be new) and one for a tool
-   that ran and failed (`tool-failed`).
-3. **A model the kit is not run on** (a GGUF file, no `config.json`) gets
-   the `WARNING:` only, no outcome. *Alternative*: outcome `refused` or
-   `unavailable` with a reason; none of the existing words fits.
-4. **A failed run beside a claim leaves no outcome** (the outcome is for
-   runs "that gave no claim"). *Alternative*: `partial`.
-5. **A `compare` is `Method: matched` with no technique and no value**:
-   the class says "best match in a reference set", which a comparison
-   with one named model is not; the taxonomy has no class for "checked
-   against a named value". `claim_problems` accepts it. *Alternative*: a
-   technique `weight-agreement`, or no claim and `Agrees` written on the
-   card's claim (mapping.md's first reading).
-6. **The conflict record's role is `declared` for both candidates**, as
-   `main`'s `source_order_conflict` fixes it; the kit's side is a
-   detection. *Alternative*: a role per candidate.
-7. **`--provenance-report` is not built**: the brief's scope is the
-   runner. A report read from a file has no run Pitloom bounded, and its
-   asserter is whoever ran the kit. *To rule*: whether it returns, and as
-   whose claim.
-8. **Not written**: the `mpk.*` hashes and the report's digest (no claim
-   key fits; `Note` would hold them as text), an SPDX `Tool` element for
-   the kit, a match the weights do not confirm (`architecture` only).
-9. **`config_inconsistent` is a `WARNING:` only** (FG-42).
-10. **`Reference` against the basis rule** (`main` since #756: what the
-    artefact states and Pitloom takes as it is: `declared`, asserter
-    `originator`; what Pitloom reads or counts: `measured`; a derived
-    value the weakest basis of its inputs, `core/claim/derived_basis.py`;
-    `sbom-tool` with `declared` only with `Method: derived`). Checked
-    again after the merge of #756 and #757: this slice writes no
-    `derived` claim and no count, so `derived_basis` has nothing to
-    reach here. The claim itself is `sbom-tool`,
-    `matched`, `detected`, so the rule's last clause does not reach it.
-    `Reference` is a key of that claim with no basis word of its own.
-    Its marker form (`deep-signals-v2 sha256:<hex>`) is what the kit's
-    installation states, taken as it is: a declared value inside a
-    detected claim, never passed off as measured (the docs say "as the
-    kit's own marker file declares them"). Its manifest form (`catalog
-    sha256:<hex>`) is a digest Pitloom computes: measured. No count is
-    a claim here: the scores in `Note` are the report's numbers as it
-    spells them, and the number of unconfirmed candidates is on stderr
-    only. The card's `base_model` claim is `originator`, `declared`.
-    *To rule*: whether the two forms need a word telling them apart in
-    the value (today the first word does: an archive's name, or
-    `catalog`).
-11. **At `detail = "minimal"` the card's `base_model` claim is not in the
-    `fields/2` statement** (`main`'s rule for a transparent source), so
-    `Agrees: README.md` names a claim the reader finds in the enrichment
-    annotation, or at `detail = "full"`. *Alternative*: keep a claim
-    another claim's `Agrees` names.
-12. **`enrich_model()` has no `offline` argument** (as on `main`); offline
-    comes from its `pitloom_config`.
-13. **The fragment of `loom enrich` carries the relationship and the
-    enrichment records, not the claims or the outcome** (`main`'s
-    fragment has no `fields/2` statement).
-14. **Skill discovery**: `sbom-generate`'s description is at its 1,024
-    character limit, so no trigger phrase names the kit; the flag is in
-    its body and references.
-15. **Format gap numbers FG-40 to FG-42** leave FG-34 to FG-39 to the
-    slices that land first; renumber at merge if the owner prefers.
-16. **A scan of a folder is recorded of the one file the kit loads**
-    (B2 of both reviews; "Which file a run is of" above): only a file the
-    kit loads by name or by its index; where that is not one file, the
-    folder is not scanned, said per model. Kit 1.2.0's
-    loader was read for it. *Alternatives*: name the folder as the claim's
-    source (no `Source` form for a folder today), or attach the one scan
-    to every model file of the folder (the first build's reading, which
-    claims of a file what was measured of another).
-17. **A `compare` that says `Not Matched` against the declared base**
-    warns (`base-model-conflict`), writes no `conflict/1` record and no
-    claim; the outcome is `inconclusive` / `no-match` when nothing else
-    matched. The user page now says that ("No claim and no conflict
-    record"). *Alternative*: a conflict record of `base_model` with the
-    kit's side "not this model", which `conflict/1` has no value for.
-18. **A match named as the scanned model is not recorded**, said with an
-    `INFO:` (`base-model-ambiguous`), and leaves no `no-match` outcome
-    (the runs did match; no outcome word says "matched itself"). The
-    model's name may be one only inferred from its file's stem
-    (`gpt2.safetensors`, scanned only where `model.safetensors.index.json`
-    lists it alone; else `model`). *To rule*: whether the "itself" rule
-    applies to an inferred name at all (else the match is recorded as
-    `shares-weights-with` the model of that name; since renamed `weight
-    match: sharesWeightsWith`), and whether such a
-    run wants an outcome (`inconclusive` with a new reason).
-19. **A `compare` downloads the declared base model**: its operand comes
-    from the model card, so scanning model A makes the kit download and
-    load repository B into the user's Hugging Face cache, bounded by the
-    run's time only. The user page says so plainly. *Alternatives*: a
-    separate opt-in for the compare; a byte cap (the kit downloads, not
-    Pitloom, so only a disk quota of the run could hold it); compare only
-    with a base already in the cache (`HF_HUB_OFFLINE=1` for that run).
-20. **Where the scan has no effect** (a wheel, a Git URL, a Hugging Face
-    target) no kit is looked for, so a missing kit is only the
-    `WARNING: Options:` "no effect" line, not `provenance-kit-missing`.
-    *Alternative*: look for the kit on every route the flag is given,
-    failing the command where it would not run anyway.
-21. **The caps as built**: a scan's first 10 matches are read (kit
-    1.2.0's `scan_top_k` is 3; Pitloom passes no `--top-k`), more cut
-    with one `over-cap`; other lists at 1,000; a report nested deeper
-    than 16 levels (the kit's nest 4) is malformed; a score must be a
-    finite number (the kit writes a NaN as `null`, `utils.nan_safe`),
-    with no range enforced (`models/results.py` states none). Kit 1.2.0's
-    `pipeline_score` is its decision score: the MFI score for a metadata
-    match (tiers 1 and 2), else `identity_score`, so on a
-    `weight-comparison` claim it can be a metadata score.
-    *Alternatives*: refuse a list over the cap as malformed instead of
-    cutting it; a range of [0, 1]; `pipeline_score` on the claim of the
-    technique its tier says.
-22. **A report of no weight signals** (`has_weight_signals` false) is
-    outcome `failed`, reason `tool-incompatible`, note `no weight
-    signals`; no claim, no compare. *Alternative*: a new reason word
-    (`no-weight-signals`), or no outcome.
-23. **A helper still holding the kit's output at the bound**
-    (`AFTER_EXIT_SECONDS`, 5 s after the kit exits, as one that left the
-    process group does) is said with a new code, `provenance-scan-unsafe`
-    (`WARNING`, effect `none`): `a process it started still held its
-    output <duration> after it exited, and may still be running`, said
-    before whatever the run then gives. Only when the pipe was still held
-    then. *Alternative*: a variant of `provenance-scan-unusable` (but a
-    report may still be read).
-24. **A folder path ending in white space is not scanned**, said as
-    `provenance-scan-no-effect`; on POSIX only an absolute path's last
-    character can be white space. *Alternative*: pass a path the kit does
-    not strip (none exists: `resolve_hf_model_ref` strips any).
-25. **A snapshot with both `model.safetensors` and `pytorch_model.bin`**
-    (gpt2, bert-base) is never scanned: several of the four are there.
-    *Alternative*: record a run of `model.safetensors` when Pitloom read
-    it, as the kit tries it first; the risk is a silent fall back to the
-    `.bin` when the safetensors file fails to load.
-26. **`transformers_weights`** in `config.json` other than `null` and the
-    model's own file name gives no run (a value that is no string too).
-    *Alternative*: no run whenever the key is there.
-27. **A model Pitloom could not read** (`model-unreadable`) is still
-    scanned, so it can carry two `failed` outcomes. *Alternative*: do not
-    scan it.
-28. **`configuration_files` in `config.json`**, whatever its value, gives
-    no run: transformers 5.5.4 (`PreTrainedConfig.get_config_dict`) then
-    reads the newest `config.<version>.json`, which may set
-    `transformers_weights` (review 4's `exp/redir`). *Alternative*:
-    resolve the file as transformers does and apply open point 26 to it.
-29. **An `adapter_config.json` in the folder** gives no run: with `peft`
-    in the kit's environment its `AutoModel` fall back adds the adapter's
-    weights. *Alternative*: allow it when `peft` is absent from the kit's
-    environment.
-30. **Done**: a child the kit starts while it is killed, on Windows,
-    escaped `taskkill /T` and kept the run's temporary directory in use.
-    Each started program is now in a job object, killed as one; see
-    [../windows-job-object-kill.md](../windows-job-object-kill.md).
+The points decided by the taxonomy or `main`'s precedent, each with the
+alternative, and the owner's rulings on them, are in
+[slice-8-owner-points.md](slice-8-owner-points.md).

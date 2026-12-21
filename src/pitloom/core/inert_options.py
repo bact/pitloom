@@ -198,6 +198,7 @@ _ENRICH_ROW: dict[str, str] = {
     "max_source_metadata_bytes": _FRAGMENT_NO_SOURCE_METADATA,
     "scan_model_usage": _FRAGMENT_NO_USAGE,
     "update_id_registry": _NO_HARVEST,
+    "offline": _MODEL_NO_NETWORK,
 }
 
 _SDIST_ROW: dict[str, str] = {

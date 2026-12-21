@@ -27,8 +27,9 @@ class EnrichConfig:
             runs it not. Never from ``[tool.pitloom]``
             (:mod:`pitloom.core.provenance_scan_options`).
         offline: The run's resolved offline mode (``--offline``, else the
-            config's ``offline``): a scan then passes the kit no Hugging
-            Face model id, and tells it to fetch nothing.
+            config's ``offline``): a scan then tells the kit to fetch
+            nothing. A compare runs from the local Hugging Face cache only,
+            offline too; an ``HF_ENDPOINT`` Pitloom refuses blocks it.
 
     New sources (``openssf_scorecard``, ``huggingface``, ``pypi``, ...) each
     get their own field here when they're actually built -- not

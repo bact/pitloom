@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -116,17 +116,27 @@ Source outcome/1: Source: linear-ml-program-palettised.mlmodel | Kind: artifact-
 Source outcome/1: Source: tiny.mlpackage | Kind: artifact-content | Outcome: failed | Reason: no-reader
 ```
 
-A run of the Model Provenance Kit (`--provenance-scan`,
-[Model Provenance Kit](model-provenance-kit.md)) that gave no claim of the
-model leaves one outcome, its `Source` the model file: `Outcome:
-inconclusive`, reason `no-match`, when the kit ran and its reference set
-holds no model the weights match; `Outcome: failed`, reason
-`tool-incompatible`, when a run gave no report, its `Note` naming each run
-and why in fixed words (never the kit's own text). Real output:
+A run of the Model Provenance Kit (`--provenance-scan`, [Model Provenance
+Kit](model-provenance-kit.md)) that gave no claim of the model leaves one
+outcome, its `Source` the model file: `Outcome: inconclusive`, reason
+`no-match`, when the kit ran and its reference set holds no model the
+weights match; `Outcome: failed` when a run gave no report, reason
+`tool-failed` when it did not finish properly (stopped at the time limit,
+its output over the cap, exited with an error status, wrote nothing, broke
+off, or was left running after its kill) and `tool-incompatible` when it
+wrote output Pitloom cannot read as a report; its `Note` names each run and
+why in fixed words (never the kit's own text). A report saying the kit
+computed no weight signals for the model is `Outcome: inconclusive`, reason
+`no-weight-signals` (provisional). A run that failed beside a claim (of
+another run, or of the model card) still leaves its own `Outcome: failed`,
+its `Note` naming the runs that failed. A compare not started because its
+base model is not in the local Hugging Face cache leaves one more, beside
+any claim: `Outcome: refused`, reason `not-cached`. Real output:
 
 ```text
 Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: inconclusive | Reason: no-match | Note: cisco-ai-provenance-kit scan
-Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: failed | Reason: tool-incompatible | Note: cisco-ai-provenance-kit scan: stopped at the time limit
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: failed | Reason: tool-failed | Note: cisco-ai-provenance-kit scan: stopped at the time limit
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: refused | Reason: not-cached | Note: cisco-ai-provenance-kit compare: distilbert/distilgpt2 not in the local Hugging Face cache
 ```
 
 A source outcome names the source, what kind it is, what holds it, what

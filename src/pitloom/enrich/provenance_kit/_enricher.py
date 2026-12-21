@@ -16,11 +16,11 @@ own file as its source (``artifact-content``), the model's name as
 ``architecture-comparison`` too when the stated configuration is the
 reference model's. A ``compare`` names no best match of a set: its claim
 has no technique and no ``Reference``, carries ``Agrees``, pointing at the
-card's claim of the base model it compares with, and adds no second value
-when the model declares one base model (no ``Value``: the card's claim
-states the model); with several, ``Value`` names the one compared.
-With several, a ``scan`` claim that agrees with one names that one too
-(``Value``, the Hub id it names), not the reference set's name of it.
+card's claim of the base model it compares with, and names the one
+compared as ``Value`` (the Hub id it names), however many the model
+declares: one claim shape. With several, a ``scan`` claim that agrees
+with one names that one too (``Value``, the Hub id it names), not the
+reference set's name of it.
 
 Beside the base models the model declares (the claims of ``base_model``,
 which stand), a ``scan`` match that is one of them carries ``Agrees``
@@ -35,12 +35,17 @@ A claim's ``Note`` holds the scores of its own technique only
 the metadata-fingerprint score on the architecture comparison; a
 ``compare`` claim, of no technique, holds them all.
 
-Runs that gave no claim leave one source outcome: ``failed``, reason
-``tool-incompatible``, when a run gave no report; else ``inconclusive``,
-reason ``no-match``, unless a confirmed match was left unrecorded (one
+Runs that gave no claim leave one source outcome: ``failed`` when a run
+gave no report, reason ``tool-failed`` when it did not finish properly,
+``tool-incompatible`` when its output is no report Pitloom reads; else
+``inconclusive``, reason ``no-weight-signals`` for a report of no weight
+signals, else ``no-match``, unless a confirmed match was left unrecorded (one
 named by no Hub id, or by the model's own name: each said by its line):
 the runs did match, so nothing says they did not. Its ``Note`` names the
-runs in fixed words.
+runs in fixed words; beside a claim, only the runs that failed, as
+``failed``. A compare not started, its base model not in the
+local Hugging Face cache, leaves one more: ``refused``, reason
+``not-cached``, beside any claim.
 
 See also: :mod:`pitloom.core.kit_report` (what a run reported),
 :mod:`pitloom.enrich.provenance_kit._runner` (the runs) and
@@ -59,7 +64,9 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import statement_hub_id
 from pitloom.core.base_model_key import hub_model_of
 from pitloom.core.base_models import stated_base_models
+from pitloom.core.claim import outcome_names as on
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim.outcome_names import REASON_NOT_CACHED, REASON_TOOL_FAILED
 from pitloom.core.claim.technique_names import (
     TECHNIQUE_ARCHITECTURE_COMPARISON,
     TECHNIQUE_WEIGHT_COMPARISON,
@@ -85,14 +92,17 @@ from pitloom.enrich.provenance_kit._kit_bases import (
     declared_bases,
     declared_statements,
 )
-from pitloom.enrich.provenance_kit._runner import KitRunner, RunResult
+from pitloom.enrich.provenance_kit._kit_executable import KIT_PROGRAM
+from pitloom.enrich.provenance_kit._runner import FAILED_NO_SIGNALS as NO_SIGNALS
+from pitloom.enrich.provenance_kit._runner import UNFINISHED, KitRunner, RunResult
 from pitloom.extract._format_only import source_outcome
-from pitloom.messages.provenance_kit import (
+from pitloom.messages.provenance_match import (
     say_own_name,
     say_unconfirmed,
     warn_config_conflict,
     warn_not_matched,
     warn_short_name,
+    warn_unattributed,
     warn_undeclared,
     warn_unnamed,
 )
@@ -199,14 +209,15 @@ class ProvenanceKitEnricher:
     ) -> cm.Claim:
         """The claim that the weights of *model* match *candidate*'s model:
         of a scan by *technique*, with the model's name as the reference
-        set names it; of a compare (no technique) with no value where it
-        agrees with the card's claim (*agrees*) of the model's one base
-        model, which states the model. With several, a claim that agrees
-        with one names it (*agreed*, the Hub id it names) as ``Value``."""
+        set names it; of a compare (no technique) with the base model it
+        ran with, where it agrees with the card's claim (*agrees*) of it
+        (*agreed*, the Hub id it names). With several base models, a scan
+        claim that agrees with one names it (*agreed*) too."""
         info = model.format_info
         compared = technique is None
         sole = len(declared_bases(model)) == 1
-        value = agreed if agrees and agreed and not sole else candidate.model_id.strip()
+        named = bool(agrees and agreed) and (compared or not sole)
+        value = agreed if named else candidate.model_id.strip()
         return cm.Claim(
             field=MATCH_FIELD,
             source=cm.SourceRef(
@@ -222,7 +233,7 @@ class ProvenanceKitEnricher:
             reference=None if compared else self._runner.reference,
             basis=cm.DETECTED,
             agrees=agrees,
-            value=None if compared and agrees and sole else value,
+            value=value,
             note=_note(candidate, technique, self._runner.unsupported),
         )
 
@@ -303,26 +314,41 @@ class ProvenanceKitEnricher:
     ) -> EnrichmentResult:
         """Run the kit for *model* (its file in *model_dir*) and record
         what the runs found: claims, the models to link, a conflict with
-        the declared base model, or the outcome of runs that gave no claim.
+        the declared base model, the outcome of runs that gave no claim,
+        and, beside a claim, that of each run that failed.
 
         Raises:
             pitloom.messages.CodedRuntimeError: The system would not start
                 the kit's executable (``provenance-scan-unusable/start``).
         """
         results = self._runner.results_for(model, model_dir)
-        if not results:
+        for result in results:
+            if result.unattributed is not None:
+                why = f"{result.unattributed} ({KIT_PROGRAM} {result.kind})"
+                warn_unattributed(log, _shown(model), why)
+        ran = [r for r in results if r.not_run is None and r.unattributed is None]
+        not_run = [
+            _not_run_outcome(model, result)
+            for result in results
+            if result.not_run is not None
+        ]
+        if not ran:
+            model.source_outcome += not_run
             return EnrichmentResult(self.name)
         found = _Found()
-        for result in results:
+        for result in ran:
             self._read(model, result, found)
         if found.unconfirmed:
             say_unconfirmed(
                 log, _shown(model), model.resolve_name()[0], found.unconfirmed
             )
+        failed = [r for r in ran if r.failure is not None]
+        given = failed if found.claims else ran
+        outcome = _outcome(model, given, matched=found.unrecorded) if given else None
+        if outcome is not None:
+            model.source_outcome.append(outcome)
+        model.source_outcome += not_run
         if not found.claims:
-            outcome = _outcome(model, results, matched=found.unrecorded)
-            if outcome is not None:
-                model.source_outcome.append(outcome)
             return EnrichmentResult(self.name)
         entry = claims_entry(*found.claims)
         model.provenance[MATCH_FIELD] = entry
@@ -421,19 +447,44 @@ def _record_conflict(model: AiModelMetadata, differing: cm.Claim) -> None:
     model.base_model_conflicts = with_conflict(model.base_model_conflicts, conflict)
 
 
+def _not_run_outcome(model: AiModelMetadata, result: RunResult) -> cm.SourceOutcome:
+    """The outcome of the run *result* of *model* that was not started:
+    ``refused``, reason ``not-cached``; its note names the run and why, in
+    fixed words (:attr:`~._runner.RunResult.not_run`)."""
+    info = model.format_info
+    return source_outcome(
+        info.source_label or info.file_name or "",
+        cm.OUTCOME_REFUSED,
+        REASON_NOT_CACHED,
+        info.container,
+        f"{KIT_TOOL} {result.kind}: {result.not_run}",
+        listed=info.source_listed,
+    )
+
+
 def _outcome(
     model: AiModelMetadata, results: list[RunResult], *, matched: bool
 ) -> cm.SourceOutcome | None:
     """The outcome of the kit's runs for *model* that gave no claim:
-    ``failed`` (``tool-incompatible``) when one gave no report, else
-    ``inconclusive`` (``no-match``); its note names each run and, for one
-    that failed, why, in fixed words. ``None`` when no run failed and a
+    ``failed`` when one gave no report, reason ``tool-failed`` when the
+    first that failed did not finish properly
+    (:data:`~._runner.UNFINISHED`), else ``tool-incompatible``; else
+    ``inconclusive``, ``no-weight-signals`` when a report says it computed
+    none, else ``no-match``; its note names each run and, for one that
+    gave nothing, why, in fixed words. ``None`` when no run failed and a
     confirmed match was left unrecorded (*matched*): no outcome says that
     truly."""
     info = model.format_info
-    failed = any(result.failure is not None for result in results)
-    if matched and not failed:
+    told = [r.failure for r in results if r.failure is not None]
+    failures = [f for f in told if f != NO_SIGNALS]
+    if matched and not told:
         return None
+    if not failures:
+        reason = on.NO_CLAIM_NO_WEIGHT_SIGNALS if told else cm.NO_CLAIM_NO_MATCH
+    elif failures[0] in UNFINISHED:
+        reason = REASON_TOOL_FAILED
+    else:
+        reason = cm.REASON_TOOL_INCOMPATIBLE
     note = "; ".join(
         f"{KIT_TOOL} {result.kind}"
         + ("" if result.failure is None else f": {result.failure}")
@@ -441,8 +492,8 @@ def _outcome(
     )
     return source_outcome(
         info.source_label or info.file_name or "",
-        cm.OUTCOME_FAILED if failed else cm.OUTCOME_INCONCLUSIVE,
-        cm.REASON_TOOL_INCOMPATIBLE if failed else cm.NO_CLAIM_NO_MATCH,
+        cm.OUTCOME_FAILED if failures else cm.OUTCOME_INCONCLUSIVE,
+        reason,
         info.container,
         note,
         listed=info.source_listed,
