@@ -68,7 +68,13 @@ base give one package?
   joins it to a GGUF entry without a guess, and the user page documents the two
   packages. Confidence: medium.
 
-Ruling:
+Ruling: one package where gguf-py's own transform of the card's string
+(`Metadata.get_model_id_components`, `id_to_title`, the `repo_url` it builds)
+gives exactly the GGUF entry's name, organisation and URL, and no other
+`base_model` string of that card gives the same entry; else two packages and a
+coded `INFO:` saying why. The path is recorded as stated, never resolved.
+Principle: match through the same reader or writer the model's own tooling used
+(as R-04) (owner, 2026-12-21); a follow-up pull request.
 
 ### R-04 One-part display name in another case
 
