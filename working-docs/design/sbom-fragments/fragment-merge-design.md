@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-13
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -150,7 +150,9 @@ to declare:
 > SHA-256 content equality (`verifiedUsing`), and structural equality
 > modulo id for `Agent`/`Tool` -- never by name alone. Fragment
 > `SpdxDocument`/`software_Sbom` envelopes are dropped, references
-> remapped, duplicate relationships removed, `profileConformance` updated,
+> remapped, a relationship stated twice amended (see
+> [fragment-relationship-amend.md](../../implementation/fragment-relationship-amend.md)),
+> `profileConformance` updated,
 > and a second `software_Sbom` rooted at the merged `ai_AIPackage` added.
 > Cross-fragment id stability comes from the `loom-id-registry.json` registry
 > (`src/pitloom/id_registry/`, `loom id generate|import`), consulted by

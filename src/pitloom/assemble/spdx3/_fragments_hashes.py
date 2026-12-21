@@ -17,7 +17,9 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.export.hashes import sha256_of
 from pitloom.export.spdx3_json import require_spdx_id
-from pitloom.messages.fragments import warn_hash_conflict
+from pitloom.messages.fragment_merges import (
+    warn_hash_conflict,
+)
 
 log = logging.getLogger(__name__)
 

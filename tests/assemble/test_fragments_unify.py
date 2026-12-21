@@ -79,10 +79,54 @@ def test_merge_comment_sets_when_canonical_empty() -> None:
     assert canonical.comment == "hello"
 
 
-def test_merge_comment_concatenates_when_both_present_and_differ() -> None:
+@pytest.mark.parametrize(
+    ("first", "second", "merged"),
+    [
+        ("first", "second", "first; second"),
+        ("a", "a; b", "a; b"),
+        ("a; b", "a", "a; b"),
+        ("x; y", "y; x", "x; y"),
+        ("y; x", "x; y", "y; x"),
+        # A part a newline joins is a part too.
+        ("a\nb", "b", "a\nb"),
+        ("b", "a\nb", "b; a"),
+        # Two new parts side by side keep the separator between them.
+        ("a", "b\nc", "a; b\nc"),
+        # A held part between two new ones: the later gets its own.
+        ("a", "b; a\nc", "a; b; c"),
+        ("a", "b; b", "a; b"),
+    ],
+    ids=[
+        "two",
+        "part-then-whole",
+        "whole-then-part",
+        "swapped",
+        "swapped-back",
+        "newline-part-held",
+        "newline-part-new",
+        "adjacent-kept",
+        "gap",
+        "repeated",
+    ],
+)
+def test_merge_comment_appends_only_the_parts_it_lacks(
+    first: str, second: str, merged: str
+) -> None:
     canonical = spdx3.Agent(name="Pitloom")
-    props._merge_comment(canonical, "first", "second")
-    assert canonical.comment == "first; second"
+    props._merge_comment(canonical, first, second)
+    assert canonical.comment == merged
+
+
+_NO_ASSERTION = str(spdx3.RelationshipCompleteness.noAssertion)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [None, "", str(spdx3.RelationshipCompleteness.complete), _NO_ASSERTION],
+    ids=["none", "empty", "complete", "no-assertion"],
+)
+def test_only_the_no_assertion_completeness_is_a_placeholder(value: str | None) -> None:
+    assert props.is_no_assertion(value) is (value == _NO_ASSERTION)
 
 
 def _agent(spdx_id: str = "urn:agent-1") -> spdx3.Agent:

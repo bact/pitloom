@@ -183,6 +183,9 @@ and this project adheres to
   started, including one started during the kill (a job object) ([#760])
 - Secret URL parameter names are matched in camelCase and lower case, so
   `?ToKeN=` is masked and can be refused ([#761])
+- A relationship stated twice (a merge or one build) is kept once with both
+  comments and annotations; another class, scope, completeness or time stays
+  apart ([#777])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -218,6 +221,7 @@ and this project adheres to
 [#764]: https://github.com/bact/pitloom/pull/764
 [#765]: https://github.com/bact/pitloom/pull/765
 [#767]: https://github.com/bact/pitloom/pull/767
+[#777]: https://github.com/bact/pitloom/pull/777
 [#781]: https://github.com/bact/pitloom/pull/781
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

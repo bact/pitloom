@@ -200,6 +200,13 @@ diff /tmp/m1.json /tmp/m2.json && echo DETERMINISTIC
 loom fragment validate /tmp/m1.json
 ```
 
+**7b. A restated relationship is amended**: a base fragment drawing
+`model descendantOf base` and a fragment restating that edge under its own
+id with a comment and a note on it, merged in both file orders (`a`/`b`
+swapped): one edge, the base's id, carrying the comment; the note's `subject`
+re-pointed to it; the same edge in both orders. (The merged document id
+derives from the input order, so whole files differ.)
+
 **8. Offline mode has zero network calls**: run any AI-model-involving
 command under a network sandbox/firewall (or `strace -e network` /
 Little Snitch) with `--offline` and confirm no outbound connections,

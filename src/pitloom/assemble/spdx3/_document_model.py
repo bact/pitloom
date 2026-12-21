@@ -24,7 +24,7 @@ from pitloom.assemble.spdx3._ai_weight_match import (
     fragment_lineage,
 )
 from pitloom.assemble.spdx3._display_text import StatementEscapes
-from pitloom.assemble.spdx3._display_text_elements import escape_built_display_text
+from pitloom.assemble.spdx3._document_finish import finish_built_document
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
 from pitloom.assemble.spdx3._run_record import add_run_record
@@ -306,7 +306,7 @@ def build_enrichment_fragment(
             )
         )
     finish_display_text(model, related, escapes=escapes)
-    escape_built_display_text(exporter)
+    finish_built_document(exporter)
 
     return exporter
 
@@ -482,6 +482,6 @@ def build_model(
         doc_uuid,
         run_settings or RunSettings(model_readers=model_readers_in_force()),
     )
-    escape_built_display_text(exporter)
+    finish_built_document(exporter)
 
     return exporter
