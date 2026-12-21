@@ -5,6 +5,7 @@
 """Normalise card and header base-model entries the way gguf-py does."""
 
 import re
+from itertools import pairwise
 
 # gguf-py 0.19.0 (pip install gguf==0.19.0), the converter's own code.
 from gguf.metadata import Metadata
@@ -31,49 +32,63 @@ LICENCE_FAMILIES = {
     "olmo": "Apache-2.0 (AI2)",
 }
 
-# Model names that name a family without containing its string, or that
-# contain a family string without being that family (matched on the name only).
-# None: no licence family. TinyLlama is trained from scratch under Apache-2.0;
-# CodeLlama is a Llama derivative and stays Llama.
+# Tokens that name a family member without being the family word, or that
+# contain a family word without being that family (None: no licence family).
+# Only glued product names go here. TinyLlama is trained from scratch under
+# Apache-2.0; CodeLlama is a Llama derivative.
 FAMILY_ALIASES = {
+    "codegemma": "gemma",
+    "codellama": "llama",
     "devstral": "mistral",
     "magistral": "mistral",
     "mathstral": "mistral",
     "ministral": "mistral",
     "mixtral": "mistral",
     "pixtral": "mistral",
-    "voxtral": "mistral",
+    "qwencoder": "qwen",
     "tinyllama": None,
+    "voxtral": "mistral",
 }
 
-# Words that only contain a family string ("dolphin" is not Phi, "selfmerge" is
-# not LFM): masked before the family strings are matched.
-NOT_A_FAMILY = ("dolphin", "selfmerge")
+# Separators (":" ends a key's "hf:" or "name:" prefix), and every boundary
+# between letters and digits.
+_SPLIT = re.compile(r"[-_. /:]+|(?<=[a-z])(?=[0-9])|(?<=[0-9])(?=[a-z])")
 
-_MASK = re.compile(
-    "|".join(
-        re.escape(w)
-        for w in sorted([*FAMILY_ALIASES, *NOT_A_FAMILY], key=len, reverse=True)
-    )
-)
+# Each family as its token sequence ("command-r" is "command", "r").
+_FAMILY_TOKENS = {f: tuple(t for t in _SPLIT.split(f) if t) for f in LICENCE_FAMILIES}
+
+
+def tokens(name):
+    """A model name, lower-cased, split on separators (- _ . / : space) and
+    between letters and digits: "Qwen2.5-7B" -> qwen, 2, 5, 7, b."""
+    return [t for t in _SPLIT.split(name.lower()) if t]
+
+
+def _millions_only(toks):
+    """True if the name gives a size in millions of parameters ("125m") and
+    none in billions."""
+    sizes = {b for a, b in pairwise(toks) if a.isdigit() and b in ("m", "b")}
+    return sizes == {"m"}
 
 
 def family(key):
     """Every licence family the key's model name (its last path part) names,
-    as a set (empty if none). The owner is not matched, so an owner such as
-    "unsloth-llama" names none. Aliases and NOT_A_FAMILY words are masked
-    first, all at once, so no family takes precedence over another."""
-    name = key.lower().split("/")[-1]
-    found = set()
+    as a set (empty if none); no family takes precedence over another.
 
-    def mask(m):
-        f = FAMILY_ALIASES.get(m.group(0))
-        if f:
+    A family matches when a token, or a run of tokens, equals the family's
+    tokens, or a token is in FAMILY_ALIASES; a family word inside a longer
+    token does not match ("dolphin" is not Phi). The owner is not matched, so
+    an owner such as "unsloth-llama" names none. A name sized in millions only
+    names no Llama: the smallest Llama release is 1B, so "llama" there names
+    the architecture of a model trained from scratch, not the release."""
+    toks = tokens(key.split("/")[-1])
+    found = {FAMILY_ALIASES[t] for t in toks if FAMILY_ALIASES.get(t)}
+    for f, ft in _FAMILY_TOKENS.items():
+        n = len(ft)
+        if any(tuple(toks[i : i + n]) == ft for i in range(len(toks) - n + 1)):
             found.add(f)
-        return " "
-
-    rest = _MASK.sub(mask, name)
-    found.update(f for f in LICENCE_FAMILIES if f in rest)
+    if "llama" in found and _millions_only(toks):
+        found.discard("llama")
     return found
 
 

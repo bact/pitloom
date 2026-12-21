@@ -50,8 +50,8 @@ would put in an SBOM, on real repos. Date of every read: 2026-12-20.
   in 0.** Both rules link a grandparent as a base in the same 88 repos
   (27%): union adds no error that file wins avoids.
 - **Licences.** Under file wins a licence-bearing family (Qwen, Llama,
-  Gemma, Mistral, Phi, ...) leaves the strong lineage entirely in 106
-  repos (32%). Under union none does, and in 24 repos (7%) union surfaces
+  Gemma, Mistral, Phi, ...) leaves the strong lineage entirely in 102
+  repos (31%). Under union none does, and in 27 repos (8%) union surfaces
   a family the card omits.
 - **Same direction in every sample and every stratum** where the sources
   differ (tables below).
@@ -210,15 +210,15 @@ hold come from `scripts/tables.py`.
 | repos where the true direct base loses its strong link | **0** | **255** (78%) |
 | repos where a non-direct ancestor is linked as a direct base | 88 | 88 |
 | repos that cannot be decided (card silent, B removed, sibling, other) | 13 | 13 |
-| repos where a licence-bearing family is demoted | 0 | 166 |
-| ... and leaves the strong links altogether | 0 | **106** |
-| repos where an upstream family the card lacks is surfaced | 24 | 0 |
+| repos where a licence-bearing family is demoted | 0 | 158 |
+| ... and leaves the strong links altogether | 0 | **102** |
+| repos where an upstream family the card lacks is surfaced | 27 | 0 |
 
-- Families lost under file wins: Qwen 58, Llama 17, Gemma 11, Mistral 10,
+- Families lost under file wins: Qwen 58, Llama 13, Gemma 11, Mistral 10,
   Phi 4, DeepSeek 3, FLUX 3, MiniMax 2, and Falcon, GLM, LFM, Nemotron 1
   each (a model name naming two families, such as a DeepSeek distillation
-  of Qwen, counts for each). Families union surfaces: Qwen 10, Mistral 5, Gemma 4, Llama 4,
-  DeepSeek 1, Command-R 1.
+  of Qwen, counts for each). Families union surfaces: Qwen 11, Llama 6,
+  Mistral 5, Gemma 4, DeepSeek 1, Command-R 1.
 - Per sample, repos where file wins drops the direct base: hub 122 of 152,
   bench 14 of 19, private 139 of 185. Union: 0 in each.
 - The level error falls on both rules alike: file wins *also* links the
@@ -251,7 +251,7 @@ its two aggregate strata.
 | longtail (both) | 45 | 41 | 0 | 7 | 21 |
 | sbomminbench: mid | 16 | 13 | 0 | 4 | 2 |
 | sbomminbench: top | 3 | 1 | 0 | 0 | 1 |
-| private: mid | 182 | 138 | 0 | 50 | 49 |
+| private: mid | 182 | 138 | 0 | 50 | 45 |
 | private: top | 3 | 1 | 0 | 0 | 1 |
 
 Agreement is mostly publisher behaviour: unsloth and some QuantFactory
@@ -292,14 +292,26 @@ evidence the rulings rested on.
   meta-llama publishes no GGUF repo. One file per repo, so variation
   between files of one repo is unmeasured. The benchmark `mid` bands are
   rank-stratified, not random.
-- **Licence families** are a name-substring heuristic
-  (`norm.LICENCE_FAMILIES`), matched on the model name, never the owner;
-  `norm.FAMILY_ALIASES` adds Mistral names such as Mixtral and Devstral
-  and maps TinyLlama (trained from scratch, Apache-2.0) to no family
-  (CodeLlama stays Llama), and `norm.NOT_A_FAMILY` masks words that only
-  contain a family string ("dolphin", "selfmerge"). A name naming two
-  families counts for both. They show which families are at stake, not
-  which licence applies.
+- **Licence families** are a name heuristic (`norm.family()`), matched on
+  the model name (the key's last path part), never the owner. The name is
+  split into tokens on separators (`- _ . / :` and space) and between
+  letters and digits (`Qwen2.5` gives `qwen`, `2`, `5`; `phi3` gives
+  `phi`, `3`). A family matches when a token, or a run of tokens for a
+  family of two words (`command-r`), equals a family word in
+  `norm.LICENCE_FAMILIES`; a family word inside a longer token never
+  matches ("dolphin" is not Phi). Glued product names go in one table,
+  `norm.FAMILY_ALIASES`, token to family or none: CodeLlama, CodeGemma
+  and QwenCoder name their family; Mixtral, Ministral, Voxtral, Devstral,
+  Magistral, Pixtral and Mathstral are Mistral; TinyLlama (trained from
+  scratch, Apache-2.0) is none. A name sized in millions of parameters
+  only (`125m`, no `7b`) names no Llama: the smallest Llama release is
+  1B, so there "llama" names the architecture of a model trained from
+  scratch. A name naming two families counts for both; none takes
+  precedence. Limits: a glued name the table does not list names no
+  family (in the private corpus, 7 keys a substring match had counted: 6
+  with "llama" and 1 with "qwen" glued inside a longer word), and a family
+  named only by the owner or the card's text is not seen. They show which
+  families are at stake, not which licence applies.
 - **Causes** come from automated rules; each record keeps its evidence.
 
 ## Reproducing
@@ -372,7 +384,7 @@ opinion on the same fact: for 61% of the differences it is provably one
 generation further up, and for another 32% it is empty because an old or
 foreign writer made the file or the converter never saw the card. File
 wins would drop the direct parent in 78% of repos and a licence family
-from the strong lineage in a third.
+from the strong lineage in nearly a third.
 
 Union is the floor, not the ideal. The truest reading is that the card
 gives the direct base and the header gives the bases' bases. Hence the
