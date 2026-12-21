@@ -135,7 +135,7 @@ def test_boba_food_gguf_domain_base_model_no_arch() -> None:
     with _patch_boba_food_gguf():
         meta = read_huggingface("Doses-AI/boba-0.8b-food-GGUF")
     assert "image-text-to-text" in meta.usage.domains
-    assert meta.extra_data.get("hf.base_model") == "Qwen/Qwen3.5-0.8B"
+    assert meta.extra_data.get("hf.base_model") == ["Qwen/Qwen3.5-0.8B"]
     assert meta.type_of_model is None  # GGUF-only, no config.json
 
 
@@ -207,7 +207,9 @@ def test_exaone45_33b_awq_base_model_relation() -> None:
 def test_exaone45_33b_awq_base_model() -> None:
     with _patch_exaone45_33b_awq():
         meta = read_huggingface("LGAI-EXAONE/EXAONE-4.5-33B-AWQ")
-    assert (meta.extra_data or {}).get("hf.base_model") == "LGAI-EXAONE/EXAONE-4.5-33B"
+    assert (meta.extra_data or {}).get("hf.base_model") == [
+        "LGAI-EXAONE/EXAONE-4.5-33B"
+    ]
 
 
 def test_exaone45_33b_awq_image_text_to_text_domain() -> None:
@@ -291,7 +293,7 @@ def test_timelens_finetune_base_model() -> None:
     with _patch_timelens():
         meta = read_huggingface("TencentARC/TimeLens-8B")
     assert (meta.extra_data or {}).get("hf.base_model_relation") == "finetune"
-    assert (meta.extra_data or {}).get("hf.base_model") == "Qwen/Qwen3-VL-8B-Instruct"
+    assert (meta.extra_data or {}).get("hf.base_model") == ["Qwen/Qwen3-VL-8B-Instruct"]
 
 
 def test_timelens_arxiv() -> None:

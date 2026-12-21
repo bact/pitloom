@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -191,7 +191,7 @@ place a claim key is (`_records`, `_string`, `_fields`, `_problems`,
 
 | Old stack | Here |
 | --- | --- |
-| relationship comment `shares-weights-with; verification=...; pipeline_score=...` | comment `shares-weights-with`; the scores in the claim's `Note` |
+| relationship comment `shares-weights-with; verification=...; pipeline_score=...` | comment `shares-weights-with` (since renamed `weight match: sharesWeightsWith`); the scores in the claim's `Note` |
 | a second `descendantOf`, comment `weights-agree-with-declared-base; ...` | none: the claim carries `Agrees`; the declared `descendantOf` stands alone |
 | `Source: Model Provenance Kit \| Method: provenancekit scan ft \| Tool: cisco-ai-provenance-kit==1.2.0 \| Value: sha256:<report>` | `Source: <model file> \| Kind: artifact-content \| Asserter: sbom-tool \| Method: matched \| Technique: ... \| Tool: cisco-ai-provenance-kit 1.2.0` |
 | `architecture`, `hyperparameters.*` relayed from the report's `model_info` (`Evidence: declared`) | not written: they are `config.json`'s own statements, read from that file by slice 4 |
@@ -335,7 +335,8 @@ alternative.
     (`gpt2.safetensors`, scanned only where `model.safetensors.index.json`
     lists it alone; else `model`). *To rule*: whether the "itself" rule
     applies to an inferred name at all (else the match is recorded as
-    `shares-weights-with` the model of that name), and whether such a
+    `shares-weights-with` the model of that name; since renamed `weight
+    match: sharesWeightsWith`), and whether such a
     run wants an outcome (`inconclusive` with a new reason).
 19. **A `compare` downloads the declared base model**: its operand comes
     from the model card, so scanning model A makes the kit download and

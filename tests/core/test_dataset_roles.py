@@ -19,6 +19,7 @@ local card).
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 from pathlib import Path
@@ -36,6 +37,7 @@ from pitloom.enrich.readme import ReadmeEnricher
 from tests.core._dataset_roles_support import (
     CARD_ADAPTER,
     CARD_FT,
+    HUB_FT,
     IMPLIED,
     LOCAL,
     OTHER_KIND,
@@ -44,6 +46,14 @@ from tests.core._dataset_roles_support import (
 )
 
 pytestmark = pytest.mark.platform  # a card written and read
+
+#: A Hub relation tag's claim of a model's relation.
+_HUB_TAG = cm.Claim(
+    field="base_model_relation",
+    source=cm.SourceRef(label="hub", kind=cm.KIND_REGISTRY, location="#/tags/0"),
+    asserter=cm.OTHER_PARTY,
+    basis=cm.DETECTED,
+)
 
 
 @pytest.mark.parametrize(
@@ -100,11 +110,42 @@ def test_the_role_a_relation_implies(
             + IMPLIED
             + " | Note: derivation: finetune",
         ),
+        (
+            claims_entry(
+                OTHER_KIND,
+                dataclasses.replace(
+                    OTHER_KIND,
+                    source=cm.SourceRef(
+                        label="m.gguf", kind=cm.KIND_ARTIFACT_CONTENT, location="k2"
+                    ),
+                ),
+            ),
+            "Source: m.gguf | Kind: artifact-content | Location: k"
+            + IMPLIED
+            + " | Note: derivation: finetune",
+        ),
+        (
+            claims_entry(OTHER_KIND, RELATION),
+            "Source: README.md | Kind: card | Location: #/x" + IMPLIED + CARD_FT,
+        ),
+        (
+            claims_entry(OTHER_KIND, _HUB_TAG),
+            "Source: hub | Kind: registry | Location: #/tags/0" + IMPLIED + HUB_FT,
+        ),
         (None, None),
         ("Source: README.md | Method: yaml_frontmatter", None),
         (str(claims_entry(RELATION)), None),
     ],
-    ids=["claim", "other-kind", "absent", "older-form", "caller-text"],
+    ids=[
+        "claim",
+        "other-kind",
+        "two-other-kind",
+        "card-after-file",
+        "tag-after-file",
+        "absent",
+        "older-form",
+        "caller-text",
+    ],
 )
 def test_the_role_cites_the_relation_s_claim(
     stated: str | None, claim: str | None
@@ -182,16 +223,6 @@ _FINETUNED = [
             [("o/d", "trainedOn", None), ("o/e", "trainedOn", None)],
         ),
         (
-            f"base_model_relation: finetune\n{_TWO}",
-            None,
-            [("o/d", "trainedOn", None), ("o/e", "trainedOn", None)],
-        ),
-        (
-            f"base_model: []\nbase_model_relation: finetune\n{_TWO}",
-            None,
-            [("o/d", "trainedOn", None), ("o/e", "trainedOn", None)],
-        ),
-        (
             f"base_model: o/b\nbase_model_relation: fine-tune\n{_TWO}",
             None,
             [("o/d", "trainedOn", None), ("o/e", "trainedOn", None)],
@@ -207,24 +238,16 @@ _FINETUNED = [
             [],
         ),
         ("base_model: o/b\nbase_model_relation: finetune\n", "finetune", []),
-        (
-            f"base_model: M\nbase_model_relation: finetune\n{_TWO}",
-            None,
-            [("o/d", "trainedOn", None), ("o/e", "trainedOn", None)],
-        ),
     ],
     ids=[
         "finetune",
         "two-bases",
         "adapter",
         "quantized",
-        "no-base",
-        "base-none",
         "unknown-word",
         "not-a-string",
         "datasets-empty",
         "datasets-absent",
-        "self-named",
     ],
 )
 def test_a_local_card_s_datasets_take_the_role_its_relation_implies(
@@ -234,7 +257,10 @@ def test_a_local_card_s_datasets_take_the_role_its_relation_implies(
     roles: list[tuple[str, str, str | None]],
 ) -> None:
     model, fields = _enrich(tmp_path, card)
-    assert model.base_model_relation == relation
+    # The card's relation is stated of each base model the card names.
+    assert {w for held in model.base_model_relations_at.values() for w in held} == (
+        set() if relation is None else {relation}
+    )
     assert _roles(model) == roles
     assert (("base_model_relation", relation) in fields) == (relation is not None)
     if relation is not None:
@@ -243,15 +269,22 @@ def test_a_local_card_s_datasets_take_the_role_its_relation_implies(
         )
 
 
-def test_a_relation_the_model_states_stands(tmp_path: Path) -> None:
+def test_the_card_s_relation_of_its_base_gives_the_role(tmp_path: Path) -> None:
+    """A library caller's relation is of every base model no statement
+    states one of; the card's of its base model stands for that base, so
+    the role follows the relation its edge carries, both claims kept."""
     held = model_with("quantized", ["o/b"], claims_entry(RELATION))
     model, fields = _enrich(
         tmp_path, f"base_model: o/b\nbase_model_relation: finetune\n{_TWO}", held
     )
     assert model.base_model_relation == "quantized"
-    assert model.provenance["base_model_relation"] == claims_entry(RELATION)
-    assert "base_model_relation" not in dict(fields)
-    assert {r.relationship_type for r in model.datasets} == {"trainedOn"}
+    assert model.base_model_relations_at == {0: ("finetune",)}
+    assert model.provenance["base_model_relation"].splitlines() == [
+        str(claims_entry(RELATION)),
+        LOCAL + " | Asserter: originator | Basis: declared",
+    ]
+    assert ("base_model_relation", "finetune") in fields
+    assert {r.relationship_type for r in model.datasets} == {"finetunedOn"}
 
 
 @pytest.mark.parametrize(
@@ -331,8 +364,8 @@ def test_the_sbom_relates_a_fine_tune_to_its_card_datasets(tmp_path: Path) -> No
         for e in graph
         if e["type"] == "Relationship" and e["to"] == [dataset["spdxId"]]
     ]
-    assert [
-        (e["relationshipType"], e["comment"].startswith("finetunedOn: ")) for e in edges
-    ] == [("trainedOn", True)]
+    assert [(e["relationshipType"], e.get("comment")) for e in edges] == [
+        ("trainedOn", "dataset role: finetunedOn")
+    ]
     lineage = next(e for e in graph if e.get("relationshipType") == "descendantOf")
-    assert lineage["comment"] == "base_model_relation:finetune"
+    assert lineage["comment"] == "derivation: finetune"

@@ -59,7 +59,6 @@ from pitloom.core.repeated_objects import each_once
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.enrich._readme_base_models import (
     add_card_base_models,
-    add_card_relation,
     base_model_texts,
 )
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
@@ -303,12 +302,17 @@ def read_card_frontmatter(
 
 
 def _add_card_datasets(
-    model: AiModelMetadata, texts: list[str], source: str, card_path: Path
+    model: AiModelMetadata,
+    texts: list[str],
+    source: str,
+    card_path: Path,
+    unapplied: str | None = None,
 ) -> tuple[list[EnrichedField], list[str]]:
     """Add the datasets the local card's ``datasets`` entries *texts* name
     (cited as *source*) to *model*, each as a new ``trainedOn`` reference
     (or the role the model's relation to its base models implies:
-    :func:`~pitloom.core.dataset_roles.imply_dataset_roles`), or filling the
+    :func:`~pitloom.core.dataset_roles.imply_dataset_roles`; *unapplied*:
+    the card's relation recorded of no base model), or filling the
     unset location of the reference already naming it, whose role stays;
     return the new ones as changed fields, and the names of those whose
     location it filled.
@@ -355,19 +359,23 @@ def _add_card_datasets(
         added.append(
             DatasetReference(relationship_type=CARD_DATASET_ROLE, metadata=meta)
         )
-    imply_dataset_roles(model, added)
-    _say_kept_roles(model, kept.values(), card_path)
+    imply_dataset_roles(model, added, unapplied=unapplied)
+    _say_kept_roles(model, kept.values(), card_path, unapplied)
     model.datasets += added
     return changed, filled
 
 
 def _say_kept_roles(
-    model: AiModelMetadata, kept: Iterable[DatasetReference], card_path: Path
+    model: AiModelMetadata,
+    kept: Iterable[DatasetReference],
+    card_path: Path,
+    unapplied: str | None,
 ) -> None:
     """Say (``INFO:``, once per dataset) each of *kept*, the datasets the
     model file names that the card at *card_path* lists, whose role stands
-    where the model's relation implies another for the card's datasets."""
-    implied = implied_dataset_role(model)
+    where the model's relation (or the card's *unapplied* one) implies
+    another for the card's datasets."""
+    implied = implied_dataset_role(model, unapplied=unapplied)
     if implied is None:
         return
     for reference in kept:
@@ -450,19 +458,23 @@ class ReadmeEnricher:
             model.license = license_value.strip()
             model.provenance["license"] = source
 
-        added, held_bases = add_card_base_models(model, base_value, card_path)
-        changed += added
-        changed += add_card_relation(model, read["base_model_relation"], card_path)
+        bases = add_card_base_models(
+            model, base_value, card_path, read["base_model_relation"]
+        )
+        changed += bases.fields
         filled: list[str] = []
         if isinstance(datasets_value, list):
-            added, filled = _add_card_datasets(model, datasets_value, source, card_path)
+            added, filled = _add_card_datasets(
+                model, datasets_value, source, card_path, bases.unapplied
+            )
             changed.extend(added)
 
         return EnrichmentResult(
             source_name=self.name,
             fields=changed,
             filled_datasets=filled,
-            held_bases=held_bases,
+            held_bases=bases.held,
+            related_held=bases.related_held,
         )
 
 

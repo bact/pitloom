@@ -51,15 +51,15 @@ _FRAGMENT = "field-not-recordable/fragment-base-model"
         (None, None, []),
         ([], "finetune", []),
         (["  ", ""], None, []),
-        (["org/a"], "merge", [("org/a", "base_model_relation:merge")]),
+        (["org/a"], "merge", [("org/a", "derivation: merge")]),
         (["org/b", "org/a"], None, [("org/b", None), ("org/a", None)]),
         (
             ["org/a", "Plain", f"{_HUB}/org/c"],
             "merge",
             [
-                ("org/a", "base_model_relation:merge"),
-                ("Plain", "base_model_relation:merge"),
-                ("org/c", "base_model_relation:merge"),
+                ("org/a", "derivation: merge"),
+                ("Plain", "derivation: merge"),
+                ("org/c", "derivation: merge"),
             ],
         ),
     ],
@@ -365,10 +365,12 @@ def test_each_tag_s_relation_is_on_the_edge_of_its_base(
         base_model_relation="quantized",
         base_model_relations=relations,
     )
-    assert lineage(model)[0] == [
-        (name, None if rel is None else f"base_model_relation:{rel}")
-        for name, rel in want
+    # An adapter's base is also its dependsOn, beside its descendantOf.
+    expected = [
+        (name, None if rel is None else f"derivation: {rel}") for name, rel in want
     ]
+    expected += [(n, None) for n, c in expected if c == "derivation: adapter"]
+    assert sorted(lineage(model)[0], key=str) == sorted(expected, key=str)
 
 
 def test_the_hub_part_s_relation_is_of_every_base_with_no_tags() -> None:
@@ -377,7 +379,7 @@ def test_the_hub_part_s_relation_is_of_every_base_with_no_tags() -> None:
         name="m",
         extra_data={"hf.base_model": "org/a", "hf.base_model_relation": "adapter"},
     )
-    assert lineage(model)[0] == [("org/a", "base_model_relation:adapter")]
+    assert lineage(model)[0] == [("org/a", "derivation: adapter"), ("org/a", None)]
 
 
 def test_the_spelling_line_names_each_spelling_s_file(

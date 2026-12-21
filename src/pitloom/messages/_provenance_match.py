@@ -110,7 +110,7 @@ BASE_MODEL_CONFLICT: Final = Message(
     "declared base model.",
     did="Kept the declared descendantOf as stated. A confirmed match is "
     "recorded too: a claim under base_model_match, an other relationship "
-    "(comment shares-weights-with) to the reference model, and a conflict "
+    "(comment weight match: sharesWeightsWith) to the reference model, and a conflict "
     "record of the field base_model, that base model first. A Not Matched "
     "compare is said by this line only: it writes no conflict record, and "
     "when no run confirms a match the model's source outcome is "
@@ -130,7 +130,7 @@ BASE_MODEL_CONFLICT: Final = Message(
 SHORT_NAME_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: cannot tell from the report whether %(kit_model)s is "
-    "declared base model %(base)s; recorded as shares-weights-with",
+    "declared base model %(base)s; recorded as a weight match",
 )
 #: A confirmed match the kit names by no Hugging Face model id.
 UNNAMED_LINE: Final = Line(
@@ -161,8 +161,8 @@ BASE_MODEL_AMBIGUOUS: Final = Message(
     "model's file.",
     did="For a short name, recorded the match (a claim under "
     "base_model_match and an other relationship, comment "
-    "shares-weights-with, to the reference model), neither as agreeing with "
-    "the card nor as a conflict. For a name that is no model id, or the "
+    "weight match: sharesWeightsWith, to the reference model), neither as "
+    "agreeing with the card nor as a conflict. For a name that is no model id, or the "
     "model's own name, recorded nothing of the match, and no source outcome "
     "saying the runs matched nothing either (a run that gave no report is "
     "still recorded as failed). The exit status does not change.",

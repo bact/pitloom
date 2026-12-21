@@ -229,30 +229,34 @@ def test_the_same_role_twice_gives_one_relationship() -> None:
 # add_datasets_for_model -- a role to its SPDX 3.0.1 type
 # ---------------------------------------------------------------------------
 
-_NO_TYPE = ": SPDX 3.0.1 has no such type"
+_PREFIX = "dataset role: "
 
-
-def _nearest(role: str, rel_type: str) -> str:
-    return f"{role}{_NO_TYPE}; {rel_type} is the nearest true one"
-
-
-_NEAREST_TRAINED = "trainedOn is the nearest true one"
 
 _ROLE_CASES = [
     ("trainedOn", "trainedOn", None),
     ("testedOn", "testedOn", None),
-    ("finetunedOn", "trainedOn", _nearest("finetunedOn", "trainedOn")),
-    ("pretrainedOn", "trainedOn", _nearest("pretrainedOn", "trainedOn")),
-    ("validatedOn", "testedOn", _nearest("validatedOn", "testedOn")),
-    ("someNewRole", "other", f"someNewRole{_NO_TYPE}"),
-    ("odd\nrole 'x'", "other", f"odd\nrole 'x'{_NO_TYPE}"),
+    ("finetunedOn", "trainedOn", _PREFIX + "finetunedOn"),
+    ("pretrainedOn", "trainedOn", _PREFIX + "pretrainedOn"),
+    ("validatedOn", "testedOn", _PREFIX + "validatedOn"),
+    ("evaluatedOn", "testedOn", _PREFIX + "evaluatedOn"),
+    ("someNewRole", "other", _PREFIX + "someNewRole"),
+    ("odd\nrole 'x'", "other", _PREFIX + "odd\nrole 'x'"),
 ]
 
 
 @pytest.mark.parametrize(
     ("role", "rel_type", "comment"),
     _ROLE_CASES,
-    ids=["trained", "tested", "finetuned", "pretrained", "validated", "other", "odd"],
+    ids=[
+        "trained",
+        "tested",
+        "finetuned",
+        "pretrained",
+        "validated",
+        "evaluated",
+        "other",
+        "odd",
+    ],
 )
 def test_role_maps_to_nearest_true_type_with_a_comment_naming_it(
     role: str, rel_type: str, comment: str | None
@@ -263,8 +267,8 @@ def test_role_maps_to_nearest_true_type_with_a_comment_naming_it(
     written = rels[0].get("comment")
     assert written == comment
     if written is not None:
-        # A tool prefix-matches the role: the comment's leading word is it.
-        assert str(written).split(": ", 1)[0] == role
+        # A tool prefix-matches the role: the comment's word after its prefix.
+        assert str(written).removeprefix(_PREFIX) == role
     assert reference.relationship_type == role  # the precise role is kept
 
 
@@ -299,7 +303,7 @@ def test_document_with_every_role_is_valid_spdx3(tmp_path: Path) -> None:
 # Several roles, and a blank one
 # ---------------------------------------------------------------------------
 
-_BOTH = "finetunedOn, pretrainedOn: SPDX 3.0.1 has no such types; "
+_BOTH = _PREFIX + "finetunedOn, pretrainedOn"
 
 
 def _dataset_edges(exporter: Spdx3JsonExporter) -> list[dict[str, object]]:
@@ -350,17 +354,17 @@ def _document(roles: Sequence[object]) -> list[dict[str, object]]:
     [
         (
             ["trainedOn", "finetunedOn"],
-            [("trainedOn", _nearest("finetunedOn", "trainedOn"))],
+            [("trainedOn", _PREFIX + "finetunedOn")],
         ),
-        (["finetunedOn", "pretrainedOn"], [("trainedOn", _BOTH + _NEAREST_TRAINED)]),
+        (["finetunedOn", "pretrainedOn"], [("trainedOn", _BOTH)]),
         (
             ["validatedOn", "pretrainedOn", "testedOn"],
             [
-                ("trainedOn", _nearest("pretrainedOn", "trainedOn")),
-                ("testedOn", _nearest("validatedOn", "testedOn")),
+                ("trainedOn", _PREFIX + "pretrainedOn"),
+                ("testedOn", _PREFIX + "validatedOn"),
             ],
         ),
-        (["b", "a"], [("other", "a, b: SPDX 3.0.1 has no such types")]),
+        (["b", "a"], [("other", _PREFIX + "a, b")]),
     ],
     ids=["exact-and-approximate", "two-approximate", "two-types", "two-unknown"],
 )
@@ -395,7 +399,7 @@ def test_a_blank_role_is_other_and_said_once(
 def test_a_blank_role_beside_an_unknown_one_names_only_the_unknown() -> None:
     rels = _document(["", "someNewRole"])
     assert [(r["relationshipType"], r.get("comment")) for r in rels] == [
-        ("other", f"someNewRole{_NO_TYPE}")
+        ("other", _PREFIX + "someNewRole")
     ]
 
 

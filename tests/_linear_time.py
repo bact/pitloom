@@ -34,9 +34,10 @@ tests/core/url_masking/test_url_masking_hits.py,
 tests/core/url_masking/test_url_masking_modes.py,
 tests/core/url_masking/test_url_masking_query.py,
 tests/core/url_masking/test_url_masking_checkout.py, tests/test_log_text.py,
-tests/export/test_spdx3_credentials_linear_time.py and
-tests/core/test_model_originators.py, which use it; tests/test_linear_time.py
-(its own tests).
+tests/export/test_spdx3_credentials_linear_time.py,
+tests/core/test_model_originators.py and
+tests/extract/scanner/test_usage_ast_edges.py, which use it;
+tests/test_linear_time.py (its own tests).
 """
 
 from __future__ import annotations

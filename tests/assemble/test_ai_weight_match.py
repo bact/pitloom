@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """What a Model Provenance Kit run found, in the SBOM: ``other``
-(``shares-weights-with``) to a stub of each matched model (shared with a
+(``weight match: sharesWeightsWith``) to a stub of each matched model (shared with a
 declared base model's, never the model itself, kept out of the ID
 registry), the ``conflict/1`` annotation with the card's value first, the
 same from both assemblers (a single model's and a project's) and in an
@@ -27,19 +27,26 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import enrich_model, generate_model_sbom, generate_project_sbom
-from pitloom.assemble.spdx3 import _ai_weight_match
+from pitloom.assemble.spdx3 import _ai_weight_match, model_matches
 from pitloom.assemble.spdx3._ai_base_model import base_model_lineage_from
 from pitloom.assemble.spdx3._ai_package import _build_ai_package, _LineageContext
 from pitloom.assemble.spdx3._ai_weight_match import (
-    SHARES_WEIGHTS_COMMENT,
     add_weight_matches,
     fragment_lineage,
 )
 from pitloom.assemble.spdx3._display_text import StatementEscapes
+from pitloom.assemble.spdx3.model_matches import SHARES_WEIGHTS_WITH
+from pitloom.assemble.spdx3.relationship_edges import (
+    PROPOSED,
+    SPDX_3_0_1,
+    EdgeSpec,
+    EdgeTable,
+)
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.hub_repo_id import hub_repo_key
+from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.model_stub import is_base_model_stub
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
@@ -53,6 +60,10 @@ from tests._spdx3_validate import assert_spdx3_valid
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
 pytestmark = pytest.mark.platform  # the end-to-end cases run a program
+
+#: The comment of the edge to a model the weights match.
+SHARES_WEIGHTS_COMMENT = "weight match: sharesWeightsWith"
+_OTHER_TYPE = spdx3.RelationshipType.other
 
 
 def _drawn(
@@ -349,3 +360,35 @@ def test_a_fragment_compares_its_model_s_own_name_by_its_key(
     assert [getattr(r, "pitloom_code", None) for r in warned] == [
         "model-field-invalid/own-base"
     ]
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        {},
+        {(SHARES_WEIGHTS_WITH, SPDX_3_0_1): (EdgeSpec(_OTHER_TYPE, reverse=True),)},
+        {(SHARES_WEIGHTS_WITH, SPDX_3_0_1): (EdgeSpec(_OTHER_TYPE, scope="runtime"),)},
+        {
+            (SHARES_WEIGHTS_WITH, SPDX_3_0_1): (
+                EdgeSpec(_OTHER_TYPE),
+                EdgeSpec(spdx3.RelationshipType.descendantOf),
+            )
+        },
+    ],
+    ids=["no-row", "reversed", "scoped", "two-edges"],
+)
+def test_a_weight_match_row_that_cannot_be_written_is_a_programming_error(
+    monkeypatch: pytest.MonkeyPatch, table: EdgeTable
+) -> None:
+    monkeypatch.setattr(model_matches, "WEIGHT_MATCH_EDGES", table)
+    with pytest.raises(InternalError, match="weight match"):
+        model_matches.weight_match_edge()
+
+
+def test_the_weight_match_row_is_other_with_the_proposed_type() -> None:
+    """SPDX 3.0.1 has no exact type: ``other``, its comment naming the
+    proposed symmetric type."""
+    assert model_matches.weight_match_edge() == EdgeSpec(
+        _OTHER_TYPE, comment=SHARES_WEIGHTS_COMMENT
+    )
+    assert model_matches.weight_match_edge(PROPOSED) == EdgeSpec(SHARES_WEIGHTS_WITH)

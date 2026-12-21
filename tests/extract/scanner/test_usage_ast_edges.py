@@ -25,6 +25,7 @@ from pitloom.core.model_usage import UsageAccess
 from pitloom.extract._usage_ast import find_usages
 from pitloom.extract._usage_match import UsageModel
 from pitloom.extract._usage_parse import parse_python
+from tests._linear_time import assert_linear_time
 
 from ._usage_helpers import accesses
 
@@ -195,24 +196,16 @@ def _alias_chain(n: int) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _scan_seconds(code: str) -> float:
-    start = time.monotonic()
+def _scan_chain(code: str) -> None:
     assert accesses(code, "model.pkl", _DATA) == {_R}
-    return time.monotonic() - start
 
 
 def test_a_long_alias_chain_is_followed_in_linear_time() -> None:
-    # A ratio of two sizes, not a wall-clock bound, so a loaded runner does
-    # not fail it: 4x the chain costs ~4x when linear, ~13x or more when the
-    # follow is quadratic (below ~1000 links the linear parse hides that).
-    # Best of interleaved runs, so one load spike skews neither side.
-    small, large = _alias_chain(1500), _alias_chain(6000)
-    small_best = large_best = float("inf")
-    for _ in range(3):
-        small_best = min(small_best, _scan_seconds(small))
-        large_best = min(large_best, _scan_seconds(large))
-    assert large_best < 60  # A hang guard only.
-    assert large_best / max(small_best, 1e-6) < 8
+    # A chain of n links, timed against one 64 times as long by the shared
+    # harness (best of runs, sized by the clock, a budget): a planted
+    # quadratic follow (a scan of every binding per link) gave 774 against
+    # the bound of 320.
+    assert_linear_time(_scan_chain, _alias_chain, short=4_000)
 
 
 @pytest.mark.parametrize(

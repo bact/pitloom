@@ -148,14 +148,16 @@ class DatasetReference:
     the name of an SPDX 3 ``RelationshipType``, a plain string, kept as
     precise as stated. ``"trainedOn"`` and ``"testedOn"`` map directly to
     the SPDX 3.0.1 relationship types. ``"finetunedOn"`` and
-    ``"pretrainedOn"`` map to ``trainedOn``, and ``"validatedOn"`` to
-    ``testedOn``, the nearest true SPDX 3.0.1 types, with a comment naming
-    the role (:mod:`pitloom.assemble.spdx3.dataset`).
+    ``"pretrainedOn"`` map to ``trainedOn``, and ``"validatedOn"`` and
+    ``"evaluatedOn"`` to ``testedOn``, the nearest true SPDX 3.0.1 types,
+    with the comment ``dataset role: <role>``
+    (:mod:`pitloom.assemble.spdx3.dataset_roles`).
 
     Attributes:
         relationship_type: The type of the model-to-dataset relationship.
             Recognised values: ``"trainedOn"``, ``"testedOn"``,
-            ``"finetunedOn"``, ``"validatedOn"``, ``"pretrainedOn"``.  Any
+            ``"finetunedOn"``, ``"validatedOn"``, ``"pretrainedOn"``,
+            ``"evaluatedOn"``.  Any
             other value maps to ``other``, with a comment naming it.
         metadata: Extracted dataset metadata.
         said_conflicts: The fields whose ``dataset-conflict`` warning the

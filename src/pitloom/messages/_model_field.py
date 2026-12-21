@@ -188,41 +188,38 @@ MODEL_FIELD_CONFLICT: Final = Message(
     since="0.23.0",
 )
 
-_CARD_KEPT: Final = "; the model file's statement kept"
-#: A card names base models where the model file states none (dropped).
-CARD_BASES_NOT_ADDED_LINE: Final = Line(
+#: A local model card and the model file state different base models.
+CARD_BASES_DIFFER_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: model card names %(number)s base model(s), the "
-    "model file states none" + _CARD_KEPT,
-)
-#: A local model card states no base model where the model file names some.
-CARD_NO_BASE_LINE: Final = Line(
-    level="INFO",
-    template="FILE=%(file)s: model card states no base model, the model file "
-    "names %(number)s" + _CARD_KEPT,
+    template="FILE=%(file)s: model card and model file differ on %(number)s "
+    "base model(s); each either names linked, the difference recorded",
 )
 MODEL_FIELD_CONFLICT_CARD_BASE_MODELS: Final = Message(
     code="model-field-conflict/card-base-models",
     condition="conflict",
-    lines=(CARD_BASES_NOT_ADDED_LINE, CARD_NO_BASE_LINE),
+    lines=(CARD_BASES_DIFFER_LINE,),
     summary="An enrichment run (--enrich, loom enrich) read a local model "
-    "card whose base_model disagrees with the model file's statement that "
-    "it has none, or has some: a GGUF file's general.base_model.count of 0 "
-    "(llama.cpp also writes 0 for a card's base_model that is neither a "
-    "string nor a list: null, a mapping) "
-    "beside a card listing base models (a WARNING: the card's lineage is "
-    "not recorded), or a card's empty list beside a file naming some (an "
-    "INFO).",
-    did="Kept the model file's statement: the card's base models are not "
-    "added (no package, no descendantOf) and each is a candidate passed over "
-    "in the conflict record of base_model, the file's statement first; or "
-    "the file's stay. The line names the card and the count.",
-    effect="thinner",
+    "card whose base_model names base models the model file does not, or "
+    "the other way round, both stating something: a GGUF file's "
+    "general.base_model.* entries or its general.source.* (the model it "
+    "was converted from). A count of 0 is a statement (llama.cpp writes it "
+    "when the converted model's own card names no base, or one it cannot "
+    "read), as is a card's empty list; a source that states nothing is no "
+    "difference. In most such repositories the file names the bases of the "
+    "model it was converted from, and the card the model itself.",
+    did="Linked every base model either names (one descendantOf each; it "
+    "claims an ancestor, not a direct parent), the card's "
+    "base_model_relation only on the card's ones; recorded each statement "
+    "of both in the conflict record of base_model, a base model only the "
+    "file names labelled as a probable base of the model it was converted "
+    "from. The line names the card and how many base models one of them "
+    "states alone.",
+    effect="none",
     actor="user",
-    advice="Tell the user, of the WARNING, that the SBOM records no base "
-    "model the card names: the model file's statement stands, and a GGUF "
-    "count of 0 may be llama.cpp's reading of a card it could not read; the "
-    "conflict record keeps them. Do not edit the file or the card for them.",
+    advice="Tell the user that the card and the model file name different "
+    "base models and that the SBOM links each, with the difference in the "
+    "conflict record; a base model only the file names is likely one "
+    "generation further back. Do not edit the file or the card for them.",
     subject_key="FILE",
     since="0.26.0",
 )
@@ -288,8 +285,8 @@ MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING: Final = Message(
 CARD_DATASET_ROLE_LINE: Final = Line(
     level="INFO",
     template="FILE=%(file)s DATASET=%(dataset)s: model card's base_model_relation "
-    "implies another role for its datasets, the model file states %(kept)s"
-    + _CARD_KEPT,
+    "implies another role for its datasets, the model file states %(kept)s; "
+    "the model file's statement kept",
 )
 MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE: Final = Message(
     code="model-field-conflict/card-dataset-role",
