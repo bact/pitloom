@@ -19,7 +19,9 @@ with no reader, model directories, the grouping of one folder's files),
 rounds: [slice-5-review-rounds.md](slice-5-review-rounds.md); its
 follow-ups: [slice-5-follow-ups.md](slice-5-follow-ups.md); the GGUF
 header against card study behind its 2026-12-20 rulings:
-[gguf-card-study/README.md](gguf-card-study/README.md)),
+[gguf-card-study/README.md](gguf-card-study/README.md); the derivation
+mapping and the slice-5 rulings built after it:
+[derivation-mapping.md](derivation-mapping.md)),
 [slice-6.md](slice-6.md) (slice 6: the role of a card's datasets),
 [slice-7.md](slice-7.md) (slice 7: model variants, `hasVariant`),
 [slice-9.md](slice-9.md) (slice 9: the TensorFlow Lite reader),

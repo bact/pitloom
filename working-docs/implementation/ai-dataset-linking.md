@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,13 +20,14 @@ past a summary.
 `AiModelMetadata` carries dataset references (`DatasetReference`,
 `pitloom.core.dataset_metadata`). `add_datasets_for_model()`
 (`src/pitloom/assemble/spdx3/dataset.py`) emits `trainedOn`/`testedOn`
-`Relationship`s natively. For the three roles SPDX 3.0.1 lacks it writes
-the nearest true type with a comment that starts with the role and a colon:
-`finetunedOn` and `pretrainedOn` as `trainedOn`, `validatedOn` as `testedOn`
-(`finetunedOn: SPDX 3.0.1 has no such type; trainedOn is the nearest true
-one`). Any other role is `other` with `<role>: SPDX 3.0.1 has no such type`.
-The reference keeps the precise role; SPDX 3.1 has all three types natively
-(format gap FG-44).
+`Relationship`s natively. For the four roles SPDX 3.0.1 lacks it writes
+the nearest true type with the comment `dataset role: <role>`:
+`finetunedOn` and `pretrainedOn` as `trainedOn`, `validatedOn` and
+`evaluatedOn` as `testedOn` (ruled 2026-12-21, as a model's derivation is
+`derivation: <word>`: one comment builder, prefix and word; why the type
+is the nearest true one is in format gap FG-44, not the comment). Any
+other role is `other` with `dataset role: <role>`. The reference keeps the
+precise role; SPDX 3.1 has all four types natively.
 
 Wired in from `assemble/spdx3/ai.py` and `_document_model.py`.
 
@@ -39,8 +40,7 @@ relationship per SPDX 3.0.1 type its roles map to
 (`assemble/spdx3/dataset_roles.role_relationships`). Two roles on one type
 (`trainedOn` and `finetunedOn`, or `finetunedOn` and `pretrainedOn`) give
 one edge whose comment names every approximated role in the table's order
-(`finetunedOn, pretrainedOn: SPDX 3.0.1 has no such types; trainedOn is the
-nearest true one`), whatever the references' order: a merge's relationship
+(`dataset role: finetunedOn, pretrainedOn`), whatever the references' order: a merge's relationship
 dedupe keys on (from, type, to), so two edges of one type would fold to
 whichever sorts first. A blank role is `other` commented `no role stated`,
 with a `dataset-field-invalid` `WARNING:`. The `loom` SDK uses the same rule:

@@ -191,7 +191,7 @@ def test_base_model_lineage_present() -> None:
         if r.get("relationshipType") == "descendantOf"
         and r.get("from") == derived_pkg["spdxId"]
         and base_pkg["spdxId"] in r.get("to", [])
-        and r.get("comment") == "base_model_relation:finetune"
+        and r.get("comment") == "derivation: finetune"
     ]
     assert len(lineage_rels) == 1, "expected one descendantOf relationship"
 

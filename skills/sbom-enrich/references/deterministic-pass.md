@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,13 +22,26 @@ base model is drawn, one not naming the model itself, and the card's
 already holds keeps its role. Each `base_model` entry the model file does not
 name (in any spelling: a Hub URL and its id are one model, a GGUF display
 name the one `gguf-py` writes for the id; never the model itself) becomes
-an `ai_AIPackage` with a `descendantOf` from the model, the card's relation
-as its `comment`. The base's own `descendantOf` (a base model the model file
-names) does not get the relation: the pass says so once,
-`[field-not-recordable/fragment-relation]`. A model file that
-states none (a GGUF `general.base_model.count` of 0) takes none: the
-card's base models are recorded only as candidates passed over in a
-conflict record of `base_model` (`WARNING: ... [model-field-conflict/card-base-models]`).
+an `ai_AIPackage` with a `descendantOf` from the model, its comment
+`derivation: <word>` when the card states a `base_model_relation` (an
+adapter's base also gets a `dependsOn`, scope `runtime`). A card stating
+a `base_model_relation` but no `base_model` states it of the model file's
+base models, which the base SBOM already links: the fragment cannot add
+it (`WARNING: ... [field-not-recordable/fragment-relation]`); `loom model
+--enrich` records it, its claim noted `relation from the card, which
+names no base model`. A card naming only the model itself names none.
+When each of the file's bases already has a relation (a GGUF `converted`
+source), or the card states `base_model: []`, the relation's claim is
+recorded on no edge, its `Note` saying so, and the dataset role still
+follows it. Where the card
+and the model file name different base models, both stating something (a
+GGUF `general.base_model.count` of 0 is a statement), every one is linked
+and both statements are in a conflict record of `base_model`
+(`WARNING: ... [model-field-conflict/card-base-models]`); a base only the
+file names is labelled a probable base of the model it was converted from.
+A fragment cannot add the card's relation to a base the base SBOM already
+links (`WARNING: ... [field-not-recordable/fragment-relation]`): a base
+regenerated with `--enrich` states it.
 A `base_model` of another shape (a mapping, a number) is not read, and a
 list's items that are no text are left out: `WARNING: ... [card-malformed]`.
 A frontmatter `license` is only logged in the
@@ -73,7 +86,7 @@ Only a match the weights confirm is recorded: a claim under
 `base_model_match` (`Method: matched`, the kit as `Tool`; `Agrees` when it
 is a declared base model, a compare's `Value` naming the one it compared
 when the card lists several) and, for a model that is no declared base,
-an `other` relationship with the comment `shares-weights-with`. An
+an `other` relationship with the comment `weight match: sharesWeightsWith`. An
 `INFO:` `base-model-ambiguous` line (the kit matched the model under its
 own name) needs nothing done. A
 `base-model-conflict`

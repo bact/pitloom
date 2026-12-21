@@ -144,7 +144,7 @@ def test_add_base_model_lineage_relation_comment() -> None:
         for obj in exporter.object_set.objects
         if isinstance(obj, spdx3.Relationship)
     ]
-    assert relationships[0].comment == "base_model_relation:quantized"
+    assert relationships[0].comment == "derivation: quantized"
 
 
 def test_add_base_model_lineage_no_relationship_when_build_relationship_none(

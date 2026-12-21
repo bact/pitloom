@@ -1,0 +1,149 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Hub relation tags naming one base model the card states with two
+relations, the card stating none: the first tag's relation, in tag order,
+is on the edge; one ``INFO:`` per model names the base model and the
+relation kept; a ``conflict/1`` record of ``base_model_relation`` holds
+each tag's relation, the first first.
+
+See also: :mod:`tests.assemble.test_model_derivations_surfaces` (a tag
+naming no stated base) and :mod:`tests.extract.remote.test_hub_route_claims`
+(the relation's claim).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any
+
+import pytest
+
+from pitloom.assemble import generate_model_sbom
+from tests._author_routes import CREATED
+from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
+
+_OWN = "acme/model"
+_CODE = "model-field-conflict/base-relation-tags"
+_TAG = "Source: Hugging Face Hub API | Kind: registry | Location: #/tags/{} "
+_SAYS = (
+    "| Asserter: other-party | Method: parsed | Technique: tag-prefix | Basis: inferred"
+)
+
+
+def _run(
+    card: dict[str, Any], tags: list[str], caplog: pytest.LogCaptureFixture
+) -> tuple[list[str | None], list[dict[str, Any]], list[str]]:
+    """The comments of the ``descendantOf`` edges, the candidates of each
+    ``base_model_relation`` conflict record and the coded lines said."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    with _patch_hf_calls(
+        card_data=card, hub_info={"id": _OWN, "author": "acme", "tags": tags}
+    ):
+        text = generate_model_sbom(_OWN, creation_metadata=CREATED)
+    graph: list[dict[str, Any]] = json.loads(text)["@graph"]
+    comments = [
+        e.get("comment") for e in graph if e.get("relationshipType") == "descendantOf"
+    ]
+    statements = [
+        json.loads(e["statement"])
+        for e in graph
+        if e.get("type") == "Annotation" and '"kind":"conflict"' in e["statement"]
+    ]
+    records = [s for s in statements if s["field"] == "base_model_relation"]
+    said = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", "") == _CODE
+    ]
+    return comments, records, said
+
+
+@pytest.mark.parametrize(
+    ("tags", "kept", "other"),
+    [
+        (
+            ["base_model:quantized:O/B", "base_model:finetune:o/b"],
+            "quantized",
+            "finetune",
+        ),
+        (
+            ["base_model:finetune:o/b", "base_model:quantized:O/B"],
+            "finetune",
+            "quantized",
+        ),
+        (["base_model:merge:o/b", "base_model:adapter:o/b"], "merge", "adapter"),
+    ],
+    ids=["two-spellings", "two-spellings-reversed", "one-spelling-twice"],
+)
+def test_the_first_tag_s_relation_is_kept_and_said(
+    tags: list[str], kept: str, other: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    comments, records, said = _run({"base_model": "o/b"}, tags, caplog)
+    assert comments == [f"derivation: {kept}"]
+    (record,) = records
+    assert record["candidates"] == [
+        {"role": "declared", "source": _TAG.format(0) + _SAYS, "value": kept},
+        {"role": "declared", "source": _TAG.format(1) + _SAYS, "value": other},
+    ]
+    (line,) = said
+    assert "state two relations of 1 base model(s), the first o/b" in line
+    assert line.endswith(f"the first tag's kept: '{kept}'")
+
+
+def test_each_base_model_with_two_relations_has_its_record_said_once(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    tags = [
+        "base_model:quantized:o/a",
+        "base_model:finetune:o/b",
+        "base_model:merge:O/A",
+        "base_model:adapter:O/B",
+    ]
+    comments, records, said = _run({"base_model": ["o/a", "o/b"]}, tags, caplog)
+    assert sorted(c or "" for c in comments) == [
+        "derivation: finetune",
+        "derivation: quantized",
+    ]
+    assert [[c["value"] for c in r["candidates"]] for r in records] == [
+        ["quantized", "merge"],
+        ["finetune", "adapter"],
+    ]
+    (line,) = said
+    assert "of 2 base model(s), the first o/a" in line
+
+
+@pytest.mark.parametrize(
+    ("card", "tags"),
+    [
+        # The card states the relation: no tag's is on the edge.
+        (
+            {"base_model": "o/b", "base_model_relation": "adapter"},
+            ["base_model:quantized:O/B", "base_model:finetune:o/b"],
+        ),
+        # One relation in two spellings.
+        (
+            {"base_model": "o/b"},
+            ["base_model:quantized:O/B", "base_model:quantized:o/b"],
+        ),
+        # Tags naming no base model the card states.
+        (
+            {"base_model": "o/c"},
+            ["base_model:quantized:O/B", "base_model:finetune:o/b"],
+        ),
+        # No card base model.
+        ({}, ["base_model:quantized:O/B", "base_model:finetune:o/b"]),
+    ],
+    ids=["card-relation", "one-relation", "no-stated-base", "no-card-base"],
+)
+def test_no_record_without_two_relations_on_an_edge(
+    card: dict[str, Any], tags: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    _, records, said = _run(card, tags, caplog)
+    assert records == []
+    assert said == []

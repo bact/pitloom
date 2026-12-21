@@ -109,6 +109,14 @@ naming the relation and whether the card states it or only a Hub tag:
 relationship_type: Source: README.md | Kind: card | Location: #/base_model_relation | Asserter: sbom-tool | Method: synthesized | Technique: relation-implied | Basis: inferred | Note: derivation: finetune (card-stated)
 ```
 
+A local card that names no base model states its relation of the base
+models the model file names; the `Note` then ends `, relation from the
+card, which names no base model`, as the relation's own claim's `Note`
+says. A card relation recorded on no edge (each base already has a
+relation, none is drawn, or the card states `base_model: []`) still
+gives the role; the role's `Note` ends with that claim's `Note`, for
+example `, the card states no base model`.
+
 Another relation (`quantized`, `merge`), none, or no base model leaves
 the card's datasets `trainedOn`, with no such claim; a dataset the model
 file names keeps its own role.
