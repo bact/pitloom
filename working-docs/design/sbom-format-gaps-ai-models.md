@@ -279,7 +279,7 @@ beside the entries of other open branches.
 ### FG-45 SPDX cannot say how a model derives from its base
 
 Numbered after FG-44, which #767 (dataset roles) takes; FG-35 is unused
-(folded into FG-44); FG-38 and FG-39 belong to branches not yet merged.
+(folded into FG-44); FG-39 belongs to a branch not yet merged.
 
 - Format and version: SPDX 3.0.1 and the 3.1-dev model, Core profile
 - Element or property: `RelationshipType` `descendantOf` (and `ancestorOf`,
