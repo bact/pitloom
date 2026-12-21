@@ -54,7 +54,7 @@ the table.
 | kit finding (a scan's best match) | **(d8)** its own field key, `sbom-tool`, `matched`, `detected`, `Tool`, technique `weight-comparison` or `architecture-comparison` (new); `Kind: artifact-content` with the model as `Source`; the score in `Note`, the reference set under the claim key `Reference` ("The Model Provenance Kit", below) |
 | the kit's command line | **(d8)** no `Method`: the run is `Tool` |
 | kit run on an untested version | `Note` on the claim, beside the existing WARNING |
-| variants (`hasVariant`): "these files are one model" | `synthesized`, `inferred`, technique `same-folder-grouping` (new) |
+| variants (`hasVariant`): "these files are one model" | `synthesized`, `inferred`, technique `same-folder-grouping` (new); on each variant's package under `variant_of`, the relationship with no comment (slice 7, [slice-7.md](slice-7.md)) |
 | "files of the model" (the listing of a directory) | **(d9)** no claim: a listing is no judgement (C2) |
 | relationship comments (`base_model_relation:`, `dataset_role:`, kit scores) | **(c7)** a claim on an element under a field key (`base_model`, `base_model_relation`, `dataset`), not on the Relationship; the free-text comment kept only where `main` keeps one (`base_model_relation:<relation>`) |
 

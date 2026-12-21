@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-01
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -177,8 +177,9 @@ for a wheel you trust`. To read them, for a wheel you trust:
 
 There is no `[tool.pitloom]` key, on purpose: a config file can sit in the
 untrusted tree, so it must not be able to switch the protection off. On any
-other target the option warns that it has no effect. Keras v3, NumPy, PT2
-and CRFsuite readers do not pass the file to a native library, and the
+other target the option warns that it has no effect. Keras v3, NumPy, PT2,
+CRFsuite and TensorFlow Lite readers do not pass the file to a native
+library, and the
 Safetensors reader's Rust library is read in full on purpose: these are not
 gated; the [caps](ai-model-scan-limits-caps.md#size-and-count-caps) still apply to them.
 
@@ -214,7 +215,8 @@ lifts only this gate: the repository's own `[tool.pitloom]` is still ignored
 and its build backend is still not run. Cloning the repository and running `loom model <file>` or `loom
 project <dir>` on the copy reads them too, but also trusts the repository's
 configuration and build file list. Keras v3, Safetensors, NumPy, PT2 and
-CRFsuite files are read in full, with the [caps](ai-model-scan-limits-caps.md#size-and-count-caps).
+CRFsuite files are read in full; a TensorFlow Lite file is memory-mapped and
+no weight byte of it is read. Each is read with the [caps](ai-model-scan-limits-caps.md#size-and-count-caps).
 
 ## What is a model
 
@@ -225,6 +227,7 @@ A file is a candidate when its suffix is a model suffix, or `.bin`,
 | :----- | :---------------------- |
 | CRFsuite, fastText, GGUF, NumPy `.npy` | Its magic bytes (`lCRF` at offset 0 for CRFsuite), whatever the suffix; the suffix alone is not enough. Under a suffix not naming the format, GGUF also needs a version from 1 to 65535 at bytes 4-8 (a 32-bit number in either byte order) and CRFsuite its model type `FOMC` at bytes 8-12: text can begin `GGUF` or `lCRF`, and a real GGUF file cut to under 8 bytes, or a CRFsuite one to under 12, is then not a model |
 | Safetensors | A length of at most 100 MB, then `{`, whatever the suffix |
+| TensorFlow Lite | The bytes `TFL3` at offset 4, whatever the suffix |
 | Keras v3 (`.keras`), PT2, NumPy `.npz` | A ZIP header (`PK\x03\x04`, or `PK\x05\x06` for an archive with no member) |
 | PyTorch (`.pt`, `.pth`) | A ZIP header or a protocol 2 to 5 pickle; a `.pth` is also a Python path-configuration text file, so a text `.pt` or `.pth` is no model and gets no warning (a Git LFS pointer does) |
 | HDF5 | Its magic bytes, whatever the suffix; or, by `.h5`/`.hdf5`, any non-empty header (an HDF5 file may start with a userblock) |

@@ -27,6 +27,7 @@ from pitloom.extract.ai_model.onnx import read_onnx
 from pitloom.extract.ai_model.pytorch import read_pytorch
 from pitloom.extract.ai_model.pytorch_pt2 import read_pytorch_pt2
 from pitloom.extract.ai_model.safetensors import read_safetensors
+from pitloom.extract.ai_model.tflite import read_tflite
 
 __all__ = ["REGISTRY", "FormatInfo"]
 
@@ -99,5 +100,5 @@ REGISTRY: tuple[FormatInfo, ...] = (
         format=AiModelFormat.TF_SAVEDMODEL,
         reader=_no_reader(AiModelFormat.TF_SAVEDMODEL),
     ),
-    FormatInfo(format=AiModelFormat.TFLITE, reader=_no_reader(AiModelFormat.TFLITE)),
+    FormatInfo(format=AiModelFormat.TFLITE, reader=read_tflite),
 )

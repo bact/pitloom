@@ -422,6 +422,12 @@ class AiModelMetadata:
     # measured digests. Maps to SPDX 3: a software_File the package contains.
     member_files: list[MemberFile] = field(default_factory=list)
 
+    # The primary this model is a variant of (another serialisation of one
+    # model, read too), by its distribution and stable physical path; set
+    # only by pitloom.extract._model_variants.record_variants. Maps to
+    # SPDX 3: a hasVariant from the primary's package to this one's.
+    variant_of: tuple[str, str] | None = None
+
     # The Python scripts that use this model, each with what it does with the
     # file (read, write, both, or unknown), one entry per script, sorted by
     # distribution path by the scanner

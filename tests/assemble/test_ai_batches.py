@@ -101,13 +101,13 @@ def _assert_only_added(before: Path, after: Path) -> int:
 
 
 def _project(tmp_path: Path) -> Path:
-    """A project whose models are, by path: ``a/model.tflite`` (no reader:
+    """A project whose models are, by path: ``a/model.mlmodel`` (no reader:
     its name ``model`` is the read ones'), ``b/tiny.mlpackage`` (a
     model directory) and ``m/`` (``model.safetensors``, its tokenizer files
     and a Flax file beside a Hugging Face config), then ``z/model.onnx``."""
     project = write_model_project(tmp_path / "proj", [])
     demo = project / "demo"
-    put_unread(_F.TFLITE, demo / "a").rename(demo / "a" / "model.tflite")
+    put_unread(_F.COREML, demo / "a").rename(demo / "a" / "model.mlmodel")
     copy_directory_fixture(_F.COREML_PACKAGE, demo / "b")
     hf_folder(demo / "m", _F.FLAX)
     put_read(_F.ONNX, demo / "z", "model.onnx")
