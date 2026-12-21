@@ -286,7 +286,10 @@ def drawn_base_relations(
     the model states no such tags (``None``), its one relation of every
     base model, with no tag id. The rule the assembler puts a relation on
     each ``descendantOf`` by
-    (:mod:`pitloom.assemble.spdx3._ai_base_model`)."""
+    (:mod:`pitloom.assemble.spdx3._ai_base_model`); a base model that meets
+    an earlier one's package in the document (two releases of one id, the
+    package held) draws no edge of its own, and lists that one's relation,
+    of the same first tag."""
     groups = model_bases(model, own_name_key(model)).fold.groups
     tags = model.base_model_relations
     if tags is None:

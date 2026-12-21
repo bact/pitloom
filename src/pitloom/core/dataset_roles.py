@@ -76,19 +76,20 @@ def _relation_note(relation: str, source: cm.SourceRef | None) -> str:
 
 
 def _role_claim(
-    model: AiModelMetadata, relation: str, pointer: str | None
+    model: AiModelMetadata, relation: str, tagged: bool, pointer: str | None
 ) -> cm.ClaimText | None:
     """The claim of the role implied by *relation*, *model*'s relation to a
-    base model: Pitloom's, citing the source of the relation's own claim
-    (at *pointer*, the relation tag that states it, where it is not the
-    claim's own); ``None`` when the relation has no claim that reads whole
+    base model: Pitloom's, citing the source of the relation's own claim;
+    of a relation a tag states (*tagged*), at *pointer*, the tag's place
+    (``None``: no location, as the claim's own may be another base
+    model's tag). ``None`` when the relation has no claim that reads whole
     (a library caller's own text)."""
     stated = model.provenance.get(BASE_MODEL_RELATION_FIELD)
     held = entry_claims(stated) if isinstance(stated, cm.ClaimText) else None
     if not held:
         return None
     source = held[0].source
-    if pointer is not None and source is not None:
+    if tagged and source is not None:
         source = dataclasses.replace(source, location=pointer)
     return claims_entry(
         cm.Claim(
@@ -112,13 +113,15 @@ def implied_dataset_role(
     relation implies one
     (:func:`~pitloom.core.base_models.drawn_base_relations`: a blank base
     model, or one naming the model itself, is not drawn). *pointers*: the
-    JSON Pointer of each relation tag, by the id it names (a Hub model's).
-    ``None`` when no drawn base model's relation implies a role."""
+    JSON Pointer of each relation tag, by the id it names (a Hub model's);
+    a tag with none is cited with no location. ``None`` when no drawn base
+    model's relation implies a role."""
     for relation, of in drawn_base_relations(model):
         if relation is None or relation not in RELATION_ROLES:
             continue
         pointer = None if pointers is None or of is None else pointers.get(of)
-        return RELATION_ROLES[relation], _role_claim(model, relation, pointer)
+        claim = _role_claim(model, relation, of is not None, pointer)
+        return RELATION_ROLES[relation], claim
     return None
 
 

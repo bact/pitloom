@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -234,8 +234,7 @@ property.tokenizer_vocabulary_size: Source: tokenizer.json | Kind: companion-fil
 
 One word is part of the vocabulary and no reader writes it in this
 version. Its name, `weights-undecoded`, is final. (`companion-file` and
-`relation-implied`, above, are written; the first name is final, the
-second provisional.)
+`relation-implied`, above, are written; both names are final.)
 
 | Key | Word | Meaning |
 | --- | --- | --- |
