@@ -411,6 +411,7 @@ _SETTLES_ITSELF = {
     }
     - {"max_model_extract_bytes"},
     "generate_wheel_sbom": {"max_download_bytes"},
+    "enrich_model": {"offline", "use_lockfile"},
 }
 
 

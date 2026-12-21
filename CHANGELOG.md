@@ -157,8 +157,8 @@ and this project adheres to
   `no-weight-signals`; every compare claim has a `Value` ([#NNN])
 - At `detail = "minimal"`, a claim that a kept claim names in `Agrees` is kept
   too, so `Agrees` never names a claim left out ([#NNN])
-- `enrich_model()` takes `offline=`, over `pitloom_config=`'s `offline`, for
-  a `provenance_scan=` run ([#NNN])
+- `loom enrich --offline` and `enrich_model(offline=)`, over the config's
+  `offline`, for a provenance scan's runs; without one they warn ([#NNN])
 
 ### Fixed
 

@@ -41,7 +41,8 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
 - `--offline` / `--no-offline` -- forbid network access (PyPI and Hugging
   Face lookups; a Git URL, a PyPI URL or a Hugging Face model target is an
   error, [`offline-unusable`](message-codes-network.md#offline-unusable)), or, with
-  `--no-offline`, allow it over a config `offline = true`. Not on `enrich`.
+  `--no-offline`, allow it over a config `offline = true`. On `enrich`, it
+  is for the Model Provenance Kit's runs (`--provenance-scan`) only.
 - `--max-download-bytes BYTES` -- the largest file downloaded from a PyPI URL
   (`wheel`, `project` and `generate` with that URL), the most disk a Git
   URL's checkout may take (`project`, `model` and `generate` with that URL),

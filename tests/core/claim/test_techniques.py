@@ -115,12 +115,9 @@ def test_registry_is_the_page_plus_model_words_and_stand_ins() -> None:
     }
     for name, method_class in _MODEL.items():
         assert TECHNIQUES_BY_NAME[name].method_class == method_class
-        # final by the owner's rulings of 2026-12-17 and 2026-12-20
-        final = name in ("same-folder-grouping", "relation-implied")
-        assert (name in _vocab.PROVISIONAL) is not final
-        assert ("(provisional name)" in TECHNIQUES_BY_NAME[name].definition) is (
-            not final
-        )
+        # final by the owner's rulings of 2026-12-17, -20 and -21
+        assert name not in _vocab.PROVISIONAL
+        assert "(provisional name)" not in TECHNIQUES_BY_NAME[name].definition
         assert not TECHNIQUES_BY_NAME[name].was  # no released word to replace
     for name in (_vocab.TECHNIQUE_LICENSE_NAME, "tag-prefix", "first-paragraph"):
         assert TECHNIQUES_BY_NAME[name].method_class == "parsed"

@@ -176,6 +176,13 @@ def enrich_model(
     refuse_hub_enrich_source(source_str)
     # The CLI passes use_lockfile through, so this is the one layer that
     # settles it, before any work (an sdist project target as a project).
+    scan_given = provenance_scan_argument(provenance_scan)
+    # Without a scan nothing here uses the network, as for a local model.
+    settle_inert(
+        ENRICH_STANDALONE,
+        source_str,
+        {"offline": offline if scan_given is None else None},
+    )
     if project_target is None:
         settle_inert(ENRICH_STANDALONE, source_str, {"use_lockfile": use_lockfile})
     elif is_sdist_archive(Path(project_target)):
@@ -186,7 +193,7 @@ def enrich_model(
             offline=offline,
             pretty=pretty,
             credentials=credentials,
-            provenance_scan=provenance_scan_argument(provenance_scan),
+            provenance_scan=scan_given,
         ),
     )
     accepted = cfg.credential_policy

@@ -127,8 +127,18 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
 @pytest.mark.parametrize(
     ("outcome", "expected"),
     [
-        ("refused", _vocab_outcome.REASONS),
-        ("failed", _vocab_outcome.REASONS),
+        (
+            "refused",
+            tuple(
+                r
+                for r in _vocab_outcome.REASONS
+                if r not in ("no-reader", "weights-undecoded")
+            ),
+        ),
+        (
+            "failed",
+            tuple(r for r in _vocab_outcome.REASONS if r != "weights-undecoded"),
+        ),
         ("inconclusive", _vocab_outcome.NO_CLAIM_REASONS),
         (
             "partial",
@@ -153,10 +163,9 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
 )
 def test_reasons_of_outcome(outcome: str, expected: tuple[str, ...]) -> None:
     assert reasons_of_outcome(outcome) == expected
-    # both words of model provenance are of the one list ``refused`` and
-    # ``failed`` take; of the two only ``weights-undecoded`` is one of ``partial``
+    # both words of model provenance are reasons, each pinned to one
+    # outcome (owner, 2026-12-21)
     assert {"no-reader", "weights-undecoded"} <= set(_vocab_outcome.REASONS)
-    assert "no-reader" not in reasons_of_outcome("partial")
 
 
 def test_catalogue_codes_exist_and_map_to_reasons() -> None:

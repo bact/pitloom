@@ -370,7 +370,7 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         SYNTHESIZED,
         "a value built from an identifier by a fixed pattern",
     ),
-    # Model provenance: the two comparisons are provisional names.
+    # Model provenance.
     _t(
         TECHNIQUE_RELATION_IMPLIED,
         SYNTHESIZED,
@@ -388,14 +388,14 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         MATCHED,
         "the model, among a reference set, whose weights best match this "
         "one's, by a tool's similarity measure: a scan's result, never a "
-        "comparison with one named model (provisional name)",
+        "comparison with one named model",
     ),
     _t(
         TECHNIQUE_ARCHITECTURE_COMPARISON,
         MATCHED,
         "the model, among a reference set, whose stated configuration best "
         "matches this one's, by a tool's similarity measure: a scan's result, "
-        "never a comparison with one named model (provisional name)",
+        "never a comparison with one named model",
     ),
     _t(
         STAND_IN_ROOT,

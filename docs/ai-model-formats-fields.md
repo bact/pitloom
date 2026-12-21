@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -204,7 +204,11 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
 24. Model card `license`, or a licence file detected when the card has none
     or a vague one (`other`, `custom`, `proprietary`, `unlicensed`, `N/A`,
     `unknown`). Also from the Hub: DOI, arXiv IDs, page URL, base model,
-    datasets, domains (pipeline tag).
+    datasets, domains (pipeline tag). A licence file whose text Pitloom
+    matches to an id is the model's own statement, as a project's licence
+    file is on `loom project`: asserter `originator`, basis `declared`. A
+    licence file beside a local model file is not read (`loom model`,
+    `loom enrich`).
 25. Selected values of `config.json` and `generation_config.json`.
 26. The model card's `model-index` evaluation results, as read.
 27. Properties, as text: `date_saved` (`metadata.json`, as written; it has no

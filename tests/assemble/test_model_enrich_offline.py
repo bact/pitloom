@@ -26,6 +26,14 @@ from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit import KitRunner
 from pitloom.messages import CodedTypeError, code_of
 
+_SAFETENSORS = (
+    Path(__file__).parent.parent
+    / "fixtures"
+    / "aimodels"
+    / "safetensors"
+    / "whisper-tiny-random.safetensors"
+)
+
 
 class _Made(Exception):
     """Stops the call once the runner is made."""
@@ -78,3 +86,16 @@ def test_a_value_that_is_no_bool_is_refused(made: list[bool]) -> None:
         enrich_model("m.safetensors", offline="yes")  # type: ignore[arg-type]
     assert code_of(caught.value) == "option-invalid"
     assert not made
+
+
+@pytest.mark.parametrize("given", [True, False], ids=["on", "off"])
+def test_offline_without_a_scan_has_no_effect_and_says_so(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], given: bool
+) -> None:
+    """Without a provenance scan nothing here uses the network: an
+    explicit ``offline`` is said once, as for a local model file."""
+    model = tmp_path / "m.safetensors"
+    model.write_bytes(_SAFETENSORS.read_bytes())
+    enrich_model(model, offline=given, output_path=tmp_path / "f.json")
+    err = capsys.readouterr().err
+    assert err.count("has no effect for a local model file without a provenance") == 1

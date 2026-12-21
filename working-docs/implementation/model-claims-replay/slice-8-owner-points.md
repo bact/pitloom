@@ -127,7 +127,12 @@ to its file) at 25. Points 4, 7, 8 to 12, 18 and 22 were ruled the same day.
     (`ConfigOverrides`, as `generate_model_sbom()`), a non-`bool` refused
     (`option-invalid`). `loom enrich` has no `--offline` flag; offline
     there stays the `--config` file's; **ruled (owner, 2026-12-21)**: add
-    `loom enrich --offline` as a follow-up, for parity.
+    `loom enrich --offline` as a follow-up, for parity. **Built
+    (2026-12-21)**: `loom enrich --offline`/`--no-offline`, over the
+    `--config` file's `offline`, forwarded as `enrich_model(offline=)`;
+    without a provenance scan it has no effect and warns, as on
+    `loom model` for a local file (`INERT`, `_ENRICH_ROW`;
+    `tests/cli/test_cli_enrich.py`).
 13. **The fragment of `loom enrich` carries the relationship and the
     enrichment records, not the claims or the outcome** (`main`'s
     fragment has no `fields/2` statement).

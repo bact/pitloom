@@ -30,8 +30,9 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   a file with no `[tool.pitloom]` table gets a `WARNING:` and the defaults.
 - `--pretty` -- indent the JSON (default: compact).
 - `--offline`/`--no-offline` -- forbid/allow network (`project`, `wheel`,
-  `env`, `model`, `embed-wheel`; `generate` follows its target; `enrich` has
-  none). On a local model file or folder it has no effect (a `WARNING:`); on a
+  `env`, `model`, `embed-wheel`, `enrich`; `generate` follows its target). On
+  a local model file or folder (`model`, `enrich`) it has no effect without
+  `--provenance-scan` (a `WARNING:`); on a
   Hugging Face model, a Git URL or a PyPI URL it is an `ERROR:` ending
   `[offline-unusable]`, as nothing can be fetched.
 - `-v` / `--verbose` -- `INFO:` lines: every effective option and its source

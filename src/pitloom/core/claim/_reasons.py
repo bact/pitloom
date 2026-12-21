@@ -144,6 +144,12 @@ CATALOGUE_TO_REASON: Final[Mapping[str, str]] = MappingProxyType(
 )
 
 
+#: The reasons ``refused`` may not carry: each is held to another outcome.
+_PINNED_ELSEWHERE: Final[frozenset[str]] = frozenset(
+    {REASON_NO_READER, REASON_WEIGHTS_UNDECODED}
+)
+
+
 def reason_class(reason: str) -> ReasonClass | None:
     """The class of *reason*, or ``None`` when it is not a reason."""
     return REASON_TO_CLASS.get(reason)
@@ -165,12 +171,13 @@ def reasons_of_outcome(outcome: str) -> tuple[str, ...]:
     not turn into the weights (``weights-undecoded``; basis.md, "Outcome
     of a source"), any other outcome none.
 
-    ``refused`` and ``failed`` take one list, so the check tells no
-    reason of it to one of the two: a writer gives ``no-reader`` on
-    ``failed`` and ``weights-undecoded`` on ``partial``
+    Two reasons are pinned to one outcome each (owner, 2026-12-21):
+    ``no-reader`` to ``failed`` and ``weights-undecoded`` to ``partial``
     (reason-model-provenance.md)."""
-    if outcome in (OUTCOME_REFUSED, OUTCOME_FAILED):
-        return REASONS
+    if outcome == OUTCOME_FAILED:
+        return tuple(r for r in REASONS if r != REASON_WEIGHTS_UNDECODED)
+    if outcome == OUTCOME_REFUSED:
+        return tuple(r for r in REASONS if r not in _PINNED_ELSEWHERE)
     if outcome == OUTCOME_INCONCLUSIVE:
         return NO_CLAIM_REASONS
     if outcome == OUTCOME_PARTIAL:

@@ -177,18 +177,6 @@ owner, below.
 
 ## Open for the owner
 
-- Whether the two techniques `weight-comparison` and
-  `architecture-comparison` leave `PROVISIONAL`: no name is ruled. One
-  line each to lift. (`companion-file` has had a writer since slice 4;
-  `relation-implied` is final, ruled 2026-12-20, below.)
-- Whether the check should hold `no-reader` to `failed` and
-  `weights-undecoded` to `partial`. `main`'s rule gives `refused` and
-  `failed` one list; this slice added no restriction.
-- Whether a licence file beside a model keeps `originator` when its
-  text is matched: the code's exception covers every kind but
-  `linked-document`, so it does today
-  (`tests/core/claim/test_defaults.py`, `test_own_licence_text`,
-  case `companion`).
 - A word for a format recognised by a file's name: none is needed
   while no element holds the value (mapping.md, c3).
 - Weights kept in a file outside the model file read: a `reference`
@@ -231,9 +219,10 @@ Ruled by the owner on 2026-12-17:
 - four words leave `PROVISIONAL` and are final under their names:
   the kind `companion-file`, the reasons `no-reader` and
   `weights-undecoded`, the technique `same-folder-grouping`. Their
-  rows are in the user tables; the other three techniques stay
-  provisional (`relation-implied` final since 2026-12-20,
-  [slice-6.md](slice-6.md#ruled-by-the-owner));
+  rows are in the user tables; the other three techniques were
+  ruled later (`relation-implied` 2026-12-20,
+  [slice-6.md](slice-6.md#ruled-by-the-owner); the two comparisons
+  2026-12-21, below);
 - the field key of the kit's finding is `base_model_match`
   ([mapping.md](mapping.md#the-kits-finding-and-the-model-card-r4));
 - a count not made for `weights-undecoded`, or for a part that is
@@ -266,4 +255,15 @@ Ruled by the owner on 2026-12-21:
   variant whose read failed or was refused stays linked; the set of
   network formats in its own module; a stated conversion gets both
   `hasVariant` and `descendantOf`
-  ([slice-7.md](slice-7.md#ruled-by-the-owner-2026-12-21)).
+  ([slice-7.md](slice-7.md#ruled-by-the-owner-2026-12-21));
+- the techniques `weight-comparison` and `architecture-comparison` are
+  final under these names: out of `PROVISIONAL`, the "(provisional
+  name)" mark gone from their registry entries and the claim schemas;
+  their rows were already in the user table;
+- the check pins two reasons: `no-reader` only under `failed`,
+  `weights-undecoded` only under `partial` (`reasons_of_outcome`;
+  `refused` takes neither);
+- a licence file whose text is matched keeps `originator`, `declared`,
+  the same on every command: `loom project` writes its `LICENSE` so;
+  `loom model` and `loom enrich` read no licence file beside a local
+  model (`tests/assemble/test_model_licence_file_asserter.py`).

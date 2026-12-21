@@ -20,7 +20,7 @@ from pitloom.cli.commands.utils import (
     existing_model_path,
 )
 from pitloom.cli.kv_output import log_verbose
-from pitloom.cli.options import add_use_lockfile_argument
+from pitloom.cli.options import add_offline_argument, add_use_lockfile_argument
 from pitloom.cli.options_config import explicit_config_and_options
 from pitloom.core.current_dir import absolute_path, current_dir
 from pitloom.core.given_path import TypedPath
@@ -109,5 +109,10 @@ def add_parser(subparsers: Any, parent_parser: argparse.ArgumentParser) -> None:
         " when computing the base document's identity for --project-dir "
         "matching -- must match whatever setting produced that base SBOM, "
         "or omit to auto-match its [tool.pitloom] config.",
+    )
+    add_offline_argument(
+        enrich_parser,
+        " for the Model Provenance Kit's runs (--provenance-scan); "
+        "nothing else here uses the network.",
     )
     enrich_parser.set_defaults(func=_run_enrich_command)

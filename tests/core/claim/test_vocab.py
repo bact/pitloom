@@ -49,9 +49,6 @@ _PINNED_PROVISIONAL = frozenset(
         "outside-project",
         "tool-missing",
         "access-denied",
-        # Model provenance: two techniques.
-        "weight-comparison",
-        "architecture-comparison",
         "no-statement",
         "differs",
         "relation-unknown",
@@ -62,7 +59,7 @@ _PINNED_PROVISIONAL = frozenset(
 )
 
 #: The words of model provenance that are final (owner, 2026-12-17;
-#: relation-implied 2026-12-20).
+#: relation-implied 2026-12-20; the two comparisons 2026-12-21).
 _FINAL_MODEL_WORDS = frozenset(
     {
         "companion-file",
@@ -70,6 +67,8 @@ _FINAL_MODEL_WORDS = frozenset(
         "no-reader",
         "same-folder-grouping",
         "relation-implied",
+        "weight-comparison",
+        "architecture-comparison",
     }
 )
 
