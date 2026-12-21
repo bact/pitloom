@@ -112,9 +112,8 @@ model, which `ai_AIPackage` has no property for.
   vocabulary SPDX maintains.
 - **Motivation**: the [ONNX IR specification][onnx-ir] (`ir_version`);
   the [GGUF specification][gguf-structure] (header `version`).
-- **Pitloom today**: the format version, the framework and its version
-  are written nowhere; the format's name only in Pitloom's metadata
-  annotation and a sibling file's comment.
+- **Pitloom today**: the format and its version in two comment lines
+  (FG-39, below); the framework and its version are written nowhere.
 - **Ledger**: [FG-30][fg30] ([GitHub][fg30-gh]).
 
 ## Tool that wrote a model file
@@ -160,6 +159,103 @@ model, which `ai_AIPackage` has no property for.
   comment `Other serialisations of the model, not read`; each file's
   comment names its format.
 - **Ledger**: [FG-32][fg32] ([GitHub][fg32-gh]).
+
+## The same model in another format
+
+- **Fact**: that two model files read side by side (`model.safetensors`,
+  `model.onnx`) are serialisations of one model, inferred from one
+  directory, a model `config.json` there, formats met once and names
+  alike; and which file is the primary.
+- **SPDX 3.0.1**: [`hasVariant`][rel-301] says "a variant", which a
+  fine-tune or a quantisation is too; no type says "the same weights,
+  another encoding", and nothing on a `Relationship` says it was inferred.
+  A conversion is both a variant and a descendant, and no type links the
+  two, so Pitloom writes two edges when a source states one.
+- **SPDX 3.1-dev**: not re-checked for this entry; check before filing.
+- **Proposed**: the serialisation relationship type of the section above
+  (*alternateSerializationOf*), between two `ai_AIPackage` elements, or an
+  evidence property on `Relationship` that says a relationship was
+  inferred.
+- **Pitloom today**: one `hasVariant` from the primary's package to each
+  variant's, with no comment; the judgement (same folder, inferred) is a
+  claim in Pitloom's provenance statement on the variant's package.
+- **Ledger**: [FG-36][fg36] ([GitHub][fg36-gh]).
+
+```json
+{
+  "type": "Relationship",
+  "spdxId": "https://example.org/spdx/rel-1",
+  "from": "https://example.org/spdx/model-safetensors",
+  "relationshipType": "hasVariant",
+  "to": ["https://example.org/spdx/model-onnx"]
+}
+```
+
+## Runtime requirements of a model
+
+- **Fact**: what a runtime needs to run a TensorFlow Lite model: the
+  built-in operators it uses, the custom operators the runtime must
+  supply, the least runtime version, and its signatures (several named
+  entry points, each with its own inputs and outputs).
+- **SPDX 3.0.1**: no property on `ai_AIPackage`. `ai_autonomyType`,
+  `ai_domain` and `software_additionalPurpose` mean other things, and a
+  `dependsOn` to a runtime package would claim a package the tool never
+  saw.
+- **SPDX 3.1-dev**: not re-checked for this entry; check before filing.
+- **Proposed**: a runtime-requirement property on `ai_AIPackage`
+  (operator set and version, least runtime version), and named entry
+  points (see the next section).
+- **Pitloom today**: the properties `operators`, `custom_operators`,
+  `min_runtime_version` and `signature_defs` in the artifact-metadata
+  annotation, each with its claim; `ai_informationAboutApplication` holds
+  the first subgraph's inputs and outputs only.
+- **Ledger**: [FG-37][fg37] ([GitHub][fg37-gh]).
+
+## State, on-device training inputs and functions of a model
+
+- **Fact**: what a Core ML model declares beyond one input and one output
+  list: the state it keeps between predictions (a stateful model's
+  key-value cache), the inputs an updatable model takes to train on the
+  device, and the named functions of a multi-function model, each with
+  its own inputs and outputs, one of them the default.
+- **SPDX 3.0.1**: [`ai_informationAboutApplication`][info-301] is free
+  text with no place for state or training inputs; `ai_autonomyType` and
+  `ai_limitation` mean other things; no property names several entry
+  points of one model.
+- **SPDX 3.1-dev**: not re-checked for this entry; check before filing.
+- **Proposed**: structured input, output and state descriptions, and
+  named entry points (a name, its inputs and outputs, a default), on
+  `ai_AIPackage`; it would serve FG-37's signatures too.
+- **Pitloom today**: the properties `states`, `training_inputs`,
+  `is_updatable`, `functions` and `default_function_name` in the
+  artifact-metadata annotation, each with its claim;
+  `ai_informationAboutApplication` holds the top level's inputs and
+  outputs, else the default function's.
+- **Ledger**: [FG-38][fg38] ([GitHub][fg38-gh]).
+
+## Format and version of a model file, as properties
+
+- **Fact**: the model file's (or directory's) format as Pitloom names it
+  (`gguf`, `onnx`, `tf_savedmodel`) and the format version the file
+  states (GGUF header version, ONNX `ir_version`, `.npy` version, PT2
+  `archive_version`, TensorFlow Lite `version`, Core ML
+  `specificationVersion`, CRFsuite and fastText versions, Keras HDF5
+  generation), each with how Pitloom knows it (its bytes, a marker file,
+  its name).
+- **SPDX 3.0.1**: `ai_AIPackage` has no format property; `contentType` is
+  a media type and none is registered for most model formats;
+  `standardName` and `ai_standardCompliance` name a standard the element
+  complies with, another meaning. The nearest is `comment`.
+- **SPDX 3.1-dev**: no change.
+- **Proposed**: the *modelFormat* and *modelFormatVersion* of the
+  "Model file format and framework" section above, on `ai_AIPackage` or a
+  software artefact, with a vocabulary of formats or a media type where
+  one is registered. This entry is the format and version half of that
+  proposal, as Pitloom writes it now.
+- **Pitloom today**: two lines of the package `comment`, `Model file
+  format: <format>` and `Model file format version: <version>`, each with
+  a claim; the format is also the artifact-metadata annotation's `format`.
+- **Ledger**: [FG-39][fg39] ([GitHub][fg39-gh]).
 
 ## Configuration and tokenizer of a model
 
@@ -289,11 +385,19 @@ A candidate in SPDX 3.0.1 already (the value is illustrative):
 [fg3-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps.md#fg-3-ai_informationaboutapplication-is-read-as-intended-use-preprocessing-and-io
 [fg16]: ../sbom-format-gaps.md#fg-16-the-tool-that-wrote-a-model-file-has-no-property
 [fg16-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps.md#fg-16-the-tool-that-wrote-a-model-file-has-no-property
-[fg30]: ../sbom-format-gaps-provenance.md#fg-30-a-model-files-format-version-and-framework-have-no-property
-[fg30-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-provenance.md#fg-30-a-model-files-format-version-and-framework-have-no-property
+[fg30]: ../sbom-format-gaps-provenance.md#fg-30-a-model-files-framework-has-no-property
+[fg30-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-provenance.md#fg-30-a-model-files-framework-has-no-property
 [fg32]: ../sbom-format-gaps-ai-models.md#fg-32-no-relationship-marks-a-file-as-another-serialisation-of-a-model
 [fg32-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-ai-models.md#fg-32-no-relationship-marks-a-file-as-another-serialisation-of-a-model
 [fg33]: ../sbom-format-gaps-ai-models.md#fg-33-no-element-says-a-directory-is-the-model
 [fg33-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-ai-models.md#fg-33-no-element-says-a-directory-is-the-model
 [fg34]: ../sbom-format-gaps-ai-models.md#fg-34-no-relationship-marks-a-configuration-or-tokenizer-file-of-a-model
 [fg34-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-ai-models.md#fg-34-no-relationship-marks-a-configuration-or-tokenizer-file-of-a-model
+[fg36]: ../sbom-format-gaps-ai-models.md#fg-36-a-hasvariant-does-not-say-the-same-model-in-another-format
+[fg36-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-ai-models.md#fg-36-a-hasvariant-does-not-say-the-same-model-in-another-format
+[fg37]: ../sbom-format-gaps-ai-models.md#fg-37-a-models-runtime-requirements-have-no-property
+[fg37-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-ai-models.md#fg-37-a-models-runtime-requirements-have-no-property
+[fg38]: ../sbom-format-gaps-ai-models.md#fg-38-a-models-state-its-on-device-training-inputs-and-its-functions-have-no-property
+[fg38-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-ai-models.md#fg-38-a-models-state-its-on-device-training-inputs-and-its-functions-have-no-property
+[fg39]: ../sbom-format-gaps-ai-models.md#fg-39-a-model-files-format-and-format-version-have-no-property
+[fg39-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-ai-models.md#fg-39-a-model-files-format-and-format-version-have-no-property

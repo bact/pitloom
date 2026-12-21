@@ -99,6 +99,10 @@ fully or in part: in 3.0.1 (Pitloom does not use it yet) or in 3.1-dev.
 | [Model file format and framework](ai-model-files.md#model-file-format-and-framework) | `ai_AIPackage` or file | no | noted | FG-30 |
 | [Tool that wrote a model file](ai-model-files.md#tool-that-wrote-a-model-file) | software artefact | 3.1-dev, partly | noted | FG-16 |
 | [Another serialisation of a model](ai-model-files.md#another-serialisation-of-a-model) | model to file | 3.0.1, partly | noted | FG-32 |
+| [The same model in another format](ai-model-files.md#the-same-model-in-another-format) | model to model | 3.0.1, partly | noted | FG-36 |
+| [Runtime requirements of a model](ai-model-files.md#runtime-requirements-of-a-model) | `ai_AIPackage` | no | noted | FG-37 |
+| [State, on-device training inputs and functions of a model](ai-model-files.md#state-on-device-training-inputs-and-functions-of-a-model) | `ai_AIPackage` | no | noted | FG-38 |
+| [Format and version of a model file, as properties](ai-model-files.md#format-and-version-of-a-model-file-as-properties) | `ai_AIPackage` or file | no | noted | FG-39 |
 | [Configuration and tokenizer of a model](ai-model-files.md#configuration-and-tokenizer-of-a-model) | model to file; `ai_AIPackage` | 3.0.1 and 3.1-dev, partly | noted | FG-34 |
 | [Model directory digest](ai-model-files.md#model-directory-digest) | package | 3.0.1, largely | noted | FG-33 |
 | [Byte size](packages-and-files.md#byte-size) | software artefact | 3.1-dev, fully | noted | FG-9 |
@@ -119,9 +123,6 @@ fully or in part: in 3.0.1 (Pitloom does not use it yet) or in 3.1-dev.
 | [Licence as written](evidence-and-provenance.md#licence-as-written) | declared licence | no | noted | FG-6 |
 | [Licence identification method](evidence-and-provenance.md#licence-identification-method) | licence relationship | no | noted | FG-7 |
 | [Generator among creation tools](evidence-and-provenance.md#generator-among-creation-tools) | `CreationInfo` | no | noted | FG-8 |
-
-Ledger entries FG-36 to FG-39 are not yet published; they add rows here
-when they are.
 
 ## Not a request to SPDX
 
