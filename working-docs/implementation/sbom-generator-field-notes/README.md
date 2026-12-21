@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-02
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -48,7 +48,7 @@ the day it was added (2026-10-02 to 2026-11-23).
   floods the log for the wrong reason.
 - [spdx-modelling.md](spdx-modelling.md): SPDX 3 identity, integrity,
   claims, profiles, completeness and licences; dependency scope for extras;
-  author strings.
+  author strings; a conversion that is both a variant and a descendant.
 - [remote-metadata.md](remote-metadata.md): what core metadata and
   PyPI-style sources actually contain.
 - [model-file-metadata.md](model-file-metadata.md): what AI model files

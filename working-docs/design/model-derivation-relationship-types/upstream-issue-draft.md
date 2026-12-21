@@ -54,7 +54,10 @@ free-text `comment`.
   Element;
 - `convertedFrom`: the `from` Element has been converted from each `to`
   Element into another serialisation format (GGUF states this source in
-  `general.source.*`, apart from the source's own base models).
+  `general.source.*`, apart from the source's own base models). A
+  conversion keeps the weights, so it is also a variant: `A convertedFrom B`
+  implies `B hasVariant A`, the inverse direction. Until such types exist a
+  producer can only write both `B hasVariant A` and `A descendantOf B`.
 
 Being per edge, a merge of two bases or an adapter on a quantized copy is
 exact. An adapter's need for its base at run time would stay a `dependsOn`
@@ -68,6 +71,7 @@ from the choice made for the dataset types.
 
 Questions for the group: types or qualifier; whether to add inverses; and
 whether the spec should state in machine-readable form that a type is a more
-specific form of another (today only `hasDataFile`'s prose does this).
+specific form of another, including of another's inverse (`convertedFrom` of
+`hasVariant`; today only `hasDataFile`'s prose does this).
 
 Related: #1375, #1299, #1239.
