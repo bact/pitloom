@@ -54,7 +54,7 @@ Where the relation comes from:
   source states a relation of; its claim then has the `Note` `relation
   from the card, which names no base model`, as has the dataset role it
   implies. When each such base already has a relation (a GGUF
-  `converted` source) or there is none, the claim is still recorded, on
+  `converted` source) or the SBOM draws none, the claim is still recorded, on
   no edge, its `Note` adding `, not applied: each base has a relation` or
   `, not applied: no base model drawn`. A card stating there is none
   (`base_model: []`) puts its relation on no edge either; its claim's

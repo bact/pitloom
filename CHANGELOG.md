@@ -31,7 +31,7 @@ and this project adheres to
 - Files of such formats beside a read model, with a Hugging Face `config.json`,
   are files of that model, with a `same-folder-grouping` claim ([#755])
 - `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder;
-  a weight match is a claim and an `other` edge, `weight match: sharesWeightsWith` ([#758], [#NNN])
+  a weight match is a claim and an `other` edge, `weight match: sharesWeightsWith` ([#758], [#776])
 - Every base model a GGUF header, a Hub card's `base_model` list or (`--enrich`)
   a local card states gets its own `descendantOf`; spellings fold ([#758], [#761])
 - A model on disk takes `model_family`, and the type, architecture and
@@ -42,7 +42,7 @@ and this project adheres to
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
 - `--enrich` reads a local card's `base_model_relation` onto its bases, else the
-  file's unrelated ones, else records it; a fragment warns ([#762], [#NNN])
+  file's unrelated ones, else records it; a fragment warns ([#762], [#776])
 - Read model files of one model in a folder with a Hugging Face
   `config.json` get `hasVariant` and a `variant_of` claim ([#763])
 - A TensorFlow Lite reader: name, description, version, licence, author,
@@ -52,7 +52,7 @@ and this project adheres to
 - A model whose weights Pitloom does not count (`weights-undecoded`,
   `format-unsupported`) has source outcome `partial` ([#765])
 - An adapter also `dependsOn` its base (scope runtime); a conversion's base
-  `hasVariant` it; a GGUF's `general.source.*` is a converted-from base ([#NNN])
+  `hasVariant` it; a GGUF's `general.source.*` is a converted-from base ([#776])
 
 ### Changed
 
@@ -149,11 +149,11 @@ and this project adheres to
   `validatedOn` (and `add_validation_dataset()`) as `testedOn`, with a role
   comment ([#767])
 - A base-model edge's comment is `derivation: <word>`; a card and model file
-  naming different bases link both and record a conflict, with a warning ([#NNN])
+  naming different bases link both and record a conflict, with a warning ([#776])
 - A Hub tag's base model relation is `Basis: inferred`; `hf.base_model` holds
-  the card's whole list ([#NNN])
+  the card's whole list ([#776])
 - A dataset role's comment is `dataset role: <role>[, ...]`; `evaluatedOn` is
-  written as `testedOn`, as `validatedOn` is ([#NNN])
+  written as `testedOn`, as `validatedOn` is ([#776])
 
 ### Fixed
 
@@ -217,7 +217,7 @@ and this project adheres to
 [#764]: https://github.com/bact/pitloom/pull/764
 [#765]: https://github.com/bact/pitloom/pull/765
 [#767]: https://github.com/bact/pitloom/pull/767
-[#NNN]: https://github.com/bact/pitloom/pull/NNN
+[#776]: https://github.com/bact/pitloom/pull/776
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

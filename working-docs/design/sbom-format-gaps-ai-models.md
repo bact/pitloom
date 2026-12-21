@@ -307,7 +307,10 @@ Numbered after FG-44, which #767 (dataset roles) takes; FG-35 is unused
   comment names the word only, after its prefix (one comment builder with
   FG-44's `dataset role: <role>`,
   `assemble/spdx3/relationship_edges.py`); `descendantOf` is the nearest
-  true type because every method makes the model a descendant of its base
+  true type because every method makes the model a descendant of its base;
+  a card's relation that lands on no edge (each base already has one,
+  none is drawn, or the card states `base_model: []`) is only its claim,
+  its `Note` saying why, in the provenance comment: no SPDX element holds it
 - Why imprecise: relationship type too coarse; the method, which decides
   what a consumer may assume is inherited (licence, training data,
   behaviour, a runtime need for the base), is in free text
