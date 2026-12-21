@@ -37,7 +37,7 @@ from pitloom.extract.model_target import read_model_file
 from pitloom.extract.scan_candidates import ModelCandidate
 from pitloom.extract.scanner_project import local_model_candidate
 from pitloom.extract.scanner_wheel import WHEEL_GATED_FORMATS
-from tests._model_fixtures import copy_directory_fixture
+from tests._model_fixtures import copy_directory_fixture, marked
 from tests.extract.model_grouping._grouping_fixtures import (
     codes,
     hf_folder,
@@ -199,7 +199,7 @@ def _demote(folder: Path, _: pytest.LogCaptureFixture) -> object:
     make_hf_folder(saved)
     _tflite_as(saved, "w.zip")
     directory = local_directory_candidate(
-        saved, "s", _F.TF_SAVEDMODEL, distribution_path="s"
+        saved, "s", marked(_F.TF_SAVEDMODEL), distribution_path="s"
     )
     plan = plan_scan([_candidate(saved / "w.zip", "s/w.zip")], directories=[directory])
     named = _named_plan(saved / "w.zip", _F.TFLITE)
@@ -225,7 +225,7 @@ def _anchor(folder: Path, _: pytest.LogCaptureFixture) -> object:
     put_read(_F.TFLITE, folder)
     bundle = copy_directory_fixture(_F.COREML_PACKAGE, folder)
     directory = local_directory_candidate(
-        bundle, "h/b", _F.COREML_PACKAGE, distribution_path="h/b"
+        bundle, "h/b", marked(_F.COREML_PACKAGE), distribution_path="h/b"
     )
     tflite = _candidate(folder / "tiny.tflite", "h/tiny.tflite")
     plan = plan_scan([tflite], directories=[directory])
@@ -359,7 +359,7 @@ def test_only_the_file_a_user_named_demotes_a_container_under_any_name(
     saved = copy_directory_fixture(_F.TF_SAVEDMODEL, tmp_path)
     put_read(_F.SAFETENSORS, saved, "weights.dat")
     directory = local_directory_candidate(
-        saved, "s", _F.TF_SAVEDMODEL, distribution_path="s"
+        saved, "s", marked(_F.TF_SAVEDMODEL), distribution_path="s"
     )
     odd = _candidate(saved / "weights.dat", "s/weights.dat")
     known = {key_of(odd): _F.SAFETENSORS}
@@ -390,7 +390,7 @@ def test_an_unread_demoting_format_is_not_called_self_describing(
     (saved / "model.safetensors").unlink()
     _tflite_as(saved, "w.zip")
     directory = local_directory_candidate(
-        saved, "s", _F.TF_SAVEDMODEL, distribution_path="s"
+        saved, "s", marked(_F.TF_SAVEDMODEL), distribution_path="s"
     )
     plan = plan_scan([_candidate(saved / "w.zip", "s/w.zip")], directories=[directory])
     assert [(d.primary, d.self_describing) for d in plan.demoted] == [(None, False)]

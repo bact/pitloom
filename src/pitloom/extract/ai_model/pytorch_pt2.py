@@ -37,7 +37,7 @@ from pitloom.core.ai_metadata import (
 )
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.model_keys import property_key
+from pitloom.core.model_keys import MODEL_FORMAT_VERSION_KEY, property_key
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names,
@@ -372,8 +372,12 @@ def _read_pt2_zip(
             or None
         )
 
-    # No entry: the SBOM holds no format version.
-    format_version = _read_pt2_format_version(zf, prefix, file_list) or schema_version
+    format_version = _read_pt2_format_version(zf, prefix, file_list)
+    version_at = f"{prefix}archive_version"
+    if format_version is None and schema_version is not None:
+        format_version, version_at = schema_version, "version"
+    if format_version is not None:
+        record_model_claim(provenance, MODEL_FORMAT_VERSION_KEY, label, version_at)
 
     name = _find_pt2_metadata_entry(zf, file_list, label, provenance)
 

@@ -20,6 +20,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.extract.ai_model.numpy import read_numpy
+from tests.extract.ai_model.entry_text import stated
 
 # ---------------------------------------------------------------------------
 # NumPy extractor (mocked)
@@ -177,7 +178,9 @@ def test_read_numpy_npy_version_in_provenance(tmp_path: Path) -> None:
     with patch.dict("sys.modules", {"numpy": mock_np}):
         meta = read_numpy(model_file)
     assert meta.format_info.format_version == "1.0"
-    assert "format_version" not in meta.provenance  # no value in the SBOM
+    assert meta.provenance["format_version"] == stated(
+        "array.npy", "header/version[bytes 6-7]"
+    )
 
 
 def test_read_numpy_npy_invalid_magic(tmp_path: Path) -> None:

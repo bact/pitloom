@@ -45,7 +45,7 @@ from pitloom.extract.ai_model.hf_config import MODEL_CONFIG_MAX_BYTES
 from pitloom.extract.model_target import read_model_file
 from pitloom.extract.scanner_project import project_candidates
 from pitloom.logging_config import CODE_ATTR
-from tests._model_fixtures import copy_directory_fixture
+from tests._model_fixtures import copy_directory_fixture, found_format
 from tests._symlink import CAN_SYMLINK
 from tests.extract.model_grouping._grouping_fixtures import (
     MODEL_CONFIG,
@@ -163,7 +163,8 @@ def test_a_marker_through_a_link_out_recognises_nothing(tmp_path: Path) -> None:
     directory = tmp_path / "d"
     directory.mkdir()
     (directory / "saved_model.pb").symlink_to(source / "saved_model.pb")
-    assert recognise_on_disk(source, "s") is _F.TF_SAVEDMODEL  # the control
+    control = found_format(recognise_on_disk(source, "s"))
+    assert control is _F.TF_SAVEDMODEL
     assert recognise_on_disk(directory, "d") is None
 
 

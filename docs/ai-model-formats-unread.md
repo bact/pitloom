@@ -48,8 +48,13 @@ What the SBOM holds for such a model:
   no option changes it.
 - **Nothing else of its content**: no parameter count, no tensor types,
   no format metadata, and no entry for any of them. A fact Pitloom did not
-  take has no claim. The config and tokenizer files beside the model are
-  read as for any other format
+  take has no claim. Its format is a line of its `comment` (`Model file
+  format: <format>`), with a claim of how Pitloom told it: by its bytes
+  (TensorFlow Lite, OpenVINO IR, `Technique: format-signature`), or by the
+  name the format gives its file (`flax_model.msgpack`, `rust_model.ot`;
+  `Technique: conventional-file-name`, `Kind: artifact-name`, with a `Note`
+  on the container its bytes open). The config and tokenizer files beside
+  the model are read as for any other format
   ([files beside a model](ai-model-formats-companion-files.md)): what they
   state is all its entry holds beyond its name, format and hashes.
 
@@ -138,8 +143,9 @@ package is named after it and `contains` every regular file in it, each
 with its SHA-256 and SHA-512 (relationship comment `Files of the model
 directory`). No file in it is read for facts, and its provenance holds one
 source outcome that names the directory, `Outcome: failed | Reason:
-no-reader`. One `INFO:` per model says so
-([`no-reader`](message-codes-model-formats.md#no-reader)).
+no-reader`, and the claim of its format, told by its marker file
+(`Technique: format-signature`, `Location: Manifest.json`). One `INFO:`
+per model says so ([`no-reader`](message-codes-model-formats.md#no-reader)).
 
 | Format | Directory | Recognised by |
 | :----- | :-------- | :------------ |

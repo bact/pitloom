@@ -330,8 +330,8 @@ def _bundle_itself(where: Path, shown: str) -> ModelFile | None:
     it: always a model directory, whatever model files lie in it."""
     if bundle_format(model_directory_name(where)) is None:
         return None
-    fmt = recognise_on_disk(where, shown)
-    return None if fmt is None else ModelFile(where, shown, fmt)
+    found = recognise_on_disk(where, shown)
+    return None if found is None else ModelFile(where, shown, found.model_format)
 
 
 def _folder_itself(where: Path, shown: str) -> ModelFile | None:
@@ -341,9 +341,10 @@ def _folder_itself(where: Path, shown: str) -> ModelFile | None:
     :func:`~pitloom.extract.ai_model.format_roles.demotes_container`: the
     caller asked); a container's marker in a Python package or project is none,
     said in one ``INFO:``."""
-    fmt = recognise_on_disk(where, shown)
-    if fmt is None:
+    found = recognise_on_disk(where, shown)
+    if found is None:
         return None
+    fmt = found.model_format
     if is_container(fmt) and is_package_root(listed_names(where)):
         say_container_unlisted(shown, fmt, package=True)
         return None

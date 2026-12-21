@@ -322,13 +322,20 @@ def test_git_lfs_agrees_with_the_grammar(
     git_lfs: str, tmp_path: Path, row: str
 ) -> None:
     """Accepted here implies accepted by git-lfs; refused here is refused
-    there too, except the rows in ``_STRICTER``, which git-lfs accepts."""
-    checked = subprocess.run(
-        [git_lfs, "lfs", "pointer", "--check", "--stdin"],
-        input=_MATRIX[row][0],
-        capture_output=True,
-        check=False,
-        cwd=tmp_path,
-    )
+    there too, except the rows in ``_STRICTER``, which git-lfs accepts.
+
+    The bytes reach git-lfs from a file, not a pipe: git-lfs takes one
+    read of its input, and a pipe can hand over a 1,023-byte pointer in
+    parts (seen on macOS)."""
+    given = tmp_path / "pointer"
+    given.write_bytes(_MATRIX[row][0])
+    with given.open("rb") as stdin:
+        checked = subprocess.run(
+            [git_lfs, "lfs", "pointer", "--check", "--stdin"],
+            stdin=stdin,
+            capture_output=True,
+            check=False,
+            cwd=tmp_path,
+        )
     accepted = _MATRIX[row][1] is not None or row in _STRICTER
     assert (checked.returncode == 0) is accepted

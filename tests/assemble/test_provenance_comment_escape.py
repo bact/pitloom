@@ -92,12 +92,14 @@ _BUILDERS: dict[str, tuple[str, Callable[[Path], bytes]]] = {
 
 
 def _lines(sbom: str) -> list[str]:
-    """The lines of the model's comment after the parameter-count note."""
+    """The lines of the model's comment after the parameter-count note and
+    the format lines."""
     graph = json.loads(sbom)["@graph"]
     (package,) = [e for e in graph if e["type"] == "ai_AIPackage"]
     comment: str = package["comment"]
-    # The parameter-count note is a separate line before the provenance.
-    return comment.removeprefix(PARAMETER_COUNT_NOTE + "\n").split("\n")
+    # The parameter-count note and the format lines come before the provenance.
+    lines = comment.removeprefix(PARAMETER_COUNT_NOTE + "\n").split("\n")
+    return [ln for ln in lines if not ln.startswith("Model file format")]
 
 
 def _comment(sbom: str) -> str:

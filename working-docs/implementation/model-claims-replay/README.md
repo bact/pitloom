@@ -24,6 +24,7 @@ header against card study behind its 2026-12-20 rulings:
 [slice-7.md](slice-7.md) (slice 7: model variants, `hasVariant`),
 [slice-9.md](slice-9.md) (slice 9: the TensorFlow Lite reader),
 [slice-10.md](slice-10.md) (slice 10: the Core ML reader),
+[format-fact.md](format-fact.md) (a model's format as a fact),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:
 [source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-final-2026-12-17),
@@ -37,13 +38,15 @@ and Core ML readers) was written on the old provenance strings
 provenance as typed claims (`src/pitloom/core/claim/`). This log records
 how that work is replayed on `main`, slice by slice: each mapping choice
 with the alternative not taken, every new vocabulary word, and what a
-user of the old branches would see change. Each slice has a page of its
-own (slice 2, the vocabulary: [slice-2.md](slice-2.md); slice 3: [slice-3.md](slice-3.md); slice 4: [slice-4.md](slice-4.md); slice 5: [slice-5.md](slice-5.md);
+user of the old branches would see change. It starts with slice 2, the
+vocabulary ([slice-2.md](slice-2.md)); later slices add to it, each on a page of its own
+(slice 3: [slice-3.md](slice-3.md); slice 4: [slice-4.md](slice-4.md); slice 5: [slice-5.md](slice-5.md);
 slice 6: [slice-6.md](slice-6.md); slice 7: [slice-7.md](slice-7.md);
 slice 8, the Model Provenance Kit: [slice-8.md](slice-8.md), its review
 fix round: [slice-8-review.md](slice-8-review.md); slice 9, the TensorFlow
 Lite reader: [slice-9.md](slice-9.md); slice 10, the Core ML reader:
-[slice-10.md](slice-10.md)). It was one page
+[slice-10.md](slice-10.md); a model's format as a fact:
+[format-fact.md](format-fact.md)). It was one page
 (`model-claims-replay.md`) and a second on relationships until
 2026-12-16; at three pages it became this folder.
 
@@ -174,6 +177,12 @@ The local-project-scan case of C1 is this slice's reading, not a
 ruling (the reason is in source.md, precedence step 5): open for the
 owner, below.
 
+## Slice 2: the vocabulary
+
+The seven words slice 2 registered, the review that changed them, their
+checks and the size limits the later slices meet: see
+[slice-2.md](slice-2.md).
+
 ## Open for the owner
 
 - Whether the two techniques `weight-comparison` and
@@ -189,7 +198,8 @@ owner, below.
   (`tests/core/claim/test_defaults.py`, `test_own_licence_text`,
   case `companion`).
 - A word for a format recognised by a file's name: none is needed
-  while no element holds the value (mapping.md, c3).
+  while no element holds the value (mapping.md, c3); now one does:
+  [format-fact.md](format-fact.md).
 - Weights kept in a file outside the model file read: a `reference`
   cause with no word, since `weights-undecoded` does not cover it. No
   reader of the plan needs it yet.

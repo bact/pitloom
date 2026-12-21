@@ -32,7 +32,7 @@ from pitloom.core.ai_metadata import (
     source_metadata,
 )
 from pitloom.core.legacy_entry import record_claim
-from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
+from pitloom.core.model_keys import INPUT_KEY, MODEL_FORMAT_VERSION_KEY, OUTPUT_KEY
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY, originator_names
 from pitloom.extract.ai_model._content_claims import (
     content_source,
@@ -287,6 +287,7 @@ def read_tflite(model_path: Path) -> AiModelMetadata:
                 metadata_location("author"),
             )
     inputs, outputs = _io(model, stated)
+    record_model_claim(provenance, MODEL_FORMAT_VERSION_KEY, label, "/version")
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
             file_name=model_path.name,

@@ -37,6 +37,7 @@ from pitloom.core.clone_mark import (
     remote_clone_url,
 )
 from pitloom.core.file_hash import HexDigests
+from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.path_confine import is_inside
 from pitloom.extract._beside import folder_shown
 from pitloom.extract._model_directory import (
@@ -97,7 +98,7 @@ def read_on_disk(directory: Path, name: str, limit: int, shown: str) -> bytes | 
 
 def recognise_on_disk(
     path: Path, shown: str, name: str | None = None
-) -> AiModelFormat | None:
+) -> FormatRecognition | None:
     """The directory format of the directory *path* (named *shown*), or
     ``None``: not a directory (in a Git URL's clone a link is not followed),
     or no marker shows a format
@@ -183,14 +184,15 @@ def parent_folder(path: Path) -> Path | None:
 def local_directory_candidate(
     path: Path,
     shown: str,
-    fmt: AiModelFormat,
+    found: FormatRecognition,
     *,
     distribution_path: str | None = None,
     measured: Callable[[str], HexDigests | None] | None = None,
 ) -> DirectoryCandidate:
-    """The model directory *path* on disk (resolved lexically), of *fmt*,
-    named *shown* (its distribution path *distribution_path*, default its
-    name: :func:`model_directory_name`): its files from one bounded walk
+    """The model directory *path* on disk (resolved lexically), its format
+    *found* by a marker, named *shown* (its distribution path
+    *distribution_path*, default its name: :func:`model_directory_name`):
+    its files from one bounded walk
     (:func:`~pitloom.extract._model_directory_walk.walk_directory`, reusing
     digests the producer *measured*), and a directory in it recognised as
     it would be on its own (:func:`recognise_on_disk`, its marker read
@@ -203,7 +205,8 @@ def local_directory_candidate(
 
     def inner_format(rel: str) -> AiModelFormat | None:
         inner = path.joinpath(*rel.split("/"))
-        return recognise_on_disk(inner, f"{shown.rstrip('/' + os.sep)}/{rel}")
+        found = recognise_on_disk(inner, f"{shown.rstrip('/' + os.sep)}/{rel}")
+        return None if found is None else found.model_format
 
     return DirectoryCandidate(
         distribution_path=(
@@ -212,7 +215,7 @@ def local_directory_candidate(
             else distribution_path
         ),
         physical_path=shown,
-        model_format=fmt,
+        recognition=found,
         files=files,
         package_root=is_package_root(listed_names(path)),
         read_path=path,
@@ -268,7 +271,7 @@ def child_directories(
         path, shown = folder / name, shown_of(name)
         if candidate_out(folder, name, shown, folder_shown(shown)):
             continue
-        fmt = recognise_on_disk(path, shown)
-        if fmt is not None:
-            found.append(local_directory_candidate(path, shown, fmt))
+        recognised = recognise_on_disk(path, shown)
+        if recognised is not None:
+            found.append(local_directory_candidate(path, shown, recognised))
     return found

@@ -58,6 +58,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePath, PurePosixPath
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
+from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.model_member import (
     DIRECTORY_ROLE,
     SERIALISATION_ROLE,
@@ -134,7 +135,7 @@ class DirectoryCandidate:
             repository's name).
         physical_path: Its stable display path (as
             :attr:`~pitloom.extract.scan_candidates.ModelCandidate.physical_path`).
-        model_format: The format its marker showed.
+        recognition: The format its marker showed, and that marker.
         files: Its files, sorted by name (:class:`ListedFile`); each call
             lists them (and may warn) again, so a reader calls it once.
         package_root: Whether a Python package's or project's file is
@@ -165,7 +166,7 @@ class DirectoryCandidate:
 
     distribution_path: str
     physical_path: str
-    model_format: AiModelFormat
+    recognition: FormatRecognition
     files: Callable[[], list[ListedFile]]
     package_root: bool
     read_path: Path | None = None
@@ -176,6 +177,11 @@ class DirectoryCandidate:
     disk: bool = False
     root: PurePath | None = None
     inner_format: Callable[[str], AiModelFormat | None] | None = None
+
+    @property
+    def model_format(self) -> AiModelFormat:
+        """The format its marker showed."""
+        return self.recognition.model_format
 
 
 def is_package_root(names: Collection[str]) -> bool:
@@ -241,7 +247,7 @@ def outermost(paths: Iterable[str]) -> list[str]:
 
 def recognise_said(
     name: str, read: Callable[[Marker], bytes | None], shown: str
-) -> AiModelFormat | None:
+) -> FormatRecognition | None:
     """:func:`~pitloom.extract.ai_model.directory_formats.recognise_directory`
     of the directory *name* (named *shown*), a marker over its cap said once
     in an ``over-cap`` line: the directory is then no model."""
@@ -395,6 +401,7 @@ def read_directory_candidate(
         info.source_label, info.source_listed, info.file_name = label, listed_as, label
     info.file_path_relative = candidate.distribution_path
     info.physical_path = candidate.physical_path
+    info.recognition = candidate.recognition
     meta = AiModelMetadata(format_info=info)
     meta.source_outcome.append(
         no_reader_outcome(

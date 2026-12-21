@@ -25,6 +25,7 @@ from pitloom.extract._model_directory_disk import local_directory_candidate
 from pitloom.extract._model_scan_plan import plan_scan, quiet_format
 from pitloom.extract.scan_candidates import ModelCandidate
 from pitloom.extract.scanner_project import local_model_candidate
+from tests._model_fixtures import marked
 from tests.extract.model_grouping._grouping_fixtures import (
     make_hf_folder,
     put_read,
@@ -62,7 +63,9 @@ def test_no_file_in_a_model_directory_is_a_candidate(tmp_path: Path) -> None:
     model, and none is sniffed."""
     bundle = tmp_path / "m.mlpackage"
     bundle.mkdir()
-    directory = local_directory_candidate(bundle, "m.mlpackage", _F.COREML_PACKAGE)
+    directory = local_directory_candidate(
+        bundle, "m.mlpackage", marked(_F.COREML_PACKAGE)
+    )
     # a read format (TensorFlow Lite) under a model suffix whose content decides
     put_read(_F.TFLITE, bundle, "w-tflite.zip")
     put_read(_F.SAFETENSORS, bundle, "w-read.safetensors")
@@ -96,7 +99,7 @@ def test_a_model_directory_of_a_format_met_twice_is_attached_to_none(
             local_directory_candidate(
                 tmp_path / name,
                 f"d/{name}",
-                _F.COREML_PACKAGE,
+                marked(_F.COREML_PACKAGE),
                 distribution_path=f"d/{name}",
             )
         )

@@ -37,7 +37,11 @@ from pitloom.extract._model_directory import inner_directories
 from pitloom.extract._model_directory_disk import local_directory_candidate
 from pitloom.logging_config import CODE_ATTR
 from tests._loom_child import run_loom
-from tests._model_fixtures import copy_directory_fixture, write_model_project
+from tests._model_fixtures import (
+    copy_directory_fixture,
+    marked,
+    write_model_project,
+)
 from tests._spdx3_validate import assert_spdx3_valid
 from tests._wheel_models import write_model_wheel
 from tests.extract.conftest import make_hook, staged_sbom
@@ -167,7 +171,7 @@ def test_only_a_recognised_inner_directory_is_said(tmp_path: Path) -> None:
     outer = _outer(tmp_path)
     (outer / "fake.mlmodelc").mkdir()
     (outer / "fake.mlmodelc" / "x.bin").write_bytes(b"")
-    candidate = local_directory_candidate(outer, outer.name, _F.COREML_PACKAGE)
+    candidate = local_directory_candidate(outer, outer.name, marked(_F.COREML_PACKAGE))
     files = candidate.files()
     assert inner_directories(candidate, files) == [
         ("tiny.mlmodelc", _F.COREML_COMPILED),

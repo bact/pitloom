@@ -75,7 +75,8 @@ def test_a_hostile_key_keeps_every_entry_a_claim(tmp_path: Path) -> None:
     # a nested a -> b (inventory item S8 of wiring step 9, Q13).
     assert location == "config.json#/config/a|b\nc\\u001bd\\ud800e"
     assert not any("\ud800" <= ch <= "\udfff" or ch == "\x1b" for ch in location)
-    (line,) = model["comment"].split("\n")
+    *told, line = model["comment"].split("\n")
+    assert told == ["Model file format: keras", "Model file format version: v3"]
     assert line.startswith("Metadata provenance/2: ")
     entries = line.removeprefix("Metadata provenance/2: ").split("; ")
     assert len(entries) == len(statement["field"])
