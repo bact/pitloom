@@ -97,6 +97,12 @@ from pitloom.core.bounded_run import NotStopped, capture_started
 from pitloom.core.kit_report import KitReport
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit._kit_bases import (
+    AT_REVISION,
+    ENDPOINT_NOT_USED,
+    NOT_CACHED,
+    NOT_HUB_ID,
+    ONE_COMPARED,
+    SCAN_UNATTRIBUTED,
     compared_hub_id,
     declared_statements,
 )
@@ -184,19 +190,6 @@ UNFINISHED: Final = frozenset(
 
 #: Why a compare was not run, as a source outcome's ``Note`` says it.
 NOT_RUN_NOT_CACHED: Final = "{base} not in the local Hugging Face cache"
-
-#: Why a base model is not compared.
-_ENDPOINT_NOT_USED: Final = "HF_ENDPOINT is not used ({why})"
-_NOT_CACHED: Final = (
-    "not in the local Hugging Face cache, and a compare does not download "
-    "it; download it first (hf download {base}) to compare with it"
-)
-_NOT_HUB_ID: Final = "not a Hugging Face model id"
-_AT_REVISION: Final = (
-    "a Hugging Face model at a revision other than main, which the kit "
-    "does not compare with"
-)
-_ONE_COMPARED: Final = "the kit compares with one base model, {base}"
 
 
 @dataclass(frozen=True)
@@ -357,12 +350,16 @@ class KitRunner:
         if compared is None or results[0].failure == FAILED_NO_SIGNALS:
             return results  # no base, or the same weights: no compare
         stated, hub_id = compared
+        if results[0].unattributed is not None:
+            # The compare reads the same weights: it would be unattributed.
+            warn_not_compared(log, shown, stated, SCAN_UNATTRIBUTED)
+            return results
         if not_cached(hub_id):
-            warn_not_compared(log, shown, stated, _NOT_CACHED.format(base=hub_id))
+            warn_not_compared(log, shown, stated, NOT_CACHED.format(base=hub_id))
             not_run = NOT_RUN_NOT_CACHED.format(base=hub_id)
             return [*results, RunResult("compare", hub_id, not_run=not_run)]
         compare = self._result(_Run("compare", folder, hub_id, expected))
-        if self.offline and compare.failure is None:
+        if self.offline and compare.failure is None and compare.unattributed is None:
             say_offline_compare(log, shown, stated)
         return [*results, compare]
 
@@ -383,11 +380,11 @@ class KitRunner:
                 continue
             if statement_hub_id(base, detail) is None:
                 revision = detail is None and names_hub_revision(base)
-                why = _AT_REVISION if revision else _NOT_HUB_ID
+                why = AT_REVISION if revision else NOT_HUB_ID
             elif compared is None:
                 why = str(blocked)  # names an id: not compared, as blocked
             else:
-                why = _ONE_COMPARED.format(base=compared[1])
+                why = ONE_COMPARED.format(base=compared[1])
             warn_not_compared(log, shown, base, why)
         return None if compared is None else (bases[compared[0]][0], compared[1])
 
@@ -395,7 +392,7 @@ class KitRunner:
         """Why no compare runs (``HF_ENDPOINT`` refused); ``None`` when one
         can, offline too (a compare reads the cache only)."""
         if self.endpoint_refusal is not None:
-            return _ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
+            return ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
         return None
 
     def _result(self, run: _Run) -> RunResult:

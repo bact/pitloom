@@ -133,7 +133,6 @@ _ALLOWED = {
     "enrich/provenance_kit/_kit_cache.py:_REF_MAX_BYTES": (
         "a format rule: a ref holds a 40-hex commit"
     ),
-    "enrich/provenance_kit/_kit_loaded.py:CACHE_ENTRY_MAX_FILES": _NO_RECORD,
     "enrich/provenance_kit/_shape.py:REPORT_DEPTH_MAX": (
         "over it: the output is no report, said by provenance-report-malformed"
     ),

@@ -244,12 +244,12 @@ to its file) at 25. Points 4, 7, 8 to 12, 18 and 22 were ruled the same day.
     entry (`services/cache.py`, `CacheService`; payload `CachedEntry`), from
     the run's private `--cache-dir`. The JSON report does not carry it
     (verified: `ws_loader` appears only in `models/results.py` and
-    `models/storage.py`, and the formatters write neither). The entry is
-    found by its `model_id` (the folder, as passed), not by the kit's file
-    name. Read only for a supported kit version, within 64 MiB per file and
-    16 files, each value `isinstance`-checked; kept only for `strategy`
+    `models/storage.py`, and the formatters write neither). Only the
+    entry the kit names for the folder (its path with `/` and `\\` as `__`,
+    plus `.json`) is read, and used when its `model_id` is the folder as
+    passed. Read only for a supported kit version, within 64 MiB, each value `isinstance`-checked; kept only for `strategy`
     `full` and the expected `source` (`safetensors`, `safetensors_sharded`,
-    `pytorch_bin_raw`). Anything else (no entry, several, unreadable,
+    `pytorch_bin_raw`). Anything else (no entry, unreadable,
     another shape, `streaming` with `too_large_for_full_load`, whose stream
     reads a weight map of the folder the kit does not record, a fall back to
     the `.bin` or `AutoModel`, an unknown word) records nothing of that run:

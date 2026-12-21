@@ -126,8 +126,7 @@ _SOURCE = textwrap.dedent(
             data["time_seconds"] = time.time()
         if LOADER is not None:  # the kit's cache entry of the folder
             cache = sys.argv[sys.argv.index("--cache-dir") + 1]
-            safe = operands[0].replace("/", "__").replace(chr(92), "__")
-            safe = safe.replace(":", "__")
+            safe = operands[0].strip().replace("/", "__").replace(chr(92), "__")
             with open(os.path.join(cache, safe + ".json"), "w") as out:
                 json.dump({{"model_id": operands[0], "ws_loader": LOADER}}, out)
         sys.stdout.write(json.dumps(data))

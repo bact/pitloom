@@ -43,11 +43,13 @@ from __future__ import annotations
 import logging
 import ntpath
 import os
+import posixpath
 import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Final
 
+from pitloom.core.path_confine import open_regular_file
 from pitloom.messages.files import Cap, warn_over_cap
 
 from ._kit_folder import INDEX_MAX_BYTES, INDEX_SUFFIX, OverCap, Unread, index_shards
@@ -109,10 +111,11 @@ def hub_cache_dir(source: Mapping[str, str] | None = None) -> str:
 def is_rooted(path: str, *, windows: bool = _WINDOWS) -> bool:
     """Whether *path* names one directory whatever the working directory:
     absolute, and on Windows (*windows*) with a drive or share, not
-    rooted with no drive (``\\hf``, absolute for :func:`os.path.isabs`
-    before Python 3.13 only) nor drive-relative (``C:hf``)."""
+    rooted with no drive (``\\hf``) nor drive-relative (``C:hf``). Decided
+    by :mod:`posixpath` or :mod:`ntpath` rules by *windows*, whatever the
+    host and its Python version."""
     if not windows:
-        return os.path.isabs(path)
+        return posixpath.isabs(path)
     drive, rest = ntpath.splitdrive(path)
     return bool(drive) and rest[:1] in ("\\", "/")
 
@@ -135,9 +138,9 @@ def kit_cache_variables(
 
 def _ref_commit(ref: Path) -> str | None:
     """The commit *ref* names; ``""`` when it is not there; ``None`` when
-    it cannot be told (unreadable, or no commit)."""
+    it cannot be told (unreadable, not a regular file, or no commit)."""
     try:
-        with ref.open("rb") as handle:
+        with open_regular_file(ref) as handle:
             data = handle.read(_REF_MAX_BYTES)
     except (FileNotFoundError, NotADirectoryError):
         return ""

@@ -20,8 +20,10 @@ read only from a kit of a supported version, within a cap, every value
 checked for its type, and whatever is unexpected cannot tell:
 
 - no such file (the kit writes none on Windows when the folder and the
-  cache are on different drives, or when its write fails), several, one
-  that cannot be read or is of another shape: cannot tell; one over
+  cache are on different drives, or when its write fails), or one that
+  cannot be read or is of another shape: cannot tell; only the entry
+  named for the folder (:func:`entry_name`) is read, not the base
+  model's; one over
   :data:`CACHE_ENTRY_MAX_BYTES` is said too (``over-cap``), so the user
   learns that a Pitloom cap left it unread;
 - ``streaming``: the kit streams the weights from a map of the folder's
@@ -46,7 +48,6 @@ from pitloom.messages.files import Cap, warn_over_cap
 __all__ = [
     "CACHE_ENTRY_CAP",
     "CACHE_ENTRY_MAX_BYTES",
-    "CACHE_ENTRY_MAX_FILES",
     "NO_RECORD",
     "OTHER",
     "STREAMED",
@@ -60,9 +61,6 @@ __all__ = [
 CACHE_ENTRY_MAX_BYTES: Final = 64 * 1024 * 1024
 #: :data:`CACHE_ENTRY_MAX_BYTES` as an ``over-cap`` line names it.
 CACHE_ENTRY_CAP: Final = Cap(CACHE_ENTRY_MAX_BYTES, "byte", "provenance-kit-record")
-#: The most files of the run's cache directory looked at: a scan writes
-#: one entry, a compare two.
-CACHE_ENTRY_MAX_FILES: Final = 16
 #: What each loader ``source`` of kit 1.2.0 loaded, as a line names it.
 _LOADED: Final = {
     "safetensors": "model.safetensors",
@@ -88,25 +86,27 @@ UNKNOWN: Final = "it records a loader Pitloom does not know"
 log = logging.getLogger(__name__)
 
 
+def entry_name(folder: str) -> str:
+    """The file name kit 1.2.0 keeps the entry of the model path *folder*
+    under (``services/cache.py``): the path stripped, ``/`` and ``\\``
+    each read as ``__``, plus ``.json``."""
+    return folder.strip().replace("/", "__").replace("\\", "__") + ".json"
+
+
 def _sources(cache: str, folder: str, shown: str) -> list[object]:
-    """The ``ws_loader`` of each entry of *cache* whose ``model_id`` is
-    *folder*; none when *cache* cannot be listed. An entry over
+    """The ``ws_loader`` of the entry of *cache* the kit keeps for *folder*
+    (:func:`entry_name`; no other entry is read) when its ``model_id`` is
+    *folder*; none when there is no such entry. An entry over
     :data:`CACHE_ENTRY_CAP` is said (``over-cap``), of the model *shown*."""
-    try:
-        names = sorted(n for n in os.listdir(cache) if n.endswith(".json"))
-    except OSError:
+    data = json_within(os.path.join(cache, entry_name(folder)), CACHE_ENTRY_CAP.limit)
+    if isinstance(data, OverCap):
+        warn_over_cap(log, CACHE_ENTRY_CAP, shown, "not read")
+    if isinstance(data, Unread) or not isinstance(data, dict):
         return []
-    found: list[object] = []
-    for name in names[:CACHE_ENTRY_MAX_FILES]:
-        data = json_within(os.path.join(cache, name), CACHE_ENTRY_CAP.limit)
-        if isinstance(data, OverCap):
-            warn_over_cap(log, CACHE_ENTRY_CAP, shown, "not read")
-        if isinstance(data, Unread) or not isinstance(data, dict):
-            continue
-        model_id = data.get("model_id")
-        if isinstance(model_id, str) and model_id.strip() == folder:
-            found.append(data.get("ws_loader"))
-    return found
+    model_id = data.get("model_id")
+    if isinstance(model_id, str) and model_id.strip() == folder:
+        return [data.get("ws_loader")]
+    return []
 
 
 def _loader(cache: str, folder: str, shown: str) -> tuple[str, str] | None:

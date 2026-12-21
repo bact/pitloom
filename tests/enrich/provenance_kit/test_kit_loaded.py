@@ -25,22 +25,27 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.enrich.provenance_kit import ProvenanceKitEnricher, _runner
+from pitloom.enrich.provenance_kit import (
+    ProvenanceKitEnricher,
+    _kit_loaded,
+    _runner,
+)
 from pitloom.enrich.provenance_kit._kit_folder import (
     KIT_ORDER,
     LOAD_SOURCES,
     LOADED_NAMES,
     expected_load,
+    json_within,
 )
 from pitloom.enrich.provenance_kit._kit_loaded import (
     CACHE_ENTRY_CAP,
     CACHE_ENTRY_MAX_BYTES,
-    CACHE_ENTRY_MAX_FILES,
     NO_RECORD,
     OTHER,
     STREAMED,
     UNKNOWN,
     UNSUPPORTED,
+    entry_name,
     unattributed,
 )
 from pitloom.enrich.provenance_kit._runner import KitRunner
@@ -57,6 +62,9 @@ _ST = "safetensors"
 _BIN = OTHER.format(loaded="the PyTorch weights (pytorch_model.bin or its index)")
 _AUTO = OTHER.format(loaded="the weights transformers' AutoModel chose")
 _SHARDS = OTHER.format(loaded="the shards of model.safetensors.index.json")
+
+
+_NAME = entry_name(_FOLDER)
 
 
 def _entry(cache: Path, name: str, data: object) -> None:
@@ -106,22 +114,21 @@ def test_an_unlistable_folder_asks_no_check(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("entries", "why"),
     [
-        ({"a.json": _loader(_ST)}, None),
-        ({"a.json": _loader("pytorch_bin_raw")}, _BIN),
-        ({"a.json": _loader("automodel_causal")}, _AUTO),
-        ({"a.json": _loader("automodel_auto")}, _AUTO),
-        ({"a.json": _loader("safetensors_sharded")}, _SHARDS),
-        ({"a.json": _loader("too_large_for_full_load", "streaming")}, STREAMED),
-        ({"a.json": _loader(_ST, "failed")}, UNKNOWN),
-        ({"a.json": _loader("\x1b[31mevil")}, UNKNOWN),
+        ({_NAME: _loader(_ST)}, None),
+        ({_NAME: _loader("pytorch_bin_raw")}, _BIN),
+        ({_NAME: _loader("automodel_causal")}, _AUTO),
+        ({_NAME: _loader("automodel_auto")}, _AUTO),
+        ({_NAME: _loader("safetensors_sharded")}, _SHARDS),
+        ({_NAME: _loader("too_large_for_full_load", "streaming")}, STREAMED),
+        ({_NAME: _loader(_ST, "failed")}, UNKNOWN),
+        ({_NAME: _loader("\x1b[31mevil")}, UNKNOWN),
         ({}, NO_RECORD),
-        ({"a.json": {"model_id": "/other", "ws_loader": {}}}, NO_RECORD),
-        ({"a.json": _loader(_ST), "b.json": _loader(_ST)}, NO_RECORD),
-        ({"a.json": {"model_id": _FOLDER, "ws_loader": None}}, NO_RECORD),
-        ({"a.json": {"model_id": _FOLDER, "ws_loader": {"source": 1}}}, NO_RECORD),
-        ({"a.json": {"model_id": 1}}, NO_RECORD),
-        ({"a.json": [1]}, NO_RECORD),
-        ({"a.txt": _loader(_ST)}, NO_RECORD),
+        ({_NAME: {"model_id": "/other", "ws_loader": {}}}, NO_RECORD),
+        ({_NAME: {"model_id": _FOLDER, "ws_loader": None}}, NO_RECORD),
+        ({_NAME: {"model_id": _FOLDER, "ws_loader": {"source": 1}}}, NO_RECORD),
+        ({_NAME: {"model_id": 1}}, NO_RECORD),
+        ({_NAME: [1]}, NO_RECORD),
+        ({"a.json": _loader(_ST)}, NO_RECORD),
     ],
     ids=[
         "the-first",
@@ -134,12 +141,11 @@ def test_an_unlistable_folder_asks_no_check(tmp_path: Path) -> None:
         "unknown-source",
         "no-entry",
         "other-model",
-        "two-entries",
         "no-loader",
         "source-no-string",
         "model-id-no-string",
         "no-object",
-        "not-json-name",
+        "no-such-name",
     ],
 )
 def test_the_record_ties_a_run_to_its_file_or_says_why_not(
@@ -158,7 +164,7 @@ def test_a_broken_entry_and_an_unlistable_cache_cannot_tell(
     """Not read, and no over-cap line: the entry is within the cap."""
     cache = tmp_path / "cache"
     cache.mkdir()
-    (cache / "a.json").write_bytes(b"{not json")
+    (cache / _NAME).write_bytes(b"{not json")
     with caplog.at_level(logging.WARNING):
         assert unattributed(str(cache), _FOLDER, _ST, _SHOWN, supported=True) == (
             NO_RECORD
@@ -169,7 +175,7 @@ def test_a_broken_entry_and_an_unlistable_cache_cannot_tell(
 
 
 def test_an_unsupported_kit_s_record_is_not_read(tmp_path: Path) -> None:
-    _entry(tmp_path / "cache", "a.json", _loader(_ST))
+    _entry(tmp_path / "cache", _NAME, _loader(_ST))
     assert unattributed(
         str(tmp_path / "cache"), _FOLDER, _ST, _SHOWN, supported=False
     ) == (UNSUPPORTED)
@@ -179,22 +185,13 @@ def test_the_reads_are_bounded(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """An entry over the cap is not read, said once per read through the
-    shared over-cap line, and only the first files (by name) are looked
-    at."""
+    shared over-cap line, and no entry but the folder's is opened."""
     cache = tmp_path / "cache"
-    for index in range(CACHE_ENTRY_MAX_FILES):
-        _entry(cache, f"a{index:02d}.json", {"model_id": "/other"})
-    _entry(cache, "z.json", _loader(_ST))
+    _entry(cache, _NAME, _loader(_ST))
     with caplog.at_level(logging.WARNING):
-        assert unattributed(str(cache), _FOLDER, _ST, _SHOWN, supported=True) == (
-            NO_RECORD
-        )
-        (cache / "z.json").rename(cache / "0.json")
         assert unattributed(str(cache), _FOLDER, _ST, _SHOWN, supported=True) is None
     assert not caplog.records  # within the cap: nothing said
-    from pitloom.enrich.provenance_kit import _kit_loaded  # pylint: disable=C0415
-
-    entry = (cache / "0.json").stat().st_size
+    entry = (cache / _NAME).stat().st_size
     small = Cap(entry - 1, "byte", CACHE_ENTRY_CAP.purpose)
     assert CACHE_ENTRY_CAP.limit == CACHE_ENTRY_MAX_BYTES > entry
     monkeypatch.setattr(_kit_loaded, "CACHE_ENTRY_CAP", small)
@@ -213,6 +210,35 @@ def test_the_reads_are_bounded(
     with caplog.at_level(logging.WARNING):  # exactly at the cap: read
         assert unattributed(str(cache), _FOLDER, _ST, _SHOWN, supported=True) is None
     assert not caplog.records
+
+
+def test_an_entry_of_another_name_is_not_opened(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The base model's entry (a compare keeps one) and any other file is
+    never read, so a large one costs nothing and is not said over the
+    cap."""
+    cache = tmp_path / "cache"
+    _entry(cache, _NAME, _loader(_ST))
+    _entry(cache, entry_name("distilbert/distilgpt2"), {"pad": "x" * 200})
+    (cache / "huge.json").write_bytes(b" " * 200)
+    monkeypatch.setattr(_kit_loaded, "CACHE_ENTRY_CAP", Cap(100, "byte", "x"))
+    opened: list[str] = []
+    real = json_within
+
+    def spy(path: str, cap: int) -> object:
+        opened.append(os.path.basename(path))
+        return real(path, cap)
+
+    monkeypatch.setattr(_kit_loaded, "json_within", spy)
+    with caplog.at_level(logging.WARNING):
+        assert unattributed(str(cache), _FOLDER, _ST, _SHOWN, supported=True) is None
+    assert opened == [_NAME] and not caplog.records
+
+
+def test_the_entry_is_named_as_kit_1_2_0_names_it() -> None:
+    """``services/cache.py``: stripped, ``/`` and a backslash as ``__``."""
+    assert entry_name(" /m/a\\b ") == "__m__a__b.json"
 
 
 def _both(dest: Path) -> Path:
@@ -238,26 +264,30 @@ def test_a_folder_with_both_files_is_scanned_and_kept_only_as_loaded(
     loader: object,
     kept: bool,
 ) -> None:
-    """Both runs are checked; one not tied to the file gives no claim, no
-    outcome, and one coded line per run."""
+    """Both runs are checked; a scan not tied to the file gives no claim, no
+    outcome, one coded line, and no compare (it would not be tied
+    either), said not compared."""
     caplog.set_level(logging.INFO, logger="pitloom")
     kit = write_fake_kit(kit_dir, loader=loader)
     runner = KitRunner.create(ProvenanceScanOptions(command=kit), offline=False)
     model = _model("distilbert/distilgpt2")
     ProvenanceKitEnricher(runner).enrich(model, model_dir=_both(tmp_path / "ft"))
-    assert [r["argv"][0] for r in kit_record(kit_dir)] == ["scan", "compare"]
+    runs = [r["argv"][0] for r in kit_record(kit_dir)]
+    assert runs == (["scan", "compare"] if kept else ["scan"])
     assert bool(model.provenance) == kept and not model.source_outcome
+    said = [m for m in caplog.messages if "not compared with declared base" in m]
+    assert len(said) == (0 if kept else 1)
     lines = [
         r.getMessage()
         for r in caplog.records
         if getattr(r, "pitloom_code", None) == "base-model-ambiguous"
         and "cannot tell that provenancekit loaded" in r.getMessage()
     ]
-    assert len(lines) == (0 if kept else 2)
+    assert len(lines) == (0 if kept else 1)
     assert all(m.startswith("FILE=ft/model.safetensors: ") for m in lines)
     assert [m.rsplit("(", 1)[-1] for m in lines] == [
         f"provenancekit {kind}); that run's findings not recorded"
-        for kind in ([] if kept else ["scan", "compare"])
+        for kind in ([] if kept else ["scan"])
     ]
 
 
@@ -295,3 +325,28 @@ def test_a_failed_run_reads_no_record(
     )
     assert [r.kind for r in results] == ["scan", "compare"]
     assert all(r.failure is not None for r in results) and not read
+
+
+def test_a_compare_not_tied_to_the_file_is_not_said_compared_offline(
+    tmp_path: Path,
+    kit_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The offline ``INFO:`` that the declared base model was compared
+    follows a compare whose findings are kept, not one dropped as not tied
+    to the file."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    told = iter([None, NO_RECORD])
+    monkeypatch.setattr(_runner, "unattributed", lambda *_a, **_k: next(told))
+    kit = write_fake_kit(kit_dir)
+    runner = KitRunner.create(ProvenanceScanOptions(command=kit), offline=True)
+    results = runner.results_for(
+        _model("distilbert/distilgpt2"), _both(tmp_path / "ft")
+    )
+    assert [(r.kind, r.unattributed) for r in results] == [
+        ("scan", None),
+        ("compare", NO_RECORD),
+    ]
+    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
+    assert "provenance-scan-no-effect/offline" not in codes

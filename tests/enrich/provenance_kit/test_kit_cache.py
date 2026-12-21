@@ -33,6 +33,7 @@ from pitloom.enrich.provenance_kit._kit_cache import (
 from pitloom.enrich.provenance_kit._kit_env import kit_environment
 from pitloom.enrich.provenance_kit._kit_folder import INDEX_MAX_BYTES
 from pitloom.messages.files import over_cap_of
+from tests._fifo import CAN_FIFO, call_beside_fifo
 
 from .conftest import cache_base
 
@@ -130,11 +131,15 @@ def test_an_index_over_the_cap_is_said_once_and_cannot_tell(
         ("\\hf", True, False),
         ("C:hf", True, False),
         ("hf", True, False),
+        ("C:\\hf", False, False),
+        ("\\hf", False, False),
+        ("/hf", True, False),
     ],
     ids=["posix", "posix-rel", "drive", "drive-slash", "unc", "no-drive",
-         "drive-rel", "win-rel"],
+         "drive-rel", "win-rel", "posix-rule-drive", "posix-rule-backslash",
+         "win-rule-slash"],
 )  # fmt: skip
-def test_a_cache_is_rooted_only_with_a_drive_on_windows(
+def test_a_cache_is_rooted_by_the_rules_of_its_platform_on_any_host(
     path: str, windows: bool, rooted: bool
 ) -> None:
     """A Windows path rooted with no drive would name a directory on the
@@ -180,3 +185,15 @@ def test_a_cache_not_rooted_is_passed_as_set() -> None:
     assert not kit_cache_variables({"HF_HUB_CACHE": "rel"})
     env = kit_environment("t", offline=True, source={"HF_HUB_CACHE": "rel"})
     assert env["HF_HUB_CACHE"] == "rel"
+
+
+@pytest.mark.skipif(not CAN_FIFO, reason="no FIFO on this platform")
+def test_a_fifo_for_refs_main_cannot_tell_and_is_not_waited_on(tmp_path: Path) -> None:
+    """A special file in the ref's place is not opened (it would wait for a
+    writer, before any time limit): the compare runs, as for an unreadable
+    ref."""
+    ref = cache_base(tmp_path, _BASE) / ".." / ".." / "refs" / "main"
+    ref = ref.resolve()
+    ref.unlink()
+    waited, found = call_beside_fifo(ref, lambda: _absent(tmp_path))
+    assert not waited and found == [False]
