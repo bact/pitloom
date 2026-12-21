@@ -335,10 +335,6 @@ Owner rulings on one page, [open-rulings.md](open-rulings.md): R-37 to R-54
 model](open-rulings/formats-and-readers-companion-files.md)); R-86, R-88 to R-89
 ([output shape](open-rulings/output-shape.md)).
 
-Owner rulings on one page, [open-rulings.md](open-rulings.md): R-30 to R-47
-([formats and readers: files beside a
-model](open-rulings/formats-and-readers-companion-files.md)); R-83, R-85 to R-86
-([output shape](open-rulings/output-shape.md)).
 
 - **Which tokenizer facts are kept.** Read literally, the ruling keeps
   the class and the vocabulary size; the maximum length, the algorithm,

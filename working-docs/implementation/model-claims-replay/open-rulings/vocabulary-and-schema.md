@@ -144,7 +144,7 @@ Ruling:
 Ruled (Q17); rename the class `not-able` to `unable` now or with step 9's pull
 request?
 
-- Built: The code spells `not-able` (`_reasons.py`). Default: with step 9.
+- Built: The code spells `not-able` (`src/pitloom/core/claim/_reasons.py`). Default: with step 9.
 - Suggested alternative: Rename now.
 - Effect on output: A word in the schemas, term pages and user tables.
 - Source: [mapping, ruled on main, not

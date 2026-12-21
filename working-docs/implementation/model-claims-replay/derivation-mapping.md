@@ -248,10 +248,6 @@ Alternatives not taken:
 Owner rulings on one page, [open-rulings.md](open-rulings.md): R-10 ([lineage
 and datasets](open-rulings/lineage-and-datasets.md)).
 
-Owner rulings on one page, [open-rulings.md](open-rulings.md): R-10 ([lineage
-and datasets](open-rulings/lineage-and-datasets.md)); R-78 ([vocabulary and
-schema](open-rulings/vocabulary-and-schema.md)).
-
 A relation tag whose repository is no base the model states is on no
 edge. Coded INFO, once per model:
 `INFO: FORMAT=... FILE=...: <n> Hub relation tag(s) name no base model
@@ -286,18 +282,12 @@ naming no stated base give none.
 Owner rulings on one page, [open-rulings.md](open-rulings.md): R-11 ([lineage
 and datasets](open-rulings/lineage-and-datasets.md)).
 
-Owner rulings on one page, [open-rulings.md](open-rulings.md): R-11 ([lineage
-and datasets](open-rulings/lineage-and-datasets.md)).
-
 A card `base_model_relation` value outside the four Hub words is ignored
 silently (`card_base_model_relation` returns `None`): an absent fact, not
 a read failure. A word from another source still reaches the comment as
 spelt (section 1, "another word").
 
 ## 7. A fragment and a base the base document drew
-
-Owner rulings on one page, [open-rulings.md](open-rulings.md): R-12 ([lineage
-and datasets](open-rulings/lineage-and-datasets.md)).
 
 Owner rulings on one page, [open-rulings.md](open-rulings.md): R-12 ([lineage
 and datasets](open-rulings/lineage-and-datasets.md)).
@@ -328,9 +318,6 @@ The ledger entry is FG-45 in
 "Pitloom today" now names the table and the comment form.
 
 ## 9. Follow-ups (not in this PR)
-
-Owner rulings on one page, [open-rulings.md](open-rulings.md): R-13 to R-14
-([lineage and datasets](open-rulings/lineage-and-datasets.md)).
 
 Owner rulings on one page, [open-rulings.md](open-rulings.md): R-13 to R-14
 ([lineage and datasets](open-rulings/lineage-and-datasets.md)).

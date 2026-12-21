@@ -240,8 +240,7 @@ Should the over-cap family's `reader_model_limit` variant
 - Built: Yes: `main` says a reason over a setting's limit as that setting's
   variant.
 - Alternative: A second line in the variant for a file beside a model (the
-  generated `message-codes-files.md` is at 29,972 of 30,000 bytes, so its topic
-  must be split first), or a reason of its own.
+  generated `message-codes-files.md` may need its topic split first), or a reason of its own.
 - Effect on output: One message code and its reference page.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
 

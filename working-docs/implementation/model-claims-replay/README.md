@@ -201,10 +201,8 @@ and schema](open-rulings/vocabulary-and-schema.md)).
   ([relationships.md](relationships.md)): built in slice 6 on the
   dataset's package, one role per model; its alternatives are in
   [slice-6.md](slice-6.md#ruled-by-the-owner).
-- The rows of `format-unsupported` in the user docs
-  (`docs/metadata-provenance.md`, at its size limit, and
-  `metadata-provenance-source-outcomes.md`) say `failed` only; they
-  gain `partial` with the first writer. The model page says it now.
+- The rows of `format-unsupported` in the user docs: settled, they say
+  `partial` too ([open-rulings.md](open-rulings.md)).
 - The published schemas list each vocabulary as an `enum` (step 9, Q19,
   open): an older copy refuses the seven words.
 - The TensorFlow Lite reader (slice 9): the weights bound, malformed

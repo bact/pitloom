@@ -86,6 +86,6 @@ settled; they are not in the groups.
 
 ## Not re-verified against the code
 
-J-M1, J-M6 and the hand-written display entries (slice 5 follow-ups), the
-companion-file points of slice 4, and the user-docs rows of `format-unsupported`:
-each is listed as the source states it, with no check of the code at `main`.
+The hand-written display entries (slice 5 follow-ups) and the
+companion-file points of slice 4 are listed as the source states them,
+with no check of the code at `main`. J-M1 and J-M6 were checked in review.
