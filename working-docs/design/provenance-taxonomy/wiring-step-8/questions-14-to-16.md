@@ -20,8 +20,8 @@ built.
 ## Step 8 Q14. A licence over another in one statement (ruled)
 
 Opened by PR 725 (8.1a) while the typed record was built; moved here
-from [pull-requests.md](pull-requests.md), "8.1a as built". Not ruled,
-so not built: a licence conflict is still held untyped.
+from [pull-requests.md](pull-requests.md), "8.1a as built". Ruled
+(below), not built: a licence conflict is still held untyped.
 
 Question: what status does a licence get that stands over another
 licence of the same statement (`setup.py` over `setup.cfg`, static over
@@ -135,7 +135,7 @@ Open, not asked: `setup.py` `name='UNKNOWN'` against a real
 `setup.cfg` name (still a conflict, `UNKNOWN` `selected`); a
 dependency's version (`six===UNKNOWN`, an installed distribution's
 `Version: UNKNOWN`, a lock entry: read as stated); other words (`N/A`,
-`none`, any case of `unknown`); an empty value (Q16).
+`none`, any case of `unknown`); an empty value (Q16, ruled below).
 
 Met again by 8.1b (measured, hand-made project, `loom project
 --offline`): a declared `six===UNKNOWN` against a lock's `1.16.0`. The
@@ -174,7 +174,7 @@ Options:
   installed site);
 - B. an empty value is treated as absent for conflicts (no candidate).
 
-Pick: to be given with the question to the owner.
+Pick: ruled below.
 
 Met again by 8.1b (measured, a test project): a `uv.lock` whose package
 `dup` has one entry with no `version` and one with `2`. The package is

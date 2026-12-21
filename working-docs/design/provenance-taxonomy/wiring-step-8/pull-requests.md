@@ -157,7 +157,7 @@ its own `rule` or `value`: step 8 Q13 b, not built); a record that
 `conflict_problems` reports. None was met in the sweep's corpus for
 `name` or `version`.
 
-Not ruled, so not built: the status of a licence that stands over
+Ruled 2026-12-21 (B), not built: the status of a licence that stands over
 another inside one statement, now
 [step 8 Q14](questions-14-to-16.md#step-8-q14-a-licence-over-another-in-one-statement-ruled).
 
@@ -170,9 +170,9 @@ rebuild (`:109`, `_source_text`). A record that fails its checks falls
 back to the untyped form with no log (`:197-200`); harmless today, as
 the output is the same either way.
 
-Also as today, not decided here: a version stated and empty is a
-candidate with the value `""` (now
-[step 8 Q16](questions-14-to-16.md#step-8-q16-an-empty-stated-value-as-a-candidate-ruled));
+Also as today: a version stated and empty is a candidate with the
+value `""`; ruled 2026-12-21, not built: it is absent, no candidate
+([step 8 Q16](questions-14-to-16.md#step-8-q16-an-empty-stated-value-as-a-candidate-ruled));
 `UNKNOWN` as a version was a candidate until
 [step 8 Q15](questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
 was ruled (C) and built (below); `role` is
@@ -219,10 +219,11 @@ writes `Rule: explicit-pin` on the standing claim for both (ruled: step
 | several versions, the document (`_dedup_and_locked_versions`) | typed from the lock entry's one claim, held with the reader's on `ProjectDependencies.locked_conflicts` | the same |
 | several versions, not held | a `uv.lock` entry with no version (Q16); a `requirements.txt` refused whole (no lock is used); an entry of today's form | |
 
-Open (not decided, held as today): [Q15](questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
+Held as today: [Q15](questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
 (`six===UNKNOWN` stands over the lock: a dependency's version is out of
 the ruling), [Q16](questions-14-to-16.md#step-8-q16-an-empty-stated-value-as-a-candidate-ruled)
-(the uv entry with no version), [Q17](questions-17-to-18.md) (a
+(the uv entry with no version; ruled 2026-12-21: absent, no
+candidate), and ruled 2026-12-21, not built: [Q17](questions-17-to-18.md) (a
 `locked_dependency` candidate's value), [Q18](questions-17-to-18.md)
 (a pin that agrees with the lock beside a range that does not: the
 record selects the lock's candidate, the entry is the pin's claim).

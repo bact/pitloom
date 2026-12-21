@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,8 +19,8 @@ facts, by id), [release-gates.md](release-gates.md),
 Nineteen questions. Ruled (owner, 2026-12-09): Q1 to Q16
 (Q1 and Q16 first, Q2 to Q15 later the same day; Q12 by an option the
 owner opened beyond the page's two), then Q17 and Q18, which the ruling
-on Q12 added the same day. Not answered: Q19, added by the review of
-the schema generator (9.0c).
+on Q12 added the same day. Q19, added by the review of the schema
+generator (9.0c), is ruled (owner, 2026-12-21): B.
 Nothing ruled here is built but the rows marked built in
 [pull-requests.md](pull-requests.md) (9.0a, 9.0c, 9.2c). The questions of this page are split over
 three files: Q1 to Q6 here, [Q7 to Q11](questions-7-to-11.md), and

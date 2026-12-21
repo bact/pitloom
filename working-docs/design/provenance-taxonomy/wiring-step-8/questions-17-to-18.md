@@ -90,8 +90,8 @@ Options:
   (its `WARNING:` stays).
 
 **Ruled (owner, 2026-12-21): B.** The element's claim (the pin) is
-`selected`, the lock's candidate beside it as agreeing, the range
-`passed-over`, rule `explicit-pin`: the record and the element's
+`selected`; the lock's `3.6` is the same value and joins that
+candidate (agreement), the range `passed-over`, rule `explicit-pin`: the record and the element's
 entry name one claim. Ruled, not built.
 
 Also held for 8.2b (no question: Q3 rules it): for a pin over the lock,
