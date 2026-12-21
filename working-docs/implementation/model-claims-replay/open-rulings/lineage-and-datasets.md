@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index, how to rule, and what
 is settled since) and the other groups listed there.
 
-7 points, R-08 to R-14. Quick confirmations of built defaults come first.
+14 points, R-08 to R-21. Quick confirmations of built defaults come first.
 
 ### R-08 Card relation recorded on no edge
 
@@ -116,5 +116,93 @@ match a renamed stated base?
 - Effect on output: The relation lands on the renamed base's edge when online.
 - Source: [derivation mapping
   9](../derivation-mapping.md#9-follow-ups-not-in-this-pr)
+
+Ruling:
+
+### R-15 Lineage fetch: name and config
+
+What is the name of the explicit lineage-depth fetch option, and may `--config`
+set it?
+
+- Built: Not built (design only).
+- Suggested alternative: Name and config key as the note proposes.
+- Effect on output: A new option and setting.
+- Source: [lineage fetch, open
+  questions](../../../design/base-model-lineage-fetch.md#open-questions)
+
+Ruling:
+
+### R-16 Lineage fetch: who downloads
+
+Does Pitloom download the base model's files (bounded, its own route), or does
+the kit download with the Hub online (unbounded bytes, the old behaviour)?
+
+- Built: Not built; the note assumes Pitloom.
+- Suggested alternative: The kit downloads.
+- Effect on output: Bytes fetched and the bound on them.
+- Source: [lineage fetch, open
+  questions](../../../design/base-model-lineage-fetch.md#open-questions)
+
+Ruling:
+
+### R-17 Lineage fetch: where downloads go
+
+Do downloads go to the user's Hugging Face cache (shared, survives the run) or a
+private temporary cache removed after the run?
+
+- Built: Not built.
+- Suggested alternative: The other of the two.
+- Effect on output: Side effects on disk; repeated downloads.
+- Source: [lineage fetch, open
+  questions](../../../design/base-model-lineage-fetch.md#open-questions)
+
+Ruling:
+
+### R-18 Lineage fetch: byte cap
+
+What is the byte cap's default, and is it per file, per model or per run?
+
+- Built: Not built.
+- Suggested alternative: Any of the three scopes.
+- Effect on output: Which downloads are refused as over the cap.
+- Source: [lineage fetch, open
+  questions](../../../design/base-model-lineage-fetch.md#open-questions)
+
+Ruling:
+
+### R-19 Lineage fetch: base models per generation
+
+How many base models are fetched per generation at depth 2 and more?
+
+- Built: Not built.
+- Suggested alternative: A bound or no bound.
+- Effect on output: The size of a fetched lineage.
+- Source: [lineage fetch, open
+  questions](../../../design/base-model-lineage-fetch.md#open-questions)
+
+Ruling:
+
+### R-20 Lineage fetch: depth and base model cards
+
+Does depth also govern reading a base model's own card and its datasets (#762
+decision 5)?
+
+- Built: Not built; a base model's card is not read for datasets.
+- Suggested alternative: Yes, under the same depth.
+- Effect on output: Datasets of a derived model.
+- Source: [lineage fetch, open
+  questions](../../../design/base-model-lineage-fetch.md#open-questions)
+
+Ruling:
+
+### R-21 Lineage fetch: reason for a depth refusal
+
+Does a base model refused by depth keep the reason `not-cached` or get its own?
+
+- Built: Not built; `not-cached` is the reason for an uncached base.
+- Suggested alternative: A reason of its own.
+- Effect on output: One reason word.
+- Source: [lineage fetch, open
+  questions](../../../design/base-model-lineage-fetch.md#open-questions)
 
 Ruling:

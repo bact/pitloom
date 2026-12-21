@@ -11,9 +11,9 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index, how to rule, and what
 is settled since) and the other groups listed there.
 
-8 points, R-79 to R-86. Quick confirmations of built defaults come first.
+8 points, R-82 to R-89. Quick confirmations of built defaults come first.
 
-### R-79 Fold in every builder (#777 a)
+### R-82 Fold in every builder (#777 a)
 
 Does the relationship fold run in every builder (`finish_built_document`:
 project, model, deployed, enrichment fragment), not only at a merge?
@@ -26,7 +26,7 @@ project, model, deployed, enrichment fragment), not only at a merge?
 
 Ruling:
 
-### R-80 Conflicting completeness or time (#777 b)
+### R-83 Conflicting completeness or time (#777 b)
 
 Does a conflicting `completeness` or time keep both edges, with a coded INFO?
 
@@ -38,7 +38,7 @@ Does a conflicting `completeness` or time keep both edges, with a coded INFO?
 
 Ruling:
 
-### R-81 A restatement under the base's own spdxId (#777 c)
+### R-84 A restatement under the base's own spdxId (#777 c)
 
 Does a restatement under the base's own `spdxId` not amend completeness or times
 (one element; a conflict is a `fragment-conflict` WARNING)?
@@ -51,7 +51,7 @@ Does a restatement under the base's own `spdxId` not amend completeness or times
 
 Ruling:
 
-### R-82 SPDX home of the format
+### R-85 SPDX home of the format
 
 Are the format and its version two lines of `ai_AIPackage.comment` (FG-39)?
 
@@ -64,7 +64,7 @@ Are the format and its version two lines of `ai_AIPackage.comment` (FG-39)?
 
 Ruling:
 
-### R-83 contains for a config file
+### R-86 contains for a config file
 
 Is a config file related by `contains` like the other eight companion files
 (FG-34), though SPDX 3.0.1 `hasMetadata` fits `config.json`?
@@ -76,7 +76,7 @@ Is a config file related by `contains` like the other eight companion files
 
 Ruling:
 
-### R-84 Operators and signatures as properties
+### R-87 Operators and signatures as properties
 
 Are a TensorFlow Lite model's operators and signatures written as properties
 (FG-37)?
@@ -88,9 +88,11 @@ Are a TensorFlow Lite model's operators and signatures written as properties
 
 Ruling:
 
-### R-85 Properties visible in an annotation only
+### R-88 Properties visible in an annotation only
 
-Should companion-file properties be visible in an annotation only?
+Should the properties read from companion files (`model_family`,
+`tokenizer_class`, vocabulary size) be visible in an annotation only? Stated
+config hyperparameters already reach `ai_hyperparameter`.
 
 - Built: Yes.
 - Alternative: `ai_hyperparameter` keys, as the old stack, visible on the
@@ -100,7 +102,7 @@ Should companion-file properties be visible in an annotation only?
 
 Ruling:
 
-### R-86 A model's own type against the folder's
+### R-89 A model's own type against the folder's
 
 When the model file and the folder both state a type, is `ai_typeOfModel` the
 file's and `model_family` still the folder's, nothing recording the

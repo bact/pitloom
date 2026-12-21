@@ -218,8 +218,8 @@ the first kept edge and the one that clashed with every kept one
 
 Owner rulings on one page,
 [open-rulings.md](model-claims-replay/open-rulings.md): R-12 ([lineage and
-datasets](model-claims-replay/open-rulings/lineage-and-datasets.md)); R-79 to
-R-81 ([output shape](model-claims-replay/open-rulings/output-shape.md)).
+datasets](model-claims-replay/open-rulings/lineage-and-datasets.md)); R-82 to
+R-84 ([output shape](model-claims-replay/open-rulings/output-shape.md)).
 
 Built as below; confirm or reverse.
 

@@ -211,8 +211,8 @@ old tip (`c8545346`) and by this branch.
 
 ## Awaiting the owner
 
-Owner rulings on one page, [open-rulings.md](open-rulings.md): R-15 to R-18
-([formats and readers](open-rulings/formats-and-readers.md)); R-84 ([output
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-22 to R-25
+([formats and readers](open-rulings/formats-and-readers.md)); R-87 ([output
 shape](open-rulings/output-shape.md)).
 
 1. **Weights bound** (decision 5): count `not-measured`, model kept.

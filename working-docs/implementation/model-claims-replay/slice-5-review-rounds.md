@@ -13,6 +13,9 @@ sweep and the owner questions), [slice-5-follow-ups.md](slice-5-follow-ups.md)
 (what is left for later PRs) and [README.md](README.md) (the decision
 log).
 
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-02, R-04
+([identity of base models](open-rulings/identity-of-base-models.md)).
+
 The review rounds of slice 5: each round's rulings, what was changed for
 them, the options not taken and the sweep that checked them.
 

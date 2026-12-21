@@ -188,8 +188,8 @@ checks and the size limits the later slices meet: see
 
 ## Open for the owner
 
-Owner rulings on one page, [open-rulings.md](open-rulings.md): R-72 to R-73
-([vocabulary and schema](open-rulings/vocabulary-and-schema.md)).
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-77 ([vocabulary
+and schema](open-rulings/vocabulary-and-schema.md)).
 
 - A word for a format recognised by a file's name: none is needed
   while no element holds the value (mapping.md, c3); now one does:

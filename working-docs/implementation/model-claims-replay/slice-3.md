@@ -308,8 +308,8 @@ outcome's source kind `artifact-name`.
 
 ## Awaiting the owner
 
-Owner rulings on one page, [open-rulings.md](open-rulings.md): R-22, R-29
-([formats and readers](open-rulings/formats-and-readers.md)); R-59
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-29, R-36
+([formats and readers](open-rulings/formats-and-readers.md)); R-66
 ([kit](open-rulings/kit.md)).
 
 - **`no-reader` and `same-folder-grouping` were in `PROVISIONAL`**

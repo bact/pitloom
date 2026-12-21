@@ -13,8 +13,8 @@ from it), [slice-8-review.md](slice-8-review.md) (the review fix round).
 
 ## Awaiting the owner, and the points ruled
 
-Owner rulings on one page, [open-rulings.md](open-rulings.md): R-48 to R-65
-([kit](open-rulings/kit.md)); R-69 to R-71 ([vocabulary and
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-55 to R-70
+([kit](open-rulings/kit.md)); R-74 to R-76 ([vocabulary and
 schema](open-rulings/vocabulary-and-schema.md)).
 
 Each was decided by the taxonomy or `main`'s precedent, with the

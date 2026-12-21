@@ -227,9 +227,9 @@ branch, a fixed creation time.
 
 ## Awaiting the owner
 
-Owner rulings on one page, [open-rulings.md](open-rulings.md): R-23 to R-26
-([formats and readers](open-rulings/formats-and-readers.md)); R-66 to R-68
-([vocabulary and schema](open-rulings/vocabulary-and-schema.md)); R-82 ([output
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-30 to R-33
+([formats and readers](open-rulings/formats-and-readers.md)); R-71 to R-73
+([vocabulary and schema](open-rulings/vocabulary-and-schema.md)); R-85 ([output
 shape](open-rulings/output-shape.md)).
 
 1. **SPDX home**: two `comment` lines (decision 1), FG-39. Alternative: an

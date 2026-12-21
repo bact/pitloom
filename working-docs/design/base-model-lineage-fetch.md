@@ -118,6 +118,11 @@ now. That gives the bounds Pitloom already has:
 
 ## Open questions
 
+Owner rulings on one page,
+[open-rulings.md](../implementation/model-claims-replay/open-rulings.md): R-15
+to R-21 ([lineage and
+datasets](../implementation/model-claims-replay/open-rulings/lineage-and-datasets.md)).
+
 1. The name (above) and whether `--config` may set it.
 2. Whether Pitloom downloads (bounded, its own route) or lets the kit
    download with the Hub online (unbounded bytes, the old behaviour). This

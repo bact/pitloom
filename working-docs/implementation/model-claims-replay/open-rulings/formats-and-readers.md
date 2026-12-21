@@ -11,9 +11,9 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index, how to rule, and what
 is settled since) and the other groups listed there.
 
-15 points, R-15 to R-29. Quick confirmations of built defaults come first.
+15 points, R-22 to R-36. Quick confirmations of built defaults come first.
 
-### R-15 TensorFlow Lite weights bound
+### R-22 TensorFlow Lite weights bound
 
 When a `.tflite` file exceeds the weights bound, keep the model with the count
 `not-measured`?
@@ -25,7 +25,7 @@ When a `.tflite` file exceeds the weights bound, keep the model with the count
 
 Ruling:
 
-### R-16 TensorFlow Lite malformed files
+### R-23 TensorFlow Lite malformed files
 
 Is `source-malformed` enough for a malformed `.tflite`?
 
@@ -36,7 +36,7 @@ Is `source-malformed` enough for a malformed `.tflite`?
 
 Ruling:
 
-### R-17 .tflite as a read suffix
+### R-24 .tflite as a read suffix
 
 Is `.tflite` a read suffix in `format_roles`?
 
@@ -48,7 +48,7 @@ Is `.tflite` a read suffix in `format_roles`?
 
 Ruling:
 
-### R-18 A folder of several serialisations
+### R-25 A folder of several serialisations
 
 Is a folder holding several serialisations of one model ambiguous, as any two
 read files are?
@@ -61,7 +61,7 @@ read files are?
 
 Ruling:
 
-### R-19 .mlmodel as a read suffix
+### R-26 .mlmodel as a read suffix
 
 Is `.mlmodel` a read suffix, so a Core ML file under another name is not
 recognised?
@@ -73,7 +73,7 @@ recognised?
 
 Ruling:
 
-### R-20 Core ML has no conventional name
+### R-27 Core ML has no conventional name
 
 Is Core ML in `NETWORK_FORMATS` with no conventional file name?
 
@@ -84,7 +84,7 @@ Is Core ML in `NETWORK_FORMATS` with no conventional file name?
 
 Ruling:
 
-### R-21 Writing tool as format-implied
+### R-28 Writing tool as format-implied
 
 Is a Core ML `writing_tool` recorded as `format-implied`?
 
@@ -95,7 +95,7 @@ Is a Core ML `writing_tool` recorded as `format-implied`?
 
 Ruling:
 
-### R-22 Member series with an ID registry
+### R-29 Member series with an ID registry
 
 Should `loom model DIR --id-registry` look a member file up in the registry
 before minting `File-member-N`?
@@ -110,7 +110,7 @@ before minting `File-member-N`?
 
 Ruling:
 
-### R-23 Format as an AiModelFormat value
+### R-30 Format as an AiModelFormat value
 
 Is the format written as the `AiModelFormat` word (`gguf`, `tf_savedmodel`), in
 `Model file format: <word>`?
@@ -123,7 +123,7 @@ Is the format written as the `AiModelFormat` word (`gguf`, `tf_savedmodel`), in
 
 Ruling:
 
-### R-24 A container seen by a name rule
+### R-31 A container seen by a name rule
 
 Is the container of a name-decided format a `Note` (`its bytes open a ZIP
 archive`), not a second claim?
@@ -135,7 +135,7 @@ archive`), not a second claim?
 
 Ruling:
 
-### R-25 Keras v3 and the HDF5 generation
+### R-32 Keras v3 and the HDF5 generation
 
 Is `.keras` `v3` `format-implied` with no `Location`, and the Keras HDF5
 generation `code-lookup`?
@@ -147,7 +147,7 @@ generation `code-lookup`?
 
 Ruling:
 
-### R-26 No claim for a caller-stated format
+### R-33 No claim for a caller-stated format
 
 Should a format a library caller states (`read_ai_model(path, model_format=X)`)
 stay a line with no claim?
@@ -160,7 +160,7 @@ stay a line with no claim?
 
 Ruling:
 
-### R-27 Core ML bundles unread
+### R-34 Core ML bundles unread
 
 Should `.mlpackage` and `.mlmodelc` bundles be read now?
 
@@ -171,7 +171,7 @@ Should `.mlpackage` and `.mlmodelc` bundles be read now?
 
 Ruling:
 
-### R-28 Type of model for a neural network
+### R-35 Type of model for a neural network
 
 Should a Core ML neural network or ML Program get a type of model?
 
@@ -182,7 +182,7 @@ Should a Core ML neural network or ML Program get a type of model?
 
 Ruling:
 
-### R-29 Member file that could not be hashed
+### R-36 Member file that could not be hashed
 
 Should a member file with no hash get a `not-measured` claim, not only the
 comment `not measured: ...`?

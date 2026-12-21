@@ -11,9 +11,9 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index, how to rule, and what
 is settled since) and the other groups listed there.
 
-18 points, R-30 to R-47. Quick confirmations of built defaults come first.
+18 points, R-37 to R-54. Quick confirmations of built defaults come first.
 
-### R-30 Which tokenizer facts are kept
+### R-37 Which tokenizer facts are kept
 
 Keep only the tokenizer's class and vocabulary size?
 
@@ -27,7 +27,7 @@ Keep only the tokenizer's class and vocabulary size?
 
 Ruling:
 
-### R-31 A file over a limit is refused
+### R-38 A file over a limit is refused
 
 Is `refused` the outcome for a companion file over a limit?
 
@@ -38,7 +38,7 @@ Is `refused` the outcome for a companion file over a limit?
 
 Ruling:
 
-### R-32 Which file a folder describes
+### R-39 Which file a folder describes
 
 Keep the provisional rule: NumPy and a trainer's state files take nothing (four
 names and `rng_state_<n>.pth`, case-folded)?
@@ -53,7 +53,7 @@ names and `rng_state_<n>.pth`, case-folded)?
 
 Ruling:
 
-### R-33 A model whose own read gave nothing
+### R-40 A model whose own read gave nothing
 
 Should a model whose read failed, was refused, gated or lacked a library take
 nothing from the folder, while a model with no reader does?
@@ -66,7 +66,7 @@ nothing from the folder, while a model with no reader does?
 
 Ruling:
 
-### R-34 Container of a model named on its own
+### R-41 Container of a model named on its own
 
 Is the folder's on-disk name the `Container` for a model named on its own?
 
@@ -79,7 +79,7 @@ Is the folder's on-disk name the `Container` for a model named on its own?
 
 Ruling:
 
-### R-35 NaN and Infinity in a config
+### R-42 NaN and Infinity in a config
 
 Are a config's `NaN` and `Infinity` recorded as stated hyperparameters, as on
 the Hub route?
@@ -92,7 +92,7 @@ the Hub route?
 
 Ruling:
 
-### R-36 Config files not in UTF-8
+### R-43 Config files not in UTF-8
 
 Is a UTF-16 or UTF-32 `config.json` parsed while a `tokenizer.json` in one gives
 no count (`json-malformed`)?
@@ -106,7 +106,7 @@ no count (`json-malformed`)?
 
 Ruling:
 
-### R-37 An unexpected exception in a companion read
+### R-44 An unexpected exception in a companion read
 
 Should an unexpected exception (memory exhausted) in a companion read go to the
 caller and fail the run?
@@ -119,7 +119,7 @@ caller and fail the run?
 
 Ruling:
 
-### R-38 loom enrich reads none of the files
+### R-45 loom enrich reads none of the files
 
 Should `loom enrich` read none of the companion files?
 
@@ -130,7 +130,7 @@ Should `loom enrich` read none of the companion files?
 
 Ruling:
 
-### R-39 Entries share the model's per-field limits
+### R-46 Entries share the model's per-field limits
 
 Do the entries of the files share the model's per-field limits and its `partial`
 outcome, a cut hyperparameter being said in the model's own `over-cap` line?
@@ -142,7 +142,7 @@ outcome, a cut hyperparameter being said in the model's own `over-cap` line?
 
 Ruling:
 
-### R-40 A blank hyperparameter string
+### R-47 A blank hyperparameter string
 
 Is a blank hyperparameter string kept as stated, while a blank name is no name?
 
@@ -153,7 +153,7 @@ Is a blank hyperparameter string kept as stated, while a blank name is no name?
 
 Ruling:
 
-### R-41 Wheel and sdist members
+### R-48 Wheel and sdist members
 
 Are a wheel's or sdist's members not read as files beside a model (the old stack
 did not either), so the precedence's `package-file` case has no writer?
@@ -165,7 +165,7 @@ did not either), so the precedence's `package-file` case has no writer?
 
 Ruling:
 
-### R-42 A link out of a clone
+### R-49 A link out of a clone
 
 Does a link out of a clone say its `WARNING:`, list no file and leave no source
 outcome (the reason `outside-project` has no writer on a model)?
@@ -177,7 +177,7 @@ outcome (the reason `outside-project` has no writer on a model)?
 
 Ruling:
 
-### R-43 A Git LFS pointer in a file's place
+### R-50 A Git LFS pointer in a file's place
 
 Is a Git LFS pointer in place of a companion file quiet?
 
@@ -189,7 +189,7 @@ Is a Git LFS pointer in place of a companion file quiet?
 
 Ruling:
 
-### R-44 A link under a companion file's name
+### R-51 A link under a companion file's name
 
 Should a link under a companion file's name (`merges.txt -> /etc/passwd`) be
 followed wherever it leads outside a clone, and listed with that file's hashes?
@@ -202,7 +202,7 @@ followed wherever it leads outside a clone, and listed with that file's hashes?
 
 Ruling:
 
-### R-45 Vocabulary count without a parse
+### R-52 Vocabulary count without a parse
 
 Keep the built count of a vocabulary without a parse (second review, from the
 owner's alternative, provisional)?
@@ -219,7 +219,7 @@ owner's alternative, provisional)?
 
 Ruling:
 
-### R-46 tokenizer.json limits
+### R-53 tokenizer.json limits
 
 Rule the limits on `tokenizer.json`: 64 MiB (the old stack's) and 16,777,216
 tokens walked.
@@ -232,9 +232,10 @@ tokens walked.
 
 Ruling:
 
-### R-47 Companion file over the reader limit
+### R-54 Companion file over the reader limit
 
-Should `over-reader-model-limit` take the plain `[over-cap]` code?
+Should the over-cap family's `reader_model_limit` variant
+(`messages/_over_cap.py`) serve a file beside a model?
 
 - Built: Yes: `main` says a reason over a setting's limit as that setting's
   variant.

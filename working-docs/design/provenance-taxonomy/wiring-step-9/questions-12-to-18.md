@@ -304,7 +304,7 @@ input". Recorded in [reason.md](../reason.md#ruled-2026-12-09-the-class-names-an
 
 Owner rulings on one page,
 [open-rulings.md](../../../implementation/model-claims-replay/open-rulings.md):
-R-74 ([vocabulary and
+R-78 ([vocabulary and
 schema](../../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md)).
 
 New, from the review of the schema generator (9.0c,

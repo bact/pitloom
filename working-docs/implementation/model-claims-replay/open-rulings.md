@@ -14,7 +14,7 @@ See also: [README.md](README.md) (the decision log of the model-claims replay) a
 One pass for the owner: every model-provenance decision still awaiting a
 ruling, collected from the slice pages, the derivation mapping, the
 relationship-amend page, the roadmap and the provenance taxonomy. Each point has
-an id (R-01 to R-86), the question, what is built today, the main alternative,
+an id (R-01 to R-89), the question, what is built today, the main alternative,
 its effect on the output, a link to the source section and a blank `Ruling:`
 line. Fill the line, then the source section and the code follow. The source
 sections carry only a pointer to the id.
@@ -27,13 +27,13 @@ An alternative is marked *Suggested* where the source states none.
 | Group | Points | Ids |
 | --- | --- | --- |
 | [Identity of base models](open-rulings/identity-of-base-models.md) | 7 | R-01 to R-07 |
-| [Lineage and datasets](open-rulings/lineage-and-datasets.md) | 7 | R-08 to R-14 |
-| [Formats and readers](open-rulings/formats-and-readers.md) | 15 | R-15 to R-29 |
-| [Formats and readers: files beside a model](open-rulings/formats-and-readers-companion-files.md) | 18 | R-30 to R-47 |
-| [Kit](open-rulings/kit.md) | 18 | R-48 to R-65 |
-| [Vocabulary and schema](open-rulings/vocabulary-and-schema.md) | 13 | R-66 to R-78 |
-| [Output shape](open-rulings/output-shape.md) | 8 | R-79 to R-86 |
-| Total | 86 | |
+| [Lineage and datasets](open-rulings/lineage-and-datasets.md) | 14 | R-08 to R-21 |
+| [Formats and readers](open-rulings/formats-and-readers.md) | 15 | R-22 to R-36 |
+| [Formats and readers: files beside a model](open-rulings/formats-and-readers-companion-files.md) | 18 | R-37 to R-54 |
+| [Kit](open-rulings/kit.md) | 16 | R-55 to R-70 |
+| [Vocabulary and schema](open-rulings/vocabulary-and-schema.md) | 11 | R-71 to R-81 |
+| [Output shape](open-rulings/output-shape.md) | 8 | R-82 to R-89 |
+| Total | 89 | |
 
 ## Settled since
 
@@ -55,8 +55,17 @@ settled; they are not in the groups.
 - FG-34 to FG-45 renumbering (slice 8 point 15, slice 9 item 6, slice 10 item 7,
   format-fact item 8, the FG-36 and FG-44 notes of `sbom-format-gaps-ai-models.md`):
   numbers are fixed (FG-36 to FG-45 published); the stale lines are removed.
+- Claim on a Relationship: ruled not taken ([derivation-mapping.md](derivation-mapping.md#4-relation-provenance-section-9-question-2-ruled-2026-12-21),
+  section 4, 2026-12-21; dependency Q1 option A, 2026-12-09).
+- The `format-unsupported` rows in the user docs: `metadata-provenance-source-outcomes.md`
+  and `metadata-provenance-reasons.md` (line 27, and line 66) already say `partial`.
 - The README link to `slice-6.md#awaiting-the-owner` pointed at no heading; it
   now points at `#ruled-by-the-owner`.
+
+## Deferred follow-ups (ruled)
+
+- `--provenance-report` (slice 8 point 7): not built, ruled 2026-12-21; first study the kit's report format spec (`design/roadmap.md`).
+- `config_inconsistent` as a conflict record (slice 8 point 9, FG-42): a `WARNING:` for now, ruled 2026-12-21; revisit once Pitloom records its own claim of the same field.
 
 ## Not collected
 

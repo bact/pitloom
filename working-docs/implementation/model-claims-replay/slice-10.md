@@ -245,8 +245,8 @@ by the old tip (`4a2a9ce4`) and by this branch, through `read_coreml` and
 
 ## Awaiting the owner
 
-Owner rulings on one page, [open-rulings.md](open-rulings.md): R-19 to R-21,
-R-27 to R-28 ([formats and readers](open-rulings/formats-and-readers.md)).
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-26 to R-28,
+R-34 to R-35 ([formats and readers](open-rulings/formats-and-readers.md)).
 
 1. **No type of model for a neural network or an ML Program**
    (decision 10). Alternative: coin `neural network`.

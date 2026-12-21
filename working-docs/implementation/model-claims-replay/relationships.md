@@ -12,9 +12,6 @@ See also: [README.md](README.md) (the decision log this page was split
 from, for size), [mapping.md](mapping.md) (the kit's finding, ruling
 R4).
 
-Owner rulings on one page, [open-rulings.md](open-rulings.md): R-78 ([vocabulary
-and schema](open-rulings/vocabulary-and-schema.md)).
-
 Asked for the later slices (lineage, datasets, variants, kit): how does
 `main` state the provenance of a relationship, such as the
 `descendantOf` link to a base model or `trainedOn` to a dataset?

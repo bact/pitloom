@@ -267,7 +267,7 @@ again under [Awaiting the owner](#awaiting-the-owner).
 
 ## Which file a folder describes
 
-Owner rulings on one page, [open-rulings.md](open-rulings.md): R-32 ([formats
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-39 ([formats
 and readers: files beside a
 model](open-rulings/formats-and-readers-companion-files.md)).
 
@@ -329,6 +329,11 @@ statement, and so would a trainer's `optimizer.pt`.
   `basis-order` conflict, when a reader of such a file exists.
 
 ## Awaiting the owner
+
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-37 to R-54
+([formats and readers: files beside a
+model](open-rulings/formats-and-readers-companion-files.md)); R-86, R-88 to R-89
+([output shape](open-rulings/output-shape.md)).
 
 Owner rulings on one page, [open-rulings.md](open-rulings.md): R-30 to R-47
 ([formats and readers: files beside a

@@ -32,9 +32,12 @@ give one package?
 
 - Built: Organisations compare case-sensitively, but gguf-py takes their case
   from the id's spelling: two packages.
-- Suggested alternative: Compare organisations case-insensitively.
+- Suggested alternative: Compare organisations case-insensitively. This reverses
+  the review rounds, which list a case-blind or reverse-guessed fold as not
+  taken.
 - Effect on output: One package and edge fewer.
-- Source: [slice 5 follow-ups](../slice-5-follow-ups.md)
+- Source: [slice 5 follow-ups](../slice-5-follow-ups.md), [slice 5 review
+  rounds](../slice-5-review-rounds.md)
 
 Ruling:
 
@@ -58,9 +61,11 @@ give one package?
 
 - Built: Two packages of one base.
 - Suggested alternative: Fold the case of a one-part name against the card's
-  ids.
+  ids. This reverses the review rounds, which list a case-blind or
+  reverse-guessed fold as not taken.
 - Effect on output: One package and edge fewer.
-- Source: [slice 5 follow-ups](../slice-5-follow-ups.md)
+- Source: [slice 5 follow-ups](../slice-5-follow-ups.md), [slice 5 review
+  rounds](../slice-5-review-rounds.md)
 
 Ruling:
 
@@ -69,7 +74,9 @@ Ruling:
 Should two `?code=` values on one Hub address (J-M6) give one package?
 
 - Built: Two packages of one name.
-- Suggested alternative: Leave the query out of the identity key.
+- Suggested alternative: Treat `code` and `model_key` as non-identity parameters
+  (`_url_name` in `core/base_model_key.py` keeps other query parameters on
+  purpose).
 - Effect on output: One package and edge fewer.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md)
 
