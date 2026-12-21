@@ -221,9 +221,9 @@ RELATIONSHIP_CONFLICT: Final = Message(
     ),
     summary="Two sources state one relationship (the same class, from, "
     "type, to and scope) under two ids: the project's own and a fragment's, "
-    "two fragments', or two parts of one build (a dataset named with two "
-    "roles SPDX 3.0.1 has no type for; a library caller's document stating "
-    "one twice). Their comments differ, or another property "
+    "two fragments', or two parts of one build (a library caller's model "
+    "listing one member file under two roles, or using one file with two "
+    "accesses). Their comments differ, or another property "
     "(such as completeness, startTime or endTime) holds two values.",
     did="Kept one relationship, the project's own, else the lowest id (a "
     "trailing number compared as a number), with "

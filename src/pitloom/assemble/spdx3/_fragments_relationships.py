@@ -18,10 +18,11 @@ unioned, a value one side lacks filled in. Every reference to the other id
 then names the survivor; the other's ``creationInfo`` (who stated it, when)
 is not kept. This is how a fragment amends a relationship of the base
 document: it states the same relationship with its comment. One build
-that states a relationship twice (a dataset named with two roles SPDX
-3.0.1 has no type for, one ``other`` each; a library caller's document
-stating one twice) is folded by the same rule, said without the
-``Merge:`` prefix.
+that states a relationship twice (a library caller's model listing one
+member file under two roles, two ``contains``, or using one file with two
+accesses, two ``hasDataFile``; an environment naming one requirement twice,
+two ``dependsOn``) is folded by the same rule, said without the ``Merge:``
+prefix.
 
 A property both state with two values (``completeness`` ``complete`` and
 ``incomplete``, two ``startTime`` or ``endTime``, two names) makes two

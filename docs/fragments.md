@@ -123,9 +123,10 @@ To make independent runs agree on ids in the first place, see [Loom ID
 registry](id-registry.md).
 
 A relationship stated twice, here, in a project build or within one build
-(a dataset named with two roles SPDX 3.0.1 has no type for, each an `other`;
-a library caller's document stating one twice), is one statement when the
-two share the class, `from`, `relationshipType`, the set of `to` and, for a
+(a library caller's model listing one member file under two roles, or using
+one file with two accesses; an environment naming one requirement twice), is
+one statement when the two share the class, `from`, `relationshipType`, the
+set of `to` and, for a
 `LifecycleScopedRelationship`, the `scope` (a build-time and a runtime
 `dependsOn` stay two; so do a `LifecycleScopedRelationship` with no `scope`
 and a plain `Relationship`). One is kept: the project's own, else the lowest

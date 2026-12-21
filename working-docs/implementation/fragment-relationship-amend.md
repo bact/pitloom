@@ -103,9 +103,29 @@ Probe 2 (inputs the suite lacks): `build()` of one ONNX model with
 | Input | Same identity twice? | Differs in |
 | --- | --- | --- |
 | two `usage_files` of one script, read and write (a library caller; the scanner merges them first) | yes: `hasDataFile` runtime | `comment` (`read access`, `write access`) |
-| two dataset roles with no SPDX 3.0.1 type (`auditedOn`, `curatedOn`, or `finetunedOn`, `validatedOn`) on one dataset | yes: `other` (one per role on `a8df142b`; one per type after #767) | `comment` |
+| two dataset roles with no SPDX 3.0.1 type (`auditedOn`, `curatedOn`, or `finetunedOn`, `validatedOn`) on one dataset | on `a8df142b` yes: `other`, one per role; since #767 no: one edge per SPDX type, both roles in its `comment` | - |
+| one file listed twice in `member_files`, under two roles (`weights`, `companion`; a library caller), the file in the project | yes: `contains` (`Relationship-member-N`) | `comment` |
 | `trainedOn` twice, `trainedOn` + `testedOn` | no | - |
 | one base model listed twice | no: folded upstream | - |
+
+Probe 3 (on `00d00a4c`, main with #767 merged; each builder's fold
+spied, inputs as a library caller can give them):
+
+| Builder | Folds | Input |
+| --- | --- | --- |
+| `build()` | yes | `usage_files` read + write of one file (`hasDataFile`); one member file under two roles, the file in the project (`contains`) |
+| `build_model()` | yes | one member file under two roles (`contains`) |
+| `build_deployed()` | yes | pipdeptree naming one requirement twice (two equal `dependsOn`; nothing said) |
+| `build_enrichment_fragment()` | no input found | - |
+
+No fold on any builder: one dataset under two roles, one role twice, one
+dataset by two spellings (#767 groups by dataset and SPDX type); one base
+model twice, by two spellings or as id and Hub URL (folded upstream); one
+weight match twice; a weight match equal to the base model, or a dataset
+named as one (another type or another element); `usage_files` on
+`build_model()` (written only against a project's files). No CLI reader
+was seen listing one member file under two roles; the member-file and
+usage-file cases are a library caller's.
 
 Decision: a single build can state one relationship twice, and on
 `c445289d` the directory build folded it (its merge runs with no
@@ -113,17 +133,21 @@ fragments) while library `build_doc()` did not, so the two disagreed.
 Every builder now ends with one shared step,
 `_document_finish.finish_built_document` (fold, then the display-text
 escape): `build()` (library, `loom project`, hook), `build_model()`
-(`loom model`), `build_enrichment_fragment()` (`loom enrich`; a dataset with
-two roles, as `build_model()`) and `build_deployed()` (`loom env`:
+(`loom model`), `build_enrichment_fragment()` (`loom enrich`; no input found that
+repeats an edge: datasets grouped, base models and weight matches folded
+upstream; kept for one route that may) and `build_deployed()` (`loom env`:
 pipdeptree can list one requirement of a package twice, two markers or
-extras, giving two equal `dependsOn`). Tested per builder and on `loom env`
-through the CLI; the later merge finds nothing more to fold. The CLI and
+extras, giving two equal `dependsOn`). Tested on each builder an input reaches (a member file under two roles on
+`build()` and `build_model()`, a file used twice on `build()`, `loom env`
+through the library and CLI); every builder is spied to end with the
+shared step, and the step itself on a hand-built document; the later merge
+finds nothing more to fold. The CLI and
 hook cannot produce the usage-file case (`merge_usages` folds a file's
 accesses first): only a library caller's document can. The loom SDK run
 (`_loom_active_run`) writes a fragment, not a document: it emits each
 dataset edge once (`dict.fromkeys`) and its fragment is folded at merge.
-With #767's grouping the dataset case becomes one edge per type upstream;
-the fold stays for any route that repeats one.
+With #767's grouping the dataset case is one edge per type upstream and
+no longer folds (probe 3).
 
 What can reference a relationship by id: an `Annotation` `subject`
 (provenance, claims, `fields/2` statements, unification records), another
