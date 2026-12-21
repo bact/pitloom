@@ -23,6 +23,7 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim.outcome_names import NO_CLAIM_NO_WEIGHT_SIGNALS
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit import MATCH_FIELD, ProvenanceKitEnricher
 from pitloom.enrich.provenance_kit._runner import KitRunner
@@ -145,7 +146,7 @@ def test_a_report_of_no_weight_signals_gives_no_claim_and_no_compare(
     (outcome,) = model.source_outcome
     assert (outcome.outcome, outcome.reason, outcome.note) == (
         cm.OUTCOME_INCONCLUSIVE,
-        cm.NO_CLAIM_NO_WEIGHT_SIGNALS,
+        NO_CLAIM_NO_WEIGHT_SIGNALS,
         "cisco-ai-provenance-kit scan: no weight signals",
     )
     assert _coded(caplog, "provenance-scan-unusable") == [

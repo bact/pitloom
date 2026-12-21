@@ -5,10 +5,10 @@
 
 """The reasons of a model reader's limits and failures, the two of
 model provenance (weights not decoded, no writer yet; a format with no
-reader), the two of a tool run (held to a local cache; one that did not
-finish), and the two outcomes no caller records, from the one
-vocabulary (:mod:`pitloom.core.claim._vocab_outcome`), for a caller
-outside :mod:`pitloom.core.claim` (the other outcomes are public there).
+reader), the three of a tool run (held to a local cache; one that did not
+finish; a report of no weight signals), and the two outcomes no caller
+records, from the one vocabulary (:mod:`pitloom.core.claim._vocab_outcome`),
+for a caller outside :mod:`pitloom.core.claim` (the other outcomes are public there).
 
 See also: :mod:`pitloom.core.claim` (the other outcomes and reasons) and
 :mod:`pitloom.extract._source_outcomes` (the records that carry these).
@@ -17,6 +17,7 @@ See also: :mod:`pitloom.core.claim` (the other outcomes and reasons) and
 from __future__ import annotations
 
 from pitloom.core.claim._vocab_outcome import (
+    NO_CLAIM_NO_WEIGHT_SIGNALS,
     OUTCOME_UNAVAILABLE,
     OUTCOME_USED,
     REASON_FORMAT_UNSUPPORTED,
@@ -30,6 +31,7 @@ from pitloom.core.claim._vocab_outcome import (
 )
 
 __all__ = [
+    "NO_CLAIM_NO_WEIGHT_SIGNALS",
     "OUTCOME_UNAVAILABLE",
     "OUTCOME_USED",
     "REASON_FORMAT_UNSUPPORTED",

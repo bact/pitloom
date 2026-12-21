@@ -21,7 +21,11 @@ from __future__ import annotations
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.outcome_names import REASON_NOT_CACHED, REASON_TOOL_FAILED
+from pitloom.core.claim.outcome_names import (
+    NO_CLAIM_NO_WEIGHT_SIGNALS,
+    REASON_NOT_CACHED,
+    REASON_TOOL_FAILED,
+)
 from pitloom.enrich.provenance_kit._runner import (
     FAILED_BROKEN,
     FAILED_EMPTY,
@@ -58,7 +62,7 @@ _REFUSED = (
         (FAILED_NOT_STOPPED, REASON_TOOL_FAILED),
         (FAILED_OVER_CAP, REASON_TOOL_FAILED),
         (FAILED_NO_REPORT, cm.REASON_TOOL_INCOMPATIBLE),
-        (FAILED_NO_SIGNALS, cm.NO_CLAIM_NO_WEIGHT_SIGNALS),
+        (FAILED_NO_SIGNALS, NO_CLAIM_NO_WEIGHT_SIGNALS),
     ],
     ids=[
         "timeout",

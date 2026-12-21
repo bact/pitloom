@@ -64,6 +64,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import statement_hub_id
 from pitloom.core.base_model_key import hub_model_of
 from pitloom.core.base_models import stated_base_models
+from pitloom.core.claim import outcome_names as on
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.claim.outcome_names import REASON_NOT_CACHED, REASON_TOOL_FAILED
 from pitloom.core.claim.technique_names import (
@@ -479,7 +480,7 @@ def _outcome(
     if matched and not told:
         return None
     if not failures:
-        reason = cm.NO_CLAIM_NO_WEIGHT_SIGNALS if told else cm.NO_CLAIM_NO_MATCH
+        reason = on.NO_CLAIM_NO_WEIGHT_SIGNALS if told else cm.NO_CLAIM_NO_MATCH
     elif failures[0] in UNFINISHED:
         reason = REASON_TOOL_FAILED
     else:
