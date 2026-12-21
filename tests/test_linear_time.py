@@ -41,7 +41,7 @@ _SHORT = 1_600
 #: takes the floor (at *_SHORT*).
 _SEARCH = [100, *[100] * 3, *[400] * 3, *[_SHORT] * 3]
 #: The quick check before the tries: the short text three times, then one
-#: run at the smaller factor.
+#: run at the smaller factor (a linear one: no second run).
 _QUICK = [*[_SHORT] * 3, MIN_FACTOR * _SHORT]
 #: The largest short size of a text of "a"s: sixteen times its text stays
 #: within :data:`tests._linear_time.MAX_LONG_BYTES`, four times more would not.
@@ -89,9 +89,11 @@ def _assert(run: _FakeRun) -> None:
 
 
 def test_a_linear_call_passes_after_one_try() -> None:
+    """One run of the long text: under the bound, a second could only be
+    shorter."""
     run = _FakeRun(_scaled([16.0]))
     _assert(run)
-    assert run.calls == [*_SEARCH, *_QUICK, *[_SHORT] * 3, *[FACTOR * _SHORT] * 3]
+    assert run.calls == [*_SEARCH, *_QUICK, *[_SHORT] * 3, FACTOR * _SHORT]
 
 
 @pytest.mark.parametrize(
@@ -111,9 +113,11 @@ def test_a_ratio_over_twice_the_bound_is_not_tried_again(
 
 
 def test_a_noisy_ratio_is_tried_again_and_passes_under_the_bound() -> None:
+    """Two tries of six runs over the bound, then a third whose first long
+    run is under it."""
     run = _FakeRun(_scaled([RATIO_BOUND + 5, RATIO_BOUND + 1, 16.0]))
     _assert(run)
-    assert len(run.calls) == len(_SEARCH) + len(_QUICK) + 6 * 3
+    assert len(run.calls) == len(_SEARCH) + len(_QUICK) + 6 * 2 + 4
 
 
 def test_an_equal_term_quadratic_call_fails_at_once() -> None:
@@ -142,28 +146,64 @@ def test_a_run_that_may_pass_the_budget_is_refused_before_it_starts() -> None:
     """A call with equal linear and quadratic parts of 0.1 s at the short
     size passes the quick check (136 times at sixteen times, 27.2 s); a run
     at sixty-four times would take 217.6 s even if linear, with the margin
-    (four times, twice), so it never starts, and the measurement ends
-    inside the budget."""
+    (four times, twice), so it never starts: the ratio is measured at
+    sixteen times, where a second run may take 54.4 s, past the budget, so
+    it never starts either, and the measurement ends inside the budget."""
 
     def cost(size: int, _attempt: int) -> float:
         unit = size / _SHORT
         return 0.1 * unit + 0.1 * unit * unit
 
     run = _FakeRun(cost)
-    with pytest.raises(AssertionError, match="may take 217.6 s"):
+    with pytest.raises(AssertionError, match="at 25600 characters may take 54.4 s"):
         assert_linear_time(run, lambda n: "a" * n, _SHORT, run.clock, first=_SHORT)
     assert FACTOR * _SHORT not in run.calls
     assert run.now < HANG_SECONDS
 
 
 def test_a_linear_call_near_the_budget_is_not_refused() -> None:
-    """A linear call of 0.15 s at the short size: its runs at sixty-four
-    times take 9.6 s, predicted at most 19.2 s each, and the measurement,
-    32.7 s in all, ends inside the budget without a refusal."""
+    """A linear call of 0.15 s at the short size: its run at sixty-four
+    times takes 9.6 s, predicted at most 19.2 s, and the measurement,
+    13.5 s in all, ends inside the budget without a refusal."""
     run = _FakeRun(lambda size, _attempt: 0.15 * size / _SHORT)
     assert_linear_time(run, lambda n: "a" * n, _SHORT, run.clock, first=_SHORT)
-    assert run.calls.count(FACTOR * _SHORT) == 3
-    assert 30 < run.now < HANG_SECONDS
+    assert run.calls.count(FACTOR * _SHORT) == 1
+    assert run.now == pytest.approx(13.5)
+
+
+@pytest.mark.parametrize(
+    ("short_seconds", "factor"), [(0.38, FACTOR), (0.4, MIN_FACTOR)]
+)
+def test_a_slow_linear_call_is_measured_where_a_run_fits_the_budget(
+    short_seconds: float, factor: int
+) -> None:
+    """A linear call whose run at sixty-four times would not end inside the
+    budget even if linear (0.4 s at the short size: 9.2 s spent, a run
+    predicted at 51.2 s) is measured at sixteen times, and passes; one just
+    faster (0.38 s: 8.74 s spent, 48.64 s predicted) at sixty-four times."""
+    run = _FakeRun(lambda size, _attempt: short_seconds * size / _SHORT)
+    assert_linear_time(run, lambda n: "a" * n, _SHORT, run.clock, first=_SHORT)
+    long_runs = [size for size in run.calls if size > _SHORT]
+    assert long_runs[-1] == factor * _SHORT
+    assert run.now < HANG_SECONDS
+
+
+def test_one_slow_run_at_sixteen_times_is_tried_again() -> None:
+    """A linear call whose first run at sixteen times is slowed to 250
+    times the short one (a pause of the machine) passes: the quick check
+    takes the best of up to three runs, as a try does."""
+    slowed = [False]
+
+    def cost(size: int, _attempt: int) -> float:
+        base = 0.005 * size / 1_000
+        if size == MIN_FACTOR * _SHORT and not slowed[0]:
+            slowed[0] = True
+            return 0.005 * _SHORT / 1_000 * 250
+        return base
+
+    run = _FakeRun(cost)
+    _assert(run)
+    assert run.calls.count(MIN_FACTOR * _SHORT) == 2
 
 
 def test_a_first_call_cost_does_not_hide_a_quadratic_call() -> None:
@@ -177,8 +217,10 @@ def test_a_first_call_cost_does_not_hide_a_quadratic_call() -> None:
     def cost(size: int, _attempt: int) -> float:
         nonlocal calls
         calls += 1
-        return (0.010 if calls == 1 else 0.0) + 0.005 * (size / 400) ** 2
+        return (0.010 if calls == 1 else 0.0) + 0.006 * (size / 400) ** 2
 
+    # 0.006, not 0.005: at 0.005 the guard refuses the second 16x run as
+    # over budget before a ratio is reported; the call fails either way.
     run = _FakeRun(cost)
     with pytest.raises(AssertionError, match="ratio 256.0 at 16 times"):
         _assert(run)
