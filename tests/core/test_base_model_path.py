@@ -206,11 +206,19 @@ def test_the_fold_joins_a_path_and_its_entry_in_either_order() -> None:
         assert not fold.apart
 
 
-def test_a_path_naming_two_releases_adds_none() -> None:
-    """The entry's releases: the path names both, as a card's id does."""
+def test_a_path_whose_entry_is_two_releases_stays_apart() -> None:
+    """Owner ruling R-03 (2026-12-21): a path joins an entry only when
+    ``gguf-py``'s transform of it is exactly one GGUF entry (repeats of one
+    statement are one); two releases are two, so it stays a base model of
+    its own, their count said."""
     releases: list[Statement] = [
         ("M", BaseDetail(True, version)) for version in ("v1", "v2")
     ]
     fold = fold_bases([*releases, ("./m", None)])
-    assert [g.members for g in fold.groups] == [(0,), (1,)]
-    assert list(fold.shared) == [(2, (0, 1))]
+    assert [g.members for g in fold.groups] == [(0,), (1,), (2,)]
+    assert not fold.shared
+    assert list(fold.apart) == [(2, None)]
+    assert list(fold.several) == [(2, 2)]
+    repeated = fold_bases([releases[0], releases[0], ("./m", None)])
+    assert [g.members for g in repeated.groups] == [(0, 1, 2)]
+    assert not repeated.several

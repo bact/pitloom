@@ -132,9 +132,9 @@ entry is then named by its `name`, if it states one. A card's local path
 a GGUF entry are one base model, named by the entry, when the entry's
 `name`, `organization` and `repo_url` are exactly what `gguf-py` writes
 from that path (`M` from `./m`; `Data/M` with `repo_url`
-`https://huggingface.co//data/m` from `/data/m`) and no other text of the
-card gives the same entry. Otherwise they are two, with one `INFO:`
-saying why
+`https://huggingface.co//data/m` from `/data/m`), only one entry is it
+(releases `M` v1 and v2 are two), and no other text of the card gives the
+same entry. Otherwise they are two or more, with one `INFO:` saying why
 ([`model-field-conflict/base-model-path`](message-codes-model-fields.md#model-field-conflictbase-model-path)).
 A Windows path (`.\m`, `C:\m`, `\\server\share\m`), `~user/m` and a
 `file:` URL are local paths too, and the entry is the one `gguf-py` writes
@@ -143,7 +143,8 @@ from the card's text as stated, its surrounding spaces kept.
 ## Links and stubs
 
 A Hub id or URL links to `https://huggingface.co/<id>`; another URL to
-itself as written, the package named without its user information or a
+itself as written but for the value of a `code` or `model_key` parameter,
+masked (`?code=***`), the package named without its user information or a
 credential parameter's value (two values of a parameter only possibly a
 credential, `?sort_key=`, are two packages, but two values of `code` or
 `model_key` on one address are one; see

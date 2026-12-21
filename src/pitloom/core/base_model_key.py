@@ -35,6 +35,7 @@ from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.model_name_cap import cap_model_name
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.core.url_masking import (
+    mask_named_params,
     sanitize_url,
     split_userinfo,
     strip_named_params,
@@ -57,6 +58,7 @@ __all__ = [
     "own_name_key",
     "package_key",
     "spellings",
+    "written_locator",
 ]
 
 _URL_RE: Final = re.compile(r"https?://", re.IGNORECASE)
@@ -220,7 +222,16 @@ def _read_url(text: str, *, weak: bool) -> _Read:
     name, hosted = _url_name(bare, weak=weak)
     if dotted or not hosted:
         return _Read(name, None, dotted=dotted)
-    return _Read(name, text if _URL_TAIL_RE.search(text) else text.rstrip("/"))
+    located = written_locator(text)
+    return _Read(name, located if _URL_TAIL_RE.search(located) else located.rstrip("/"))
+
+
+def written_locator(url: str) -> str:
+    """The URL *url* as a base model's locator is written: the value of a
+    ``code`` or ``model_key`` parameter masked (``***``), being no part of
+    the model (owner ruling R-05) and possibly a secret; the rest as
+    written."""
+    return mask_named_params(url, _NO_IDENTITY_PARAMS)
 
 
 def base_model_key(base_model_str: str) -> tuple[str, str | None]:
@@ -238,7 +249,9 @@ def base_model_key(base_model_str: str) -> tuple[str, str | None]:
     (:func:`dot_segment_part`) names no Hub model: it names itself as
     stated (a URL as :func:`_url_name` names it), with no locator. Any
     other URL (a Hub site page too) is its locator as written, less the
-    trailing slashes of one with no query and no fragment, and is named by
+    trailing slashes of one with no query and no fragment and with the
+    value of a ``code`` or ``model_key`` parameter masked (``***``, owner
+    ruling R-05), and is named by
     :func:`_url_name`, with no locator when it states no host; any other
     text (``hf.co/o/m``, a plain name) names itself and states no
     locator."""

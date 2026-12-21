@@ -28,7 +28,11 @@ from pitloom.core.base_model_key import (
     names_hub_revision,
     package_key,
 )
-from pitloom.core.url_masking import sanitize_url, strip_named_params
+from pitloom.core.url_masking import (
+    mask_named_params,
+    sanitize_url,
+    strip_named_params,
+)
 
 #: A bare id is a path asked of the file system.
 pytestmark = pytest.mark.platform
@@ -191,6 +195,23 @@ def test_a_named_parameter_alone_loses_its_value() -> None:
     assert (
         sanitize_url(stripped) == "https://***:***@e.org/get?code&id=3&token=***#code"
     )
+    masked = mask_named_params(url, frozenset({"code"}))
+    assert masked == "https://u:pw@e.org/get?code=***&id=3&token=T#code=***"
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["?code=SECRETVAL", "?model_key=SECRETVAL", "?id=1#modelKey=SECRETVAL"],
+)
+def test_a_written_locator_masks_a_code_or_model_key_value(query: str) -> None:
+    """Owner ruling R-05 (2026-12-21): the value is masked where the
+    locator is written too, in the style of a secret's; the name keeps
+    neither."""
+    name, locator = base_model_key(f" {_GET}{query} ")
+    assert locator is not None
+    assert "SECRETVAL" not in name
+    assert "SECRETVAL" not in locator
+    assert locator.endswith("=***")
 
 
 @pytest.mark.parametrize(
@@ -224,7 +245,8 @@ def test_a_named_parameter_alone_loses_its_value() -> None:
         # as written.
         (
             "https://e.org/get?model_key=llama",
-            ("https://e.org/get?model_key", "https://e.org/get?model_key=llama"),
+            # Owner ruling R-05 (2026-12-21): its value masked when written.
+            ("https://e.org/get?model_key", "https://e.org/get?model_key=***"),
         ),
         # The name masks a credential; the locator is as written.
         (

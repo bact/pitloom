@@ -140,19 +140,32 @@ BASE_MODEL_PATH_SHARED_LINE: Final = Line(
     "%(base_source)s) is a local path; gguf-py writes its GGUF entry from "
     "%(kept_base)s too, so a base model of its own",
 )
+#: A card's local path gguf-py writes several GGUF entries' text from
+#: (two releases): none of them is its one entry.
+BASE_MODEL_PATH_SEVERAL_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from "
+    "%(base_source)s) is a local path; %(number)s GGUF entries are the one "
+    "gguf-py writes from it, so a base model of its own",
+)
 MODEL_FIELD_CONFLICT_BASE_MODEL_PATH: Final = Message(
     code="model-field-conflict/base-model-path",
     condition="conflict",
-    lines=(BASE_MODEL_PATH_LINE, BASE_MODEL_PATH_SHARED_LINE),
+    lines=(
+        BASE_MODEL_PATH_LINE,
+        BASE_MODEL_PATH_SHARED_LINE,
+        BASE_MODEL_PATH_SEVERAL_LINE,
+    ),
     summary="A model card states a local path as a base model (./m, "
     "/data/m, .\\m, C:/m, ~/m, a file: URL) beside a GGUF file's display "
-    "names, and no entry is the one llama.cpp's gguf-py writes from it, or "
-    "gguf-py writes that entry from another of the card's texts too. Said "
-    "once per text and model.",
+    "names, and no entry is the one llama.cpp's gguf-py writes from it, "
+    "several are (two releases), or gguf-py writes that entry from another "
+    "of the card's texts too. Said once per text and model.",
     did="Recorded the path as stated, never resolved, as a base model of "
     "its own with its own descendantOf; the GGUF entries are drawn as they "
-    "are. The line says why (no entry is the one gguf-py writes from it, or "
-    "it writes that entry from another text the line names).",
+    "are. The line says why (no entry is the one gguf-py writes from it, "
+    "the count of those that are, or another text the line names that it "
+    "writes that entry from).",
     effect="none",
     actor="none",
     advice="Nothing to do: a local path names a place, not a model, so it "

@@ -69,7 +69,9 @@ class BaseFold(NamedTuple):
     by sort order; and each card's local path no GGUF entry joined beside
     a GGUF display name (*apart*: its index, and that of another card
     text that gives the entry ``gguf-py`` writes from it, ``None``: none,
-    :func:`~pitloom.core.base_model_path.fold_paths`); and each statement
+    :func:`~pitloom.core.base_model_path.fold_paths`; *several*: each of
+    those that several GGUF entries are the one ``gguf-py`` writes from,
+    and their count); and each statement
     naming several whose locator none of them takes (*unkept*: its index,
     and that of the statement whose locator they take instead)."""
 
@@ -78,6 +80,7 @@ class BaseFold(NamedTuple):
     ties: tuple[tuple[int, tuple[int, ...]], ...] = ()
     apart: tuple[tuple[int, int | None], ...] = ()
     unkept: tuple[tuple[int, int], ...] = ()
+    several: tuple[tuple[int, int], ...] = ()
 
 
 def _sort_key(text: str, detail: BaseDetail | None) -> tuple[str, str]:
@@ -428,6 +431,7 @@ def fold_bases(
         _tied(ties, parts, position),
         tuple(sorted(paths.apart.items())),
         tuple(sorted(unkept)),
+        tuple(sorted(paths.several.items())),
     )
 
 

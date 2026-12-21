@@ -21,7 +21,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | --- | --- | --- | --- |
 | [`hyperparameter-conflict`](#hyperparameter-conflict) | WARNING | A model states a hyperparameter named parameters, the key the SBOM holds its parameter count under. | 0.22.0 |
 | [`model-field-conflict`](#model-field-conflict) | WARNING | A model states one key twice: a GGUF file states the length of an array as a key of its own, or an ONNX file repeats a metadata_props key. | 0.23.0 |
-| [`model-field-conflict/base-model-path`](#model-field-conflictbase-model-path) | INFO | A model card states a local path as a base model (./m, /data/m, .\m, C:/m, ~/m, a file: URL) beside a GGUF file's display names, and no entry is the one llama.cpp's gguf-py writes from it, or gguf-py writes that entry from another of the card's texts too. Said once per text and model. | 0.26.0 |
+| [`model-field-conflict/base-model-path`](#model-field-conflictbase-model-path) | INFO | A model card states a local path as a base model (./m, /data/m, .\m, C:/m, ~/m, a file: URL) beside a GGUF file's display names, and no entry is the one llama.cpp's gguf-py writes from it, several are (two releases), or gguf-py writes that entry from another of the card's texts too. Said once per text and model. | 0.26.0 |
 | [`model-field-conflict/base-model-spelling`](#model-field-conflictbase-model-spelling) | INFO | A model states one base model in two spellings: two letter cases of a Hugging Face id, a Hub URL and the id it names, a Hub model and its default branch (@main, /tree/main), a revision percent-encoded or not, two URLs that differ only in the case of the scheme or host, a default or empty port, an empty query or a credential's value, a GGUF display name and the card id llama.cpp wrote it from. Or one statement (a card's id) names several base models that differ by a version or an organisation (two releases a GGUF file states). Said once per spelling and model. | 0.26.0 |
 | [`model-field-conflict/base-model-tie`](#model-field-conflictbase-model-tie) | INFO | A model states a base model with no page (a GGUF display name stating no url) beside several of its name that state different pages (display names, each with its url): nothing it states tells which one it is. Said once per text and model. | 0.26.0 |
 | [`model-field-conflict/base-relation-tag`](#model-field-conflictbase-relation-tag) | INFO | A Hugging Face Hub model's base_model:<relation>:<id> tag names a base model its card does not state: in most such repositories the base model was renamed on the Hub after the card named it. Said once per model. | 0.26.0 |
@@ -77,13 +77,15 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Level**: INFO.
 - **Means**: A model card states a local path as a base model (./m, /data/m,
   .\m, C:/m, ~/m, a file: URL) beside a GGUF file's display names, and no entry
-  is the one llama.cpp's gguf-py writes from it, or gguf-py writes that entry
-  from another of the card's texts too. Said once per text and model.
+  is the one llama.cpp's gguf-py writes from it, several are (two releases), or
+  gguf-py writes that entry from another of the card's texts too. Said once per
+  text and model.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Recorded the path as stated, never resolved, as a base model
   of its own with its own descendantOf; the GGUF entries are drawn as they are.
-  The line says why (no entry is the one gguf-py writes from it, or it writes
-  that entry from another text the line names).
+  The line says why (no entry is the one gguf-py writes from it, the count of
+  those that are, or another text the line names that it writes that entry
+  from).
 - **Nothing to do**: Nothing to do: a local path names a place, not a model, so
   it is recorded as stated, a base model of its own beside the GGUF file's
   entries, none of which is the one written from it alone; the line says why.
@@ -92,6 +94,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) is a local path; no GGUF entry is the one gguf-py writes from it, so a base model of its own [model-field-conflict/base-model-path]
   INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) is a local path; gguf-py writes its GGUF entry from <kept-base> too, so a base model of its own [model-field-conflict/base-model-path]
+  INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) is a local path; <number> GGUF entries are the one gguf-py writes from it, so a base model of its own [model-field-conflict/base-model-path]
   ```
 
 ### `model-field-conflict/base-model-spelling`

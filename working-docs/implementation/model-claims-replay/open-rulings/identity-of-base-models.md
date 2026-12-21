@@ -76,6 +76,11 @@ coded `INFO:` saying why. The path is recorded as stated, never resolved.
 Principle: match through the same reader or writer the model's own tooling used
 (as R-04) (owner, 2026-12-21); a follow-up pull request.
 
+Ruling: a path joins a GGUF entry only when gguf-py's transform of it matches
+exactly one entry (a statement and its repeats); when it matches several (`./m`
+beside `M` v1 and `M` v2) the path stays a package of its own, with the coded
+path `INFO:` saying it matches several (owner, 2026-12-21).
+
 ### R-04 One-part display name in another case
 
 Should a one-part display name and a card id spelt in another letter case (J-M1)
@@ -117,6 +122,10 @@ Should two `?code=` values on one Hub address (J-M6) give one package?
 Ruling: alternative, as recommended: `code` and `model_key` are no part of the
 identity (owner, 2026-12-21); a follow-up pull request.
 
+Ruling: their values are masked (`***`, the `core/url_masking` style) where the
+locator is written too: the SBOM's external reference and every line naming
+it, not only in the identity (owner, 2026-12-21).
+
 ### R-06 Non-text base model items in a Hub card
 
 Should a Hub card's `base_model` item that is no text still be dropped silently?
@@ -156,3 +165,7 @@ packages. Rule each, or leave?
 Ruling: as recommended: keep the stated locator on both releases, a coded
 `INFO:` for the sort-order join, a display name spelt as a Hub id stays two
 packages (owner, 2026-12-21); a follow-up pull request.
+
+Ruling: keep R-07(a) as built: it applies to any statement naming several
+releases, a card's Hub id included, not only a hand-written display entry
+(owner, 2026-12-21: keep, any shared statement).

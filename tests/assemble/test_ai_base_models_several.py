@@ -316,12 +316,13 @@ def test_a_code_or_model_key_value_is_no_part_of_the_identity(
     """Owner ruling R-05 (J-M6): two values of ``code`` or ``model_key`` on
     one address are one base model, one package (its name leaves the value
     out, as the two packages of one name before did); the locator is the
-    least spelling's, the other said once, its value masked."""
+    least spelling's, its value masked (2026-12-21), the other said once,
+    its value masked."""
     caplog.set_level(logging.INFO, logger="pitloom")
     first, second = (f"https://e.org/get?{name}={v}" for v in ("aaa", "bbb"))
     found, exporter = lineage(AiModelMetadata(name="m", base_models=[first, second]))
     assert found == [(f"https://e.org/get?{name}", None)]
-    assert _base_locators(exporter) == [first]
+    assert _base_locators(exporter) == [f"https://e.org/get?{name}=***"]
     (line,) = said(caplog, "model-field-conflict/base-model-spelling")
     assert "bbb" not in line and "aaa" not in line
 

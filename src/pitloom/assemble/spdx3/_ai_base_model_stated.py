@@ -37,6 +37,7 @@ from pitloom.messages.model_fields import (
     BASE_DOT_REVISION_LINE,
     BASE_MODEL_MASKED_SPELLING_LINE,
     BASE_MODEL_PATH_LINE,
+    BASE_MODEL_PATH_SEVERAL_LINE,
     BASE_MODEL_PATH_SHARED_LINE,
     BASE_MODEL_SHARED_LINE,
     BASE_MODEL_SHARED_UNKEPT_LINE,
@@ -431,11 +432,9 @@ def say_paths(
     ai_model: AiModelMetadata, bases: list[Stated], fold: BaseFold, first: int
 ) -> None:
     """The ``INFO:`` that a card's local path of *ai_model* (of *bases*,
-    folded as *fold*), from index *first* on, is a base model of its own
-    beside GGUF display names, and why (owner ruling R-03): no entry is
-    the one ``gguf-py`` writes from it, or it writes that entry from
-    another card text too. Once per text (of one text stated in several
-    files, the first file by name)."""
+    folded as *fold*), from index *first* on, is a base model of its own,
+    and why (owner ruling R-03), once per text, as :func:`say_ties`."""
+    several = dict(fold.several)
     said: set[str] = set()
     for index, other in sorted(
         fold.apart, key=lambda a: (bases[a[0]].text, bases[a[0]].source)
@@ -445,29 +444,41 @@ def say_paths(
             continue
         said.add(base.text)
         fmt, where = _model_where(ai_model)
-        if other is None:
+        if other is not None:
+            emit(
+                log,
+                MODEL_FIELD_CONFLICT_BASE_MODEL_PATH,
+                logging.INFO,
+                line=BASE_MODEL_PATH_SHARED_LINE,
+                base_source=base.source,
+                kept_base=bases[other].text,
+                format=fmt,
+                file=where,
+                base=base.text,
+            )
+        elif index in several:
+            emit(
+                log,
+                MODEL_FIELD_CONFLICT_BASE_MODEL_PATH,
+                logging.INFO,
+                line=BASE_MODEL_PATH_SEVERAL_LINE,
+                base_source=base.source,
+                number=several[index],
+                format=fmt,
+                file=where,
+                base=base.text,
+            )
+        else:
             emit(
                 log,
                 MODEL_FIELD_CONFLICT_BASE_MODEL_PATH,
                 logging.INFO,
                 line=BASE_MODEL_PATH_LINE,
+                base_source=base.source,
                 format=fmt,
                 file=where,
                 base=base.text,
-                base_source=base.source,
             )
-            continue
-        emit(
-            log,
-            MODEL_FIELD_CONFLICT_BASE_MODEL_PATH,
-            logging.INFO,
-            line=BASE_MODEL_PATH_SHARED_LINE,
-            format=fmt,
-            file=where,
-            base=base.text,
-            base_source=base.source,
-            kept_base=bases[other].text,
-        )
 
 
 def say_unmatched_tags(ai_model: AiModelMetadata, tags: list[str]) -> None:

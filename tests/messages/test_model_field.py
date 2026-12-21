@@ -121,7 +121,7 @@ def test_the_base_model_entries() -> None:
         ("model-field-conflict/base-relation-tag", "none"),
         ("model-field-conflict/base-relation-tags", "none"),
     ]
-    assert [len(m.lines) for m in LINEAGE_ENTRIES[:3]] == [4, 1, 2]
+    assert [len(m.lines) for m in LINEAGE_ENTRIES[:3]] == [4, 1, 3]
     assert all(
         "spellings" not in m.advice and m.advice.startswith("Nothing to do")
         for m in LINEAGE_ENTRIES[1:3]

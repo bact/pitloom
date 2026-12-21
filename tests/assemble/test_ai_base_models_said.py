@@ -32,7 +32,7 @@ from pitloom.core.base_model_display import BaseDetail
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._author_routes import isolate
 
-from ._base_lineage import gguf_with_bases, lineage, said, stubs
+from ._base_lineage import gguf_with_bases, lineage, said, stub_packages, stubs
 
 pytestmark = pytest.mark.platform  # files written and read
 
@@ -197,3 +197,47 @@ def test_a_local_path_of_any_platform_joins_its_entry(
     _, exporter = lineage(_model([(text, None), ("Other", BaseDetail(True))]))
     assert len(_drawn(exporter)) == 2
     assert len(said(caplog, _PATH)) == 1
+
+
+def test_a_path_whose_entry_is_two_releases_is_its_own(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Owner ruling R-03 (2026-12-21): ``./llama`` beside the releases
+    ``Llama`` v1 and v2 joins neither and names neither: a base model of its
+    own, said with the count."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    releases = [("Llama", BaseDetail(True, v)) for v in ("v1", "v2")]
+    _, exporter = lineage(_model([("./llama", None), *releases]))
+    assert _drawn(exporter) == ["./llama", "Llama", "Llama"]
+    assert not said(caplog, _SHARED)
+    assert [line.split(": ", 1)[1] for line in said(caplog, _PATH)] == [
+        "base model ./llama (from acme/model) is a local path; 2 GGUF entries "
+        "are the one gguf-py writes from it, so a base model of its own"
+    ]
+
+
+def test_no_code_or_model_key_value_is_written(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Owner ruling R-05 (2026-12-21): a ``code`` or ``model_key`` value is
+    masked in the locator a card's URL or a GGUF entry's ``url`` gives, and
+    in every line said of them."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    stated: list[tuple[str, BaseDetail | None]] = [
+        ("https://e.org/get?code=SECRETA&model_key=SECRETB", None),
+        ("https://e.org/get?code=SECRETC&model_key=SECRETD", None),
+        ("Llama", BaseDetail(True, url="https://e.org/l?modelKey=SECRETE")),
+    ]
+    _, exporter = lineage(_model(stated))
+    locators = [
+        str(loc)
+        for package in stub_packages(exporter)
+        for ref in package.externalRef
+        for loc in getattr(ref, "locator", [])
+    ]
+    assert sorted(locators) == [
+        "https://e.org/get?code=***&model_key=***",
+        "https://e.org/l?modelKey=***",
+    ]
+    assert caplog.records
+    assert not any("SECRET" in r.getMessage() for r in caplog.records)

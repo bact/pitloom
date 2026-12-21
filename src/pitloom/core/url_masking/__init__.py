@@ -73,6 +73,7 @@ __all__ = [
     "is_secret_name",
     "mask_checkout",
     "mask_free_params",
+    "mask_named_params",
     "masked_given_path",
     "sanitize_url",
     "sanitize_url_credentials",
@@ -174,12 +175,27 @@ def strip_named_params(url: str, plain: frozenset[str]) -> str:
     """*url*, a text that is one URL, with each query or fragment parameter
     named one of *plain* (:func:`is_named`) written as its name alone
     (``?code=A&id=3`` -> ``?code&id=3``); any other parameter kept."""
+    return _named_params(url, plain, "")
 
-    def strip(param: re.Match[str]) -> str:
+
+def mask_named_params(url: str, plain: frozenset[str]) -> str:
+    """*url*, a text that is one URL, with the value of each query or
+    fragment parameter named one of *plain* (:func:`is_named`) masked as
+    :func:`sanitize_url` masks a secret's (``?code=A&id=3`` ->
+    ``?code=***&id=3``); any other parameter, and the user information,
+    kept."""
+    return _named_params(url, plain, "=***")
+
+
+def _named_params(url: str, plain: frozenset[str], value: str) -> str:
+    """*url* with each query or fragment parameter named one of *plain*
+    written as its name and *value*."""
+
+    def rewrite(param: re.Match[str]) -> str:
         delimiter, name, _ = param.groups()
-        return f"{delimiter}{name}" if is_named(name, plain) else param.group(0)
+        return f"{delimiter}{name}{value}" if is_named(name, plain) else param.group(0)
 
-    return sub_params(WHOLE_PARAM_RE, strip, url)
+    return sub_params(WHOLE_PARAM_RE, rewrite, url)
 
 
 #: A URL at the start of a text, also as ``Path`` collapses its ``//``

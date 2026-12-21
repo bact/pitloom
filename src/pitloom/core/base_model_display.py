@@ -46,6 +46,7 @@ from pitloom.core.base_model_key import (
     is_own_base,
     names_hub_model,
     package_key,
+    written_locator,
 )
 
 __all__ = [
@@ -190,13 +191,15 @@ def _written_of_id(text: str) -> frozenset[str]:
 def statement_key(text: str, detail: BaseDetail | None) -> tuple[str, str | None]:
     """The package name and locator of the base model stated as *text*
     with *detail*: a display name as written, its stated ``url`` the
-    locator; any other text by
+    locator (:func:`~pitloom.core.base_model_key.written_locator`); any
+    other text by
     :func:`~pitloom.core.base_model_key.base_model_key`, but a ``repo_url``
     on a Hub host that names no Hub model (``gguf-py`` writes
     ``https://huggingface.co//data/m`` for a card's local path) has no
     locator: it is no page of the model."""
     if detail is not None and detail.display:
-        return text, detail.url
+        url = detail.url
+        return text, None if url is None else written_locator(url)
     name, locator = base_model_key(text)
     if detail is not None and detail.repo and not names_hub_model(text):
         return name, None if is_hub_url(text) else locator

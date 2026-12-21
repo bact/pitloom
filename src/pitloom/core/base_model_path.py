@@ -117,10 +117,12 @@ class PathFold(NamedTuple):
     index), and each path that stays a base model of its own beside a GGUF
     display name (*apart*, by its index): the index of another card text
     that gives the entry ``gguf-py`` writes from it, the least by text
-    (``None``: no GGUF entry is that one)."""
+    (``None``: no GGUF entry is that one, or several are, *several*: the
+    count of those, by the path's index; owner ruling R-03, 2026-12-21)."""
 
     keys: dict[int, str]
     apart: dict[int, int | None]
+    several: dict[int, int]
 
 
 def fold_paths(
@@ -130,9 +132,11 @@ def fold_paths(
     text: no detail) to the GGUF display names that are the entry
     ``gguf-py`` writes from it (:func:`written_entry`, of its text as
     stated, *raw*: ``gguf-py`` does not strip it; ``None``: as given),
-    when no other card text gives that entry: they share a key
-    (:func:`entry_key`). Each path that joins none, where the model has a
-    display name, is set apart with why. Each text is transformed once:
+    when no other card text gives that entry and only one entry (a
+    statement and its repeats) is it: they share a key (:func:`entry_key`).
+    Each path that joins none, where the model has a display name, is set
+    apart with why (two releases ``gguf-py`` wrote from one path tell no
+    one apart). Each text is transformed once:
     linear in the statements."""
     entries: dict[WrittenEntry, list[int]] = {}
     texts: dict[WrittenEntry, dict[str, int]] = {}
@@ -146,17 +150,28 @@ def fold_paths(
             entries.setdefault(entry, []).append(index)
     # The two least texts of each entry: another text than one is either.
     least = {entry: heapq.nsmallest(2, held) for entry, held in texts.items()}
-    found = PathFold({}, {})
+    found = PathFold({}, {}, {})
     for index, written in cards.items():
         text = statements[index][0]
-        if not is_local_path(text):
+        if not is_local_path(text) or not entries:
             continue
         other = next((t for t in least[written] if t != text), None)
         named = entries.get(written, [])
-        if named and other is None:
+        count = len({statements[i] for i in named})
+        if count == 1 and other is None:
             key = entry_key(*written)
             found.keys[index] = key
             found.keys.update(dict.fromkeys(named, key))
-        elif entries:
-            found.apart[index] = None if other is None else texts[written][other]
+        else:
+            held = None if other is None else texts[written][other]
+            _set_apart(found, index, held, count)
     return found
+
+
+def _set_apart(found: PathFold, index: int, other: int | None, count: int) -> None:
+    """Set the path at *index* apart in *found*: *other* the index of a
+    card text that gives its entry too, else ``None`` and *count* the
+    entries that are it (none, or several)."""
+    found.apart[index] = other
+    if other is None and count > 1:
+        found.several[index] = count
