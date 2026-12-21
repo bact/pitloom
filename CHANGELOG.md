@@ -129,6 +129,9 @@ and this project adheres to
   (a lock entry Pitloom does not support), with no alias ([#751])
 - A model value computed from what the file states (parameter count, a code's
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
+- `finetunedOn`/`pretrainedOn` datasets are written as `trainedOn`,
+  `validatedOn` (and `add_validation_dataset()`) as `testedOn`, with a role
+  comment ([#767])
 - A base-model edge's comment is `derivation: <word>`; a card and model file
   naming different bases link both and record a conflict, with a warning ([#NNN])
 - A local card's `base_model_relation` is read; a Hub tag's relation is
@@ -188,6 +191,7 @@ and this project adheres to
 [#759]: https://github.com/bact/pitloom/pull/759
 [#760]: https://github.com/bact/pitloom/pull/760
 [#761]: https://github.com/bact/pitloom/pull/761
+[#767]: https://github.com/bact/pitloom/pull/767
 [#NNN]: https://github.com/bact/pitloom/pull/NNN
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

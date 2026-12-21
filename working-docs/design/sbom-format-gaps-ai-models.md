@@ -141,6 +141,38 @@ limit. The rules of an entry are the ledger's.
 - Status: noted
 - Date: 2026-12-19
 
+### FG-44 A dataset's fine-tuning, pretraining or validation role has no type
+
+Number taken after the highest on `main`; it may be renumbered at merge
+beside the entries of other open branches.
+
+- Format and version: SPDX 3.0.1, Core and AI profiles
+- Element or property: `Relationship` `relationshipType` from an
+  `ai_AIPackage` to a `dataset_DatasetPackage`
+- Fact to record: the stage a dataset served, as its source states it:
+  `finetunedOn`, `pretrainedOn` or `validatedOn` (a
+  `DatasetReference.relationship_type`)
+- Pitloom today: the nearest true type, `trainedOn` for fine-tuning and
+  pretraining (both are training), `testedOn` for validation, with the
+  relationship's comment starting with the role and a colon
+  (`finetunedOn: SPDX 3.0.1 has no such type; trainedOn is the nearest true
+  one`); any other role is `other` with `<role>: SPDX 3.0.1 has no such
+  type`. Several roles on one type give one edge naming each
+  (`finetunedOn, pretrainedOn: SPDX 3.0.1 has no such types; ...`). An
+  exact role beside an approximate one on the same type (`trainedOn` with
+  `finetunedOn`) is not named in the comment: the edge says only that the
+  approximate role is there, not that the dataset was also the training set
+  proper. A role is not normalised (letter case, spacing): `FinetunedOn` is
+  an unknown role, `other` (unchanged by this mapping). The
+  reference keeps the precise role
+- Why imprecise: the vocabulary is too coarse; a reader that does not parse
+  the comment sees a fine-tuning set as the training set
+- Proposal: none needed: SPDX 3.1 adds `finetunedOn`, `pretrainedOn`,
+  `validatedOn` (and `evaluatedOn`); a 3.1 output writes them natively
+  (`ROLE_TO_RELATIONSHIP` in `src/pitloom/assemble/spdx3/dataset_roles.py`)
+- Evidence: `tests/assemble/test_spdx3_dataset_relationships.py`
+- Status: accepted (SPDX 3.1)
+
 ### FG-45 SPDX cannot say how a model derives from its base
 
 Numbered after FG-44, which #767 (dataset roles) takes; branches not yet merged
@@ -160,7 +192,11 @@ hold FG-35 to FG-42, so this number may change at merge.
   `runtime` (`assemble/spdx3/model_derivations.py`, the one map from a
   relation to its type, word and proposed type); whether the card stated
   the relation or a Hub tag gave it is the claim of `base_model_relation`
-  (`declared` or `inferred`)
+  (`declared` or `inferred`);
+  a stated conversion also `original hasVariant converted` (no comment),
+  because a conversion is both a variant and a descendant and no 3.0.1
+  type says both; a folder-grouped variant with no direction evidence gets
+  `hasVariant` only (the hasVariant gap, FG-36, may be renumbered)
 - Why imprecise: relationship type too coarse; the method, which decides
   what a consumer may assume is inherited (licence, training data,
   behaviour, a runtime need for the base), is in free text

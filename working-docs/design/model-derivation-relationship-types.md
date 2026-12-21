@@ -171,6 +171,20 @@ type it knows (two relationships on one pair), or SPDX states that one
 implies the other (open question below). The Hub has no value for it and
 files a GGUF conversion as `quantized`.
 
+A converted model is another format of the same weights, so it is both a
+descendant and a variant of its source (owner ruling 2026-12-21):
+`convertedFrom` is a more specific form of `descendantOf`, and also of
+`hasVariant` read backwards: `A convertedFrom B` implies `B hasVariant A`
+(`hasVariant`: "Every `to` Element is a variant the `from` Element", so the
+original is the `from`). In 3.0.1, when a source states the conversion,
+Pitloom writes both edges: `original hasVariant converted`, and
+`converted descendantOf original` with the comment `derivation: converted`
+(ruled, not yet built). Files grouped as variants by folder alone, with no
+evidence of direction, get `hasVariant` only. SPDX 3.0.1 cannot say that one
+type is a more specific form of another, hence two edges rather than one
+(gap FG-45 in
+[sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md)).
+
 **Names against SPDX patterns.** The 3.1-dev list
 (<https://spdx.github.io/spdx-spec/v3.1-dev/model/Core/Vocabularies/RelationshipType/>,
 and its `spdx-model.ttl`) completes "`from` (is) (a) RELATIONSHIP `to`".
@@ -297,6 +311,10 @@ For the SPDX AI team:
    or one direction only?
 3. Should the spec publish the "more specific form of" links in machine
    form (a `skos:broader` in the ontology), for this and for `hasDataFile`?
+   Such a link must also be able to name an inverse: `convertedFrom` is a
+   more specific form of `descendantOf` and of the inverse of `hasVariant`
+   (`A convertedFrom B` implies `B hasVariant A`), and `hasVariant` has no
+   named inverse type.
 4. Should a producer write `descendantOf` as well as the specific type, for
    consumers that know only `descendantOf`?
 5. Scope: `from` and `to` any `Element`, or `ai_AIPackage` (a dataset can be
