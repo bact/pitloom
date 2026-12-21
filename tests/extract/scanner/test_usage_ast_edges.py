@@ -188,14 +188,31 @@ def test_parse_and_find_agree_on_an_empty_file() -> None:
     assert find_usages(parse_python(""), []) == []
 
 
-def test_a_long_alias_chain_is_followed_in_linear_time() -> None:
-    n = 3000
+def _alias_chain(n: int) -> str:
     lines = ['A0 = "data/model.pkl"']
     lines += [f"A{i} = A{i - 1}" for i in range(1, n)]
     lines.append(f"open(A{n - 1})")
+    return "\n".join(lines) + "\n"
+
+
+def _scan_seconds(code: str) -> float:
     start = time.monotonic()
-    assert accesses("\n".join(lines) + "\n", "model.pkl", _DATA) == {_R}
-    assert time.monotonic() - start < 2
+    assert accesses(code, "model.pkl", _DATA) == {_R}
+    return time.monotonic() - start
+
+
+def test_a_long_alias_chain_is_followed_in_linear_time() -> None:
+    # A ratio of two sizes, not a wall-clock bound, so a loaded runner does
+    # not fail it: 4x the chain costs ~4x when linear, ~13x or more when the
+    # follow is quadratic (below ~1000 links the linear parse hides that).
+    # Best of interleaved runs, so one load spike skews neither side.
+    small, large = _alias_chain(1500), _alias_chain(6000)
+    small_best = large_best = float("inf")
+    for _ in range(3):
+        small_best = min(small_best, _scan_seconds(small))
+        large_best = min(large_best, _scan_seconds(large))
+    assert large_best < 60  # A hang guard only.
+    assert large_best / max(small_best, 1e-6) < 8
 
 
 @pytest.mark.parametrize(
