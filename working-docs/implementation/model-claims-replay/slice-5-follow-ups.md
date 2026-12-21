@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-19
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,31 +12,40 @@ See also: [slice-5.md](slice-5.md) (what was built) and
 [slice-5-review-rounds.md](slice-5-review-rounds.md) (the review fix
 rounds these come from).
 
-Points the review rounds found and left for later PRs.
+Points the review rounds found and left for later PRs, each with its
+status (triage of 2026-12-21): **built** (in the base-model identity
+pull request), **settled** (built or ruled before it), **refactor** (no
+owner ruling needed, not built yet) or **owner** (two plausible rules: the
+default the triage would pick is given; the open-rulings page holds the
+question).
 
-- J-M1: a one-part display name and a card id in another letter case
-  give two packages.
-- J-M4: a local card's `base_model_relation` is not read.
-- J-M6: two `?code=` values give two packages of one name.
-- `hf.base_model` keeps the first base only.
-- Three relation stores to one.
-- Typed key sets in `BaseIdentity` (name, written, exact, page).
-- One dot-segment rule shared with `hub_url_dot_segment`.
-- Rename `base_model_display.py` (it holds the fold; split it before 500
-  lines).
-- W03: the fragment reads `held_bases` from the first result only.
-- A09: a renamed stub stays in `unnamed_stubs`.
-- The Hub card's non-text `base_model` items are dropped silently.
-- `(None, Meta)` beside `(v1, None)` with no full statement: two
-  packages (no rule says which is broader).
-- Organisations compare case-sensitively, but gguf-py takes their case
-  from the id's spelling: a card listing `microsoft/phi-2` and
-  `MICROSOFT/PHI-2` beside its GGUF gives two packages.
-- A card's local path (`./m`, `/data/m`) and its GGUF entry give two
-  packages (documented in docs/ai-model-formats-base-models.md).
-- Hand-written display entries only: a stated Hub locator is lost when
-  its statement is shared by two releases; the first pass joins an
-  ambiguous statement to one page by sort order without a line; a display
-  name spelt as a Hub id gives two packages of one name.
-- `card-malformed` (YAML-invalid) line repeats once per model of a folder.
-- The fold is quadratic for library callers past the reader caps.
+| Point | Status |
+| --- | --- |
+| J-M1: a one-part display name and a card id in another letter case give two packages | **built**: the Hub takes an id in any ASCII letter case as one model (checked: `huggingface.co/MICROSOFT/PHI-2` answers 307 to `microsoft/phi-2`), so a display name meets the id when `gguf-py` writes it from some spelling of the id (`GPT2` and `Gpt2` both meet `gpt2`); a name `gguf-py` cannot write (`gpt2`) still meets only its own text. Replaces the pinned "case kept" row. Open-rulings R-04 |
+| J-M4: a local card's `base_model_relation` is not read | **settled** since #776 (`CARD_BASE_MODEL_RELATION_POINTER`) |
+| J-M6: two `?code=` values give two packages of one name | **owner** (R-05). Not a defect: the two locators differ and are as written; fold-round 3 (R1) rules that two values of a parameter only possibly a credential are two models, and a name holding the value would write a possible credential. Default: keep two packages |
+| `hf.base_model` keeps the first base only | **settled** since #776 (the whole list) |
+| Three relation stores to one | **refactor** |
+| Typed key sets in `BaseIdentity` (name, written, exact, page) | **refactor** |
+| One dot-segment rule shared with `hub_url_dot_segment` | **refactor**; round 4 keeps the shared rule apart on purpose (it would change target refusal lines) |
+| Rename `base_model_display.py` (it holds the fold; split before 500 lines) | **built**: the fold is `core/base_model_fold.py`; the display module keeps the identity of one statement |
+| W03: the fragment reads `held_bases` from the first result only | **built** as a test: the code already takes the first result that reports one; the mutant is now killed |
+| A09: a renamed stub stays in `unnamed_stubs` | **built** as a test: the code already discards it; a third model's spelling no longer renames it in the test |
+| The Hub card's non-text `base_model` items are dropped silently | **built**: the local card's `card-malformed` lines, from one helper (`say_unread_card_bases`), `WARNING:` as round 6 ruled for a local card. Open-rulings R-06 suggested an `INFO:`; this follows the local card |
+| `(None, Meta)` beside `(v1, None)`, no full statement: two packages | **owner** (R-01). Default: keep two packages (no rule picks the broader) |
+| Organisations compare case-sensitively; `gguf-py` takes their case from the id | **built**: an organisation is compared in any ASCII letter case; of a fold, the least spelling's is kept on the stub. Open-rulings R-02 |
+| A card's local path and its GGUF entry give two packages | **owner** (R-03). Default: keep two (`gguf-py` writes `https://huggingface.co//<path>`; no rule maps a path back) |
+| Hand-written display entries only (three behaviours) | **owner** (R-07). Default: an `INFO:` for the sort-order join, the rest as built |
+| `card-malformed` (YAML-invalid) line repeats once per model of a folder | **built**: once per card and kind |
+| The fold is quadratic for library callers past the reader caps | **built**: only statements sharing a key are compared, a repeated statement joins its run's first; a linear-time test. The assembler's per-base scan of the document (`find_or_create_base_pkg`, `_holds_edge`) is still quadratic in the base count: a follow-up |
+
+Left over from the triage:
+
+- The assembler's scan above: an index of the document's base packages
+  and edges in `_LineageContext`.
+- The GGUF dataset reader (`_gguf_datasets.py`) compares a display name
+  with `id_to_title` of the id as spelt, as the base-model fold did
+  before J-M1.
+- `statement_is_own` compares a display name with the model's own id in
+  any Unicode case and without the "can `gguf-py` write it" check the
+  fold now has.

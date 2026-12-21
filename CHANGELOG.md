@@ -181,6 +181,8 @@ and this project adheres to
   apart ([#777])
 - An `sbom-basename` holding `"<>|?*` is refused when read, on every platform,
   no longer a late `OSError` on Windows ([#784])
+- A GGUF base model's display name or organisation meets the card's Hub id in
+  any letter case; a Hub card's `base_model` that is no text is said ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -223,6 +225,7 @@ and this project adheres to
 [#780]: https://github.com/bact/pitloom/pull/780
 [#781]: https://github.com/bact/pitloom/pull/781
 [#784]: https://github.com/bact/pitloom/pull/784
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
