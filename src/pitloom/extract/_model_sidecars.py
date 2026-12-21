@@ -39,8 +39,11 @@ still read. A scan reads each file once (:class:`SidecarCache`), so it
 says the line once; a second run in one process says it again. In a Git
 URL's temporary clone a link out of the clone is not followed
 (``file-unreadable/outside-repository``; it is not listed either);
-elsewhere a link is followed wherever it leads, as a Hugging Face cache's
-``snapshots/`` links into ``blobs/``.
+elsewhere a link is followed only inside the model's folder, or from a
+Hugging Face cache's ``snapshots/`` into its ``blobs/``
+(:func:`~pitloom.extract._model_directory_walk.link_out`): a link out of
+it is listed with no digest and why, nothing read from it, said in one
+``WARNING:`` (``file-unreadable/outside-model``).
 
 See also: :mod:`pitloom.extract._model_sidecar_folder` (the folder),
 :mod:`pitloom.extract._model_sidecar_facts` (the facts and their
@@ -63,10 +66,11 @@ from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.file_hash import CHUNK_BYTES, DigestHasher, HexDigests
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import LFS_POINTER_MAX_BYTES, parse_lfs_pointer
+from pitloom.core.model_member import LINK_OUT_OF_FOLDER
 from pitloom.core.path_confine import OutsideRootError
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.run_settings import SETTING_READER_MODEL_LIMIT, setting_reason
-from pitloom.extract._beside import open_regular, shown_beside
+from pitloom.extract._beside import LeftFolderError, open_regular, shown_beside
 from pitloom.extract._model_directory_walk import (
     DANGLING,
     LFS_POINTER,
@@ -74,6 +78,7 @@ from pitloom.extract._model_directory_walk import (
     OUTSIDE_CLONE,
     UNREADABLE,
     ListedFile,
+    link_out,
     measure_file,
 )
 from pitloom.extract._model_sidecar_folder import SidecarFolder
@@ -99,7 +104,9 @@ from pitloom.extract.ai_model.hf_tokenizer import (
 )
 from pitloom.messages import emit
 from pitloom.messages.files import (
+    FILE_UNREADABLE_OUTSIDE_MODEL,
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
+    OUTSIDE_MODEL_LINE,
     Cap,
     warn_file_unreadable,
     warn_over_cap,
@@ -245,16 +252,29 @@ def _consume(handle: BinaryIO, limit: int, name: str, hashed: bool) -> _Bytes:
     return _Bytes(head, ListedFile(name, digests.sha256, digests.sha512, read.size))
 
 
-def _opened(path: Path, name: str, shown: str, hashed: bool) -> _Bytes | Problem | None:
-    """:func:`_consume` of the parsed sidecar *path* (named *shown*);
-    ``None`` when it is absent (a dangling link too), quietly; a
-    :class:`Problem` with one ``WARNING:`` when it cannot be read. A link
+def _opened(
+    path: Path, name: str, shown: str, hashed: bool
+) -> _Bytes | Problem | ListedFile | None:
+    """:func:`_consume` of the parsed sidecar *path* (named *shown*),
+    opened confined to its folder; ``None`` when it is absent (a dangling
+    link too), quietly; a :class:`Problem` with one ``WARNING:`` when it
+    cannot be read. A link found out of its folder once opened (swapped
+    since it was asked) is said and recorded as one, not read. A link
     out of a Git URL's clone is said, and gives neither: it is the host's
     file, no file of the model."""
     limit, use, _ = LIMITS[name]
     try:
-        with open_regular(path) as handle:
+        with open_regular(path, folder=path.parent) as handle:
             return _consume(handle, limit.limit, name, hashed)
+    except LeftFolderError:
+        emit(
+            log,
+            FILE_UNREADABLE_OUTSIDE_MODEL,
+            logging.WARNING,
+            line=OUTSIDE_MODEL_LINE,
+            file=shown,
+        )
+        return ListedFile(name, unmeasured=LINK_OUT_OF_FOLDER)
     except OutsideRootError:
         emit(log, FILE_UNREADABLE_OUTSIDE_REPOSITORY, logging.WARNING, file=shown)
         return None
@@ -351,6 +371,16 @@ def read_sidecar(
     read up to its limits, and its record as a file of the model (its
     digests *known*, else measured here in chunks; none for a file that is
     no regular file). See the module docstring for what is said."""
+    out = link_out(path, name, shown)
+    if out is not None:
+        return SidecarRead(listed=out)  # neither hashed nor read
+    return _read_inside(path, name, shown, known)
+
+
+def _read_inside(
+    path: Path, name: str, shown: str, known: HexDigests | None
+) -> SidecarRead:
+    """:func:`read_sidecar` of a file that is no link out of its folder."""
     record: ListedFile | None = None
     if known is not None and known.sha512 is not None:
         record = ListedFile(name, known.sha256, known.sha512)
@@ -358,8 +388,8 @@ def read_sidecar(
         record = record or measure_file(path, name, shown, log)
         return SidecarRead(listed=record if _is_file(record) else None)
     got = _opened(path, name, shown, record is None)
-    if got is None:
-        return SidecarRead()
+    if got is None or isinstance(got, ListedFile):  # absent; a link out, opened
+        return SidecarRead(listed=got)
     if isinstance(got, Problem):
         if record is None and os.path.isfile(path):
             record = ListedFile(name, unmeasured=UNREADABLE)

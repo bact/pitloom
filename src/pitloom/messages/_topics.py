@@ -150,6 +150,8 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "build-timeout",
             "hook-no-effect",
             "interrupted",
+            "file-unwritable",
+            "temp-dir-unusable",
             "temp-dir-unwritable",
         ),
         "file-discovery": (
@@ -160,9 +162,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "files": (
             "dir-unlistable",
             "file-unreadable",
-            "file-unwritable",
             "over-cap",
-            "temp-dir-unusable",
         ),
         "text": (
             "card-malformed",

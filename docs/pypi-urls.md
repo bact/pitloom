@@ -323,7 +323,7 @@ generate_pypi_sbom(kind='sdist') its sdist`. The
 | `ERROR:` | `URL=<url>: network access is forbidden (offline mode); nothing fetched` | `--offline`, or `offline = true` in `--config` ([`offline-unusable`](message-codes-network.md#offline-unusable)) |
 | `ERROR:` | `URL=<url>: --embed writes into a wheel file, and a PyPI URL has none to keep; nothing fetched` | `loom wheel <url> --embed` ([`pypi-url-unusable`](message-codes-pypi.md#pypi-url-unusable)) |
 | `ERROR:` | `URL=<url>: a PyPI page is not a model; 'loom wheel' reads its wheel, 'loom project' its sdist; nothing fetched` | `loom model <url>` ([`pypi-url-unusable`](message-codes-pypi.md#pypi-url-unusable)) |
-| `ERROR:` | `FILE=<file>: could not be saved in the temporary directory (<failure>); not downloaded` | the disk is full or the temporary directory cannot be written ([`temp-dir-unusable`](message-codes-files.md#temp-dir-unusable)) |
+| `ERROR:` | `FILE=<file>: could not be saved in the temporary directory (<failure>); not downloaded` | the disk is full or the temporary directory cannot be written ([`temp-dir-unusable`](message-codes-build.md#temp-dir-unusable)) |
 | `ERROR:` | `FILE=<file>: <reason>; not downloaded` | the file is over `max-download-bytes` ([`over-cap`](message-codes-files.md#over-cap)) |
 
 A temporary directory that cannot be fully removed on return is a `WARNING:`

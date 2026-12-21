@@ -24,8 +24,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`build-failed`](#build-failed) | WARNING | The --allow-build build gave no wheel to read: no Python interpreter to run PyPA build with, the build exited with an error (its last line of output shown, a credential in it masked), it wrote no wheel or several, its wheel holds no file outside .dist-info, or the build could not start or its wheel could not be read (the reason shown). A build cut off by --build-timeout is build-timeout; PyPA build not installed is library-missing. | 0.25.0 |
 | [`build-processes-unsafe`](#build-processes-unsafe) | WARNING, INFO | The build ended and left processes it started still running in its process group (a backend's background helper): third-party code that would go on writing into the build's directory. POSIX only. | 0.25.0 |
 | [`build-timeout`](#build-timeout) | WARNING | The --allow-build build ran longer than --build-timeout allows (a slow build, or one waiting for the network or for input). Its process tree was stopped; on the second line Pitloom could not confirm every process of it ended. | 0.25.0 |
+| [`file-unwritable`](#file-unwritable) | ERROR, WARNING | A file Pitloom writes could not be written: the operating system refused it (no write permission on the file or its directory, a read-only file system, a full disk, a directory where the file should be). The ID registry file, written 'for the ID registry'; a wheel an embed rewrites with its SBOM, the SBOM a command writes to '-o' (a library call's output_path), or the SBOM the Hatchling build hook stages, written 'for the SBOM'; the fragment a loom SDK run writes at its end, written 'for the SBOM fragment'. | 0.25.0 |
+| [`file-unwritable/mode`](#file-unwritablemode) | WARNING | An embed wrote the wheel with its SBOM through a new file put in place of the old one, then could not give it the old file's mode (its permission bits): the operating system refused (a file system without POSIX modes, a file owned by another account). | 0.25.0 |
 | [`hook-no-effect`](#hook-no-effect) | INFO | The Hatchling build hook ran for a build it makes no SBOM for: its table [tool.hatch.build.hooks.pitloom] sets enabled = false, the build target is not the wheel (an sdist: PEP 770 places an SBOM in a wheel's .dist-info/sboms/ only), or the wheel is an editable one, which holds a .pth file, not the project's files the SBOM would list. | 0.25.0 |
 | [`interrupted`](#interrupted) | ERROR, WARNING | Pitloom was asked to stop. The WARNING: lines: a termination signal (SIGTERM, SIGHUP, or SIGBREAK for Ctrl-Break) came while a build, the copy of a model file out of a wheel or a run of the Model Provenance Kit (--provenance-scan) ran, or after it while its temporary directories were in use; the process then ends by that signal (exit status 143 for SIGTERM). The ERROR: line: Ctrl-C (exit status 130). | 0.25.0 |
+| [`temp-dir-unusable`](#temp-dir-unusable) | ERROR, WARNING | A file downloaded from PyPI or a Hugging Face repository could not be written to the temporary directory: the disk is full, the path is too long (Windows), or the directory cannot be written to. | 0.24.0 |
 | [`temp-dir-unwritable`](#temp-dir-unwritable) | WARNING | A temporary directory Pitloom made (a download, a Git checkout, a build, a copy of a model file, the build hook's staged SBOM) could not be fully removed: a file in it still open (Windows), or no permission to remove it. The line names the directory by its name, not its path: it is in the system temp directory. The prefix says which step made it. | 0.25.0 |
 
 ### `build-code-unsafe`
@@ -138,6 +141,65 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: DIR=<dir>: the build timed out after <duration> (BuildOptions.timeout); could not confirm its process tree stopped [build-timeout]
   ```
 
+### `file-unwritable`
+
+- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
+  writes nothing for it (exit 1).
+- **Means**: A file Pitloom writes could not be written: the operating system
+  refused it (no write permission on the file or its directory, a read-only file
+  system, a full disk, a directory where the file should be). The ID registry
+  file, written 'for the ID registry'; a wheel an embed rewrites with its SBOM,
+  the SBOM a command writes to '-o' (a library call's output_path), or the SBOM
+  the Hatchling build hook stages, written 'for the SBOM'; the fragment a loom
+  SDK run writes at its end, written 'for the SBOM fragment'.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Tried to write an ID registry file through a temporary file
+  beside it, so a failed write leaves its old content; where the directory
+  refuses a temporary file, the file is written in place and a failure (a full
+  disk) can leave it part-written. A wheel is written as a new file beside it,
+  put in its place once complete: a refused write leaves the wheel as it was; an
+  SBOM's '-o' file is written in place (an embed's after the wheel), the hook's
+  in a new temporary directory. A loom run's fragment is written in place. As an
+  ERROR ('loom id generate', 'loom id import', a command writing its SBOM to
+  '-o', the build hook, a loom run), the command exits 1, the build fails or the
+  loom run raises OSError carrying the code (an embed-wheel batch goes on with
+  its other wheels). As a WARNING (loom generate (a project, wheel or
+  environment), project, wheel and env, the library's generate_project_sbom,
+  generate_wheel_sbom, generate_env_sbom and the PyPI and Git URL functions that
+  call them, and loom.Run, saving the ids a run added after its SBOM is built),
+  the SBOM stands and the ids are not saved: the next run mints them again.
+- **Tell the user**: which file could not be written and what the system
+  reported, as the line says. They give the account Pitloom runs as write access
+  to the file and its directory, or free disk space, and run again. Do not
+  change permissions or ownership, or delete files, for them; ask first, and
+  with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  ERROR: FILE=<file>: could not write <use>; <failure> [file-unwritable]
+  WARNING: FILE=<file>: could not write <use>; <failure> [file-unwritable]
+  ```
+
+### `file-unwritable/mode`
+
+- **Level**: WARNING.
+- **Means**: An embed wrote the wheel with its SBOM through a new file put in
+  place of the old one, then could not give it the old file's mode (its
+  permission bits): the operating system refused (a file system without POSIX
+  modes, a file owned by another account).
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Kept the new wheel, SBOM embedded, with the mode a new file
+  gets (the umask's); the exit status does not change.
+- **Tell the user**: the wheel's permissions changed, as the line says, if they
+  rely on them (an executable bit, a group's access). They set the mode again.
+  Do not change permissions for them; ask first, and with nobody to ask, report
+  it only.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file>: file mode not restored; <failure> [file-unwritable/mode]
+  ```
+
 ### `hook-no-effect`
 
 - **Level**: INFO.
@@ -193,6 +255,29 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: received <signal> during <activity>; exiting after cleanup [interrupted]
   WARNING: received <signal> after <activity>; exiting after cleanup [interrupted]
   ERROR: interrupted [interrupted]
+  ```
+
+### `temp-dir-unusable`
+
+- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
+  writes nothing for it (exit 1).
+- **Means**: A file downloaded from PyPI or a Hugging Face repository could not
+  be written to the temporary directory: the disk is full, the path is too long
+  (Windows), or the directory cannot be written to.
+- **SBOM effect**: not-written: no SBOM is written for the input.
+- **Pitloom did**: Stopped the download and wrote no SBOM (the error:
+  pypi.save-failed); for a Hugging Face file, left that file out and read the
+  rest (the warning).
+- **Tell the user**: the download could not be saved locally, with the reason
+  the line gives; the network is not the cause. They free disk space, or set
+  TMPDIR (TEMP on Windows) to a writable directory with a short path, and run
+  again. Do not change their temporary directory for them; ask first, and with
+  nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  ERROR: FILE=<file>: could not be saved in the temporary directory (<failure>); not downloaded [temp-dir-unusable]
+  WARNING: FILE=<file>: could not be saved in the temporary directory (<failure>); <outcome> [temp-dir-unusable]
   ```
 
 ### `temp-dir-unwritable`

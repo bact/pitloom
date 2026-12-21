@@ -52,8 +52,8 @@ _F = AiModelFormat
 _UNREAD_AT_B0 = frozenset({_F.COREML, _F.FLAX, _F.OPENVINO, _F.RUST_OT, _F.TFLITE})
 #: The file formats given a reader since the split, each leaving the rows
 #: (and sets) of the rulings its reader changes: TensorFlow Lite and Core
-#: ML each leave every ruling but the two about a file inside a model
-#: directory.
+#: ML each leave every ruling but the one about a file directly in a
+#: container's directory.
 _READ_SINCE = frozenset({_F.COREML, _F.TFLITE})
 #: The file formats with no reader today.
 _UNREAD = _UNREAD_AT_B0 - _READ_SINCE
@@ -68,8 +68,6 @@ _DIRECTORY_AT_B0 = frozenset(
 _RULINGS: dict[str, Callable[[AiModelFormat], bool]] = {
     # scanner._read_confirmed: fmt in RECOGNISED_FORMATS
     "is_unread": lambda f: f in _UNREAD,
-    # _model_scan_plan._files: _is_read(fmt)
-    "inner_file_is_own_model": lambda f: f not in _UNREAD_AT_B0,
     # _model_scan_plan._settle_containers and _model_named.named_plan: _is_read
     "demotes_container": lambda f: f not in _UNREAD_AT_B0,
     # _model_grouping.anchors: not in RECOGNISED_FORMATS
@@ -99,7 +97,7 @@ def test_the_recognised_formats_are_those_of_the_split() -> None:
 
 @pytest.mark.platform
 def test_each_set_is_written_out_from_the_formats_alone() -> None:
-    """Each of the seven sets is ``frozenset({AiModelFormat.X, ...})``,
+    """Each of the six sets is ``frozenset({AiModelFormat.X, ...})``,
     naming nothing else: no recognition set, no other ruling's set."""
     source = Path(format_roles.__file__).read_text(encoding="utf-8")
     written: dict[str, ast.expr] = {
@@ -151,7 +149,6 @@ def test_the_gate_is_decided_for_each_format_by_itself() -> None:
 #: out of.
 _SETS = {
     "is_unread": "UNREAD_FORMATS",
-    "inner_file_is_own_model": "DIRECTORY_FILE_FORMATS",
     "demotes_container": "NON_DEMOTING_FORMATS",
     "may_anchor": "NON_ANCHOR_FORMATS",
     "attached_as_serialisation": "SERIALISATION_FORMATS",
@@ -187,18 +184,6 @@ def _unread(folder: Path, caplog: pytest.LogCaptureFixture) -> object:
     caplog.clear()
     read_model_file(path)
     return "no-reader" in codes(caplog.records)
-
-
-def _inner(folder: Path, _: pytest.LogCaptureFixture) -> object:
-    """A TensorFlow Lite file (a ``.zip``, so its content decides) in a Core
-    ML package: whether the scan reads it as its own model."""
-    bundle = copy_directory_fixture(_F.COREML_PACKAGE, folder)
-    _tflite_as(bundle, "w.zip")
-    directory = local_directory_candidate(
-        bundle, "b", marked(_F.COREML_PACKAGE), distribution_path="b"
-    )
-    plan = plan_scan([_candidate(bundle / "w.zip", "b/w.zip")], directories=[directory])
-    return [c.distribution_path for c in plan.files]
 
 
 def _named_plan(path: Path, fmt: AiModelFormat) -> ScanPlan:
@@ -291,7 +276,6 @@ def _late(_folder: Path, _caplog: pytest.LogCaptureFixture) -> object:
 
 _PROBES: dict[str, Callable[[Path, pytest.LogCaptureFixture], object]] = {
     "is_unread": _unread,
-    "inner_file_is_own_model": _inner,
     "demotes_container": _demote,
     "may_anchor": _anchor,
     "attached_as_serialisation": _attach,

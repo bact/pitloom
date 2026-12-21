@@ -21,19 +21,18 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | --- | --- | --- | --- |
 | [`dir-unlistable`](#dir-unlistable) | ERROR, WARNING | A directory could not be listed (no read or search permission): the files under it were not seen. The ERROR line, for a directory named as a 'loom id generate' PATH, prints since 0.25.0. | 0.22.0 |
 | [`file-unreadable`](#file-unreadable) | ERROR, WARNING | A file Pitloom found or was named could not be read: the operating system refused it (no read permission, a directory above it without search permission, a file another program holds open on Windows) or the read failed (an I/O error, a file that is no regular file once opened). A path named for Pitloom to read (a wheel, a project, a configuration, an ID registry, an SBOM) under a directory without search permission says so 'for the input check', not that it is not found. The ERROR line for an SBOM given to 'loom id import' or to embed, for an ID registry file, for a 'loom id generate' PATH, for a configuration file and for the input check, prints since 0.25.0. A wheel given to verify-wheel, validate-wheel or embed-wheel that the system refuses is said 'for the SBOM'. The DIR= line is a loom dataset directory whose dataset card could not be read for a reason that names no file of it; as an ERROR (since 0.25.0), DIR=. is the current directory, gone or not readable, where Pitloom resolves a path against it. | 0.22.0 |
+| [`file-unreadable/linked-hub-repo`](#file-unreadablelinked-hub-repo) | WARNING | A model's directory is a snapshot of a Hugging Face hub cache repository whose directory (models--org--name) or blobs/ is itself a link, so its snapshot links could reach any file: the cache's own exception for them does not hold. Said once per model, in place of a file-unreadable/outside-model line per file. | 0.26.0 |
 | [`file-unreadable/not-declared-encoding`](#file-unreadablenot-declared-encoding) | WARNING | A Python file read for the model usage scan, or for its file header (for its file header), is not text of the encoding its coding cookie (a '# coding: <name>' comment in its first two lines) names, so Python could not run it either. The failure names the decoder that failed, which may be a family name such as charmap (for cp1252), not the name in the cookie. A file whose cookie names UTF-8, that has none, or that names no usable codec (ignored, and the file read as UTF-8, though Python would refuse it) says file-unreadable/not-utf8. | 0.25.2 |
 | [`file-unreadable/not-utf8`](#file-unreadablenot-utf8) | ERROR, WARNING | A text file Pitloom read is not UTF-8, the encoding it must be in: a requirements file or a file a setup.cfg directive lists, a Python file read for the model usage scan whose coding cookie names no other encoding, or names no usable codec (a cookie that names no codec Pitloom can use is ignored without a message, though Python would refuse the file; the file is read as UTF-8), a file read for its file header whose line opening (after a comment marker) with an SPDX- tag or the word copyright, in its first 30 non-blank lines, is not UTF-8 (a Python file read as for the usage scan) (a WARNING:), or an SBOM given to embed or to import into an ID registry, an ID registry file (an ERROR:, which prints since 0.25.0), or a configuration file (an ERROR:). | 0.22.0 |
+| [`file-unreadable/outside-model`](#file-unreadableoutside-model) | WARNING | A file of a model is a link (symbolic, or a junction) out of the model's directory, and not into the blobs/ of the Hugging Face hub cache the directory is a snapshot of; or a model file or model directory found in a directory or project scanned is one out of it. Hashing or reading it would confirm the content of any file the user can read. | 0.26.0 |
 | [`file-unreadable/outside-project`](#file-unreadableoutside-project) | WARNING | A file a project setting names, or a licence file, leads outside the project directory (a .. or absolute path, or a symbolic link out), and Pitloom reads no file outside it: its content is no part of the project. For an installed dependency, the directory is its .dist-info. | 0.22.0 |
 | [`file-unreadable/outside-repository`](#file-unreadableoutside-repository) | WARNING | The build configuration of a project fetched from a Git URL lists files outside the downloaded repository (an absolute or .. path, as in a Hatchling force-include, or its .git directory), or a file beside a model links out of it, and Pitloom reads no file outside it: the repository is untrusted, and such a file is the host's. A setting entry left out before the files are listed is named as the configuration writes it, one line each; files left out once listed are only counted, never named. | 0.23.4 |
-| [`file-unwritable`](#file-unwritable) | ERROR, WARNING | A file Pitloom writes could not be written: the operating system refused it (no write permission on the file or its directory, a read-only file system, a full disk, a directory where the file should be). The ID registry file, written 'for the ID registry'; a wheel an embed rewrites with its SBOM, the SBOM a command writes to '-o' (a library call's output_path), or the SBOM the Hatchling build hook stages, written 'for the SBOM'; the fragment a loom SDK run writes at its end, written 'for the SBOM fragment'. | 0.25.0 |
-| [`file-unwritable/mode`](#file-unwritablemode) | WARNING | An embed wrote the wheel with its SBOM through a new file put in place of the old one, then could not give it the old file's mode (its permission bits): the operating system refused (a file system without POSIX modes, a file owned by another account). | 0.25.0 |
 | [`over-cap`](#over-cap) | ERROR, WARNING | An input is larger than a cap Pitloom puts on what it reads or records, so that a crafted or unusually large input cannot exhaust time, memory or disk. | 0.22.0 |
 | [`over-cap/dataset-hash-size`](#over-capdataset-hash-size) | WARNING | A dataset is larger than the max-dataset-hash-bytes cap (the setting dataset_hash_size of the run record). | 0.26.0 |
 | [`over-cap/model-extract-size`](#over-capmodel-extract-size) | WARNING | A model file in a wheel is larger than the max-model-extract-bytes cap (the setting model_extract_size of the run record). | 0.26.0 |
 | [`over-cap/reader-field-limit`](#over-capreader-field-limit) | WARNING | One field or part of a model file is over a fixed limit of its reader. | 0.26.0 |
 | [`over-cap/reader-model-limit`](#over-capreader-model-limit) | WARNING | A model file is over a fixed limit of its reader on the whole of it. | 0.26.0 |
 | [`over-cap/size-number-limit`](#over-capsize-number-limit) | WARNING | A size or count is larger than the largest integer canonical JSON writes, 2**53-1 (the fixed setting size_number_limit of the run record). | 0.26.0 |
-| [`temp-dir-unusable`](#temp-dir-unusable) | ERROR, WARNING | A file downloaded from PyPI or a Hugging Face repository could not be written to the temporary directory: the disk is full, the path is too long (Windows), or the directory cannot be written to. | 0.24.0 |
 
 ### `dir-unlistable`
 
@@ -126,6 +125,29 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 - **Since**: 0.22.0; lines 4, 7: 0.25.0
 
+### `file-unreadable/linked-hub-repo`
+
+- **Level**: WARNING.
+- **Means**: A model's directory is a snapshot of a Hugging Face hub cache
+  repository whose directory (models--org--name) or blobs/ is itself a link, so
+  its snapshot links could reach any file: the cache's own exception for them
+  does not hold. Said once per model, in place of a
+  file-unreadable/outside-model line per file.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Listed each file of the model that links into that blobs/
+  with no hash and why, and read no fact from it; such a model file of a
+  directory scanned is not read as a model.
+- **Tell the user**: the model was reached through a linked cache directory, as
+  the line says. They scan the model by its real path and generate again; a
+  linked cache root above the repository directory (a linked ~/.cache or
+  HF_HOME) is fine. Do not move, copy or relink files for them; ask first, and
+  with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: DIR=<dir>: in a Hugging Face cache whose repository directory or blobs/ is a link; its cache files not hashed; scan the model by its real path [file-unreadable/linked-hub-repo]
+  ```
+
 ### `file-unreadable/not-declared-encoding`
 
 - **Level**: WARNING.
@@ -189,6 +211,33 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 - **Since**: 0.22.0; line 3: 0.25.0
 
+### `file-unreadable/outside-model`
+
+- **Level**: WARNING.
+- **Means**: A file of a model is a link (symbolic, or a junction) out of the
+  model's directory, and not into the blobs/ of the Hugging Face hub cache the
+  directory is a snapshot of; or a model file or model directory found in a
+  directory or project scanned is one out of it. Hashing or reading it would
+  confirm the content of any file the user can read.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Listed the file with no hash and why, whatever digests a
+  build holds of it, also when the file opened left the directory after the
+  check, or a path leaves it by no reported link; in a project the model does
+  not contain it, and the project's own file element of it keeps the digest its
+  build reads (the build ships those bytes). A model file or directory scanned
+  is not read as a model, nor a directory recognised by such a marker. A link
+  named as the model is read.
+- **Tell the user**: which link leads out, as the line says. To have it read,
+  they replace the link with its file, point it inside, or name the model file
+  itself. Do not copy, move or relink files for them; ask first, and with nobody
+  to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file>: a link out of the model's directory; not read [file-unreadable/outside-model]
+  WARNING: FILE=<file>: a link out of the directory scanned; not read as a model [file-unreadable/outside-model]
+  ```
+
 ### `file-unreadable/outside-project`
 
 - **Level**: WARNING.
@@ -235,65 +284,6 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   WARNING: FILE=<file>: outside the downloaded repository; not read [file-unreadable/outside-repository]
   WARNING: listed files outside the downloaded repository<count>; not read [file-unreadable/outside-repository]
-  ```
-
-### `file-unwritable`
-
-- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
-  writes nothing for it (exit 1).
-- **Means**: A file Pitloom writes could not be written: the operating system
-  refused it (no write permission on the file or its directory, a read-only file
-  system, a full disk, a directory where the file should be). The ID registry
-  file, written 'for the ID registry'; a wheel an embed rewrites with its SBOM,
-  the SBOM a command writes to '-o' (a library call's output_path), or the SBOM
-  the Hatchling build hook stages, written 'for the SBOM'; the fragment a loom
-  SDK run writes at its end, written 'for the SBOM fragment'.
-- **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Tried to write an ID registry file through a temporary file
-  beside it, so a failed write leaves its old content; where the directory
-  refuses a temporary file, the file is written in place and a failure (a full
-  disk) can leave it part-written. A wheel is written as a new file beside it,
-  put in its place once complete: a refused write leaves the wheel as it was; an
-  SBOM's '-o' file is written in place (an embed's after the wheel), the hook's
-  in a new temporary directory. A loom run's fragment is written in place. As an
-  ERROR ('loom id generate', 'loom id import', a command writing its SBOM to
-  '-o', the build hook, a loom run), the command exits 1, the build fails or the
-  loom run raises OSError carrying the code (an embed-wheel batch goes on with
-  its other wheels). As a WARNING (loom generate (a project, wheel or
-  environment), project, wheel and env, the library's generate_project_sbom,
-  generate_wheel_sbom, generate_env_sbom and the PyPI and Git URL functions that
-  call them, and loom.Run, saving the ids a run added after its SBOM is built),
-  the SBOM stands and the ids are not saved: the next run mints them again.
-- **Tell the user**: which file could not be written and what the system
-  reported, as the line says. They give the account Pitloom runs as write access
-  to the file and its directory, or free disk space, and run again. Do not
-  change permissions or ownership, or delete files, for them; ask first, and
-  with nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  ERROR: FILE=<file>: could not write <use>; <failure> [file-unwritable]
-  WARNING: FILE=<file>: could not write <use>; <failure> [file-unwritable]
-  ```
-
-### `file-unwritable/mode`
-
-- **Level**: WARNING.
-- **Means**: An embed wrote the wheel with its SBOM through a new file put in
-  place of the old one, then could not give it the old file's mode (its
-  permission bits): the operating system refused (a file system without POSIX
-  modes, a file owned by another account).
-- **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Kept the new wheel, SBOM embedded, with the mode a new file
-  gets (the umask's); the exit status does not change.
-- **Tell the user**: the wheel's permissions changed, as the line says, if they
-  rely on them (an executable bit, a group's access). They set the mode again.
-  Do not change permissions for them; ask first, and with nobody to ask, report
-  it only.
-- **Lines**:
-
-  ```text
-  WARNING: FILE=<file>: file mode not restored; <failure> [file-unwritable/mode]
   ```
 
 ### `over-cap`
@@ -426,27 +416,4 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   WARNING: <key>=<name>: larger than the <limit>-item <cap> cap; <outcome> [over-cap/size-number-limit]
-  ```
-
-### `temp-dir-unusable`
-
-- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
-  writes nothing for it (exit 1).
-- **Means**: A file downloaded from PyPI or a Hugging Face repository could not
-  be written to the temporary directory: the disk is full, the path is too long
-  (Windows), or the directory cannot be written to.
-- **SBOM effect**: not-written: no SBOM is written for the input.
-- **Pitloom did**: Stopped the download and wrote no SBOM (the error:
-  pypi.save-failed); for a Hugging Face file, left that file out and read the
-  rest (the warning).
-- **Tell the user**: the download could not be saved locally, with the reason
-  the line gives; the network is not the cause. They free disk space, or set
-  TMPDIR (TEMP on Windows) to a writable directory with a short path, and run
-  again. Do not change their temporary directory for them; ask first, and with
-  nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  ERROR: FILE=<file>: could not be saved in the temporary directory (<failure>); not downloaded [temp-dir-unusable]
-  WARNING: FILE=<file>: could not be saved in the temporary directory (<failure>); <outcome> [temp-dir-unusable]
   ```

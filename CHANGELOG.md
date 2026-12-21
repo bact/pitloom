@@ -160,6 +160,12 @@ and this project adheres to
   is scanned); unfinished is `tool-failed`, no signals `no-weight-signals` ([#780])
 - At `detail = "minimal"`, a claim named in a kept claim's `Agrees` is kept too
   ([#780])
+- A model inside a model directory is the outer one's file, said
+  `[serialization-ambiguous/nested]` ([#781])
+- A link out of a model folder (bar the Hub cache's `blobs/`) is not read or
+  hashed: `[file-unreadable/outside-model]`, `/linked-hub-repo` ([#781])
+- A `config.json` over a cap, so not used to group models, says so in an
+  `[over-cap]` `WARNING:` ([#781])
 
 ### Fixed
 
@@ -233,6 +239,7 @@ and this project adheres to
 [#776]: https://github.com/bact/pitloom/pull/776
 [#777]: https://github.com/bact/pitloom/pull/777
 [#780]: https://github.com/bact/pitloom/pull/780
+[#781]: https://github.com/bact/pitloom/pull/781
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

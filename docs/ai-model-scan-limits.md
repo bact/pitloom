@@ -113,6 +113,15 @@ setup.py) and no AI model file of a supported format`
 (`project-or-model-not-found`) for `generate`, and a path that is not a model
 for `loom model`.
 
+A model file or model directory of the folder, or of a project (`loom
+project`, the Hatchling hook), that is a link out of it is not read as a
+model: nothing is read from its header, and one
+`WARNING: FILE=<path>: a link out of the directory scanned; not read as a
+model [file-unreadable/outside-model]` says so (a project's own file element of it
+keeps its digest, as its build ships those bytes). A Hugging Face cache
+snapshot's links into its own `blobs/` are no links out. A link named itself
+(`loom model LINK`) is read: you chose it.
+
 ## Size and count caps
 
 Moved to [AI model scan limits, size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps).

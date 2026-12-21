@@ -24,6 +24,7 @@ from pathlib import Path, PurePosixPath
 from typing import Final
 
 from pitloom.core.lfs_pointer import refuse_named_pointer, warn_pointers_not_read
+from pitloom.extract._beside import shown_in
 from pitloom.extract._model_directory import DirectoryCandidate
 from pitloom.extract._model_directory_disk import (
     child_directories,
@@ -57,7 +58,6 @@ __all__ = [
     "model_files_in",
     "read_models",
     "say_unlisted",
-    "shown_in",
     "unread_models",
 ]
 
@@ -72,23 +72,20 @@ MAX_FOLDER_CANDIDATES = 1000
 _NAMES_SHOWN: Final = 5
 
 
-def shown_in(prefix: str, name: str) -> str:
-    """*name* under the POSIX *prefix* (none: *name* alone)."""
-    return f"{prefix}/{name}" if prefix else name
-
-
 class FolderModels:
     """One folder read for its model: its files that could be models by
     their names, split into those of a format Pitloom reads and the others,
     each named *shown_prefix* ``/`` its name, and what sniffing them met."""
 
     def __init__(self, folder: Path, shown_prefix: str, subject: str | None) -> None:
-        names = scan_candidate_names(folder)
         self.folder = folder
         self.shown_prefix = shown_prefix
         self.where = str(folder) if subject is None else subject
         #: How a line names the folder itself: as the user named it.
         self.shown_where = shown_prefix or self.where.rstrip("/\\") or "."
+        names = scan_candidate_names(
+            folder, functools.partial(shown_in, shown_prefix), self.shown_where
+        )
         self.read_names = [n for n in names if is_model_candidate_name(n)]
         self.unread_names = [n for n in names if not is_model_candidate_name(n)]
         self.pointers: list[str] = []

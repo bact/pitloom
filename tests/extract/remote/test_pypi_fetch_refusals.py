@@ -31,10 +31,8 @@ from pitloom.extract.remote import fetch_pypi_file, pypi, pypi_select
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.pypi import SDIST, WHEEL
 from pitloom.messages import Frame, code_of
-from pitloom.messages.files import (
-    OVER_CAP,
-    TEMP_DIR_UNUSABLE,
-)
+from pitloom.messages.build import TEMP_DIR_UNUSABLE
+from pitloom.messages.files import OVER_CAP
 from pitloom.messages.network import (
     DOWNLOAD_FAILED,
     OFFLINE_UNUSABLE,

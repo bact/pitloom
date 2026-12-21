@@ -61,9 +61,9 @@ def test_one_scan_reads_and_says_each_file_once_for_every_model_beside_it(
     (folder / "tokenizer.json").write_bytes(b"{")
     opened: list[str] = []
 
-    def counted(path: Path) -> Any:
+    def counted(path: Path, **kwargs: Any) -> Any:
         opened.append(path.name)
-        return open_regular(path)
+        return open_regular(path, **kwargs)
 
     monkeypatch.setattr(_model_sidecars, "open_regular", counted)
     with caplog.at_level(logging.INFO, logger="pitloom"):

@@ -26,7 +26,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.path_confine import OutsideRootError
-from pitloom.extract import _model_evidence, _model_named
+from pitloom.extract import _beside, _model_named
 from pitloom.extract._beside import open_regular
 from pitloom.extract._model_grouping import ScanPlan
 from pitloom.extract._model_named import (
@@ -162,7 +162,9 @@ def test_a_sibling_in_another_case_is_left_out_only_when_it_is_the_file(
     path = folder / "model.safetensors"
     candidate = local_model_candidate(path)
     monkeypatch.setattr(
-        _model_named, "scan_candidate_names", lambda _folder: ["MODEL.safetensors"]
+        _model_named,
+        "scan_candidate_names",
+        lambda _folder, _shown_of, _where: ["MODEL.safetensors"],
     )
     _failing_os(monkeypatch, path_samefile=samefile)
     plan = named_plan(path, candidate, _F.SAFETENSORS)
@@ -238,6 +240,6 @@ def test_a_config_beside_a_named_file_that_cannot_be_read_is_no_models(
 
     assert configured()  # the control: read, it is a model's
     refused = mock.create_autospec(open_regular, side_effect=raised)
-    monkeypatch.setattr(_model_evidence, "open_regular", refused)
+    monkeypatch.setattr(_beside, "open_regular", refused)
     assert not configured()
-    refused.assert_called_once_with(tmp_path / "config.json")
+    refused.assert_called_once_with(tmp_path / "config.json", folder=tmp_path)

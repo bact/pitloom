@@ -386,10 +386,10 @@ def test_a_name_too_long_to_exist_is_a_missing_file(tmp_path: Path) -> None:
 
 @pytest.mark.skipif(not CAN_SYMLINK, reason="needs a file symlink")
 def test_a_link_in_a_git_url_s_folder_is_not_followed(tmp_path: Path) -> None:
-    outside = _copy(AiModelFormat.SAFETENSORS, tmp_path / "outside")
+    """Even one that stays in the folder (a link out is no model anywhere)."""
     folder = tmp_path / "clone"
-    folder.mkdir()
-    (folder / "linked.safetensors").symlink_to(outside)
+    inside = _copy(AiModelFormat.SAFETENSORS, folder / "sub")
+    (folder / "linked.safetensors").symlink_to(inside)
     assert [m.shown for m in model_files_in(folder)] == ["linked.safetensors"]
     with reading_remote_clone():
         assert not model_files_in(folder)
