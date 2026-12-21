@@ -21,7 +21,11 @@ import sys
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3.dataset_roles import dataset_edges, role_relationships
+from pitloom.assemble.spdx3.dataset_roles import (
+    dataset_edges,
+    is_blank_role,
+    role_relationships,
+)
 from tests.build_and_read_shared import pitloom_subprocess_env
 
 #: A child process: run on every OS.
@@ -46,6 +50,15 @@ def test_a_role_naming_nothing_is_other_only_when_nothing_else_is(
     roles: list[object], wanted: list[tuple[str, str | None]]
 ) -> None:
     assert role_relationships(roles) == wanted
+
+
+@pytest.mark.parametrize(
+    ("role", "blank"),
+    [("", True), (" \t\n", True), ("x", False), (" trainedOn ", False)],
+    ids=["empty", "white-space", "text", "padded"],
+)
+def test_only_empty_or_white_space_text_is_a_blank_role(role: str, blank: bool) -> None:
+    assert is_blank_role(role) is blank
 
 
 #: More unknown roles than a hash seed is likely to iterate sorted.

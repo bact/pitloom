@@ -401,8 +401,12 @@ def test_a_blank_role_beside_an_unknown_one_names_only_the_unknown() -> None:
 
 @pytest.mark.parametrize(
     ("roles", "type_name"),
-    [([None], "NoneType"), ([3, "trainedOn"], "int")],
-    ids=["none", "int"],
+    [
+        ([None], "NoneType"),
+        ([3, "trainedOn"], "int"),
+        ([None, 3, "trainedOn"], "NoneType"),
+    ],
+    ids=["none", "int", "two"],
 )
 def test_a_role_that_is_not_text_is_other_and_said(
     roles: list[object], type_name: str, caplog: pytest.LogCaptureFixture
@@ -416,4 +420,7 @@ def test_a_role_that_is_not_text_is_other_and_said(
     said = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert [getattr(r, "pitloom_code", None) for r in said] == ["dataset-field-invalid"]
     message = said[0].getMessage()
-    assert f"FIELD=relationship_type: a value of type {type_name}, not text" in message
+    assert (
+        f"FIELD=relationship_type: a value of type {type_name}, not text, "
+        "names no role; written as other"
+    ) in message

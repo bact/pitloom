@@ -47,10 +47,9 @@ _TYPE_ORDER: Final = (
 NO_ROLE_COMMENT: Final = "no role stated"
 
 
-def is_blank_role(role: object) -> bool:
-    """Whether *role* names no role: it is not text, or it is empty or white
-    space only."""
-    return not isinstance(role, str) or not role.strip()
+def is_blank_role(role: str) -> bool:
+    """Whether *role* names no role: it is empty or white space only."""
+    return not role.strip()
 
 
 def _role_comment(roles: list[str], nearest: str | None) -> str:

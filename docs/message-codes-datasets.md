@@ -98,8 +98,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Left that value out of the dataset (for a list, that item);
   the dataset and its other fields are recorded. A relationship type that is not
-  text or blank is written as an other relationship to the dataset, commented
-  'no role stated'.
+  text, or is blank, is written as an other relationship to the dataset,
+  commented 'no role stated'.
 - **Tell the user**: which source and field the SBOM lacks, as the line names
   them. They may correct the value in the source (quote a card version, give a
   URL with its scheme and host, a size in whole bytes, a role such as trainedOn)
@@ -112,9 +112,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: dataset metadata: SOURCE='<dataset-source>' FIELD=<dataset-field>: not a URL; skipped [dataset-field-invalid]
   WARNING: dataset metadata: SOURCE='<dataset-source>' FIELD=<dataset-field>: not a whole number of zero or more; skipped [dataset-field-invalid]
   WARNING: dataset metadata: SOURCE='<dataset-source>' FIELD=<dataset-field>: blank, names no role; written as other [dataset-field-invalid]
+  WARNING: dataset metadata: SOURCE='<dataset-source>' FIELD=<dataset-field>: a value of type <dataset-value-type>, not text, names no role; written as other [dataset-field-invalid]
   ```
 
-- **Since**: 0.25.0; line 5: 0.26.0
+- **Since**: 0.25.0; lines 5-6: 0.26.0
 
 ### `dataset-name-missing`
 
