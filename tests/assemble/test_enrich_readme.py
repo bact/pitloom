@@ -33,6 +33,7 @@ from pitloom.enrich.readme import (
     _parse_frontmatter,
     find_card_file,
 )
+from pitloom.extract._beside import open_regular
 from pitloom.logging_config import CODE_ATTR
 
 # ---------------------------------------------------------------------------
@@ -428,7 +429,7 @@ def test_a_huge_card_is_read_bounded(
     ``WARNING:``."""
     (tmp_path / "README.md").write_bytes(b"x" * (4 * _CAP))
     opened: list[_CountingReader] = []
-    real_open = readme.open_regular
+    real_open = open_regular
 
     def counting_open(path: Path, *, folder: Path | None = None) -> _CountingReader:
         opened.append(_CountingReader(real_open(path, folder=folder)))
