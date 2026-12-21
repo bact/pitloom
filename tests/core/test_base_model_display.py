@@ -24,11 +24,12 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import (
     BaseDetail,
     BaseIdentity,
-    fold_bases,
     joined_identity,
     same_base,
+    statement_is_own,
     statement_key,
 )
+from pitloom.core.base_model_fold import fold_bases
 from pitloom.core.base_models import model_bases
 
 if TYPE_CHECKING:
@@ -47,6 +48,9 @@ _A = frozenset({"a"})
         (BaseIdentity(_A, "v1", "O"), BaseIdentity(_A, "v1", "P"), False),
         (BaseIdentity(_A, "v1"), BaseIdentity(_A, None, "O"), True),
         (BaseIdentity(_A), BaseIdentity(frozenset({"b"})), False),
+        (BaseIdentity(_A, None, "Meta"), BaseIdentity(_A, None, "META"), True),
+        (BaseIdentity(_A, "V1"), BaseIdentity(_A, "v1"), True),
+        (BaseIdentity(_A, None, "\u212a"), BaseIdentity(_A, None, "k"), False),
     ],
     ids=[
         "unknown",
@@ -56,6 +60,9 @@ _A = frozenset({"a"})
         "organization-only",
         "each-one",
         "no-key",
+        "organization-case",
+        "version-case",
+        "organization-not-ascii",
     ],
 )
 def test_two_identities_name_one_model(
@@ -67,6 +74,106 @@ def test_two_identities_name_one_model(
     assert same_base(second, first) is same
 
 
+@pytest.mark.parametrize(
+    ("display", "card", "same"),
+    [
+        ("Gpt2", "gpt2", True),
+        ("GPT2", "gpt2", True),  # gguf-py's name for the id GPT2
+        ("Gpt2", "GPT2", True),
+        ("gpt2", "gpt2", False),  # no spelling of the id gives it
+        ("GPT2", "https://huggingface.co/gpt2", True),
+        ("\u212aey", "key", False),  # the Kelvin sign is no K
+        ("Gpt-2", "gpt-2", False),  # gguf-py writes no hyphen
+        ("STRA\u00dfE", "Stra\u00dfe", False),  # no Hub id; no case fold
+    ],
+    ids=[
+        "title",
+        "upper",
+        "card-upper",
+        "lower",
+        "url",
+        "kelvin",
+        "hyphen",
+        "not-ascii",
+    ],
+)
+def test_a_display_name_meets_each_spelling_of_its_id(
+    display: str, card: str, same: bool
+) -> None:
+    """A one-part display name meets the card's Hub id in any ASCII letter
+    case the Hub takes as that id, but only as gguf-py writes a name."""
+    fold = fold_bases([(display, BaseDetail(True)), (card, None)])
+    assert (len(fold.groups) == 1) is same
+
+
+@pytest.mark.parametrize(
+    ("organization", "card", "same"),
+    [
+        ("Microsoft", "MICROSOFT/PHI-2", True),
+        ("MICROSOFT", "microsoft/phi-2", True),
+        ("microsoft", "microsoft/phi-2", False),  # gguf-py writes no such owner
+    ],
+    ids=["title", "upper", "lower"],
+)
+def test_a_display_name_meets_its_owner_in_any_case(
+    organization: str, card: str, same: bool
+) -> None:
+    display = ("Phi 2", BaseDetail(True, organization=organization))
+    assert (len(fold_bases([display, (card, None)]).groups) == 1) is same
+
+
+def test_a_display_name_not_in_ascii_keeps_its_letter_case() -> None:
+    """Only a Hub id's ASCII letters fold: two display names that differ in
+    the case of a text no id can be are two models."""
+    statements: list[Statement] = [
+        ("Stra\u00dfe", BaseDetail(True)),
+        ("STRA\u00dfE", BaseDetail(True)),
+    ]
+    assert len(fold_bases(statements).groups) == 2
+
+
+@pytest.mark.parametrize(
+    ("own", "text", "detail", "own_base"),
+    [
+        ("org/kelvin", "\u212aelvin", BaseDetail(True, None, "Org"), False),
+        ("openai/gpt2", "gpt2", BaseDetail(True, None, "openai"), False),
+        ("openai/gpt2", "Gpt2", BaseDetail(True, None, "Openai"), True),
+        ("openai/gpt2", "GPT2", BaseDetail(True, None, "OPENAI"), True),
+        ("openai/gpt2", "Gpt2", BaseDetail(True), False),  # no organisation
+        ("m", "m", BaseDetail(True), True),  # spelt as the name
+        # A name of no Hub id, in another case gguf-py could write.
+        ("Llama 3 8B", "LLAMA 3 8B", BaseDetail(True), True),
+        ("my model", "My Model", BaseDetail(True), False),  # gguf-py: no
+        (
+            "org/a",
+            "Other",
+            BaseDetail(True, url="https://huggingface.co/org/a"),
+            True,
+        ),
+        ("org/a", "org/a", None, True),
+    ],
+    ids=[
+        "kelvin",
+        "not-written",
+        "written",
+        "written-upper",
+        "no-organization",
+        "spelt",
+        "no-id-in-another-case",
+        "no-id-not-written",
+        "url",
+        "text",
+    ],
+)
+def test_a_display_name_is_the_model_itself_by_the_fold_s_rule(
+    own: str, text: str, detail: BaseDetail | None, own_base: bool
+) -> None:
+    """A display name names the model itself as the fold would join it
+    with the model's id: as gguf-py writes it, never by a Unicode case
+    fold."""
+    assert statement_is_own(own, text, detail) is own_base
+
+
 def test_a_joined_identity_keeps_what_either_states() -> None:
     joined = joined_identity(
         BaseIdentity(_A, None, "O"), BaseIdentity(frozenset({"b"}), "v1")
@@ -75,37 +182,6 @@ def test_a_joined_identity_keeps_what_either_states() -> None:
     assert joined_identity(BaseIdentity(_A, "v1"), BaseIdentity(_A, "v2")).version == (
         "v1"
     )
-
-
-_GPT2: Statement = ("Gpt2", BaseDetail(True))
-
-
-@pytest.mark.parametrize(
-    ("statements", "groups", "shared"),
-    [
-        ([], [], []),
-        ([_GPT2, ("gpt2", None)], [((0, 1), 1)], []),
-        ([("gpt2", None), _GPT2], [((0, 1), 0)], []),
-        (
-            [("Gpt2", BaseDetail(True, "v1")), ("Gpt2", BaseDetail(True, "v2"))]
-            + [("gpt2", None)],
-            [((0,), 0), ((1,), 1)],
-            [(2, (0, 1))],
-        ),
-        ([("org/a", None), ("org/b", None)], [((0,), 0), ((1,), 1)], []),
-    ],
-    ids=["none", "display-first", "id-first", "two-releases", "two-models"],
-)
-def test_statements_fold_into_base_models(
-    statements: list[Statement],
-    groups: list[tuple[tuple[int, ...], int]],
-    shared: list[tuple[int, tuple[int, ...]]],
-) -> None:
-    """Each joins the one base model it names, led by the Hub id in either
-    order; one that names several joins none."""
-    fold = fold_bases(statements)
-    assert [(g.members, g.lead) for g in fold.groups] == groups
-    assert list(fold.shared) == shared
 
 
 @pytest.mark.parametrize(

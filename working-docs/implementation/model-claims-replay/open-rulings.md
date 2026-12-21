@@ -51,9 +51,9 @@ code at `main` (8f66113c); the ruling is the owner's.
 - Confidence: **high** where a ruling, a principle or the code decides it;
   **medium** where it is the better of two defensible options; **low** where
   the point turns on a number or a design not yet made, or is a close call.
-- R-02, R-04 and R-06 are being built on a pending branch
-  (`base-model-identity`); their lines judge the options as the questions
-  state them.
+- R-02, R-04 and R-06 are built by #792 as these lines recommend; their
+  "Built" line now states that behaviour, so each reads "keep as built" and
+  asks only for a confirmation (its "Alternative" is the revert).
 - R-51 and R-57 were found settled by a later ruling and the code; their
   entries are corrected and their line asks only for a confirmation.
 
@@ -64,11 +64,11 @@ code at `main` (8f66113c); the ruling is the owner's.
 | Id | Point | Recommendation | Confidence |
 | --- | --- | --- | --- |
 | R-01 | None and Meta beside v1 and None | keep | medium |
-| R-02 | Organisation case against gguf-py | alternative | high |
+| R-02 | Organisation case against gguf-py | keep (#792) | high |
 | R-03 | A card's local path and its GGUF entry | keep | medium |
-| R-04 | One-part display name in another case | third | medium |
+| R-04 | One-part display name in another case | keep (#792) | medium |
 | R-05 | Two code query values | alternative | medium |
-| R-06 | Non-text base model items in a Hub card | third | medium |
+| R-06 | Non-text base model items in a Hub card | keep (#792) | medium |
 | R-07 | Hand-written display entries | third | medium |
 
 ### Lineage and datasets
@@ -187,26 +187,22 @@ code at `main` (8f66113c); the ruling is the owner's.
 
 | Group | keep | alternative | third |
 | --- | --- | --- | --- |
-| Identity of base models | 2 | 2 | 3 |
+| Identity of base models | 5 | 1 | 1 |
 | Lineage and datasets | 7 | 3 | 4 |
 | Formats and readers | 13 | 2 | 0 |
 | Formats and readers: files beside a model | 15 | 1 | 2 |
 | Kit | 14 | 1 | 1 |
 | Vocabulary and schema | 9 | 1 | 1 |
 | Output shape | 8 | 0 | 0 |
-| Total | 68 | 10 | 11 |
+| Total | 71 | 9 | 9 |
 
 ## Recommended against the built default
 
 The points to read first: the line recommends something other than what is
 built.
 
-- R-02 (alternative): compare organisations case-blind, as the Hub does.
-- R-04 (third): fold a one-part display name in another case only where gguf-py
-  could have written it.
 - R-05 (alternative): `code` and `model_key` are no part of a base model's
   identity.
-- R-06 (third): a coded `WARNING:` for a `base_model` item that is no text.
 - R-07 (third): keep the locator on both releases and say the sort-order join;
   the name spelt as an id stays.
 - R-11 (third): keep an unknown card relation word as stated (`derivation:

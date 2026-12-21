@@ -32,6 +32,7 @@ from pitloom.core.base_models import (
     card_base_model_relation,
     card_base_models,
     distinct_bases,
+    say_unread_card_bases,
 )
 from pitloom.core.field_conflict import (
     ConflictCandidate,
@@ -107,7 +108,7 @@ def tag_relations(info_tags: list[str], where: str) -> TagRelations:
 
 
 def extract_base_models(
-    hf_data: dict[str, Any], provenance: dict[str, str], repo: HubRepo
+    hf_data: dict[str, Any], provenance: dict[str, str], repo: HubRepo, *, card: str
 ) -> list[str] | None:
     """The base models the card of *repo* states
     (:func:`~pitloom.core.base_models.card_base_models`), each once, at most
@@ -115,8 +116,13 @@ def extract_base_models(
     naming the model when more are stated; their entry, one claim per base
     model, goes in *provenance*; ``[]``, with the claim of the empty list,
     when the card states the model has none; ``None`` when it states
-    nothing."""
-    stated = card_base_models(hf_data.get("card_data") or {})
+    nothing. What of the card's ``base_model`` names no model is said, as
+    of a local card, naming the card by the repository id it was read
+    from, *card*, as a card that does not parse is named
+    (:func:`~pitloom.core.base_models.say_unread_card_bases`)."""
+    card_data: dict[str, Any] = hf_data.get("card_data") or {}
+    say_unread_card_bases(card_data.get("base_model"), card)
+    stated = card_base_models(card_data)
     if stated is None:
         return None
     if not stated:  # the card states the model has none

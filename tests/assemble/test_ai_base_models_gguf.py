@@ -186,11 +186,18 @@ def test_a_gguf_py_file_beside_its_card_draws_each_base_once(
             [("mistralai/Mistral-7B-v0.1", "v1", ["A"])]
             + [("mistralai/Mistral-7B-v0.1", "v1", ["B"])],
         ),
-        # The written key keeps letter case: GPT2 is no spelling of gpt2.
+        # gguf-py writes GPT2 from the id GPT2, which the Hub takes as gpt2:
+        # one package, named by the id.
+        (["GPT2", "gpt2"], {0: BaseDetail(True)}, [("gpt2", None, [])]),
+        # An organization gguf-py wrote from the owner in another letter
+        # case: one package, the least spelling's organization kept.
         (
-            ["GPT2", "gpt2"],
-            {0: BaseDetail(True)},
-            [("GPT2", None, []), ("gpt2", None, [])],
+            ["Phi 2", "PHI 2", "microsoft/phi-2"],
+            {
+                0: BaseDetail(True, organization="Microsoft"),
+                1: BaseDetail(True, organization="MICROSOFT"),
+            },
+            [("microsoft/phi-2", None, ["MICROSOFT"])],
         ),
         # The owner is written as gguf-py writes it, as the organization.
         (
@@ -228,7 +235,8 @@ def test_a_gguf_py_file_beside_its_card_draws_each_base_once(
         "repo-url-alone",
         "card-then-repo-url-alone",
         "two-organizations",
-        "case-kept",
+        "id-case",
+        "organization-case",
         "owner-written",
         "exact-with-organization",
         "display-url",
@@ -334,23 +342,50 @@ def test_one_spelling_from_a_file_and_its_card_is_not_said(
 @pytest.mark.parametrize(
     ("name", "base", "detail"),
     [
-        ("my model", "My Model", BaseDetail(True)),
+        ("my model", "my model", BaseDetail(True)),
         ("org/m", "Other", BaseDetail(True, url="https://huggingface.co/org/m")),
         ("acme/my-model", "My Model", BaseDetail(True, organization="Acme")),
-        ("acme/my-model", "my model", BaseDetail(True, organization="ACME")),
+        ("acme/my-model", "MY MODEL", BaseDetail(True, organization="ACME")),
+        ("Llama 3 8B", "LLAMA 3 8B", BaseDetail(True)),
     ],
-    ids=["any-case", "stated-url", "written-from-the-id", "written-in-any-case"],
+    ids=[
+        "spelt-alike",
+        "stated-url",
+        "written-from-the-id",
+        "written-in-any-case",
+        "no-id-in-another-case",
+    ],
 )
 def test_a_display_name_of_the_model_s_own_draws_no_stub(
     name: str, base: str, detail: BaseDetail
 ) -> None:
-    """A display name is the model's own in any letter case, by the Hub
-    model its stated url names, or as ``gguf-py`` writes it from the
-    model's own id (name part and owner, the organization)."""
+    """A display name is the model's own spelt as its name, by the Hub
+    model its stated url names, or as ``gguf-py`` writes it from any ASCII
+    letter case of the model's own id (name part and owner, the
+    organization): the fold's rule."""
     model = AiModelMetadata(
         name=name, base_models=[base], base_model_details={0: detail}
     )
     assert lineage(model)[0] == []
+
+
+@pytest.mark.parametrize(
+    ("name", "base", "detail"),
+    [
+        ("my model", "My Model", BaseDetail(True)),
+        ("acme/my-model", "my model", BaseDetail(True, organization="ACME")),
+    ],
+    ids=["other-case", "not-written"],
+)
+def test_a_display_name_the_fold_keeps_apart_is_no_own_name(
+    name: str, base: str, detail: BaseDetail
+) -> None:
+    """A display name the fold would not join with the model's own name is
+    a base model of it, as for any other base model."""
+    model = AiModelMetadata(
+        name=name, base_models=[base], base_model_details={0: detail}
+    )
+    assert lineage(model)[0] == [(base, None)]
 
 
 def test_a_display_name_is_never_dot_warned(caplog: pytest.LogCaptureFixture) -> None:

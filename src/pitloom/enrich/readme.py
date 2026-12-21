@@ -187,8 +187,8 @@ def _parse_frontmatter(
 ) -> dict[str, Any] | None:
     """Return the leading ``---\\n...\\n---`` YAML block as a dict, or
     ``None`` when absent, malformed (one ``WARNING:``, ``card-malformed``,
-    naming the card *shown*), or not a mapping at the top level (quietly:
-    it states none of the keys read)."""
+    naming the card *shown*, once however many models share it), or not a
+    mapping at the top level (quietly: it states none of the keys read)."""
     block = _frontmatter_block(text)
     if block is None:
         return None
@@ -205,6 +205,7 @@ def _parse_frontmatter(
             log,
             CARD_MALFORMED,
             logging.WARNING,
+            once=f"card-malformed:{kind.label}:{shown}",
             file=shown,
             card=kind.label,
             failure=exc,

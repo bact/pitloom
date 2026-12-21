@@ -115,6 +115,45 @@ CASES: dict[str, Case] = {
             (f"base model gpt2 is Gpt2 {_ONE}",),
         ),
     ),
+    # gguf-py's name for the id spelt GPT2, which the Hub takes as gpt2: one
+    # package (J-M1).
+    "display-of-the-id-in-another-case": Case(
+        [{"name": "GPT2"}],
+        ["gpt2"],
+        [("gpt2", _hub("gpt2"), None)],
+        {_SPELLING: 1},
+        (f"base model GPT2 is gpt2 {_ONE}",),
+        frag=(
+            [("GPT2", (), None)],
+            {_SPELLING: 1, _FRAGMENT: 1},
+            (f"base model gpt2 is GPT2 {_ONE}",),
+        ),
+    ),
+    # A card listing one id in two letter cases, and the two entries gguf-py
+    # writes from them: one package.
+    "organization-in-two-cases": Case(
+        [
+            {"name": "Phi 2", "organization": "Microsoft"},
+            {"name": "PHI 2", "organization": "MICROSOFT"},
+        ],
+        ["microsoft/phi-2", "MICROSOFT/PHI-2"],
+        [("MICROSOFT/PHI-2", _hub("MICROSOFT/PHI-2"), None)],
+        {_SPELLING: 3},
+        (
+            f"base model PHI 2 is MICROSOFT/PHI-2 {_ONE}",
+            f"base model Phi 2 is MICROSOFT/PHI-2 {_ONE}",
+            f"base model microsoft/phi-2 is MICROSOFT/PHI-2 {_ONE}",
+        ),
+        frag=(
+            [("PHI 2", (), None)],
+            {_SPELLING: 3, _FRAGMENT: 1},
+            (
+                f"base model MICROSOFT/PHI-2 is PHI 2 {_ONE}",
+                f"base model Phi 2 is PHI 2 {_ONE}",
+                f"base model microsoft/phi-2 is PHI 2 {_ONE}",
+            ),
+        ),
+    ),
     # A display name spelt as a card's id, not as gguf-py writes it: two
     # models.
     "display-spelt-as-the-id": Case(

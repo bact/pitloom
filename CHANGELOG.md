@@ -185,6 +185,9 @@ and this project adheres to
   when a build hook writes to it ([#788])
 - A temporary directory of file discovery is removed when a later step fails,
   even under a caller's own termination guard ([#790])
+- A GGUF base model's display name, organisation or version meets the card's
+  Hub id in any letter case; a Hub card's `base_model` that is no text is said
+  ([#792])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -229,6 +232,7 @@ and this project adheres to
 [#784]: https://github.com/bact/pitloom/pull/784
 [#788]: https://github.com/bact/pitloom/pull/788
 [#790]: https://github.com/bact/pitloom/pull/790
+[#792]: https://github.com/bact/pitloom/pull/792
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

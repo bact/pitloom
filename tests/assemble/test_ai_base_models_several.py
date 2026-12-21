@@ -254,6 +254,26 @@ def test_a_fragment_draws_the_base_models_its_run_added(
     assert edges(exporter, "urn:m") == want
 
 
+def test_a_fragment_takes_the_run_start_any_result_reports() -> None:
+    """The run start is the one result that reports it, wherever it stands
+    in the list (an enricher ahead of the card's reports none)."""
+    model = AiModelMetadata(name="m", base_models=["org/header", "org/card"])
+    exporter = Spdx3JsonExporter()
+    ctx = _LineageContext(
+        creation_info=_make_ci(),
+        doc_name=_DOC_NAME,
+        doc_uuid=_DOC_UUID,
+        exporter=exporter,
+    )
+    added = EnrichedField("base_models:1", None, "org/card", "declared", "x")
+    results = [
+        EnrichmentResult("other", []),
+        EnrichmentResult("readme", [added], held_bases=1),
+    ]
+    fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
+    assert edges(exporter, "urn:m") == [("org/card", None)]
+
+
 def test_a_hub_card_that_lists_several_base_models_links_each(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

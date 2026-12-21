@@ -204,3 +204,40 @@ def test_a_repeated_language_object_is_listed_once() -> None:
     language = "".join(["e", "n"])  # a string object of its own
     meta = _read({"language": [language, language, "th"]})
     assert meta.extra_lists["hf.language"] == ["en", "th"]
+
+
+@pytest.mark.parametrize(
+    ("value", "bases", "said_of"),
+    [
+        ({"a": 1}, None, "is neither a text nor a list; no base"),
+        (5, None, "is neither a text nor a list; no base"),
+        ([5, "org/a", {"a": 1}, None], ["org/a"], "lists 3 item(s) that"),
+        (None, None, None),
+        (["org/a", " "], ["org/a"], None),
+    ],
+    ids=["mapping", "number", "items", "null", "blank-item"],
+)
+def test_a_hub_card_s_base_model_that_is_no_text_is_said_once(
+    caplog: pytest.LogCaptureFixture,
+    value: object,
+    bases: list[str] | None,
+    said_of: str | None,
+) -> None:
+    """As of a local card: what names no model is one ``card-malformed``
+    line naming the card by its repository id, once however often the card
+    is read."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    assert _read({"base_model": value}).base_models == bases
+    _read({"base_model": value})
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if r.levelno >= logging.INFO
+        and getattr(r, "pitloom_code", "") == "card-malformed"
+    ]
+    if said_of is None:
+        assert not lines
+    else:
+        (line,) = lines
+        # Named as a card that does not parse is: by its repository id.
+        assert line.startswith(f"FILE=acme/model: model card base_model {said_of}")

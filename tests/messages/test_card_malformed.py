@@ -84,6 +84,27 @@ def test_a_frontmatter_that_is_not_yaml_is_card_malformed(
     assert trusted_message(f"WARNING: {text} [card-malformed]") is CARD_MALFORMED
 
 
+def test_a_card_that_is_not_yaml_is_said_once_per_card_and_kind(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Several models of one folder share its card: one line for it, one
+    for another card, one for the same file read as another kind."""
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        for shown, kind in [
+            ("d/README.md", MODEL_CARD),
+            ("d/README.md", MODEL_CARD),
+            ("e/README.md", MODEL_CARD),
+            ("d/README.md", DATASET_CARD),
+        ]:
+            assert _parse_frontmatter(_BAD, kind, shown=shown) is None
+    said = [r.getMessage().split(" frontmatter ")[0] for r in _said(caplog)]
+    assert said == [
+        "FILE=d/README.md: model card",
+        "FILE=e/README.md: model card",
+        "FILE=d/README.md: dataset card",
+    ]
+
+
 @pytest.mark.parametrize(
     "text", ["---\n- a\n- b\n---\n", "---\njust text\n---\n", "no frontmatter\n"]
 )
