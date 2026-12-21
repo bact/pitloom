@@ -126,6 +126,10 @@ Ruling: their values are masked (`***`, the `core/url_masking` style) where the
 locator is written too: the SBOM's external reference and every line naming
 it, not only in the identity (owner, 2026-12-21).
 
+Ruling: the existing `INFO:` on a parameter that may be a credential no longer
+says the SBOM states it as written where the value is masked; it says the value
+is masked in the SBOM (owner, 2026-12-21: "agree with masking. reword").
+
 ### R-06 Non-text base model items in a Hub card
 
 Should a Hub card's `base_model` item that is no text still be dropped silently?

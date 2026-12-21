@@ -10,12 +10,12 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [pull-requests.md](pull-requests.md) (the step's pull
 requests; this page was its section "Q15 C as built"),
-[questions-7-to-12.md](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
+[questions-14-to-16.md](questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
 (the ruling), [value-strength.md](../value-strength.md) (the table of
 placeholder words).
 
 Built 2026-12-09, output-changing (ruling and scope:
-[step 8 Q15](questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled)).
+[step 8 Q15](questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)).
 A reader of a project's version takes `UNKNOWN` as not stated
 (`stated_version`, `core/placeholder_words.py`); neither conflict site
 changed: the word no longer reaches them. Hand-made projects, never
