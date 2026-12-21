@@ -117,8 +117,8 @@ def test_registry_is_the_page_plus_model_words_and_stand_ins() -> None:
     }
     for name, method_class in _MODEL.items():
         assert TECHNIQUES_BY_NAME[name].method_class == method_class
-        # final by the owner's ruling of 2026-12-17; the others not ruled
-        final = name == "same-folder-grouping"
+        # final by the owner's rulings of 2026-12-17 and 2026-12-20
+        final = name in ("same-folder-grouping", "relation-implied")
         assert (name in _vocab.PROVISIONAL) is not final
         assert ("(provisional name)" in TECHNIQUES_BY_NAME[name].definition) is (
             not final

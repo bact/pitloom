@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-19
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,7 +17,8 @@ Seven words, registered and documented, with no writer when the slice
 landed. Each was put in `PROVISIONAL` (`core/claim/_vocab.py`) and in
 `_PINNED_PROVISIONAL` (`tests/core/claim/test_vocab.py`), and the
 generated term pages mark such a word `provisional`; four are final
-since 2026-12-17 ([README.md](README.md#open-for-the-owner)). For each word the
+since 2026-12-17 ([README.md](README.md#open-for-the-owner)), `relation-implied`
+since 2026-12-20. For each word the
 existing words were read first (definition and uses); none says the
 same.
 

@@ -50,7 +50,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | `format-implied` | `synthesized` | a value the format implies and the file does not state |  |
 | `label-summary` | `synthesized` | a description written from a label list |  |
 | `identifier-composition` | `synthesized` | a value built from an identifier by a fixed pattern |  |
-| `relation-implied` | `synthesized` | a value set from the kind of relationship another claim states (provisional name) | provisional |
+| `relation-implied` | `synthesized` | a value set from the kind of relationship another claim states |  |
 | `same-folder-grouping` | `synthesized` | several model files judged to be one model, because they lie in one folder whose configuration file describes a model; a listing of a directory's files is no judgement and has no claim |  |
 | `weight-comparison` | `matched` | the model, among a reference set, whose weights best match this one's, by a tool's similarity measure: a scan's result, never a comparison with one named model (provisional name) | provisional |
 | `architecture-comparison` | `matched` | the model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure: a scan's result, never a comparison with one named model (provisional name) | provisional |

@@ -137,7 +137,7 @@ stated by two shapes, and a memory test that measured the allocator.
    file into the directory's package would need the weight file's
    evidence too; left for a later slice. *Alternative*: read
    `Data/com.apple.CoreML/model.mlmodel` as the directory's model.
-9. **Core ML joins `VARIANT_FORMATS`** with no conventional name: a
+9. **Core ML joins `NETWORK_FORMATS`** with no conventional name: a
    `model.mlmodel` beside `model.safetensors` (same stem) is a variant;
    `float32_model.mlmodel` beside it is not. *Alternative*: leave Core
    ML out (exporters write `.mlpackage` far more often than `.mlmodel`).
@@ -247,7 +247,7 @@ by the old tip (`4a2a9ce4`) and by this branch, through `read_coreml` and
    with no outcome. Alternatives: fail the read; a `WARNING:`.
 3. **`.mlmodel` as a read suffix** (decision 7), and so no recognition
    of a Core ML file under another name.
-4. **Core ML in `VARIANT_FORMATS` with no conventional name** (decision
+4. **Core ML in `NETWORK_FORMATS` with no conventional name** (decision
    9).
 5. **`.mlpackage` and `.mlmodelc` still unread** (decision 8).
 6. **`writing_tool` as `format-implied`** (decision 12).

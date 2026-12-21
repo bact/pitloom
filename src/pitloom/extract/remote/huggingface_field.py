@@ -85,6 +85,8 @@ class _InfoTagData(NamedTuple):
     #: the base model its id names, in tag order, the first tag's for an id
     #: named twice; ``None`` when there is no such tag.
     relations: Mapping[str, str] | None = None
+    #: The JSON Pointer of the tag each of *relations* was read from.
+    relation_pointers: Mapping[str, str] = MappingProxyType({})
 
 
 def _extract_description(
@@ -114,15 +116,15 @@ def _extract_description(
 
 def _relations(
     info_tags: list[str], where: str
-) -> tuple[str | None, int | None, dict[str, str]]:
+) -> tuple[str | None, int | None, dict[str, tuple[str, int]]]:
     """The relation of the first ``base_model:<relation>:<id>`` tag and its
     place, and the relation each such tag states of the base model its id
-    names (the first tag's of an id named twice); at most
+    names, with its place (the first tag's of an id named twice); at most
     :data:`~pitloom.core.base_models.BASE_MODEL_RELATION_TAGS_CAP` tags
     read, with one ``WARNING:`` naming the model *where* past them."""
     first: str | None = None
     first_at: int | None = None
-    relations: dict[str, str] = {}
+    relations: dict[str, tuple[str, int]] = {}
     read = 0
     for index, tag in enumerate(info_tags):
         relation, colon, of = tag.removeprefix("base_model:").partition(":")
@@ -138,7 +140,7 @@ def _relations(
         if first is None:
             first, first_at = relation, index
         if of.strip():
-            relations.setdefault(of.strip(), relation)
+            relations.setdefault(of.strip(), (relation, index))
     return first, first_at, relations
 
 
@@ -168,7 +170,12 @@ def _parse_info_tags(info_tags: list[str], where: str) -> _InfoTagData:
 
     return _InfoTagData(
         base_model_relation=base_model_relation,
-        relations=None if base_model_relation is None else relations,
+        relations=(
+            None
+            if base_model_relation is None
+            else {of: relation for of, (relation, _) in relations.items()}
+        ),
+        relation_pointers={of: f"#/tags/{at}" for of, (_, at) in relations.items()},
         arxiv_ids=arxiv_ids,
         doi_val=doi_val,
         info_dataset_ids=info_dataset_ids,

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-20
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-20
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -44,7 +44,8 @@ different data from each. Two levels:
   ("The `from` Element contains each `to` Element"); a part's role is already
   the model's `trainedOn` / `testedOn`.
 - **SPDX 3.1-dev** adds `finetunedOn`, `pretrainedOn` and `validatedOn` (the
-  three Pitloom writes as `other` plus a comment under 3.0.1). Its
+  three Pitloom writes as `trainedOn` or `testedOn` plus a comment under
+  3.0.1). Its
   `DatasetPackage` also has no split concept. Cardinalities were taken from the
   3.0.1 model file (`tests/fixtures/spdx-model/v3.0.1/spdx-model.ttl`), not from
   the rendered pages: only `datasetType` has a minimum of 1 there.

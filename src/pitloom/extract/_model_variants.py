@@ -29,10 +29,10 @@ a model. When the primary's own format is met twice, the primary is such a
 part, so the folder has no set.
 
 Only a format that stores a network's weights or graph
-(:data:`VARIANT_FORMATS`) is in a set: an array or a classical model beside
-the config (NumPy, fastText, CRFsuite) is not claimed to be the model the
-config describes; where the primary is of such a format, the folder has no
-set.
+(:data:`~pitloom.extract.ai_model.network_formats.NETWORK_FORMATS`) is in a
+set: an array or a classical model beside the config (NumPy, fastText,
+CRFsuite) is not claimed to be the model the config describes; where the
+primary is of such a format, the folder has no set.
 
 **The name is evidence too** (:func:`named_alike`): a count of formats does
 not tell a model from what a trainer saves beside it (``optimizer.pt``,
@@ -61,15 +61,15 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import PurePosixPath
 from typing import Final
 
-from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.legacy_entry import record_claim
 from pitloom.extract._model_grouping import Folder, Key, Member, anchors, member_order
 from pitloom.extract._model_grouping_attach import grouping_claim
+from pitloom.extract.ai_model.network_formats import NETWORK_FORMATS
 
 __all__ = [
     "CONVENTIONAL_WEIGHT_NAMES",
     "VARIANT_FIELD",
-    "VARIANT_FORMATS",
     "named_alike",
     "record_variants",
     "variant_sets",
@@ -78,21 +78,6 @@ __all__ = [
 #: The field of a variant's entry that states it is a variant of its
 #: primary: the judgement "these files are one model", one claim per edge.
 VARIANT_FIELD: Final = "variant_of"
-
-#: The formats that store a network's weights or graph, read by Pitloom,
-#: that a folder's config may describe (GGUF describes itself).
-VARIANT_FORMATS: Final = frozenset(
-    {
-        AiModelFormat.COREML,
-        AiModelFormat.HDF5,
-        AiModelFormat.KERAS,
-        AiModelFormat.ONNX,
-        AiModelFormat.PYTORCH,
-        AiModelFormat.PYTORCH_PT2,
-        AiModelFormat.SAFETENSORS,
-        AiModelFormat.TFLITE,
-    }
-)
 
 #: The Hugging Face conventional weight file names of formats Pitloom reads:
 #: the names the libraries write for one model, whatever their stems.
@@ -147,14 +132,14 @@ def variant_sets(
         seen = Counter(m.model_format for m in group)
         primary = group[0]
         if (
-            primary.model_format not in VARIANT_FORMATS
+            primary.model_format not in NETWORK_FORMATS
             or seen[primary.model_format] > 1  # may be a part, not a model
         ):
             continue
         variants = sorted(
             m.key
             for m in group[1:]
-            if m.model_format in VARIANT_FORMATS
+            if m.model_format in NETWORK_FORMATS
             and seen[m.model_format] == 1
             and named_alike(primary.key, m.key)
         )

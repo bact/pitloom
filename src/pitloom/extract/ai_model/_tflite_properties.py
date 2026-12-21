@@ -11,8 +11,9 @@ walking every element (``derived``, ``element-count``, ``measured``); the
 length a vector's head states, its elements not each read
 (``stated-count``, ``declared``); a name looked up for a stored code
 (``derived``, ``code-lookup``, ``declared``). A list kept to its first
-:data:`~pitloom.core.ai_metadata.MAX_MODEL_ENTRIES` entries is said once
-(``over-cap``) and its claim says ``Change: cut``.
+:data:`~pitloom.core.ai_metadata.MAX_MODEL_ENTRIES` entries (the
+signatures' input and output names: that many of them all together) is
+said once (``over-cap``) and its claim says ``Change: cut``.
 
 See also: :mod:`pitloom.extract.ai_model.tflite` (the reader) and
 :mod:`pitloom.extract.ai_model.formats.tflite` (what the file says).
@@ -120,13 +121,19 @@ class _Lists:
         self.cut: list[str] = []
         self.named: list[str] = []
 
-    def first(self, values: Iterable[Any], key: str, part: str = "") -> list[Any]:
-        """The first :data:`MAX_MODEL_ENTRIES` of *values*, the list *part*
-        of the property *key* (``""``: the whole value); both noted as cut
-        when some are left out."""
+    def first(
+        self,
+        values: Iterable[Any],
+        key: str,
+        part: str = "",
+        most: int = MAX_MODEL_ENTRIES,
+    ) -> list[Any]:
+        """The first *most* (at most :data:`MAX_MODEL_ENTRIES`) of
+        *values*, the list *part* of the property *key* (``""``: the whole
+        value); both noted as cut when some are left out."""
         kept = list(values)
-        if len(kept) > MAX_MODEL_ENTRIES:
-            del kept[MAX_MODEL_ENTRIES:]
+        if len(kept) > most:
+            del kept[most:]
             if key not in self.cut:
                 self.cut.append(key)
             name = property_key(f"{key}.{part}" if part else key)
@@ -153,16 +160,25 @@ def _operator_names(model: TfliteModel, lists: _Lists) -> tuple[list[str], list[
 
 def _signatures(model: TfliteModel, lists: _Lists) -> list[dict[str, Any]]:
     """The signature definitions: key, subgraph and the names of its
-    inputs and outputs, each list cut as the other lists are."""
-    return [
-        {
-            "key": signature.key,
-            "subgraph_index": signature.subgraph_index,
-            "inputs": lists.first(signature.inputs, "signature_defs", "inputs"),
-            "outputs": lists.first(signature.outputs, "signature_defs", "outputs"),
-        }
-        for signature in lists.first(model.signatures, "signature_defs")
-    ]
+    inputs and outputs; the signatures cut as the other lists are, and
+    their names to :data:`MAX_MODEL_ENTRIES` of them all together (one
+    total, as the reader reads them)."""
+    found = []
+    left = MAX_MODEL_ENTRIES
+    for signature in lists.first(model.signatures, "signature_defs"):
+        inputs = lists.first(signature.inputs, "signature_defs", "inputs", left)
+        left -= len(inputs)
+        outputs = lists.first(signature.outputs, "signature_defs", "outputs", left)
+        left -= len(outputs)
+        found.append(
+            {
+                "key": signature.key,
+                "subgraph_index": signature.subgraph_index,
+                "inputs": inputs,
+                "outputs": outputs,
+            }
+        )
+    return found
 
 
 def _type_key(number: int) -> str:

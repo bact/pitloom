@@ -1,0 +1,1196 @@
+{
+ "api": "https://huggingface.co/api/models",
+ "counts": {
+  "Qwen/Qwen2.5-7B-Instruct": {
+   "adapter": {
+    "capped": false,
+    "count": 3144
+   },
+   "finetune": {
+    "capped": false,
+    "count": 3404
+   },
+   "merge": {
+    "capped": false,
+    "count": 162
+   },
+   "quantized": {
+    "capped": false,
+    "count": 513
+   }
+  },
+  "google-bert/bert-base-uncased": {
+   "adapter": {
+    "capped": false,
+    "count": 149
+   },
+   "finetune": {
+    "capped": true,
+    "count": 5000
+   },
+   "merge": {
+    "capped": false,
+    "count": 7
+   },
+   "quantized": {
+    "capped": false,
+    "count": 56
+   }
+  },
+  "google/gemma-2-9b-it": {
+   "adapter": {
+    "capped": false,
+    "count": 501
+   },
+   "finetune": {
+    "capped": false,
+    "count": 530
+   },
+   "merge": {
+    "capped": false,
+    "count": 20
+   },
+   "quantized": {
+    "capped": false,
+    "count": 195
+   }
+  },
+  "google/vit-base-patch16-224-in21k": {
+   "adapter": {
+    "capped": false,
+    "count": 112
+   },
+   "finetune": {
+    "capped": false,
+    "count": 2620
+   },
+   "merge": {
+    "capped": false,
+    "count": 0
+   },
+   "quantized": {
+    "capped": false,
+    "count": 35
+   }
+  },
+  "meta-llama/Llama-3.1-8B-Instruct": {
+   "adapter": {
+    "capped": false,
+    "count": 3181
+   },
+   "finetune": {
+    "capped": false,
+    "count": 3292
+   },
+   "merge": {
+    "capped": false,
+    "count": 106
+   },
+   "quantized": {
+    "capped": false,
+    "count": 1025
+   }
+  },
+  "meta-llama/Llama-3.2-1B-Instruct": {
+   "adapter": {
+    "capped": false,
+    "count": 704
+   },
+   "finetune": {
+    "capped": false,
+    "count": 1893
+   },
+   "merge": {
+    "capped": false,
+    "count": 14
+   },
+   "quantized": {
+    "capped": false,
+    "count": 459
+   }
+  },
+  "microsoft/Phi-3-mini-4k-instruct": {
+   "adapter": {
+    "capped": false,
+    "count": 874
+   },
+   "finetune": {
+    "capped": false,
+    "count": 1123
+   },
+   "merge": {
+    "capped": false,
+    "count": 13
+   },
+   "quantized": {
+    "capped": false,
+    "count": 188
+   }
+  },
+  "mistralai/Mistral-7B-Instruct-v0.2": {
+   "adapter": {
+    "capped": false,
+    "count": 1210
+   },
+   "finetune": {
+    "capped": false,
+    "count": 1113
+   },
+   "merge": {
+    "capped": false,
+    "count": 129
+   },
+   "quantized": {
+    "capped": false,
+    "count": 114
+   }
+  },
+  "openai/whisper-large-v3": {
+   "adapter": {
+    "capped": false,
+    "count": 256
+   },
+   "finetune": {
+    "capped": false,
+    "count": 1140
+   },
+   "merge": {
+    "capped": false,
+    "count": 3
+   },
+   "quantized": {
+    "capped": false,
+    "count": 78
+   }
+  },
+  "stabilityai/stable-diffusion-xl-base-1.0": {
+   "adapter": {
+    "capped": true,
+    "count": 5000
+   },
+   "finetune": {
+    "capped": false,
+    "count": 1246
+   },
+   "merge": {
+    "capped": false,
+    "count": 8
+   },
+   "quantized": {
+    "capped": false,
+    "count": 31
+   }
+  }
+ },
+ "list_query": "filter=base_model:<relation>:<base>&limit=1000&sort=downloads&direction=-1, following Link rel=next",
+ "page_cap": 5000,
+ "queried_at": "2026-12-20T17:44:21Z",
+ "rate_limit_waits": 5,
+ "requests": 174,
+ "samples": {
+  "adapter": [
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "adamkarvonen/checkpoints_latentqa_cls_past_lens_Llama-3_1-8B-Instruct",
+    "license_tag": null
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "mradermacher/gpt-4o-distil-Llama-3.1-8B-Instruct-PaperWitch-heresy-GGUF",
+    "license_tag": null
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "mradermacher/gpt-4o-distil-Llama-3.1-8B-Instruct-PaperWitch-heresy-i1-GGUF",
+    "license_tag": null
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "VertexAGI/amethyst-1-small",
+    "license_tag": "llama3.1"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "ccharnkij/Llama-3.1-8B-Instruct-Uncensored",
+    "license_tag": "llama3.1"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "QuantFactory/FastLlama-3.2-1B-Instruct-GGUF",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "minpeter/LoRA-Llama-3.2-1B-tool-vllm-ci",
+    "license_tag": "llama3.2"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "vllm/LoRA-Llama-3.2-1B-tool-vllm-ci",
+    "license_tag": "llama3.2"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "EdBergJr/Llama32_Baha_3",
+    "license_tag": "llama3.2"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "mengbau/toolRouter-1B",
+    "license_tag": null
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "OpenNoorIlm/Noor-ul-ilm-7B-Qwen-15-3-2026-GGUF",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "Raymond-dev-546730/MaterialsAnalyst-AI-7B",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "t4t455/so-hmoe-5gb",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "millat/Qwen2.5-7B-BDLAW-LoRA",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "molbal/CRA-v1-Guided-7B",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "scribis/Fantastica-7b-Instruct-0.2-Italian-GGUF",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "rstless-research/DanteLLM-7B-Instruct-Italian-v0.1-GGUF",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "Weni/ZeroShot-3.3.0-Mistral-7b-Multilanguage-3.1.0",
+    "license_tag": null
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "os-1202883/LifeSync",
+    "license_tag": null
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "liuylhf/mistral-lora",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "adamkarvonen/checkpoints_latentqa_cls_past_lens_addition_gemma-2-9b-it",
+    "license_tag": null
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "nexaaii/MedGemma-V2-Reasoning",
+    "license_tag": null
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "Denisijcu/Vertex-Core-Gemma",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "neo4j/text2cypher-gemma-2-9b-it-finetuned-2024v1",
+    "license_tag": "gemma"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": "adapter",
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "shafire/AgentZero-Q8_0-GGUF",
+    "license_tag": "other"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "lalatendu/phi3-sysadmin-lalatendu",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "zhhan/adapter-Phi-3-mini-4k-instruct_summarization",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "edumunozsala/phi-3-mini-QLoRA",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "SriRamanaAtmic/AtmicIntelv2",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "grounded-ai/phi3-hallucination-judge",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "vllm-sr/lora_intent_classifier_bert-base-uncased_model",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "vllm-sr/lora_pii_detector_bert-base-uncased_model",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "vllm-sr/lora_jailbreak_classifier_bert-base-uncased_model",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "vllm-sr/lora_intent_classifier_modernbert-base_model",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "vllm-sr/lora_jailbreak_classifier_modernbert-base_model",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "AbdelrahmanHassan/whisper-large-v3-egyptian-arabic",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "Flix-AI/flix-swissgerman-lora",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "Tilas/whisper-lv3-darija-marco-30h",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": "adapter",
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "montachouig/whisper-large-v3-tunisian",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "andreoosthuizen/whisper-large-v3-afrikaans",
+    "license_tag": "cc-by-4.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "sajjadi/vit-base-patch16-224-in21k-lora",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "sajjadi/vit-base-patch16-224-in21k-finetuned-lora-food101",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "Andron00e/ViTLoRA-beans",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "bhargob11/vit-base-patch16-224-in21k-finetuned-qlora-houseplant",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": true,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "chandra1976/vit-finetuned-chessman2",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "thibaud/controlnet-openpose-sdxl-1.0",
+    "license_tag": "other"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "AiWise/Juggernaut-XL-V9-GE-RDPhoto2-Lightning_4S",
+    "license_tag": "creativeml-openrail-m"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "diffusers/controlnet-depth-sdxl-1.0",
+    "license_tag": "openrail++"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "nerijs/pixel-art-xl",
+    "license_tag": "creativeml-openrail-m"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "adapter"
+    ],
+    "id": "latent-consistency/lcm-lora-sdxl",
+    "license_tag": "openrail++"
+   }
+  ],
+  "finetune": [
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "unsloth/Llama-3.1-8B-Instruct",
+    "license_tag": "llama3.1"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "EarthSpeciesProject/NatureLM-audio",
+    "license_tag": "cc-by-nc-sa-4.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "unsloth/Meta-Llama-3.1-8B-Instruct",
+    "license_tag": "llama3.1"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "nvidia/Llama-3.1-8B-Instruct-FP8",
+    "license_tag": "llama3.1"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "Skywork/Skywork-Reward-V2-Llama-3.1-8B",
+    "license_tag": "llama3.1"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "unsloth/Llama-3.2-1B-Instruct",
+    "license_tag": "llama3.2"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "THGLab/Llama-3.2-1B-Instruct-LinkLlama-Cap50",
+    "license_tag": "llama3.2"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "FastFlowLM/Llama-3.2-1B-NPU2",
+    "license_tag": "llama3.2"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "inference-optimization/Llama-3.2-0.5B-Instruct",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "Skywork/Skywork-Reward-V2-Llama-3.2-1B",
+    "license_tag": "llama3.2"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "unsloth/Qwen2.5-7B-Instruct",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "ByteDance-Seed/BAGEL-7B-MoT",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "huihui-ai/Qwen2.5-7B-Instruct-abliterated-v2",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "langfeng01/GiGPO-Qwen2.5-7B-Instruct-ALFWorld",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "PKU-ML/G1-7B",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "abacusai/bigstral-12b-32k",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "huggingface-mic/Mistral-7B-Instruct-v0.2-mic",
+    "license_tag": null
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "microsoft/Sentiment-Analysis-7B",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "naver/pisco-mistral",
+    "license_tag": "cc-by-4.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "segolilylabs/Lily-Cybersecurity-7B-v0.2",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "mozilla-ai/gemma-2-9b-it-llamafile",
+    "license_tag": "other"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "tr-lawintun-ict/ucsb-llm-v1-9b-sft",
+    "license_tag": "gemma"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "princeton-nlp/gemma-2-9b-it-SimPO",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "MBZUAI-Paris/Atlas-Chat-9B",
+    "license_tag": "gemma"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "MERaLiON/MERaLiON-2-3B",
+    "license_tag": "other"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "mozilla-ai/Phi-3-mini-4k-instruct-llamafile",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "e-palmisano/Phi3-ITA-mini-4K-instruct",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "MaziyarPanahi/calme-2.2-phi3-4b",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "MaziyarPanahi/calme-2.3-phi3-4b",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "MaziyarPanahi/calme-2.1-phi3-4b",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "GuardrailsAI/prompt-saturation-attack-detector",
+    "license_tag": null
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "pritamdeb68/BERTAIDetector",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "utahnlp/tevatron-elastic-bert-retriever-depth",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "huggingface-mic/bert-base-uncased-mic",
+    "license_tag": null
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "boltuix/bert-lite",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "openai/whisper-large-v3-turbo",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "nyralabs/CrisperWhisper",
+    "license_tag": "cc-by-nc-4.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "danish-foundation-models/edda-v0.2-large",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "typhoon-ai/typhoon-whisper-large-v3",
+    "license_tag": "mit"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "ivrit-ai/whisper-large-v3-ct2",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "amunchet/rorshark-vit-base",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "giacomoarienti/nsfw-classifier",
+    "license_tag": "cc-by-nc-nd-4.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "dima806/facial_emotions_image_detection",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "dima806/man_woman_face_image_detection",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "dima806/fairface_age_image_detection",
+    "license_tag": "apache-2.0"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "cagliostrolab/animagine-xl-4.0",
+    "license_tag": "openrail++"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "RunDiffusion/Juggernaut-XL-v9",
+    "license_tag": "creativeml-openrail-m"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "Manjushri/pornworks-real-porn-photo-realistic-nsfw-sdxl-and-pony-chekpoint",
+    "license_tag": "openrail++"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "Kandoo/Juggernaut-XL-Ragnarok",
+    "license_tag": "creativeml-openrail-m"
+   },
+   {
+    "adapter_config": false,
+    "card_relation": null,
+    "card_states_base": true,
+    "hub_relations": [
+     "finetune"
+    ],
+    "id": "RunDiffusion/Juggernaut-XL-Lightning",
+    "license_tag": "creativeml-openrail-m"
+   }
+  ]
+ }
+}
