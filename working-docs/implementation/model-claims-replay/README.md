@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-15
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -369,8 +369,6 @@ Split before adding, along the seam named.
   gain `partial` with the first writer. The model page says it now.
 - The published schemas list each vocabulary as an `enum` (step 9, Q19,
   open): an older copy refuses the seven words.
-- Model variants (slice 7): which files are variants, where the claim
-  sits, GGUF quantisations; [slice-7.md](slice-7.md#awaiting-the-owner).
 
 Closed on 2026-12-16: the name `reader-absent` and its exception (R1);
 a local card dropped at `minimal` beside a kept `config.json` (R3).
@@ -418,3 +416,12 @@ Ruled by the owner on 2026-12-17:
   the identity of its reference set is written under the key
   `Reference`, looked at again as basis.md foresaw for a match whose
   data ships apart from its tool and has no property in the format.
+
+Ruled by the owner on 2026-12-21:
+
+- model variants (slice 7): the rule, GGUF quantisations unrelated, the
+  claim `variant_of` on the variant's package, no comment, as built; a
+  variant whose read failed or was refused stays linked; the set of
+  network formats in its own module; a stated conversion gets both
+  `hasVariant` and `descendantOf`
+  ([slice-7.md](slice-7.md#ruled-by-the-owner-2026-12-21)).

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -163,7 +163,12 @@ limit. The rules of an entry are the ledger's.
   `pitloom.core.ai_metadata.AiModelMetadata.variant_of`
 - Why imprecise: `hasVariant` says "a variant", which a fine-tune or a
   quantisation is too; nothing says "the same weights, another encoding",
-  and nothing on the relationship says it is inferred (FG-13)
+  and nothing on the relationship says it is inferred (FG-13). A
+  conversion is both a variant and a descendant; SPDX 3.0.1 has no type
+  linking them, so Pitloom writes two edges when a source states a
+  conversion (`original hasVariant converted`, `converted descendantOf
+  original`, comment `derivation: converted`; ruled 2026-12-21, built with
+  the lineage reader); see FG-45
 - Proposal: a serialisation relationship type (with FG-32), or an
   evidence property on `Relationship`, to SPDX 3.1 [maintainer to add link
   and wording]

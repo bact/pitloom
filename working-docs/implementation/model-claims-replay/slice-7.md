@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-18
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,7 +34,8 @@ word added: the second writer of `same-folder-grouping`, which is final.
 
 | Part | Where |
 | --- | --- |
-| the rule: which read files of a folder are variants of its primary | `extract/_model_variants.py` (`variant_sets`, `named_alike`, `VARIANT_FORMATS`, `CONVENTIONAL_WEIGHT_NAMES`) |
+| the rule: which read files of a folder are variants of its primary | `extract/_model_variants.py` (`variant_sets`, `named_alike`, `CONVENTIONAL_WEIGHT_NAMES`) |
+| the read formats that store a network | `extract/ai_model/network_formats.py` (`NETWORK_FORMATS`) |
 | the plan holds the sets, from the grouping's members | `ScanPlan.variants` (`extract/_model_grouping.py`), `plan_scan` (`extract/_model_scan_plan.py`) |
 | each variant's entry records its primary and one claim | `record_variants` (`extract/_model_variants.py`), called by `discover_ai_models` (`extract/scanner.py`); `AiModelMetadata.variant_of` (`core/ai_metadata.py`) |
 | the claim, shared with the grouping | `grouping_claim(info, field)` (`extract/_model_grouping_attach.py`; was `_grouped_claim`, field fixed) |
@@ -65,15 +66,16 @@ In a wheel the source is the file's path in it, with the wheel as
 
 ## Decisions
 
-Each with the alternative not taken. None is ruled by the owner; all are
-listed again under [Awaiting the owner](#awaiting-the-owner).
+Each with the alternative not taken. The owner ruled on each on
+2026-12-21; see [Ruled by the owner](#ruled-by-the-owner-2026-12-21).
 
 1. **What makes two files variants: the old stack's rule, unchanged.**
    One folder (in the distribution and on disk) whose `config.json` is a
    Hugging Face model config (`main`'s evidence, the one the grouping
    asks: `ScanPlan`'s members are only of such folders); each file a read
-   format that stores a network (`VARIANT_FORMATS`: Safetensors, ONNX,
-   PyTorch, PyTorch PT2, Keras, HDF5); each format met once there, the
+   format that stores a network (`NETWORK_FORMATS`: Safetensors, ONNX,
+   PyTorch, PyTorch PT2, Keras, HDF5; GGUF too, kept out by decision 3);
+   each format met once there, the
    primary's included; and names alike: one stem, or both Hugging Face
    conventional weight file names (`model.safetensors`, `tf_model.h5`,
    ...). Names are compared exactly, letter case included, as the tools
@@ -141,10 +143,19 @@ listed again under [Awaiting the owner](#awaiting-the-owner).
     named on its own is one model with no relationship: as the old stack
     and the base. No `INFO:` is said (the old stack said none); no message
     code is added.
-11. **Where the variant formats live**: `extract/_model_variants.py`, not
-    `ai_model/format_roles.py`, whose sets are the rulings about formats
-    with no reader, each probed by taking TensorFlow Lite out. *Not
-    taken*: an eighth row there.
+11. **Where the network formats live**: their own module,
+    `extract/ai_model/network_formats.py` (`NETWORK_FORMATS`), which the
+    variant rule imports; the set grows with each reader of a network
+    format (TensorFlow Lite and Core ML on later branches), and the
+    new-format checklist of `docs/ai-model-formats.md` asks whether a
+    format stores a network. The set says what it is: GGUF is in it, and
+    is kept out of a variant set by `SELF_DESCRIBING_FORMATS` in the
+    grouping's `anchors`, before the set is asked. *Not taken*: beside
+    the rule in `extract/_model_variants.py` as `VARIANT_FORMATS` (as
+    first built; a set that grows with readers is not the rule's); an
+    eighth row in `ai_model/format_roles.py`, whose sets are the rulings
+    about formats with no reader, each probed by taking TensorFlow Lite
+    out.
 
 ## The parity sweep
 
@@ -211,7 +222,10 @@ are kept outside the repository, in a scratch folder (`s7/sweep/`:
   series, the claim on each variant's package and not the primary's, no
   path leak, schema-valid; project against wheel; one file, one variant,
   same format, unrelated models; only relationships added and the bytes
-  stable; `loom model` unchanged).
+  stable; `loom model` unchanged),
+  `tests/extract/ai_model/test_network_formats.py` (the set pinned, each
+  member read). With GGUF in `NETWORK_FORMATS` (ruling 7), dropping
+  `anchors` is still killed by the three GGUF and unread-primary cases.
 - Full suite (`-n 4`): 39,769 passed, 181 skipped; the 78 failures are
   the known `tests/scripts/action` (no `rm`) and the live network sweep.
 - Branch coverage, full suite: 100% of the eight changed modules
@@ -233,29 +247,44 @@ are kept outside the repository, in a scratch folder (`s7/sweep/`:
   `scripts/manual_cli_checks -j 4` for `M/model/*`, `M/enrich/*` and
   `M/project/*`: 213 pass, 5 skipped (network).
 
-## Awaiting the owner
+## Ruled by the owner (2026-12-21)
 
-1. **What makes variants** (decision 1): the old stack's rule (one folder,
-   a model config, each format once, names alike). Alternative: drop the
-   name condition (a trainer's state would be related), or add a same
-   Hub repository on a route that reads several of its files.
-2. **GGUF quantisations** (decision 3): unrelated. Alternative: relate
-   GGUF files whose headers state the same `general.basename` or base
-   model, a `declared`-based inference (`Basis: inferred` from declared
-   inputs), a rule of its own.
+1. **What makes variants** (decision 1): the old stack's rule, as built
+   (one folder, a model config, each format once, names alike). *Not
+   taken*: drop the name condition (a trainer's state would be related),
+   or add a same Hub repository on a route that reads several of its
+   files.
+2. **GGUF quantisations** (decision 3): unrelated, as built. *Not taken*:
+   relate GGUF files whose headers state the same `general.basename` or
+   base model, a `declared`-based inference (`Basis: inferred` from
+   declared inputs), a rule of its own.
 3. **Where the claim sits** (decision 5): on the variant's package, field
-   `variant_of`, its source the variant's file. Alternatives: on the
-   primary's package (one claim for all, as `other_serialization`); the
-   source the primary's file, or the folder's `config.json`.
-4. **The relationship's comment** (decision 7): none. Alternative: keep
-   the old free-text comment beside the claim.
-5. **The field key** `variant_of`. Alternatives: `variant`,
+   `variant_of`, its source the variant's file, as built. *Not taken*: on
+   the primary's package (one claim for all, as `other_serialization`);
+   the source the primary's file, or the folder's `config.json`.
+4. **The relationship's comment** (decision 7): none, as built. *Not
+   taken*: keep the old free-text comment beside the claim.
+5. **The field key**: `variant_of`, as built. *Not taken*: `variant`,
    `variant_of_model`.
-6. **`hasVariant` itself** (FG-36): it says "a variant", which a
-   quantisation or a fine-tune is too. Alternative: `other` with a
-   comment naming the serialisation, until SPDX has a type.
-7. **Which formats are network formats** (`VARIANT_FORMATS`, decision 11):
-   kept beside the rule, not in `format_roles.py`.
+6. **`hasVariant` itself** (FG-36): kept for files of one folder, where
+   nothing says which was made from which. Where a source states a
+   conversion (the lineage reader; GGUF `general.source.*`), Pitloom
+   writes both `original hasVariant converted` and `converted
+   descendantOf original`, the latter with the comment
+   `derivation: converted`: a conversion is a variant and a descendant
+   at once, and SPDX 3.0.1 has no type that says both (FG-36, FG-45).
+   Not built here: it comes with the lineage reader. *Not taken*:
+   `other` with a comment naming the serialisation, until SPDX has a
+   type; one of the two edges alone.
+7. **Which formats are network formats** (decision 11): their own module,
+   `extract/ai_model/network_formats.py` (`NETWORK_FORMATS`), built here.
+   *Not taken*: kept beside the rule (`VARIANT_FORMATS`); a row in
+   `format_roles.py`.
+8. **A variant whose read failed or was refused** stays linked: the
+   judgement rests on the names, the formats and the folder, and its own
+   source outcome says the read failed or was refused (the user docs say
+   so). *Not taken*: skip a variant (or a primary) whose source outcome
+   is `failed` or `refused`.
 
 ## Known minor points
 
@@ -265,7 +294,6 @@ are kept outside the repository, in a scratch folder (`s7/sweep/`:
   its own package.
 - The scan says no `INFO:` for a set (the old stack said none); the
   SBOM's relationships and claims are the only record.
-- A variant whose read failed, was refused or was not run (a gated `.pt`
-  in a wheel) is still linked, as slice 3's grouping attaches such files;
-  the docs say so. Alternative: skip a variant (or a primary) whose
-  source outcome is `failed` or `refused`.
+- A variant whose read was not run (a gated `.pt` in a wheel) is still
+  linked, as one whose read failed or was refused is (ruling 8), and as
+  slice 3's grouping attaches such files.
