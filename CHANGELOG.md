@@ -32,20 +32,22 @@ and this project adheres to
   are files of that model, with a `same-folder-grouping` claim ([#755])
 - `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder
   and records weight matches as claims; a missing kit is an error ([#758])
-- Every base model a GGUF header or a Hub or local card states gets its own
-  `descendantOf`, with `base_model_relation` in its comment ([#758], [#761],
-  [#762])
+- Every base model a GGUF header, a Hub card or (`--enrich`) a local card
+  states gets its own `descendantOf`; spellings fold ([#758], [#761])
 - A model on disk takes `model_family` and the type, architecture and
   hyperparameters its file lacks from `config.json` and
   `generation_config.json`; `tokenizer_config.json` and `tokenizer.json` give
   `tokenizer_*` properties ([#759])
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
+- `--enrich` reads a local card's `base_model_relation` into each
+  `descendantOf` comment; a fragment warns it cannot for a file's base ([#762])
 - Read model files of one model in a folder with a Hugging Face `config.json`
   get `hasVariant` and a `variant_of` claim ([#763])
 - TensorFlow Lite and Core ML `.mlmodel` readers: name, description, version,
-  licence, author, inputs, outputs, operators or model type, parameter count
-  ([#764], [#765])
+  licence, author, inputs, outputs; TF Lite operators and parameter count by a
+  bounded walk; Core ML model type, an ML Program's parameter count ([#764],
+  [#765])
 - A model whose weights Pitloom does not count (`weights-undecoded`,
   `format-unsupported`) has source outcome `partial` ([#765])
 
@@ -67,17 +69,17 @@ and this project adheres to
   `<what>, <unit> limit <n>` ([#694], [#728])
 - A merge's unification record is `unification/2`: its key `fragments` is now
   `fragment` ([#703])
-- A model file not read, over a reader's limit or whose read failed records a
-  source outcome in its provenance: `refused`, `partial` or `failed`
-  ([#705], [#728])
+- A model file not read, over `max-model-extract-bytes` or a reader's limit,
+  its reader not run or its read failed records why as a source outcome
+  (`refused`, `partial`, `failed`) ([#705], [#728])
 - A wheel or sdist whose file name is not the one its metadata gives gets one
   `INFO:` `[wheel-name-conflict]` (`/sdist`) ([#705], [#707])
 - Project-metadata provenance is written as claims, one per URL label used;
   readme, keywords and Python requirement get no entry, also after a merge;
   `minimal` keeps an sdist's and a wheel's Core Metadata claims ([#707])
 - A main package with no version has no `software_packageVersion`; stand-in
-  values are under `stand_in`. A differing Python requirement is no conflict
-  ([#707])
+  values are under `stand_in`; a differing Python requirement is no longer a
+  conflict or warning ([#707])
 - An sdist fills a version, description or URLs `PKG-INFO` lacks from its
   `pyproject.toml`; a version so found changes the PURL and every id ([#707])
 - Renamed: `DatasetReference.role` to `relationship_type`; fragment key `role`
@@ -98,10 +100,12 @@ and this project adheres to
   `framework` ([#715], [#717], [#721])
 - AI model readers write provenance as claims with a location in the file, no
   format version entry; `ai_informationAboutApplication` JSON keys are `input`,
-  `output`; properties `label`, `archive_content` ([#717])
+  `output`; properties `labels`, `archive_contents` are `label`,
+  `archive_content` ([#717])
 - Dependency provenance is written as claims; a skipped lock entry is a
   `partial` outcome; no version where none was found; no `declared_constraint`;
-  a bundled library's is `name` and `primary_purpose` claims ([#721])
+  a bundled library has `name` and `primary_purpose` claims, no `package` note
+  ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
 - A name, version or dependency-version conflict candidate's `source` is a
@@ -109,8 +113,9 @@ and this project adheres to
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
 - A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
-  metadata) is not one; with no other version the SBOM has none, with one
-  `INFO:` `[project-version-missing]` naming the file ([#732])
+  metadata) is not one: another source's is used with no conflict; else the
+  SBOM has none, with one `INFO:` `[project-version-missing]` naming the file
+  ([#732])
 - A Croissant file or dataset card read with no label is named in `Source` from
   the current directory, else by file name, never by an absolute path ([#740])
 - Names taken from disk (model file, version's project file, file element,
