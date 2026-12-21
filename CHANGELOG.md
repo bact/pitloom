@@ -33,10 +33,12 @@ and this project adheres to
 - `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder
   and records weight matches as claims; a missing kit is an error ([#758])
 - Every base model a GGUF header or a Hub or local card states gets its own
-  `descendantOf`, with `base_model_relation` in its comment ([#758], [#761], [#762])
+  `descendantOf`, with `base_model_relation` in its comment ([#758], [#761],
+  [#762])
 - A model on disk takes `model_family` and the type, architecture and
-  hyperparameters its file lacks from `config.json` and `generation_config.json`;
-  `tokenizer_config.json` and `tokenizer.json` give `tokenizer_*` properties ([#759])
+  hyperparameters its file lacks from `config.json` and
+  `generation_config.json`; `tokenizer_config.json` and `tokenizer.json` give
+  `tokenizer_*` properties ([#759])
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
 - Read model files of one model in a folder with a Hugging Face `config.json`
@@ -65,15 +67,17 @@ and this project adheres to
   `<what>, <unit> limit <n>` ([#694], [#728])
 - A merge's unification record is `unification/2`: its key `fragments` is now
   `fragment` ([#703])
-- A model file over a reader's limit, not read or failed to read records a
-  source outcome in its provenance: `refused`, `partial` or `failed` ([#705], [#728])
+- A model file not read, over a reader's limit or whose read failed records a
+  source outcome in its provenance: `refused`, `partial` or `failed`
+  ([#705], [#728])
 - A wheel or sdist whose file name is not the one its metadata gives gets one
-  `INFO:` `[wheel-name-conflict]` (`/sdist`), also after a merge ([#705], [#707])
+  `INFO:` `[wheel-name-conflict]` (`/sdist`) ([#705], [#707])
 - Project-metadata provenance is written as claims, one per URL label used;
-  readme, keywords and Python requirement get no entry; `minimal` keeps an
-  sdist's and a wheel's Core Metadata claims ([#707])
+  readme, keywords and Python requirement get no entry, also after a merge;
+  `minimal` keeps an sdist's and a wheel's Core Metadata claims ([#707])
 - A main package with no version has no `software_packageVersion`; stand-in
-  values are under `stand_in`. A differing Python requirement is no conflict ([#707])
+  values are under `stand_in`. A differing Python requirement is no conflict
+  ([#707])
 - An sdist fills a version, description or URLs `PKG-INFO` lacks from its
   `pyproject.toml`; a version so found changes the PURL and every id ([#707])
 - Renamed: `DatasetReference.role` to `relationship_type`; fragment key `role`
