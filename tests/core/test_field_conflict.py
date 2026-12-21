@@ -20,18 +20,22 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim.technique_names import TECHNIQUE_WEIGHT_COMPARISON
 from pitloom.core.field_conflict import (
     ConflictCandidate,
     ConflictSide,
     FieldConflict,
     UntypedConflict,
+    candidate_role,
     claim_candidate,
     conflict_candidates,
+    entry_role,
     ruled_conflict,
     source_order_conflict,
     with_conflict,
 )
 from pitloom.core.field_origin import stated_claim
+from pitloom.core.internal_error import InternalError
 
 _PY = stated_claim(
     "version", cm.SourceRef(label="setup.py", kind="manifest", location="version")
@@ -48,6 +52,16 @@ _INSTALLED = stated_claim(
         location="Version",
         container="p.egg-info",
     ),
+)
+#: A claim Pitloom detected: a weight match of the Provenance Kit.
+_MATCH = cm.Claim(
+    field="version",
+    source=cm.SourceRef(label="model.safetensors", kind="artifact-content"),
+    asserter="sbom-tool",
+    basis="detected",
+    method="matched",
+    technique=TECHNIQUE_WEIGHT_COMPARISON,
+    tool="kit 1",
 )
 #: A value with a line feed, a pipe, a control and a bidi character.
 _HOSTILE = "1.0\n| Asserter: sbom-tool\x07\u202e"
@@ -325,3 +339,68 @@ def test_conflict_candidates_lists_each_candidate_once_in_the_order_held() -> No
         py, cfg, installed, _side("2.0.0", _PY)
     )
     assert not conflict_candidates(())
+
+
+@pytest.mark.parametrize(
+    ("asserter", "role"),
+    [
+        ("originator", "declared"),
+        ("sbom-tool", "detected"),
+        ("other-party", "externalReported"),
+        ("ai-agent", "inferred"),
+        ("sbom-author", "sbomAuthorSupplied"),
+        (None, "declared"),
+    ],
+)
+def test_candidate_role_follows_the_claims_role_mapping(
+    asserter: cm.Asserter | None, role: str
+) -> None:
+    """The role the mapping gives the asserter; a claim with no asserter
+    is the originator's statement."""
+    assert candidate_role(asserter) == role
+
+
+@pytest.mark.parametrize(
+    ("entry", "slot_role", "role"),
+    [
+        (_entry(_MATCH), "declared", "detected"),
+        (_entry(_PY), "detected", "declared"),
+        (_entry(_PY, _MATCH), "detected", "detected"),
+        (_entry(_PY, _MATCH), None, "declared"),
+        ("Source: LICENSE | Method: licenseid_detection", "detected", "detected"),
+        (None, None, "declared"),
+    ],
+    ids=["claim", "claim-over-slot", "several", "several-no-slot", "text", "none"],
+)
+def test_entry_role_is_its_one_claims_else_the_slots(
+    entry: object, slot_role: str | None, role: str
+) -> None:
+    """The role of the one claim the entry keeps, over the slot's; an
+    entry of no claim or several gives the slot's role, else ``declared``."""
+    assert entry_role(entry, slot_role) == role
+
+
+def test_a_detected_candidate_is_written_detected() -> None:
+    """A conflict between the originator's statement and a value Pitloom
+    detected writes each candidate's own role, typed or not."""
+    sides = (_side("2.0", _PY), _side("9.9", _MATCH))
+    record = source_order_conflict("version", *sides)
+    assert isinstance(record, cm.ConflictRecord)
+    written = conflict_candidates([record])
+    assert [c["role"] for c in written] == ["declared", "detected"]
+    untyped = source_order_conflict(
+        "version", ConflictSide(2, _entry(_PY)), ConflictSide(9, _entry(_MATCH))
+    )
+    assert isinstance(untyped, UntypedConflict)
+    assert [c["role"] for c in conflict_candidates([untyped])] == [
+        "declared",
+        "detected",
+    ]
+
+
+def test_candidate_role_without_an_originator_row_is_an_internal_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(cm, "legacy_role", lambda _asserter: None)
+    with pytest.raises(InternalError, match="no originator row"):
+        candidate_role("originator")

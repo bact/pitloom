@@ -32,6 +32,7 @@ from pitloom.core.claim._legacy import (
     UNMAPPED_LEGACY,
     legacy_counts,
     legacy_lookup,
+    legacy_role,
     normalise_legacy_method,
 )
 from pitloom.core.claim._legacy_methods import AREAS, LANDINGS, LegacyMapping
@@ -276,3 +277,31 @@ def test_counts_by_area() -> None:
     total = sum(c[1] for c in counts)
     assert total == sum(len(v) for v in by_family.values()) + len(UNMAPPED_LEGACY)
     assert sum(c[3] for c in counts) == len(UNMAPPED_LEGACY)
+
+
+@pytest.mark.parametrize(
+    ("asserter", "role"),
+    [
+        ("originator", "declared"),
+        ("sbom-tool", "detected"),
+        ("other-party", "externalReported"),
+        ("ai-agent", "inferred"),
+        ("sbom-author", "sbomAuthorSupplied"),
+        (None, None),
+    ],
+)
+def test_legacy_role_reads_the_role_rows(
+    asserter: _vocab.Asserter | None, role: str | None
+) -> None:
+    """The role of the asserter's reading with no variant (``originator``
+    is not the "read as stated" ``detected``), else the one role of every
+    row of the asserter, else none."""
+    assert legacy_role(asserter) == role
+
+
+def test_every_asserter_of_the_role_rows_has_one_role() -> None:
+    """A row added for an asserter (a second reading with no variant, a
+    role by another basis) still leaves it one role: the basis decides
+    none."""
+    for asserter in {row.asserter for row in LEGACY_ROLES}:
+        assert legacy_role(asserter) is not None, asserter
