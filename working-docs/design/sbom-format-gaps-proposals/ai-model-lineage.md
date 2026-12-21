@@ -124,13 +124,15 @@ SPDX 3.1-dev (not valid SPDX 3.0.1):
   direction the comparison does not prove; `hasVariant` says "a variant",
   not "the same weights"; `other` says nothing a consumer can act on.
 - **SPDX 3.1-dev**: no change.
-- **Proposed**: a symmetric `RelationshipType`, *sharesWeightsWith*, between
-  two `ai_AIPackage` elements; it states no direction. How it relates to
-  the derivation types above is open: a derivation implies shared weights
-  for some methods (`quantizedFrom`, `convertedFrom`), not for others.
-- **Pitloom today**: `other` with the comment `shares-weights-with`, to a
-  stub package for the matched model; none when the match is the declared
-  base model.
+- **Proposed**: a symmetric `RelationshipType`, `sharesWeightsWith`: the
+  weights of the `from` element match those of each `to` element, by a
+  measure that states no direction. How it relates to the derivation
+  types above is open: a derivation implies shared weights for some
+  methods (`quantizedFrom`, `convertedFrom`), not for others.
+- **Pitloom today**: `other` with the comment `weight match:
+  sharesWeightsWith` (the proposed type after a prefix a tool can match),
+  to a stub package for the matched model; none when the match is the
+  declared base model, whose `descendantOf` stands.
 - **Ledger**: [FG-40][fg40] ([GitHub][fg40-gh]).
 
 ```json
@@ -140,7 +142,7 @@ SPDX 3.1-dev (not valid SPDX 3.0.1):
   "from": "https://example.org/spdx/model",
   "relationshipType": "other",
   "to": ["https://example.org/spdx/matched-model"],
-  "comment": "shares-weights-with"
+  "comment": "weight match: sharesWeightsWith"
 }
 ```
 
@@ -174,7 +176,7 @@ SPDX 3.1-dev (not valid SPDX 3.0.1):
 [fg40-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-model-provenance.md#fg-40-no-relationship-says-two-models-share-weights
 [fg41]: ../sbom-format-gaps-model-provenance.md#fg-41-no-property-names-the-reference-set-a-match-was-made-in
 [fg41-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-model-provenance.md#fg-41-no-property-names-the-reference-set-a-match-was-made-in
-[fg44]: ../sbom-format-gaps-ai-models.md#fg-44-a-datasets-fine-tuning-pretraining-or-validation-role-has-no-type
-[fg44-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-ai-models.md#fg-44-a-datasets-fine-tuning-pretraining-or-validation-role-has-no-type
+[fg44]: ../sbom-format-gaps-ai-models.md#fg-44-a-datasets-fine-tuning-pretraining-validation-or-evaluation-role-has-no-type
+[fg44-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-ai-models.md#fg-44-a-datasets-fine-tuning-pretraining-validation-or-evaluation-role-has-no-type
 [fg45]: ../sbom-format-gaps-ai-models.md#fg-45-spdx-cannot-say-how-a-model-derives-from-its-base
 [fg45-gh]: https://github.com/bact/pitloom/blob/main/working-docs/design/sbom-format-gaps-ai-models.md#fg-45-spdx-cannot-say-how-a-model-derives-from-its-base
