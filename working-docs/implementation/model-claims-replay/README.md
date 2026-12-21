@@ -188,6 +188,9 @@ checks and the size limits the later slices meet: see
 
 ## Open for the owner
 
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-72 to R-73
+([vocabulary and schema](open-rulings/vocabulary-and-schema.md)).
+
 - A word for a format recognised by a file's name: none is needed
   while no element holds the value (mapping.md, c3); now one does:
   [format-fact.md](format-fact.md).
@@ -197,7 +200,7 @@ checks and the size limits the later slices meet: see
 - Where a `relation-implied` role and several base models sit
   ([relationships.md](relationships.md)): built in slice 6 on the
   dataset's package, one role per model; its alternatives are in
-  [slice-6.md](slice-6.md#awaiting-the-owner).
+  [slice-6.md](slice-6.md#ruled-by-the-owner).
 - The rows of `format-unsupported` in the user docs
   (`docs/metadata-provenance.md`, at its size limit, and
   `metadata-provenance-source-outcomes.md`) say `failed` only; they

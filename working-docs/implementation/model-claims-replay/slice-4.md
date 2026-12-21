@@ -267,6 +267,10 @@ again under [Awaiting the owner](#awaiting-the-owner).
 
 ## Which file a folder describes
 
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-32 ([formats
+and readers: files beside a
+model](open-rulings/formats-and-readers-companion-files.md)).
+
 The first cut gave the folder's facts to every file of a model format in
 it, GGUF excepted, as the old stack did: a NumPy `labels.npy` beside
 `config.json` became `ai_typeOfModel: gpt2`, the originator's declared
@@ -325,6 +329,11 @@ statement, and so would a trainer's `optimizer.pt`.
   `basis-order` conflict, when a reader of such a file exists.
 
 ## Awaiting the owner
+
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-30 to R-47
+([formats and readers: files beside a
+model](open-rulings/formats-and-readers-companion-files.md)); R-83, R-85 to R-86
+([output shape](open-rulings/output-shape.md)).
 
 - **Which tokenizer facts are kept.** Read literally, the ruling keeps
   the class and the vocabulary size; the maximum length, the algorithm,

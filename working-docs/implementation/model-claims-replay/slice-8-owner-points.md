@@ -13,6 +13,10 @@ from it), [slice-8-review.md](slice-8-review.md) (the review fix round).
 
 ## Awaiting the owner, and the points ruled
 
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-48 to R-65
+([kit](open-rulings/kit.md)); R-69 to R-71 ([vocabulary and
+schema](open-rulings/vocabulary-and-schema.md)).
+
 Each was decided by the taxonomy or `main`'s precedent, with the
 alternative.
 
@@ -139,8 +143,7 @@ to its file) at 25. Points 4, 7, 8 to 12, 18 and 22 were ruled the same day.
 14. **Skill discovery**: `sbom-generate`'s description is at its 1,024
     character limit, so no trigger phrase names the kit; the flag is in
     its body and references.
-15. **Format gap numbers FG-40 to FG-42** leave FG-34 to FG-39 to the
-    slices that land first; renumber at merge if the owner prefers.
+15. (Removed: the format gap numbers are fixed, FG-36 to FG-45 published.)
 16. **A scan of a folder is recorded of the one file the kit loads**
     (B2 of both reviews; "Which file a run is of" above): only a file the
     kit loads by name or by its index; where that is not one file, the

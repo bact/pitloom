@@ -12,6 +12,9 @@ See also: [slice-5.md](slice-5.md) (what was built) and
 [slice-5-review-rounds.md](slice-5-review-rounds.md) (the review fix
 rounds these come from).
 
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-01 to R-07
+([identity of base models](open-rulings/identity-of-base-models.md)).
+
 Points the review rounds found and left for later PRs.
 
 - J-M1: a one-part display name and a card id in another letter case

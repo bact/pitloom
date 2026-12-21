@@ -164,6 +164,9 @@ writes it) instead of the GGUF metadata annotation.
 
 ## 3a. A card relation with no card base (owner ruling 2026-12-21, option C)
 
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-08 to R-09
+([lineage and datasets](open-rulings/lineage-and-datasets.md)).
+
 Where a local card's `base_model_relation` applies depends on whether the
 card names base models:
 
@@ -242,6 +245,10 @@ Alternatives not taken:
 
 ## 5. A Hub tag naming no stated base (question 4)
 
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-10 ([lineage
+and datasets](open-rulings/lineage-and-datasets.md)); R-78 ([vocabulary and
+schema](open-rulings/vocabulary-and-schema.md)).
+
 A relation tag whose repository is no base the model states is on no
 edge. Coded INFO, once per model:
 `INFO: FORMAT=... FILE=...: <n> Hub relation tag(s) name no base model
@@ -273,12 +280,18 @@ naming no stated base give none.
 
 ## 6. Unknown card relation words
 
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-11 ([lineage
+and datasets](open-rulings/lineage-and-datasets.md)).
+
 A card `base_model_relation` value outside the four Hub words is ignored
 silently (`card_base_model_relation` returns `None`): an absent fact, not
 a read failure. A word from another source still reaches the comment as
 spelt (section 1, "another word").
 
 ## 7. A fragment and a base the base document drew
+
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-12 ([lineage
+and datasets](open-rulings/lineage-and-datasets.md)).
 
 `loom enrich` / `enrich_model()` cannot change the relationships of a
 base model the base document drew (the model file names it). When the
@@ -306,6 +319,9 @@ The ledger entry is FG-45 in
 "Pitloom today" now names the table and the comment form.
 
 ## 9. Follow-ups (not in this PR)
+
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-13 to R-14
+([lineage and datasets](open-rulings/lineage-and-datasets.md)).
 
 - q1(d) / #766-10: a library caller's own base-model text as an
   sbom-author claim, with a conflict record against the file and card.

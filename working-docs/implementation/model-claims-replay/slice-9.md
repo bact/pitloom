@@ -211,6 +211,10 @@ old tip (`c8545346`) and by this branch.
 
 ## Awaiting the owner
 
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-15 to R-18
+([formats and readers](open-rulings/formats-and-readers.md)); R-84 ([output
+shape](open-rulings/output-shape.md)).
+
 1. **Weights bound** (decision 5): count `not-measured`, model kept.
    Alternative: refuse the model, as the old branch.
 2. **Malformed files** (decision 7): `source-malformed`. Alternative:
@@ -223,5 +227,3 @@ old tip (`c8545346`) and by this branch.
    rule for a folder whose files are one model's serialisations.
 5. **Operators and signatures as properties** (decision 9, FG-37).
    Alternative: leave them out until SPDX has a property.
-6. **FG-37's number**: slices landing first may take it; renumber at
-   merge.

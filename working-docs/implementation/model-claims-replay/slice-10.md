@@ -245,6 +245,9 @@ by the old tip (`4a2a9ce4`) and by this branch, through `read_coreml` and
 
 ## Awaiting the owner
 
+Owner rulings on one page, [open-rulings.md](open-rulings.md): R-19 to R-21,
+R-27 to R-28 ([formats and readers](open-rulings/formats-and-readers.md)).
+
 1. **No type of model for a neural network or an ML Program**
    (decision 10). Alternative: coin `neural network`.
 2. Ruled; see below.
@@ -254,8 +257,6 @@ by the old tip (`4a2a9ce4`) and by this branch, through `read_coreml` and
    9).
 5. **`.mlpackage` and `.mlmodelc` still unread** (decision 8).
 6. **`writing_tool` as `format-implied`** (decision 12).
-7. **FG-38's number**: slices landing first may take it; renumber at
-   merge.
 
 ## Ruled by the owner (2026-12-21)
 

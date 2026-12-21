@@ -95,6 +95,8 @@ review before each release tag. See
 - [ ] **Model provenance replayed on the claim model** (#79; owner, 2026-12-15): the work of #589 and #618 to #621, re-applied
   in slices; its rulings extend and adjust how claims are recorded. Built: #750, #755, #757 to #765; open: #766, #776. See
   [model-claims-replay/README.md](../implementation/model-claims-replay/README.md).
+  Every open owner ruling of this area is on one page:
+  [open-rulings.md](../implementation/model-claims-replay/open-rulings.md).
 - [ ] **A lock hash compared with the index's** (planned 2026-12-09): a wrong one passed silently in a network run; the index's answer is already fetched;
   needs a digest-against-set rule, online only, each side picks one file from another list. See [hashes.md](provenance-taxonomy/wiring-step-5/hashes.md).
 - [ ] **A download location that names a repository or home page** (planned 2026-12-09; ruled only for the PyPI address route, the file URL fetched):
