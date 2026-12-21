@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -282,7 +282,10 @@ with the declared base model: an opt-in of its own, with or without
 `--enrich`. See [Model Provenance Kit](model-provenance-kit.md).
 
 Register the fragment under `[tool.pitloom.fragment]` and re-run `loom
-project`/`loom generate` to merge it in. For an AI agent that reads the README
+project`/`loom generate` to merge it in. A relationship the fragment states
+again (the same `from`, type and `to`) amends the base SBOM's: its comment
+joins the base's on one relationship ([SBOM
+fragments](fragments.md#merge-fragments)). For an AI agent that reads the README
 prose, not just its frontmatter, use the `sbom-enrich` skill ([Agent
 Skills](agent-skills.md)).
 

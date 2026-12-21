@@ -33,7 +33,10 @@ from pitloom.core.model_parameters import (
 )
 from pitloom.export.spdx3_describe import describe_value, property_names
 from pitloom.export.spdx3_json import require_spdx_id
-from pitloom.messages.fragments import DescribedValue, warn_property_conflict
+from pitloom.messages.fragment_merges import (
+    DescribedValue,
+    warn_property_conflict,
+)
 
 log = logging.getLogger(__name__)
 

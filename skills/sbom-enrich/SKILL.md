@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-12-03
+# Last-Modified: 2026-12-21
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -175,7 +175,10 @@ Steps:
    OS. A `Relationship` must point at real ids: copy the model's `ai_AIPackage`
    `spdxId` from the base SBOM (copy ids as they are, even across namespaces),
    and restate a base element exactly (`spdxId` and `name`) to add to it: a
-   stale id silently adds a second `ai_AIPackage` that still validates. A `hasDeclaredLicense`/`hasConcludedLicense` `to`
+   stale id silently adds a second `ai_AIPackage` that still validates. To
+   add to a base relationship (a `comment` on its `descendantOf`), restate it:
+   the same `from`, `relationshipType` and `to` (and `scope`), an id of your
+   own; the merge keeps one relationship with both comments. A `hasDeclaredLicense`/`hasConcludedLicense` `to`
    must be an `AnyLicenseInfo` or one of its subclasses (a `LicenseExpression`,
    never a bare `SimpleLicensingText`) and its `from` a package, file or
    snippet: read `references/examples.md` when you write one. **The

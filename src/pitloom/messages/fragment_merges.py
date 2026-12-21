@@ -1,0 +1,72 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The families of the message reference page "SBOM fragment merges"
+(``fragment-merges`` in :data:`~pitloom.messages.TOPIC_TITLES`): what
+folding fragments into one document says, their lines and the helpers that
+say them.
+
+See also: :mod:`pitloom.messages.fragments` (a fragment that is not merged,
+a reference to nothing) and :mod:`pitloom.messages._topics` (which family
+is on which page).
+"""
+
+from __future__ import annotations
+
+from pitloom.messages._field_writers import DescribedValue
+from pitloom.messages._fragment_merges_say import (
+    say_generated_value_replaced,
+    say_model_name_replaced,
+    say_not_measured_dropped,
+    say_relationship_both_kept,
+    say_relationship_comments_joined,
+    warn_hash_conflict,
+    warn_id_conflict,
+    warn_property_conflict,
+)
+from pitloom.messages._fragments_merge import (
+    ENTRY_CONFLICT_LINE,
+    FRAGMENT_CONFLICT,
+    FRAGMENT_HASH_CONFLICT,
+    FRAGMENT_ID_CONFLICT,
+    GENERATED_REPLACED_LINE,
+    GENERATED_VALUE_CONFLICT,
+    HASH_CONFLICT_LINE,
+    ID_OTHER_CONTENT_LINE,
+    ID_OTHER_TYPE_LINE,
+    MODEL_NAME_REPLACED_LINE,
+    NOT_MEASURED_DROPPED_LINE,
+    PROPERTY_CONFLICT_LINE,
+    RELATIONSHIP_BOTH_KEPT_LINE,
+    RELATIONSHIP_COMMENTS_JOINED_LINE,
+    RELATIONSHIP_CONFLICT,
+)
+
+__all__ = [
+    "ENTRY_CONFLICT_LINE",
+    "FRAGMENT_CONFLICT",
+    "FRAGMENT_HASH_CONFLICT",
+    "FRAGMENT_ID_CONFLICT",
+    "GENERATED_REPLACED_LINE",
+    "GENERATED_VALUE_CONFLICT",
+    "HASH_CONFLICT_LINE",
+    "ID_OTHER_CONTENT_LINE",
+    "ID_OTHER_TYPE_LINE",
+    "MODEL_NAME_REPLACED_LINE",
+    "NOT_MEASURED_DROPPED_LINE",
+    "PROPERTY_CONFLICT_LINE",
+    "RELATIONSHIP_BOTH_KEPT_LINE",
+    "RELATIONSHIP_COMMENTS_JOINED_LINE",
+    "RELATIONSHIP_CONFLICT",
+    "DescribedValue",
+    "say_generated_value_replaced",
+    "say_model_name_replaced",
+    "say_not_measured_dropped",
+    "say_relationship_both_kept",
+    "say_relationship_comments_joined",
+    "warn_hash_conflict",
+    "warn_id_conflict",
+    "warn_property_conflict",
+]

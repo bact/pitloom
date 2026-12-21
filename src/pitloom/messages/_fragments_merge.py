@@ -9,7 +9,8 @@ about (``ELEMENT=<spdxId>``): two values of one property
 (``fragment-conflict``), an id held by another element
 (``fragment-id-conflict``), one name with two SHA-256 digests
 (``fragment-hash-conflict``) and a value Pitloom generated that a fragment
-replaces (``generated-value-conflict``); and the summaries of the fragment
+replaces (``generated-value-conflict``), one relationship stated twice
+(``relationship-conflict``); and the summaries of the fragment
 commands.
 
 The values of a conflict are the merged ones: a text in quotes, any other
@@ -184,6 +185,41 @@ GENERATED_VALUE_CONFLICT: Final = Message(
     since=_SINCE,
 )
 
+#: One relationship stated twice with two comments: one kept, the comments
+#: joined on it.
+RELATIONSHIP_COMMENTS_JOINED_LINE: Final = _merge_line(
+    "INFO",
+    "relationship also stated as %(reference)s with another comment; "
+    "one kept, both comments on it",
+)
+#: One relationship stated twice with two values of another property.
+RELATIONSHIP_BOTH_KEPT_LINE: Final = _merge_line(
+    "INFO",
+    "relationship also stated as %(reference)s with another %(property)s; both kept",
+)
+
+RELATIONSHIP_CONFLICT: Final = Message(
+    code="relationship-conflict",
+    condition="conflict",
+    lines=(RELATIONSHIP_COMMENTS_JOINED_LINE, RELATIONSHIP_BOTH_KEPT_LINE),
+    summary="Two sources state one relationship (the same class, from, "
+    "type, to and scope) under two ids: the project's own and a fragment's, "
+    "or two fragments'. Their comments differ, or another property (such as "
+    "completeness, startTime or endTime) holds two values.",
+    did="Kept one relationship, the lowest id, with both comments joined and "
+    "every reference to the other id pointing at it; or, when another "
+    "property differs, kept both relationships as two statements. Nothing "
+    "either source stated is dropped.",
+    effect="none",
+    actor="none",
+    advice="Nothing to fix: a fragment amends a relationship of the base "
+    "SBOM by stating the same relationship with its own comment, and the line "
+    "reports the amendment. Mention it only when the user asks why a "
+    "relationship holds two comments or is stated twice.",
+    subject_key="ELEMENT",
+    since="0.26.0",
+)
+
 #: ``loom merge``: the number of fragments merged.
 MERGE_MERGED: Final = Summary(
     template="merge: merged %(number)s fragment(s)",
@@ -222,6 +258,7 @@ ENTRIES: Final = (
     FRAGMENT_ID_CONFLICT,
     FRAGMENT_HASH_CONFLICT,
     GENERATED_VALUE_CONFLICT,
+    RELATIONSHIP_CONFLICT,
 )
 
 SUMMARIES: Final = (

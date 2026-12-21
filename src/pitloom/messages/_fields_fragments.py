@@ -135,7 +135,8 @@ FRAGMENT_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             r".+",
             entity_text,
             "<reference>",
-            f"the spdxId a property names (`-` for an empty one), {_MASKED}",
+            "the spdxId a property names, or the other relationship's (`-` "
+            f"if none), {_MASKED}",
             free=True,
         ),
         "digest": Field(

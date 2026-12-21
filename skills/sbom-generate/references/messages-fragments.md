@@ -20,16 +20,12 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`datetime-missing`](#datetime-missing) | WARNING | 'loom merge' (pitloom.assemble.generate_merged_sbom) dates the merged SBOM by SOURCE_DATE_EPOCH, else by the latest created of the fragments' creation info, never by the clock. Neither was there: SOURCE_DATE_EPOCH is not set and every fragment merged states no creation info (an empty @graph, or a file holding []). | 0.25.0 |
-| [`fragment-conflict`](#fragment-conflict) | WARNING | Two sources of one merged element state different values for a property that holds one value, or for one key of a dictionary property: the project's own element in a project build, or an earlier fragment in the merge order, against a later fragment. Neither value is a respelling of the other (the same JSON, or a path ending in the other). | 0.25.0 |
 | [`fragment-digest-invalid`](#fragment-digest-invalid) | WARNING | The bytes of a configured SBOM fragment do not have the SHA-256 its sha256 setting in [tool.pitloom.fragment] states: the file changed after the digest was configured, or the digest is of another file. Only 'loom fragment list' checks it; the merge does not. | 0.25.0 |
-| [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests: two files of one name with different content, or one artefact whose digest in one source is stale. | 0.25.0 |
-| [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm share no value (two artefacts). | 0.25.0 |
 | [`fragment-invalid`](#fragment-invalid) | WARNING | An SBOM fragment was read but is not one Pitloom can merge. Not valid JSON: a syntax error, bytes that are not UTF-8, UTF-16 or UTF-32, or nesting too deep to parse. Not SPDX 3 JSON-LD Pitloom can merge: JSON the SPDX 3.0.1 bindings do not read (not an object, an unknown property or type, a value of the wrong type), or a number with no RFC 8785 spelling (an integer beyond +-(2**53 - 1), a number past a double), which the merged document could not be written with. | 0.25.0 |
 | [`fragment-invalid/provenance`](#fragment-invalidprovenance) | WARNING | A provenance record of an SBOM fragment breaks the rules of its schema: a run record with an unknown key, a setting or default Pitloom does not write, or a scope naming elements of another fragment, or a scope reaching none of the fragment's hashed files and models; a fields statement with a key its schema has not; or a list of source outcomes that is not a list of distinct, valid outcome strings. | 0.26.0 |
 | [`fragment-missing`](#fragment-missing) | ERROR | A merge went without a fragment it needed: configured fragments marked required = true were not merged (not found, not readable, not mergeable, or the project's own document), or 'loom merge' merged none of the *.json files of its directory. A WARNING line before it names each fragment and why. | 0.25.0 |
 | [`fragment-unreadable`](#fragment-unreadable) | WARNING | An SBOM fragment Pitloom was to merge (one configured under [tool.pitloom.fragment], or a *.json file of the directory 'loom merge' reads) is there but could not be read: the operating system refused it (no read permission, a directory where a file was expected, an I/O error). 'loom fragment list' says the same of a configured fragment. | 0.25.0 |
 | [`fragment-unusable`](#fragment-unusable) | WARNING | A configured SBOM fragment is the document Pitloom is building: its SpdxDocument has the id the project's own SBOM gets, so it is an earlier SBOM of the same project, not a fragment written to enrich it. Merging it would fold the project into itself. | 0.25.0 |
-| [`generated-value-conflict`](#generated-value-conflict) | INFO | A fragment states a value Pitloom generated itself, and the fragment's statement wins, by design: in a project build, a base model's value generated from the model file, or its name, replaced by the one the fragments agree on; or a merged element now holds a value its not-measured provenance entry says was not measured. | 0.25.0 |
 | [`reference-not-found`](#reference-not-found) | ERROR, WARNING | After the fragments merged, an element of the merged document names an element that is neither in it nor declared external (an import of its SpdxDocument): a relationship's from or to, an annotation's subject, a collection's rootElement, or a licence expression's customIdToUri in the document's own namespace. Usually a fragment written against an older SBOM of the project, whose element ids have changed since (a Pitloom upgrade, a change to the project's files or name), or one naming an element a fragment left out was to supply. | 0.25.0 |
 | [`reference-not-found/dataset`](#reference-not-founddataset) | WARNING | A loom run's add_output_dataset names, in input_datasets, a dataset no add_input_dataset of the same run declared (a typo, or an input declared in another run). | 0.25.0 |
 | [`sbom-invalid`](#sbom-invalid) | ERROR, WARNING | An SBOM given to read is JSON but not a valid SPDX 3 document: its @graph is not a list of objects ('embed-wheel --sbom', 'loom id import'; checked before the format, whatever the file is named), an object of it names one key twice (JSON readers disagree on which value counts, so what was checked may not be what is embedded), the SPDX 3 reader refuses it ('loom id import': an object with no type, a property of the wrong kind; the reader's text after the line's ';'), or spdx3-validate refuses it ('embed-wheel --sbom --validate', 'loom validate-wheel', 'loom fragment validate': its findings come before, each line after spdx3-validate: , then one line per document, or for the documents merged; a document it could not load says why the same way). As a WARNING: 'loom id import' into an empty registry finds a document id that cannot be a namespace: not an absolute IRI, holding '#', or holding a character an IRI cannot hold (a space). | 0.25.0 |
@@ -57,30 +53,6 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: Merge: no fragment states a creation time; created set to <datetime> [datetime-missing]
   ```
 
-### `fragment-conflict`
-
-- **Level**: WARNING.
-- **Means**: Two sources of one merged element state different values for a
-  property that holds one value, or for one key of a dictionary property: the
-  project's own element in a project build, or an earlier fragment in the merge
-  order, against a later fragment. Neither value is a respelling of the other
-  (the same JSON, or a path ending in the other).
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Kept the value merged first (the project's, else the earlier
-  fragment's) and dropped the other: the SBOM states the kept value; the dropped
-  one is recorded nowhere.
-- **Tell the user**: the SBOM states the kept value and the dropped one is not
-  recorded, as the line says. If the kept value is the wrong one, they fix
-  whichever source is wrong (the project metadata or the fragment) and generate
-  again. Do not edit either for them; ask first, and with nobody to ask, report
-  it only.
-- **Lines**:
-
-  ```text
-  WARNING: Merge: ELEMENT=<spdx-id>: <property> differs; kept <kept>, dropped <dropped> [fragment-conflict]
-  WARNING: Merge: ELEMENT=<spdx-id>: <property> key <entry-key> differs; kept <kept>, dropped <dropped> [fragment-conflict]
-  ```
-
 ### `fragment-digest-invalid`
 
 - **Level**: WARNING.
@@ -99,45 +71,6 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
   ```text
   WARNING: FILE=<file>: SHA-256 <sha256> does not match the configured <declared> [fragment-digest-invalid]
-  ```
-
-### `fragment-hash-conflict`
-
-- **Level**: WARNING.
-- **Means**: Two elements of one type in the merged document share a name but
-  state different SHA-256 digests: two files of one name with different content,
-  or one artefact whose digest in one source is stale.
-- **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Kept both as separate elements, each with its own digest.
-- **Tell the user**: two elements share a name with different SHA-256 digests,
-  as the line says. If they are one artefact, one source's digest is stale and
-  they generate that source again; if they are two, nothing needs fixing. Do not
-  edit the sources for them; ask first, and with nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  WARNING: Merge: ELEMENT=<spdx-id>: a '<type>' named <name> has SHA-256 <digest>, another of that name <other-digest>; both kept [fragment-hash-conflict]
-  ```
-
-### `fragment-id-conflict`
-
-- **Level**: WARNING.
-- **Means**: An element a fragment brings has the spdxId of an element already
-  merged but is not that element: one of another type holds the id, or one of
-  the same type whose digests of one algorithm share no value (two artefacts).
-- **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Kept both: the later element gets a new id in the document's
-  namespace (the line names it), and every reference to it follows. The SBOM
-  states both, but the later one's id is not the one its fragment stated.
-- **Tell the user**: a fragment reuses the id of another element, as the line
-  says. They give the fragment's element an id of its own (write the fragment
-  again against the current base SBOM), so the id is stable across runs. Do not
-  edit the fragment for them; ask first, and with nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  WARNING: Merge: ELEMENT=<spdx-id>: id held by a '<holder-type>', also wanted by a '<type>'; both kept, the later is now <new-id> [fragment-id-conflict]
-  WARNING: Merge: ELEMENT=<spdx-id>: id held by two '<type>' elements of different <algorithm> digests; both kept, the later is now <new-id> [fragment-id-conflict]
   ```
 
 ### `fragment-invalid`
@@ -269,31 +202,6 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: FILE=<file>: SBOM fragment is the document being merged into (<spdx-id>); not merged [fragment-unusable]
   WARNING: FILE=<file>: SBOM fragment is the document being merged into (<spdx-id>); required, so the merge will fail [fragment-unusable]
   ```
-
-### `generated-value-conflict`
-
-- **Level**: INFO.
-- **Means**: A fragment states a value Pitloom generated itself, and the
-  fragment's statement wins, by design: in a project build, a base model's value
-  generated from the model file, or its name, replaced by the one the fragments
-  agree on; or a merged element now holds a value its not-measured provenance
-  entry says was not measured.
-- **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Kept the fragment's value and dropped the generated one, or
-  dropped the not-measured provenance entry that no longer holds; the SBOM
-  states what the fragments state.
-- **Nothing to do**: Nothing to fix: a fragment is how a user states what
-  Pitloom cannot read, and the line reports the replacement. Mention it only
-  when the user asks where a value came from.
-- **Lines**:
-
-  ```text
-  INFO: Merge: ELEMENT=<spdx-id>: <property> generated from the model file replaced by a fragment's; kept <kept>, dropped <dropped> [generated-value-conflict]
-  INFO: Merge: ELEMENT=<spdx-id>: name replaced by the one the fragments agree on; kept <kept>, dropped <dropped> [generated-value-conflict]
-  INFO: Merge: ELEMENT=<spdx-id>: <property> now holds a value; dropped its not-measured provenance of <provenance-field> [generated-value-conflict]
-  ```
-
-- **Since**: 0.25.0; line 3: 0.26.0
 
 ### `reference-not-found`
 

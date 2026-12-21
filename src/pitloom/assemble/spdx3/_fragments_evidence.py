@@ -42,7 +42,9 @@ from pitloom.core.evidence import (
     VERIFIED_USING_FIELD,
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.messages.fragments import say_not_measured_dropped
+from pitloom.messages.fragment_merges import (
+    say_not_measured_dropped,
+)
 
 log = logging.getLogger(__name__)
 

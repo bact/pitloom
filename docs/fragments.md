@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -122,8 +122,26 @@ a merge warning.
 To make independent runs agree on ids in the first place, see [Loom ID
 registry](id-registry.md).
 
-In a project build, fragment envelopes are dropped and duplicate relationships
-removed. The document's `profileConformance` gains `ai`/`dataset` as
+A relationship stated twice, here and in a project build, is one statement
+when the two share the class, `from`, `relationshipType`, the set of `to` and,
+for a `LifecycleScopedRelationship`, the `scope` (a build-time and a runtime
+`dependsOn` stay two). One is kept: the project's own, else the lowest
+`spdxId`, whatever the order of the fragments. It takes the other's fields as
+a unified element does: a `comment` appended after `; ` (said in one
+`INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another comment; one kept, both comments on it [relationship-conflict]`
+when the two comments differ), lists as a union, a value it lacks filled in;
+`completeness` `noAssertion` gives way to `complete` or `incomplete`. Every
+reference to the other id (an `Annotation` `subject`, a root) then names the
+kept one. Two values of another property (`complete` and `incomplete`, two
+`startTime` or `endTime`, two names) are two statements, and both stay, with
+`INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another <property>; both kept [relationship-conflict]`.
+
+So a fragment amends a relationship of the base SBOM by stating it again: the
+same `from`, `relationshipType` and `to` (and `scope`), any id of its own, and
+the `comment` (and `Annotation`s on it) to add. A fragment cannot remove or
+replace what the base states.
+
+In a project build, fragment envelopes are dropped. The document's `profileConformance` gains `ai`/`dataset` as
 appropriate, and a second `software_Sbom` rooted at the merged `ai_AIPackage`
 is added, so the wheel ships one connected AI-pipeline graph: the packaged
 training script `generates` the model, which was `trainedOn` datasets that
@@ -168,7 +186,8 @@ one per reference in sorted order, then
 `ERROR: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]`.
 Regenerate the base SBOM and re-run the fragment-producing step before merging
 again. Every line is in [Message codes: SBOM
-fragments](message-codes-fragments.md).
+fragments](message-codes-fragments.md), the lines of a merge in [Message
+codes: SBOM fragment merges](message-codes-fragment-merges.md).
 
 `merge`, `fragment`, and `id` each take only their own small flag set,
 not the [common options](cli-flags.md#useful-flags) -- e.g.

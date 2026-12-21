@@ -150,6 +150,14 @@ class _MergeIndex:
         #: Every element a fragment folded into, by object id: the only ones
         #: whose ``not_measured`` provenance a merge can supersede.
         self.folded: dict[int, spdx3.SHACLObject] = {}
+        #: The ids of the relationships the document holds before any
+        #: fragment: kept first when a fragment restates one (see
+        #: :mod:`pitloom.assemble.spdx3._fragments_relationships`).
+        self.own_relationships = frozenset(
+            require_spdx_id(o)
+            for o in exporter.object_set.objects
+            if isinstance(o, spdx3.Relationship)
+        )
         #: The elements each run record reaches, through every fold and
         #: rename (:class:`~pitloom.assemble.spdx3._run_record_merge.RunReach`).
         self.run_reach = RunReach(exporter.object_set.objects, namespace)
