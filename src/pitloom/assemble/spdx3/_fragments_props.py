@@ -105,7 +105,7 @@ def _is_empty(value: Any) -> bool:
 def is_no_assertion(value: Any) -> bool:
     """Whether *value* is the ``noAssertion`` completeness: a placeholder,
     not a claim, so a stated ``complete`` or ``incomplete`` replaces it."""
-    return not _is_empty(value) and str(value) == _NO_ASSERTION
+    return str(value) == _NO_ASSERTION
 
 
 def _without_placeholder(canonical_val: Any, dup_val: Any) -> tuple[Any, Any]:
@@ -201,25 +201,39 @@ def _comment_separator(first: str, second: str) -> str:
     return "; "
 
 
-def _has_part(whole: str, part: str) -> bool:
-    """Whether *part* is already in *whole* as whole parts (those
-    :func:`_comment_separator` joins), so joining it again would repeat
-    it."""
-    parts, wanted = _COMMENT_PARTS.split(whole), _COMMENT_PARTS.split(part)
-    size = len(wanted)
-    return any(parts[i : i + size] == wanted for i in range(len(parts) - size + 1))
+def _joined(whole: str, more: str) -> str:
+    """*whole* with each part of *more* (what :data:`_COMMENT_PARTS`
+    splits) it does not hold yet appended, in *more*'s order: two parts
+    adjacent in *more* keep the separator between them, another one gets
+    :func:`_comment_separator`'s. A ``"; "`` inside one comment separates
+    two parts too."""
+    pieces = _COMMENT_PARTS.split(more)
+    separators = _COMMENT_PARTS.findall(more)
+    present = set(_COMMENT_PARTS.split(whole))
+    joined, adjacent = whole, False
+    for index, part in enumerate(pieces):
+        if part in present:
+            adjacent = False
+            continue
+        if adjacent:
+            joined += separators[index - 1] + part
+        else:
+            joined += _comment_separator(joined, part) + part
+        present.add(part)
+        adjacent = True
+    return joined
 
 
 def _merge_comment(canonical: spdx3.Element, canonical_val: Any, dup_val: Any) -> None:
     """*canonical*'s comment once a duplicate's (*dup_val*) is merged into
-    it: the two joined (unless *dup_val* is already a part of it), or the
+    it: the parts of *dup_val* it lacks appended (:func:`_joined`), or the
     one given, each time read through
     :func:`~pitloom.assemble.spdx3._fragments_flip.one_comment_form` (one
     form per field; a field Pitloom no longer writes left out, ruled
     2026-12-09); none when nothing is left."""
     texts = [str(v) for v in (canonical_val, dup_val) if not _is_empty(v)]
-    if len(texts) == 2 and not _has_part(texts[0], texts[1]):
-        merged = f"{texts[0]}{_comment_separator(*texts)}{texts[1]}"
+    if len(texts) == 2:
+        merged = _joined(*texts)
     elif texts:
         merged = texts[0]
     else:

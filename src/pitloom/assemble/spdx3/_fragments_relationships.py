@@ -9,17 +9,19 @@ Two relationships are one statement when they share the class, ``from``,
 ``relationshipType``, the set of ``to`` and (a lifecycle-scoped one) the
 ``scope``: a build-time and a runtime ``dependsOn`` stay two. Of one
 statement the document's own relationship survives (a project build's),
-else the lowest id (the first by
-:func:`~pitloom.assemble.spdx3._fragments_unify._canonical_merge_key`), so
-the order the fragments merged in does not matter. It takes the other's
+else the lowest id (:func:`_natural_id`: ``Relationship-9`` before
+``Relationship-10``), so the order the fragments merged in does not
+matter. It takes the other's
 fields (:func:`~pitloom.assemble.spdx3._fragments_props._merge_properties`): the
 comments joined as an element's are (a part already there not again), lists
 unioned, a value one side lacks filled in. Every reference to the other id
 then names the survivor; the other's ``creationInfo`` (who stated it, when)
 is not kept. This is how a fragment amends a relationship of the base
 document: it states the same relationship with its comment. One build
-that states a relationship twice (a script that reads and writes one model
-file) is folded by the same rule.
+that states a relationship twice (a dataset named with two roles SPDX
+3.0.1 has no type for, one ``other`` each; a library caller's document
+stating one twice) is folded by the same rule, said without the
+``Merge:`` prefix.
 
 A property both state with two values (``completeness`` ``complete`` and
 ``incomplete``, two ``startTime`` or ``endTime``, two names) makes two
@@ -27,14 +29,15 @@ statements: both are kept. ``completeness`` ``noAssertion`` is a
 placeholder, not a value: an explicit one replaces it.
 
 See also: :mod:`pitloom.assemble.spdx3.fragments` (the merge) and
-:func:`pitloom.assemble.spdx3.document.build` (the build), which both call
-:func:`amend_relationships`.
+:func:`pitloom.assemble.spdx3._document_finish.finish_built_document`
+(every builder's last step), which both call :func:`amend_relationships`.
 """
 
 from __future__ import annotations
 
 import logging
-from typing import Any, Final
+import re
+from typing import Any, Final, TypeAlias
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -62,6 +65,20 @@ log = logging.getLogger(__name__)
 
 #: The properties of a relationship's identity (equal within a group).
 _IDENTITY_PROPS: Final = frozenset({"from_", "relationshipType", "scope", "to"})
+#: An id's trailing number, compared as a number (:func:`_natural_id`).
+_TRAILING_NUMBER: Final = re.compile(r"^(.*?)(\d+)$")
+#: The pairs of ids (kept, other) whose ``INFO:`` is said, so a pass that
+#: groups them again does not say it twice.
+_Said: TypeAlias = set[tuple[str, str]]
+
+
+def _natural_id(spdx_id: str) -> tuple[str, int, str]:
+    """*spdx_id* in natural order: the text before a trailing number, the
+    number as an ``int``, then the whole id (``-9`` before ``-10``)."""
+    match = _TRAILING_NUMBER.match(spdx_id)
+    if match is None:
+        return spdx_id, -1, spdx_id
+    return match.group(1), int(match.group(2)), spdx_id
 
 
 def _edge_key(rel: spdx3.Relationship) -> tuple[Any, ...]:
@@ -97,54 +114,66 @@ def _first_conflict(kept: spdx3.Relationship, other: spdx3.Relationship) -> str 
     return None
 
 
-def _fold(kept: spdx3.Relationship, other: spdx3.Relationship) -> None:
+def _fold(kept: spdx3.Relationship, other: spdx3.Relationship, merge: bool) -> None:
     """Fold *other* into *kept* (no conflict between them); one ``INFO:``
     when *kept*'s comment gains a part of *other*'s."""
     mine = kept.comment
     _merge_properties(kept, other, _IDENTITY_PROPS)
     kept_id, other_id = require_spdx_id(kept), require_spdx_id(other)
     if not _is_empty(mine) and kept.comment != mine:
-        say_relationship_comments_joined(log, spdx_id=kept_id, other_id=other_id)
+        say_relationship_comments_joined(
+            log, spdx_id=kept_id, other_id=other_id, merge=merge
+        )
     else:
-        log.debug("Merge: relationship %s restates %s; one kept.", other_id, kept_id)
+        log.debug("Relationship %s restates %s; one kept.", other_id, kept_id)
 
 
-def _amend_group(rels: list[spdx3.Relationship], id_map: dict[str, str]) -> None:
-    """Fold each of *rels* (one statement, in canonical order) into the first
-    kept one it does not conflict with, noting its id in *id_map*; keep it
-    apart, with one ``INFO:``, when it conflicts with every kept one."""
+def _amend_group(
+    rels: list[spdx3.Relationship], id_map: dict[str, str], said: _Said, merge: bool
+) -> None:
+    """Fold each of *rels* (one statement, kept first) into the first kept
+    one it does not conflict with, noting its id in *id_map*; keep it
+    apart, with one ``INFO:`` per pair in *said*, when it conflicts with
+    every kept one."""
     kept: list[spdx3.Relationship] = [rels[0]]
     for rel in rels[1:]:
         target = next((k for k in kept if _first_conflict(k, rel) is None), None)
         if target is None:
-            say_relationship_both_kept(
-                log,
-                spdx_id=require_spdx_id(kept[0]),
-                other_id=require_spdx_id(rel),
-                prop=_first_conflict(kept[0], rel) or "",
-            )
+            pair = require_spdx_id(kept[0]), require_spdx_id(rel)
+            if pair not in said:
+                said.add(pair)
+                say_relationship_both_kept(
+                    log,
+                    spdx_id=pair[0],
+                    other_id=pair[1],
+                    prop=_first_conflict(kept[0], rel) or "",
+                    merge=merge,
+                )
             kept.append(rel)
             continue
-        _fold(target, rel)
+        _fold(target, rel, merge)
         id_map[require_spdx_id(rel)] = require_spdx_id(target)
 
 
-def _amend_once(exporter: Spdx3JsonExporter, own_ids: frozenset[str]) -> dict[str, str]:
+def _amend_once(
+    exporter: Spdx3JsonExporter, own_ids: frozenset[str], said: _Said, merge: bool
+) -> dict[str, str]:
     """One pass of :func:`amend_relationships`: each folded id mapped to
     the id of the one kept; the folded ones removed and every reference
     re-pointed."""
 
-    def order(obj: spdx3.SHACLObject) -> tuple[bool, tuple[Any, ...]]:
-        return getattr(obj, "spdxId", None) not in own_ids, _canonical_merge_key(obj)
+    def order(rel: spdx3.Relationship) -> tuple[Any, ...]:
+        spdx_id = require_spdx_id(rel)
+        return spdx_id not in own_ids, _natural_id(spdx_id), _canonical_merge_key(rel)
 
+    rels = [o for o in exporter.object_set.objects if isinstance(o, spdx3.Relationship)]
     groups: dict[tuple[Any, ...], list[spdx3.Relationship]] = {}
-    for obj in sorted(exporter.object_set.objects, key=order):
-        if isinstance(obj, spdx3.Relationship):
-            groups.setdefault(_edge_key(obj), []).append(obj)
+    for rel in sorted(rels, key=order):
+        groups.setdefault(_edge_key(rel), []).append(rel)
     id_map: dict[str, str] = {}
-    for rels in groups.values():
-        if len(rels) > 1:
-            _amend_group(rels, id_map)
+    for group in groups.values():
+        if len(group) > 1:
+            _amend_group(group, id_map, said, merge)
     if id_map:
         objects = exporter.object_set.objects
         for obj in [o for o in objects if getattr(o, "spdxId", None) in id_map]:
@@ -155,21 +184,28 @@ def _amend_once(exporter: Spdx3JsonExporter, own_ids: frozenset[str]) -> dict[st
 
 
 def amend_relationships(
-    exporter: Spdx3JsonExporter, own_ids: frozenset[str] = frozenset()
+    exporter: Spdx3JsonExporter,
+    *,
+    merge: bool,
+    own_ids: frozenset[str] = frozenset(),
 ) -> dict[str, str]:
     """Fold every relationship of *exporter*'s document that restates another
     into it (see the module docstring), point every reference to a folded
     one's id (an ``Annotation`` subject, another relationship's end, a
     root) at the one kept, and return each folded id mapped to that id.
+    *merge*: the document is a fragment merge's (its lines start
+    ``Merge:``), else one build's.
 
     Of one statement the document's own relationship (its id in *own_ids*,
     :attr:`~pitloom.assemble.spdx3._fragments_unify._MergeIndex.own_relationships`)
     is kept first, so a fragment amends the project's edge and its id
     stays; else the lowest id. Neither depends on the order the fragments
     merged in. Repeated until nothing folds: a relationship whose end was a
-    folded one can restate another once re-pointed."""
+    folded one can restate another once re-pointed; each pair kept apart
+    is said once."""
     id_map: dict[str, str] = {}
-    while folded := _amend_once(exporter, own_ids):
+    said: _Said = set()
+    while folded := _amend_once(exporter, own_ids, said, merge):
         id_map = {old: folded.get(new, new) for old, new in id_map.items()}
         id_map.update(folded)
     return id_map

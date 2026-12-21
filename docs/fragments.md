@@ -123,15 +123,19 @@ To make independent runs agree on ids in the first place, see [Loom ID
 registry](id-registry.md).
 
 A relationship stated twice, here, in a project build or within one build
-(a script that reads and writes one model file), is one statement when the
+(a dataset named with two roles SPDX 3.0.1 has no type for, each an `other`;
+a library caller's document stating one twice), is one statement when the
 two share the class, `from`, `relationshipType`, the set of `to` and, for a
 `LifecycleScopedRelationship`, the `scope` (a build-time and a runtime
 `dependsOn` stay two; so do a `LifecycleScopedRelationship` with no `scope`
 and a plain `Relationship`). One is kept: the project's own, else the lowest
-`spdxId`, whatever the order of the fragments. It takes the other's fields as
-a unified element does: a `comment` appended after `; ` (on a new line when
-either side is a provenance line), unless it is already a part of the kept
-one, said in one
+`spdxId` (a trailing number compared as a number: `Relationship-9` before
+`Relationship-10`), whatever the order of the fragments. It takes the other's
+fields as a unified element does: each part of its `comment` the kept one
+lacks appended, in order, after `; ` (on a new line when either side is a
+provenance line). A part is what `; ` or a line break separates, so a `; `
+written inside one comment splits it into two parts too. The fold is said in
+one
 `INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another comment; one kept, both comments on it [relationship-conflict]`
 when a part was added; lists as a union, a value it lacks filled in;
 `completeness` `noAssertion` gives way to `complete` or `incomplete`. Every
@@ -141,6 +145,9 @@ it, and when) is not kept. Two values of another property (`complete` and
 `incomplete`, two `startTime` or `endTime`, two names) are two statements,
 and both stay, with
 `INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another <property>; both kept [relationship-conflict]`.
+Within one build (`loom project`, `loom model`, `loom env`, `loom enrich`'s
+fragment, the build hook and the library) the same lines start
+`ELEMENT=<spdx-id>:`, without `Merge:`.
 
 So a fragment amends a relationship of the base SBOM by stating it again: the
 same `from`, `relationshipType` and `to` (and `scope`), any id of its own, and

@@ -5,10 +5,12 @@
 
 """A relationship stated twice, beyond the two-edge case: a root or another
 relationship naming the folded one, a statement made three times, one
-restated under its own id, and one build stating a relationship twice.
+restated under its own id, ids in natural order, a pair kept apart said
+once.
 
 See also: tests/assemble/test_fragments_relationships.py (the rule on two
-statements, every surface) and
+statements, every surface), tests/assemble/test_document_finish.py (one
+build stating a relationship twice) and
 :mod:`pitloom.assemble.spdx3._fragments_relationships`.
 """
 
@@ -20,17 +22,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_relationships import amend_relationships
-from pitloom.assemble.spdx3.document import build as build_doc
-from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
-from pitloom.core.creation import CreationMetadata, Creator
-from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
-from pitloom.core.document import DocumentModel
-from pitloom.core.model_usage import ModelUsage, UsageAccess
-from pitloom.core.project import ProjectFile, ProjectMetadata
-from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import fragment_graph
 from tests.assemble.test_fragments_relationships import (
     _BASE,
@@ -198,77 +190,49 @@ def test_a_restatement_under_the_same_id_is_one_element(
     assert "relationship-conflict" not in codes
 
 
-# One build stating a relationship twice.
-
-
-def _model(**fields: Any) -> AiModelMetadata:
-    return AiModelMetadata(
-        name="M",
-        format_info=AiModelFormatInfo(
-            model_format=AiModelFormat.ONNX, file_path_relative="m.onnx"
-        ),
-        **fields,
-    )
-
-
-def _build(model: AiModelMetadata) -> Spdx3JsonExporter:
-    files = [
-        ProjectFile("m.onnx", "m.onnx", digest_sha256="a" * 64),
-        ProjectFile("use.py", "use.py", digest_sha256="b" * 64),
-    ]
-    doc = DocumentModel(
-        project=ProjectMetadata(name="fold", version="1.0", files=files),
-        creation_metadata=CreationMetadata(creators=[Creator(name="T")]),
-        ai_models=[model],
-    )
-    return build_doc(doc)
-
-
-@pytest.mark.parametrize(
-    ("model", "rel_type", "said"),
-    [
-        pytest.param(
-            _model(
-                usage_files=[
-                    ModelUsage("use.py", UsageAccess.READ),
-                    ModelUsage("use.py", UsageAccess.WRITE),
-                ]
-            ),
-            spdx3.RelationshipType.hasDataFile,
-            ("read access", "write access"),
-            id="usage-accesses",
-        ),
-        pytest.param(
-            _model(
-                datasets=[
-                    DatasetReference("auditedOn", DatasetMetadata(name="d")),
-                    DatasetReference("curatedOn", DatasetMetadata(name="d")),
-                ]
-            ),
-            spdx3.RelationshipType.other,
-            ("auditedOn", "curatedOn"),
-            id="dataset-roles",
-        ),
-    ],
-)
-def test_one_build_states_a_relationship_once(
-    model: AiModelMetadata,
-    rel_type: str,
-    said: tuple[str, str],
-    caplog: pytest.LogCaptureFixture,
+def test_ids_fold_to_the_lowest_in_natural_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    with caplog.at_level(logging.INFO):
-        exporter = _build(model)
-    objects = exporter.object_set.objects
-    (edge,) = [
-        o
-        for o in objects
-        if isinstance(o, spdx3.Relationship) and o.relationshipType == rel_type
+    fragment = fragment_graph(
+        [
+            _edge(f"{_FRAG}#Relationship-10", comment="ten"),
+            _edge(f"{_FRAG}#Relationship-9", comment="nine"),
+            _edge(f"{_FRAG}#Relationship-8", comment="eight"),
+        ],
+        _FRAG,
+    )
+    got = _relationships(_same(_merged(tmp_path, _base(), fragment, monkeypatch)))
+    # In string order -10 is lowest: "ten; eight; nine" on Relationship-10.
+    assert [(e["spdxId"], e["comment"]) for e in got] == [
+        (f"{_FRAG}#Relationship-8", "eight; nine; ten")
     ]
-    assert all(text in str(edge.comment) for text in said)
-    assert len(_coded(caplog)) == 1
-    # The index holds no folded id.
-    held = {getattr(o, "spdxId", None) for o in objects}
-    assert set(exporter.object_set.obj_by_id) == held - {None}
-    # A project build's merge with no fragment then folds nothing more.
-    assert amend_relationships(exporter) == {}
+
+
+def test_a_pair_kept_apart_is_said_once_when_another_fold_repeats_the_pass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    base = _base(
+        _edge(_KEPT, completeness="complete"),
+        _on(f"{_BASE}#Relationship-2", f"{_BASE}#base"),
+    )
+    fragment = fragment_graph(
+        [
+            _edge(_OTHER, completeness="incomplete"),
+            # Folded into Relationship-2: a second pass groups the two above
+            # again.
+            _on(f"{_FRAG}#Relationship-8", f"{_BASE}#base", comment="z"),
+        ],
+        _FRAG,
+    )
+    with caplog.at_level(logging.INFO):
+        outputs = _merged(tmp_path, base, fragment, monkeypatch)
+    got = _relationships(_same(outputs))
+    assert [e["spdxId"] for e in got] == [_KEPT, f"{_BASE}#Relationship-2", _OTHER]
+    assert (
+        _coded(caplog)
+        == [
+            f"Merge: ELEMENT={_KEPT}: relationship also stated as {_OTHER} with "
+            "another completeness; both kept"
+        ]
+        * 2
+    )  # once per input order

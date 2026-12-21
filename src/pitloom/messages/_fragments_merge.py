@@ -187,29 +187,46 @@ GENERATED_VALUE_CONFLICT: Final = Message(
     since=_SINCE,
 )
 
-#: One relationship stated twice with two comments: one kept, the comments
-#: joined on it.
-RELATIONSHIP_COMMENTS_JOINED_LINE: Final = _merge_line(
-    "INFO",
+#: What a relationship line says once its element is named: two comments
+#: (one kept, the comments joined on it), or two values of another
+#: property (both kept).
+_COMMENTS_JOINED: Final = (
     "relationship also stated as %(reference)s with another comment; "
-    "one kept, both comments on it",
+    "one kept, both comments on it"
 )
-#: One relationship stated twice with two values of another property.
-RELATIONSHIP_BOTH_KEPT_LINE: Final = _merge_line(
-    "INFO",
-    "relationship also stated as %(reference)s with another %(property)s; both kept",
+_BOTH_KEPT: Final = (
+    "relationship also stated as %(reference)s with another %(property)s; both kept"
+)
+#: One relationship stated twice in a merge with two comments.
+RELATIONSHIP_COMMENTS_JOINED_LINE: Final = _merge_line("INFO", _COMMENTS_JOINED)
+#: One relationship stated twice in a merge with two values of another
+#: property.
+RELATIONSHIP_BOTH_KEPT_LINE: Final = _merge_line("INFO", _BOTH_KEPT)
+#: The same, stated twice by one build (no merge: no ``Merge:`` prefix).
+RELATIONSHIP_COMMENTS_JOINED_BUILT_LINE: Final = Line(
+    level="INFO", template=f"ELEMENT=%(spdx_id)s: {_COMMENTS_JOINED}"
+)
+RELATIONSHIP_BOTH_KEPT_BUILT_LINE: Final = Line(
+    level="INFO", template=f"ELEMENT=%(spdx_id)s: {_BOTH_KEPT}"
 )
 
 RELATIONSHIP_CONFLICT: Final = Message(
     code="relationship-conflict",
     condition="conflict",
-    lines=(RELATIONSHIP_COMMENTS_JOINED_LINE, RELATIONSHIP_BOTH_KEPT_LINE),
+    lines=(
+        RELATIONSHIP_COMMENTS_JOINED_LINE,
+        RELATIONSHIP_BOTH_KEPT_LINE,
+        RELATIONSHIP_COMMENTS_JOINED_BUILT_LINE,
+        RELATIONSHIP_BOTH_KEPT_BUILT_LINE,
+    ),
     summary="Two sources state one relationship (the same class, from, "
     "type, to and scope) under two ids: the project's own and a fragment's, "
-    "two fragments', or two parts of one build (a script that reads and "
-    "writes one model file). Their comments differ, or another property "
+    "two fragments', or two parts of one build (a dataset named with two "
+    "roles SPDX 3.0.1 has no type for; a library caller's document stating "
+    "one twice). Their comments differ, or another property "
     "(such as completeness, startTime or endTime) holds two values.",
-    did="Kept one relationship, the project's own, else the lowest id, with "
+    did="Kept one relationship, the project's own, else the lowest id (a "
+    "trailing number compared as a number), with "
     "the other's comment joined to its own (a part already there not again) "
     "and every reference to the other id pointing at it; the other's "
     "creationInfo (who stated it, and when) is not kept. When another "

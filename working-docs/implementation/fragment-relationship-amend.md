@@ -38,8 +38,11 @@ add elements, so the relation had no way onto that edge.
 
 - Identity: class, `from`, `relationshipType`, set of `to`, `scope`.
 - Survivor: the document's own relationship (ids held before any fragment
-  merged, `_MergeIndex.own_relationships`), else the lowest id. Independent of the
-  fragment order (`loom merge` sorts files by name; tested both orders).
+  merged, `_MergeIndex.own_relationships`), else the lowest id in natural
+  order (`_natural_id`: a trailing number as an `int`, so `Relationship-9`
+  before `Relationship-10`; string order made "lowest id" false). Independent
+  of the fragment order (`loom merge` sorts files by name; tested both
+  orders).
 - Fold through `_merge_properties`, as element unification does: comments
   joined by `_merge_comment` (`; `, or a newline next to a provenance line;
   one form per field), lists unioned, a missing single value filled.
@@ -56,11 +59,17 @@ add elements, so the relation had no way onto that edge.
   surviving id the rewrite repeats in one list (a `to` naming both folded
   edges) is kept once, at its first place.
 - Repeated until nothing folds: `A -> R1` and `A -> R2` (one type) are one
-  statement only once `R2` is folded into `R1`.
-- A comment part already on the survivor is not appended again (`one`,
-  `two`, `one` -> `one; two`), in `_merge_comment`, so element unification
-  gets it too; the `INFO:` fires only when a part was added. Parts are what
-  `_comment_separator` joins: `; ` and, beside a provenance line, a newline.
+  statement only once `R2` is folded into `R1`. A pair kept apart (two
+  `completeness` values) is grouped again by each later pass: a `said` set of
+  (kept, other) ids makes its `INFO:` once per pair, not once per pass.
+- Comments join per part (`_joined`, in `_merge_comment`, so element
+  unification gets it too): each part of the other's comment the survivor
+  lacks is appended in order (`a` + `a; b` -> `a; b`; `x; y` + `y; x` ->
+  `x; y`); two new parts adjacent in the other's comment keep their
+  separator, any other gets `_comment_separator`'s. The `INFO:` fires only
+  when a part was added. Parts are what `; ` or a newline separates, so a
+  `; ` inside one free-text comment counts as a separator (documented, not
+  fixed: a comment has no structure to tell them apart).
 - Attribution: the folded relationship's `creationInfo` (who stated it,
   when) is not kept, nor recorded elsewhere (no unification record, ruled).
   The comment it brought carries no author. Said in the catalogue text.
@@ -72,8 +81,10 @@ add elements, so the relation had no way onto that edge.
   explicit `completeness` values or two times stay a `fragment-conflict`
   `WARNING:` (the earlier file's kept). Documented in `docs/fragments.md`
   and the `sbom-enrich` skill (use an id of the fragment's own).
-- Lines: `relationship-conflict` (`INFO`), on the new page "SBOM fragment
-  merges" (the fragments page went over 30,000 bytes; the merge-conflict
+- Lines: `relationship-conflict` (`INFO`); in a merge `Merge: ELEMENT=...`,
+  in one build `ELEMENT=...` (the same text, no `Merge:` prefix: nothing
+  merged; `amend_relationships(merge=...)` picks the line), on the new page
+  "SBOM fragment merges" (the fragments page went over 30,000 bytes; the merge-conflict
   families moved with it, public module `pitloom.messages.fragment_merges`).
   The other id rides in the existing `<reference>` value (the values page is
   at 29,999 bytes: the next new value needs a split of that page).
@@ -99,12 +110,20 @@ Probe 2 (inputs the suite lacks): `build()` of one ONNX model with
 Decision: a single build can state one relationship twice, and on
 `c445289d` the directory build folded it (its merge runs with no
 fragments) while library `build_doc()` did not, so the two disagreed.
-`build()` now calls `amend_relationships` last (before the licensing
-profiles), so library, CLI, hook and `loom merge` apply one rule; the later
-merge finds nothing more to fold (tested: `amend_relationships` returns an
-empty map on a build's output). With #767's grouping the dataset case
-becomes one edge per type upstream; the fold stays for any route that
-repeats one.
+Every builder now ends with one shared step,
+`_document_finish.finish_built_document` (fold, then the display-text
+escape): `build()` (library, `loom project`, hook), `build_model()`
+(`loom model`), `build_enrichment_fragment()` (`loom enrich`; a dataset with
+two roles, as `build_model()`) and `build_deployed()` (`loom env`:
+pipdeptree can list one requirement of a package twice, two markers or
+extras, giving two equal `dependsOn`). Tested per builder and on `loom env`
+through the CLI; the later merge finds nothing more to fold. The CLI and
+hook cannot produce the usage-file case (`merge_usages` folds a file's
+accesses first): only a library caller's document can. The loom SDK run
+(`_loom_active_run`) writes a fragment, not a document: it emits each
+dataset edge once (`dict.fromkeys`) and its fragment is folded at merge.
+With #767's grouping the dataset case becomes one edge per type upstream;
+the fold stays for any route that repeats one.
 
 What can reference a relationship by id: an `Annotation` `subject`
 (provenance, claims, `fields/2` statements, unification records), another

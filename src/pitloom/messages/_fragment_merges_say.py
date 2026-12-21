@@ -36,7 +36,9 @@ from pitloom.messages._fragments_merge import (
     MODEL_NAME_REPLACED_LINE,
     NOT_MEASURED_DROPPED_LINE,
     PROPERTY_CONFLICT_LINE,
+    RELATIONSHIP_BOTH_KEPT_BUILT_LINE,
     RELATIONSHIP_BOTH_KEPT_LINE,
+    RELATIONSHIP_COMMENTS_JOINED_BUILT_LINE,
     RELATIONSHIP_COMMENTS_JOINED_LINE,
     RELATIONSHIP_CONFLICT,
 )
@@ -208,32 +210,40 @@ def say_model_name_replaced(
 
 
 def say_relationship_comments_joined(
-    log: logging.Logger, *, spdx_id: str, other_id: str
+    log: logging.Logger, *, spdx_id: str, other_id: str, merge: bool
 ) -> None:
     """The one ``INFO:`` on *log* for the relationship *spdx_id*, kept, that
     *other_id* restates with another comment, now joined on it
-    (``relationship-conflict``)."""
+    (``relationship-conflict``); *merge*: in a fragment merge, else in one
+    build."""
     emit(
         log,
         RELATIONSHIP_CONFLICT,
         logging.INFO,
-        line=RELATIONSHIP_COMMENTS_JOINED_LINE,
+        line=(
+            RELATIONSHIP_COMMENTS_JOINED_LINE
+            if merge
+            else RELATIONSHIP_COMMENTS_JOINED_BUILT_LINE
+        ),
         spdx_id=spdx_id,
         reference=other_id,
     )
 
 
 def say_relationship_both_kept(
-    log: logging.Logger, *, spdx_id: str, other_id: str, prop: str
+    log: logging.Logger, *, spdx_id: str, other_id: str, prop: str, merge: bool
 ) -> None:
     """The one ``INFO:`` on *log* for the relationship *spdx_id* that
     *other_id* restates with another value of *prop*: both kept
-    (``relationship-conflict``)."""
+    (``relationship-conflict``); *merge* as
+    :func:`say_relationship_comments_joined`'s."""
     emit(
         log,
         RELATIONSHIP_CONFLICT,
         logging.INFO,
-        line=RELATIONSHIP_BOTH_KEPT_LINE,
+        line=RELATIONSHIP_BOTH_KEPT_LINE
+        if merge
+        else RELATIONSHIP_BOTH_KEPT_BUILT_LINE,
         spdx_id=spdx_id,
         reference=other_id,
         property=prop,

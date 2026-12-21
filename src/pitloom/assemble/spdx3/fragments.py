@@ -183,7 +183,7 @@ def _amend_relationships(
     (:func:`~pitloom.assemble.spdx3._fragments_relationships.amend_relationships`),
     the document's own kept first; return *roots* with a folded id as the
     one kept."""
-    folded = amend_relationships(exporter, index.own_relationships)
+    folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
     return [folded.get(root, root) for root in roots]
 
 
