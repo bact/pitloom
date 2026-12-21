@@ -253,6 +253,33 @@ METADATA_NO_EFFECT: Final = Message(
     since=_SINCE,
 )
 
+#: The declared metadata states a version or licence empty, so the
+#: installed metadata's value of the field is used.
+DECLARED_EMPTY_LINE: Final = Line(
+    level="INFO",
+    template="DIR=%(dir)s: %(field)s: declared empty, which states nothing; "
+    "took the installed %(kept)s",
+)
+
+METADATA_NO_EFFECT_EMPTY: Final = Message(
+    code="metadata-no-effect/empty",
+    condition="no-effect",
+    lines=(DECLARED_EMPTY_LINE,),
+    summary="The declared metadata (pyproject.toml, setup.cfg, setup.py) "
+    "states the project's version or licence as an empty or blank value, "
+    "which states nothing, and an installed .dist-info or .egg-info beside "
+    "the project states one.",
+    did="Took the installed metadata's value for the field, as for a field "
+    "not declared at all; no conflict is recorded. Said once per field.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: an empty value states nothing, so the SBOM states "
+    "what the installed metadata does. A value set in the declared metadata "
+    "is written in the next SBOM.",
+    subject_key="DIR",
+    since="0.26.0",
+)
+
 ENTRIES: Final = (
     DYNAMIC_FIELD_NEEDS_BUILD,
     DYNAMIC_FIELD_UNUSABLE,
@@ -260,4 +287,5 @@ ENTRIES: Final = (
     INSTALLED_METADATA_AMBIGUOUS,
     METADATA_CONFLICT,
     METADATA_NO_EFFECT,
+    METADATA_NO_EFFECT_EMPTY,
 )

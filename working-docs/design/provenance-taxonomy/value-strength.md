@@ -124,9 +124,24 @@ project --offline` against `main` (the 25 fixtures of
 - An empty installed `Version:` against `version = 1.0.0` no longer
   writes a conflict or its `WARNING:`. An empty `License:` against
   `license = MIT` behaves the same way.
-- `license = {text = ""}` against an installed `License: MIT` used to
-  write a conflict with `""` selected and no licence. Now `MIT` is the
-  declared licence, from `PKG-INFO`.
+- A static licence stated empty (`license = ""`, `"  "` or
+  `{text = ""}`) now takes the installed licence, whatever its class, with
+  one `INFO:` (`metadata-no-effect/empty`) and no conflict:
+  - against `License: MIT`, `main` wrote a conflict with `""` selected
+    and no licence; now `MIT` is the declared licence, from `PKG-INFO`;
+  - against `License: NOASSERTION`, `main` wrote no licence; now
+    `hasDeclaredLicense` points at `NoAssertionLicense`;
+  - against `License: NONE`, `main` wrote a conflict with `""`; now
+    `hasDeclaredLicense` points at `NoneLicense`.
+
+  The document now also declares the `simpleLicensing` profile, and for
+  the two individuals the `expandedLicensing` profile too. Measured with the review's probe of 93
+  cases: these are the only differences, with the version and licence
+  cases of an empty installed value above.
+
+  Each follows the rules: the empty static value is absent, so the
+  installed statement is the first one, and a placeholder is kept when
+  nothing better follows (rule 2), a none is a claim (rule 3).
 
 Not changed: the roughly 290 `X | None` returns that already mean "not
 stated", and the readers that hold a value stated empty as `None` with

@@ -14,6 +14,7 @@ tests/extract/project/_conflict_record_support.py (the shared checks).
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import pytest
@@ -200,6 +201,8 @@ def test_installed_values_that_agree_record_nothing(tmp_path: Path) -> None:
         ("MIT", "noassertion", False, "MIT"),
         (None, "MIT", False, "MIT"),
         ("", "MIT", False, "MIT"),
+        ("  ", "NOASSERTION", False, "NOASSERTION"),
+        ("", "NONE", False, "NONE"),
         ("MIT", None, False, "MIT"),
         ("UNKNOWN", " ", False, "UNKNOWN"),
     ],
@@ -211,6 +214,8 @@ def test_installed_values_that_agree_record_nothing(tmp_path: Path) -> None:
         "installed-placeholder",
         "static-empty",
         "static-empty-text",
+        "static-blank-placeholder",
+        "static-empty-none",
         "installed-empty",
         "placeholder-over-blank",
     ],
@@ -236,3 +241,83 @@ def test_an_installed_licence_conflict_is_left_untyped(
     assert [c["value"] for c in conflict_candidates(held)] == (
         [static_licence, installed_licence] * conflict
     )
+
+
+def _pyproject_project(root: Path, licence: str, installed: str) -> Path:
+    """A ``[project]`` table stating the licence *licence* (TOML), with an
+    in-tree ``demo.egg-info`` whose ``PKG-INFO`` states ``License:``
+    *installed*."""
+    (root / "pyproject.toml").write_bytes(
+        f'[project]\nname = "demo"\nversion = "1.0"\nlicense = {licence}\n'.encode()
+    )
+    egg_info = root / "demo.egg-info"
+    egg_info.mkdir()
+    pkg_info = (
+        f"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nLicense: {installed}\n"
+    )
+    (egg_info / "PKG-INFO").write_bytes(pkg_info.encode())
+    return root
+
+
+@pytest.mark.parametrize(
+    ("licence", "installed"),
+    [
+        ('""', "NOASSERTION"),
+        ('"  "', "NOASSERTION"),
+        ('{text = ""}', "NOASSERTION"),
+        ('""', "NONE"),
+        ('{text = ""}', "NONE"),
+        ('{text = ""}', "MIT"),
+    ],
+    ids=[
+        "empty-noassertion",
+        "blank-noassertion",
+        "text-noassertion",
+        "empty-none",
+        "text-none",
+        "text-mit",
+    ],
+)
+def test_a_licence_declared_empty_takes_the_installed_word(
+    licence: str, installed: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A licence declared empty states nothing: the installed licence is
+    taken, a placeholder or none word too (step 8 Q16), with no conflict
+    and one coded ``INFO:`` that says so."""
+    root = _pyproject_project(tmp_path, licence, installed)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        metadata = read_project(root)[0]
+        read_project(root)
+    assert metadata.license_name == installed
+    assert "PKG-INFO" in metadata.provenance["license"]
+    assert not metadata.field_conflicts
+    said = [
+        record
+        for record in caplog.records
+        if getattr(record, "pitloom_code", None) == "metadata-no-effect/empty"
+        and record.levelno == logging.INFO
+    ]
+    assert len(said) == 1
+    assert (
+        said[0]
+        .getMessage()
+        .endswith(
+            f"license: declared empty, which states nothing; took the installed "
+            f"{installed!r}"
+        )
+    )
+
+
+def test_a_field_not_declared_is_filled_with_no_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Only a field declared empty is said: a field not declared at all
+    is filled silently, and *quiet* says nothing."""
+    static = ProjectMetadata(name="pkg")
+    installed = ProjectMetadata(name="pkg", version="2.0")
+    installed.provenance["version"] = "Source: pkg.egg-info"
+    empty, _ = _pair(None, "2.0")
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        reconcile_installed_metadata(static, installed, tmp_path)
+        reconcile_installed_metadata(empty, installed, tmp_path, quiet=True)
+    assert not caplog.records

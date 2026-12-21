@@ -16,6 +16,7 @@ from __future__ import annotations
 from pitloom.messages._field_tables import METADATA_USE
 from pitloom.messages._metadata_dynamic import (
     CANDIDATES_LINE,
+    DECLARED_EMPTY_LINE,
     DYNAMIC_FIELD_NEEDS_BUILD,
     DYNAMIC_FIELD_UNUSABLE,
     EMBED_PROJECT_LINE,
@@ -26,6 +27,7 @@ from pitloom.messages._metadata_dynamic import (
     INSTALLED_NO_NAME_LINE,
     METADATA_CONFLICT,
     METADATA_NO_EFFECT,
+    METADATA_NO_EFFECT_EMPTY,
     NO_MARKER_LINE,
     OTHER_NAME_LINE,
     PDM_FAILED_LINE,
@@ -73,6 +75,7 @@ from pitloom.messages._metadata_say import relay_coded_warning
 
 __all__ = [
     "CANDIDATES_LINE",
+    "DECLARED_EMPTY_LINE",
     "DIRECTIVE_ATTR_LINE",
     "DIRECTIVE_NOT_FILE_LINE",
     "DYNAMIC_FIELD_NEEDS_BUILD",
@@ -94,6 +97,7 @@ __all__ = [
     "METADATA_INVALID_KEPT",
     "METADATA_MALFORMED",
     "METADATA_NO_EFFECT",
+    "METADATA_NO_EFFECT_EMPTY",
     "METADATA_USE",
     "NESTED_LINE",
     "NO_MARKER_LINE",

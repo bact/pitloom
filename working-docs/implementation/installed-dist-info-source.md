@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-14
-Last-Modified: 2026-11-06
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -50,7 +50,13 @@ The rule instead: the static source (`pyproject.toml`/`setup.cfg`/
 `setup.py`) stays authoritative on any genuine disagreement; installed
 metadata only fills gaps the static source left undeclared (e.g. a
 `dynamic = ["version"]` field only the build backend actually resolved
--- static parsing categorically cannot see it). A real disagreement is
+-- static parsing categorically cannot see it). A version or licence the
+static source states empty or blank is taken as not stated, so it is a
+gap too: the installed value fills it, with one `INFO:`
+(`metadata-no-effect/empty`), and neither side's empty value is ever a
+conflict candidate (step 8 Q16, ruled 2026-12-21;
+`core/value_strength.py`). An empty `requires-python` is not such a gap:
+it is PEP 621's "no constraint", and the field is gap-fill only. A real disagreement is
 recorded as an SPDX G2 conflict Annotation on the main project package,
 never silently substituted -- reusing the same `ConflictCandidate`/
 `build_conflict_annotation` model already used for dependency-version
@@ -81,8 +87,8 @@ spec](https://packaging.python.org/en/latest/specifications/core-metadata/):
 | `name` | `Name` | Identity gate only (see below), never merged |
 | `version` | `Version` | Conflict-checked |
 | `description` | `Summary` | Gap-fill only; **not** the long `Description` body |
-| `requires_python` | `Requires-Python` | Conflict-checked, PEP 440 `SpecifierSet` equality |
-| `license_name` | `License-Expression` if present, else legacy `License` | Conflict-checked, SPDX expression equality |
+| `requires_python` | `Requires-Python` | Gap-fill only: no element holds its value, so no conflict is recorded (ruled 2026-12-08, Q8) |
+| `license_name` | `License-Expression` if present, else legacy `License` | Conflict-checked, equal once classified (LicenseID reads each); a placeholder gives way |
 | `keywords` | `Keywords` | Gap-fill only; CSV split via `to_str_list` |
 | `urls` | `Project-URL` (+ legacy `Home-page` -> `"Homepage"`) | Gap-fill only; first-comma-only split; **not** `Download-URL` (deliberately narrower than `extract/wheel.py`'s parser, see "Relationship to `extract/wheel.py`'s parser" below) |
 

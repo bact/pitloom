@@ -188,8 +188,8 @@ and this project adheres to
 - A GGUF base model's display name, organisation or version meets the card's
   Hub id in any letter case; a Hub card's `base_model` that is no text is said
   ([#792])
-- A version or licence the static or in-tree installed metadata states empty
-  is absent: the other's stands, and no conflict holds an empty value ([#000])
+- A version or licence stated empty, in the project or an in-tree install, is
+  taken as not stated: the other source's value is used, no conflict ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

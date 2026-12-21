@@ -110,8 +110,13 @@ def disagree(field_name: str, a: str | None, b: str | None) -> bool:
     """Whether *a* and *b*, two sources' values of *field_name*, are a
     conflict: each is stated (:func:`stated`; an absent source is never a
     candidate, conflict.md, "What is recorded", item 4) and they do not
-    agree (:func:`values_agree`). The one rule of every producer of
-    ``field_conflicts`` here."""
+    agree (:func:`values_agree`). Both producers of ``field_conflicts``
+    here use it for when an empty value is a candidate. It does not apply
+    value-strength.md rule 2 (a placeholder is no claim) to every field:
+    a licence placeholder agrees with anything (:func:`values_agree`), and
+    a project's version placeholder is no value by the time it is read,
+    but a name ``UNKNOWN`` against a real name is still a conflict. That
+    case is open for the owner (step 8 Q15, "Open, not asked")."""
     if stated(field_name, a) is None or stated(field_name, b) is None:
         return False
     return not values_agree(field_name, a, b)

@@ -35,7 +35,11 @@ from pitloom.extract.project._field_agreement import (
     stated,
 )
 from pitloom.messages import emit
-from pitloom.messages.metadata import INSTALLED_LINE, METADATA_CONFLICT
+from pitloom.messages.metadata import (
+    INSTALLED_LINE,
+    METADATA_CONFLICT,
+    METADATA_NO_EFFECT_EMPTY,
+)
 
 log = logging.getLogger(__name__)
 
@@ -64,6 +68,28 @@ def _take_installed(
     merged.provenance[provenance_key] = installed.provenance[provenance_key]
 
 
+def _say_declared_empty(
+    static: ProjectMetadata,
+    provenance_key: str,
+    installed_side: Stated[str],
+    project_dir: Path,
+) -> None:
+    """One ``INFO:`` (``metadata-no-effect/empty``), once per project and
+    field, when *static* declares the field empty and the installed value
+    is taken; nothing when *static* does not declare it."""
+    if not field_declared(static.provenance, provenance_key):
+        return
+    emit(
+        log,
+        METADATA_NO_EFFECT_EMPTY,
+        logging.INFO,
+        once=f"declared-empty|{project_dir}|{provenance_key}",
+        dir=project_dir,
+        field=provenance_key,
+        kept=installed_side.value,
+    )
+
+
 def _reconcile_conflict_checked_field(
     merged: ProjectMetadata,
     static: ProjectMetadata,
@@ -88,6 +114,8 @@ def _reconcile_conflict_checked_field(
     if installed_side is None:
         return
     static_side = _stated_side(static, field_name, provenance_key)
+    if static_side is None and not quiet:
+        _say_declared_empty(static, provenance_key, installed_side, project_dir)
     if static_side is None or (
         static_side.strength is Strength.PLACEHOLDER
         and installed_side.strength is not Strength.PLACEHOLDER
