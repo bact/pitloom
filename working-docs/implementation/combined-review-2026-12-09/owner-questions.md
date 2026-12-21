@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -137,11 +137,12 @@ joined values (authors). Options: record description, author and URL
 disagreements as version is; or fix the project-page sentence only.
 
 **From the ledger** (options on
-[questions-7-to-12.md](../../design/provenance-taxonomy/wiring-step-8/questions-7-to-12.md)):
+[questions-14-to-16.md](../../design/provenance-taxonomy/wiring-step-8/questions-14-to-16.md)):
 step 8 Q14 (a licence over another in one statement) and Q16 (an empty
 stated value as a candidate); Q15's extension to a dependency's version
 and other words (Q15 is ruled for the project's own version; its build,
-#732, merged after the review's commit). Q17 and Q18 are recorded open on
+#732, merged after the review's commit). Q14 and Q16 to Q18 are ruled
+(owner, 2026-12-21), not built; Q17 and Q18 are on
 [questions-17-to-18.md](../../design/provenance-taxonomy/wiring-step-8/questions-17-to-18.md).
 
 ## Step 9: final switch and output shape
