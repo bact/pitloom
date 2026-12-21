@@ -165,7 +165,7 @@ _BASES = [
     ("offline", "compared", "why"),
     [
         (False, [[_BASE]], "the kit compares with one base model, " + _BASE),
-        (True, [], "offline mode is on, and the kit would fetch it from the Hub"),
+        (True, [], "offline mode is on"),
     ],
     ids=["online", "offline"],
 )

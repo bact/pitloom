@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -44,7 +44,9 @@ Pitloom did, what to tell the user):
   or `over-model-extract-size`, or `over-reader-model-limit | Note: <limit>`;
   a failed read: `Outcome: failed | Reason: source-malformed`,
   `format-unsupported`, `file-unreadable`, `tool-missing` or
-  `tool-incompatible`; a Git URL's file: its path in the repository,
+  `tool-incompatible`; a Model Provenance Kit run that did not finish:
+  `tool-failed`; a compare whose base model is not cached: `Outcome:
+  refused | Reason: not-cached`; a Git URL's file: its path in the repository,
   `Container` the repository's URL); a stub after the per-wheel budget has
   none.
 - A model that was read with a part left out or cut at a built-in limit

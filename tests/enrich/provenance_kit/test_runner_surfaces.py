@@ -60,7 +60,7 @@ _MATCHED = ("other", "gpt2", "shares-weights-with")
 _AGREES = (
     "base_model_match: Source: model.safetensors | Kind: artifact-content | "
     "Asserter: sbom-tool | Method: matched | Tool: cisco-ai-provenance-kit 1.2.0 | "
-    "Basis: detected | Agrees: README.md | Note: "
+    f"Basis: detected | Agrees: README.md | Value: {_BASE} | Note: "
 )
 
 

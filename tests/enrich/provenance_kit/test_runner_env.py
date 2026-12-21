@@ -148,8 +148,7 @@ def test_offline_passes_no_hub_id_and_says_so_once(
     said = [m for m in caplog.messages if "not compared with declared base" in m]
     assert said == [
         "FILE=ft/model.safetensors: not compared with declared base model "
-        f"{_BASE} by provenancekit: offline mode is on, "
-        "and the kit would fetch it from the Hub"
+        f"{_BASE} by provenancekit: offline mode is on"
     ]
 
 

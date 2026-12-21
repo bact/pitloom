@@ -29,7 +29,8 @@ the table of prefixes.
 - [AI models](message-codes-models.md): 15 codes
 - [Model fields](message-codes-model-fields.md): 12 codes
 - [Model formats not read](message-codes-model-formats.md): 3 codes
-- [Model Provenance Kit](message-codes-provenance-kit.md): 11 codes
+- [Model Provenance Kit](message-codes-provenance-kit.md): 7 codes
+- [Model Provenance Kit findings](message-codes-provenance-match.md): 4 codes
 - [Targets](message-codes-targets.md): 14 codes
 - [Options](message-codes-options.md): 6 codes
 - [Configuration](message-codes-config.md): 6 codes
@@ -61,8 +62,8 @@ the table of prefixes.
 | [`archive-member-unsafe`](message-codes-wheels.md#archive-member-unsafe) | WARNING | 0.25.0 |
 | [`author-ambiguous`](message-codes-authors.md#author-ambiguous) | WARNING, INFO | 0.25.0 |
 | [`author-invalid`](message-codes-authors.md#author-invalid) | WARNING | 0.25.0 |
-| [`base-model-ambiguous`](message-codes-provenance-kit.md#base-model-ambiguous) | WARNING, INFO | 0.26.0 |
-| [`base-model-conflict`](message-codes-provenance-kit.md#base-model-conflict) | WARNING | 0.26.0 |
+| [`base-model-ambiguous`](message-codes-provenance-match.md#base-model-ambiguous) | WARNING, INFO | 0.26.0 |
+| [`base-model-conflict`](message-codes-provenance-match.md#base-model-conflict) | WARNING | 0.26.0 |
 | [`build-code-unsafe`](message-codes-build.md#build-code-unsafe) | WARNING | 0.25.0 |
 | [`build-failed`](message-codes-build.md#build-failed) | WARNING | 0.25.0 |
 | [`build-processes-unsafe`](message-codes-build.md#build-processes-unsafe) | WARNING, INFO | 0.25.0 |
@@ -181,7 +182,7 @@ the table of prefixes.
 | [`metadata-no-effect`](message-codes-metadata.md#metadata-no-effect) | WARNING | 0.25.0 |
 | [`model-ambiguous`](message-codes-models.md#model-ambiguous) | ERROR, INFO | 0.23.4 |
 | [`model-ambiguous/over-cap`](message-codes-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
-| [`model-config-conflict`](message-codes-provenance-kit.md#model-config-conflict) | WARNING | 0.26.0 |
+| [`model-config-conflict`](message-codes-provenance-match.md#model-config-conflict) | WARNING | 0.26.0 |
 | [`model-field-conflict`](message-codes-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
 | [`model-field-conflict/base-model-spelling`](message-codes-model-fields.md#model-field-conflictbase-model-spelling) | INFO | 0.26.0 |
 | [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models) | WARNING, INFO | 0.26.0 |
@@ -214,7 +215,7 @@ the table of prefixes.
 | [`project-version-missing`](message-codes-metadata.md#project-version-missing) | INFO | 0.26.0 |
 | [`provenance-kit-missing`](message-codes-provenance-kit.md#provenance-kit-missing) | ERROR | 0.26.0 |
 | [`provenance-kit-unsupported`](message-codes-provenance-kit.md#provenance-kit-unsupported) | WARNING | 0.26.0 |
-| [`provenance-report-malformed`](message-codes-provenance-kit.md#provenance-report-malformed) | WARNING | 0.26.0 |
+| [`provenance-report-malformed`](message-codes-provenance-match.md#provenance-report-malformed) | WARNING | 0.26.0 |
 | [`provenance-scan-no-effect`](message-codes-provenance-kit.md#provenance-scan-no-effect) | WARNING | 0.26.0 |
 | [`provenance-scan-unsafe`](message-codes-provenance-kit.md#provenance-scan-unsafe) | WARNING | 0.26.0 |
 | [`provenance-scan-unusable`](message-codes-provenance-kit.md#provenance-scan-unusable) | WARNING | 0.26.0 |

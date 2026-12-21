@@ -1,0 +1,148 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The source outcome of each way a Model Provenance Kit run gives no
+claim: a run that did not finish properly (``tool-failed``), output that
+is no report or a report of no weight signals (``tool-incompatible``),
+and a compare not started, its base model not cached (``not-cached``).
+
+See also: :mod:`tests.enrich.provenance_kit.test_enricher` (what is
+recorded) and :mod:`tests.enrich.provenance_kit.test_runner_cache` (the
+runs a cache decides).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+import pytest
+
+from pitloom.core import claim as cm
+from pitloom.core.claim.outcome_names import REASON_NOT_CACHED, REASON_TOOL_FAILED
+from pitloom.enrich.provenance_kit._runner import (
+    FAILED_BROKEN,
+    FAILED_EMPTY,
+    FAILED_EXIT,
+    FAILED_NO_REPORT,
+    FAILED_NO_SIGNALS,
+    FAILED_NOT_STOPPED,
+    FAILED_OVER_CAP,
+    FAILED_TIMEOUT,
+    NOT_RUN_NOT_CACHED,
+    UNFINISHED,
+    RunResult,
+)
+from tests._kit_enrich import compare_result as _compare
+from tests._kit_enrich import enrich_with, kit_claims, kit_model
+from tests._kit_enrich import scan_result as _scan
+
+_BASE = "distilbert/distilgpt2"
+_NOT_RUN = RunResult("compare", _BASE, not_run=NOT_RUN_NOT_CACHED.format(base=_BASE))
+_REFUSED = (
+    cm.OUTCOME_REFUSED,
+    REASON_NOT_CACHED,
+    f"cisco-ai-provenance-kit compare: {_BASE} not in the local Hugging Face cache",
+)
+
+
+@pytest.mark.parametrize(
+    ("failure", "reason"),
+    [
+        (FAILED_TIMEOUT, REASON_TOOL_FAILED),
+        (FAILED_EXIT, REASON_TOOL_FAILED),
+        (FAILED_EMPTY, REASON_TOOL_FAILED),
+        (FAILED_BROKEN, REASON_TOOL_FAILED),
+        (FAILED_NOT_STOPPED, REASON_TOOL_FAILED),
+        (FAILED_NO_REPORT, cm.REASON_TOOL_INCOMPATIBLE),
+        (FAILED_OVER_CAP, cm.REASON_TOOL_INCOMPATIBLE),
+        (FAILED_NO_SIGNALS, cm.REASON_TOOL_INCOMPATIBLE),
+    ],
+    ids=[
+        "timeout",
+        "exit",
+        "empty",
+        "broken",
+        "not-stopped",
+        "no-report",
+        "over-cap",
+        "no-signals",
+    ],
+)
+def test_each_failure_has_its_reason(failure: str, reason: str) -> None:
+    model = kit_model()
+    enrich_with(model, RunResult("scan", failure=failure))
+    ((outcome, said, note),) = [
+        (o.outcome, o.reason, o.note) for o in model.source_outcome
+    ]
+    assert (outcome, said) == (cm.OUTCOME_FAILED, reason)
+    assert note == f"cisco-ai-provenance-kit scan: {failure}"
+
+
+def test_the_unfinished_failures_are_the_ruled_five() -> None:
+    assert UNFINISHED == {
+        FAILED_TIMEOUT,
+        FAILED_EXIT,
+        FAILED_EMPTY,
+        FAILED_BROKEN,
+        FAILED_NOT_STOPPED,
+    }
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "reason"),
+    [
+        (FAILED_EXIT, FAILED_NO_REPORT, REASON_TOOL_FAILED),
+        (FAILED_NO_REPORT, FAILED_EXIT, cm.REASON_TOOL_INCOMPATIBLE),
+    ],
+    ids=["unfinished-first", "unreadable-first"],
+)
+def test_of_two_failed_runs_the_first_gives_the_reason(
+    first: str, second: str, reason: str
+) -> None:
+    model = kit_model(_BASE)
+    enrich_with(
+        model,
+        RunResult("scan", failure=first),
+        RunResult("compare", _BASE, failure=second),
+    )
+    ((outcome, said),) = [(o.outcome, o.reason) for o in model.source_outcome]
+    assert (outcome, said) == (cm.OUTCOME_FAILED, reason)
+
+
+@pytest.mark.parametrize(
+    ("scan", "before"),
+    [
+        (_scan("scan-base-not-in-database.json"), [cm.OUTCOME_INCONCLUSIVE]),
+        (RunResult("scan", failure=FAILED_TIMEOUT), [cm.OUTCOME_FAILED]),
+        (_scan(), []),
+    ],
+    ids=["no-match", "failed", "matched"],
+)
+def test_a_compare_not_cached_is_refused_beside_what_the_scan_gave(
+    scan: RunResult, before: list[str]
+) -> None:
+    """Its own outcome, after the scan's (in the order the runs were
+    tried), and beside a scan's claims too; the scan's note names the scan
+    only."""
+    model = kit_model(_BASE)
+    enrich_with(model, scan, _NOT_RUN)
+    found = [(o.outcome, o.reason, o.note) for o in model.source_outcome]
+    assert [f[0] for f in found[:-1]] == before and found[-1] == _REFUSED
+    assert all("compare" not in str(f[2]) for f in found[:-1])
+    assert bool(kit_claims(model)) == (not before)
+
+
+def test_a_compare_that_ran_leaves_no_refused_outcome() -> None:
+    model = kit_model(_BASE)
+    enrich_with(model, _scan(), _compare("compare-finetune-confirmed.json", _BASE))
+    assert not model.source_outcome
+
+
+def test_only_a_compare_not_run_gives_nothing_to_read() -> None:
+    """No run read (a stand-in that gives the not-run compare alone): the
+    model is left as it was."""
+    model = kit_model(_BASE)
+    enrich_with(model, _NOT_RUN)
+    assert not model.source_outcome and not kit_claims(model)

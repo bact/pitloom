@@ -28,6 +28,7 @@ from pitloom.messages._provenance_match import (
     REPORT_NOT_OBJECT_LINE,
     REPORT_TOO_DEEP_LINE,
     SHORT_NAME_LINE,
+    UNATTRIBUTED_LINE,
     UNCONFIRMED_SUMMARY,
     UNDECLARED_LINE,
     UNNAMED_LINE,
@@ -168,6 +169,20 @@ def say_own_name(log: logging.Logger, file: str, name: str, kit_model: str) -> N
         file=file,
         name=name,
         kit_model=kit_model,
+    )
+
+
+def warn_unattributed(log: logging.Logger, file: str, why: str) -> None:
+    """The ``WARNING:`` for a run of the model *file*'s directory, which
+    holds several weights the kit loads, that cannot be tied to *file*
+    (*why*: the run and the reason, in fixed words)."""
+    emit(
+        log,
+        BASE_MODEL_AMBIGUOUS,
+        logging.WARNING,
+        line=UNATTRIBUTED_LINE,
+        file=file,
+        why=why,
     )
 
 

@@ -48,6 +48,10 @@ _PINNED_PROVISIONAL = frozenset(
         "outside-project",
         "tool-missing",
         "access-denied",
+        # A Model Provenance Kit compare whose base model is not cached.
+        "not-cached",
+        # A kit run that started and did not finish properly.
+        "tool-failed",
         # Model provenance: three techniques, none with a writer.
         "relation-implied",
         "weight-comparison",

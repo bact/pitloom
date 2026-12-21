@@ -43,6 +43,7 @@ from pitloom.core.claim._vocab_outcome import (
     REASON_FORMAT_UNSUPPORTED,
     REASON_LFS_POINTER,
     REASON_NO_READER,
+    REASON_NOT_CACHED,
     REASON_OUTSIDE_PROJECT,
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_HUB_FETCH_LIMIT,
@@ -53,6 +54,7 @@ from pitloom.core.claim._vocab_outcome import (
     REASON_OVER_SIZE_NUMBER_LIMIT,
     REASON_READER_NOT_RUN,
     REASON_SOURCE_MALFORMED,
+    REASON_TOOL_FAILED,
     REASON_TOOL_INCOMPATIBLE,
     REASON_TOOL_MISSING,
     REASON_WEIGHTS_UNDECODED,
@@ -110,6 +112,8 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         # no reader for the format.
         REASON_WEIGHTS_UNDECODED: "not-able",
         REASON_NO_READER: "not-able",
+        REASON_NOT_CACHED: "policy",
+        REASON_TOOL_FAILED: "fault",
         REASON_ENTRY_UNSUPPORTED: "not-able",
     }
 )

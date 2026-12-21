@@ -139,7 +139,8 @@ PROVENANCE_SCAN_UNUSABLE: Final = Message(
     "directory; the "
     "model is still listed, with what any other run found, and the SBOM "
     "records the run as a source that failed (source outcome failed, "
-    "reason tool-incompatible). The exit status does not change.",
+    "reason tool-failed; reason tool-incompatible for a report of no weight "
+    "signals). The exit status does not change.",
     effect="thinner",
     actor="user",
     advice="Tell the user which run of the kit gave no report and why, as "

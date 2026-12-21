@@ -49,7 +49,7 @@ from pitloom.enrich.provenance_kit._shape import (
 )
 from pitloom.extract._extract_utils import json_nests_over
 from pitloom.messages.files import Cap
-from pitloom.messages.provenance_kit import (
+from pitloom.messages.provenance_match import (
     warn_not_a_report,
     warn_report_not_json,
     warn_report_not_object,

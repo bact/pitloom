@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -43,8 +43,12 @@ Pitloom runs Cisco's Model Provenance Kit only with `--provenance-scan`
 build hook), with or without `--enrich`: one `scan` and one `compare` with
 one declared base model's Hub id (of several, the first that names a Hub
 model, a Hub URL by its id; each other is said not compared), bounded, none
-of the latter with `--offline`. The kit is installed separately, loads the weights and may
-contact the Hugging Face Hub. Never add `--provenance-scan`, run the kit or
+of the latter with `--offline`. The compare runs only when that base model
+is already in the local Hugging Face cache, with the Hub offline: the kit
+never downloads it (not cached: `provenance-scan-no-effect`, and the source
+outcome `refused`, reason `not-cached`; tell the user to download it
+themselves to compare). The kit is installed separately, loads the weights
+and may contact the Hugging Face Hub for a scan. Never add `--provenance-scan`, run the kit or
 install it on your own: if the user wants the declared base model checked,
 say the flag exists and ask first; with nobody to ask, report it only.
 

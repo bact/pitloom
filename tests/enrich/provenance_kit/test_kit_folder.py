@@ -44,13 +44,6 @@ _BIN_INDEX = "pytorch_model.bin.index.json"
 _ONE = None
 
 
-def _several(*names: str) -> str:
-    return (
-        f"its directory lists several of what the kit loads ({', '.join(names)}),"
-        " and which of them loaded cannot be told"
-    )
-
-
 def not_loaded(loaded: str) -> str:
     return f"the kit is given the directory and loads {loaded}, not this file"
 
@@ -131,7 +124,12 @@ _BY_INDEX = not_loaded(f"the files {_ST_INDEX} lists")
         (
             {"model.safetensors": _ONE, "pytorch_model.bin": _ONE},
             "pytorch_model.bin",
-            _several("model.safetensors", "pytorch_model.bin"),
+            not_loaded("model.safetensors of it"),
+        ),
+        (
+            {"model.safetensors": _ONE, "pytorch_model.bin": _ONE},
+            "model.safetensors",
+            None,
         ),
         (
             {
@@ -140,7 +138,16 @@ _BY_INDEX = not_loaded(f"the files {_ST_INDEX} lists")
                 "s.safetensors": _ONE,
             },
             "model.safetensors",
-            _several("model.safetensors", _ST_INDEX),
+            None,
+        ),
+        (
+            {
+                "pytorch_model.bin": _ONE,
+                _BIN_INDEX: index_of("p.pt"),
+                "p.pt": _ONE,
+            },
+            "p.pt",
+            None,
         ),
         (
             {
@@ -191,8 +198,10 @@ _BY_INDEX = not_loaded(f"the files {_ST_INDEX} lists")
         "beside-the-loaded-file",
         "beside-the-loaded-bin",
         "two-unrelated-files",
-        "both-names",
+        "both-names-the-bin",
+        "both-names-the-first",
         "name-and-index",
+        "bin-index-before-bin",
         "index-of-this-file",
         "index-of-a-subfolder-shard",
         "index-of-a-shard-of-any-name",

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-15
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,7 +34,8 @@ user of the old branches would see change. It starts with slice 2, the
 vocabulary; later slices add to it, each on a page of its own
 (slice 3: [slice-3.md](slice-3.md); slice 4: [slice-4.md](slice-4.md); slice 5: [slice-5.md](slice-5.md);
 slice 8, the Model Provenance Kit: [slice-8.md](slice-8.md), its review
-fix round: [slice-8-review.md](slice-8-review.md)). It was one page
+fix round: [slice-8-review.md](slice-8-review.md), its points for the
+owner: [slice-8-owner-points.md](slice-8-owner-points.md)). It was one page
 (`model-claims-replay.md`) and a second on relationships until
 2026-12-16; at three pages it became this folder. The replay plan in
 the session's scratch (`PLAN.md`) is older than the rulings of

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -87,10 +87,12 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   each local model folder holding `config.json`: a `scan`, and a `compare`
   with one declared base model by its Hugging Face id (of several, the
   first that names a Hub model, a Hub URL by its id; none with
-  `--offline`); each other base model is said not compared
-  (`provenance-scan-no-effect`, once each). The kit loads the weights and
-  may contact the Hub, where it downloads the base model compared (no byte
-  cap). Never add it unless the
+  `--offline`), only when that model is already in the local Hugging Face
+  cache, run with the Hub offline (never a download; not cached: said
+  `provenance-scan-no-effect`, recorded `refused`/`not-cached`; the user
+  downloads it, e.g. `hf download <id>`, to compare); each other base model
+  is said not compared (`provenance-scan-no-effect`, once each). The kit
+  loads the weights. Never add it unless the
   user asks and trusts the models; never install the kit yourself.
   `--provenance-kit-command FILE` names another executable (run without a
   shell: a path with a directory, as `./kit`, or a bare name looked up on
@@ -101,11 +103,15 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   (`provenance-scan-unusable/start`) is an `ERROR:`: exit 1, nothing
   written, said before any model is read. A run that fails or times out is
   a `WARNING:` (`provenance-scan-unusable`), recorded as a source that
-  failed, and the command goes on; so is a kit version not tested
+  failed (`tool-failed`, or `tool-incompatible` for output that is no
+  report), and the command goes on; so is a kit version not tested
   (`provenance-kit-unsupported`). A finding is recorded of the one file the
-  kit loads of a folder (`model.safetensors`, `pytorch_model.bin`, or the
-  one shard their index lists); any other weight file, or a folder where
-  that is not one file, is not scanned (`provenance-scan-no-effect`). Where the flag has
+  kit loads of a folder (the first it tries: `model.safetensors`, its
+  index, the `pytorch_model.bin` index, `pytorch_model.bin`); any other
+  weight file is not scanned (`provenance-scan-no-effect`). With several
+  of those beside each other, a run is kept only when the kit's own record
+  shows it loaded that file; else `base-model-ambiguous`, nothing of that
+  run recorded. Where the flag has
   no effect (Hub model, wheel, sdist, env, Git or PyPI URL) no kit is
   looked for and one `WARNING:` says so. What is recorded: a claim under
   `base_model_match` and, for a model that is not the declared base, an

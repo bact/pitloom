@@ -26,7 +26,7 @@ from pitloom.messages._types import ASK_FIRST, Line, Message
 #: The release that first prints these lines.
 _SINCE: Final = "0.26.0"
 #: The page of the reference that lists them.
-TOPIC: Final = "provenance-kit"
+TOPIC: Final = "provenance-match"
 
 #: Output that is not JSON.
 REPORT_NOT_JSON_LINE: Final = Line(
@@ -144,10 +144,18 @@ OWN_NAME_LINE: Final = Line(
     template="FILE=%(file)s: model %(name)s matches %(kit_model)s of the "
     "kit's reference set, the name it has itself; match not recorded",
 )
+#: A run of a folder holding several weights the kit loads, not tied to
+#: the file it is of.
+UNATTRIBUTED_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: cannot tell that provenancekit loaded this file "
+    "of its directory, not other weights beside it: %(why)s; that run's "
+    "findings not recorded",
+)
 BASE_MODEL_AMBIGUOUS: Final = Message(
     code="base-model-ambiguous",
     condition="ambiguous",
-    lines=(SHORT_NAME_LINE, UNNAMED_LINE, OWN_NAME_LINE),
+    lines=(SHORT_NAME_LINE, UNNAMED_LINE, OWN_NAME_LINE, UNATTRIBUTED_LINE),
     summary="A confirmed Model Provenance Kit match cannot be tied to a "
     "model: the kit names its reference model by a short name of its "
     "database (gpt2) whose namespace, in the family id, does not spell the "
@@ -157,23 +165,32 @@ BASE_MODEL_AMBIGUOUS: Final = Message(
     "name its files state, else its file's name without the suffix, "
     "compared as Hugging Face model ids are), so a relationship would link "
     "the model to itself: the match may be the model's own entry of the "
-    "reference set, or another model of that name. The line names the "
-    "model's file.",
+    "reference set, or another model of that name. Or a run of a directory "
+    "holding several weights the kit loads (model.safetensors and "
+    "pytorch_model.bin) cannot be tied to the file it is of: the kit goes "
+    "on to the next weights without saying so when the first fails to "
+    "load, and its own record of what it loaded (kept in the run's private "
+    "cache directory) is missing, of a kit version Pitloom was not tested "
+    "with, says it streamed the weights, or names other weights. The line "
+    "names the model's file.",
     did="For a short name, recorded the match (a claim under "
     "base_model_match and an other relationship, comment "
     "shares-weights-with, to the reference model), neither as agreeing with "
     "the card nor as a conflict. For a name that is no model id, or the "
     "model's own name, recorded nothing of the match, and no source outcome "
     "saying the runs matched nothing either (a run that gave no report is "
-    "still recorded as failed). The exit status does not change.",
+    "still recorded as failed). For a run not tied to the file, recorded "
+    "nothing of that run, and no source outcome for it. The exit status "
+    "does not change.",
     effect="weaker",
     actor="user",
     advice="Tell the user the kit's match could not be tied to the declared "
     "base model, or to a model's name, as the line says. Pitloom compares "
     "with a declared base model that is a Hugging Face model id when not "
     "offline, which names it exactly. For the INFO: line there is nothing "
-    "to do: the kit found the model under its own name. Do not run the kit "
-    "for them; "
+    "to do: the kit found the model under its own name. For a run not "
+    "tied to the file, they put the model alone in a directory, as "
+    "model.safetensors. Do not run the kit for them; "
     f"{ASK_FIRST}",
     subject_key="FILE",
     since=_SINCE,

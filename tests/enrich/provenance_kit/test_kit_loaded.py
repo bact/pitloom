@@ -1,0 +1,240 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A run of a folder holding several weights the Model Provenance Kit
+loads (``model.safetensors`` and ``pytorch_model.bin``) is kept only when
+the kit's own record of what it loaded, in the run's cache directory,
+shows the file the run is of: the record read on a fake cache directory,
+and the runs of a fake kit that writes one. No real kit runs.
+
+See also: :mod:`tests.enrich.provenance_kit.test_kit_folder` (the file a
+run is of).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+from pathlib import Path
+
+import pytest
+
+from pitloom.core.provenance_scan_options import ProvenanceScanOptions
+from pitloom.enrich.provenance_kit import ProvenanceKitEnricher
+from pitloom.enrich.provenance_kit._kit_folder import (
+    KIT_ORDER,
+    LOAD_SOURCES,
+    LOADED_NAMES,
+    expected_load,
+)
+from pitloom.enrich.provenance_kit._kit_loaded import (
+    CACHE_ENTRY_MAX_BYTES,
+    CACHE_ENTRY_MAX_FILES,
+    NO_RECORD,
+    OTHER,
+    STREAMED,
+    UNKNOWN,
+    UNSUPPORTED,
+    unattributed,
+)
+from pitloom.enrich.provenance_kit._runner import KitRunner
+from tests._fake_kit import kit_record, write_fake_kit
+from tests._provenance_kit import make_hf_folder
+from tests._provenance_kit import scanned_model as _model
+
+pytestmark = pytest.mark.platform  # paths, processes
+
+_FOLDER = os.path.join(os.sep, "models", "ft")
+_ST = "safetensors"
+_BIN = OTHER.format(loaded="the PyTorch weights (pytorch_model.bin or its index)")
+_AUTO = OTHER.format(loaded="the weights transformers' AutoModel chose")
+_SHARDS = OTHER.format(loaded="the shards of model.safetensors.index.json")
+
+
+def _entry(cache: Path, name: str, data: object) -> None:
+    cache.mkdir(exist_ok=True)
+    (cache / name).write_bytes(json.dumps(data).encode())
+
+
+def _loader(source: str, strategy: str = "full") -> dict[str, object]:
+    return {"model_id": _FOLDER, "ws_loader": {"strategy": strategy, "source": source}}
+
+
+def test_the_order_and_sources_are_kit_1_2_0_s() -> None:
+    """``load_state_dict``: model.safetensors, then the safetensors
+    index, then the PyTorch index before pytorch_model.bin."""
+    assert sorted(KIT_ORDER) == sorted(LOADED_NAMES)
+    assert KIT_ORDER[2:] == ("pytorch_model.bin.index.json", "pytorch_model.bin")
+    assert [LOAD_SOURCES[name] for name in KIT_ORDER] == [
+        "safetensors",
+        "safetensors_sharded",
+        "pytorch_bin_raw",
+        "pytorch_bin_raw",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("names", "expected"),
+    [
+        (["model.safetensors"], None),
+        (["pytorch_model.bin", "model.safetensors"], "safetensors"),
+        (["pytorch_model.bin", "model.safetensors.index.json"], "safetensors_sharded"),
+        (["pytorch_model.bin", "pytorch_model.bin.index.json"], "pytorch_bin_raw"),
+    ],
+    ids=["one", "both", "index-and-bin", "bin-and-index"],
+)
+def test_a_check_is_asked_only_of_several(
+    tmp_path: Path, names: list[str], expected: str | None
+) -> None:
+    for name in names:
+        (tmp_path / name).write_bytes(b"x")
+    assert expected_load(str(tmp_path)) == expected
+
+
+def test_an_unlistable_folder_asks_no_check(tmp_path: Path) -> None:
+    assert expected_load(str(tmp_path / "gone")) is None
+
+
+@pytest.mark.parametrize(
+    ("entries", "why"),
+    [
+        ({"a.json": _loader(_ST)}, None),
+        ({"a.json": _loader("pytorch_bin_raw")}, _BIN),
+        ({"a.json": _loader("automodel_causal")}, _AUTO),
+        ({"a.json": _loader("automodel_auto")}, _AUTO),
+        ({"a.json": _loader("safetensors_sharded")}, _SHARDS),
+        ({"a.json": _loader("too_large_for_full_load", "streaming")}, STREAMED),
+        ({"a.json": _loader(_ST, "failed")}, UNKNOWN),
+        ({"a.json": _loader("\x1b[31mevil")}, UNKNOWN),
+        ({}, NO_RECORD),
+        ({"a.json": {"model_id": "/other", "ws_loader": {}}}, NO_RECORD),
+        ({"a.json": _loader(_ST), "b.json": _loader(_ST)}, NO_RECORD),
+        ({"a.json": {"model_id": _FOLDER, "ws_loader": None}}, NO_RECORD),
+        ({"a.json": {"model_id": _FOLDER, "ws_loader": {"source": 1}}}, NO_RECORD),
+        ({"a.json": {"model_id": 1}}, NO_RECORD),
+        ({"a.json": [1]}, NO_RECORD),
+        ({"a.txt": _loader(_ST)}, NO_RECORD),
+    ],
+    ids=[
+        "the-first",
+        "fell-back-to-bin",
+        "automodel-causal",
+        "automodel-auto",
+        "sharded",
+        "streamed",
+        "unknown-strategy",
+        "unknown-source",
+        "no-entry",
+        "other-model",
+        "two-entries",
+        "no-loader",
+        "source-no-string",
+        "model-id-no-string",
+        "no-object",
+        "not-json-name",
+    ],
+)
+def test_the_record_ties_a_run_to_its_file_or_says_why_not(
+    tmp_path: Path, entries: dict[str, object], why: str | None
+) -> None:
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    for name, data in entries.items():
+        _entry(cache, name, data)
+    assert unattributed(str(cache), _FOLDER, _ST, supported=True) == why
+
+
+def test_a_broken_entry_and_an_unlistable_cache_cannot_tell(tmp_path: Path) -> None:
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / "a.json").write_bytes(b"{not json")
+    assert unattributed(str(cache), _FOLDER, _ST, supported=True) == NO_RECORD
+    gone = str(tmp_path / "gone")
+    assert unattributed(gone, _FOLDER, _ST, supported=True) == NO_RECORD
+
+
+def test_an_unsupported_kit_s_record_is_not_read(tmp_path: Path) -> None:
+    _entry(tmp_path / "cache", "a.json", _loader(_ST))
+    assert unattributed(str(tmp_path / "cache"), _FOLDER, _ST, supported=False) == (
+        UNSUPPORTED
+    )
+
+
+def test_the_reads_are_bounded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """An entry over the cap is not read, and only the first files (by
+    name) are looked at."""
+    cache = tmp_path / "cache"
+    for index in range(CACHE_ENTRY_MAX_FILES):
+        _entry(cache, f"a{index:02d}.json", {"model_id": "/other"})
+    _entry(cache, "z.json", _loader(_ST))
+    assert unattributed(str(cache), _FOLDER, _ST, supported=True) == NO_RECORD
+    (cache / "z.json").rename(cache / "0.json")
+    assert unattributed(str(cache), _FOLDER, _ST, supported=True) is None
+    from pitloom.enrich.provenance_kit import _kit_loaded  # pylint: disable=C0415
+
+    monkeypatch.setattr(_kit_loaded, "CACHE_ENTRY_MAX_BYTES", 8)
+    assert CACHE_ENTRY_MAX_BYTES > 8
+    assert unattributed(str(cache), _FOLDER, _ST, supported=True) == NO_RECORD
+
+
+def _both(dest: Path) -> Path:
+    folder = make_hf_folder(dest)
+    (folder / "pytorch_model.bin").write_bytes(b"pt")
+    return folder
+
+
+@pytest.mark.parametrize(
+    ("loader", "kept"),
+    [
+        ({"strategy": "full", "source": "safetensors"}, True),
+        ({"strategy": "full", "source": "pytorch_bin_raw"}, False),
+        ({"strategy": "streaming", "source": "too_large_for_full_load"}, False),
+        (None, False),
+    ],
+    ids=["the-safetensors", "the-bin", "streamed", "no-record"],
+)
+def test_a_folder_with_both_files_is_scanned_and_kept_only_as_loaded(
+    tmp_path: Path,
+    kit_dir: Path,
+    caplog: pytest.LogCaptureFixture,
+    loader: object,
+    kept: bool,
+) -> None:
+    """Both runs are checked; one not tied to the file gives no claim, no
+    outcome, and one coded line per run."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    kit = write_fake_kit(kit_dir, loader=loader)
+    runner = KitRunner.create(ProvenanceScanOptions(command=kit), offline=False)
+    model = _model("distilbert/distilgpt2")
+    ProvenanceKitEnricher(runner).enrich(model, model_dir=_both(tmp_path / "ft"))
+    assert [r["argv"][0] for r in kit_record(kit_dir)] == ["scan", "compare"]
+    assert bool(model.provenance) == kept and not model.source_outcome
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", None) == "base-model-ambiguous"
+        and "cannot tell that provenancekit loaded" in r.getMessage()
+    ]
+    assert len(lines) == (0 if kept else 2)
+    assert all(m.startswith("FILE=ft/model.safetensors: ") for m in lines)
+    assert [m.rsplit("(", 1)[-1] for m in lines] == [
+        f"provenancekit {kind}); that run's findings not recorded"
+        for kind in ([] if kept else ["scan", "compare"])
+    ]
+
+
+def test_a_folder_with_one_file_needs_no_record(tmp_path: Path, kit_dir: Path) -> None:
+    """The rule as before: one of the names, no record read (the fake
+    writes none)."""
+    kit = write_fake_kit(kit_dir)
+    runner = KitRunner.create(ProvenanceScanOptions(command=kit), offline=False)
+    model = _model()
+    ProvenanceKitEnricher(runner).enrich(
+        model, model_dir=make_hf_folder(tmp_path / "ft")
+    )
+    assert model.provenance

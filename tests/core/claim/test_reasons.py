@@ -55,6 +55,8 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         ("tool-missing", "not-able"),
         ("weights-undecoded", "not-able"),
         ("no-reader", "not-able"),
+        ("not-cached", "policy"),
+        ("tool-failed", "fault"),
         ("access-denied", "denied"),
         ("no-match", None),
         ("", None),
@@ -75,6 +77,8 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         "means",
         "weights",
         "no-reader",
+        "not-cached",
+        "tool-failed",
         "denied",
         "no-claim-reason",
         "empty",
@@ -99,8 +103,9 @@ def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
         "reader-not-run",
         "outside-project",
         "address-refused",
+        "not-cached",
     )
-    assert reasons_of_class("fault")[-1] == "source-malformed"
+    assert reasons_of_class("fault")[-2:] == ("source-malformed", "tool-failed")
     assert reasons_of_class("not-able")[-3:] == (
         "format-unsupported",
         "weights-undecoded",
