@@ -22,9 +22,9 @@ A stated base model is compared by one identity
 ``organization`` its source states and the page it states. Two
 statements name one model when they share a key, the pages they state
 can be one and no version or organisation both state differs
-(:func:`same_base`; an organisation in any ASCII letter case): a value one
-leaves out is unknown, and agrees with any. Every route folds a model's
-statements into its base models by it
+(:func:`same_base`; a version or an organisation in any ASCII letter
+case): a value one leaves out is unknown, and agrees with any. Every route
+folds a model's statements into its base models by it
 (:func:`~pitloom.core.base_model_fold.fold_bases`).
 
 See also: :mod:`pitloom.core.base_model_fold` (the fold),
@@ -133,8 +133,10 @@ def _ascii_lower(text: str) -> str:
 
 def _writable(text: str) -> bool:
     """Whether :func:`id_to_title` can write *text* from some spelling of
-    an id: it writes it so itself (``Gpt2``, ``GPT2``, not ``gpt2``)."""
-    return id_to_title(text) == text
+    an id: it is ASCII, as a Hub id is (``Straße`` keeps its case), and
+    :func:`id_to_title` writes it so itself (``Gpt2``, ``GPT2``, not
+    ``gpt2``)."""
+    return text.isascii() and id_to_title(text) == text
 
 
 def _written_key(name: str, organization: str | None) -> str:
@@ -221,20 +223,20 @@ def statement_hub_id(text: str, detail: BaseDetail | None) -> str | None:
 
 def statement_is_own(own_key: str, text: str, detail: BaseDetail | None) -> bool:
     """Whether the base model stated as *text* with *detail* names the
-    model whose name compares as *own_key*: a display name spelt as that
-    name, or as ``gguf-py`` writes it from that Hub id (its name part and
-    owner, the organisation, through :func:`id_to_title`), in any letter
-    case, or whose ``url`` names it; any other text by
+    model whose name compares as *own_key*: a display name whose ``url``
+    names it, spelt as that name
+    (:func:`~pitloom.core.base_model_key.package_key`), or that ``gguf-py``
+    writes from that Hub id, by the rule of the fold
+    (:func:`_written_key`: any ASCII letter case of the id, never a name
+    ``gguf-py`` cannot write); any other text by
     :func:`~pitloom.core.base_model_key.is_own_base`."""
     if detail is None or not detail.display:
         return is_own_base(own_key, text)
     if detail.url is not None and is_own_base(own_key, detail.url):
         return True
-    if package_key(text).lower() == own_key.lower():
+    if package_key(text) == own_key:
         return True
-    owner, _, name = own_key.rpartition("/")
-    said = (text.lower(), (detail.organization or "").lower())
-    return said == (id_to_title(name).lower(), id_to_title(owner).lower())
+    return _written_key(text, detail.organization) in _written_of_id(own_key)
 
 
 def base_identity(text: str, detail: BaseDetail | None) -> BaseIdentity:
@@ -260,11 +262,12 @@ def _agree(first: str | None, second: str | None) -> bool:
     return first is None or second is None or first == second
 
 
-def _org_key(organization: str | None) -> str | None:
-    """What a stated *organization* is compared by: in any ASCII letter
-    case (``gguf-py`` writes it from a Hub owner, which the Hub compares
-    so: ``Microsoft`` and ``MICROSOFT`` are one)."""
-    return None if organization is None else _ascii_lower(organization)
+def _value_key(value: str | None) -> str | None:
+    """What a stated version or organisation is compared by: in any ASCII
+    letter case (``gguf-py`` writes either from the spelling of a Hub id,
+    which the Hub compares so: ``Microsoft`` and ``MICROSOFT``, ``v0.2``
+    and ``V0.2`` are one)."""
+    return None if value is None else _ascii_lower(value)
 
 
 def one_page(first: frozenset[str] | None, second: frozenset[str] | None) -> bool:
@@ -283,8 +286,8 @@ def same_base(first: BaseIdentity, second: BaseIdentity) -> bool:
     return (
         bool(first.keys & second.keys)
         and one_page(first.locus, second.locus)
-        and _agree(first.version, second.version)
-        and _agree(_org_key(first.organization), _org_key(second.organization))
+        and _agree(_value_key(first.version), _value_key(second.version))
+        and _agree(_value_key(first.organization), _value_key(second.organization))
     )
 
 
@@ -303,6 +306,6 @@ def joined_identity(first: BaseIdentity, second: BaseIdentity) -> BaseIdentity:
 
 
 def stated_detail(identity: BaseIdentity) -> tuple[str | None, str | None]:
-    """The version and the organisation *identity* states, the
-    organisation as it is compared (:func:`_org_key`)."""
-    return identity.version, _org_key(identity.organization)
+    """The version and the organisation *identity* states, as they are
+    compared (:func:`_value_key`)."""
+    return _value_key(identity.version), _value_key(identity.organization)

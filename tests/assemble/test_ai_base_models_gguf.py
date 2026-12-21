@@ -342,23 +342,43 @@ def test_one_spelling_from_a_file_and_its_card_is_not_said(
 @pytest.mark.parametrize(
     ("name", "base", "detail"),
     [
-        ("my model", "My Model", BaseDetail(True)),
+        ("my model", "my model", BaseDetail(True)),
         ("org/m", "Other", BaseDetail(True, url="https://huggingface.co/org/m")),
         ("acme/my-model", "My Model", BaseDetail(True, organization="Acme")),
-        ("acme/my-model", "my model", BaseDetail(True, organization="ACME")),
+        ("acme/my-model", "MY MODEL", BaseDetail(True, organization="ACME")),
     ],
-    ids=["any-case", "stated-url", "written-from-the-id", "written-in-any-case"],
+    ids=["spelt-alike", "stated-url", "written-from-the-id", "written-in-any-case"],
 )
 def test_a_display_name_of_the_model_s_own_draws_no_stub(
     name: str, base: str, detail: BaseDetail
 ) -> None:
-    """A display name is the model's own in any letter case, by the Hub
-    model its stated url names, or as ``gguf-py`` writes it from the
-    model's own id (name part and owner, the organization)."""
+    """A display name is the model's own spelt as its name, by the Hub
+    model its stated url names, or as ``gguf-py`` writes it from any ASCII
+    letter case of the model's own id (name part and owner, the
+    organization): the fold's rule."""
     model = AiModelMetadata(
         name=name, base_models=[base], base_model_details={0: detail}
     )
     assert lineage(model)[0] == []
+
+
+@pytest.mark.parametrize(
+    ("name", "base", "detail"),
+    [
+        ("my model", "My Model", BaseDetail(True)),
+        ("acme/my-model", "my model", BaseDetail(True, organization="ACME")),
+    ],
+    ids=["other-case", "not-written"],
+)
+def test_a_display_name_the_fold_keeps_apart_is_no_own_name(
+    name: str, base: str, detail: BaseDetail
+) -> None:
+    """A display name the fold would not join with the model's own name is
+    a base model of it, as for any other base model."""
+    model = AiModelMetadata(
+        name=name, base_models=[base], base_model_details={0: detail}
+    )
+    assert lineage(model)[0] == [(base, None)]
 
 
 def test_a_display_name_is_never_dot_warned(caplog: pytest.LogCaptureFixture) -> None:

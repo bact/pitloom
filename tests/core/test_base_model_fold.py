@@ -58,6 +58,16 @@ _GPT2: Statement = ("Gpt2", BaseDetail(True))
             [((0,), 0), ((1,), 1)],
             [(2, (0, 1)), (3, (0, 1))],
         ),
+        # gguf-py takes a version's letter case from the id's spelling.
+        (
+            [
+                ("Mistral 7B Instruct V0.2", BaseDetail(True, "V0.2", "Org")),
+                ("Mistral 7b Instruct v0.2", BaseDetail(True, "v0.2", "Org")),
+                ("org/mistral-7b-instruct-v0.2", None),
+            ],
+            [((0, 1, 2), 2)],
+            [],
+        ),
     ],
     ids=[
         "none",
@@ -67,6 +77,7 @@ _GPT2: Statement = ("Gpt2", BaseDetail(True))
         "two-models",
         "repeated",
         "repeated-shared",
+        "version-case",
     ],
 )
 def test_statements_fold_into_base_models(
@@ -85,7 +96,8 @@ def test_statements_fold_into_base_models(
 _EACH: dict[str, Callable[[str], list[Statement]]] = {
     # Each another model.
     "distinct": lambda word: [(word, None)],
-    # One Hub id, and a display name of it, repeated as they are.
+    # One Hub id, and a display name of it, repeated as they are (the word
+    # is left out on purpose: every statement repeats one of the two).
     "repeated": lambda word: [("org/a", None), ("Gpt2", BaseDetail(True))],
     # Two releases and a name that names both (the second pass's shared).
     "releases": lambda word: [
@@ -93,6 +105,8 @@ _EACH: dict[str, Callable[[str], list[Statement]]] = {
         (word, BaseDetail(True, "v2")),
         (word, BaseDetail(True)),
     ],
+    # Many releases of one name: each in a bucket of its own.
+    "many-releases": lambda word: [("Llama", BaseDetail(True, word))],
     # A release, and statements of it that leave out more (the second
     # pass's joins).
     "partial": lambda word: [

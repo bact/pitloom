@@ -18,8 +18,8 @@ statement) and :mod:`pitloom.core.base_models` (what a source states).
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
-from typing import TYPE_CHECKING, NamedTuple
+from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core.base_model_display import (
     BaseDetail,
@@ -34,6 +34,8 @@ from pitloom.core.base_model_display import (
 )
 
 if TYPE_CHECKING:
+    from typing import TypeAlias
+
     from pitloom.core.base_model_display import Statement
 
 __all__ = ["BaseFold", "BaseGroup", "fold_bases", "lead_index"]
@@ -130,24 +132,31 @@ class _Parts:
         return found
 
 
-def _by_key(identities: dict[int, BaseIdentity]) -> dict[str, list[int]]:
-    """Each key of *identities* (by index, in the order given), and the
-    indices whose identity holds it, in that order: two identities that
-    share no key never name one model (:func:`same_base`), so only these
-    are compared, not every two."""
-    found: dict[str, list[int]] = {}
+#: A key of a statement and what else its bucket is sorted by
+#: (:func:`_by_key`).
+_Bucket: TypeAlias = "tuple[str, object]"
+
+
+def _by_key(
+    identities: dict[int, BaseIdentity], tag: Callable[[BaseIdentity], object]
+) -> dict[_Bucket, list[int]]:
+    """Each key of *identities* (by index, in the order given) with the
+    *tag* of the identity holding it, and the indices whose identity holds
+    both, in that order: two identities that share no key never name one
+    model (:func:`same_base`), and each pass compares only identities of
+    the tag it needs, so only these are compared, not every two."""
+    found: dict[_Bucket, list[int]] = {}
     for index, identity in identities.items():
+        mark = tag(identity)
         for key in identity.keys:
-            found.setdefault(key, []).append(index)
+            found.setdefault((key, mark), []).append(index)
     return found
 
 
-def _sharing(
-    index: int, keys: frozenset[str], by_key: dict[str, list[int]], at: dict[int, int]
-) -> list[int]:
-    """The indices after *index* (by their place *at*) whose identity holds
-    one of *keys* (:func:`_by_key`), in that order."""
-    found = {other for key in keys for other in by_key[key] if at[other] > at[index]}
+def _sharing(index: int, buckets: list[list[int]], at: dict[int, int]) -> list[int]:
+    """The indices after *index* (by their place *at*) in any of *buckets*
+    (:func:`_by_key`), in that order."""
+    found = {other for bucket in buckets for other in bucket if at[other] > at[index]}
     return sorted(found, key=at.__getitem__)
 
 
@@ -169,14 +178,20 @@ def _first_pass(
         else:
             leads.append(index)
     at = {index: place for place, index in enumerate(leads)}
-    by_key = _by_key({index: identities[index] for index in leads})
+    by_key = _by_key({index: identities[index] for index in leads}, stated_detail)
     for first in leads:
         one = identities[first]
-        for second in _sharing(first, one.keys, by_key, at):
-            other = identities[second]
-            if stated_detail(one) == stated_detail(other) and same_base(one, other):
+        mark = stated_detail(one)
+        buckets = [by_key[key, mark] for key in one.keys]
+        for second in _sharing(first, buckets, at):
+            if same_base(one, identities[second]):
                 parts.join(first, second)
     return parts
+
+
+#: How many values a statement can state beside its text: a version and an
+#: organisation (:func:`_stated`).
+_DETAILS: Final = 2
 
 
 def _stated(identity: BaseIdentity) -> int:
@@ -198,13 +213,18 @@ def _joining(
     names several goes in *shared* instead."""
     roots = [r for r in parts.parts() if r not in shared]
     at = {root: place for place, root in enumerate(roots)}
-    by_key = _by_key({root: parts.identity[root] for root in roots})
+    by_key = _by_key({root: parts.identity[root] for root in roots}, _stated)
     joining: dict[int, list[int]] = {}
     for root in roots:
         identity = parts.identity[root]
         if _stated(identity) != level:
             continue
-        sharing = {r for key in identity.keys for r in by_key[key]}
+        sharing = {
+            r
+            for key in identity.keys
+            for wider in range(level + 1, _DETAILS + 1)
+            for r in by_key.get((key, wider), ())
+        }
         named = tuple(
             r
             for r in sorted(sharing, key=at.__getitem__)

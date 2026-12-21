@@ -16,6 +16,8 @@ See also: :mod:`tests.core.test_base_model_key` (the keys of a text) and
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
@@ -24,10 +26,14 @@ from pitloom.core.base_model_display import (
     BaseIdentity,
     joined_identity,
     same_base,
+    statement_is_own,
     statement_key,
 )
 from pitloom.core.base_model_fold import fold_bases
 from pitloom.core.base_models import model_bases
+
+if TYPE_CHECKING:
+    from pitloom.core.base_model_display import Statement
 
 _A = frozenset({"a"})
 
@@ -43,7 +49,7 @@ _A = frozenset({"a"})
         (BaseIdentity(_A, "v1"), BaseIdentity(_A, None, "O"), True),
         (BaseIdentity(_A), BaseIdentity(frozenset({"b"})), False),
         (BaseIdentity(_A, None, "Meta"), BaseIdentity(_A, None, "META"), True),
-        (BaseIdentity(_A, "V1"), BaseIdentity(_A, "v1"), False),
+        (BaseIdentity(_A, "V1"), BaseIdentity(_A, "v1"), True),
         (BaseIdentity(_A, None, "\u212a"), BaseIdentity(_A, None, "k"), False),
     ],
     ids=[
@@ -78,8 +84,18 @@ def test_two_identities_name_one_model(
         ("GPT2", "https://huggingface.co/gpt2", True),
         ("\u212aey", "key", False),  # the Kelvin sign is no K
         ("Gpt-2", "gpt-2", False),  # gguf-py writes no hyphen
+        ("STRA\u00dfE", "Stra\u00dfe", False),  # no Hub id; no case fold
     ],
-    ids=["title", "upper", "card-upper", "lower", "url", "kelvin", "hyphen"],
+    ids=[
+        "title",
+        "upper",
+        "card-upper",
+        "lower",
+        "url",
+        "kelvin",
+        "hyphen",
+        "not-ascii",
+    ],
 )
 def test_a_display_name_meets_each_spelling_of_its_id(
     display: str, card: str, same: bool
@@ -104,6 +120,53 @@ def test_a_display_name_meets_its_owner_in_any_case(
 ) -> None:
     display = ("Phi 2", BaseDetail(True, organization=organization))
     assert (len(fold_bases([display, (card, None)]).groups) == 1) is same
+
+
+def test_a_display_name_not_in_ascii_keeps_its_letter_case() -> None:
+    """Only a Hub id's ASCII letters fold: two display names that differ in
+    the case of a text no id can be are two models."""
+    statements: list[Statement] = [
+        ("Stra\u00dfe", BaseDetail(True)),
+        ("STRA\u00dfE", BaseDetail(True)),
+    ]
+    assert len(fold_bases(statements).groups) == 2
+
+
+@pytest.mark.parametrize(
+    ("own", "text", "detail", "own_base"),
+    [
+        ("org/kelvin", "\u212aelvin", BaseDetail(True, None, "Org"), False),
+        ("openai/gpt2", "gpt2", BaseDetail(True, None, "openai"), False),
+        ("openai/gpt2", "Gpt2", BaseDetail(True, None, "Openai"), True),
+        ("openai/gpt2", "GPT2", BaseDetail(True, None, "OPENAI"), True),
+        ("openai/gpt2", "Gpt2", BaseDetail(True), False),  # no organisation
+        ("m", "m", BaseDetail(True), True),  # spelt as the name
+        (
+            "org/a",
+            "Other",
+            BaseDetail(True, url="https://huggingface.co/org/a"),
+            True,
+        ),
+        ("org/a", "org/a", None, True),
+    ],
+    ids=[
+        "kelvin",
+        "not-written",
+        "written",
+        "written-upper",
+        "no-organization",
+        "spelt",
+        "url",
+        "text",
+    ],
+)
+def test_a_display_name_is_the_model_itself_by_the_fold_s_rule(
+    own: str, text: str, detail: BaseDetail | None, own_base: bool
+) -> None:
+    """A display name names the model itself as the fold would join it
+    with the model's id: as gguf-py writes it, never by a Unicode case
+    fold."""
+    assert statement_is_own(own, text, detail) is own_base
 
 
 def test_a_joined_identity_keeps_what_either_states() -> None:
