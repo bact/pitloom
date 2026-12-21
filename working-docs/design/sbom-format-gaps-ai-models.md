@@ -155,7 +155,13 @@ hold FG-35 to FG-42, so this number may change at merge.
   format (GGUF `general.source.*`)
 - Pitloom today: `descendantOf` per base model, the relation in its
   `comment` `base_model_relation:<relation>`
-  (`assemble/spdx3/_ai_base_model.py`, `_lineage_edge`)
+  (`assemble/spdx3/_ai_base_model.py`, `_lineage_edge`). A stated
+  conversion (ruled 2026-12-21, not yet built): two edges, `original
+  hasVariant converted` and `converted descendantOf original` with the
+  comment `derivation: converted`, because a conversion is both a variant
+  and a descendant and no 3.0.1 type says both; a folder-grouped variant with
+  no direction evidence gets `hasVariant` only (the hasVariant gap, FG-36,
+  may be renumbered)
 - Why imprecise: relationship type too coarse; the method, which decides
   what a consumer may assume is inherited (licence, training data,
   behaviour, a runtime need for the base), is in free text
