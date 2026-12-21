@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-03
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -257,3 +257,23 @@ are in
   beside it, and nothing can retype or remove the generic one. An ONNX
   `model_author` is a comma-separated list by the format's own text, so
   `Doe, Jane` becomes two agents, a documented cost of not guessing.
+
+## 7. Model lineage
+
+- **A conversion is both a variant and a descendant.** A model converted to
+  another serialisation format (safetensors to GGUF, ONNX, Core ML) keeps
+  the same weights, so it is a variant of its original; it was also made
+  from it, so it descends from it. SPDX 3.0.1 has a type for each half but
+  not one for both, and its relationship types carry no subtype link: each
+  is a bare named individual, so the spec cannot say that a proposed
+  `convertedFrom` implies `descendantOf` and the inverse of `hasVariant`.
+  The two edges run in opposite directions: `original hasVariant converted`
+  (every `to` is a variant of the `from`) and `converted descendantOf
+  original`, the latter with the comment `derivation: converted`. Pitloom
+  writes both when a source states the conversion (GGUF
+  `general.source.*`), and `hasVariant` alone for files grouped by folder
+  with no evidence of which came first (owner ruling 2026-12-21, not yet
+  built). Gap and proposal: FG-45 in
+  [sbom-format-gaps-ai-models.md](../../design/sbom-format-gaps-ai-models.md).
+  Do: when no type says both facts, write one edge per fact, and check each
+  edge's direction against the type's definition, not its name.

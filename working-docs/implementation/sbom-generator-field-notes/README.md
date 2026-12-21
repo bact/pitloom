@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-02
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -48,14 +48,15 @@ the day it was added (2026-10-02 to 2026-11-23).
   floods the log for the wrong reason.
 - [spdx-modelling.md](spdx-modelling.md): SPDX 3 identity, integrity,
   claims, profiles, completeness and licences; dependency scope for extras;
-  author strings.
+  author strings; a conversion that is both a variant and a descendant.
 - [remote-metadata.md](remote-metadata.md): what core metadata and
   PyPI-style sources actually contain.
 - [model-file-metadata.md](model-file-metadata.md): what AI model files
   carry and what their fields mean (ONNX `domain`, exporter-default names,
   packed versions, standard keys, parameter-count shapes, a pickle's root
   class, licence placeholders, a trainer's parent-model key, fixture
-  descriptions that drift).
+  descriptions that drift, a GGUF header's base models one generation
+  up, two card fields that corroborate rather than conflict).
 - [messages-and-surfaces.md](messages-and-surfaces.md): absent vs
   failed; one message per event; surfaces that drift apart.
 - [datasets-and-reproducible-results.md](datasets-and-reproducible-results.md):
