@@ -184,3 +184,43 @@ the relation comment (`derivation: <word>` after the model-derivation-mapping
 rename) and its claim `Annotation` on that edge. The merge keeps the base's
 edge id, joins the comment, and moves the claim's `subject` to it. Drop the
 `fragment-relation` variant if nothing else says it.
+
+## Before/after SBOM diff against main (a90a028e), fold in every builder
+
+Pinned `SOURCE_DATE_EPOCH` and `--creation-datetime`, same inputs and
+interpreter, only `PYTHONPATH=src` differing; stdout/stderr also compared.
+
+| Input | Result |
+| --- | --- |
+| `loom project` of this repository | byte-identical |
+| `loom project` of a project holding a model folder (safetensors, config, tokenizer, card with a base model and a dataset) | byte-identical |
+| `loom model` of a GGUF with a card (base model, `finetune`, datasets), with and without `--enrich` | byte-identical |
+| `loom model` of a safetensors folder with member files and a card, with and without `--enrich` | byte-identical |
+| `loom enrich` of the GGUF and of the safetensors file | byte-identical |
+| `loom env` (the active environment, 1194 elements) | 2 elements fewer: `dependsOn` `Relationship-299` (= `-298`: Package-72 to Package-85) and `-383` (= `-382`: Package-114 to Package-25), each an equal duplicate of the edge before it (pipdeptree listing one requirement twice); nothing else changed; no reference to either |
+
+No lost element or relationship that is not a true duplicate. `loom enrich`
+cannot restate a base edge on this branch (it says
+`field-not-recordable/fragment-relation`), so no `enrich` + `merge` amend
+route exists to test; #762 adds it (see above).
+
+Tests through the entry points: `loom merge` (library and CLI, both file
+orders), the project library, CLI and Hatchling hook
+(`test_fragments_relationships.py`); manual check `7b`
+(`scripts/manual_cli_checks/_checks_core.py`) runs the restated-edge merge
+through the real `loom` in both orders. Whole files are not byte-identical
+across orders: the merged document id derives from the input order (the
+edges and the note are compared). With three statements the `INFO:` names
+the first kept edge and the one that clashed with every kept one
+(`test_fragments_relationships_refs.py`).
+
+## Awaiting the owner
+
+Built as below; confirm or reverse.
+
+- (a) The fold runs in every builder (`finish_built_document`: project,
+  model, deployed, enrichment fragment), not only at a merge.
+- (b) A conflicting `completeness` or time keeps both edges, with an `INFO:`.
+- (c) A restatement under the base's own `spdxId` does not amend
+  completeness or times: it is one element, and a conflict is a
+  `fragment-conflict` `WARNING:`.

@@ -138,16 +138,18 @@ def _amend_group(
     every kept one."""
     kept: list[spdx3.Relationship] = [rels[0]]
     for rel in rels[1:]:
-        target = next((k for k in kept if _first_conflict(k, rel) is None), None)
+        clashes = [(k, _first_conflict(k, rel)) for k in kept]
+        target = next((k for k, prop in clashes if prop is None), None)
         if target is None:
-            pair = require_spdx_id(kept[0]), require_spdx_id(rel)
+            first, prop = clashes[0]  # rel clashes with every kept one
+            pair = require_spdx_id(first), require_spdx_id(rel)
             if pair not in said:
                 said.add(pair)
                 say_relationship_both_kept(
                     log,
                     spdx_id=pair[0],
                     other_id=pair[1],
-                    prop=_first_conflict(kept[0], rel) or "",
+                    prop=prop or "",
                     merge=merge,
                 )
             kept.append(rel)

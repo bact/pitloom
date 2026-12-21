@@ -236,3 +236,49 @@ def test_a_pair_kept_apart_is_said_once_when_another_fold_repeats_the_pass(
         ]
         * 2
     )  # once per input order
+
+
+@pytest.mark.parametrize(
+    ("states", "kept", "said"),
+    [
+        pytest.param(
+            ("noAssertion", "complete", "incomplete"),
+            [(_KEPT, "complete"), (_OTHER, "incomplete")],
+            [(_KEPT, _OTHER)],
+            id="second-folds-into-first-third-clashes",
+        ),
+        pytest.param(
+            ("complete", "incomplete", "incomplete"),
+            [(_KEPT, "complete"), (f"{_FRAG}#Relationship-8", "incomplete")],
+            [(_KEPT, f"{_FRAG}#Relationship-8")],
+            id="third-folds-into-the-second",
+        ),
+    ],
+)
+def test_the_pair_that_clashed_is_named_with_three_statements(
+    states: tuple[str, str, str],
+    kept: list[tuple[str, str]],
+    said: list[tuple[str, str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    base = _base(_edge(_KEPT, completeness=states[0]))
+    ids = (f"{_FRAG}#Relationship-8", _OTHER)
+    fragment = fragment_graph(
+        [_edge(i, completeness=s) for i, s in zip(ids, states[1:], strict=True)],
+        _FRAG,
+    )
+    with caplog.at_level(logging.INFO):
+        outputs = _merged(tmp_path, base, fragment, monkeypatch)
+    got = _relationships(_same(outputs))
+    assert [(e["spdxId"], e["completeness"]) for e in got] == kept
+    assert (
+        _coded(caplog)
+        == [
+            f"Merge: ELEMENT={one}: relationship also stated as {other} with "
+            "another completeness; both kept"
+            for one, other in said
+        ]
+        * 2
+    )
