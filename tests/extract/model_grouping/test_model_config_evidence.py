@@ -94,7 +94,7 @@ def test_absent_bytes_are_no_evidence_quietly(
 def _folder(tmp_path: Path, config: bytes) -> Path:
     folder = tmp_path / "m"
     put_unread(_F.FLAX, folder)
-    put_unread(_F.TFLITE, folder)
+    put_unread(_F.OPENVINO, folder)
     (folder / "config.json").write_bytes(config)
     return folder
 

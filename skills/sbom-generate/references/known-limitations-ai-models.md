@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -53,6 +53,12 @@ Pitloom did, what to tell the user):
   source outcome for the file (`Outcome: partial | Reason:
   over-reader-field-limit | Note: per field, entry limit 1000`, each limit
   reached in the `Note`). It is no stub: its other fields are as read.
+- A model that was read whose weights Pitloom does not count (a Core ML
+  neural network, pipeline or classical model; an ML Program with
+  compressed weights) has no parameter count, with no line on stderr: its
+  source outcome is `Outcome: partial | Reason: format-unsupported` (the
+  model type in `Note`) or `Reason: weights-undecoded`. Say the count is
+  not recorded, never that the model has no weights.
 - A model on disk (not GGUF or NumPy, not a trainer's `optimizer.pt`,
   `scheduler.pt`, `scaler.pt` or `rng_state[_<n>].pth` in any letter case,
   not a member of a wheel or sdist, not one whose own read failed or was

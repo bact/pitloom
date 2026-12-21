@@ -50,6 +50,7 @@ from tests._model_fixtures import (
     DIRECTORY_FORMATS,
     copy_directory_fixture,
     directory_fixture,
+    fixture_path,
     unread_files,
     write_model_project,
 )
@@ -312,21 +313,22 @@ def test_an_ambiguous_folder_names_a_directory_as_one(
     folder = tmp_path / "f"
     copy_directory_fixture(_F.COREML_PACKAGE, folder)
     if with_file:
-        shutil.copyfile(unread_files(_F.TFLITE)["tiny.tflite"], folder / "x.tflite")
+        shutil.copyfile(
+            unread_files(_F.RUST_OT)["rust_model.ot"], folder / "rust_model.ot"
+        )
     else:
         copy_directory_fixture(_F.COREML_COMPILED, folder)
     with caplog.at_level(logging.INFO, logger="pitloom"):
         with pytest.raises(ValueError) as refused:
             resolve_sbom_target(folder, subject="f", mode="model")
-    second = (
-        "FILE=x.tflite: one of several AI models, a model file"
+    package = "FILE=tiny.mlpackage: one of several AI models, a model directory"
+    first, second = (
+        ("FILE=rust_model.ot: one of several AI models, a model file", package)
         if with_file
-        else "FILE=tiny.mlpackage: one of several AI models, a model directory"
-    )
-    first = (
-        "FILE=tiny.mlpackage: one of several AI models, a model directory"
-        if with_file
-        else "FILE=tiny.mlmodelc: one of several AI models, a model directory"
+        else (
+            "FILE=tiny.mlmodelc: one of several AI models, a model directory",
+            package,
+        )
     )
     assert [
         r.getMessage()
@@ -336,6 +338,24 @@ def test_an_ambiguous_folder_names_a_directory_as_one(
     assert str(refused.value) == (
         "'f': several AI models (2 files or model directories); name one"
     )
+
+
+def test_a_read_file_beside_a_bundle_is_the_model_and_names_it(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A Core ML ``.mlmodel`` is read: beside an ``.mlpackage`` (no reader)
+    it is the folder's model, and the bundle is named, not listed."""
+    folder = tmp_path / "f"
+    copy_directory_fixture(_F.COREML_PACKAGE, folder)
+    shutil.copyfile(fixture_path(_F.COREML), folder / "x.mlmodel")
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = resolve_sbom_target(folder, subject="f", mode="model")
+    assert found.model is not None
+    assert (found.model.path, found.model.model_format) == (
+        folder / "x.mlmodel",
+        _F.COREML,
+    )
+    assert "of formats with no reader (tiny.mlpackage)" in caplog.text
 
 
 def test_a_folder_with_no_model_is_called_a_directory(tmp_path: Path) -> None:

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -89,7 +89,7 @@ breaking the rule (`a/b--c`) is read as a local path. A URL of one of the
 site's own pages (`https://huggingface.co/docs/hub`, `/learn/<x>`,
 `/models`) is refused too, and so is a bare ID whose first part the Hub
 reserves (`docs/hub`, `kernels/gemm`) when no local path has its name: see
-[Reserved Hub names](ai-model-formats-fields.md).
+[Reserved Hub names](#reserved-hub-names).
 
 A model the Hub does not know is an error: nothing is fetched, no SBOM is
 written, exit 1
@@ -215,7 +215,20 @@ such a fill, and says so in one `WARNING:` line per dataset
 each Hub dataset id, Pitloom also reads that
 dataset's own card and repository information, the first 20 datasets only. A dataset listed twice (a Hub id is
 case-insensitive, so `O/D` is `o/d`) is one dataset, and a card lists at most
-1000, with one `WARNING:` when it lists more:
+1000, with one `WARNING:` when it lists more. The card's datasets
+(its `datasets` list, or the `dataset:<id>` tags the Hub adds from it when
+the list is absent) are `finetunedOn` for a fine-tune or an adapter: the
+relation is a Hub model's `base_model:finetune:<id>` (or `adapter`) tag of
+a base model the SBOM draws (each base model's own tag; the first that
+implies the role gives it), or a local card's `base_model_relation:
+finetune` (or `adapter`), and the SBOM draws a base model for it
+from a `base_model` list (the card's, or a model file's base models), not
+from the tag, and not one naming the model itself
+([What each format holds](ai-model-formats-fields.md#what-each-format-holds)).
+A dataset an earlier source named keeps its role, with one `INFO:`
+([`model-field-conflict/card-dataset-role`](message-codes-model-fields.md#model-field-conflictcard-dataset-role)).
+A base model's own card is not read for its datasets. Each dataset's
+fields:
 
 | Dataset field | From | Provenance |
 | :------------ | :--- | :------------------ |
@@ -236,3 +249,29 @@ first 20. A card
 that cannot be read or parsed is one `WARNING:` of its own, as a local card is.
 These requests run only when the model itself is looked up, so `--offline`
 stops them too.
+
+## Reserved Hub names
+
+Hugging Face gives some first path segments of
+`huggingface.co` a meaning of its own: the `spaces`, `datasets` and `kernels`
+repository areas and the site's pages (`api`, `blog`, `brand`, `chat`,
+`classrooms`, `collections`, `docs`, `enterprise`, `join`, `languages`, `learn`,
+`login`, `models`, `new`, `organizations`, `papers`, `playground`, `posts`,
+`pricing`, `privacy`, `search`, `settings`, `storage`, `support`, `tasks`,
+`welcome`). No user or organisation can own
+one, so Pitloom never reads such a segment, in any ASCII letter case, as the
+owner of a model or dataset: `https://huggingface.co/docs/hub` is a page, not
+the repository `docs/hub`. A base model link of that form names its base
+model by the URL; a dataset link of that form is only the dataset's download
+location. A target is refused before any request
+([`hf-url-invalid`](message-codes-targets.md#hf-url-invalid)) when it is a
+site page's URL, given to `loom model`, `loom project`, `loom generate` or
+the library, or a bare `<name>/<x>` such as `docs/hub` or `kernels/gemm`
+that no local path has, given to `loom model`, `loom generate`,
+`generate_model_sbom()` or `generate()`. `loom project` and
+`generate_project_sbom()` read a bare target as a path only, so a missing one
+is `input-not-found` there. A Space or kernel is given by its full URL,
+`https://huggingface.co/kernels/<owner>/<name>`, a dataset by
+`https://huggingface.co/datasets/<name>` or longer; a bare target on a site
+page's name (`models/x.gguf`) is most often a mistyped path, and its line
+says only to check the path.

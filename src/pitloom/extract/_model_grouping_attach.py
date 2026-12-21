@@ -43,7 +43,7 @@ from pitloom.messages.model_formats import (
 if TYPE_CHECKING:
     from pitloom.extract.scan_candidates import ModelCandidate
 
-__all__ = ["GROUPED_FIELD", "attach_planned"]
+__all__ = ["GROUPED_FIELD", "attach_planned", "grouping_claim"]
 
 # The grouping's: its lines are the rule's.
 log = logging.getLogger("pitloom.extract._model_grouping")
@@ -76,7 +76,7 @@ def attach_planned(
     if not formats:
         return
     meta.member_files = sorted(files, key=lambda f: (f.role, f.name))
-    record_claim(meta.provenance, _grouped_claim(meta.format_info))
+    record_claim(meta.provenance, grouping_claim(meta.format_info, GROUPED_FIELD))
     emit(
         log,
         SERIALISATION_AMBIGUOUS,
@@ -88,13 +88,15 @@ def attach_planned(
     )
 
 
-def _grouped_claim(info: AiModelFormatInfo) -> cm.Claim:
-    """The claim that the other serialisations listed under a primary are
-    files of its model: a judgement of Pitloom's own, from the folder the
-    primary lies in (a model's ``config.json`` beside it), which no source
-    states. Its source is the primary's file by its name
-    (``artifact-name``), as the name made from its stem has: where the
-    file lies is what the judgement is made from."""
+def grouping_claim(info: AiModelFormatInfo, field: str) -> cm.Claim:
+    """The claim, under *field*, that model files are one model: a
+    judgement of Pitloom's own, from the folder the file of *info* lies in
+    (a model's ``config.json`` beside it), which no source states. Its
+    source is that file by its name (``artifact-name``), as the name made
+    from its stem has: where the file lies is what the judgement is made
+    from. The one claim of a primary's other serialisations
+    (:data:`GROUPED_FIELD`) and of a variant
+    (:data:`~pitloom.extract._model_variants.VARIANT_FIELD`)."""
     source = cm.SourceRef(
         label=info.source_label or info.file_name or "",
         kind=cm.KIND_ARTIFACT_NAME,
@@ -102,7 +104,7 @@ def _grouped_claim(info: AiModelFormatInfo) -> cm.Claim:
         listed=info.source_listed,
     )
     return cm.Claim(
-        field=GROUPED_FIELD,
+        field=field,
         source=source,
         asserter=cm.SBOM_TOOL,
         method=cm.SYNTHESIZED,

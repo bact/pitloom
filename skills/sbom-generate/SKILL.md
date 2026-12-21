@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-12-17
+# Last-Modified: 2026-12-18
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -9,8 +9,8 @@ name: sbom-generate
 description: >-
   Generate an SPDX 3 SBOM/AIBOM with Pitloom for a Python project, sdist,
   wheel, installed environment, AI model file (GGUF, ONNX, PyTorch/PT2,
-  Safetensors, Keras, HDF5, NumPy, fastText, CRFsuite; unread: TF Lite,
-  Flax, Core ML, OpenVINO, SavedModel, Orbax) or directory, Hugging Face
+  Safetensors, Keras, HDF5, NumPy, fastText, CRFsuite, TF Lite, Core ML;
+  unread: Flax, OpenVINO, SavedModel, Orbax) or directory, Hugging Face
   model, Git URL (repo, folder, model) or PyPI URL. Triggers:
   "generate/create/give me an SBOM/BOM", "software bill of materials",
   "dependency inventory", "document this model's

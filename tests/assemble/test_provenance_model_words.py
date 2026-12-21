@@ -158,12 +158,8 @@ _WORDS = frozenset({*_GOOD, "no-reader"})
 
 def test_every_word_with_a_case_is_registered() -> None:
     assert len(_GOOD) == 6 and len(_WORDS) == 7
-    # the three techniques the owner has not ruled
-    assert _WORDS & cm.PROVISIONAL == {
-        "relation-implied",
-        "weight-comparison",
-        "architecture-comparison",
-    }
+    # the two techniques the owner has not ruled
+    assert _WORDS & cm.PROVISIONAL == {"weight-comparison", "architecture-comparison"}
     assert outcome_names.REASON_NO_READER == "no-reader"
     for word in ("no-reader", "weights-undecoded"):
         assert word in cm.REASONS and cm.reason_class(word) == "not-able"

@@ -297,7 +297,7 @@ TECHNIQUE_LICENSE_NAME: Final = "license-name"
 TECHNIQUE_LICENSE_TEXT: Final = "license-text"
 #: Techniques of model provenance, ``synthesized`` then ``matched``;
 #: their registry entries say what each does. Provisional, but for
-#: ``same-folder-grouping``.
+#: ``relation-implied`` and ``same-folder-grouping``.
 TECHNIQUE_RELATION_IMPLIED: Final = "relation-implied"
 TECHNIQUE_SAME_FOLDER_GROUPING: Final = "same-folder-grouping"
 TECHNIQUE_WEIGHT_COMPARISON: Final = "weight-comparison"
@@ -342,7 +342,6 @@ PROVISIONAL: Final[frozenset[str]] = frozenset(
         REASON_OUTSIDE_PROJECT,
         REASON_TOOL_MISSING,
         REASON_ACCESS_DENIED,
-        TECHNIQUE_RELATION_IMPLIED,
         TECHNIQUE_WEIGHT_COMPARISON,
         TECHNIQUE_ARCHITECTURE_COMPARISON,
     }

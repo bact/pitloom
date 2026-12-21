@@ -51,9 +51,7 @@ pytestmark = pytest.mark.platform
 _FIXTURES = Path(__file__).parents[2] / "fixtures" / "aimodels"
 #: format -> the fixture of its folder, and the files the entry's model has.
 _FIXTURE_FILES = {
-    AiModelFormat.TFLITE: "tflite/tiny.tflite",
     AiModelFormat.FLAX: "flax/flax_model.msgpack",
-    AiModelFormat.COREML: "coreml/tiny.mlmodel",
     AiModelFormat.OPENVINO: "openvino/openvino_model.xml",
     AiModelFormat.RUST_OT: "rust_ot/rust_model.ot",
 }
@@ -144,23 +142,20 @@ def test_the_line_is_said_once_per_model_not_once_per_field(
 def test_two_models_in_a_scan_are_listed_and_said_once_each(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    a = _copy(AiModelFormat.TFLITE, tmp_path)
+    a = _copy(AiModelFormat.RUST_OT, tmp_path)
     b = _copy(AiModelFormat.FLAX, tmp_path)
     with caplog.at_level(logging.INFO):
         models = _scan(tmp_path, a.name, b.name)
     assert [m.format_info.model_format for m in models] == [
         AiModelFormat.FLAX,  # the scan's order: by path
-        AiModelFormat.TFLITE,
+        AiModelFormat.RUST_OT,
     ]
     assert _codes(caplog) == ["no-reader", "no-reader"]
 
 
 _FAILING = [
-    ("a.tflite", bytes(16)),
-    ("a.tflite", b"TFL3" + bytes(12)),
     ("flax_model.msgpack", b"\x91\x01"),
     ("flax_model.msgpack", b""),
-    ("a.mlmodel", b"\x08\x80\x12\x00"),
     ("rust_model.ot", bytes(12)),
     ("a.xml", b"<?xml version='1.0'?><project/>"),
     ("a.xml", b""),
@@ -217,7 +212,7 @@ def test_the_openvino_pair_is_one_model_with_both_files_digested(
     assert other.member_files == meta.member_files
     # a lone file of another format has no member file
     assert (
-        read_model_file(_copy(AiModelFormat.TFLITE, tmp_path / "t")).member_files == []
+        read_model_file(_copy(AiModelFormat.RUST_OT, tmp_path / "t")).member_files == []
     )
 
 
@@ -344,7 +339,7 @@ def test_a_scan_and_a_folder_target_look_at_the_same_names(tmp_path: Path) -> No
     named = scan_candidate_names(tmp_path, str, ".")
     assert scanned == named == plausible_model_names(_NAMES)
     assert set(_NAMES) - set(scanned) == {"lone.xml", "a.txt", "a.tflite.bak"}
-    assert [n for n in _NAMES if is_model_candidate_name(n)] == _NAMES[:2]
+    assert [n for n in _NAMES if is_model_candidate_name(n)] == _NAMES[:4]
     unknown = local_model_candidate(tmp_path / "a.xml")
     unknown = dataclasses.replace(unknown, beside=BesideFiles())
     assert not is_scan_candidate(unknown)  # nothing known beside it: no pair
@@ -360,7 +355,7 @@ def test_a_project_and_a_folder_target_agree_on_an_xml_of_another_format(
     content either way."""
     folder = tmp_path / "f"
     folder.mkdir()
-    lite = (_FIXTURES / _FIXTURE_FILES[AiModelFormat.TFLITE]).read_bytes()
+    lite = (_FIXTURES / "tflite" / "tiny.tflite").read_bytes()
     (folder / "x.xml").write_bytes(lite)
     if pair:
         (folder / "x.bin").write_bytes(b"weights")

@@ -1,4 +1,28 @@
 {
+ "coreml/rich.mlmodel": {
+  "description": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/shortDescription | Asserter: originator | Basis: declared",
+  "input": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/input | Asserter: originator | Basis: declared",
+  "license": "Source: rich.mlmodel | Field: /description/metadata/license",
+  "originator": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/author | Asserter: originator | Basis: declared",
+  "output": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/output | Asserter: originator | Basis: declared",
+  "parameter_count": "Source: rich.mlmodel | Kind: artifact-content | Location: /mlProgram/functions | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared",
+  "property.model_type": "Source: rich.mlmodel | Kind: artifact-content | Location: /mlProgram | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared",
+  "property.specification_version": "Source: rich.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared",
+  "property.user_defined.com.github.apple.coremltools.source": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/userDefined/com.github.apple.coremltools.source | Asserter: originator | Basis: declared",
+  "property.user_defined.com.github.apple.coremltools.version": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/userDefined/com.github.apple.coremltools.version | Asserter: originator | Basis: declared",
+  "version": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/versionString | Asserter: originator | Basis: declared",
+  "writing_tool": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/userDefined/com.github.apple.coremltools.version | Asserter: sbom-tool | Method: synthesized | Technique: format-implied | Basis: inferred",
+  "writing_tool_version": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/userDefined/com.github.apple.coremltools.version | Asserter: originator | Basis: declared"
+ },
+ "coreml/tiny.mlmodel": {
+  "property.specification_version": "Source: tiny.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared"
+ },
+ "coreml_compiled/tiny.mlmodelc/model.mlmodel": {
+  "property.specification_version": "Source: model.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared"
+ },
+ "coreml_package/tiny.mlpackage/Data/com.apple.CoreML/model.mlmodel": {
+  "property.specification_version": "Source: model.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared"
+ },
  "crfsuite/complete.crfsuite": {
   "description": "Source: complete.crfsuite | Kind: artifact-content | Location: labels | Asserter: sbom-tool | Method: synthesized | Technique: label-summary | Basis: inferred",
   "output": "Source: complete.crfsuite | Kind: artifact-content | Location: header/type[bytes 8-11] | Asserter: sbom-tool | Method: synthesized | Technique: format-implied | Basis: inferred",
@@ -310,5 +334,33 @@
  "safetensors/whisper-tiny-random.safetensors": {
   "parameter_count": "Source: whisper-tiny-random.safetensors | Kind: artifact-content | Location: tensor shapes | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared",
   "property.format": "Source: whisper-tiny-random.safetensors | Kind: artifact-content | Location: #/__metadata__/format | Asserter: originator | Basis: declared"
+ },
+ "tflite/tiny.tflite": {
+  "description": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/description | Asserter: originator | Basis: declared",
+  "input": "Source: tiny.tflite | Kind: artifact-content | Location: /subgraphs/0/inputs | Asserter: originator | Basis: declared",
+  "license": "Source: tiny.tflite | Field: TFLITE_METADATA#/license",
+  "name": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/name | Asserter: originator | Basis: declared",
+  "originator": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/author | Asserter: originator | Basis: declared",
+  "output": "Source: tiny.tflite | Kind: artifact-content | Location: /subgraphs/0/outputs | Asserter: originator | Basis: declared",
+  "parameter_count": "Source: tiny.tflite | Kind: artifact-content | Location: subgraphs.tensors, buffers | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared",
+  "property.TFLITE_METADATA.author": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/author | Asserter: originator | Basis: declared",
+  "property.TFLITE_METADATA.description": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/description | Asserter: originator | Basis: declared",
+  "property.TFLITE_METADATA.license": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/license | Asserter: originator | Basis: declared",
+  "property.TFLITE_METADATA.min_parser_version": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/min_parser_version | Asserter: originator | Basis: declared",
+  "property.TFLITE_METADATA.name": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/name | Asserter: originator | Basis: declared",
+  "property.TFLITE_METADATA.version": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/version | Asserter: originator | Basis: declared",
+  "property.buffer_count": "Source: tiny.tflite | Kind: artifact-content | Location: /buffers | Asserter: originator | Technique: stated-count | Basis: declared",
+  "property.custom_operators": "Source: tiny.tflite | Kind: artifact-content | Location: operator_codes.custom_code | Asserter: originator | Basis: declared",
+  "property.description": "Source: tiny.tflite | Kind: artifact-content | Location: /description | Asserter: originator | Basis: declared",
+  "property.metadata_names": "Source: tiny.tflite | Kind: artifact-content | Location: metadata.name | Asserter: originator | Basis: declared",
+  "property.min_runtime_version": "Source: tiny.tflite | Kind: artifact-content | Location: min_runtime_version | Asserter: originator | Basis: declared",
+  "property.operators": "Source: tiny.tflite | Kind: artifact-content | Location: operator_codes.builtin_code | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared",
+  "property.schema_version": "Source: tiny.tflite | Kind: artifact-content | Location: /version | Asserter: originator | Basis: declared",
+  "property.signature_defs": "Source: tiny.tflite | Kind: artifact-content | Location: /signature_defs | Asserter: originator | Basis: declared",
+  "property.subgraph_count": "Source: tiny.tflite | Kind: artifact-content | Location: /subgraphs | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
+  "property.tensor_count": "Source: tiny.tflite | Kind: artifact-content | Location: subgraphs.tensors | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
+  "property.tensor_types": "Source: tiny.tflite | Kind: artifact-content | Location: subgraphs.tensors.type | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared",
+  "property.weight_buffer_count": "Source: tiny.tflite | Kind: artifact-content | Location: subgraphs.tensors.buffer | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured",
+  "version": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/version | Asserter: originator | Basis: declared"
  }
 }

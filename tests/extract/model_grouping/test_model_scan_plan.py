@@ -28,7 +28,6 @@ from pitloom.extract.scanner_project import local_model_candidate
 from tests.extract.model_grouping._grouping_fixtures import (
     make_hf_folder,
     put_read,
-    put_unread,
 )
 
 pytestmark = pytest.mark.platform
@@ -64,15 +63,14 @@ def test_no_file_in_a_model_directory_is_a_candidate(tmp_path: Path) -> None:
     bundle = tmp_path / "m.mlpackage"
     bundle.mkdir()
     directory = local_directory_candidate(bundle, "m.mlpackage", _F.COREML_PACKAGE)
-    put_unread(_F.TFLITE, bundle)
-    unread = bundle / "tiny.tflite"
-    unread.rename(bundle / "w-unread.zip")  # a model suffix (.zip), an unread format
+    # a read format (TensorFlow Lite) under a model suffix whose content decides
+    put_read(_F.TFLITE, bundle, "w-tflite.zip")
     put_read(_F.SAFETENSORS, bundle, "w-read.safetensors")
     (bundle / "w-unknown.zip").write_bytes(b"not a model")
     put_read(_F.SAFETENSORS, tmp_path, "beside.safetensors")
     files = [
         _candidate(bundle / name, f"m.mlpackage/{name}")
-        for name in ("w-read.safetensors", "w-unknown.zip", "w-unread.zip")
+        for name in ("w-read.safetensors", "w-unknown.zip", "w-tflite.zip")
     ]
     files.append(_candidate(tmp_path / "beside.safetensors", "beside.safetensors"))
     plan = plan_scan(files, directories=[directory])

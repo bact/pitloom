@@ -324,6 +324,7 @@ _OFF_THE_ROUTE_CODES = frozenset(
         "reader-unsafe/remote",
         "field-not-recordable/fragment",
         "field-not-recordable/fragment-base-model",
+        "field-not-recordable/fragment-relation",
     }
 )
 

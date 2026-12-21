@@ -24,8 +24,8 @@ and this project adheres to
 
 ### Added
 
-- TensorFlow Lite, Flax, Core ML, OpenVINO IR and `rust_model.ot` files are
-  listed as models by file and hashes, with source outcome `no-reader` ([#755])
+- Flax, OpenVINO IR and `rust_model.ot` files are listed as models by
+  file and hashes, with source outcome `no-reader` ([#755])
 - A Core ML `.mlpackage` or `.mlmodelc`, a TensorFlow SavedModel or an Orbax
   checkpoint step is one model that `contains` its files: `loom model DIR` ([#755])
 - Files of such formats beside a read model, with a Hugging Face `config.json`,
@@ -41,6 +41,17 @@ and this project adheres to
   class and vocabulary size, as properties `tokenizer_*` ([#759])
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
+- `--enrich` reads a local model card's `base_model_relation` into each
+  `descendantOf` comment; a fragment warns it cannot for a file's base
+  ([#762])
+- Read model files of one model in a folder with a Hugging Face
+  `config.json` get `hasVariant` and a `variant_of` claim ([#763])
+- A TensorFlow Lite reader: name, description, version, licence, author,
+  inputs, outputs, operators and parameter count, by a bounded walk ([#764])
+- A Core ML `.mlmodel` reader: description, version, licence, author, inputs,
+  outputs, model type and an ML Program's parameter count ([#765])
+- A model whose weights Pitloom does not count (`weights-undecoded`,
+  `format-unsupported`) has source outcome `partial` ([#765])
 
 ### Changed
 
@@ -127,6 +138,15 @@ and this project adheres to
   (a lock entry Pitloom does not support), with no alias ([#751])
 - A model value computed from what the file states (parameter count, a code's
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
+- A fine-tune's or an adapter's card datasets are `finetunedOn`, with a
+  `relation-implied` claim on each dataset ([#762])
+- A folder with `model.safetensors` and `model.tflite` is `model-ambiguous` for
+  `loom model` and `loom generate DIR`, as with `model.onnx` ([#764])
+- The same for `model.mlmodel`, which is now a variant in a project scan
+  ([#765])
+- `finetunedOn`/`pretrainedOn` datasets are written as `trainedOn`,
+  `validatedOn` (and `add_validation_dataset()`) as `testedOn`, with a role
+  comment ([#767])
 - No file under a model directory is a model: an inner `.mlmodelc`, SavedModel
   or ONNX file is the outer one's, said `[serialization-ambiguous/nested]` ([#NNN])
 - A link in a model folder is hashed only inside it or into the Hub cache's
@@ -157,6 +177,8 @@ and this project adheres to
 - A credential in a dependency's repository URL is masked in its composed
   attribution text and its provenance ([#739])
 - A dependency's authors file cut at 64 KiB says `[over-cap]` once ([#739])
+- The credential check of an id, registry key, namespace or URL no longer
+  slows quadratically on a value with many secret or encoded parameters ([#741])
 - On Windows, a killed `--provenance-scan` kit or `git` run ends with all it
   started, including one started during the kill (a job object) ([#760])
 - Secret URL parameter names are matched in camelCase and lower case, so
@@ -182,6 +204,7 @@ and this project adheres to
 [#736]: https://github.com/bact/pitloom/pull/736
 [#739]: https://github.com/bact/pitloom/pull/739
 [#740]: https://github.com/bact/pitloom/pull/740
+[#741]: https://github.com/bact/pitloom/pull/741
 [#744]: https://github.com/bact/pitloom/pull/744
 [#751]: https://github.com/bact/pitloom/pull/751
 [#755]: https://github.com/bact/pitloom/pull/755
@@ -190,6 +213,11 @@ and this project adheres to
 [#759]: https://github.com/bact/pitloom/pull/759
 [#760]: https://github.com/bact/pitloom/pull/760
 [#761]: https://github.com/bact/pitloom/pull/761
+[#762]: https://github.com/bact/pitloom/pull/762
+[#763]: https://github.com/bact/pitloom/pull/763
+[#764]: https://github.com/bact/pitloom/pull/764
+[#765]: https://github.com/bact/pitloom/pull/765
+[#767]: https://github.com/bact/pitloom/pull/767
 [#NNN]: https://github.com/bact/pitloom/pull/NNN
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

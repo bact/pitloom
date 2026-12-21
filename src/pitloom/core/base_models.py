@@ -37,6 +37,7 @@ from pitloom.core.base_model_display import (
     fold_bases,
     statement_is_own,
 )
+from pitloom.core.base_model_key import base_model_identity, own_name_key
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.repeated_objects import first_of_each
@@ -47,15 +48,21 @@ if TYPE_CHECKING:
 
 __all__ = [
     "BASE_MODEL_FIELD",
+    "BASE_MODEL_RELATIONS",
+    "BASE_MODEL_RELATION_FIELD",
     "BASE_MODELS_ENRICHED",
     "BASE_MODEL_RELATION_TAGS_CAP",
     "CARD_BASE_MODEL_POINTER",
+    "CARD_BASE_MODEL_RELATION_POINTER",
     "CARD_BASE_MODELS_CAP",
     "MAX_BASE_MODELS",
     "StatedBase",
     "base_models_entry",
+    "card_base_model_relation",
     "card_base_models",
     "distinct_bases",
+    "drawn_base_relations",
+    "draws_a_base_model",
     "model_bases",
     "stated_base_models",
     "stated_bases",
@@ -65,6 +72,13 @@ log = logging.getLogger(__name__)
 
 #: The field key of the claims of a model's base models.
 BASE_MODEL_FIELD: Final = "base_model"
+#: The field key of the claim of a model's relation to its base models.
+BASE_MODEL_RELATION_FIELD: Final = "base_model_relation"
+#: The kinds of relation to a base model the Hugging Face Hub defines (a
+#: card's ``base_model_relation``, a ``base_model:<relation>:<id>`` tag).
+#: A source stating another value states none.
+BASE_MODEL_RELATIONS: Final = frozenset({"finetune", "quantized", "merge", "adapter"})
+
 #: The list field an enrichment record names a base model it adds by,
 #: ``base_models:<text>`` (:class:`~pitloom.enrich.base.EnrichedField`).
 BASE_MODELS_ENRICHED: Final = "base_models"
@@ -84,6 +98,8 @@ BASE_MODEL_RELATION_TAGS_CAP: Final = Cap(
 #: The key of a card's base models, and the JSON Pointer of the key.
 _CARD_KEY: Final = "base_model"
 CARD_BASE_MODEL_POINTER: Final = "#/base_model"
+#: The JSON Pointer of a card's relation to its base models.
+CARD_BASE_MODEL_RELATION_POINTER: Final = "#/base_model_relation"
 
 
 class StatedBase(NamedTuple):
@@ -129,6 +145,16 @@ def card_base_models(card: object) -> Iterable[StatedBase] | None:
         StatedBase(item.strip(), f"{CARD_BASE_MODEL_POINTER}/{index}")
         for index, item in named
     )
+
+
+def card_base_model_relation(value: object) -> str | None:
+    """A card's ``base_model_relation`` *value* when it is one of
+    :data:`BASE_MODEL_RELATIONS` as written (white space around it
+    stripped); ``None`` for any other value, silently: the card states no
+    relation the Hub defines."""
+    if isinstance(value, str) and value.strip() in BASE_MODEL_RELATIONS:
+        return value.strip()
+    return None
 
 
 def distinct_bases(
@@ -231,3 +257,51 @@ def model_bases(model: AiModelMetadata, own_key: str) -> ModelBases:
         else:
             stated.append((index, (text, detail)))
     return ModelBases(stated, own, fold_bases([s for _, s in stated]))
+
+
+def draws_a_base_model(model: AiModelMetadata, before: int | None = None) -> bool:
+    """Whether *model*'s SBOM draws a base model for it: a base model of
+    the fold of its statements (:func:`model_bases`, the rule the assembler
+    draws by; a blank one, or one naming the model itself, draws none);
+    with *before*, one whose first statement is at an index below it (a
+    base model the base document drew, an enrichment run having added its
+    own statements from *before* on). A fact that rests on a drawn base
+    model (a local card's relation) asks it; the dataset role a relation
+    implies asks :func:`drawn_base_relations`, base model by base model."""
+    bases = model_bases(model, own_name_key(model))
+    return any(
+        before is None or bases.stated[group.members[0]][0] < before
+        for group in bases.fold.groups
+    )
+
+
+def drawn_base_relations(
+    model: AiModelMetadata,
+) -> list[tuple[str | None, str | None]]:
+    """The relation *model* states of each base model its SBOM draws (the
+    fold of :func:`model_bases`), in drawn order, with the id of the
+    relation tag that states it: the first tag of
+    :attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`
+    whose id names that base model (``(None, None)``: none names it); when
+    the model states no such tags (``None``), its one relation of every
+    base model, with no tag id. The rule the assembler puts a relation on
+    each ``descendantOf`` by
+    (:mod:`pitloom.assemble.spdx3._ai_base_model`); a base model that meets
+    an earlier one's package in the document (two releases of one id, the
+    package held) draws no edge of its own, and lists that one's relation,
+    of the same first tag."""
+    groups = model_bases(model, own_name_key(model)).fold.groups
+    tags = model.base_model_relations
+    if tags is None:
+        one = model.base_model_relation or model.extra_data.get(
+            "hf.base_model_relation"
+        )
+        return [(str(one) if one else None, None)] * len(groups)
+    keyed = [(base_model_identity(of), of, rel) for of, rel in tags.items()]
+    return [
+        next(
+            ((rel, of) for keys, of, rel in keyed if keys & group.identity.keys),
+            (None, None),
+        )
+        for group in groups
+    ]

@@ -32,6 +32,7 @@ _ROOT = Path(__file__).resolve().parent / "fixtures" / "aimodels"
 
 #: Each supported format to its fixture, relative to ``tests/fixtures/aimodels``.
 FORMAT_FIXTURES: dict[AiModelFormat, str] = {
+    AiModelFormat.COREML: "coreml/rich.mlmodel",
     AiModelFormat.CRFSUITE: "crfsuite/complete.crfsuite",
     AiModelFormat.FASTTEXT: "fasttext/sentimentdemo.bin",
     AiModelFormat.GGUF: "gguf/ggml-vocab-bert-bge.gguf",
@@ -42,13 +43,15 @@ FORMAT_FIXTURES: dict[AiModelFormat, str] = {
     AiModelFormat.PYTORCH: "pytorch/example-model.pt",
     AiModelFormat.PYTORCH_PT2: "pytorch_pt2/example-model.pt2",
     AiModelFormat.SAFETENSORS: "safetensors/phi-tiny-random.safetensors",
+    AiModelFormat.TFLITE: "tflite/tiny.tflite",
 }
 
 #: Formats the header alone does not confirm: a ZIP (Keras, PT2, PyTorch)
-#: or protobuf (ONNX) file needs its suffix, so a copy named ``x.dat`` is
-#: not recognised by its content.
+#: or protobuf (ONNX, Core ML) file needs its suffix, so a copy named
+#: ``x.dat`` is not recognised by its content.
 NEEDS_SUFFIX: frozenset[AiModelFormat] = frozenset(
     {
+        AiModelFormat.COREML,
         AiModelFormat.KERAS,
         AiModelFormat.ONNX,
         AiModelFormat.PYTORCH,
@@ -59,11 +62,9 @@ NEEDS_SUFFIX: frozenset[AiModelFormat] = frozenset(
 #: Each file format with no reader to its fixture, relative to
 #: ``tests/fixtures/aimodels``: a reader is never called for it.
 UNREAD_FIXTURES: dict[AiModelFormat, str] = {
-    AiModelFormat.COREML: "coreml/tiny.mlmodel",
     AiModelFormat.FLAX: "flax/flax_model.msgpack",
     AiModelFormat.OPENVINO: "openvino/openvino_model.xml",
     AiModelFormat.RUST_OT: "rust_ot/rust_model.ot",
-    AiModelFormat.TFLITE: "tflite/tiny.tflite",
 }
 
 #: Each directory format (no reader) to its fixture directory, relative to
@@ -84,9 +85,7 @@ DIRECTORY_FORMATS: tuple[AiModelFormat, ...] = tuple(
 UNREAD_FORMATS: tuple[AiModelFormat, ...] = tuple(sorted(UNREAD_FIXTURES, key=str))
 
 #: Those a copy named ``x.dat`` loses: recognised by name, not by content.
-UNREAD_NEEDS_NAME: frozenset[AiModelFormat] = frozenset(UNREAD_FORMATS) - {
-    AiModelFormat.TFLITE
-}
+UNREAD_NEEDS_NAME: frozenset[AiModelFormat] = frozenset(UNREAD_FORMATS)
 
 #: A Hatchling project whose wheel (its build file list) is package ``demo``.
 _PYPROJECT = (

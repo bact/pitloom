@@ -179,10 +179,10 @@ def _named(
     caplog: pytest.LogCaptureFixture,
 ) -> tuple[AiModelMetadata, list[str]]:
     """The read *fmt* fixture as *name*, named in a *container* under *root*
-    that holds a Hugging Face config, a Flax and a TensorFlow Lite file:
+    that holds a Hugging Face config, a Flax and a ``rust_model.ot`` file:
     its model, and its lines with the file and *root* named ``<...>``."""
     folder = copy_directory_fixture(container, root)
-    hf_folder(folder, _F.FLAX, _F.TFLITE, weights=False)
+    hf_folder(folder, _F.FLAX, _F.RUST_OT, weights=False)
     path = put_read(fmt, folder, name)
     caplog.clear()
     with caplog.at_level(logging.INFO):
@@ -215,7 +215,7 @@ def test_a_read_file_under_an_odd_name_is_grouped_as_under_its_own(
     assert odd != usual
     assert model.format_info.model_format is twin.format_info.model_format
     assert model.member_files == twin.member_files
-    assert {str(container), "flax", "tflite"} <= {
+    assert {str(container), "flax", "rust_ot"} <= {
         f.serialisation.model_format for f in model.member_files if f.serialisation
     }
     assert lines == twin_lines

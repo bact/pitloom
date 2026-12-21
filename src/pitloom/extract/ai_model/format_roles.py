@@ -35,12 +35,19 @@ together.
 from the formats recognised
 (:data:`~pitloom.extract.ai_model.unread_formats.RECOGNISED_FORMATS`) or
 from another set, so a change to one moves that rule and no other. Each of
-the first five holds the five single-file formats with no reader, and the
-last those and the four directory formats. A format that gains a reader
+the first five holds the three single-file formats with no reader (one of
+them TensorFlow Lite and Core ML as well, below), and the last those three
+and the four directory formats. A format that gains a reader
 leaves the set of each rule that changes for it; a format newly recognised
 is added to each set by hand
 (``tests/extract/ai_model/test_format_roles.py`` fails until its row is
 written, and pins every set).
+
+**TensorFlow Lite and Core ML have readers**: each has left the sets of
+reading, anchoring, listing as another serialisation, the probe said aloud
+and the late batch, and stays in that of a container that stands (a file
+of either directly in a SavedModel's or an Orbax step's directory leaves
+it a model directory).
 
 **Not decided by these sets** (each can overrule or pre-empt one):
 
@@ -49,7 +56,9 @@ written, and pins every set).
   asked before it, so an unread format needs no gate; a format that leaves
   :data:`UNREAD_FORMATS` is read ungated in a wheel, a download and a Git
   URL's clone unless it is also added there (the test demands that
-  decision).
+  decision). TensorFlow Lite and Core ML are read ungated: each reader is
+  Pitloom's own, bounded by a work budget, and hands the file to no
+  library.
 - *The name gate.* ``scan_candidates.is_model_candidate_name`` (a read
   format's suffix, or ``.zip``) is asked before :func:`demotes_container`
   (``_model_scan_plan.file_demotes``: of every file but the one a user
@@ -57,12 +66,14 @@ written, and pins every set).
   Core ML, Flax, OpenVINO and ``rust_model.ot`` are recognised by their
   names, none of which passes it, so their membership of
   :data:`NON_DEMOTING_FORMATS` has no effect on any input today; only
-  TensorFlow Lite bytes reach that predicate: under a name that passes the
-  gate and that no reader's header claims (``.zip``, ``.bin``,
-  ``.model``), or given by name.
+  TensorFlow Lite files reach that predicate: named ``.tflite`` (a read
+  format's suffix), under another name that passes the gate and that no
+  reader's header claims (``.zip``, ``.bin``, ``.model``), or given by
+  name.
 - *The outermost model directory.* No file under a model directory is a
-  model of its own, whatever its format
-  (``_model_scan_plan.plan_scan``): no set decides it.
+  model of its own, whatever its format (a TensorFlow Lite file in a model
+  directory, an ``.mlmodel`` in an ``.mlpackage``):
+  ``_model_scan_plan.plan_scan`` decides it, no set.
 - *Recognition.* ``reader.detect_ai_model_format_from_header`` asks
   ``unread_formats.recognise`` only for a name whose suffix is no read
   format's; ``unread_formats.NEEDS_PAIR`` (an OpenVINO ``.xml`` needs its
@@ -72,8 +83,10 @@ written, and pins every set).
 - *A named target's strictness.* ``_model_named.has_model_suffix`` (the
   suffixes of ``AiModelFormat.extensions``) decides whether a named file
   that is no model is refused or passed over.
-- *The primary.* ``_model_grouping.PRIMARY_ORDER`` decides which anchor is
-  the primary: :func:`may_anchor` only admits a format to that choice.
+- *Variants and the primary.* ``network_formats.NETWORK_FORMATS`` decides
+  which read files are variants of a primary, and
+  ``_model_grouping.PRIMARY_ORDER`` which anchor is the primary:
+  :func:`may_anchor` only admits a format to that choice.
 - *Self-describing formats.* :data:`SELF_DESCRIBING_FORMATS` (GGUF) is
   never an anchor, whatever :func:`may_anchor` answers.
 - *The reader table and the fixtures.* ``_reader_registry.REGISTRY`` (a
@@ -118,11 +131,9 @@ SELF_DESCRIBING_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 #: ``scanner_wheel.WHEEL_GATED_FORMATS`` as well.
 UNREAD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     {
-        AiModelFormat.COREML,
         AiModelFormat.FLAX,
         AiModelFormat.OPENVINO,
         AiModelFormat.RUST_OT,
-        AiModelFormat.TFLITE,
     }
 )
 
@@ -151,11 +162,9 @@ NON_DEMOTING_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 #: (``group_serialisations`` then chooses among the unread files met once).
 NON_ANCHOR_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     {
-        AiModelFormat.COREML,
         AiModelFormat.FLAX,
         AiModelFormat.OPENVINO,
         AiModelFormat.RUST_OT,
-        AiModelFormat.TFLITE,
     }
 )
 
@@ -163,11 +172,9 @@ NON_ANCHOR_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 #: another serialisation, not read.
 SERIALISATION_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     {
-        AiModelFormat.COREML,
         AiModelFormat.FLAX,
         AiModelFormat.OPENVINO,
         AiModelFormat.RUST_OT,
-        AiModelFormat.TFLITE,
     }
 )
 
@@ -176,11 +183,9 @@ SERIALISATION_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 #: beside a model of a format Pitloom reads no such warning is said.
 PROBED_ALOUD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     {
-        AiModelFormat.COREML,
         AiModelFormat.FLAX,
         AiModelFormat.OPENVINO,
         AiModelFormat.RUST_OT,
-        AiModelFormat.TFLITE,
     }
 )
 
@@ -190,11 +195,9 @@ PROBED_ALOUD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 #: directory formats (``directory_formats.DIRECTORY_FORMATS``).
 LATE_BATCH_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     {
-        AiModelFormat.COREML,
         AiModelFormat.FLAX,
         AiModelFormat.OPENVINO,
         AiModelFormat.RUST_OT,
-        AiModelFormat.TFLITE,
         AiModelFormat.COREML_COMPILED,
         AiModelFormat.COREML_PACKAGE,
         AiModelFormat.ORBAX,

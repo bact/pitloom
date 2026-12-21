@@ -216,20 +216,14 @@ def _repeated(unit: str, head: str = "") -> Callable[[int], str]:
     return lambda n: head + unit * (n // len(unit))
 
 
-#: Each long text, the most the short size grows to (a run of 5 ms or
-#: more there), and whether it is too fast to time even so: the text without
-#: a prefix is returned as it is (``str.find`` in C, under 1 ms at 1M), so
-#: its check is only that the run at sixteen times takes under 320 ms.
-_LONG: dict[str, tuple[Callable[[int], str], int, bool]] = {
-    "long-no-token": (_repeated("a"), 1_000_000, True),
-    "token-prefix-repeated": (_repeated(CHECKOUT_DIR_PREFIX), 800_000, False),
-    "many-paths": (_repeated(f"x{_DIR} "), 200_000, False),
-    "one-url": (
-        _repeated(f"{CHECKOUT_DIR_PREFIX}abcd1234/", "https://h/"),
-        4_000_000,
-        False,
-    ),
-    "one-path": (_repeated(f"{_DIR}/"), 2_000_000, False),
+#: Each long text and the size its short text is sized from (the search
+#: starts at a sixteenth of it; tests/_linear_time.py grows it as needed).
+_LONG: dict[str, tuple[Callable[[int], str], int]] = {
+    "long-no-token": (_repeated("a"), 1_000_000),
+    "token-prefix-repeated": (_repeated(CHECKOUT_DIR_PREFIX), 800_000),
+    "many-paths": (_repeated(f"x{_DIR} "), 200_000),
+    "one-url": (_repeated(f"{CHECKOUT_DIR_PREFIX}abcd1234/", "https://h/"), 1_000_000),
+    "one-path": (_repeated(f"{_DIR}/"), 1_000_000),
 }
 
 
@@ -237,5 +231,5 @@ _LONG: dict[str, tuple[Callable[[int], str], int, bool]] = {
 def test_masking_is_linear(shape: str) -> None:
     """Sixteen times the text takes about sixteen times as long (a quadratic
     masker: 256): the ratio, not a wall-clock bound (tests/_linear_time.py)."""
-    make, short, floor_ok = _LONG[shape]
-    assert_linear_time(mask_checkout, make, short, floor_ok=floor_ok)
+    make, short = _LONG[shape]
+    assert_linear_time(mask_checkout, make, short)

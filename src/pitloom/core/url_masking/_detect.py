@@ -31,8 +31,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from pitloom.core.url_masking._hits import FindingKind, iter_hits, normalised
+from pitloom.core.url_masking._hits import FindingKind, Hit, iter_hits, normalised
 from pitloom.core.url_masking._mask import masked_given_path
+from pitloom.core.url_masking._substrings import found_in
 
 __all__ = ["Finding", "find_url_credentials", "holds_url_credentials"]
 
@@ -68,27 +69,57 @@ def find_url_credentials(
     an identifier Pitloom stores (an ID registry key, id or namespace),
     never prose, a URL or an access token anywhere in *text* is read too
     (``urn:x:https://u:p@h``). The time is linear in *text*."""
-    found: dict[Finding, None] = {}
-    # One view holds many hits (a URL with many secret parameters): each
-    # view is masked once.
-    masked: dict[str, str] = {}
+    hits = _distinct_hits(iter_hits(text, scp=scp, account=account, embedded=embedded))
+    masked = _masked_views(text, [hit for hit in hits if hit.shown is None])
     # A value read once normalised (a format character or an enclosing pair
     # dropped) is held as written; what is shown is masked as read.
     whole = text if normalised(text) != text.strip() else None
-    for hit in iter_hits(text, scp=scp, account=account, embedded=embedded):
-        shown = hit.shown
-        if shown is None:
-            # A view a decode or a normalisation made is masked as the
-            # whole text: masked alone, a deeper depth can show what a
-            # shallower one hides (``u:S3%252FCRET@h`` decodes to
-            # ``u:S3/CRET@h``, no user information).
-            shown = masked.get(hit.view)
-            if shown is None:
-                source = hit.view if hit.view in text else text
-                shown = masked[hit.view] = masked_given_path(source)
+    found: dict[Finding, None] = {}
+    for hit in hits:
+        shown = masked[hit.view] if hit.shown is None else hit.shown
         view = hit.view if whole is None else whole
         found.setdefault(Finding(hit.kind, view, shown, hit.weak))
     return tuple(found)
+
+
+def _distinct_hits(hits: list[Hit]) -> list[Hit]:
+    """*hits* in order, without a hit whose kind, weakness and very strings
+    (not equal ones: the same objects) one before it had. The hits of one
+    view share its string, and another read (the embedded one) makes an
+    equal string: comparing the two, as long as the text, per hit would be
+    quadratic. *hits* holds every hit, so no id is reused."""
+    seen: set[tuple[str, bool, int, int]] = set()
+    kept: list[Hit] = []
+    for hit in hits:
+        same = (hit.kind, hit.weak, id(hit.view), id(hit.shown))
+        if same not in seen:
+            seen.add(same)
+            kept.append(hit)
+    return kept
+
+
+def _masked_views(text: str, hits: list[Hit]) -> dict[str, str]:
+    """The view of each of *hits* masked: alone when it is in *text*, else
+    as the whole *text*, masked once. A view a decode or a normalisation made is masked
+    as the whole text: masked alone, a deeper depth can show what a
+    shallower one hides (``u:S3%252FCRET@h`` decodes to ``u:S3/CRET@h``,
+    no user information). One view holds many hits (a URL with many secret
+    parameters): each is masked once. A view sliced from *text* is in it;
+    the others are looked for together
+    (:func:`~pitloom.core.url_masking._substrings.found_in`)."""
+    distinct = dict.fromkeys(hit.view for hit in hits)
+    inside = {hit.view for hit in hits if hit.sliced}
+    inside |= found_in(text, [view for view in distinct if view not in inside])
+    whole: list[str] = []
+    masked: dict[str, str] = {}
+    for view in distinct:
+        if view in inside:
+            masked[view] = masked_given_path(view)
+        else:
+            if not whole:
+                whole.append(masked_given_path(text))
+            masked[view] = whole[0]
+    return masked
 
 
 def holds_url_credentials(

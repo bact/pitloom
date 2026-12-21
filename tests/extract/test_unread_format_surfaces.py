@@ -50,9 +50,7 @@ pytestmark = pytest.mark.platform
 _FIXTURES = Path(__file__).parents[1] / "fixtures" / "aimodels"
 #: format -> its fixture folder and the name of its model file.
 _MODELS = {
-    AiModelFormat.TFLITE: ("tflite", "tiny.tflite"),
     AiModelFormat.FLAX: ("flax", "flax_model.msgpack"),
-    AiModelFormat.COREML: ("coreml", "tiny.mlmodel"),
     AiModelFormat.OPENVINO: ("openvino", "openvino_model.xml"),
     AiModelFormat.RUST_OT: ("rust_ot", "rust_model.ot"),
 }
@@ -205,7 +203,7 @@ def test_a_project_scan_says_the_no_reader_line_once_per_model(
 def test_a_beside_file_with_known_digests_has_a_size_only_when_it_is_there(
     tmp_path: Path,
 ) -> None:
-    candidate = local_model_candidate(tmp_path / "m.tflite")
+    candidate = local_model_candidate(tmp_path / "m.mlmodel")
     known = HexDigests("a" * 64, "b" * 128)
     candidate = dataclasses.replace(
         candidate, beside=BesideFiles(measured=lambda _name: known)
@@ -223,9 +221,9 @@ def test_a_beside_file_with_known_digests_has_a_size_only_when_it_is_there(
 def test_a_file_on_disk_that_the_projects_list_does_not_hold_is_not_measured(
     tmp_path: Path,
 ) -> None:
-    for name in ("m.tflite", "listed.bin", "unlisted.bin"):
+    for name in ("m.mlmodel", "listed.bin", "unlisted.bin"):
         (tmp_path / name).write_bytes(b"1234")
-    files = [ProjectFile(name, f"pkg/{name}") for name in ("m.tflite", "listed.bin")]
+    files = [ProjectFile(name, f"pkg/{name}") for name in ("m.mlmodel", "listed.bin")]
     candidate = next(iter(project_candidates(tmp_path, files)))
     digest = hashlib.sha256(b"1234").hexdigest()
     assert measure_beside(candidate, "listed.bin").sha256 == digest  # the control

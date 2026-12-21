@@ -16,10 +16,16 @@ as a stub).
 
 It parses only YAML frontmatter and writes a standalone fragment: fast, free,
 safe. Each `datasets:` entry becomes a `dataset_DatasetPackage` with a
-`trainedOn` relationship. Each `base_model` entry the model file does not
+`trainedOn` relationship (with a `comment` naming `finetunedOn` when a
+base model is drawn, one not naming the model itself, and the card's
+`base_model_relation` is `finetune` or `adapter`); a dataset the base
+already holds keeps its role. Each `base_model` entry the model file does not
 name (in any spelling: a Hub URL and its id are one model, a GGUF display
 name the one `gguf-py` writes for the id; never the model itself) becomes
-an `ai_AIPackage` with a `descendantOf` from the model. A model file that
+an `ai_AIPackage` with a `descendantOf` from the model, the card's relation
+as its `comment`. The base's own `descendantOf` (a base model the model file
+names) does not get the relation: the pass says so once,
+`[field-not-recordable/fragment-relation]`. A model file that
 states none (a GGUF `general.base_model.count` of 0) takes none: the
 card's base models are recorded only as candidates passed over in a
 conflict record of `base_model` (`WARNING: ... [model-field-conflict/card-base-models]`).

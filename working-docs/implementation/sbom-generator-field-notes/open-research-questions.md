@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-14
-Last-Modified: 2026-11-06
+Last-Modified: 2026-12-20
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -414,3 +414,35 @@ simple index `pip` reads was reported for the round and not measured. A
 verifier that compares both, and a re-run schedule that waits for them to
 agree, are untried. See
 [post-publish-verification-of-a-release.md](post-publish-verification-of-a-release.md).
+
+## Model lineage from two sources (2026-12-20)
+
+From the study of a GGUF header's base models against its repo's card
+(328 repos; [gguf-card-study](../model-claims-replay/gguf-card-study/README.md),
+item in [model-file-metadata.md](model-file-metadata.md)).
+
+*Open:* should an SBOM tell a direct parent from an ancestor? SPDX 3.0.1
+has `descendantOf` and `ancestorOf`, neither saying "directly"; the Hub's
+`base_model_relation` (`quantized`, `finetune`, `merge`, `adapter`) is
+said of a direct parent. In 88 of 328 repos the header names a
+grandparent, and under either rule it is linked like the parent. Pitloom
+links both as `descendantOf`, keeps the relation on the card's bases only
+and records the disagreement. Untried: a lineage depth on the edge, or a
+chain of stubs (file, card base, its bases) built from the card base's
+own card, which the study read, now and at the file's date, in 269
+checks.
+
+*Open:* would converters that record their own source end the ambiguity?
+gguf-py copies the source's parents and never the source; only a card key
+(`url`, `model_url`) or an override sets `general.source.url`. Where a
+converter set it (83 of 328 headers), it named a card base in 80. Not
+measured: which tools write it, whether the other 3 are errors or other
+sources, and whether a proposal to gguf-py to write the checkout's Hub id
+would be accepted.
+
+*Open:* which card revision is evidence for a file? The repo's README was
+last committed after the file in 277 of 347 reads with both dates (80%),
+and its `base_model` changed since the file's commit in 118 of 289, almost
+always filled in later. Reading the card at the file's revision is truer
+to what the converter saw but loses later corrections. Untried: recording
+both, and how often a later value corrects rather than fills.

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -50,11 +50,11 @@ the table.
 | a directory the reader could not read, or has no reader for | **(d6)** a source outcome whose `Source` is the directory, kind `artifact-content` (its definition widened by one sentence, source.md; accepted by the owner, 2026-12-16) |
 | base model from a card or GGUF header | `main`'s `card_claim` / `model_claim`, one claim per base (`Location` by index) |
 | a base model's card, read for the derived model's datasets | **(d7)** `Kind: linked-document`, `other-party` (source.md, rule 9); not `card` |
-| dataset role from a base model's relation | `synthesized` / `relation-implied` (new), `inferred` |
+| dataset role from a base model's relation | `synthesized` / `relation-implied` (new), `inferred`; on the dataset's package, field `relationship_type` (slice 6) |
 | kit finding (a scan's best match) | **(d8)** its own field key, `sbom-tool`, `matched`, `detected`, `Tool`, technique `weight-comparison` or `architecture-comparison` (new); `Kind: artifact-content` with the model as `Source`; the score in `Note`, the reference set under the claim key `Reference` ("The Model Provenance Kit", below) |
 | the kit's command line | **(d8)** no `Method`: the run is `Tool` |
 | kit run on an untested version | `Note` on the claim, beside the existing WARNING |
-| variants (`hasVariant`): "these files are one model" | `synthesized`, `inferred`, technique `same-folder-grouping` (new) |
+| variants (`hasVariant`): "these files are one model" | `synthesized`, `inferred`, technique `same-folder-grouping` (new); on each variant's package under `variant_of`, the relationship with no comment (slice 7, [slice-7.md](slice-7.md)) |
 | "files of the model" (the listing of a directory) | **(d9)** no claim: a listing is no judgement (C2) |
 | relationship comments (`base_model_relation:`, `dataset_role:`, kit scores) | **(c7)** a claim on an element under a field key (`base_model`, `base_model_relation`, `dataset`), not on the Relationship; the free-text comment kept only where `main` keeps one (`base_model_relation:<relation>`) |
 

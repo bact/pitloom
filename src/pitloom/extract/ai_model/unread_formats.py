@@ -3,9 +3,18 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Model formats of a single file that Pitloom recognises and has no
-reader for: TensorFlow Lite, Flax, Core ML ``.mlmodel``, OpenVINO IR and
-``rust_model.ot``.
+"""Model formats of a single file that Pitloom recognises by a rule of
+their own, not by a suffix: TensorFlow Lite, Flax, OpenVINO IR and
+``rust_model.ot``. Pitloom has a reader for TensorFlow Lite
+(:mod:`pitloom.extract.ai_model.tflite`), whose ``.tflite`` suffix is a read
+format's (it admits a file only with the identifier:
+:func:`has_tflite_identifier`), so this rule decides a TensorFlow Lite file
+under any other name only; it has none for the other three. Core ML
+``.mlmodel`` is read (:mod:`pitloom.extract.ai_model.coreml`) and has no
+rule here: its suffix is a read format's, admitting a file only with the
+leading bytes of a ``Model`` message (:func:`has_coreml_prefix`), and the
+format has no magic to tell it under another name. Which format is read is
+:data:`~pitloom.extract.ai_model.format_roles.UNREAD_FORMATS`'s to say.
 
 :func:`recognise` is a pure function of a file's leading bytes and its name:
 no weight is parsed, nothing is opened. Each format has a first check that is
@@ -20,8 +29,6 @@ TensorFlow     bytes ``TFL3`` at offset 4                      its bytes
 Lite
 Flax           file name ``flax_model.msgpack`` and a first    its name,
                byte that opens a MessagePack map               then a byte
-Core ML        extension ``.mlmodel`` and the bytes ``0x08``,  its name,
-               a byte under ``0x80``, ``0x12``                 then bytes
 OpenVINO IR    extension ``.xml`` whose root element is        its bytes
                ``net`` with a whole-number ``version``, then
                a ``layers`` element (a bounded text scan,
@@ -66,6 +73,8 @@ __all__ = [
     "RECOGNISED_FORMATS",
     "beside",
     "could_be_unread_model",
+    "has_coreml_prefix",
+    "has_tflite_identifier",
     "pair_name",
     "recognise",
 ]
@@ -82,7 +91,6 @@ PREFIX_BYTES: Final = 4096
 #: none derived from this one; a test holds them in step.
 RECOGNISED_FORMATS: Final = frozenset(
     {
-        AiModelFormat.COREML,
         AiModelFormat.FLAX,
         AiModelFormat.OPENVINO,
         AiModelFormat.RUST_OT,
@@ -98,7 +106,7 @@ RECOGNISED_FORMATS: Final = frozenset(
 #: serialisations (Safetensors beside Flax and ``rust_model.ot``, a Hugging
 #: Face ``config.json``) still has one model:
 #: :mod:`pitloom.extract._model_grouping`.
-CANDIDATE_SUFFIXES: Final = frozenset({".mlmodel", ".tflite", ".xml"})
+CANDIDATE_SUFFIXES: Final = frozenset({".xml"})
 #: The file names a scan sniffs for the formats recognised by their exact
 #: name.
 CANDIDATE_NAMES: Final = frozenset({"flax_model.msgpack", "rust_model.ot"})
@@ -117,7 +125,6 @@ _TFLITE_OFFSET: Final = 4
 #: First bytes that open a MessagePack map: fixmap ``0x80``-``0x8f``,
 #: ``map 16`` and ``map 32``.
 _MAP_OPENERS: Final = frozenset({*range(0x80, 0x90), 0xDE, 0xDF})
-_COREML_SUFFIX: Final = ".mlmodel"
 #: Core ML ``Model`` protobuf: field 1 (``specificationVersion``) as a
 #: varint, then field 2 (``description``) as length-delimited.
 _COREML_FIELD_1: Final = 0x08
@@ -198,6 +205,24 @@ def beside(model_path: Path) -> Callable[[str], bool]:
     return exists
 
 
+def has_tflite_identifier(prefix: bytes) -> bool:
+    """Whether *prefix* holds the TensorFlow Lite file identifier ``TFL3``
+    at offset 4 (after the root table's offset)."""
+    return prefix[_TFLITE_OFFSET : _TFLITE_OFFSET + 4] == _TFLITE_MAGIC
+
+
+def has_coreml_prefix(prefix: bytes) -> bool:
+    """Whether *prefix* opens a Core ML ``Model`` message: its
+    ``specificationVersion`` (field 1, a varint of one byte), then its
+    ``description`` (field 2, length-delimited)."""
+    return (
+        len(prefix) >= 3
+        and prefix[0] == _COREML_FIELD_1
+        and prefix[1] < _VARINT_ONE_BYTE
+        and prefix[2] == _COREML_FIELD_2
+    )
+
+
 def recognise(prefix: bytes, name: str) -> AiModelFormat | None:
     """The format of the file named *name* (a file name or POSIX path) that
     opens with *prefix* (at most :data:`PREFIX_BYTES` bytes), if it is one of
@@ -208,21 +233,12 @@ def recognise(prefix: bytes, name: str) -> AiModelFormat | None:
     caller checks the ``.bin`` beside it (:data:`NEEDS_PAIR`,
     :func:`pair_name`), which a name and bytes cannot show."""
     path = PurePosixPath(name)
-    if prefix[_TFLITE_OFFSET : _TFLITE_OFFSET + 4] == _TFLITE_MAGIC:
+    if has_tflite_identifier(prefix):
         return AiModelFormat.TFLITE
     if path.name == _FLAX_NAME and prefix[:1] and prefix[0] in _MAP_OPENERS:
         return AiModelFormat.FLAX
     if path.name == _RUST_OT_NAME and prefix[:4] == _ZIP_LOCAL_HEADER:
         return AiModelFormat.RUST_OT
-    suffix = path.suffix.lower()
-    if (
-        suffix == _COREML_SUFFIX
-        and len(prefix) >= 3
-        and prefix[0] == _COREML_FIELD_1
-        and prefix[1] < _VARINT_ONE_BYTE
-        and prefix[2] == _COREML_FIELD_2
-    ):
-        return AiModelFormat.COREML
-    if suffix == ".xml" and _opens_net(prefix):
+    if path.suffix.lower() == ".xml" and _opens_net(prefix):
         return AiModelFormat.OPENVINO
     return None
