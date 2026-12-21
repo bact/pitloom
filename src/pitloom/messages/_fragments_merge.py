@@ -9,7 +9,8 @@ about (``ELEMENT=<spdxId>``): two values of one property
 (``fragment-conflict``), an id held by another element
 (``fragment-id-conflict``), one name with two SHA-256 digests
 (``fragment-hash-conflict``) and a value Pitloom generated that a fragment
-replaces (``generated-value-conflict``); and the summaries of the fragment
+replaces (``generated-value-conflict``), one relationship stated twice
+(``relationship-conflict``); and the summaries of the fragment
 commands.
 
 The values of a conflict are the merged ones: a text in quotes, any other
@@ -64,7 +65,9 @@ FRAGMENT_CONFLICT: Final = Message(
     "property: the project's own element in a project build, or an earlier "
     "fragment in the merge order, against a later fragment. Neither value "
     "is a respelling of the other (the same JSON, or a path ending in the "
-    "other).",
+    "other). A relationship restated under its own id is one element: two "
+    "stated completeness values or two times conflict here (a completeness "
+    "of no assertion gives way to a stated one).",
     did="Kept the value merged first (the project's, else the earlier "
     "fragment's) and dropped the other: the SBOM states the kept value; the "
     "dropped one is recorded nowhere.",
@@ -184,6 +187,61 @@ GENERATED_VALUE_CONFLICT: Final = Message(
     since=_SINCE,
 )
 
+#: What a relationship line says once its element is named: two comments
+#: (one kept, the comments joined on it), or two values of another
+#: property (both kept).
+_COMMENTS_JOINED: Final = (
+    "relationship also stated as %(reference)s with another comment; "
+    "one kept, both comments on it"
+)
+_BOTH_KEPT: Final = (
+    "relationship also stated as %(reference)s with another %(property)s; both kept"
+)
+#: One relationship stated twice in a merge with two comments.
+RELATIONSHIP_COMMENTS_JOINED_LINE: Final = _merge_line("INFO", _COMMENTS_JOINED)
+#: One relationship stated twice in a merge with two values of another
+#: property.
+RELATIONSHIP_BOTH_KEPT_LINE: Final = _merge_line("INFO", _BOTH_KEPT)
+#: The same, stated twice by one build (no merge: no ``Merge:`` prefix).
+RELATIONSHIP_COMMENTS_JOINED_BUILT_LINE: Final = Line(
+    level="INFO", template=f"ELEMENT=%(spdx_id)s: {_COMMENTS_JOINED}"
+)
+RELATIONSHIP_BOTH_KEPT_BUILT_LINE: Final = Line(
+    level="INFO", template=f"ELEMENT=%(spdx_id)s: {_BOTH_KEPT}"
+)
+
+RELATIONSHIP_CONFLICT: Final = Message(
+    code="relationship-conflict",
+    condition="conflict",
+    lines=(
+        RELATIONSHIP_COMMENTS_JOINED_LINE,
+        RELATIONSHIP_BOTH_KEPT_LINE,
+        RELATIONSHIP_COMMENTS_JOINED_BUILT_LINE,
+        RELATIONSHIP_BOTH_KEPT_BUILT_LINE,
+    ),
+    summary="Two sources state one relationship (the same class, from, "
+    "type, to and scope) under two ids: the project's own and a fragment's, "
+    "two fragments', or two parts of one build (a library caller's model "
+    "listing one member file under two roles, or using one file with two "
+    "accesses). Their comments differ, or another property "
+    "(such as completeness, startTime or endTime) holds two values.",
+    did="Kept one relationship, the project's own, else the lowest id (a "
+    "trailing number compared as a number), with "
+    "the other's comment joined to its own (a part already there not again) "
+    "and every reference to the other id pointing at it; the other's "
+    "creationInfo (who stated it, and when) is not kept. When another "
+    "property differs, kept both relationships as two statements. No "
+    "statement either source made is dropped.",
+    effect="none",
+    actor="none",
+    advice="Nothing to fix: a fragment amends a relationship of the base "
+    "SBOM by stating the same relationship with its own comment, and the line "
+    "reports the amendment. Mention it only when the user asks why a "
+    "relationship holds two comments or is stated twice.",
+    subject_key="ELEMENT",
+    since="0.26.0",
+)
+
 #: ``loom merge``: the number of fragments merged.
 MERGE_MERGED: Final = Summary(
     template="merge: merged %(number)s fragment(s)",
@@ -222,6 +280,7 @@ ENTRIES: Final = (
     FRAGMENT_ID_CONFLICT,
     FRAGMENT_HASH_CONFLICT,
     GENERATED_VALUE_CONFLICT,
+    RELATIONSHIP_CONFLICT,
 )
 
 SUMMARIES: Final = (

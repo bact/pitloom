@@ -21,7 +21,9 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._fragments_hashes import hash_conflict
 from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.id_registry import type_id_prefix
-from pitloom.messages.fragments import warn_id_conflict
+from pitloom.messages.fragment_merges import (
+    warn_id_conflict,
+)
 
 log = logging.getLogger(__name__)
 

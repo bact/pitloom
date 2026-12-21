@@ -45,7 +45,9 @@ from pitloom.core.provenance import (
     PROVENANCE_PROPERTY_FIELDS,
 )
 from pitloom.export.spdx3_json import require_spdx_id
-from pitloom.messages.fragments import say_generated_value_replaced
+from pitloom.messages.fragment_merges import (
+    say_generated_value_replaced,
+)
 
 log = logging.getLogger(__name__)
 
