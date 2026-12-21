@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-01
-Last-Modified: 2026-11-23
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -151,6 +151,12 @@ The findings, by class, are in three parts:
 18. Check a declared length against the file before any cap: past the end
     is malformed, over a cap is a partial read, and a partial read says so
     in the output with its own cause.
+19. A symbolic link in a model folder is untrusted input too: hashing what
+    it resolves to lets a folder confirm the content of any file the user
+    can read (`m.mlpackage/x -> /etc/hostname` put the host file's digest in
+    the SBOM). Follow a link only where its file stays in the folder, or in
+    a cache layout known by name (the Hugging Face hub's `snapshots/` to
+    `blobs/`); list any other with no digest and why, and say it once.
 
 ## 5. Status at the time of writing
 

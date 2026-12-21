@@ -28,7 +28,7 @@ the table of prefixes.
 
 - [AI models](message-codes-models.md): 15 codes
 - [Model fields](message-codes-model-fields.md): 12 codes
-- [Model formats not read](message-codes-model-formats.md): 3 codes
+- [Model formats not read](message-codes-model-formats.md): 4 codes
 - [Model Provenance Kit](message-codes-provenance-kit.md): 11 codes
 - [Targets](message-codes-targets.md): 14 codes
 - [Options](message-codes-options.md): 6 codes
@@ -36,7 +36,7 @@ the table of prefixes.
 - [Project metadata](message-codes-metadata.md): 11 codes
 - [Authors](message-codes-authors.md): 3 codes
 - [File discovery](message-codes-file-discovery.md): 3 codes
-- [Builds and temporary directories](message-codes-build.md): 7 codes
+- [Builds and temporary directories](message-codes-build.md): 8 codes
 - [Files and size caps](message-codes-files.md): 15 codes
 - [Text and documents](message-codes-text.md): 6 codes
 - [Lock files](message-codes-lock-files.md): 7 codes
@@ -114,6 +114,7 @@ the table of prefixes.
 | [`file-unreadable`](message-codes-files.md#file-unreadable) | ERROR, WARNING | 0.22.0 |
 | [`file-unreadable/not-declared-encoding`](message-codes-files.md#file-unreadablenot-declared-encoding) | WARNING | 0.25.2 |
 | [`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8) | ERROR, WARNING | 0.22.0 |
+| [`file-unreadable/outside-model`](message-codes-files.md#file-unreadableoutside-model) | WARNING | 0.26.0 |
 | [`file-unreadable/outside-project`](message-codes-files.md#file-unreadableoutside-project) | WARNING | 0.22.0 |
 | [`file-unreadable/outside-repository`](message-codes-files.md#file-unreadableoutside-repository) | WARNING | 0.23.4 |
 | [`file-unwritable`](message-codes-files.md#file-unwritable) | ERROR, WARNING | 0.25.0 |
@@ -264,13 +265,14 @@ the table of prefixes.
 | [`sbom-wrong-format`](message-codes-fragments.md#sbom-wrong-format) | ERROR | 0.25.0 |
 | [`serialization-ambiguous`](message-codes-model-formats.md#serialization-ambiguous) | INFO | 0.26.0 |
 | [`serialization-ambiguous/marker`](message-codes-model-formats.md#serialization-ambiguousmarker) | INFO | 0.26.0 |
+| [`serialization-ambiguous/nested`](message-codes-model-formats.md#serialization-ambiguousnested) | INFO | 0.26.0 |
 | [`source-date-epoch-invalid`](message-codes-config.md#source-date-epoch-invalid) | ERROR | 0.25.0 |
 | [`target-ambiguous`](message-codes-targets.md#target-ambiguous) | INFO | 0.23.4 |
 | [`target-ambiguous/git-page`](message-codes-targets.md#target-ambiguousgit-page) | INFO | 0.25.0 |
 | [`target-ambiguous/hf-url`](message-codes-targets.md#target-ambiguoushf-url) | INFO | 0.25.0 |
 | [`target-ambiguous/hf-url-path`](message-codes-targets.md#target-ambiguoushf-url-path) | WARNING | 0.25.2 |
 | [`target-wrong-format`](message-codes-targets.md#target-wrong-format) | ERROR | 0.25.0 |
-| [`temp-dir-unusable`](message-codes-files.md#temp-dir-unusable) | ERROR, WARNING | 0.24.0 |
+| [`temp-dir-unusable`](message-codes-build.md#temp-dir-unusable) | ERROR, WARNING | 0.24.0 |
 | [`temp-dir-unwritable`](message-codes-build.md#temp-dir-unwritable) | WARNING | 0.25.0 |
 | [`text-malformed`](message-codes-text.md#text-malformed) | WARNING | 0.23.0 |
 | [`text-malformed/registry`](message-codes-text.md#text-malformedregistry) | ERROR, WARNING | 0.25.0 |

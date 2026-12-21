@@ -31,12 +31,10 @@ from pitloom.core import claim as cm
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.lfs_pointer import parse_lfs_pointer
+from pitloom.core.model_member import LINK_OUT_OF_FOLDER
 from pitloom.extract import _model_sidecars
 from pitloom.extract._beside import open_regular
-from pitloom.extract._model_directory_walk import (
-    LFS_POINTER,
-    UNREADABLE,
-)
+from pitloom.extract._model_directory_walk import LFS_POINTER, UNREADABLE, ListedFile
 from pitloom.extract._model_sidecar_folder import SidecarFolder, sidecar_folder
 from pitloom.extract._model_sidecars import (
     LIMITS,
@@ -382,10 +380,13 @@ def test_a_link_out_of_a_clone_is_not_followed(
     # the host's file: nothing of it, and no file of the model
     assert parsed == hashed == (None, None, None)
     assert _said(caplog) == [("WARNING", "file-unreadable/outside-repository")] * 2
-    # outside a clone a link is followed, as a cache's snapshot links are
-    assert _read(clone / "config.json").facts == config_fields(
-        {"model_type": "host"}, None, None
-    )
+    # outside a clone a link out of the model's directory is listed with why
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        read = _read(clone / "config.json")
+    assert read.facts is None and read.problem is None
+    assert read.listed == ListedFile("config.json", unmeasured=LINK_OUT_OF_FOLDER)
+    assert _said(caplog) == [("WARNING", "file-unreadable/outside-model")]
 
 
 def test_a_file_only_hashed_is_never_parsed(

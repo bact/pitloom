@@ -11,9 +11,6 @@ file of a format in:
 - :data:`UNREAD_FORMATS` (:func:`is_unread`) gets a format-only entry, its
   source outcome ``failed`` with the reason ``no-reader`` and one
   ``no-reader`` line, through no reader, gate or library;
-- :data:`DIRECTORY_FILE_FORMATS` (:func:`inner_file_is_own_model`), under a
-  model directory, is a file of that directory's model, not a model of its
-  own;
 - :data:`NON_DEMOTING_FORMATS` (:func:`demotes_container`), in a container's
   directory, leaves it a model directory;
 - :data:`NON_ANCHOR_FORMATS` (:func:`may_anchor`) is not a file a folder's
@@ -38,7 +35,7 @@ together.
 from the formats recognised
 (:data:`~pitloom.extract.ai_model.unread_formats.RECOGNISED_FORMATS`) or
 from another set, so a change to one moves that rule and no other. Each of
-the first six holds the five single-file formats with no reader, and the
+the first five holds the five single-file formats with no reader, and the
 last those and the four directory formats. A format that gains a reader
 leaves the set of each rule that changes for it; a format newly recognised
 is added to each set by hand
@@ -54,18 +51,18 @@ written, and pins every set).
   URL's clone unless it is also added there (the test demands that
   decision).
 - *The name gate.* ``scan_candidates.is_model_candidate_name`` (a read
-  format's suffix, or ``.zip``) is asked before
-  :func:`inner_file_is_own_model` and :func:`demotes_container`
+  format's suffix, or ``.zip``) is asked before :func:`demotes_container`
   (``_model_scan_plan.file_demotes``: of every file but the one a user
   gave by name, which is asked by its format whatever its name).
   Core ML, Flax, OpenVINO and ``rust_model.ot`` are recognised by their
   names, none of which passes it, so their membership of
-  :data:`DIRECTORY_FILE_FORMATS` and :data:`NON_DEMOTING_FORMATS` has no
-  effect on any input today; only TensorFlow Lite bytes reach those two
-  predicates: under a name that passes the gate and that no reader's
-  header claims (``.zip``, ``.bin``, ``.model``), or given by name. A
-  ``.mlmodel`` in an ``.mlpackage`` stays a file of that directory by the name
-  gate, not by its set.
+  :data:`NON_DEMOTING_FORMATS` has no effect on any input today; only
+  TensorFlow Lite bytes reach that predicate: under a name that passes the
+  gate and that no reader's header claims (``.zip``, ``.bin``,
+  ``.model``), or given by name.
+- *The outermost model directory.* No file under a model directory is a
+  model of its own, whatever its format
+  (``_model_scan_plan.plan_scan``): no set decides it.
 - *Recognition.* ``reader.detect_ai_model_format_from_header`` asks
   ``unread_formats.recognise`` only for a name whose suffix is no read
   format's; ``unread_formats.NEEDS_PAIR`` (an OpenVINO ``.xml`` needs its
@@ -93,7 +90,6 @@ from typing import Final
 from pitloom.core.ai_metadata import AiModelFormat
 
 __all__ = [
-    "DIRECTORY_FILE_FORMATS",
     "LATE_BATCH_FORMATS",
     "NON_ANCHOR_FORMATS",
     "NON_DEMOTING_FORMATS",
@@ -104,7 +100,6 @@ __all__ = [
     "attached_as_serialisation",
     "built_late",
     "demotes_container",
-    "inner_file_is_own_model",
     "is_unread",
     "may_anchor",
     "probes_beside_quietly",
@@ -122,20 +117,6 @@ SELF_DESCRIBING_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 #: A format taken out is read wherever it is met unless it is put in
 #: ``scanner_wheel.WHEEL_GATED_FORMATS`` as well.
 UNREAD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
-    {
-        AiModelFormat.COREML,
-        AiModelFormat.FLAX,
-        AiModelFormat.OPENVINO,
-        AiModelFormat.RUST_OT,
-        AiModelFormat.TFLITE,
-    }
-)
-
-#: The formats a file of which, under a model directory, is a file of that
-#: directory's model, never a model of its own. Asked
-#: only of a file whose name passes the name gate: of these, TensorFlow
-#: Lite bytes alone (under ``.zip``, ``.bin`` or ``.model``).
-DIRECTORY_FILE_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     {
         AiModelFormat.COREML,
         AiModelFormat.FLAX,
@@ -225,12 +206,6 @@ LATE_BATCH_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 def is_unread(fmt: AiModelFormat) -> bool:
     """Whether a file of *fmt* has no reader (:data:`UNREAD_FORMATS`)."""
     return fmt in UNREAD_FORMATS
-
-
-def inner_file_is_own_model(fmt: AiModelFormat) -> bool:
-    """Whether a file of *fmt* under a model directory is a model of its
-    own, not a file of that directory's (:data:`DIRECTORY_FILE_FORMATS`)."""
-    return fmt not in DIRECTORY_FILE_FORMATS
 
 
 def demotes_container(fmt: AiModelFormat) -> bool:

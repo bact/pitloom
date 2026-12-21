@@ -15,11 +15,13 @@ whose real path is not where the walk found it), so no cycle can be walked
 and nothing outside the directory is listed; a version control system's
 directory (``.git``, ``.hg``, ``.svn``:
 :data:`~pitloom.core.walk_rules.VCS_DIR_NAMES`) is not walked. A link to a
-file is measured wherever its regular file is, as every local read follows
-it (a Hugging Face cache's ``snapshots/`` links into ``blobs/``:
-:func:`~pitloom.extract._beside.open_regular`), and never in a Git URL's
-clone; any other link, a dangling one included, is listed with no digest
-and why (:class:`ListedFile`): no digest is not no file.
+file is measured only where its file is inside the directory, or in the
+``blobs/`` of the Hugging Face cache the directory is a snapshot in
+(:func:`~pitloom.extract._beside.link_leaves`), and never in a Git URL's
+clone; a link out of the directory is listed with no digest and why, said
+in one ``WARNING:`` (``file-unreadable/outside-model``); any other link, a
+dangling one included, is listed with no digest and why
+(:class:`ListedFile`): no digest is not no file.
 
 The walk is the same for a directory that is a model of its own and for
 one listed as another serialisation of a model Pitloom reads: what was read
@@ -33,20 +35,22 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from os import scandir
 from os.path import realpath
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Final, NamedTuple
 
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.file_hash import CHUNK_BYTES, DigestHasher, HexDigests
-from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
+from pitloom.core.model_member import LINK_OUT_OF_FOLDER
+from pitloom.core.path_confine import NotRegularFileError, OutsideRootError, is_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.walk_rules import VCS_DIR_NAMES
-from pitloom.extract._beside import open_regular
+from pitloom.extract._beside import link_leaves, open_regular
 from pitloom.messages import emit
 from pitloom.messages.files import (
+    FILE_UNREADABLE_OUTSIDE_MODEL,
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
     Cap,
     warn_dir_unlistable,
@@ -65,6 +69,8 @@ __all__ = [
     "NOT_REGULAR",
     "OUTSIDE_CLONE",
     "ListedFile",
+    "confined",
+    "link_out",
     "measure_file",
     "walk_directory",
 ]
@@ -193,18 +199,21 @@ class _Walk:
             why = self.link_problem(path)
             if why is not None:
                 return ListedFile(name, unmeasured=why)
+            out = link_out(path, name, self.shown_of(name), log, folder=self.root)
+            if out is not None:
+                return out  # before any digest the producer holds of it
         elif not entry.is_file(follow_symlinks=False):
             return ListedFile(name, unmeasured=NOT_REGULAR)
         known = None if self.measured is None else self.measured(name)
         if known is not None and known.sha512 is not None:
             return ListedFile(name, known.sha256, known.sha512, _size(path))
-        return self.hashed(path, name)
+        return measure_file(path, name, self.shown_of(name), log, folder=self.root)
 
     @staticmethod
     def link_problem(path: Path) -> str | None:
         """Why the link *path* is not measured, else ``None`` (it leads to a
-        file, wherever that is, outside a Git URL's clone: the read then
-        says what it is)."""
+        file, outside a Git URL's clone: the read then says whether it stays
+        in the directory, and what it is)."""
         if in_remote_clone():
             return LINK_IN_CLONE
         if not os.path.exists(path):
@@ -213,25 +222,102 @@ class _Walk:
             return LINK_TO_DIRECTORY
         return None
 
-    def hashed(self, path: Path, name: str) -> ListedFile:
-        """The record of the file *path*, its digests read here in chunks
-        (:func:`measure_file`)."""
-        return measure_file(path, name, self.shown_of(name), log)
+
+def link_out(
+    path: Path,
+    name: str,
+    shown: str,
+    logger: logging.Logger,
+    *,
+    folder: Path | None = None,
+    quiet: bool = False,
+) -> ListedFile | None:
+    """The record, named *name*, of the file *path* of a model (named
+    *shown*) when it is a link out of the model's *folder* (default: the
+    folder *path* is in; :func:`~pitloom.extract._beside.link_leaves`): no
+    digest and why, said in one ``WARNING:``
+    (``file-unreadable/outside-model``) unless *quiet*; else ``None``. The
+    one check of every reader of a model's files on disk."""
+    if not link_leaves(path, path.parent if folder is None else folder):
+        return None
+    if not quiet:
+        emit(logger, FILE_UNREADABLE_OUTSIDE_MODEL, logging.WARNING, file=shown)
+    return ListedFile(name, unmeasured=LINK_OUT_OF_FOLDER)
 
 
+def _first_link_out(directory: Path, name: str) -> str | None:
+    """The first of the POSIX path *name* (from *directory*) and its
+    ancestors below *directory*, from the top, that is a link out of it
+    (:func:`~pitloom.extract._beside.link_leaves`), as a path from it; else
+    ``None``. Only a path whose real path is out of *directory* is asked
+    part by part."""
+    parts = name.split("/")
+    if not _resolves_out(directory, parts):
+        return None
+    for end in range(1, len(parts) + 1):
+        if link_leaves(directory.joinpath(*parts[:end]), directory):
+            return "/".join(parts[:end])
+    return None
+
+
+def _resolves_out(directory: Path, parts: list[str]) -> bool:
+    """Whether the file at *parts* below *directory* resolves out of it
+    (the one real path asked first, before each part is)."""
+    target = os.path.realpath(directory.joinpath(*parts))
+    return not is_inside(PurePath(target), PurePath(os.path.realpath(directory)))
+
+
+def confined(
+    directory: Path, shown: str, files: Iterable[ListedFile]
+) -> list[ListedFile]:
+    """*files* of the model directory *directory* on disk (named *shown*),
+    as a producer's own list gives them (a project's), less what lies
+    through a link out of it: each such link one record, no digest and
+    why, said in one ``WARNING:`` (:func:`link_out`), the files under a
+    link to a directory none (as a walk lists such a link). Sorted."""
+    kept: list[ListedFile] = []
+    links: dict[str, ListedFile] = {}
+    for listed in files:
+        link = _first_link_out(directory, listed.name)
+        if link is None:
+            kept.append(listed)
+        elif link not in links:
+            path = directory.joinpath(*link.split("/"))
+            out = link_out(path, link, f"{shown}/{link}", log, folder=directory)
+            links[link] = out or ListedFile(link, unmeasured=LINK_OUT_OF_FOLDER)
+    return sorted([*kept, *links.values()])
+
+
+# pylint: disable-next=too-many-arguments
 def measure_file(
-    path: Path, name: str, shown: str, logger: logging.Logger, *, quiet: bool = False
+    path: Path,
+    name: str,
+    shown: str,
+    logger: logging.Logger,
+    *,
+    quiet: bool = False,
+    folder: Path | None = None,
 ) -> ListedFile:
     """The record, named *name*, of the file *path* of a model (named *shown*
     in the lines *logger* says): its digests and size from one chunked read
     through :func:`~pitloom.extract._beside.open_regular` (a link
-    followed, but in a Git URL's clone nothing outside it), else no digest
-    and why: no regular file, out of the clone (one ``WARNING:``), gone (a
-    dangling link), unreadable (one ``WARNING:``), or a Git LFS pointer (its
-    text is not the content it stands for; its size is the pointer's). The
-    one rule of a model directory's files and of a file beside a model
-    file. With *quiet*, neither ``WARNING:`` is said (the caller says what
-    it does instead)."""
+    followed only inside the model's *folder*, default the folder *path* is
+    in, or a hub cache's blobs: :func:`link_out`; in a Git URL's clone
+    nothing outside it), else no digest and why: a link out of the folder
+    (one ``WARNING:``), no regular file, out of the clone (one
+    ``WARNING:``), gone (a dangling link), unreadable (one ``WARNING:``), or
+    a Git LFS pointer (its text is not the content it stands for; its size
+    is the pointer's). The one rule of a model directory's files and of a
+    file beside a model file. With *quiet*, no ``WARNING:`` is said (the
+    caller says what it does instead)."""
+    out = link_out(path, name, shown, logger, folder=folder, quiet=quiet)
+    return _hashed(path, name, shown, logger, quiet) if out is None else out
+
+
+def _hashed(
+    path: Path, name: str, shown: str, logger: logging.Logger, quiet: bool
+) -> ListedFile:
+    """:func:`measure_file` of a file that is no link out of its folder."""
     hasher = DigestHasher()
     try:
         with open_regular(path) as handle:

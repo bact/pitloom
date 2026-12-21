@@ -6,8 +6,9 @@
 """A file Pitloom could not read and a directory it could not list:
 ``file-unreadable``, its variants ``file-unreadable/not-utf8``,
 ``file-unreadable/not-declared-encoding``,
-``file-unreadable/outside-project`` and
-``file-unreadable/outside-repository``, and ``dir-unlistable``. A file or
+``file-unreadable/outside-project``,
+``file-unreadable/outside-repository`` and
+``file-unreadable/outside-model``, and ``dir-unlistable``. A file or
 directory that is absent is none of them: absent data is quiet.
 
 The codes equal the evidence reasons of the same names
@@ -284,6 +285,34 @@ FILE_UNREADABLE_OUTSIDE_REPOSITORY: Final = Message(
     since="0.23.4",
 )
 
+FILE_UNREADABLE_OUTSIDE_MODEL: Final = Message(
+    code="file-unreadable/outside-model",
+    condition="unreadable",
+    lines=(
+        Line(
+            level="WARNING",
+            template="FILE=%(file)s: a symbolic link out of the model's "
+            "directory; not read",
+        ),
+    ),
+    summary="A file of a model (in a model directory, or beside a model "
+    "file) is a symbolic link out of the model's directory, and not into "
+    "the blobs/ of the Hugging Face hub cache the directory is a snapshot of. "
+    "Hashing its target would confirm the content of any file the user can "
+    "read.",
+    did="Listed the link with no hash and why, and read no fact from it; in "
+    "a project the model does not contain it, and the project's own file "
+    "element of it stays.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which link leads out of the model's directory, as the "
+    "line says. To have it hashed, they replace the link with its file, or "
+    "point it inside the directory. Do not copy, move or relink files for them; "
+    f"{ASK_FIRST}",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
 #: A directory listed for a purpose of the closed table.
 DIR_LINE: Final = Line(
     level="WARNING", template="DIR=%(dir)s: could not list %(use)s; %(failure)s"
@@ -324,5 +353,6 @@ ENTRIES: Final = (
     FILE_UNREADABLE_NOT_DECLARED_ENCODING,
     FILE_UNREADABLE_OUTSIDE,
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
+    FILE_UNREADABLE_OUTSIDE_MODEL,
     DIR_UNLISTABLE,
 )

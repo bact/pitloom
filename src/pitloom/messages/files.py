@@ -28,6 +28,7 @@ from pitloom.messages._file_unreadable import (
     FILE_UNREADABLE_NOT_DECLARED_ENCODING,
     FILE_UNREADABLE_NOT_UTF8,
     FILE_UNREADABLE_OUTSIDE,
+    FILE_UNREADABLE_OUTSIDE_MODEL,
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
 )
 from pitloom.messages._file_unreadable_warning import (
@@ -68,11 +69,6 @@ from pitloom.messages._over_cap_warning import (
     warn_metadata_budget,
     warn_over_cap,
 )
-from pitloom.messages._remote_fetch import (
-    SAVE_FAILED_LINE,
-    SAVE_FAILED_WARNING_LINE,
-    TEMP_DIR_UNUSABLE,
-)
 
 __all__ = [
     "CLONE_LINE",
@@ -84,6 +80,7 @@ __all__ = [
     "FILE_UNREADABLE_NOT_DECLARED_ENCODING",
     "FILE_UNREADABLE_NOT_UTF8",
     "FILE_UNREADABLE_OUTSIDE",
+    "FILE_UNREADABLE_OUTSIDE_MODEL",
     "FILE_UNREADABLE_OUTSIDE_REPOSITORY",
     "FILE_UNWRITABLE",
     "FILE_UNWRITABLE_MODE",
@@ -96,15 +93,12 @@ __all__ = [
     "OVER_CAP_READER_FIELD_LIMIT",
     "OVER_CAP_READER_MODEL_LIMIT",
     "OVER_CAP_SIZE_NUMBER_LIMIT",
-    "SAVE_FAILED_LINE",
-    "SAVE_FAILED_WARNING_LINE",
     "CONFIG_USE",
     "INPUT_USE",
     "METADATA_USE",
     "REGISTRY_USE",
     "SBOM_USE",
     "SOURCE_LINE",
-    "TEMP_DIR_UNUSABLE",
     "WRITE_ERROR_LINE",
     "WRITE_LINE",
     "current_dir_error",

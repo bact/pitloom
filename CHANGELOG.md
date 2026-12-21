@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -127,6 +127,12 @@ and this project adheres to
   (a lock entry Pitloom does not support), with no alias ([#751])
 - A model value computed from what the file states (parameter count, a code's
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
+- No file under a model directory is a model: an inner `.mlmodelc`, SavedModel
+  or ONNX file is the outer one's, said `[serialization-ambiguous/nested]` ([#NNN])
+- A link in a model folder is hashed only inside it or into the Hub cache's
+  `blobs/`; one out is listed unhashed, `[file-unreadable/outside-model]` ([#NNN])
+- A `config.json` over a cap, taken as no evidence to group the models beside
+  it, now says so in an `[over-cap]` `WARNING:` ([#NNN])
 
 ### Fixed
 
@@ -182,6 +188,7 @@ and this project adheres to
 [#759]: https://github.com/bact/pitloom/pull/759
 [#760]: https://github.com/bact/pitloom/pull/760
 [#761]: https://github.com/bact/pitloom/pull/761
+[#NNN]: https://github.com/bact/pitloom/pull/NNN
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

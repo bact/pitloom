@@ -61,6 +61,11 @@ from pitloom.messages._hook import (
     HOOK_NOT_WHEEL_LINE,
     HOOK_SBOM_STAGED,
 )
+from pitloom.messages._remote_fetch import (
+    SAVE_FAILED_LINE,
+    SAVE_FAILED_WARNING_LINE,
+    TEMP_DIR_UNUSABLE,
+)
 
 __all__ = [
     "ALLOW_BUILD_NAMES",
@@ -78,6 +83,9 @@ __all__ = [
     "BUILD_TIMEOUT",
     "BUILD_UNUSABLE_LINE",
     "BUILD_WHEEL_COUNT_LINE",
+    "SAVE_FAILED_LINE",
+    "SAVE_FAILED_WARNING_LINE",
+    "TEMP_DIR_UNUSABLE",
     "HOOK_DISABLED_LINE",
     "HOOK_EDITABLE_LINE",
     "HOOK_NOT_WHEEL_LINE",

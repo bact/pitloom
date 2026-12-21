@@ -192,12 +192,18 @@ def local_directory_candidate(
     named *shown* (its distribution path *distribution_path*, default its
     name: :func:`model_directory_name`): its files from one bounded walk
     (:func:`~pitloom.extract._model_directory_walk.walk_directory`, reusing
-    digests the producer *measured*)."""
+    digests the producer *measured*), and a directory in it recognised as
+    it would be on its own (:func:`recognise_on_disk`, its marker read
+    bounded)."""
     path = Path(os.path.abspath(path))
     parent = parent_folder(path)
 
     def files() -> list[ListedFile]:
         return walk_directory(path, shown, measured)
+
+    def inner_format(rel: str) -> AiModelFormat | None:
+        inner = path.joinpath(*rel.split("/"))
+        return recognise_on_disk(inner, f"{shown.rstrip('/' + os.sep)}/{rel}")
 
     return DirectoryCandidate(
         distribution_path=(
@@ -214,6 +220,7 @@ def local_directory_candidate(
         source_label=_clone_label(str(path)),
         container=remote_clone_url(),
         disk=not in_remote_clone(),
+        inner_format=inner_format,
     )
 
 

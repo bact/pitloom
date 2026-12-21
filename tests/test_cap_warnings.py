@@ -100,7 +100,6 @@ _SHOWN = "representation: the output text says what was left out"
 _NOT_INPUT = "not a cap on input"
 _HEURISTIC = "classification: a longer value is not that kind of value"
 _SUMMARY = "a summary: the description is a card's opening paragraph, cut short"
-_NO_EVIDENCE = "over it: the config is no evidence that a folder holds one model"
 
 #: ``module:constant`` -> why it does not warn through warn_over_cap.
 _DEFAULT = "a setting's default"

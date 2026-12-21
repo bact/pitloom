@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -82,7 +82,9 @@ A model folder often holds one model in several serialisations
   nor `"model_type": ""` or `"architectures": []`, nor one that does not
   parse). It is read up to 4 MiB (the largest on the Hugging Face Hub,
   those of ImageNet-22k classifiers, are about 1.7 MB) and may open
-  100,000 arrays and objects; a larger one is no evidence, quietly;
+  100,000 arrays and objects; a larger one is no evidence, said in one
+  [`over-cap`](message-codes-files.md#over-cap) `WARNING:`
+  (`not taken as evidence that the model files beside it are one model`);
 - they are of different formats: two files of one format (a detector and
   a classifier, both `.tflite`) are two models.
 
@@ -147,9 +149,19 @@ no-reader`. One `INFO:` per model says so
 | TensorFlow SavedModel | any | a `saved_model.pb` opening with the bytes `08 01 12`, or a `saved_model.pbtxt` opening with `saved_model_schema_version` or `meta_graphs` |
 | Orbax checkpoint | any (a `CheckpointManager` step) | its `_CHECKPOINT_METADATA`: a JSON object with an `item_handlers` key |
 
-A model file with no reader inside such a directory (the `model.mlmodel`
-of an `.mlpackage`) is one of its files, never a model of its own. A model
-file Pitloom reads inside it (an `.onnx`) is read as its own model too.
+**The outermost model directory owns its files.** Once a directory is a
+model directory, Pitloom looks for no other model inside it: every file
+in it is one of its files only, with one comment. A model file inside it
+(the `model.mlmodel` of an `.mlpackage`, an `.onnx`) is never a model of
+its own, nor is a model directory inside it (a SavedModel in an
+`.mlpackage`, an `.mlmodelc` in another): its files are the outer
+directory's, and no read model file lists them. Each inner model directory
+is named in one
+[`serialization-ambiguous/nested`](message-codes-model-formats.md#serialization-ambiguousnested)
+`INFO:`. Every route lists the same files: `loom model DIR`, `loom model
+FOLDER`, a project, the Hatchling hook, the library and a wheel. To have
+an inner directory or file as a model, name it on its own (`loom model
+x.mlpackage/inner.mlmodelc`).
 
 A bundle (`.mlpackage`, `.mlmodelc`) is always a model directory. A
 SavedModel or Orbax marker, in a directory of any name, makes it one only
@@ -175,13 +187,27 @@ GGUF), else left as they are, said in one
   link to a directory, or a Windows junction, is not followed. A version
   control directory (`.git`, `.hg`, `.svn`) directly in the model
   directory is not listed; one deeper in it (`sub/.git`) is, as any other
-  directory. A link to a file is hashed
-  wherever its file is (a Hugging Face cache's `snapshots/` link into
-  `blobs/`), and never in a Git URL's clone. Any other link, a dangling
-  one included, a file that cannot be read and a Git LFS pointer are
-  listed with no hash, and the element's `comment` says why. A project or
+  directory. A link to a file is hashed only where its file is inside the
+  model directory, or in the `blobs/` of the Hugging Face hub cache whose
+  `snapshots/` the directory is in (`models--org--name/snapshots/<rev>/`
+  linking into `models--org--name/blobs/`); never in a Git URL's clone. A
+  link out of the directory is listed with no hash, its `comment` saying
+  `not measured: symbolic link out of the model's directory, not followed`, and
+  said in one
+  [`file-unreadable/outside-model`](message-codes-files.md#file-unreadableoutside-model)
+  `WARNING:`: hashing the file it leads to would let a directory confirm
+  the content of any file you can read. The same rule holds for the files
+  beside a model (`config.json`, the tokenizer's files, another
+  serialisation), with the model file's folder in place of the directory:
+  nothing is read from such a link. Any other link, a dangling one
+  included, a file that cannot be read and a Git LFS pointer are listed
+  with no hash, and the element's `comment` says why. A project or
   wheel lists the files its own file list holds under the directory, and
-  reads the marker that list places in it: a directory a Hatchling
+  reads the marker that list places in it; a file its list reaches through
+  a link out of the directory (a link to a file, or to a directory
+  elsewhere) is no file of the model, said in the same `WARNING:`, once
+  per link (the project's own file element of the path is kept, as its
+  build ships it): a directory a Hatchling
   `force-include` assembles from several source directories is the model
   its wheel holds; a path the list holds twice under it (a list no build
   writes) is taken from the last, said in one
@@ -207,8 +233,7 @@ GGUF), else left as they are, said in one
   folder holding it (one model among its files and subdirectories, when no
   model file Pitloom reads is in the folder), a project, the Hatchling
   hook, a wheel (members under the directory) and a Git URL's folder. A
-  scan does not look inside a model directory for more models of a format
-  with no reader.
+  scan does not look inside a model directory for more models.
 - **Not recognised**: an Orbax checkpoint directory that is not a
   `CheckpointManager` step (no `_CHECKPOINT_METADATA`).
 

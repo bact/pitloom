@@ -28,6 +28,7 @@ import pytest
 from pitloom.core import path_confine
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.file_hash import HexDigests
+from pitloom.core.model_member import LINK_OUT_OF_FOLDER
 from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
 from pitloom.extract import _model_directory_walk as walk_module
 from pitloom.extract._beside import open_regular
@@ -116,27 +117,30 @@ def test_the_depth_cap_names_the_first_directory_not_entered(
 
 
 @_NO_SYMLINK
-def test_a_file_link_is_hashed_wherever_it_leads_a_directory_link_never(
-    tmp_path: Path,
+def test_a_file_link_is_hashed_only_where_it_stays_a_directory_link_never(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A link to a file is hashed wherever its file is (a Hugging Face
-    cache's ``snapshots/<rev>/`` links into ``blobs/``), as a single-file
-    read follows it; a link to a directory is never followed."""
-    blobs = _tree(tmp_path / "blobs", {"36a1": b"outside"})
+    """A link to a file is hashed where its file is inside the directory;
+    one out of it is listed with why and said once
+    (``file-unreadable/outside-model``); a link to a directory is never
+    followed. The hub cache's own layout: test_model_directory_links.py."""
+    elsewhere = _tree(tmp_path / "blobs", {"36a1": b"outside"})
     root = _tree(tmp_path / "snapshots" / "abc" / "d", {"real": b"in", "sub/x": b""})
     (root / "in-link").symlink_to(root / "real")
-    (root / "out-link").symlink_to(blobs / "36a1")
+    (root / "out-link").symlink_to(elsewhere / "36a1")
     (root / "dangling").symlink_to(root / "gone")
     (root / "dir-link").symlink_to(root / "sub", target_is_directory=True)
     (root / "loop").symlink_to(root, target_is_directory=True)
-    listed = {f.name: f for f in walk_directory(root, "d")}
+    with caplog.at_level(logging.WARNING):
+        listed = {f.name: f for f in walk_directory(root, "d")}
     assert listed["in-link"].sha256 == hashlib.sha256(b"in").hexdigest()
     assert listed["out-link"] == ListedFile(
-        "out-link",
-        hashlib.sha256(b"outside").hexdigest(),
-        hashlib.sha512(b"outside").hexdigest(),
-        7,
-    )
+        "out-link", unmeasured=LINK_OUT_OF_FOLDER
+    )  # not under a models--*/snapshots/: no cache of the hub
+    assert caplog.messages == [
+        "FILE=d/out-link: a symbolic link out of the model's directory; not read"
+    ]
+    assert _codes(caplog) == ["file-unreadable/outside-model"]
     assert listed["dangling"] == ListedFile("dangling", unmeasured=DANGLING)
     assert listed["dir-link"] == ListedFile("dir-link", unmeasured=LINK_TO_DIRECTORY)
     assert listed["loop"] == ListedFile("loop", unmeasured=LINK_TO_DIRECTORY)

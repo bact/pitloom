@@ -38,6 +38,7 @@ from pitloom.assemble import (
     generate_wheel_sbom,
 )
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.model_member import LINK_OUT_OF_FOLDER
 from pitloom.extract import scanner_project
 from pitloom.extract._model_directory import DirectoryCandidate
 from pitloom.extract.model_target import resolve_sbom_target
@@ -431,8 +432,8 @@ def test_a_file_not_measured_is_listed_with_why(tmp_path: Path) -> None:
     gone, outside = files["tiny_savedmodel/gone.bin"], files["tiny_savedmodel/out.bin"]
     assert "verifiedUsing" not in gone
     assert gone["comment"] == "Not measured: dangling symbolic link"
-    # a link to a file is hashed wherever the file is, as every local read
-    # follows it (a Hugging Face cache's snapshots/ link into blobs/)
-    assert "verifiedUsing" in outside and "comment" not in outside
+    # a link out of the model directory is not followed: listed with why
+    assert "verifiedUsing" not in outside
+    assert outside["comment"] == f"Not measured: {LINK_OUT_OF_FOLDER}"
     assert "verifiedUsing" in files["tiny_savedmodel/saved_model.pb"]
     assert_spdx3_valid(out)

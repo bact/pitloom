@@ -40,6 +40,7 @@ from typing import Final
 __all__ = [
     "COMPANION_ROLE",
     "DIRECTORY_ROLE",
+    "LINK_OUT_OF_FOLDER",
     "SERIALISATION_ROLE",
     "WEIGHTS_ROLE",
     "MemberFile",
@@ -55,6 +56,12 @@ DIRECTORY_ROLE: Final = "directory"
 #: The role of a Hugging Face file beside the model that states facts of it
 #: or is of its tokenizer (``config.json``, ``tokenizer.json``).
 COMPANION_ROLE: Final = "companion"
+
+#: Why a file of a model is not measured when it is a symbolic link out of
+#: the model's folder (``pitloom.extract._beside.link_leaves``): the one
+#: unmeasured reason assembly asks of (a project's own file element of the
+#: path records what its build ships, no file of the model).
+LINK_OUT_OF_FOLDER: Final = "symbolic link out of the model's directory, not followed"
 
 
 @dataclass(frozen=True)

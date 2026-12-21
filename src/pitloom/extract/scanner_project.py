@@ -33,7 +33,7 @@ from contextlib import AbstractContextManager
 from pathlib import Path, PurePosixPath
 from typing import IO
 
-from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.clone_mark import (
     clone_path,
     in_remote_clone,
@@ -51,8 +51,9 @@ from pitloom.extract._model_directory import (
     is_package_root,
     members_by_directory,
     recognise_said,
+    recognised_inside,
 )
-from pitloom.extract._model_directory_walk import LFS_POINTER, ListedFile
+from pitloom.extract._model_directory_walk import LFS_POINTER, ListedFile, confined
 from pitloom.extract._model_evidence import (
     CONFIG_READ_BYTES,
     config_on_disk,
@@ -154,7 +155,10 @@ def local_model_candidate(
         source_label=clone_path(path),
         container=remote_clone_url(),
         disk=not in_remote_clone(),
-        beside=BesideFiles(sibling=beside(path), model_config=config_on_disk(path)),
+        beside=BesideFiles(
+            sibling=beside(path),
+            model_config=config_on_disk(path, str(path) if shown is None else shown),
+        ),
     )
 
 
@@ -202,10 +206,10 @@ class _Listed:
 
         return located
 
-    def config_of(self, distribution_path: str) -> Callable[[], bool]:
+    def config_of(self, distribution_path: str, shown: str) -> Callable[[], bool]:
         """:attr:`~pitloom.extract.scan_candidates.BesideFiles.model_config`
-        of the listed file *distribution_path*: the listed ``config.json``
-        beside it, read where it is on disk."""
+        of the listed file *distribution_path* (named *shown*): the listed
+        ``config.json`` beside it, read where it is on disk."""
         listed = listed_beside(self.names, distribution_path)
         config = (PurePosixPath(distribution_path).parent / CONFIG_FILE).as_posix()
 
@@ -219,7 +223,7 @@ class _Listed:
             except (OSError, NotRegularFileError, OutsideRootError):
                 return None
 
-        return config_read_by(listed, read)
+        return config_read_by(listed, read, shown)
 
 
 def project_candidates(
@@ -259,7 +263,7 @@ def project_candidates(
                 sibling=listed_beside(listed.names, pf.distribution_path),
                 measured=_measured_in(digests, pf.distribution_path),
                 located=listed.place_beside(pf.distribution_path),
-                model_config=listed.config_of(pf.distribution_path),
+                model_config=listed.config_of(pf.distribution_path, _stable_path(pf)),
                 root=project_dir,
             ),
         )
@@ -349,13 +353,19 @@ def _listed_marker(
 
 
 def _project_directory(
-    listed: _Listed, prefix: str, members: list[ProjectFile]
+    listed: _Listed,
+    prefix: str,
+    members: list[ProjectFile],
+    formats: dict[str, AiModelFormat],
 ) -> DirectoryCandidate | None:
     """The directory *prefix* of a project's list, whose files under it are
     *members* (one per path), as a model directory when its listed marker
     shows a format, else ``None``. Where its members place it in one
     directory on disk it is named by that one (in a Git URL's clone a link
-    is no model directory); where they do not, by its distribution path."""
+    is no model directory), and a member listed through a link out of it is
+    none of its files (:func:`~pitloom.extract._model_directory_walk.
+    confined`); where they do not, by its distribution path. The format of
+    each one recognised joins *formats*, by distribution path."""
     placed = _directory_on_disk(prefix, members)
     raw, shown = (None, prefix) if placed is None else placed
     path = None if raw is None else listed.project_dir / raw
@@ -366,6 +376,7 @@ def _project_directory(
     fmt = recognise_said(name, _listed_marker(listed, members, prefix), shown)
     if fmt is None:
         return None
+    formats[prefix] = fmt
     rows = sorted(
         (
             _listed_file(
@@ -375,6 +386,8 @@ def _project_directory(
         ),
         key=operator.attrgetter("name"),
     )
+    if path is not None:  # placed in one directory: no link out of it followed
+        rows = confined(path, shown, rows)
     direct = {row.name for row in rows if "/" not in row.name}
     return DirectoryCandidate(
         distribution_path=prefix,
@@ -388,6 +401,7 @@ def _project_directory(
         container=remote_clone_url(),
         disk=raw is not None and not (in_remote_clone() or Path(raw).is_absolute()),
         root=listed.project_dir,
+        inner_format=recognised_inside(formats, prefix),
     )
 
 
@@ -404,10 +418,11 @@ def project_directories(
     listed = _Listed(project_dir, list(files))
     names = sorted(listed.names)
     found: list[DirectoryCandidate] = []
+    formats: dict[str, AiModelFormat] = {}
     under = members_by_directory(names, directory_paths(names))
     for prefix, paths in sorted(under.items()):
         members = _one_per_path(listed, paths, project_dir)
-        candidate = _project_directory(listed, prefix, members)
+        candidate = _project_directory(listed, prefix, members, formats)
         if candidate is not None:
             found.append(candidate)
     return found

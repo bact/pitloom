@@ -8,7 +8,8 @@
 Pitloom does not read listed as files of the model's package, and a file
 named on its own whose directory's model is another serialisation); with
 ``/marker``, a SavedModel or Orbax marker in a directory that is no model
-directory.
+directory; with ``/nested``, a model directory inside another, whose files
+are the outer one's.
 
 See also: :mod:`pitloom.extract._model_grouping` (the grouping rule and the
 one helper that says these lines).
@@ -129,4 +130,37 @@ SERIALISATION_AMBIGUOUS_MARKER: Final = Message(
     since=_SINCE,
 )
 
-ENTRIES: Final = (SERIALISATION_AMBIGUOUS, SERIALISATION_AMBIGUOUS_MARKER)
+#: A model directory inside another: the outermost owns its files.
+NESTED_DIRECTORY_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: a %(format)s model directory inside the model "
+    "directory %(files)s; not treated as a model, its files listed as the outer "
+    "directory's",
+)
+SERIALISATION_AMBIGUOUS_NESTED: Final = Message(
+    code="serialization-ambiguous/nested",
+    condition="ambiguous",
+    lines=(NESTED_DIRECTORY_LINE,),
+    summary="A model directory (a Core ML .mlpackage or .mlmodelc, a "
+    "TensorFlow SavedModel, an Orbax checkpoint step) lies inside another "
+    "model directory.",
+    did="Listed the outermost model directory as the one model: each file "
+    "under it, the inner directory's files and any model file of a format "
+    "Pitloom reads included, is a file of its package only, and nothing in "
+    "it is looked at as a model of its own; said once per inner directory "
+    "each time the outer directory's files are listed.",
+    effect="none",
+    actor="none",
+    advice="The outer model directory is listed with every file in it; "
+    "nothing is missing. Mention it only when the user asks why the inner "
+    "directory, or a model file in it, is not its own model; to have it "
+    "listed as one, they name it on its own (loom model DIR).",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+ENTRIES: Final = (
+    SERIALISATION_AMBIGUOUS,
+    SERIALISATION_AMBIGUOUS_MARKER,
+    SERIALISATION_AMBIGUOUS_NESTED,
+)

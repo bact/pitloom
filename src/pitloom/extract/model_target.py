@@ -43,7 +43,11 @@ from pitloom.core.project import is_sdist_archive
 from pitloom.core.project_markers import has_project_config
 from pitloom.core.wheel_dist_info import looks_like_wheel_path
 from pitloom.extract._model_directory import is_container, is_package_root
-from pitloom.extract._model_directory_disk import listed_names, recognise_on_disk
+from pitloom.extract._model_directory_disk import (
+    listed_names,
+    model_directory_name,
+    recognise_on_disk,
+)
 from pitloom.extract._model_folder import (
     MAX_FOLDER_CANDIDATES,
     FolderModels,
@@ -67,6 +71,7 @@ from pitloom.extract.ai_model import (
     detect_ai_model_format_from_header,
     read_ai_model_header,
 )
+from pitloom.extract.ai_model.directory_formats import bundle_format
 from pitloom.extract.ai_model.unread_formats import beside
 from pitloom.extract.scanner_project import remote_reader_gate
 from pitloom.messages import CodedValueError, Line, emit
@@ -200,7 +205,11 @@ def resolve_sbom_target(
        project; its reader keeps its own errors.
     3. The folder itself, when it is a model directory (a Core ML
        ``.mlpackage``, a SavedModel, an Orbax checkpoint:
-       :func:`~pitloom.extract._model_directory.recognise_on_disk`).
+       :func:`~pitloom.extract._model_directory.recognise_on_disk`): a
+       bundle (``.mlpackage``, ``.mlmodelc``) always, which owns every
+       file in it, a model file of a format Pitloom reads too
+       (:func:`_bundle_itself`); a container only when no such file is
+       directly in it.
     4. The folder's one model, a file or a model directory in it
        (:func:`model_files_in`), said in one ``INFO:``.
 
@@ -227,15 +236,14 @@ def resolve_sbom_target(
     if mode not in _MODES:
         raise InternalError(f"unknown SBOM target mode {mode!r}")
     where = Path(folder)
-    if file and mode != PROJECT:
-        shown = shown_in(shown_prefix, file)
-        strict = mode == MODEL or has_model_suffix(file)
-        model = named_file(where / file, shown, strict=strict, root=where)
-        if model is not None:
-            return SbomTarget(MODEL, where, model)
-        say_reading_folder(shown)
+    named = _named_target(where, file, mode, shown_prefix)
+    if named is not None:
+        return named
     if mode == PROJECT or (mode == AUTO and has_project_config(where)):
         return SbomTarget(PROJECT, where)
+    bundle = _bundle_itself(where, shown_prefix or subject)
+    if bundle is not None:  # the outermost model directory owns its files
+        return SbomTarget(MODEL, where, bundle)
     found = FolderModels(where, shown_prefix, subject)
     read = read_models(found)
     if read:
@@ -261,6 +269,23 @@ def resolve_sbom_target(
     if not models:
         _refuse_folder(subject, mode)
     _refuse_several(models, subject)
+
+
+def _named_target(
+    where: Path, file: str, mode: str, shown_prefix: str
+) -> SbomTarget | None:
+    """The model *file* of the folder *where* names (step 1 of
+    :func:`resolve_sbom_target`), else ``None``: no file named, under
+    :data:`PROJECT`, or one the folder decides on, said in one ``INFO:``."""
+    if not file or mode == PROJECT:
+        return None
+    shown = shown_in(shown_prefix, file)
+    strict = mode == MODEL or has_model_suffix(file)
+    model = named_file(where / file, shown, strict=strict, root=where)
+    if model is not None:
+        return SbomTarget(MODEL, where, model)
+    say_reading_folder(shown)
+    return None
 
 
 def _refuse_several(models: list[ModelFile], subject: str) -> NoReturn:
@@ -293,6 +318,16 @@ def _one_line(model: ModelFile, mode: str) -> Line:
     if mode == AUTO:
         return NO_PROJECT_ONE_DIRECTORY_LINE if directory else NO_PROJECT_ONE_MODEL_LINE
     return ONE_DIRECTORY_LINE if directory else ONE_MODEL_LINE
+
+
+def _bundle_itself(where: Path, shown: str) -> ModelFile | None:
+    """The folder *where* (named *shown*) as its model when its name is a
+    bundle's (an ``.mlpackage``, an ``.mlmodelc``) and its marker confirms
+    it: always a model directory, whatever model files lie in it."""
+    if bundle_format(model_directory_name(where)) is None:
+        return None
+    fmt = recognise_on_disk(where, shown)
+    return None if fmt is None else ModelFile(where, shown, fmt)
 
 
 def _folder_itself(where: Path, shown: str) -> ModelFile | None:

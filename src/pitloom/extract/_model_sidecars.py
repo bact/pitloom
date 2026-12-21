@@ -39,8 +39,11 @@ still read. A scan reads each file once (:class:`SidecarCache`), so it
 says the line once; a second run in one process says it again. In a Git
 URL's temporary clone a link out of the clone is not followed
 (``file-unreadable/outside-repository``; it is not listed either);
-elsewhere a link is followed wherever it leads, as a Hugging Face cache's
-``snapshots/`` links into ``blobs/``.
+elsewhere a link is followed only inside the model's folder, or from a
+Hugging Face cache's ``snapshots/`` into its ``blobs/``
+(:func:`~pitloom.extract._model_directory_walk.link_out`): a link out of
+it is listed with no digest and why, nothing read from it, said in one
+``WARNING:`` (``file-unreadable/outside-model``).
 
 See also: :mod:`pitloom.extract._model_sidecar_folder` (the folder),
 :mod:`pitloom.extract._model_sidecar_facts` (the facts and their
@@ -74,6 +77,7 @@ from pitloom.extract._model_directory_walk import (
     OUTSIDE_CLONE,
     UNREADABLE,
     ListedFile,
+    link_out,
     measure_file,
 )
 from pitloom.extract._model_sidecar_folder import SidecarFolder
@@ -351,6 +355,16 @@ def read_sidecar(
     read up to its limits, and its record as a file of the model (its
     digests *known*, else measured here in chunks; none for a file that is
     no regular file). See the module docstring for what is said."""
+    out = link_out(path, name, shown, log)
+    if out is not None:
+        return SidecarRead(listed=out)  # neither hashed nor read
+    return _read_inside(path, name, shown, known)
+
+
+def _read_inside(
+    path: Path, name: str, shown: str, known: HexDigests | None
+) -> SidecarRead:
+    """:func:`read_sidecar` of a file that is no link out of its folder."""
     record: ListedFile | None = None
     if known is not None and known.sha512 is not None:
         record = ListedFile(name, known.sha256, known.sha512)

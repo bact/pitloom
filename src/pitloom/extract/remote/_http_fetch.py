@@ -70,12 +70,11 @@ from pitloom.extract.remote._http_errors import (
 from pitloom.extract.remote._http_watch import Watch, opener
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages import emit
+from pitloom.messages.build import SAVE_FAILED_LINE, TEMP_DIR_UNUSABLE
 from pitloom.messages.files import (
     DOWNLOAD_LINE,
     OVER_CAP,
-    SAVE_FAILED_LINE,
     SOURCE_LINE,
-    TEMP_DIR_UNUSABLE,
     Cap,
 )
 from pitloom.messages.network import (
