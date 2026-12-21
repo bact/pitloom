@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import shutil
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -39,11 +41,14 @@ from tests._model_fixtures import copy_directory_fixture, write_model_project
 from tests._spdx3_validate import assert_spdx3_valid
 from tests._wheel_models import write_model_wheel
 from tests.extract.conftest import make_hook, staged_sbom
+from tests.extract.model_grouping._grouping_fixtures import put_read
 
 pytestmark = pytest.mark.platform
 
 _F = AiModelFormat
 _NESTED = "serialization-ambiguous/nested"
+#: The file a line names.
+_FILE = re.compile(r"FILE=(.+?): ")
 _SURFACES = [
     "cli-dir",
     "cli-folder",
@@ -64,6 +69,16 @@ def _outer(folder: Path) -> Path:
     return outer
 
 
+def _demoting(folder: Path) -> Path:
+    """An ``.mlpackage`` in *folder* holding a SavedModel with an ``.onnx``
+    directly in it: alone, that SavedModel would be no model directory
+    (the ``.onnx`` demotes it)."""
+    outer = copy_directory_fixture(_F.COREML_PACKAGE, folder)
+    saved = copy_directory_fixture(_F.TF_SAVEDMODEL, outer)
+    put_read(_F.ONNX, saved, "model.onnx")
+    return outer
+
+
 def _project_sbom(project: Path, out: Path, hook: bool) -> None:
     if not hook:
         generate_project_sbom(project, output_path=out, offline=True)
@@ -77,12 +92,15 @@ def _project_sbom(project: Path, out: Path, hook: bool) -> None:
     builder.finalize("standard", build_data, "")
 
 
-def _write(surface: str, tmp_path: Path) -> tuple[Path, int | None]:
-    """The SBOM *surface* writes of the nested directories, and the
-    ``nested`` lines a child ``loom`` said (``None``: said in process)."""
+def _write(
+    surface: str, tmp_path: Path, build: Callable[[Path], Path] = _outer
+) -> tuple[Path, int | None]:
+    """The SBOM *surface* writes of the nested directories *build* makes,
+    and the ``nested`` lines a child ``loom`` said (``None``: said in
+    process)."""
     out = tmp_path / "out.spdx3.json"
     if surface.startswith(("cli", "library")):
-        outer = _outer(tmp_path / "models")
+        outer = build(tmp_path / "models")
         target = outer.parent if surface == "cli-folder" else outer
         if surface == "library-model":
             generate_model_sbom(target, output_path=out)
@@ -93,7 +111,7 @@ def _write(surface: str, tmp_path: Path) -> tuple[Path, int | None]:
             assert done.returncode == 0, done.stderr
             return out, done.stderr.count(f"[{_NESTED}]".encode())
     elif surface == "wheel":
-        outer = _outer(tmp_path / "src")
+        outer = build(tmp_path / "src")
         members = {
             f"demo/{p.relative_to(outer.parent).as_posix()}": p.read_bytes()
             for p in sorted(outer.rglob("*"))
@@ -104,7 +122,7 @@ def _write(surface: str, tmp_path: Path) -> tuple[Path, int | None]:
         generate_wheel_sbom(wheel, output_path=out)
     else:
         project = write_model_project(tmp_path / "proj", [])
-        _outer(project / "demo")
+        build(project / "demo")
         _project_sbom(project, out, hook=surface == "hook")
     return out, None
 
@@ -150,3 +168,21 @@ def test_only_a_recognised_inner_directory_is_said(tmp_path: Path) -> None:
         ("tiny_savedmodel", _F.TF_SAVEDMODEL),
     ]
     assert not inner_directories(replace(candidate, inner_format=None), files)
+
+
+@pytest.mark.parametrize("surface", ["project", "hook", "wheel", "library"])
+def test_a_demoting_container_inside_a_model_directory_is_only_nested(
+    tmp_path: Path, surface: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The SavedModel is under the ``.mlpackage``: its ``.onnx`` is not asked
+    whether it demotes it, so no ``marker`` line names it, only the one
+    ``nested`` line."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        _write(surface, tmp_path, _demoting)
+    said = sorted(
+        (getattr(r, CODE_ATTR), re.split(r"[\\/]", named)[-1])
+        for r in caplog.records
+        if r.levelno == logging.INFO and r.name.startswith("pitloom.extract")
+        for named in _FILE.findall(r.getMessage())
+    )
+    assert said == [("no-reader", "tiny.mlpackage"), (_NESTED, "tiny_savedmodel")]

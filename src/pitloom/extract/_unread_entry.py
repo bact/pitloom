@@ -16,10 +16,12 @@ beside the file state is recorded as for a model Pitloom reads
 (:mod:`pitloom.extract._model_sidecar_facts`).
 
 A file of the model that is not its model file is measured once
-(:func:`measure_beside`): its digests are the producer's, when it measured
-them (a project's file list), else read here in chunks by the rule a model
-directory's files are (a Git LFS pointer recorded as one, with no digest; in
-a Git URL's clone a link out of the clone is not followed).
+(:func:`measure_beside`): a link out of its folder first gets no digest,
+said once, as in a model directory; else its digests are the producer's,
+when it measured them (a project's file list), else read here in chunks by
+the rule a model directory's files are (a Git LFS pointer recorded as one,
+with no digest; in a Git URL's clone a link out of the clone is not
+followed).
 
 See also: :mod:`pitloom.extract.scanner` and
 :mod:`pitloom.extract._model_grouping` (the callers).
@@ -42,7 +44,7 @@ from pitloom.core.model_member import (
 )
 from pitloom.extract._beside import shown_beside
 from pitloom.extract._format_only import no_reader
-from pitloom.extract._model_directory_walk import ListedFile, measure_file
+from pitloom.extract._model_directory_walk import ListedFile, link_out, measure_file
 from pitloom.extract._model_sidecar_facts import beside_file, fill_from_sidecars
 from pitloom.extract._model_sidecars import SidecarCache
 from pitloom.extract.ai_model.limits import settle_read_text
@@ -82,9 +84,12 @@ def measure_beside(
     """The record of the file *name* in the directory of *candidate*'s file:
     nothing measured for an archive member, nor for a name the producer's
     list does not hold; the producer's digests when it
-    measured both (:attr:`~pitloom.extract.scan_candidates.BesideFiles.measured`),
-    else one chunked read here, of the file where the producer's list places
-    it (:attr:`~pitloom.extract.scan_candidates.BesideFiles.located`; none:
+    measured both (:attr:`~pitloom.extract.scan_candidates.BesideFiles.measured`)
+    and it is no link out of its folder
+    (:func:`~pitloom.extract._model_directory_walk.link_out`, asked first: no
+    digest and why), else one chunked read here, of the file where the
+    producer's list places it
+    (:attr:`~pitloom.extract.scan_candidates.BesideFiles.located`; none:
     beside the model file on disk)
     (:func:`~pitloom.extract._model_directory_walk.measure_file`, the rule a
     model directory's files are measured by: a Git LFS pointer, a file that
@@ -97,11 +102,14 @@ def measure_beside(
         path = candidate.beside.located(name)
     if path is None:
         return ListedFile(name)
+    shown = shown_beside(candidate.physical_path, name)
+    out = link_out(path, name, shown, log, quiet=quiet)
+    if out is not None:
+        return out  # before any digest the producer holds of it
     measured = candidate.beside.measured
     known = None if measured is None else measured(name)
     if known is not None and known.sha512 is not None:
         return ListedFile(name, known.sha256, known.sha512, _stat_size(path))
-    shown = shown_beside(candidate.physical_path, name)
     return measure_file(path, name, shown, log, quiet=quiet)
 
 

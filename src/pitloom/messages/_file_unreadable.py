@@ -295,14 +295,13 @@ FILE_UNREADABLE_OUTSIDE_MODEL: Final = Message(
             "directory; not read",
         ),
     ),
-    summary="A file of a model (in a model directory, or beside a model "
-    "file) is a symbolic link out of the model's directory, and not into "
-    "the blobs/ of the Hugging Face hub cache the directory is a snapshot of. "
-    "Hashing its target would confirm the content of any file the user can "
-    "read.",
-    did="Listed the link with no hash and why, and read no fact from it; in "
-    "a project the model does not contain it, and the project's own file "
-    "element of it stays.",
+    summary="A file of a model is a symbolic link out of the model's "
+    "directory, and not into the blobs/ (itself no link) of the Hugging Face "
+    "hub cache the directory is a snapshot of.",
+    did="Listed the link with no hash and why, whatever digests a build holds "
+    "of it, also when the file opened left the directory after the check, or "
+    "a listed path leaves it by no reported link (a junction); in a project "
+    "the model does not contain it.",
     effect="thinner",
     actor="user",
     advice="Tell the user which link leads out of the model's directory, as the "

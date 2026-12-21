@@ -66,10 +66,11 @@ from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.file_hash import CHUNK_BYTES, DigestHasher, HexDigests
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import LFS_POINTER_MAX_BYTES, parse_lfs_pointer
+from pitloom.core.model_member import LINK_OUT_OF_FOLDER
 from pitloom.core.path_confine import OutsideRootError
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.run_settings import SETTING_READER_MODEL_LIMIT, setting_reason
-from pitloom.extract._beside import open_regular, shown_beside
+from pitloom.extract._beside import LeftFolderError, open_regular, shown_beside
 from pitloom.extract._model_directory_walk import (
     DANGLING,
     LFS_POINTER,
@@ -103,6 +104,7 @@ from pitloom.extract.ai_model.hf_tokenizer import (
 )
 from pitloom.messages import emit
 from pitloom.messages.files import (
+    FILE_UNREADABLE_OUTSIDE_MODEL,
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
     Cap,
     warn_file_unreadable,
@@ -249,16 +251,23 @@ def _consume(handle: BinaryIO, limit: int, name: str, hashed: bool) -> _Bytes:
     return _Bytes(head, ListedFile(name, digests.sha256, digests.sha512, read.size))
 
 
-def _opened(path: Path, name: str, shown: str, hashed: bool) -> _Bytes | Problem | None:
-    """:func:`_consume` of the parsed sidecar *path* (named *shown*);
-    ``None`` when it is absent (a dangling link too), quietly; a
-    :class:`Problem` with one ``WARNING:`` when it cannot be read. A link
+def _opened(
+    path: Path, name: str, shown: str, hashed: bool
+) -> _Bytes | Problem | ListedFile | None:
+    """:func:`_consume` of the parsed sidecar *path* (named *shown*),
+    opened confined to its folder; ``None`` when it is absent (a dangling
+    link too), quietly; a :class:`Problem` with one ``WARNING:`` when it
+    cannot be read. A link found out of its folder once opened (swapped
+    since it was asked) is said and recorded as one, not read. A link
     out of a Git URL's clone is said, and gives neither: it is the host's
     file, no file of the model."""
     limit, use, _ = LIMITS[name]
     try:
-        with open_regular(path) as handle:
+        with open_regular(path, folder=path.parent) as handle:
             return _consume(handle, limit.limit, name, hashed)
+    except LeftFolderError:
+        emit(log, FILE_UNREADABLE_OUTSIDE_MODEL, logging.WARNING, file=shown)
+        return ListedFile(name, unmeasured=LINK_OUT_OF_FOLDER)
     except OutsideRootError:
         emit(log, FILE_UNREADABLE_OUTSIDE_REPOSITORY, logging.WARNING, file=shown)
         return None
@@ -372,8 +381,8 @@ def _read_inside(
         record = record or measure_file(path, name, shown, log)
         return SidecarRead(listed=record if _is_file(record) else None)
     got = _opened(path, name, shown, record is None)
-    if got is None:
-        return SidecarRead()
+    if got is None or isinstance(got, ListedFile):  # absent; a link out, opened
+        return SidecarRead(listed=got)
     if isinstance(got, Problem):
         if record is None and os.path.isfile(path):
             record = ListedFile(name, unmeasured=UNREADABLE)

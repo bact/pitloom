@@ -42,6 +42,7 @@ from pitloom.core.lfs_pointer import warn_pointers_not_read
 from pitloom.core.project import is_sdist_archive
 from pitloom.core.project_markers import has_project_config
 from pitloom.core.wheel_dist_info import looks_like_wheel_path
+from pitloom.extract._beside import shown_in
 from pitloom.extract._model_directory import is_container, is_package_root
 from pitloom.extract._model_directory_disk import (
     listed_names,
@@ -54,7 +55,6 @@ from pitloom.extract._model_folder import (
     model_files_in,
     read_models,
     say_unlisted,
-    shown_in,
     unread_models,
 )
 from pitloom.extract._model_grouping import say_container_unlisted

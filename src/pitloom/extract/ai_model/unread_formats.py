@@ -76,8 +76,8 @@ PREFIX_BYTES: Final = 4096
 
 #: The formats :func:`recognise` can name: a record of them, which no code
 #: consults (the recognisers decide what is recognised; taking a format out
-#: of this set changes nothing). Whether a format is read, grouped, listed
-#: under a model directory, lets a container stand or is built late is each
+#: of this set changes nothing). Whether a format is read, grouped, lets a
+#: container stand or is built late is each
 #: ruling's own literal set in :mod:`pitloom.extract.ai_model.format_roles`,
 #: none derived from this one; a test holds them in step.
 RECOGNISED_FORMATS: Final = frozenset(

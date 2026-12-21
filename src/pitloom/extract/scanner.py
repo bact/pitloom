@@ -365,9 +365,9 @@ def discover_ai_models(
 
     Returns models sorted by (distribution_path, physical_path), whatever the
     order of *candidates*; reads and warnings follow the same order. A
-    candidate whose name could not be a model's is not even read, nor one of
-    a format with no reader under a model directory (a file of that model);
-    one of a format Pitloom reads is read wherever it lies. One model in
+    candidate whose name could not be a model's is not even read, nor any
+    under a model directory, whatever its format (a file of that
+    directory's model: the outermost model directory owns it). One model in
     several serialisations in one folder is one entry
     (:mod:`pitloom.extract._model_grouping`): a file or directory listed
     under another's model gives none, unless that model gives no entry

@@ -42,9 +42,8 @@ from pitloom.core.clone_mark import (
 )
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.lfs_pointer import LfsPointer, read_lfs_pointer
-from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
 from pitloom.core.project import ProjectFile, project_relative_or_fallback
-from pitloom.extract._beside import open_regular
+from pitloom.extract._beside import read_head
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
     directory_paths,
@@ -217,11 +216,8 @@ class _Listed:
             found = self.by_name.get(config, [])
             if len(found) != 1:
                 return None  # none, or two that the build would clash
-            try:
-                with open_regular(self.on_disk(found[0])) as handle:
-                    return handle.read(CONFIG_READ_BYTES)
-            except (OSError, NotRegularFileError, OutsideRootError):
-                return None
+            path = self.on_disk(found[0])
+            return read_head(path, CONFIG_READ_BYTES, path.parent)
 
         return config_read_by(listed, read, shown)
 
@@ -343,11 +339,8 @@ def _listed_marker(
         found = by_path.get(f"{prefix}/{marker.name}")
         if found is None:
             return None
-        try:
-            with open_regular(listed.on_disk(found)) as handle:
-                return handle.read(marker.limit)
-        except OSError:
-            return None
+        path = listed.on_disk(found)
+        return read_head(path, marker.limit, path.parent)
 
     return read
 

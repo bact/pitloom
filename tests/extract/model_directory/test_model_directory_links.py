@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from pathlib import Path, PurePath
 
 import pytest
@@ -170,9 +171,10 @@ def test_a_link_into_the_hub_caches_blobs_is_read(
         ("snapshots", None),
     ],
 )
-def test_hub_cache_blobs(folder: str, blobs: str | None) -> None:
-    found = hub_cache_blobs(PurePath(folder))
-    assert found == (None if blobs is None else PurePath(blobs))
+def test_hub_cache_blobs(tmp_path: Path, folder: str, blobs: str | None) -> None:
+    found = hub_cache_blobs(tmp_path / folder)
+    real = None if blobs is None else PurePath(os.path.realpath(tmp_path / blobs))
+    assert found == real
 
 
 @pytest.mark.parametrize("error", [OSError, ValueError])

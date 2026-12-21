@@ -334,9 +334,9 @@ def test_a_container_beside_a_read_model_is_walked_once(
     opened: list[str] = []
     real = open_regular
 
-    def counted(path: Path) -> Any:
+    def counted(path: Path, **kwargs: Any) -> Any:
         opened.append(Path(path).name)
-        return real(path)
+        return real(path, **kwargs)
 
     monkeypatch.setattr(_model_directory_walk, "open_regular", counted)
     monkeypatch.setattr(_model_directory_walk, "MAX_DIRECTORY_FILES", 2)

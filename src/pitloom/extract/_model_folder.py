@@ -24,6 +24,7 @@ from pathlib import Path, PurePosixPath
 from typing import Final
 
 from pitloom.core.lfs_pointer import refuse_named_pointer, warn_pointers_not_read
+from pitloom.extract._beside import shown_in
 from pitloom.extract._model_directory import DirectoryCandidate
 from pitloom.extract._model_directory_disk import (
     child_directories,
@@ -56,7 +57,6 @@ __all__ = [
     "model_files_in",
     "read_models",
     "say_unlisted",
-    "shown_in",
     "unread_models",
 ]
 
@@ -69,11 +69,6 @@ log = logging.getLogger("pitloom.extract.model_target")
 MAX_FOLDER_CANDIDATES = 1000
 #: How many names a line names before ``and N more``.
 _NAMES_SHOWN: Final = 5
-
-
-def shown_in(prefix: str, name: str) -> str:
-    """*name* under the POSIX *prefix* (none: *name* alone)."""
-    return f"{prefix}/{name}" if prefix else name
 
 
 class FolderModels:

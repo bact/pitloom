@@ -157,6 +157,19 @@ The findings, by class, are in three parts:
     the SBOM). Follow a link only where its file stays in the folder, or in
     a cache layout known by name (the Hugging Face hub's `snapshots/` to
     `blobs/`); list any other with no digest and why, and say it once.
+    A known layout is trusted only as its tool makes it: a `blobs/` (or a
+    repository folder) that is itself a link reaches anywhere, so the
+    exception needs both to be real directories where they are named. Ask
+    every read, not only the hash: an evidence read of a `config.json`
+    through a link out must give nothing, not even an over-cap line naming
+    the outside file's size; and a producer's measured digests do not
+    stand for a link out. Check the file opened, not only the path asked
+    (a link swapped between the two is otherwise followed out). A hard
+    link cannot be caught this way: it is the same inode as its target,
+    with no target path to resolve, so it reads as the folder's own file.
+    Its reach is narrower (a file on the same file system, and where the
+    system protects hard links, one the link's maker owns or can read),
+    but the SBOM confirms that content all the same.
 
 ## 5. Status at the time of writing
 

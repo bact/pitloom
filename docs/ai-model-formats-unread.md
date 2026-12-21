@@ -161,7 +161,8 @@ is named in one
 `INFO:`. Every route lists the same files: `loom model DIR`, `loom model
 FOLDER`, a project, the Hatchling hook, the library and a wheel. To have
 an inner directory or file as a model, name it on its own (`loom model
-x.mlpackage/inner.mlmodelc`).
+x.mlpackage/inner.mlmodelc`); named so, a SavedModel or Orbax directory is
+a model directory only by the rule below.
 
 A bundle (`.mlpackage`, `.mlmodelc`) is always a model directory. A
 SavedModel or Orbax marker, in a directory of any name, makes it one only

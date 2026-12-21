@@ -38,7 +38,7 @@ from pitloom.core.clone_mark import (
 )
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.path_confine import is_inside
-from pitloom.extract._beside import open_regular
+from pitloom.extract._beside import read_head
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
     is_package_root,
@@ -88,11 +88,7 @@ def read_on_disk(directory: Path, name: str, limit: int) -> bytes | None:
     its listing says what could not be read)."""
     if name not in listed_names(directory):
         return None
-    try:
-        with open_regular(directory / name) as handle:
-            return handle.read(limit)
-    except OSError:
-        return None
+    return read_head(directory / name, limit, directory)
 
 
 def recognise_on_disk(

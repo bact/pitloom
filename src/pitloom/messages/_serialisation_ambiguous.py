@@ -133,17 +133,17 @@ SERIALISATION_AMBIGUOUS_MARKER: Final = Message(
 #: A model directory inside another: the outermost owns its files.
 NESTED_DIRECTORY_LINE: Final = Line(
     level="INFO",
-    template="FILE=%(file)s: a %(format)s model directory inside the model "
-    "directory %(files)s; not treated as a model, its files listed as the outer "
-    "directory's",
+    template="FILE=%(file)s: laid out as a %(format)s model directory inside "
+    "the model directory %(files)s; not listed as a model, its files listed as "
+    "the outer directory's",
 )
 SERIALISATION_AMBIGUOUS_NESTED: Final = Message(
     code="serialization-ambiguous/nested",
     condition="ambiguous",
     lines=(NESTED_DIRECTORY_LINE,),
-    summary="A model directory (a Core ML .mlpackage or .mlmodelc, a "
-    "TensorFlow SavedModel, an Orbax checkpoint step) lies inside another "
-    "model directory.",
+    summary="A directory laid out as a model directory (a Core ML .mlpackage "
+    "or .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint step) lies "
+    "inside another model directory.",
     did="Listed the outermost model directory as the one model: each file "
     "under it, the inner directory's files and any model file of a format "
     "Pitloom reads included, is a file of its package only, and nothing in "
@@ -154,7 +154,10 @@ SERIALISATION_AMBIGUOUS_NESTED: Final = Message(
     advice="The outer model directory is listed with every file in it; "
     "nothing is missing. Mention it only when the user asks why the inner "
     "directory, or a model file in it, is not its own model; to have it "
-    "listed as one, they name it on its own (loom model DIR).",
+    "listed as one, they name it on its own (loom model DIR). Named so, a "
+    "SavedModel or Orbax directory that holds a model file Pitloom reads is "
+    "no model directory: that file is read as the model "
+    "(serialization-ambiguous/marker).",
     subject_key="FILE",
     since="0.26.0",
 )

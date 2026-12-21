@@ -211,10 +211,10 @@ def test_an_unreadable_file_is_a_path_with_no_digest(
     root = _tree(tmp_path / "d", {"bad": b"x", "good": b"y"})
     real = open_regular
 
-    def denied(path: Path) -> Any:
+    def denied(path: Path, **kwargs: Any) -> Any:
         if path.name == "bad":
             raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
-        return real(path)
+        return real(path, **kwargs)
 
     monkeypatch.setattr(walk_module, "open_regular", denied)
     listed = walk_directory(root, "d")
@@ -327,7 +327,7 @@ def test_a_file_the_open_refuses_is_listed_with_why(
 ) -> None:
     root = _tree(tmp_path / "d", {"f": b"x"})
 
-    def refused(_path: Path) -> Any:
+    def refused(_path: Path, **_kwargs: Any) -> Any:
         raise raised
 
     monkeypatch.setattr(walk_module, "open_regular", refused)
@@ -382,7 +382,7 @@ def test_a_directory_is_listed_alike_on_its_own_and_under_a_read_model(
     assert [f.name for f in whole] == [f"m.mlpackage/{name}" for name in "abc"]
     assert not _warnings(caplog)
 
-    def denied(_path: Path) -> Any:
+    def denied(_path: Path, **_kwargs: Any) -> Any:
         raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
 
     expected: list[tuple[str, str | None, str | None]]

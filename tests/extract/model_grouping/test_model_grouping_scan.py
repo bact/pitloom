@@ -22,6 +22,7 @@ import logging
 import random
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -151,9 +152,9 @@ def test_a_project_hashes_a_listed_file_once(
     opened: list[str] = []
     original = open_regular
 
-    def spy(path: Path) -> object:
+    def spy(path: Path, **kwargs: Any) -> object:
         opened.append(path.name)
-        return original(path)
+        return original(path, **kwargs)
 
     monkeypatch.setattr(_model_directory_walk, "open_regular", spy)
     meta = _one(scan(folder))

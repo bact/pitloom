@@ -31,7 +31,7 @@ from os.path import abspath
 from pathlib import Path, PurePosixPath
 from typing import Final
 
-from pitloom.extract._beside import open_regular, shown_beside
+from pitloom.extract._beside import read_head, shown_beside
 from pitloom.extract.ai_model.hf_config import (
     CONFIG_FILE,
     MODEL_CONFIG_CAP,
@@ -98,17 +98,6 @@ def listed_beside(names: Set[str], member: str) -> Callable[[str], bool]:
     return exists
 
 
-def _read_quietly(path: Path) -> bytes | None:
-    """At most :data:`CONFIG_READ_BYTES` of the regular file *path*, else
-    ``None`` (absent, no regular file, unreadable, out of a Git URL's
-    clone), quietly."""
-    try:
-        with open_regular(path) as handle:
-            return handle.read(CONFIG_READ_BYTES)
-    except OSError:
-        return None
-
-
 def config_on_disk(model_path: Path, shown: str) -> Callable[[], bool]:
     """Whether the ``config.json`` beside the file *model_path* on disk
     (named *shown*), spelt exactly, is a Hugging Face model config
@@ -120,7 +109,8 @@ def config_on_disk(model_path: Path, shown: str) -> Callable[[], bool]:
             return False
         path = model_path.with_name(CONFIG_FILE)
         shown_as = shown_beside(shown, CONFIG_FILE)
-        return model_config_evidence(_read_quietly(path), shown_as, abspath(path))
+        raw = read_head(path, CONFIG_READ_BYTES, model_path.parent)
+        return model_config_evidence(raw, shown_as, abspath(path))
 
     return configured
 

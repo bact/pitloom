@@ -47,7 +47,12 @@ from pitloom.core.model_member import LINK_OUT_OF_FOLDER
 from pitloom.core.path_confine import NotRegularFileError, OutsideRootError, is_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.walk_rules import VCS_DIR_NAMES
-from pitloom.extract._beside import link_leaves, open_regular
+from pitloom.extract._beside import (
+    LeftFolderError,
+    link_leaves,
+    open_regular,
+    shown_in,
+)
 from pitloom.messages import emit
 from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_MODEL,
@@ -134,7 +139,7 @@ class _Walk:
 
     def shown_of(self, rel: str) -> str:
         """How messages name the file *rel* of the directory."""
-        return f"{self.shown}/{rel}"
+        return shown_in(self.shown, rel)
 
     def walk(self, folder: Path, rel: str, depth: int) -> None:
         """List *folder* (*rel* from the root, *depth* levels down)."""
@@ -248,16 +253,27 @@ def link_out(
 def _first_link_out(directory: Path, name: str) -> str | None:
     """The first of the POSIX path *name* (from *directory*) and its
     ancestors below *directory*, from the top, that is a link out of it
-    (:func:`~pitloom.extract._beside.link_leaves`), as a path from it; else
-    ``None``. Only a path whose real path is out of *directory* is asked
-    part by part."""
+    (:func:`~pitloom.extract._beside.link_leaves`) or a junction out of it,
+    as a path from it; else ``None``. Only a path whose real path is out
+    of *directory* is asked part by part; when no part is a link or a
+    junction (one the system does not report: a junction before Python
+    3.12), the whole path is taken as one out: fail closed."""
     parts = name.split("/")
     if not _resolves_out(directory, parts):
         return None
+    linked = False
     for end in range(1, len(parts) + 1):
-        if link_leaves(directory.joinpath(*parts[:end]), directory):
-            return "/".join(parts[:end])
-    return None
+        path = directory.joinpath(*parts[:end])
+        if os.path.islink(path):
+            linked = True
+            if link_leaves(path, directory):
+                return "/".join(parts[:end])
+        # pylint: disable-next=not-callable
+        elif isjunction is not None and isjunction(os.fspath(path)):
+            linked = True
+            if _resolves_out(directory, parts[:end]):
+                return "/".join(parts[:end])
+    return None if linked else name
 
 
 def _resolves_out(directory: Path, parts: list[str]) -> bool:
@@ -282,9 +298,12 @@ def confined(
         if link is None:
             kept.append(listed)
         elif link not in links:
-            path = directory.joinpath(*link.split("/"))
-            out = link_out(path, link, f"{shown}/{link}", log, folder=directory)
-            links[link] = out or ListedFile(link, unmeasured=LINK_OUT_OF_FOLDER)
+            path, said = directory.joinpath(*link.split("/")), shown_in(shown, link)
+            out = link_out(path, link, said, log, folder=directory)
+            if out is None:  # a junction, or a part no check names as a link
+                emit(log, FILE_UNREADABLE_OUTSIDE_MODEL, logging.WARNING, file=said)
+                out = ListedFile(link, unmeasured=LINK_OUT_OF_FOLDER)
+            links[link] = out
     return sorted([*kept, *links.values()])
 
 
@@ -310,27 +329,44 @@ def measure_file(
     is the pointer's). The one rule of a model directory's files and of a
     file beside a model file. With *quiet*, no ``WARNING:`` is said (the
     caller says what it does instead)."""
+    folder = path.parent if folder is None else folder
     out = link_out(path, name, shown, logger, folder=folder, quiet=quiet)
-    return _hashed(path, name, shown, logger, quiet) if out is None else out
+    if out is not None:
+        return out
+    return _hashed(path, name, shown, logger, quiet=quiet, folder=folder)
 
 
+# pylint: disable-next=too-many-arguments
 def _hashed(
-    path: Path, name: str, shown: str, logger: logging.Logger, quiet: bool
+    path: Path,
+    name: str,
+    shown: str,
+    logger: logging.Logger,
+    *,
+    quiet: bool,
+    folder: Path,
 ) -> ListedFile:
-    """:func:`measure_file` of a file that is no link out of its folder."""
+    """:func:`measure_file` of a file that is no link out of its *folder*,
+    opened confined to it (a link swapped since is refused as one out)."""
     hasher = DigestHasher()
     try:
-        with open_regular(path) as handle:
+        with open_regular(path, folder=folder) as handle:
             while chunk := handle.read(CHUNK_BYTES):
                 hasher.update(chunk)
     except NotRegularFileError:
         return ListedFile(name, unmeasured=NOT_REGULAR)
-    except OutsideRootError:
+    except OutsideRootError as exc:  # out of the folder once opened, or the clone
+        left = isinstance(exc, LeftFolderError)
         if not quiet:
-            emit(
-                logger, FILE_UNREADABLE_OUTSIDE_REPOSITORY, logging.WARNING, file=shown
+            said = (
+                FILE_UNREADABLE_OUTSIDE_MODEL
+                if left
+                else FILE_UNREADABLE_OUTSIDE_REPOSITORY
             )
-        return ListedFile(name, unmeasured=OUTSIDE_CLONE)
+            emit(logger, said, logging.WARNING, file=shown)
+        return ListedFile(
+            name, unmeasured=LINK_OUT_OF_FOLDER if left else OUTSIDE_CLONE
+        )
     except OSError as exc:
         if is_missing_errno(exc):
             return ListedFile(name, unmeasured=DANGLING)

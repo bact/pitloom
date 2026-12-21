@@ -66,6 +66,7 @@ from pitloom.core.model_member import (
 )
 from pitloom.core.project_markers import PROJECT_MARKERS
 from pitloom.core.source_path import label_names
+from pitloom.extract._beside import shown_in
 from pitloom.extract._format_only import no_reader_outcome
 from pitloom.extract._model_directory_walk import ListedFile
 from pitloom.extract._model_sidecar_facts import (
@@ -323,7 +324,7 @@ def say_inner_directories(
             log,
             SERIALISATION_AMBIGUOUS_NESTED,
             logging.INFO,
-            file=f"{outer}/{path}",
+            file=shown_in(outer, path),
             format=fmt,
             files=outer,
         )

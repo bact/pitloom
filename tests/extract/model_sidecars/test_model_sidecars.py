@@ -344,7 +344,7 @@ def test_a_file_that_cannot_be_opened_fails_and_is_listed_without_a_digest(
     path = tmp_path / "generation_config.json"
     path.write_bytes(_CONFIG)
 
-    def refuse(_: Path) -> Any:
+    def refuse(_: Path, **_kwargs: Any) -> Any:
         raise PermissionError(13, "Permission denied")
 
     monkeypatch.setattr(_model_sidecars, "open_regular", refuse)
@@ -414,9 +414,9 @@ def test_a_scan_reads_each_file_once(
     opened: list[str] = []
     real = open_regular
 
-    def counted(path: Path) -> Any:
+    def counted(path: Path, **kwargs: Any) -> Any:
         opened.append(path.name)
-        return real(path)
+        return real(path, **kwargs)
 
     monkeypatch.setattr(_model_sidecars, "open_regular", counted)
     cache, folder = SidecarCache(), _folder(tmp_path)
