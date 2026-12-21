@@ -31,7 +31,7 @@ def test_vntl_quantized_translation_gguf() -> None:
     with _patch_vntl():
         meta = read_huggingface("lmg-anon/vntl-llama3-8b-v2-gguf")
     assert meta.license == "llama3"
-    assert meta.extra_data.get("hf.base_model") == "rinna/llama-3-youko-8b"
+    assert meta.extra_data.get("hf.base_model") == ["rinna/llama-3-youko-8b"]
     assert meta.extra_data.get("hf.base_model_relation") == "quantized"
     assert "translation" in meta.usage.domains
 
@@ -41,7 +41,7 @@ def test_sugoi_gguf_base_model_list_form() -> None:
     # - primary entry extracted.
     with _patch_sugoi():
         meta = read_huggingface("sugoitoolkit/Sugoi-14B-Ultra-GGUF")
-    assert meta.extra_data.get("hf.base_model") == "sugoitoolkit/Sugoi-14B-Ultra-HF"
+    assert meta.extra_data.get("hf.base_model") == ["sugoitoolkit/Sugoi-14B-Ultra-HF"]
     assert meta.extra_data.get("hf.base_model_relation") == "quantized"
 
 
@@ -67,7 +67,9 @@ def test_fineweb_edu_text_classification_and_base_model() -> None:
     with _patch_fineweb_edu():
         meta = read_huggingface("HuggingFaceFW/fineweb-edu-classifier")
     assert "text-classification" in meta.usage.domains
-    assert meta.extra_data.get("hf.base_model") == "Snowflake/snowflake-arctic-embed-m"
+    assert meta.extra_data.get("hf.base_model") == [
+        "Snowflake/snowflake-arctic-embed-m"
+    ]
 
 
 def test_moirai_no_type_of_model() -> None:
@@ -120,7 +122,7 @@ def test_tradepulse_finetune_from_finbert() -> None:
     with _patch_tradepulse():
         meta = read_huggingface("Bencode92/tradepulse-finbert-sentiment")
     assert (meta.extra_data or {}).get("hf.base_model_relation") == "finetune"
-    assert (meta.extra_data or {}).get("hf.base_model") == "ProsusAI/finbert"
+    assert (meta.extra_data or {}).get("hf.base_model") == ["ProsusAI/finbert"]
 
 
 def test_sap_rpt_tabular_classification_domain() -> None:

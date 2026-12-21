@@ -45,9 +45,11 @@ Extension slots populated:
 * ``extra_data`` - hub provenance (author, sha, dates, URL), tokenizer class,
   library name, secondary license name, raw evaluation results (``model-index``),
   the raw card YAML licence value when it is overridden by file detection
-  (``hf.license_raw``), base model ID (``hf.base_model``), base model
-  relationship type (``hf.base_model_relation``: ``finetune`` / ``quantized``
-  / ``merge`` / ``adapter``), and DOI (``hf.doi``)
+  (``hf.license_raw``), the base model IDs the card states, as a list
+  (``hf.base_model``), base model relationship type
+  (``hf.base_model_relation``: ``finetune`` / ``quantized`` / ``merge`` /
+  ``adapter``; the card's, else the first relation tag's), and DOI
+  (``hf.doi``)
 * ``extra_lists`` - language codes (``hf.language``), model-specific tags
   (``hf.tags``), arXiv paper IDs (``hf.arxiv``)
 
@@ -84,6 +86,10 @@ from pitloom.core.optional_libraries import HUB, import_failed
 from pitloom.extract.ai_model.limits import settle_read_text
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_api import hub_model_name, hub_named_id
+from pitloom.extract.remote._hub_base_models import (
+    card_relations_at,
+    extract_base_models,
+)
 from pitloom.extract.remote._hub_claims import HubRepo, name_entry
 from pitloom.extract.remote._hub_config_fields import parse_config_data
 from pitloom.extract.remote._hub_files import ROUTE, HubFiles, hub_files
@@ -108,7 +114,6 @@ from pitloom.extract.remote.huggingface_fetch import (
 from pitloom.extract.remote.huggingface_field import (
     _build_extra_data,
     _build_extra_lists,
-    _extract_base_models,
     _extract_datasets,
     _extract_description,
     _extract_domains,
@@ -237,7 +242,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     usage_domains = _extract_domains(hf_data, provenance, repo)
     datasets = _extract_datasets(hf_data, tag_data, provenance, repo)
     add_hub_dataset_metadata(datasets, hf_url, hub)
-    base_models = _extract_base_models(hf_data, provenance, repo)
+    base_models = extract_base_models(hf_data, provenance, repo)
     extra_data = _build_extra_data(
         model_id,
         repo,
@@ -279,6 +284,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         base_model_relations=(
             None if tag_data.relations is None else dict(tag_data.relations)
         ),
+        base_model_relations_at=card_relations_at(hf_data, base_models),
         type_of_model=type_of_model,
         architecture=architecture,
         hyperparameters=hyperparameters,

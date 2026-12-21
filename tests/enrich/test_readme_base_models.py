@@ -5,9 +5,9 @@
 
 """The base models a local model card adds: each it states that the model
 does not name yet, after the model's own, with one claim each and one
-enrichment field for each that names a model the model does not; none
-when the model states there is none (said), and the card's own statement
-that there is none.
+enrichment field for each that names a model the model does not (also
+when the model states there is none), and the card's own statement that
+there is none. A difference: :mod:`tests.enrich.test_readme_base_conflict`.
 
 See also: :mod:`tests.core.test_base_models` (what a card states) and
 :mod:`tests.assemble.test_enrich_readme` (the rest of the card).
@@ -117,27 +117,20 @@ def test_a_card_adds_what_the_model_does_not_name_after_its_own(
 
 
 @pytest.mark.parametrize(
-    ("held", "card", "said"),
+    ("held", "card"),
     [
-        # The model states there is none: a card adds none, said.
-        ([], "base_model: [org/b, org/c]\n", "names 2 base model(s), the model"),
-        # A spelling repeated, or aliased, is named once.
-        ([], "base_model: [&b org/b, *b, org/b]\n", "names 1 base model(s), the"),
         # The card names only what the model names, as the model spells it.
-        (["org/a"], "base_model: org/a\n", None),
-        # The card states none: the model's stay, said.
-        (["org/a"], "base_model: []\n", "the model file names 1;"),
+        (["org/a"], "base_model: org/a\n"),
         # Both state none.
-        ([], "base_model: []\n", None),
+        ([], "base_model: []\n"),
     ],
-    ids=["stated-none", "stated-none-repeated", "same", "card-empty", "both-none"],
+    ids=["same", "both-none"],
 )
 def test_a_card_adds_nothing_to_what_the_model_settles(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     held: list[str],
     card: str,
-    said: str | None,
 ) -> None:
     caplog.set_level(logging.INFO, logger="pitloom")
     before = AiModelMetadata(name="m", base_models=list(held))
@@ -146,17 +139,27 @@ def test_a_card_adds_nothing_to_what_the_model_settles(
     model, fields = _enrich(tmp_path, card, before)
     assert model.base_models == held and not fields
     assert model.provenance.get("base_model") is entry
-    lines = [
+    assert not model.base_model_conflicts
+    assert not [
+        r
+        for r in caplog.records
+        if getattr(r, "pitloom_code", "") == "model-field-conflict/card-base-models"
+    ]
+
+
+def test_a_spelling_repeated_after_a_count_of_0_is_added_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    before = AiModelMetadata(name="m", base_models=[])
+    before.provenance["base_model"] = claims_entry(_header("k"))
+    model, fields = _enrich(tmp_path, "base_model: [&b org/b, *b, org/b]\n", before)
+    assert model.base_models == ["org/b"] and fields == [("base_models:0", "org/b")]
+    (line,) = [
         r.getMessage()
         for r in caplog.records
         if getattr(r, "pitloom_code", "") == "model-field-conflict/card-base-models"
     ]
-    if said is None:
-        assert not lines
-    else:
-        (line,) = lines
-        assert said in line and "README.md" in line
-        assert line.endswith("; the model file's statement kept")
+    assert "differ on 1 base model(s)" in line
 
 
 def test_a_base_the_model_names_in_another_spelling_is_no_addition(

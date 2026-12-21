@@ -24,8 +24,8 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_model_sbom
-from pitloom.assemble.spdx3 import _ai_base_model
 from pitloom.assemble.spdx3._ai_base_model import base_model_lineage_from
+from pitloom.core import base_models
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import BaseDetail
@@ -93,7 +93,7 @@ def test_a_relation_tag_is_keyed_by_the_identity_of_its_text() -> None:
         base_model_relations={first: "finetune"},
     )
     assert [comment for _, comment in lineage(model)[0]] == [
-        "base_model_relation:finetune",
+        "derivation: finetune",
         None,
     ]
 
@@ -110,7 +110,7 @@ def test_each_relation_tag_s_identity_is_computed_once(
         calls.append(text)
         return real(text)
 
-    monkeypatch.setattr(_ai_base_model, "base_model_identity", spy)
+    monkeypatch.setattr(base_models, "base_model_identity", spy)
     tags = {f"org/t{i}-{'x' * 900}": "finetune" for i in range(100)}
     bases = [f"org/b{i}" for i in range(100)]
     model = AiModelMetadata(name="m", base_models=bases, base_model_relations=tags)

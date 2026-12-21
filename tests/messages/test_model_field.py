@@ -88,7 +88,7 @@ def test_the_entries() -> None:
     assert [(m.effect, m.actor) for m in ENTRIES] == [
         ("thinner", "user"),
         ("none", "none"),
-        ("thinner", "user"),
+        ("none", "user"),
         ("none", "none"),
         ("weaker", "none"),
         ("thinner", "user"),

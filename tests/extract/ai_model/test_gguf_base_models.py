@@ -189,7 +189,8 @@ def test_a_hostile_count_reads_no_more_than_the_keys() -> None:
         """GGUF fields that note each entry asked of them."""
 
         def get(self, key: str, default: Any = None) -> Any:
-            asked.add(key.split(".")[2])  # the entry's index
+            if key.startswith("general.base_model."):
+                asked.add(key.split(".")[2])  # the entry's index
             return super().get(key, default)
 
     start = time.monotonic()

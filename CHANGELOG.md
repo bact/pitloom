@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -41,6 +41,8 @@ and this project adheres to
   class and vocabulary size, as properties `tokenizer_*` ([#759])
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
+- An adapter also `dependsOn` its base (scope runtime); a conversion's base
+  `hasVariant` it; a GGUF's `general.source.*` is a converted-from base ([#NNN])
 
 ### Changed
 
@@ -127,6 +129,10 @@ and this project adheres to
   (a lock entry Pitloom does not support), with no alias ([#751])
 - A model value computed from what the file states (parameter count, a code's
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
+- A base-model edge's comment is `derivation: <word>`; a card and model file
+  naming different bases link both and record a conflict, with a warning ([#NNN])
+- A local card's `base_model_relation` is read; a Hub tag's relation is
+  `Basis: inferred`; `hf.base_model` holds the card's whole list ([#NNN])
 
 ### Fixed
 
@@ -182,6 +188,7 @@ and this project adheres to
 [#759]: https://github.com/bact/pitloom/pull/759
 [#760]: https://github.com/bact/pitloom/pull/760
 [#761]: https://github.com/bact/pitloom/pull/761
+[#NNN]: https://github.com/bact/pitloom/pull/NNN
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

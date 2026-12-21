@@ -57,7 +57,7 @@ def test_sonoisa_sentence_bert_tags_in_extra_lists() -> None:
 def test_wangchanx_legal_base_model_extracted() -> None:
     with _patch_wangchanx_legal():
         meta = read_huggingface("airesearch/WangchanX-Legal-ThaiCCL-Retriever")
-    assert meta.extra_data.get("hf.base_model") == "BAAI/bge-m3"
+    assert meta.extra_data.get("hf.base_model") == ["BAAI/bge-m3"]
 
 
 def test_wangchanx_legal_base_model_relation_finetune() -> None:
@@ -88,7 +88,7 @@ def test_ruri_arxiv_extracted() -> None:
 def test_ruri_base_model_and_relation() -> None:
     with _patch_ruri():
         meta = read_huggingface("cl-nagoya/ruri-v3-310m")
-    assert meta.extra_data.get("hf.base_model") == "cl-nagoya/ruri-v3-pt-310m"
+    assert meta.extra_data.get("hf.base_model") == ["cl-nagoya/ruri-v3-pt-310m"]
     assert meta.extra_data.get("hf.base_model_relation") == "finetune"
 
 
@@ -101,7 +101,7 @@ def test_ruri_modernbert_architecture() -> None:
 def test_nomic_gguf_base_model_quantized() -> None:
     with _patch_nomic_gguf():
         meta = read_huggingface("nomic-ai/nomic-embed-text-v1.5-GGUF")
-    assert meta.extra_data.get("hf.base_model") == "nomic-ai/nomic-embed-text-v1.5"
+    assert meta.extra_data.get("hf.base_model") == ["nomic-ai/nomic-embed-text-v1.5"]
     assert meta.extra_data.get("hf.base_model_relation") == "quantized"
 
 
@@ -280,9 +280,9 @@ def test_cross_encoder_quantized_relation() -> None:
     with _patch_cross_encoder():
         meta = read_huggingface("cross-encoder/ms-marco-MiniLM-L6-v2")
     assert (meta.extra_data or {}).get("hf.base_model_relation") == "quantized"
-    assert (meta.extra_data or {}).get(
-        "hf.base_model"
-    ) == "cross-encoder/ms-marco-MiniLM-L12-v2"
+    assert (meta.extra_data or {}).get("hf.base_model") == [
+        "cross-encoder/ms-marco-MiniLM-L12-v2"
+    ]
 
 
 def test_cross_encoder_sentence_transformers_library() -> None:

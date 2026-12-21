@@ -19,10 +19,14 @@ safe. Each `datasets:` entry becomes a `dataset_DatasetPackage` with a
 `trainedOn` relationship. Each `base_model` entry the model file does not
 name (in any spelling: a Hub URL and its id are one model, a GGUF display
 name the one `gguf-py` writes for the id; never the model itself) becomes
-an `ai_AIPackage` with a `descendantOf` from the model. A model file that
-states none (a GGUF `general.base_model.count` of 0) takes none: the
-card's base models are recorded only as candidates passed over in a
-conflict record of `base_model` (`WARNING: ... [model-field-conflict/card-base-models]`).
+an `ai_AIPackage` with a `descendantOf` from the model, its comment
+`derivation: <word>` when the card states a `base_model_relation` (an
+adapter's base also gets a `dependsOn`, scope `runtime`). Where the card
+and the model file name different base models, both stating something (a
+GGUF `general.base_model.count` of 0 is a statement), every one is linked
+and both statements are in a conflict record of `base_model`
+(`WARNING: ... [model-field-conflict/card-base-models]`); a base only the
+file names is labelled a probable base of the model it was converted from.
 A `base_model` of another shape (a mapping, a number) is not read, and a
 list's items that are no text are left out: `WARNING: ... [card-malformed]`.
 A frontmatter `license` is only logged in the

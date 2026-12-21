@@ -43,6 +43,8 @@ _HUB_SAYS = " | Asserter: other-party | Basis: declared"
 _OWNER_SAYS = " | Asserter: originator | Basis: declared"
 _TAG = " | Asserter: other-party | Method: parsed | Technique: tag-prefix"
 _TAG_SAYS = _TAG + " | Basis: detected"
+#: A relation only a tag states: the Hub may have inferred it.
+_TAG_INFERS = _TAG + " | Basis: inferred"
 _PARAGRAPH = " | Asserter: originator | Method: parsed | Technique: first-paragraph"
 
 
@@ -102,7 +104,7 @@ _MODEL: dict[str, str] = {
     "dataset": _card("#/datasets"),
     # One claim per base model the card lists.
     "base_model": _card("#/base_model/0") + "\n" + _card("#/base_model/1"),
-    "base_model_relation": _API + "#/tags/2" + _TAG_SAYS,
+    "base_model_relation": _API + "#/tags/2" + _TAG_INFERS,
     "doi": _API + "#/tags/1" + _TAG_SAYS,
     "extra_data": _TABLE,
     "extra_data.hf.model_id": _API + "#/id" + _HUB_SAYS,
@@ -118,8 +120,8 @@ _MODEL: dict[str, str] = {
         "tokenizer_config.json", "#/model_max_length"
     ),
     "extra_data.hf.model_index": _card("#/model-index"),
-    "extra_data.hf.base_model": _card("#/base_model/0"),
-    "extra_data.hf.base_model_relation": _API + "#/tags/2" + _TAG_SAYS,
+    "extra_data.hf.base_model": _card("#/base_model"),
+    "extra_data.hf.base_model_relation": _API + "#/tags/2" + _TAG_INFERS,
     "extra_data.hf.doi": _API + "#/tags/1" + _TAG_SAYS,
     "extra_list.hf.language": _card("#/language"),
     "extra_list.hf.tags": _card("#/tags") + " | Note: task names left out",
@@ -247,6 +249,21 @@ def test_each_dataset_entry_is_its_claim() -> None:
             _card("#/base_model"),
         ),
         (
+            {
+                "card_data": {
+                    **_make_card_data(base_model="org/base"),
+                    "base_model_relation": "adapter",
+                }
+            },
+            "base_model_relation",
+            _card("#/base_model_relation"),
+        ),
+        (
+            {"card_data": {**_make_card_data(), "base_model_relation": "adapter"}},
+            "base_model_relation",
+            _API + "#/tags/2" + _TAG_INFERS,
+        ),
+        (
             {"hub_info": {**_INFO, "tags": ["x", "doi:10.1/a", "doi:10.2/b"]}},
             "doi",
             _API + "#/tags/2" + _TAG_SAYS,
@@ -275,6 +292,8 @@ def test_each_dataset_entry_is_its_claim() -> None:
         "hub-named",
         "one-base",
         "no-base",
+        "card-relation",
+        "relation-no-card-base",
         "last-doi",
         "pipeline-only",
         "task-tags-only",

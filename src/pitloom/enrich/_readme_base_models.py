@@ -19,10 +19,13 @@ the model itself an addition (the assembler draws none, with its
 names alone, by the same fold (the run reports where its own statements
 start), so it adds no second package for one model.
 
-The model file's statement stands over its card's: a file that states
-none (a GGUF ``general.base_model.count`` of 0) takes no base model from
-the card (a ``WARNING:``), and a card that states none leaves the file's (an
-``INFO:``), each said once (``model-field-conflict/card-base-models``).
+Every base model either source names is the model's (the union): a file
+that states none (a GGUF ``general.base_model.count`` of 0) takes the
+card's too. Where the two differ, both stating something, the difference
+is recorded and said once
+(:mod:`pitloom.enrich._readme_base_conflict`). The card's
+``base_model_relation`` is stated of the card's base models only (each it
+adds, and each spelling of the file's it repeats), with its claim.
 
 See also: :mod:`pitloom.enrich.readme` (the enricher) and
 :mod:`pitloom.core.base_models` (reading a card's ``base_model``).
@@ -38,8 +41,10 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
+    BASE_MODEL_RELATION_FIELD,
     BASE_MODELS_ENRICHED,
     CARD_BASE_MODEL_POINTER,
+    CARD_BASE_MODEL_RELATION_POINTER,
     CARD_BASE_MODELS_CAP,
     StatedBase,
     base_models_entry,
@@ -57,20 +62,11 @@ from pitloom.core.claim import (
     SourceRef,
 )
 from pitloom.core.claim.entry import entry_claims
-from pitloom.core.field_conflict import (
-    ConflictSide,
-    source_order_conflict,
-    with_conflict,
-)
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.repeated_objects import each_once
+from pitloom.enrich._readme_base_conflict import CardSide, record_difference
 from pitloom.enrich.base import EnrichedField
 from pitloom.messages import emit
-from pitloom.messages.model_fields import (
-    CARD_BASES_NOT_ADDED_LINE,
-    CARD_NO_BASE_LINE,
-    MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
-)
 from pitloom.messages.text import (
     CARD_BASE_ITEMS_LINE,
     CARD_BASE_SHAPE_LINE,
@@ -117,12 +113,14 @@ def base_model_texts(value: object, card_path: Path) -> str | list[str | None] |
     return None
 
 
-def _claim(card_name: str, pointer: str | tuple[str, ...]) -> Claim:
+def _claim(
+    card_name: str, pointer: str | tuple[str, ...], field: str = BASE_MODEL_FIELD
+) -> Claim:
     """The claim that the card *card_name* beside the model states its base
-    models at *pointer* of its front matter: the originator's, ``declared``,
-    read."""
+    models (or another *field*) at *pointer* of its front matter: the
+    originator's, ``declared``, read."""
     return Claim(
-        field=BASE_MODEL_FIELD,
+        field=field,
         source=SourceRef(label=card_name, kind=KIND_CARD, location=pointer),
         asserter=ORIGINATOR,
         basis=DECLARED,
@@ -157,23 +155,12 @@ def _field(index: int, text: str, claim: Claim) -> EnrichedField:
     )
 
 
-def _states_none(model: AiModelMetadata, card_path: Path) -> list[EnrichedField]:
-    """Record that the card at *card_path* states *model* has no base
-    model, when the model states nothing of its own; the model file's bases
-    stay when it names some (said)."""
-    if model.base_models:
-        emit(
-            log,
-            MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
-            logging.INFO,
-            line=CARD_NO_BASE_LINE,
-            file=str(card_path),
-            number=len(model.base_models),
-        )
-        return []
+def _states_none(model: AiModelMetadata, claim: Claim) -> list[EnrichedField]:
+    """Record that a card states *model* has no base model (*claim*), when
+    the model states nothing of its own; a statement of the model file's
+    stays (the difference is recorded by the caller)."""
     if model.base_models is not None:
         return []
-    claim = _claim(card_path.name, CARD_BASE_MODEL_POINTER)
     _add_claims(model, (claim,))
     model.base_models = []
     return [
@@ -187,35 +174,11 @@ def _states_none(model: AiModelMetadata, card_path: Path) -> list[EnrichedField]
     ]
 
 
-def _record_not_added(
-    model: AiModelMetadata, stated: list[StatedBase], card_path: Path
-) -> None:
-    """Record that the base models *stated* by the card at *card_path*
-    are not added to *model*, whose file states it has none: one
-    conflict of ``base_model`` (``source-order``), the file's statement
-    (no base model, the value ``""``) kept, each base model of the card
-    passed over with its claim, at most
-    :data:`~pitloom.core.base_models.CARD_BASE_MODELS_CAP`; said by one
-    ``WARNING:``."""
-    emit(
-        log,
-        MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
-        logging.WARNING,
-        line=CARD_BASES_NOT_ADDED_LINE,
-        file=str(card_path),
-        number=len({base.text for base in stated}),
-    )
-    kept = ConflictSide("", model.provenance.get(BASE_MODEL_FIELD, ""))
-    bases, _ = distinct_bases(stated, CARD_BASE_MODELS_CAP, str(card_path))
-    for base in bases:
-        claim = _claim(card_path.name, base.location)
-        dropped = ConflictSide(base.text, claims_entry(claim))
-        conflict = source_order_conflict(BASE_MODEL_FIELD, kept, dropped)
-        model.base_model_conflicts = with_conflict(model.base_model_conflicts, conflict)
-
-
 def add_card_base_models(
-    model: AiModelMetadata, value: object, card_path: Path
+    model: AiModelMetadata,
+    value: object,
+    card_path: Path,
+    relation: str | None = None,
 ) -> tuple[list[EnrichedField], int | None]:
     """Add to *model* each base model the card at *card_path* states under
     ``base_model`` (*value*, :func:`base_model_texts`) in a spelling the
@@ -224,39 +187,126 @@ def add_card_base_models(
     (:func:`_added`). At most
     :data:`~pitloom.core.base_models.CARD_BASE_MODELS_CAP` from the card,
     with one ``WARNING:`` naming the card when it states more
-    (``Change: cut`` on the card's last claim). Return the fields, and how
-    many base models the model stated before the card's (``None``: the
-    card added none to the list)."""
+    (``Change: cut`` on the card's last claim). The card's *relation*
+    (its ``base_model_relation``, ``None``: none) is stated of each base
+    model the card names (:func:`_add_relation`); a difference from the
+    model file's statement is recorded
+    (:func:`~pitloom.enrich._readme_base_conflict.record_difference`).
+    Return the fields, and how many base models the model stated before
+    the card's (``None``: the card added none to the list)."""
     stated = card_base_models({"base_model": value})
     if stated is None:
         return [], None
+    stated = list(stated)
+    file_stated = model.base_models is not None
+    held = list(model.base_models or [])
+    entry = model.provenance.get(BASE_MODEL_FIELD, "")
     if not stated:
-        return _states_none(model, card_path), None
+        claim = _claim(card_path.name, CARD_BASE_MODEL_POINTER)
+        if file_stated:
+            record_difference(model, held, entry, CardSide((), (), claim), card_path)
+        return _states_none(model, claim), None
     if model.base_models == []:
-        _record_not_added(model, list(stated), card_path)
-        return [], None
-    held = model.base_models or []
-    bases = stated_bases(model)
+        # The file's statement of none is in the difference only: the
+        # entry holds one claim per base model.
+        model.provenance.pop(BASE_MODEL_FIELD, None)
     kept, cut = distinct_bases(
         stated,
         CARD_BASE_MODELS_CAP,
         str(card_path),
         # A GGUF display name is no spelling of the card's text.
-        held=(text for text, detail in bases if detail is None or not detail.display),
+        held=_spelt(model),
         say_on=log,
     )
+    claims: tuple[Claim, ...] = ()
+    bases = held
+    if kept:
+        claims = base_models_entry(
+            [_claim(card_path.name, base.location) for base in kept], cut=cut
+        ).claims
+        _add_claims(model, claims)
+        bases = [*held, *(base.text for base in kept)]
+        model.base_models = bases
+    named = _card_indices(model, len(held), stated)
+    fields = _add_relation(model, relation, named, card_path)
+    if file_stated:
+        side = CardSide(_card_statements(stated, card_path), named)
+        record_difference(model, held, entry, side, card_path)
     if not kept:
-        return [], None
-    claims = base_models_entry(
-        [_claim(card_path.name, base.location) for base in kept], cut=cut
-    ).claims
-    _add_claims(model, claims)
-    model.base_models = [*held, *(base.text for base in kept)]
-    fields = [
-        _field(index, model.base_models[index], claims[index - len(held)])
+        return fields, None
+    added = [
+        _field(index, bases[index], claims[index - len(held)])
         for index in _added(model, len(held))
     ]
-    return fields, len(held)
+    return added + fields, len(held)
+
+
+def _spelt(model: AiModelMetadata) -> list[str]:
+    """The texts *model* states that a card's text can repeat: each but a
+    GGUF display name."""
+    return [
+        text
+        for text, detail in stated_bases(model)
+        if detail is None or not detail.display
+    ]
+
+
+def _card_indices(
+    model: AiModelMetadata, held: int, stated: list[StatedBase]
+) -> list[int]:
+    """The index in *model*'s list of each statement the card's *stated*
+    base models are: each added from *held* on, and each spelling of the
+    model file's the card repeats."""
+    texts = {base.text for base in stated}
+    spelt = _spelt(model)
+    return [
+        index
+        for index, text in enumerate(model.base_models or [])
+        if index >= held or (text in texts and text in spelt)
+    ]
+
+
+def _card_statements(
+    stated: list[StatedBase], card_path: Path
+) -> list[tuple[str, Claim]]:
+    """Each base model the card states, once, at most the cap, with its
+    claim: the card's side of a difference."""
+    bases, _ = distinct_bases(stated, CARD_BASE_MODELS_CAP, str(card_path))
+    return [(base.text, _claim(card_path.name, base.location)) for base in bases]
+
+
+def _add_relation(
+    model: AiModelMetadata,
+    relation: str | None,
+    named: list[int],
+    card_path: Path,
+) -> list[EnrichedField]:
+    """State the card's *relation* of each base model at *named* (the
+    card's), after the relation claims *model* holds, with one enrichment
+    field; nothing when the card states none or names no base model."""
+    if relation is None or not named:
+        return []
+    for index in named:
+        held = model.base_model_relations_at.get(index, ())
+        if relation not in held:
+            model.base_model_relations_at[index] = (*held, relation)
+    claim = _claim(
+        card_path.name, CARD_BASE_MODEL_RELATION_POINTER, BASE_MODEL_RELATION_FIELD
+    )
+    before = model.provenance.get(BASE_MODEL_RELATION_FIELD)
+    held_claims = entry_claims(before) if isinstance(before, ClaimText) else ()
+    model.provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(
+        *(held_claims or ()), claim
+    )
+    return [
+        EnrichedField(
+            field=BASE_MODEL_RELATION_FIELD,
+            before=None,
+            after=relation,
+            role="declared",
+            source=claims_entry(claim),
+        )
+    ]
 
 
 def _added(model: AiModelMetadata, held: int) -> list[int]:

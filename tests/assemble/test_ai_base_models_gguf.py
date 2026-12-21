@@ -7,7 +7,8 @@
 (no Hub id, no Hub locator), met with a card's id only by the name
 ``gguf-py`` writes for it; an entry's ``version`` and ``organization`` are
 the stub's version and originator, and tell two base models apart; a
-count of 0 beside a card is recorded as a conflict.
+count of 0 beside a card is a statement: the card's are linked and the
+difference recorded.
 
 See also: :mod:`tests.extract.ai_model.test_gguf_base_models` (what the
 reader states) and :mod:`tests.assemble.test_ai_base_models_routes` (both
@@ -283,9 +284,9 @@ def test_a_count_of_0_beside_a_card_records_the_card_s_bases(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """The file's "none" stands; the card's base models are each a
-    candidate passed over in one conflict record, and the ``INFO:``
-    stays."""
+    """Ruling 5: the file's 0 is no veto. The card's base models are
+    linked, and the conflict record lists the file's "none" and each of
+    the card's, said by one ``WARNING:``."""
     gguf = pytest.importorskip("gguf")
     isolate(tmp_path, monkeypatch)
     writer = gguf.GGUFWriter(str(tmp_path / "m.gguf"), "llama")
@@ -300,7 +301,7 @@ def test_a_count_of_0_beside_a_card_records_the_card_s_bases(
     caplog.set_level(logging.INFO, logger="pitloom")
     _loom(monkeypatch, "model", "m.gguf", "--enrich", "-o", "out.json")
     graph = _graph(tmp_path / "out.json")
-    assert not _stubs(graph)
+    assert sorted(_stubs(graph)) == ["org/a", "org/b"]
     (statement,) = [
         json.loads(e["statement"])
         for e in graph
@@ -311,7 +312,7 @@ def test_a_count_of_0_beside_a_card_records_the_card_s_bases(
     assert "Location: general.base_model.count" in sources[0]
     assert "Source: README.md" in sources[1] and "#/base_model/1" in sources[2]
     (line,) = said(caplog, "model-field-conflict/card-base-models")
-    assert "names 2 base model(s)" in line
+    assert "differ on 2 base model(s)" in line
 
 
 def test_one_spelling_from_a_file_and_its_card_is_not_said(

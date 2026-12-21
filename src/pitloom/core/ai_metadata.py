@@ -314,18 +314,24 @@ class AiModelMetadata:
     # Base model lineage: each base model as stated (a Hub id, a URL or a
     # name), in stated order; None when no source states one, [] when one
     # states there is none (pitloom.core.base_models). Their claims are in
-    # provenance["base_model"], one per base model, in this order. The
-    # relation type ("finetune", "quantized", ...) of each base model is the
-    # one base_model_relations gives the id it names (a Hub tag's id and
-    # relation, in tag order); when that is None (a library caller's), the
-    # one base_model_relation is of every base model.
-    # Maps to SPDX 3: Relationship (descendantOf), one per base model
+    # provenance["base_model"], one per base model, in this order. How a
+    # model was derived from each base model ("finetune", "quantized", ...)
+    # is what base_model_relations_at states of the statements naming it (a
+    # card's relation of each base the card names, "converted" of a GGUF
+    # file's source); else the relation base_model_relations gives the id it
+    # names (a Hub tag's id and relation, in tag order); when that is None (a
+    # library caller's), the one base_model_relation is of every base model.
+    # The claims of the relations are in provenance["base_model_relation"].
+    # Maps to SPDX 3: Relationship (descendantOf, its comment the relation),
+    # one per base model; and dependsOn (runtime) to an adapter's base
     base_models: list[str] | None = None
     # What a GGUF entry states beside the text of base_models[index]: a
     # display name, its version, organization and url.
     base_model_details: dict[int, BaseDetail] = field(default_factory=dict)
     base_model_relation: str | None = None
     base_model_relations: dict[str, str] | None = None
+    # The relations the source of base_models[index] states of that base.
+    base_model_relations_at: dict[int, tuple[str, ...]] = field(default_factory=dict)
 
     # General model metadata
     domain: list[str] = field(default_factory=list)

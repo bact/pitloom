@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-15
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,7 +16,9 @@ with no reader, model directories, the grouping of one folder's files),
 [slice-4.md](slice-4.md) (slice 4: the files beside a model),
 [slice-5.md](slice-5.md) (slice 5: several base models; its review
 rounds: [slice-5-review-rounds.md](slice-5-review-rounds.md); its
-follow-ups: [slice-5-follow-ups.md](slice-5-follow-ups.md)),
+follow-ups: [slice-5-follow-ups.md](slice-5-follow-ups.md); the
+derivation mapping and the slice-5 rulings built after it:
+[derivation-mapping.md](derivation-mapping.md)),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:
 [source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-final-2026-12-17),

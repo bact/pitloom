@@ -34,6 +34,7 @@ from typing import Any, ClassVar
 import yaml
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_models import card_base_model_relation
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP, dataset_key
@@ -100,12 +101,15 @@ class CardKind:
     use: str
 
 
-#: A model card: ``license``, ``datasets`` and ``base_model`` are read.
+#: A model card: ``license``, ``datasets``, ``base_model`` and
+#: ``base_model_relation`` are read.
 MODEL_CARD = CardKind(
     _MODEL_CARD_STEMS,
     "model card",
     MODEL_CARD_CAP,
-    field_loss_suffix("skipped", "license", "datasets", "base_model"),
+    field_loss_suffix(
+        "skipped", "license", "datasets", "base_model", "base_model_relation"
+    ),
     use="for the model card",
 )
 #: A dataset card (Hugging Face convention: the dataset's ``README.md``),
@@ -320,7 +324,7 @@ class ReadmeEnricher:
         frontmatter = read_card_frontmatter(card_path, MODEL_CARD)
         if frontmatter is None:
             return EnrichmentResult(source_name=self.name)
-        # Only the three keys read below, and only their strings: YAML aliases
+        # Only the four keys read below, and only their strings: YAML aliases
         # make the whole frontmatter an expanded tree of exponential size (or
         # a cycle), and a list one text repeated past any size: each object
         # is read once (each_once). A "\ud800" in YAML is a lone
@@ -329,6 +333,9 @@ class ReadmeEnricher:
         datasets_value = frontmatter.get("datasets")
         read = {
             "base_model": base_model_texts(frontmatter.get("base_model"), card_path),
+            "base_model_relation": card_base_model_relation(
+                frontmatter.get("base_model_relation")
+            ),
             "license": license_value if isinstance(license_value, str) else None,
             "datasets": (
                 [e for e in each_once(datasets_value) if isinstance(e, str)]
@@ -365,7 +372,9 @@ class ReadmeEnricher:
             model.license = license_value.strip()
             model.provenance["license"] = source
 
-        added, held_bases = add_card_base_models(model, base_value, card_path)
+        added, held_bases = add_card_base_models(
+            model, base_value, card_path, read["base_model_relation"]
+        )
         changed += added
         filled: list[str] = []
         if isinstance(datasets_value, list):

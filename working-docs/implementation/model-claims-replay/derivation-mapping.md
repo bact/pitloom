@@ -1,0 +1,201 @@
+---
+Created: 2026-12-21
+Last-Modified: 2026-12-21
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Model derivation mapping and the slice-5 rulings
+
+See also: [README.md](README.md) (the decision log),
+[slice-5.md](slice-5.md) (several base models, the fold),
+[slice-5-follow-ups.md](slice-5-follow-ups.md),
+[model-derivation-relationship-types.md](../../design/model-derivation-relationship-types.md)
+(the proposed SPDX types; its section 9 question 2 is ruled here),
+[sbom-format-gaps-ai-models.md](../../design/sbom-format-gaps-ai-models.md)
+(FG-45, the format gap this mapping works around).
+
+What was built, each choice with the alternative not taken and what a
+user sees change.
+
+## 1. One table maps a derivation to edges
+
+`src/pitloom/assemble/spdx3/model_derivations.py` holds
+`DERIVATION_EDGES`, keyed by (relation word, output format version); each
+row is a tuple of `EdgeSpec(rel_type, reverse, comment, scope)`. Every
+route that relates a model to a base model (the model's own document and
+an enrichment fragment, both through `_ai_base_model.py`) reads it.
+
+| Word | SPDX 3.0.1 edges |
+| --- | --- |
+| `finetune` | `model descendantOf base`, comment `derivation: finetune` |
+| `adapter` | `model descendantOf base`, comment `derivation: adapter`; `model dependsOn base` (LifecycleScopedRelationship, scope `runtime`), no comment |
+| `quantized` | `model descendantOf base`, comment `derivation: quantized` |
+| `merge` | `model descendantOf base`, comment `derivation: merge` |
+| `converted` | `model descendantOf base`, comment `derivation: converted`; `base hasVariant model`, no comment |
+| none stated | `model descendantOf base`, no comment |
+| another word | `model descendantOf base`, comment `derivation: <word>` |
+
+- The comment is written only where the version has no exact type
+  (owner ruling): `descendantOf` says "derived", not how. `dependsOn`
+  runtime and `hasVariant` are exact, so they carry none.
+- Several words for one base are one `descendantOf` whose comment names
+  each, in table order (`derivation: quantized, converted`).
+- Only the 3.0.1 column is populated. The proposed types (`finetunedFrom`,
+  `adapterOf`, `quantizedFrom`, `mergedFrom`, `distilledFrom`,
+  `convertedFrom`) are a code comment on the table, not live rows: a later
+  version's column is one exact edge per word, no comment, plus the
+  adapter's `dependsOn` and the conversion's `hasVariant`.
+- Alternative not taken: a per-word comment prefix
+  `base_model_relation:<word>` (the old form, removed everywhere, no
+  alias). `derivation:` names the concept, not Pitloom's field name, and
+  stays right once the words grow past the Hub's four.
+- Alternative not taken: a column of comments on a flat word -> type
+  mapping. A conversion and an adapter need two edges each, so a row is a
+  list of edges.
+
+User sees: every base-model edge's comment changes from
+`base_model_relation:<word>` to `derivation: <word>`; an adapter gains
+a `dependsOn` runtime edge; a conversion gains `base hasVariant model`.
+
+### Conversion: descendantOf plus hasVariant (owner ruling)
+
+A converted model (GGUF from safetensors) is both derived from and a
+variant of the original. SPDX 3.0.1 has no type saying "converted from",
+and nothing that says `convertedFrom` is a form of `hasVariant`; writing
+both edges states both facts. Direction matters: `hasVariant` runs from
+the original (`from`) to the converted model (`to`), the opposite of
+`descendantOf`. Only `converted` gets it. When a same-folder variant rule
+already drew the same `hasVariant` between the same two elements, the
+edge is not written twice (`_holds_edge`): edge identity is (from, type,
+to), deterministic.
+
+### Adapter: dependsOn runtime
+
+An adapter (LoRA) cannot run without its base. `dependsOn` binds no end
+type in the 3.0.1 bindings; both ends are `ai_AIPackage`, which is a
+`software_Package`, the type a runtime dependency names elsewhere.
+
+### EdgeSpec is shared
+
+`EdgeSpec` is a public frozen dataclass so the dataset-role table
+(`dataset_roles.py`, PR #767) can move onto it. Not done here: that file
+is another branch's. Follow-up below.
+
+## 2. A GGUF's general.source is a declared base
+
+`general.source.repo_url` (else `general.source.url`) is the repository the
+model was converted from: a base model with relation `converted`, its own
+claim (`Kind: artifact-content`, location the key). It folds with a card's
+base of the same model (one stub). `general.base_model.count = 0` with a
+source still yields the source.
+
+- Alternative not taken: a `general.source.*` value as a plain
+  `extra_data` string. It states lineage; the reader records it as such.
+
+User sees: a GGUF converted from a Hub repository gains a
+`descendantOf` + `hasVariant` pair to that repository's stub, on every
+surface that reads the file (`loom model`, `loom project`, the library,
+the Hatchling hook).
+
+## 3. Card and model file: union, the difference recorded
+
+`loom model --enrich` / `loom enrich` with a README: the model's base
+models are the union of the file's and the card's. Where both state a
+set and the folded sets differ, a `conflict/1` annotation records each
+side and `WARNING: FILE=...: model card and model file differ on <n> base
+model(s); each either names linked, the difference recorded
+[model-field-conflict/card-base-models]`.
+
+- Absent on either side is no conflict; a count of 0 is a statement (a
+  file saying `general.base_model.count = 0` against a card naming two
+  differ on 2).
+- The card's relation (`base_model_relation`) applies only to the card's
+  bases. A base only the file names gets the label "named by the model
+  file only: a probable base model of the model it was converted from"
+  in the conflict record (a GGUF's `general.base_model.*` names the bases
+  of the original, not of the conversion), except when the file states
+  the relation `converted` itself.
+- Alternative not taken (the old rule): the card's bases replace the
+  file's, or are dropped with an INFO. Both lose a stated fact.
+
+User sees: the `card-base-models` INFO lines are gone; one WARNING per
+model where the sides differ, and every base either side names is
+linked.
+
+Credentials (slice-5 question 2, rechecked on a run): a base model URL
+holding a credential, in the file's entry, its `general.source.*` or the
+card, is still said once per value with the line
+`docs/message-codes-url-credentials.md` documents
+(`[credentials-unsafe/written]`); where a conflict record holds it, the
+line's pointer names the record's candidate (the first place the SBOM
+writes it) instead of the GGUF metadata annotation.
+
+## 4. Relation provenance (section 9 question 2, ruled 2026-12-21)
+
+- The card's `base_model_relation`: `Asserter: originator`,
+  `Basis: declared`, location `#/base_model_relation`.
+- A Hub tag only (`base_model:<relation>:<repo>`): `Asserter:
+  other-party`, `Basis: inferred` (the Hub may have inferred it).
+- The claim sits on the model package field `base_model_relation`.
+- `hf.base_model` holds the card's whole list, its claim at
+  `#/base_model` (was the first entry only, at `#/base_model/0`).
+
+## 5. A Hub tag naming no stated base (question 4)
+
+A relation tag whose repository is no base the model states is on no
+edge. Coded INFO, once per model:
+`INFO: FORMAT=... FILE=...: <n> Hub relation tag(s) name no base model
+the model states, the first <repo>; its relation is on no edge
+[model-field-conflict/base-relation-tag]`. A fragment route says nothing
+(the model's own document said it).
+
+- Alternative not taken: apply the tag's relation to the only stated
+  base. A renamed repository is the likely cause, but a guess is not a
+  claim.
+
+## 6. Unknown card relation words
+
+A card `base_model_relation` value outside the four Hub words is ignored
+silently (`card_base_model_relation` returns `None`): an absent fact, not
+a read failure. A word from another source still reaches the comment as
+spelt (section 1, "another word").
+
+## 7. A fragment and a base the base document drew
+
+`loom enrich` / `enrich_model()` cannot change the relationships of a
+base model the base document drew (the model file names it). When the
+card states a relation of that base and the file does not, the fragment
+writes no second edge and says once per base model:
+`WARNING: FORMAT=... FILE=...: base model <base>, which the model file
+states, is stated with a relation the model file does not state; an
+enrichment fragment cannot add it; loom model --enrich records it
+[field-not-recordable/fragment-relation]` (the library line names
+`generate_model_sbom(enrich=True)`). A base only the card names is drawn
+by the fragment with its relation.
+
+- Alternative not taken: write a second, commented `descendantOf` in the
+  fragment. A merge would hold two edges to one base, one without the
+  relation.
+
+## 8. Format gap
+
+The ledger entry is FG-45 in
+[sbom-format-gaps-ai-models.md](../../design/sbom-format-gaps-ai-models.md)
+(the brief said FG-19; FG-45 is the model-derivation entry). Its
+"Pitloom today" now names the table and the comment form.
+
+## 9. Follow-ups (not in this PR)
+
+- q1(d) / #766-10: a library caller's own base-model text as an
+  sbom-author claim, with a conflict record against the file and card.
+- Online Hub rename lookup: resolve a relation tag's repository through
+  the Hub's redirect to match a renamed stated base, instead of the INFO
+  of section 5.
+- A fragment cannot amend the relation of an edge the model's document
+  already holds (needs the fragment-relationship-amend work). Today it
+  says so: section 7.
+- Move the dataset-role table onto `EdgeSpec` after #767 merges.
+- A later SPDX version's column in `DERIVATION_EDGES`, once a proposed
+  type is accepted.

@@ -38,15 +38,26 @@ from pitloom.messages.model_fields import (
     BASE_MODEL_MASKED_SPELLING_LINE,
     BASE_MODEL_SHARED_LINE,
     BASE_MODEL_SPELLING_LINE,
+    BASE_RELATION_TAG_LINE,
     FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
+    FIELD_NOT_RECORDABLE_FRAGMENT_BASE_RELATION,
     FRAGMENT_BASE_LINK_LINES,
     FRAGMENT_BASE_NAME_LINES,
+    FRAGMENT_BASE_RELATION_LINES,
     FRAGMENT_BASE_RENAME_LINES,
     MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+    MODEL_FIELD_CONFLICT_BASE_RELATION_TAG,
     MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
 )
 
-__all__ = ["Stated", "say_held", "say_shared", "say_spellings", "stated_of"]
+__all__ = [
+    "Stated",
+    "say_held",
+    "say_shared",
+    "say_spellings",
+    "say_unmatched_tags",
+    "stated_of",
+]
 
 log = logging.getLogger(__name__)
 
@@ -134,6 +145,7 @@ def say_held(
     held = [member for member in members if member.at < first]
     kept = held[lead_index([member.statement for member in held])]
     say_spellings(ai_model, members, kept, first)
+    _say_held_relation(ai_model, members, lead, first)
     cannot = None if lead.at < first else _not_recordable(lead, kept)
     if cannot is None:
         return
@@ -151,6 +163,36 @@ def say_held(
         file=where,
         base=lead.text,
         kept_base=kept.key,
+    )
+
+
+def _say_held_relation(
+    ai_model: AiModelMetadata, members: list[Stated], lead: Stated, first: int
+) -> None:
+    """Say (``WARNING:``) that an enrichment fragment cannot add a relation
+    the run's statements among *members* state of the base model they
+    name and the base document's (those before index *first*) do not."""
+    at = ai_model.base_model_relations_at
+
+    def stated(run: bool) -> set[str]:
+        return {
+            word
+            for member in members
+            if (member.at >= first) is run
+            for word in at.get(member.at, ())
+        }
+
+    if not stated(True) - stated(False):
+        return
+    fmt, where = _model_where(ai_model)
+    emit(
+        log,
+        FIELD_NOT_RECORDABLE_FRAGMENT_BASE_RELATION,
+        logging.WARNING,
+        line=FRAGMENT_BASE_RELATION_LINES,
+        format=fmt,
+        file=where,
+        base=lead.text,
     )
 
 
@@ -266,3 +308,22 @@ def say_shared(
             base_source=base.source,
             kept_bases=sorted(_release(bases[g.lead], g.identity) for g in named),
         )
+
+
+def say_unmatched_tags(ai_model: AiModelMetadata, tags: list[str]) -> None:
+    """Say once (``INFO:``) that the Hub relation *tags* of *ai_model*
+    (their ids, in tag order) name no base model it states, so their
+    relation is on no edge; nothing when there is none."""
+    if not tags:
+        return
+    fmt, where = _model_where(ai_model)
+    emit(
+        log,
+        MODEL_FIELD_CONFLICT_BASE_RELATION_TAG,
+        logging.INFO,
+        line=BASE_RELATION_TAG_LINE,
+        format=fmt,
+        file=where,
+        number=len(tags),
+        base=tags[0],
+    )

@@ -154,8 +154,13 @@ hold FG-35 to FG-42, so this number may change at merge.
   `base_model_relation` values), distillation, or conversion to another
   format (GGUF `general.source.*`)
 - Pitloom today: `descendantOf` per base model, the relation in its
-  `comment` `base_model_relation:<relation>`
-  (`assemble/spdx3/_ai_base_model.py`, `_lineage_edge`)
+  `comment` `derivation: <word>` (`finetune`, `adapter`, `quantized`,
+  `merge`, `converted`; several comma-separated, a card's and a GGUF
+  source's on one base), and for an adapter also a `dependsOn` of scope
+  `runtime` (`assemble/spdx3/model_derivations.py`, the one map from a
+  relation to its type, word and proposed type); whether the card stated
+  the relation or a Hub tag gave it is the claim of `base_model_relation`
+  (`declared` or `inferred`)
 - Why imprecise: relationship type too coarse; the method, which decides
   what a consumer may assume is inherited (licence, training data,
   behaviour, a runtime need for the base), is in free text

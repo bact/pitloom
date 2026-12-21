@@ -433,7 +433,8 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         **source_metadata(loaded.raw_metadata),
         raw_metadata_unread=loaded.unread,
         datasets=loaded.datasets,
-        base_models=None if bases is None else bases[0],
-        base_model_details={} if bases is None else bases[1],
+        base_models=None if bases is None else bases.texts,
+        base_model_details={} if bases is None else bases.details,
+        base_model_relations_at={} if bases is None else bases.relations,
         provenance=provenance,
     )

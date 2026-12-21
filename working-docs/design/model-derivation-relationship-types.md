@@ -84,14 +84,18 @@ Distillation, pruning and continued pretraining have no value.
 
 - One `descendantOf` per base model, from the model's `ai_AIPackage` to the
   base's package (a stub when the document does not describe it),
-  `src/pitloom/assemble/spdx3/_ai_base_model.py`, `_lineage_edge`.
+  `src/pitloom/assemble/spdx3/_ai_base_model.py`, `_lineage_edges`.
 - The relation, when known, as the relationship's `comment`
-  `base_model_relation:<relation>`: from a Hub tag
+  `derivation: <word>` (built 2026-12-21, replacing
+  `base_model_relation:<relation>`; the map is
+  `src/pitloom/assemble/spdx3/model_derivations.py`): a card's
+  `base_model_relation` (Hub or local) on the card's bases, `converted` on
+  a GGUF file's `general.source.*` base, else a Hub tag
   `base_model:<relation>:<id>` for the base that id names, else a library
-  caller's one relation for every base. A local card's
-  `base_model_relation:` is not read
-  ([user docs](../../docs/ai-model-formats-fields.md)). A Hub tag does not
-  say whether the card stated the relation or the Hub inferred it.
+  caller's one relation for every base. The claim of
+  `base_model_relation` says whether the card stated it (`declared`) or
+  only a tag gave it (`inferred`)
+  ([user docs](../../docs/ai-model-formats-fields.md)).
 - Datasets: `src/pitloom/assemble/spdx3/dataset.py` maps a dataset's
   recorded role to a relationship type. The owner's rulings of 2026-12-20,
   being implemented on other branches:
@@ -249,13 +253,13 @@ for SPDX: whether `adapterOf` should imply the dependency by definition.
 
 | Hub relation | SPDX 3.0.1 today (Pitloom) | Proposed type | Dataset role, 3.0.1 | Dataset role, 3.1 |
 |---|---|---|---|---|
-| `finetune` | `descendantOf`, comment `base_model_relation:finetune` | `finetunedFrom` | `trainedOn` + comment | `finetunedOn` |
-| `adapter` | `descendantOf`, comment `base_model_relation:adapter` | `adapterOf` (+ `dependsOn`, runtime) | `trainedOn` + comment | `finetunedOn` |
-| `quantized` | `descendantOf`, comment `base_model_relation:quantized` | `quantizedFrom` | `trainedOn` | `trainedOn` |
-| `merge` | `descendantOf`, comment `base_model_relation:merge` | `mergedFrom` | `trainedOn` | `trainedOn` |
+| `finetune` | `descendantOf`, comment `derivation: finetune` | `finetunedFrom` | `trainedOn` + comment | `finetunedOn` |
+| `adapter` | `descendantOf`, comment `derivation: adapter` | `adapterOf` (+ `dependsOn`, runtime; Pitloom writes the `dependsOn` now) | `trainedOn` + comment | `finetunedOn` |
+| `quantized` | `descendantOf`, comment `derivation: quantized` | `quantizedFrom` | `trainedOn` | `trainedOn` |
+| `merge` | `descendantOf`, comment `derivation: merge` | `mergedFrom` | `trainedOn` | `trainedOn` |
 | none stated | `descendantOf`, no comment | `descendantOf` | as recorded | as recorded |
 | (distillation) | `descendantOf` | `distilledFrom` | as recorded | as recorded |
-| (conversion; GGUF `general.source.*`) | `descendantOf` | `convertedFrom` (+ `quantizedFrom` when quantised) | as recorded | as recorded |
+| (conversion; GGUF `general.source.*`) | `descendantOf`, comment `derivation: converted` | `convertedFrom` (+ `quantizedFrom` when quantised) | as recorded | as recorded |
 
 The dataset columns are the 2026-12-20 rulings: a dataset listed on a
 quantised or merged model's card is the base's training data as far as the
@@ -264,10 +268,10 @@ card says, hence `trainedOn`.
 ## 8. What Pitloom does meanwhile
 
 Nothing changes until SPDX adopts types. Pitloom keeps the precise relation
-(the claim, and the `base_model_relation:<relation>` comment) and writes
-`descendantOf`. Adoption is one table: relation to relationship type, beside
-the dataset-role table in `assemble/spdx3/dataset.py`, used by
-`_lineage_edge` when Pitloom writes SPDX 3.1 (roadmap: SPDX 3.1 output beside
+(the claim, and the `derivation: <word>` comment) and writes
+`descendantOf`. Adoption is one column: the relationship type in
+`RELATION_TO_RELATIONSHIP` (`assemble/spdx3/model_derivations.py`, shaped
+like the dataset-role map), used by `_lineage_edges` when Pitloom writes SPDX 3.1 (roadmap: SPDX 3.1 output beside
 3.0.1, issue #147). Until then the comment's prefix is the stable key a tool
 can match.
 
@@ -277,10 +281,12 @@ For the owner:
 
 1. Ruled (2026-12-21): one issue with six types, the four the Hub has,
    `distilledFrom` and `convertedFrom`.
-2. Should Pitloom record whether a relation was stated on the card or
-   inferred by the Hub (the API returns `cardData` beside the tags)? Today
-   both read as the tag, and 98 of 100 sampled relations were inferred,
-   some by name wrongly (evidence, section 2.2).
+2. Ruled (2026-12-21): yes. A relation the card states
+   (`base_model_relation`) is the originator's, `declared`; one only a Hub
+   tag `base_model:<relation>:<id>` gives is another party's, `inferred`;
+   each recorded as the claim of `base_model_relation` on the model's
+   package (98 of 100 sampled relations were inferred, some by name
+   wrongly: evidence, section 2.2).
 3. Ruled (2026-12-21): yes, `dependsOn` (runtime) for an adapter's base,
    in 3.0.1 now (section 6).
 

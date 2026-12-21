@@ -263,6 +263,11 @@ PARTS = {
     LIST_PARTS + "language": ("card", CARD, "#/language"),
     LIST_PARTS + "tags": ("card", CARD, "#/tags"),
 }
+#: A part's other source: the card's ``base_model_relation``, which the
+#: reader takes over a Hub tag when the card states its base models.
+PARTS_ALSO = {
+    TABLE_PARTS + "base_model_relation": ("card", CARD, "#/base_model_relation"),
+}
 #: The kinds a ``minimal`` SBOM and a comment line leave a plain read of out.
 TRANSPARENT_KINDS = ("card", "repository")
 #: The new refusals: what the head's ``ERROR:`` line holds.
@@ -344,16 +349,16 @@ def is_complete(claim: dict[str, Any]) -> bool:
 
 def part_source(fld: str, claim: dict[str, Any]) -> bool:
     """Whether the claim of the table part *fld* names the source
-    :data:`PARTS` gives that part (a part not in it: never) and is
-    :func:`is_complete`."""
-    if fld not in PARTS:
-        return False
-    kind, label, pointer = PARTS[fld]
-    return (
+    :data:`PARTS` or :data:`PARTS_ALSO` gives that part (a part in
+    neither: never) and is :func:`is_complete`."""
+    sources = [PARTS[fld]] if fld in PARTS else []
+    if fld in PARTS_ALSO:
+        sources.append(PARTS_ALSO[fld])
+    return is_complete(claim) and any(
         claim.get("kind") == kind
         and claim.get("source") == label
         and at_pointer(claim.get("location"), pointer)
-        and is_complete(claim)
+        for kind, label, pointer in sources
     )
 
 
