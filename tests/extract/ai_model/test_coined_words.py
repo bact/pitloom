@@ -282,6 +282,7 @@ def test_the_scan_reaches_the_readers_outside_the_folder_and_the_core() -> None:
         "pitloom/extract/_format_only.py",
         "pitloom/extract/remote/huggingface.py",
         "pitloom/extract/remote/huggingface_field.py",
+        "pitloom/extract/remote/_hub_base_models.py",
         "pitloom/core/ai_metadata.py",
         "pitloom/core/model_parameters.py",
         "pitloom/extract/ai_model/crfsuite.py",

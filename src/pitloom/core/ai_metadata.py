@@ -315,21 +315,22 @@ class AiModelMetadata:
     arxiv_ids: list[str] = field(default_factory=list)
     url: str | None = None
 
-    # Base model lineage: each base model as stated (a Hub id, a URL or a
-    # name), in stated order; None when no source states one, [] when one
-    # states there is none (pitloom.core.base_models). Their claims are in
-    # provenance["base_model"], one per base model, in this order. The
-    # relation type ("finetune", "quantized", ...) of each base model is the
-    # one base_model_relations gives the id it names (a Hub tag's id and
-    # relation, in tag order); when that is None (a library caller's), the
-    # one base_model_relation is of every base model.
-    # Maps to SPDX 3: Relationship (descendantOf), one per base model
+    # Base models as stated (Hub id, URL or name), in order; None: no source
+    # states one, []: one states none (pitloom.core.base_models); claims in
+    # provenance["base_model"]. The derivation of each ("finetune", ...):
+    # base_model_relations_at (a card's relation of the bases it names, or
+    # of the file's when it names none; GGUF "converted"), else its Hub
+    # tag's (base_model_relations), else (None) base_model_relation; claims
+    # in provenance["base_model_relation"]. SPDX 3: descendantOf per base
+    # (comment: the relation), dependsOn (runtime) for an adapter
     base_models: list[str] | None = None
     # What a GGUF entry states beside the text of base_models[index]: a
     # display name, its version, organization and url.
     base_model_details: dict[int, BaseDetail] = field(default_factory=dict)
     base_model_relation: str | None = None
     base_model_relations: dict[str, str] | None = None
+    # The relations the source of base_models[index] states of that base.
+    base_model_relations_at: dict[int, tuple[str, ...]] = field(default_factory=dict)
 
     # General model metadata
     domain: list[str] = field(default_factory=list)
@@ -410,6 +411,9 @@ class AiModelMetadata:
     # The conflicts of the field base_model: the base model the card
     # declares, which stands, and a model the weights match that differs.
     base_model_conflicts: tuple[FieldConflict, ...] = ()
+    # The conflicts of the field base_model_relation: Hub relation tags
+    # naming one base model with two relations, the first tag's kept.
+    base_model_relation_conflicts: tuple[FieldConflict, ...] = ()
 
     # The files that are part of the model and are not its model file (the
     # weights of an OpenVINO IR pair, a model directory's files, another

@@ -30,8 +30,8 @@ and this project adheres to
   checkpoint step is one model that `contains` its files: `loom model DIR` ([#755])
 - Files of such formats beside a read model, with a Hugging Face `config.json`,
   are files of that model, with a `same-folder-grouping` claim ([#755])
-- `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder
-  and records weight matches as claims; a missing kit is an error ([#758])
+- `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder;
+  a weight match is a claim and an `other` edge, `weight match: sharesWeightsWith` ([#758], [#776])
 - Every base model a GGUF header, a Hub card's `base_model` list or (`--enrich`)
   a local card states gets its own `descendantOf`; spellings fold ([#758], [#761])
 - A model on disk takes `model_family`, and the type, architecture and
@@ -41,9 +41,8 @@ and this project adheres to
   class and vocabulary size, as properties `tokenizer_*` ([#759])
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
-- `--enrich` reads a local model card's `base_model_relation` into each
-  `descendantOf` comment; a fragment warns it cannot for a file's base
-  ([#762])
+- `--enrich` reads a local card's `base_model_relation` onto its bases, else the
+  file's unrelated ones, else records it; a fragment warns ([#762], [#776])
 - Read model files of one model in a folder with a Hugging Face
   `config.json` get `hasVariant` and a `variant_of` claim ([#763])
 - A TensorFlow Lite reader: name, description, version, licence, author,
@@ -54,6 +53,8 @@ and this project adheres to
   `format-unsupported`) has source outcome `partial` ([#765])
 - A model's `comment` states its format and any format version, with
   `model_format` and `format_version` claims of how each was told ([#766])
+- An adapter also `dependsOn` its base (scope runtime); a conversion's base
+  `hasVariant` it; a GGUF's `general.source.*` is a converted-from base ([#776])
 
 ### Changed
 
@@ -147,8 +148,12 @@ and this project adheres to
 - The same for `model.mlmodel`, which is now a variant in a project scan
   ([#765])
 - `finetunedOn`/`pretrainedOn` datasets are written as `trainedOn`,
-  `validatedOn` (and `add_validation_dataset()`) as `testedOn`, with a role
-  comment ([#767])
+  `validatedOn`/`evaluatedOn` (and `add_validation_dataset()`) as `testedOn`,
+  with a comment `dataset role: <role>[, ...]` ([#767], [#776])
+- A base-model edge's comment is `derivation: <word>`; a card and model file
+  naming different bases link both and record a conflict, with a warning ([#776])
+- A Hub tag's base model relation is `Basis: inferred`; `hf.base_model` holds
+  the card's whole list ([#776])
 - `--provenance-scan` compares only with a base in the local Hugging Face cache,
   offline, else `refused`, `not-cached`; `loom enrich --offline` added ([#780])
 - A kit run counts only if it loaded the file Pitloom read (a folder of several
@@ -225,6 +230,7 @@ and this project adheres to
 [#766]: https://github.com/bact/pitloom/pull/766
 [#767]: https://github.com/bact/pitloom/pull/767
 [#775]: https://github.com/bact/pitloom/pull/775
+[#776]: https://github.com/bact/pitloom/pull/776
 [#777]: https://github.com/bact/pitloom/pull/777
 [#780]: https://github.com/bact/pitloom/pull/780
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/

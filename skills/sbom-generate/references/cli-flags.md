@@ -119,7 +119,7 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   no effect (Hub model, wheel, sdist, env, Git or PyPI URL) no kit is
   looked for and one `WARNING:` says so. What is recorded: a claim under
   `base_model_match` and, for a model that is not the declared base, an
-  `other` relationship (comment `shares-weights-with`); a match that is
+  `other` relationship (comment `weight match: sharesWeightsWith`); a match that is
   none of the card's base models also gives a `base-model-conflict`
   `WARNING:` naming the first that names a Hub model (whether or not a
   compare ran with it), both kept.

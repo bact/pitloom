@@ -55,7 +55,7 @@ _CARD = f"---\nbase_model:\n- {_BASE}\n---\n# ft\n"
 #: The edges of the fake's answers beside that card: the card's own base
 #: model, and the other model the scan's weights match.
 _DECLARED = ("descendantOf", _BASE, "")
-_MATCHED = ("other", "gpt2", "shares-weights-with")
+_MATCHED = ("other", "gpt2", "weight match: sharesWeightsWith")
 #: The claim of a compare that confirms the card's base model.
 _AGREES = (
     "base_model_match: Source: model.safetensors | Kind: artifact-content | "

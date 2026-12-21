@@ -45,7 +45,7 @@ def test_granite_4_1_8b_gqa_and_12_languages() -> None:
 def test_granite_4_1_8b_base_model_finetune() -> None:
     with _patch_granite_4_1_8b():
         meta = read_huggingface("ibm-granite/granite-4.1-8b")
-    assert meta.extra_data.get("hf.base_model") == "ibm-granite/granite-4.1-8b-base"
+    assert meta.extra_data.get("hf.base_model") == ["ibm-granite/granite-4.1-8b-base"]
     assert meta.extra_data.get("hf.base_model_relation") == "finetune"
 
 
@@ -81,7 +81,9 @@ def test_granite_geo_flood_terratorch_library_and_base_model() -> None:
     with _patch_granite_geo_flood():
         meta = read_huggingface("ibm-granite/granite-geospatial-uki-flooddetection")
     assert meta.extra_data.get("hf.library_name") == "terratorch"
-    assert meta.extra_data.get("hf.base_model") == "ibm-granite/granite-geospatial-uki"
+    assert meta.extra_data.get("hf.base_model") == [
+        "ibm-granite/granite-geospatial-uki"
+    ]
 
 
 def test_dataset_card_yaml_takes_priority_over_info_tags() -> None:

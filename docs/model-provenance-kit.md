@@ -374,7 +374,7 @@ the relationship `descendantOf`). What the kit adds beside it:
 | --- | --- |
 | A `scan` match that is the declared base model (one of them) | The claims, each with `Agrees` pointing at that base model's claim; with several base models, `Value` is the Hub id of the one it agrees with |
 | A `compare` that confirms the declared base model | One claim with `Agrees` pointing at that base model's claim, and `Value` the Hub id of the one compared, however many the model declares (two spellings of one are one), so every compare claim has one shape |
-| A match with another model, or the model declares none | The claims, and a relationship `other` with the comment `shares-weights-with` (SPDX 3.0.1 has no type for shared weights without a direction) to a package for that model |
+| A match with another model, or the model declares none | The claims, and a relationship `other` with the comment `weight match: sharesWeightsWith` to a package for that model: SPDX 3.0.1 has no type for shared weights without a direction, and `sharesWeightsWith` is the symmetric type Pitloom proposes (not `descendantOf`: shared weights prove no lineage) |
 | A match with none of the declared base models | Also a conflict record of `base_model`, a declared value first (of several, the first that names a Hub model, whether or not a compare ran with it, as the `WARNING:` names it), then the kit's |
 | A `compare` against the declared base model that is `Not Matched` | No claim and no conflict record: the declared `descendantOf` stays, and the disagreement is said by a `WARNING:` only. The source outcome below is written when no other run confirms a match |
 | Nothing confirmed | No claim; a source outcome `inconclusive`, reason `no-match` |
@@ -395,7 +395,7 @@ The kit names its reference models by short names of its database (`gpt2`),
 the owner only in its family id (`openaicommunity--gpt`). When that cannot be
 tied to the declared base model, Pitloom says so instead of guessing, and
 records neither agreement nor conflict:
-`WARNING: FILE=<file>: cannot tell from the report whether <kit-model> is declared base model <base>; recorded as shares-weights-with [base-model-ambiguous]`.
+`WARNING: FILE=<file>: cannot tell from the report whether <kit-model> is declared base model <base>; recorded as a weight match [base-model-ambiguous]`.
 A match the kit names by anything but a Hugging Face model id is not recorded
 (`base-model-ambiguous`). Nor is a match the kit names as the scanned model
 is named (the name the model's files state, else its file's name without the

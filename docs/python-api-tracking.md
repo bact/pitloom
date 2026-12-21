@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -57,8 +57,8 @@ def evaluate_model():
   model (`set_model()`), `testedOn` in a run that only uses it
   (`use_model()`).
 - (D) relates the model to a dataset as `testedOn` in either kind of run,
-  with the comment `validatedOn: SPDX 3.0.1 has no such type; testedOn is
-  the nearest true one`: SPDX 3.0.1 has no validation type.
+  with the comment `dataset role: validatedOn`: SPDX 3.0.1 has no
+  validation type, and testedOn is the nearest true one.
 
 Each call checks its arguments first. A model or dataset name that is empty
 or blank raises `ValueError` (`option-invalid`). An argument of the wrong type (`None`
