@@ -24,7 +24,9 @@ A name-decided format whose bytes were seen to open a generic container
 (a ZIP archive, a pickle) says so in ``Note``: the bytes show the
 container, never the format. So does one whose deciding name is not that
 of its source (a Git URL clone's ``assets/m.bin`` a force-include puts in
-the distribution as ``m.onnx``): the name that decided is in ``Note``.
+the distribution as ``m.onnx``): the name that decided is in ``Note``; as
+does a format its bytes told under that name only
+(:attr:`~pitloom.core.model_format_recognition.FormatRecognition.name_needed`).
 
 See also: :mod:`pitloom.core.model_name_entry` (the name made from the
 file name, whose source it names alike) and
@@ -94,21 +96,28 @@ def _source(
     )
 
 
-def _name_note(info: _RecognisedFile, found: FormatRecognition) -> str | None:
-    """The ``Note`` of a format *found* by a name: the name that decided
-    when the source's label names the file otherwise, then the container
-    its bytes open; ``None`` when neither applies."""
-    notes = []
+def _renamed_note(info: _RecognisedFile) -> str | None:
+    """The name that took part in deciding the format, when the source's
+    label names the file otherwise; ``None`` when it does not."""
     label = info.source_label
     if (
         label is not None
         and info.file_name
         and PurePosixPath(label).name != info.file_name
     ):
-        notes.append(RENAMED_NOTE % info.file_name)
+        return RENAMED_NOTE % info.file_name
+    return None
+
+
+def _name_note(info: _RecognisedFile, found: FormatRecognition) -> str | None:
+    """The ``Note`` of a format *found* by a name: the name that decided
+    when the source's label names the file otherwise
+    (:func:`_renamed_note`), then the container its bytes open; ``None``
+    when neither applies."""
+    notes = [_renamed_note(info)]
     if found.container is not None:
         notes.append(CONTAINER_NOTE % found.container)
-    return "; ".join(notes) or None
+    return "; ".join(note for note in notes if note) or None
 
 
 def format_claim(info: _RecognisedFile) -> cm.Claim | None:
@@ -129,6 +138,7 @@ def format_claim(info: _RecognisedFile) -> cm.Claim | None:
             method=cm.DERIVED,
             technique=cm.TECHNIQUE_FORMAT_SIGNATURE,
             basis=cm.MEASURED,
+            note=_renamed_note(info) if found.name_needed else None,
         )
     return cm.Claim(
         field=MODEL_FORMAT_KEY,

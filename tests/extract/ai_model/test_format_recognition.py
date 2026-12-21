@@ -57,6 +57,11 @@ def _rec(
     return FormatRecognition(fmt, rule, container)
 
 
+def _named(fmt: AiModelFormat) -> FormatRecognition:
+    """Its bytes, under that name only."""
+    return FormatRecognition(fmt, BY_SIGNATURE, name_needed=True)
+
+
 @pytest.mark.parametrize(
     ("header", "name", "expected"),
     [
@@ -72,7 +77,7 @@ def _rec(
         (b"\x00\x01", "m.h5", _rec(_F.HDF5, BY_SUFFIX)),
         (_TFL3, "m.tflite", _rec(_F.TFLITE, BY_SIGNATURE)),
         (_TFL3, "m.dat", _rec(_F.TFLITE, BY_SIGNATURE)),
-        (_COREML, "m.mlmodel", _rec(_F.COREML, BY_SIGNATURE)),
+        (_COREML, "m.mlmodel", _named(_F.COREML)),
         (b"\x81\xa1a\x01", "flax_model.msgpack", RECOGNISED_BY[_F.FLAX]),
         (_ZIP, "rust_model.ot", RECOGNISED_BY[_F.RUST_OT]),
     ],
@@ -97,6 +102,39 @@ def _rec(
 def test_each_rule_names_how_the_format_was_told(
     header: bytes, name: str, expected: FormatRecognition
 ) -> None:
+    assert recognise_model_format(header, name) == expected
+
+
+_GGUF_V0 = b"GGUF" + bytes(12)  # version 0: unconfirmed
+_CRF = b"lCRF" + bytes(4) + b"FOMC" + bytes(4)
+
+
+@pytest.mark.parametrize(
+    ("header", "name", "expected"),
+    [
+        (_GGUF, "m.gguf", _rec(_F.GGUF, BY_SIGNATURE)),
+        (_GGUF_V0, "m.gguf", _named(_F.GGUF)),
+        (_GGUF_V0, "m.dat", None),
+        (_CRF, "m.crfsuite", _rec(_F.CRFSUITE, BY_SIGNATURE)),
+        (b"lCRF" + bytes(12), "m.crfsuite", _named(_F.CRFSUITE)),
+        (_TFL3, "m.tflite", _rec(_F.TFLITE, BY_SIGNATURE)),
+        (_COREML, "m.mlmodel", _named(_F.COREML)),
+    ],
+    ids=[
+        "gguf-confirmed",
+        "gguf-own-suffix",
+        "gguf-unconfirmed",
+        "crfsuite-confirmed",
+        "crfsuite-own-suffix",
+        "tflite-any-name",
+        "coreml-suffix-only",
+    ],
+)
+def test_a_signature_says_whether_the_name_took_part(
+    header: bytes, name: str, expected: FormatRecognition | None
+) -> None:
+    """Bytes told under that name only need the name too; bytes a rule
+    tells under any name do not."""
     assert recognise_model_format(header, name) == expected
 
 
@@ -146,6 +184,7 @@ def test_every_unread_format_has_its_rule() -> None:
     assert set(RECOGNISED_BY) == set(RECOGNISED_FORMATS)
     assert {r.model_format for r in RECOGNISED_BY.values()} == set(RECOGNISED_FORMATS)
     assert RECOGNISED_BY[_F.FLAX] == _rec(_F.FLAX, BY_FILE_NAME, MESSAGEPACK_MAP)
+    assert RECOGNISED_BY[_F.OPENVINO] == _named(_F.OPENVINO)
 
 
 @pytest.mark.platform

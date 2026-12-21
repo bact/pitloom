@@ -193,16 +193,15 @@ def _read_attr(attrs: Any, name: str) -> _Attribute:
 def _keras_format_version(keras_version: str) -> str | None:
     """The Keras HDF5 format generation, ``v1`` for Keras 1.x and ``v2``
     for any later version of ``keras_version`` (the Keras library version,
-    e.g. ``2.15.0``, not the model's); ``None`` when its major version is
-    not a number (``dev``), which tells no generation. Its claim:
-    :func:`_record_keras_format`; the framework's version has none (the
-    SBOM holds none)."""
-    try:
-        keras_major = int(keras_version.split(".")[0])
-    except (ValueError, IndexError) as exc:
-        reraise_internal(exc)
+    e.g. ``2.15.0``, not the model's); ``None`` when its major part is not
+    ASCII digits alone (``dev``, ``+1``, `` 1``, ``-3``), which tells no
+    generation. Its claim: :func:`_record_keras_format`; the framework's
+    version has none (the SBOM holds none)."""
+    major = keras_version.split(".", 1)[0]
+    # ``int()`` would take a sign, spaces, underscores and non-ASCII digits.
+    if not (major.isascii() and major.isdigit()):
         return None
-    return "v1" if keras_major == 1 else "v2"
+    return "v1" if int(major) == 1 else "v2"
 
 
 def _record_keras_format(

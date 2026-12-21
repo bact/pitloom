@@ -74,9 +74,16 @@ class FormatRecognition:
             beyond a file's not being empty.
         marker: For :data:`BY_MARKER`, the marker file's name in the
             directory, spelt exactly.
+        name_needed: For :data:`BY_SIGNATURE`, whether the file's name took
+            part as well as its bytes: a signature checked under its suffix
+            only (Core ML ``.mlmodel``), an OpenVINO ``.xml`` with its
+            ``.bin`` beside it, a printable magic its own suffix let stand
+            unconfirmed (GGUF, CRFsuite). A rule a name decides always
+            needs it.
     """
 
     model_format: AiModelFormat
     rule: str
     container: str | None = None
     marker: str | None = None
+    name_needed: bool = False

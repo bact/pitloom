@@ -61,7 +61,7 @@ record and the `Source` of a dataset file read with no label.
 | Dependency | `version` (a `note`) | `version`, a claim (`Kind: environment`, `lock-file` or `pin-file`) |
 | AI model | `hyperparameters.<key>`, `properties.<key>` | `hyperparameter.<key>`, `property.<key>` |
 | AI model | `inputs`, `outputs`, `datasets`, `originators` | `input`, `output`, `dataset`, `originator` |
-| AI model | `format_version` | `format_version`, where the file states its format version |
+| AI model | `format_version` | `format_version`: stated in the file (`declared`), looked up from a version it states (a Keras HDF5 generation, `code-lookup`) or implied by its format (`.keras` `v3`, `format-implied`) |
 | AI model | none | `model_format`, how Pitloom told the file's format |
 | AI model | `framework` | none |
 | AI model named from its file | `name: Source: Pitloom generator \| Method: file_name_stem` | `name: Source: wdemo/stories260K.gguf \| Kind: artifact-name \| Container: wdemo-1.0.0-py3-none-any.whl \| Asserter: sbom-tool \| Method: synthesized \| Technique: file-name-stem \| Basis: inferred` |

@@ -53,8 +53,9 @@ and this project adheres to
   outputs, model type and an ML Program's parameter count ([#765])
 - A model whose weights Pitloom does not count (`weights-undecoded`,
   `format-unsupported`) has source outcome `partial` ([#765])
-- Each model's `comment` states its format and format version, with
-  `model_format` and `format_version` claims of how they were told ([#766])
+- A model file's or folder's `comment` states its format and any format
+  version, with `model_format` and `format_version` claims of how each was
+  told ([#766])
 
 ### Changed
 
@@ -206,8 +207,8 @@ and this project adheres to
 [#763]: https://github.com/bact/pitloom/pull/763
 [#764]: https://github.com/bact/pitloom/pull/764
 [#765]: https://github.com/bact/pitloom/pull/765
-[changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 [#766]: https://github.com/bact/pitloom/pull/766
+[changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
 

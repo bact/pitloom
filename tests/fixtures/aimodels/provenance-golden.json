@@ -53,6 +53,7 @@
  },
  "fasttext/lid.176.ftz": {
   "domain": "Source: lid.176.ftz | Kind: artifact-content | Location: args/model | Asserter: sbom-tool | Method: synthesized | Technique: format-implied | Basis: inferred",
+  "format_version": "Source: lid.176.ftz | Kind: artifact-content | Location: header/version[bytes 4-7] | Asserter: originator | Basis: declared",
   "hyperparameter.bucket": "Source: lid.176.ftz | Kind: artifact-content | Location: args/bucket | Asserter: originator | Basis: declared",
   "hyperparameter.dim": "Source: lid.176.ftz | Kind: artifact-content | Location: args/dim | Asserter: originator | Basis: declared",
   "hyperparameter.epoch": "Source: lid.176.ftz | Kind: artifact-content | Location: args/epoch | Asserter: originator | Basis: declared",
@@ -71,6 +72,7 @@
  },
  "fasttext/sentimentdemo.bin": {
   "domain": "Source: sentimentdemo.bin | Kind: artifact-content | Location: args/model | Asserter: sbom-tool | Method: synthesized | Technique: format-implied | Basis: inferred",
+  "format_version": "Source: sentimentdemo.bin | Kind: artifact-content | Location: header/version[bytes 4-7] | Asserter: originator | Basis: declared",
   "hyperparameter.bucket": "Source: sentimentdemo.bin | Kind: artifact-content | Location: args/bucket | Asserter: originator | Basis: declared",
   "hyperparameter.dim": "Source: sentimentdemo.bin | Kind: artifact-content | Location: args/dim | Asserter: originator | Basis: declared",
   "hyperparameter.epoch": "Source: sentimentdemo.bin | Kind: artifact-content | Location: args/epoch | Asserter: originator | Basis: declared",

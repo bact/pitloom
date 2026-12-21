@@ -313,6 +313,7 @@ def test_the_pt2_version_fallback_facets(
 
 #: Field -> the claim's location and its other facets.
 _FASTTEXT_FIELDS: dict[str, tuple[str, tuple[object, ...]]] = {
+    "format_version": ("header/version[bytes 4-7]", ()),
     "hyperparameter.dim": ("args/dim", ()),
     "quantization": ("quant_input", LOOKED_UP),
     "type_of_model": ("args/model", LOOKED_UP),
@@ -334,7 +335,9 @@ def test_the_fasttext_entries() -> None:
         field: of_facets(_FTZ.name, location, rest)
         for field, (location, rest) in _FASTTEXT_FIELDS.items()
     }
-    assert _subset(_fasttext().provenance, expected) == expected
+    meta = _fasttext()
+    assert _subset(meta.provenance, expected) == expected
+    assert meta.format_info.format_version == "12"
 
 
 def test_the_fasttext_facets(monkeypatch: pytest.MonkeyPatch) -> None:

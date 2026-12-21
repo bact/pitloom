@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -237,8 +237,9 @@ limit. The rules of an entry are the ledger's.
   names it (`gguf`, `onnx`, `tf_savedmodel`), and the format version the
   file states (GGUF header version, ONNX `ir_version`, `.npy` version, PT2
   `archive_version`, TensorFlow Lite `version`, Core ML
-  `specificationVersion`, CRFsuite version, Keras HDF5 generation, `.keras`
-  `v3`), each with how Pitloom knows it (its bytes, a marker file, its name)
+  `specificationVersion`, CRFsuite version, fastText header version, Keras
+  HDF5 generation, `.keras` `v3`), each with how Pitloom knows it (its
+  bytes, a marker file, its name)
 - Pitloom today: two lines of the package `comment`, `Model file format:
   <format>` and `Model file format version: <version>`, with
   `model_format` and `format_version` claims; the format is also the

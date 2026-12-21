@@ -127,14 +127,17 @@ _EXTENSION_ADMITS: dict[str, Callable[[bytes], _Admitted | None]] = {
 
 def _by_magic(header: bytes, name: str) -> FormatRecognition | None:
     """The format *header*'s magic shows, confirmed off its own suffix
-    when the magic is printable (:data:`MAGIC_CONFIRMS`)."""
+    when the magic is printable (:data:`MAGIC_CONFIRMS`); under that suffix
+    an unconfirmed one stands, the name needed too."""
     fmt = _match_magic(header)
-    confirms = MAGIC_CONFIRMS.get(fmt)
-    if confirms is not None and format_from_name(name) != fmt and not confirms(header):
+    if fmt == AiModelFormat.UNKNOWN:
         return None
-    return (
-        None if fmt == AiModelFormat.UNKNOWN else FormatRecognition(fmt, BY_SIGNATURE)
-    )
+    confirms = MAGIC_CONFIRMS.get(fmt)
+    unconfirmed = confirms is not None and not confirms(header)
+    own_suffix = format_from_name(name) == fmt
+    if unconfirmed and not own_suffix:
+        return None
+    return FormatRecognition(fmt, BY_SIGNATURE, name_needed=unconfirmed)
 
 
 def recognise_model_format(
@@ -162,4 +165,8 @@ def recognise_model_format(
     if admitted is None:
         return None
     rule, container = admitted
-    return FormatRecognition(format_from_name(name), rule, container)
+    fmt = format_from_name(name)
+    # A signature checked under its suffix only, unless a rule of its own
+    # tells the format under any name (TensorFlow Lite).
+    name_needed = rule == BY_SIGNATURE and fmt not in RECOGNISED_BY
+    return FormatRecognition(fmt, rule, container, name_needed=name_needed)

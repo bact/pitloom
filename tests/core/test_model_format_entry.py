@@ -38,6 +38,8 @@ from pitloom.core.model_keys import MODEL_FORMAT_KEY
 
 _F = AiModelFormat
 _RENAMED = "named m.gguf in the distribution"
+#: Its bytes, told under that name only.
+_NAME_NEEDED = FormatRecognition(_F.GGUF, BY_SIGNATURE, name_needed=True)
 
 
 def _info(
@@ -167,14 +169,24 @@ def test_the_source_is_named_as_the_models_other_claims() -> None:
         ),
         (FormatRecognition(_F.GGUF, BY_SUFFIX), "pkg/m.gguf", None),
         (FormatRecognition(_F.GGUF, BY_SIGNATURE), "assets/m.bin", None),
+        (_NAME_NEEDED, "assets/m.bin", _RENAMED),
+        (_NAME_NEEDED, "pkg/m.gguf", None),
     ],
-    ids=["renamed", "renamed-container", "same-name", "signature-renamed"],
+    ids=[
+        "renamed",
+        "renamed-container",
+        "same-name",
+        "signature-renamed",
+        "signature-name-needed-renamed",
+        "signature-name-needed-same-name",
+    ],
 )
 def test_a_name_that_is_not_the_sources_is_in_note(
     found: FormatRecognition, label: str, note: str | None
 ) -> None:
     # A Git URL clone labels a file by its path in the clone; a force-include
-    # may give it another name in the distribution, the name that decided.
+    # may give it another name in the distribution, the name that decided
+    # (or took part, beside the bytes).
     claim = format_claim(_info(found, source_label=label))
     assert claim is not None
     assert claim.source is not None

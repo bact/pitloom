@@ -62,6 +62,7 @@ _SIG = ("format-signature", "measured")
 _EXT = ("file-extension", "inferred")
 _NAME = ("conventional-file-name", "inferred")
 _ZIP = "its bytes open a ZIP archive"
+_RENAMED = "named %s in the distribution"
 _Facts = tuple[str, str, str, "str | None", "str | None"]
 
 #: Each format to the format its element states (a Keras HDF5 file is
@@ -190,6 +191,17 @@ def test_every_format_says_what_it_is_and_how_pitloom_knows(
     assert _facts(out) == {path.name: _EXPECTED[fmt]}
 
 
+def test_a_fasttext_model_says_its_header_version(tmp_path: Path) -> None:
+    """The version the layout check reads is the line and its claim."""
+    pytest.importorskip("fasttext")
+    path = fixture_path(_F.FASTTEXT)
+    out = tmp_path / "o.json"
+    generate_model_sbom(path, output_path=out, offline=True)
+    assert _versions(out) == {
+        path.name: ("12", "declared", "header/version[bytes 4-7]")
+    }
+
+
 def test_a_model_its_reader_fails_on_still_says_its_format(tmp_path: Path) -> None:
     """A Safetensors header declaring 200 bytes that holds 8: the reader
     fails, the entry is the format's alone, and its format is still told."""
@@ -253,26 +265,35 @@ def test_the_library_says_each_models_format_the_same_twice(
     assert outs[0].read_bytes() == outs[1].read_bytes()
 
 
+@pytest.mark.parametrize(
+    ("fmt", "named", "facts"),
+    [
+        (_F.ONNX, "m.onnx", ("onnx", "file-extension", _RENAMED % "m.onnx")),
+        (_F.COREML, "m.mlmodel", ("coreml", _SIG[0], _RENAMED % "m.mlmodel")),
+        (_F.GGUF, "m.gguf", ("gguf", _SIG[0], None)),
+    ],
+    ids=["suffix", "signature-under-suffix", "signature-any-name"],
+)
 def test_a_clone_names_the_name_that_decided_a_renamed_files_format(
-    tmp_path: Path,
+    tmp_path: Path, fmt: AiModelFormat, named: str, facts: tuple[str, str, Any]
 ) -> None:
     """A Git URL clone labels a file by its path in the clone; a
-    force-include gives it the name in the distribution that decided."""
+    force-include gives it the name in the distribution that decided, or
+    took part beside its bytes; bytes that tell the format under any name
+    need none."""
     project = tmp_path / "clone"
     (project / "pkg").mkdir(parents=True)
     (project / "pkg" / "__init__.py").write_bytes(b"")
     (project / "assets").mkdir()
-    shutil.copyfile(fixture_path(_F.ONNX), project / "assets" / "m.bin")
-    (project / "pyproject.toml").write_bytes(_RENAMING_PYPROJECT)
+    shutil.copyfile(fixture_path(fmt), project / "assets" / "m.bin")
+    (project / "pyproject.toml").write_bytes(
+        _RENAMING_PYPROJECT.replace(b"pkg/m.onnx", b"pkg/" + named.encode())
+    )
     out = tmp_path / "o.json"
     with reading_remote_clone(str(project), url="https://git.example/o/r.git"):
         generate_project_sbom(project, output_path=out, offline=True)
     found = _claims(out, "model_format", "Model file format: ")
     assert len(found) == 1
     stated, claim = found[0]
-    assert (stated, claim["source"], claim["technique"]) == (
-        "onnx",
-        "assets/m.bin",
-        "file-extension",
-    )
-    assert claim["note"] == "named m.onnx in the distribution"
+    assert claim["source"] == "assets/m.bin"
+    assert (stated, claim["technique"], claim.get("note")) == facts

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-18
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -62,9 +62,9 @@ a name) needs an answer.
 - `assemble/spdx3/_ai_package_comment.py`: `format_lines`, two comment
   lines after the parameter-count note.
 - Readers record where the format version is stated (`format_version`):
-  GGUF, ONNX, NumPy `.npy`, CRFsuite, TensorFlow Lite, Core ML, PT2; HDF5
-  (Keras) records `model_format` and `format_version`; `.keras` records
-  `format_version` as implied.
+  GGUF, ONNX, NumPy `.npy`, CRFsuite, fastText, TensorFlow Lite, Core ML,
+  PT2; HDF5 (Keras) records `model_format` and `format_version`; `.keras`
+  records `format_version` as implied.
 - `core/model_keys`: `MODEL_FORMAT_KEY`, `MODEL_FORMAT_VERSION_KEY`;
   vocabulary: `conventional-file-name` (provisional), `TECHNIQUE_FILE_EXTENSION`
   as a constant (also used by `_legacy_methods.py`).
@@ -166,6 +166,11 @@ a name) needs an answer.
     `Source` (one file under two labels). The name made from the file
     name (`file-name-stem`) has the same gap and still names the clone
     path alone; it predates this change and is left as it is.
+    A signature that the name took part in (Core ML bytes checked under
+    `.mlmodel` only, an OpenVINO `.xml` with its `.bin` beside it, a GGUF
+    or CRFsuite magic its own suffix let stand unconfirmed:
+    `FormatRecognition.name_needed`) carries the same `Note`; bytes that
+    tell the format under any name carry none.
 
 ## The output sweep
 
@@ -192,6 +197,9 @@ branch, a fixed creation time.
   - `format_version`: 31 stated (`declared`), 2 `code-lookup`, 3
     `format-implied`.
 - No entry, claim, line or statement key was lost or changed.
+- The sweep predates the fastText `format_version` (its header version at
+  `header/version[bytes 4-7]`, added in a later review round): a fastText
+  model also gains that line and claim.
 
 ## Checks
 

@@ -112,7 +112,10 @@ RECOGNISED_FORMATS: Final = frozenset(
 #: container its bytes open.
 RECOGNISED_BY: Final = {
     AiModelFormat.TFLITE: FormatRecognition(AiModelFormat.TFLITE, BY_SIGNATURE),
-    AiModelFormat.OPENVINO: FormatRecognition(AiModelFormat.OPENVINO, BY_SIGNATURE),
+    # Its bytes, under an ``.xml`` name with a same-stem ``.bin`` beside it.
+    AiModelFormat.OPENVINO: FormatRecognition(
+        AiModelFormat.OPENVINO, BY_SIGNATURE, name_needed=True
+    ),
     AiModelFormat.FLAX: FormatRecognition(
         AiModelFormat.FLAX, BY_FILE_NAME, MESSAGEPACK_MAP
     ),
