@@ -29,7 +29,7 @@ statement naming both, stay two packages?
   fold on a guess unifies what only part of a name shares (AGENTS.md: keying a
   merge on a spelling). Two packages lose nothing. Confidence: medium.
 
-Ruling:
+Ruling: keep two packages (owner, 2026-12-21).
 
 ### R-02 Organisation case against gguf-py
 
@@ -46,12 +46,13 @@ give one package?
 - Effect on output: One package and edge fewer.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md), [slice 5 review
   rounds](../slice-5-review-rounds.md)
-- Recommended: keep as built by #792 (organisations case-blind) -- the Hub compares ids in
-  any letter case and `package_key` already does (`core/base_model_key.py:326`);
-  AGENTS.md: compare identifiers the ecosystem's way. The review rounds refused
-  a reverse-guessed fold, which this is not. Confidence: high.
+- Recommended: keep as built by #792 (organisations case-blind) -- the Hub
+  compares ids in any letter case and `package_key` already does
+  (`core/base_model_key.py:326`); AGENTS.md: compare identifiers the ecosystem's
+  way. The review rounds refused a reverse-guessed fold, which this is not.
+  Confidence: high.
 
-Ruling:
+Ruling: keep as built by #792 (owner, 2026-12-21).
 
 ### R-03 A card's local path and its GGUF entry
 
@@ -83,13 +84,13 @@ give one package?
 - Effect on output: One package and edge fewer.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md), [slice 5 review
   rounds](../slice-5-review-rounds.md)
-- Recommended: keep as built by #792: fold only where gguf-py could have written the name
-  -- match the card id through gguf-py's forward transform
+- Recommended: keep as built by #792: fold only where gguf-py could have written
+  the name -- match the card id through gguf-py's forward transform
   (`Metadata.id_to_title`) in any letter case, never by reading a display name
   back into an id; this keeps the review rounds' refusal of a reverse-guessed
   fold. Confidence: medium.
 
-Ruling:
+Ruling: keep as built by #792 (owner, 2026-12-21).
 
 ### R-05 Two code query values
 
@@ -107,7 +108,8 @@ Should two `?code=` values on one Hub address (J-M6) give one package?
   output can tell apart, and a value treated as a possible credential is no
   release marker. Confidence: medium.
 
-Ruling:
+Ruling: alternative, as recommended: `code` and `model_key` are no part of the
+identity (owner, 2026-12-21); a follow-up pull request.
 
 ### R-06 Non-text base model items in a Hub card
 
@@ -119,13 +121,13 @@ Should a Hub card's `base_model` item that is no text still be dropped silently?
 - Alternative: An `INFO:`, or dropped silently as before.
 - Effect on output: One stderr line.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md)
-- Recommended: keep as built by #792: a coded `WARNING:` naming the item -- the item is
-  present and of the wrong type, not absent (AGENTS.md: `dict.get` guards
-  absence, not a wrong type), and a base model dropped can cost a `descendantOf`
-  edge: no silent deviation. `WARNING:` rather than `INFO:` since the card is
-  malformed there. Confidence: medium.
+- Recommended: keep as built by #792: a coded `WARNING:` naming the item -- the
+  item is present and of the wrong type, not absent (AGENTS.md: `dict.get`
+  guards absence, not a wrong type), and a base model dropped can cost a
+  `descendantOf` edge: no silent deviation. `WARNING:` rather than `INFO:` since
+  the card is malformed there. Confidence: medium.
 
-Ruling:
+Ruling: keep as built by #792, a coded `WARNING:` (owner, 2026-12-21).
 
 ### R-07 Hand-written display entries
 
@@ -145,4 +147,6 @@ packages. Rule each, or leave?
   a Hub id stays two packages: no display name is read back into an id (follows
   R-04). Confidence: medium.
 
-Ruling:
+Ruling: as recommended: keep the stated locator on both releases, a coded
+`INFO:` for the sort-order join, a display name spelt as a Hub id stays two
+packages (owner, 2026-12-21); a follow-up pull request.
