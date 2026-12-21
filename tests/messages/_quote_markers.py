@@ -413,6 +413,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     "registry-unknown-key": ("unknown top-level key", "has unknown key"),
     "registry-unusable": ("has no path relative to", "cannot be stored as"),
     "registry-wrong-format": (", expected 4",),
+    "relationship-conflict": ("relationship also stated as ",),
     "release-file-not-found": (
         "the release has no wheel",
         "no wheel matches this Python",

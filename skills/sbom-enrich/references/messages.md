@@ -71,7 +71,8 @@ the table of prefixes.
 - [ID registry](messages-id-registry.md): 5 codes
 - [ID registry ids and keys](messages-id-registry-ids.md): 16 codes
 - [Licences](messages-licences.md): 10 codes
-- [SBOM fragments](messages-fragments.md): 15 codes
+- [SBOM fragments](messages-fragments.md): 11 codes
+- [SBOM fragment merges](messages-fragment-merges.md): 5 codes
 - [Wheels](messages-wheels.md): 12 codes
 - [Embedded SBOMs](messages-wheel-sboms.md): 8 codes
 - [Datasets and loom runs](messages-datasets.md): 6 codes
@@ -142,16 +143,16 @@ the table of prefixes.
 | [`file-unreadable/outside-repository`](messages-files.md#file-unreadableoutside-repository) | WARNING | 0.23.4 |
 | [`file-unwritable`](messages-files.md#file-unwritable) | ERROR, WARNING | 0.25.0 |
 | [`file-unwritable/mode`](messages-files.md#file-unwritablemode) | WARNING | 0.25.0 |
-| [`fragment-conflict`](messages-fragments.md#fragment-conflict) | WARNING | 0.25.0 |
+| [`fragment-conflict`](messages-fragment-merges.md#fragment-conflict) | WARNING | 0.25.0 |
 | [`fragment-digest-invalid`](messages-fragments.md#fragment-digest-invalid) | WARNING | 0.25.0 |
-| [`fragment-hash-conflict`](messages-fragments.md#fragment-hash-conflict) | WARNING | 0.25.0 |
-| [`fragment-id-conflict`](messages-fragments.md#fragment-id-conflict) | WARNING | 0.25.0 |
+| [`fragment-hash-conflict`](messages-fragment-merges.md#fragment-hash-conflict) | WARNING | 0.25.0 |
+| [`fragment-id-conflict`](messages-fragment-merges.md#fragment-id-conflict) | WARNING | 0.25.0 |
 | [`fragment-invalid`](messages-fragments.md#fragment-invalid) | WARNING | 0.25.0 |
 | [`fragment-invalid/provenance`](messages-fragments.md#fragment-invalidprovenance) | WARNING | 0.26.0 |
 | [`fragment-missing`](messages-fragments.md#fragment-missing) | ERROR | 0.25.0 |
 | [`fragment-unreadable`](messages-fragments.md#fragment-unreadable) | WARNING | 0.25.0 |
 | [`fragment-unusable`](messages-fragments.md#fragment-unusable) | WARNING | 0.25.0 |
-| [`generated-value-conflict`](messages-fragments.md#generated-value-conflict) | INFO | 0.25.0 |
+| [`generated-value-conflict`](messages-fragment-merges.md#generated-value-conflict) | INFO | 0.25.0 |
 | [`git-filter-unusable`](messages-git.md#git-filter-unusable) | INFO | 0.25.0 |
 | [`git-link-unsafe`](messages-git.md#git-link-unsafe) | INFO | 0.25.0 |
 | [`git-missing`](messages-git.md#git-missing) | ERROR | 0.25.0 |
@@ -273,6 +274,7 @@ the table of prefixes.
 | [`registry-unknown-key`](messages-id-registry.md#registry-unknown-key) | ERROR, WARNING | 0.25.0 |
 | [`registry-unusable`](messages-id-registry.md#registry-unusable) | ERROR, WARNING | 0.25.0 |
 | [`registry-wrong-format`](messages-id-registry.md#registry-wrong-format) | ERROR, WARNING | 0.25.0 |
+| [`relationship-conflict`](messages-fragment-merges.md#relationship-conflict) | INFO | 0.26.0 |
 | [`release-file-not-found`](messages-pypi.md#release-file-not-found) | ERROR | 0.24.0 |
 | [`release-file-not-found/compatible-wheel`](messages-pypi.md#release-file-not-foundcompatible-wheel) | ERROR | 0.24.0 |
 | [`release-file-not-found/sdist`](messages-pypi.md#release-file-not-foundsdist) | ERROR | 0.24.0 |

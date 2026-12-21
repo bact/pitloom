@@ -43,6 +43,7 @@ from pitloom.messages import (
     topic_of,
     trusted_message,
 )
+from pitloom.messages import fragment_merges as fm
 from pitloom.messages._fields_fragments import datetime_text
 from pitloom.messages._types import template_problem
 from pitloom.messages.fragments import (
@@ -52,12 +53,9 @@ from pitloom.messages.fragments import (
     READ_STAGES,
     REFERENCE_NOT_FOUND,
     SHOWN_FILES,
-    DescribedValue,
     FragmentReadError,
     missing_files_text,
     warn_fragment_unread,
-    warn_id_conflict,
-    warn_property_conflict,
 )
 from pitloom.messages.targets import INPUT_NOT_FOUND_FRAGMENT
 from tests._message_drift import SAMPLES
@@ -131,7 +129,7 @@ def _printed(caplog: pytest.LogCaptureFixture) -> list[str]:
 
 def test_every_family_is_on_the_fragments_page_since_0_25_0() -> None:
     assert {m.family for m in _ENTRIES} == _FAMILIES
-    assert {topic_of(m.code) for m in _ENTRIES} == {"fragments"}
+    assert {topic_of(m.code) for m in _ENTRIES} == {"fragments", "fragment-merges"}
     assert {m.since for m in _ENTRIES} == {"0.25.0", "0.26.0"}
     fragment_summaries = [s for s in SUMMARIES if s.topic == "fragments"]
     assert len(fragment_summaries) == 4
@@ -182,12 +180,13 @@ def test_a_described_value_is_not_quoted_and_a_text_is() -> None:
     kept = FIELDS["kept"]
     assert kept.write("abc") == "'abc'"
     assert (
-        kept.write(DescribedValue("Hash(algorithm=sha256)")) == "Hash(algorithm=sha256)"
+        kept.write(fm.DescribedValue("Hash(algorithm=sha256)"))
+        == "Hash(algorithm=sha256)"
     )
 
 
 def test_a_long_described_value_is_masked_cut_and_on_one_line() -> None:
-    value = DescribedValue("https://u:s3cret@h.example/\n" + "x" * 10_000)
+    value = fm.DescribedValue("https://u:s3cret@h.example/\n" + "x" * 10_000)
     written = FIELDS["dropped"].write(value)
     assert "s3cret" not in written and "\n" not in written
     assert written.endswith("...") and len(written) <= EXCERPT_CHARS + 10
@@ -196,7 +195,7 @@ def test_a_long_described_value_is_masked_cut_and_on_one_line() -> None:
 def test_a_value_not_described_is_an_internal_error() -> None:
     log = logging.getLogger("pitloom.test_fragments")
     with pytest.raises(InternalError, match="DescribedValue"):
-        warn_property_conflict(
+        fm.warn_property_conflict(
             log,
             spdx_id="x#a",
             prop="name",
@@ -212,7 +211,7 @@ def test_id_conflict_picks_its_line_by_the_algorithm(
     log = logging.getLogger("pitloom.assemble.x")
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         for algorithm in (None, "sha256"):
-            warn_id_conflict(
+            fm.warn_id_conflict(
                 log,
                 spdx_id="https://e.org/a#F",
                 element_type="software_File",

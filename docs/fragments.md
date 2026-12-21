@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -122,8 +122,46 @@ a merge warning.
 To make independent runs agree on ids in the first place, see [Loom ID
 registry](id-registry.md).
 
-In a project build, fragment envelopes are dropped and duplicate relationships
-removed. The document's `profileConformance` gains `ai`/`dataset` as
+A relationship stated twice, here, in a project build or within one build
+(a library caller's model listing one member file under two roles, or using
+one file with two accesses; an environment naming one requirement twice), is
+one statement when the two share the class, `from`, `relationshipType`, the
+set of `to` and, for a
+`LifecycleScopedRelationship`, the `scope` (a build-time and a runtime
+`dependsOn` stay two; so do a `LifecycleScopedRelationship` with no `scope`
+and a plain `Relationship`). One is kept: the project's own, else the lowest
+`spdxId` (a trailing number compared as a number: `Relationship-9` before
+`Relationship-10`), whatever the order of the fragments. It takes the other's
+fields as a unified element does: each part of its `comment` the kept one
+lacks appended, in order, after `; ` (on a new line when either side is a
+provenance line). A part is what `; ` or a line break separates, so a `; `
+written inside one comment splits it into two parts too. The fold is said in
+one
+`INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another comment; one kept, both comments on it [relationship-conflict]`
+when a part was added; lists as a union, a value it lacks filled in;
+`completeness` `noAssertion` gives way to `complete` or `incomplete`. Every
+reference to the other id (an `Annotation` `subject`, another relationship's
+end, a root) then names the kept one. The other's `creationInfo` (who stated
+it, and when) is not kept. Two values of another property (`complete` and
+`incomplete`, two `startTime` or `endTime`, two names) are two statements,
+and both stay, with
+`INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another <property>; both kept [relationship-conflict]`.
+Within one build (`loom project`, `loom model`, `loom env`, `loom enrich`'s
+fragment, the build hook and the library) the same lines start
+`ELEMENT=<spdx-id>:`, without `Merge:`.
+
+So a fragment amends a relationship of the base SBOM by stating it again: the
+same `from`, `relationshipType` and `to` (and `scope`), any id of its own, and
+the `comment` (and `Annotation`s on it) to add. A fragment cannot remove or
+replace what the base states. A fragment that restates a relationship under
+the base's own `spdxId` states one element, not two: its comment joins and
+`noAssertion` gives way as above, but a second `completeness`, `startTime` or
+`endTime` cannot be kept beside the first, so the base's stays, with the
+`fragment-conflict` `WARNING:` (`<property> differs`, as above). Use an id of
+the fragment's own to keep both.
+
+In a project build, fragment envelopes are dropped. The document's
+`profileConformance` gains `ai`/`dataset` as
 appropriate, and a second `software_Sbom` rooted at the merged `ai_AIPackage`
 is added, so the wheel ships one connected AI-pipeline graph: the packaged
 training script `generates` the model, which was `trainedOn` datasets that
@@ -168,7 +206,8 @@ one per reference in sorted order, then
 `ERROR: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]`.
 Regenerate the base SBOM and re-run the fragment-producing step before merging
 again. Every line is in [Message codes: SBOM
-fragments](message-codes-fragments.md).
+fragments](message-codes-fragments.md), the lines of a merge in [Message
+codes: SBOM fragment merges](message-codes-fragment-merges.md).
 
 `merge`, `fragment`, and `id` each take only their own small flag set,
 not the [common options](cli-flags.md#useful-flags) -- e.g.
