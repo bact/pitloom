@@ -117,9 +117,12 @@ def test_registry_is_the_page_plus_model_words_and_stand_ins() -> None:
     }
     for name, method_class in _MODEL.items():
         assert TECHNIQUES_BY_NAME[name].method_class == method_class
-        # final by the owner's rulings of 2026-12-17, -20 and -21
-        assert name not in _vocab.PROVISIONAL
-        assert "(provisional name)" not in TECHNIQUES_BY_NAME[name].definition
+        # final by the owner's rulings of 2026-12-17, -20 and -21, but for
+        # the format-fact word, not yet ruled
+        provisional = name == _vocab.TECHNIQUE_CONVENTIONAL_FILE_NAME
+        assert (name in _vocab.PROVISIONAL) is provisional
+        definition = TECHNIQUES_BY_NAME[name].definition
+        assert ("(provisional name)" in definition) is provisional
         assert not TECHNIQUES_BY_NAME[name].was  # no released word to replace
     for name in (_vocab.TECHNIQUE_LICENSE_NAME, "tag-prefix", "first-paragraph"):
         assert TECHNIQUES_BY_NAME[name].method_class == "parsed"
