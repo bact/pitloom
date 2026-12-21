@@ -53,9 +53,8 @@ and this project adheres to
   outputs, model type and an ML Program's parameter count ([#765])
 - A model whose weights Pitloom does not count (`weights-undecoded`,
   `format-unsupported`) has source outcome `partial` ([#765])
-- A model file's or folder's `comment` states its format and any format
-  version, with `model_format` and `format_version` claims of how each was
-  told ([#766])
+- A model's `comment` states its format and any format version, with
+  `model_format` and `format_version` claims of how each was told ([#766])
 
 ### Changed
 
