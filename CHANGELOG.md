@@ -146,14 +146,12 @@ and this project adheres to
 - The same for `model.mlmodel`, which is now a variant in a project scan
   ([#765])
 - `finetunedOn`/`pretrainedOn` datasets are written as `trainedOn`,
-  `validatedOn` (and `add_validation_dataset()`) as `testedOn`, with a role
-  comment ([#767])
+  `validatedOn`/`evaluatedOn` (and `add_validation_dataset()`) as `testedOn`,
+  with a comment `dataset role: <role>[, ...]` ([#767], [#776])
 - A base-model edge's comment is `derivation: <word>`; a card and model file
   naming different bases link both and record a conflict, with a warning ([#776])
 - A Hub tag's base model relation is `Basis: inferred`; `hf.base_model` holds
   the card's whole list ([#776])
-- A dataset role's comment is `dataset role: <role>[, ...]`; `evaluatedOn` is
-  written as `testedOn`, as `validatedOn` is ([#776])
 
 ### Fixed
 
