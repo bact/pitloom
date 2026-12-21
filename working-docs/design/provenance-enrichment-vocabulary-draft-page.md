@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -78,7 +78,7 @@ enrichment's `changes[]` entry, or a per-field provenance entry) says
 | `declared` | The subject's own stated claim, however observed. | Implemented |
 | `detected` | Pitloom's own independent-verification procedure's result. | Implemented |
 | `sbomAuthorSupplied` | Asserted directly by the human operating Pitloom (or an agent relaying their direct statement). | Implemented -- emitted for a per-file content type set via `[[tool.pitloom.content-type.override]]`, and by the `sbom-enrich` Skill's hand-authored fragments for a value the SBOM author stated directly in an interactive session. |
-| `externalReported` | Some other party's own determination, relayed without Pitloom re-deriving it (e.g. a future linked GitHub/Hugging Face Hub API). | Reserved for future use |
+| `externalReported` | Some other party's own determination, relayed without Pitloom re-deriving it (a registry, a hub). | Implemented -- the `role` of a `conflict` candidate whose claim's asserter is `other-party` |
 | `inferred` | An AI agent's non-deterministic reasoning/judgment. | Not emitted by Pitloom's own deterministic code; emitted by the `sbom-enrich` Skill's hand-authored fragments for a value the agent derived itself, not stated by the SBOM author |
 
 #### Dataset relationship roles

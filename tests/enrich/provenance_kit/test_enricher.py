@@ -200,7 +200,7 @@ def test_a_match_that_is_another_model_is_a_conflict_with_the_card_first(
     assert model.base_models == ["acme/other"] and model.provenance[BASE_FIELD] is card
     assert conflict_candidates(model.base_model_conflicts) == [
         {"value": "acme/other", "role": "declared", "source": card},
-        {"value": "gpt2", "role": "declared", "source": claims_entry(weights)},
+        {"value": "gpt2", "role": "detected", "source": claims_entry(weights)},
     ]
     assert _said(caplog)[0] == (
         "WARNING",

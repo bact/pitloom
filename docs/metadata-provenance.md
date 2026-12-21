@@ -384,7 +384,8 @@ applies to a dependency's resolved version, once a project lock file is in play
 (see [Dependency sources and precedence](dependency-sources.md)). Unlike
 licence, there's no independent-detection procedure here -- both candidates are
 the project's own stated claims, just from two different files, so **both are
-`role: "declared"`**, not a `declared`/`detected` pair:
+`role: "declared"`** ([conflict candidate roles](#conflict-candidate-roles)),
+not a `declared`/`detected` pair:
 
 - A direct dependency pinned exactly (e.g. `requests==2.31.0`) whose
   pinned version doesn't match what the lock file separately resolved to.
@@ -426,6 +427,34 @@ not. `loom env` names each installed distribution the same way (`PyYAML` is
 `pyyaml`), whatever its `.dist-info` spells. The SBOM's own root package
 keeps the name the project declares (`Foo_Bar`), on every route; only its
 PURL is PEP 503.
+
+## Conflict candidate roles
+
+Each candidate of a `conflict` Annotation has a `role`: whose
+determination it is, from the asserter of the candidate's own claim.
+
+| Asserter of the claim | `role` |
+| --- | --- |
+| `originator` | `declared` |
+| `sbom-tool` (Pitloom), on any basis | `detected` |
+| `other-party` (a registry, a hub) | `externalReported` |
+| `sbom-author` | `sbomAuthorSupplied` |
+| `ai-agent` | `inferred` |
+
+The asserter alone decides the role; the claim's basis and method do
+not. A claim with no asserter is `declared`, and an `originator` claim is
+`declared` even where its field's provenance basis reads `detected` (a
+value read as stated). So a declared base model
+against the model a weight match of the Provenance Kit names is a
+`declared`/`detected` pair.
+
+A candidate whose source is no single claim (an entry string not in the
+claim form, or one that keeps several claims) takes the role of the slot
+its value sits in: a licence's declared slot gives `declared`, its
+concluded slot `detected` (Pitloom's licence detection); a candidate of
+any other field is `declared`. A licence whose provenance keeps one claim
+takes that claim's role, whatever its slot: a library caller's
+`license_concluded` (asserter `sbom-author`) is `sbomAuthorSupplied`.
 
 ## See also
 

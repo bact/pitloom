@@ -25,8 +25,10 @@ forced. :func:`legacy_counts` gives the count of each area.
 :func:`pitloom.core.legacy_entry.legacy_claim_entry`, the printer of an
 area not yet flipped, looks up the ``Method`` and ``Evidence`` rows
 (:func:`legacy_lookup`) to check each claim it prints against the old
-word; nothing else Pitloom runs reads this module yet. The content facts
-are written in the claim form, with no row check.
+word, and :func:`pitloom.core.field_conflict.candidate_role` reads the
+``Role`` rows (:func:`legacy_role`) for the ``role`` of a ``conflict/1``
+candidate. The content facts are written in the claim form, with no row
+check.
 
 See also: :mod:`pitloom.core.claim._legacy_methods` (row types),
 :mod:`pitloom.core.claim._legacy_labels` (labels and keys) and
@@ -103,6 +105,7 @@ __all__ = [
     "UNMAPPED_LEGACY",
     "legacy_counts",
     "legacy_lookup",
+    "legacy_role",
     "normalise_legacy_method",
 ]
 
@@ -445,6 +448,22 @@ def legacy_lookup(family: str, text: str) -> tuple[LegacyMapping, ...]:
     return tuple(
         row for row in LEGACY_MAPPINGS if row.family == family and row.legacy == legacy
     )
+
+
+def legacy_role(asserter: Asserter | None) -> str | None:
+    """The ``Role`` word of :data:`LEGACY_ROLES` for a claim by *asserter*:
+    the role of the asserter's one reading with no variant (``originator``
+    is ``declared``, not the ``detected`` reading "read as stated"), else
+    the one role every row of *asserter* names (``sbom-tool`` is
+    ``detected``, ``other-party`` ``externalReported``); ``None`` when
+    neither gives one role (no asserter). No asserter's rows name a
+    different role for a different basis, so the basis decides nothing."""
+    rows = [row for row in LEGACY_ROLES if row.asserter == asserter]
+    primary = [row for row in rows if row.variant is None]
+    if len(primary) == 1:
+        return primary[0].legacy
+    roles = {row.legacy for row in rows}
+    return roles.pop() if len(roles) == 1 else None
 
 
 def legacy_counts() -> tuple[tuple[str, int, int, int], ...]:
