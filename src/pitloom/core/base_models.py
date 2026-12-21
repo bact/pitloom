@@ -54,6 +54,7 @@ __all__ = [
     "BASE_MODEL_RELATION_TAGS_CAP",
     "CARD_BASE_MODEL_POINTER",
     "CARD_BASE_MODEL_RELATION_POINTER",
+    "CARD_NO_BASE_RELATION_NOTE",
     "CARD_BASE_MODELS_CAP",
     "MAX_BASE_MODELS",
     "ModelRelations",
@@ -119,6 +120,10 @@ _CARD_KEY: Final = "base_model"
 CARD_BASE_MODEL_POINTER: Final = "#/base_model"
 #: The JSON Pointer of a card's relation to its base models.
 CARD_BASE_MODEL_RELATION_POINTER: Final = "#/base_model_relation"
+#: The ``Note`` of the claim of a card's ``base_model_relation`` when the
+#: card names no base model: the relation is then stated of the base models
+#: the model file names, and of the dataset role it implies.
+CARD_NO_BASE_RELATION_NOTE: Final = "relation from the card, which names no base model"
 
 
 class StatedBase(NamedTuple):
@@ -319,8 +324,9 @@ def _stated_relations(model: AiModelMetadata, bases: ModelBases) -> list[set[str
 def base_relations(model: AiModelMetadata, bases: ModelBases) -> ModelRelations:
     """The relations *model* states of each base model of *bases*
     (:func:`model_bases`), in the order of its fold: what the statements
-    naming it state (a card's relation of each base the card names,
-    ``converted`` of a GGUF file's source, :func:`_stated_relations`);
+    naming it state (a card's relation of each base the card names, or of
+    the file's when it names none; ``converted`` of a GGUF file's source;
+    :func:`_stated_relations`);
     when they state none, the first relation tag's whose id names it
     (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`,
     each tag's identity computed once; none names it: none); when the

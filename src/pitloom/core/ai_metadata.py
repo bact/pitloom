@@ -313,17 +313,16 @@ class AiModelMetadata:
 
     # Base model lineage: each base model as stated (a Hub id, a URL or a
     # name), in stated order; None when no source states one, [] when one
-    # states there is none (pitloom.core.base_models). Their claims are in
-    # provenance["base_model"], one per base model, in this order. How a
-    # model was derived from each base model ("finetune", "quantized", ...)
-    # is what base_model_relations_at states of the statements naming it (a
-    # card's relation of each base the card names, "converted" of a GGUF
-    # file's source); else the relation base_model_relations gives the id it
-    # names (a Hub tag's id and relation, in tag order); when that is None (a
-    # library caller's), the one base_model_relation is of every base model.
-    # The claims of the relations are in provenance["base_model_relation"].
-    # Maps to SPDX 3: Relationship (descendantOf, its comment the relation),
-    # one per base model; and dependsOn (runtime) to an adapter's base
+    # states there is none (pitloom.core.base_models); their claims in
+    # provenance["base_model"], one each, in order. How the model was derived
+    # from each ("finetune", ...): what base_model_relations_at states of
+    # the statements naming it (a card's relation of the bases it names, or
+    # of the file's when it names none; a GGUF source's "converted"); else
+    # the relation of the Hub tag naming it (base_model_relations, in tag
+    # order); when that is None (a library caller's), the one
+    # base_model_relation of every base model; claims in
+    # provenance["base_model_relation"]. Maps to SPDX 3: one descendantOf per
+    # base model (comment: the relation); dependsOn (runtime) for an adapter
     base_models: list[str] | None = None
     # What a GGUF entry states beside the text of base_models[index]: a
     # display name, its version, organization and url.

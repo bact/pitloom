@@ -409,10 +409,10 @@ class ReadmeEnricher:
             model.license = license_value.strip()
             model.provenance["license"] = source
 
-        added, held_bases = add_card_base_models(
+        bases = add_card_base_models(
             model, base_value, card_path, read["base_model_relation"]
         )
-        changed += added
+        changed += bases.fields
         filled: list[str] = []
         if isinstance(datasets_value, list):
             added, filled = _add_card_datasets(model, datasets_value, source, card_path)
@@ -422,7 +422,8 @@ class ReadmeEnricher:
             source_name=self.name,
             fields=changed,
             filled_datasets=filled,
-            held_bases=held_bases,
+            held_bases=bases.held,
+            related_held=bases.related_held,
         )
 
 

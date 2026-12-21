@@ -4,12 +4,13 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A local model card's ``base_model_relation`` is stated of the base
-models the card names: for one the model file also names, ``--enrich``
-writes it on the ``descendantOf``; a ``loom enrich`` or ``enrich_model()``
-fragment cannot, and says so once per base model, in the surface's
-wording (``field-not-recordable/fragment-relation``). A base model only
-the card names is drawn in the fragment, with the relation; one only the
-file names gets none.
+models the card names, or, when it names none, of the model file's: for
+one the model file names, ``--enrich`` writes it on the ``descendantOf``;
+a ``loom enrich`` or ``enrich_model()`` fragment cannot, and says so once
+per base model, in the surface's wording
+(``field-not-recordable/fragment-relation``). A base model only the card
+names is drawn in the fragment, with the relation; one only the file
+names gets none when the card names any.
 
 See also: tests/assemble/test_enrich_dataset_fill.py (a dataset location
 a fragment cannot carry) and tests/core/test_dataset_roles.py.
@@ -26,6 +27,8 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import enrich_model
+from pitloom.assemble.spdx3._ai_base_model_stated import say_related_held
+from pitloom.core.ai_metadata import AiModelMetadata
 from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string
 
 pytestmark = pytest.mark.platform
@@ -40,23 +43,26 @@ _FT = "derivation: finetune"
 
 def _model(
     tmp_path: Path,
-    file_base: str | None,
+    file_base: str | list[str] | None,
     card_base: str | None,
     relation: str = "base_model_relation: finetune\n",
 ) -> Path:
-    """A GGUF file naming *file_base* (its Hub page) as its base model, or
-    none, beside a card stating *relation* (a fine-tune) of *card_base*, or
-    of none."""
+    """A GGUF file naming *file_base* (each at its Hub page) as its base
+    models, or none, beside a card stating *relation* (a fine-tune) of
+    *card_base*, or of none."""
     pytest.importorskip("gguf")
     pairs = []
     if file_base is not None:
+        bases = [file_base] if isinstance(file_base, str) else file_base
         pairs = [
-            kv(b"general.base_model.count", UINT32, (1).to_bytes(4, "little")),
+            kv(b"general.base_model.count", UINT32, len(bases).to_bytes(4, "little"))
+        ] + [
             kv(
-                b"general.base_model.0.repo_url",
+                f"general.base_model.{i}.repo_url".encode(),
                 STRING,
-                string(f"https://huggingface.co/{file_base}"),
-            ),
+                string(f"https://huggingface.co/{base}"),
+            )
+            for i, base in enumerate(bases)
         ]
     model = tmp_path / "m.gguf"
     model.write_bytes(gguf_file(0, len(pairs), b"".join(pairs)))
@@ -117,7 +123,15 @@ def _assert_said(said: list[tuple[int, str]], ending: str | None) -> None:
 @pytest.mark.parametrize(
     ("file_base", "card_base", "enriched", "fragment", "warned"),
     [
-        ("org/base", None, [("org/base", None)], [], False),
+        ("org/base", None, [("org/base", _FT)], [], True),
+        (
+            ["org/base", "org/other"],
+            "org/base",
+            [("org/base", _FT), ("org/other", None)],
+            [],
+            True,
+        ),
+        (None, None, [], [], False),
         ("org/base", "org/base", [("org/base", _FT)], [], True),
         (None, "org/base", [("org/base", _FT)], [("org/base", _FT)], False),
         (
@@ -132,6 +146,8 @@ def _assert_said(said: list[tuple[int, str]], ending: str | None) -> None:
     ],
     ids=[
         "file-names-it",
+        "card-names-one-of-two",
+        "none-names-one",
         "both-name-it",
         "card-names-it",
         "each-one",
@@ -144,16 +160,17 @@ def test_a_relation_the_fragment_cannot_carry_is_said_once(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
-    file_base: str | None,
+    file_base: str | list[str] | None,
     card_base: str | None,
     enriched: list[tuple[str, str | None]],
     fragment: list[tuple[str, str | None]],
     warned: bool,
 ) -> None:
-    """The two routes differ on a base model both the card and the model
-    file name: the SBOM made with enrichment writes the card's relation on
-    it, a fragment says it cannot. A base model only the file names gets
-    no relation on either route."""
+    """The two routes differ on a base model the model file names and the
+    card's relation is of (the card names it, or names none): the SBOM
+    made with enrichment writes the relation on it, a fragment says it
+    cannot. A base model only the file names gets no relation when the
+    card names one."""
     model = str(_model(tmp_path, file_base, card_base))
     found, said = _run(monkeypatch, caplog, "model", model, "--enrich")
     assert sorted(found, key=lambda e: e[0]) == enriched
@@ -185,3 +202,18 @@ def test_the_library_names_its_own_call(
         enrich_model(model, output_path=out)
     assert not _related(out)
     _assert_said(_said(caplog), "generate_model_sbom(enrich=True) records it")
+
+
+def test_a_fragment_says_only_the_bases_the_run_related(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Of the model file's base models, only each the run stated its
+    relation of is said (a card naming none skips a base the file states a
+    relation of)."""
+    model = AiModelMetadata(name="m", base_models=["org/src", "org/base", "M"])
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        say_related_held(model, (1, 2))
+        say_related_held(model, ())
+    ((level, line),) = _said(caplog)
+    assert level == logging.WARNING
+    assert "base model org/base," in line and "org/src" not in line

@@ -15,6 +15,7 @@ edges they draw).
 from __future__ import annotations
 
 import logging
+from collections.abc import Collection
 from typing import NamedTuple
 
 from pitloom.assemble.spdx3._ai_package import _model_where
@@ -27,8 +28,8 @@ from pitloom.core.base_model_display import (
     statement_hub_id,
     statement_key,
 )
-from pitloom.core.base_model_key import dot_segment_part, package_key
-from pitloom.core.base_models import BASE_MODEL_FIELD, stated_bases
+from pitloom.core.base_model_key import dot_segment_part, own_name_key, package_key
+from pitloom.core.base_models import BASE_MODEL_FIELD, model_bases, stated_bases
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.url_masking import masked_given_path, sanitize_url
 from pitloom.messages import emit
@@ -53,6 +54,7 @@ from pitloom.messages.model_fields import (
 __all__ = [
     "Stated",
     "say_held",
+    "say_related_held",
     "say_shared",
     "say_spellings",
     "say_unmatched_tags",
@@ -182,8 +184,13 @@ def _say_held_relation(
             for word in at.get(member.at, ())
         }
 
-    if not stated(True) - stated(False):
-        return
+    if stated(True) - stated(False):
+        _say_relation_not_added(ai_model, lead.text)
+
+
+def _say_relation_not_added(ai_model: AiModelMetadata, base: str) -> None:
+    """Say (``WARNING:``) that an enrichment fragment cannot add a
+    relation of the base model *base*, which the base document drew."""
     fmt, where = _model_where(ai_model)
     emit(
         log,
@@ -192,8 +199,26 @@ def _say_held_relation(
         line=FRAGMENT_RELATION_LINES,
         format=fmt,
         file=where,
-        base=lead.text,
+        base=base,
     )
+
+
+def say_related_held(ai_model: AiModelMetadata, related: Collection[int]) -> None:
+    """Say (:func:`_say_relation_not_added`, once per base model) that an
+    enrichment fragment cannot add the relation its run stated of the
+    statements at *related*, each the model file's (a card naming no base
+    model states its relation of those): the base document drew them."""
+    if not related:
+        return
+    # Each statement before the run's: the base document said its dots.
+    held = stated_of(ai_model, len(stated_bases(ai_model)))
+    by_index = {base.at: base for base in held}
+    folded = model_bases(ai_model, own_name_key(ai_model))
+    for group in folded.fold.groups:
+        if any(folded.stated[member][0] in related for member in group.members):
+            _say_relation_not_added(
+                ai_model, by_index[folded.stated[group.lead][0]].text
+            )
 
 
 def _not_recordable(lead: Stated, kept: Stated) -> str | None:

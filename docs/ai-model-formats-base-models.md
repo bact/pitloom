@@ -49,6 +49,13 @@ Where the relation comes from:
 
 - A card's `base_model_relation` (Hub or local) is stated of the card's
   base models only, never of a base model only the model file names.
+  A local card that names no base model (no `base_model`, or an empty
+  list) states it of each base model the model file names that no source
+  states a relation of; its claim then has the `Note` `relation from the
+  card, which names no base model`, as has the dataset role it implies.
+  An enrichment fragment cannot add it to the base document's edge and
+  says so once per base model, `WARNING:`
+  ([`field-not-recordable/fragment-relation`](message-codes-model-fields.md#field-not-recordablefragment-relation)).
 - A GGUF file's `general.source.repo_url` (else `general.source.url`) is
   one more base model, the model it was converted from, with `converted`;
   a source that names the model itself is no base model and states no

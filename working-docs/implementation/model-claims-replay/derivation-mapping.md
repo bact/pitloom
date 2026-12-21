@@ -140,11 +140,12 @@ model(s); each either names linked, the difference recorded
   file saying `general.base_model.count = 0` against a card naming two
   differ on 2).
 - The card's relation (`base_model_relation`) applies only to the card's
-  bases. A base only the file names gets the label "named by the model
-  file only: a probable base model of the model it was converted from"
-  in the conflict record (a GGUF's `general.base_model.*` names the bases
-  of the original, not of the conversion), except when the file states
-  the relation `converted` itself.
+  bases when the card names any. A base only the file names gets the
+  label "named by the model file only: a probable base model of the model
+  it was converted from" in the conflict record (a GGUF's
+  `general.base_model.*` names the bases of the original, not of the
+  conversion), except when the file states the relation `converted`
+  itself. A card naming none: section 3a.
 - Alternative not taken (the old rule): the card's bases replace the
   file's, or are dropped with an INFO. Both lose a stated fact.
 
@@ -159,6 +160,40 @@ card, is still said once per value with the line
 (`[credentials-unsafe/written]`); where a conflict record holds it, the
 line's pointer names the record's candidate (the first place the SBOM
 writes it) instead of the GGUF metadata annotation.
+
+## 3a. A card relation with no card base (owner ruling 2026-12-21, option C)
+
+Where a local card's `base_model_relation` applies depends on whether the
+card names base models:
+
+- The card names some (`base_model`): the relation is of the card's
+  bases only (section 3). A base only the model file names gets none.
+- The card names none (no `base_model`, or an empty list): the relation
+  is of each base model the model file names that the SBOM draws and no
+  source states a relation of (a GGUF `converted` source, a library
+  caller's one relation stand). Its claim carries the fixed `Note`
+  `relation from the card, which names no base model`
+  (`CARD_NO_BASE_RELATION_NOTE`); the `descendantOf` comment is
+  `derivation: <word>` as usual. The dataset role the relation implies
+  (`core/dataset_roles.implied_dataset_role`) follows the same rule,
+  stays `inferred`, and its `Note` ends with the same words
+  (`derivation: finetune (card-stated), relation from the card, which
+  names no base model`). This restores #762's behaviour for the no-base
+  case, with the `Note` added.
+- A fragment (`loom enrich`) cannot add it to the base document's edge:
+  the run reports the statements it related
+  (`EnrichmentResult.related_held`) and the fragment says
+  `field-not-recordable/fragment-relation` once per such base (section 7).
+
+Alternatives not taken:
+
+- A: the relation is of every base model either source names, whatever
+  the card names. It puts a card's relation on a base only the GGUF file
+  names, the base of the original a conversion came from (section 3).
+- B: the relation is of the card's bases only, a card naming none
+  stating it of nothing. It drops a fact the card states whenever a card
+  carries `base_model_relation` without `base_model`, common on
+  hand-written cards.
 
 ## 4. Relation provenance (section 9 question 2, ruled 2026-12-21)
 
@@ -218,7 +253,8 @@ spelt (section 1, "another word").
 
 `loom enrich` / `enrich_model()` cannot change the relationships of a
 base model the base document drew (the model file names it). When the
-card states a relation of that base and the file does not, the fragment
+card states a relation of that base (it names that base, or names none:
+section 3a) and the file does not, the fragment
 writes no second edge and says once per base model:
 `WARNING: FORMAT=... FILE=...: base model <base>, which the model file
 states, is stated with a relation the model file does not state; an

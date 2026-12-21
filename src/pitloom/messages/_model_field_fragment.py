@@ -135,7 +135,8 @@ FIELD_NOT_RECORDABLE_FRAGMENT_RELATION: Final = Message(
     condition="not-recordable",
     lines=FRAGMENT_RELATION_LINES.members,
     summary="A local model card states how the model was derived (its "
-    "base_model_relation) from a base model the model file also names, and "
+    "base_model_relation) from a base model the model file also names (the "
+    "card names that base, or names no base model at all), and "
     "the model file states no such relation. The model's own SBOM puts the "
     "relation on that base model's relationships; an enrichment fragment "
     "(loom enrich, enrich_model()) cannot change the relationships the base "

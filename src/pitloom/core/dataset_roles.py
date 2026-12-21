@@ -21,7 +21,11 @@ The role's claim sits on each dataset's package under
 :data:`DATASET_ROLE_FIELD`: Pitloom's own (``sbom-tool``), ``synthesized``
 by ``relation-implied``, ``inferred``, citing where the relation is stated
 (a card's ``base_model_relation``, or a Hub relation tag), with a ``Note``
-naming the relation and whether a card states it or only a Hub tag.
+naming the relation and whether a card states it or only a Hub tag. A
+card that names no base model states its relation of the base models the
+model file names (:mod:`pitloom.enrich._readme_base_models`); the role's
+``Note`` then ends with the relation claim's own
+(:data:`~pitloom.core.base_models.CARD_NO_BASE_RELATION_NOTE`).
 
 See also: :mod:`pitloom.core.base_models` (the relation's kinds),
 :mod:`pitloom.enrich.readme` (a local card) and
@@ -39,6 +43,7 @@ from pitloom.core import claim as cm
 from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_models import (
     BASE_MODEL_RELATION_FIELD,
+    CARD_NO_BASE_RELATION_NOTE,
     RELATION_ADAPTER,
     RELATION_FINETUNE,
     base_relations,
@@ -70,16 +75,36 @@ RELATION_ROLES: Final[Mapping[str, str]] = MappingProxyType(
 )
 
 
-def _relation_note(relation: str, source: cm.SourceRef | None) -> str:
+def _relation_note(relation: str, stated: cm.Claim) -> str:
     """The ``Note`` of a role's claim: the *relation* it is implied by
-    (``derivation: <relation>``), and whether a card states it (*source* a
-    card) or only a Hub tag (a registry's answer)."""
-    kind = None if source is None else source.kind
+    (``derivation: <relation>``), and whether a card states it (*stated*,
+    the relation's claim, a card's) or only a Hub tag (a registry's
+    answer); a card naming no base model said as the relation's claim
+    says it."""
+    kind = None if stated.source is None else stated.source.kind
     if kind == cm.KIND_CARD:
-        return f"derivation: {relation} (card-stated)"
+        note = f"derivation: {relation} (card-stated)"
+        if stated.note == CARD_NO_BASE_RELATION_NOTE:
+            note += f", {CARD_NO_BASE_RELATION_NOTE}"
+        return note
     if kind == cm.KIND_REGISTRY:
         return f"derivation: {relation} (Hub tag only)"
     return f"derivation: {relation}"
+
+
+def _stating(held: tuple[cm.Claim, ...]) -> cm.Claim:
+    """Of the claims of a model's relations *held*, the first a card or a
+    Hub tag states (the sources of a relation that implies a role; a
+    model file states only ``converted``), else the first."""
+    return next(
+        (
+            claim
+            for claim in held
+            if claim.source is not None
+            and claim.source.kind in (cm.KIND_CARD, cm.KIND_REGISTRY)
+        ),
+        held[0],
+    )
 
 
 def _role_claim(
@@ -95,7 +120,8 @@ def _role_claim(
     held = entry_claims(stated) if isinstance(stated, cm.ClaimText) else None
     if not held:
         return None
-    source = held[0].source
+    stating = _stating(held)
+    source = stating.source
     if tagged and source is not None:
         source = dataclasses.replace(source, location=pointer)
     return claims_entry(
@@ -106,7 +132,7 @@ def _role_claim(
             method=cm.SYNTHESIZED,
             technique=TECHNIQUE_RELATION_IMPLIED,
             basis=cm.INFERRED,
-            note=_relation_note(relation, source),
+            note=_relation_note(relation, stating),
         )
     )
 

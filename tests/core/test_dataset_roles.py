@@ -19,6 +19,7 @@ local card).
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 from pathlib import Path
@@ -100,11 +101,37 @@ def test_the_role_a_relation_implies(
             + IMPLIED
             + " | Note: derivation: finetune",
         ),
+        (
+            claims_entry(
+                OTHER_KIND,
+                dataclasses.replace(
+                    OTHER_KIND,
+                    source=cm.SourceRef(
+                        label="m.gguf", kind=cm.KIND_ARTIFACT_CONTENT, location="k2"
+                    ),
+                ),
+            ),
+            "Source: m.gguf | Kind: artifact-content | Location: k"
+            + IMPLIED
+            + " | Note: derivation: finetune",
+        ),
+        (
+            claims_entry(OTHER_KIND, RELATION),
+            "Source: README.md | Kind: card | Location: #/x" + IMPLIED + CARD_FT,
+        ),
         (None, None),
         ("Source: README.md | Method: yaml_frontmatter", None),
         (str(claims_entry(RELATION)), None),
     ],
-    ids=["claim", "other-kind", "absent", "older-form", "caller-text"],
+    ids=[
+        "claim",
+        "other-kind",
+        "two-other-kind",
+        "card-after-file",
+        "absent",
+        "older-form",
+        "caller-text",
+    ],
 )
 def test_the_role_cites_the_relation_s_claim(
     stated: str | None, claim: str | None
@@ -257,7 +284,7 @@ def test_the_card_s_relation_of_its_base_gives_the_role(tmp_path: Path) -> None:
     )
     assert model.base_model_relation == "quantized"
     assert model.base_model_relations_at == {0: ("finetune",)}
-    assert str(model.provenance["base_model_relation"]).splitlines() == [
+    assert model.provenance["base_model_relation"].splitlines() == [
         str(claims_entry(RELATION)),
         LOCAL + " | Asserter: originator | Basis: declared",
     ]

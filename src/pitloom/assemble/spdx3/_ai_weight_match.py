@@ -41,6 +41,7 @@ from pitloom.assemble.spdx3._ai_base_model import (
     base_model_lineage_from,
     find_or_create_base_pkg,
 )
+from pitloom.assemble.spdx3._ai_base_model_stated import say_related_held
 from pitloom.assemble.spdx3._ai_package import _LineageContext
 from pitloom.assemble.spdx3._display_text import (
     BASE_MODEL,
@@ -142,7 +143,10 @@ def fragment_lineage(
     :attr:`~pitloom.enrich.base.EnrichmentResult.held_bases`, folded with
     the model file's by the rule of every route: none the base document
     drew, :mod:`pitloom.enrich._readme_base_models`), with the lines those
-    statements call for, and the models a Model Provenance Kit run found
+    statements call for (and what it cannot add of the base models the
+    base document drew,
+    :func:`~pitloom.assemble.spdx3._ai_base_model_stated.say_related_held`),
+    and the models a Model Provenance Kit run found
     its weights to match; from the package *ai_package_spdx_id* of the base
     document, named as *model* is."""
     own_key = own_name_key(model)
@@ -155,6 +159,9 @@ def fragment_lineage(
         else base_model_lineage_from(
             ai_package_spdx_id, own_key, model, ctx, run_from=held
         )
+    )
+    say_related_held(
+        model, next((r.related_held for r in enrichment_results if r.related_held), ())
     )
     related += add_weight_matches(
         ai_package_spdx_id, own_key, model, ctx, escapes=escapes

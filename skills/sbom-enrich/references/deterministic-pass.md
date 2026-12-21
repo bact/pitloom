@@ -24,7 +24,12 @@ name (in any spelling: a Hub URL and its id are one model, a GGUF display
 name the one `gguf-py` writes for the id; never the model itself) becomes
 an `ai_AIPackage` with a `descendantOf` from the model, its comment
 `derivation: <word>` when the card states a `base_model_relation` (an
-adapter's base also gets a `dependsOn`, scope `runtime`). Where the card
+adapter's base also gets a `dependsOn`, scope `runtime`). A card stating
+a `base_model_relation` but no `base_model` states it of the model file's
+base models, which the base SBOM already links: the fragment cannot add
+it (`WARNING: ... [field-not-recordable/fragment-relation]`); `loom model
+--enrich` records it, its claim noted `relation from the card, which
+names no base model`. Where the card
 and the model file name different base models, both stating something (a
 GGUF `general.base_model.count` of 0 is a statement), every one is linked
 and both statements are in a conflict record of `base_model`
