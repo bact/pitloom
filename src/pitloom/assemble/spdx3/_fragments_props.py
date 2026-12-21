@@ -12,8 +12,9 @@ calls these) and :mod:`pitloom.assemble.spdx3.fragments` (facade).
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Iterable
-from typing import Any
+from typing import Any, Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -42,6 +43,12 @@ log = logging.getLogger(__name__)
 
 _SKIP_MERGE_PROPS = frozenset({"creationInfo", "_id"})
 _KEYED_DICT_PROPS = frozenset({"ai_hyperparameter", "ai_metric"})
+#: A relationship's ``completeness``, whose ``noAssertion`` is a
+#: placeholder (:func:`is_no_assertion`).
+COMPLETENESS: Final = "completeness"
+_NO_ASSERTION: Final = str(spdx3.RelationshipCompleteness.noAssertion)
+#: What :func:`_comment_separator` can put between two comment parts.
+_COMMENT_PARTS: Final = re.compile(r"; |\n")
 
 
 def _class_properties(obj: spdx3.SHACLObject) -> Iterable[str]:
@@ -93,6 +100,22 @@ def _is_empty(value: Any) -> bool:
     if isinstance(value, (str, list, spdx3.ListProxy)):
         return len(value) == 0
     return False
+
+
+def is_no_assertion(value: Any) -> bool:
+    """Whether *value* is the ``noAssertion`` completeness: a placeholder,
+    not a claim, so a stated ``complete`` or ``incomplete`` replaces it."""
+    return not _is_empty(value) and str(value) == _NO_ASSERTION
+
+
+def _without_placeholder(canonical_val: Any, dup_val: Any) -> tuple[Any, Any]:
+    """The two completeness values to merge, a ``noAssertion`` dropped
+    where the other side states a value: it then states nothing."""
+    if is_no_assertion(dup_val) and not _is_empty(canonical_val):
+        return canonical_val, None
+    if is_no_assertion(canonical_val):
+        return None, dup_val
+    return canonical_val, dup_val
 
 
 def _paths_suffix_match(a: Any, b: Any) -> bool:
@@ -178,14 +201,24 @@ def _comment_separator(first: str, second: str) -> str:
     return "; "
 
 
+def _has_part(whole: str, part: str) -> bool:
+    """Whether *part* is already in *whole* as whole parts (those
+    :func:`_comment_separator` joins), so joining it again would repeat
+    it."""
+    parts, wanted = _COMMENT_PARTS.split(whole), _COMMENT_PARTS.split(part)
+    size = len(wanted)
+    return any(parts[i : i + size] == wanted for i in range(len(parts) - size + 1))
+
+
 def _merge_comment(canonical: spdx3.Element, canonical_val: Any, dup_val: Any) -> None:
     """*canonical*'s comment once a duplicate's (*dup_val*) is merged into
-    it: the two joined, or the one given, each time read through
+    it: the two joined (unless *dup_val* is already a part of it), or the
+    one given, each time read through
     :func:`~pitloom.assemble.spdx3._fragments_flip.one_comment_form` (one
     form per field; a field Pitloom no longer writes left out, ruled
     2026-12-09); none when nothing is left."""
     texts = [str(v) for v in (canonical_val, dup_val) if not _is_empty(v)]
-    if len(texts) == 2 and texts[0] != texts[1]:
+    if len(texts) == 2 and not _has_part(texts[0], texts[1]):
         merged = f"{texts[0]}{_comment_separator(*texts)}{texts[1]}"
     elif texts:
         merged = texts[0]
@@ -299,6 +332,10 @@ def _merge_properties(
                 canonical_val = with_parameter_count_note(canonical_val, False)
                 dup_val = with_parameter_count_note(dup_val, False)
             _merge_comment(canonical, canonical_val, dup_val)
+        elif pyname == COMPLETENESS:
+            _merge_scalar(
+                canonical, pyname, *_without_placeholder(canonical_val, dup_val)
+            )
         elif isinstance(canonical_val, spdx3.ListProxy) or isinstance(
             dup_val, spdx3.ListProxy
         ):

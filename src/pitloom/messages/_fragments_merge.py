@@ -65,7 +65,9 @@ FRAGMENT_CONFLICT: Final = Message(
     "property: the project's own element in a project build, or an earlier "
     "fragment in the merge order, against a later fragment. Neither value "
     "is a respelling of the other (the same JSON, or a path ending in the "
-    "other).",
+    "other). A relationship restated under its own id is one element: two "
+    "stated completeness values or two times conflict here (a completeness "
+    "of no assertion gives way to a stated one).",
     did="Kept the value merged first (the project's, else the earlier "
     "fragment's) and dropped the other: the SBOM states the kept value; the "
     "dropped one is recorded nowhere.",
@@ -204,12 +206,15 @@ RELATIONSHIP_CONFLICT: Final = Message(
     lines=(RELATIONSHIP_COMMENTS_JOINED_LINE, RELATIONSHIP_BOTH_KEPT_LINE),
     summary="Two sources state one relationship (the same class, from, "
     "type, to and scope) under two ids: the project's own and a fragment's, "
-    "or two fragments'. Their comments differ, or another property (such as "
-    "completeness, startTime or endTime) holds two values.",
-    did="Kept one relationship, the lowest id, with both comments joined and "
-    "every reference to the other id pointing at it; or, when another "
-    "property differs, kept both relationships as two statements. Nothing "
-    "either source stated is dropped.",
+    "two fragments', or two parts of one build (a script that reads and "
+    "writes one model file). Their comments differ, or another property "
+    "(such as completeness, startTime or endTime) holds two values.",
+    did="Kept one relationship, the project's own, else the lowest id, with "
+    "the other's comment joined to its own (a part already there not again) "
+    "and every reference to the other id pointing at it; the other's "
+    "creationInfo (who stated it, and when) is not kept. When another "
+    "property differs, kept both relationships as two statements. No "
+    "statement either source made is dropped.",
     effect="none",
     actor="none",
     advice="Nothing to fix: a fragment amends a relationship of the base "

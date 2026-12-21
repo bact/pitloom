@@ -27,6 +27,8 @@ from tests._license_graph import fragment_graph
 from tests.assemble.embed_surfaces_shared import demo_project, run_cli
 from tests.extract.conftest import make_hook
 
+pytestmark = pytest.mark.platform
+
 _BASE = "https://example.org/base"
 _FRAG = "https://example.org/frag"
 _KEPT = f"{_BASE}#Relationship-1"
@@ -238,6 +240,21 @@ def test_a_fragment_amends_the_base_edge_with_its_comment_and_notes(
             ["another endTime; both kept"],
             id="two-end-times",
         ),
+        pytest.param(
+            ({"description": "d1"}, {"description": "d2"}),
+            [(_KEPT, {}), (_OTHER, {})],
+            ["another description; both kept"],
+            id="two-descriptions",
+        ),
+        pytest.param(
+            (
+                {"to": [f"{_BASE}#base", f"{_BASE}#model"]},
+                {"to": [f"{_BASE}#model", f"{_BASE}#base"], "comment": "x"},
+            ),
+            [(_KEPT, {"comment": "x"})],
+            [],
+            id="to-in-another-order",
+        ),
     ],
 )
 def test_two_statements_of_one_edge(
@@ -278,6 +295,11 @@ def test_two_statements_of_one_edge(
             {"type": "LifecycleScopedRelationship", "scope": "build"},
             id="two-classes",
         ),
+        pytest.param(
+            {},
+            {"type": "LifecycleScopedRelationship"},
+            id="two-classes-no-scope",
+        ),
     ],
 )
 def test_another_scope_or_class_is_another_statement(
@@ -313,6 +335,27 @@ def test_three_statements_fold_to_the_lowest_id_in_id_order(
         (_KEPT, "one; three; two")
     ]
     assert _annotation(sbom)["subject"] == _KEPT
+
+
+def test_list_properties_are_united(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def ids(*names: str) -> dict[str, Any]:
+        return {
+            "externalIdentifier": [
+                {
+                    "type": "ExternalIdentifier",
+                    "externalIdentifierType": "other",
+                    "identifier": name,
+                }
+                for name in names
+            ]
+        }
+
+    base = _base(_edge(_KEPT, **ids("x", "y")))
+    fragment = fragment_graph([_edge(_OTHER, **ids("y", "z"))], _FRAG)
+    (edge,) = _relationships(_same(_merged(tmp_path, base, fragment, monkeypatch)))
+    assert [e["identifier"] for e in edge["externalIdentifier"]] == ["x", "y", "z"]
 
 
 # The project surfaces: a fragment restates an edge of the project's own SBOM.

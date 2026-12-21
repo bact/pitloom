@@ -120,7 +120,6 @@ __all__ = [
     "_class_properties",
     "_dangling_refs_for_object",
     "_declared_external_ids",
-    "amend_relationships",
     "_emit_unification_annotations",
     "_endpoint_id",
     "_find_dangling_references",
@@ -175,6 +174,17 @@ def _fragment_is_missing(fragment_path: Path) -> bool:
     except OSError as exc:
         return is_missing_errno(exc)
     return False
+
+
+def _amend_relationships(
+    exporter: Spdx3JsonExporter, index: _MergeIndex, roots: list[str]
+) -> list[str]:
+    """Fold each relationship stated twice
+    (:func:`~pitloom.assemble.spdx3._fragments_relationships.amend_relationships`),
+    the document's own kept first; return *roots* with a folded id as the
+    one kept."""
+    folded = amend_relationships(exporter, index.own_relationships)
+    return [folded.get(root, root) for root in roots]
 
 
 def _raise_on_dangling_references(exporter: Spdx3JsonExporter) -> None:
@@ -452,7 +462,7 @@ def merge_fragments(
         roots.extend(_merge_fragment_set(fragment_set, index, frag.path, events))
 
     index.finish()
-    amend_relationships(exporter, index.own_relationships)
+    roots = _amend_relationships(exporter, index, roots)
 
     if main_doc is not None:
         _update_profile_conformance(main_doc, exporter, profiles)

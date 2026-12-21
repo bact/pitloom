@@ -54,6 +54,7 @@ from pitloom.assemble.spdx3._document_model import (
     build_enrichment_fragment,
     build_model,
 )
+from pitloom.assemble.spdx3._fragments_relationships import amend_relationships
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._main_authors import add_main_package_originators
 from pitloom.assemble.spdx3._main_package_provenance import held_project_provenance
@@ -438,6 +439,9 @@ def build(
     models.add_unread()
     # Each model's key recorded for the id it got, as each file's is.
     model_hits.record(models.all_ids())
+    # A relationship stated twice (a script that reads and writes one
+    # model file) folded by the rule a fragment merge applies.
+    amend_relationships(exporter)
     apply_licensing_profiles(spdx_doc, exporter.object_set.objects)
     # Last: after every lookup and record_key of this build.
     return _with_recorded_keys(escape_built_display_text(exporter), session)

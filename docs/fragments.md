@@ -122,26 +122,38 @@ a merge warning.
 To make independent runs agree on ids in the first place, see [Loom ID
 registry](id-registry.md).
 
-A relationship stated twice, here and in a project build, is one statement
-when the two share the class, `from`, `relationshipType`, the set of `to` and,
-for a `LifecycleScopedRelationship`, the `scope` (a build-time and a runtime
-`dependsOn` stay two). One is kept: the project's own, else the lowest
+A relationship stated twice, here, in a project build or within one build
+(a script that reads and writes one model file), is one statement when the
+two share the class, `from`, `relationshipType`, the set of `to` and, for a
+`LifecycleScopedRelationship`, the `scope` (a build-time and a runtime
+`dependsOn` stay two; so do a `LifecycleScopedRelationship` with no `scope`
+and a plain `Relationship`). One is kept: the project's own, else the lowest
 `spdxId`, whatever the order of the fragments. It takes the other's fields as
-a unified element does: a `comment` appended after `; ` (said in one
+a unified element does: a `comment` appended after `; ` (on a new line when
+either side is a provenance line), unless it is already a part of the kept
+one, said in one
 `INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another comment; one kept, both comments on it [relationship-conflict]`
-when the two comments differ), lists as a union, a value it lacks filled in;
+when a part was added; lists as a union, a value it lacks filled in;
 `completeness` `noAssertion` gives way to `complete` or `incomplete`. Every
-reference to the other id (an `Annotation` `subject`, a root) then names the
-kept one. Two values of another property (`complete` and `incomplete`, two
-`startTime` or `endTime`, two names) are two statements, and both stay, with
+reference to the other id (an `Annotation` `subject`, another relationship's
+end, a root) then names the kept one. The other's `creationInfo` (who stated
+it, and when) is not kept. Two values of another property (`complete` and
+`incomplete`, two `startTime` or `endTime`, two names) are two statements,
+and both stay, with
 `INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another <property>; both kept [relationship-conflict]`.
 
 So a fragment amends a relationship of the base SBOM by stating it again: the
 same `from`, `relationshipType` and `to` (and `scope`), any id of its own, and
 the `comment` (and `Annotation`s on it) to add. A fragment cannot remove or
-replace what the base states.
+replace what the base states. A fragment that restates a relationship under
+the base's own `spdxId` states one element, not two: its comment joins and
+`noAssertion` gives way as above, but a second `completeness`, `startTime` or
+`endTime` cannot be kept beside the first, so the base's stays, with the
+`fragment-conflict` `WARNING:` (`<property> differs`, as above). Use an id of
+the fragment's own to keep both.
 
-In a project build, fragment envelopes are dropped. The document's `profileConformance` gains `ai`/`dataset` as
+In a project build, fragment envelopes are dropped. The document's
+`profileConformance` gains `ai`/`dataset` as
 appropriate, and a second `software_Sbom` rooted at the merged `ai_AIPackage`
 is added, so the wheel ships one connected AI-pipeline graph: the packaged
 training script `generates` the model, which was `trainedOn` datasets that

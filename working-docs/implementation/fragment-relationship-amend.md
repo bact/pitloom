@@ -50,8 +50,28 @@ add elements, so the relation had no way onto that edge.
   keeping the survivor's value with a `fragment-conflict` `WARNING:` (drops a
   statement); keeping the "stronger" completeness (`complete` is not stronger
   than `incomplete`, they contradict).
-- Every reference to a folded id re-pointed with `_to_id_refs` (the same
-  rewrite `_MergeIndex.promote` uses), then `create_index()`.
+- Every reference to a folded id re-pointed with `rewrite_references` (the
+  same rewrite `_MergeIndex.promote` uses), then `create_index()`; the
+  envelope roots `loom merge` adopts go through the returned id map too. A
+  surviving id the rewrite repeats in one list (a `to` naming both folded
+  edges) is kept once, at its first place.
+- Repeated until nothing folds: `A -> R1` and `A -> R2` (one type) are one
+  statement only once `R2` is folded into `R1`.
+- A comment part already on the survivor is not appended again (`one`,
+  `two`, `one` -> `one; two`), in `_merge_comment`, so element unification
+  gets it too; the `INFO:` fires only when a part was added. Parts are what
+  `_comment_separator` joins: `; ` and, beside a provenance line, a newline.
+- Attribution: the folded relationship's `creationInfo` (who stated it,
+  when) is not kept, nor recorded elsewhere (no unification record, ruled).
+  The comment it brought carries no author. Said in the catalogue text.
+- Same `spdxId` in base and fragment: one element, folded by
+  `_MergeIndex.fold` (`_merge_properties`), not by `amend_relationships`.
+  The relationship rule reaches it where it can: the comment join and
+  `noAssertion` giving way live in `_merge_properties`
+  (`_without_placeholder`). Keeping both is impossible under one id, so two
+  explicit `completeness` values or two times stay a `fragment-conflict`
+  `WARNING:` (the earlier file's kept). Documented in `docs/fragments.md`
+  and the `sbom-enrich` skill (use an id of the fragment's own).
 - Lines: `relationship-conflict` (`INFO`), on the new page "SBOM fragment
   merges" (the fragments page went over 30,000 bytes; the merge-conflict
   families moved with it, public module `pitloom.messages.fragment_merges`).
@@ -60,14 +80,31 @@ add elements, so the relation had no way onto that edge.
 
 ## Inventory: who can state one relationship twice
 
-Probe: `_dedupe_relationships` instrumented on `a8df142b` to log each drop
+Probe 1: `_dedupe_relationships` instrumented on `a8df142b` to log each drop
 (both edges' class, comment, scope, completeness, times, and annotations on
 the dropped one), the whole suite run. Every drop came from a fragment
 restating an edge of the base or of another fragment, identical in every
-compared field and with no annotation; none from a single `build()`.
-So `build()` (no merge) and the directory build (merge with no fragments)
-give the same document; with fragments, the library, `loom project`, the
-hook and `loom merge` share `merge_fragments()`.
+compared field and with no annotation; no suite input made a single
+`build()` state one twice.
+
+Probe 2 (inputs the suite lacks): `build()` of one ONNX model with
+
+| Input | Same identity twice? | Differs in |
+| --- | --- | --- |
+| two `usage_files` of one script, read and write (a library caller; the scanner merges them first) | yes: `hasDataFile` runtime | `comment` (`read access`, `write access`) |
+| two dataset roles with no SPDX 3.0.1 type (`auditedOn`, `curatedOn`, or `finetunedOn`, `validatedOn`) on one dataset | yes: `other` (one per role on `a8df142b`; one per type after #767) | `comment` |
+| `trainedOn` twice, `trainedOn` + `testedOn` | no | - |
+| one base model listed twice | no: folded upstream | - |
+
+Decision: a single build can state one relationship twice, and on
+`c445289d` the directory build folded it (its merge runs with no
+fragments) while library `build_doc()` did not, so the two disagreed.
+`build()` now calls `amend_relationships` last (before the licensing
+profiles), so library, CLI, hook and `loom merge` apply one rule; the later
+merge finds nothing more to fold (tested: `amend_relationships` returns an
+empty map on a build's output). With #767's grouping the dataset case
+becomes one edge per type upstream; the fold stays for any route that
+repeats one.
 
 What can reference a relationship by id: an `Annotation` `subject`
 (provenance, claims, `fields/2` statements, unification records), another
@@ -76,8 +113,24 @@ through `_to_id_refs`. A `fields/2` statement's JSON names its subject only
 through the annotation's `subject`, not in the text.
 
 Not done (open): two equal `Annotation`s (one per edge) are both kept after
-re-pointing; no `unification` annotation is written for a relationship fold
+re-pointing (each still names a valid id: re-pointed, then the dangling
+check); no `unification` annotation is written for a relationship fold
 (it would be on every `loom merge` that restates a `contains`).
+
+## Another approach considered (a competing branch, closed)
+
+It folded with `completeness` and the times in the identity (two edges
+whenever they differ), the survivor by lowest id only, the other fields
+folded in content order into a blank so the joined comment did not depend
+on which edge held the lower id, `fragment-conflict` for two names, and the
+fold in `build()` too. Taken: the fold in `build()` (above), the test cases
+for a `to` set in another order, a list property united, two descriptions,
+and the two single-build producers. Not taken: `completeness` in the key
+(`noAssertion` is a placeholder and yields, ruled); content-order folding
+(the project's own edge keeps its id and its comment first, ruled; in one
+build the ids follow the input order anyway, so a reordered input already
+gives another document); `fragment-conflict` for two names on two ids (both
+kept, ruled).
 
 ## Follow-up for PR #762 (carry over)
 

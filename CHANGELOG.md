@@ -153,8 +153,9 @@ and this project adheres to
   started, including one started during the kill (a job object) ([#760])
 - Secret URL parameter names are matched in camelCase and lower case, so
   `?ToKeN=` is masked and can be refused ([#761])
-- A merged relationship stated twice keeps both comments and its notes on one;
-  another class, scope, completeness or time stays apart ([#NNN])
+- A relationship stated twice (a merge or one build) is kept once with both
+  comments and annotations; another class, scope, completeness or time stays
+  apart ([#NNN])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

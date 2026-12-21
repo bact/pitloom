@@ -178,7 +178,9 @@ Steps:
    stale id silently adds a second `ai_AIPackage` that still validates. To
    add to a base relationship (a `comment` on its `descendantOf`), restate it:
    the same `from`, `relationshipType` and `to` (and `scope`), an id of your
-   own; the merge keeps one relationship with both comments. A `hasDeclaredLicense`/`hasConcludedLicense` `to`
+   own (not the base's: under its id a second `completeness` or time is a
+   `fragment-conflict` and dropped); the merge keeps one relationship with
+   both comments. A `hasDeclaredLicense`/`hasConcludedLicense` `to`
    must be an `AnyLicenseInfo` or one of its subclasses (a `LicenseExpression`,
    never a bare `SimpleLicensingText`) and its `from` a package, file or
    snippet: read `references/examples.md` when you write one. **The
