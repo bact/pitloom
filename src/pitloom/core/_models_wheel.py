@@ -108,9 +108,8 @@ def _discovery_failure_result() -> tuple[
     str | None, list[ProjectFile], Callable[[], None]
 ]:
     """The shared ``(None, [], _noop_cleanup)`` :func:`get_wheel_files`
-    return value for both failure paths (discovery raised, or no
-    readable file) -- one spelling, so both stay in sync if this
-    contract ever changes."""
+    return value for both failure paths (discovery raised, or no readable
+    file): one spelling, so both stay in sync."""
     return None, [], _noop_cleanup
 
 
@@ -387,27 +386,29 @@ def get_wheel_files(
     # Owns signal handling until this returns, unless the caller entered
     # its own guard first (see pitloom.core.build_signals).
     with TerminationGuard():
+        cleanup_discovery = _noop_cleanup
+        # Every exit but the last return runs the cleanup handed over: a
+        # caller's outer guard removes it only if the error reaches it.
         try:
-            with warn_unlistable_dirs(project_dir):
-                included_files, cleanup_discovery = _discover_included_files(
-                    project_dir,
-                    assume_backend=assume_backend,
-                    build=build_options.settings(),
-                )
-        except InternalError:
-            raise
-        # pylint: disable-next=broad-exception-caught
-        except Exception:
-            return _discovery_failure_result()
-        included_files = drop_outside_clone(included_files, project_dir)
-
-        scanned: tuple[str | None, list[ProjectFile]] | None = None
-        registry = (
-            None
-            if exclude_path is None
-            else _DeclaredRegistry(exclude_path, project_dir)
-        )
-        try:
+            try:
+                with warn_unlistable_dirs(project_dir):
+                    included_files, cleanup_discovery = _discover_included_files(
+                        project_dir,
+                        assume_backend=assume_backend,
+                        build=build_options.settings(),
+                    )
+            except InternalError:
+                raise
+            # pylint: disable-next=broad-exception-caught
+            except Exception:
+                cleanup_discovery()
+                return _discovery_failure_result()
+            included_files = drop_outside_clone(included_files, project_dir)
+            registry = (
+                None
+                if exclude_path is None
+                else _DeclaredRegistry(exclude_path, project_dir)
+            )
             scanned = _scan_included_files(
                 (
                     included_files
@@ -422,14 +423,13 @@ def get_wheel_files(
                 scan_config=scan_config,
                 registry=registry,
             )
-        finally:
-            # Not handed over -- no readable file, an error, an interrupt
-            # (KeyboardInterrupt included) -- so the caller never gets it.
-            if scanned is None:
-                cleanup_discovery()
-        if registry is not None and registry.left_out:
-            on_left_out(registry.path)
+            if registry is not None and registry.left_out:
+                on_left_out(registry.path)
+        except BaseException:
+            cleanup_discovery()
+            raise
         if scanned is None:
+            cleanup_discovery()
             return _discovery_failure_result()
         merkle_root, project_files = scanned
         return merkle_root, project_files, cleanup_discovery
