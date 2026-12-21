@@ -228,7 +228,8 @@ def statement_is_own(own_key: str, text: str, detail: BaseDetail | None) -> bool
     (:func:`~pitloom.core.base_model_key.package_key`), or that ``gguf-py``
     writes from that Hub id, by the rule of the fold
     (:func:`_written_key`: any ASCII letter case of the id, never a name
-    ``gguf-py`` cannot write); any other text by
+    ``gguf-py`` cannot write; a name that is no Hub id, as another display
+    name of no organisation is met); any other text by
     :func:`~pitloom.core.base_model_key.is_own_base`."""
     if detail is None or not detail.display:
         return is_own_base(own_key, text)
@@ -236,7 +237,10 @@ def statement_is_own(own_key: str, text: str, detail: BaseDetail | None) -> bool
         return True
     if package_key(text) == own_key:
         return True
-    return _written_key(text, detail.organization) in _written_of_id(own_key)
+    written = _written_key(text, detail.organization)
+    if hub_model_of(own_key) is None:  # a name of no Hub id, as a display name
+        return written == _written_key(own_key, None)
+    return written in _written_of_id(own_key)
 
 
 def base_identity(text: str, detail: BaseDetail | None) -> BaseIdentity:

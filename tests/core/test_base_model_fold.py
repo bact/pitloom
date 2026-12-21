@@ -107,6 +107,10 @@ _EACH: dict[str, Callable[[str], list[Statement]]] = {
     ],
     # Many releases of one name: each in a bucket of its own.
     "many-releases": lambda word: [("Llama", BaseDetail(True, word))],
+    # Pages of one name, each its own model (no two pages join).
+    "many-pages": lambda word: [
+        ("Llama", BaseDetail(True, url=f"https://huggingface.co/{word}/m"))
+    ],
     # A release, and statements of it that leave out more (the second
     # pass's joins).
     "partial": lambda word: [

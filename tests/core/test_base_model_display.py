@@ -141,6 +141,9 @@ def test_a_display_name_not_in_ascii_keeps_its_letter_case() -> None:
         ("openai/gpt2", "GPT2", BaseDetail(True, None, "OPENAI"), True),
         ("openai/gpt2", "Gpt2", BaseDetail(True), False),  # no organisation
         ("m", "m", BaseDetail(True), True),  # spelt as the name
+        # A name of no Hub id, in another case gguf-py could write.
+        ("Llama 3 8B", "LLAMA 3 8B", BaseDetail(True), True),
+        ("my model", "My Model", BaseDetail(True), False),  # gguf-py: no
         (
             "org/a",
             "Other",
@@ -156,6 +159,8 @@ def test_a_display_name_not_in_ascii_keeps_its_letter_case() -> None:
         "written-upper",
         "no-organization",
         "spelt",
+        "no-id-in-another-case",
+        "no-id-not-written",
         "url",
         "text",
     ],

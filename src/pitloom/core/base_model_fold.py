@@ -8,8 +8,11 @@ identity every route compares them by
 (:func:`~pitloom.core.base_model_display.same_base`), whatever their
 order: the assembler's packages, an enrichment run's additions and an
 enrichment fragment's, and the Model Provenance Kit's count. Only two
-statements that share a key are compared, so the fold takes time linear
-in a list of distinct base models.
+statements that share a key, the detail a pass compares and a page (or
+of which one states none) are compared, so the fold takes time linear in
+a list of distinct base models, of releases of one name or of pages of
+one name; many spellings of one model that state no page are still
+compared pairwise.
 
 See also: :mod:`pitloom.core.base_model_display` (the identity of one
 statement) and :mod:`pitloom.core.base_models` (what a source states).
@@ -18,7 +21,7 @@ statement) and :mod:`pitloom.core.base_models` (what a source states).
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core.base_model_display import (
@@ -132,25 +135,69 @@ class _Parts:
         return found
 
 
-#: A key of a statement and what else its bucket is sorted by
+#: A key of a statement and a mark of what else its bucket holds in common
 #: (:func:`_by_key`).
 _Bucket: TypeAlias = "tuple[str, object]"
 
 
 def _by_key(
-    identities: dict[int, BaseIdentity], tag: Callable[[BaseIdentity], object]
+    identities: dict[int, BaseIdentity],
+    marks: Callable[[BaseIdentity], Iterable[object]],
 ) -> dict[_Bucket, list[int]]:
-    """Each key of *identities* (by index, in the order given) with the
-    *tag* of the identity holding it, and the indices whose identity holds
-    both, in that order: two identities that share no key never name one
-    model (:func:`same_base`), and each pass compares only identities of
-    the tag it needs, so only these are compared, not every two."""
+    """Each key of *identities* (by index, in the order given) with each of
+    the *marks* of the identity holding it, and the indices whose identity
+    holds both, in that order: two identities that share no key never name
+    one model (:func:`same_base`), and each pass compares only identities
+    of the marks it needs, so only these are compared, not every two."""
     found: dict[_Bucket, list[int]] = {}
     for index, identity in identities.items():
-        mark = tag(identity)
-        for key in identity.keys:
-            found.setdefault((key, mark), []).append(index)
+        for mark in marks(identity):
+            for key in identity.keys:
+                found.setdefault((key, mark), []).append(index)
     return found
+
+
+def _pages(identity: BaseIdentity) -> tuple[str | None, ...]:
+    """The keys of the page *identity* states, or ``(None,)`` for none."""
+    return (None,) if identity.locus is None else tuple(identity.locus)
+
+
+class _Index(NamedTuple):
+    """Identities by key and a mark (*whole*), and by key, that mark and
+    a key of the page each states (*paged*, :func:`_pages`)."""
+
+    whole: dict[_Bucket, list[int]]
+    paged: dict[_Bucket, list[int]]
+
+    @classmethod
+    def of(
+        cls,
+        identities: dict[int, BaseIdentity],
+        mark: Callable[[BaseIdentity], object],
+    ) -> _Index:
+        """The index of *identities* by each one's *mark*."""
+        return cls(
+            _by_key(identities, lambda i: (mark(i),)),
+            _by_key(identities, lambda i: [(mark(i), p) for p in _pages(i)]),
+        )
+
+    def buckets(
+        self, identity: BaseIdentity, marks: Iterable[object]
+    ) -> list[list[int]]:
+        """The buckets of the identities that share a key with *identity*,
+        hold one of *marks*, and whose page can be one with its own
+        (:func:`~pitloom.core.base_model_display.one_page`: one states
+        none, or they share a key): two that state two pages never name one
+        model, so a list of pages of one name is not compared pairwise."""
+        marks = tuple(marks)
+        if identity.locus is None:
+            return [self.whole.get((k, m), []) for k in identity.keys for m in marks]
+        return [
+            self.paged.get((k, (m, p)), [])
+            for k in identity.keys
+            for m in marks
+            for p in (None, *identity.locus)
+        ]
 
 
 def _sharing(index: int, buckets: list[list[int]], at: dict[int, int]) -> list[int]:
@@ -178,14 +225,14 @@ def _first_pass(
         else:
             leads.append(index)
     at = {index: place for place, index in enumerate(leads)}
-    by_key = _by_key({index: identities[index] for index in leads}, stated_detail)
+    found = _Index.of({lead: identities[lead] for lead in leads}, stated_detail)
     for first in leads:
         one = identities[first]
-        mark = stated_detail(one)
-        buckets = [by_key[key, mark] for key in one.keys]
+        buckets = found.buckets(one, (stated_detail(one),))
+        # Each shares a key, the detail and a page with it (or one states
+        # none): the two name one model (same_base).
         for second in _sharing(first, buckets, at):
-            if same_base(one, identities[second]):
-                parts.join(first, second)
+            parts.join(first, second)
     return parts
 
 
@@ -213,18 +260,14 @@ def _joining(
     names several goes in *shared* instead."""
     roots = [r for r in parts.parts() if r not in shared]
     at = {root: place for place, root in enumerate(roots)}
-    by_key = _by_key({root: parts.identity[root] for root in roots}, _stated)
+    index = _Index.of({root: parts.identity[root] for root in roots}, _stated)
     joining: dict[int, list[int]] = {}
     for root in roots:
         identity = parts.identity[root]
         if _stated(identity) != level:
             continue
-        sharing = {
-            r
-            for key in identity.keys
-            for wider in range(level + 1, _DETAILS + 1)
-            for r in by_key.get((key, wider), ())
-        }
+        wider = range(level + 1, _DETAILS + 1)
+        sharing = {r for bucket in index.buckets(identity, wider) for r in bucket}
         named = tuple(
             r
             for r in sorted(sharing, key=at.__getitem__)

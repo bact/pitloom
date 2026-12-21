@@ -346,8 +346,15 @@ def test_one_spelling_from_a_file_and_its_card_is_not_said(
         ("org/m", "Other", BaseDetail(True, url="https://huggingface.co/org/m")),
         ("acme/my-model", "My Model", BaseDetail(True, organization="Acme")),
         ("acme/my-model", "MY MODEL", BaseDetail(True, organization="ACME")),
+        ("Llama 3 8B", "LLAMA 3 8B", BaseDetail(True)),
     ],
-    ids=["spelt-alike", "stated-url", "written-from-the-id", "written-in-any-case"],
+    ids=[
+        "spelt-alike",
+        "stated-url",
+        "written-from-the-id",
+        "written-in-any-case",
+        "no-id-in-another-case",
+    ],
 )
 def test_a_display_name_of_the_model_s_own_draws_no_stub(
     name: str, base: str, detail: BaseDetail
