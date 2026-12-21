@@ -271,9 +271,9 @@ PyTorch, PT2, Safetensors, TensorFlow Lite, Core ML `.mlmodel`). Which command r
   these formats that a model SBOM from a Git URL describes, or that the build
   file list of a project from a Git URL holds, is listed with its name,
   format and hash only, and one `INFO:` per SBOM says so. Keras, Safetensors
-  (with its Rust library, read in full on purpose), NumPy, CRFsuite, PT2 and
-  Core ML `.mlmodel` files are read in full; a TensorFlow Lite file is
-  memory-mapped and no weight byte of it is read. To read the others from a repository you trust, pass
+  (with its Rust library, read in full on purpose), NumPy, CRFsuite and PT2
+  files are read in full; TensorFlow Lite and Core ML `.mlmodel` files are
+  memory-mapped and no weight byte of them is read. To read the others from a repository you trust, pass
   `--trust-model-files` (library `trust_model_files=True`, Action input
   `trust-model-files`): it lifts only this gate, and the repository's own
   `[tool.pitloom]` is still ignored. Cloning the repository (with Git LFS,

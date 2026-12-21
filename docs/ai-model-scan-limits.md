@@ -214,9 +214,9 @@ or `generate_wheel_sbom()` with the URL, or the Action input
 lifts only this gate: the repository's own `[tool.pitloom]` is still ignored
 and its build backend is still not run. Cloning the repository and running `loom model <file>` or `loom
 project <dir>` on the copy reads them too, but also trusts the repository's
-configuration and build file list. Keras v3, Safetensors, NumPy, PT2,
-CRFsuite and Core ML `.mlmodel` files are read in full; a TensorFlow Lite
-file is memory-mapped and no weight byte of it is read. Each is read with the [caps](ai-model-scan-limits-caps.md#size-and-count-caps).
+configuration and build file list. Keras v3, Safetensors, NumPy, PT2 and
+CRFsuite files are read in full; TensorFlow Lite and Core ML `.mlmodel`
+files are memory-mapped and no weight byte of them is read. Each is read with the [caps](ai-model-scan-limits-caps.md#size-and-count-caps).
 
 ## What is a model
 

@@ -155,8 +155,8 @@ with name, format and hash only, with one `INFO:`: their readers open the
 file with a C/C++ library (fastText, HDF5, ONNX), parse a pickle (PyTorch) or
 run a parsing loop a crafted file can make very slow or very large (GGUF).
 Keras, Safetensors (its Rust library, read in full on purpose), NumPy,
-CRFsuite, PT2 and Core ML `.mlmodel` files are read in full; a TensorFlow
-Lite file is memory-mapped and no weight byte of it is read. Clone the
+CRFsuite and PT2 files are read in full; TensorFlow Lite and Core ML
+`.mlmodel` files are memory-mapped and no weight byte of them is read. Clone the
 repository and run `loom
 model <file>` on a file you trust to read the others. The same formats are
 gated in a project from a Git URL (`loom project <url>`, or `loom generate` on
