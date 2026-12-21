@@ -33,6 +33,7 @@ from pitloom.enrich.provenance_kit._kit_folder import (
     expected_load,
 )
 from pitloom.enrich.provenance_kit._kit_loaded import (
+    CACHE_ENTRY_CAP,
     CACHE_ENTRY_MAX_BYTES,
     CACHE_ENTRY_MAX_FILES,
     NO_RECORD,
@@ -43,6 +44,7 @@ from pitloom.enrich.provenance_kit._kit_loaded import (
     unattributed,
 )
 from pitloom.enrich.provenance_kit._runner import KitRunner
+from pitloom.messages.files import Cap, over_cap_of
 from tests._fake_kit import kit_record, write_fake_kit
 from tests._provenance_kit import make_hf_folder
 from tests._provenance_kit import scanned_model as _model
@@ -50,6 +52,7 @@ from tests._provenance_kit import scanned_model as _model
 pytestmark = pytest.mark.platform  # paths, processes
 
 _FOLDER = os.path.join(os.sep, "models", "ft")
+_SHOWN = "ft/model.safetensors"
 _ST = "safetensors"
 _BIN = OTHER.format(loaded="the PyTorch weights (pytorch_model.bin or its index)")
 _AUTO = OTHER.format(loaded="the weights transformers' AutoModel chose")
@@ -146,40 +149,70 @@ def test_the_record_ties_a_run_to_its_file_or_says_why_not(
     cache.mkdir()
     for name, data in entries.items():
         _entry(cache, name, data)
-    assert unattributed(str(cache), _FOLDER, _ST, supported=True) == why
+    assert unattributed(str(cache), _FOLDER, _ST, _SHOWN, supported=True) == why
 
 
-def test_a_broken_entry_and_an_unlistable_cache_cannot_tell(tmp_path: Path) -> None:
+def test_a_broken_entry_and_an_unlistable_cache_cannot_tell(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Not read, and no over-cap line: the entry is within the cap."""
     cache = tmp_path / "cache"
     cache.mkdir()
     (cache / "a.json").write_bytes(b"{not json")
-    assert unattributed(str(cache), _FOLDER, _ST, supported=True) == NO_RECORD
+    with caplog.at_level(logging.WARNING):
+        assert unattributed(str(cache), _FOLDER, _ST, _SHOWN, supported=True) == (
+            NO_RECORD
+        )
+    assert not caplog.records
     gone = str(tmp_path / "gone")
-    assert unattributed(gone, _FOLDER, _ST, supported=True) == NO_RECORD
+    assert unattributed(gone, _FOLDER, _ST, _SHOWN, supported=True) == NO_RECORD
 
 
 def test_an_unsupported_kit_s_record_is_not_read(tmp_path: Path) -> None:
     _entry(tmp_path / "cache", "a.json", _loader(_ST))
-    assert unattributed(str(tmp_path / "cache"), _FOLDER, _ST, supported=False) == (
-        UNSUPPORTED
-    )
+    assert unattributed(
+        str(tmp_path / "cache"), _FOLDER, _ST, _SHOWN, supported=False
+    ) == (UNSUPPORTED)
 
 
-def test_the_reads_are_bounded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """An entry over the cap is not read, and only the first files (by
-    name) are looked at."""
+def test_the_reads_are_bounded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """An entry over the cap is not read, said once per read through the
+    shared over-cap line, and only the first files (by name) are looked
+    at."""
     cache = tmp_path / "cache"
     for index in range(CACHE_ENTRY_MAX_FILES):
         _entry(cache, f"a{index:02d}.json", {"model_id": "/other"})
     _entry(cache, "z.json", _loader(_ST))
-    assert unattributed(str(cache), _FOLDER, _ST, supported=True) == NO_RECORD
-    (cache / "z.json").rename(cache / "0.json")
-    assert unattributed(str(cache), _FOLDER, _ST, supported=True) is None
+    with caplog.at_level(logging.WARNING):
+        assert unattributed(str(cache), _FOLDER, _ST, _SHOWN, supported=True) == (
+            NO_RECORD
+        )
+        (cache / "z.json").rename(cache / "0.json")
+        assert unattributed(str(cache), _FOLDER, _ST, _SHOWN, supported=True) is None
+    assert not caplog.records  # within the cap: nothing said
     from pitloom.enrich.provenance_kit import _kit_loaded  # pylint: disable=C0415
 
-    monkeypatch.setattr(_kit_loaded, "CACHE_ENTRY_MAX_BYTES", 8)
-    assert CACHE_ENTRY_MAX_BYTES > 8
-    assert unattributed(str(cache), _FOLDER, _ST, supported=True) == NO_RECORD
+    entry = (cache / "0.json").stat().st_size
+    small = Cap(entry - 1, "byte", CACHE_ENTRY_CAP.purpose)
+    assert CACHE_ENTRY_CAP.limit == CACHE_ENTRY_MAX_BYTES > entry
+    monkeypatch.setattr(_kit_loaded, "CACHE_ENTRY_CAP", small)
+    with caplog.at_level(logging.WARNING):
+        assert unattributed(str(cache), _FOLDER, _ST, _SHOWN, supported=True) == (
+            NO_RECORD
+        )
+    over = [r for r in caplog.records if over_cap_of(r) is not None]
+    assert [over_cap_of(r) for r in over] == [(small, "not read")]
+    assert over[0].getMessage() == (
+        f"FILE={_SHOWN}: larger than the {entry - 1}-byte provenance-kit-record "
+        "cap; not read"
+    )
+    monkeypatch.setattr(_kit_loaded, "CACHE_ENTRY_CAP", Cap(entry, "byte", "x"))
+    caplog.clear()
+    with caplog.at_level(logging.WARNING):  # exactly at the cap: read
+        assert unattributed(str(cache), _FOLDER, _ST, _SHOWN, supported=True) is None
+    assert not caplog.records
 
 
 def _both(dest: Path) -> Path:

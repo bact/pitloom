@@ -28,17 +28,19 @@ A model is cached when ``models--<owner>--<name>/refs/main`` names a
 commit whose snapshot holds ``config.json`` (the kit loads ``AutoConfig``
 first) and one of the weights the kit loads of a Hub model
 (:data:`WEIGHT_NAMES`) whole: the file, or an index every shard of which
-is there (an index that cannot be read lists none). Only those few names
-and the shards an index lists are looked at, never the whole cache. A
-``refs/main`` that is there and cannot be read, or is no commit, cannot
-tell: the compare runs, offline, and fails there or not as the kit finds
-it.
+is there. Only those few names and the shards an index lists are looked
+at, never the whole cache. A ``refs/main`` that is there and cannot be
+read, or is no commit, cannot tell; nor can an index that gives no list
+of shards (unreadable, malformed, or over :data:`INDEX_CAP`, said once,
+``over-cap``) when no weights before it are there whole: the compare
+runs, offline, and fails there or not as the kit finds it.
 
 See also: :mod:`pitloom.enrich.provenance_kit._runner` (its caller).
 """
 
 from __future__ import annotations
 
+import logging
 import ntpath
 import os
 import re
@@ -46,9 +48,12 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Final
 
-from ._kit_folder import INDEX_SUFFIX, Unread, index_shards
+from pitloom.messages.files import Cap, warn_over_cap
+
+from ._kit_folder import INDEX_MAX_BYTES, INDEX_SUFFIX, OverCap, Unread, index_shards
 
 __all__ = [
+    "INDEX_CAP",
     "WEIGHT_NAMES",
     "hub_cache_dir",
     "is_rooted",
@@ -72,6 +77,11 @@ _WINDOWS: Final = os.name == "nt"
 _COMMIT: Final = re.compile(r"[0-9a-f]{40}")
 #: The most of ``refs/main`` read: a commit and a line end, with room.
 _REF_MAX_BYTES: Final = 256
+#: :data:`._kit_folder.INDEX_MAX_BYTES` as an ``over-cap`` line names it,
+#: for an index of a cached base model.
+INDEX_CAP: Final = Cap(INDEX_MAX_BYTES, "byte", "provenance-kit-index")
+
+log = logging.getLogger(__name__)
 
 
 def _home(given: Mapping[str, str]) -> str:
@@ -137,20 +147,25 @@ def _ref_commit(ref: Path) -> str | None:
     return text if _COMMIT.fullmatch(text) else None
 
 
-def _whole(snapshot: Path, name: str) -> bool:
+def _whole(snapshot: Path, name: str) -> bool | None:
     """Whether the weights *name* (one of :data:`WEIGHT_NAMES`) of
     *snapshot* are there whole: the file, or an index and each shard it
     lists (:func:`._kit_folder.index_shards`, which reads a ``\\`` in a
     shard's name as ``/`` as the folder rule does; a Hub index has
-    none)."""
+    none). ``None`` when it cannot be told: an index that gives no list
+    of shards (over :data:`INDEX_CAP` too, said once, ``over-cap``)."""
     path = snapshot / name
     if not os.path.isfile(path):
         return False
     if not name.endswith(INDEX_SUFFIX):
         return True
     shards = index_shards(str(path))
+    if isinstance(shards, OverCap):
+        warn_over_cap(
+            log, INDEX_CAP, str(path), "not read, so the compare runs", once=True
+        )
     if isinstance(shards, Unread):
-        return False
+        return None
     return all(os.path.isfile(snapshot / shard) for shard in sorted(shards))
 
 
@@ -162,7 +177,10 @@ def not_cached(
     from the cache of *source* (:func:`hub_cache_dir`): no snapshot of
     ``main`` holding ``config.json`` and whole weights the kit loads, or a
     cache that is not rooted (:func:`is_rooted`, of *windows*). ``False``
-    when it is there, or when that cannot be told."""
+    when it is there, or when that cannot be told (an unreadable
+    ``refs/main``, or an index that gives no list of shards before any
+    weights there whole, :func:`_whole`): then the compare runs and the
+    kit decides."""
     cache = hub_cache_dir(source)
     if not is_rooted(cache, windows=windows):
         return True
@@ -175,4 +193,8 @@ def not_cached(
     snapshot = repo / "snapshots" / commit
     if not os.path.isfile(snapshot / _CONFIG_NAME):
         return True
-    return not any(_whole(snapshot, name) for name in WEIGHT_NAMES)
+    for name in WEIGHT_NAMES:  # one there whole, or untold: the compare runs
+        whole = _whole(snapshot, name)
+        if whole is None or whole:
+            return False
+    return True

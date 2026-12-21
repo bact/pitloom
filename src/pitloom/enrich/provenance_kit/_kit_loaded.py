@@ -21,7 +21,9 @@ checked for its type, and whatever is unexpected cannot tell:
 
 - no such file (the kit writes none on Windows when the folder and the
   cache are on different drives, or when its write fails), several, one
-  that cannot be read or is of another shape: cannot tell;
+  that cannot be read or is of another shape: cannot tell; one over
+  :data:`CACHE_ENTRY_MAX_BYTES` is said too (``over-cap``), so the user
+  learns that a Pitloom cap left it unread;
 - ``streaming``: the kit streams the weights from a map of the folder's
   files that it does not record: cannot tell;
 - a ``source`` other than the one the folder's first name gives
@@ -34,12 +36,15 @@ See also: :mod:`pitloom.enrich.provenance_kit._runner` (its caller) and
 
 from __future__ import annotations
 
+import logging
 import os
 from typing import Final
 
-from pitloom.enrich.provenance_kit._kit_folder import Unread, json_within
+from pitloom.enrich.provenance_kit._kit_folder import OverCap, Unread, json_within
+from pitloom.messages.files import Cap, warn_over_cap
 
 __all__ = [
+    "CACHE_ENTRY_CAP",
     "CACHE_ENTRY_MAX_BYTES",
     "CACHE_ENTRY_MAX_FILES",
     "NO_RECORD",
@@ -53,6 +58,8 @@ __all__ = [
 #: The most bytes of one cache entry read: its weight signals and the
 #: model's vocabulary, some MiB for the largest vocabularies.
 CACHE_ENTRY_MAX_BYTES: Final = 64 * 1024 * 1024
+#: :data:`CACHE_ENTRY_MAX_BYTES` as an ``over-cap`` line names it.
+CACHE_ENTRY_CAP: Final = Cap(CACHE_ENTRY_MAX_BYTES, "byte", "provenance-kit-record")
 #: The most files of the run's cache directory looked at: a scan writes
 #: one entry, a compare two.
 CACHE_ENTRY_MAX_FILES: Final = 16
@@ -78,16 +85,22 @@ OTHER: Final = "it loaded {loaded}, not the first of them it tries"
 UNKNOWN: Final = "it records a loader Pitloom does not know"
 
 
-def _sources(cache: str, folder: str) -> list[object]:
+log = logging.getLogger(__name__)
+
+
+def _sources(cache: str, folder: str, shown: str) -> list[object]:
     """The ``ws_loader`` of each entry of *cache* whose ``model_id`` is
-    *folder*; none when *cache* cannot be listed."""
+    *folder*; none when *cache* cannot be listed. An entry over
+    :data:`CACHE_ENTRY_CAP` is said (``over-cap``), of the model *shown*."""
     try:
         names = sorted(n for n in os.listdir(cache) if n.endswith(".json"))
     except OSError:
         return []
     found: list[object] = []
     for name in names[:CACHE_ENTRY_MAX_FILES]:
-        data = json_within(os.path.join(cache, name), CACHE_ENTRY_MAX_BYTES)
+        data = json_within(os.path.join(cache, name), CACHE_ENTRY_CAP.limit)
+        if isinstance(data, OverCap):
+            warn_over_cap(log, CACHE_ENTRY_CAP, shown, "not read")
         if isinstance(data, Unread) or not isinstance(data, dict):
             continue
         model_id = data.get("model_id")
@@ -96,11 +109,11 @@ def _sources(cache: str, folder: str) -> list[object]:
     return found
 
 
-def _loader(cache: str, folder: str) -> tuple[str, str] | None:
+def _loader(cache: str, folder: str, shown: str) -> tuple[str, str] | None:
     """The ``strategy`` and ``source`` of the one ``ws_loader`` of *folder*
-    in *cache*; ``None`` when there is not exactly one, or not of that
-    shape."""
-    found = _sources(cache, folder)
+    (of the model *shown*) in *cache*; ``None`` when there is not exactly
+    one, or not of that shape."""
+    found = _sources(cache, folder, shown)
     if len(found) != 1 or not isinstance(found[0], dict):
         return None
     strategy, source = found[0].get("strategy"), found[0].get("source")
@@ -110,15 +123,15 @@ def _loader(cache: str, folder: str) -> tuple[str, str] | None:
 
 
 def unattributed(
-    cache: str, folder: str, expected: str, *, supported: bool
+    cache: str, folder: str, expected: str, shown: str, *, supported: bool
 ) -> str | None:
     """Why the run whose cache directory is *cache*, of *folder*, cannot be
-    tied to the file it is of, whose loader ``source`` is *expected*; in
-    fixed words. ``None`` when the kit (of a *supported* version) records
-    that it loaded those weights, in full."""
+    tied to the file it is of (*shown*, as a line names it), whose loader
+    ``source`` is *expected*; in fixed words. ``None`` when the kit (of a
+    *supported* version) records that it loaded those weights, in full."""
     if not supported:
         return UNSUPPORTED
-    loader = _loader(cache, folder)
+    loader = _loader(cache, folder, shown)
     if loader is None:
         return NO_RECORD
     strategy, source = loader

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -138,12 +138,14 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
 `--provenance-scan` (`project`, `model`, `generate`, `enrich`, `embed-wheel
 --project-dir`): run the Model Provenance Kit (installed separately) on each
 local AI model folder holding `config.json`, one `scan` and one `compare`
-with the declared base model's Hugging Face id (none with `--offline`), and
-record the models its weights match as claims, each on the one file the
-kit loads of the folder (a folder of several weight files where that file
-cannot be told is not scanned, with a `WARNING:`). SECURITY: the kit loads
-the weights and may contact the Hugging Face Hub, where it downloads the
-base model the model's card names. `--provenance-kit-command FILE` names
+with the declared base model's Hugging Face id, and record the models its
+weights match as claims, each on the one file the kit loads of the folder (a
+folder of several weight files where that file cannot be told is not
+scanned, with a `WARNING:`). A compare runs from the local Hugging Face
+cache only, with `--offline` too, and never downloads the base model; an
+`HF_ENDPOINT` Pitloom refuses blocks it. SECURITY: the kit loads the
+weights, and a scan may contact the Hugging Face Hub for the model's Hub
+metadata. `--provenance-kit-command FILE` names
 the kit's executable (a path with a directory, as `./kit`, or a bare name
 looked up on `PATH`; else `provenancekit` on `PATH`);
 `--provenance-scan-timeout SECONDS` bounds each run (600 by default); both

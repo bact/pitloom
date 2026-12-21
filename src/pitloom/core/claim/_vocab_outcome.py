@@ -158,6 +158,10 @@ NO_CLAIM_NEAR_MISS: Final = "near-miss"
 NO_CLAIM_TIE_UNBROKEN: Final = "tie-unbroken"
 NO_CLAIM_NO_MATCH: Final = "no-match"
 NO_CLAIM_NAMES_NO_LICENSE: Final = "names-no-license"
+#: Ruled 2026-12-21 (provisional name): a tool's report says it computed
+#: no weight signals for the model (a Model Provenance Kit run whose
+#: ``has_weight_signals`` is false), so it matched nothing it could tell.
+NO_CLAIM_NO_WEIGHT_SIGNALS: Final = "no-weight-signals"
 NO_CLAIM_REASONS: Final[tuple[str, ...]] = (
     NO_CLAIM_SEVERAL_TEXTS,
     NO_CLAIM_PARTIAL_NOTICE,
@@ -165,6 +169,7 @@ NO_CLAIM_REASONS: Final[tuple[str, ...]] = (
     NO_CLAIM_TIE_UNBROKEN,
     NO_CLAIM_NO_MATCH,
     NO_CLAIM_NAMES_NO_LICENSE,
+    NO_CLAIM_NO_WEIGHT_SIGNALS,
 )
 #: The no-claim reasons of a source that names a licence without declaring
 #: it, so that the licence is a ``passed-over`` candidate (conflict.md,

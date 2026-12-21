@@ -35,7 +35,7 @@ See also: [../README.md](../README.md) (the taxonomy), [checks.md](checks.md)
 | [conclusion-rule](terms/conclusion-rule.md) | 8 | 8 |
 | [grade](terms/grade.md) | 2 | 2 |
 | [method-class](terms/method-class.md) | 5 | 5 |
-| [no-claim-reason](terms/no-claim-reason.md) | 6 | 6 |
+| [no-claim-reason](terms/no-claim-reason.md) | 7 | 7 |
 | [no-conclusion-reason](terms/no-conclusion-reason.md) | 6 | 6 |
 | [outcome](terms/outcome.md) | 6 | 6 |
 | [reason](terms/reason.md) | 25 | 25 |
@@ -46,5 +46,5 @@ See also: [../README.md](../README.md) (the taxonomy), [checks.md](checks.md)
 | [technique](terms/technique.md) | 38 | 0 |
 | [value-strength](terms/value-strength.md) | 4 | 4 |
 
-161 terms; 119 with no definition in the code. Every term by name:
+162 terms; 120 with no definition in the code. Every term by name:
 [terms/README.md](terms/README.md).

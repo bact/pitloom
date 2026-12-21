@@ -133,7 +133,8 @@ and this project adheres to
 - A folder with several weight files is scanned; a run is recorded only when
   the kit's record shows it loaded the file Pitloom read ([#NNN])
 - A kit run that did not finish, or overran its output cap, is reason
-  `tool-failed`; every compare claim has a `Value` ([#NNN])
+  `tool-failed`; a report of no weight signals is `inconclusive`, reason
+  `no-weight-signals`; every compare claim has a `Value` ([#NNN])
 
 ### Fixed
 

@@ -184,9 +184,16 @@ outcome, and one line per run says why (the record is missing, the kit
 streamed the weights of a model too large to load whole, or it loaded
 other weights):
 `WARNING: FILE=<file>: cannot tell that provenancekit loaded this file of its directory, not other weights beside it: <why> (provenancekit <subcommand>); that run's findings not recorded [base-model-ambiguous]`.
-A known limitation: on Windows the kit may write no such record (the
-name it gives the record holds the directory's drive letter), so there a
-run of a directory holding several of the four is likely never recorded.
+A record over Pitloom's 64 MiB cap is not read, said first:
+`WARNING: FILE=<file>: larger than the 67108864-byte provenance-kit-record cap; not read [over-cap]`.
+A known limitation: on Windows, for a model directory on another drive
+than Pitloom's temporary directory, the kit writes no such record (the
+name it gives the record keeps the directory's drive letter, as in
+`D:__models__ft.json`, which then names a path outside its cache
+directory), so there a run of a directory holding several of the four is
+never recorded. A directory on the same drive, or on a network share
+(`\\server\share\...`), is recorded: Pitloom finds the record by the
+directory it names, not by the record's file name.
 
 ### The base model a compare needs
 
@@ -215,9 +222,12 @@ Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: 
 
 To compare, download the base model yourself (`hf download <id>`, or a
 `from_pretrained` of it) and run again. A cache Pitloom cannot read (a
-`refs/main` it cannot open or that names no commit) does not stop the
+`refs/main` it cannot open or that names no commit, or an index that gives
+no list of shards where no weights before it are whole) does not stop the
 compare: the kit then finds the base model in the cache or fails, offline
-either way, and a run that fails is recorded as below.
+either way, and a run that fails is recorded as below. An index over
+Pitloom's 8 MiB cap is said once:
+`WARNING: FILE=<index>: larger than the 8388608-byte provenance-kit-index cap; not read, so the compare runs [over-cap]`.
 
 - **Operands are checked before anything starts.** The model directory must
   exist and hold a regular `config.json`, and is passed as an absolute path
@@ -240,7 +250,8 @@ either way, and a run that fails is recorded as below.
 - **Offline** (`--offline`, or `offline` in the `--config` file), the scan
   gets `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`, as a compare always
   does. A compare with a cached base model still runs, since it makes no
-  network request, said once per model:
+  network request, said once per model after the compare gave a report (a
+  compare that fails has its own `WARNING:` instead):
   `INFO: FILE=<file>: offline mode is on, and a compare from the local Hugging Face cache makes no network request; compared with declared base model <base> by provenancekit [provenance-scan-no-effect/offline]`.
   Each base model not compared is said once:
   `WARNING: FILE=<file>: not compared with declared base model <base> by provenancekit: <why> [provenance-scan-no-effect]`.
@@ -319,7 +330,9 @@ change:
   `WARNING: FILE=<file>: output holds no JSON object at its top level; nothing read [provenance-report-malformed]`,
   `WARNING: FILE=<file>: output is not a provenancekit compare or scan report; <key> is missing or of the wrong type; nothing read [provenance-report-malformed]`.
 
-Each of these is recorded: the model's source outcome is `failed` (below).
+Each of these is recorded: the model's source outcome is `failed` (below),
+or `inconclusive`, reason `no-weight-signals`, for a report of no weight
+signals.
 
 `--provenance-kit-command` and `--provenance-scan-timeout` have no effect
 without `--provenance-scan`, and say so.
@@ -365,8 +378,9 @@ the relationship `descendantOf`). What the kit adds beside it:
 | A `compare` against the declared base model that is `Not Matched` | No claim and no conflict record: the declared `descendantOf` stays, and the disagreement is said by a `WARNING:` only. The source outcome below is written when no other run confirms a match |
 | Nothing confirmed | No claim; a source outcome `inconclusive`, reason `no-match` |
 | A confirmed match that is not recorded (named by no Hugging Face model id, or by the model's own name) and no other | No claim, and no `no-match` outcome either: the runs did match |
-| A run that did not finish properly (stopped at the time limit, its output over the cap, exited with an error status, wrote nothing, broke off, or left running after its kill) | A source outcome `failed`, reason `tool-failed`, its note saying why in fixed words |
-| A run whose output is no report Pitloom reads, or a report of no weight signals | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words |
+| A run that did not finish properly (stopped at the time limit, its output over the cap, exited with an error status, wrote nothing, broke off, or left running after its kill) | A source outcome `failed`, reason `tool-failed`, its note saying why in fixed words, beside any claim |
+| A run whose output is no report Pitloom reads | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words, beside any claim |
+| A report saying the kit computed no weight signals | No claim, no compare; a source outcome `inconclusive`, reason `no-weight-signals` (provisional), note `no weight signals` |
 | A `compare` not run, its base model not in the local Hugging Face cache | A source outcome `refused`, reason `not-cached`, beside any claim of the scan |
 
 A disagreement is said, never resolved for you; both records stay and the
@@ -385,7 +399,9 @@ A match the kit names by anything but a Hugging Face model id is not recorded
 (`base-model-ambiguous`). Nor is a match the kit names as the scanned model
 is named (the name the model's files state, else its file's name without the
 suffix, compared as model ids are): a relationship would link the model to
-itself. That one is said too:
+itself. A name only inferred from the file's name counts too (`gpt2` of
+`gpt2.safetensors`), and such a match leaves no source outcome. That one
+is said too:
 `INFO: FILE=<file>: model <name> matches <kit-model> of the kit's reference set, the name it has itself; match not recorded [base-model-ambiguous]`.
 
 ### The reference set

@@ -5,8 +5,9 @@
 
 """The source outcome of each way a Model Provenance Kit run gives no
 claim: a run that did not finish properly (``tool-failed``), output that
-is no report or a report of no weight signals (``tool-incompatible``),
-and a compare not started, its base model not cached (``not-cached``).
+is no report (``tool-incompatible``), a report of no weight signals
+(``inconclusive``, ``no-weight-signals``), and a compare not started, its
+base model not cached (``not-cached``).
 
 See also: :mod:`tests.enrich.provenance_kit.test_enricher` (what is
 recorded) and :mod:`tests.enrich.provenance_kit.test_runner_cache` (the
@@ -57,7 +58,7 @@ _REFUSED = (
         (FAILED_NOT_STOPPED, REASON_TOOL_FAILED),
         (FAILED_OVER_CAP, REASON_TOOL_FAILED),
         (FAILED_NO_REPORT, cm.REASON_TOOL_INCOMPATIBLE),
-        (FAILED_NO_SIGNALS, cm.REASON_TOOL_INCOMPATIBLE),
+        (FAILED_NO_SIGNALS, cm.NO_CLAIM_NO_WEIGHT_SIGNALS),
     ],
     ids=[
         "timeout",
@@ -76,8 +77,37 @@ def test_each_failure_has_its_reason(failure: str, reason: str) -> None:
     ((outcome, said, note),) = [
         (o.outcome, o.reason, o.note) for o in model.source_outcome
     ]
-    assert (outcome, said) == (cm.OUTCOME_FAILED, reason)
+    told = cm.OUTCOME_INCONCLUSIVE if failure == FAILED_NO_SIGNALS else None
+    assert (outcome, said) == (told or cm.OUTCOME_FAILED, reason)
     assert note == f"cisco-ai-provenance-kit scan: {failure}"
+
+
+def test_a_failure_beside_no_weight_signals_is_the_failure() -> None:
+    """A run that gave nothing outweighs a report of no weight signals."""
+    model = kit_model()
+    runs = [RunResult("scan", failure=FAILED_NO_SIGNALS)]
+    enrich_with(model, *runs, RunResult("compare", _BASE, failure=FAILED_EXIT))
+    ((outcome, said),) = [(o.outcome, o.reason) for o in model.source_outcome]
+    assert (outcome, said) == (cm.OUTCOME_FAILED, REASON_TOOL_FAILED)
+
+
+@pytest.mark.parametrize("kit_claim", [False, True], ids=["card-only", "scan-claim"])
+def test_a_failed_run_beside_a_claim_still_records_its_outcome(kit_claim: bool) -> None:
+    """Owner ruling 2026-12-21 (slice-8 point 4): a failed run leaves its
+    own ``failed`` outcome beside the card's claim and a scan's claim, its
+    note naming the failed run only."""
+    model = kit_model(_BASE)
+    assert model.provenance  # the card's claim of the base model
+    scan = _scan() if kit_claim else RunResult("scan", failure=FAILED_NO_REPORT)
+    enrich_with(model, scan, RunResult("compare", _BASE, failure=FAILED_EXIT))
+    assert bool(kit_claims(model)) == kit_claim
+    note = "cisco-ai-provenance-kit compare: exited with an error status"
+    if not kit_claim:
+        note = f"cisco-ai-provenance-kit scan: {FAILED_NO_REPORT}; {note}"
+    reason = REASON_TOOL_FAILED if kit_claim else cm.REASON_TOOL_INCOMPATIBLE
+    assert [(o.outcome, o.reason, o.note) for o in model.source_outcome] == [
+        (cm.OUTCOME_FAILED, reason, note)
+    ]
 
 
 def test_the_unfinished_failures_are_the_ruled_six() -> None:

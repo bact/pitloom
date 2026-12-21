@@ -131,10 +131,8 @@ _ALLOWED = {
         "over it: the folder is not scanned, said by provenance-scan-no-effect"
     ),
     "enrich/provenance_kit/_kit_cache.py:_REF_MAX_BYTES": (
-        "over it: the ref is no commit, so the cache cannot tell and the "
-        "compare runs, offline"
+        "a format rule: a ref holds a 40-hex commit"
     ),
-    "enrich/provenance_kit/_kit_loaded.py:CACHE_ENTRY_MAX_BYTES": _NO_RECORD,
     "enrich/provenance_kit/_kit_loaded.py:CACHE_ENTRY_MAX_FILES": _NO_RECORD,
     "enrich/provenance_kit/_shape.py:REPORT_DEPTH_MAX": (
         "over it: the output is no report, said by provenance-report-malformed"

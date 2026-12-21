@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-11
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -127,6 +127,9 @@ review before each release tag. See
   taxonomy code stage lands (owner, 2026-12-03), one at a time, so it covers
   the licence and provenance modules as that stage leaves them. See
   [mutation-backfill.md](../implementation/mutation-backfill.md#backlog).
+- [ ] **`--provenance-report`** (read a Model Provenance Kit report from a
+  file; not built, owner 2026-12-21): first study the kit's report format
+  spec, then decide whose claim such a report is.
 
 ### Carried over from 0.21.0
 

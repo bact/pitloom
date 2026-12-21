@@ -328,10 +328,13 @@ def test_runs_that_gave_no_claim_leave_one_source_outcome(
     )
 
 
-def test_a_claim_beside_a_failed_run_leaves_no_outcome() -> None:
+def test_a_claim_beside_a_failed_run_keeps_the_run_s_outcome() -> None:
+    """Owner ruling 2026-12-21 (slice-8 point 4): the claims stay, and the
+    failed run has its own outcome."""
     model = _model()
     _enrich(model, _scan(), RunResult("compare", "a/b", failure=FAILED_EXIT))
-    assert len(_claims(model)) == 2 and not model.source_outcome
+    assert len(_claims(model)) == 2
+    assert [o.reason for o in model.source_outcome] == [REASON_TOOL_FAILED]
 
 
 def test_a_model_the_kit_does_not_read_is_left_as_it_is() -> None:

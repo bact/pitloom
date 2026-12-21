@@ -140,9 +140,11 @@ PROVENANCE_SCAN_UNUSABLE: Final = Message(
     "the model's compare is not run) and removed its temporary "
     "directory; the "
     "model is still listed, with what any other run found, and the SBOM "
-    "records the run as a source that failed (source outcome failed, "
-    "reason tool-failed; reason tool-incompatible for a report of no weight "
-    "signals). The exit status does not change.",
+    "records the run as a source that failed, beside any claim of another "
+    "run or of the model card (source outcome failed, reason tool-failed), "
+    "or, for a report of no weight signals, as a "
+    "source read that gave no claim (source outcome inconclusive, reason "
+    "no-weight-signals). The exit status does not change.",
     effect="thinner",
     actor="user",
     advice="Tell the user which run of the kit gave no report and why, as "
@@ -381,15 +383,16 @@ PROVENANCE_SCAN_OFFLINE: Final = Message(
     "model is in the local Hugging Face cache: offline mode does not stop "
     "its compare, which runs with the Hub offline (HF_HUB_OFFLINE and "
     "TRANSFORMERS_OFFLINE set, no token) and reads the cache only. Said "
-    "once per model whose compare runs. A base model not in the cache is "
+    "once per model, after its compare gave a report (a compare that fails "
+    "says so in its own line instead). A base model not in the cache is "
     "not compared, offline or not (provenance-scan-no-effect).",
     did="Ran the compare from the cache and recorded what it found, as "
     "without offline mode; nothing was downloaded. The exit status does not "
     "change.",
     effect="none",
     actor="none",
-    advice="nothing to do: the compare made no network request. To leave "
-    "the kit out of a run, the user runs it without --provenance-scan.",
+    advice="the compare made no network request. To leave the kit out of "
+    "a run, the user runs it without --provenance-scan.",
     subject_key="FILE",
     since=_SINCE,
 )

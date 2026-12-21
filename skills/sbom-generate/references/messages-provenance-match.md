@@ -53,11 +53,12 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   status does not change.
 - **Tell the user**: the kit's match could not be tied to the declared base
   model, or to a model's name, as the line says. Pitloom compares with a
-  declared base model that is a Hugging Face model id when not offline, which
-  names it exactly. For the INFO: line there is nothing to do: the kit found the
-  model under its own name. For a run not tied to the file, they put the model
-  alone in a directory, as model.safetensors. Do not run the kit for them; ask
-  first, and with nobody to ask, report it only.
+  declared base model that is a Hugging Face model id when it is in the local
+  Hugging Face cache (and HF_ENDPOINT is not refused), which names it exactly.
+  For the INFO: line there is nothing to do: the kit found the model under its
+  own name. For a run not tied to the file, they put the model alone in a
+  directory, as model.safetensors. Do not run the kit for them; ask first, and
+  with nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -128,8 +129,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Read nothing of that run, never half of it; the model is
   still listed, with what any other run found, and the SBOM records the run as a
-  source that failed (source outcome failed, reason tool-incompatible). The exit
-  status does not change.
+  source that failed, beside any claim (source outcome failed, reason
+  tool-incompatible). The exit status does not change.
 - **Tell the user**: which run of the kit wrote no report Pitloom can read, and
   what the line names. A kit of a version Pitloom does not support
   (provenance-kit-unsupported, earlier in the run) is the likely cause: they

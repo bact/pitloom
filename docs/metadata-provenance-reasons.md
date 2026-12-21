@@ -24,7 +24,7 @@ but does not write, marked so:
 | `over-model-extract-size` | `model_extract_size` | A model file in a wheel over `max-model-extract-bytes`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `over-reader-model-limit` | `reader_model_limit` | A model file over a built-in limit of its reader on the whole file, its metadata not read, or a [config or tokenizer file beside a model](ai-model-formats-companion-files.md) over its limit, nothing taken from it: a [source outcome](metadata-provenance-source-outcomes.md), the limit in its `Note`. |
 | `over-reader-field-limit` | `reader_field_limit` | A built-in limit of a model reader on one field or part of the file: a [source outcome](metadata-provenance-source-outcomes.md) `partial`, and the reason of a parameter count not summed. |
-| `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed (`source-malformed` also: a config or tokenizer file beside a model that is no JSON object): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. `tool-incompatible` also for a run of the [Model Provenance Kit](model-provenance-kit.md) whose output is no report Pitloom reads, or a report of no weight signals. |
+| `source-malformed`, `format-unsupported`, `tool-incompatible`, `tool-missing` | -- | A model file whose read failed (`source-malformed` also: a config or tokenizer file beside a model that is no JSON object): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. `tool-incompatible` also for a run of the [Model Provenance Kit](model-provenance-kit.md) whose output is no report Pitloom reads. |
 | `tool-failed` | -- | A run of the [Model Provenance Kit](model-provenance-kit.md) that started and did not finish properly (stopped at the time limit, its output over the cap, exited with an error status, wrote nothing, broke off, or was left running after its kill), how it ended in its `Note`: a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
 | `no-reader` | -- | A model file or model directory in a format Pitloom recognises and has no reader for ([the formats](ai-model-formats-unread.md)): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. No install and no option changes it. |
 | `weights-undecoded` | -- | A model file that was read, whose stored weights need an operation Pitloom does not perform before they can be counted ([in full](metadata-provenance-model-claims.md#words-registered-not-written-yet)): a [source outcome](metadata-provenance-source-outcomes.md) `partial`. Registered; not written by this version. |
@@ -48,11 +48,13 @@ reader's built-in limit, `[over-cap/reader-model-limit]` or
 model that is over its limit records `over-reader-model-limit` and says
 the plain `[over-cap]`, in a line that names the file.
 
-One reason is of another kind, for a source that was read and gave no
+Two reasons are of another kind, for a source that was read and gave no
 claim (a [source outcome](metadata-provenance-source-outcomes.md)
-`inconclusive`): `no-match`, a scan of the
-[Model Provenance Kit](model-provenance-kit.md) whose reference set holds
-no model the weights match.
+`inconclusive`), both of a run of the
+[Model Provenance Kit](model-provenance-kit.md): `no-match`, a scan whose
+reference set holds no model the weights match, and `no-weight-signals`
+(provisional), a report saying the kit computed no weight signals for
+the model.
 
 ## See also
 

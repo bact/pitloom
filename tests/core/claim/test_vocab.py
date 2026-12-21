@@ -41,6 +41,7 @@ _PINNED_PROVISIONAL = frozenset(
         "tie-unbroken",
         "no-match",
         "names-no-license",
+        "no-weight-signals",
         "not-comparable",
         "license-name",
         "split",

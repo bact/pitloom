@@ -204,7 +204,8 @@ def warn_not_compared(log: logging.Logger, file: str, base: str, why: str) -> No
 
 def say_offline_compare(log: logging.Logger, file: str, base: str) -> None:
     """The ``INFO:`` for the model *file* compared with its declared base
-    model *base* from the local cache though offline mode is on."""
+    model *base* from the local cache though offline mode is on: said
+    after the compare gave a report."""
     emit(
         log,
         PROVENANCE_SCAN_OFFLINE,

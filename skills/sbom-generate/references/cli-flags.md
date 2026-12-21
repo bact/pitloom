@@ -105,7 +105,8 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   written, said before any model is read. A run that fails or times out is
   a `WARNING:` (`provenance-scan-unusable`), recorded as a source that
   failed (`tool-failed`, output over the cap included, or
-  `tool-incompatible` for output that is no report), and the command goes
+  `tool-incompatible` for output that is no report; a report of no weight
+  signals is `inconclusive`, `no-weight-signals`), and the command goes
   on; so is a kit version not tested
   (`provenance-kit-unsupported`). A finding is recorded of the one file the
   kit loads of a folder (the first it tries: `model.safetensors`, its

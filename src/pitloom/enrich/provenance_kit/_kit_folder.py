@@ -81,6 +81,7 @@ __all__ = [
     "KIT_ORDER",
     "LOADED_NAMES",
     "LOAD_SOURCES",
+    "OverCap",
     "Unread",
     "expected_load",
     "index_shards",
@@ -186,18 +187,26 @@ class Unread(str):
     __slots__ = ()
 
 
+class OverCap(Unread):
+    """A file larger than the cap it is read within (:func:`json_within`):
+    a caller that warns of a cap tells it from another :class:`Unread`."""
+
+    __slots__ = ()
+
+
 def json_within(path: str, cap: int) -> object:
     """The JSON value of the regular file *path*, read at most *cap* bytes
     and decoded as strict UTF-8 as the kit opens it (``json.loads`` of the
     bytes would take a byte order mark, UTF-16 and UTF-32); or, as a
-    :class:`Unread`, why it gives none."""
+    :class:`Unread`, why it gives none (an :class:`OverCap` when it is
+    larger than *cap*)."""
     try:
         with open_regular_file(path) as handle:
             raw = handle.read(cap + 1)
     except OSError as exc:
         return Unread(exc.strerror or "not a regular file")
     if len(raw) > cap:
-        return Unread(_LARGE.format(cap=cap))
+        return OverCap(_LARGE.format(cap=cap))
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:

@@ -34,7 +34,8 @@ loads of the folder; a folder where that cannot be told is not scanned):
   each other base model, and one not cached, is said not compared. A
   compare always runs with the Hub offline: it compares with a cached base
   model only, and never downloads one, so offline mode does not stop it
-  (said once per model, ``provenance-scan-no-effect/offline``).
+  (said once per model, after a compare that gave a report,
+  ``provenance-scan-no-effect/offline``).
 
 The folder is passed as an absolute path, checked first to be a directory
 holding a regular ``config.json`` (the kit takes a path that is not there
@@ -166,9 +167,10 @@ FAILED_NOT_STOPPED: Final = "left running after its kill"
 FAILED_NO_REPORT: Final = "output is no report"
 FAILED_NO_SIGNALS: Final = "no weight signals"
 #: The failures of a run that started and did not finish properly, its
-#: output over the cap among them (``tool-failed``); every other failure is
-#: output Pitloom cannot read, or a report of no weight signals
-#: (``tool-incompatible``).
+#: output over the cap among them (``tool-failed``); a report of no weight
+#: signals is no failure of the run (``inconclusive``,
+#: ``no-weight-signals``); every other failure is output Pitloom cannot
+#: read (``tool-incompatible``).
 UNFINISHED: Final = frozenset(
     {
         FAILED_TIMEOUT,
@@ -359,9 +361,10 @@ class KitRunner:
             warn_not_compared(log, shown, stated, _NOT_CACHED.format(base=hub_id))
             not_run = NOT_RUN_NOT_CACHED.format(base=hub_id)
             return [*results, RunResult("compare", hub_id, not_run=not_run)]
-        if self.offline:
+        compare = self._result(_Run("compare", folder, hub_id, expected))
+        if self.offline and compare.failure is None:
             say_offline_compare(log, shown, stated)
-        return [*results, self._result(_Run("compare", folder, hub_id, expected))]
+        return [*results, compare]
 
     def _compare_with(
         self, model: AiModelMetadata, shown: str
@@ -467,7 +470,7 @@ class KitRunner:
         if run.expected is None:
             return None
         return unattributed(
-            cache, run.folder, run.expected, supported=not self.unsupported
+            cache, run.folder, run.expected, run.shown(), supported=not self.unsupported
         )
 
     def _failure(

@@ -17,17 +17,22 @@ layout of the cache, and the runs it lets start).
 from __future__ import annotations
 
 import json
+import logging
 import os
 from pathlib import Path
 
 import pytest
 
+from pitloom import logging_config
 from pitloom.enrich.provenance_kit._kit_cache import (
+    INDEX_CAP,
     is_rooted,
     kit_cache_variables,
     not_cached,
 )
 from pitloom.enrich.provenance_kit._kit_env import kit_environment
+from pitloom.enrich.provenance_kit._kit_folder import INDEX_MAX_BYTES
+from pitloom.messages.files import over_cap_of
 
 from .conftest import cache_base
 
@@ -35,6 +40,7 @@ pytestmark = pytest.mark.platform  # paths, an environment
 
 _BASE = "distilbert/distilgpt2"
 _ST_INDEX = "model.safetensors.index.json"
+_RUNS = "not read, so the compare runs"
 
 
 def _absent(cache: Path) -> bool:
@@ -52,16 +58,18 @@ def test_weights_with_no_config_are_not_cached(tmp_path: Path) -> None:
     [
         ({"weight_map": {"a": "s1", "b": "s2"}}, False),
         ({"weight_map": {"a": "s1", "b": "gone"}}, True),
-        ({"weight_map": {"a": "../s1"}}, True),
-        (None, True),
+        ({"weight_map": {"a": "../s1"}}, False),
+        ({"weight_map": []}, False),
+        (None, False),
     ],
-    ids=["whole", "shard-missing", "outside", "not-json"],
+    ids=["whole", "shard-missing", "outside", "no-map", "not-json"],
 )
 def test_an_index_is_cached_only_with_every_shard_it_lists(
     tmp_path: Path, index: object, absent: bool
 ) -> None:
-    """A shard outside the snapshot is there (``../s1``), so only the
-    containment rule keeps the index from counting as whole."""
+    """An index that gives no list of shards (``../s1`` leaves the
+    snapshot, though there; no map; not JSON) cannot tell: the compare
+    runs and the kit decides, rather than a cached model said absent."""
     snapshot = cache_base(tmp_path, _BASE, "s1")
     (snapshot / "s2").write_bytes(b"w")
     (snapshot.parent / "s1").write_bytes(b"w")
@@ -76,6 +84,39 @@ def test_whole_weights_after_an_incomplete_index_are_cached(tmp_path: Path) -> N
     index = {"weight_map": {"a": "gone"}}
     (snapshot / _ST_INDEX).write_bytes(json.dumps(index).encode("ascii"))
     assert not _absent(tmp_path)
+
+
+@pytest.mark.parametrize("first", [False, True], ids=["alone", "after-whole"])
+def test_an_index_over_the_cap_is_said_once_and_cannot_tell(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    first: bool,
+) -> None:
+    """Over the cap, said once per index through the shared over-cap line,
+    and the compare runs; not read at all when weights before it are
+    whole."""
+    monkeypatch.setattr(logging_config, "_WARNED_ONCE", set())
+    snapshot = cache_base(tmp_path, _BASE, "model.safetensors" if first else "x")
+    index = snapshot / _ST_INDEX
+    index.write_bytes(b" " * INDEX_CAP.limit + b"{}")
+    assert INDEX_CAP.limit == INDEX_MAX_BYTES
+    with caplog.at_level(logging.WARNING):
+        assert not _absent(tmp_path)
+        assert not _absent(tmp_path)
+    said = [(over_cap_of(r), r.levelno) for r in caplog.records]
+    assert said == ([] if first else [((INDEX_CAP, _RUNS), logging.WARNING)])
+    if not first:
+        assert caplog.records[0].getMessage() == (
+            f"FILE={index}: larger than the {INDEX_MAX_BYTES}-byte "
+            "provenance-kit-index cap; not read, so the compare runs"
+        )
+    index.write_bytes(b" " * (INDEX_CAP.limit - 2) + b"{}")  # at the cap: read
+    caplog.clear()
+    monkeypatch.setattr(logging_config, "_WARNED_ONCE", set())
+    with caplog.at_level(logging.WARNING):
+        assert not _absent(tmp_path)  # no weight_map: cannot tell
+    assert not caplog.records
 
 
 @pytest.mark.parametrize(

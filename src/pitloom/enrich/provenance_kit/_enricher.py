@@ -37,12 +37,13 @@ the metadata-fingerprint score on the architecture comparison; a
 
 Runs that gave no claim leave one source outcome: ``failed`` when a run
 gave no report, reason ``tool-failed`` when it did not finish properly,
-``tool-incompatible`` when its output is no report Pitloom reads or a
-report of no weight signals; else ``inconclusive``,
-reason ``no-match``, unless a confirmed match was left unrecorded (one
+``tool-incompatible`` when its output is no report Pitloom reads; else
+``inconclusive``, reason ``no-weight-signals`` for a report of no weight
+signals, else ``no-match``, unless a confirmed match was left unrecorded (one
 named by no Hub id, or by the model's own name: each said by its line):
 the runs did match, so nothing says they did not. Its ``Note`` names the
-runs in fixed words. A compare not started, its base model not in the
+runs in fixed words; beside a claim, only the runs that failed, as
+``failed``. A compare not started, its base model not in the
 local Hugging Face cache, leaves one more: ``refused``, reason
 ``not-cached``, beside any claim.
 
@@ -91,6 +92,7 @@ from pitloom.enrich.provenance_kit._kit_bases import (
     declared_statements,
 )
 from pitloom.enrich.provenance_kit._kit_executable import KIT_PROGRAM
+from pitloom.enrich.provenance_kit._runner import FAILED_NO_SIGNALS as NO_SIGNALS
 from pitloom.enrich.provenance_kit._runner import UNFINISHED, KitRunner, RunResult
 from pitloom.extract._format_only import source_outcome
 from pitloom.messages.provenance_match import (
@@ -311,7 +313,8 @@ class ProvenanceKitEnricher:
     ) -> EnrichmentResult:
         """Run the kit for *model* (its file in *model_dir*) and record
         what the runs found: claims, the models to link, a conflict with
-        the declared base model, or the outcome of runs that gave no claim.
+        the declared base model, the outcome of runs that gave no claim,
+        and, beside a claim, that of each run that failed.
 
         Raises:
             pitloom.messages.CodedRuntimeError: The system would not start
@@ -338,10 +341,11 @@ class ProvenanceKitEnricher:
             say_unconfirmed(
                 log, _shown(model), model.resolve_name()[0], found.unconfirmed
             )
-        if not found.claims:
-            outcome = _outcome(model, ran, matched=found.unrecorded)
-            if outcome is not None:
-                model.source_outcome.append(outcome)
+        failed = [r for r in ran if r.failure is not None]
+        given = failed if found.claims else ran
+        outcome = _outcome(model, given, matched=found.unrecorded) if given else None
+        if outcome is not None:
+            model.source_outcome.append(outcome)
         model.source_outcome += not_run
         if not found.claims:
             return EnrichmentResult(self.name)
@@ -464,16 +468,18 @@ def _outcome(
     ``failed`` when one gave no report, reason ``tool-failed`` when the
     first that failed did not finish properly
     (:data:`~._runner.UNFINISHED`), else ``tool-incompatible``; else
-    ``inconclusive`` (``no-match``); its note names each run and, for one
-    that failed, why, in fixed words. ``None`` when no run failed and a
+    ``inconclusive``, ``no-weight-signals`` when a report says it computed
+    none, else ``no-match``; its note names each run and, for one that
+    gave nothing, why, in fixed words. ``None`` when no run failed and a
     confirmed match was left unrecorded (*matched*): no outcome says that
     truly."""
     info = model.format_info
-    failures = [r.failure for r in results if r.failure is not None]
-    if matched and not failures:
+    told = [r.failure for r in results if r.failure is not None]
+    failures = [f for f in told if f != NO_SIGNALS]
+    if matched and not told:
         return None
     if not failures:
-        reason = cm.NO_CLAIM_NO_MATCH
+        reason = cm.NO_CLAIM_NO_WEIGHT_SIGNALS if told else cm.NO_CLAIM_NO_MATCH
     elif failures[0] in UNFINISHED:
         reason = REASON_TOOL_FAILED
     else:

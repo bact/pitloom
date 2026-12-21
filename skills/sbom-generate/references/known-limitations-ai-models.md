@@ -45,7 +45,9 @@ Pitloom did, what to tell the user):
   a failed read: `Outcome: failed | Reason: source-malformed`,
   `format-unsupported`, `file-unreadable`, `tool-missing` or
   `tool-incompatible`; a Model Provenance Kit run that did not finish:
-  `tool-failed`; a compare whose base model is not cached: `Outcome:
+  `tool-failed`; a kit report of no weight signals: `Outcome:
+  inconclusive | Reason: no-weight-signals`; a compare whose base model is
+  not cached: `Outcome:
   refused | Reason: not-cached`; a Git URL's file: its path in the repository,
   `Container` the repository's URL); a stub after the per-wheel budget has
   none.
@@ -268,9 +270,12 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   commas. A `truncated` or `maxEntries` key means entries were cut at the
   cap. How to decode: <https://bact.github.io/pitloom/metadata-reading-back/>.
 - `--provenance-scan` on Windows: for a folder holding several of the
-  weight files the kit loads, the kit may write no record of which it
-  loaded (the record's name holds the drive letter), so such a run is
-  likely never recorded (`base-model-ambiguous`, nothing of that run).
+  weight files the kit loads, on another drive than Pitloom's temporary
+  directory, the kit writes no record of which it loaded (the record's
+  name keeps the drive letter), so such a run is never recorded
+  (`base-model-ambiguous`, nothing of that run). The same drive or a
+  network share is not affected; to have such a run recorded, put the folder
+  on the temporary directory's drive.
 - After the per-wheel budget is spent, later models are stubbed without a
   further line, except one over the ceiling or missing its library, which
   adds its own.

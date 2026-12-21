@@ -20,8 +20,9 @@ The owner's kit rulings of 2026-12-21 ("all as recommended") are marked
 at their points: 1 (`not-cached`, `tool-failed` final) at points 2 and
 19; 2 (the new `base-model-ambiguous` line) at 25; 3 (a cached compare
 under `--offline`) at 19; 4 (output over the cap is `tool-failed`) at 2;
-5 (`no weight signals` stays open) at 2 and 22; 6 (Windows, a known
-limitation) and 7 (no outcome for a run not tied to its file) at 25.
+5 (`no weight signals`, ruled `inconclusive` later that day) at 2 and
+22; 6 (Windows, a known limitation) and 7 (no outcome for a run not tied
+to its file) at 25. Points 4, 7, 18 and 22 were ruled the same day.
 
 1. **Code `provenance-kit-unsupported`** (old: `provenance-kit-untested`).
    *Alternative*: keep the old code; it was never released.
@@ -45,14 +46,18 @@ limitation) and 7 (no outcome for a run not tied to its file) at 25.
    **Ruled (owner, 2026-12-21, kit rulings 1 and 4)**: the name
    `tool-failed` (fault) is final, out of `PROVISIONAL`; output over the
    cap is `tool-failed` too (the run was killed at the cap), not
-   `tool-incompatible`. **Open (kit ruling 5)**: `no weight signals`
-   stays `failed`/`tool-incompatible`, though it may be closer to
-   `inconclusive` (the kit ran and found nothing to compare).
+   `tool-incompatible`. **Ruled (owner, 2026-12-21, point 22; closes kit
+   ruling 5)**: `no weight signals` is `inconclusive`, reason
+   `no-weight-signals` (provisional), not `failed`/`tool-incompatible`.
 3. **A model the kit is not run on** (a GGUF file, no `config.json`) gets
    the `WARNING:` only, no outcome. *Alternative*: outcome `refused` or
    `unavailable` with a reason; none of the existing words fits.
-4. **A failed run beside a claim leaves no outcome** (the outcome is for
-   runs "that gave no claim"). *Alternative*: `partial`.
+4. **Ruled (owner, 2026-12-21): a failed run always leaves its own
+   outcome** (`failed`, `tool-failed` or `tool-incompatible`, the cause
+   in `Note` in fixed words), also beside a claim of another run or of
+   the card; the note then names the runs that failed only. Was: no
+   outcome beside a claim (the outcome was for runs "that gave no
+   claim"). *Not taken*: `partial`.
 5. **A `compare` is `Method: matched` with no technique and no value**:
    the class says "best match in a reference set", which a comparison
    with one named model is not; the taxonomy has no class for "checked
@@ -66,10 +71,11 @@ limitation) and 7 (no outcome for a run not tied to its file) at 25.
 6. **The conflict record's role is `declared` for both candidates**, as
    `main`'s `source_order_conflict` fixes it; the kit's side is a
    detection. *Alternative*: a role per candidate.
-7. **`--provenance-report` is not built**: the brief's scope is the
-   runner. A report read from a file has no run Pitloom bounded, and its
-   asserter is whoever ran the kit. *To rule*: whether it returns, and as
-   whose claim.
+7. **Ruled (owner, 2026-12-21): `--provenance-report` is not built**:
+   the brief's scope is the runner. A report read from a file has no run
+   Pitloom bounded, and its asserter is whoever ran the kit. Kept in
+   `design/roadmap.md` as a follow-up: the kit's report format spec is to
+   be studied first.
 8. **Not written**: the `mpk.*` hashes and the report's digest (no claim
    key fits; `Note` would hold them as text), an SPDX `Tool` element for
    the kit, a match the weights do not confirm (`architecture` only).
@@ -129,10 +135,11 @@ limitation) and 7 (no outcome for a run not tied to its file) at 25.
     (the runs did match; no outcome word says "matched itself"). The
     model's name may be one only inferred from its file's stem
     (`gpt2.safetensors`, scanned only where `model.safetensors.index.json`
-    lists it alone; else `model`). *To rule*: whether the "itself" rule
-    applies to an inferred name at all (else the match is recorded as
-    `shares-weights-with` the model of that name), and whether such a
-    run wants an outcome (`inconclusive` with a new reason).
+    lists it alone; else `model`). **Ruled (owner, 2026-12-21)**: the
+    "itself" rule applies to a name inferred from the file stem too
+    (`resolve_name()`; tested, `file-stem` of
+    `test_a_match_naming_the_model_itself_is_said_and_no_no_match`), and
+    such a run adds no outcome word.
 19. **Ruled (owner, 2026-12-20, kit-19): a `compare` runs only against a
     base model already in the local Hugging Face cache.** It runs with
     `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` (verified against kit
@@ -184,11 +191,11 @@ limitation) and 7 (no outcome for a run not tied to its file) at 25.
     *Alternatives*: refuse a list over the cap as malformed instead of
     cutting it; a range of [0, 1]; `pipeline_score` on the claim of the
     technique its tier says.
-22. **A report of no weight signals** (`has_weight_signals` false) is
-    outcome `failed`, reason `tool-incompatible`, note `no weight
-    signals`; no claim, no compare. *Alternative*: a new reason word
-    (`no-weight-signals`), or no outcome. Still open (kit ruling 5,
-    2026-12-21).
+22. **Ruled (owner, 2026-12-21; closes kit ruling 5): a report of no
+    weight signals** (`has_weight_signals` false) is outcome
+    `inconclusive`, a new provisional reason `no-weight-signals`, note
+    `no weight signals`; no claim, no compare. Was `failed`,
+    `tool-incompatible`.
 23. **A helper still holding the kit's output at the bound**
     (`AFTER_EXIT_SECONDS`, 5 s after the kit exits, as one that left the
     process group does) is said with a new code, `provenance-scan-unsafe`
@@ -207,37 +214,42 @@ limitation) and 7 (no outcome for a run not tied to its file) at 25.
     Built as option A: the run is of the first name the kit tries
     (`model.safetensors`, its index, the `pytorch_model.bin` index,
     `pytorch_model.bin`: `load_state_dict` in kit 1.2.0), and where the
-    folder holds several, `_kit_loaded.py` reads after the run the kit's
-    own record of the load, `ws_loader` (`strategy`, `source`) of its
-    cache entry (`services/cache.py`, `CacheService`; payload
-    `CachedEntry`), from the run's private `--cache-dir`. The JSON report
-    does not carry it (verified: `ws_loader` appears only in
-    `models/results.py` and `models/storage.py`, and the formatters write
-    neither). The entry is found by its `model_id` (the folder, as
-    passed), not by the kit's file name (on Windows a drive letter in it
-    makes the kit write none, or elsewhere). Read only for a supported kit
-    version, within 64 MiB per file and 16 files, each value
-    `isinstance`-checked; kept only for `strategy` `full` and the
-    expected `source` (`safetensors`, `safetensors_sharded`,
+    folder holds several, `_kit_loaded.py` reads after the run the kit's own
+    record of the load, `ws_loader` (`strategy`, `source`) of its cache
+    entry (`services/cache.py`, `CacheService`; payload `CachedEntry`), from
+    the run's private `--cache-dir`. The JSON report does not carry it
+    (verified: `ws_loader` appears only in `models/results.py` and
+    `models/storage.py`, and the formatters write neither). The entry is
+    found by its `model_id` (the folder, as passed), not by the kit's file
+    name. Read only for a supported kit version, within 64 MiB per file and
+    16 files, each value `isinstance`-checked; kept only for `strategy`
+    `full` and the expected `source` (`safetensors`, `safetensors_sharded`,
     `pytorch_bin_raw`). Anything else (no entry, several, unreadable,
-    another shape, `streaming` with `too_large_for_full_load`, whose
-    stream reads a weight map of the folder the kit does not record, a
-    fall back to the `.bin` or `AutoModel`, an unknown word) records
-    nothing of that run: no claim, no source outcome, one
-    `base-model-ambiguous` `WARNING:` per run (a new line of that
-    family; its wording accepted by the owner, 2026-12-21, kit ruling 2). A folder with one of the four is unchanged (no check).
-    *Not taken*: B, a folder view of only the files Pitloom read (links):
-    a symbolic link needs a privilege on Windows, a hard link the same
-    volume as the model, and a copy of a large model's weights costs the
-    disk and time of the model; and the kit's `AutoModel` fall back would
-    still need `config.json` and the rest beside it.
-    **Ruled (owner, 2026-12-21, kit ruling 7)**: a run not tied to its
-    file records no outcome word (as for a folder not scanned, open point
-    3). **Ruled (kit ruling 6)**: on Windows the kit may write no record
-    (the record's name holds the drive letter), so a folder with several
-    weight files is likely never recorded there: accepted, documented as a
-    known limitation (the user page and the skill's known limitations);
-    to check on a real Windows run later.
+    another shape, `streaming` with `too_large_for_full_load`, whose stream
+    reads a weight map of the folder the kit does not record, a fall back to
+    the `.bin` or `AutoModel`, an unknown word) records nothing of that run:
+    no claim, no source outcome, one `base-model-ambiguous` `WARNING:` per
+    run (a new line of that family; its wording accepted by the owner,
+    2026-12-21, kit ruling 2). A folder with one of the four is unchanged
+    (no check). *Not taken*: B, a folder view of only the files Pitloom read
+    (links): a symbolic link needs a privilege on Windows, a hard link the
+    same volume as the model, and a copy of a large model's weights costs
+    the disk and time of the model; and the kit's `AutoModel` fall back
+    would still need `config.json` and the rest beside it. **Ruled (owner,
+    2026-12-21, kit ruling 7)**: a run not tied to its file records no
+    outcome word (as for a folder not scanned, open point 3). **Ruled (kit
+    ruling 6)**: on Windows the kit may write no record, so a folder with
+    several weight files is then never recorded: accepted, documented as a
+    known limitation (the user page and the skill's known limitations); to
+    check on a real Windows run later. The scope is narrower than first
+    stated: kit 1.2.0 (`CacheService._cache_path`) names the record
+    `C:__models__ft.json` for `C:\models\ft` and joins it under its cache
+    directory, so only a model on another drive than Pitloom's temporary
+    directory (which holds the `--cache-dir`) gets no record (the joined
+    name is drive-relative, outside the cache directory, refused by the
+    kit). The same drive (`...\cache\__models__ft.json`) and a UNC path
+    (`____server__share__m.json`) still write one, and Pitloom matches it by
+    its `model_id`, not its name. The ruling holds.
 26. **`transformers_weights`** in `config.json` other than `null` and the
     model's own file name gives no run (a value that is no string too).
     *Alternative*: no run whenever the key is there.

@@ -135,7 +135,8 @@ def test_a_report_of_no_weight_signals_gives_no_claim_and_no_compare(
 ) -> None:
     """``has_weight_signals`` false: the kit computed no weight signals,
     so its matches say nothing of the file: no claim, no ``no-match``, a coded
-    ``WARNING:``, the outcome ``failed``, and the compare is not run."""
+    ``WARNING:``, the outcome ``inconclusive``, reason ``no-weight-signals``
+    (owner ruling 2026-12-21), and the compare is not run."""
     folder = folder_of(tmp_path / "ft", {"model.safetensors": None})
     models = _enriched(folder, kit_dir, ("model.safetensors",), "noweights")
     model = models["model.safetensors"]
@@ -143,8 +144,8 @@ def test_a_report_of_no_weight_signals_gives_no_claim_and_no_compare(
     assert not model.provenance and not model.weight_matches
     (outcome,) = model.source_outcome
     assert (outcome.outcome, outcome.reason, outcome.note) == (
-        cm.OUTCOME_FAILED,
-        cm.REASON_TOOL_INCOMPATIBLE,
+        cm.OUTCOME_INCONCLUSIVE,
+        cm.NO_CLAIM_NO_WEIGHT_SIGNALS,
         "cisco-ai-provenance-kit scan: no weight signals",
     )
     assert _coded(caplog, "provenance-scan-unusable") == [
