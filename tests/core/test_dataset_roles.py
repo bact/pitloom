@@ -307,8 +307,9 @@ def test_a_dataset_the_model_names_keeps_its_role(
 
 
 def test_the_sbom_relates_a_fine_tune_to_its_card_datasets(tmp_path: Path) -> None:
-    """The role SPDX 3.0.1 has no type for is ``other`` with its comment;
-    the claim is on the dataset's package, at the default detail too."""
+    """The role SPDX 3.0.1 has no type for is its nearest true type,
+    ``trainedOn``, with a comment naming it; the claim is on the dataset's
+    package, at the default detail too."""
     (tmp_path / "m.gguf").write_bytes(b"GGUF" + b"\0" * 20)
     (tmp_path / "README.md").write_text(
         "---\nbase_model: o/b\nbase_model_relation: finetune\ndatasets: [o/d]\n---\n",
@@ -330,8 +331,8 @@ def test_the_sbom_relates_a_fine_tune_to_its_card_datasets(tmp_path: Path) -> No
         for e in graph
         if e["type"] == "Relationship" and e["to"] == [dataset["spdxId"]]
     ]
-    assert [(e["relationshipType"], "finetunedOn" in e["comment"]) for e in edges] == [
-        ("other", True)
-    ]
+    assert [
+        (e["relationshipType"], e["comment"].startswith("finetunedOn: ")) for e in edges
+    ] == [("trainedOn", True)]
     lineage = next(e for e in graph if e.get("relationshipType") == "descendantOf")
     assert lineage["comment"] == "base_model_relation:finetune"

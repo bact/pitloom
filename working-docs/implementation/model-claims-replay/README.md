@@ -16,7 +16,9 @@ with no reader, model directories, the grouping of one folder's files),
 [slice-4.md](slice-4.md) (slice 4: the files beside a model),
 [slice-5.md](slice-5.md) (slice 5: several base models; its review
 rounds: [slice-5-review-rounds.md](slice-5-review-rounds.md); its
-follow-ups: [slice-5-follow-ups.md](slice-5-follow-ups.md)),
+follow-ups: [slice-5-follow-ups.md](slice-5-follow-ups.md); the GGUF
+header against card study behind its 2026-12-20 rulings:
+[gguf-card-study/README.md](gguf-card-study/README.md)),
 [slice-6.md](slice-6.md) (slice 6: the role of a card's datasets),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:

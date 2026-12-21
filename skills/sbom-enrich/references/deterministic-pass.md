@@ -16,8 +16,8 @@ as a stub).
 
 It parses only YAML frontmatter and writes a standalone fragment: fast, free,
 safe. Each `datasets:` entry becomes a `dataset_DatasetPackage` with a
-`trainedOn` relationship (`other` with a `comment` naming `finetunedOn`
-when a base model is drawn, one not naming the model itself, and the card's
+`trainedOn` relationship (with a `comment` naming `finetunedOn` when a
+base model is drawn, one not naming the model itself, and the card's
 `base_model_relation` is `finetune` or `adapter`); a dataset the base
 already holds keeps its role. Each `base_model` entry the model file does not
 name (in any spelling: a Hub URL and its id are one model, a GGUF display

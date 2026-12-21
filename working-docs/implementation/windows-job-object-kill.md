@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-18
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-20
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -81,6 +81,9 @@ such gap: the program leads its own process group, killed as one.
   from a launcher's job pass through it, which Microsoft's documentation
   does not settle: every grandchild of a launcher-started kit would then
   leave the job, the main case this work is for.
+  *Ruled by the owner on 2026-12-19 (#760)*: keep no breakaway. A
+  launcher cannot escape the job object; the cost, a start that asks to
+  leave the job being refused, is accepted.
 - **Nesting** (Windows 8 and later; Python 3.10 needs 8.1). Two cases:
   - A job around Pitloom (a CI runner's, or the launcher Pitloom itself
     was started through): Pitloom's job is nested in it, so the assignment

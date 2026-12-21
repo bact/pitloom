@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-18
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -14,7 +14,9 @@ a relationship; its "Several base models" note is answered here),
 [mapping.md](mapping.md) (the `base_model` row),
 [slice-8.md](slice-8.md) (the kit, which compares with a base model),
 [slice-5-review-rounds.md](slice-5-review-rounds.md) (the review fix
-rounds; F1 to F10 below are its fixes) and the user pages
+rounds; F1 to F10 below are its fixes),
+[gguf-card-study/decision.md](gguf-card-study/decision.md) (the owner's
+rulings of 2026-12-20 and the study behind them) and the user pages
 `docs/ai-model-formats-fields.md`, `docs/ai-model-scan-limits-caps.md`
 and `docs/model-provenance-kit.md`.
 
@@ -90,6 +92,9 @@ Each with the alternative not taken.
    said by one `INFO:` (decision 11).
    *Not taken*: `conflict/1` in source order with the header first (two
    lists that differ are not two answers to one question).
+   *Ruled 2026-12-20* (was question 3, see "Ruled by the owner"): union
+   stays, made visible; a count of 0 is no veto (was question 5). The
+   code follows separately.
 7. **A self-named base among several.** One `WARNING:` per model; the
    other bases are linked.
 8. **GGUF naming** (round 4). An entry is named by `repo_url`, else
@@ -100,7 +105,7 @@ Each with the alternative not taken.
    and `originatedBy`, and part of the identity; one left out is unknown
    and agrees with any (round 5). Both stay declared as the file states
    them, the organization never rewritten from the `repo_url` (ledger
-   FG-43; question 13). A `repo_url` on the Hub that names no Hub model
+   FG-43; ruled 2026-12-20, below). A `repo_url` on the Hub that names no Hub model
    has no locator. `author`, `doi`, `uuid` stay in properties only.
 9. **`hf.base_model`** in `extra_data` stays the first base only (the
    Hub's own one-valued spelling). Assembly falls back to it only when
@@ -138,7 +143,9 @@ Each with the alternative not taken.
     list beside a file naming some, says the other line of the code. The
     first is a `WARNING:` since round 6 (the card's stated lineage is not
     recorded: effect `thinner`, actor `user`); the mirror stays `INFO:`
-    (nothing is dropped).
+    (nothing is dropped). *Ruled 2026-12-20* (was question 5, see "Ruled
+    by the owner"): reversed, the card's bases are linked; the code
+    follows separately.
 12. **An empty list is a statement** (review). A card's `base_model: []`
     (local or Hub) and a GGUF count of 0 each give one claim, at
     `#/base_model` or `general.base_model.count`, and no base model; the
@@ -218,44 +225,88 @@ not (decision 5).
   mutant, the blank guard of `base_model_identity` (no caller passes a
   blank text), removed instead.
 
-## Awaiting the owner
+## Ruled by the owner (2026-12-20)
 
-Each with the default that stands until answered.
+Numbered as they were asked. Why, the options not taken and the evidence:
+[gguf-card-study/decision.md](gguf-card-study/decision.md). The code
+changes for 3, 5 and 9 follow in a separate pull request; until then the
+decisions above describe what is built.
 
-1. Decision 2 and F2: fold spellings in extraction, one claim per model?
-   Default: one claim per spelling, folded in assembly.
-2. Decision 4: run the kit once per base (a download each)? Default:
-   one compare, with the first base that names a Hub model.
-3. Decision 6: a card and a GGUF header that differ: `conflict/1` with
-   the header kept? Default: union.
-4. Decision 9: `hf.base_model` as the whole list? Default: the first.
-5. Decision 11: treat a GGUF count of 0 as weak and take the card's
-   bases? Default: the file stands; the card's bases are conflict
-   candidates.
-6. Decision 13: rewrite a held entry that is no claims as a claim?
-   Default: keep it.
-7. Decision 15: strip user information from a non-Hub locator? Default:
-   as written, warned.
-8. F3: tell apart two URLs that differ only by a credential's value (by
-   a digest)? Default: one model.
-9. F4: `Value` on every compare claim? Default: only with several bases.
-10. F6: a Hub relation tag naming no stated base on every edge? Default:
-    on none.
-11. R1: bare `key`, `sig`, `auth` weak for identity only? Default:
-    refused names (`?key=a` and `?key=b` are one base).
-12. R1: another document's package named with a value left out and no
-    locator: match it? Default: a second stub.
-13. Decision 8 (round 5): a GGUF `version` and `organization` are what
-    the converter guessed (`gguf-py` title-cases the owner, reads a
-    version from the name): keep, drop, or rewrite from the `repo_url`?
-    Default: keep declared, as stated.
+- **Was 1** (decision 2 and F2): fold spellings in extraction, one claim
+  per model? Ruled: the default stands, one claim per spelling, folded in
+  assembly.
+- **Was 2** (decision 4): run the kit once per base? Ruled: the default
+  stands, one compare, with the first base that names a Hub model.
+- **Was 3** (decision 6): a card and a GGUF header that differ. Ruled:
+  union, made visible. Every base either source states gets
+  `descendantOf` (no claim of a direct parent); the card's
+  `base_model_relation` goes only on the card's bases' edges; a
+  `conflict/1` record on `base_model` lists both sources' statements when
+  one names a base the other does not, the header-only bases labelled as
+  probable bases of the conversion source; one coded `WARNING:`. *Not
+  taken*: file wins (the header's list stands, the card's extras an
+  `other` link), which in the study drops the true direct base in 255 of
+  328 repos.
+- **Was 5** (decision 11): a GGUF count of 0 beside a card. Ruled:
+  reversed. Treated as any other disagreement: the card's bases are
+  linked and the conflict recorded. gguf-py writes 0 when the converted
+  model's own card states an empty `base_model`; 4 of 328 headers state
+  it, 3 beside a card naming bases.
+- **Was 9** (F4): `Value` on every compare claim? Ruled: yes, on every
+  kit compare claim, for one claim shape.
+- **Was 13** (decision 8, round 5): a GGUF `version` and `organization`.
+  Ruled: the default stands, kept as declared and recorded as the
+  converter's guess (ledger FG-43).
+
+## Ruled by the owner (2026-12-20, second batch)
+
+The seven questions asked after the first batch, by their renumbered
+number (old number in brackets). The code follows in the lineage pull
+request.
+
+1. (4) Decision 9, `hf.base_model`: the whole list, as the union of
+   ruling 3 adds bases a first-only field would drop.
+2. (6) Decision 13, a held entry that is no claims (a library caller's own
+   text): it becomes a claim, `Asserter: sbom-author`, `Basis: declared`,
+   the text kept as its `Note`; the card's claims follow it in the same
+   entry. Where the caller's and the card's bases differ (both stated, the
+   folded sets unequal; an absent statement is none, a card's
+   `base_model: []` is one), the union is drawn and a `conflict/1` record
+   written by the helper ruling 3 uses, with its code and level. A format
+   the caller states gets the same claim (format fact, its question 10).
+   *Not taken*: keep the text (misattributes a card's extra base to the
+   caller); replace it (loses the caller's statement); an `INFO:` only.
+3. (7) Decision 15, user information in a non-Hub locator: the default
+   stands, kept as written with `credentials-unsafe/written`; the lines
+   are rechecked against the catalogue's wording.
+4. (8) F3: two URLs that differ only by a credential's value are one
+   model (the default). A digest of a short secret could be brute-forced.
+5. (10) F6: a Hub relation tag naming no stated base goes on no edge (the
+   default), now said by one coded `INFO:` per model. When online, the Hub
+   route asks the Hub for each stated base's current name, so a renamed
+   base's tag matches. In the GGUF study, 5 public repos (8 with the
+   private corpus) carry a relation tag naming no stated base; in 3 of
+   them (5 with the private corpus) the tag names a stated base's model
+   under another owner, a Hub owner rename
+   (`gguf-card-study/scripts/tables.py`). A rename of the model name
+   itself is not detectable from the study's data.
+6. (11) R1: bare `key`, `sig` and `auth` stay definite credentials, left
+   out of the identity (the default).
+7. (12) R1: another document's package named with a value left out and no
+   locator gets a second stub (the default); a match by spelling would
+   unify what only the spelling shares.
+
+Later rulings that reach this slice's code (2026-12-21): an adapter's base
+also gets a `dependsOn` (runtime) relationship; a GGUF header's
+`general.source.repo_url` (else `general.source.url`), the model it was
+converted from, is read as a declared base with its own claim.
 
 ## Known minor points (re-review, not fixed)
 
 - A card base URL with user information keeps it in the enrichment
   annotation's `after` text; the credential scan names only the
   locator, which still warns (or refuses with `--refuse-url-credentials`).
-  Goes with item 8 above.
+  Goes with second-batch ruling 3 above (decision 15).
 - `distinct_bases` drops only a spelling already stated: a card
   repeating a held base in many other spellings can fill the 100-entry
   cap and cut a real base after them.

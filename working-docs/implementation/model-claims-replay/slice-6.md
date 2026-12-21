@@ -39,7 +39,7 @@ read only. No vocabulary word added; the first writer of
 | `--enrich` reads a local card's `base_model_relation`: the model's relation, its claim, one enrichment field | `enrich/_readme_base_models.py`, `enrich/readme.py` |
 | a local card's new datasets take the implied role | `enrich/readme.py` |
 | a Hub card's datasets take it | `extract/remote/huggingface.py` |
-| the format gap of `finetunedOn` | FG-35, `working-docs/design/sbom-format-gaps-ai-models.md` |
+| the format gap of `finetunedOn` | FG-44, `working-docs/design/sbom-format-gaps-ai-models.md` |
 
 The output of a fine-tune whose card lists a dataset (`loom model
 model.safetensors --enrich`, the card `base_model: org/base`,
@@ -62,7 +62,7 @@ derivation: finetune (Hub tag only)`.
 | Old stack | Claim model |
 | --- | --- |
 | `role: Source: README.md \| Field: base_model_relation \| Method: dataset_role_from_base_model_relation` on the dataset | `relationship_type`, on the dataset's package: the relation's own source (`Kind: card`, `#/base_model_relation`; or `Kind: registry`, `#/tags/<i>`, the tag of the base model whose relation implies the role), `sbom-tool`, `synthesized`, `relation-implied`, `inferred`, `Note: derivation: <relation> (card-stated)` or `(Hub tag only)` |
-| `trainedOn` with `comment` `dataset_role:finetunedOn` | `other` with `main`'s comment (#712) |
+| `trainedOn` with `comment` `dataset_role:finetunedOn` | `trainedOn` with `main`'s comment `finetunedOn: SPDX 3.0.1 has no such type; trainedOn is the nearest true one` (#767) |
 | the card's `base_model_relation`, read with the card's `base_model` | `base_model_relation`: `originator`, `declared`, `Kind: card`, `#/base_model_relation`; an enrichment field of that name |
 | a dataset a card names | unchanged from `main`: a Hub card's in the claim form, `originator`/`declared`; a local card's in the older form (`yaml_frontmatter`), as `main` writes it |
 | `base_model_datasets:<id>` (datasets of a base model's own Hub card) | not built (decision 5) |
@@ -186,7 +186,7 @@ model --enrich`.
 
 | Input | Difference (old -> new) |
 | --- | --- |
-| `finetune`, one or two bases | edge `trainedOn` + `dataset_role:finetunedOn` -> `other` + `main`'s comment; dataset claim key `role` -> `relationship_type` in the claim form; new enrichment field `base_model_relation` |
+| `finetune`, one or two bases | edge `trainedOn` + `dataset_role:finetunedOn` -> `trainedOn` + `main`'s comment (#767); dataset claim key `role` -> `relationship_type` in the claim form; new enrichment field `base_model_relation` |
 | `quantized`, `adapter`, `merge` | same edges and roles (`trainedOn`); new enrichment field `base_model_relation`; the `descendantOf` comment the same |
 | no base, `base_model: []`, an unknown word, 0-2 datasets with no relation, `datasets: []` | same edges and roles (slice 5's `base_models=[]` field aside) |
 | duplicates | old: two packages, `org/ds1` and its page URL; new: one, located at the page (`main`'s #650/#653); each `finetunedOn` |
@@ -200,8 +200,8 @@ with the Hub calls patched.
 
 ## What differs from the old stack
 
-- A fine-tune's datasets are `other`, not `trainedOn` (`main`'s mapping;
-  FG-35; `trainedOn` with the comment once PR #767 lands, ruled item 1).
+- A fine-tune's datasets are `finetunedOn`, written as `trainedOn` with the
+  role comment (PR #767's mapping; FG-44; ruled item 1).
 - An adapter's card datasets are `finetunedOn` too (ruled item 3).
 - No datasets of a base model's own card, and no network read for them.
 - The relation of a local card is an enrichment field of its own.
@@ -238,7 +238,7 @@ with the Hub calls patched.
   without its claim, a local card's unknown word, a list, `datasets: []`
   and absent, duplicates and a non-string entry, a held relation, a held
   dataset; the Hub route for `finetune`, two bases, `quantized`, a tag
-  with no card base, no tag; the SBOM's `other` edge, its comment and the
+  with no card base, no tag; the SBOM's `trainedOn` edge, its comment and the
   claim at the default detail), `tests/core/test_base_models.py` (the
   relation's words), and the expected entries of
   `tests/extract/remote/test_hub_route_claims.py` (its model is a
@@ -269,7 +269,7 @@ and 2026-12-21), and where each lands:
 
 | # | Question | Ruling | Lands |
 | --- | --- | --- | --- |
-| 1 | `finetunedOn` as `other` | reversed #712: SPDX 3.0.1 maps `finetunedOn` and `pretrainedOn` to `trainedOn`, `validatedOn` to `testedOn`, each with a comment naming the role; SPDX 3.1 native. The precise role is recorded as before | PR #767 (`assemble/spdx3/dataset.py`); this branch keeps `main`'s mapping until it merges |
+| 1 | `finetunedOn` as `other` | reversed #712: SPDX 3.0.1 maps `finetunedOn` and `pretrainedOn` to `trainedOn`, `validatedOn` to `testedOn`, each with a comment naming the role; SPDX 3.1 native. The precise role is recorded as before | PR #767 (`assemble/spdx3/dataset_roles.py`), merged into this branch |
 | 2 | read a base model's own card for its datasets (decision 5) | under the explicit lineage-depth fetch option (the one of the kit's base-model comparison: an opt-in download with a user-set depth) | design only; nothing built |
 | 3 | `adapter` (and `quantized`) as a role (decision 3) | `adapter` and `finetune` imply `finetunedOn`; `quantized` and `merge` stay `trainedOn` | this commit (`RELATION_ROLES`) |
 | 4 | the claim on the model's package (decision 1) | default kept: on the dataset's package | - |

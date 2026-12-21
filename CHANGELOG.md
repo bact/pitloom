@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-20
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -130,8 +130,11 @@ and this project adheres to
   (a lock entry Pitloom does not support), with no alias ([#751])
 - A model value computed from what the file states (parameter count, a code's
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
-- A fine-tune's or an adapter's card datasets are `finetunedOn`, written as
-  `other` with a comment, with a `relation-implied` claim on each dataset ([#762])
+- A fine-tune's or an adapter's card datasets are `finetunedOn`, with a
+  `relation-implied` claim on each dataset ([#762])
+- `finetunedOn`/`pretrainedOn` datasets are written as `trainedOn`,
+  `validatedOn` (and `add_validation_dataset()`) as `testedOn`, with a role
+  comment ([#767])
 
 ### Fixed
 
@@ -188,6 +191,7 @@ and this project adheres to
 [#760]: https://github.com/bact/pitloom/pull/760
 [#761]: https://github.com/bact/pitloom/pull/761
 [#762]: https://github.com/bact/pitloom/pull/762
+[#767]: https://github.com/bact/pitloom/pull/767
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
