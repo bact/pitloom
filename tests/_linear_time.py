@@ -8,11 +8,15 @@ ratio of the time on a text sixteen times as long, not a wall-clock bound,
 so a slow or loaded runner, or coverage tracing, cancels out.
 
 The long text is 64 times the short one (16 times where 64 would pass the
-memory cap), and the bound scales with the factor used. At 16 a planted
-quadratic rescan whose quadratic part was a quarter of the time at the
-short size (the claim parser's ``backslashes`` case, measured: 1.3 ms of
-6.1 ms at 100k characters) gave ratios of 63-69 against a bound of 64 and
-slipped one run in three; at 64 such a part gives about 900.
+memory cap, or where a run at 64 times would not end inside the budget even
+if linear), and the bound scales with the factor used: 16 catches less (an
+exponent over about 1.58 fails, against 1.39 at 64). A time is the best of
+up to three runs, at every size: one run slowed by the machine is not a
+slow call. At 16 a planted quadratic rescan whose quadratic part was a
+quarter of the time at the short size (the claim parser's ``backslashes``
+case, measured: 1.3 ms of 6.1 ms at 100k characters) gave ratios of 63-69
+against a bound of 64 and slipped one run in three; at 64 such a part gives
+about 900.
 
 The shorter text is sized by the clock: from a sixteenth of the size a
 caller gives (or the first size it names), four times larger each step,
@@ -44,7 +48,8 @@ from collections.abc import Callable
 from typing import NamedTuple
 
 #: How many times longer the long text is than the short one; the smaller
-#: factor only where the long text would pass :data:`MAX_LONG_BYTES`.
+#: factor only where the long text would pass :data:`MAX_LONG_BYTES`, or a
+#: run on it would pass the budget (:meth:`Guard.admits`).
 FACTOR = 64
 MIN_FACTOR = 16
 
@@ -141,13 +146,18 @@ class Guard:
         known = max(below)
         return self.seen[known] * size / max(known, 1) * GUARD_MARGIN
 
+    def admits(self, size: int) -> bool:
+        """Whether a run at *size* may start: it would end inside the budget
+        even at :meth:`predicted`."""
+        return self.clock() - self.started + self.predicted(size) <= HANG_SECONDS
+
     def timed(self, run: Callable[[str], object], text: str) -> float:
         """The time of one run of *run* on *text*, refused when it may pass
         the budget."""
         size = len(text)
         predicted = self.predicted(size)
         spent = self.clock() - self.started
-        if spent + predicted > HANG_SECONDS:
+        if not self.admits(size):
             raise AssertionError(
                 f"over budget: likely super-linear: a run at {size} characters "
                 f"may take {predicted:.1f} s, {spent:.1f} s of {HANG_SECONDS} s "
@@ -163,12 +173,21 @@ def best_time(
     text: str,
     clock: Clock = time.perf_counter,
     guard: Guard | None = None,
+    enough: float | None = None,
 ) -> float:
     """The shortest of three runs of *run* on *text*, each through *guard*
-    when given."""
-    if guard is not None:
-        return min(guard.timed(run, text) for _ in range(3))
-    return min(_timed(run, text, clock) for _ in range(3))
+    when given; with *enough*, the runs stop at the first shorter than it
+    (a check that passes on a time under *enough* passes on any shorter
+    one, so a further run could not change it)."""
+    best = float("inf")
+    for _ in range(3):
+        if guard is not None:
+            best = min(best, guard.timed(run, text))
+        else:
+            best = min(best, _timed(run, text, clock))
+        if enough is not None and best < enough:
+            break
+    return best
 
 
 def check_budget(clock: Clock, started: float | None) -> None:
@@ -268,6 +287,23 @@ class Timing(NamedTuple):
     factor: int = FACTOR
 
 
+def _quick_ratio(
+    run: Callable[[str], object],
+    make: Callable[[int], str],
+    size: int,
+    guard: Guard,
+) -> float:
+    """The ratio at :data:`MIN_FACTOR`: best times, the long one of up to
+    three runs as for a ratio, since one run slowed by the machine (a
+    collection of the whole heap, a busy runner) is not a quadratic call;
+    the runs stop at the first under twice the bound."""
+    check_budget(guard.clock, guard.started)
+    clock = guard.clock
+    small = max(best_time(run, make(size), clock, guard), floor_seconds(clock))
+    clear = 2 * MARGIN * MIN_FACTOR * small
+    return best_time(run, make(MIN_FACTOR * size), clock, guard, clear) / small
+
+
 def linear_ratio(
     run: Callable[[str], object],
     make: Callable[[int], str],
@@ -287,19 +323,25 @@ def linear_ratio(
     floor = floor_seconds(clock)
     factor = factor_for(make(size))
     if factor > MIN_FACTOR:
-        # One run at the smaller factor first: a call quadratic there fails
-        # now, not after runs sixteen times as long again.
-        check_budget(clock, started)
-        small = max(best_time(run, make(size), clock, guard), floor)
-        quick = guard.timed(run, make(MIN_FACTOR * size)) / small
+        # The smaller factor first: a call quadratic there fails now, not
+        # after runs sixteen times as long again.
+        quick = _quick_ratio(run, make, size, guard)
         if quick > 2 * MARGIN * MIN_FACTOR:
             return Timing(quick, size, False, MIN_FACTOR)
+        if not guard.admits(factor * size):
+            # A run at the larger factor would not end inside the budget
+            # even if linear (a slow call on a slow machine): measure at
+            # the smaller one, as where the memory cap leaves no room.
+            factor = MIN_FACTOR
     smalls: list[float] = []
 
     def measure() -> float:
         smalls.append(best_time(run, make(size), clock, guard))
-        long = best_time(run, make(factor * size), clock, guard)
-        return long / max(smalls[-1], floor)
+        small = max(smalls[-1], floor)
+        long = best_time(
+            run, make(factor * size), clock, guard, factor * MARGIN * small
+        )
+        return long / small
 
     ratio = settled_ratio(measure, clock=clock, started=started, factor=factor)
     floored = not timed and all(small < floor for small in smalls)
