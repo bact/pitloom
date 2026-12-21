@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -335,7 +335,11 @@ word). Measured with jsonschema 4.26.0: that claim (`sbom-tool`,
 | B. The lists open in the schema (a `pattern` in place of an `enum`); the closed lists stay in the term pages only | accepts it; the schema no longer says `value-not-in-list` or `technique-unregistered` |
 | C. A new word is a new version after all (reverses Q5, C) | never sees the word at `fields/2`: the statement is `fields/3` |
 
-No pick here: the owner rules.
+**Ruled (owner, 2026-12-21): B.** The lists open in the published
+schemas (a `pattern` in place of an `enum`, the `setting` map of
+`run/1` open); the closed lists stay in the term pages, and Pitloom's
+own check still refuses an unregistered word when writing. Q5 holds
+for a reader with a pinned schema. Ruled, not built (9.0c, 9.6).
 
 ## Settled by a page (no question)
 

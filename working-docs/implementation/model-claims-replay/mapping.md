@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -238,6 +238,6 @@ one; a slice that needs it builds it, or asks.
 | the class name `unable` | the code spells it `not-able` (`REASON_TO_CLASS`); the rename belongs to step 9's pull request | `not-able`, as the code has it |
 | `conflict/2` | the constant and the JSON form exist in `core/claim` (`CONFLICT_SCHEMA`, `_conflict_json.py`); every conflict Annotation written is `conflict/1` (`assemble/spdx3/provenance.py`, `CONFLICT_SCHEMA_URL`) | `conflict/1`, through `core/field_conflict.py` |
 | a claim on a Relationship | none is written in the claim form ([relationships.md](relationships.md)) | a claim on an element, under a field key |
-| a reader that skips a word it does not know (step 9, Q5) | a word outside its vocabulary is a problem today (`reason-unknown`, `technique-unregistered`), and the published schemas list each vocabulary as an `enum` (Q19, open) | every word registered before it is written; no reliance on an older reader |
+| a reader that skips a word it does not know (step 9, Q5) | a word outside its vocabulary is a problem today (`reason-unknown`, `technique-unregistered`), and the published schemas list each vocabulary as an `enum` (Q19 ruled B, 2026-12-21: the lists open; not built) | every word registered before it is written; no reliance on an older reader |
 | the licence claim form | a licence stays in today's form until wiring step 7 | `record_licence_claim` (`extract/ai_model/_content_claims.py`) |
 | the enrichment record in the claim form | `enrichment/1`, with `role` | `enrichment/1`; a record of the kit has the role `detected`, never `externalReported` (that role is another party's determination relayed as given; the kit's finding is Pitloom's own, decision 2) |

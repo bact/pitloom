@@ -63,7 +63,7 @@ output does not show them yet.
 | --- | --- | --- |
 | licence | `NOASSERTION`, `UNKNOWN` (any case) | `NONE` (any case) |
 | author, maintainer, e-mail, URL | `UNKNOWN` | - |
-| version (of the project) | `UNKNOWN`: exact, upper case, after stripping the surrounding white space (ruled 2026-12-09, step 8 Q15 C; [questions-7-to-12.md](wiring-step-8/questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled)). Not `0.0.0` (a valid version, which setuptools writes for a missing one), not `unknown`. Pitloom's own `"unknown"` fallback for an unresolved dependency version is not a source's word; it becomes an absent version: ruled 2026-12-08, [method.md](method.md), "Stand-ins". A dependency's version: none read today | - |
+| version (of the project) | `UNKNOWN`: exact, upper case, after stripping the surrounding white space (ruled 2026-12-09, step 8 Q15 C; [questions-14-to-16.md](wiring-step-8/questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)). Not `0.0.0` (a valid version, which setuptools writes for a missing one), not `unknown`. Pitloom's own `"unknown"` fallback for an unresolved dependency version is not a source's word; it becomes an absent version: ruled 2026-12-08, [method.md](method.md), "Stand-ins". A dependency's version: none read today | - |
 | name of a model | an exporter's default graph name | - |
 | any text field | none read today. `N/A`, `n/a`, `TBD`, `-` are a proposal for the code stage (ruled 2026-11-23: not adopted here; the class is the taxonomy's, the word list is data, to be added with real inputs and a before and after sweep) | - |
 
@@ -77,7 +77,7 @@ archive states as `UNKNOWN` (the stand-in rule, not "kept only when
 nothing better follows"; the class's row above is not yet the code's
 reading for these three fields), with one `INFO:`
 (`project-version-missing`) naming the file: ruled 2026-12-09
-([step 8 Q15](wiring-step-8/questions-7-to-12.md#step-8-q15-a-placeholder-over-a-real-value-ruled),
+([step 8 Q15](wiring-step-8/questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled),
 "A": in every format). Readers that classify a project's version:
 `setup.py`, `setup.cfg` (after an `attr:` or `file:` directive),
 `[tool.poetry]`, an in-tree `.egg-info`/`.dist-info`, an sdist's

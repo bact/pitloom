@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -9,14 +9,16 @@ SPDX-License-Identifier: CC0-1.0
 # Wiring step 8: questions 17 and 18 for the owner
 
 See also: [questions-7-to-12.md](questions-7-to-12.md) (questions 7 to
-16; Q15 and Q16 list the cases row 8.1b met again),
+13), [questions-14-to-16.md](questions-14-to-16.md) (Q15 and Q16 list
+the cases row 8.1b met again),
 [questions.md](questions.md) (questions 1 to 6),
 [pull-requests.md](pull-requests.md#81b-as-built-a-dependencys-version)
 (row 8.1b as built), [conflicts.md](conflicts.md) (the plan).
 
-Status (2026-12-09): both OPEN, opened by the pull request of row 8.1b
-(a dependency's version, output-neutral). Nothing is decided here: the
-code holds what it did before, and the record it builds is not written.
+Status (2026-12-21): both ruled (owner, 2026-12-21: Q17 B, Q18 B),
+not built. Opened by the pull request of row 8.1b (a dependency's
+version, output-neutral); the code holds what it did before, and the
+record it builds is not written.
 
 Step 8 Q15 is ruled for the project's own version (owner, 2026-12-09:
 C, a placeholder `UNKNOWN` is no candidate; built in #732, merged). That ruling
@@ -25,7 +27,7 @@ standing over the lock's `1.16.0` (`explicit-pin`, met by 8.1b and
 listed under Q15) stays held as today, typed record and `conflict/1`
 alike, until a ruling names the dependency case.
 
-## Step 8 Q17. The value of a `locked_dependency` candidate (open)
+## Step 8 Q17. The value of a `locked_dependency` candidate (ruled)
 
 Opened by the pull request of row 8.1b, which builds the record of a
 package pinned at several versions and holds it (not written; ruled:
@@ -52,7 +54,13 @@ Options:
   built;
 - C. one record per package with the package as the record's own key.
 
-## Step 8 Q18. A record whose winner is not the element's claim (open)
+**Ruled (owner, 2026-12-21): B.** Each candidate holds the version
+alone (`3.4.0`, `value_type: version`) and the package in the
+candidate's claim (`package: cfgv`); each pinned version is its
+own candidate of the one record on the main package's
+`locked_dependency`. Built with step 8 Q13 b. Ruled, not built.
+
+## Step 8 Q18. A record whose winner is not the element's claim (ruled)
 
 Opened by the pull request of row 8.1b.
 
@@ -80,6 +88,11 @@ Options:
   beside it as agreeing, the range `passed-over`, `explicit-pin`;
 - C. no record where the string that conflicts is not the standing one
   (its `WARNING:` stays).
+
+**Ruled (owner, 2026-12-21): B.** The element's claim (the pin) is
+`selected`, the lock's candidate beside it as agreeing, the range
+`passed-over`, rule `explicit-pin`: the record and the element's
+entry name one claim. Ruled, not built.
 
 Also held for 8.2b (no question: Q3 rules it): for a pin over the lock,
 the element's entry is the declared list's claim `parsed`, with
