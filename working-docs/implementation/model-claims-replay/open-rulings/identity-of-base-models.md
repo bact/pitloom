@@ -12,6 +12,9 @@ See also: [open-rulings.md](../open-rulings.md) (the index, how to rule, and wha
 is settled since) and the other groups listed there.
 
 7 points, R-01 to R-07. Quick confirmations of built defaults come first.
+R-02, R-04 and R-06 are built by the base-model identity pull request
+(the slice 5 follow-ups); their "Built" line says what it does, and each
+waits for the owner's ruling to keep or revert it.
 
 ### R-01 None and Meta beside v1 and None
 
@@ -30,11 +33,13 @@ Ruling:
 Should a card listing `microsoft/phi-2` and `MICROSOFT/PHI-2` beside its GGUF
 give one package?
 
-- Built: Organisations compare case-sensitively, but gguf-py takes their case
-  from the id's spelling: two packages.
-- Suggested alternative: Compare organisations case-insensitively. This reverses
-  the review rounds, which list a case-blind or reverse-guessed fold as not
-  taken.
+- Built (base-model identity pull request, pending this ruling): a version
+  and an organisation compare in any ASCII letter case, as gguf-py takes their
+  case from the id's spelling and the Hub compares ids so: one package, which
+  keeps the organisation of the statement that sorts first by text and detail.
+  This reverses the review rounds, which list a case-blind or reverse-guessed
+  fold as not taken.
+- Alternative: Revert to a case-sensitive compare: two packages.
 - Effect on output: One package and edge fewer.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md), [slice 5 review
   rounds](../slice-5-review-rounds.md)
@@ -59,10 +64,12 @@ Ruling:
 Should a one-part display name and a card id spelt in another letter case (J-M1)
 give one package?
 
-- Built: Two packages of one base.
-- Suggested alternative: Fold the case of a one-part name against the card's
-  ids. This reverses the review rounds, which list a case-blind or
-  reverse-guessed fold as not taken.
+- Built (base-model identity pull request, pending this ruling): one package.
+  A display name meets a Hub id when gguf-py writes it from some ASCII letter
+  case of the id (`GPT2` and `Gpt2` both meet `gpt2`; `gpt2`, which gguf-py
+  never writes, does not). This reverses the review rounds, which list a
+  case-blind or reverse-guessed fold as not taken.
+- Alternative: Revert: two packages of one base.
 - Effect on output: One package and edge fewer.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md), [slice 5 review
   rounds](../slice-5-review-rounds.md)
@@ -86,8 +93,10 @@ Ruling:
 
 Should a Hub card's `base_model` item that is no text still be dropped silently?
 
-- Built: Dropped silently (an absent fact, not a read failure).
-- Suggested alternative: A coded INFO naming the item.
+- Built (base-model identity pull request, pending this ruling): one coded
+  `WARNING:` (`card-malformed`), as review round 6 ruled for a local card; this
+  page suggested an `INFO:`.
+- Alternative: An `INFO:`, or dropped silently as before.
 - Effect on output: One stderr line.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md)
 

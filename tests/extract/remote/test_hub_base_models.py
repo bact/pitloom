@@ -224,7 +224,8 @@ def test_a_hub_card_s_base_model_that_is_no_text_is_said_once(
     said_of: str | None,
 ) -> None:
     """As of a local card: what names no model is one ``card-malformed``
-    line naming the model's page, once however often the card is read."""
+    line naming the card by its repository id, once however often the card
+    is read."""
     caplog.set_level(logging.INFO, logger="pitloom")
     assert _read({"base_model": value}).base_models == bases
     _read({"base_model": value})
@@ -238,4 +239,5 @@ def test_a_hub_card_s_base_model_that_is_no_text_is_said_once(
         assert not lines
     else:
         (line,) = lines
-        assert line.startswith(f"FILE={_REPO}: model card base_model {said_of}")
+        # Named as a card that does not parse is: by its repository id.
+        assert line.startswith(f"FILE=acme/model: model card base_model {said_of}")

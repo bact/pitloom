@@ -30,8 +30,8 @@ both statements are in a `conflict/1` record of `base_model`, with one
 ([`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models));
 a source that states nothing is no conflict. A base model only the file
 names is labelled a probable base of the model it was converted from. A
-card's `base_model` (a local card's or a Hub model's) that names no model (a mapping, a number, a boolean, a
-list item that is no text) is said once
+card's `base_model` (a local card's or a Hub model's) that names no model
+(a mapping, a number, a boolean, a list item that is no text) is said once
 ([`card-malformed`](message-codes-text.md#card-malformed)).
 
 ## How the model was derived
@@ -105,13 +105,15 @@ name `gguf-py` writes for that id (`gpt2` as `Gpt2`, not `gpt2`) and its
 `url`, if any, names that model; the package is then named by the id and
 linked to the Hub. The id may be spelt in any letter case, as the Hub
 compares ids: `GPT2`, which `gguf-py` writes from the id `GPT2`, is one
-package with a card's `gpt2`. A display name that states no `organization` is also
-one package with a text spelt alike that names no Hub model.
+package with a card's `gpt2`. A display name that states no
+`organization` is also one package with a text spelt alike that names no
+Hub model.
 
 The entry's `version` and `organization` are the package's
 `software_packageVersion` and `originatedBy`. Entries stating a different
-`version` or `organization` (compared in any letter case: `Microsoft` and
-`MICROSOFT` are one) are two packages; a card's id (stating
+`version` or `organization` (compared in any ASCII letter case, which
+`gguf-py` takes from the id's spelling: `Microsoft` and `MICROSOFT`, `v0.2`
+and `V0.2` are one) are two packages; a card's id (stating
 neither) joins the one it names, and adds none when it names two, with
 one `INFO:` naming them.
 

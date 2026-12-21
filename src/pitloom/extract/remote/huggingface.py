@@ -245,7 +245,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     usage_domains = _extract_domains(hf_data, provenance, repo)
     datasets = _extract_datasets(hf_data, tag_data, provenance, repo)
     add_hub_dataset_metadata(datasets, hf_url, hub)
-    base_models = extract_base_models(hf_data, provenance, repo)
+    base_models = extract_base_models(hf_data, provenance, repo, card=repo_id)
     extra_data = _build_extra_data(
         model_id,
         repo,

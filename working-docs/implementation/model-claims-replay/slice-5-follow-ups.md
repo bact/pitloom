@@ -36,11 +36,12 @@ question).
 | A09: a renamed stub stays in `unnamed_stubs` | **built** as a test: the code already discards it; a third model's spelling no longer renames it in the test |
 | The Hub card's non-text `base_model` items are dropped silently | **built**: the local card's `card-malformed` lines, from one helper (`say_unread_card_bases`), `WARNING:` as round 6 ruled for a local card. Open-rulings R-06 suggested an `INFO:`; this follows the local card |
 | `(None, Meta)` beside `(v1, None)`, no full statement: two packages | **owner** (R-01). Default: keep two packages (no rule picks the broader) |
-| Organisations compare case-sensitively; `gguf-py` takes their case from the id | **built**: an organisation is compared in any ASCII letter case; of a fold, the least spelling's is kept on the stub. Open-rulings R-02 |
+| Organisations compare case-sensitively; `gguf-py` takes their case from the id | **built**: a version and an organisation are compared in any ASCII letter case (`gguf-py` takes both from the id's spelling); of a fold, the stub keeps the organisation of the statement that sorts first by text and detail. Open-rulings R-02 |
 | A card's local path and its GGUF entry give two packages | **owner** (R-03). Default: keep two (`gguf-py` writes `https://huggingface.co//<path>`; no rule maps a path back) |
 | Hand-written display entries only (three behaviours) | **owner** (R-07). Default: an `INFO:` for the sort-order join, the rest as built |
 | `card-malformed` (YAML-invalid) line repeats once per model of a folder | **built**: once per card and kind |
-| The fold is quadratic for library callers past the reader caps | **built**: only statements sharing a key are compared, a repeated statement joins its run's first; a linear-time test. The assembler's per-base scan of the document (`find_or_create_base_pkg`, `_holds_edge`) is still quadratic in the base count: a follow-up |
+| (review) `statement_is_own` compared a display name with the model's own id by a Unicode case fold | **built**: by the fold's written key |
+| The fold is quadratic for library callers past the reader caps | **built**: only statements sharing a key and the detail each pass compares are compared (many releases of one name too), a repeated statement joins its run's first; a linear-time test. The assembler's per-base scan of the document (`find_or_create_base_pkg`, `_holds_edge`) is still quadratic in the base count: a follow-up |
 
 Left over from the triage:
 
@@ -49,6 +50,3 @@ Left over from the triage:
 - The GGUF dataset reader (`_gguf_datasets.py`) compares a display name
   with `id_to_title` of the id as spelt, as the base-model fold did
   before J-M1.
-- `statement_is_own` compares a display name with the model's own id in
-  any Unicode case and without the "can `gguf-py` write it" check the
-  fold now has.
