@@ -232,7 +232,7 @@ and counts are in
   a growth ratio (#727, #738, #741, #749, #773).
 - [ ] **PR 14a follow-ups** (round 5): the PDM
   discoverer's build directory is now Pitloom's own, removed after the
-  SBOM is written (ruling A, 2026-12-21). See
+  SBOM is written (ruling A, 2026-12-21; #788). See
   [pdm-build-dir-cleanup.md](../implementation/pdm-build-dir-cleanup.md).
   Open: a
   signal test depends on the child's inherited SIGINT disposition (a
