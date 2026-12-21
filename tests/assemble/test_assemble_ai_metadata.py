@@ -27,12 +27,8 @@ from pitloom.assemble.spdx3.ai import (
     lookup_model_id,
     model_lookup_key,
 )
-from pitloom.core.ai_metadata import (
-    AiModelFormat,
-    AiModelFormatInfo,
-    AiModelMetadata,
-    SourceMetadata,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
+from pitloom.core.source_metadata import SourceMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.id_registry import AI_PACKAGE_TYPE, IdRegistrySession, LookupKey
 from pitloom.id_registry.keys import Alias

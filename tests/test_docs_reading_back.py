@@ -22,14 +22,12 @@ import pytest
 
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3 import _display_text
-from pitloom.core.ai_metadata import (
-    MAX_MODEL_ENTRIES,
-)
 from pitloom.core.model_name_cap import (
     MAX_MODEL_NAME_CHARS,
     MODEL_NAME_CUT_MARK,
     MODEL_NAME_DIGEST_CHARS,
 )
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES
 from pitloom.extract.ai_model.formats import Limits
 from tests._docs_scan import REPO_ROOT, fenced_blocks
 from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string

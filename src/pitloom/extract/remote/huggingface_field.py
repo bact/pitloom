@@ -28,7 +28,6 @@ from types import MappingProxyType
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.ai_metadata import model_cap
 from pitloom.core.base_models import BASE_MODEL_FIELD, CARD_BASE_MODEL_POINTER
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
@@ -36,6 +35,7 @@ from pitloom.core.dataset_roles import CARD_DATASET_ROLE
 from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
 from pitloom.core.model_keys import DATASET_KEY
 from pitloom.core.repeated_objects import each_once
+from pitloom.core.source_metadata import model_cap
 from pitloom.extract.dataset.values import stated_texts
 from pitloom.extract.remote._card_description import card_paragraph
 from pitloom.extract.remote._hub_base_models import (

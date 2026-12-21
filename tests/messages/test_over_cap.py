@@ -26,9 +26,10 @@ import pytest
 from pitloom import loom
 from pitloom.__main__ import main
 from pitloom.assemble import generate_git_project_sbom, generate_pypi_sbom
-from pitloom.core.ai_metadata import AiModelFormat, model_cap
+from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.config import INT_KEYS
 from pitloom.core.internal_error import InternalError
+from pitloom.core.source_metadata import model_cap
 from pitloom.logging_config import CODE_ATTR, configure_logging
 from pitloom.messages import (
     CodedValueError,

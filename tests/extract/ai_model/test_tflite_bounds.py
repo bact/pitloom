@@ -24,7 +24,8 @@ from typing import NoReturn
 
 import pytest
 
-from pitloom.core.ai_metadata import MAX_MODEL_ENTRIES, AiModelFormat
+from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES
 from pitloom.extract.ai_model import _mapped_file as mapped_file
 from pitloom.extract.ai_model import tflite as adapter
 from pitloom.extract.ai_model.formats import Limits, Malformed, UnsupportedVersion

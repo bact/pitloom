@@ -11,13 +11,7 @@ import logging
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from pitloom.core.ai_metadata import (
-    AiModelFormat,
-    AiModelFormatInfo,
-    AiModelMetadata,
-    source_metadata,
-    value_text,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.claim import TECHNIQUE_CODE_LOOKUP, Claim
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
@@ -34,6 +28,7 @@ from pitloom.core.model_originators import (
 )
 from pitloom.core.quote_source import quote_source
 from pitloom.core.scalar_text import scalar_text
+from pitloom.core.source_metadata import source_metadata, value_text
 from pitloom.extract.ai_model._content_claims import (
     array_length_claim,
     content_source,

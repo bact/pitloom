@@ -22,10 +22,11 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from pitloom.assemble import generate_model_sbom
-from pitloom.core.ai_metadata import MAX_MODEL_ENTRIES, AiModelMetadata
+from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY
 from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES
 from pitloom.extract.ai_model.limits import cap_entries
 from pitloom.extract.ai_model.safetensors import read_safetensors
 from tests.extract.ai_model.entry_text import stated

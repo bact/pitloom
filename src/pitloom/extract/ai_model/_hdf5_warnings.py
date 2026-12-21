@@ -17,7 +17,8 @@ from __future__ import annotations
 
 import logging
 
-from pitloom.core.ai_metadata import AiModelFormat, model_cap
+from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.source_metadata import model_cap
 from pitloom.extract.ai_model.hdf5_config import (
     ATTRIBUTE_FIELDS,
     RAW_CONFIG_CHARS,

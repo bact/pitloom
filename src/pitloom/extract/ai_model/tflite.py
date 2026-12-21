@@ -24,16 +24,11 @@ import logging
 from pathlib import Path
 from typing import Any, Final
 
-from pitloom.core.ai_metadata import (
-    AiModelFormat,
-    AiModelFormatInfo,
-    AiModelMetadata,
-    model_cap,
-    source_metadata,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import INPUT_KEY, MODEL_FORMAT_VERSION_KEY, OUTPUT_KEY
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY, originator_names
+from pitloom.core.source_metadata import model_cap, source_metadata
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     not_measured_count_claim,

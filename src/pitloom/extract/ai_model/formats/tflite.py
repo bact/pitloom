@@ -142,7 +142,7 @@ _MODEL_METADATA_FIELDS = (
 _OFFSET = 4  # bytes of a uoffset, a vector of tables' element
 #: The default of :func:`read_tflite`'s ``listed``: one past the 1,000
 #: entries Pitloom keeps of a list
-#: (:data:`pitloom.core.ai_metadata.MAX_MODEL_ENTRIES`), so the caller
+#: (:data:`pitloom.core.source_metadata.MAX_MODEL_ENTRIES`), so the caller
 #: sees that a list was longer and says it cut it.
 LISTED = 1001
 

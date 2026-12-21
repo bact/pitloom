@@ -25,13 +25,7 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import replace
 from itertools import islice
 
-from pitloom.core.ai_metadata import (
-    MAX_MODEL_ENTRIES,
-    MODEL_ENTRIES_CAP,
-    AiModelFormat,
-    AiModelMetadata,
-    model_cap,
-)
+from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.model_keys import (
     HYPERPARAMETER_PREFIX,
     INPUT_KEY,
@@ -47,6 +41,7 @@ from pitloom.core.run_settings import (
     SETTING_READER_MODEL_LIMIT,
     setting_reason,
 )
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES, MODEL_ENTRIES_CAP, model_cap
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.extract.ai_model._content_claims import mark_cut
 from pitloom.extract.ai_model.formats import Limits
@@ -198,7 +193,7 @@ def cap_entries(meta: AiModelMetadata) -> list[str]:
 
 def field_cap(cap: Cap, fmt: str) -> Cap:
     """*cap*, a reader's fixed limit on one field or part of a model file,
-    naming the model (:func:`~pitloom.core.ai_metadata.model_cap`) under
+    naming the model (:func:`~pitloom.core.source_metadata.model_cap`) under
     the setting that stands for it, ``reader_field_limit``; a cap of a
     setting of its own keeps it."""
     if cap.setting is None:

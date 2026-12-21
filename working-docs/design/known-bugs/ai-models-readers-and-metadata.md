@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -49,7 +49,7 @@ index. Fixed entries are in
   #294: ONNX and NumPy write NumPy names (`float32`), Safetensors its own
   (`F32`, `BF16`). Pick one vocabulary for `inputs`/`outputs` `dtype`.
 - [ ] **Deep metadata text depends on call-stack depth (S).**
-  `core/ai_metadata.py` `_collection_text` falls back to
+  `core/source_metadata.py` `_collection_text` falls back to
   `<nested over 32 levels>` on `RecursionError`, so the CLI and the
   Hatchling hook (deeper stack) can write different bytes for a 500-950
   deep PT2 `extra/tags`. Decide from an explicit depth count.

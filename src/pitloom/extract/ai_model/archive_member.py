@@ -26,12 +26,12 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import IO, Any, NamedTuple
 
-from pitloom.core.ai_metadata import record_scalar_property
 from pitloom.core.claim import REASON_TOOL_INCOMPATIBLE
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import ARCHIVE_CONTENT_PROPERTY
+from pitloom.core.source_metadata import record_scalar_property
 from pitloom.extract.ai_model._content_claims import (
     archive_contents_claim,
     archive_member_count_claim,
@@ -77,7 +77,7 @@ def record_archive_contents(
 
     Returns:
         The native values of both keys (the names shown, the count), for
-        :func:`~pitloom.core.ai_metadata.source_metadata`.
+        :func:`~pitloom.core.source_metadata.source_metadata`.
     """
     shown = names[:ARCHIVE_CONTENTS_SHOWN]
     text = ", ".join(shown)

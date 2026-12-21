@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,7 +27,7 @@ one value has up to four spellings and none is a standard:
 |---|---|---|
 | `properties` text | readers (readers' `properties`) | Python `str()` |
 | `ai_hyperparameter` value | `assemble/spdx3/_ai_package.py` | Python `str()` of a native value |
-| annotation `metadata` scalar | `core/ai_metadata.py` `source_metadata_value` | Python `str()` |
+| annotation `metadata` scalar | `core/source_metadata.py` `source_metadata_value` | Python `str()` |
 | annotation collection element | same, JSON spelling | `json.dumps` |
 
 Measured (real `rfc8785` 0.1.4, checked against RFC 8785 Appendix B, all

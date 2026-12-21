@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from pitloom.core.ai_metadata import value_text
+from pitloom.core.source_metadata import value_text
 
 
 def stated_text(value: Any, *, scalar: bool = False) -> str | None:
