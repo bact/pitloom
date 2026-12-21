@@ -170,12 +170,13 @@ model, which `ai_AIPackage` has no property for.
   fine-tune or a quantisation is too; no type says "the same weights,
   another encoding", and nothing on a `Relationship` says it was inferred.
   A conversion is both a variant and a descendant, and no type links the
-  two, so Pitloom writes two edges when a source states one.
-- **SPDX 3.1-dev**: not re-checked for this entry; check before filing.
+  two, so Pitloom writes two edges when a source states one (see
+  [model derivation relationship types](ai-model-lineage.md#model-derivation-relationship-types)).
+- **SPDX 3.1-dev**: no change.
 - **Proposed**: the serialisation relationship type of the section above
   (*alternateSerializationOf*), between two `ai_AIPackage` elements, or an
   evidence property on `Relationship` that says a relationship was
-  inferred.
+  inferred; the `from` element is the primary.
 - **Pitloom today**: one `hasVariant` from the primary's package to each
   variant's, with no comment; the judgement (same folder, inferred) is a
   claim in Pitloom's provenance statement on the variant's package.
@@ -201,7 +202,7 @@ model, which `ai_AIPackage` has no property for.
   `ai_domain` and `software_additionalPurpose` mean other things, and a
   `dependsOn` to a runtime package would claim a package the tool never
   saw.
-- **SPDX 3.1-dev**: not re-checked for this entry; check before filing.
+- **SPDX 3.1-dev**: no change.
 - **Proposed**: a runtime-requirement property on `ai_AIPackage`
   (operator set and version, least runtime version), and named entry
   points (see the next section).
@@ -222,8 +223,9 @@ model, which `ai_AIPackage` has no property for.
   text with no place for state or training inputs; `ai_autonomyType` and
   `ai_limitation` mean other things; no property names several entry
   points of one model.
-- **SPDX 3.1-dev**: not re-checked for this entry; check before filing.
-- **Proposed**: structured input, output and state descriptions, and
+- **SPDX 3.1-dev**: no change.
+- **Proposed**: structured input, output and state descriptions,
+  on-device training inputs and an updatable flag, and
   named entry points (a name, its inputs and outputs, a default), on
   `ai_AIPackage`; it would serve FG-37's signatures too.
 - **Pitloom today**: the properties `states`, `training_inputs`,
@@ -239,8 +241,8 @@ model, which `ai_AIPackage` has no property for.
   (`gguf`, `onnx`, `tf_savedmodel`) and the format version the file
   states (GGUF header version, ONNX `ir_version`, `.npy` version, PT2
   `archive_version`, TensorFlow Lite `version`, Core ML
-  `specificationVersion`, CRFsuite and fastText versions, Keras HDF5
-  generation), each with how Pitloom knows it (its bytes, a marker file,
+  `specificationVersion`, CRFsuite version, fastText header version,
+  Keras HDF5 generation, `.keras` `v3`), each with how Pitloom knows it (its bytes, a marker file,
   its name).
 - **SPDX 3.0.1**: `ai_AIPackage` has no format property; `contentType` is
   a media type and none is registered for most model formats;
