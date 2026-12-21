@@ -92,6 +92,74 @@ def test_statements_fold_into_base_models(
     assert list(fold.shared) == shared
 
 
+_PAGE_A, _PAGE_B = (f"https://huggingface.co/{o}/llama" for o in ("a", "b"))
+
+
+@pytest.mark.parametrize(
+    ("statements", "groups", "ties"),
+    [
+        (
+            [("Llama", BaseDetail(True, url=_PAGE_A))]
+            + [("Llama", BaseDetail(True, url=_PAGE_B)), ("Llama", BaseDetail(True))],
+            [((0, 2), 0), ((1,), 1)],
+            [(2, (0, 1))],
+        ),
+        (
+            [("Llama", BaseDetail(True)), ("Llama", BaseDetail(True, url=_PAGE_B))]
+            + [("Llama", BaseDetail(True, url=_PAGE_A)), ("Llama", BaseDetail(True))],
+            [((0, 2, 3), 2), ((1,), 1)],
+            [(0, (0, 1))],
+        ),
+        (
+            [("Llama", BaseDetail(True, url=_PAGE_A)), ("Llama", BaseDetail(True))],
+            [((0, 1), 0)],
+            [],
+        ),
+        (
+            [("Llama", BaseDetail(True, url=_PAGE_A))]
+            + [("Llama", BaseDetail(True, "v1", url=_PAGE_B))]
+            + [("Llama", BaseDetail(True))],
+            [((0, 2), 0), ((1,), 1)],
+            [],
+        ),
+    ],
+    ids=["tie", "tie-repeated", "one-page", "other-detail"],
+)
+def test_a_statement_of_no_page_naming_several_pages_is_a_tie(
+    statements: list[Statement],
+    groups: list[tuple[tuple[int, ...], int]],
+    ties: list[tuple[int, tuple[int, ...]]],
+) -> None:
+    """Owner ruling R-07: it joins the page its sort order reaches first
+    (whatever the order given), and is reported once, the first of a
+    repeated run; one page, or pages of another detail, are no tie."""
+    fold = fold_bases(statements)
+    assert [(g.members, g.lead) for g in fold.groups] == groups
+    assert list(fold.ties) == ties
+
+
+@pytest.mark.parametrize(
+    ("third", "located", "locus"),
+    [
+        (("Mistral", BaseDetail(True, url=_PAGE_A)), 2, frozenset({"a/llama"})),
+        (("mistral", None), 2, frozenset({"mistral"})),
+        (("Mistral", BaseDetail(True)), None, None),
+    ],
+    ids=["display-url", "card-id", "no-locator"],
+)
+def test_a_shared_statement_s_locator_is_kept_on_each_release(
+    third: Statement, located: int | None, locus: frozenset[str] | None
+) -> None:
+    """Owner ruling R-07: a statement naming two releases adds no base
+    model, and each release whose lead states no locator takes its
+    locator, and its page."""
+    releases = [("Mistral", BaseDetail(True, v)) for v in ("v1", "v2")]
+    fold = fold_bases([*releases, third])
+    assert list(fold.shared) == [(2, (0, 1))]
+    assert [g.located for g in fold.groups] == [located, located]
+    assert [g.identity.locus for g in fold.groups] == [locus, locus]
+
+
 #: What each word of a text states, by case: one statement, or several.
 _EACH: dict[str, Callable[[str], list[Statement]]] = {
     # Each another model.
@@ -110,6 +178,17 @@ _EACH: dict[str, Callable[[str], list[Statement]]] = {
     # Pages of one name, each its own model (no two pages join).
     "many-pages": lambda word: [
         ("Llama", BaseDetail(True, url=f"https://huggingface.co/{word}/m"))
+    ],
+    # Pages of one name and a name of no page that names each (a tie).
+    "tie": lambda word: [
+        ("Llama", BaseDetail(True, url=f"https://huggingface.co/{word}/m")),
+        ("Llama", BaseDetail(True)),
+    ],
+    # Two releases and a name with a locator that names both.
+    "located": lambda word: [
+        (word, BaseDetail(True, "v1")),
+        (word, BaseDetail(True, "v2")),
+        (word, BaseDetail(True, url=f"https://huggingface.co/o/{word}")),
     ],
     # A release, and statements of it that leave out more (the second
     # pass's joins).

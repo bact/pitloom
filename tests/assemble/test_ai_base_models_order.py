@@ -147,7 +147,8 @@ def test_every_order_of_a_statement_set_draws_alike(
 @pytest.mark.parametrize(
     ("name", "packages"),
     [
-        ("bridge", [("Llama", (), "v1"), ("Llama", (), "v2")]),
+        # The bridge names both releases: its locator kept on each (R-07).
+        ("bridge", [("Llama", (f"{_HUB}/meta/llama",), v) for v in ("v1", "v2")]),
         ("letter-cases", [("GPT2", (f"{_HUB}/GPT2",), "None")]),
         ("card-cases", [("GPT2", (f"{_HUB}/GPT2",), "None")]),
         (
@@ -168,7 +169,7 @@ def test_every_order_of_a_statement_set_draws_alike(
             + [("Llama", (_META,), "None")],
         ),
         ("url-and-id", [("org/a", (f"{_HUB}/org/a",), "None"), _ORG_B]),
-        ("releases-and-card", [("Gpt2", (), "v1"), ("Gpt2", (), "v2")]),
+        ("releases-and-card", [("Gpt2", (f"{_HUB}/Gpt2",), v) for v in ("v1", "v2")]),
     ],
 )
 def test_a_fold_keeps_releases_and_pages_apart(
@@ -178,7 +179,8 @@ def test_a_fold_keeps_releases_and_pages_apart(
     less joins the one stating more it names, unless two of another page
     would; a display name's url naming another model keeps it apart from a
     Hub id it is spelt as; letter cases of one id are one package, named
-    by the least spelling; a stated URL is the locator kept."""
+    by the least spelling; a stated URL is the locator kept, on each
+    release a statement naming several names (owner ruling R-07)."""
     drawn = _drawn(_SETS[name])[0]
     assert isinstance(drawn, list)
     assert [p[:3] for p in drawn] == packages

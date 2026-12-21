@@ -38,6 +38,7 @@ from pitloom.messages.model_fields import (
     BASE_MODEL_MASKED_SPELLING_LINE,
     BASE_MODEL_SHARED_LINE,
     BASE_MODEL_SPELLING_LINE,
+    BASE_MODEL_TIE_LINE,
     BASE_RELATION_TAG_LINE,
     FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
     FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
@@ -53,9 +54,11 @@ from pitloom.messages.model_fields import (
 __all__ = [
     "Stated",
     "say_held",
+    "say_link_not_recorded",
     "say_related_held",
     "say_shared",
     "say_spellings",
+    "say_ties",
     "say_unmatched_tags",
     "stated_of",
 ]
@@ -148,8 +151,25 @@ def say_held(
     say_spellings(ai_model, members, kept, first)
     _say_held_relation(ai_model, members, lead, first)
     cannot = None if lead.at < first else _not_recordable(lead, kept)
-    if cannot is None:
-        return
+    if cannot is not None:
+        _say_not_recordable(ai_model, cannot, lead, kept)
+
+
+def say_link_not_recorded(
+    ai_model: AiModelMetadata, base: Stated, kept: Stated
+) -> None:
+    """Say (``WARNING:``) that an enrichment fragment cannot add the
+    locator of the run's statement *base*, which names several base
+    models the base document drew with none (the package of *kept* among
+    them; owner ruling R-07 keeps it on each)."""
+    _say_not_recordable(ai_model, _LINK, base, kept)
+
+
+def _say_not_recordable(
+    ai_model: AiModelMetadata, cannot: str, lead: Stated, kept: Stated
+) -> None:
+    """Say (``WARNING:``) what an enrichment fragment cannot record of the
+    package *kept* drew, which *lead* names better (*cannot*)."""
     fmt, where = _model_where(ai_model)
     emit(
         log,
@@ -331,6 +351,45 @@ def say_shared(
             base=base.text,
             base_source=base.source,
             kept_bases=sorted(_release(bases[g.lead], g.identity) for g in named),
+        )
+
+
+def _paged(lead: Stated) -> str:
+    """The base model *lead* names as a tie's line names it: its package's
+    name, at its locator when it has one."""
+    return lead.key if lead.url is None else f"{lead.key} at {lead.url}"
+
+
+def say_ties(
+    ai_model: AiModelMetadata, bases: list[Stated], fold: BaseFold, first: int
+) -> None:
+    """The ``INFO:`` that a base model of *ai_model* (of *bases*, folded
+    as *fold*), from index *first* on, which states no page, names
+    several base models that state different pages and joined the one its
+    sort order reached first (a tie, owner ruling R-07). Once per text
+    (of one text stated in several files, the first file by name)."""
+    said: set[str] = set()
+    joined = {i: g.lead for g in fold.groups for i in g.members}
+    tied = [(i, at) for i, at in fold.ties if bases[i].at >= first]
+    for index, positions in sorted(
+        tied, key=lambda t: (bases[t[0]].text, bases[t[0]].source)
+    ):
+        base = bases[index]
+        if base.text in said:
+            continue
+        said.add(base.text)
+        fmt, where = _model_where(ai_model)
+        emit(
+            log,
+            MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+            logging.INFO,
+            line=BASE_MODEL_TIE_LINE,
+            format=fmt,
+            file=where,
+            base=base.text,
+            base_source=base.source,
+            kept_bases=sorted(_paged(bases[fold.groups[at].lead]) for at in positions),
+            kept_base=_paged(bases[joined[index]]),
         )
 
 

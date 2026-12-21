@@ -26,7 +26,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`field-not-recordable/fragment-relation`](#field-not-recordablefragment-relation) | WARNING | A local model card states how the model was derived (its base_model_relation) from a base model the model file also names (the card names that base, or names no base model at all), and the model file states no such relation. The model's own SBOM puts the relation on that base model's relationships; an enrichment fragment (loom enrich, enrich_model()) cannot change the relationships the base document holds. A base model only the card names is drawn in the fragment, with the relation. Said once per base model. | 0.26.0 |
 | [`hyperparameter-conflict`](#hyperparameter-conflict) | WARNING | A model states a hyperparameter named parameters, the key the SBOM holds its parameter count under. | 0.22.0 |
 | [`model-field-conflict`](#model-field-conflict) | WARNING | A model states one key twice: a GGUF file states the length of an array as a key of its own, or an ONNX file repeats a metadata_props key. | 0.23.0 |
-| [`model-field-conflict/base-model-spelling`](#model-field-conflictbase-model-spelling) | INFO | A model states one base model in two spellings: two letter cases of a Hugging Face id, a Hub URL and the id it names, a Hub model and its default branch (@main, /tree/main), a revision percent-encoded or not, two URLs that differ only in the case of the scheme or host, a default or empty port, an empty query or a credential's value, a GGUF display name and the card id llama.cpp wrote it from. Or one statement (a card's id) names several base models that differ by a version or an organisation (two releases a GGUF file states). Said once per spelling and model. | 0.26.0 |
+| [`model-field-conflict/base-model-spelling`](#model-field-conflictbase-model-spelling) | INFO | A model states one base model in two spellings: two letter cases of a Hugging Face id, a Hub URL and the id it names, a Hub model and its default branch (@main, /tree/main), a revision percent-encoded or not, two URLs that differ only in the case of the scheme or host, a default or empty port, an empty query or a credential's value, a GGUF display name and the card id llama.cpp wrote it from. Or one statement (a card's id) names several base models that differ by a version or an organisation (two releases a GGUF file states), or that state different pages (two GGUF display names, each with its url). Said once per spelling and model. | 0.26.0 |
 | [`model-field-conflict/base-relation-tag`](#model-field-conflictbase-relation-tag) | INFO | A Hugging Face Hub model's base_model:<relation>:<id> tag names a base model its card does not state: in most such repositories the base model was renamed on the Hub after the card named it. Said once per model. | 0.26.0 |
 | [`model-field-conflict/base-relation-tags`](#model-field-conflictbase-relation-tags) | INFO | A Hugging Face Hub model's base_model:<relation>:<id> tags name one base model its card states (in two spellings, or one spelling twice) with two relations, and the card states no relation of its own. Said once per model. | 0.26.0 |
 | [`model-field-conflict/card-base-models`](#model-field-conflictcard-base-models) | WARNING | An enrichment run (--enrich, loom enrich) read a local model card whose base_model names base models the model file does not, or the other way round, both stating something: a GGUF file's general.base_model.* entries or its general.source.* (the model it was converted from). A count of 0 is a statement (llama.cpp writes it when the converted model's own card names no base, or one it cannot read), as is a card's empty list; a source that states nothing is no difference. In most such repositories the file names the bases of the model it was converted from, and the card the model itself. | 0.26.0 |
@@ -178,7 +178,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   empty query or a credential's value, a GGUF display name and the card id
   llama.cpp wrote it from. Or one statement (a card's id) names several base
   models that differ by a version or an organisation (two releases a GGUF file
-  states). Said once per spelling and model.
+  states), or that state different pages (two GGUF display names, each with its
+  url). Said once per spelling and model.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Drew one base model package and one descendantOf to it,
   whatever the order: drawn from a spelling that names a Hugging Face model (a
@@ -188,7 +189,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   from (credentials masked), each with the file that states it; when the two
   differ only in a value the line masks, it names the other one and both files.
   A statement that names several base models adds no package: the line names
-  each, with the version and organisation stated of it.
+  each, with the version and organisation stated of it, and each keeps the
+  locator the statement states. One stating no page that names several of
+  different pages joins the first by sort order: the line names each, at its
+  page, and the one joined.
 - **Nothing to do**: Nothing to do: the spellings name one base model, recorded
   once; each statement keeps its own claim.
 - **Lines**:
@@ -197,6 +201,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) is <kept-base> (from <kept-source>) spelt another way; one package and one descendantOf kept [model-field-conflict/base-model-spelling]
   INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) and the one from <kept-source> differ only in a masked value; one package and one descendantOf kept [model-field-conflict/base-model-spelling]
   INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) names each of <kept-bases>; no package of its own [model-field-conflict/base-model-spelling]
+  INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) names each of <kept-bases>; joined to <kept-base>, the first by sort order [model-field-conflict/base-model-spelling]
   ```
 
 ### `model-field-conflict/base-relation-tag`

@@ -14,6 +14,7 @@ what is said of them).
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Final, NamedTuple, cast
 
@@ -22,8 +23,10 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._ai_base_model_stated import (
     Stated,
     say_held,
+    say_link_not_recorded,
     say_shared,
     say_spellings,
+    say_ties,
     say_unmatched_tags,
     stated_of,
 )
@@ -49,6 +52,7 @@ from pitloom.core.base_model_display import (
     statement_hub_id,
     without_written,
 )
+from pitloom.core.base_model_fold import BaseFold, BaseGroup, lead_index
 from pitloom.core.base_model_key import (
     base_model_identity,
     name_keys,
@@ -290,11 +294,55 @@ def base_model_lineage_from(
         if members[0].at < first:
             say_held(ai_model, members, bases[group.lead], first)
         else:  # else the base document drew it
-            draw.group(members, bases[group.lead], group.identity, related)
-    say_shared(ai_model, bases, folded.fold, first)
+            draw.group(
+                members,
+                (bases[group.lead], _located(bases, group)),
+                group.identity,
+                related,
+            )
+    _say_folded(ai_model, bases, folded.fold, first)
     if run_from is None:
         say_unmatched_tags(ai_model, relations.unmatched)
     return draw.created
+
+
+def _say_folded(
+    ai_model: AiModelMetadata, bases: list[Stated], fold: BaseFold, first: int
+) -> None:
+    """What the fold of *bases* says from index *first* on: a run's
+    locator a fragment cannot add, a statement naming several base
+    models, a tie."""
+    for base, kept in _unlinked(bases, fold.groups, first):
+        say_link_not_recorded(ai_model, base, kept)
+    say_shared(ai_model, bases, fold, first)
+    say_ties(ai_model, bases, fold, first)
+
+
+def _located(bases: list[Stated], group: BaseGroup) -> Stated | None:
+    """The statement of *bases* whose locator *group*'s package takes when
+    its lead states none (``BaseGroup.located``; ``None``: none)."""
+    return None if group.located is None else bases[group.located]
+
+
+def _unlinked(
+    bases: list[Stated], groups: Sequence[BaseGroup], first: int
+) -> list[tuple[Stated, Stated]]:
+    """Each statement from index *first* on (an enrichment run's) whose
+    locator a base model the base document drew takes (a statement naming
+    several releases, ``BaseGroup.located``), in order, and the statement
+    the base document drew the first such package by."""
+    found: dict[int, Stated] = {}
+    for group in groups:
+        members = [bases[i] for i in group.members]
+        if (
+            members[0].at < first
+            and group.located is not None
+            and bases[group.located].at >= first
+        ):
+            held = [m for m in members if m.at < first]
+            kept = held[lead_index([m.statement for m in held])]
+            found.setdefault(group.located, kept)
+    return [(bases[index], kept) for index, kept in sorted(found.items())]
 
 
 @dataclass
@@ -314,20 +362,24 @@ class _Drawing:
     def group(
         self,
         members: list[Stated],
-        lead: Stated,
+        leads: tuple[Stated, Stated | None],
         identity: BaseIdentity,
         related: BaseRelations,
     ) -> None:
         """Draw the base model *members* name (of *identity*), its package
-        named by *lead*: each other member's spelling said, the edges of
-        its *related* relations once per package (a package of another
-        model an earlier base model found is said as that one's
+        named by the first of *leads*, at its locator, else the second's
+        (a statement naming several base models, whose stated locator
+        each keeps; ``None``: none): each other member's spelling said, the
+        edges of its *related* relations once per package (a package of
+        another model an earlier base model found is said as that one's
         spelling)."""
+        lead, located = leads
+        url = lead.url if located is None else located.url
         named = BaseName(
             lead.key,
-            lead.url,
+            url,
             hub=statement_hub_id(*lead.statement) is not None,
-            unlocated=lead.url is None and _states_url(lead),
+            unlocated=url is None and _states_url(lead),
         )
         stub_id, stub = find_or_create_base_pkg(
             named, self.ctx, self.ai_model, identity, frozenset(self.made)

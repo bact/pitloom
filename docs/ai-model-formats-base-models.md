@@ -115,7 +115,10 @@ The entry's `version` and `organization` are the package's
 `gguf-py` takes from the id's spelling: `Microsoft` and `MICROSOFT`, `v0.2`
 and `V0.2` are one) are two packages; a card's id (stating
 neither) joins the one it names, and adds none when it names two, with
-one `INFO:` naming them.
+one `INFO:` naming them; the link it states is kept on each. An entry
+stating no `url` beside two entries of its name that state different
+ones joins the first by sort order, with one `INFO:` naming each. A
+display name spelt as a Hub id (`gpt2`) is not that id: two packages.
 
 A GGUF `repo_url` on the Hub that names no Hub model (`gguf-py` writes
 `https://huggingface.co//data/m` for a card's local path) has no link; the

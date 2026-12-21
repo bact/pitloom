@@ -82,6 +82,10 @@ def _hub(name: str) -> tuple[str, ...]:
 _HUNDRED = [f"org/m{i}" for i in range(101)]
 _ONE = "spelt another way; one package and one descendantOf kept"
 _MISTRAL = f"{_HUB}/mistralai/Mistral-7B-v0.1"
+_MISTRAL_SHARED = (
+    "base model Mistral names each of Mistral (version v0.1), Mistral "
+    "(version v0.2); no package of its own"
+)
 
 CASES: dict[str, Case] = {
     # A Hub URL in the header, its id in another case and a new id in the card.
@@ -171,19 +175,61 @@ CASES: dict[str, Case] = {
         {},
         frag=([("Plain", (), None)], {_FRAGMENT: 1}, ()),
     ),
-    # Two releases: two packages; the card's name names both, adds none.
+    # Two releases: two packages; the card's name names both, adds none,
+    # its locator kept on each (R-07).
     "two-versions-and-a-card": Case(
         [
             {"name": "Mistral", "version": "v0.1"},
             {"name": "Mistral", "version": "v0.2"},
         ],
         ["Mistral"],
-        [("Mistral", (), "v0.1"), ("Mistral", (), "v0.2")],
+        [("Mistral", _hub("Mistral"), "v0.1"), ("Mistral", _hub("Mistral"), "v0.2")],
+        {_SPELLING: 1},
+        (_MISTRAL_SHARED,),
+        # A fragment cannot add the link to the base document's packages.
+        frag=(
+            [("Mistral", (), "v0.1"), ("Mistral", (), "v0.2")],
+            {_SPELLING: 1, _FRAGMENT: 1},
+            (_MISTRAL_SHARED,),
+        ),
+    ),
+    # Hand-written display entries (R-07): a stated locator kept on both
+    # releases its entry names.
+    "two-versions-and-a-located-entry": Case(
+        [
+            {"name": "Mistral", "version": "v0.1"},
+            {"name": "Mistral", "version": "v0.2"},
+            {"name": "Mistral", "url": _MISTRAL},
+        ],
+        None,
+        [("Mistral", (_MISTRAL,), "v0.1"), ("Mistral", (_MISTRAL,), "v0.2")],
+        {_SPELLING: 1},
+        (_MISTRAL_SHARED,),
+    ),
+    # An entry of no page naming two pages joins the first by sort order,
+    # said.
+    "entry-of-no-page-and-two-pages": Case(
+        [
+            {"name": "Llama", "url": f"{_HUB}/b/llama"},
+            {"name": "Llama", "url": f"{_HUB}/a/llama"},
+            {"name": "Llama"},
+        ],
+        None,
+        [("Llama", _hub("a/llama"), None), ("Llama", _hub("b/llama"), None)],
         {_SPELLING: 1},
         (
-            "base model Mistral names each of Mistral (version v0.1), Mistral "
-            "(version v0.2); no package of its own",
+            f"base model Llama names each of Llama at {_HUB}/a/llama, Llama at "
+            f"{_HUB}/b/llama; joined to Llama at {_HUB}/a/llama, the first by "
+            "sort order",
         ),
+    ),
+    # A display name spelt as a Hub id, no card: two packages; no display
+    # name is read back into an id (R-07, R-04).
+    "display-spelt-as-an-id-entry": Case(
+        [{"name": "gpt2"}, {"repo_url": f"{_HUB}/gpt2"}],
+        None,
+        [("gpt2", (), None), ("gpt2", _hub("gpt2"), None)],
+        {},
     ),
     "two-versions-of-a-url": Case(
         [
