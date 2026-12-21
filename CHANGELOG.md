@@ -177,7 +177,7 @@ and this project adheres to
   `?ToKeN=` is masked and can be refused ([#761])
 - A relationship stated twice (a merge or one build) is kept once with both
   comments and annotations; another class, scope, completeness or time stays
-  apart ([#NNN])
+  apart ([#777])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -213,7 +213,7 @@ and this project adheres to
 [#764]: https://github.com/bact/pitloom/pull/764
 [#765]: https://github.com/bact/pitloom/pull/765
 [#767]: https://github.com/bact/pitloom/pull/767
-[#NNN]: https://github.com/bact/pitloom/pull/NNN
+[#777]: https://github.com/bact/pitloom/pull/777
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
