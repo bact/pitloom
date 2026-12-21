@@ -14,7 +14,8 @@ digest conflicts: :mod:`~pitloom.assemble.spdx3._fragments_hashes`; ids:
 generated for it: :mod:`~pitloom.assemble.spdx3._fragments_generated`; a
 superseded ``not_measured`` entry:
 :mod:`~pitloom.assemble.spdx3._fragments_evidence`),
-:mod:`pitloom.assemble.spdx3._fragments_refs` for the dangling-reference check
+:mod:`pitloom.assemble.spdx3._fragments_refs` for the dangling-reference check,
+:mod:`pitloom.assemble.spdx3._relationships_fold` for one relationship per edge
 and :mod:`pitloom.assemble.spdx3._fragments_envelope` for ``loom merge``'s
 document envelope.
 """
@@ -25,7 +26,6 @@ import logging
 import os
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -73,6 +73,7 @@ from pitloom.assemble.spdx3._fragments_unify import (
     _UnificationEvents,
 )
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
+from pitloom.assemble.spdx3._relationships_fold import fold_duplicate_relationships
 from pitloom.assemble.spdx3._run_record_merge import fold_run_records
 from pitloom.assemble.spdx3.provenance import build_unification_annotation
 from pitloom.core.bool_arguments import checked_bools
@@ -118,7 +119,6 @@ __all__ = [
     "_class_properties",
     "_dangling_refs_for_object",
     "_declared_external_ids",
-    "_dedupe_relationships",
     "_emit_unification_annotations",
     "_endpoint_id",
     "_find_dangling_references",
@@ -173,26 +173,6 @@ def _fragment_is_missing(fragment_path: Path) -> bool:
     except OSError as exc:
         return is_missing_errno(exc)
     return False
-
-
-def _dedupe_relationships(exporter: Spdx3JsonExporter) -> None:
-    """Drop duplicate ``Relationship`` elements."""
-    seen: set[tuple[Any, Any, frozenset[Any]]] = set()
-    duplicates: list[spdx3.Relationship] = []
-
-    for obj in sorted(exporter.object_set.objects, key=_canonical_merge_key):
-        if not isinstance(obj, spdx3.Relationship):
-            continue
-        from_id = _endpoint_id(obj.from_)
-        to_ids = frozenset(_endpoint_id(t) for t in obj.to)
-        key = (from_id, obj.relationshipType, to_ids)
-        if key in seen:
-            duplicates.append(obj)
-        else:
-            seen.add(key)
-
-    for dup in duplicates:
-        exporter.object_set.objects.remove(dup)
 
 
 def _raise_on_dangling_references(exporter: Spdx3JsonExporter) -> None:
@@ -468,7 +448,7 @@ def merge_fragments(
         roots.extend(_merge_fragment_set(fragment_set, index, frag.path, events))
 
     index.finish()
-    _dedupe_relationships(exporter)
+    fold_duplicate_relationships(exporter)
 
     if main_doc is not None:
         _update_profile_conformance(main_doc, exporter, profiles)

@@ -58,6 +58,7 @@ from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._main_authors import add_main_package_originators
 from pitloom.assemble.spdx3._main_package_provenance import held_project_provenance
 from pitloom.assemble.spdx3._package_ids import resolve_project_package_ids
+from pitloom.assemble.spdx3._relationships_fold import fold_duplicate_relationships
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
 from pitloom.assemble.spdx3._run_record import add_run_record
 from pitloom.assemble.spdx3.ai import add_ai_models, resolve_ai_model_entity_hits
@@ -438,6 +439,8 @@ def build(
     models.add_unread()
     # Each model's key recorded for the id it got, as each file's is.
     model_hits.record(models.all_ids())
+    # One relationship per edge, as a fragment merge leaves it.
+    fold_duplicate_relationships(exporter)
     apply_licensing_profiles(spdx_doc, exporter.object_set.objects)
     # Last: after every lookup and record_key of this build.
     return _with_recorded_keys(escape_built_display_text(exporter), session)

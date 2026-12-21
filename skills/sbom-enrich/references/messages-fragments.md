@@ -20,7 +20,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`datetime-missing`](#datetime-missing) | WARNING | 'loom merge' (pitloom.assemble.generate_merged_sbom) dates the merged SBOM by SOURCE_DATE_EPOCH, else by the latest created of the fragments' creation info, never by the clock. Neither was there: SOURCE_DATE_EPOCH is not set and every fragment merged states no creation info (an empty @graph, or a file holding []). | 0.25.0 |
-| [`fragment-conflict`](#fragment-conflict) | WARNING | Two sources of one merged element state different values for a property that holds one value, or for one key of a dictionary property: the project's own element in a project build, or an earlier fragment in the merge order, against a later fragment. Neither value is a respelling of the other (the same JSON, or a path ending in the other). | 0.25.0 |
+| [`fragment-conflict`](#fragment-conflict) | WARNING | Two sources of one merged element state different values for a property that holds one value, or for one key of a dictionary property: the project's own element in a project build, or an earlier fragment in the merge order, against a later fragment; or two relationships that state one edge (one class, from, type, set of to, scope, completeness and times), which are folded into one. Neither value is a respelling of the other (the same JSON, or a path ending in the other). | 0.25.0 |
 | [`fragment-digest-invalid`](#fragment-digest-invalid) | WARNING | The bytes of a configured SBOM fragment do not have the SHA-256 its sha256 setting in [tool.pitloom.fragment] states: the file changed after the digest was configured, or the digest is of another file. Only 'loom fragment list' checks it; the merge does not. | 0.25.0 |
 | [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests: two files of one name with different content, or one artefact whose digest in one source is stale. | 0.25.0 |
 | [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm share no value (two artefacts). | 0.25.0 |
@@ -63,12 +63,15 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Means**: Two sources of one merged element state different values for a
   property that holds one value, or for one key of a dictionary property: the
   project's own element in a project build, or an earlier fragment in the merge
-  order, against a later fragment. Neither value is a respelling of the other
-  (the same JSON, or a path ending in the other).
+  order, against a later fragment; or two relationships that state one edge (one
+  class, from, type, set of to, scope, completeness and times), which are folded
+  into one. Neither value is a respelling of the other (the same JSON, or a path
+  ending in the other).
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Kept the value merged first (the project's, else the earlier
-  fragment's) and dropped the other: the SBOM states the kept value; the dropped
-  one is recorded nowhere.
+  fragment's; of two relationships of one edge, the value first in content
+  order, whatever the merge order) and dropped the other: the SBOM states the
+  kept value; the dropped one is recorded nowhere.
 - **Tell the user**: the SBOM states the kept value and the dropped one is not
   recorded, as the line says. If the kept value is the wrong one, they fix
   whichever source is wrong (the project metadata or the fragment) and generate

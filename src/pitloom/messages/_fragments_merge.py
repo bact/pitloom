@@ -62,12 +62,15 @@ FRAGMENT_CONFLICT: Final = Message(
     summary="Two sources of one merged element state different values for "
     "a property that holds one value, or for one key of a dictionary "
     "property: the project's own element in a project build, or an earlier "
-    "fragment in the merge order, against a later fragment. Neither value "
-    "is a respelling of the other (the same JSON, or a path ending in the "
-    "other).",
+    "fragment in the merge order, against a later fragment; or two "
+    "relationships that state one edge (one class, from, type, set of to, "
+    "scope, completeness and times), which are folded into one. Neither "
+    "value is a respelling of the other (the same JSON, or a path ending in "
+    "the other).",
     did="Kept the value merged first (the project's, else the earlier "
-    "fragment's) and dropped the other: the SBOM states the kept value; the "
-    "dropped one is recorded nowhere.",
+    "fragment's; of two relationships of one edge, the value first in "
+    "content order, whatever the merge order) and dropped the other: the "
+    "SBOM states the kept value; the dropped one is recorded nowhere.",
     effect="thinner",
     actor="user",
     advice="Tell the user the SBOM states the kept value and the dropped "

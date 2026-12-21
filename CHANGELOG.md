@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -153,6 +153,10 @@ and this project adheres to
   started, including one started during the kill (a job object) ([#760])
 - Secret URL parameter names are matched in camelCase and lower case, so
   `?ToKeN=` is masked and can be refused ([#761])
+- Relationships of one from, type and to that differ in class, scope,
+  completeness or times stay apart; others fold, comments joined ([#TBD])
+- Every build folds such relationships, not only a project build with fragments;
+  an annotation on a folded one follows the kept one ([#TBD])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -182,6 +186,7 @@ and this project adheres to
 [#759]: https://github.com/bact/pitloom/pull/759
 [#760]: https://github.com/bact/pitloom/pull/760
 [#761]: https://github.com/bact/pitloom/pull/761
+[#TBD]: https://github.com/bact/pitloom/pulls
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

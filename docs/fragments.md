@@ -122,8 +122,15 @@ a merge warning.
 To make independent runs agree on ids in the first place, see [Loom ID
 registry](id-registry.md).
 
-In a project build, fragment envelopes are dropped and duplicate relationships
-removed. The document's `profileConformance` gains `ai`/`dataset` as
+In a project build, fragment envelopes are dropped. Relationships that state
+one edge (one class, `from`, type, set of `to`, `scope`, `completeness`,
+`startTime` and `endTime`) become one, the one of the lowest id: their comments
+are joined, list properties united, and a reference to a dropped one follows
+the kept one. Two values of `name`, `summary` or `description` keep the first in
+content order, with a `[fragment-conflict]` warning. Relationships that differ
+in any of those edge properties, such as a runtime and a development
+`dependsOn`, both stay. Every build folds its own relationships the same way,
+fragments or not. The document's `profileConformance` gains `ai`/`dataset` as
 appropriate, and a second `software_Sbom` rooted at the merged `ai_AIPackage`
 is added, so the wheel ships one connected AI-pipeline graph: the packaged
 training script `generates` the model, which was `trainedOn` datasets that

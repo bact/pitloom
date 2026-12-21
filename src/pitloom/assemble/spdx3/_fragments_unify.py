@@ -127,6 +127,18 @@ def _to_id_refs(obj: spdx3.SHACLObject, id_map: dict[str, str], seen: set[int]) 
             setattr(obj, pyname, new)
 
 
+def rewrite_references(
+    objects: Iterable[spdx3.SHACLObject], id_map: dict[str, str]
+) -> None:
+    """Rewrite every element reference of each of *objects* in place as an
+    id string through *id_map* (dropped id -> surviving id), as
+    :func:`_to_id_refs` does; a nested object shared by two of them is
+    rewritten once."""
+    seen: set[int] = set()
+    for obj in objects:
+        _to_id_refs(obj, id_map, seen)
+
+
 class _MergeIndex:
     """Cumulative unification state across fragments.
 
@@ -412,10 +424,9 @@ def _merge_fragment_set(
 
     # While each Annotation's subject is still the fragment's own.
     index.model_names.open_fragment(kept, fragment_ids, folds)
-    seen: set[int] = set()
-    for obj in objects:
-        if not isinstance(obj, _ENVELOPE_TYPES):
-            _to_id_refs(obj, id_map, seen)
+    rewrite_references(
+        (obj for obj in objects if not isinstance(obj, _ENVELOPE_TYPES)), id_map
+    )
     for survivor, obj in folds:
         index.fold(survivor, obj)
     for obj in kept:
