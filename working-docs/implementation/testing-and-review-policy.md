@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-30
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -87,13 +87,13 @@ medians in seconds, step times at 1 s resolution):
 
 The slow checks run at two gates only, not in every loop.
 
-- **Gate A, once before the first push.** Full suite (`pytest -n 4`),
+- **Gate A, once before the first push.** Full suite (`pytest -n 2`),
   every CI linter (the list in CLAUDE.md, pyrefly and bandit included),
   each new regression test failing on the base tree, branch coverage of
   the changed files, the area's manual CLI checks (`--only`, see
   [manual-cli-checks.md](manual-cli-checks.md#when-to-run)).
 - **Gate B, once before handoff.** Tier 3: mutation testing (a mutant
-  runs only its module's tests), the full manual CLI checks (`-j 8`;
+  runs only its module's tests), the full manual CLI checks (`-j 4`;
   `--network` when network code changed), the parity/determinism
   harness, the Windows dry-run, one fresh-context sweep, a fresh read of
   every changed `SKILL.md`. Gate B includes Gate A's full suite and
@@ -159,13 +159,26 @@ After a merge of `main` into the branch:
 
 ### Local parallelism
 
-`pytest -n 4` at most, not `-n auto`, on a machine that runs several
+`pytest -n 2` per agent, not `-n auto`, on a machine that runs several
 agents at once. `-n auto` starts one worker per core in every worktree:
 two agents on a 4-core machine run 8 workers, and the timing-sensitive
 tests (the 20 s build-timeout tests, the subprocess ones) then fail from
 load, not from the change. [ci-test-speed.md](ci-test-speed.md) measured
 4 workers at 63-72 s for the suite and 10 workers at 46.5 s: more
 workers buy little.
+
+A cloud session container has 4 CPUs (`nproc`), shared by every agent and
+background command of the session. On 2026-12-21 six test runs at `-n 2`
+plus a type checker held the load near 20: every run took about five
+times as long, and no agent finished sooner for starting earlier. So:
+
+- At most two agents run tests at once; a third agent (a reviewer, a fix
+  round) waits until one finishes, and a paused agent resumes alone.
+- Prefer read-only review agents to run when no fix round is testing.
+- Run the touched tests between gates (Tier 1); leave the full per-OS
+  runs to CI, which does not use the container.
+- Wait on a job's completion, never on a fixed `sleep`: a stale wait idles
+  its agent after the job has ended.
 
 In a worktree, run pytest with an absolute `PYTHONPATH`
 (`PYTHONPATH="$PWD/src"`). A test that starts `python -m pitloom` in a
