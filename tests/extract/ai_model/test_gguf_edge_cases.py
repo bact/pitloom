@@ -17,6 +17,8 @@ from typing import Any
 
 import pytest
 
+from pitloom.extract.ai_model import gguf as gguf_reader
+from pitloom.extract.ai_model._gguf_fields import FORMAT_VERSION_KEY
 from pitloom.extract.ai_model.gguf import _resolve_quantization, read_gguf
 from tests.extract.ai_model.entry_text import from_stated, legacy, stated
 from tests.extract.ai_model.gguf_builders import (
@@ -67,7 +69,30 @@ def test_format_version_is_read_in_the_files_byte_order(
     assert meta.provenance["property.GGUF.version"] == stated(
         "m.gguf", "header/version[bytes 4-7]"
     )
-    assert "format_version" not in meta.provenance  # the SBOM holds none
+    assert meta.provenance["format_version"] == stated(
+        "m.gguf", "header/version[bytes 4-7]"
+    )
+
+
+def test_no_version_read_is_no_format_version_claim(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An absent value stays absent: no format version, no claim."""
+    pytest.importorskip("gguf")
+    path = tmp_path / "m.gguf"
+    path.write_bytes(gguf_file(0, 0))
+    # pylint: disable-next=protected-access
+    real = gguf_reader._load_fields
+
+    def without_version(model_path: Path) -> Any:
+        loaded = real(model_path)
+        fields = {k: v for k, v in loaded.fields.items() if k != FORMAT_VERSION_KEY}
+        return loaded._replace(fields=fields)
+
+    monkeypatch.setattr(gguf_reader, "_load_fields", without_version)
+    meta = read_gguf(path)
+    assert meta.format_info.format_version is None
+    assert "format_version" not in meta.provenance
 
 
 @pytest.mark.parametrize(

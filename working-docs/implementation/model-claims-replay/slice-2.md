@@ -8,14 +8,16 @@ SPDX-License-Identifier: CC0-1.0
 
 # Model claims replay, slice 2: the vocabulary
 
-See also: [README.md](README.md) (the decision log this page is part of:
-the owner's rulings and the pages of the later slices).
+See also: [README.md](README.md) (the decision log this page is part of,
+the owner's rulings and what is open) and
+[method-model-techniques.md](../../design/provenance-taxonomy/method-model-techniques.md)
+(the techniques registered here).
 
 Seven words, registered and documented, with no writer when the slice
 landed. Each was put in `PROVISIONAL` (`core/claim/_vocab.py`) and in
 `_PINNED_PROVISIONAL` (`tests/core/claim/test_vocab.py`), and the
 generated term pages mark such a word `provisional`; four are final
-since 2026-12-17 ([below](README.md#open-for-the-owner)), `relation-implied`
+since 2026-12-17 ([README.md](README.md#open-for-the-owner)), `relation-implied`
 since 2026-12-20. For each word the
 existing words were read first (definition and uses); none says the
 same.

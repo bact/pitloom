@@ -71,12 +71,14 @@ _PAGE = {
 }
 
 
-#: The techniques of model provenance, each with its class.
+#: The techniques of model provenance and of a model's format, each with
+#: its class.
 _MODEL = {
     "relation-implied": "synthesized",
     "same-folder-grouping": "synthesized",
     "weight-comparison": "matched",
     "architecture-comparison": "matched",
+    "conventional-file-name": "synthesized",
 }
 
 

@@ -24,6 +24,7 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import (
     HYPERPARAMETER_PREFIX,
     LABEL_PROPERTY,
+    MODEL_FORMAT_VERSION_KEY,
     OUTPUT_KEY,
     property_key,
 )
@@ -68,6 +69,8 @@ _LABELS_CAP = Cap(MAX_MODEL_ENTRIES, "label", "label-count")
 #: Most work the native loader may do computing a dictionary's character
 #: n-grams, as the layout check bounds it: a model over it is not loaded.
 MAX_FASTTEXT_SUBWORD_UNITS = _LIMITS.max_fasttext_subword_units
+#: Where the format version sits: the ``int32`` after the magic number.
+_VERSION_AT = "header/version[bytes 4-7]"
 
 # Maps Args attribute names (from model.f.getArgs()) to hyperparameter keys.
 # The Python fasttext package exposes training configuration via the C++
@@ -273,7 +276,8 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
     model only: an unsupervised model's ``get_labels()`` is its word
     vocabulary.  A supervised model with more than ``MAX_MODEL_ENTRIES``
     labels records none (one ``over-cap`` warning) and keeps its label count
-    in ``outputs``.
+    in ``outputs``.  The header's file version (11 or 12) is the
+    ``format_version``.
 
     Extracted hyperparameters: dim, epoch, wordNgrams, minCount, minn, maxn,
     neg, bucket, ws (window size), and ``qout`` from a quantised model, whose
@@ -369,11 +373,14 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
 
     if outputs:
         record_format_implied(provenance, OUTPUT_KEY, label, "dictionary")
+    # The layout check always reads the header version (11 or 12).
+    record_model_claim(provenance, MODEL_FORMAT_VERSION_KEY, label, _VERSION_AT)
     return AiModelMetadata(
         format_info=AiModelFormatInfo(
             file_name=model_path.name,
             model_format=AiModelFormat.FASTTEXT,
             framework="fasttext",
+            format_version=str(version),
         ),
         domain=domain,
         type_of_model=type_of_model,

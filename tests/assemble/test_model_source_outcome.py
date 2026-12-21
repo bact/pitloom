@@ -106,6 +106,24 @@ def _statement(sbom: str) -> dict[str, Any]:
     return statement
 
 
+#: The claim of the format told from the file's bytes, which the wheel
+#: holds: its record and its string.
+_FORMAT_RECORD = {
+    "asserter": "sbom-tool",
+    "basis": "measured",
+    "container": _WHEEL,
+    "kind": "artifact-content",
+    "method": "derived",
+    "source": "demo/m.gguf",
+    "technique": "format-signature",
+}
+_FORMAT_STRING = (
+    f"Source: demo/m.gguf | Kind: artifact-content | Container: {_WHEEL} | "
+    "Asserter: sbom-tool | Method: derived | Technique: format-signature | "
+    "Basis: measured"
+)
+#: What follows an outcome's source in its string.
+_IN_WHEEL = f"Container: {_WHEEL} | Outcome:"
 #: The claim of a name made from the stem of the file's name, which the
 #: wheel holds: its record and its string.
 _STEM_RECORD = {
@@ -131,17 +149,19 @@ def test_the_record_is_written_in_both_forms(
     tmp_path: Path, capped: bool, outcome: str
 ) -> None:
     """The literal record: one string of the list ``source_outcome``, beside
-    the claim of the name made from the file's name, and one entry of the
-    ``/2`` comment line."""
+    the claims of the format and of the name made from the file's name, and
+    one entry of the ``/2`` comment line."""
     sbom = _sbom(tmp_path, capped=capped)
     assert _statement(sbom) == {
-        "field": {"name": _STEM_RECORD},
+        "field": {"model_format": _FORMAT_RECORD, "name": _STEM_RECORD},
         "kind": "fields",
         "schema": "https://bact.github.io/pitloom/provenance/fields/2",
         "source_outcome": [outcome],
     }
     assert _model(sbom)["comment"] == (
-        f"Metadata provenance/2: name: {_STEM_STRING}\nSource outcome/1: {outcome}"
+        "Model file format: gguf\nMetadata provenance/2: "
+        f"name: {_STEM_STRING}; model_format: {_FORMAT_STRING}\n"
+        f"Source outcome/1: {outcome}"
     )
 
 
@@ -254,8 +274,8 @@ def test_the_credential_scan_reads_both_forms_alike(tmp_path: Path) -> None:
     model.pop("comment")
     pointers = [f.pointer for f in find_graph_credentials(graph)]
     assert pointers == ["/statement/source_outcome/0/source"]
-    outcome_source = "Source: demo/m.gguf | Kind: artifact-content |"
-    noted = f"Note: {secret} | Kind: artifact-content |"
+    outcome_source = f"Source: demo/m.gguf | Kind: artifact-content | {_IN_WHEEL}"
+    noted = f"Note: {secret} | Kind: artifact-content | {_IN_WHEEL}"
     broken = json.loads(sbom.replace(outcome_source, noted))
     found = _one(find_graph_credentials(broken["@graph"]))
     assert (found.pointer, found.value) == ("/comment/source_outcome/0/note", secret)

@@ -96,9 +96,10 @@ def _npz(tmp_path: Path) -> AiModelMetadata:
 def test_the_numpy_entries(tmp_path: Path) -> None:
     """The entries of N2 to N4. The version bytes are addressed as a field
     at fixed bytes, ``<part>/<label>[bytes a-b]``, counted from 0 and
-    inclusive (ruled); the format version (N1) has no entry; no type of
+    inclusive (ruled), the format version (N1) among them; no type of
     model and so no entry for one (N5: written only when observed)."""
     assert _npy(tmp_path).provenance == {
+        "format_version": stated("a.npy", "header/version[bytes 6-7]"),
         "property.header_encoding": from_stated(
             "a.npy", "header/version[bytes 6-7]", "code-lookup"
         ),
@@ -113,13 +114,14 @@ def test_the_numpy_entries(tmp_path: Path) -> None:
 def test_the_numpy_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The encoding is looked up from the version bytes, the shape and the
     dtype are read at their header keys, the member count is Pitloom's own
-    with no location; the format version has no claim, and no type of
-    model is written."""
+    with no location; the format version is read at the version bytes, and
+    no type of model is written."""
     seen = spy_claims(monkeypatch)
     _npy(tmp_path)
     _npz(tmp_path)
     encoding, count = "property.header_encoding", "property.array_count"
     assert [w.claim.field for w in seen] == [
+        "format_version",
         encoding,
         "property.array_shape",
         "property.array_dtype",
@@ -132,6 +134,9 @@ def test_the_numpy_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
         field = f"property.array_{key}"
         assert written(seen, field) == [row(field, "a.npy", location)]
     assert written(seen, count) == [row(count, "b.npz", None, *COUNTED)]
+    assert written(seen, "format_version") == [
+        row("format_version", "a.npy", "header/version[bytes 6-7]")
+    ]
 
 
 # --- PyTorch ---------------------------------------------------------------
@@ -195,6 +200,7 @@ def test_the_pytorch_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
 #: ``rich_model/``: the full member name as the archive lists it (ruled),
 #: and for a key of a JSON member the path where the file holds it (ruled).
 _PT2_FIELDS = {
+    "format_version": "rich_model/archive_version",
     "description": "rich_model/extra/description",
     "version": "rich_model/extra/model_version",
     "property.author": "rich_model/extra/author",
@@ -221,9 +227,9 @@ _PT2_NAMES = {
 
 
 def test_the_pt2_entries() -> None:
-    """The entries of Q3, Q4, Q6, Q7 and Q10 to Q12; the licence (Q5) keeps
-    today's form; the archive version (Q8) and the PyTorch version (Q13)
-    have none: the SBOM holds neither."""
+    """The entries of Q3, Q4, Q6 to Q8 and Q10 to Q12; the licence (Q5)
+    keeps today's form; the PyTorch version (Q13) has none: the SBOM holds
+    no framework version."""
     meta = read_pytorch_pt2(_fixture(_PT2))
     provenance = meta.provenance
     expected = {
@@ -234,14 +240,13 @@ def test_the_pt2_entries() -> None:
     assert _subset(provenance, expected) == expected
     info = meta.format_info
     assert info.format_version and info.framework_version
-    assert "format_version" not in provenance
     assert "framework_version" not in provenance
 
 
 def test_the_pt2_facets(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each value is read at its member, under the archive's root folder; an
     input or output at the signature's list, the entries taken told by the
-    note; the two version entries have no claim."""
+    note; the PyTorch version has no claim."""
     seen = spy_claims(monkeypatch)
     read_pytorch_pt2(_fixture(_PT2))
     for field, location in _PT2_FIELDS.items():
@@ -250,7 +255,6 @@ def test_the_pt2_facets(monkeypatch: pytest.MonkeyPatch) -> None:
     assert claim_of(seen, "input").note == "kind user_input"
     assert claim_of(seen, "output").note == "kind user_output"
     assert claim_of(seen, "license").note is None
-    assert not written(seen, "format_version")
     assert not written(seen, "framework_version")
 
 
@@ -309,6 +313,7 @@ def test_the_pt2_version_fallback_facets(
 
 #: Field -> the claim's location and its other facets.
 _FASTTEXT_FIELDS: dict[str, tuple[str, tuple[object, ...]]] = {
+    "format_version": ("header/version[bytes 4-7]", ()),
     "hyperparameter.dim": ("args/dim", ()),
     "quantization": ("quant_input", LOOKED_UP),
     "type_of_model": ("args/model", LOOKED_UP),
@@ -330,7 +335,9 @@ def test_the_fasttext_entries() -> None:
         field: of_facets(_FTZ.name, location, rest)
         for field, (location, rest) in _FASTTEXT_FIELDS.items()
     }
-    assert _subset(_fasttext().provenance, expected) == expected
+    meta = _fasttext()
+    assert _subset(meta.provenance, expected) == expected
+    assert meta.format_info.format_version == "12"
 
 
 def test_the_fasttext_facets(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -347,6 +354,7 @@ def test_the_fasttext_facets(monkeypatch: pytest.MonkeyPatch) -> None:
 # --- CRFsuite --------------------------------------------------------------
 
 _CRFSUITE_FIELDS: dict[str, tuple[str, tuple[object, ...]]] = {
+    "format_version": ("header/version[bytes 12-15]", ()),
     "type_of_model": ("header/type[bytes 8-11]", LOOKED_UP),
     "property.label": ("labels", ()),
     "property.model_type": ("header/type[bytes 8-11]", ()),
@@ -359,8 +367,8 @@ _CRFSUITE_FIELDS: dict[str, tuple[str, tuple[object, ...]]] = {
 
 
 def test_the_crfsuite_entries() -> None:
-    """The entries of C3, C4, C6 and C7; the magic (C1) and the format
-    version (C2) have none: the SBOM holds neither."""
+    """The entries of C2 to C4, C6 and C7; the magic (C1) has none: the
+    SBOM holds no framework."""
     provenance = read_crfsuite(_fixture(_CRF)).provenance
     expected = {
         field: of_facets(_CRF.name, location, rest)
@@ -373,7 +381,7 @@ def test_the_crfsuite_entries() -> None:
 def test_the_crfsuite_facets(monkeypatch: pytest.MonkeyPatch) -> None:
     """A header field or a chunk's field is read at its place; the model
     type is looked up, the description composed from the labels, the output
-    shape implied by the format; ``magic`` and ``version`` have no claim."""
+    shape implied by the format; ``magic`` has no claim."""
     seen = spy_claims(monkeypatch)
     read_crfsuite(_fixture(_CRF))
     for field, (location, rest) in _CRFSUITE_FIELDS.items():

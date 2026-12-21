@@ -24,6 +24,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.extract.ai_model.hdf5 import read_hdf5
+from tests.extract.ai_model.entry_text import from_stated
 
 _HDF5_DIR = Path(__file__).parent.parent.parent / "fixtures" / "aimodels" / "hdf5"
 
@@ -74,11 +75,14 @@ def test_hdf5_fixture_input_shape(fixture_hdf5: Any) -> None:
 
 
 def test_hdf5_fixture_framework_version_has_no_entry(fixture_hdf5: Any) -> None:
-    """The SBOM holds no framework or format version: neither has an entry."""
+    """The SBOM holds no framework version: it has no entry; the format
+    version, looked up from it, has one."""
     assert fixture_hdf5.format_info.framework_version
     assert fixture_hdf5.format_info.format_version == "v2"
     assert "framework_version" not in fixture_hdf5.provenance
-    assert "format_version" not in fixture_hdf5.provenance
+    assert fixture_hdf5.provenance["format_version"] == from_stated(
+        "example-model.h5", "/@keras_version", "code-lookup"
+    )
 
 
 def test_hdf5_fixture_provenance_has_name(fixture_hdf5: Any) -> None:

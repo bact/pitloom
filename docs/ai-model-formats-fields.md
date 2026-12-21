@@ -335,7 +335,7 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `usage.intended_use`, `usage.unintended_use` | none | `ai_informationAboutApplication`, JSON keys `intended_use`, `unintended_use` |
 | `usage.limitations` | none | `ai_limitation`, joined with `; ` |
 | `usage.safety_risk_assessment` | none | `ai_safetyRiskAssessment` (`high`, `medium`, `low`, `serious`) |
-| `usage.known_biases` | none | `ai_AIPackage.comment`, `Known biases: ...`, after the parameter-count and writing-tool lines when they are there |
+| `usage.known_biases` | none | `ai_AIPackage.comment`, `Known biases: ...`, after the parameter-count, format and writing-tool lines when they are there |
 | `doi` | HF | `externalIdentifier`, type `other`, comment `DOI` |
 | `arxiv_ids` | HF | `externalRef`, type `documentation` |
 | `url` | HF | `externalRef`, type `altWebPage` |
@@ -346,9 +346,10 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `raw_metadata_unread` | GGUF, the pairs a header read in part did not reach | that annotation's `truncatedKeyCount` |
 | `extra_data`, `extra_lists` | HF | that annotation, `format` `huggingface` |
 | `provenance` | every format | `ai_AIPackage.comment` (`Metadata provenance/2: ...`) and/or a provenance `Annotation`, by `[tool.pitloom.provenance] format` |
-| `format_info.model_format` | every format | the artifact-metadata annotation's `format` |
-| `format_info.format_version`, `framework`, `framework_version` | most formats | not written, and no provenance entry: SPDX 3.0.1 has no property for them |
-| `format_info.writing_tool`, `writing_tool_version` | ONNX (`producer_name`, `producer_version`), Core ML (`coremltools` and the version in `userDefined`) | a line of `ai_AIPackage.comment`, `Model file written by: <tool> <version>`, after the parameter-count line; the exporter or converter, not the model's producer |
+| `format_info.model_format` | every format but a Hub model's | a line of `ai_AIPackage.comment`, `Model file format: <format>` (and the artifact-metadata annotation's `format`), with a claim of how Pitloom told it |
+| `format_info.format_version` | GGUF, ONNX, `.npy`, PT2, Keras, TFLite, Core ML, CRFsuite, fastText | the next line, `Model file format version: <version>` |
+| `format_info.framework`, `framework_version` | most formats | not written, and no provenance entry: SPDX 3.0.1 has no property for them |
+| `format_info.writing_tool`, `writing_tool_version` | ONNX (`producer_name`, `producer_version`), Core ML (`coremltools` and the version in `userDefined`) | a line of `ai_AIPackage.comment`, `Model file written by: <tool> <version>`, after the format lines; the exporter or converter, not the model's producer |
 | `format_info.file_path_relative` | project and wheel scans | `Relationship` `contains` from the `ai_AIPackage` to the model's `software_File` (which has the SHA-256 and SHA-512) |
 | `usage_files` | `--scan-model-usage` | `LifecycleScopedRelationship` `hasDataFile`, scope `runtime`, `comment` `read access` / `write access` / `read and write access` / `unknown access`, from each `.py` `software_File` to the model's |
 

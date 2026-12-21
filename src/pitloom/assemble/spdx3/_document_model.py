@@ -19,6 +19,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._ai_base_model import name_key
 from pitloom.assemble.spdx3._ai_member_files import add_member_files
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
+from pitloom.assemble.spdx3._ai_package import package_provenance
 from pitloom.assemble.spdx3._ai_weight_match import (
     add_weight_matches,
     fragment_lineage,
@@ -368,7 +369,7 @@ def build_model(
     )
     emit_provenance(
         subject=ai_pkg,
-        provenance=model.resolve_name()[1],
+        provenance=package_provenance(model),
         creation_info=spdx_ci,
         doc_name=doc_name,
         doc_uuid=doc_uuid,

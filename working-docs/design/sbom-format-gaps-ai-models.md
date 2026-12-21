@@ -214,6 +214,35 @@ limit. The rules of an entry are the ledger's.
 - Status: noted
 - Date: 2026-12-18
 
+### FG-39 A model file's format and format version have no property
+
+- Format and version: SPDX 3.0.1, AI and Software profiles (read in the
+  bindings: `ai_AIPackage` has no format property; `contentType` is on
+  `software_Artifact` as a media type, and no media type is registered for
+  most model formats; `standardName` and `ai_standardCompliance` name a
+  standard the element complies with, another meaning)
+- Element or property: `ai_AIPackage`; nearest is `comment`
+- Fact to record: the model file's (or directory's) format, as Pitloom
+  names it (`gguf`, `onnx`, `tf_savedmodel`), and the format version the
+  file states (GGUF header version, ONNX `ir_version`, `.npy` version, PT2
+  `archive_version`, TensorFlow Lite `version`, Core ML
+  `specificationVersion`, CRFsuite version, fastText header version, Keras
+  HDF5 generation, `.keras` `v3`), each with how Pitloom knows it (its
+  bytes, a marker file, its name)
+- Pitloom today: two lines of the package `comment`, `Model file format:
+  <format>` and `Model file format version: <version>`, with
+  `model_format` and `format_version` claims; the format is also the
+  artifact-metadata annotation's `format`
+- Why imprecise: no property; a comment is free text a consumer must parse
+- Proposal: a model file format and its version on `ai_AIPackage` or a
+  software artefact (a vocabulary of formats, or a media type where one is
+  registered), to SPDX 3.1 [maintainer to add link and wording]
+- Evidence: `tests/test_model_format_surfaces.py`,
+  `src/pitloom/core/model_format_entry.py`,
+  `src/pitloom/assemble/spdx3/_ai_package_comment.py`
+- Status: noted
+- Date: 2026-12-18
+
 ### FG-43 A base model's version and organization a converter guessed
 
 - Format and version: SPDX 3.0.1, Software and AI profiles
@@ -279,7 +308,7 @@ beside the entries of other open branches.
 ### FG-45 SPDX cannot say how a model derives from its base
 
 Numbered after FG-44, which #767 (dataset roles) takes; FG-35 is unused
-(folded into FG-44); FG-39 belongs to a branch not yet merged.
+(folded into FG-44).
 
 - Format and version: SPDX 3.0.1 and the 3.1-dev model, Core profile
 - Element or property: `RelationshipType` `descendantOf` (and `ancestorOf`,

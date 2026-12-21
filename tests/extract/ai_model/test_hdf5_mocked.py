@@ -123,27 +123,21 @@ def test_read_hdf5_keras_version_in_framework_version(tmp_path: Path) -> None:
     assert "framework_version" not in meta.provenance  # no value in the SBOM
 
 
-def test_read_hdf5_format_version_v1(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("keras_version", "generation"),
+    [("1.2.3", "v1"), ("1", "v1"), ("2.15.0", "v2"), ("10.0", "v2")],
+)
+def test_read_hdf5_format_version(
+    tmp_path: Path, keras_version: str, generation: str
+) -> None:
     model_file = tmp_path / "model.h5"
     model_file.write_bytes(b"fake")
-    mock_hf = _make_hdf5_file(keras_version="1.2.3")
+    mock_hf = _make_hdf5_file(keras_version=keras_version)
     mock_h5py = MagicMock()
     mock_h5py.File.return_value = mock_hf
     with patch.dict("sys.modules", {"h5py": mock_h5py}):
         meta = read_hdf5(model_file)
-    assert meta.format_info.format_version == "v1"
-    assert meta.format_info.framework == "keras"
-
-
-def test_read_hdf5_format_version_v2(tmp_path: Path) -> None:
-    model_file = tmp_path / "model.h5"
-    model_file.write_bytes(b"fake")
-    mock_hf = _make_hdf5_file(keras_version="2.15.0")
-    mock_h5py = MagicMock()
-    mock_h5py.File.return_value = mock_hf
-    with patch.dict("sys.modules", {"h5py": mock_h5py}):
-        meta = read_hdf5(model_file)
-    assert meta.format_info.format_version == "v2"
+    assert meta.format_info.format_version == generation
     assert meta.format_info.framework == "keras"
 
 
@@ -250,19 +244,28 @@ def test_read_hdf5_no_keras_attrs(tmp_path: Path) -> None:
     assert meta.hyperparameters == {}
 
 
-def test_read_hdf5_unparseable_keras_version_defaults_to_v2(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    "keras_version",
+    # int() would take each after ".2": a sign, a space, a non-ASCII digit, "_".
+    ["unknown", "dev", ".2", "+1.0", " 1.0", "-3.0", "\uff11.0", "1_0.0"],
+    ids=["word", "dev", "no-major", "plus", "space", "minus", "full-width", "under"],
+)
+def test_read_hdf5_unparseable_keras_version_tells_no_format_version(
+    tmp_path: Path, keras_version: str
 ) -> None:
-    # A non-numeric keras_version (e.g. corrupted attribute) can't be split
-    # into a major version int -- ValueError is caught, defaulting to v2.
+    # A keras_version whose major part is not ASCII digits alone tells no
+    # format generation: no format version and no claim; the format stays Keras.
     model_file = tmp_path / "model.h5"
     model_file.write_bytes(b"fake")
-    mock_hf = _make_hdf5_file(keras_version="unknown")
+    mock_hf = _make_hdf5_file(keras_version=keras_version)
     mock_h5py = MagicMock()
     mock_h5py.File.return_value = mock_hf
     with patch.dict("sys.modules", {"h5py": mock_h5py}):
         meta = read_hdf5(model_file)
-    assert meta.format_info.format_version == "v2"
+    assert meta.format_info.format_version is None
+    assert meta.format_info.framework_version == keras_version
+    assert "format_version" not in meta.provenance
+    assert "model_format" in meta.provenance
 
 
 def test_read_hdf5_unparseable_model_config_stores_raw_text(
