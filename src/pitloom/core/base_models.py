@@ -41,7 +41,13 @@ from pitloom.core.base_model_key import base_model_identity
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.repeated_objects import first_of_each
+from pitloom.messages import emit
 from pitloom.messages.files import Cap, warn_over_cap
+from pitloom.messages.text import (
+    CARD_BASE_ITEMS_LINE,
+    CARD_BASE_SHAPE_LINE,
+    CARD_MALFORMED,
+)
 
 if TYPE_CHECKING:
     from pitloom.core.ai_metadata import AiModelMetadata
@@ -75,6 +81,7 @@ __all__ = [
     "card_base_models",
     "distinct_bases",
     "model_bases",
+    "say_unread_card_bases",
     "stated_base_models",
     "stated_bases",
 ]
@@ -197,6 +204,36 @@ def card_base_models(card: object) -> Iterable[StatedBase] | None:
         StatedBase(item.strip(), f"{CARD_BASE_MODEL_POINTER}/{index}")
         for index, item in named
     )
+
+
+def say_unread_card_bases(value: object, card: str) -> None:
+    """Say what of a card's ``base_model`` *value* names no model, naming
+    the card *card* (a local card's path, a Hub model's page): one
+    ``WARNING:`` for a value of another shape than a text or a list (a
+    mapping, a number, true/false), and one for a list holding items that
+    are no text (``card-malformed``), each once per card. ``None`` (no
+    statement) and a text say nothing."""
+    if isinstance(value, list):
+        unread = sum(not isinstance(item, str) for item in value)
+        if unread:
+            emit(
+                log,
+                CARD_MALFORMED,
+                logging.WARNING,
+                line=CARD_BASE_ITEMS_LINE,
+                once=f"card-base-items:{card}",
+                file=card,
+                number=unread,
+            )
+    elif value is not None and not isinstance(value, str):
+        emit(
+            log,
+            CARD_MALFORMED,
+            logging.WARNING,
+            line=CARD_BASE_SHAPE_LINE,
+            once=f"card-base-shape:{card}",
+            file=card,
+        )
 
 
 def card_base_model_relation(value: object) -> str | None:

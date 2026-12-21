@@ -30,7 +30,7 @@ both statements are in a `conflict/1` record of `base_model`, with one
 ([`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models));
 a source that states nothing is no conflict. A base model only the file
 names is labelled a probable base of the model it was converted from. A
-card's `base_model` that names no model (a mapping, a number, a boolean, a
+card's `base_model` (a local card's or a Hub model's) that names no model (a mapping, a number, a boolean, a
 list item that is no text) is said once
 ([`card-malformed`](message-codes-text.md#card-malformed)).
 

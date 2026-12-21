@@ -68,6 +68,7 @@ from pitloom.core.base_models import (
     card_base_models,
     distinct_bases,
     model_bases,
+    say_unread_card_bases,
     stated_bases,
 )
 from pitloom.core.claim import (
@@ -83,12 +84,6 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.repeated_objects import each_once
 from pitloom.enrich._readme_base_conflict import CardSide, record_difference
 from pitloom.enrich.base import EnrichedField
-from pitloom.messages import emit
-from pitloom.messages.text import (
-    CARD_BASE_ITEMS_LINE,
-    CARD_BASE_SHAPE_LINE,
-    CARD_MALFORMED,
-)
 
 log = logging.getLogger(__name__)
 
@@ -124,34 +119,14 @@ def base_model_texts(value: object, card_path: Path) -> str | list[str | None] |
     """A card's ``base_model`` *value* with only its text kept: a string, a
     list with each item that is no string, or repeats an object listed
     before it (:func:`~pitloom.core.repeated_objects.each_once`: a YAML
-    alias), as ``None`` (so each keeps its index), else ``None``. One
-    ``WARNING:`` naming the card at *card_path* for a value of another
-    shape (a mapping, a number, true/false), and one for a list holding
-    items that are no text (``card-malformed``), each once per card."""
+    alias), as ``None`` (so each keeps its index), else ``None``. What
+    names no model is said, naming the card at *card_path*
+    (:func:`~pitloom.core.base_models.say_unread_card_bases`)."""
+    say_unread_card_bases(value, str(card_path))
     if isinstance(value, str):
         return value
     if isinstance(value, list):
-        unread = sum(not isinstance(item, str) for item in value)
-        if unread:
-            emit(
-                log,
-                CARD_MALFORMED,
-                logging.WARNING,
-                line=CARD_BASE_ITEMS_LINE,
-                once=f"card-base-items:{card_path}",
-                file=str(card_path),
-                number=unread,
-            )
         return [item if isinstance(item, str) else None for item in each_once(value)]
-    if value is not None:
-        emit(
-            log,
-            CARD_MALFORMED,
-            logging.WARNING,
-            line=CARD_BASE_SHAPE_LINE,
-            once=f"card-base-shape:{card_path}",
-            file=str(card_path),
-        )
     return None
 
 

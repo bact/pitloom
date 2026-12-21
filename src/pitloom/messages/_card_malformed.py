@@ -24,14 +24,16 @@ CARD_LINE: Final = Line(
     template="FILE=%(file)s: %(card)s frontmatter is not valid YAML; %(failure)s",
 )
 
-#: A local model card's ``base_model`` that is neither a text nor a list.
+#: A model card's ``base_model`` (beside a local model or on the Hub) that is
+#: neither a text nor a list.
 CARD_BASE_SHAPE_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: model card base_model is neither a text nor a "
     "list; no base model read from it",
     since="0.26.0",
 )
-#: A local model card's ``base_model`` list holding items that are no text.
+#: A model card's ``base_model`` list (beside a local model or on the Hub)
+#: holding items that are no text.
 CARD_BASE_ITEMS_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: model card base_model lists %(number)s item(s) "
@@ -47,9 +49,10 @@ CARD_MALFORMED: Final = Message(
     "two --- lines) does not parse: a model card beside a local model, a "
     "dataset's own card, a Hugging Face model's card, or a Hugging Face "
     "dataset card a Hub model lists. "
-    "The line gives what the parser reported. Or a model card beside a "
-    "local model states base_model in a shape no reader takes: a mapping, "
-    "a number or true/false, or a list holding such items (or null).",
+    "The line gives what the parser reported. Or a model card (beside a "
+    "local model, or a Hugging Face model's) states base_model in a shape "
+    "no reader takes: a mapping, a number or true/false, or a list holding "
+    "such items (or null). Each line is said once per card.",
     did="Used nothing of the frontmatter and went on: a model card beside a "
     "local model sets no license or datasets; a Hugging Face model card "
     "also no tags, base_model, library_name, language, pipeline_tag or "
