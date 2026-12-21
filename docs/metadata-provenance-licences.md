@@ -66,7 +66,9 @@ value) -- so none of these are misreported as a conflict.
   *whose* determination each candidate is, from the asserter of its claim
   ([conflict candidate roles](metadata-provenance.md#conflict-candidate-roles)):
   here `declared` for the project's own stated licence and `detected` for
-  the licence Pitloom concluded from the text it found. A dependency's
+  the licence Pitloom concluded from the text it found; a concluded licence
+  a library caller gives (`license_concluded`) is `sbomAuthorSupplied`
+  when its provenance is a claim. A dependency's
   licence conflict (its stated licence text against the licence its
   installed licence files name; see below) has two `declared`
   candidates: both are the dependency's own statements.

@@ -437,10 +437,18 @@ determination it is, from the asserter of the candidate's own claim.
 | `sbom-author` | `sbomAuthorSupplied` |
 | `ai-agent` | `inferred` |
 
+The asserter alone decides the role; the claim's basis and method do
+not. A claim with no asserter is `declared`. So a declared base model
+against the model a weight match of the Provenance Kit names is a
+`declared`/`detected` pair.
+
 A candidate whose source is no single claim (an entry string not in the
-claim form, or one that keeps several claims) is `declared`. So a
-declared base model against the model a weight match of the Provenance
-Kit names is a `declared`/`detected` pair.
+claim form, or one that keeps several claims) takes the role of the slot
+its value sits in: a licence's declared slot gives `declared`, its
+concluded slot `detected` (Pitloom's licence detection); a candidate of
+any other field is `declared`. A licence whose provenance keeps one claim
+takes that claim's role, whatever its slot: a library caller's
+`license_concluded` (asserter `sbom-author`) is `sbomAuthorSupplied`.
 
 ## See also
 

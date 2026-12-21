@@ -29,6 +29,7 @@ from pitloom.core.field_conflict import (
     candidate_role,
     claim_candidate,
     conflict_candidates,
+    entry_role,
     ruled_conflict,
     source_order_conflict,
     with_conflict,
@@ -341,29 +342,42 @@ def test_conflict_candidates_lists_each_candidate_once_in_the_order_held() -> No
 
 
 @pytest.mark.parametrize(
-    ("asserter", "basis", "method", "role"),
+    ("asserter", "role"),
     [
-        ("originator", "declared", None, "declared"),
-        ("originator", None, None, "declared"),
-        ("originator", "detected", None, "declared"),
-        ("sbom-tool", "detected", "matched", "detected"),
-        ("sbom-tool", None, "derived", "detected"),
-        ("other-party", "declared", None, "externalReported"),
-        ("ai-agent", None, None, "inferred"),
-        ("sbom-author", "declared", None, "sbomAuthorSupplied"),
-        (None, None, None, "declared"),
+        ("originator", "declared"),
+        ("sbom-tool", "detected"),
+        ("other-party", "externalReported"),
+        ("ai-agent", "inferred"),
+        ("sbom-author", "sbomAuthorSupplied"),
+        (None, "declared"),
     ],
 )
 def test_candidate_role_follows_the_claims_role_mapping(
-    asserter: cm.Asserter | None,
-    basis: cm.Basis | None,
-    method: cm.MethodClass | None,
-    role: str,
+    asserter: cm.Asserter | None, role: str
 ) -> None:
-    """The role of the mapping for the asserter and basis (the default
-    basis when none is written); a claim it gives none is the
-    originator's statement."""
-    assert candidate_role(asserter, basis, method) == role
+    """The role the mapping gives the asserter; a claim with no asserter
+    is the originator's statement."""
+    assert candidate_role(asserter) == role
+
+
+@pytest.mark.parametrize(
+    ("entry", "slot_role", "role"),
+    [
+        (_entry(_MATCH), "declared", "detected"),
+        (_entry(_PY), "detected", "declared"),
+        (_entry(_PY, _MATCH), "detected", "detected"),
+        (_entry(_PY, _MATCH), None, "declared"),
+        ("Source: LICENSE | Method: licenseid_detection", "detected", "detected"),
+        (None, None, "declared"),
+    ],
+    ids=["claim", "claim-over-slot", "several", "several-no-slot", "text", "none"],
+)
+def test_entry_role_is_its_one_claims_else_the_slots(
+    entry: object, slot_role: str | None, role: str
+) -> None:
+    """The role of the one claim the entry keeps, over the slot's; an
+    entry of no claim or several gives the slot's role, else ``declared``."""
+    assert entry_role(entry, slot_role) == role
 
 
 def test_a_detected_candidate_is_written_detected() -> None:
@@ -387,6 +401,6 @@ def test_a_detected_candidate_is_written_detected() -> None:
 def test_candidate_role_without_an_originator_row_is_an_internal_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(cm, "legacy_role", lambda _asserter, _basis: None)
+    monkeypatch.setattr(cm, "legacy_role", lambda _asserter: None)
     with pytest.raises(InternalError, match="no originator row"):
-        candidate_role("originator", "declared")
+        candidate_role("originator")

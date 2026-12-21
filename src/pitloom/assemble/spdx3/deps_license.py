@@ -34,7 +34,7 @@ from pitloom.assemble.spdx3.provenance import (
     parse_provenance_value,
 )
 from pitloom.core import claim as cm
-from pitloom.core.field_conflict import candidate_role
+from pitloom.core.field_conflict import candidate_role, entry_role
 from pitloom.core.internal_error import InternalError
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.project import ProjectMetadata
@@ -42,12 +42,11 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license import classify_license
 
-#: The ``conflict/1`` roles of the two licences of a package: the
-#: originator's stated licence and the licence Pitloom matched from text.
-#: Their provenance is a string, so each role is that of the claim its slot
-#: holds, through the one mapping of :func:`candidate_role`.
-_DECLARED_ROLE = candidate_role(cm.ORIGINATOR, cm.DECLARED)
-_CONCLUDED_ROLE = candidate_role(cm.SBOM_TOOL, cm.DETECTED)
+#: The ``conflict/1`` roles of a package's two licence slots, for a licence
+#: whose provenance is no single claim: the originator's stated licence and
+#: the licence Pitloom matched from text (:func:`candidate_role`).
+_DECLARED_ROLE = candidate_role(cm.ORIGINATOR)
+_CONCLUDED_ROLE = candidate_role(cm.SBOM_TOOL)
 
 
 # Shared document context plus the element; see build_license_elements.
@@ -220,13 +219,16 @@ def build_license_elements(
     licence file beside its stated licence text, both the originator's
     claims --
     :func:`~pitloom.assemble.spdx3._deps_license_files.with_dist_license_files`):
-    as two-candidate mode, but the second licence is declared too and its
-    conflict candidate's role is ``declared``. The second wins over
-    *concluded_license_id* when both are given.
+    as two-candidate mode, but the second licence is declared too; it wins
+    over *concluded_license_id* when both are given.
 
-    Dispatches on truthiness, not just ``is None`` -- unlike ``requires_python``,
-    a license id is never meaningfully ``""``, so that must not route into
-    two-candidate mode with a spurious empty second candidate.
+    A conflict candidate's ``role`` is that of the one claim its given
+    provenance keeps (:func:`~pitloom.core.field_conflict.entry_role`; a
+    library caller's ``license_concluded`` is ``sbomAuthorSupplied``), else
+    its slot's: ``declared``, or ``detected`` for the concluded licence.
+
+    Dispatches on truthiness: a licence id is never meaningfully ``""``, so
+    that must not route into two-candidate mode.
 
     *escapes* is the collector of the model *package_spdx_id* is, or
     cites, if any: each statement written is noted there.
@@ -287,13 +289,16 @@ def build_license_elements(
         candidates: list[ConflictCandidate] = [
             {
                 "value": declared.value,
-                "role": _DECLARED_ROLE,
+                "role": entry_role(license_provenance, _DECLARED_ROLE),
                 "source": declared.provenance,
                 "ref": declared.spdx_id,
             },
             {
                 "value": concluded.value,
-                "role": second_role,
+                "role": entry_role(
+                    other_declared_provenance or concluded_license_provenance,
+                    second_role,
+                ),
                 "source": concluded.provenance,
                 "ref": concluded.spdx_id,
             },

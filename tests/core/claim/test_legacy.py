@@ -280,25 +280,28 @@ def test_counts_by_area() -> None:
 
 
 @pytest.mark.parametrize(
-    ("asserter", "basis", "role"),
+    ("asserter", "role"),
     [
-        ("originator", "declared", "declared"),
-        ("originator", "detected", None),
-        ("originator", None, None),
-        ("sbom-tool", "detected", "detected"),
-        ("sbom-tool", "declared", "detected"),
-        ("sbom-tool", None, "detected"),
-        ("other-party", "declared", "externalReported"),
-        ("other-party", "inferred", "externalReported"),
-        ("ai-agent", "inferred", "inferred"),
-        ("sbom-author", "declared", "sbomAuthorSupplied"),
-        (None, "declared", None),
+        ("originator", "declared"),
+        ("sbom-tool", "detected"),
+        ("other-party", "externalReported"),
+        ("ai-agent", "inferred"),
+        ("sbom-author", "sbomAuthorSupplied"),
+        (None, None),
     ],
 )
 def test_legacy_role_reads_the_role_rows(
-    asserter: _vocab.Asserter | None, basis: _vocab.Basis | None, role: str | None
+    asserter: _vocab.Asserter | None, role: str | None
 ) -> None:
-    """The role whose reading with no variant is the pair (``originator``
-    on ``declared`` is not the "read as stated" ``detected``), else the
-    one role of every row of the asserter, else none."""
-    assert legacy_role(asserter, basis) == role
+    """The role of the asserter's reading with no variant (``originator``
+    is not the "read as stated" ``detected``), else the one role of every
+    row of the asserter, else none."""
+    assert legacy_role(asserter) == role
+
+
+def test_every_asserter_of_the_role_rows_has_one_role() -> None:
+    """A row added for an asserter (a second reading with no variant, a
+    role by another basis) still leaves it one role: the basis decides
+    none."""
+    for asserter in {row.asserter for row in LEGACY_ROLES}:
+        assert legacy_role(asserter) is not None, asserter

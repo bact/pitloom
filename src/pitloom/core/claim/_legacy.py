@@ -450,16 +450,16 @@ def legacy_lookup(family: str, text: str) -> tuple[LegacyMapping, ...]:
     )
 
 
-def legacy_role(asserter: Asserter | None, basis: Basis | None) -> str | None:
-    """The ``Role`` word of :data:`LEGACY_ROLES` for a claim by *asserter*
-    on *basis*: the role whose reading with no variant is that pair
-    (``originator`` on ``declared`` is ``declared``, not the ``detected``
-    reading "read as stated"), else the one role every row of *asserter*
-    names (``sbom-tool`` on any basis is ``detected``, ``other-party``
-    ``externalReported``); ``None`` when neither gives one role (no
-    asserter; an ``originator`` claim on another basis)."""
+def legacy_role(asserter: Asserter | None) -> str | None:
+    """The ``Role`` word of :data:`LEGACY_ROLES` for a claim by *asserter*:
+    the role of the asserter's one reading with no variant (``originator``
+    is ``declared``, not the ``detected`` reading "read as stated"), else
+    the one role every row of *asserter* names (``sbom-tool`` is
+    ``detected``, ``other-party`` ``externalReported``); ``None`` when
+    neither gives one role (no asserter). No asserter's rows name a
+    different role for a different basis, so the basis decides nothing."""
     rows = [row for row in LEGACY_ROLES if row.asserter == asserter]
-    primary = [row for row in rows if row.basis == basis and row.variant is None]
+    primary = [row for row in rows if row.variant is None]
     if len(primary) == 1:
         return primary[0].legacy
     roles = {row.legacy for row in rows}

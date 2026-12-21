@@ -176,7 +176,8 @@ and this project adheres to
 - Secret URL parameter names are matched in camelCase and lower case, so
   `?ToKeN=` is masked and can be refused ([#761])
 - A conflict candidate's `role` follows its own claim: a Provenance Kit weight
-  match is `detected`, no longer `declared` ([#NNN])
+  match is `detected`, a library caller's concluded licence `sbomAuthorSupplied`
+  ([#NNN])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
