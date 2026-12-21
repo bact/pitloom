@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-14
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -322,9 +322,13 @@ output format, so that either grows by one line or one column.
   the format has no magic); its library in
   `pitloom.extract.ai_model.reader_requirements` and a `pyproject.toml`
   extra; a decision on the wheel gate
-  (`pitloom.extract.scanner_wheel.WHEEL_GATED_FORMATS`); and fixtures
-  under `tests/fixtures/aimodels/`. A reader that knows the producer or the
-  tensor shapes fills `originators` with `originator_names()`
+  (`pitloom.extract.scanner_wheel.WHEEL_GATED_FORMATS`); a decision on
+  whether the format stores a network's weights or graph, and if it does,
+  its member in `pitloom.extract.ai_model.network_formats.NETWORK_FORMATS`
+  (only read files of those formats can be variants, `hasVariant`, in
+  [several serialisations of one model](#several-serialisations-of-one-model));
+  and fixtures under `tests/fixtures/aimodels/`. A reader that knows the
+  producer or the tensor shapes fills `originators` with `originator_names()`
   (`pitloom.core.model_originators`, which bounds the read; the reader
   records the `originator` provenance) and `parameter_count` with
   `derived_parameter_count()` (`pitloom.extract.ai_model.parameter_count`,

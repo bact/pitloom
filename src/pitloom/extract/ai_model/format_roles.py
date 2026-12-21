@@ -84,7 +84,7 @@ file of that directory's model, as a file of a format with no reader is).
 - *A named target's strictness.* ``_model_named.has_model_suffix`` (the
   suffixes of ``AiModelFormat.extensions``) decides whether a named file
   that is no model is refused or passed over.
-- *Variants and the primary.* ``_model_variants.VARIANT_FORMATS`` decides
+- *Variants and the primary.* ``network_formats.NETWORK_FORMATS`` decides
   which read files are variants of a primary, and
   ``_model_grouping.PRIMARY_ORDER`` which anchor is the primary:
   :func:`may_anchor` only admits a format to that choice.

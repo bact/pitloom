@@ -144,17 +144,19 @@ class DatasetMetadata:
 class DatasetReference:
     """A dataset linked to an AI model by a typed relationship.
 
-    ``relationship_type`` is the name of an SPDX 3 ``RelationshipType``,
-    a plain string. ``"trainedOn"`` and ``"testedOn"`` map directly to the
-    corresponding SPDX 3.0.1 relationship types.  Other names
-    (``"finetunedOn"``, ``"validatedOn"``, ``"pretrainedOn"``) fall back to
-    ``RelationshipType.other`` with a comment, pending SPDX 3.1 support.
+    ``relationship_type`` is the dataset's role as its source states it,
+    the name of an SPDX 3 ``RelationshipType``, a plain string, kept as
+    precise as stated. ``"trainedOn"`` and ``"testedOn"`` map directly to
+    the SPDX 3.0.1 relationship types. ``"finetunedOn"`` and
+    ``"pretrainedOn"`` map to ``trainedOn``, and ``"validatedOn"`` to
+    ``testedOn``, the nearest true SPDX 3.0.1 types, with a comment naming
+    the role (:mod:`pitloom.assemble.spdx3.dataset`).
 
     Attributes:
         relationship_type: The type of the model-to-dataset relationship.
             Recognised values: ``"trainedOn"``, ``"testedOn"``,
             ``"finetunedOn"``, ``"validatedOn"``, ``"pretrainedOn"``.  Any
-            other value falls back to ``other``.
+            other value maps to ``other``, with a comment naming it.
         metadata: Extracted dataset metadata.
         said_conflicts: The fields whose ``dataset-conflict`` warning the
             route that built this reference already said for its dataset

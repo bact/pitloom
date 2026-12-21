@@ -118,7 +118,7 @@ claim gaining `Change: cut`, and one `over-cap` line names every list cut
     and named it "not listed". Its admit needs the identifier, so a
     `.tflite` without one says `header is not tflite`, as any read
     format's suffix does.
-12. **Variants**: TensorFlow Lite joins `VARIANT_FORMATS`, and
+12. **Variants**: TensorFlow Lite joins `NETWORK_FORMATS`, and
     `model.tflite` (Optimum's TFLite export) the conventional names.
 13. **Ungated in wheels, downloads and Git clones** (`_READ_UNGATED` in
     the format-roles test): the reader hands the file to no library.

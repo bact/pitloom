@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-11-06
+Last-Modified: 2026-12-20
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -93,9 +93,9 @@ model card).
 | --- | --- | --- |
 | `trainedOn` | Primary dataset used to train the model. | Yes -- `trainedOn` |
 | `testedOn` | Dataset(s) used to evaluate the trained model. | Yes -- `testedOn` |
-| `finetunedOn` | Dataset used for fine-tuning a pre-trained model. | No -- falls back to `other` plus an explanatory comment |
-| `validatedOn` | Dataset used for validation during training. | No -- same fallback |
-| `pretrainedOn` | Dataset used to pre-train a foundation model. | No -- same fallback |
+| `finetunedOn` | Dataset used for fine-tuning a pre-trained model. | No -- the nearest true type, `trainedOn`, plus a comment naming the role |
+| `validatedOn` | Dataset used for validation during training. | No -- `testedOn` plus a comment |
+| `pretrainedOn` | Dataset used to pre-train a foundation model. | No -- `trainedOn` plus a comment |
 
 Only `trainedOn` and `testedOn` are emitted by any extractor or enricher
 today; the other three are defined vocabulary with a working fallback
