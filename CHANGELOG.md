@@ -149,16 +149,16 @@ and this project adheres to
   comment ([#767])
 - `--provenance-scan` compares only with a base model in the local Hugging Face
   cache, offline, `--offline` too; else outcome `refused`, reason `not-cached`
-  ([#NNN])
+  ([#780])
 - A folder with several weight files is scanned; a run is recorded only when
-  the kit's record shows it loaded the file Pitloom read ([#NNN])
+  the kit's record shows it loaded the file Pitloom read ([#780])
 - A kit run that did not finish, or overran its output cap, is reason
   `tool-failed`; a report of no weight signals is `inconclusive`, reason
-  `no-weight-signals`; every compare claim has a `Value` ([#NNN])
+  `no-weight-signals`; every compare claim has a `Value` ([#780])
 - At `detail = "minimal"`, a claim that a kept claim names in `Agrees` is kept
-  too, so `Agrees` never names a claim left out ([#NNN])
+  too, so `Agrees` never names a claim left out ([#780])
 - `loom enrich --offline` and `enrich_model(offline=)`, over the config's
-  `offline`, for a provenance scan's runs; without one they warn ([#NNN])
+  `offline`, for a provenance scan's runs; without one they warn ([#780])
 
 ### Fixed
 
@@ -222,7 +222,7 @@ and this project adheres to
 [#764]: https://github.com/bact/pitloom/pull/764
 [#765]: https://github.com/bact/pitloom/pull/765
 [#767]: https://github.com/bact/pitloom/pull/767
-[#NNN]: https://github.com/bact/pitloom/pull/NNN
+[#780]: https://github.com/bact/pitloom/pull/780
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
