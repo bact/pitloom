@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -326,3 +326,18 @@ fact-check of the LLMSC 2027 workshop paper draft against 0.24.0 (#483,
   only; record the disagreement where a reader sees it, never pick a
   winner by source; read a converter's source to learn which generation
   its metadata describes.
+- **Two card fields that look like they disagree can corroborate.** A
+  Hugging Face card's `datasets:` is "Datasets used to train" (the Hub's
+  own wording, `docs/hub/model-cards.md`); its `base_model_relation:
+  finetune` says the model is a fine-tune. Read alone, the first says
+  `trainedOn`; with the second, the same data is fine-tuning data. That
+  is no conflict: fine-tuning is training, and the relation narrows the
+  list's role rather than contradicting it, so the card's two fields
+  support one reading (`finetunedOn`, written `trainedOn` with the role in
+  a comment where SPDX 3.0.1 has no such type). The same holds when only
+  the Hub's tags reach a reader: `base_model:finetune:<id>` carries the
+  relation and `dataset:<id>` the list the Hub derived from the card.
+  Ruled by the owner on 2026-12-21. Do: before recording a conflict
+  between two statements, ask whether one only narrows the other; record
+  a conflict only where both cannot hold, and say how the narrower role
+  was derived (a claim, `inferred`, naming the relation).

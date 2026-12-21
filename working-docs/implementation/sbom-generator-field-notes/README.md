@@ -56,7 +56,7 @@ the day it was added (2026-10-02 to 2026-11-23).
   packed versions, standard keys, parameter-count shapes, a pickle's root
   class, licence placeholders, a trainer's parent-model key, fixture
   descriptions that drift, a GGUF header's base models one generation
-  up).
+  up, two card fields that corroborate rather than conflict).
 - [messages-and-surfaces.md](messages-and-surfaces.md): absent vs
   failed; one message per event; surfaces that drift apart.
 - [datasets-and-reproducible-results.md](datasets-and-reproducible-results.md):
