@@ -174,11 +174,12 @@ def _reversed_iter(
     return found
 
 
-def _reversed_names(
-    real: Callable[[Path], list[str]], calls: list[int]
-) -> Callable[[Path], list[str]]:
-    def names(folder: Path) -> list[str]:
-        listed = real(folder)
+_Names = Callable[[Path, Callable[[str], str], str], list[str]]
+
+
+def _reversed_names(real: _Names, calls: list[int]) -> _Names:
+    def names(folder: Path, shown_of: Callable[[str], str], where: str) -> list[str]:
+        listed = real(folder, shown_of, where)
         calls.append(len(listed))
         return listed[::-1]
 
@@ -197,7 +198,7 @@ def test_the_bytes_do_not_depend_on_the_order_the_files_are_found_in(
         "project_candidates",
         _reversed_iter(scanner_project.project_candidates, calls),
     )
-    real_names: Callable[[Path], list[str]] = _model_named.scan_candidate_names
+    real_names: _Names = _model_named.scan_candidate_names
     for module in (_model_named, _model_folder):
         monkeypatch.setattr(
             module, "scan_candidate_names", _reversed_names(real_names, calls)

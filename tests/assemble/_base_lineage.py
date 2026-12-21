@@ -38,11 +38,11 @@ def context(exporter: Spdx3JsonExporter) -> _LineageContext:
 
 
 def lineage(
-    model: AiModelMetadata, run_from: int | None = None
+    model: AiModelMetadata, run_from: int | None = None, rel_type: str | None = None
 ) -> tuple[list[tuple[str, str | None]], Spdx3JsonExporter]:
-    """The ``descendantOf`` of *model* (of a fragment whose run added the
-    base models from index *run_from* on): each target's name and
-    comment."""
+    """The relationships from *model* to its base models (of a fragment
+    whose run added the base models from index *run_from* on; only those
+    of *rel_type* when given): each target's name and comment."""
     exporter = Spdx3JsonExporter()
     pkg = _build_ai_package(model, _make_ci(), _DOC_NAME, _DOC_UUID)
     exporter.add_package(pkg)
@@ -50,12 +50,14 @@ def lineage(
     base_model_lineage_from(
         pkg_id, package_key(str(pkg.name)), model, context(exporter), run_from
     )
-    return edges(exporter, pkg_id), exporter
+    return edges(exporter, pkg_id, rel_type), exporter
 
 
-def edges(exporter: Spdx3JsonExporter, from_id: str) -> list[tuple[str, str | None]]:
-    """Each relationship from *from_id*: its target's name and comment, in
-    the order made."""
+def edges(
+    exporter: Spdx3JsonExporter, from_id: str, rel_type: str | None = None
+) -> list[tuple[str, str | None]]:
+    """Each relationship from *from_id* (only those of *rel_type* when
+    given): its target's name and comment, in the order made."""
     names = {
         require_spdx_id(o): str(o.name)
         for o in exporter.object_set.objects
@@ -64,7 +66,9 @@ def edges(exporter: Spdx3JsonExporter, from_id: str) -> list[tuple[str, str | No
     rels = [
         o
         for o in exporter.object_set.objects
-        if isinstance(o, spdx3.Relationship) and o.from_ == from_id
+        if isinstance(o, spdx3.Relationship)
+        and o.from_ == from_id
+        and rel_type in (None, o.relationshipType)
     ]
     assert len({require_spdx_id(r) for r in rels}) == len(rels)
     rels.sort(key=lambda r: number(require_spdx_id(r)))

@@ -28,7 +28,7 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_models import CARD_BASE_MODELS_CAP
 from pitloom.core.claim.entry import entry_claims
-from pitloom.extract.remote import huggingface_field
+from pitloom.extract.remote import _hub_base_models
 from pitloom.extract.remote.huggingface import read_huggingface
 from pitloom.messages.files import Cap
 from tests._author_routes import CREATED
@@ -64,7 +64,7 @@ def test_more_than_the_cap_are_cut_said_once_and_on_the_claim(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     cap = Cap(1, CARD_BASE_MODELS_CAP.unit, CARD_BASE_MODELS_CAP.purpose)
-    monkeypatch.setattr(huggingface_field, "CARD_BASE_MODELS_CAP", cap)
+    monkeypatch.setattr(_hub_base_models, "CARD_BASE_MODELS_CAP", cap)
     meta = _read({"base_model": ["o/a", "o/b"]})
     assert meta.base_models == ["o/a"]
     assert meta.provenance["base_model"].endswith("Change: cut")
@@ -76,19 +76,22 @@ def test_more_than_the_cap_are_cut_said_once_and_on_the_claim(
 
 
 @pytest.mark.parametrize(
-    ("bases", "first", "at"),
+    ("bases", "listed"),
     [
-        (["org/base", "org/other"], "org/base", "#/base_model/0"),
-        ([5, "org/a"], "org/a", "#/base_model/1"),
+        (["org/base", "org/other"], ["org/base", "org/other"]),
+        ([5, "org/a"], ["org/a"]),
+        ("org/one", ["org/one"]),
     ],
-    ids=["first-of-two", "first-text"],
+    ids=["two", "text-only", "one-string"],
 )
-def test_the_hub_part_names_the_first_base_model_at_its_place(
-    bases: list[object], first: str, at: str
+def test_the_hub_part_holds_every_base_model_at_the_key(
+    bases: object, listed: list[str]
 ) -> None:
+    """``hf.base_model`` is the whole list the card states (ruling 3's
+    union would lose the rest), its claim at the card's key."""
     meta = _read({"base_model": bases})
-    assert meta.extra_data["hf.base_model"] == first
-    assert _locations(meta.provenance["extra_data.hf.base_model"]) == [at]
+    assert meta.extra_data["hf.base_model"] == listed
+    assert _locations(meta.provenance["extra_data.hf.base_model"]) == ["#/base_model"]
 
 
 @pytest.mark.parametrize(
@@ -152,7 +155,7 @@ def test_each_tag_s_relation_is_on_the_edge_of_the_base_it_names(
         if e.get("relationshipType") == "descendantOf"
     }
     assert found == {
-        name: None if rel is None else f"base_model_relation:{rel}"
+        name: None if rel is None else f"derivation: {rel}"
         for name, rel in edges.items()
     }
     meta = _read(card, hub_info=info)

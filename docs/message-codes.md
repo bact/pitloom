@@ -27,8 +27,8 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](message-codes-models.md): 15 codes
-- [Model fields](message-codes-model-fields.md): 14 codes
-- [Model formats not read](message-codes-model-formats.md): 3 codes
+- [Model fields](message-codes-model-fields.md): 16 codes
+- [Model formats not read](message-codes-model-formats.md): 4 codes
 - [Model Provenance Kit](message-codes-provenance-kit.md): 11 codes
 - [Targets](message-codes-targets.md): 14 codes
 - [Options](message-codes-options.md): 6 codes
@@ -36,8 +36,8 @@ the table of prefixes.
 - [Project metadata](message-codes-metadata.md): 11 codes
 - [Authors](message-codes-authors.md): 3 codes
 - [File discovery](message-codes-file-discovery.md): 3 codes
-- [Builds and temporary directories](message-codes-build.md): 7 codes
-- [Files and size caps](message-codes-files.md): 15 codes
+- [Builds and temporary directories](message-codes-build.md): 10 codes
+- [Files and size caps](message-codes-files.md): 14 codes
 - [Text and documents](message-codes-text.md): 6 codes
 - [Lock files](message-codes-lock-files.md): 7 codes
 - [Dependencies](message-codes-dependencies.md): 7 codes
@@ -114,12 +114,14 @@ the table of prefixes.
 | [`file-discovery-needs-build`](message-codes-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
 | [`file-discovery-unusable`](message-codes-file-discovery.md#file-discovery-unusable) | WARNING | 0.25.0 |
 | [`file-unreadable`](message-codes-files.md#file-unreadable) | ERROR, WARNING | 0.22.0 |
+| [`file-unreadable/linked-hub-repo`](message-codes-files.md#file-unreadablelinked-hub-repo) | WARNING | 0.26.0 |
 | [`file-unreadable/not-declared-encoding`](message-codes-files.md#file-unreadablenot-declared-encoding) | WARNING | 0.25.2 |
 | [`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8) | ERROR, WARNING | 0.22.0 |
+| [`file-unreadable/outside-model`](message-codes-files.md#file-unreadableoutside-model) | WARNING | 0.26.0 |
 | [`file-unreadable/outside-project`](message-codes-files.md#file-unreadableoutside-project) | WARNING | 0.22.0 |
 | [`file-unreadable/outside-repository`](message-codes-files.md#file-unreadableoutside-repository) | WARNING | 0.23.4 |
-| [`file-unwritable`](message-codes-files.md#file-unwritable) | ERROR, WARNING | 0.25.0 |
-| [`file-unwritable/mode`](message-codes-files.md#file-unwritablemode) | WARNING | 0.25.0 |
+| [`file-unwritable`](message-codes-build.md#file-unwritable) | ERROR, WARNING | 0.25.0 |
+| [`file-unwritable/mode`](message-codes-build.md#file-unwritablemode) | WARNING | 0.25.0 |
 | [`fragment-conflict`](message-codes-fragment-merges.md#fragment-conflict) | WARNING | 0.25.0 |
 | [`fragment-digest-invalid`](message-codes-fragments.md#fragment-digest-invalid) | WARNING | 0.25.0 |
 | [`fragment-hash-conflict`](message-codes-fragment-merges.md#fragment-hash-conflict) | WARNING | 0.25.0 |
@@ -186,7 +188,9 @@ the table of prefixes.
 | [`model-config-conflict`](message-codes-provenance-kit.md#model-config-conflict) | WARNING | 0.26.0 |
 | [`model-field-conflict`](message-codes-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
 | [`model-field-conflict/base-model-spelling`](message-codes-model-fields.md#model-field-conflictbase-model-spelling) | INFO | 0.26.0 |
-| [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models) | WARNING, INFO | 0.26.0 |
+| [`model-field-conflict/base-relation-tag`](message-codes-model-fields.md#model-field-conflictbase-relation-tag) | INFO | 0.26.0 |
+| [`model-field-conflict/base-relation-tags`](message-codes-model-fields.md#model-field-conflictbase-relation-tags) | INFO | 0.26.0 |
+| [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models) | WARNING | 0.26.0 |
 | [`model-field-conflict/card-dataset-role`](message-codes-model-fields.md#model-field-conflictcard-dataset-role) | INFO | 0.26.0 |
 | [`model-field-invalid`](message-codes-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
 | [`model-field-invalid/base-dot-segment`](message-codes-model-fields.md#model-field-invalidbase-dot-segment) | WARNING | 0.26.0 |
@@ -268,13 +272,14 @@ the table of prefixes.
 | [`sbom-wrong-format`](message-codes-fragments.md#sbom-wrong-format) | ERROR | 0.25.0 |
 | [`serialization-ambiguous`](message-codes-model-formats.md#serialization-ambiguous) | INFO | 0.26.0 |
 | [`serialization-ambiguous/marker`](message-codes-model-formats.md#serialization-ambiguousmarker) | INFO | 0.26.0 |
+| [`serialization-ambiguous/nested`](message-codes-model-formats.md#serialization-ambiguousnested) | INFO | 0.26.0 |
 | [`source-date-epoch-invalid`](message-codes-config.md#source-date-epoch-invalid) | ERROR | 0.25.0 |
 | [`target-ambiguous`](message-codes-targets.md#target-ambiguous) | INFO | 0.23.4 |
 | [`target-ambiguous/git-page`](message-codes-targets.md#target-ambiguousgit-page) | INFO | 0.25.0 |
 | [`target-ambiguous/hf-url`](message-codes-targets.md#target-ambiguoushf-url) | INFO | 0.25.0 |
 | [`target-ambiguous/hf-url-path`](message-codes-targets.md#target-ambiguoushf-url-path) | WARNING | 0.25.2 |
 | [`target-wrong-format`](message-codes-targets.md#target-wrong-format) | ERROR | 0.25.0 |
-| [`temp-dir-unusable`](message-codes-files.md#temp-dir-unusable) | ERROR, WARNING | 0.24.0 |
+| [`temp-dir-unusable`](message-codes-build.md#temp-dir-unusable) | ERROR, WARNING | 0.24.0 |
 | [`temp-dir-unwritable`](message-codes-build.md#temp-dir-unwritable) | WARNING | 0.25.0 |
 | [`text-malformed`](message-codes-text.md#text-malformed) | WARNING | 0.23.0 |
 | [`text-malformed/registry`](message-codes-text.md#text-malformedregistry) | ERROR, WARNING | 0.25.0 |

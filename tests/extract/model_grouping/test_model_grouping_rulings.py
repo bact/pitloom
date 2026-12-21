@@ -167,19 +167,19 @@ def test_a_folder_target_with_a_saved_model_and_a_read_model_reads_the_read_one(
     )
 
 
-def test_a_read_model_inside_a_bundle_is_read_as_its_own_model(tmp_path: Path) -> None:
-    """An ``.onnx`` directly in an ``.mlpackage``: a scan lists it as its
-    own model, beside the bundle's model; ``loom model`` of the
-    bundle reads it."""
+def test_a_read_model_inside_a_bundle_is_a_file_of_it(tmp_path: Path) -> None:
+    """An ``.onnx`` directly in an ``.mlpackage``: the outermost model
+    directory owns its files, so a scan lists the bundle alone, the ONNX
+    file among its files, and ``loom model`` of the bundle is the bundle."""
     bundle = copy_directory_fixture(_F.COREML_PACKAGE, tmp_path / "p")
     put_read(_F.ONNX, bundle, "m.onnx")
     found = _summary(scan(tmp_path / "p", _tree(tmp_path / "p")))
     assert [(name, fmt) for name, fmt, _ in found] == [
-        ("tiny.mlpackage", "coreml_package"),
-        ("m.onnx", "onnx"),
+        ("tiny.mlpackage", "coreml_package")
     ]
     target = resolve_sbom_target(bundle, subject=bundle.name)
-    assert target.model is not None and target.model.model_format is _F.ONNX
+    assert target.model is not None
+    assert target.model.model_format is _F.COREML_PACKAGE
 
 
 def test_many_annotations_beside_a_read_model_are_not_counted(tmp_path: Path) -> None:
@@ -334,9 +334,9 @@ def test_a_container_beside_a_read_model_is_walked_once(
     opened: list[str] = []
     real = open_regular
 
-    def counted(path: Path) -> Any:
+    def counted(path: Path, **kwargs: Any) -> Any:
         opened.append(Path(path).name)
-        return real(path)
+        return real(path, **kwargs)
 
     monkeypatch.setattr(_model_directory_walk, "open_regular", counted)
     monkeypatch.setattr(_model_directory_walk, "MAX_DIRECTORY_FILES", 2)

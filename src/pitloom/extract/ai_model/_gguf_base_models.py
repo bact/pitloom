@@ -21,8 +21,15 @@ never part of it: the assembler maps them to the stub's version and
 originator, and two entries that state different ones are two base
 models (one that leaves either out names any). An
 entry that states none of the three names no base model, silently. The
-GGUF format states no relation (fine-tune, quantised, ...). Every key
-stays in ``properties``.
+GGUF format states no relation (fine-tune, quantised, ...) of these.
+
+``general.source.repo_url`` (else ``general.source.url``) names the model
+the file was converted from: one more base model, after the entries, its
+claim at that key and its relation ``converted``; a source naming the
+model itself is no base model of it, and states no relation
+(:func:`drop_own_source`). A count of 0 says the
+model converted named no base of its own, so beside a source the file
+names that one. Every key stays in ``properties``.
 
 The count bounds the read (a declared value never permits one): the
 entries below it (none, with one ``WARNING:``, for a count that is no
@@ -38,16 +45,22 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterator, Mapping
-from typing import Any, Final
+from itertools import chain
+from typing import Any, Final, NamedTuple
 
-from pitloom.core.base_model_display import BaseDetail, statement_key
+from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_display import BaseDetail, statement_is_own, statement_key
+from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
+    BASE_MODEL_RELATION_FIELD,
     MAX_BASE_MODELS,
+    RELATION_CONVERTED,
     StatedBase,
     base_models_entry,
     distinct_bases,
 )
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.extract.ai_model._content_claims import model_claim
 from pitloom.extract.ai_model._stated_text import stated_text
 from pitloom.messages import emit
@@ -56,7 +69,7 @@ from pitloom.messages.model_fields import GGUF_BASE_COUNT_LINE, MODEL_FIELD_UNRE
 
 log = logging.getLogger(__name__)
 
-__all__ = ["GGUF_BASE_MODELS_CAP", "read_gguf_base_models"]
+__all__ = ["GGUF_BASE_MODELS_CAP", "GgufBases", "read_gguf_base_models"]
 
 #: llama.cpp's count of numbered base-model entries.
 _COUNT_KEY: Final = "general.base_model.count"
@@ -64,6 +77,9 @@ _COUNT_KEY: Final = "general.base_model.count"
 _ENTRY_PREFIX: Final = "general.base_model."
 #: The entry fields that name a base model, in the order tried.
 _NAMING_FIELDS: Final = ("repo_url", "name", "url")
+#: The keys that name the model the file was converted from, in the
+#: order tried.
+_SOURCE_KEYS: Final = ("general.source.repo_url", "general.source.url")
 #: The entry fields stated beside the text, in the order of
 #: :class:`~pitloom.core.base_model_display.BaseDetail`.
 _DETAIL_FIELDS: Final = ("version", "organization", "url")
@@ -144,29 +160,78 @@ def _stated(fields: Mapping[str, Any], count: int) -> Iterator[StatedBase]:
             yield found
 
 
+def _source(fields: Mapping[str, Any]) -> StatedBase | None:
+    """The model the file was converted from, named by the first of
+    :data:`_SOURCE_KEYS` it states, read at that key; ``None`` when it
+    states neither."""
+    for key in _SOURCE_KEYS:
+        text = stated_text(fields.get(key))
+        if text:
+            return StatedBase(text, key, BaseDetail(False, repo=key == _SOURCE_KEYS[0]))
+    return None
+
+
+class GgufBases(NamedTuple):
+    """The base models a GGUF file names (:func:`read_gguf_base_models`):
+    each text, the detail of each by its index, and the relations stated
+    of each by its index (``converted`` of the source)."""
+
+    texts: list[str]
+    details: dict[int, BaseDetail]
+    relations: dict[int, tuple[str, ...]]
+
+
 def read_gguf_base_models(
     fields: Mapping[str, Any], where: str, label: str, provenance: dict[str, str]
-) -> tuple[list[str], dict[int, BaseDetail]] | None:
+) -> GgufBases | None:
     """The base models the GGUF *fields* of the file *label* name, each
     once (:func:`~pitloom.core.base_models.distinct_bases`), in entry order,
-    and the detail of each by its index; their entry, one claim per base
-    model at the keys it was read at, goes in *provenance*. ``[]`` for a
-    count of 0, its claim at the count's key; ``None`` when there is no
-    count, or no entry below it names one. *where* names the model in the
+    then the model it was converted from (:func:`_source`), and the detail
+    of each by its index; their entry, one claim per base model at the keys
+    it was read at, goes in *provenance*, as does the claim of the source's
+    relation. ``[]`` for a count of 0 and no source, its claim at the
+    count's key; ``None`` when there is neither a count nor a source, or no
+    entry below the count names one. *where* names the model in the
     over-cap warning."""
     count = _entry_count(fields)
-    if count is None:
+    source = _source(fields)
+    if count is None and source is None:
         return None
-    if count == 0:  # the file states the model has none
+    if count == 0 and source is None:  # the file states the model has none
         claim = model_claim(BASE_MODEL_FIELD, label, _COUNT_KEY)
         provenance[BASE_MODEL_FIELD] = base_models_entry([claim], cut=False)
-        return [], {}
-    kept, cut = distinct_bases(
-        _stated(fields, count), GGUF_BASE_MODELS_CAP, where, say_on=log
-    )
+        return GgufBases([], {}, {})
+    stated = chain(_stated(fields, count or 0), [source] if source else [])
+    kept, cut = distinct_bases(stated, GGUF_BASE_MODELS_CAP, where, say_on=log)
     if not kept:
         return None
     claims = [model_claim(BASE_MODEL_FIELD, label, base.location) for base in kept]
     provenance[BASE_MODEL_FIELD] = base_models_entry(claims, cut=cut)
     details = {i: base.detail for i, base in enumerate(kept) if base.detail}
-    return [base.text for base in kept], details
+    # The source, or the entry spelt as it with its detail, which
+    # distinct_bases kept in its place.
+    relations: dict[int, tuple[str, ...]] = {
+        i: (RELATION_CONVERTED,)
+        for i, base in enumerate(kept)
+        if source is not None
+        and (base.text, base.detail) == (source.text, source.detail)
+    }
+    if relations and source is not None:
+        relation = model_claim(BASE_MODEL_RELATION_FIELD, label, source.location)
+        provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(relation)
+    return GgufBases([base.text for base in kept], details, relations)
+
+
+def drop_own_source(model: AiModelMetadata) -> None:
+    """Leave out of *model* the relation ``converted`` of a source that
+    names the model itself
+    (:func:`~pitloom.core.base_model_display.statement_is_own`), and its
+    claim: the assembler draws no edge to it, so nothing would carry it."""
+    own = own_name_key(model)
+    texts = model.base_models or []
+    at = model.base_model_relations_at
+    for index in [i for i, words in at.items() if RELATION_CONVERTED in words]:
+        if statement_is_own(own, texts[index], model.base_model_details.get(index)):
+            del at[index]
+    if not at:
+        model.provenance.pop(BASE_MODEL_RELATION_FIELD, None)

@@ -37,7 +37,7 @@ from pitloom.core.base_model_display import (
     fold_bases,
     statement_is_own,
 )
-from pitloom.core.base_model_key import base_model_identity, own_name_key
+from pitloom.core.base_model_key import base_model_identity
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.repeated_objects import first_of_each
@@ -54,15 +54,26 @@ __all__ = [
     "BASE_MODEL_RELATION_TAGS_CAP",
     "CARD_BASE_MODEL_POINTER",
     "CARD_BASE_MODEL_RELATION_POINTER",
+    "CARD_NO_BASE_DRAWN_NOTE",
+    "CARD_NO_BASE_RELATION_NOTE",
+    "CARD_RELATION_UNAPPLIED_NOTES",
+    "CARD_STATES_NO_BASE_NOTE",
+    "CARD_UNAPPLIED_RELATION_NOTE",
     "CARD_BASE_MODELS_CAP",
     "MAX_BASE_MODELS",
+    "ModelRelations",
+    "RELATION_ADAPTER",
+    "RELATION_CONVERTED",
+    "RELATION_FINETUNE",
+    "RELATION_MERGE",
+    "RELATION_QUANTIZED",
+    "BaseRelations",
     "StatedBase",
     "base_models_entry",
+    "base_relations",
     "card_base_model_relation",
     "card_base_models",
     "distinct_bases",
-    "drawn_base_relations",
-    "draws_a_base_model",
     "model_bases",
     "stated_base_models",
     "stated_bases",
@@ -72,12 +83,25 @@ log = logging.getLogger(__name__)
 
 #: The field key of the claims of a model's base models.
 BASE_MODEL_FIELD: Final = "base_model"
-#: The field key of the claim of a model's relation to its base models.
+#: The field key of the claims of how a model was derived from its base
+#: models (a card's ``base_model_relation``, a Hub tag, a GGUF source).
 BASE_MODEL_RELATION_FIELD: Final = "base_model_relation"
+
+#: How a model was derived from a base model, as a source states it: the
+#: Hub's four words (a card's ``base_model_relation``, a
+#: ``base_model:<relation>:<id>`` tag), and ``converted`` for the model a
+#: GGUF file was converted from (``general.source.*``).
+RELATION_FINETUNE: Final = "finetune"
+RELATION_ADAPTER: Final = "adapter"
+RELATION_QUANTIZED: Final = "quantized"
+RELATION_MERGE: Final = "merge"
+RELATION_CONVERTED: Final = "converted"
 #: The kinds of relation to a base model the Hugging Face Hub defines (a
 #: card's ``base_model_relation``, a ``base_model:<relation>:<id>`` tag).
 #: A source stating another value states none.
-BASE_MODEL_RELATIONS: Final = frozenset({"finetune", "quantized", "merge", "adapter"})
+BASE_MODEL_RELATIONS: Final = frozenset(
+    {RELATION_FINETUNE, RELATION_QUANTIZED, RELATION_MERGE, RELATION_ADAPTER}
+)
 
 #: The list field an enrichment record names a base model it adds by,
 #: ``base_models:<text>`` (:class:`~pitloom.enrich.base.EnrichedField`).
@@ -100,6 +124,34 @@ _CARD_KEY: Final = "base_model"
 CARD_BASE_MODEL_POINTER: Final = "#/base_model"
 #: The JSON Pointer of a card's relation to its base models.
 CARD_BASE_MODEL_RELATION_POINTER: Final = "#/base_model_relation"
+#: The ``Note`` of the claim of a card's ``base_model_relation`` when the
+#: card names no base model: the relation is then stated of the base models
+#: the model file names, and of the dataset role it implies.
+CARD_NO_BASE_RELATION_NOTE: Final = "relation from the card, which names no base model"
+#: The ``Note`` of that claim when each base model the SBOM draws already
+#: has a relation (a GGUF ``converted`` source, a library caller's one
+#: relation): the claim is recorded, stated of no base model. ``, `` joins
+#: the parts, as it joins a dataset role's ``Note`` to this one: a ``;``
+#: would be written ``\u003b`` in a provenance comment.
+CARD_UNAPPLIED_RELATION_NOTE: Final = (
+    f"{CARD_NO_BASE_RELATION_NOTE}, not applied: each base has a relation"
+)
+#: The ``Note`` of that claim when the SBOM draws no base model at all.
+CARD_NO_BASE_DRAWN_NOTE: Final = (
+    f"{CARD_NO_BASE_RELATION_NOTE}, not applied: no base model drawn"
+)
+#: The ``Note`` of the claim of a card's ``base_model_relation`` when the
+#: card states there is no base model (``base_model: []``): recorded,
+#: stated of no base model.
+CARD_STATES_NO_BASE_NOTE: Final = "the card states no base model"
+#: The notes of a card's relation claim stated of no base model.
+CARD_RELATION_UNAPPLIED_NOTES: Final = frozenset(
+    {
+        CARD_UNAPPLIED_RELATION_NOTE,
+        CARD_NO_BASE_DRAWN_NOTE,
+        CARD_STATES_NO_BASE_NOTE,
+    }
+)
 
 
 class StatedBase(NamedTuple):
@@ -205,11 +257,14 @@ def base_models_entry(claims: Sequence[cm.Claim], *, cut: bool) -> ClaimEntry:
 def stated_base_models(model: AiModelMetadata) -> list[str]:
     """The base models *model* states, in order:
     :attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_models`, else the
-    one its Hub part ``hf.base_model`` names (a model built with that part
-    alone)."""
+    ones its Hub part ``hf.base_model`` names, one text or a list of them
+    (a model built with that part alone; an item that is no text left
+    out)."""
     if model.base_models is not None:
         return list(model.base_models)
     part = model.extra_data.get("hf.base_model")
+    if isinstance(part, list):
+        return [item for item in part if isinstance(item, str)]
     return [part] if isinstance(part, str) else []
 
 
@@ -259,49 +314,78 @@ def model_bases(model: AiModelMetadata, own_key: str) -> ModelBases:
     return ModelBases(stated, own, fold_bases([s for _, s in stated]))
 
 
-def draws_a_base_model(model: AiModelMetadata, before: int | None = None) -> bool:
-    """Whether *model*'s SBOM draws a base model for it: a base model of
-    the fold of its statements (:func:`model_bases`, the rule the assembler
-    draws by; a blank one, or one naming the model itself, draws none);
-    with *before*, one whose first statement is at an index below it (a
-    base model the base document drew, an enrichment run having added its
-    own statements from *before* on). A fact that rests on a drawn base
-    model (a local card's relation) asks it; the dataset role a relation
-    implies asks :func:`drawn_base_relations`, base model by base model."""
-    bases = model_bases(model, own_name_key(model))
-    return any(
-        before is None or bases.stated[group.members[0]][0] < before
-        for group in bases.fold.groups
-    )
+class BaseRelations(NamedTuple):
+    """How a model was derived from one base model it draws: the
+    *relations* stated of it (none: ``()``), and the id of the Hub relation
+    tag that states them (*tag*; ``None``: a source states them of the
+    base it names, or a library caller of every base)."""
+
+    relations: tuple[str, ...]
+    tag: str | None = None
 
 
-def drawn_base_relations(
-    model: AiModelMetadata,
-) -> list[tuple[str | None, str | None]]:
-    """The relation *model* states of each base model its SBOM draws (the
-    fold of :func:`model_bases`), in drawn order, with the id of the
-    relation tag that states it: the first tag of
-    :attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`
-    whose id names that base model (``(None, None)``: none names it); when
-    the model states no such tags (``None``), its one relation of every
-    base model, with no tag id. The rule the assembler puts a relation on
-    each ``descendantOf`` by
-    (:mod:`pitloom.assemble.spdx3._ai_base_model`); a base model that meets
-    an earlier one's package in the document (two releases of one id, the
-    package held) draws no edge of its own, and lists that one's relation,
-    of the same first tag."""
-    groups = model_bases(model, own_name_key(model)).fold.groups
+class ModelRelations(NamedTuple):
+    """The relations of each base model of a fold, in its order
+    (*per_base*), and the id of each Hub relation tag, in tag order, that
+    names none of them (*unmatched*: its relation is on no edge)."""
+
+    per_base: list[BaseRelations]
+    unmatched: list[str]
+
+
+def _stated_relations(model: AiModelMetadata, bases: ModelBases) -> list[set[str]]:
+    """What the statements naming each base model of *bases* state of it
+    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations_at`),
+    a statement naming several of each of them."""
+    groups = bases.fold.groups
+    stated: list[set[str]] = [set() for _ in groups]
+    at = model.base_model_relations_at
+    for position, group in enumerate(groups):
+        for member in group.members:
+            stated[position].update(at.get(bases.stated[member][0], ()))
+    for member, positions in bases.fold.shared:
+        for position in positions:
+            stated[position].update(at.get(bases.stated[member][0], ()))
+    return stated
+
+
+def base_relations(model: AiModelMetadata, bases: ModelBases) -> ModelRelations:
+    """The relations *model* states of each base model of *bases*
+    (:func:`model_bases`), in the order of its fold: what the statements
+    naming it state (a card's relation of each base the card names, or of
+    the file's when it names none; ``converted`` of a GGUF file's source;
+    :func:`_stated_relations`);
+    when they state none, the first relation tag's whose id names it
+    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`,
+    each tag's identity computed once; none names it: none); when the
+    model states no such tags (``None``), its one relation of every base
+    model. The rule the assembler puts a relation on each ``descendantOf``
+    by; with the tags that name no base model."""
+    groups = bases.fold.groups
+    stated = _stated_relations(model, bases)
     tags = model.base_model_relations
-    if tags is None:
-        one = model.base_model_relation or model.extra_data.get(
-            "hf.base_model_relation"
-        )
-        return [(str(one) if one else None, None)] * len(groups)
-    keyed = [(base_model_identity(of), of, rel) for of, rel in tags.items()]
-    return [
-        next(
-            ((rel, of) for keys, of, rel in keyed if keys & group.identity.keys),
-            (None, None),
-        )
-        for group in groups
+    one = model.base_model_relation or model.extra_data.get("hf.base_model_relation")
+    keyed = [(base_model_identity(of), of, rel) for of, rel in (tags or {}).items()]
+    found: list[BaseRelations] = []
+    for position, group in enumerate(groups):
+        if stated[position]:
+            found.append(BaseRelations(tuple(sorted(stated[position]))))
+        elif tags is None:
+            found.append(BaseRelations((str(one),) if one else ()))
+        else:
+            found.append(
+                next(
+                    (
+                        BaseRelations((rel,), of)
+                        for keys, of, rel in keyed
+                        if keys & group.identity.keys
+                    ),
+                    BaseRelations(()),
+                )
+            )
+    unmatched = [
+        of
+        for keys, of, _ in keyed
+        if not any(keys & group.identity.keys for group in groups)
     ]
+    return ModelRelations(found, unmatched)

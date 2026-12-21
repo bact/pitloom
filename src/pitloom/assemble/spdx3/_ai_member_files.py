@@ -45,6 +45,7 @@ from pitloom.core.file_hash import HexDigests
 from pitloom.core.model_member import (
     COMPANION_ROLE,
     DIRECTORY_ROLE,
+    LINK_OUT_OF_FOLDER,
     SERIALISATION_ROLE,
     WEIGHTS_ROLE,
     MemberFile,
@@ -150,9 +151,13 @@ def _add_role(
     element) is reused. Only when *mint* does any other get an element here,
     which joins *file_spdx_ids* so a second model beside the same files shares
     it; otherwise a file the distribution does not hold is left out, never
-    claimed as contained. A reused element keeps a comment it has."""
+    claimed as contained, and so is a link out of the model's folder (the
+    distribution's own element records the content its build ships, which
+    is no file of the model). A reused element keeps a comment it has."""
     ids: list[str] = []
     for file in files:
+        if not mint and file.unmeasured == LINK_OUT_OF_FOLDER:
+            continue  # the distribution's element holds what the build ships
         name = _distribution_path(ai_model, file.name)
         if name not in file_spdx_ids:
             if not mint:

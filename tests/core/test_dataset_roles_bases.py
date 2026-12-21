@@ -22,8 +22,10 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_base_model import base_model_lineage_from
+from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import BaseDetail
-from pitloom.core.base_models import drawn_base_relations
+from pitloom.core.base_model_key import own_name_key
+from pitloom.core.base_models import base_relations, model_bases
 from pitloom.core.dataset_roles import RELATION_ROLES, implied_dataset_role
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -101,6 +103,16 @@ def test_a_model_with_no_relation_tags_has_one_relation(
     assert (implied and implied[0]) == role
 
 
+_DESCENDANT = spdx3.RelationshipType.descendantOf
+
+
+def _relations(model: AiModelMetadata) -> list[tuple[str | None, str | None]]:
+    """The relation of each base model *model*'s SBOM draws (``None``:
+    none), with the id of the tag stating it."""
+    found = base_relations(model, model_bases(model, own_name_key(model)))
+    return [(next(iter(r.relations), None), r.tag) for r in found.per_base]
+
+
 def _drawn(found: list[tuple[str, str | None]]) -> list[str | None]:
     """The relation each ``descendantOf`` *found* carries."""
     return [
@@ -135,8 +147,8 @@ def test_the_role_follows_the_relation_on_each_drawn_edge(
     assembler writes on that base model's ``descendantOf``."""
     model = model_with(None, bases, tags=tags)
     model.extra_data.update(extra)
-    assert _drawn(lineage(model)[0]) == drawn
-    assert [rel for rel, _ in drawn_base_relations(model)] == drawn
+    assert _drawn(lineage(model, rel_type=_DESCENDANT)[0]) == drawn
+    assert [rel for rel, _ in _relations(model)] == drawn
 
 
 def test_a_fragment_run_draws_the_relations_the_base_document_left() -> None:
@@ -146,9 +158,12 @@ def test_a_fragment_run_draws_the_relations_the_base_document_left() -> None:
     tags = {"o/a": "quantized", "o/b": "finetune", "o/c": "adapter"}
     model = model_with(None, ["o/a", "o/b", "o/c"], tags=tags)
     base = model_with(None, ["o/a"], tags=tags)
-    found = lineage(base)[0] + lineage(model, run_from=1)[0]
+    found = (
+        lineage(base, rel_type=_DESCENDANT)[0]
+        + lineage(model, run_from=1, rel_type=_DESCENDANT)[0]
+    )
     assert [name for name, _ in found] == ["o/a", "o/b", "o/c"]
-    assert _drawn(found) == [rel for rel, _ in drawn_base_relations(model)]
+    assert _drawn(found) == [rel for rel, _ in _relations(model)]
 
 
 def test_two_base_models_meeting_one_package_draw_one_edge() -> None:
@@ -165,8 +180,8 @@ def test_two_base_models_meeting_one_package_draw_one_edge() -> None:
         spdx3.ai_AIPackage(spdxId="urn:o-a", name="o/a", creationInfo=ctx.creation_info)
     )
     base_model_lineage_from("urn:m", "m", model, ctx)
-    assert _drawn(edges(exporter, "urn:m")) == ["finetune"]
-    assert drawn_base_relations(model) == [("finetune", "O/A")] * 2
+    assert _drawn(edges(exporter, "urn:m", _DESCENDANT)) == ["finetune"]
+    assert _relations(model) == [("finetune", "O/A")] * 2
 
 
 def test_every_relation_implies_one_role() -> None:

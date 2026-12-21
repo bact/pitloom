@@ -15,6 +15,7 @@ edges they draw).
 from __future__ import annotations
 
 import logging
+from collections.abc import Collection
 from typing import NamedTuple
 
 from pitloom.assemble.spdx3._ai_package import _model_where
@@ -27,8 +28,8 @@ from pitloom.core.base_model_display import (
     statement_hub_id,
     statement_key,
 )
-from pitloom.core.base_model_key import dot_segment_part, package_key
-from pitloom.core.base_models import BASE_MODEL_FIELD, stated_bases
+from pitloom.core.base_model_key import dot_segment_part, own_name_key, package_key
+from pitloom.core.base_models import BASE_MODEL_FIELD, model_bases, stated_bases
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.url_masking import masked_given_path, sanitize_url
 from pitloom.messages import emit
@@ -38,15 +39,27 @@ from pitloom.messages.model_fields import (
     BASE_MODEL_MASKED_SPELLING_LINE,
     BASE_MODEL_SHARED_LINE,
     BASE_MODEL_SPELLING_LINE,
+    BASE_RELATION_TAG_LINE,
     FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
+    FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
     FRAGMENT_BASE_LINK_LINES,
     FRAGMENT_BASE_NAME_LINES,
     FRAGMENT_BASE_RENAME_LINES,
+    FRAGMENT_RELATION_LINES,
     MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+    MODEL_FIELD_CONFLICT_BASE_RELATION_TAG,
     MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
 )
 
-__all__ = ["Stated", "say_held", "say_shared", "say_spellings", "stated_of"]
+__all__ = [
+    "Stated",
+    "say_held",
+    "say_related_held",
+    "say_shared",
+    "say_spellings",
+    "say_unmatched_tags",
+    "stated_of",
+]
 
 log = logging.getLogger(__name__)
 
@@ -134,6 +147,7 @@ def say_held(
     held = [member for member in members if member.at < first]
     kept = held[lead_index([member.statement for member in held])]
     say_spellings(ai_model, members, kept, first)
+    _say_held_relation(ai_model, members, lead, first)
     cannot = None if lead.at < first else _not_recordable(lead, kept)
     if cannot is None:
         return
@@ -152,6 +166,59 @@ def say_held(
         base=lead.text,
         kept_base=kept.key,
     )
+
+
+def _say_held_relation(
+    ai_model: AiModelMetadata, members: list[Stated], lead: Stated, first: int
+) -> None:
+    """Say (``WARNING:``) that an enrichment fragment cannot add a relation
+    the run's statements among *members* state of the base model they
+    name and the base document's (those before index *first*) do not."""
+    at = ai_model.base_model_relations_at
+
+    def stated(run: bool) -> set[str]:
+        return {
+            word
+            for member in members
+            if (member.at >= first) is run
+            for word in at.get(member.at, ())
+        }
+
+    if stated(True) - stated(False):
+        _say_relation_not_added(ai_model, lead.text)
+
+
+def _say_relation_not_added(ai_model: AiModelMetadata, base: str) -> None:
+    """Say (``WARNING:``) that an enrichment fragment cannot add a
+    relation of the base model *base*, which the base document drew."""
+    fmt, where = _model_where(ai_model)
+    emit(
+        log,
+        FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
+        logging.WARNING,
+        line=FRAGMENT_RELATION_LINES,
+        format=fmt,
+        file=where,
+        base=base,
+    )
+
+
+def say_related_held(ai_model: AiModelMetadata, related: Collection[int]) -> None:
+    """Say (:func:`_say_relation_not_added`, once per base model) that an
+    enrichment fragment cannot add the relation its run stated of the
+    statements at *related*, each the model file's (a card naming no base
+    model states its relation of those): the base document drew them."""
+    if not related:
+        return
+    # Each statement before the run's: the base document said its dots.
+    held = stated_of(ai_model, len(stated_bases(ai_model)))
+    by_index = {base.at: base for base in held}
+    folded = model_bases(ai_model, own_name_key(ai_model))
+    for group in folded.fold.groups:
+        if any(folded.stated[member][0] in related for member in group.members):
+            _say_relation_not_added(
+                ai_model, by_index[folded.stated[group.lead][0]].text
+            )
 
 
 def _not_recordable(lead: Stated, kept: Stated) -> str | None:
@@ -266,3 +333,22 @@ def say_shared(
             base_source=base.source,
             kept_bases=sorted(_release(bases[g.lead], g.identity) for g in named),
         )
+
+
+def say_unmatched_tags(ai_model: AiModelMetadata, tags: list[str]) -> None:
+    """Say once (``INFO:``) that the Hub relation *tags* of *ai_model*
+    (their ids, in tag order) name no base model it states, so their
+    relation is on no edge; nothing when there is none."""
+    if not tags:
+        return
+    fmt, where = _model_where(ai_model)
+    emit(
+        log,
+        MODEL_FIELD_CONFLICT_BASE_RELATION_TAG,
+        logging.INFO,
+        line=BASE_RELATION_TAG_LINE,
+        format=fmt,
+        file=where,
+        number=len(tags),
+        base=tags[0],
+    )

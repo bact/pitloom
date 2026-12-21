@@ -260,10 +260,13 @@ Fill AI-model metadata gaps (licence, datasets, base model) from a local
 count caps](ai-model-scan-limits-caps.md#size-and-count-caps)). Off by default: opt
 in with `--enrich` on `loom model`/`project`/`generate`, which sets the model's
 licence, datasets and each base model the card declares that the model file
-does not name (none when the file states it has none, said by one
-`INFO:` [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models);
+does not name (also when the file states it has none; where the two
+differ, both stating something, each is linked and the difference is in
+a conflict record, said by one
+`WARNING:` [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models);
 a base the file names in another spelling, a Hub URL and its id, or the
-model itself, is no addition), or run it
+model itself, is no addition), with the card's `base_model_relation` on
+its own base models, or run it
 standalone to produce a mergeable fragment.
 The fragment carries the datasets and their `trainedOn` link and each base
 model the card added with its `descendantOf` link; the card's licence appears only in its

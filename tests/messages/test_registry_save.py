@@ -29,10 +29,10 @@ from pitloom.messages import (
     Message,
     trusted_message,
 )
+from pitloom.messages.build import FILE_UNWRITABLE
 from pitloom.messages.files import (
     FILE_UNREADABLE,
     FILE_UNREADABLE_NOT_UTF8,
-    FILE_UNWRITABLE,
     OVER_CAP,
     REGISTRY_USE,
     SOURCE_LINE,

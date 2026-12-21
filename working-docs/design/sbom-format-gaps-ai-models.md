@@ -267,7 +267,7 @@ limit. The rules of an entry are the ledger's.
 - Status: noted
 - Date: 2026-12-19
 
-### FG-44 A dataset's fine-tuning, pretraining or validation role has no type
+### FG-44 A dataset's fine-tuning, pretraining, validation or evaluation role has no type
 
 Number taken after the highest on `main`; it may be renumbered at merge
 beside the entries of other open branches.
@@ -276,30 +276,32 @@ beside the entries of other open branches.
 - Element or property: `Relationship` `relationshipType` from an
   `ai_AIPackage` to a `dataset_DatasetPackage`
 - Fact to record: the stage a dataset served, as its source states it:
-  `finetunedOn`, `pretrainedOn` or `validatedOn` (a
+  `finetunedOn`, `pretrainedOn`, `validatedOn` or `evaluatedOn` (a
   `DatasetReference.relationship_type`); also a fine-tune's or an
   adapter's card datasets, `finetunedOn` as implied by the relation of a
   base model drawn (`finetune`, `adapter`; ruled 2026-12-20, PR #762)
 - Pitloom today: the nearest true type, `trainedOn` for fine-tuning and
-  pretraining (both are training), `testedOn` for validation, with the
-  relationship's comment starting with the role and a colon
-  (`finetunedOn: SPDX 3.0.1 has no such type; trainedOn is the nearest true
-  one`); any other role is `other` with `<role>: SPDX 3.0.1 has no such
-  type`. Several roles on one type give one edge naming each
-  (`finetunedOn, pretrainedOn: SPDX 3.0.1 has no such types; ...`). An
-  exact role beside an approximate one on the same type (`trainedOn` with
+  pretraining (both are training), `testedOn` for validation and
+  evaluation (both are testing), with the comment `dataset role: <role>`
+  (the prefix a tool matches; the same comment builder as a model's
+  `derivation: <word>`, `src/pitloom/assemble/spdx3/relationship_edges.py`);
+  any other role is `other` with `dataset role: <role>`. Why the type
+  written is the nearest true one is said here and in the docs, not in the
+  comment. Several roles on one type give one edge naming each, in the
+  table's order (`dataset role: finetunedOn, pretrainedOn`). An exact role
+  beside an approximate one on the same type (`trainedOn` with
   `finetunedOn`) is not named in the comment: the edge says only that the
   approximate role is there, not that the dataset was also the training set
   proper. A role is not normalised (letter case, spacing): `FinetunedOn` is
-  an unknown role, `other` (unchanged by this mapping). The
-  reference keeps the precise role; a relation-implied role also has a
-  `relationship_type` claim on the dataset's package
-  (`Technique: relation-implied`)
+  an unknown role, `other`. The reference keeps the precise role; a
+  relation-implied role also has a `relationship_type` claim on the
+  dataset's package (`Technique: relation-implied`)
 - Why imprecise: the vocabulary is too coarse; a reader that does not parse
   the comment sees a fine-tuning set as the training set
 - Proposal: none needed: SPDX 3.1 adds `finetunedOn`, `pretrainedOn`,
-  `validatedOn` (and `evaluatedOn`); a 3.1 output writes them natively
-  (`ROLE_TO_RELATIONSHIP` in `src/pitloom/assemble/spdx3/dataset_roles.py`)
+  `validatedOn` and `evaluatedOn`; a 3.1 output adds its column, one exact
+  edge per role, no comment (`DATASET_ROLE_EDGES` in
+  `src/pitloom/assemble/spdx3/dataset_roles.py`)
 - Evidence: `tests/assemble/test_spdx3_dataset_relationships.py`,
   `tests/core/test_dataset_roles.py`
 - Status: accepted (SPDX 3.1-dev, spdx-3-model #1081 and #1121; 3.1 not
@@ -318,14 +320,26 @@ Numbered after FG-44, which #767 (dataset roles) takes; FG-35 is unused
   `base_model_relation` values), distillation, or conversion to another
   format (GGUF `general.source.*`)
 - Pitloom today: `descendantOf` per base model, the relation in its
-  `comment` `base_model_relation:<relation>`
-  (`assemble/spdx3/_ai_base_model.py`, `_lineage_edge`). A stated
-  conversion (ruled 2026-12-21, not yet built): two edges, `original
-  hasVariant converted` and `converted descendantOf original` with the
-  comment `derivation: converted`, because a conversion is both a variant
-  and a descendant and no 3.0.1 type says both; a folder-grouped variant with
-  no direction evidence gets `hasVariant` only (the hasVariant gap, FG-36,
-  may be renumbered)
+  `comment` `derivation: <word>` (`finetune`, `adapter`, `quantized`,
+  `merge`, `converted`; several comma-separated, a card's and a GGUF
+  source's on one base), and for an adapter also a `dependsOn` of scope
+  `runtime` (`assemble/spdx3/model_derivations.py`, the one map from a
+  relation to its type and comment word, with a proposed column holding
+  the type Pitloom proposes); whether the card stated
+  the relation or a Hub tag gave it is the claim of `base_model_relation`
+  (`declared` or `inferred`);
+  a stated conversion also `original hasVariant converted` (no comment),
+  because a conversion is both a variant and a descendant and no 3.0.1
+  type says both; a folder-grouped variant with no direction evidence
+  gets `hasVariant` only, for a rule that draws one (#763; the
+  hasVariant gap, FG-36, may be renumbered). The
+  comment names the word only, after its prefix (one comment builder with
+  FG-44's `dataset role: <role>`,
+  `assemble/spdx3/relationship_edges.py`); `descendantOf` is the nearest
+  true type because every method makes the model a descendant of its base;
+  a card's relation that lands on no edge (each base already has one,
+  none is drawn, or the card states `base_model: []`) is only its claim,
+  its `Note` saying why, in the provenance comment: no SPDX element holds it
 - Why imprecise: relationship type too coarse; the method, which decides
   what a consumer may assume is inherited (licence, training data,
   behaviour, a runtime need for the base), is in free text
