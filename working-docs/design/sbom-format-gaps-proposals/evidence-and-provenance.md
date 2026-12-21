@@ -65,9 +65,10 @@ Today:
   property value or an `IntegrityMethod`, with an optional source and
   reason. Whether SPDX qualifies single property values at all (it has no
   reification of a value today) is the first question.
-- **Motivation**: the GGUF specification defines only the keys
-  `general.base_model.{id}.*` ([GGUF specification][gguf-source]);
-  llama.cpp's converter fills them from the base model id in the source
+- **Motivation**: the GGUF specification defines the keys
+  `general.base_model.count` and `general.base_model.{id}.*` but not how
+  a converter fills them ([GGUF specification][gguf-source]); llama.cpp's
+  converter fills them from the base model id in the source
   model's card, taking the version from a fragment of the name and
   title-casing the owner as the organisation
   ([gguf-py `metadata.py`][gguf-py-meta]).
@@ -135,13 +136,15 @@ Today:
 
 - **Fact**: the source states no name; the element's name is a
   placeholder (`unknown`).
-- **SPDX 3.0.1**: [`name`][name-301] is optional (0..1) on every
-  `Element`; only the [SPDX Lite profile][lite-301] makes it mandatory on
-  a `software_Package`. Neither has a "not stated" value.
+- **SPDX 3.0.1**: [`name`][name-301] is optional on `Element` but
+  required (1..1) on a [`software_Package`][pkg-301] and a `software_File`
+  by their class definitions (the published SHACL shapes do not enforce
+  it; the [SPDX Lite profile][lite-301] also lists it as mandatory). It
+  has no "not stated" value.
 - **SPDX 3.1-dev**: no change.
 - **Proposed**: a way to say a name is not stated by its source: a
-  `NOASSERTION`-like value for `name`, a flag, or a statement that `name`
-  is absent because the source states none.
+  `NOASSERTION`-like value for `name`, or a flag marking the name given
+  as a placeholder.
 - **Pitloom today**: the name `unknown`, no `software_packageUrl`, and a
   provenance mark `stand-in-name`.
 - **Ledger**: [FG-19][fg19] ([GitHub][fg19-gh]).
@@ -195,6 +198,7 @@ Today:
 [extmap-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Classes/ExternalMap/
 [name-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Properties/name/
 [lite-301]: https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-lite/
+[pkg-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/Software/Classes/Package/
 [le-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/SimpleLicensing/Classes/LicenseExpression/
 [llv-301]: https://spdx.github.io/spdx-spec/v3.0.1/model/SimpleLicensing/Properties/licenseListVersion/
 [lfs-spec]: https://github.com/git-lfs/git-lfs/blob/main/docs/spec.md

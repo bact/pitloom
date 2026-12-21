@@ -91,7 +91,8 @@ limit. The rules of an entry are the ledger's.
 
 - Format and version: SPDX 3.0.1, Core, Software and AI profiles. 3.1-dev
   (read 2026-12-21) adds `AI/Classes/InteractionTemplate` (a subclass of
-  `Artifact`) for a chat template, linked by a
+  `Artifact`) for an interaction template; a chat (inference) template is
+  linked by a
   `LifecycleScopedRelationship` `configures` (scope `runtime`) from the
   `ai_AIPackage` to the template, the reverse of the direction in the
   definition of `configures`; it has no tokenizer type or property

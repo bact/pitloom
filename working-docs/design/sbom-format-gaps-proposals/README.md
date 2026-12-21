@@ -41,9 +41,10 @@ facts it reads and does not write yet. Each proposal's "Pitloom today"
 says which. Other SPDX consumers read neither form. Each such gap is an
 entry (FG-n) in Pitloom's format-gap ledger.
 
-Pitloom does not put these facts in the SPDX 3.0.1 Extension profile
-([`extension`][ext-301] on `Element`): an extension class is defined by
-its author, and a tool that does not know it reads nothing from it. The
+SPDX 3.0.1 offers the Extension profile ([`extension`][ext-301] on
+`Element`) for gaps like these, including as a draft for a later SPDX
+term. Pitloom does not use it: an extension class is defined by its
+author, and a tool that does not know it reads nothing from it. The
 proposals aim for terms all SPDX tools share.
 
 This page groups the ledger entries into proposals for new SPDX terms,

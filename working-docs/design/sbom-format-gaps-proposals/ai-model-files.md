@@ -175,8 +175,9 @@ model, which `ai_AIPackage` has no property for.
   `dependsOn` states a need, not a role. No property holds a tokenizer's
   class or vocabulary size.
 - **SPDX 3.1-dev**: partly. [`InteractionTemplate`][itpl-31], a
-  subclass of `Artifact`, records a chat template; its definition links
-  it by a `LifecycleScopedRelationship` `configures` (scope `runtime`)
+  subclass of `Artifact`, records an interaction template (inference,
+  training, pretraining or fine-tuning); for a chat (inference) template
+  its definition links it by a `LifecycleScopedRelationship` `configures` (scope `runtime`)
   from the `ai_AIPackage` to the template, the reverse of the direction
   in the definition of `configures` (and of the example below). No
   tokenizer type or property. `configures` must be a
