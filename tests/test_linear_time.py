@@ -219,6 +219,8 @@ def test_a_first_call_cost_does_not_hide_a_quadratic_call() -> None:
         calls += 1
         return (0.010 if calls == 1 else 0.0) + 0.006 * (size / 400) ** 2
 
+    # 0.006, not 0.005: at 0.005 the guard refuses the second 16x run as
+    # over budget before a ratio is reported; the call fails either way.
     run = _FakeRun(cost)
     with pytest.raises(AssertionError, match="ratio 256.0 at 16 times"):
         _assert(run)

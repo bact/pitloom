@@ -9,13 +9,14 @@ so a slow or loaded runner, or coverage tracing, cancels out.
 
 The long text is 64 times the short one (16 times where 64 would pass the
 memory cap, or where a run at 64 times would not end inside the budget even
-if linear), and the bound scales with the factor used. A time is the best
-of up to three runs, at every size: one run slowed by the machine is not
-a slow call. At 16 a planted
-quadratic rescan whose quadratic part was a quarter of the time at the
-short size (the claim parser's ``backslashes`` case, measured: 1.3 ms of
-6.1 ms at 100k characters) gave ratios of 63-69 against a bound of 64 and
-slipped one run in three; at 64 such a part gives about 900.
+if linear), and the bound scales with the factor used: 16 catches less (an
+exponent over about 1.58 fails, against 1.39 at 64). A time is the best of
+up to three runs, at every size: one run slowed by the machine is not a
+slow call. At 16 a planted quadratic rescan whose quadratic part was a
+quarter of the time at the short size (the claim parser's ``backslashes``
+case, measured: 1.3 ms of 6.1 ms at 100k characters) gave ratios of 63-69
+against a bound of 64 and slipped one run in three; at 64 such a part gives
+about 900.
 
 The shorter text is sized by the clock: from a sixteenth of the size a
 caller gives (or the first size it names), four times larger each step,
@@ -48,7 +49,7 @@ from typing import NamedTuple
 
 #: How many times longer the long text is than the short one; the smaller
 #: factor only where the long text would pass :data:`MAX_LONG_BYTES`, or a
-#: run on it the budget (:meth:`Guard.admits`).
+#: run on it would pass the budget (:meth:`Guard.admits`).
 FACTOR = 64
 MIN_FACTOR = 16
 
