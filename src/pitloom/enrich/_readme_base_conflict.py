@@ -146,8 +146,6 @@ def record_difference(
     card and how many base models one of them names alone. Nothing when
     the fold of both names the same base models."""
     number, file_only = _one_sided(model, len(held), card.indices)
-    if card.empty is not None and held:
-        number = max(number, 1)
     if not number:
         return
     candidates = _file_candidates(model, held, entry, file_only)

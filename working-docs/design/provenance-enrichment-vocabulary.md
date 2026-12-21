@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-13
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -305,10 +305,11 @@ sharing the field name `role`. Defined in
 | `validatedOn` | Dataset used for validation during training | No -- nearest true type `testedOn` + comment (native in SPDX 3.1) |
 | `pretrainedOn` | Dataset used to pre-train a foundation model | No -- nearest true type `trainedOn` + comment (native in SPDX 3.1) |
 
-Mapping logic: `ROLE_TO_RELATIONSHIP` and `role_relationships()` in
+Mapping logic: `DATASET_ROLE_EDGES` and `role_relationships()` in
 `src/pitloom/assemble/spdx3/dataset_roles.py`.
-Only `trainedOn`/`testedOn` are actually produced today
-(`enrich/readme.py:144`; `extract/remote/huggingface_field.py:248`, `:268`).
+A card's datasets are `trainedOn`, or `finetunedOn` when the relation of
+a base model drawn is `finetune` or `adapter`
+(`src/pitloom/core/dataset_roles.py`).
 
 No confidence-score or evidence-type controlled vocabulary exists.
 Pitloom's detector has no confidence score today (explicitly noted as a

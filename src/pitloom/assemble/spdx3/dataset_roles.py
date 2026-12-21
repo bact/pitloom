@@ -26,12 +26,14 @@ from typing import Final
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.relationship_edges import (
+    PROPOSED,
     SPDX_3_0_1,
     EdgeSpec,
     EdgeTable,
     named_edge,
     table_edges,
 )
+from pitloom.core.internal_error import InternalError
 
 __all__ = [
     "DATASET_ROLE_EDGES",
@@ -58,17 +60,23 @@ def _named(rel_type: str, role: str) -> tuple[EdgeSpec]:
 #: (role, output format version) -> the edges to write. SPDX 3.0.1 has
 #: trainedOn and testedOn; a role it has no type for is written as the
 #: nearest true one, its comment naming the role: fine-tuning and
-#: pretraining are training, validation and evaluation are testing (SPDX
-#: 3.1 has finetunedOn, pretrainedOn, validatedOn and evaluatedOn; a 3.1
-#: output adds its column here, one exact edge per role). Any other role is
+#: pretraining are training, validation and evaluation are testing. The
+#: proposed column holds SPDX 3.1's exact type for each (3.1 has
+#: finetunedOn, pretrainedOn, validatedOn and evaluatedOn; a 3.1 output
+#: adds its column here, one exact edge per role). Any other role is
 #: ``other``, named. The order is the order of the roles in a comment.
+#: Every edge runs from the model to the dataset, unscoped.
 DATASET_ROLE_EDGES: Final[EdgeTable] = {
     ("trainedOn", SPDX_3_0_1): (EdgeSpec(_TRAINED),),
     ("testedOn", SPDX_3_0_1): (EdgeSpec(_TESTED),),
     ("finetunedOn", SPDX_3_0_1): _named(_TRAINED, "finetunedOn"),
+    ("finetunedOn", PROPOSED): (EdgeSpec("finetunedOn"),),
     ("pretrainedOn", SPDX_3_0_1): _named(_TRAINED, "pretrainedOn"),
+    ("pretrainedOn", PROPOSED): (EdgeSpec("pretrainedOn"),),
     ("validatedOn", SPDX_3_0_1): _named(_TESTED, "validatedOn"),
+    ("validatedOn", PROPOSED): (EdgeSpec("validatedOn"),),
     ("evaluatedOn", SPDX_3_0_1): _named(_TESTED, "evaluatedOn"),
+    ("evaluatedOn", PROPOSED): (EdgeSpec("evaluatedOn"),),
 }
 
 #: The order of the relationships one dataset gets.
@@ -99,13 +107,16 @@ def role_relationships(
     :data:`DATASET_ROLE_EDGES`; another role: ``other``, named). A type an
     exact role alone maps to has no comment. A blank role, or one that is
     not text, names nothing (:data:`NO_ROLE_COMMENT` when no other role is
-    ``other``)."""
+    ``other``). An edge of the table that runs from the dataset, or is
+    scoped, is a programming error: a dataset edge has neither."""
     held = list(roles)
     words = [role for role in held if isinstance(role, str) and role.strip()]
     blank = len(words) < len(held)
     edges = table_edges(
         words, DATASET_ROLE_EDGES, version, DATASET_ROLE_COMMENT_PREFIX, _other
     )
+    if any(edge.reverse or edge.scope is not None for edge in edges):
+        raise InternalError("dataset role edges: a reversed or scoped edge")
     found = sorted(
         ((edge.rel_type, edge.comment) for edge in edges),
         key=lambda edge: _TYPE_ORDER.index(edge[0]),

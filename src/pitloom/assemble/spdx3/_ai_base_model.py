@@ -384,8 +384,8 @@ def _add_detail(
 
 def _holds_edge(ctx: _LineageContext, from_id: str, rel_type: str, to_id: str) -> bool:
     """Whether the document of *ctx* holds a relationship of *rel_type*
-    from *from_id* to *to_id* only: an edge another rule drew (a
-    ``hasVariant`` of one folder's files) is not drawn twice."""
+    from *from_id* to *to_id* only: an edge another rule drew is not
+    drawn twice (a ``hasVariant``, for a rule that draws one, #763)."""
     return any(
         isinstance(obj, spdx3.Relationship)
         and obj.from_ == from_id

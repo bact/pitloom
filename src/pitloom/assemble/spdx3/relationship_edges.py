@@ -4,18 +4,25 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The shape of a table from a stated word (a dataset's role, how a model
-was derived from its base) to the relationships written for it, per
-output format version, and the one rule that merges the edges of several
-words: :class:`EdgeSpec`, :func:`table_edges` and the one comment builder,
-:func:`prefixed_comment` (``<prefix><word>[, <word>...]``).
+was derived from its base, a tool's weight match) to the relationships
+written for it, per output format version, and the one rule that merges
+the edges of several words: :class:`EdgeSpec`, :func:`table_edges` and
+the one comment builder, :func:`prefixed_comment`
+(``<prefix><word>[, <word>...]``).
 
 A comment is written only where the version has no exact type for the
 word: it names the word, after a prefix a tool can match. Why the type
 written is the nearest true one is in the documentation and the format-gap
 ledger, not in the comment.
 
+A table also holds a :data:`PROPOSED` column: the exact type for a word
+that the written version has none for, as a later SPDX version has it or
+as Pitloom proposes it. It is the ideal, never written.
+
 See also: :mod:`pitloom.assemble.spdx3.model_derivations` (model to base
-model) and :mod:`pitloom.assemble.spdx3.dataset_roles` (model to dataset).
+model), :mod:`pitloom.assemble.spdx3.model_matches` (model to a model its
+weights match) and :mod:`pitloom.assemble.spdx3.dataset_roles` (model to
+dataset).
 """
 
 from __future__ import annotations
@@ -25,6 +32,7 @@ from dataclasses import dataclass, replace
 from typing import Final, TypeAlias
 
 __all__ = [
+    "PROPOSED",
     "SPDX_3_0_1",
     "EdgeSpec",
     "EdgeTable",
@@ -36,6 +44,9 @@ __all__ = [
 
 #: The output format version a table column is for.
 SPDX_3_0_1: Final = "spdx-3.0.1"
+#: The column of the exact type for a word the written version has none
+#: for (a later SPDX version's, or one Pitloom proposes): never written.
+PROPOSED: Final = "proposed"
 
 
 @dataclass(frozen=True)

@@ -26,12 +26,11 @@ from typing import Final
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.relationship_edges import (
+    PROPOSED,
     SPDX_3_0_1,
     EdgeSpec,
     EdgeTable,
     named_edge,
-    ordered_words,
-    prefixed_comment,
     table_edges,
 )
 from pitloom.core.base_models import (
@@ -45,7 +44,6 @@ from pitloom.core.base_models import (
 __all__ = [
     "DERIVATION_COMMENT_PREFIX",
     "DERIVATION_EDGES",
-    "derivation_comment",
     "derivation_edges",
 ]
 
@@ -62,42 +60,33 @@ def _derived(word: str) -> EdgeSpec:
     )
 
 
+_RUNTIME: Final = EdgeSpec(
+    spdx3.RelationshipType.dependsOn, scope=spdx3.LifecycleScopeType.runtime
+)
+_VARIANT: Final = EdgeSpec(spdx3.RelationshipType.hasVariant, reverse=True)
+
 #: (relation word, output format version) -> the edges to write, in order.
 #: SPDX 3.0.1 has no subtype of descendantOf that says how a model was
 #: derived, so each word is descendantOf with a comment. An adapter cannot
 #: run without its base: also ``model dependsOn base``, scope runtime,
 #: exact. A conversion is both a descendant and a variant, and 3.0.1 has no
 #: type linking the two: also ``base hasVariant model`` ("every `to`
-#: Element is a variant of the `from` Element"), exact. Only the 3.0.1
-#: column is written. The proposed types (finetunedFrom, adapterOf,
-#: quantizedFrom, mergedFrom, distilledFrom, convertedFrom) would be a
-#: later version's column: one exact edge per word, no comment; for an
-#: adapter still the dependsOn, for a conversion still the hasVariant.
+#: Element is a variant of the `from` Element"), exact. The proposed
+#: column holds the types Pitloom proposes for SPDX (one exact edge per
+#: word, no comment; ``distilledFrom`` has no source word yet), the
+#: adapter's dependsOn and the conversion's hasVariant beside them.
 DERIVATION_EDGES: Final[EdgeTable] = {
     (RELATION_FINETUNE, SPDX_3_0_1): (_derived(RELATION_FINETUNE),),
-    (RELATION_ADAPTER, SPDX_3_0_1): (
-        _derived(RELATION_ADAPTER),
-        EdgeSpec(
-            spdx3.RelationshipType.dependsOn,
-            scope=spdx3.LifecycleScopeType.runtime,
-        ),
-    ),
+    (RELATION_FINETUNE, PROPOSED): (EdgeSpec("finetunedFrom"),),
+    (RELATION_ADAPTER, SPDX_3_0_1): (_derived(RELATION_ADAPTER), _RUNTIME),
+    (RELATION_ADAPTER, PROPOSED): (EdgeSpec("adapterOf"), _RUNTIME),
     (RELATION_QUANTIZED, SPDX_3_0_1): (_derived(RELATION_QUANTIZED),),
+    (RELATION_QUANTIZED, PROPOSED): (EdgeSpec("quantizedFrom"),),
     (RELATION_MERGE, SPDX_3_0_1): (_derived(RELATION_MERGE),),
-    (RELATION_CONVERTED, SPDX_3_0_1): (
-        _derived(RELATION_CONVERTED),
-        EdgeSpec(spdx3.RelationshipType.hasVariant, reverse=True),
-    ),
+    (RELATION_MERGE, PROPOSED): (EdgeSpec("mergedFrom"),),
+    (RELATION_CONVERTED, SPDX_3_0_1): (_derived(RELATION_CONVERTED), _VARIANT),
+    (RELATION_CONVERTED, PROPOSED): (EdgeSpec("convertedFrom"), _VARIANT),
 }
-
-
-def derivation_comment(relations: Iterable[str]) -> str | None:
-    """The comment naming the *relations* a model has to one base model, in
-    the table's order, then any other sorted; ``None`` when none is
-    left."""
-    return prefixed_comment(
-        DERIVATION_COMMENT_PREFIX, ordered_words(relations, DERIVATION_EDGES)
-    )
 
 
 def derivation_edges(

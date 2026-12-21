@@ -156,8 +156,17 @@ def test_a_card_s_empty_list_beside_a_file_s_bases_is_recorded(
         (_gguf([]), "base_model: []\n"),
         (_gguf(["https://huggingface.co/org/a"]), "base_model: org/a\n"),
         (_gguf(["https://huggingface.co/org/a"]), "license: mit\n"),
+        # The file names only the model itself: no base model either way.
+        (_gguf(["https://huggingface.co/m"]), "base_model: []\n"),
     ],
-    ids=["file-absent", "file-absent-card-empty", "both-empty", "same", "card-absent"],
+    ids=[
+        "file-absent",
+        "file-absent-card-empty",
+        "both-empty",
+        "same",
+        "card-absent",
+        "file-names-itself-card-empty",
+    ],
 )
 def test_no_difference_without_two_statements_that_differ(
     tmp_path: Path,

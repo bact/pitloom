@@ -25,7 +25,9 @@ GGUF format states no relation (fine-tune, quantised, ...) of these.
 
 ``general.source.repo_url`` (else ``general.source.url``) names the model
 the file was converted from: one more base model, after the entries, its
-claim at that key and its relation ``converted``. A count of 0 says the
+claim at that key and its relation ``converted``; a source naming the
+model itself is no base model of it, and states no relation
+(:func:`drop_own_source`). A count of 0 says the
 model converted named no base of its own, so beside a source the file
 names that one. Every key stays in ``properties``.
 
@@ -46,7 +48,9 @@ from collections.abc import Iterator, Mapping
 from itertools import chain
 from typing import Any, Final, NamedTuple
 
-from pitloom.core.base_model_display import BaseDetail, statement_key
+from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_display import BaseDetail, statement_is_own, statement_key
+from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
     BASE_MODEL_RELATION_FIELD,
@@ -204,10 +208,30 @@ def read_gguf_base_models(
     claims = [model_claim(BASE_MODEL_FIELD, label, base.location) for base in kept]
     provenance[BASE_MODEL_FIELD] = base_models_entry(claims, cut=cut)
     details = {i: base.detail for i, base in enumerate(kept) if base.detail}
+    # The source, or the entry spelt as it with its detail, which
+    # distinct_bases kept in its place.
     relations: dict[int, tuple[str, ...]] = {
-        i: (RELATION_CONVERTED,) for i, base in enumerate(kept) if base is source
+        i: (RELATION_CONVERTED,)
+        for i, base in enumerate(kept)
+        if source is not None
+        and (base.text, base.detail) == (source.text, source.detail)
     }
     if relations and source is not None:
         relation = model_claim(BASE_MODEL_RELATION_FIELD, label, source.location)
         provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(relation)
     return GgufBases([base.text for base in kept], details, relations)
+
+
+def drop_own_source(model: AiModelMetadata) -> None:
+    """Leave out of *model* the relation ``converted`` of a source that
+    names the model itself
+    (:func:`~pitloom.core.base_model_display.statement_is_own`), and its
+    claim: the assembler draws no edge to it, so nothing would carry it."""
+    own = own_name_key(model)
+    texts = model.base_models or []
+    at = model.base_model_relations_at
+    for index in [i for i, words in at.items() if RELATION_CONVERTED in words]:
+        if statement_is_own(own, texts[index], model.base_model_details.get(index)):
+            del at[index]
+    if not at:
+        model.provenance.pop(BASE_MODEL_RELATION_FIELD, None)

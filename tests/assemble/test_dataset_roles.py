@@ -21,11 +21,14 @@ import sys
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3 import dataset_roles
 from pitloom.assemble.spdx3.dataset_roles import (
     dataset_edges,
     is_blank_role,
     role_relationships,
 )
+from pitloom.assemble.spdx3.relationship_edges import SPDX_3_0_1, EdgeSpec
+from pitloom.core.internal_error import InternalError
 from tests.build_and_read_shared import pitloom_subprocess_env
 
 #: A child process: run on every OS.
@@ -111,3 +114,20 @@ def test_dataset_edges_put_trained_on_first_keeping_the_dataset_order() -> None:
         (_TESTED, "d2", validated),
         (_OTHER, "d3", _PREFIX + "someNewRole"),
     ]
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [EdgeSpec(_TRAINED, reverse=True), EdgeSpec(_TRAINED, scope="runtime")],
+    ids=["reversed", "scoped"],
+)
+def test_a_dataset_row_that_cannot_be_written_is_a_programming_error(
+    monkeypatch: pytest.MonkeyPatch, spec: EdgeSpec
+) -> None:
+    """A dataset edge runs from the model and has no scope: a table row
+    saying otherwise is never dropped silently."""
+    monkeypatch.setattr(
+        dataset_roles, "DATASET_ROLE_EDGES", {("trainedOn", SPDX_3_0_1): (spec,)}
+    )
+    with pytest.raises(InternalError, match="reversed or scoped"):
+        role_relationships(["trainedOn"])

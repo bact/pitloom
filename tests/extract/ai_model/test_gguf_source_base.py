@@ -16,13 +16,17 @@ numbered entries).
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.base_model_display import statement_key
 from pitloom.core.claim.entry import entry_claims
 from pitloom.extract.ai_model._gguf_base_models import read_gguf_base_models
+from pitloom.extract.ai_model.gguf import read_gguf
+from tests.extract.ai_model.gguf_builders import gguf_file, text_kv
 
 pytestmark = pytest.mark.platform  # model fields read
 
@@ -106,3 +110,50 @@ def test_no_source_adds_no_base_model_and_no_relation(
 ) -> None:
     read_texts, relations, _, relation_at = _read(fields)
     assert (read_texts, relations, relation_at) == (texts, {}, [])
+
+
+def test_an_entry_spelt_as_the_source_is_the_source() -> None:
+    """An entry naming the source by the same text and nothing else is one
+    base model, kept at the entry's place: it carries ``converted``, with
+    the claim at the source's key."""
+    fields = {_COUNT: 1, "general.base_model.0.repo_url": _HUB, _REPO: _HUB}
+    assert _read(fields) == (
+        [_HUB],
+        {0: ("converted",)},
+        ["general.base_model.0.repo_url"],
+        [_REPO],
+    )
+
+
+@pytest.mark.parametrize(
+    ("key", "locator"),
+    [(_REPO, None), (_URL, "https://huggingface.co//data/m")],
+    ids=["repo-url", "url"],
+)
+def test_a_hub_url_naming_no_model_is_a_locator_only_as_a_url(
+    key: str, locator: str | None
+) -> None:
+    """``gguf-py`` writes a ``repo_url`` on the Hub host for a local path:
+    no page of the model, so no locator. A ``url`` is a page as written."""
+    text = "https://huggingface.co//data/m"
+    read = read_gguf_base_models({key: text}, "m.gguf", "m.gguf", {})
+    assert read is not None
+    assert statement_key(text, read.details[0])[1] == locator
+
+
+@pytest.mark.parametrize(
+    ("name", "relations"), [("org/src", {}), ("org/m", {0: ("converted",)})]
+)
+def test_a_source_naming_the_model_itself_states_no_relation(
+    tmp_path: Path, name: str, relations: dict[int, tuple[str, ...]]
+) -> None:
+    """The assembler draws no edge to the model itself, so nothing would
+    carry the relation: neither it nor its claim is kept."""
+    pytest.importorskip("gguf")
+    path = tmp_path / "m.gguf"
+    pairs = [text_kv("general.name", name), text_kv(_REPO, _HUB)]
+    path.write_bytes(gguf_file(0, len(pairs), b"".join(pairs)))
+    meta = read_gguf(path)
+    assert meta.base_models == [_HUB]
+    assert meta.base_model_relations_at == relations
+    assert ("base_model_relation" in meta.provenance) == bool(relations)

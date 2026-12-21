@@ -323,6 +323,22 @@ def test_an_entry_follows_where_the_value_came_from(
     assert _read(**changes).provenance.get(field) == entry
 
 
+def test_a_card_relation_stands_over_a_disagreeing_tag() -> None:
+    """The Hub part holds the card's relation, cited at the card's key,
+    where a tag states another of the same base model."""
+    meta = _read(
+        card_data={
+            **_make_card_data(base_model="org/base"),
+            "base_model_relation": "adapter",
+        }
+    )
+    assert "base_model:finetune:org/base" in _INFO["tags"]
+    assert meta.extra_data.get("hf.base_model_relation") == "adapter"
+    assert meta.provenance["extra_data.hf.base_model_relation"] == _card(
+        "#/base_model_relation"
+    )
+
+
 def test_datasets_from_the_tags_the_hub_adds() -> None:
     """With no card list, the ``dataset:`` tags name the datasets: the
     model's entry is the tag list's, each dataset's name its own tag's."""

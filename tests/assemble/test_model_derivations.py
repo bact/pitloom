@@ -25,10 +25,9 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._ai_base_model import base_model_lineage_from
 from pitloom.assemble.spdx3.model_derivations import (
     DERIVATION_EDGES,
-    derivation_comment,
     derivation_edges,
 )
-from pitloom.assemble.spdx3.relationship_edges import SPDX_3_0_1, EdgeSpec
+from pitloom.assemble.spdx3.relationship_edges import PROPOSED, SPDX_3_0_1, EdgeSpec
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -51,7 +50,11 @@ def test_each_relation_is_descendant_of_with_its_word(word: str) -> None:
 
 
 def test_only_the_3_0_1_column_is_written() -> None:
-    assert {version for _, version in DERIVATION_EDGES} == {SPDX_3_0_1}
+    """The proposed column is the ideal, read by no route; a version with
+    no column falls back to a commented ``descendantOf``."""
+    assert {version for _, version in DERIVATION_EDGES} == {SPDX_3_0_1, PROPOSED}
+    assert derivation_edges(["merge"]) == derivation_edges(["merge"], SPDX_3_0_1)
+    assert derivation_edges(["merge"], PROPOSED) == [EdgeSpec("mergedFrom")]
     assert derivation_edges(["merge"], "spdx-3.1") == [
         EdgeSpec(_DESC, comment="derivation: merge")
     ]
@@ -70,7 +73,6 @@ def test_only_the_3_0_1_column_is_written() -> None:
 def test_the_comment_names_each_relation_in_a_stable_order(
     relations: tuple[str, ...], comment: str | None
 ) -> None:
-    assert derivation_comment(relations) == comment
     assert derivation_edges(relations)[0] == EdgeSpec(_DESC, comment=comment)
 
 
@@ -242,3 +244,26 @@ def _relationships(exporter: Spdx3JsonExporter) -> list[str]:
         for o in exporter.object_set.objects
         if isinstance(o, spdx3.Relationship)
     )
+
+
+@pytest.mark.parametrize(
+    ("held", "warned"),
+    [(("finetune",), False), ((), True), (("quantized",), True)],
+    ids=["repeated", "base-states-none", "base-states-another"],
+)
+def test_a_fragment_says_only_a_relation_the_base_document_lacks(
+    caplog: pytest.LogCaptureFixture, held: tuple[str, ...], warned: bool
+) -> None:
+    """A run's statement of a base model the base document drew: a
+    relation the base document's statement already states is no relation
+    the fragment fails to add."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    model = AiModelMetadata(
+        name="m",
+        base_models=["org/a", "org/a"],
+        base_model_relations_at={0: held, 1: ("finetune",)}
+        if held
+        else {1: ("finetune",)},
+    )
+    assert not lineage(model, run_from=1)[0]
+    assert len(said(caplog, "field-not-recordable/fragment-relation")) == warned

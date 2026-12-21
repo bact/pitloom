@@ -197,13 +197,15 @@ hold FG-35 to FG-42, so this number may change at merge.
   `merge`, `converted`; several comma-separated, a card's and a GGUF
   source's on one base), and for an adapter also a `dependsOn` of scope
   `runtime` (`assemble/spdx3/model_derivations.py`, the one map from a
-  relation to its type, word and proposed type); whether the card stated
+  relation to its type and comment word, with a proposed column holding
+  the type Pitloom proposes); whether the card stated
   the relation or a Hub tag gave it is the claim of `base_model_relation`
   (`declared` or `inferred`);
   a stated conversion also `original hasVariant converted` (no comment),
   because a conversion is both a variant and a descendant and no 3.0.1
-  type says both; a folder-grouped variant with no direction evidence gets
-  `hasVariant` only (the hasVariant gap, FG-36, may be renumbered). The
+  type says both; a folder-grouped variant with no direction evidence
+  gets `hasVariant` only, for a rule that draws one (#763; the
+  hasVariant gap, FG-36, may be renumbered). The
   comment names the word only, after its prefix (one comment builder with
   FG-44's `dataset role: <role>`,
   `assemble/spdx3/relationship_edges.py`); `descendantOf` is the nearest
