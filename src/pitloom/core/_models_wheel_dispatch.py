@@ -35,7 +35,9 @@ from pitloom.core._models_wheel_types import (
     has_uv_build_backend_overrides,
     take_discovery_failure,
 )
-from pitloom.messages import BUILD_FRAME, emit
+from pitloom.core.build_signals import PDM_DISCOVERY_ACTIVITY, TerminationGuard
+from pitloom.core.temp_dirs import registered_temp_dir
+from pitloom.messages import BUILD_FRAME, PDM_FRAME, emit
 from pitloom.messages.build import BUILD_CODE_UNSAFE, unsafe_line
 from pitloom.messages.file_discovery import (
     BUILD_FAILED_LINE,
@@ -72,10 +74,14 @@ class _RegisteredBackend(NamedTuple):
     backend module only by a docstring comment) -- registering a new
     backend here forces the write-lock decision to be made at the same
     call site, instead of leaving it to default silently to "reader" if
-    a second, distant data structure is forgotten."""
+    a second, distant data structure is forgotten. ``needs_build_dir``
+    likewise: the discoverer gets an empty directory Pitloom made, removed
+    by the cleanup returned with its files (a build hook may write files
+    there that the SBOM reads later)."""
 
     discoverer: BackendDiscoverer
     needs_write_lock: bool
+    needs_build_dir: bool
 
 
 def _has_project_table(pyproject_data: dict[str, object] | None) -> bool:
@@ -158,8 +164,18 @@ def _uv_overrides_unseen(
 
 
 def _noop_cleanup() -> None:
-    """Cleanup for every discovery path that never allocates a temp
-    directory -- i.e. every path except a successful build-and-read."""
+    """Cleanup for every discovery path that allocates no temp directory:
+    every path but a successful build-and-read or a backend registered
+    with ``needs_build_dir`` (PDM)."""
+
+
+def _owned_build_dir() -> tuple[Path, Callable[[], None]]:
+    """An empty temporary directory for a backend's build hooks to write
+    to, and its removal, registered with the outermost
+    :class:`~pitloom.core.build_signals.TerminationGuard` (removed on a
+    termination signal too); made outside the discovery lock."""
+    with TerminationGuard() as termination, termination.hold(PDM_DISCOVERY_ACTIVITY):
+        return registered_temp_dir(termination, "pitloom-pdm-build-", frame=PDM_FRAME)
 
 
 def _try_build_and_read(
@@ -272,10 +288,25 @@ def _discover_with_registered_backend(
         else _DISCOVERY_LOCK.read()
     )
     take_discovery_failure()
-    with lock_ctx:
-        files = registered.discoverer(project_dir, pyproject_data=pyproject_data)
+    build_dir, remove_build_dir = (
+        _owned_build_dir() if registered.needs_build_dir else (None, _noop_cleanup)
+    )
+    try:
+        with lock_ctx:
+            files = (
+                registered.discoverer(project_dir, pyproject_data=pyproject_data)
+                if build_dir is None
+                else registered.discoverer(
+                    project_dir, pyproject_data=pyproject_data, build_dir=build_dir
+                )
+            )
+    except BaseException:
+        # An InternalError, a KeyboardInterrupt: nothing is handed over.
+        remove_build_dir()
+        raise
     if files is not None:
-        return files, _noop_cleanup
+        return files, remove_build_dir
+    remove_build_dir()
     failed = take_discovery_failure()
     # The registered backend's own static discoverer gave up. This is
     # the "robustness fallback for Track A" of the build-and-read
@@ -320,9 +351,10 @@ def _discover_included_files(
     back to Hatchling.
 
     Returns the resolved files plus a cleanup callback the caller MUST
-    invoke once done consuming the files' ``.path`` values -- a no-op
-    for every path except a successful build-and-read, whose real files
-    live in a temp directory the callback removes.
+    invoke once done consuming the files' ``.path`` values: it removes
+    the temp directory of a successful build-and-read (where the files
+    live) or of a PDM discovery (where a build hook may have written
+    some); a no-op for every other path.
 
     *assume_backend*, when given, skips reading ``pyproject.toml`` and
     detecting the backend entirely and dispatches straight to that
@@ -359,10 +391,18 @@ def _discover_included_files(
     # process cwd, not the ``Builder``'s ``location`` -- see
     # :mod:`pitloom.core._models_wheel_pdm`. Poetry and Flit don't chdir.
     backend_discoverers: dict[str, _RegisteredBackend] = {
-        "setuptools": _RegisteredBackend(discover_setuptools, needs_write_lock=True),
-        "poetry": _RegisteredBackend(discover_poetry, needs_write_lock=False),
-        "flit": _RegisteredBackend(discover_flit, needs_write_lock=False),
-        "pdm": _RegisteredBackend(discover_pdm, needs_write_lock=True),
+        "setuptools": _RegisteredBackend(
+            discover_setuptools, needs_write_lock=True, needs_build_dir=False
+        ),
+        "poetry": _RegisteredBackend(
+            discover_poetry, needs_write_lock=False, needs_build_dir=False
+        ),
+        "flit": _RegisteredBackend(
+            discover_flit, needs_write_lock=False, needs_build_dir=False
+        ),
+        "pdm": _RegisteredBackend(
+            discover_pdm, needs_write_lock=True, needs_build_dir=True
+        ),
     }
 
     pyproject_data: dict[str, object] | None

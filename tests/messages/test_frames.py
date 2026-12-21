@@ -50,6 +50,7 @@ from pitloom.messages import (
     HOOK_STEP_FRAME,
     KIT_FRAME,
     LOOM_COMMANDS,
+    PDM_FRAME,
     PYPI_FRAME,
     RELAY_FRAME,
     SCAN_FRAME,
@@ -132,7 +133,7 @@ def test_a_line_framed_by_any_command_is_trusted_and_a_forged_one_is_not(
     assert not says(INPUT_NOT_FOUND, "WARNING", framed)  # a frame is an ERROR's
 
 
-def test_the_table_is_the_eleven_frames() -> None:
+def test_the_table_is_the_twelve_frames() -> None:
     assert FRAMES == (
         COMMAND_FRAME,
         TOP_FRAME,
@@ -142,6 +143,7 @@ def test_the_table_is_the_eleven_frames() -> None:
         BUILD_FRAME,
         HF_FRAME,
         PYPI_FRAME,
+        PDM_FRAME,
         SCAN_FRAME,
         HOOK_STEP_FRAME,
         KIT_FRAME,
@@ -155,6 +157,8 @@ def test_the_table_is_the_eleven_frames() -> None:
         "--allow-build: the build and its temporary directories",
         "a Hugging Face model fetch, its temporary directory",
         "a PyPI URL download, its temporary directory",
+        "the file discovery of a PDM project, its temporary build directory, a "
+        "termination signal while it is made",
         "the AI model scan of a wheel, its temporary copy",
         "the Hatchling build hook, its own warnings and notes",
         "--provenance-scan: a run of the Model Provenance Kit, its temporary "

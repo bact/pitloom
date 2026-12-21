@@ -96,6 +96,8 @@ def discover(
     *,
     # pylint: disable-next=unused-argument
     pyproject_data: dict[str, object] | None = None,
+    # pylint: disable-next=unused-argument
+    build_dir: Path | None = None,
 ) -> list[IncludedFile] | None:
     """Discover a wheel's file set using flit-core's own module resolution.
 
