@@ -170,8 +170,8 @@ a name) needs an answer.
     `.mlmodel` only, an OpenVINO `.xml` with its `.bin` beside it, a GGUF
     or CRFsuite magic its own suffix let stand unconfirmed:
     `FormatRecognition.name_needed`) carries the same `Note` when renamed,
-    and always `Note: admitted by its <suffix> suffix`, the suffix as the
-    file name spells it, after the renamed one (`; `-joined, as the name
+    and always `Note: admitted by its <suffix> suffix`, the suffix in
+    lower case, after the renamed one (`; `-joined, as the name
     rules join theirs) (*ruled*, the suffix `Note`); bytes that tell the
     format under any name (TensorFlow Lite) carry neither.
 

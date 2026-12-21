@@ -63,7 +63,8 @@ __all__ = ["CONTAINER_NOTE", "SUFFIX_NOTE", "format_claim", "format_entries"]
 #: The ``Note`` of a format a name decided, whose bytes open a container.
 CONTAINER_NOTE: Final = "its bytes open a %s"
 #: The ``Note`` of a format its bytes told under its suffix only, the
-#: suffix as the file name spells it.
+#: suffix in lower case, so one format gives one ``Note`` whatever the
+#: file name's case.
 SUFFIX_NOTE: Final = "admitted by its %s suffix"
 
 #: The technique of each rule a name decides.
@@ -123,7 +124,7 @@ def _signature_note(info: _RecognisedFile, found: FormatRecognition) -> str | No
     (:data:`SUFFIX_NOTE`); ``None`` for any other."""
     if not found.name_needed:
         return None
-    suffix = PurePosixPath(info.file_name or "").suffix
+    suffix = PurePosixPath(info.file_name or "").suffix.lower()
     return _joined(renamed_note(info), SUFFIX_NOTE % suffix if suffix else None)
 
 

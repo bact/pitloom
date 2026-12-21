@@ -104,7 +104,7 @@ distribution. Bytes told under the file's suffix only (Core ML's
 `.mlmodel`, OpenVINO's `.xml` beside its `.bin`, a GGUF or CRFsuite
 magic only its own suffix confirms; never TensorFlow Lite, whose
 identifier is told under any name) always carry `Note: admitted by its
-.mlmodel suffix` (the suffix as the name spells it), after the renamed
+.mlmodel suffix` (the suffix in lower case), after the renamed
 `Note` when there is one, joined by `; `. A name made from a renamed
 file's name (`Technique: file-name-stem`) carries the renamed `Note`
 too; see

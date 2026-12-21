@@ -205,7 +205,7 @@ _XML = b'<?xml version="1.0"?>\n<net name="x" version="11">\n\t<layers>\n'
     ("header", "name", "note"),
     [
         (b"\x08\x04\x12\x02ab", "m.mlmodel", "admitted by its .mlmodel suffix"),
-        (b"\x08\x04\x12\x02ab", "m.MLModel", "admitted by its .MLModel suffix"),
+        (b"\x08\x04\x12\x02ab", "m.MLModel", "admitted by its .mlmodel suffix"),
         (_XML, "m.xml", "admitted by its .xml suffix"),
         (_GGUF_V0, "m.gguf", "admitted by its .gguf suffix"),
         (b"lCRF" + bytes(12), "m.crfsuite", "admitted by its .crfsuite suffix"),
