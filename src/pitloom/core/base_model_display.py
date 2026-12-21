@@ -24,21 +24,18 @@ statements name one model when they share a key, the pages they state
 can be one and no version or organisation both state differs
 (:func:`same_base`; an organisation in any ASCII letter case): a value one
 leaves out is unknown, and agrees with any. Every route folds a model's
-statements into its base models by one rule, whatever their order
-(:func:`fold_bases`): the assembler's packages, an enrichment run's
-additions and an enrichment fragment's, and the Model Provenance Kit's
-count.
+statements into its base models by it
+(:func:`~pitloom.core.base_model_fold.fold_bases`).
 
-See also: :mod:`pitloom.core.base_model_key` (a stated text's name,
-locator and identity) and :mod:`pitloom.core.base_models` (what a source
-states).
+See also: :mod:`pitloom.core.base_model_fold` (the fold),
+:mod:`pitloom.core.base_model_key` (a stated text's name, locator and
+identity) and :mod:`pitloom.core.base_models` (what a source states).
 """
 
 from __future__ import annotations
 
 import json
 import re
-from collections.abc import Sequence
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core.base_model_key import (
@@ -53,14 +50,13 @@ from pitloom.core.base_model_key import (
 
 __all__ = [
     "BaseDetail",
-    "BaseFold",
-    "BaseGroup",
     "BaseIdentity",
-    "fold_bases",
+    "base_identity",
     "id_to_title",
     "joined_identity",
-    "lead_index",
+    "one_page",
     "same_base",
+    "stated_detail",
     "statement_hub_id",
     "statement_identity",
     "statement_is_own",
@@ -116,27 +112,6 @@ class BaseIdentity(NamedTuple):
     version: str | None = None
     organization: str | None = None
     locus: frozenset[str] | None = None
-
-
-class BaseGroup(NamedTuple):
-    """One base model of a model's statements (:func:`fold_bases`): the
-    index of each statement that names it (*members*, in order), the one
-    its package is named by (*lead*, :func:`lead_index`) and the identity
-    of them all (*identity*, :func:`joined_identity`)."""
-
-    members: tuple[int, ...]
-    lead: int
-    identity: BaseIdentity
-
-
-class BaseFold(NamedTuple):
-    """A model's statements folded into its base models (:func:`fold_bases`):
-    the *groups*, in the order of their first statement, and each
-    statement that names several of them (*shared*: its index, and the
-    position of each group it names), which is a base model of none."""
-
-    groups: tuple[BaseGroup, ...]
-    shared: tuple[tuple[int, tuple[int, ...]], ...]
 
 
 def id_to_title(text: str) -> str:
@@ -262,7 +237,7 @@ def statement_is_own(own_key: str, text: str, detail: BaseDetail | None) -> bool
     return said == (id_to_title(name).lower(), id_to_title(owner).lower())
 
 
-def _identity(text: str, detail: BaseDetail | None) -> BaseIdentity:
+def base_identity(text: str, detail: BaseDetail | None) -> BaseIdentity:
     """The identity of the base model stated as *text* with *detail*: its
     keys, the version and the organisation its source states, and the
     keys of the page it states (its *locus*: a display name's ``url``; any
@@ -292,7 +267,7 @@ def _org_key(organization: str | None) -> str | None:
     return None if organization is None else _ascii_lower(organization)
 
 
-def _one_page(first: frozenset[str] | None, second: frozenset[str] | None) -> bool:
+def one_page(first: frozenset[str] | None, second: frozenset[str] | None) -> bool:
     """Whether two loci can be one page: one unknown, or they share a key
     (two Hub ids that differ by more than letter case never do)."""
     return first is None or second is None or bool(first & second)
@@ -307,7 +282,7 @@ def same_base(first: BaseIdentity, second: BaseIdentity) -> bool:
     entry that leaves it out)."""
     return (
         bool(first.keys & second.keys)
-        and _one_page(first.locus, second.locus)
+        and one_page(first.locus, second.locus)
         and _agree(first.version, second.version)
         and _agree(_org_key(first.organization), _org_key(second.organization))
     )
@@ -327,185 +302,7 @@ def joined_identity(first: BaseIdentity, second: BaseIdentity) -> BaseIdentity:
     )
 
 
-def _sort_key(text: str, detail: BaseDetail | None) -> tuple[str, str]:
-    """A total order of statements that does not depend on where they
-    stand: the text, then the detail."""
-    return text, json.dumps(detail)
-
-
-def _lead_rank(
-    text: str, detail: BaseDetail | None
-) -> tuple[bool, bool, bool, str, str, str]:
-    """How well the statement *text* with *detail* names its package (the
-    least is best): one naming a Hub model id, then one with a locator,
-    then one stating it (a URL over the id it names: a stated locator is
-    never dropped), then by its package's name and :func:`_sort_key`."""
-    key, locator = statement_key(text, detail)
-    return (
-        statement_hub_id(text, detail) is None,
-        locator is None,
-        text.strip() == key,
-        key,
-        *_sort_key(text, detail),
-    )
-
-
-def lead_index(statements: Sequence[Statement]) -> int:
-    """The index of the statement of *statements* (one model's) that names
-    its package, whatever their order (:func:`_lead_rank`): one that names
-    a Hub model id (a card's ``gpt2`` over the GGUF display name ``Gpt2``
-    written from it), a URL over the id it names, the same of either order
-    of ``[Org/A, org/a]``."""
-    return min(
-        range(len(statements)), key=lambda i: _lead_rank(*statements[i]), default=0
-    )
-
-
-class _Parts:
-    """Statements joined into parts (a union-find), each part's identity
-    kept: a join that would put two pages in one part is refused."""
-
-    def __init__(self, identities: list[BaseIdentity]) -> None:
-        self.root = list(range(len(identities)))
-        self.identity = dict(enumerate(identities))
-
-    def find(self, index: int) -> int:
-        """The part *index* is in."""
-        while self.root[index] != index:
-            self.root[index] = self.root[self.root[index]]
-            index = self.root[index]
-        return index
-
-    def join(self, first: int, second: int) -> None:
-        """Join the parts of *first* and *second*, unless their pages
-        differ."""
-        one, other = self.find(first), self.find(second)
-        if one == other or not _one_page(
-            self.identity[one].locus, self.identity[other].locus
-        ):
-            return
-        self.root[other] = one
-        self.identity[one] = joined_identity(
-            self.identity[one], self.identity.pop(other)
-        )
-
-    def parts(self) -> dict[int, list[int]]:
-        """Each part, by its root, its indices in order."""
-        found: dict[int, list[int]] = {}
-        for index in range(len(self.root)):
-            found.setdefault(self.find(index), []).append(index)
-        return found
-
-
-def _detail_of(identity: BaseIdentity) -> tuple[str | None, str | None]:
+def stated_detail(identity: BaseIdentity) -> tuple[str | None, str | None]:
     """The version and the organisation *identity* states, the
     organisation as it is compared (:func:`_org_key`)."""
     return identity.version, _org_key(identity.organization)
-
-
-def _first_pass(
-    statements: Sequence[Statement], identities: list[BaseIdentity]
-) -> _Parts:
-    """Join each two statements that name one model and state the same
-    version and organisation (both none counts as the same), in an order
-    of their own (:func:`_sort_key`), so a refused join does not depend on
-    where they stand."""
-    parts = _Parts(identities)
-    order = sorted(range(len(statements)), key=lambda i: _sort_key(*statements[i]))
-    for at, first in enumerate(order):
-        for second in order[at + 1 :]:
-            one, other = identities[first], identities[second]
-            if _detail_of(one) == _detail_of(other) and same_base(one, other):
-                parts.join(first, second)
-    return parts
-
-
-def _stated(identity: BaseIdentity) -> int:
-    """How many of the version and the organisation *identity* states."""
-    return sum(value is not None for value in _detail_of(identity))
-
-
-def _broader(narrow: BaseIdentity, wide: BaseIdentity) -> bool:
-    """Whether *wide* states every value *narrow* states, and more, and
-    names the same model (:func:`same_base`)."""
-    return _stated(wide) > _stated(narrow) and same_base(narrow, wide)
-
-
-def _joining(
-    parts: _Parts, level: int, shared: dict[int, tuple[int, ...]]
-) -> dict[int, list[int]]:
-    """The parts stating *level* values that each join the one part they
-    name that states more (by its root: the roots joining it); each that
-    names several goes in *shared* instead."""
-    roots = [r for r in parts.parts() if r not in shared]
-    joining: dict[int, list[int]] = {}
-    for root in roots:
-        if _stated(parts.identity[root]) != level:
-            continue
-        named = tuple(
-            r for r in roots if _broader(parts.identity[root], parts.identity[r])
-        )
-        if len(named) > 1:
-            shared[root] = named
-        elif named:
-            joining.setdefault(named[0], []).append(root)
-    return joining
-
-
-def _second_pass(parts: _Parts) -> dict[int, tuple[int, ...]]:
-    """Join each part that leaves out a version or an organisation to the
-    one part it names that states more, those stating one value before
-    those stating none, each against the parts as the step before left
-    them; return each that names several (by its root: the roots it
-    names), which joins none. Parts that would put two pages in one part
-    stay apart."""
-    shared: dict[int, tuple[int, ...]] = {}
-    for level in (1, 0):
-        for target, joiners in _joining(parts, level, shared).items():
-            loci = [
-                parts.identity[r].locus
-                for r in (target, *joiners)
-                if parts.identity[r].locus is not None
-            ]
-            if all(
-                _one_page(a, b) for at, a in enumerate(loci) for b in loci[at + 1 :]
-            ):
-                for root in joiners:
-                    parts.join(target, root)
-    return shared
-
-
-def fold_bases(statements: Sequence[Statement]) -> BaseFold:
-    """*statements* (one model's) folded into its base models, whatever
-    their order. First, each two that name one model (:func:`same_base`)
-    and state the same version and organisation are one. Then each that
-    leaves either out joins the one base model it names that states more
-    (one stating a value before one stating none); one naming several
-    (a card's ``Llama`` beside two releases a GGUF file states) is a base
-    model of none, so it neither merges them nor adds one, and one naming
-    none is a base model of its own. No base model holds two pages (two
-    Hub ids that differ by more than letter case). Each is led by
-    :func:`lead_index`."""
-    identities = [_identity(*statement) for statement in statements]
-    parts = _first_pass(statements, identities)
-    shared = _second_pass(parts)
-    found = parts.parts()
-    groups = sorted((m, r) for r, m in found.items() if r not in shared)
-    position = {root: at for at, (_, root) in enumerate(groups)}
-    return BaseFold(
-        tuple(
-            BaseGroup(
-                tuple(members),
-                members[lead_index([statements[i] for i in members])],
-                parts.identity[root],
-            )
-            for members, root in groups
-        ),
-        tuple(
-            sorted(
-                (index, tuple(sorted(position[parts.find(r)] for r in named)))
-                for root, named in shared.items()
-                for index in found[root]
-            )
-        ),
-    )

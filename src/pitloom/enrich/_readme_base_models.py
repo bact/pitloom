@@ -8,7 +8,7 @@ does not name, its claim after the file's, one enrichment field each.
 
 A base model is new when the model's statements, the card's after the
 file's, fold into one that none of the file's names
-(:func:`~pitloom.core.base_model_display.fold_bases`, the rule the
+(:func:`~pitloom.core.base_model_fold.fold_bases`, the rule the
 assembler draws packages by: a Hub URL and its id are one model, two
 releases two). A card's spelling of a base the file names (one that
 differs in any character, letter case too) is kept as a claim of it,

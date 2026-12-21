@@ -22,12 +22,11 @@ from pitloom.assemble.spdx3._ai_package import _model_where
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import (
     BaseDetail,
-    BaseFold,
     BaseIdentity,
-    lead_index,
     statement_hub_id,
     statement_key,
 )
+from pitloom.core.base_model_fold import BaseFold, lead_index
 from pitloom.core.base_model_key import dot_segment_part, own_name_key, package_key
 from pitloom.core.base_models import BASE_MODEL_FIELD, model_bases, stated_bases
 from pitloom.core.claim.entry import ClaimEntry

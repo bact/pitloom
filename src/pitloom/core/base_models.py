@@ -31,12 +31,8 @@ from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.base_model_display import (
-    BaseDetail,
-    BaseFold,
-    fold_bases,
-    statement_is_own,
-)
+from pitloom.core.base_model_display import BaseDetail, statement_is_own
+from pitloom.core.base_model_fold import BaseFold, fold_bases
 from pitloom.core.base_model_key import base_model_identity
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.legacy_entry import claims_entry
@@ -335,7 +331,7 @@ def model_bases(model: AiModelMetadata, own_key: str) -> ModelBases:
     naming the model itself
     (:func:`~pitloom.core.base_model_display.statement_is_own`) set aside,
     and the rest folded into base models
-    (:func:`~pitloom.core.base_model_display.fold_bases`): what the
+    (:func:`~pitloom.core.base_model_fold.fold_bases`): what the
     assembler draws, an enrichment run adds and the Model Provenance Kit
     counts."""
     stated: list[tuple[int, tuple[str, BaseDetail | None]]] = []

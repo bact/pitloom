@@ -265,7 +265,7 @@ def base_model_lineage_from(
     document).
 
     The statements are folded into base models
-    (:func:`~pitloom.core.base_model_display.fold_bases`, the one rule of
+    (:func:`~pitloom.core.base_model_fold.fold_bases`, the one rule of
     every route): one package, named by the best of its statements (a Hub
     id over a display name), and one ``descendantOf`` per base model, in
     stated order, each later spelling said once (``INFO:``); a statement

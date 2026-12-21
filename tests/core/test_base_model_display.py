@@ -16,23 +16,18 @@ See also: :mod:`tests.core.test_base_model_key` (the keys of a text) and
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import (
     BaseDetail,
     BaseIdentity,
-    fold_bases,
     joined_identity,
     same_base,
     statement_key,
 )
+from pitloom.core.base_model_fold import fold_bases
 from pitloom.core.base_models import model_bases
-
-if TYPE_CHECKING:
-    from pitloom.core.base_model_display import Statement
 
 _A = frozenset({"a"})
 
@@ -119,37 +114,6 @@ def test_a_joined_identity_keeps_what_either_states() -> None:
     assert joined_identity(BaseIdentity(_A, "v1"), BaseIdentity(_A, "v2")).version == (
         "v1"
     )
-
-
-_GPT2: Statement = ("Gpt2", BaseDetail(True))
-
-
-@pytest.mark.parametrize(
-    ("statements", "groups", "shared"),
-    [
-        ([], [], []),
-        ([_GPT2, ("gpt2", None)], [((0, 1), 1)], []),
-        ([("gpt2", None), _GPT2], [((0, 1), 0)], []),
-        (
-            [("Gpt2", BaseDetail(True, "v1")), ("Gpt2", BaseDetail(True, "v2"))]
-            + [("gpt2", None)],
-            [((0,), 0), ((1,), 1)],
-            [(2, (0, 1))],
-        ),
-        ([("org/a", None), ("org/b", None)], [((0,), 0), ((1,), 1)], []),
-    ],
-    ids=["none", "display-first", "id-first", "two-releases", "two-models"],
-)
-def test_statements_fold_into_base_models(
-    statements: list[Statement],
-    groups: list[tuple[tuple[int, ...], int]],
-    shared: list[tuple[int, tuple[int, ...]]],
-) -> None:
-    """Each joins the one base model it names, led by the Hub id in either
-    order; one that names several joins none."""
-    fold = fold_bases(statements)
-    assert [(g.members, g.lead) for g in fold.groups] == groups
-    assert list(fold.shared) == shared
 
 
 @pytest.mark.parametrize(
