@@ -364,6 +364,15 @@ outcome's source kind `artifact-name`.
   ships, stays). In a Git URL's clone a link out of the clone keeps its
   own refusal (`outside-repository`). *Not taken*: drop only the
   directory links of a project's list; leave both and document them.
+  A licence file (`LICENSE`, `COPYING`) in a model's folder is read by
+  no model route: no model reader, enricher or folder target opens one
+  (the card enricher reads `README.md`/`MODEL_CARD.md` only, confined as
+  above); the walk lists it as any other file of the model, so a link
+  out is listed unhashed. The licence reads that exist are a project's
+  (`_license_detect.read_license_file`, `read_license_members`: a
+  `License-File` or `license-files` entry, confined to the project by
+  `open_inside`) and a Hub model's (fetched from the Hub, never from
+  disk): neither is a model folder's read, so neither takes the refusal.
 - **A `config.json` over its cap warns.** The grouping's read says the
   `over-cap` `WARNING:` (the same caps and wording shape as the sidecar
   read: `model-config` 4 MiB, `model-config-array-or-object` 100,000),

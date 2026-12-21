@@ -24,7 +24,7 @@ import pytest
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.enrich import readme
 from pitloom.enrich.readme import ReadmeEnricher
-from pitloom.extract._beside import open_regular
+from pitloom.extract._beside import LeftFolderError, open_regular
 from pitloom.logging_config import CODE_ATTR
 from tests._symlink import CAN_SYMLINK
 
@@ -74,3 +74,22 @@ def test_a_hub_snapshots_card_is_read(tmp_path: Path) -> None:
     model = AiModelMetadata(name="a")
     ReadmeEnricher().enrich(model, model_dir=snapshot)
     assert model.license == "mit"
+
+
+def test_a_card_that_leaves_once_opened_is_not_read(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A card swapped for a link out between its check and its open: the
+    open refuses it, and it is said as a link out, once."""
+    folder = tmp_path / "m"
+    _card(folder / "README.md")
+    left = mock.create_autospec(open_regular, side_effect=LeftFolderError())
+    monkeypatch.setattr(readme, "open_regular", left)
+    model = AiModelMetadata(name="a")
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        result = ReadmeEnricher().enrich(model, model_dir=folder)
+    left.assert_called_once_with(folder / "README.md", folder=folder)
+    assert (result.fields, model.license) == ([], None)
+    assert [getattr(r, CODE_ATTR, "") for r in caplog.records] == [
+        "file-unreadable/outside-model"
+    ]

@@ -135,7 +135,13 @@ def test_the_outermost_model_directory_owns_its_files_on_every_route(
         out, said = _write(surface, tmp_path)
     if said is None:
         said = sum(getattr(r, CODE_ATTR, None) == _NESTED for r in caplog.records)
-    assert said == 2  # the .mlmodelc and the SavedModel, once each
+    # The .mlmodelc and the SavedModel, once each, on every route: each lists
+    # the outer directory's files once, through one helper
+    # (say_inner_directories). A wheel and a project recognise the inner
+    # directories by the recognition their member list already made
+    # (recognised_inside), loom model and the library by each marker read
+    # on disk; both find the same two.
+    assert said == 2
     graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
     [package] = [e for e in graph if e.get("type") == "ai_AIPackage"]
     assert package["name"] == "tiny"

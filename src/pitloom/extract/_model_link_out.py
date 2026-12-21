@@ -40,6 +40,7 @@ __all__ = [
     "candidate_out",
     "first_link_out",
     "isjunction",
+    "placed_outside",
     "project_link_out",
     "read_marker",
     "say_linked_hub",
@@ -173,15 +174,23 @@ def read_marker(path: Path, limit: int, folder: Path, shown: str) -> bytes | Non
     return read_head(path, limit, folder)
 
 
+def placed_outside(raw: str, flavour: type[PurePath] = PurePath) -> bool:
+    """Whether the physical path *raw* (spelt as *flavour* spells a path)
+    is out of its project by its spelling: anchored (absolute, or on
+    Windows rooted with no drive, ``/etc/x``, or with a drive and no root,
+    ``C:x``), or leading up out of it once ``..`` is collapsed."""
+    if flavour(raw).anchor:
+        return True
+    return PurePath(os.path.normpath(raw)).parts[:1] == (os.pardir,)
+
+
 def project_link_out(project_dir: Path, raw: str) -> bool:
     """Whether the file or directory *raw* (a physical path) of the project
     *project_dir* lies through a link out of it, so it is not read as a
-    model, said once per link (:func:`candidate_out`). An absolute path, or
-    one leading up out of the project, is where its producer placed it
-    (``--allow-build``, a force-include): asked of no link."""
-    if Path(raw).is_absolute():
+    model, said once per link (:func:`candidate_out`). A path out of the
+    project by its spelling (:func:`placed_outside`) is where its producer
+    placed it (``--allow-build``, a force-include): asked of no link."""
+    if placed_outside(raw):
         return False
     relative = PurePosixPath(Path(os.path.normpath(raw)).as_posix())
-    if relative.parts[:1] == (os.pardir,):
-        return False
     return candidate_out(project_dir, relative.as_posix(), relative.as_posix(), "")

@@ -5,6 +5,8 @@
 
 """Tests for pitloom.enrich.readme: local README/model-card frontmatter enrichment."""
 
+from __future__ import annotations
+
 import logging
 import tempfile
 import threading
@@ -19,7 +21,7 @@ from pitloom import __main__
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.enrich_config import EnrichConfig
-from pitloom.enrich import run_enrichers
+from pitloom.enrich import readme, run_enrichers
 from pitloom.enrich.base import Enricher
 from pitloom.enrich.readme import (
     DATASET_CARD,
@@ -32,7 +34,6 @@ from pitloom.enrich.readme import (
     find_card_file,
 )
 from pitloom.logging_config import CODE_ATTR
-from tests._symlink import CAN_SYMLINK
 
 # ---------------------------------------------------------------------------
 # _parse_frontmatter
@@ -327,7 +328,10 @@ def test_enrich_oserror_recovery() -> None:
         p = Path(d)
         card = p / "README.md"
         card.write_text("---\nlicense: mit\n---\n")
-        with patch.object(Path, "open", side_effect=OSError("read error")):
+        # the card is opened confined to its model's folder (open_regular)
+        with patch.object(
+            readme, "open_regular", autospec=True, side_effect=OSError("read error")
+        ):
             model = AiModelMetadata()
             result = ReadmeEnricher().enrich(model, model_dir=p)
             assert not result.fields
@@ -399,7 +403,7 @@ class _CountingReader:
         self.handle = handle
         self.read_bytes = 0
 
-    def __enter__(self) -> "_CountingReader":
+    def __enter__(self) -> _CountingReader:
         return self
 
     def __exit__(
@@ -424,33 +428,19 @@ def test_a_huge_card_is_read_bounded(
     ``WARNING:``."""
     (tmp_path / "README.md").write_bytes(b"x" * (4 * _CAP))
     opened: list[_CountingReader] = []
-    real_open = Path.open
+    real_open = readme.open_regular
 
-    def counting_open(path: Path, *args: Any, **kwargs: Any) -> _CountingReader:
-        opened.append(_CountingReader(real_open(path, *args, **kwargs)))
+    def counting_open(path: Path, *, folder: Path | None = None) -> _CountingReader:
+        opened.append(_CountingReader(real_open(path, folder=folder)))
         return opened[-1]
 
-    monkeypatch.setattr(Path, "open", counting_open)
+    # the card is opened confined to its model's folder (open_regular)
+    monkeypatch.setattr(readme, "open_regular", counting_open)
     with caplog.at_level(logging.WARNING):
         result = ReadmeEnricher().enrich(AiModelMetadata(), model_dir=tmp_path)
     assert not result.fields
     assert [reader.read_bytes for reader in opened] == [_CAP + 1]
     assert caplog.messages == []
-
-
-@pytest.mark.skipif(not CAN_SYMLINK, reason="cannot create a file symlink here")
-def test_a_symlinked_card_is_read(tmp_path: Path) -> None:
-    """A Hugging Face cache ``snapshots/<rev>/README.md`` is a symlink into
-    ``blobs/``, outside the model's directory: read, not confined."""
-    blob = tmp_path / "blobs" / "0123abcd"
-    blob.parent.mkdir()
-    blob.write_text("---\nlicense: mit\n---\n", encoding="utf-8")
-    snapshot = tmp_path / "snapshots" / "rev"
-    snapshot.mkdir(parents=True)
-    (snapshot / "README.md").symlink_to(blob)
-    model = AiModelMetadata()
-    ReadmeEnricher().enrich(model, model_dir=snapshot)
-    assert model.license == "mit"
 
 
 def test_run_enrichers_lets_an_enricher_bug_fail_the_run(tmp_path: Path) -> None:

@@ -9,8 +9,10 @@ the repository folder a link); a project's measured digests of a file
 beside a model do not stand for a link out; the evidence and marker reads
 of a ``config.json`` or a container marker give nothing through one, not
 even an over-cap line; a link swapped between its check and its open is
-refused on the file opened; and a path a project lists that resolves out
-by a part no check names as a link is taken as one out (fail closed).
+refused on the file opened; a path a project lists that resolves out
+by a part no check names as a link is taken as one out (fail closed); and
+a path out of the project by its spelling (anchored, on Windows a rooted
+one with no drive too, or leading up) is asked of no link.
 
 See also: test_model_directory_links.py (a link out on every route).
 """
@@ -20,17 +22,23 @@ See also: test_model_directory_links.py (a link out on every route).
 from __future__ import annotations
 
 import logging
-from pathlib import Path
+from pathlib import Path, PurePath, PureWindowsPath
 from unittest import mock
 
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.model_member import LINK_OUT_OF_FOLDER
 from pitloom.extract import _beside, _model_directory_walk, _model_link_out
 from pitloom.extract._beside import hub_cache_blobs, link_leaves, read_head
 from pitloom.extract._model_directory_disk import recognise_on_disk
-from pitloom.extract._model_directory_walk import ListedFile, confined, walk_directory
+from pitloom.extract._model_directory_walk import (
+    ListedFile,
+    confined,
+    measure_file,
+    walk_directory,
+)
 from pitloom.extract._model_evidence import config_on_disk
 from pitloom.extract._model_sidecars import read_sidecar
 from pitloom.extract.ai_model.hf_config import MODEL_CONFIG_MAX_BYTES
@@ -228,4 +236,81 @@ def test_a_path_out_by_no_named_link_is_taken_as_one_out(
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         kept = confined(tmp_path, "d", listed)
     assert kept == [ListedFile("j/k", unmeasured=LINK_OUT_OF_FOLDER)]
+    assert _said(caplog) == [_OUT]
+
+
+@pytest.mark.parametrize(
+    ("raw", "flavour", "outside"),
+    [
+        ("a/b.onnx", PurePath, False),
+        ("a/../b.onnx", PurePath, False),
+        ("../b.onnx", PurePath, True),
+        ("a/../../b.onnx", PurePath, True),
+        ("a\\b.onnx", PureWindowsPath, False),
+        ("/etc/b.onnx", PureWindowsPath, True),  # rooted, no drive
+        ("\\etc\\b.onnx", PureWindowsPath, True),
+        ("C:b.onnx", PureWindowsPath, True),  # a drive, no root
+        ("C:\\b.onnx", PureWindowsPath, True),
+        ("\\\\srv\\share\\b.onnx", PureWindowsPath, True),
+    ],
+)
+def test_a_path_out_of_the_project_by_its_spelling_is_placed_outside(
+    raw: str, flavour: type[PurePath], outside: bool
+) -> None:
+    assert _model_link_out.placed_outside(raw, flavour) is outside
+
+
+def test_a_path_leading_up_out_of_the_project_is_asked_of_no_link(
+    tmp_path: Path,
+) -> None:
+    with mock.patch.object(_model_link_out, "candidate_out", autospec=True) as asked:
+        assert not _model_link_out.project_link_out(tmp_path, "../b.onnx")
+        assert not _model_link_out.project_link_out(tmp_path, str(tmp_path / "b"))
+        assert not asked.called
+        _model_link_out.project_link_out(tmp_path, "a/../b.onnx")
+    asked.assert_called_once_with(tmp_path, "b.onnx", "b.onnx", "")
+
+
+def test_an_unresolvable_hub_layout_is_no_linked_hub(tmp_path: Path) -> None:
+    """A folder whose hub cache layout cannot be resolved (a link loop on
+    Windows, a NUL): no linked hub is said; the link check fails closed."""
+    for error in (OSError(40, "Too many levels of symbolic links"), ValueError()):
+        with mock.patch.object(_beside, "_hub_blobs", side_effect=error):
+            assert not _beside.in_linked_hub(tmp_path / "w", tmp_path)
+
+
+@_LINKS
+@pytest.mark.parametrize(
+    ("root", "leaves"),
+    [("clone", True), ("unknown", True), ("model", False)],
+    ids=["clone", "no-clone-root", "inside-the-model"],
+)
+def test_a_link_in_a_clone_that_stays_in_it_is_asked_of_the_model(
+    tmp_path: Path, root: str, leaves: bool
+) -> None:
+    """In a Git URL's clone a link that stays in the clone (or whose clone
+    is not known) is still a link out of the model's folder when it leaves
+    that: the clone's refusal covers only a link out of the clone."""
+    clone = tmp_path / "clone"
+    folder = clone / "m"
+    folder.mkdir(parents=True)
+    other = clone / "other.bin" if root != "model" else folder / "other.bin"
+    other.write_bytes(b"1234")
+    (folder / "w.bin").symlink_to(other)
+    with reading_remote_clone(None if root == "unknown" else str(clone)):
+        assert link_leaves(folder / "w.bin", folder) is leaves
+
+
+@_LINKS
+def test_measure_file_asks_the_link_check_itself(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Every caller asks the link check first; measure_file, the one rule,
+    asks it too, so a caller that does not still hashes no file out."""
+    folder = tmp_path / "m"
+    folder.mkdir()
+    (folder / "w.bin").symlink_to(_outside(tmp_path, "w.bin", b"1234"))
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        record = measure_file(folder / "w.bin", "w.bin", "m/w.bin", logging.getLogger())
+    assert record == ListedFile("w.bin", unmeasured=LINK_OUT_OF_FOLDER)
     assert _said(caplog) == [_OUT]
