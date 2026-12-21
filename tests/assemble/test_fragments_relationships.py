@@ -123,7 +123,10 @@ def _relationships(sbom: str) -> list[dict[str, Any]]:
 
 def _annotation(sbom: str) -> dict[str, Any]:
     graph = json.loads(sbom)["@graph"]
-    return next(e for e in graph if e.get("spdxId") == f"{_FRAG}#Annotation-1")
+    found: dict[str, Any] = next(
+        e for e in graph if e.get("spdxId") == f"{_FRAG}#Annotation-1"
+    )
+    return found
 
 
 def _coded(caplog: pytest.LogCaptureFixture) -> list[str]:
