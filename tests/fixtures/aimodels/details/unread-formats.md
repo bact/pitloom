@@ -6,8 +6,9 @@ SPDX-License-Identifier: CC0-1.0
 
 # Formats with no reader: fixtures
 
-File details for `coreml/`, `flax/`, `openvino/` and `rust_ot/`,
-and the model directories in `coreml_compiled/`, `coreml_package/`, `orbax/`
+File details for `flax/`, `openvino/` and `rust_ot/`, `coreml/tiny.mlmodel`
+(Core ML is read now: [Core ML fixtures](coreml.md)), and the model
+directories in `coreml_compiled/`, `coreml_package/`, `orbax/`
 and `tf_savedmodel/`.
 See also: [AI model fixtures](../README.md) (summary).
 

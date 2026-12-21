@@ -86,7 +86,12 @@ from pitloom.extract._scanner_messages import (
     say_not_a_model,
     say_unread,
 )
-from pitloom.extract._source_outcomes import failed, record_partial, refused
+from pitloom.extract._source_outcomes import (
+    failed,
+    record_partial,
+    record_uncounted,
+    refused,
+)
 from pitloom.extract._unread_entry import unread_entry
 from pitloom.extract._usage_attach import attach_from_source, usage_models
 from pitloom.extract._usage_parse import decode_python
@@ -178,6 +183,7 @@ def _read_materialized(
             reached += relog_reader_records(log, records, fmt, candidate, path)
     _restore_source_name(meta, path, candidate)
     set_paths(meta.format_info, candidate)
+    record_uncounted(meta, candidate)
     return meta, reached
 
 

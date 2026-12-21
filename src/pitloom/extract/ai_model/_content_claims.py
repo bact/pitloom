@@ -343,14 +343,17 @@ def mark_cut(provenance: dict[str, str], key: str) -> None:
         provenance[key] = cut_claim_text(entry)
 
 
-def not_measured_count_claim(source: cm.SourceRef) -> cm.Claim:
+def not_measured_count_claim(
+    source: cm.SourceRef,
+    reason: str = REASON_OVER_READER_FIELD_LIMIT,
+    note: str | None = None,
+) -> cm.Claim:
     """The parameter count Pitloom did not sum from the tensor shapes at
-    *source*, which a limit of the reader on one part of the file left
-    unread or uncounted: ``not-measured``, ``over-reader-field-limit``."""
+    *source*: ``not-measured``, for *reason* (by default
+    ``over-reader-field-limit``: a limit of the reader on one part of the
+    file left it unread or uncounted), *note* naming the part."""
     return dataclasses.replace(
-        tensor_sum_claim(source),
-        basis=cm.NOT_MEASURED,
-        reason=REASON_OVER_READER_FIELD_LIMIT,
+        tensor_sum_claim(source), basis=cm.NOT_MEASURED, reason=reason, note=note
     )
 
 

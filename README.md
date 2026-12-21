@@ -128,7 +128,7 @@ Lock files (`pylock.toml`, `uv.lock`, `poetry.lock`, `pdm.lock`,
 opt out with `--no-use-lockfile`.
 AI model formats: GGUF, ONNX, Safetensors,
 PyTorch (`.pt`/`.pth`, `.pt2`), Keras, HDF5, NumPy, fastText, CRFsuite,
-TensorFlow Lite; a
+TensorFlow Lite, Core ML (`.mlmodel`); a
 file, a folder holding one model, or a Git URL of either.
 
 AI-model gaps (licence, datasets) can be filled from a README or model card's

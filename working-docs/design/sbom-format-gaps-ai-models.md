@@ -187,6 +187,33 @@ limit. The rules of an entry are the ledger's.
 - Status: noted
 - Date: 2026-12-18
 
+### FG-38 A model's state, its on-device training inputs and its functions have no property
+
+- Format and version: SPDX 3.0.1, AI profile
+- Element or property: `ai_AIPackage`; nearest is the artifact-metadata
+  annotation (a Pitloom schema, not SPDX)
+- Fact to record: what a Core ML model declares beyond one input and one
+  output list: the state it keeps between predictions (`state`: a
+  stateful model's key-value cache), the inputs an updatable model takes
+  to train on device (`trainingInput`, `isUpdatable`), and the named
+  functions of a multi-function model, each with its own inputs and
+  outputs, one of them the default
+- Pitloom today: properties `states`, `training_inputs`, `is_updatable`,
+  `functions` and `default_function_name` in the artifact-metadata
+  annotation, each with its claim; `ai_informationAboutApplication` holds
+  the top level's inputs and outputs, else the default function's (FG-3)
+- Why imprecise: `ai_informationAboutApplication` is free text with no
+  place for state or training inputs; `ai_autonomyType` and
+  `ai_limitation` are other meanings; no property names several entry
+  points of one model (FG-37 has the same for TensorFlow Lite signatures)
+- Proposal: structured input, output and state descriptions, and named
+  entry points, on `ai_AIPackage`, to SPDX 3.1 [maintainer to add link and
+  wording]
+- Evidence: `tests/extract/ai_model/test_coreml.py`,
+  `src/pitloom/extract/ai_model/_coreml_properties.py`
+- Status: noted
+- Date: 2026-12-18
+
 ### FG-43 A base model's version and organization a converter guessed
 
 - Format and version: SPDX 3.0.1, Software and AI profiles
@@ -252,7 +279,7 @@ beside the entries of other open branches.
 ### FG-45 SPDX cannot say how a model derives from its base
 
 Numbered after FG-44, which #767 (dataset roles) takes; FG-35 is unused
-(folded into FG-44); FG-38 and FG-39 belong to branches not yet merged.
+(folded into FG-44); FG-39 belongs to a branch not yet merged.
 
 - Format and version: SPDX 3.0.1 and the 3.1-dev model, Core profile
 - Element or property: `RelationshipType` `descendantOf` (and `ancestorOf`,

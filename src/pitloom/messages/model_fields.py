@@ -64,6 +64,7 @@ from pitloom.messages._model_field_fragment import (
     FRAGMENT_RELATION_LINES,
 )
 from pitloom.messages._model_stub import (
+    BLOB_COUNTS_LINE,
     DIMENSION_REASON,
     GGUF_ARRAY_CUT,
     GGUF_FIELDS_NOT_READ,
@@ -73,11 +74,13 @@ from pitloom.messages._model_stub import (
     HYPERPARAMETER_CONFLICT,
     PARAMETER_COUNT_INVALID,
     PARAMETER_COUNT_SKIPPED,
+    STATED_COUNT_LINE,
     STATED_COUNT_REASON,
 )
 
 __all__ = [
     "ATTRIBUTE_LINE",
+    "BLOB_COUNTS_LINE",
     "BASE_DOT_PATH_LINE",
     "BASE_DOT_REVISION_LINE",
     "BASE_MODEL_MASKED_SPELLING_LINE",
@@ -131,6 +134,7 @@ __all__ = [
     "PT2_TAGS_LINE",
     "PT2_VERSION_LINE",
     "RELEASE_TIME_LINE",
+    "STATED_COUNT_LINE",
     "STATED_COUNT_REASON",
     "TRAINING_CONFIG_LINE",
 ]

@@ -368,33 +368,47 @@ GGUF_TENSORS_NOT_READ: Final = f"tensor shapes not read; {PARAMETER_COUNT_SKIPPE
 DIMENSION_REASON: Final = "tensor dimension %(value)s is not a non-negative integer"
 #: Why a count a source states is none.
 STATED_COUNT_REASON: Final = "stated parameter count is not a non-negative integer"
+#: Why a Core ML ML Program's count is none: one weight blob (file name and
+#: offset) stated with two element counts.
+BLOB_COUNTS_REASON: Final = (
+    "an ML Program weight blob is stated with two element counts"
+)
 #: A reader's line, without the model's name: the scan names it, before the
 #: line, when it says the line again.
 DIMENSION_LINE: Final = Line(
     level="WARNING", template=f"{DIMENSION_REASON}; {PARAMETER_COUNT_SKIPPED}"
 )
+#: A count a source states that is none, the model named.
+STATED_COUNT_LINE: Final = Line(
+    level="WARNING",
+    template=f"FORMAT=%(format)s FILE=%(file)s: {STATED_COUNT_REASON}; "
+    f"{PARAMETER_COUNT_SKIPPED}",
+)
+#: A Core ML ML Program's count that is none (:data:`BLOB_COUNTS_REASON`),
+#: the model named; said once per file.
+BLOB_COUNTS_LINE: Final = Line(
+    level="WARNING",
+    template=f"FORMAT=%(format)s FILE=%(file)s: {BLOB_COUNTS_REASON}; "
+    f"{PARAMETER_COUNT_SKIPPED}",
+    since="0.26.0",
+)
 PARAMETER_COUNT_INVALID: Final = Message(
     code="parameter-count-invalid",
     condition="invalid",
-    lines=(
-        DIMENSION_LINE,
-        Line(
-            level="WARNING",
-            template=f"FORMAT=%(format)s FILE=%(file)s: {STATED_COUNT_REASON}; "
-            f"{PARAMETER_COUNT_SKIPPED}",
-        ),
-    ),
+    lines=(DIMENSION_LINE, STATED_COUNT_LINE, BLOB_COUNTS_LINE),
     summary="A model's parameter count cannot be had: a tensor dimension in the "
     "file, or the count its metadata or the Hugging Face Hub states, is not a "
-    "non-negative integer.",
+    "non-negative integer, or a Core ML ML Program states one weight blob with "
+    "two element counts.",
     did="Recorded no parameter count, never a partial one, and read the rest "
     "of the model.",
     effect="thinner",
     actor="user",
     advice="Tell the user the SBOM has no parameter count for the model, and "
-    "why, as the line says: a malformed tensor shape, or a malformed count its "
-    "metadata or the Hub states. The rest of the model is read. Do not edit "
-    "the file or state a count for them.",
+    "why, as the line says: a malformed tensor shape, a weight blob stated with "
+    "two element counts, or a malformed count its metadata or the Hub "
+    "states. The rest of the model is read. Do not edit the file or state a "
+    "count for them.",
     subject_key="FILE",
 )
 

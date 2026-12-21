@@ -21,6 +21,7 @@ from pitloom.extract.ai_model.network_formats import NETWORK_FORMATS
 
 def test_network_formats_are_pinned_and_each_has_a_reader() -> None:
     assert NETWORK_FORMATS == {
+        AiModelFormat.COREML,
         AiModelFormat.GGUF,
         AiModelFormat.HDF5,
         AiModelFormat.KERAS,

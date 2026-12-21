@@ -51,7 +51,6 @@ _FIXTURES = Path(__file__).parents[1] / "fixtures" / "aimodels"
 #: format -> its fixture folder and the name of its model file.
 _MODELS = {
     AiModelFormat.FLAX: ("flax", "flax_model.msgpack"),
-    AiModelFormat.COREML: ("coreml", "tiny.mlmodel"),
     AiModelFormat.OPENVINO: ("openvino", "openvino_model.xml"),
     AiModelFormat.RUST_OT: ("rust_ot", "rust_model.ot"),
 }
