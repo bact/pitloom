@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-18
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -258,31 +258,51 @@ decisions above describe what is built.
   Ruled: the default stands, kept as declared and recorded as the
   converter's guess (ledger FG-43).
 
-## Awaiting the owner
+## Ruled by the owner (2026-12-20, second batch)
 
-Each with the default that stands until answered. Renumbered on
-2026-12-20 after the rulings above (old number in brackets).
+The seven questions asked after the first batch, by their renumbered
+number (old number in brackets). The code follows in the lineage pull
+request.
 
-1. (4) Decision 9: `hf.base_model` as the whole list? Default: the first.
-2. (6) Decision 13: rewrite a held entry that is no claims as a claim?
-   Default: keep it.
-3. (7) Decision 15: strip user information from a non-Hub locator?
-   Default: as written, warned.
-4. (8) F3: tell apart two URLs that differ only by a credential's value
-   (by a digest)? Default: one model.
-5. (10) F6: a Hub relation tag naming no stated base on every edge?
-   Default: on none.
-6. (11) R1: bare `key`, `sig`, `auth` weak for identity only? Default:
-   refused names (`?key=a` and `?key=b` are one base).
-7. (12) R1: another document's package named with a value left out and
-   no locator: match it? Default: a second stub.
+1. (4) Decision 9, `hf.base_model`: the whole list, as the union of
+   ruling 3 adds bases a first-only field would drop.
+2. (6) Decision 13, a held entry that is no claims (a library caller's own
+   text): it becomes a claim, `Asserter: sbom-author`, `Basis: declared`,
+   the text kept as its `Note`; the card's claims follow it in the same
+   entry. Where the caller's and the card's bases differ (both stated, the
+   folded sets unequal; an absent statement is none, a card's
+   `base_model: []` is one), the union is drawn and a `conflict/1` record
+   written by the helper ruling 3 uses, with its code and level. A format
+   the caller states gets the same claim (format fact, its question 10).
+   *Not taken*: keep the text (misattributes a card's extra base to the
+   caller); replace it (loses the caller's statement); an `INFO:` only.
+3. (7) Decision 15, user information in a non-Hub locator: the default
+   stands, kept as written with `credentials-unsafe/written`; the lines
+   are rechecked against the catalogue's wording.
+4. (8) F3: two URLs that differ only by a credential's value are one
+   model (the default). A digest of a short secret could be brute-forced.
+5. (10) F6: a Hub relation tag naming no stated base goes on no edge (the
+   default), now said by one coded `INFO:` per model. When online, the Hub
+   route asks the Hub for each stated base's current name, so a renamed
+   base's tag matches (in the GGUF study, 3 or 4 of the 5 repos with such
+   a tag were renames).
+6. (11) R1: bare `key`, `sig` and `auth` stay definite credentials, left
+   out of the identity (the default).
+7. (12) R1: another document's package named with a value left out and no
+   locator gets a second stub (the default); a match by spelling would
+   unify what only the spelling shares.
+
+Later rulings that reach this slice's code (2026-12-21): an adapter's base
+also gets a `dependsOn` (runtime) relationship; a GGUF header's
+`general.source.repo_url` (else `general.source.url`), the model it was
+converted from, is read as a declared base with its own claim.
 
 ## Known minor points (re-review, not fixed)
 
 - A card base URL with user information keeps it in the enrichment
   annotation's `after` text; the credential scan names only the
   locator, which still warns (or refuses with `--refuse-url-credentials`).
-  Goes with question 3 above (decision 15).
+  Goes with second-batch ruling 3 above (decision 15).
 - `distinct_bases` drops only a spelling already stated: a card
   repeating a held base in many other spellings can fill the 100-entry
   cap and cut a real base after them.

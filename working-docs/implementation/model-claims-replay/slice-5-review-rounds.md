@@ -191,8 +191,8 @@ tests, which pass there by design).
 - **R13.** `docs/ai-model-formats-fields.md` no longer says a local
   card's `base_model_relation:` is read; it never was (pre-existing).
 
-Left as recorded: the credential written twice (slice-5.md open
-question 3 since 2026-12-20, decision 15), case variants
+Left as recorded: the credential written twice (slice-5.md ruling
+3 of the second batch, 2026-12-20, decision 15), case variants
 filling the cap, a raw newline in a name, a non-Hub URL's `#fragment`,
 a `.git` suffix and IDNA hosts kept apart, claim placement, the first
 spelling naming the package; a Hub card's nested `model-index` holds
