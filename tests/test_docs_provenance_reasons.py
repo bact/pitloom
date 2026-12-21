@@ -39,7 +39,8 @@ WRITTEN: frozenset[str] = frozenset(
         "over-reader-model-limit",  # a reader's whole-file limit
         "over-reader-field-limit",  # a reader's one-field limit
         "source-malformed",  # a model read that failed: broken file
-        "format-unsupported",  # a model version the reader lacks
+        "format-unsupported",  # a model version the reader lacks; uncounted
+        "weights-undecoded",  # a Core ML ML Program's compressed weights
         "tool-incompatible",  # a library that answers otherwise
         "tool-missing",  # a format's library not installed
         "reader-not-run",  # model_reader safe-only
@@ -61,7 +62,6 @@ WRITTEN: frozenset[str] = frozenset(
 UNWRITTEN_LISTED: frozenset[str] = frozenset(
     {
         "lfs-pointer",  # row kept from before; no writer
-        "weights-undecoded",  # no writer; in full on the model page
     }
 )
 #: Registered, not written, and not in the table.
@@ -75,7 +75,6 @@ UNWRITTEN_UNLISTED: frozenset[str] = frozenset(
 _CONSTANTS = {
     "lfs-pointer": "REASON_LFS_POINTER",
     "outside-project": "REASON_OUTSIDE_PROJECT",
-    "weights-undecoded": "REASON_WEIGHTS_UNDECODED",
 }
 
 

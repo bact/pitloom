@@ -124,8 +124,10 @@ def test_unread_files_alone_go_to_the_first_by_format_name() -> None:
         assert _named(grouping) == {
             "flax_model.msgpack": ("openvino_model.xml", "rust_model.ot")
         }
-    coreml = [*members, _m("z.mlmodel", _F.COREML)]
-    assert list(_named(group_serialisations(coreml, _configured))) == ["z.mlmodel"]
+    no_flax = members[:2]
+    assert list(_named(group_serialisations(no_flax, _configured))) == [
+        "openvino_model.xml"
+    ]
 
 
 def test_a_gguf_file_describes_itself_and_is_no_primary_of_the_unread_ones() -> None:
@@ -193,12 +195,12 @@ def test_nothing_is_grouped_without_a_config_and_it_is_asked_only_when_needed() 
 def test_two_files_of_one_format_are_never_serialisations_of_each_other(
     read: bool,
 ) -> None:
-    """Two files of one format (a detector and a classifier, both Core
-    ML) are two models, never one model's serialisations:
+    """Two files of one format (a detector and a classifier, both
+    OpenVINO IR) are two models, never one model's serialisations:
     neither is grouped, under a read file or the other; a
     file of a format met once still is."""
-    detector = _m("detector.mlmodel", _F.COREML)
-    classifier = _m("classifier.mlmodel", _F.COREML)
+    detector = _m("detector.xml", _F.OPENVINO)
+    classifier = _m("classifier.xml", _F.OPENVINO)
     flax = _m("flax_model.msgpack", _F.FLAX)
     anchor = [_m("model.safetensors", _F.SAFETENSORS)] if read else []
     assert group_serialisations([*anchor, detector, classifier], _configured) == (

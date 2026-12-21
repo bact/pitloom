@@ -286,8 +286,8 @@ def test_the_two_rules_agree_on_every_golden_string() -> None:
     every = [text for entries in golden.values() for text in entries.values()]
     # A claim string (it has a ``Kind``) has no legacy string to map: the
     # strings left are the entries a model reader keeps in today's form (a
-    # licence: PT2's and TensorFlow Lite's).
+    # licence: PT2's, TensorFlow Lite's and Core ML's).
     strings = [text for text in every if " | Kind: " not in text]
-    assert len(strings) == 2 and len(strings) < len(every)
+    assert len(strings) == 3 and len(strings) < len(every)
     for text in strings:
         assert _kept(text) == _kept(_marked(_claim_of_golden(text))), text

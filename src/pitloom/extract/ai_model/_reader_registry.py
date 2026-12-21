@@ -17,6 +17,7 @@ from pathlib import Path
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.extract._format_only import no_reader_outcome
+from pitloom.extract.ai_model.coreml import read_coreml
 from pitloom.extract.ai_model.crfsuite import read_crfsuite
 from pitloom.extract.ai_model.fasttext import read_fasttext
 from pitloom.extract.ai_model.gguf import read_gguf
@@ -71,7 +72,7 @@ def _no_reader(fmt: AiModelFormat) -> Callable[[Path], AiModelMetadata]:
 # pitloom.extract.ai_model.directory_formats has no reader: its row gives the
 # format-only entry.
 REGISTRY: tuple[FormatInfo, ...] = (
-    FormatInfo(format=AiModelFormat.COREML, reader=_no_reader(AiModelFormat.COREML)),
+    FormatInfo(format=AiModelFormat.COREML, reader=read_coreml),
     FormatInfo(
         format=AiModelFormat.COREML_COMPILED,
         reader=_no_reader(AiModelFormat.COREML_COMPILED),

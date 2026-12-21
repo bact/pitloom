@@ -30,6 +30,7 @@ __all__ = ["NETWORK_FORMATS"]
 #: The formats Pitloom reads that store a network's weights or graph.
 NETWORK_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     {
+        AiModelFormat.COREML,
         AiModelFormat.GGUF,
         AiModelFormat.HDF5,
         AiModelFormat.KERAS,

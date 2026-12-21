@@ -1,4 +1,28 @@
 {
+ "coreml/rich.mlmodel": {
+  "description": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/shortDescription | Asserter: originator | Basis: declared",
+  "input": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/input | Asserter: originator | Basis: declared",
+  "license": "Source: rich.mlmodel | Field: /description/metadata/license",
+  "originator": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/author | Asserter: originator | Basis: declared",
+  "output": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/output | Asserter: originator | Basis: declared",
+  "parameter_count": "Source: rich.mlmodel | Kind: artifact-content | Location: /mlProgram/functions | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared",
+  "property.model_type": "Source: rich.mlmodel | Kind: artifact-content | Location: /mlProgram | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared",
+  "property.specification_version": "Source: rich.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared",
+  "property.user_defined.com.github.apple.coremltools.source": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/userDefined/com.github.apple.coremltools.source | Asserter: originator | Basis: declared",
+  "property.user_defined.com.github.apple.coremltools.version": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/userDefined/com.github.apple.coremltools.version | Asserter: originator | Basis: declared",
+  "version": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/versionString | Asserter: originator | Basis: declared",
+  "writing_tool": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/userDefined/com.github.apple.coremltools.version | Asserter: sbom-tool | Method: synthesized | Technique: format-implied | Basis: inferred",
+  "writing_tool_version": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/userDefined/com.github.apple.coremltools.version | Asserter: originator | Basis: declared"
+ },
+ "coreml/tiny.mlmodel": {
+  "property.specification_version": "Source: tiny.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared"
+ },
+ "coreml_compiled/tiny.mlmodelc/model.mlmodel": {
+  "property.specification_version": "Source: model.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared"
+ },
+ "coreml_package/tiny.mlpackage/Data/com.apple.CoreML/model.mlmodel": {
+  "property.specification_version": "Source: model.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared"
+ },
  "crfsuite/complete.crfsuite": {
   "description": "Source: complete.crfsuite | Kind: artifact-content | Location: labels | Asserter: sbom-tool | Method: synthesized | Technique: label-summary | Basis: inferred",
   "output": "Source: complete.crfsuite | Kind: artifact-content | Location: header/type[bytes 8-11] | Asserter: sbom-tool | Method: synthesized | Technique: format-implied | Basis: inferred",

@@ -53,7 +53,7 @@ NO_READER: Final = Message(
         NO_READER_FILE_UNLISTED_LINE,
         NO_READER_DIRECTORY_UNLISTED_LINE,
     ),
-    summary="A model file is in a format Pitloom recognises (Flax, Core ML, "
+    summary="A model file is in a format Pitloom recognises (Flax, "
     "OpenVINO IR, rust_model.ot) and has no reader for, or a "
     "model is a directory in such a format (a Core ML .mlpackage or compiled "
     ".mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint): no weight, "

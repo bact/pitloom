@@ -49,8 +49,8 @@ _AIMODELS = Path(__file__).parents[1] / "fixtures" / "aimodels"
 
 # Fixture folder -> format. The hdf5/ fixture carries keras_version, so it
 # reads as Keras; a plain HDF5 model is a crafted case below. The formats
-# with no reader (coreml, flax, openvino, rust_ot, tflite) have fixtures of
-# a few bytes: no metadata, so nothing to preserve.
+# with no reader (flax, openvino, rust_ot) have fixtures of a few bytes: no
+# metadata, so nothing to preserve.
 _FOLDER_FORMATS = {
     "coreml": AiModelFormat.COREML,
     "flax": AiModelFormat.FLAX,
@@ -326,6 +326,7 @@ _INTEGER_PROPERTIES = frozenset(
         "num_features",
         "num_labels",
         "schema_version",
+        "specification_version",
         "subgraph_count",
         "tensor_count",
         "weight_buffer_count",

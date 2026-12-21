@@ -184,8 +184,8 @@ def test_the_readers_import_whichever_is_first(first: str) -> None:
 
 def test_the_user_docs_list_every_reserved_name() -> None:
     """Drift guard: the user docs name exactly the reserved Hub names."""
-    docs = Path(__file__).resolve().parents[2] / "docs" / "ai-model-formats-fields.md"
-    text = docs.read_text(encoding="utf-8")
-    para = text[text.index("Reserved Hub names.") : text.index("## Where each field")]
+    docs = Path(__file__).resolve().parents[2] / "docs"
+    text = (docs / "ai-model-formats-hugging-face.md").read_text(encoding="utf-8")
+    para = text[text.index("## Reserved Hub names") :]
     named = set(re.findall(r"`([a-z]+)`", para.split("No user")[0]))
     assert named == HUB_NOT_OWNERS

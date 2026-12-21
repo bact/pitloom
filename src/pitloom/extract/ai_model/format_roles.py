@@ -38,19 +38,20 @@ together.
 from the formats recognised
 (:data:`~pitloom.extract.ai_model.unread_formats.RECOGNISED_FORMATS`) or
 from another set, so a change to one moves that rule and no other. Each of
-the first six holds the four single-file formats with no reader (two of
-them TensorFlow Lite as well, below), and the last those four and the four
-directory formats. A format that gains a reader
+the first six holds the three single-file formats with no reader (two of
+them TensorFlow Lite and Core ML as well, below), and the last those three
+and the four directory formats. A format that gains a reader
 leaves the set of each rule that changes for it; a format newly recognised
 is added to each set by hand
 (``tests/extract/ai_model/test_format_roles.py`` fails until its row is
 written, and pins every set).
 
-**TensorFlow Lite has a reader**: it has left the sets of reading,
-anchoring, listing as another serialisation, the probe said aloud and the
-late batch, and stays in those of a model directory's files and of a
-container that stands (a TensorFlow Lite file in a model directory is a
-file of that directory's model, as a file of a format with no reader is).
+**TensorFlow Lite and Core ML have readers**: each has left the sets of
+reading, anchoring, listing as another serialisation, the probe said aloud
+and the late batch, and stays in those of a model directory's files and of
+a container that stands (a TensorFlow Lite file in a model directory, or
+an ``.mlmodel`` in an ``.mlpackage``, is a file of that directory's model,
+as a file of a format with no reader is).
 
 **Not decided by these sets** (each can overrule or pre-empt one):
 
@@ -59,8 +60,9 @@ file of that directory's model, as a file of a format with no reader is).
   asked before it, so an unread format needs no gate; a format that leaves
   :data:`UNREAD_FORMATS` is read ungated in a wheel, a download and a Git
   URL's clone unless it is also added there (the test demands that
-  decision). TensorFlow Lite is read ungated: its reader is Pitloom's
-  own, bounded by a work budget, and hands the file to no library.
+  decision). TensorFlow Lite and Core ML are read ungated: each reader is
+  Pitloom's own, bounded by a work budget, and hands the file to no
+  library.
 - *The name gate.* ``scan_candidates.is_model_candidate_name`` (a read
   format's suffix, or ``.zip``) is asked before
   :func:`inner_file_is_own_model` and :func:`demotes_container`
@@ -134,7 +136,6 @@ SELF_DESCRIBING_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 #: ``scanner_wheel.WHEEL_GATED_FORMATS`` as well.
 UNREAD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     {
-        AiModelFormat.COREML,
         AiModelFormat.FLAX,
         AiModelFormat.OPENVINO,
         AiModelFormat.RUST_OT,
@@ -144,8 +145,8 @@ UNREAD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 #: The formats a file of which, under a model directory, is a file of that
 #: directory's model, never a model of its own. Asked
 #: only of a file whose name passes the name gate: of these, a TensorFlow
-#: Lite file alone (``.tflite``, or its bytes under ``.zip``, ``.bin`` or
-#: ``.model``).
+#: Lite file (``.tflite``, or its bytes under ``.zip``, ``.bin`` or
+#: ``.model``) and a Core ML ``.mlmodel`` alone.
 DIRECTORY_FILE_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     {
         AiModelFormat.COREML,
@@ -181,7 +182,6 @@ NON_DEMOTING_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 #: (``group_serialisations`` then chooses among the unread files met once).
 NON_ANCHOR_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     {
-        AiModelFormat.COREML,
         AiModelFormat.FLAX,
         AiModelFormat.OPENVINO,
         AiModelFormat.RUST_OT,
@@ -192,7 +192,6 @@ NON_ANCHOR_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 #: another serialisation, not read.
 SERIALISATION_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     {
-        AiModelFormat.COREML,
         AiModelFormat.FLAX,
         AiModelFormat.OPENVINO,
         AiModelFormat.RUST_OT,
@@ -204,7 +203,6 @@ SERIALISATION_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 #: beside a model of a format Pitloom reads no such warning is said.
 PROBED_ALOUD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     {
-        AiModelFormat.COREML,
         AiModelFormat.FLAX,
         AiModelFormat.OPENVINO,
         AiModelFormat.RUST_OT,
@@ -217,7 +215,6 @@ PROBED_ALOUD_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
 #: directory formats (``directory_formats.DIRECTORY_FORMATS``).
 LATE_BATCH_FORMATS: Final[frozenset[AiModelFormat]] = frozenset(
     {
-        AiModelFormat.COREML,
         AiModelFormat.FLAX,
         AiModelFormat.OPENVINO,
         AiModelFormat.RUST_OT,
