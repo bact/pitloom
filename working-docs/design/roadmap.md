@@ -251,10 +251,9 @@ and counts are in
   downloads), then drop the warning.
   Step 6, PR 6.3, only records the revision asked for (the run record's
   `asked`, Q9).
-- [ ] **The hook accepts an `sbom-basename` that cannot be a file on Windows**
-  (found in PR 14c round 1): a `"` in `sbom-basename` passes
-  `sbom_base_name`, then `write_text_lf` fails late with a bare `OSError` on
-  Win32. Refuse it where the basename is read (`core/file_names.py`).
+- [x] **The hook accepts an `sbom-basename` that cannot be a file on Windows**:
+  `"<>|?*` refused where it is read (#784). Left: the refusal still says
+  "a file name, not a path" for these characters.
 - [ ] **Hub API calls bypass the fetch policy**: `model_info()` and
   `dataset_info()` carry a 30 s socket timeout (#507) but no total deadline,
   no response cap, and `huggingface_hub` follows redirects unchecked. Replace

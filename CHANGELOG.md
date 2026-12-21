@@ -182,6 +182,8 @@ and this project adheres to
 - A relationship stated twice (a merge or one build) is kept once with both
   comments and annotations; another class, scope, completeness or time stays
   apart ([#777])
+- An `sbom-basename` holding `"<>|?*` is refused when read, on every platform,
+  no longer a late `OSError` on Windows ([#784])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -220,6 +222,7 @@ and this project adheres to
 [#767]: https://github.com/bact/pitloom/pull/767
 [#775]: https://github.com/bact/pitloom/pull/775
 [#777]: https://github.com/bact/pitloom/pull/777
+[#784]: https://github.com/bact/pitloom/pull/784
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
