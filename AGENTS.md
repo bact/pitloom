@@ -44,7 +44,7 @@ Surfaces: CLI, Hatchling hook, library API, GitHub Action, AI skills (`skills/*/
 - **No silent deviations**: emit a clear `WARNING:` log or stderr message saying what was decided and why when deviating from an instruction. A rejected input (URL, scheme, ref) is logged as well as raised.
 - **Respect the configuration cascade**: CLI flags > `pyproject.toml` > hardcoded defaults.
 - **Resource efficiency**: cache and route to limit network access; stream large structures; never load whole files (ML models, archives) into memory: chunked reads (`read(8192)`), memory mapping or lazy header extraction.
-- **Explicit pin beats local environment**: a version pinned by its own data source is authoritative and never overridden by introspecting Pitloom's own environment, which is a fallback for the unpinned case only.
+- **Explicit pin beats local environment**: a version pinned by its own data source is authoritative, never overridden by introspecting Pitloom's own environment (the unpinned case's fallback only).
 - **Absent source data is not an error; a read/access failure is.** A field a source lacks stays `None`/empty/absent, silently; `WARNING:`/`ERROR:`/raising only for real disruption (corruption, a truncated archive, a network error, a parse failure on data its format marker says is well-formed). Why: [rationale](working-docs/implementation/agents-md-rationale.md#design-principles).
 - **Caps bound reading, never reporting; every fact has an evidence level**: a size or time cap is for security and hangs only; record the first of **measured**, **declared** (with its source, never passed off as measured), a **lower bound** (provenance only), else `not_measured` and why. A declared value never gates a cap or a read. Rule: [evidence-levels.md](working-docs/design/evidence-levels.md#the-agentsmd-rule).
 
@@ -205,7 +205,7 @@ SPDX-License-Identifier: Apache-2.0  # or CC0-1.0 for docs
 - **Don't couple tests to undocumented internals**: `raises(match=...)` and log assertions target wording documented as intentional (a short stable substring); SPDX3 field/type assertions come from the spec (`spdx_python_model.bindings`).
 - **Runtime warnings are test failures** (`filterwarnings = ["error"]`): an unavoidable third-party warning gets a narrow module/category-qualified `ignore::` entry with a comment, never a blanket one.
 - **A test fails on an uncoded `INFO:`/`WARNING:`/`ERROR:` line** (not a summary, detail or relay) unless `@pytest.mark.uncoded_output(<regex>)` allows it: [rules](working-docs/implementation/message-catalogue-agent-rules.md).
-- **Drift-guard test for two independent implementations of one operation**: assert both agree on one shared fixture rather than merging them.
+- **Drift-guard test for two independent implementations of one operation**: assert both agree on one shared fixture; keep both.
 - **Adversarial edge cases pay most on tri-state (None/empty/absent) and cascade/tie-break logic**: one test per boundary per new field or merge path.
 - **OS coverage in CI is partial on a PR**: Linux runs all tests, Windows and macOS only `-m platform` (`tests/_platform.py`). A new or changed test touching paths, files, processes, encodings, line ends, permissions or packaging: run `pytest <file> -m platform --collect-only -q`; nothing collected: add `pytestmark = pytest.mark.platform` (or extend `OS_USE`); unsure: mark it. Label such a PR `test-all-os`.
 - **Green CI is merge-ready only once the full tests ran on every OS**: the PR has `test-all-os` and the `Unit tests` and `Build wheels` runs for the head SHA started after the label (re-run if not), and each leg's test count is the full suite's; else report "green on the platform subset only", name the label, ask the user. Neither `Unit tests` alone nor the push-to-`main` run counts. Why: [rationale](working-docs/implementation/agents-md-rationale.md#tests-platform-and-ci).
@@ -213,13 +213,13 @@ SPDX-License-Identifier: Apache-2.0  # or CC0-1.0 for docs
   - Tier 1, between gates and fix rounds: touched tests (`-k`, `--lf`), linters, an SBOM/stderr/`--json` diff vs main; never the full suite or coverage.
   - Gate A, once reviews converge: full suite (agents' workers <= `nproc`), every CI linter (pyrefly too), each new regression test failing on the base tree, branch coverage of changed files; timing tests use small inputs.
   - Gate B (Tier 3), at handoff: mutation testing, full manual CLI checks, parity/determinism harness, Windows dry-run, a fresh-context sweep, a fresh read of changed `SKILL.md`s.
-  - Batch review fixes; a main merge of only CHANGELOG links, baselines or generated pages runs just the tests reading them.
+  - Batch review fixes. A main merge where both sides changed only docs (CHANGELOG, generated pages; no code or test) runs the tests reading them, then pushes.
 
 ### Manual CLI integration checks (post-pytest, pre-commit)
 
 `.venv/bin/python scripts/manual_cli_checks` covers what in-process pytest misses (entry point, argv, real I/O, surface drift). Skip it for a docs-, tests- or `working-docs/`-only change; Gate A touching `assemble/`, `extract/`, `core/`, `embed.py`, `__main__.py` or `plugins/hatch.py`: that area's `--only` set ([when to run](working-docs/implementation/manual-cli-checks.md#when-to-run)); Gate B, and after a main merge with code: the full run (`-j` <= `nproc`).
 
-A new CLI option or subcommand needs an entry in `scripts/manual_cli_checks/_matrix_plan.py` (`M/completeness` fails in CI otherwise).
+A new CLI option or subcommand needs an entry in `scripts/manual_cli_checks/_matrix_plan.py` (else CI fails `M/completeness`).
 
 ## Shell scripts
 
