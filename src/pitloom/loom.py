@@ -314,7 +314,7 @@ def add_validation_dataset(
     croissant: str | os.PathLike[str] | None = None,
     declared_license: str | None = None,
 ) -> None:
-    """Add a validation/test dataset in the current run; arguments as for
+    """Add a validation dataset in the current run; arguments as for
     :func:`add_dataset`."""
     if _active_run is None:
         raise _no_active_run("add_validation_dataset")

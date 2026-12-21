@@ -80,10 +80,12 @@ plans; the lesson holds without the code.
 - **SPDX 3.0.1 has only `trainedOn` and `testedOn` for datasets.**
   `finetunedOn`, `validatedOn` and `pretrainedOn` do not exist (the
   bindings list `trainedOn`, `testedOn`, `hasTest`, `hasTestCase`,
-  `hasAssociatedVulnerability`). Pitloom falls back to
-  `RelationshipType.other` with a comment
+  `hasAssociatedVulnerability`). Pitloom writes the nearest true type
+  (fine-tuning and pretraining are training, validation is testing) with
+  a comment naming the role; SPDX 3.1 adds the three types
   ([ai-dataset-linking.md](../ai-dataset-linking.md)).
-  Do: map finer roles to `other` plus a comment; never invent a type.
+  Do: map a finer role to the nearest true type plus a comment naming it;
+  `other` only when no type is true; never invent a type.
 - **SPDX 3.0.1 `Tool` has no version property.** Pitloom puts
   `"Pitloom <ver>"` in `Tool.summary` and attaches `pkg:pypi/pitloom@<ver>`
   as an `externalIdentifier`, the machine-readable stand-in for CISA's

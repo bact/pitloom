@@ -22,7 +22,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`caller-info-unreadable`](#caller-info-unreadable) | WARNING | The loom SDK could not inspect the call stack (inspect.stack raised: a sandboxed or frozen interpreter) to name the script and function that made a loom call, or the script that opened the run. Said once per process. | 0.25.0 |
 | [`dataset-conflict`](#dataset-conflict) | WARNING | Two references to one dataset (a model's card and its file, or a model listing it twice) state different values of one field. Said once per model, dataset and field; the line names the model by its file, or by its name when it has none. | 0.25.0 |
 | [`dataset-conflict/spelling`](#dataset-conflictspelling) | INFO | Two references name one dataset in different spellings (a Hub id in other case, or other spacing), which name one dataset. | 0.25.0 |
-| [`dataset-field-invalid`](#dataset-field-invalid) | WARNING | A dataset source (a dataset card, a Croissant document, a GGUF file's dataset keys, a Hugging Face model card's datasets) or a library caller's DatasetMetadata states a value its field cannot hold: a value that is not text, text in a URL field that is not a URL, or a size that is not a whole number of zero or more. A card version YAML read as a number, a Boolean or a date was written unquoted (1.10 reads as 1.1). | 0.25.0 |
+| [`dataset-field-invalid`](#dataset-field-invalid) | WARNING | A dataset source (a dataset card, a Croissant document, a GGUF file's dataset keys, a Hugging Face model card's datasets) or a library caller's DatasetMetadata states a value its field cannot hold: a value that is not text, text in a URL field that is not a URL, or a size that is not a whole number of zero or more. A card version YAML read as a number, a Boolean or a date was written unquoted (1.10 reads as 1.1). A library caller's DatasetReference gives a relationship_type that is not text, or empty or white space only. | 0.25.0 |
 | [`dataset-name-missing`](#dataset-name-missing) | ERROR | A Croissant document (read for a loom dataset's croissant=, or by the library's read_croissant) states no name for its dataset, or one that is not text. | 0.25.0 |
 | [`model-file-missing`](#model-file-missing) | WARNING | A model declared with loom.set_model or loom.use_model names a path= that is no regular file when the run ends: it is gone, a directory, or a name holding a NUL. No ID registry is loaded (with one, registry-hash-missing says the lookup is ungated). | 0.25.0 |
 
@@ -91,14 +91,18 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   caller's DatasetMetadata states a value its field cannot hold: a value that is
   not text, text in a URL field that is not a URL, or a size that is not a whole
   number of zero or more. A card version YAML read as a number, a Boolean or a
-  date was written unquoted (1.10 reads as 1.1).
+  date was written unquoted (1.10 reads as 1.1). A library caller's
+  DatasetReference gives a relationship_type that is not text, or empty or white
+  space only.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Left that value out of the dataset (for a list, that item);
-  the dataset and its other fields are recorded.
+  the dataset and its other fields are recorded. A relationship type that is not
+  text, or is blank, is written as an other relationship to the dataset,
+  commented 'no role stated'.
 - **Tell the user**: which source and field the SBOM lacks, as the line names
   them. They may correct the value in the source (quote a card version, give a
-  URL with its scheme and host, a size in whole bytes) and generate again. Do
-  not edit the source for them.
+  URL with its scheme and host, a size in whole bytes, a role such as trainedOn)
+  and generate again. Do not edit the source for them.
 - **Lines**:
 
   ```text
@@ -106,7 +110,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: dataset metadata: SOURCE='<dataset-source>' FIELD=<dataset-field>: a value of type <dataset-value-type>, not text; quote it to keep it as written; skipped [dataset-field-invalid]
   WARNING: dataset metadata: SOURCE='<dataset-source>' FIELD=<dataset-field>: not a URL; skipped [dataset-field-invalid]
   WARNING: dataset metadata: SOURCE='<dataset-source>' FIELD=<dataset-field>: not a whole number of zero or more; skipped [dataset-field-invalid]
+  WARNING: dataset metadata: SOURCE='<dataset-source>' FIELD=<dataset-field>: blank, names no role; written as other [dataset-field-invalid]
+  WARNING: dataset metadata: SOURCE='<dataset-source>' FIELD=<dataset-field>: a value of type <dataset-value-type>, not text, names no role; written as other [dataset-field-invalid]
   ```
+
+- **Since**: 0.25.0; lines 5-6: 0.26.0
 
 ### `dataset-name-missing`
 
