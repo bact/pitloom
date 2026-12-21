@@ -50,8 +50,8 @@ would put in an SBOM, on real repos. Date of every read: 2026-12-20.
   in 0.** Both rules link a grandparent as a base in the same 88 repos
   (27%): union adds no error that file wins avoids.
 - **Licences.** Under file wins a licence-bearing family (Qwen, Llama,
-  Gemma, Mistral, Phi, ...) leaves the strong lineage entirely in 109
-  repos (33%). Under union none does, and in 24 repos (7%) union surfaces
+  Gemma, Mistral, Phi, ...) leaves the strong lineage entirely in 106
+  repos (32%). Under union none does, and in 24 repos (7%) union surfaces
   a family the card omits.
 - **Same direction in every sample and every stratum** where the sources
   differ (tables below).
@@ -210,13 +210,14 @@ hold come from `scripts/tables.py`.
 | repos where the true direct base loses its strong link | **0** | **255** (78%) |
 | repos where a non-direct ancestor is linked as a direct base | 88 | 88 |
 | repos that cannot be decided (card silent, B removed, sibling, other) | 13 | 13 |
-| repos where a licence-bearing family is demoted | 0 | 169 |
-| ... and leaves the strong links altogether | 0 | **109** |
+| repos where a licence-bearing family is demoted | 0 | 166 |
+| ... and leaves the strong links altogether | 0 | **106** |
 | repos where an upstream family the card lacks is surfaced | 24 | 0 |
 
-- Families lost under file wins: Qwen 58, Llama 20, Mistral 10, Gemma 10,
-  Phi 4, FLUX 3, MiniMax 2, and DeepSeek, Falcon, GLM, LFM, Nemotron 1
-  each. Families union surfaces: Qwen 10, Mistral 5, Gemma 4, Llama 4,
+- Families lost under file wins: Qwen 58, Llama 17, Gemma 11, Mistral 10,
+  Phi 4, DeepSeek 3, FLUX 3, MiniMax 2, and Falcon, GLM, LFM, Nemotron 1
+  each (a model name naming two families, such as a DeepSeek distillation
+  of Qwen, counts for each). Families union surfaces: Qwen 10, Mistral 5, Gemma 4, Llama 4,
   DeepSeek 1, Command-R 1.
 - Per sample, repos where file wins drops the direct base: hub 122 of 152,
   bench 14 of 19, private 139 of 185. Union: 0 in each.
@@ -236,7 +237,7 @@ its two aggregate strata.
 |---|---|---|---|---|---|
 | top_downloads | 40 | 29 | 0 | 5 | 20 |
 | quantiser: bartowski | 6 | 6 | 0 | 4 | 2 |
-| quantiser: TheBloke | 6 | 6 | 0 | 0 | 6 |
+| quantiser: TheBloke | 6 | 6 | 0 | 0 | 4 |
 | quantiser: unsloth | 6 | 1 | 0 | 0 | 1 |
 | quantiser: lmstudio-community | 6 | 6 | 0 | 0 | 5 |
 | quantiser: QuantFactory | 6 | 2 | 0 | 0 | 2 |
@@ -250,7 +251,7 @@ its two aggregate strata.
 | longtail (both) | 45 | 41 | 0 | 7 | 21 |
 | sbomminbench: mid | 16 | 13 | 0 | 4 | 2 |
 | sbomminbench: top | 3 | 1 | 0 | 0 | 1 |
-| private: mid | 182 | 138 | 0 | 50 | 50 |
+| private: mid | 182 | 138 | 0 | 50 | 49 |
 | private: top | 3 | 1 | 0 | 0 | 1 |
 
 Agreement is mostly publisher behaviour: unsloth and some QuantFactory
@@ -292,9 +293,13 @@ evidence the rulings rested on.
   between files of one repo is unmeasured. The benchmark `mid` bands are
   rank-stratified, not random.
 - **Licence families** are a name-substring heuristic
-  (`norm.LICENCE_FAMILIES`, with `norm.FAMILY_ALIASES` for Mistral names
-  such as Mixtral), matched on the model name, never the owner: they show
-  which families are at stake, not which licence applies.
+  (`norm.LICENCE_FAMILIES`), matched on the model name, never the owner;
+  `norm.FAMILY_ALIASES` adds Mistral names such as Mixtral and Devstral
+  and maps TinyLlama (trained from scratch, Apache-2.0) to no family
+  (CodeLlama stays Llama), and `norm.NOT_A_FAMILY` masks words that only
+  contain a family string ("dolphin", "selfmerge"). A name naming two
+  families counts for both. They show which families are at stake, not
+  which licence applies.
 - **Causes** come from automated rules; each record keeps its evidence.
 
 ## Reproducing
@@ -320,7 +325,8 @@ command line are relative to the data folder.
    by a partial one.
 6. `python scripts/tables.py`: the per-stratum table and every other
    number here that `summary.json` does not hold (commit dates, header
-   order, cause evidence, count key, source URL, relation tags).
+   order, cause evidence, count key, source URL, relation tags). It
+   imports `norm.py`, so it needs `gguf==0.19.0` too.
 
 Offline, steps 5 and 6 on the committed `raw*` and `chain*` files give
 `data.jsonl` byte for byte and the `hub` and `sbomminbench` parts of

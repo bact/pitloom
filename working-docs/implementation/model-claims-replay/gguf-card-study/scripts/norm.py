@@ -31,21 +31,50 @@ LICENCE_FAMILIES = {
     "olmo": "Apache-2.0 (AI2)",
 }
 
-# Mistral model names that do not contain "mistral" (matched on the name only).
-FAMILY_ALIASES = {"ministral": "mistral", "mixtral": "mistral", "voxtral": "mistral"}
+# Model names that name a family without containing its string, or that
+# contain a family string without being that family (matched on the name only).
+# None: no licence family. TinyLlama is trained from scratch under Apache-2.0;
+# CodeLlama is a Llama derivative and stays Llama.
+FAMILY_ALIASES = {
+    "devstral": "mistral",
+    "magistral": "mistral",
+    "mathstral": "mistral",
+    "ministral": "mistral",
+    "mixtral": "mistral",
+    "pixtral": "mistral",
+    "voxtral": "mistral",
+    "tinyllama": None,
+}
+
+# Words that only contain a family string ("dolphin" is not Phi, "selfmerge" is
+# not LFM): masked before the family strings are matched.
+NOT_A_FAMILY = ("dolphin", "selfmerge")
+
+_MASK = re.compile(
+    "|".join(
+        re.escape(w)
+        for w in sorted([*FAMILY_ALIASES, *NOT_A_FAMILY], key=len, reverse=True)
+    )
+)
 
 
 def family(key):
-    """The licence family the key's model name (its last path part) names;
-    the owner is not matched, so an owner such as "unsloth-llama" names none."""
-    k = key.lower().split("/")[-1]
-    for alias, f in FAMILY_ALIASES.items():
-        if alias in k:
-            return f
-    for f in LICENCE_FAMILIES:
-        if f in k:
-            return f
-    return None
+    """Every licence family the key's model name (its last path part) names,
+    as a set (empty if none). The owner is not matched, so an owner such as
+    "unsloth-llama" names none. Aliases and NOT_A_FAMILY words are masked
+    first, all at once, so no family takes precedence over another."""
+    name = key.lower().split("/")[-1]
+    found = set()
+
+    def mask(m):
+        f = FAMILY_ALIASES.get(m.group(0))
+        if f:
+            found.add(f)
+        return " "
+
+    rest = _MASK.sub(mask, name)
+    found.update(f for f in LICENCE_FAMILIES if f in rest)
+    return found
 
 
 def card_entries(value):

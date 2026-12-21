@@ -6,7 +6,8 @@
 data.jsonl, raw*.jsonl and chain*.jsonl (and the private records when
 present): the rule outcome per stratum (Markdown), the commit-date checks,
 the header key order, the cause evidence, the count-key and source-url
-checks, and Hub relation tags naming no stated base."""
+checks, and Hub relation tags naming no stated base (and how many of those
+name a stated base's model under another owner)."""
 
 import json
 import os
@@ -158,22 +159,31 @@ def no_count_key(rows):
 
 def stray_relation_tags(rows):
     """Repos whose Hub relation tag (base_model:<relation>:<id>) names no base
-    the card states; public samples, and combined with the private corpus."""
+    the card states, and of those, the repos where such a tag names a stated
+    base's model under another owner (a Hub owner rename: same model name,
+    new owner); public samples, and combined with the private corpus. A
+    rename of the model name itself is not detectable from the data."""
 
-    def stray(r):
+    def strays(r):
         stated = {k[3:] for k in r["card_keys"] if k.startswith("hf:")}
         tags = r["card_fields"]["hub_tags"] or []
         named = {t.split(":", 2)[2].lower() for t in tags if t.count(":") == 2}
-        return bool(named - stated)
+        return named - stated, stated
+
+    def owner_renamed(r):
+        stray, stated = strays(r)
+        names = {k.split("/")[-1] for k in stated}
+        return any(t.split("/")[-1] in names for t in stray)
 
     public = [r for r in rows if r["source"] != "sbomminbench-private"]
-    print(
-        "relation tag naming no stated base:",
-        sum(map(stray, combined(public))),
-        "public,",
-        sum(map(stray, combined(rows))),
-        "combined",
-    )
+    for label, rs in (("public", combined(public)), ("combined", combined(rows))):
+        print(
+            f"relation tag naming no stated base ({label}):",
+            sum(bool(strays(r)[0]) for r in rs),
+            "repos,",
+            sum(map(owner_renamed, rs)),
+            "naming a stated base's model under another owner",
+        )
 
 
 def source_url(rows):

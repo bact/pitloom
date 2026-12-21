@@ -316,9 +316,9 @@ fact-check of the LLMSC 2027 workshop paper draft against 0.24.0 (#483,
   that never saw the card. A count of 0 is the source's "none" too (an
   empty `base_model` on its card). So "the file wins" is wrong for
   lineage: it drops the true direct base from the strong links in 255 of
-  328 repos (78%), and a licence-bearing family (Qwen 58, Llama 20,
-  Mistral 10, Gemma 10, ...) from them altogether in 109 (33%); a union of both
-  drops it in none, and links a grandparent as a base in the same 88
+  328 repos (78%), and a licence-bearing family (Qwen 58, Llama 17,
+  Gemma 11, Mistral 10, ...) from them altogether in 106 (32%); a union of
+  both drops it in none, and links a grandparent as a base in the same 88
   repos either way. In one repo in four (83 of 328), a converter also
   wrote `general.source.url`; it names a card base in 80. Do: union the
   bases of a model file and its card as `descendantOf` (an ancestor, not
@@ -333,11 +333,11 @@ fact-check of the LLMSC 2027 workshop paper draft against 0.24.0 (#483,
   alone, the first says `trainedOn`; with the second, the same data is
   fine-tuning data. That is no conflict: fine-tuning is training, and the
   relation narrows the list's role rather than contradicting it, so the
-  card's two fields support one reading (`finetunedOn`, written `trainedOn` with the role in
-  a comment where SPDX 3.0.1 has no such type). The same holds when only
-  the Hub's tags reach a reader: `base_model:finetune:<id>` carries the
-  relation and `dataset:<id>` the list the Hub derived from the card.
-  Ruled by the owner on 2026-12-21. Do: before recording a conflict
+  card's two fields support one reading (`finetunedOn`, written
+  `trainedOn` with the role in a comment where SPDX 3.0.1 has no such
+  type). The same holds when only the Hub's tags reach a reader:
+  `base_model:finetune:<id>` carries the relation and `dataset:<id>` the
+  list the Hub derived from the card. Ruled by the owner on 2026-12-21. Do: before recording a conflict
   between two statements, ask whether one only narrows the other; record
   a conflict only where both cannot hold, and say how the narrower role
   was derived (a claim, `inferred`, naming the relation).

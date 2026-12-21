@@ -248,7 +248,7 @@ def score(cls, truth, card, header):
 
 
 def lic(keys):
-    return {family(k) for k in keys if family(k)}
+    return set().union(*(family(k) for k in keys))
 
 
 def main():  # noqa: C901
@@ -327,24 +327,26 @@ def main():  # noqa: C901
             rows[src].append(r)
     with open(os.path.join(ROOT, "data.jsonl"), "w", encoding="utf-8") as fh:
         for src in ("hub", "sbomminbench"):
-            for r in rows[src]:
+            for r in rows.get(src, []):
                 fh.write(json.dumps(r, default=str) + "\n")
-    if rows["sbomminbench-private"]:
+    private = rows.get("sbomminbench-private", [])
+    if private:
         with open(
             os.path.join(PRIVATE, "data-private.jsonl"), "w", encoding="utf-8"
         ) as fh:
-            for r in rows["sbomminbench-private"]:
+            for r in private:
                 fh.write(json.dumps(r, default=str) + "\n")
     # combined: dedupe by repo id, hub record first
     seen, comb = set(), []
     for src in ("hub", "sbomminbench", "sbomminbench-private"):
-        for r in rows[src]:
+        for r in rows.get(src, []):
             k = r["id"].lower()
             if k in seen:
                 continue
             seen.add(k)
             comb.append(r)
-    groups = dict(rows)
+    # Only the samples present: no empty private group without its records.
+    groups = {g: rs for g, rs in rows.items() if rs}
     groups["combined"] = comb
     summ = {}
     for g, rs in groups.items():
@@ -432,7 +434,7 @@ def main():  # noqa: C901
                 "class": Counter(r["classification"] for r in sub),
             }
         summ[g] = s
-    name = "summary.json" if rows["sbomminbench-private"] else "summary-public.json"
+    name = "summary.json" if private else "summary-public.json"
     with open(os.path.join(ROOT, name), "w", encoding="utf-8") as fh:
         json.dump(summ, fh, indent=1, default=str)
     print("wrote", name)
