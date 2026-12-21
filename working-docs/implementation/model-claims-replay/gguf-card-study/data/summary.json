@@ -1,0 +1,549 @@
+{
+ "hub": {
+  "n": 157,
+  "read": 152,
+  "skipped": {
+   "skipped: no gguf file": 5
+  },
+  "class": {
+   "same": 18,
+   "header_empty_card_has": 84,
+   "disjoint": 39,
+   "both_empty": 10,
+   "card_empty_header_has": 1
+  },
+  "cause": {
+   "a:source_is_root": 34,
+   "e:old_or_foreign_writer": 23,
+   "c:converter_did_not_read_source_card": 27,
+   "a:two_levels": 38,
+   "e:sibling_variant": 1,
+   "d:card_silent": 1
+  },
+  "class_x_cause": {
+   "header_empty_card_has | a:source_is_root": 34,
+   "header_empty_card_has | e:old_or_foreign_writer": 23,
+   "header_empty_card_has | c:converter_did_not_read_source_card": 27,
+   "disjoint | a:two_levels": 38,
+   "disjoint | e:sibling_variant": 1,
+   "card_empty_header_has | d:card_silent": 1
+  },
+  "incomplete_header": 85,
+  "incomplete_and_header_empty": 45,
+  "header_has_base_keys": 58,
+  "card_has_base": 141,
+  "relation": {
+   "None": 115,
+   "quantized": 35,
+   "adapter": 1,
+   "finetune": 1
+  },
+  "shape": {
+   "list": 54,
+   "str": 87,
+   "NoneType": 11
+  },
+  "union": {
+   "repos_dropping_true_direct": 0,
+   "true_direct_dropped": 0,
+   "repos_adding_nondirect": 38,
+   "nondirect_added": 38,
+   "undecidable": 2
+  },
+  "file_wins": {
+   "repos_dropping_true_direct": 122,
+   "true_direct_dropped": 216,
+   "repos_adding_nondirect": 38,
+   "nondirect_added": 38,
+   "undecidable": 2
+  },
+  "lic_file_wins_demotes_repos": 94,
+  "lic_file_wins_family_lost_repos": 62,
+  "lic_file_wins_family_lost": {
+   "qwen": 42,
+   "minimax": 2,
+   "mistral": 5,
+   "nemotron": 1,
+   "glm": 1,
+   "llama": 5,
+   "gemma": 5,
+   "lfm": 1,
+   "flux": 1,
+   "deepseek": 2,
+   "phi": 1
+  },
+  "lic_union_family_new_repos": 3,
+  "lic_union_family_new": {
+   "gemma": 1,
+   "qwen": 2
+  },
+  "by_stratum": {
+   "longtail": {
+    "n": 50,
+    "read": 45,
+    "class": {
+     "header_empty_card_has": 34,
+     "disjoint": 7,
+     "same": 2,
+     "both_empty": 1,
+     "card_empty_header_has": 1
+    }
+   },
+   "original": {
+    "n": 25,
+    "read": 25,
+    "class": {
+     "header_empty_card_has": 8,
+     "disjoint": 11,
+     "both_empty": 5,
+     "same": 1
+    }
+   },
+   "quantiser": {
+    "n": 42,
+    "read": 42,
+    "class": {
+     "disjoint": 15,
+     "header_empty_card_has": 18,
+     "same": 8,
+     "both_empty": 1
+    }
+   },
+   "top_downloads": {
+    "n": 40,
+    "read": 40,
+    "class": {
+     "same": 7,
+     "header_empty_card_has": 24,
+     "disjoint": 6,
+     "both_empty": 3
+    }
+   }
+  }
+ },
+ "sbomminbench": {
+  "n": 19,
+  "read": 19,
+  "skipped": {},
+  "class": {
+   "header_empty_card_has": 10,
+   "both_empty": 3,
+   "disjoint": 5,
+   "same": 1
+  },
+  "cause": {
+   "e:old_or_foreign_writer": 8,
+   "a:two_levels": 4,
+   "a?:two_levels_unverifiable": 1,
+   "a:source_is_root": 2
+  },
+  "class_x_cause": {
+   "header_empty_card_has | e:old_or_foreign_writer": 8,
+   "disjoint | a:two_levels": 4,
+   "disjoint | a?:two_levels_unverifiable": 1,
+   "header_empty_card_has | a:source_is_root": 2
+  },
+  "incomplete_header": 3,
+  "incomplete_and_header_empty": 1,
+  "header_has_base_keys": 6,
+  "card_has_base": 16,
+  "relation": {
+   "quantized": 2,
+   "None": 17
+  },
+  "shape": {
+   "str": 14,
+   "NoneType": 3,
+   "list": 2
+  },
+  "union": {
+   "repos_dropping_true_direct": 0,
+   "true_direct_dropped": 0,
+   "repos_adding_nondirect": 4,
+   "nondirect_added": 18,
+   "undecidable": 1
+  },
+  "file_wins": {
+   "repos_dropping_true_direct": 14,
+   "true_direct_dropped": 79,
+   "repos_adding_nondirect": 4,
+   "nondirect_added": 18,
+   "undecidable": 1
+  },
+  "lic_file_wins_demotes_repos": 7,
+  "lic_file_wins_family_lost_repos": 3,
+  "lic_file_wins_family_lost": {
+   "minimax": 1,
+   "mistral": 2,
+   "nemotron": 1,
+   "qwen": 2
+  },
+  "lic_union_family_new_repos": 1,
+  "lic_union_family_new": {
+   "gemma": 1
+  },
+  "by_stratum": {
+   "sbomminbench:mid": {
+    "n": 16,
+    "read": 16,
+    "class": {
+     "header_empty_card_has": 9,
+     "both_empty": 2,
+     "disjoint": 5
+    }
+   },
+   "sbomminbench:top": {
+    "n": 3,
+    "read": 3,
+    "class": {
+     "header_empty_card_has": 1,
+     "both_empty": 1,
+     "same": 1
+    }
+   }
+  }
+ },
+ "sbomminbench-private": {
+  "n": 186,
+  "read": 185,
+  "skipped": {
+   "skipped: header: ValueError: bad magic": 1
+  },
+  "class": {
+   "both_empty": 30,
+   "header_empty_card_has": 89,
+   "disjoint": 59,
+   "same": 5,
+   "card_empty_header_has": 2
+  },
+  "cause": {
+   "a:source_is_root": 42,
+   "e:old_or_foreign_writer": 33,
+   "e:unverified": 5,
+   "a:two_levels": 50,
+   "c:converter_did_not_read_source_card": 8,
+   "a?:two_levels_unverifiable": 7,
+   "c:converter_loss": 1,
+   "d:card_silent": 2,
+   "e:other": 2
+  },
+  "class_x_cause": {
+   "header_empty_card_has | a:source_is_root": 42,
+   "header_empty_card_has | e:old_or_foreign_writer": 33,
+   "header_empty_card_has | e:unverified": 5,
+   "disjoint | a:two_levels": 50,
+   "header_empty_card_has | c:converter_did_not_read_source_card": 8,
+   "disjoint | a?:two_levels_unverifiable": 7,
+   "header_empty_card_has | c:converter_loss": 1,
+   "card_empty_header_has | d:card_silent": 2,
+   "disjoint | e:other": 2
+  },
+  "incomplete_header": 20,
+  "incomplete_and_header_empty": 12,
+  "header_has_base_keys": 70,
+  "card_has_base": 153,
+  "relation": {
+   "None": 171,
+   "quantized": 14
+  },
+  "shape": {
+   "NoneType": 32,
+   "str": 135,
+   "list": 18
+  },
+  "union": {
+   "repos_dropping_true_direct": 0,
+   "true_direct_dropped": 0,
+   "repos_adding_nondirect": 50,
+   "nondirect_added": 92,
+   "undecidable": 11
+  },
+  "file_wins": {
+   "repos_dropping_true_direct": 139,
+   "true_direct_dropped": 205,
+   "repos_adding_nondirect": 50,
+   "nondirect_added": 92,
+   "undecidable": 11
+  },
+  "lic_file_wins_demotes_repos": 76,
+  "lic_file_wins_family_lost_repos": 48,
+  "lic_file_wins_family_lost": {
+   "qwen": 21,
+   "phi": 3,
+   "gemma": 6,
+   "mistral": 6,
+   "minimax": 2,
+   "nemotron": 1,
+   "flux": 2,
+   "llama": 10,
+   "deepseek": 1,
+   "falcon": 1
+  },
+  "lic_union_family_new_repos": 21,
+  "lic_union_family_new": {
+   "qwen": 8,
+   "mistral": 5,
+   "gemma": 3,
+   "llama": 4,
+   "deepseek": 1,
+   "command-r": 1
+  },
+  "by_stratum": {
+   "sbomminbench-private:mid": {
+    "n": 183,
+    "read": 182,
+    "class": {
+     "both_empty": 29,
+     "header_empty_card_has": 88,
+     "disjoint": 59,
+     "same": 4,
+     "card_empty_header_has": 2
+    }
+   },
+   "sbomminbench-private:top": {
+    "n": 3,
+    "read": 3,
+    "class": {
+     "header_empty_card_has": 1,
+     "both_empty": 1,
+     "same": 1
+    }
+   }
+  }
+ },
+ "combined": {
+  "n": 334,
+  "read": 328,
+  "skipped": {
+   "skipped: no gguf file": 5,
+   "skipped: header: ValueError: bad magic": 1
+  },
+  "class": {
+   "same": 21,
+   "header_empty_card_has": 167,
+   "disjoint": 98,
+   "both_empty": 39,
+   "card_empty_header_has": 3
+  },
+  "cause": {
+   "a:source_is_root": 75,
+   "e:old_or_foreign_writer": 53,
+   "c:converter_did_not_read_source_card": 33,
+   "a:two_levels": 88,
+   "e:sibling_variant": 1,
+   "d:card_silent": 3,
+   "a?:two_levels_unverifiable": 7,
+   "e:unverified": 5,
+   "c:converter_loss": 1,
+   "e:other": 2
+  },
+  "class_x_cause": {
+   "header_empty_card_has | a:source_is_root": 75,
+   "header_empty_card_has | e:old_or_foreign_writer": 53,
+   "header_empty_card_has | c:converter_did_not_read_source_card": 33,
+   "disjoint | a:two_levels": 88,
+   "disjoint | e:sibling_variant": 1,
+   "card_empty_header_has | d:card_silent": 3,
+   "disjoint | a?:two_levels_unverifiable": 7,
+   "header_empty_card_has | e:unverified": 5,
+   "header_empty_card_has | c:converter_loss": 1,
+   "disjoint | e:other": 2
+  },
+  "incomplete_header": 101,
+  "incomplete_and_header_empty": 55,
+  "header_has_base_keys": 126,
+  "card_has_base": 286,
+  "relation": {
+   "None": 280,
+   "quantized": 46,
+   "adapter": 1,
+   "finetune": 1
+  },
+  "shape": {
+   "list": 68,
+   "str": 218,
+   "NoneType": 42
+  },
+  "union": {
+   "repos_dropping_true_direct": 0,
+   "true_direct_dropped": 0,
+   "repos_adding_nondirect": 88,
+   "nondirect_added": 130,
+   "undecidable": 13
+  },
+  "file_wins": {
+   "repos_dropping_true_direct": 255,
+   "true_direct_dropped": 350,
+   "repos_adding_nondirect": 88,
+   "nondirect_added": 130,
+   "undecidable": 13
+  },
+  "lic_file_wins_demotes_repos": 164,
+  "lic_file_wins_family_lost_repos": 104,
+  "lic_file_wins_family_lost": {
+   "qwen": 58,
+   "minimax": 2,
+   "mistral": 10,
+   "nemotron": 1,
+   "glm": 1,
+   "llama": 15,
+   "gemma": 11,
+   "lfm": 1,
+   "flux": 3,
+   "deepseek": 3,
+   "phi": 4,
+   "falcon": 1
+  },
+  "lic_union_family_new_repos": 24,
+  "lic_union_family_new": {
+   "gemma": 4,
+   "qwen": 10,
+   "mistral": 5,
+   "llama": 4,
+   "deepseek": 1,
+   "command-r": 1
+  },
+  "by_stratum": {
+   "longtail:downloads_rank_200_1000": {
+    "n": 25,
+    "read": 25,
+    "class": {
+     "header_empty_card_has": 18,
+     "disjoint": 4,
+     "same": 2,
+     "both_empty": 1
+    }
+   },
+   "longtail:recent_created": {
+    "n": 25,
+    "read": 20,
+    "class": {
+     "header_empty_card_has": 16,
+     "disjoint": 3,
+     "card_empty_header_has": 1
+    }
+   },
+   "original:Qwen": {
+    "n": 5,
+    "read": 5,
+    "class": {
+     "header_empty_card_has": 5
+    }
+   },
+   "original:ggml-org": {
+    "n": 5,
+    "read": 5,
+    "class": {
+     "header_empty_card_has": 3,
+     "same": 1,
+     "disjoint": 1
+    }
+   },
+   "original:google": {
+    "n": 5,
+    "read": 5,
+    "class": {
+     "disjoint": 5
+    }
+   },
+   "original:microsoft": {
+    "n": 5,
+    "read": 5,
+    "class": {
+     "both_empty": 5
+    }
+   },
+   "original:mistralai": {
+    "n": 5,
+    "read": 5,
+    "class": {
+     "disjoint": 5
+    }
+   },
+   "quantiser:MaziyarPanahi": {
+    "n": 6,
+    "read": 6,
+    "class": {
+     "header_empty_card_has": 1,
+     "disjoint": 5
+    }
+   },
+   "quantiser:QuantFactory": {
+    "n": 6,
+    "read": 6,
+    "class": {
+     "same": 3,
+     "both_empty": 1,
+     "header_empty_card_has": 2
+    }
+   },
+   "quantiser:TheBloke": {
+    "n": 6,
+    "read": 6,
+    "class": {
+     "header_empty_card_has": 6
+    }
+   },
+   "quantiser:bartowski": {
+    "n": 6,
+    "read": 6,
+    "class": {
+     "disjoint": 4,
+     "header_empty_card_has": 2
+    }
+   },
+   "quantiser:lmstudio-community": {
+    "n": 6,
+    "read": 6,
+    "class": {
+     "header_empty_card_has": 6
+    }
+   },
+   "quantiser:mradermacher": {
+    "n": 6,
+    "read": 6,
+    "class": {
+     "disjoint": 6
+    }
+   },
+   "quantiser:unsloth": {
+    "n": 6,
+    "read": 6,
+    "class": {
+     "same": 5,
+     "header_empty_card_has": 1
+    }
+   },
+   "sbomminbench-private:mid": {
+    "n": 161,
+    "read": 160,
+    "class": {
+     "both_empty": 27,
+     "header_empty_card_has": 74,
+     "disjoint": 54,
+     "same": 3,
+     "card_empty_header_has": 2
+    }
+   },
+   "sbomminbench:mid": {
+    "n": 16,
+    "read": 16,
+    "class": {
+     "header_empty_card_has": 9,
+     "both_empty": 2,
+     "disjoint": 5
+    }
+   },
+   "top_downloads": {
+    "n": 40,
+    "read": 40,
+    "class": {
+     "same": 7,
+     "header_empty_card_has": 24,
+     "disjoint": 6,
+     "both_empty": 3
+    }
+   }
+  }
+ }
+}
