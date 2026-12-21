@@ -45,8 +45,8 @@ _BASE = "distilbert/distilgpt2"
 _HOME = os.path.join(os.sep, "h")
 
 
-def _runner_of(kit: Path) -> KitRunner:
-    return KitRunner.create(ProvenanceScanOptions(command=kit), offline=False)
+def _runner_of(kit: Path, *, offline: bool = False) -> KitRunner:
+    return KitRunner.create(ProvenanceScanOptions(command=kit), offline=offline)
 
 
 @pytest.mark.parametrize(
@@ -141,14 +141,17 @@ def test_a_dangling_link_to_a_blob_is_not_cached(tmp_path: Path) -> None:
     assert not_cached(_BASE, {"HF_HUB_CACHE": str(tmp_path)})
 
 
+@pytest.mark.parametrize("offline", [False, True], ids=["online", "offline"])
 def test_a_base_not_cached_is_not_compared_and_said_once_per_model(
     tmp_path: Path,
     kit_dir: Path,
     hub_cache: Path,
     caplog: pytest.LogCaptureFixture,
+    offline: bool,
 ) -> None:
+    """Offline or not: no compare, and no line says one ran offline."""
     caplog.set_level(logging.INFO, logger="pitloom")
-    runner = _runner_of(write_fake_kit(kit_dir))
+    runner = _runner_of(write_fake_kit(kit_dir), offline=offline)
     results = runner.results_for(_model(_BASE), make_hf_folder(tmp_path / "ft"))
     assert [r["argv"][0] for r in kit_record(kit_dir)] == ["scan"]
     assert [(r.kind, r.base, r.not_run) for r in results] == [
@@ -166,6 +169,8 @@ def test_a_base_not_cached_is_not_compared_and_said_once_per_model(
         f"does not download it; download it first (hf download {_BASE}) to "
         "compare with it"
     ]
+    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
+    assert "provenance-scan-no-effect/offline" not in codes
     assert not hub_cache.exists()  # nothing made, nothing fetched
 
 

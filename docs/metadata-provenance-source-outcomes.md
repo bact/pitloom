@@ -111,10 +111,10 @@ model leaves one outcome, its `Source` the model file: `Outcome:
 inconclusive`, reason `no-match`, when the kit ran and its reference set
 holds no model the weights match; `Outcome: failed` when a run gave no
 report, reason `tool-failed` when it did not finish properly (stopped at
-the time limit, exited with an error status, wrote nothing, broke off, or
-was left running after its kill) and `tool-incompatible` when it wrote
-output Pitloom cannot read as a report, or a report of no weight signals;
-its `Note` names each run and why in fixed words (never the kit's own
+the time limit, its output over the cap, exited with an error status,
+wrote nothing, broke off, or was left running after its kill) and
+`tool-incompatible` when it wrote output Pitloom cannot read as a report,
+or a report of no weight signals; its `Note` names each run and why in fixed words (never the kit's own
 text). A compare not started because its base model is not in the local
 Hugging Face cache leaves one more, beside any claim: `Outcome: refused`,
 reason `not-cached`. Real output:

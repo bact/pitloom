@@ -76,6 +76,7 @@ from pitloom.extract.ai_model.hf_config import MODEL_CONFIG_MAX_BYTES
 
 __all__ = [
     "INDEX_MAX_BYTES",
+    "INDEX_SUFFIX",
     "KIT_FORMATS",
     "KIT_ORDER",
     "LOADED_NAMES",
@@ -118,7 +119,8 @@ LOAD_SOURCES: Final = {
     "pytorch_model.bin.index.json": "pytorch_bin_raw",
     "pytorch_model.bin": "pytorch_bin_raw",
 }
-_INDEX_SUFFIX: Final = ".index.json"
+#: The end of the name of an index of shards (of :data:`LOADED_NAMES`).
+INDEX_SUFFIX: Final = ".index.json"
 #: The most bytes of an index read; a larger one gives no run. An index
 #: names each tensor once: hundreds of KiB for the largest models.
 INDEX_MAX_BYTES: Final = 8 * 1024 * 1024
@@ -246,7 +248,7 @@ def _loaded(folder: str, name: str) -> tuple[str, frozenset[str]] | str:
     """What the kit loads by *name* (one of :data:`LOADED_NAMES`) of
     *folder*: how a line names it, and the files; or, for an index that
     gives no list of shards, why."""
-    if not name.endswith(_INDEX_SUFFIX):
+    if not name.endswith(INDEX_SUFFIX):
         return f"{name} of it", frozenset({name})
     files = index_shards(os.path.join(folder, name))
     if isinstance(files, Unread):

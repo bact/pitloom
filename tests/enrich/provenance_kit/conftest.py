@@ -23,12 +23,11 @@ from pathlib import Path
 import pytest
 
 from pitloom.enrich.provenance_kit import _kit_cache, _runner
+from pitloom.enrich.provenance_kit._kit_folder import INDEX_SUFFIX
 from tests._fake_kit import install_fake_launch
 
 #: A commit as ``refs/main`` names one.
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
-#: The end of the name of an index of shards.
-INDEX_SUFFIX = ".index.json"
 
 
 @pytest.fixture(autouse=True)

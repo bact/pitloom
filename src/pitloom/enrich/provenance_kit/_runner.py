@@ -30,10 +30,11 @@ loads of the folder; a folder where that cannot be told is not scanned):
   once, when the model declares a base model that names a Hugging Face
   model (the first such, of several, by its id: :func:`._kit_bases.compared_base`)
   and that model is in the local Hugging Face cache
-  (:func:`._kit_cache.not_cached`), unless offline or ``HF_ENDPOINT`` is
-  refused; each other base model, and one not cached, is said not
-  compared. A compare always runs with the Hub offline: it compares with
-  a cached base model only, and never downloads one.
+  (:func:`._kit_cache.not_cached`), unless ``HF_ENDPOINT`` is refused;
+  each other base model, and one not cached, is said not compared. A
+  compare always runs with the Hub offline: it compares with a cached base
+  model only, and never downloads one, so offline mode does not stop it
+  (said once per model, ``provenance-scan-no-effect/offline``).
 
 The folder is passed as an absolute path, checked first to be a directory
 holding a regular ``config.json`` (the kit takes a path that is not there
@@ -129,6 +130,7 @@ from pitloom.messages.files import warn_over_cap
 from pitloom.messages.network import ENDPOINT_REFUSED
 from pitloom.messages.provenance_kit import (
     say_kit_command,
+    say_offline_compare,
     warn_not_compared,
     warn_not_scanned,
     warn_scan_broken,
@@ -163,18 +165,25 @@ FAILED_BROKEN: Final = "run broke off"
 FAILED_NOT_STOPPED: Final = "left running after its kill"
 FAILED_NO_REPORT: Final = "output is no report"
 FAILED_NO_SIGNALS: Final = "no weight signals"
-#: The failures of a run that started and did not finish properly
-#: (``tool-failed``); every other failure is output Pitloom cannot read,
-#: or a report of no weight signals (``tool-incompatible``).
+#: The failures of a run that started and did not finish properly, its
+#: output over the cap among them (``tool-failed``); every other failure is
+#: output Pitloom cannot read, or a report of no weight signals
+#: (``tool-incompatible``).
 UNFINISHED: Final = frozenset(
-    {FAILED_TIMEOUT, FAILED_EXIT, FAILED_EMPTY, FAILED_BROKEN, FAILED_NOT_STOPPED}
+    {
+        FAILED_TIMEOUT,
+        FAILED_OVER_CAP,
+        FAILED_EXIT,
+        FAILED_EMPTY,
+        FAILED_BROKEN,
+        FAILED_NOT_STOPPED,
+    }
 )
 
 #: Why a compare was not run, as a source outcome's ``Note`` says it.
 NOT_RUN_NOT_CACHED: Final = "{base} not in the local Hugging Face cache"
 
 #: Why a base model is not compared.
-_OFFLINE: Final = "offline mode is on"
 _ENDPOINT_NOT_USED: Final = "HF_ENDPOINT is not used ({why})"
 _NOT_CACHED: Final = (
     "not in the local Hugging Face cache, and a compare does not download "
@@ -255,8 +264,8 @@ class KitRunner:
             kit's version does, or nothing can be told.
         endpoint_refusal: Why the ``HF_ENDPOINT`` the kit would get is not
             used, when Pitloom's own Hub check refuses it (then no Hub id
-            is passed and the run is offline for the kit); ``None`` when
-            it is unset or accepted, or offline.
+            is passed and the run is offline for the kit), offline too;
+            ``None`` when it is unset or accepted.
         leading: Arguments between the executable and the subcommand: none
             for the kit's own executable. Internal: a test runs a fake
             kit's script through an interpreter with it, where one file
@@ -278,9 +287,10 @@ class KitRunner:
         """The runner of *options*: its executable found, its version read
         and checked (one outside the supported range, or one that cannot be
         told, is one ``WARNING:``, ``provenance-kit-unsupported``), its
-        reference set identified and, not *offline*, ``HF_ENDPOINT``
-        checked as Pitloom's own Hub route checks it (a refused one said
-        once, ``url-unsafe/hf-endpoint``, unless it is blank).
+        reference set identified and ``HF_ENDPOINT`` checked as Pitloom's
+        own Hub route checks it (a refused one said once,
+        ``url-unsafe/hf-endpoint``, unless it is blank or *offline*: then
+        each model's "not compared" line says why).
 
         Once found, before its version is read, the executable is started
         and stopped at once (:func:`._kit_start.probe_kit`), so a kit the
@@ -300,10 +310,10 @@ class KitRunner:
         probe_kit([executable, PROBE_ARGUMENT])
         version = kit_version(executable)
         unsupported = warn_if_unsupported(version)
-        refused = None if offline else refused_endpoint()
-        # A blank value is no URL a line can show: each model's
-        # "not compared" line says why instead.
-        if refused is not None and refused.url.strip():
+        refused = refused_endpoint()
+        # A blank value is no URL a line can show, and offline Pitloom
+        # asks no Hub: each model's "not compared" line says why instead.
+        if refused is not None and refused.url.strip() and not offline:
             emit(
                 log,
                 ENDPOINT_REFUSED,
@@ -349,6 +359,8 @@ class KitRunner:
             warn_not_compared(log, shown, stated, _NOT_CACHED.format(base=hub_id))
             not_run = NOT_RUN_NOT_CACHED.format(base=hub_id)
             return [*results, RunResult("compare", hub_id, not_run=not_run)]
+        if self.offline:
+            say_offline_compare(log, shown, stated)
         return [*results, self._result(_Run("compare", folder, hub_id, expected))]
 
     def _compare_with(
@@ -377,10 +389,8 @@ class KitRunner:
         return None if compared is None else (bases[compared[0]][0], compared[1])
 
     def _blocked(self) -> str | None:
-        """Why no compare runs (offline, or ``HF_ENDPOINT`` refused);
-        ``None`` when one can."""
-        if self.offline:
-            return _OFFLINE
+        """Why no compare runs (``HF_ENDPOINT`` refused); ``None`` when one
+        can, offline too (a compare reads the cache only)."""
         if self.endpoint_refusal is not None:
             return _ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
         return None

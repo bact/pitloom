@@ -60,8 +60,11 @@ def test_weights_with_no_config_are_not_cached(tmp_path: Path) -> None:
 def test_an_index_is_cached_only_with_every_shard_it_lists(
     tmp_path: Path, index: object, absent: bool
 ) -> None:
+    """A shard outside the snapshot is there (``../s1``), so only the
+    containment rule keeps the index from counting as whole."""
     snapshot = cache_base(tmp_path, _BASE, "s1")
     (snapshot / "s2").write_bytes(b"w")
+    (snapshot.parent / "s1").write_bytes(b"w")
     text = b"{" if index is None else json.dumps(index).encode("ascii")
     (snapshot / _ST_INDEX).write_bytes(text)
     assert _absent(tmp_path) == absent
@@ -96,6 +99,22 @@ def test_a_cache_is_rooted_only_with_a_drive_on_windows(
     """A Windows path rooted with no drive would name a directory on the
     drive of each process's working directory: not one cache."""
     assert is_rooted(path, windows=windows) == rooted
+
+
+def test_a_cache_rooted_with_no_drive_is_none_on_windows(tmp_path: Path) -> None:
+    """A cached base under a path with its drive taken off (on POSIX the
+    path itself): rooted with no drive on Windows, so no cache there; on
+    POSIX the same path is the cache. ``\\hf`` is none on either."""
+    cache_base(tmp_path, _BASE)
+    rooted = os.path.splitdrive(str(tmp_path))[1]
+    assert not_cached(_BASE, {"HF_HUB_CACHE": rooted}, windows=True)
+    assert not_cached(_BASE, {"HF_HUB_CACHE": "\\hf"}, windows=True)
+    assert not kit_cache_variables({"HF_HUB_CACHE": rooted}, windows=True)
+    if os.name != "nt":
+        assert not not_cached(_BASE, {"HF_HUB_CACHE": rooted}, windows=False)
+        assert kit_cache_variables({"HF_HUB_CACHE": rooted}, windows=False) == {
+            "HF_HUB_CACHE": rooted
+        }
 
 
 def test_a_variable_set_for_pitloom_only_names_one_cache_in_both(

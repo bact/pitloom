@@ -128,11 +128,12 @@ and this project adheres to
 - A model value computed from what the file states (parameter count, a code's
   word) is `Basis: declared`; a count a header states is `originator`'s ([#756])
 - `--provenance-scan` compares only with a base model in the local Hugging Face
-  cache, offline; else outcome `refused`, reason `not-cached` ([#NNN])
+  cache, offline, `--offline` too; else outcome `refused`, reason `not-cached`
+  ([#NNN])
 - A folder with several weight files is scanned; a run is recorded only when
   the kit's record shows it loaded the file Pitloom read ([#NNN])
-- A kit run that did not finish is reason `tool-failed`; every compare claim
-  has a `Value` ([#NNN])
+- A kit run that did not finish, or overran its output cap, is reason
+  `tool-failed`; every compare claim has a `Value` ([#NNN])
 
 ### Fixed
 

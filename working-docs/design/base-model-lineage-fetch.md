@@ -20,7 +20,9 @@ Model Provenance Kit download a base model: a `compare` runs only with a
 base model already in the local Hugging Face cache, the Hub offline for
 that run, and a base model that is not cached is said
 (`provenance-scan-no-effect`) and recorded (`refused`, reason
-`not-cached`, provisional). The user downloads it to compare.
+`not-cached`, a name ruled final 2026-12-21). The user downloads it to
+compare. Such a compare runs under `--offline` too (ruled 2026-12-21): it
+makes no network call.
 
 A user who wants Pitloom to fetch it should say so explicitly, and say how
 far: the declared base model, its own base models, and so on. One setting
@@ -128,5 +130,5 @@ now. That gives the bounds Pitloom already has:
 5. How many base models per generation at depth 2 and more.
 6. Whether depth also governs reading a base model's own card and its
    datasets (#762 decision 5).
-7. The provisional `not-cached` reason: its name, and whether a base model
-   refused by depth keeps it or gets its own.
+7. The `not-cached` reason: whether a base model refused by depth keeps it
+   or gets its own.

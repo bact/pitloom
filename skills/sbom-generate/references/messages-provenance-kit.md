@@ -21,7 +21,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | --- | --- | --- | --- |
 | [`provenance-kit-missing`](#provenance-kit-missing) | ERROR | --provenance-scan (provenance_scan= in the library) asks Pitloom to run Cisco's Model Provenance Kit, and no provenancekit program is in a directory PATH names (and no --provenance-kit-command names one). Only those directories are looked in: one in the current directory counts as none unless PATH names that directory, on Windows too, where one further along PATH is still found. Pitloom does not install the kit and does not depend on it. | 0.26.0 |
 | [`provenance-kit-unsupported`](#provenance-kit-unsupported) | WARNING | --provenance-scan found the Model Provenance Kit, and its version is outside the range Pitloom supports, the versions it was tested with (the line names both), cannot be told (no cisco-ai-provenance-kit metadata in the environment its executable belongs to, several that disagree, or a stated version Pitloom does not take: not starting with a digit, as v1.2.0, over 64 characters, or holding a character other than a letter, a digit or one of . + ! _ -), or is stated in that form and is no PEP 440 version, so it cannot be compared (the line names it as stated). The kit's report format is its own and may change between releases. Said once per command, as the kit is found. | 0.26.0 |
-| [`provenance-scan-no-effect`](#provenance-scan-no-effect) | WARNING | --provenance-scan was given and the kit is not run on this model, or not against a declared base model: the kit reads only a local Hugging Face-style directory holding config.json and safetensors or PyTorch weights (not a GGUF or ONNX file, nor a file with no config.json beside it), and it is given the directory, not a file: it loads only model.safetensors, pytorch_model.bin or the shards an index of either lists (Pitloom reads no .bin file as a model: a PyTorch model is scanned only as a .pt or .pth shard listed alone), so another weight file is not what it scans; where what it loads is none, not this one file, a name spelled otherwise in the directory, an index or config.json it cannot read as strict UTF-8, or a config.json naming other weights or config files, an adapter_config.json, or a path ending in white space, it is not run for that file. Only the first declared base model with a Hugging Face model id is compared, and only when it is in the local Hugging Face cache (HF_HUB_CACHE, else HF_HOME/hub): a compare runs offline and never downloads it. None is compared offline (--offline, offline in the --config file or [tool.pitloom]) or with an HF_ENDPOINT Pitloom does not use (url-unsafe/hf-endpoint). The line names the model file and, for a base model, each one not compared. | 0.26.0 |
+| [`provenance-scan-no-effect`](#provenance-scan-no-effect) | WARNING | --provenance-scan was given and the kit is not run on this model, or not against a declared base model: the kit reads only a local Hugging Face-style directory holding config.json and safetensors or PyTorch weights (not a GGUF or ONNX file, nor a file with no config.json beside it), and it is given the directory, not a file: it loads only model.safetensors, pytorch_model.bin or the shards an index of either lists (Pitloom reads no .bin file as a model: a PyTorch model is scanned only as a .pt or .pth shard listed alone), so another weight file is not what it scans; where what it loads is none, not this one file, a name spelled otherwise in the directory, an index or config.json it cannot read as strict UTF-8, or a config.json naming other weights or config files, an adapter_config.json, or a path ending in white space, it is not run for that file. Only the first declared base model with a Hugging Face model id is compared, and only when it is in the local Hugging Face cache (HF_HUB_CACHE, else HUGGINGFACE_HUB_CACHE, else HF_HOME/hub, else XDG_CACHE_HOME/huggingface/hub, else ~/.cache/huggingface/hub): a compare runs offline and never downloads it. None is compared with an HF_ENDPOINT Pitloom does not use (url-unsafe/hf-endpoint). The line names the model file and, for a base model, each one not compared. | 0.26.0 |
+| [`provenance-scan-no-effect/offline`](#provenance-scan-no-effectoffline) | INFO | --provenance-scan was given in offline mode (--offline, offline in the --config file or [tool.pitloom]), and the model's declared base model is in the local Hugging Face cache: offline mode does not stop its compare, which runs with the Hub offline (HF_HUB_OFFLINE and TRANSFORMERS_OFFLINE set, no token) and reads the cache only. Said once per model whose compare runs. A base model not in the cache is not compared, offline or not (provenance-scan-no-effect). | 0.26.0 |
 | [`provenance-scan-unsafe`](#provenance-scan-unsafe) | WARNING | A run of the Model Provenance Kit (--provenance-scan) exited, and a process it started still held its output open after a short wait: one that left the run's process group (its own session), or on Windows any process it started. On POSIX Pitloom killed the run's process group, which that process had left; on Windows nothing of an exited run can be reached to kill. Either way that process may still be running. | 0.26.0 |
 | [`provenance-scan-unusable`](#provenance-scan-unusable) | WARNING | A run of the Model Provenance Kit (--provenance-scan) gave no report: it did not finish in the time allowed (--provenance-scan-timeout, 600 seconds by default; its process group was killed), it exited with a status other than 0 (the kit's own standard error follows as provenancekit: lines; 126 or 127 from a launcher whose interpreter is gone is one of these), it exited 0 and wrote nothing, it failed after it started (the system refused a read of its output), or it was killed and was still running 5 seconds later (the system refused the kill: it is left running, and its temporary directory may stay). Or a scan's report says the kit computed no weight signals for the model (model_info.has_weight_signals false: no weights loaded, their signals could not be extracted, or a quantisation such as FP8 or MLX the kit skips), so no match it lists rests on the weights. The line names the run: provenancekit, its subcommand and its operands. | 0.26.0 |
 | [`provenance-scan-unusable/kit-command`](#provenance-scan-unusablekit-command) | ERROR | --provenance-kit-command gives a name with no directory (provenancekit, where ./provenancekit names a file of the current directory) that no directory of PATH holds: a bare name is looked up on PATH as the default is, never in the current directory, where the project being read may hold a program of that name. Or the Model Provenance Kit's executable (--provenance-kit-command, or provenancekit as PATH finds it) is a batch file (.bat or .cmd, in any letter case, trailing dots and spaces ignored), which Windows runs through cmd.exe: an operand, such as the model directory's path, whose name the model's author chooses, could then run a command. Refused on every operating system, so a command line means the same everywhere. On Windows, an executable whose name does not end in .exe is refused too: Windows adds .exe to a name without a suffix, and runs another kind of file through another program or not at all. Elsewhere, a named file without execute permission is refused before any run. | 0.26.0 |
@@ -104,11 +105,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   naming other weights or config files, an adapter_config.json, or a path ending
   in white space, it is not run for that file. Only the first declared base
   model with a Hugging Face model id is compared, and only when it is in the
-  local Hugging Face cache (HF_HUB_CACHE, else HF_HOME/hub): a compare runs
-  offline and never downloads it. None is compared offline (--offline, offline
-  in the --config file or [tool.pitloom]) or with an HF_ENDPOINT Pitloom does
-  not use (url-unsafe/hf-endpoint). The line names the model file and, for a
-  base model, each one not compared.
+  local Hugging Face cache (HF_HUB_CACHE, else HUGGINGFACE_HUB_CACHE, else
+  HF_HOME/hub, else XDG_CACHE_HOME/huggingface/hub, else
+  ~/.cache/huggingface/hub): a compare runs offline and never downloads it. None
+  is compared with an HF_ENDPOINT Pitloom does not use (url-unsafe/hf-endpoint).
+  The line names the model file and, for a base model, each one not compared.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Started no program for it; the model is still listed with
   what its own files and card state, and a declared base model with its
@@ -118,16 +119,36 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Tell the user**: which model or base model the kit did not check and why, as
   the line says. For a weight file the kit does not load, they put the model
   alone in a directory, as model.safetensors. For a base model not in the cache,
-  they download it first (hf download <id>) and run again. For an offline run,
-  they run again without --offline; for a refused HF_ENDPOINT, they set it to an
-  https URL without credentials, or unset it. Do not turn offline mode off or
-  change HF_ENDPOINT for them; ask first, and with nobody to ask, report it
-  only.
+  they download it first (hf download <id>) and run again. For a refused
+  HF_ENDPOINT, they set it to an https URL without credentials, or unset it. Do
+  not download a model or change HF_ENDPOINT for them; ask first, and with
+  nobody to ask, report it only.
 - **Lines**:
 
   ```text
   WARNING: FILE=<file>: not scanned with provenancekit: <why> [provenance-scan-no-effect]
   WARNING: FILE=<file>: not compared with declared base model <base> by provenancekit: <why> [provenance-scan-no-effect]
+  ```
+
+### `provenance-scan-no-effect/offline`
+
+- **Level**: INFO.
+- **Means**: --provenance-scan was given in offline mode (--offline, offline in
+  the --config file or [tool.pitloom]), and the model's declared base model is
+  in the local Hugging Face cache: offline mode does not stop its compare, which
+  runs with the Hub offline (HF_HUB_OFFLINE and TRANSFORMERS_OFFLINE set, no
+  token) and reads the cache only. Said once per model whose compare runs. A
+  base model not in the cache is not compared, offline or not
+  (provenance-scan-no-effect).
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Ran the compare from the cache and recorded what it found, as
+  without offline mode; nothing was downloaded. The exit status does not change.
+- **Nothing to do**: nothing to do: the compare made no network request. To
+  leave the kit out of a run, the user runs it without --provenance-scan.
+- **Lines**:
+
+  ```text
+  INFO: FILE=<file>: offline mode is on, and a compare from the local Hugging Face cache makes no network request; compared with declared base model <base> by provenancekit [provenance-scan-no-effect/offline]
   ```
 
 ### `provenance-scan-unsafe`

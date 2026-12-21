@@ -29,7 +29,7 @@ the table of prefixes.
 - [AI models](message-codes-models.md): 15 codes
 - [Model fields](message-codes-model-fields.md): 12 codes
 - [Model formats not read](message-codes-model-formats.md): 3 codes
-- [Model Provenance Kit](message-codes-provenance-kit.md): 7 codes
+- [Model Provenance Kit](message-codes-provenance-kit.md): 8 codes
 - [Model Provenance Kit findings](message-codes-provenance-match.md): 4 codes
 - [Targets](message-codes-targets.md): 14 codes
 - [Options](message-codes-options.md): 6 codes
@@ -217,6 +217,7 @@ the table of prefixes.
 | [`provenance-kit-unsupported`](message-codes-provenance-kit.md#provenance-kit-unsupported) | WARNING | 0.26.0 |
 | [`provenance-report-malformed`](message-codes-provenance-match.md#provenance-report-malformed) | WARNING | 0.26.0 |
 | [`provenance-scan-no-effect`](message-codes-provenance-kit.md#provenance-scan-no-effect) | WARNING | 0.26.0 |
+| [`provenance-scan-no-effect/offline`](message-codes-provenance-kit.md#provenance-scan-no-effectoffline) | INFO | 0.26.0 |
 | [`provenance-scan-unsafe`](message-codes-provenance-kit.md#provenance-scan-unsafe) | WARNING | 0.26.0 |
 | [`provenance-scan-unusable`](message-codes-provenance-kit.md#provenance-scan-unusable) | WARNING | 0.26.0 |
 | [`provenance-scan-unusable/kit-command`](message-codes-provenance-kit.md#provenance-scan-unusablekit-command) | ERROR | 0.26.0 |

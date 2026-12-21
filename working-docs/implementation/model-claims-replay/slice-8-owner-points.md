@@ -16,6 +16,13 @@ from it), [slice-8-review.md](slice-8-review.md) (the review fix round).
 Each was decided by the taxonomy or `main`'s precedent, with the
 alternative.
 
+The owner's kit rulings of 2026-12-21 ("all as recommended") are marked
+at their points: 1 (`not-cached`, `tool-failed` final) at points 2 and
+19; 2 (the new `base-model-ambiguous` line) at 25; 3 (a cached compare
+under `--offline`) at 19; 4 (output over the cap is `tool-failed`) at 2;
+5 (`no weight signals` stays open) at 2 and 22; 6 (Windows, a known
+limitation) and 7 (no outcome for a run not tied to its file) at 25.
+
 1. **Code `provenance-kit-unsupported`** (old: `provenance-kit-untested`).
    *Alternative*: keep the old code; it was never released.
 2. **A failed run is outcome `failed`, reason `tool-incompatible`**, the
@@ -28,15 +35,17 @@ alternative.
    `main`: the `over-*` reasons, each tied to a run-record setting; a
    `provenance_scan_timeout` setting would be new) and one for a tool
    that ran and failed (`tool-failed`).
-   **Ruled (owner, 2026-12-21)**: a provisional reason `tool-failed` for a
+   **Ruled (owner, 2026-12-21)**: a reason `tool-failed` for a
    run that started and did not finish properly (stopped at the time
    limit, exited with an error status, empty output, run broke off, left
    running after its kill); `tool-incompatible` stays for output Pitloom
-   cannot read (output is no report; output over the cap, which the
-   ruling did not list and is kept there as output that is no readable
-   report: to confirm). Of two failed runs, the first gives the reason;
-   the `Note` names each. *Not taken*: `over-*` for the time limit (no
-   run-record setting for it). Left as it is, open: `no weight signals`
+   cannot read (output is no report). Of two failed runs, the first gives
+   the reason; the `Note` names each. *Not taken*: `over-*` for the time
+   limit (no run-record setting for it).
+   **Ruled (owner, 2026-12-21, kit rulings 1 and 4)**: the name
+   `tool-failed` (fault) is final, out of `PROVISIONAL`; output over the
+   cap is `tool-failed` too (the run was killed at the cap), not
+   `tool-incompatible`. **Open (kit ruling 5)**: `no weight signals`
    stays `failed`/`tool-incompatible`, though it may be closer to
    `inconclusive` (the kit ran and found nothing to compare).
 3. **A model the kit is not run on** (a GGUF file, no `config.json`) gets
@@ -137,22 +146,27 @@ alternative.
     `XDG_CACHE_HOME`/`~/.cache` `huggingface/hub`, as
     `huggingface_hub.constants` does; Pitloom does not import
     `huggingface_hub` for it, an optional extra): `refs/main` naming a
-    commit whose snapshot holds one of the four weight names. Known absent:
+    commit whose snapshot holds `config.json` and whole weights of one
+    of the four names. Known absent:
     no compare, one `provenance-scan-no-effect` line per model naming the
     base and `hf download <id>`, and a source outcome `refused`, reason
-    `not-cached` (provisional, new: no existing reason fits; the nearest,
-    `reader-not-run`, is tied to the `model_reader` setting), beside any
+    `not-cached` (new: no existing reason fits; the nearest,
+    `reader-not-run`, is tied to the `model_reader` setting; the name
+    ruled final 2026-12-21, class `policy`), beside any
     claim of the scan. A ref Pitloom cannot read or that names no commit
     cannot tell: the compare runs, offline, and a failure is the existing
-    `failed` outcome. `--offline` and a refused `HF_ENDPOINT` still pass no
-    base model, even a cached one (unchanged; their line now says only
-    `offline mode is on` / `HF_ENDPOINT is not used (...)`, since the kit
-    would no longer fetch it). *Not taken*: a separate opt-in for the
-    compare; a byte cap on the kit's download. An explicit opt-in to
-    download up a lineage is a design note:
+    `failed` outcome. A refused `HF_ENDPOINT` still passes no base model,
+    even a cached one (its line says `HF_ENDPOINT is not used (...)`).
+    *Not taken*: a separate opt-in for the compare; a byte cap on the
+    kit's download. An explicit opt-in to download up a lineage is a
+    design note:
     [../../design/base-model-lineage-fetch.md](../../design/base-model-lineage-fetch.md).
-    *To confirm*: whether `--offline` should now allow a compare with a
-    cached base model (nothing would be fetched).
+    **Ruled (owner, 2026-12-21, kit ruling 3)**: a compare with a cached
+    base model runs under `--offline` too (it makes no network call),
+    said once per model by one `INFO:`,
+    `provenance-scan-no-effect/offline`; a refused `HF_ENDPOINT` still
+    blocks it (offline too: the endpoint is now checked offline, its
+    `url-unsafe/hf-endpoint` line said only online).
 20. **Where the scan has no effect** (a wheel, a Git URL, a Hugging Face
     target) no kit is looked for, so a missing kit is only the
     `WARNING: Options:` "no effect" line, not `provenance-kit-missing`.
@@ -173,7 +187,8 @@ alternative.
 22. **A report of no weight signals** (`has_weight_signals` false) is
     outcome `failed`, reason `tool-incompatible`, note `no weight
     signals`; no claim, no compare. *Alternative*: a new reason word
-    (`no-weight-signals`), or no outcome.
+    (`no-weight-signals`), or no outcome. Still open (kit ruling 5,
+    2026-12-21).
 23. **A helper still holding the kit's output at the bound**
     (`AFTER_EXIT_SECONDS`, 5 s after the kit exits, as one that left the
     process group does) is said with a new code, `provenance-scan-unsafe`
@@ -210,15 +225,19 @@ alternative.
     fall back to the `.bin` or `AutoModel`, an unknown word) records
     nothing of that run: no claim, no source outcome, one
     `base-model-ambiguous` `WARNING:` per run (a new line of that
-    family). A folder with one of the four is unchanged (no check).
+    family; its wording accepted by the owner, 2026-12-21, kit ruling 2). A folder with one of the four is unchanged (no check).
     *Not taken*: B, a folder view of only the files Pitloom read (links):
     a symbolic link needs a privilege on Windows, a hard link the same
     volume as the model, and a copy of a large model's weights costs the
     disk and time of the model; and the kit's `AutoModel` fall back would
-    still need `config.json` and the rest beside it. *Open*: an outcome
-    word for a run not tied to its file (none written now, as for a folder
-    not scanned, open point 3); on Windows such runs are likely never
-    recorded.
+    still need `config.json` and the rest beside it.
+    **Ruled (owner, 2026-12-21, kit ruling 7)**: a run not tied to its
+    file records no outcome word (as for a folder not scanned, open point
+    3). **Ruled (kit ruling 6)**: on Windows the kit may write no record
+    (the record's name holds the drive letter), so a folder with several
+    weight files is likely never recorded there: accepted, documented as a
+    known limitation (the user page and the skill's known limitations);
+    to check on a real Windows run later.
 26. **`transformers_weights`** in `config.json` other than `null` and the
     model's own file name gives no run (a value that is no string too).
     *Alternative*: no run whenever the key is there.

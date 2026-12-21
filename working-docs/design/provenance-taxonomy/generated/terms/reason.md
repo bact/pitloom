@@ -37,6 +37,6 @@ See also: [../README.md](../README.md) (every generated file) and
 | `format-unsupported` | `not-able` | none in the code |  |
 | `weights-undecoded` | `not-able` | none in the code |  |
 | `no-reader` | `not-able` | none in the code |  |
-| `not-cached` | `policy` | none in the code | provisional |
-| `tool-failed` | `fault` | none in the code | provisional |
+| `not-cached` | `policy` | none in the code |  |
+| `tool-failed` | `fault` | none in the code |  |
 | `entry-unsupported` | `not-able` | none in the code |  |

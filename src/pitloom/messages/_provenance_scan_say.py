@@ -29,10 +29,12 @@ from pitloom.messages._provenance_scan import (
     KIT_UNTESTED_LINE,
     NOT_COMPARED_LINE,
     NOT_SCANNED_LINE,
+    OFFLINE_COMPARE_LINE,
     PROVENANCE_KIT_COMMAND_UNUSABLE,
     PROVENANCE_KIT_MISSING,
     PROVENANCE_KIT_UNSUPPORTED,
     PROVENANCE_SCAN_NO_EFFECT,
+    PROVENANCE_SCAN_OFFLINE,
     PROVENANCE_SCAN_START_UNUSABLE,
     PROVENANCE_SCAN_UNSAFE,
     PROVENANCE_SCAN_UNUSABLE,
@@ -52,6 +54,7 @@ __all__ = [
     "kit_not_started",
     "kit_on_path_refused",
     "say_kit_command",
+    "say_offline_compare",
     "warn_kit_unsupported",
     "warn_not_compared",
     "warn_not_scanned",
@@ -186,8 +189,8 @@ def warn_not_scanned(log: logging.Logger, file: str, why: str) -> None:
 def warn_not_compared(log: logging.Logger, file: str, base: str, why: str) -> None:
     """The ``WARNING:`` for the declared base model *base* of the model
     *file* that no run compares with, *why*: each one that is not compared
-    (one that names no Hub model, any when offline, or each other than the
-    one compared), said once."""
+    (one that names no Hub model, one not cached, any with a refused
+    ``HF_ENDPOINT``, or each other than the one compared), said once."""
     emit(
         log,
         PROVENANCE_SCAN_NO_EFFECT,
@@ -196,6 +199,19 @@ def warn_not_compared(log: logging.Logger, file: str, base: str, why: str) -> No
         file=file,
         base=base,
         why=why,
+    )
+
+
+def say_offline_compare(log: logging.Logger, file: str, base: str) -> None:
+    """The ``INFO:`` for the model *file* compared with its declared base
+    model *base* from the local cache though offline mode is on."""
+    emit(
+        log,
+        PROVENANCE_SCAN_OFFLINE,
+        logging.INFO,
+        line=OFFLINE_COMPARE_LINE,
+        file=file,
+        base=base,
     )
 
 

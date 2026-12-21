@@ -161,26 +161,19 @@ _BASES = [
 ]
 
 
-@pytest.mark.parametrize(
-    ("offline", "compared", "why"),
-    [
-        (False, [[_BASE]], "the kit compares with one base model, " + _BASE),
-        (True, [], "offline mode is on"),
-    ],
-    ids=["online", "offline"],
-)
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+@pytest.mark.parametrize("offline", [False, True], ids=["online", "offline"])
 def test_each_base_model_not_compared_is_said_once(
     tmp_path: Path,
     kit_dir: Path,
     caplog: pytest.LogCaptureFixture,
     offline: bool,
-    compared: list[list[str]],
-    why: str,
 ) -> None:
-    """The first base that names a Hub model is compared by its id; each
-    other model is named once by the spelling its package is named by (a
-    URL over the id it names), with its reason."""
+    """The first base that names a Hub model is compared by its id, offline
+    too (a compare reads the cache only); each other model is named once by
+    the spelling its package is named by (a URL over the id it names), with
+    its reason."""
+    compared = [[_BASE]]
+    why = "the kit compares with one base model, " + _BASE
     folder = make_hf_folder(tmp_path / "ft")
     model = _model(_BASES[0])
     model.base_models = list(_BASES)

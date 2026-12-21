@@ -267,6 +267,10 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   fastText `label` is a JSON array too, so parse it, do not split on
   commas. A `truncated` or `maxEntries` key means entries were cut at the
   cap. How to decode: <https://bact.github.io/pitloom/metadata-reading-back/>.
+- `--provenance-scan` on Windows: for a folder holding several of the
+  weight files the kit loads, the kit may write no record of which it
+  loaded (the record's name holds the drive letter), so such a run is
+  likely never recorded (`base-model-ambiguous`, nothing of that run).
 - After the per-wheel budget is spent, later models are stubbed without a
   further line, except one over the ceiling or missing its library, which
   adds its own.

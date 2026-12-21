@@ -13,7 +13,11 @@ The cache is the one the kit's ``huggingface_hub`` reads, worked out as
 (:mod:`._kit_env`): ``HF_HUB_CACHE``, else ``HUGGINGFACE_HUB_CACHE``, else
 ``hub`` under ``HF_HOME``, else under ``huggingface`` of
 ``XDG_CACHE_HOME``, else of ``~/.cache``; ``~`` and variables expanded in
-this process. The kit is passed the cache so worked out
+this process, one under ``HF_HOME`` twice (``HF_HOME``, then the whole
+path), as ``huggingface_hub`` does, and once more by the kit's own
+``huggingface_hub`` from the value it is passed: a directory whose name
+itself holds ``$`` or ``~`` may name another in the kit. The kit is
+passed the cache so worked out
 (:func:`kit_cache_variables`), so a variable set for Pitloom only names
 the same directory in both. A relative one names a directory under the
 kit's own empty working directory, where nothing is cached; so does, for
@@ -42,7 +46,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Final
 
-from ._kit_folder import Unread, index_shards
+from ._kit_folder import INDEX_SUFFIX, Unread, index_shards
 
 __all__ = [
     "WEIGHT_NAMES",
@@ -96,23 +100,25 @@ def is_rooted(path: str, *, windows: bool = _WINDOWS) -> bool:
     """Whether *path* names one directory whatever the working directory:
     absolute, and on Windows (*windows*) with a drive or share, not
     rooted with no drive (``\\hf``, absolute for :func:`os.path.isabs`
-    from Python 3.13 only) nor drive-relative (``C:hf``)."""
+    before Python 3.13 only) nor drive-relative (``C:hf``)."""
     if not windows:
         return os.path.isabs(path)
     drive, rest = ntpath.splitdrive(path)
     return bool(drive) and rest[:1] in ("\\", "/")
 
 
-def kit_cache_variables(source: Mapping[str, str] | None = None) -> dict[str, str]:
+def kit_cache_variables(
+    source: Mapping[str, str] | None = None, *, windows: bool = _WINDOWS
+) -> dict[str, str]:
     """The cache variables a kit run is passed: ``HF_HUB_CACHE`` as
     :func:`hub_cache_dir` works it out of *source* (default: this
     process's environment) and ``HF_HOME`` expanded, when set, so the kit
     reads the cache Pitloom looked at; none of the cache when it is not
-    rooted (:func:`is_rooted`)."""
+    rooted (:func:`is_rooted`, of *windows*)."""
     given = os.environ if source is None else source
     found = {"HF_HOME": _home(given)} if "HF_HOME" in given else {}
     cache = hub_cache_dir(given)
-    if is_rooted(cache):
+    if is_rooted(cache, windows=windows):
         found["HF_HUB_CACHE"] = cache
     return found
 
@@ -134,11 +140,13 @@ def _ref_commit(ref: Path) -> str | None:
 def _whole(snapshot: Path, name: str) -> bool:
     """Whether the weights *name* (one of :data:`WEIGHT_NAMES`) of
     *snapshot* are there whole: the file, or an index and each shard it
-    lists."""
+    lists (:func:`._kit_folder.index_shards`, which reads a ``\\`` in a
+    shard's name as ``/`` as the folder rule does; a Hub index has
+    none)."""
     path = snapshot / name
     if not os.path.isfile(path):
         return False
-    if not name.endswith(".index.json"):
+    if not name.endswith(INDEX_SUFFIX):
         return True
     shards = index_shards(str(path))
     if isinstance(shards, Unread):
@@ -146,14 +154,17 @@ def _whole(snapshot: Path, name: str) -> bool:
     return all(os.path.isfile(snapshot / shard) for shard in sorted(shards))
 
 
-def not_cached(hub_id: str, source: Mapping[str, str] | None = None) -> bool:
+def not_cached(
+    hub_id: str, source: Mapping[str, str] | None = None, *, windows: bool = _WINDOWS
+) -> bool:
     """Whether the Hub model *hub_id* (an id the strict grammar accepts:
     :func:`pitloom.core.hub_repo_id.is_hub_repo_id`) is known to be absent
     from the cache of *source* (:func:`hub_cache_dir`): no snapshot of
-    ``main`` holding ``config.json`` and whole weights the kit loads.
-    ``False`` when it is there, or when that cannot be told."""
+    ``main`` holding ``config.json`` and whole weights the kit loads, or a
+    cache that is not rooted (:func:`is_rooted`, of *windows*). ``False``
+    when it is there, or when that cannot be told."""
     cache = hub_cache_dir(source)
-    if not is_rooted(cache):
+    if not is_rooted(cache, windows=windows):
         return True
     repo = Path(cache) / ("models--" + hub_id.replace("/", "--"))
     commit = _ref_commit(repo / "refs" / "main")

@@ -10,7 +10,9 @@ kit could not be started: the run stops), ``provenance-scan-unusable`` (a
 run that gave no report: a warning), ``provenance-scan-unsafe`` (a process
 a run started may still be running), ``provenance-kit-unsupported`` (a kit
 of a version outside the range Pitloom supports),
-``provenance-scan-no-effect``, the command line of each run, the kit's own
+``provenance-scan-no-effect``, ``provenance-scan-no-effect/offline`` (a
+compare that runs from the cache in offline mode), the command line of
+each run, the kit's own
 standard error after ``provenancekit: `` (the frame of the run's temporary
 directory is :data:`~pitloom.messages._frames.KIT_FRAME`). A run whose
 output is no report says ``provenance-report-malformed``
@@ -339,11 +341,12 @@ PROVENANCE_SCAN_NO_EFFECT: Final = Message(
     "adapter_config.json, or a path ending in white space, it is not run "
     "for that file. Only the first declared base model with a Hugging "
     "Face model id is compared, and only when it is in the local Hugging "
-    "Face cache (HF_HUB_CACHE, else HF_HOME/hub): a compare runs offline "
-    "and never downloads it. None is compared offline (--offline, offline "
-    "in the --config file or [tool.pitloom]) or with an HF_ENDPOINT "
-    "Pitloom does not use (url-unsafe/hf-endpoint). The line names the "
-    "model file and, for a base model, each one not compared.",
+    "Face cache (HF_HUB_CACHE, else HUGGINGFACE_HUB_CACHE, else "
+    "HF_HOME/hub, else XDG_CACHE_HOME/huggingface/hub, else "
+    "~/.cache/huggingface/hub): a compare runs offline and never "
+    "downloads it. None is compared with an HF_ENDPOINT Pitloom does not "
+    "use (url-unsafe/hf-endpoint). The line names the model file and, for "
+    "a base model, each one not compared.",
     did="Started no program for it; the model is still listed with what its "
     "own files and card state, and a declared base model with its "
     "descendantOf as stated. For a base model not in the cache, the model "
@@ -355,10 +358,38 @@ PROVENANCE_SCAN_NO_EFFECT: Final = Message(
     "and why, as the line says. For a weight file the kit does not load, "
     "they put the model alone in a directory, as model.safetensors. For a "
     "base model not in the cache, they download it first (hf download "
-    "<id>) and run again. For an offline run, "
-    "they run again without --offline; for a refused HF_ENDPOINT, they set "
-    "it to an https URL without credentials, or unset it. Do not turn "
-    f"offline mode off or change HF_ENDPOINT for them; {ASK_FIRST}",
+    "<id>) and run again. For a refused HF_ENDPOINT, they set it to an "
+    "https URL without credentials, or unset it. Do not download a model "
+    f"or change HF_ENDPOINT for them; {ASK_FIRST}",
+    subject_key="FILE",
+    since=_SINCE,
+)
+
+#: A compare that runs in offline mode: from the local cache only.
+OFFLINE_COMPARE_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: offline mode is on, and a compare from the local "
+    "Hugging Face cache makes no network request; compared with declared "
+    "base model %(base)s by provenancekit",
+)
+PROVENANCE_SCAN_OFFLINE: Final = Message(
+    code="provenance-scan-no-effect/offline",
+    condition="no-effect",
+    lines=(OFFLINE_COMPARE_LINE,),
+    summary="--provenance-scan was given in offline mode (--offline, offline "
+    "in the --config file or [tool.pitloom]), and the model's declared base "
+    "model is in the local Hugging Face cache: offline mode does not stop "
+    "its compare, which runs with the Hub offline (HF_HUB_OFFLINE and "
+    "TRANSFORMERS_OFFLINE set, no token) and reads the cache only. Said "
+    "once per model whose compare runs. A base model not in the cache is "
+    "not compared, offline or not (provenance-scan-no-effect).",
+    did="Ran the compare from the cache and recorded what it found, as "
+    "without offline mode; nothing was downloaded. The exit status does not "
+    "change.",
+    effect="none",
+    actor="none",
+    advice="nothing to do: the compare made no network request. To leave "
+    "the kit out of a run, the user runs it without --provenance-scan.",
     subject_key="FILE",
     since=_SINCE,
 )
@@ -380,5 +411,6 @@ ENTRIES: Final = (
     PROVENANCE_KIT_COMMAND_UNUSABLE,
     PROVENANCE_SCAN_START_UNUSABLE,
     PROVENANCE_SCAN_NO_EFFECT,
+    PROVENANCE_SCAN_OFFLINE,
 )
 SUMMARIES: Final = (KIT_COMMAND,)

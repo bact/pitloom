@@ -48,14 +48,15 @@ The library takes `provenance_scan=` on `generate_model_sbom()`,
 
 SECURITY: the kit loads the model's weights, and a scan may contact the
 Hugging Face Hub (a model's Hub metadata); a compare always runs offline,
-from your local Hugging Face cache, and downloads nothing. Use it only for models you trust, as you would run the kit by
-hand. The base model it compares with is the one the model's own card
-names (of several, the first that names a Hub model, a Hub URL by the id
-it names), and only when it is already in your local Hugging Face cache
-([below](#the-base-model-a-compare-needs)): a compare never downloads it.
-For now `--offline` still passes the kit no base model, even one in the
-cache (whether it should is an open point). A `provenance-scan` key in a configuration file is an unknown key,
-said with one `WARNING:`, and the Hatchling build hook never runs the kit.
+from your local Hugging Face cache, and downloads nothing. Use it only for
+models you trust, as you would run the kit by hand. The base model it
+compares with is the one the model's own card names (of several, the
+first that names a Hub model, a Hub URL by the id it names), and only
+when it is already in your local Hugging Face cache
+([below](#the-base-model-a-compare-needs)): a compare never downloads it,
+so it runs with `--offline` too. A `provenance-scan` key in a
+configuration file is an unknown key, said with one `WARNING:`, and the
+Hatchling build hook never runs the kit.
 
 ### When the kit is not there
 
@@ -183,9 +184,9 @@ outcome, and one line per run says why (the record is missing, the kit
 streamed the weights of a model too large to load whole, or it loaded
 other weights):
 `WARNING: FILE=<file>: cannot tell that provenancekit loaded this file of its directory, not other weights beside it: <why> (provenancekit <subcommand>); that run's findings not recorded [base-model-ambiguous]`.
-On Windows the kit may write no such record (when the model and the
-temporary directory are on different drives); such a run is then not
-recorded.
+A known limitation: on Windows the kit may write no such record (the
+name it gives the record holds the directory's drive letter), so there a
+run of a directory holding several of the four is likely never recorded.
 
 ### The base model a compare needs
 
@@ -236,15 +237,19 @@ either way, and a run that fails is recorded as below.
   never an error: a GGUF or ONNX file, a model with no `config.json` beside
   it, a file of a directory whose scan would not be of that file (above)
   (`WARNING: FILE=<file>: not scanned with provenancekit: <why> [provenance-scan-no-effect]`).
-- **Offline** (`--offline`, or `offline` in the `--config` file), no Hub id is
-  passed, for now even of a cached base model (an open point), and the kit gets `HF_HUB_OFFLINE=1`
-  and `TRANSFORMERS_OFFLINE=1`; each base model not compared is said once:
+- **Offline** (`--offline`, or `offline` in the `--config` file), the scan
+  gets `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`, as a compare always
+  does. A compare with a cached base model still runs, since it makes no
+  network request, said once per model:
+  `INFO: FILE=<file>: offline mode is on, and a compare from the local Hugging Face cache makes no network request; compared with declared base model <base> by provenancekit [provenance-scan-no-effect/offline]`.
+  Each base model not compared is said once:
   `WARNING: FILE=<file>: not compared with declared base model <base> by provenancekit: <why> [provenance-scan-no-effect]`.
   With `--provenance-scan`, `--offline` takes effect for a local model file
   too.
 - **An `HF_ENDPOINT` Pitloom does not use** (not an https URL with a host,
   or holding credentials, a query or a fragment, as for Pitloom's own Hub
-  reads) is not passed to the kit, which then runs offline, as above.
+  reads) is not passed to the kit, which then runs offline, and no base
+  model is compared, offline or not, even a cached one.
 - **Bounds.** Each run has its own process group, killed as a whole (with
   what it started) when it passes
   `--provenance-scan-timeout` (600 seconds by default, at most 7 days), when
@@ -360,8 +365,8 @@ the relationship `descendantOf`). What the kit adds beside it:
 | A `compare` against the declared base model that is `Not Matched` | No claim and no conflict record: the declared `descendantOf` stays, and the disagreement is said by a `WARNING:` only. The source outcome below is written when no other run confirms a match |
 | Nothing confirmed | No claim; a source outcome `inconclusive`, reason `no-match` |
 | A confirmed match that is not recorded (named by no Hugging Face model id, or by the model's own name) and no other | No claim, and no `no-match` outcome either: the runs did match |
-| A run that did not finish properly (stopped at the time limit, exited with an error status, wrote nothing, broke off, or left running after its kill) | A source outcome `failed`, reason `tool-failed`, its note saying why in fixed words |
-| A run whose output is no report Pitloom reads (not a report, or over the output cap), or a report of no weight signals | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words |
+| A run that did not finish properly (stopped at the time limit, its output over the cap, exited with an error status, wrote nothing, broke off, or left running after its kill) | A source outcome `failed`, reason `tool-failed`, its note saying why in fixed words |
+| A run whose output is no report Pitloom reads, or a report of no weight signals | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words |
 | A `compare` not run, its base model not in the local Hugging Face cache | A source outcome `refused`, reason `not-cached`, beside any claim of the scan |
 
 A disagreement is said, never resolved for you; both records stay and the
@@ -402,7 +407,7 @@ files of the kit's database, without running the kit:
 
 A run of the kit depends on the kit's version, its reference set and, for
 a compare, what your Hugging Face cache holds (whether the base model is
-there, and which snapshot); the claim names the first two. The kit's timing fields
-are not recorded and the SBOM holds no temporary path, so the same kit on the
-same model gives the same SBOM, byte for byte. A build that must be
-reproducible without the kit installed does not run it.
+there, and which snapshot); the claim names the first two. The kit's
+timing fields are not recorded and the SBOM holds no temporary path, so the
+same kit on the same model gives the same SBOM, byte for byte. A build
+that must be reproducible without the kit installed does not run it.

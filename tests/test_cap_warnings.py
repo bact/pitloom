@@ -100,6 +100,10 @@ _SHOWN = "representation: the output text says what was left out"
 _NOT_INPUT = "not a cap on input"
 _HEURISTIC = "classification: a longer value is not that kind of value"
 _SUMMARY = "a summary: the description is a card's opening paragraph, cut short"
+_NO_RECORD = (
+    "over it: no record of the kit's load, the run's findings not recorded, "
+    "said by base-model-ambiguous"
+)
 _NO_EVIDENCE = "over it: the config is no evidence that a folder holds one model"
 
 #: ``module:constant`` -> why it does not warn through warn_over_cap.
@@ -126,6 +130,12 @@ _ALLOWED = {
     "enrich/provenance_kit/_kit_folder.py:INDEX_MAX_BYTES": (
         "over it: the folder is not scanned, said by provenance-scan-no-effect"
     ),
+    "enrich/provenance_kit/_kit_cache.py:_REF_MAX_BYTES": (
+        "over it: the ref is no commit, so the cache cannot tell and the "
+        "compare runs, offline"
+    ),
+    "enrich/provenance_kit/_kit_loaded.py:CACHE_ENTRY_MAX_BYTES": _NO_RECORD,
+    "enrich/provenance_kit/_kit_loaded.py:CACHE_ENTRY_MAX_FILES": _NO_RECORD,
     "enrich/provenance_kit/_shape.py:REPORT_DEPTH_MAX": (
         "over it: the output is no report, said by provenance-report-malformed"
     ),

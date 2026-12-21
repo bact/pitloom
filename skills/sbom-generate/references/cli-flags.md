@@ -86,9 +86,10 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   `provenancekit` (Cisco's Model Provenance Kit, installed separately) on
   each local model folder holding `config.json`: a `scan`, and a `compare`
   with one declared base model by its Hugging Face id (of several, the
-  first that names a Hub model, a Hub URL by its id; none with
-  `--offline`), only when that model is already in the local Hugging Face
-  cache, run with the Hub offline (never a download; not cached: said
+  first that names a Hub model, a Hub URL by its id; with `--offline` too,
+  said `provenance-scan-no-effect/offline`), only when that model is
+  already in the local Hugging Face cache, run with the Hub offline (never
+  a download; not cached: said
   `provenance-scan-no-effect`, recorded `refused`/`not-cached`; the user
   downloads it, e.g. `hf download <id>`, to compare); each other base model
   is said not compared (`provenance-scan-no-effect`, once each). The kit
@@ -103,8 +104,9 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   (`provenance-scan-unusable/start`) is an `ERROR:`: exit 1, nothing
   written, said before any model is read. A run that fails or times out is
   a `WARNING:` (`provenance-scan-unusable`), recorded as a source that
-  failed (`tool-failed`, or `tool-incompatible` for output that is no
-  report), and the command goes on; so is a kit version not tested
+  failed (`tool-failed`, output over the cap included, or
+  `tool-incompatible` for output that is no report), and the command goes
+  on; so is a kit version not tested
   (`provenance-kit-unsupported`). A finding is recorded of the one file the
   kit loads of a folder (the first it tries: `model.safetensors`, its
   index, the `pytorch_model.bin` index, `pytorch_model.bin`); any other

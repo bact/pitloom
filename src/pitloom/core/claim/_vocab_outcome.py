@@ -53,8 +53,8 @@ OUTCOMES: Final[tuple[Outcome, ...]] = (
 # yet (a reader not run, a file outside the project, a missing library or
 # licence database, access denied), then the ruled names of the model
 # readers (wiring step 3), then the two of model provenance, then the
-# provisional two of a tool Pitloom runs: one held to a local cache, one
-# that did not finish.
+# two of a tool Pitloom runs (ruled 2026-12-21): one held to a local
+# cache, one that did not finish.
 REASON_OVER_DATASET_HASH_SIZE: Final = "over-dataset-hash-size"
 REASON_OVER_MODEL_EXTRACT_SIZE: Final = "over-model-extract-size"
 REASON_OVER_SIZE_NUMBER_LIMIT: Final = "over-size-number-limit"
@@ -105,14 +105,14 @@ REASON_WEIGHTS_UNDECODED: Final = "weights-undecoded"
 #: and has no reader for it, so no fact is taken from its content; no
 #: install and no option changes that. The source is ``failed``.
 REASON_NO_READER: Final = "no-reader"
-#: Provisional (ruled 2026-12-20, name not ruled): what a run needs from
+#: Ruled 2026-12-20, its name 2026-12-21: what a run needs from
 #: the Hugging Face Hub is not in the local cache, and Pitloom runs it from
 #: the cache only (a Model Provenance Kit ``compare`` whose base model is
 #: not cached), so it is not run; ``Note`` names the run and what it needs.
 #: The source is ``refused``.
 REASON_NOT_CACHED: Final = "not-cached"
-#: Provisional (ruled 2026-12-21, name not ruled): a tool Pitloom runs
-#: started and did not finish properly (stopped at the time limit, exited
+#: Ruled 2026-12-21: a tool Pitloom runs started and did not finish
+#: properly (stopped at the time limit, its output over the cap, exited
 #: with an error status, wrote nothing, broke off, or was left running
 #: after its kill), so it gave nothing to read; ``Note`` names the run and
 #: how it ended. Output the tool wrote that Pitloom cannot read is

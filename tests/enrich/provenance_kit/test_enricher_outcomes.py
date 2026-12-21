@@ -55,8 +55,8 @@ _REFUSED = (
         (FAILED_EMPTY, REASON_TOOL_FAILED),
         (FAILED_BROKEN, REASON_TOOL_FAILED),
         (FAILED_NOT_STOPPED, REASON_TOOL_FAILED),
+        (FAILED_OVER_CAP, REASON_TOOL_FAILED),
         (FAILED_NO_REPORT, cm.REASON_TOOL_INCOMPATIBLE),
-        (FAILED_OVER_CAP, cm.REASON_TOOL_INCOMPATIBLE),
         (FAILED_NO_SIGNALS, cm.REASON_TOOL_INCOMPATIBLE),
     ],
     ids=[
@@ -65,8 +65,8 @@ _REFUSED = (
         "empty",
         "broken",
         "not-stopped",
-        "no-report",
         "over-cap",
+        "no-report",
         "no-signals",
     ],
 )
@@ -80,9 +80,12 @@ def test_each_failure_has_its_reason(failure: str, reason: str) -> None:
     assert note == f"cisco-ai-provenance-kit scan: {failure}"
 
 
-def test_the_unfinished_failures_are_the_ruled_five() -> None:
+def test_the_unfinished_failures_are_the_ruled_six() -> None:
+    """Output over the cap is a run that did not finish properly (owner
+    ruling 2026-12-21), not output Pitloom cannot read."""
     assert UNFINISHED == {
         FAILED_TIMEOUT,
+        FAILED_OVER_CAP,
         FAILED_EXIT,
         FAILED_EMPTY,
         FAILED_BROKEN,
