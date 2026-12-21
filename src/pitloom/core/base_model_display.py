@@ -13,19 +13,21 @@ same model as a card's base model only when llama.cpp's ``gguf-py`` writes
 it from that card's id: the forward transform of
 ``gguf.metadata.Metadata.apply_metadata_heuristic`` (gguf 0.19.0), an id's
 name part through ``Metadata.id_to_title`` and its owner, as the
-organisation, through the same (:func:`_written_key`). A display name is
-never read back into an id.
+organisation, through the same, from any spelling of the id the Hub takes
+as that id (ASCII letter case aside, :func:`_written_key`). A display name
+is never read back into an id.
 
 A stated base model is compared by one identity
 (:class:`BaseIdentity`): the keys of its text, the ``version`` and
 ``organization`` its source states and the page it states. Two
 statements name one model when they share a key, the pages they state
 can be one and no version or organisation both state differs
-(:func:`same_base`): a value one leaves out is unknown, and agrees with
-any. Every route folds a model's statements into its base models by one
-rule, whatever their order (:func:`fold_bases`): the assembler's
-packages, an enrichment run's additions and an enrichment fragment's,
-and the Model Provenance Kit's count.
+(:func:`same_base`; an organisation in any ASCII letter case): a value one
+leaves out is unknown, and agrees with any. Every route folds a model's
+statements into its base models by one rule, whatever their order
+(:func:`fold_bases`): the assembler's packages, an enrichment run's
+additions and an enrichment fragment's, and the Model Provenance Kit's
+count.
 
 See also: :mod:`pitloom.core.base_model_key` (a stated text's name,
 locator and identity) and :mod:`pitloom.core.base_models` (what a source
@@ -71,6 +73,13 @@ __all__ = [
 _KEPT_WORD_RE: Final = re.compile(r"(?:v\d+(?:\.\d+)*|\d.*)")
 #: What starts a written key: no name key of a stated text starts with it.
 _WRITTEN_MARK: Final = "\n"
+#: What ends the written key of a name ``gguf-py`` cannot write
+#: (:func:`_written_key`): no key of a name it writes holds it.
+_AS_WRITTEN: Final = "as written"
+#: ASCII upper-case letters to lower case (:func:`_ascii_lower`).
+_ASCII_LOWER: Final = str.maketrans(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"
+)
 
 
 class BaseDetail(NamedTuple):
@@ -141,10 +150,29 @@ def id_to_title(text: str) -> str:
     )
 
 
+def _ascii_lower(text: str) -> str:
+    """*text* with only its ASCII letters in lower case: a Hub id is ASCII,
+    so no other letter (the Kelvin sign) folds into one of its letters."""
+    return text.translate(_ASCII_LOWER)
+
+
+def _writable(text: str) -> bool:
+    """Whether :func:`id_to_title` can write *text* from some spelling of
+    an id: it writes it so itself (``Gpt2``, ``GPT2``, not ``gpt2``)."""
+    return id_to_title(text) == text
+
+
 def _written_key(name: str, organization: str | None) -> str:
     """The key a display *name* of *organization* meets a card's id by: the
-    two as ``gguf-py`` writes them (no name key of a text is one)."""
-    return _WRITTEN_MARK + json.dumps([name, organization])
+    two as ``gguf-py`` writes them (no name key of a text is one), in any
+    ASCII letter case, as the Hub compares ids (``GPT2`` is ``gpt2``, so
+    ``gguf-py``'s ``GPT2`` and ``Gpt2`` name one model). A name or an
+    organisation ``gguf-py`` cannot write (``gpt2``) keeps its case, and
+    meets only the same text."""
+    if _writable(name) and (organization is None or _writable(organization)):
+        org = None if organization is None else _ascii_lower(organization)
+        return _WRITTEN_MARK + json.dumps([_ascii_lower(name), org])
+    return _WRITTEN_MARK + json.dumps([name, organization, _AS_WRITTEN])
 
 
 def _exact_key(text: str) -> str:
@@ -257,6 +285,13 @@ def _agree(first: str | None, second: str | None) -> bool:
     return first is None or second is None or first == second
 
 
+def _org_key(organization: str | None) -> str | None:
+    """What a stated *organization* is compared by: in any ASCII letter
+    case (``gguf-py`` writes it from a Hub owner, which the Hub compares
+    so: ``Microsoft`` and ``MICROSOFT`` are one)."""
+    return None if organization is None else _ascii_lower(organization)
+
+
 def _one_page(first: frozenset[str] | None, second: frozenset[str] | None) -> bool:
     """Whether two loci can be one page: one unknown, or they share a key
     (two Hub ids that differ by more than letter case never do)."""
@@ -274,7 +309,7 @@ def same_base(first: BaseIdentity, second: BaseIdentity) -> bool:
         bool(first.keys & second.keys)
         and _one_page(first.locus, second.locus)
         and _agree(first.version, second.version)
-        and _agree(first.organization, second.organization)
+        and _agree(_org_key(first.organization), _org_key(second.organization))
     )
 
 
@@ -363,8 +398,9 @@ class _Parts:
 
 
 def _detail_of(identity: BaseIdentity) -> tuple[str | None, str | None]:
-    """The version and the organisation *identity* states."""
-    return identity.version, identity.organization
+    """The version and the organisation *identity* states, the
+    organisation as it is compared (:func:`_org_key`)."""
+    return identity.version, _org_key(identity.organization)
 
 
 def _first_pass(

@@ -103,12 +103,15 @@ A GGUF entry's `name` is a display name, never a Hub id: linked only to
 the entry's `url`. It is one package with a card's id only when it is the
 name `gguf-py` writes for that id (`gpt2` as `Gpt2`, not `gpt2`) and its
 `url`, if any, names that model; the package is then named by the id and
-linked to the Hub. A display name that states no `organization` is also
+linked to the Hub. The id may be spelt in any letter case, as the Hub
+compares ids: `GPT2`, which `gguf-py` writes from the id `GPT2`, is one
+package with a card's `gpt2`. A display name that states no `organization` is also
 one package with a text spelt alike that names no Hub model.
 
 The entry's `version` and `organization` are the package's
 `software_packageVersion` and `originatedBy`. Entries stating a different
-`version` or `organization` are two packages; a card's id (stating
+`version` or `organization` (compared in any letter case: `Microsoft` and
+`MICROSOFT` are one) are two packages; a card's id (stating
 neither) joins the one it names, and adds none when it names two, with
 one `INFO:` naming them.
 

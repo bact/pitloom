@@ -47,6 +47,9 @@ _A = frozenset({"a"})
         (BaseIdentity(_A, "v1", "O"), BaseIdentity(_A, "v1", "P"), False),
         (BaseIdentity(_A, "v1"), BaseIdentity(_A, None, "O"), True),
         (BaseIdentity(_A), BaseIdentity(frozenset({"b"})), False),
+        (BaseIdentity(_A, None, "Meta"), BaseIdentity(_A, None, "META"), True),
+        (BaseIdentity(_A, "V1"), BaseIdentity(_A, "v1"), False),
+        (BaseIdentity(_A, None, "\u212a"), BaseIdentity(_A, None, "k"), False),
     ],
     ids=[
         "unknown",
@@ -56,6 +59,9 @@ _A = frozenset({"a"})
         "organization-only",
         "each-one",
         "no-key",
+        "organization-case",
+        "version-case",
+        "organization-not-ascii",
     ],
 )
 def test_two_identities_name_one_model(
@@ -65,6 +71,44 @@ def test_two_identities_name_one_model(
     assert same_base(first, second) is same
     # pylint: disable-next=arguments-out-of-order
     assert same_base(second, first) is same
+
+
+@pytest.mark.parametrize(
+    ("display", "card", "same"),
+    [
+        ("Gpt2", "gpt2", True),
+        ("GPT2", "gpt2", True),  # gguf-py's name for the id GPT2
+        ("Gpt2", "GPT2", True),
+        ("gpt2", "gpt2", False),  # no spelling of the id gives it
+        ("GPT2", "https://huggingface.co/gpt2", True),
+        ("\u212aey", "key", False),  # the Kelvin sign is no K
+        ("Gpt-2", "gpt-2", False),  # gguf-py writes no hyphen
+    ],
+    ids=["title", "upper", "card-upper", "lower", "url", "kelvin", "hyphen"],
+)
+def test_a_display_name_meets_each_spelling_of_its_id(
+    display: str, card: str, same: bool
+) -> None:
+    """A one-part display name meets the card's Hub id in any ASCII letter
+    case the Hub takes as that id, but only as gguf-py writes a name."""
+    fold = fold_bases([(display, BaseDetail(True)), (card, None)])
+    assert (len(fold.groups) == 1) is same
+
+
+@pytest.mark.parametrize(
+    ("organization", "card", "same"),
+    [
+        ("Microsoft", "MICROSOFT/PHI-2", True),
+        ("MICROSOFT", "microsoft/phi-2", True),
+        ("microsoft", "microsoft/phi-2", False),  # gguf-py writes no such owner
+    ],
+    ids=["title", "upper", "lower"],
+)
+def test_a_display_name_meets_its_owner_in_any_case(
+    organization: str, card: str, same: bool
+) -> None:
+    display = ("Phi 2", BaseDetail(True, organization=organization))
+    assert (len(fold_bases([display, (card, None)]).groups) == 1) is same
 
 
 def test_a_joined_identity_keeps_what_either_states() -> None:

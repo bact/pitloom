@@ -186,11 +186,18 @@ def test_a_gguf_py_file_beside_its_card_draws_each_base_once(
             [("mistralai/Mistral-7B-v0.1", "v1", ["A"])]
             + [("mistralai/Mistral-7B-v0.1", "v1", ["B"])],
         ),
-        # The written key keeps letter case: GPT2 is no spelling of gpt2.
+        # gguf-py writes GPT2 from the id GPT2, which the Hub takes as gpt2:
+        # one package, named by the id.
+        (["GPT2", "gpt2"], {0: BaseDetail(True)}, [("gpt2", None, [])]),
+        # An organization gguf-py wrote from the owner in another letter
+        # case: one package, the least spelling's organization kept.
         (
-            ["GPT2", "gpt2"],
-            {0: BaseDetail(True)},
-            [("GPT2", None, []), ("gpt2", None, [])],
+            ["Phi 2", "PHI 2", "microsoft/phi-2"],
+            {
+                0: BaseDetail(True, organization="Microsoft"),
+                1: BaseDetail(True, organization="MICROSOFT"),
+            },
+            [("microsoft/phi-2", None, ["MICROSOFT"])],
         ),
         # The owner is written as gguf-py writes it, as the organization.
         (
@@ -228,7 +235,8 @@ def test_a_gguf_py_file_beside_its_card_draws_each_base_once(
         "repo-url-alone",
         "card-then-repo-url-alone",
         "two-organizations",
-        "case-kept",
+        "id-case",
+        "organization-case",
         "owner-written",
         "exact-with-organization",
         "display-url",
