@@ -24,8 +24,15 @@ import pytest
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.ai_model.hdf5 import read_hdf5
 from tests.extract.ai_model._keras_helpers import ADAM, META, read
-from tests.extract.ai_model.claim_spy import COUNTED, row, spy_claims, written
-from tests.extract.ai_model.entry_text import made, stated
+from tests.extract.ai_model.claim_spy import (
+    COUNTED,
+    IMPLIED,
+    LOOKED_UP,
+    row,
+    spy_claims,
+    written,
+)
+from tests.extract.ai_model.entry_text import from_stated, implied, made, stated
 
 pytestmark = pytest.mark.platform  # model files written and read
 
@@ -76,6 +83,10 @@ def _hdf5(tmp_path: Path, **attrs: Any) -> AiModelMetadata:
 
 
 #: Per case: the root attributes and the location of each field's claim.
+#: Where an HDF5 model's Keras version is read: it tells the format.
+_KV = "/@keras_version"
+#: The facets, after the location, of a format told by a signature.
+_SIGNATURE = ("sbom-tool", "derived", "format-signature", "measured", ())
 _HDF5_CASES: dict[str, tuple[dict[str, Any], dict[str, str]]] = {
     "model": (
         {"model_config": _MODEL, "backend": "tensorflow", "keras_version": "2.1"},
@@ -121,9 +132,9 @@ _HDF5_CASES: dict[str, tuple[dict[str, Any], dict[str, str]]] = {
 
 @pytest.mark.parametrize("case", sorted(_HDF5_CASES))
 def test_the_hdf5_entries(tmp_path: Path, case: str) -> None:
-    """The entries of H3, K1 to K4, KT1 and KT2, whole; H1 and H2 (the
-    Keras version as framework and format version) write none: the SBOM
-    holds neither value."""
+    """The entries of H3, K1 to K4, KT1 and KT2, whole; H1 (the Keras
+    version as the framework's) writes none: the SBOM holds no such value.
+    The Keras version tells the format, and its generation (H2)."""
     attrs, fields = _HDF5_CASES[case]
     meta = _hdf5(tmp_path, **attrs)
     expected = {field: stated(_H, location) for field, location in fields.items()}
@@ -131,6 +142,9 @@ def test_the_hdf5_entries(tmp_path: Path, case: str) -> None:
         expected["property.layer_count"] = made(
             _H, "/@model_config#/config/layers", "element-count"
         )
+    if "keras_version" in attrs:
+        expected["model_format"] = made(_H, _KV, "format-signature")
+        expected["format_version"] = from_stated(_H, _KV, "code-lookup")
     assert meta.provenance == expected
     if case == "model":
         info = meta.format_info
@@ -143,8 +157,8 @@ def test_the_hdf5_facets(
 ) -> None:
     """Each claim is read at the address of its value: the attribute, ``#``
     and a JSON Pointer with the index of the layer used; the layer count is
-    Pitloom's own (``element-count``); the two version entries have no
-    claim."""
+    Pitloom's own (``element-count``); the framework's version has no claim,
+    the Keras version tells the format and its generation."""
     attrs, fields = _HDF5_CASES[case]
     seen = spy_claims(monkeypatch)
     _hdf5(tmp_path, **attrs)
@@ -156,8 +170,15 @@ def test_the_hdf5_facets(
     reached = "model_config" in attrs and case != "top"
     assert written(seen, "property.layer_count") == (counted if reached else [])
     assert not written(seen, "framework_version")
-    assert not written(seen, "format_version")
-    assert len(seen) == len(fields) + reached
+    keras = "keras_version" in attrs
+    told = [
+        row("model_format", _H, _KV, *_SIGNATURE),
+        row("format_version", _H, _KV, *LOOKED_UP),
+    ]
+    assert written(seen, "model_format") + written(seen, "format_version") == (
+        told if keras else []
+    )
+    assert len(seen) == len(fields) + reached + 2 * keras
 
 
 _RAW_CASES = pytest.mark.parametrize(
@@ -207,7 +228,7 @@ _KERAS_FIELDS = {
 def test_the_keras_entries(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     """The entries of K1, K3a to K3c, K4, KC1, KT1 and KT2 in a ``.keras``
     archive; the Keras version writes none (the SBOM holds no framework
-    version)."""
+    version); the format version is the one its format implies."""
     meta = read(tmp_path, caplog, _KERAS_CONFIG, META)[0]
     provenance = meta.provenance
     expected = {field: stated(_K, where) for field, where in _KERAS_FIELDS.items()}
@@ -215,7 +236,9 @@ def test_the_keras_entries(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> 
         _K, "config.json#/config/layers", "element-count"
     )
     assert {k: provenance[k] for k in expected} == expected
+    assert provenance["format_version"] == implied(_K, None, "format-implied")
     assert set(provenance) - set(expected) == {
+        "format_version",
         "property.archive_content",
         "property.archive_member_count",
     }
@@ -235,6 +258,9 @@ def test_the_keras_facets(
         row("property.layer_count", _K, "config.json#/config/layers", *COUNTED)
     ]
     assert not written(seen, "framework_version")
+    assert written(seen, "format_version") == [
+        row("format_version", _K, None, *IMPLIED)
+    ]
 
 
 _OBJECT_CONFIG = {"compile_config": {"optimizer": ADAM}}

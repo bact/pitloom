@@ -25,6 +25,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.claim import SourceOutcome, SourceRef
+from pitloom.core.model_format_recognition import BY_SUFFIX, FormatRecognition
 from pitloom.extract import scanner
 from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import read_ai_model
@@ -165,7 +166,8 @@ def test_a_scan_forced_to_pytorch_records_the_failure(
 ) -> None:
     """The shared route of a scan, the format forced past the header
     check: the reader's refusal is the file's ``failed`` outcome."""
-    monkeypatch.setattr(scanner, "sniff_model_format", lambda _c: AiModelFormat.PYTORCH)
+    forced = FormatRecognition(AiModelFormat.PYTORCH, BY_SUFFIX)
+    monkeypatch.setattr(scanner, "sniff_recognition", lambda _c: forced)
     with caplog.at_level(logging.WARNING):
         model = read_model_file(_write(tmp_path, data))
     source = SourceRef(label=_NAME, kind="artifact-content")

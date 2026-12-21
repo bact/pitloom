@@ -42,6 +42,7 @@ from tests._model_fixtures import (
     DIRECTORY_FORMATS,
     copy_directory_fixture,
     directory_fixture,
+    marked,
     write_model_project,
 )
 from tests._path_leak import assert_no_path
@@ -78,6 +79,15 @@ def _wheel(tmp_path: Path, fmt: AiModelFormat) -> Path:
     return write_model_wheel(tmp_path / "dist", members)
 
 
+#: The marker file each directory format's fixture is told by.
+_MARKERS = {
+    AiModelFormat.COREML_COMPILED: "metadata.json",
+    AiModelFormat.COREML_PACKAGE: "Manifest.json",
+    AiModelFormat.ORBAX: "_CHECKPOINT_METADATA",
+    AiModelFormat.TF_SAVEDMODEL: "saved_model.pb",
+}
+
+
 @pytest.mark.parametrize("fmt", DIRECTORY_FORMATS, ids=str)
 @pytest.mark.parametrize("surface", ["cli-dir", "project", "wheel"])
 def test_the_directory_is_the_source_of_its_one_outcome(
@@ -98,9 +108,11 @@ def test_the_directory_is_the_source_of_its_one_outcome(
     package, provenance = _model(text)
     assert provenance["source_outcome"] == [source + _TAIL]
     assert f"Source outcome/1: {source}{_TAIL}" in package["comment"]
-    # its files are a listing: no claim, and no fact from one of them
-    assert set(provenance["field"]) == {"name"}
-    assert "Location:" not in package["comment"]
+    # its files are a listing: no fact from one of them; its format is told
+    # by its marker, the one location named
+    assert set(provenance["field"]) == {"model_format", "name"}
+    assert provenance["field"]["model_format"]["location"] == _MARKERS[fmt]
+    assert package["comment"].count("Location:") == 1
     assert_no_path(tmp_path, text)
 
 
@@ -137,7 +149,7 @@ def test_a_directory_on_disk_is_named_in_nfc_with_its_listed_name(
     if listed not in os.listdir(tmp_path):
         pytest.skip("the file system does not keep a decomposed name")
     entry = read_directory_candidate(
-        local_directory_candidate(path, listed, _F.COREML_PACKAGE)
+        local_directory_candidate(path, listed, marked(_F.COREML_PACKAGE))
     )
     [outcome] = entry.source_outcome
     assert outcome.source.label == unicodedata.normalize("NFC", listed)

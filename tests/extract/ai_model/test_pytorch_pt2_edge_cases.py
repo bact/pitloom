@@ -202,12 +202,12 @@ def test_an_absent_model_json_part_is_quiet(
 
 
 @pytest.mark.parametrize(
-    ("files", "format_version"),
+    ("files", "format_version", "location"),
     [
-        ({"version": b"7.3\n"}, "7.3"),
-        ({"version": b"7.3", "archive_version": b"0"}, "0"),
-        ({"version": b" \n", "archive_version": b"0"}, "0"),
-        ({"version": b" \n"}, None),
+        ({"version": b"7.3\n"}, "7.3", "version"),
+        ({"version": b"7.3", "archive_version": b"0"}, "0", "archive_version"),
+        ({"version": b" \n", "archive_version": b"0"}, "0", "archive_version"),
+        ({"version": b" \n"}, None, None),
     ],
     ids=["schema-only", "archive-wins", "blank-schema", "blank-only"],
 )
@@ -215,17 +215,19 @@ def test_root_version_file_is_the_schema_version_not_the_model_s(
     tmp_path: Path,
     files: dict[str, bytes],
     format_version: str | None,
+    location: str | None,
 ) -> None:
     """The root ``version`` file is a ``format_version`` fallback, never
-    ``version``; ``archive_version`` is preferred when present. Neither has
-    an entry: the SBOM holds no format version."""
+    ``version``; ``archive_version`` is preferred when present. The entry
+    names the file the value was read from; none without a value."""
     model_file = tmp_path / "model.pt2"
     model_file.write_bytes(_make_pt2_zip(files))
     meta = read_pytorch_pt2(model_file)
     assert meta.version is None
     assert "version" not in meta.provenance
     assert meta.format_info.format_version == format_version
-    assert "format_version" not in meta.provenance
+    entry = None if location is None else stated("model.pt2", location)
+    assert meta.provenance.get("format_version") == entry
 
 
 def test_extra_model_version_is_the_version_beside_a_root_schema_file(

@@ -51,6 +51,8 @@ and this project adheres to
   outputs, model type and an ML Program's parameter count ([#765])
 - A model whose weights Pitloom does not count (`weights-undecoded`,
   `format-unsupported`) has source outcome `partial` ([#765])
+- A model's `comment` states its format and any format version, with
+  `model_format` and `format_version` claims of how each was told ([#766])
 - An adapter also `dependsOn` its base (scope runtime); a conversion's base
   `hasVariant` it; a GGUF's `general.source.*` is a converted-from base ([#776])
 
@@ -217,6 +219,7 @@ and this project adheres to
 [#763]: https://github.com/bact/pitloom/pull/763
 [#764]: https://github.com/bact/pitloom/pull/764
 [#765]: https://github.com/bact/pitloom/pull/765
+[#766]: https://github.com/bact/pitloom/pull/766
 [#767]: https://github.com/bact/pitloom/pull/767
 [#776]: https://github.com/bact/pitloom/pull/776
 [#777]: https://github.com/bact/pitloom/pull/777

@@ -22,7 +22,12 @@ from pitloom.core.claim import TECHNIQUE_CODE_LOOKUP, Claim
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
-from pitloom.core.model_keys import DATASET_KEY, HYPERPARAMETER_PREFIX, PROPERTY_PREFIX
+from pitloom.core.model_keys import (
+    DATASET_KEY,
+    HYPERPARAMETER_PREFIX,
+    MODEL_FORMAT_VERSION_KEY,
+    PROPERTY_PREFIX,
+)
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names,
@@ -401,6 +406,13 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         provenance[DATASET_KEY] = loaded.datasets_provenance
     # The header version is always read (2 or 3).
     format_version = stated_text(fields.get(FORMAT_VERSION_KEY), scalar=True)
+    if format_version:
+        record_model_claim(
+            provenance,
+            MODEL_FORMAT_VERSION_KEY,
+            label,
+            HEADER_LOCATIONS[FORMAT_VERSION_KEY],
+        )
 
     (
         name,

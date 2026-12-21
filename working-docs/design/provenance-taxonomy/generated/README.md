@@ -43,8 +43,8 @@ See also: [../README.md](../README.md) (the taxonomy), [checks.md](checks.md)
 | [selection-rule](terms/selection-rule.md) | 11 | 11 |
 | [source-kind](terms/source-kind.md) | 19 | 19 |
 | [stand-in-technique](terms/stand-in-technique.md) | 4 | 0 |
-| [technique](terms/technique.md) | 38 | 0 |
+| [technique](terms/technique.md) | 39 | 0 |
 | [value-strength](terms/value-strength.md) | 4 | 4 |
 
-159 terms; 117 with no definition in the code. Every term by name:
+160 terms; 117 with no definition in the code. Every term by name:
 [terms/README.md](terms/README.md).
