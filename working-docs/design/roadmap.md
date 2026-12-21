@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-11
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,7 +25,9 @@ recorded findings; [Medium-term](roadmap-backlog.md#medium-term) and
 target release: [known-bugs.md](known-bugs.md). Each bullet stays one or two
 lines plus a link; detail lives in the linked doc.
 Every open item was held against `main` on 2026-12-09:
-[roadmap-reassessment-2026-12.md](../implementation/roadmap-reassessment-2026-12.md).
+[roadmap-reassessment-2026-12.md](../implementation/roadmap-reassessment-2026-12.md);
+status lines refreshed on 2026-12-21 for the pull requests merged since
+(#726 to #774), not every item held again.
 
 ## Done
 
@@ -62,15 +64,22 @@ review before each release tag. See
 
 - [ ] **Provenance taxonomy, first** (the claim model: design agreed, wired
   area by area in steps 2 to 9, no release from `main` in between). On
-  `main` (c6f17f99, 2026-12-09): steps 2 and 4 done; step 3 done (#717
+  `main` (a90a028e, 2026-12-21): steps 2 and 4 done; step 3 done (#717
   claim form, #726 type only when observed, #728 limits and failures);
-  step 5's output change in part (#721; the attribution-text follow-up
-  open); step 6's output change (#715) and sweep (#724), 6.3 (a Git
-  address's commit and ref) left; step 7 writers typed, same output
-  (#709, #719), output change 7.2, 7.3 left; step 8 typed records 8.1a
-  (#725) and 8.1b (#731), Q15 for the project's version (#732), the rest left; step 9's schema and
-  term-page generator (#723), the rest left. Findings of the combined
-  review of that commit, with the owner questions:
+  step 5's output change in part (#721; #739 drops the attribution note
+  of a text not fetched; tree, hash entries and the run-record default
+  for packages left); step 6's output change (#715) and sweep (#724), 6.3
+  (a Git address's commit and ref) left; step 7 writers typed, same
+  output (#709, #719), output change 7.2, 7.3 left; step 8 typed records
+  8.1a (#725) and 8.1b (#731), Q15 for the project's version (#732), the
+  candidate's role from its claim open (#775), the rest left; step 9's
+  schema and term-page generator (#723) and 9.2b, a `|` or `\` escaped
+  and notes a list (#736), the rest left. Since: a `Source` path is
+  project-relative, NFC, with `Listed` when the disk spells it otherwise
+  (#740, #744); a derived value's basis is its weakest input's (#756);
+  model provenance words (#750, #757). Findings of the combined review
+  of c6f17f99, fixed in #733, #734, #737, #739, the rest open with the
+  owner questions:
   [combined-review-2026-12-09](../implementation/combined-review-2026-12-09/README.md).
   The model on one page:
   [summary.md](provenance-taxonomy/summary.md). Start from
@@ -79,10 +88,13 @@ review before each release tag. See
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md); ids change
   once (hazard 1 of
   [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md)).
-- [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; the 12 questions ruled 2026-12-09; built: #702, #703, #714, #725, #731).
+- [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; the 12 questions ruled 2026-12-09; built: #702, #703, #714, #725, #731, #732; open: #775; Q14, Q16 to Q18 open).
   See [wiring-step-8/conflicts.md](provenance-taxonomy/wiring-step-8/conflicts.md).
-- [ ] **Wiring step 9, the final switch and the release** (planned 2026-12-09, #704; 18 questions ruled 2026-12-09, Q19 open; built: #712, #716, #723; 56 items measured).
+- [ ] **Wiring step 9, the final switch and the release** (planned 2026-12-09, #704; 18 questions ruled 2026-12-09, Q19 open; built: #712, #716, #723, #736 (9.2b); 56 items measured).
   See [wiring-step-9/final-switch.md](provenance-taxonomy/wiring-step-9/final-switch.md).
+- [ ] **Model provenance replayed on the claim model** (#79; owner, 2026-12-15): the work of #589 and #618 to #621, re-applied
+  in slices; its rulings extend and adjust how claims are recorded. Built: #750, #755, #757 to #765; open: #766, #776. See
+  [model-claims-replay/README.md](../implementation/model-claims-replay/README.md).
 - [ ] **A lock hash compared with the index's** (planned 2026-12-09): a wrong one passed silently in a network run; the index's answer is already fetched;
   needs a digest-against-set rule, online only, each side picks one file from another list. See [hashes.md](provenance-taxonomy/wiring-step-5/hashes.md).
 - [ ] **A download location that names a repository or home page** (planned 2026-12-09; ruled only for the PyPI address route, the file URL fetched):
@@ -117,7 +129,8 @@ review before each release tag. See
   managed.
 - [ ] **Open findings of the 0.25.0 and 0.25.2 pre-release reviews**: 0.25.2's
   pre-existing bugs and 0.25.0's deferred findings, in
-  [known-bugs.md](known-bugs.md) ("Found in review rounds").
+  [known-bugs.md](known-bugs.md) ("Found in review rounds"); 0.25.0's
+  rechecked against `main` on 2026-12-10 (#656): one fixed, two changed.
 - [ ] **Escape statements a fragment brings**: a merge escapes an
   `Annotation`'s `creationInfo` only, so a fragment's `conflict/1` and
   `fields` statements pass raw (test in #702); its own PR.
@@ -167,7 +180,8 @@ Not built in 0.21.0 (decided 2026-10-23):
   them by `License-File:` is in no plan. See
   [license-pr276-followups.md](license-pr276-followups.md#a-to-fix).
 - [ ] **Metadata-only AI model readers**: bounded pure-Python header readers
-  replacing library reads, parity-tested; HDF5 last. See
+  replacing library reads, parity-tested; HDF5 last. TensorFlow Lite (#764)
+  and Core ML (#765) are read this way from the start. See
   [model-metadata-readers.md](model-metadata-readers.md).
 - [ ] **#514 leftovers** (built in #517): the open items of
   [model-reader-onnx-defaults-gguf-tokeniser.md](../implementation/model-reader-onnx-defaults-gguf-tokeniser.md),
@@ -213,8 +227,9 @@ and counts are in
   catalogue, code-shape, docs and size items are listed in
   [message-catalogue-review-rounds.md](../implementation/message-catalogue-review-rounds.md);
   also a NUL byte in a library registry path raises a bare `ValueError`
-  (`IdRegistry.load()`, `save()`; checked 2026-11-27), and
-  `test_each_view_is_linear` flaked twice on CI runners (bound now 64, retried).
+  (`IdRegistry.load()`, `save()`; checked 2026-11-27). The timing tests
+  that flaked on CI runners now size their input by measurement and time
+  a growth ratio (#727, #738, #741, #749, #773).
 - [ ] **PR 14a follow-ups** (round 5): the PDM
   discoverer's `pitloom-unused-<uuid>` directory, made by pdm-backend, is
   never removed (`_models_wheel_pdm.py:181`, `extract/project/pdm.py:160`);
@@ -338,8 +353,9 @@ Seen in Pitloom's own published wheel SBOM. The first two are priority.
 CycloneDX and other output formats, `pixi.lock`/`conda-lock.yml`,
 MLflow/W&B Weave/DVC extractors and fragment Phases 2-4, SARIF, SCITT,
 PEP 740, remote ingestion, codename retirement, `loom fragment sign`,
-generic multi-candidate fields, JAX/Orbax and TensorFlow Lite (first in the
-[Backlog](roadmap-backlog.md#backlog-designed-not-scheduled)).
+generic multi-candidate fields, JAX/Orbax (first in the
+[Backlog](roadmap-backlog.md#backlog-designed-not-scheduled); TensorFlow
+Lite is read since #764).
 
 ## `loom` SDK (code-model-dataset annotation)
 
