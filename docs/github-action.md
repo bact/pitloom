@@ -101,7 +101,8 @@ writes `<name>-<version>.spdx3.json` (falling back to `<name>.spdx3.json`, then
 `sbom.spdx3.json` as a last resort, unless the project's `[tool.pitloom]
 sbom-basename` overrides it, a trailing `.spdx3.json` dropped with a `WARNING:`
 -- the same default-naming logic `loom project` uses directly; a control
-character, whitespace, `/`, `\` or `:` in the name or version becomes `_`, and a
+character, whitespace, `/`, `\`, `:` or `"<>|?*` in the name or version becomes
+`_`, and a
 name Windows opens as a device, such as `con`, gives `sbom`). Point it at an AI
 model instead of a project directory with `model:`:
 

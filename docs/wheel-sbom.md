@@ -117,8 +117,8 @@ Other flags:
   before the SBOM is generated (exit 1, nothing written); an empty name is
   refused by the option itself (exit 2), not read as the default. The default is
   `<name>-<version>.spdx3.json` from the wheel's own name/version, with a
-  control character, whitespace, `/`, `\`, `:` or `"<>|?*` becoming `_`; with no name or
-  version in `METADATA` (a `Name` of `UNKNOWN`, the placeholder legacy
+  control character, whitespace, `/`, `\`, `:` or `"<>|?*` becoming `_`; with
+  no name or version in `METADATA` (a `Name` of `UNKNOWN`, the placeholder legacy
   setuptools writes, is no name; a `Version` of `UNKNOWN` is no version), or
   a name over 255 characters, the wheel's `.dist-info` directory name
   (escaped the same way) is used: `p-1.0.0.dist-info` whose `METADATA`
