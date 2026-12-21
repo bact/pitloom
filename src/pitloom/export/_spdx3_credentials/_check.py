@@ -29,6 +29,7 @@ from pitloom.messages.url_credentials import (
     say_refused,
     say_stale_fingerprint,
     say_weak,
+    say_weak_masked,
     say_written,
 )
 
@@ -49,8 +50,10 @@ def check_graph_credentials(
     its fingerprint is stated as written with a quieter ``WARNING:`` in
     either mode; a weak one (a parameter of a weak name, an ``ssh`` account
     name) is only warned of, once per text shown (two values masked alike
-    are one line). An accepted fingerprint that matches no value
-    found is warned of too. *graph* is never changed.
+    are one line), or told as masked when its every such parameter's value
+    is ``***`` in what is written (a base model's locator) and no value
+    shown alike is written as it is. An accepted fingerprint that matches
+    no value found is warned of too. *graph* is never changed.
 
     *every_string* is for an SBOM Pitloom did not write and states as
     written (``embed-wheel --sbom``): its keys need not be the compact names
@@ -66,13 +69,22 @@ def check_graph_credentials(
     findings = find_graph_credentials(graph, every_string=every_string)
     unaccepted: list[GraphFinding] = []
     weak_said: set[str] = set()
+    # A text shown alike that one value writes as it is: said as written.
+    as_written = {
+        masked_given_path(item.shown)
+        for item in findings
+        if item.finding.weak and not _masked(item)
+    }
     for item in findings:
         if item.finding.weak:
             # Its line names no element: two values masked alike say it once.
             shown = masked_given_path(item.shown)
             if shown not in weak_said:
                 weak_said.add(shown)
-                say_weak(item.shown)
+                if shown in as_written:
+                    say_weak(item.shown)
+                else:
+                    say_weak_masked(item.shown)
         elif policy.accepts_value(item.value):
             say_accepted(item.shown, item.fingerprint)
         else:
@@ -86,6 +98,15 @@ def check_graph_credentials(
         for item in unaccepted:
             say_refused(item.shown, item.element, item.pointer, item.fingerprint)
         raise refused_error(len(unaccepted)) from None
+
+
+def _masked(item: GraphFinding) -> bool:
+    """Whether *item*, a weak finding, is a parameter of a weak name whose
+    every such value is written masked (``***``): masking what was found
+    changes nothing. An empty value, an encoded ``***`` or an ``ssh``
+    account name is written as it is."""
+    finding = item.finding
+    return finding.kind == "weak" and finding.view == finding.shown
 
 
 def _document_name(graph: list[dict[str, Any]]) -> str:

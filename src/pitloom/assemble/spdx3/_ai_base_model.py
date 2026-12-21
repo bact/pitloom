@@ -20,14 +20,16 @@ from typing import Final, NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_base_model_several import (
+    say_paths,
+    say_shared,
+    say_ties,
+)
 from pitloom.assemble.spdx3._ai_base_model_stated import (
     Stated,
     say_held,
     say_link_not_recorded,
-    say_paths,
-    say_shared,
     say_spellings,
-    say_ties,
     say_unmatched_tags,
     stated_of,
 )

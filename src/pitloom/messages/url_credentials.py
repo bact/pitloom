@@ -9,7 +9,8 @@ credentials", ``url-credentials`` in
 value of the SBOM that holds
 a credential, written in the ``warn`` mode (:func:`say_written`) or refused
 in the ``refuse`` mode (:func:`say_refused`, :func:`refused_error`), a value
-accepted (:func:`say_accepted`) or that may be one only (:func:`say_weak`);
+accepted (:func:`say_accepted`) or that may be one only (:func:`say_weak`,
+:func:`say_weak_masked` when the SBOM states its value masked);
 the errors for a registry key or namespace that holds one, the warnings for
 a key stored and an element skipped for one, and a registry file refused or
 loaded as it is (:func:`registry_file_refused_error`,
@@ -46,12 +47,14 @@ from pitloom.messages._url_credentials import (
     ACCEPTED_LINE,
     CREDENTIALS_UNSAFE,
     CREDENTIALS_UNSAFE_ACCEPTED,
+    CREDENTIALS_UNSAFE_MASKED,
     CREDENTIALS_UNSAFE_REFUSED,
     CREDENTIALS_UNSAFE_REGISTRY,
     CREDENTIALS_UNSAFE_WRITTEN,
     KEY_KEPT_LINE,
     KEY_LINE,
     KEY_SKIPPED_LINE,
+    MASKED_LINE,
     MODE_SETTING,
     NAMESPACE_CREDENTIALS_LINE,
     REFUSE_OPTION,
@@ -80,6 +83,7 @@ from pitloom.messages._url_credentials_git import (
 __all__ = [
     "CREDENTIALS_UNSAFE",
     "CREDENTIALS_UNSAFE_ACCEPTED",
+    "CREDENTIALS_UNSAFE_MASKED",
     "CREDENTIALS_UNSAFE_GIT_LINE_BREAK",
     "CREDENTIALS_UNSAFE_GIT_USERINFO",
     "CREDENTIALS_UNSAFE_HTTP_CLEAR",
@@ -97,6 +101,7 @@ __all__ = [
     "say_refused",
     "say_stale_fingerprint",
     "say_weak",
+    "say_weak_masked",
     "say_written",
     "warn_registry_file_entry_kept",
     "warn_registry_key_credentials_skipped",
@@ -306,6 +311,20 @@ def say_weak(url: str) -> None:
         CREDENTIALS_UNSAFE,
         logging.WARNING,
         line=WEAK_LINE,
+        url=masked_given_path(url),
+    )
+
+
+def say_weak_masked(url: str) -> None:
+    """The ``INFO:``, ``credentials-unsafe/masked``, that the SBOM states
+    *url* (shown masked) with the value of each parameter that may be a
+    credential only already masked (``***``), where :func:`say_weak` would
+    say it is stated as written. Its caller says it once per masked text."""
+    emit(
+        _log,
+        CREDENTIALS_UNSAFE_MASKED,
+        logging.INFO,
+        line=MASKED_LINE,
         url=masked_given_path(url),
     )
 

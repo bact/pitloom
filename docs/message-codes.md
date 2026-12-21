@@ -46,7 +46,7 @@ the table of prefixes.
 - [PyPI](message-codes-pypi.md): 13 codes
 - [Network](message-codes-network.md): 14 codes
 - [Git URLs](message-codes-git.md): 8 codes
-- [URL credentials](message-codes-url-credentials.md): 8 codes
+- [URL credentials](message-codes-url-credentials.md): 9 codes
 - [ID registry](message-codes-id-registry.md): 5 codes
 - [ID registry ids and keys](message-codes-id-registry-ids.md): 16 codes
 - [Licences](message-codes-licences.md): 10 codes
@@ -83,6 +83,7 @@ the table of prefixes.
 | [`credentials-unsafe/git-line-break`](message-codes-url-credentials.md#credentials-unsafegit-line-break) | WARNING | 0.25.0 |
 | [`credentials-unsafe/git-userinfo`](message-codes-url-credentials.md#credentials-unsafegit-userinfo) | ERROR | 0.25.0 |
 | [`credentials-unsafe/http-clear`](message-codes-url-credentials.md#credentials-unsafehttp-clear) | WARNING | 0.25.0 |
+| [`credentials-unsafe/masked`](message-codes-url-credentials.md#credentials-unsafemasked) | INFO | 0.26.0 |
 | [`credentials-unsafe/refused`](message-codes-url-credentials.md#credentials-unsaferefused) | ERROR | 0.25.0 |
 | [`credentials-unsafe/registry`](message-codes-url-credentials.md#credentials-unsaferegistry) | ERROR, WARNING | 0.25.0 |
 | [`credentials-unsafe/written`](message-codes-url-credentials.md#credentials-unsafewritten) | WARNING | 0.25.0 |

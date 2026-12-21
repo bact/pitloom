@@ -11,7 +11,9 @@ states it as written (``WARNING``); ``credentials-unsafe/refused`` in the
 ``credentials-unsafe/accepted``: the user accepted such a value by its
 fingerprint, and the SBOM states it as written (``WARNING``);
 ``credentials-unsafe``: a value that may be one only (a ``code`` parameter,
-an ``ssh`` user name), stated as written (``WARNING``).
+an ``ssh`` user name), stated as written (``WARNING``);
+``credentials-unsafe/masked``: such a parameter whose value the SBOM
+states masked (``INFO``).
 ``credentials-unsafe/registry``: an ID registry key, namespace or file entry
 holds one, so it is refused (``ERROR``), kept with a ``WARNING`` (a key or
 file entry in the ``warn`` mode) or the element skipped (``WARNING``).
@@ -80,6 +82,12 @@ WEAK_LINE: Final = Line(
     level="WARNING",
     template="URL=%(url)s: holds a code, session, ticket, sid, otp or other "
     "_key parameter or an ssh user name; the SBOM states it as written",
+)
+#: The same, its every such value masked (``***``) in what the SBOM states.
+MASKED_LINE: Final = Line(
+    level="INFO",
+    template="URL=%(url)s: holds a code, session, ticket, sid, otp or other "
+    "_key parameter; the SBOM states its value masked",
 )
 #: The ``[tool.pitloom]`` key that accepts a value by its fingerprint, as the
 #: Hatchling hook's refusal names it.
@@ -187,6 +195,27 @@ CREDENTIALS_UNSAFE: Final = Message(
     f"Do not edit their files; {ASK_FIRST}",
     subject_key="URL",
     since=_SINCE,
+)
+
+CREDENTIALS_UNSAFE_MASKED: Final = Message(
+    code="credentials-unsafe/masked",
+    condition="unsafe",
+    lines=(MASKED_LINE,),
+    summary="A URL-typed value the SBOM states holds a query parameter "
+    "named code, session, ticket, sid or otp, or another whose name ends "
+    "in _key, that may be a credential only, and the value of each such "
+    "parameter is masked (***) in what the SBOM states: a base model's "
+    "locator, whose code or model_key value Pitloom masks before writing "
+    "it, or a source that wrote *** itself.",
+    did="Wrote the SBOM with the parameter's value masked; said once per "
+    "value of each SBOM. The value read stays in its source.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do for the SBOM: it does not carry the value. If "
+    "the parameter is a credential, it is still in the source (a model "
+    "card, a model file's metadata) and its history.",
+    subject_key="URL",
+    since="0.26.0",
 )
 
 CREDENTIALS_UNSAFE_REGISTRY: Final = Message(
@@ -355,6 +384,7 @@ CREDENTIALS_UNSAFE_ACCEPTED: Final = Message(
 
 ENTRIES: Final = (
     CREDENTIALS_UNSAFE,
+    CREDENTIALS_UNSAFE_MASKED,
     CREDENTIALS_UNSAFE_REGISTRY,
     CREDENTIALS_UNSAFE_WRITTEN,
     CREDENTIALS_UNSAFE_REFUSED,

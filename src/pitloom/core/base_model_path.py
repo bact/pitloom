@@ -112,15 +112,15 @@ def is_local_path(text: str) -> bool:
 
 
 class PathFold(NamedTuple):
-    """What a model's local paths are (:func:`fold_paths`): the key each
-    statement joined by its path's written entry gains (*keys*, by its
+    """What a model's local paths are (:func:`fold_paths`): the keys each
+    statement joined by its path's written entries gains (*keys*, by its
     index), and each path that stays a base model of its own beside a GGUF
     display name (*apart*, by its index): the index of another card text
     that gives the entry ``gguf-py`` writes from it, the least by text
     (``None``: no GGUF entry is that one, or several are, *several*: the
     count of those, by the path's index; owner ruling R-03, 2026-12-21)."""
 
-    keys: dict[int, str]
+    keys: dict[int, frozenset[str]]
     apart: dict[int, int | None]
     several: dict[int, int]
 
@@ -134,38 +134,85 @@ def fold_paths(
     stated, *raw*: ``gguf-py`` does not strip it; ``None``: as given),
     when no other card text gives that entry and only one entry (a
     statement and its repeats) is it: they share a key (:func:`entry_key`).
-    Each path that joins none, where the model has a display name, is set
-    apart with why (two releases ``gguf-py`` wrote from one path tell no
-    one apart). Each text is transformed once:
-    linear in the statements."""
-    entries: dict[WrittenEntry, list[int]] = {}
-    texts: dict[WrittenEntry, dict[str, int]] = {}
-    cards: dict[int, WrittenEntry] = {}
+    A text and its repeats are one statement, whatever their surrounding
+    white space: it joins each entry one of its spellings is, and is set
+    apart, with why, only when none is, where the model has a display name
+    (two releases ``gguf-py`` wrote from one path tell no one apart). Each
+    statement is transformed once: linear in the statements."""
+    held = _gather(statements, raw)
+    found = PathFold({}, {}, {})
+    if not held.entries:
+        return found
+    # The two least texts of each entry (another text than one is either),
+    # and how many entries are it (a statement and its repeats one).
+    least = {w: heapq.nsmallest(2, texts) for w, texts in held.texts.items()}
+    counts = {
+        w: len({statements[i] for i in named}) for w, named in held.entries.items()
+    }
+    for text, spelt in held.paths.items():
+        # Each spelling of the text as stated (" ./m" and "./m" give two
+        # entries), in an order of their own: the text is one statement.
+        order = sorted(spelt, key=_entry_order)
+        reasons = [
+            _reason(text, held.texts[w], least[w], counts.get(w, 0)) for w in order
+        ]
+        joined = [
+            (entry_key(*w), held.entries[w])
+            for w, (other, count) in zip(order, reasons, strict=True)
+            if count == 1 and other is None
+        ]
+        for key, named in joined:
+            for index in (*held.places[text], *named):
+                found.keys[index] = found.keys.get(index, frozenset()) | {key}
+        if not joined:
+            other, count = reasons[0]
+            for index in held.places[text]:
+                _set_apart(found, index, other, count)
+    return found
+
+
+class _Held(NamedTuple):
+    """What :func:`fold_paths` reads of the statements."""
+
+    #: The indices of each GGUF entry (a display name).
+    entries: dict[WrittenEntry, list[int]]
+    #: The card texts that give each entry, each by its first index.
+    texts: dict[WrittenEntry, dict[str, int]]
+    #: The entries each local path's spellings give.
+    paths: dict[str, dict[WrittenEntry, None]]
+    #: The indices of each local path.
+    places: dict[str, list[int]]
+
+
+def _gather(statements: Sequence[Statement], raw: Sequence[str] | None) -> _Held:
+    """The entries, card texts and local paths of *statements*, as
+    :func:`fold_paths` reads them."""
+    held = _Held({}, {}, {}, {})
     for index, (text, detail) in enumerate(statements):
         if detail is None:
-            cards[index] = written_entry(text if raw is None else raw[index])
-            texts.setdefault(cards[index], {}).setdefault(text, index)
+            written = written_entry(text if raw is None else raw[index])
+            held.texts.setdefault(written, {}).setdefault(text, index)
+            if is_local_path(text):
+                held.paths.setdefault(text, {})[written] = None
+                held.places.setdefault(text, []).append(index)
         elif detail.display:
             entry = WrittenEntry(text, detail.organization, detail.repo_url)
-            entries.setdefault(entry, []).append(index)
-    # The two least texts of each entry: another text than one is either.
-    least = {entry: heapq.nsmallest(2, held) for entry, held in texts.items()}
-    found = PathFold({}, {}, {})
-    for index, written in cards.items():
-        text = statements[index][0]
-        if not is_local_path(text) or not entries:
-            continue
-        other = next((t for t in least[written] if t != text), None)
-        named = entries.get(written, [])
-        count = len({statements[i] for i in named})
-        if count == 1 and other is None:
-            key = entry_key(*written)
-            found.keys[index] = key
-            found.keys.update(dict.fromkeys(named, key))
-        else:
-            held = None if other is None else texts[written][other]
-            _set_apart(found, index, held, count)
-    return found
+            held.entries.setdefault(entry, []).append(index)
+    return held
+
+
+def _reason(
+    text: str, held: dict[str, int], least: list[str], count: int
+) -> tuple[int | None, int]:
+    """Why the path *text* would not join an entry: the index of another
+    card text of the entry's texts *held* (*least*: the two least), else
+    ``None``; and *count*, the entries that are it."""
+    return next((held[t] for t in least if t != text), None), count
+
+
+def _entry_order(entry: WrittenEntry) -> tuple[str, ...]:
+    """A total order of written entries (a value ``None`` first)."""
+    return tuple("" if value is None else f" {value}" for value in entry)
 
 
 def _set_apart(found: PathFold, index: int, other: int | None, count: int) -> None:

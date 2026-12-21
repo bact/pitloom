@@ -148,8 +148,11 @@ masked (`?code=***`), the package named without its user information or a
 credential parameter's value (two values of a parameter only possibly a
 credential, `?sort_key=`, are two packages, but two values of `code` or
 `model_key` on one address are one; see
-[Credentials in URLs](url-credentials.md)). A package with no link says
-why in its `comment`:
+[Credentials in URLs](url-credentials.md)). Such a masked value is told
+as `INFO: ... the SBOM states its value masked
+[credentials-unsafe/masked]`, unless another field of the SBOM states
+the same address unmasked. A package with no link says why in its
+`comment`:
 
 | `comment` | When |
 | --- | --- |

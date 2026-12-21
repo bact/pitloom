@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -44,7 +44,10 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   exit 0): a `code`, `session`, `ticket`, `sid` or `otp` parameter, another
   ending in `_key` that names no kind of secret key (`sort_key`; `api_key`
   is a credential), or an `ssh` user name alone (`git@`). The SBOM states
-  it as written; relay the line.
+  it as written; relay the line. Where every such parameter's value is
+  written `***` (a base model's `code` or `model_key`), the line is
+  `INFO: ... the SBOM states its value masked [credentials-unsafe/masked]`
+  instead: nothing to relay.
 
 Every surface that writes an SBOM checks it: `loom generate`, `project`,
 `wheel`, `model`, `env`, `enrich`, `merge`, `embed-wheel` (its `--sbom

@@ -154,7 +154,7 @@ def test_a_card_path_is_read_as_gguf_py_reads_it(
 ) -> None:
     """``gguf-py`` writes ``./M`` from the card's `` ./m`` (it does not strip
     the text): the two are one base model, the card's text recorded as
-    stated (stripped)."""
+    stated, its white space kept, and compared stripped."""
     isolate(tmp_path, monkeypatch)
     gguf_with_bases(tmp_path, "acme/model", [{"name": "./M"}])
     front = '---\nbase_model: " ./m"\n---\n'
@@ -241,3 +241,75 @@ def test_no_code_or_model_key_value_is_written(
     ]
     assert caplog.records
     assert not any("SECRET" in r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.parametrize(
+    "card", [["./m", " ./m"], [" ./m", "./m"], ["./m ", "./m", "~user/m"]]
+)
+def test_a_padded_path_is_one_statement_in_any_order(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    card: list[str],
+) -> None:
+    """A path and the same path with white space around it are one
+    statement: it joins the entry one spelling gives (``./M`` from
+    `` ./m``), whatever the card's order, and is not said kept apart."""
+    isolate(tmp_path, monkeypatch)
+    gguf_with_bases(tmp_path, "acme/model", [{"name": "./M"}])
+    front = f"---\nbase_model: {json.dumps(card)}\n---\n"
+    (tmp_path / "README.md").write_text(front, "utf-8")
+    caplog.set_level(logging.INFO, logger="pitloom")
+    _loom(monkeypatch, "model", "m.gguf", "--enrich", "-o", "m.json")
+    names = _base_names(tmp_path / "m.json")
+    assert names == (["./M", "~user/m"] if "~user/m" in card else ["./M"])
+    lines = said(caplog, _PATH)
+    assert all("~user/m" in line for line in lines)
+
+
+def test_a_path_drawn_with_a_display_name_is_not_said_apart(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A display name spelt as the path joins it by its spelling: one
+    package, so no line says the path is a base model of its own."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    _, exporter = lineage(_model([("./llama", None), ("./llama", BaseDetail(True))]))
+    assert _drawn(exporter) == ["./llama"]
+    assert not said(caplog, _PATH)
+
+
+def test_a_masked_locator_is_said_masked_in_the_sbom(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Owner ruling R-05 (2026-12-21): the credential line for a base
+    model's locator whose ``code`` and ``model_key`` values are masked says
+    they are masked in the SBOM, once per locator, not that the SBOM states
+    them as written."""
+    stated: list[tuple[str, BaseDetail | None]] = [
+        ("https://e.org/get?code=SECRETA&model_key=SECRETB", None),
+        ("https://e.org/get?code=SECRETC&model_key=SECRETD", None),
+    ]
+    _, exporter = lineage(_model(stated))
+    caplog.clear()
+    caplog.set_level(logging.INFO, logger="pitloom")
+    assert "SECRET" not in exporter.to_json()
+    assert len(said(caplog, "credentials-unsafe/masked")) == 1
+    assert not said(caplog, "credentials-unsafe")
+
+
+def test_a_locator_also_written_unmasked_keeps_the_written_line(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The enrichment's ``changes`` annotation states the card's value as
+    read: the URL shown alike is said as written, never as masked too."""
+    isolate(tmp_path, monkeypatch)
+    gguf_with_bases(tmp_path, "acme/model", [])
+    front = "---\nbase_model: https://e.org/get?code=SECRETA\n---\n"
+    (tmp_path / "README.md").write_text(front, "utf-8")
+    caplog.set_level(logging.INFO, logger="pitloom")
+    _loom(monkeypatch, "model", "m.gguf", "--enrich", "-o", "m.json")
+    assert "code=SECRETA" in (tmp_path / "m.json").read_text("utf-8")
+    assert len(said(caplog, "credentials-unsafe")) == 1
+    assert not said(caplog, "credentials-unsafe/masked")

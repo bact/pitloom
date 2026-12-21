@@ -109,6 +109,37 @@ def test_a_weak_value_is_only_warned_of_in_either_mode(
     assert _codes(caplog) == ["credentials-unsafe"]
 
 
+@pytest.mark.parametrize(
+    ("url", "code", "level"),
+    [
+        ("https://h/x?code=***", "credentials-unsafe/masked", logging.INFO),
+        ("https://h/x?code=***#k_key=***", "credentials-unsafe/masked", logging.INFO),
+        ("https://h/x?code=***&k_key=AB", "credentials-unsafe", logging.WARNING),
+        ("https://h/x?code=", "credentials-unsafe", logging.WARNING),
+        ("https://h/x?code=%2A%2A%2A", "credentials-unsafe", logging.WARNING),
+        ("ssh://git@h/x", "credentials-unsafe", logging.WARNING),
+    ],
+    ids=["masked", "both-masked", "one-unmasked", "empty", "encoded", "account"],
+)
+def test_a_weak_value_written_masked_is_said_masked(
+    url: str, code: str, level: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Owner ruling R-05 (2026-12-21): a weak parameter whose every value
+    is written ``***`` (a base model's ``code`` or ``model_key``) is said
+    masked in the SBOM, once per value; one written as it is keeps the
+    line saying so."""
+    graph = [
+        {"spdxId": "urn:a", "software_downloadLocation": url},
+        {"spdxId": "urn:b", "software_homePage": url},
+    ]
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        check_graph_credentials(graph, CredentialPolicy())
+    assert [(_codes(caplog), r.levelno) for r in caplog.records] == [([code], level)]
+    masked = code.endswith("/masked")
+    assert ("states its value masked" in caplog.messages[0]) is masked
+    assert ("states it as written" in caplog.messages[0]) is not masked
+
+
 def test_two_weak_values_shown_alike_are_said_once(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

@@ -118,6 +118,27 @@ _SETS: dict[str, list[Statement]] = {
     ],
     # Two local paths gguf-py writes one entry from: each said (R-03).
     "paths": [("./llama", None), ("Llama", BaseDetail(True)), ("../llama", None)],
+    # One path in two spellings gguf-py writes two entries from (it does
+    # not strip the text): one statement, whatever their order.
+    "padded-path": [
+        ("./Llama", BaseDetail(True)),
+        ("./llama", None),
+        (" ./llama", None),
+    ],
+    "padded-paths": [
+        ("./llama ", None),
+        ("Llama", BaseDetail(True)),
+        ("./llama", None),
+        ("~user/llama", None),
+    ],
+    # Two shared locators no release takes, said in an order of their own.
+    "unkept-locators": [
+        ("Llama", BaseDetail(True, "v1")),
+        ("Llama", BaseDetail(True, "v2")),
+        ("Llama", BaseDetail(True, url=f"{_HUB}/a/llama")),
+        ("Llama", BaseDetail(True, url="https://e.org/b/llama")),
+        ("Llama", BaseDetail(True, url="https://e.org/c/llama")),
+    ],
 }
 
 

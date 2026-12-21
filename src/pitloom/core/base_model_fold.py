@@ -406,9 +406,9 @@ def fold_bases(
     entry from (``None``: as given)."""
     identities = [base_identity(*statement) for statement in statements]
     paths = fold_paths(statements, raw)
-    for index, key in paths.keys.items():
+    for index, keys in paths.keys.items():
         identities[index] = identities[index]._replace(
-            keys=identities[index].keys | {key}
+            keys=identities[index].keys | keys
         )
     parts, ties = _first_pass(statements, identities)
     shared = _second_pass(parts)
