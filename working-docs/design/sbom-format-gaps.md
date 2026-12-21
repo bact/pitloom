@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,7 +16,9 @@ view and the honesty rules),
 [external-references-to-review.md](external-references-to-review.md),
 [AGENTS.md](../../AGENTS.md) ("SPDX / Output Specifics"),
 [sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (FG-21
-on: the entries of the provenance claim model, then later entries).
+on: the entries of the provenance claim model, then later entries),
+[sbom-format-gaps-proposals.md](sbom-format-gaps-proposals.md) (the SPDX
+terms the entries ask for, grouped by kind).
 
 The ledger of places where an SBOM format (SPDX today, CycloneDX when Pitloom
 writes it) or a mapping to a standard cannot record something precisely. It is
