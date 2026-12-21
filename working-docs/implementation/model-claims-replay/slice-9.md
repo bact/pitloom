@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-18
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -134,15 +134,26 @@ claim gaining `Change: cut`, and one `over-cap` line names every list cut
     old branch's five vendored binaries are not copied (used for the
     parity sweep only).
 17. **Lists of tensors read to one past the cap**: the main subgraph's
-    inputs and outputs, and a signature's, are built to their first
-    1,001 entries (`LISTED`, `MAX_MODEL_ENTRIES` + 1); only the main
-    subgraph's are built at all. The shared cut (`cap_and_warn`, and
-    `_Lists.first` for the signature properties) then sees the list was
-    longer and says so as for every format. A review found a 2.3 MB file
-    listing one tensor 290,000 times in each list read for 4.4 s at some
-    300 MB; it now reads in 0.02 s. The warning names the cut lists, not
-    their lengths, as it does for every format (the shared outcome text).
-    Alternative: build every entry and cut after (the old shape).
+    inputs and outputs are built to their first 1,001 entries (`LISTED`,
+    `MAX_MODEL_ENTRIES` + 1); only the main subgraph's are built at all.
+    The signatures are read to 1,001 too, and their input and output
+    names to 1,001 of them all together: one total, not one per list,
+    since one signature table (and one name vector) can be reached from
+    any number of offsets. The shared cut (`cap_and_warn`, and
+    `_Lists.first` with one total of 1,000 names for the signature
+    properties) then sees the list was longer and says so as for every
+    format. A review found a 2.3 MB file listing one tensor 290,000 times
+    in each list read for 4.4 s at some 300 MB, and a 4.7 KB file of
+    aliased signatures (each of 2 x 1,001 aliased names) giving a 28.7 MB
+    SBOM in 11.6 s. Re-measured on 2026-12-21 (adapter, in process): a
+    3.5 MB file of one tensor listed 290,000 times in each list, also a
+    signature's, reads in 0.03 s; a 4.7 KB file of 110 aliased signatures
+    in 0.02 s (1.2 s and an 886 KB property before the total), and a
+    20 KB one of 4,096 in 0.06 s (refused at the 32 MiB work cap after
+    4.1 s before), the SBOM 21 KB and 83 KB. The warning names the cut
+    lists, not their lengths, as it does for every format (the shared
+    outcome text). Alternative: build every entry and cut after (the old
+    shape); a total per signature (still 4,096 x 2,002 names).
 
 ## The parity sweep
 

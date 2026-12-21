@@ -33,9 +33,11 @@ attribute; a union takes two). :func:`read_tflite` walks, through
 - each signature's ``signature_key``, ``subgraph_index`` and the names of
   its inputs and outputs.
 
-A list of tensors (the first subgraph's inputs and outputs, a signature's)
-is read to its first ``listed`` entries only (:func:`read_tflite`); its
-length is still bounded as a whole.
+A list of tensors (the first subgraph's inputs and outputs) is read to its
+first ``listed`` entries only (:func:`read_tflite`); its length is still
+bounded as a whole. So are the signatures, and their input and output
+names are read to ``listed`` of them all together: one total, not one per
+list, as one table can be reached from any number of offsets.
 
 Operators, quantisation parameters, sparsity, operator options and every
 byte of tensor data are never read.
@@ -150,8 +152,9 @@ _Tensors = tuple[TfliteTensor, ...]
 def read_tflite(data: Buffer, limits: Limits, listed: int = LISTED) -> TfliteModel:
     """Read the TensorFlow Lite model in *data* (the whole file: a memory
     map, or bytes), at most *listed* entries of each list of tensors (the
-    main subgraph's inputs and outputs, a signature's inputs and outputs)
-    built: the rest are never read.
+    main subgraph's inputs and outputs), of the signatures, and of the
+    signatures' input and output names all together built: the rest are
+    never read.
 
     Raises:
         Malformed: Not a TensorFlow Lite FlatBuffer, or one with an offset,
@@ -365,27 +368,37 @@ def _model_metadata(reader: Reader, entry: Table) -> TfliteModelMetadata | None:
 
 
 def _read_signatures(reader: Reader, model: Table) -> tuple[TfliteSignature, ...]:
-    """Every signature definition."""
+    """The first :attr:`Reader.listed` signature definitions, and of all of
+    them together the first :attr:`Reader.listed` input and output names:
+    one total, so that many signatures (or many offsets to one) build no
+    more names than one long list. A signature past that total has its
+    names cut, to none."""
     vector = reader.vector(model, _MODEL_SIGNATURES, _OFFSET, "max_tflite_signatures")
     found = []
-    for index in range(vector.length):
+    left = reader.listed
+    for index in range(min(vector.length, reader.listed)):
         signature = reader.fb.table_in(vector, index)
+        inputs = _map_names(reader, signature, _SIG_INPUTS, left)
+        outputs = _map_names(reader, signature, _SIG_OUTPUTS, left - len(inputs))
+        left -= len(inputs) + len(outputs)
         found.append(
             TfliteSignature(
                 key=reader.string(signature, _SIG_KEY),
                 subgraph_index=signature.scalar(_SIG_SUBGRAPH, U32),
-                inputs=_map_names(reader, signature, _SIG_INPUTS),
-                outputs=_map_names(reader, signature, _SIG_OUTPUTS),
+                inputs=inputs,
+                outputs=outputs,
             )
         )
     return tuple(found)
 
 
-def _map_names(reader: Reader, signature: Table, field: int) -> tuple[str | None, ...]:
-    """The names of the first :attr:`Reader.listed` of a signature's
-    ``inputs`` or ``outputs`` tensor maps."""
+def _map_names(
+    reader: Reader, signature: Table, field: int, most: int
+) -> tuple[str | None, ...]:
+    """The names of the first *most* of a signature's ``inputs`` or
+    ``outputs`` tensor maps; the list's whole length still bounded."""
     vector = reader.vector(signature, field, _OFFSET, "max_tflite_tensors")
     return tuple(
         reader.string(reader.fb.table_in(vector, i), _MAP_NAME)
-        for i in range(min(vector.length, reader.listed))
+        for i in range(min(vector.length, most))
     )

@@ -412,6 +412,17 @@ def aliased(copies: int, tensors: int) -> bytes:
     return tflite(model([shared] * copies, [buffer(bytes(4))]))
 
 
+def aliased_signatures(copies: int, names: int) -> bytes:
+    """*copies* signature offsets all leading to one signature whose inputs
+    and outputs are one vector of *names* offsets to one ``TensorMap``: a
+    few bytes per offset, ``2 * copies * names`` names to build."""
+    maps = Tables([Table({0: String("x"), 1: ("I", 0)})] * names)
+    signature = Table({0: maps, 1: maps, 2: String("s"), 4: ("I", 0)})
+    root = model([subgraph([tensor([1], name="x")])])
+    root.fields[7] = Tables([signature] * copies)
+    return tflite(root)
+
+
 CASES = {
     "shared_buffers.tflite": shared_buffers,
     "offset_buffer.tflite": offset_buffer,
