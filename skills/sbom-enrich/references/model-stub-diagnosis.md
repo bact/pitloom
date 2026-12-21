@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-18
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -33,8 +33,8 @@ format (`[reader-unsafe]`,
 `[reader-unsafe/remote]`), `Reason: over-model-extract-size` for a wheel's
 file over `max-model-extract-bytes` (`[over-cap/model-extract-size]`). A
 model file or model directory of a format Pitloom recognises and has no
-reader for (TensorFlow Lite, Flax, Core ML, OpenVINO IR, `rust_model.ot`, a
-SavedModel, an Orbax checkpoint step; `[no-reader]`) says `Outcome:
+reader for (Flax, OpenVINO IR, `rust_model.ot`, a Core ML
+`.mlpackage` or `.mlmodelc`, a SavedModel, an Orbax checkpoint step; `[no-reader]`) says `Outcome:
 failed | Reason: no-reader`: no install and no flag reads it, so say it was
 listed, not read, and never present a fact as read from it. `loom enrich`
 on such a model says `no fact taken from its content` in that line (a
@@ -54,6 +54,7 @@ user, and this table what the code leaves of the model:
 | --- | --- | --- |
 | [`field-not-recordable/fragment`](messages-model-fields.md#field-not-recordablefragment) | in the fragment, without a dataset's location | A local model card gives the download location of a dataset the model file already names (a Hub dataset page). An enrichment fragment (loom enrich, enrich_model()) has no element it can merge into that dataset, so it cannot carry the location. Said once per dataset. |
 | [`field-not-recordable/fragment-base-model`](messages-model-fields.md#field-not-recordablefragment-base-model) | in the fragment, a base model named as the file states it | A local model card names, by a Hugging Face id, a base model the model file names another way (a GGUF display name llama.cpp wrote from that id) or with no link. The model's own SBOM names the package by the id, with its Hub link; an enrichment fragment (loom enrich, enrich_model()) cannot change the base document's package. Said once per base model, only for another name (not only another letter case), a link the package lacks, or both, as the line names. |
+| [`field-not-recordable/fragment-relation`](messages-model-fields.md#field-not-recordablefragment-relation) | in the fragment, without the relation on a base model the file names | A local model card states base_model_relation for a model whose file already names a base model (a GGUF general.base_model.*). The relation is the comment of the model's descendantOf, which the base SBOM holds; an enrichment fragment (loom enrich, enrich_model()) has no element it can merge into that relationship, so it cannot carry the relation. A base model only the card names is drawn in the fragment, with the relation. Said once per fragment. |
 | [`lfs-pointer`](messages-models.md#lfs-pointer) | no `ai_AIPackage` | A file is a Git LFS pointer: a small text file standing in for content the checkout does not have (made or cloned without Git LFS). |
 | [`lfs-pointer-malformed`](messages-models.md#lfs-pointer-malformed) | no `ai_AIPackage` | A file starts with the Git LFS pointer line but is not a valid pointer: damaged, cut short, or 1 KiB or larger. |
 | [`library-missing`](messages-models.md#library-missing) | a stub | A library Pitloom needs for a step is not installed: an optional extra for a model reader, the Hugging Face Hub, SPDX 3 validation, --allow-build or magika content types. |
@@ -66,7 +67,7 @@ user, and this table what the code leaves of the model:
 | [`model-unreadable`](messages-models.md#model-unreadable) | a stub | A file whose header is a model format's could not be read: its reader failed (a truncated or corrupt file, a format version the reader does not know), or the file declares more than it can hold. |
 | [`model-wrong-format`](messages-models.md#model-wrong-format) | no `ai_AIPackage` | A file named as an AI model is not one: its header is not the format its suffix names, it is empty, or (a file named on its own) it is no model of a supported format; or a directory named as an AI model is no model directory and holds no model file directly in it. |
 | [`over-cap`](messages-files.md#over-cap) | a stub, or read with the cut the line names | An input is larger than a cap Pitloom puts on what it reads or records, so that a crafted or unusually large input cannot exhaust time, memory or disk. |
-| [`parameter-count-invalid`](messages-model-fields.md#parameter-count-invalid) | read, with no parameter count | A model's parameter count cannot be had: a tensor dimension in the file, or the count its metadata or the Hugging Face Hub states, is not a non-negative integer. |
+| [`parameter-count-invalid`](messages-model-fields.md#parameter-count-invalid) | read, with no parameter count | A model's parameter count cannot be had: a tensor dimension in the file, or the count its metadata or the Hugging Face Hub states, is not a non-negative integer, or a Core ML ML Program states one weight blob with two element counts. |
 | [`reader-unsafe`](messages-models.md#reader-unsafe) | a stub (a wheel's gated formats) | A wheel holds AI models in formats whose reader Pitloom does not run on a wheel's files (fastText, GGUF, HDF5, ONNX, PyTorch .pt and .pth): a hostile file could crash or hang it, or exhaust its memory. |
 | [`reader-unsafe/remote`](messages-models.md#reader-unsaferemote) | a stub (a Git URL's or a PyPI wheel's gated formats) | A model file or a project's model files read from a Git URL, or the models of a wheel downloaded from a PyPI URL, are in a format whose reader Pitloom does not run on a downloaded file (fastText, GGUF, HDF5, ONNX, PyTorch .pt and .pth): a hostile file could crash or hang it, or exhaust its memory. |
 

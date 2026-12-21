@@ -41,6 +41,8 @@ __all__ = [
 #: ``(case id pattern, case id pattern excluded, shapes it reaches)``.
 EXPECTED: tuple[tuple[str, str | None, tuple[str, ...]], ...] = (
     ("model-safetensors-*", None, ("W1:tensor_element_sum",)),
+    ("model-tflite-*", None, ("W1:tensor_element_sum",)),
+    ("model-coreml-*", None, ("W1:tensor_element_sum",)),
     ("model-crfsuite-*", None, ("W2:one_weight_per_feature",)),
     ("model-gguf-*", "model-gguf-array-over-bound", ("W3:measured",)),
     ("model-gguf-array-over-bound", None, ("W3:declared",)),

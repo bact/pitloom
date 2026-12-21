@@ -7,10 +7,13 @@
 not read (``model-field-unreadable``), a key the file states twice
 (``model-field-conflict``; with ``/card-base-models``, a local model
 card's base models against the model file's; with
-``/base-model-spelling``, two spellings of one base model), a field
-SPDX 3.0.1 has no property for (``field-not-recordable``; with
-``/fragment``, a dataset location an enrichment fragment cannot carry), a
-value its property cannot hold
+``/base-model-spelling``, two spellings of one base model; with
+``/card-dataset-role``, a dataset's role the model file states against
+the one a card's relation implies), a field SPDX 3.0.1 has no property
+for (``field-not-recordable``; its ``/fragment`` variants, what an
+enrichment fragment cannot carry, are in
+:mod:`pitloom.messages._model_field_fragment`), a value its property
+cannot hold
 (``model-field-invalid``), a base model that is the model itself
 (``model-field-invalid/own-base``) and one whose ``.`` or ``..`` part
 keeps it from naming a Hub model (``model-field-invalid/base-dot-segment``).
@@ -29,7 +32,11 @@ from __future__ import annotations
 from typing import Final
 
 from pitloom.logging_config import field_loss_suffix
-from pitloom.messages._surface import Twins
+from pitloom.messages._model_field_fragment import (
+    FIELD_NOT_RECORDABLE_FRAGMENT,
+    FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
+    FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
+)
 from pitloom.messages._types import Line, Message
 
 #: What a line ends in: the fields left unset.
@@ -276,6 +283,35 @@ MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING: Final = Message(
     since="0.26.0",
 )
 
+#: A dataset the model file names, which a local model card lists, keeps
+#: the model file's role where the card's relation implies another.
+CARD_DATASET_ROLE_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s DATASET=%(dataset)s: model card's base_model_relation "
+    "implies another role for its datasets, the model file states %(kept)s"
+    + _CARD_KEPT,
+)
+MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE: Final = Message(
+    code="model-field-conflict/card-dataset-role",
+    condition="conflict",
+    lines=(CARD_DATASET_ROLE_LINE,),
+    summary="An enrichment run (--enrich, loom enrich) read a local model "
+    "card whose base_model_relation implies a role for its datasets (a "
+    "fine-tune's or an adapter's are finetunedOn), and the card lists a "
+    "dataset the model "
+    "file already names with another role. Said once per dataset.",
+    did="Kept the model file's role for that dataset; the card's other "
+    "datasets take the implied role. The line names the card, the dataset "
+    "and the kept role.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: the model file's own statement of a dataset's "
+    "role stands over the role its card's relation implies; the line names "
+    "the kept one.",
+    subject_key="DATASET",
+    since="0.26.0",
+)
+
 FIELD_NOT_RECORDABLE: Final = Message(
     code="field-not-recordable",
     condition="not-recordable",
@@ -297,106 +333,6 @@ FIELD_NOT_RECORDABLE: Final = Message(
     "value is written, if anywhere.",
     subject_key="FILE",
     since="0.23.0",
-)
-
-_FRAGMENT_FILL: Final = (
-    "DATASET=%(dataset)s: an enrichment fragment cannot carry its download "
-    "location from the model card; "
-)
-#: A dataset location a local model card fills, which an enrichment
-#: fragment cannot carry, ended by what records it on each surface (the
-#: hook makes no fragment).
-FRAGMENT_DATASET_FILL_LINES: Final = Twins.no_hook(
-    cli=Line(
-        level="WARNING", template=_FRAGMENT_FILL + "loom model --enrich records it"
-    ),
-    library=Line(
-        level="WARNING",
-        template=_FRAGMENT_FILL + "generate_model_sbom(enrich=True) records it",
-    ),
-)
-
-FIELD_NOT_RECORDABLE_FRAGMENT: Final = Message(
-    code="field-not-recordable/fragment",
-    condition="not-recordable",
-    lines=FRAGMENT_DATASET_FILL_LINES.members,
-    summary="A local model card gives the download location of a dataset "
-    "the model file already names (a Hub dataset page). An enrichment "
-    "fragment (loom enrich, enrich_model()) has no element it can merge "
-    "into that dataset, so it cannot carry the location. Said once per "
-    "dataset.",
-    did="Wrote the fragment without the location; the model's SBOM made "
-    "with enrichment (loom model --enrich, generate_model_sbom(enrich=True)) "
-    "records it.",
-    effect="thinner",
-    actor="user",
-    advice="Tell the user the merged SBOM lacks the dataset's location from "
-    "the model card; generating the model's SBOM with enrichment, as the line "
-    "says, records it. Do not run it for them.",
-    subject_key="DATASET",
-    since="0.25.2",
-)
-
-_FRAGMENT_KEPT: Final = (
-    "FORMAT=%(format)s FILE=%(file)s: base model %(base)s names the one "
-    "the model file states as %(kept_base)s; an enrichment fragment cannot "
-)
-_FRAGMENT_RECORDS: Final = ("loom model --enrich", "generate_model_sbom(enrich=True)")
-
-
-def _fragment_base(template: str) -> Twins[Line]:
-    """The lines of a base model an enrichment fragment cannot record as
-    *template* says, ended by what records it on each surface (the hook
-    makes no fragment)."""
-    cli, library = (
-        Line(level="WARNING", template=f"{template}; {records} records it")
-        for records in _FRAGMENT_RECORDS
-    )
-    return Twins.no_hook(cli=cli, library=library)
-
-
-#: A card's Hub id naming the base model a GGUF display name names, whose
-#: package an enrichment fragment can neither rename nor link.
-FRAGMENT_BASE_NAME_LINES: Final = _fragment_base(
-    _FRAGMENT_KEPT + "rename that package nor add its link"
-)
-#: The same, of a package that already has that link.
-FRAGMENT_BASE_RENAME_LINES: Final = _fragment_base(
-    _FRAGMENT_KEPT + "rename that package"
-)
-#: A card's id naming a base model the model file names alike, with no link.
-FRAGMENT_BASE_LINK_LINES: Final = _fragment_base(
-    "FORMAT=%(format)s FILE=%(file)s: base model %(base)s names the one "
-    "the model file states as %(kept_base)s with no link; an enrichment "
-    "fragment cannot add it"
-)
-
-FIELD_NOT_RECORDABLE_FRAGMENT_BASE: Final = Message(
-    code="field-not-recordable/fragment-base-model",
-    condition="not-recordable",
-    lines=FRAGMENT_BASE_NAME_LINES.members
-    + FRAGMENT_BASE_RENAME_LINES.members
-    + FRAGMENT_BASE_LINK_LINES.members,
-    summary="A local model card names, by a Hugging Face id, a base model "
-    "the model file names another way (a GGUF display name llama.cpp wrote "
-    "from that id) or with no link. The model's own SBOM names the package "
-    "by the id, with its Hub link; an enrichment fragment (loom enrich, "
-    "enrich_model()) cannot change the base document's package. Said once "
-    "per base model, only for another name (not only another letter case), "
-    "a link the package lacks, or both, as the line names.",
-    did="Wrote the fragment with no second package and no second "
-    "descendantOf: the merged SBOM keeps the package named and linked as "
-    "the model file states it; the model's SBOM made with enrichment (loom "
-    "model --enrich, generate_model_sbom(enrich=True)) names it by the id, "
-    "with its link.",
-    effect="thinner",
-    actor="user",
-    advice="Tell the user the merged SBOM names that base model as the model "
-    "file does (the line says whether its name, its link or both differ); "
-    "generating the model's SBOM with enrichment, as the line says, records "
-    "both. Do not run it for them.",
-    subject_key="FILE",
-    since="0.26.0",
 )
 
 #: A release time stated (a Hub revision's, or a library caller's
@@ -490,9 +426,11 @@ ENTRIES: Final = (
     MODEL_FIELD_CONFLICT,
     MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
     MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+    MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE,
     FIELD_NOT_RECORDABLE,
     FIELD_NOT_RECORDABLE_FRAGMENT,
     FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
+    FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
     MODEL_FIELD_INVALID,
     MODEL_FIELD_INVALID_OWN_BASE,
     MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,

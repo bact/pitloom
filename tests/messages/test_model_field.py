@@ -54,7 +54,9 @@ from pitloom.messages._model_field import ENTRIES
 from pitloom.messages.model_fields import (
     FIELD_NOT_RECORDABLE,
     FIELD_NOT_RECORDABLE_FRAGMENT,
+    FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
     MODEL_FIELD_CONFLICT,
+    MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE,
     MODEL_FIELD_UNREADABLE,
 )
 from tests._message_drift import SAMPLES
@@ -70,16 +72,19 @@ def test_the_entries() -> None:
         "model-field-conflict",
         "model-field-conflict/card-base-models",
         "model-field-conflict/base-model-spelling",
+        "model-field-conflict/card-dataset-role",
         "field-not-recordable",
         "field-not-recordable/fragment",
         "field-not-recordable/fragment-base-model",
+        "field-not-recordable/fragment-relation",
         "model-field-invalid",
         "model-field-invalid/own-base",
         "model-field-invalid/base-dot-segment",
     ]
-    assert [m.since for m in ENTRIES] == ["0.23.0"] * 2 + ["0.26.0"] * 2 + [
+    assert [m.since for m in ENTRIES] == ["0.23.0"] * 2 + ["0.26.0"] * 3 + [
         "0.23.0",
         "0.25.2",
+        "0.26.0",
         "0.26.0",
         "0.25.0",
         "0.25.2",
@@ -90,7 +95,9 @@ def test_the_entries() -> None:
         ("none", "none"),
         ("thinner", "user"),
         ("none", "none"),
+        ("none", "none"),
         ("weaker", "none"),
+        ("thinner", "user"),
         ("thinner", "user"),
         ("thinner", "user"),
         ("thinner", "user"),
@@ -99,6 +106,8 @@ def test_the_entries() -> None:
     ]
     assert FIELD_NOT_RECORDABLE.levels == {"INFO"}
     assert FIELD_NOT_RECORDABLE_FRAGMENT.levels == {"WARNING"}
+    assert FIELD_NOT_RECORDABLE_FRAGMENT_RELATION.levels == {"WARNING"}
+    assert MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE.levels == {"INFO"}
 
 
 @pytest.mark.parametrize(

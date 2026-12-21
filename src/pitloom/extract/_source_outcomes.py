@@ -20,16 +20,21 @@ from typing import TYPE_CHECKING
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.claim import (
+    NOT_MEASURED,
     OUTCOME_FAILED,
     OUTCOME_PARTIAL,
     REASON_FILE_UNREADABLE,
     REASON_TOOL_INCOMPATIBLE,
     REASON_TOOL_MISSING,
+    ClaimText,
+    parse_claim_string,
 )
 from pitloom.core.claim.outcome_names import (
     REASON_FORMAT_UNSUPPORTED,
     REASON_SOURCE_MALFORMED,
+    REASON_WEIGHTS_UNDECODED,
 )
+from pitloom.core.model_parameters import PARAMETER_COUNT_PROVENANCE_KEY
 from pitloom.core.optional_libraries import not_installed
 from pitloom.core.run_settings import READER_LIMIT_SETTINGS, setting_reason
 from pitloom.extract._format_only import candidate_outcome, format_only
@@ -48,8 +53,14 @@ __all__ = [
     "failure_of",
     "library_missing",
     "record_partial",
+    "record_uncounted",
     "refused",
 ]
+
+#: The reasons a reader gives a parameter count it did not make because
+#: one part of the file is in a form it does not count: the file's outcome
+#: is then ``partial`` for the same reason.
+_UNCOUNTED_REASONS = frozenset({REASON_FORMAT_UNSUPPORTED, REASON_WEIGHTS_UNDECODED})
 
 
 def refused(fmt: AiModelFormat, candidate: ModelCandidate, cap: Cap) -> AiModelMetadata:
@@ -76,6 +87,23 @@ def record_partial(
         return
     reason = setting_reason("reader_field_limit")
     outcome = candidate_outcome(candidate, OUTCOME_PARTIAL, reason, "; ".join(notes))
+    meta.source_outcome.append(outcome)
+
+
+def record_uncounted(meta: AiModelMetadata, candidate: ModelCandidate) -> None:
+    """Record on *meta*, read from *candidate*'s file, the outcome
+    ``partial`` its reader's parameter count claim implies: a count
+    ``not-measured`` because the weights are compressed
+    (``weights-undecoded``) or of a part Pitloom has no rule to count
+    (``format-unsupported``), with the claim's ``Note``. The claim is the
+    one record of it, so every reader that writes one gets the outcome."""
+    entry = meta.provenance.get(PARAMETER_COUNT_PROVENANCE_KEY)
+    if not isinstance(entry, ClaimText):
+        return
+    claim = parse_claim_string(entry, field=PARAMETER_COUNT_PROVENANCE_KEY).claim
+    if claim.basis != NOT_MEASURED or claim.reason not in _UNCOUNTED_REASONS:
+        return
+    outcome = candidate_outcome(candidate, OUTCOME_PARTIAL, claim.reason, claim.note)
     meta.source_outcome.append(outcome)
 
 
