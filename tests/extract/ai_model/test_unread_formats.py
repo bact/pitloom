@@ -30,10 +30,12 @@ from pitloom.extract.ai_model import (
     read_ai_model,
 )
 from pitloom.extract.ai_model._reader_registry import REGISTRY
+from pitloom.extract.ai_model.format_roles import UNREAD_FORMATS
 from pitloom.extract.ai_model.unread_formats import (
     PREFIX_BYTES,
     RECOGNISED_FORMATS,
     beside,
+    has_coreml_prefix,
     pair_name,
     recognise,
 )
@@ -55,8 +57,6 @@ _FOUND = [
     pytest.param(b"\xde\x00", "flax_model.msgpack", AiModelFormat.FLAX, id="flax-16"),
     pytest.param(b"\xdf\x00", "flax_model.msgpack", AiModelFormat.FLAX, id="flax-32"),
     pytest.param(b"\x80", "flax_model.msgpack", AiModelFormat.FLAX, id="flax-empty"),
-    pytest.param(b"\x08\x04\x12\x00", "m.mlmodel", AiModelFormat.COREML, id="coreml"),
-    pytest.param(b"\x08\x7f\x12", "M.MLMODEL", AiModelFormat.COREML, id="coreml-case"),
     pytest.param(_ZIP, "rust_model.ot", AiModelFormat.RUST_OT, id="rust-ot"),
     pytest.param(_XML, "ov.xml", AiModelFormat.OPENVINO, id="openvino"),
     pytest.param(b"\xef\xbb\xbf" + _XML, "ov.xml", AiModelFormat.OPENVINO, id="bom"),
@@ -102,12 +102,8 @@ _NOT_FOUND = [
     pytest.param(b"\x81", "Flax_Model.msgpack", id="flax-name-case"),
     pytest.param(b"\x81", "my_flax_model.msgpack", id="flax-name-longer"),
     pytest.param(b"\x81", "model.msgpack", id="flax-other-name"),
-    # Core ML: the extension, and the three bytes
-    pytest.param(b"\x08\x80\x12", "m.mlmodel", id="coreml-version-128"),
-    pytest.param(b"\x09\x04\x12", "m.mlmodel", id="coreml-first"),
-    pytest.param(b"\x08\x04\x13", "m.mlmodel", id="coreml-third"),
-    pytest.param(b"\x08\x04", "m.mlmodel", id="coreml-short"),
-    pytest.param(b"\x08\x04\x12", "m.mlpackage", id="coreml-other-extension"),
+    # Core ML is read: its suffix admits it (no rule here)
+    pytest.param(b"\x08\x04\x12\x00", "m.mlmodel", id="coreml-read"),
     # rust_model.ot: the exact name, and a ZIP local header
     pytest.param(b"PK\x05\x06" + bytes(8), "rust_model.ot", id="ot-empty-zip"),
     pytest.param(bytes(8), "rust_model.ot", id="ot-not-zip"),
@@ -149,6 +145,33 @@ def test_recognise_refuses_a_file_failing_its_second_check(
     assert recognise(prefix, name) is None
 
 
+@pytest.mark.parametrize(
+    ("header", "name", "fmt"),
+    [
+        (b"\x08\x04\x12\x00", "m.mlmodel", AiModelFormat.COREML),
+        (b"\x08\x7f\x12", "M.MLMODEL", AiModelFormat.COREML),
+        (b"\x08\x80\x12", "m.mlmodel", AiModelFormat.UNKNOWN),  # version 128
+        (b"\x09\x04\x12", "m.mlmodel", AiModelFormat.UNKNOWN),
+        (b"\x08\x04\x13", "m.mlmodel", AiModelFormat.UNKNOWN),
+        (b"\x08\x04", "m.mlmodel", AiModelFormat.UNKNOWN),
+        # the bytes, under a name that is no Core ML suffix: no magic
+        (b"\x08\x04\x12", "m.mlpackage", AiModelFormat.UNKNOWN),
+        (b"\x08\x04\x12", _ANY_NAME, AiModelFormat.UNKNOWN),
+    ],
+    ids=["read", "case", "v128", "first", "third", "short", "package", "any-name"],
+)
+def test_a_coreml_file_is_its_suffix_and_three_bytes(
+    header: bytes, name: str, fmt: AiModelFormat
+) -> None:
+    """``.mlmodel`` admits a file only with ``08 <0x80 12``; the format has
+    no magic, so no other name is Core ML."""
+    assert detect_ai_model_format_from_header(header, name) is fmt
+    if name.lower().endswith(".mlmodel"):
+        assert has_coreml_prefix(header) is (fmt is AiModelFormat.COREML)
+    else:
+        assert has_coreml_prefix(header)
+
+
 def test_the_openvino_root_is_found_only_within_the_prefix() -> None:
     """A prologue longer than the bytes a scan reads hides the root: it is no
     match, never a read past the bound."""
@@ -170,7 +193,7 @@ def test_pair_name_is_the_same_stem_with_bin(name: str, expected: str) -> None:
     assert pair_name(name) == expected
 
 
-@pytest.mark.parametrize("fmt", sorted(RECOGNISED_FORMATS, key=str), ids=str)
+@pytest.mark.parametrize("fmt", sorted(UNREAD_FORMATS, key=str), ids=str)
 def test_a_read_gives_the_format_and_the_outcome_and_no_fact(
     fmt: AiModelFormat, tmp_path: Path
 ) -> None:
@@ -194,7 +217,7 @@ def test_the_no_reader_pair_is_failed_never_refused_or_tool_missing() -> None:
     took nothing, and no install and no option changes that."""
     assert NO_READER == (OUTCOME_FAILED, REASON_NO_READER)
     assert (OUTCOME_FAILED, REASON_NO_READER) == ("failed", "no-reader")
-    made = no_reader_outcome("d/x.tflite", "pkg-1.0-py3-none-any.whl")
+    made = no_reader_outcome("d/rust_model.ot", "pkg-1.0-py3-none-any.whl")
     assert (made.outcome, made.reason) == NO_READER
     assert made.source.container == "pkg-1.0-py3-none-any.whl"
     assert reason_class(REASON_NO_READER) == "not-able"

@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -53,7 +53,7 @@ So:
   | any metadata source or assembly | add `1,2,S1` and `M/<cmd>/*` for each command that reads it |
 
 - Gate B, once before handoff, and again after a merge of main that
-  brought code: the full run (`-j 8`; add `--network` when network code changed).
+  brought code: the full run (`-j` at most `nproc`; add `--network` when network code changed).
 
 A new numbered check gets a row here. The map is by hand and can drift;
 an area field on each check, selectable by `--only`, is a possible

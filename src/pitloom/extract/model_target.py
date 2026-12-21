@@ -67,6 +67,7 @@ from pitloom.extract.ai_model import (
     detect_ai_model_format_from_header,
     read_ai_model_header,
 )
+from pitloom.extract.ai_model.format_roles import demotes_container
 from pitloom.extract.ai_model.unread_formats import beside
 from pitloom.extract.scanner_project import remote_reader_gate
 from pitloom.messages import CodedValueError, Line, emit
@@ -238,13 +239,14 @@ def resolve_sbom_target(
         return SbomTarget(PROJECT, where)
     found = FolderModels(where, shown_prefix, subject)
     read = read_models(found)
+    if not any(demotes_container(model.model_format) for _, model in read):
+        itself = _folder_itself(where, shown_prefix or subject)
+        if itself is not None:  # the folder is a model directory: that model
+            return SbomTarget(MODEL, where, itself)
     if read:
         warn_pointers_not_read(found.pointers)
         models = [model for _, model in read]
     else:
-        itself = _folder_itself(where, shown_prefix or subject)
-        if itself is not None:  # the folder is a model directory: that model
-            return SbomTarget(MODEL, where, itself)
         models = unread_models(found)
     if len(models) == 1:
         model = models[0]
@@ -297,8 +299,10 @@ def _one_line(model: ModelFile, mode: str) -> Line:
 
 def _folder_itself(where: Path, shown: str) -> ModelFile | None:
     """The folder *where* (named *shown*) as its model when it is a model
-    directory (it holds no model file of a format Pitloom reads: the caller
-    asked); a container's marker in a Python package or project is none,
+    directory (it holds no model file of a format Pitloom reads that demotes
+    a container,
+    :func:`~pitloom.extract.ai_model.format_roles.demotes_container`: the
+    caller asked); a container's marker in a Python package or project is none,
     said in one ``INFO:``."""
     fmt = recognise_on_disk(where, shown)
     if fmt is None:

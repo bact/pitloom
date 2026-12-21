@@ -6,8 +6,9 @@ SPDX-License-Identifier: CC0-1.0
 
 # Formats with no reader: fixtures
 
-File details for `coreml/`, `flax/`, `openvino/`, `rust_ot/` and `tflite/`,
-and the model directories in `coreml_compiled/`, `coreml_package/`, `orbax/`
+File details for `flax/`, `openvino/` and `rust_ot/`, `coreml/tiny.mlmodel`
+(Core ML is read now: [Core ML fixtures](coreml.md)), and the model
+directories in `coreml_compiled/`, `coreml_package/`, `orbax/`
 and `tf_savedmodel/`.
 See also: [AI model fixtures](../README.md) (summary).
 
@@ -20,14 +21,13 @@ read. All were made by
 
 | File | Bytes | What the recogniser checks |
 | :--- | :--- | :--- |
-| `tflite/tiny.tflite` | 32: `1c 00 00 00` `TFL3`, 24 zero bytes | `TFL3` at offset 4 |
 | `flax/flax_model.msgpack` | 12: `81 a6` `params` `81 a1` `w` `01` | file name, and a first byte opening a MessagePack map (`0x81`) |
 | `coreml/tiny.mlmodel` | 4: `08 04 12 00` | extension, and `0x08`, a byte under `0x80`, `0x12` |
 | `openvino/openvino_model.xml` | 81: XML declaration, `<net name="tiny" version="11">`, empty `layers` and `edges` | extension, root element `net`, and the `.bin` beside it |
 | `openvino/openvino_model.bin` | 16 zero bytes | none: the weights file of the pair, listed with its digests |
 | `rust_ot/rust_model.ot` | 244: stored ZIP, entries `archive/data.pkl` and `archive/version` | file name, and the ZIP signature `PK\x03\x04` |
 
-Negative cases (a `.tflite` without `TFL3`, a `flax_model.msgpack` opening
+Negative cases (a `flax_model.msgpack` opening
 with another byte, a `.xml` whose root is not `net`, an `.xml` without its
 `.bin`) are built in the tests with `tmp_path`, from these bytes.
 

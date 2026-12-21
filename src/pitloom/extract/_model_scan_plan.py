@@ -26,6 +26,11 @@ Pitloom does not read under a model directory is a file of that directory's
 model only (:func:`~pitloom.extract.ai_model.format_roles.
 inner_file_is_own_model`; an unread name is not even sniffed).
 
+**Variants.** Read model files of one model in one folder stay one entry
+each; which are variants of the folder's primary is
+:func:`~pitloom.extract._model_variants.variant_sets`'s
+(:attr:`~pitloom.extract._model_grouping.ScanPlan.variants`).
+
 Nothing is sniffed but what a decision needs, each file once, quietly: the
 read uses the format found (:attr:`~pitloom.extract._model_grouping.
 ScanPlan.formats`), and a header that cannot be read, or is no model, is said
@@ -60,6 +65,7 @@ from pitloom.extract._model_grouping import (
     member_order,
     own_folder,
 )
+from pitloom.extract._model_variants import variant_sets
 from pitloom.extract.ai_model import detect_ai_model_format_from_header
 from pitloom.extract.ai_model.format_roles import (
     SELF_DESCRIBING_FORMATS,
@@ -321,6 +327,7 @@ def plan_scan(
         tuple(files),
         tuple(models),
         settled,
+        variant_sets(members, configured),
     )
 
 

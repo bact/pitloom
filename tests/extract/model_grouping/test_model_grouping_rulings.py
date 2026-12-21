@@ -185,7 +185,7 @@ def test_a_read_model_inside_a_bundle_is_read_as_its_own_model(tmp_path: Path) -
 def test_many_annotations_beside_a_read_model_are_not_counted(tmp_path: Path) -> None:
     """A Pascal VOC folder: ``model.onnx`` and 1,001 ``.xml`` annotations,
     none with a ``.bin`` beside it: the ONNX model is the target, as
-    before, and no cap is passed; nor is it with a lone TensorFlow Lite file
+    before, and no cap is passed; nor is it with a lone ``rust_model.ot``
     in the ONNX file's place."""
     folder = tmp_path / "voc"
     put_read(_F.ONNX, folder, "model.onnx")
@@ -194,25 +194,25 @@ def test_many_annotations_beside_a_read_model_are_not_counted(tmp_path: Path) ->
     target = resolve_sbom_target(folder, subject="voc")
     assert target.model is not None and target.model.model_format is _F.ONNX
     (folder / "model.onnx").unlink()
-    put_unread(_F.TFLITE, folder)  # no read model: the unread one is counted
+    put_unread(_F.RUST_OT, folder)  # no read model: the unread one is counted
     target = resolve_sbom_target(folder, subject="voc")
-    assert target.model is not None and target.model.model_format is _F.TFLITE
+    assert target.model is not None and target.model.model_format is _F.RUST_OT
 
 
 def test_two_files_of_one_format_and_an_app_config_are_two_models(
     tmp_path: Path,
 ) -> None:
-    """``app/``: a detector and a classifier (both TensorFlow Lite) beside an
+    """``app/``: a detector and a classifier (both Core ML) beside an
     app's ``config.json``: two models; a Hugging Face config does not group
     two files of one format either."""
     folder = tmp_path / "app"
-    for name in ("detector.tflite", "classifier.tflite"):
-        put_unread(_F.TFLITE, folder).rename(folder / name)
+    for name in ("detector.mlmodel", "classifier.mlmodel"):
+        put_read(_F.COREML, folder, name)
     for config in (_APP, _HF):
         (folder / "config.json").write_bytes(config)
         assert [n for n, _, _ in _summary(scan(folder))] == [
-            "classifier.tflite",
-            "detector.tflite",
+            "classifier.mlmodel",
+            "detector.mlmodel",
         ]
 
 
@@ -301,7 +301,7 @@ def test_one_plan_per_scan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     """A scan plans every folder once, not once per file."""
     folder = tmp_path / "hf"
     put_read(_F.SAFETENSORS, folder, "model.safetensors")
-    for fmt in (_F.FLAX, _F.TFLITE, _F.RUST_OT):
+    for fmt in (_F.FLAX, _F.OPENVINO, _F.RUST_OT):
         put_unread(fmt, folder)
     (folder / "config.json").write_bytes(_HF)
     calls: list[int] = []

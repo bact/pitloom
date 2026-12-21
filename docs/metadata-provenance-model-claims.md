@@ -14,7 +14,8 @@ the claim form and its segments, the run record),
 metadata was not read), [AI model formats: fields](ai-model-formats-fields.md).
 
 Every value a model reader takes from a model file (GGUF, ONNX,
-Safetensors, Keras and HDF5, NumPy, PyTorch, PT2, fastText, CRFsuite) has a
+Safetensors, Keras and HDF5, NumPy, PyTorch, PT2, TensorFlow Lite, Core ML,
+fastText, CRFsuite) has a
 claim: a record under `field` in the model's `fields/2` statement and a
 claim string on the `Metadata provenance/2` line of its comment. Real
 entries of the fixture `tests/fixtures/aimodels/onnx/squeezenet1.1-7.onnx`:
@@ -38,7 +39,7 @@ is in [Measured or declared](#measured-or-declared):
 
 | `Technique` | `Method` | Meaning |
 | --- | --- | --- |
-| `code-lookup` | `derived` | (`Basis: declared`) The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, the type of model an ONNX-ML operator is, when the graph is one model of one kind (`Location: /graph/node/<i>/op_type`, the first model node; the rule and table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17). |
+| `code-lookup` | `derived` | (`Basis: declared`) The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, the type of model an ONNX-ML operator is, when the graph is one model of one kind (`Location: /graph/node/<i>/op_type`, the first model node; the rule and table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17); a Core ML model's `Type` member, the property `model_type`, and the type of model a generalised linear model, a support vector machine or a tree ensemble is (`Location: /<member>`, `/glmClassifier`; note 34 there). |
 | `element-count` | `derived` | (`Basis: measured`) A count of things Pitloom met one by one: a Keras model's layers (`layer_count`), a `.npz` archive's arrays (`array_count`), a ZIP archive's members (`archive_member_count`), the length of a GGUF array of strings or of arrays (`<key>.length`). |
 | `stated-count` | none written | (`Asserter: originator`, `Basis: declared`) A count a header states, taken as it is: Pitloom counted nothing. The length of a GGUF array of fixed-size elements (numbers, booleans), or of any GGUF array the read did not reach the end of; a CRFsuite model's parameter count (its `FEAT` feature count, one weight each). |
 | `packed-version` | `derived` | (`Basis: declared`) An ONNX integer `model_version` decoded as bit-packed SemVer. |
@@ -157,6 +158,8 @@ itself; a parameter count is as right as the shapes the file states.
 | NumPy `.npy` | a header field at fixed bytes; a key of the header dictionary | `header/<field>[bytes a-b]` (counted from 0, both ends included); `header/<key>` | `header/version[bytes 6-7]`, `header/shape` |
 | PyTorch ZIP | an archive member | its name as the ZIP lists it | `entire_model/data.pkl` |
 | PT2 | a member whose text is the value; a key in a JSON member | its name as the ZIP lists it, root folder included; that, `#`, a JSON Pointer | `rich_model/extra/author`, `rich_model/models/model.json#/graph_module/signature/input_specs` |
+| TensorFlow Lite | a field of the root `Model` table or of the first subgraph; a field met in every table of a vector; a key of the TFLite Model Metadata | `/<field>`, `/subgraphs/0/<field>`; the schema's field names joined by `.`; `TFLITE_METADATA#/<key>` | `/version`, `/subgraphs/0/inputs`, `subgraphs.tensors.type`, `TFLITE_METADATA#/author` |
+| Core ML | a field of the `Model` message; an entry of `userDefined` by its key; a field of a multi-function model's default function by its index | protobuf's JSON field names joined by `/` (a JSON Pointer) | `/specificationVersion`, `/description/metadata/author`, `/description/metadata/userDefined/com.github.apple.coremltools.version`, `/description/functions/0/input` |
 | fastText | a field of the `Args` block; the quantisation flag; the dictionary | `args/<name>`; `quant_input`; `dictionary` | `args/model` |
 | CRFsuite | a header field; a chunk's field; the labels chunk | `header/<field>[bytes a-b]`; `<chunk>/<field>` (a chunk lies where the header says: no fixed bytes); `labels` | `header/type[bytes 8-11]`, `FEAT/num` |
 
@@ -192,6 +195,16 @@ other_serialization: Source: model.safetensors | Kind: artifact-name | Asserter:
 `Source` is the model file, by its name: its place is what the judgement
 is made from. The list of the files of a model directory is no judgement
 and has no entry.
+
+Two model files Pitloom reads, in such a folder, may be one model in two
+formats ([the rule](ai-model-formats.md#several-serialisations-of-one-model)):
+each is its own package, and the primary's has a `hasVariant` to the
+other's. That judgement has one claim per relationship, on the variant's
+package, under the key `variant_of`, its `Source` the variant's own file:
+
+```text
+variant_of: Source: model.onnx | Kind: artifact-name | Asserter: sbom-tool | Method: synthesized | Technique: same-folder-grouping | Basis: inferred
+```
 
 ## Files beside a model
 
@@ -230,21 +243,21 @@ property.tokenizer_vocabulary_size: Source: tokenizer.json | Kind: companion-fil
 - **No entry** for a field the model file itself states (its own claim
   stands), nor for a field no file states.
 
-## Words registered, not written yet
+## Weights not counted
 
-One word is part of the vocabulary and no reader writes it in this
-version. Its name, `weights-undecoded`, is final. (`companion-file` and
-`relation-implied`, above, are written; both names are final.)
+A model file read whose weights Pitloom does not count has a parameter
+count claim `Basis: not-measured` and a [source
+outcome](metadata-provenance-source-outcomes.md) `partial` with the same
+`Reason` and `Note`, one of these two. (`companion-file` and
+`relation-implied`, above, are written too; both names are final.)
 
 | Key | Word | Meaning |
 | --- | --- | --- |
-| `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. On a [source outcome](metadata-provenance-source-outcomes.md) `partial`, or with `Basis: not-measured`. |
+| `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights, `Note: mlProgram: compressed weights`). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. Its name is final. |
+| `Reason` | `format-unsupported` | On `partial`: the file was read and gave entries, and one part of it, named in `Note`, is in a form Pitloom does not interpret (a Core ML model type whose weights Pitloom has no rule to count: `Note: neuralNetwork`). On `failed` it keeps its meaning: the reader could not read the file. |
 
-`format-unsupported` is written today on a source outcome `failed` (the
-reader could not read the file). It can also stand on `partial`, which no
-reader writes in this version: the file was read and gave entries, and one
-part of it, named in `Note`, is in a form Pitloom does not interpret (a
-model type whose weights Pitloom has no rule to count).
+A model type that holds no weights (a Core ML `identity` or `normalizer`)
+has no parameter count claim and no outcome: there is nothing to count.
 
 ## Entries kept in the older form
 
