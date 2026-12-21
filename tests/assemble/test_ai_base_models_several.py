@@ -293,18 +293,41 @@ def test_a_hub_card_that_lists_several_base_models_links_each(
 def test_a_possible_credential_s_value_tells_two_models_apart(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """``?model_key=`` is only possibly a credential: two values are two
+    """``?sort_key=`` is only possibly a credential: two values are two
     base models, each its own package (the name leaves the value out, the
     locator keeps it as written, of the least spelling); a third with the
     first value is the first, said once."""
     caplog.set_level(logging.INFO, logger="pitloom")
-    llama, mistral = (f"https://e.org/get?model_key={v}" for v in ("llama", "mistral"))
+    llama, mistral = (f"https://e.org/get?sort_key={v}" for v in ("llama", "mistral"))
     model = AiModelMetadata(
         name="m", base_models=[llama, mistral, llama.replace("e.org", "E.ORG")]
     )
     found, exporter = lineage(model)
-    assert found == [("https://e.org/get?model_key", None)] * 2
-    locators = sorted(
+    assert found == [("https://e.org/get?sort_key", None)] * 2
+    assert _base_locators(exporter) == [llama.replace("e.org", "E.ORG"), mistral]
+    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
+    assert codes == ["model-field-conflict/base-model-spelling"]
+
+
+@pytest.mark.parametrize("name", ["code", "model_key"])
+def test_a_code_or_model_key_value_is_no_part_of_the_identity(
+    name: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Owner ruling R-05 (J-M6): two values of ``code`` or ``model_key`` on
+    one address are one base model, one package (its name leaves the value
+    out, as the two packages of one name before did); the locator is the
+    least spelling's, the other said once, its value masked."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    first, second = (f"https://e.org/get?{name}={v}" for v in ("aaa", "bbb"))
+    found, exporter = lineage(AiModelMetadata(name="m", base_models=[first, second]))
+    assert found == [(f"https://e.org/get?{name}", None)]
+    assert _base_locators(exporter) == [first]
+    (line,) = said(caplog, "model-field-conflict/base-model-spelling")
+    assert "bbb" not in line and "aaa" not in line
+
+
+def _base_locators(exporter: Spdx3JsonExporter) -> list[str]:
+    return sorted(
         str(locator)
         for o in exporter.object_set.objects
         if isinstance(o, spdx3.ai_AIPackage) and o.name != "m"
@@ -312,19 +335,16 @@ def test_a_possible_credential_s_value_tells_two_models_apart(
         if isinstance(ref, spdx3.ExternalRef)
         for locator in ref.locator
     )
-    assert locators == [llama.replace("e.org", "E.ORG"), mistral]
-    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
-    assert codes == ["model-field-conflict/base-model-spelling"]
 
 
 def test_only_a_stub_s_locator_tells_a_package_s_model() -> None:
     """A package of the name with another kind of link is not the base
     model a possible credential's value names: a stub of its own."""
-    llama = "https://e.org/get?model_key=llama"
+    llama = "https://e.org/get?sort_key=llama"
     ci, exporter = _make_ci(), Spdx3JsonExporter()
     other = spdx3.ai_AIPackage(
         spdxId="urn:other",
-        name="https://e.org/get?model_key",
+        name="https://e.org/get?sort_key",
         creationInfo=ci,
         externalRef=[spdx3.ExternalRef(comment="docs", locator=[llama])],
     )

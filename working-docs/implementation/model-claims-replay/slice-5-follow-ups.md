@@ -26,7 +26,7 @@ question).
 | --- | --- |
 | J-M1: a one-part display name and a card id in another letter case give two packages | **built**: the Hub takes an id in any ASCII letter case as one model (checked: `huggingface.co/MICROSOFT/PHI-2` answers 307 to `microsoft/phi-2`), so a display name meets the id when `gguf-py` writes it from some spelling of the id (`GPT2` and `Gpt2` both meet `gpt2`); a name `gguf-py` cannot write (`gpt2`) still meets only its own text. Replaces the pinned "case kept" row. Open-rulings R-04 |
 | J-M4: a local card's `base_model_relation` is not read | **settled** since #776 (`CARD_BASE_MODEL_RELATION_POINTER`) |
-| J-M6: two `?code=` values give two packages of one name | **owner** (R-05). Not a defect: the two locators differ and are as written; fold-round 3 (R1) rules that two values of a parameter only possibly a credential are two models, and a name holding the value would write a possible credential. Default: keep two packages |
+| J-M6: two `?code=` values give two packages of one name | **built** (owner ruling R-05): `code` and `model_key` are no part of a base model's identity (`_NO_IDENTITY_PARAMS`, `core/base_model_key.py`); two values on one address are one package, the values masked as before; any other parameter only possibly a credential (`sort_key`, `session`) still tells two models apart |
 | `hf.base_model` keeps the first base only | **settled** since #776 (the whole list) |
 | Three relation stores to one | **refactor** |
 | Typed key sets in `BaseIdentity` (name, written, exact, page) | **refactor** |

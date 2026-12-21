@@ -37,6 +37,7 @@ from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.core.url_masking import (
     sanitize_url,
     split_userinfo,
+    strip_named_params,
     strip_secret_params,
 )
 
@@ -80,6 +81,10 @@ _PATH: Final = "path"
 _REVISION: Final = "revision"
 #: The path parts a client collapses (RFC 3986, section 5.2.4).
 _DOT_SEGMENTS: Final = frozenset({".", ".."})
+#: The parameters only possibly a credential whose value is no part of a
+#: base model's identity (:func:`base_model_identity`): a name leaves the
+#: value out, so two values would be two packages of one name.
+_NO_IDENTITY_PARAMS: Final = frozenset({"code", "model_key"})
 
 
 class _Read(NamedTuple):
@@ -181,7 +186,8 @@ def _at_revision(hub_id: str, revision: str | None) -> _Read:
 def _read(base_model_str: str, *, weak: bool = True) -> _Read:
     """:func:`base_model_key` of *base_model_str*, and whether it is
     dotted; with *weak* false, the name keeps the value of each parameter
-    that is only possibly a credential (:func:`_url_name`)."""
+    that is only possibly a credential, ``code`` and ``model_key`` aside
+    (:func:`_url_name`)."""
     text = base_model_str.strip()
     if _URL_RE.match(text):
         return _read_url(text, weak=weak)
@@ -305,11 +311,16 @@ def _url_name(bare: str, *, weak: bool = True) -> tuple[str, bool]:
     other parameter is kept: two URLs that differ by ``?id=`` are two
     models; two that differ only by a credential's value are one. With
     *weak* false (an identity, compared in memory and never written), a
-    parameter whose name is only possibly a credential (``model_key``,
-    ``code``) keeps its value, so two that differ by it are two models.
+    parameter whose name is only possibly a credential (``sort_key``,
+    ``session``) keeps its value, so two that differ by it are two models,
+    but for ``code`` and ``model_key`` (:data:`_NO_IDENTITY_PARAMS`): two
+    that differ only by their values are one.
     With no host (``https://``, ``https:///m``) it is a plain text, no
     locator."""
-    masked = sanitize_url(strip_secret_params(bare, weak=weak), weak=weak)
+    stripped = strip_secret_params(bare, weak=weak)
+    if not weak:
+        stripped = strip_named_params(stripped, _NO_IDENTITY_PARAMS)
+    masked = sanitize_url(stripped, weak=weak)
     tail = _URL_TAIL_RE.search(masked)
     cut = len(masked) if tail is None else tail.start()
     head = masked[:cut]
@@ -356,12 +367,14 @@ def base_model_identity(text: str) -> frozenset[str]:
     """The keys the base model *text* states is compared by
     (:func:`name_keys` of its name as :func:`base_model_key` reads it, but
     with the value of each URL parameter that is only possibly a
-    credential kept: ``?model_key=llama`` and ``?model_key=mistral`` are
-    two models): two texts name one model when they share one. Only a
-    definite credential (user information, a ``token`` or ``password``
-    parameter) is left out. Compared in memory only: a key may hold such a
-    value, so it is never written out (a package is named by
-    :func:`base_model_key`). *text* is not blank (a blank one names
+    credential kept: ``?sort_key=a`` and ``?sort_key=b`` are two models):
+    two texts name one model when they share one. A definite credential
+    (user information, a ``token`` or ``password`` parameter) is left out,
+    and so is the value of ``code`` and ``model_key``: two values of one
+    of these on one address are one model (owner ruling R-05), as the
+    name, which leaves them out, shows them. Compared in memory only: a
+    key may hold such a value, so it is never written out (a package is
+    named by :func:`base_model_key`). *text* is not blank (a blank one names
     none)."""
     return name_keys(_read(text, weak=False).name)
 

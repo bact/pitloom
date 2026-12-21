@@ -129,18 +129,22 @@ def test_two_spellings_name_two_models(first: str, second: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "name",
-    ["model_key", "sort-key", "code", "session", "sid", "ticket", "otp"],
+    ("name", "two"),
+    [
+        *((name, True) for name in ("sort-key", "session", "sid", "ticket", "otp")),
+        *((name, False) for name in ("model_key", "modelKey", "code", "Code")),
+    ],
 )
 def test_a_parameter_only_possibly_a_credential_tells_two_models_apart(
-    name: str,
+    name: str, two: bool
 ) -> None:
     """Its value is no proof two URLs name one model, so it is part of the
-    identity; the name written out still leaves it out. (A name the
-    detector refuses, ``key`` or ``sig`` whole, is a credential: its value
-    is left out of both.)"""
+    identity; the name written out still leaves it out. ``code`` and
+    ``model_key`` are no part of it (owner ruling R-05): the name shows two
+    values alike. (A name the detector refuses, ``key`` or ``sig`` whole,
+    is a credential: its value is left out of both.)"""
     llama, mistral = (f"https://e.org/get?{name}={v}" for v in ("llama", "mistral"))
-    assert not base_model_identity(llama) & base_model_identity(mistral)
+    assert bool(base_model_identity(llama) & base_model_identity(mistral)) is not two
     assert base_model_key(llama)[0] == base_model_key(mistral)[0]
     assert "llama" not in base_model_key(llama)[0]
     assert base_model_identity(llama) == base_model_identity(f" {llama} ")

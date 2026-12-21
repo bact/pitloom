@@ -148,6 +148,13 @@ def _plain_names(name: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys((plain_name(name), plain_name(name.lower()))))
 
 
+def is_named(name: str, plain: frozenset[str]) -> bool:
+    """Whether the parameter *name* is one of *plain* (names as
+    :func:`plain_name` writes them) in either reading
+    (:func:`_plain_names`: ``modelKey`` is ``model_key``)."""
+    return not plain.isdisjoint(_plain_names(name))
+
+
 def is_weak_name(name: str) -> bool:
     """Whether the parameter *name* holds a secret only sometimes
     (:data:`WEAK_SECRET_NAMES`, or a name ending in ``_key`` that is no

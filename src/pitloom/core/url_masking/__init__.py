@@ -43,6 +43,7 @@ from pitloom.core.url_masking._mask import masked_given_path
 from pitloom.core.url_masking._params import (
     PARAM_RE,
     WHOLE_PARAM_RE,
+    is_named,
     is_secret_name,
     mask_free_param,
     mask_free_params,
@@ -68,6 +69,7 @@ __all__ = [
     "find_url_credentials",
     "holds_url_credentials",
     "is_account_name",
+    "is_named",
     "is_secret_name",
     "mask_checkout",
     "mask_free_params",
@@ -75,6 +77,7 @@ __all__ = [
     "sanitize_url",
     "sanitize_url_credentials",
     "split_userinfo",
+    "strip_named_params",
     "strip_secret_params",
     "userinfo_end",
     "without_format",
@@ -165,6 +168,18 @@ def strip_secret_params(url: str, *, weak: bool = True) -> str:
     by, which the detector reports no parameter of. Any other parameter,
     and the user information, are kept."""
     return sub_params(WHOLE_PARAM_RE, lambda param: strip_param(param, weak=weak), url)
+
+
+def strip_named_params(url: str, plain: frozenset[str]) -> str:
+    """*url*, a text that is one URL, with each query or fragment parameter
+    named one of *plain* (:func:`is_named`) written as its name alone
+    (``?code=A&id=3`` -> ``?code&id=3``); any other parameter kept."""
+
+    def strip(param: re.Match[str]) -> str:
+        delimiter, name, _ = param.groups()
+        return f"{delimiter}{name}" if is_named(name, plain) else param.group(0)
+
+    return sub_params(WHOLE_PARAM_RE, strip, url)
 
 
 #: A URL at the start of a text, also as ``Path`` collapses its ``//``
