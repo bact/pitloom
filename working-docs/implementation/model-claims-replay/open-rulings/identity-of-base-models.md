@@ -25,6 +25,9 @@ statement naming both, stay two packages?
 - Suggested alternative: A rule that picks the broader and folds the two.
 - Effect on output: Two `descendantOf` edges (built) against one.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md)
+- Recommended: keep as built -- no source says which name is the broader, and a
+  fold on a guess unifies what only part of a name shares (AGENTS.md: keying a
+  merge on a spelling). Two packages lose nothing. Confidence: medium.
 
 Ruling:
 
@@ -43,6 +46,10 @@ give one package?
 - Effect on output: One package and edge fewer.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md), [slice 5 review
   rounds](../slice-5-review-rounds.md)
+- Recommended: keep as built by #792 (organisations case-blind) -- the Hub compares ids in
+  any letter case and `package_key` already does (`core/base_model_key.py:326`);
+  AGENTS.md: compare identifiers the ecosystem's way. The review rounds refused
+  a reverse-guessed fold, which this is not. Confidence: high.
 
 Ruling:
 
@@ -56,6 +63,9 @@ base give one package?
   proposed in the source.
 - Effect on output: One package and edge fewer.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md)
+- Recommended: keep as built -- a local path names a place, not a model; no rule
+  joins it to a GGUF entry without a guess, and the user page documents the two
+  packages. Confidence: medium.
 
 Ruling:
 
@@ -73,6 +83,11 @@ give one package?
 - Effect on output: One package and edge fewer.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md), [slice 5 review
   rounds](../slice-5-review-rounds.md)
+- Recommended: keep as built by #792: fold only where gguf-py could have written the name
+  -- match the card id through gguf-py's forward transform
+  (`Metadata.id_to_title`) in any letter case, never by reading a display name
+  back into an id; this keeps the review rounds' refusal of a reverse-guessed
+  fold. Confidence: medium.
 
 Ruling:
 
@@ -86,6 +101,11 @@ Should two `?code=` values on one Hub address (J-M6) give one package?
   purpose).
 - Effect on output: One package and edge fewer.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md)
+- Recommended: alternative (`code`, `model_key` no part of the identity) -- the
+  written name masks both values (`_url_name`, `core/base_model_key.py:293`), so
+  two packages share one visible name; an identity should hold only what the
+  output can tell apart, and a value treated as a possible credential is no
+  release marker. Confidence: medium.
 
 Ruling:
 
@@ -99,6 +119,11 @@ Should a Hub card's `base_model` item that is no text still be dropped silently?
 - Alternative: An `INFO:`, or dropped silently as before.
 - Effect on output: One stderr line.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md)
+- Recommended: keep as built by #792: a coded `WARNING:` naming the item -- the item is
+  present and of the wrong type, not absent (AGENTS.md: `dict.get` guards
+  absence, not a wrong type), and a base model dropped can cost a `descendantOf`
+  edge: no silent deviation. `WARNING:` rather than `INFO:` since the card is
+  malformed there. Confidence: medium.
 
 Ruling:
 
@@ -114,5 +139,10 @@ packages. Rule each, or leave?
   on both releases; fold the spelt-as-id name.
 - Effect on output: Package count and stderr only.
 - Source: [slice 5 follow-ups](../slice-5-follow-ups.md)
+- Recommended: third option: say the two silent ones, keep the third -- keep the
+  stated locator on both releases (a fact not recorded is lost) and a coded
+  `INFO:` for the sort-order join (a tie-break is said); a display name spelt as
+  a Hub id stays two packages: no display name is read back into an id (follows
+  R-04). Confidence: medium.
 
 Ruling:

@@ -24,6 +24,12 @@ Keep only the tokenizer's class and vocabulary size?
   `extra_data.hf.tokenizer_max_length`.
 - Effect on output: More properties on the model.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: third option: the ruled two, plus the stated maximum length --
+  the ruling of 2026-12-17 names the class and the size, and the listed file
+  holds the rest; but the Hub route writes `hf.tokenizer_max_length`
+  (`extract/remote/huggingface_field.py:297`) and a local folder does not
+  (AGENTS.md: a format maps every field its siblings do). Add that one as
+  `declared`. Confidence: medium.
 
 Ruling:
 
@@ -35,6 +41,8 @@ Is `refused` the outcome for a companion file over a limit?
 - Alternative: `partial`, which the ruling also allows.
 - Effect on output: One outcome word.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- nothing of the file is parsed, so `partial`
+  would say something was used. Confidence: high.
 
 Ruling:
 
@@ -50,6 +58,10 @@ names and `rng_state_<n>.pth`, case-folded)?
 - Effect on output: Which models get the folder's facts.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner), [slice 4, which file a
   folder describes](../slice-4.md#which-file-a-folder-describes)
+- Recommended: keep as built -- the smallest true narrowing, with a before/after
+  sweep (ten files lost facts, none else changed); a pattern would also catch a
+  renamed model file, and a rule shared with grouping changes `may_anchor`.
+  Confidence: medium.
 
 Ruling:
 
@@ -63,6 +75,11 @@ nothing from the folder, while a model with no reader does?
   facts (the fill is needed on four more exits).
 - Effect on output: Folder facts on failed models.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: third option: fill for a gated read and a missing library --
+  those files are sound and Pitloom chose not to, or could not, open them, as
+  for a model with no reader; the folder's facts are `companion-file` claims of
+  their own (a fact not recorded is lost). A failed or refused read stays empty:
+  the file may be no model. Confidence: medium.
 
 Ruling:
 
@@ -76,6 +93,9 @@ Is the folder's on-disk name the `Container` for a model named on its own?
 - Alternative: Always the caller's name, or no `Container`.
 - Effect on output: The `Container` word of the claims.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- one SBOM whatever the working directory, and no
+  temporary directory name leaks; always the caller's name loses the folder for
+  a bare file name. Confidence: medium.
 
 Ruling:
 
@@ -89,6 +109,9 @@ the Hub route?
   file, on both routes.
 - Effect on output: Hyperparameter values and one outcome.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- record precisely: the values are stated, a
+  hyperparameter value is text in SPDX, and the Hub route shares the mapping
+  (one rule on both routes). Confidence: medium.
 
 Ruling:
 
@@ -103,6 +126,10 @@ no count (`json-malformed`)?
   any encoding a parser reads.
 - Effect on output: Facts from such files.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- refusing a config a parser reads drops stated
+  facts; a tokenizer walk in UTF-16 or UTF-32 is a second reader for a file no
+  writer produces. The difference is said (`json-malformed` cites RFC 8259).
+  Confidence: low.
 
 Ruling:
 
@@ -116,6 +143,9 @@ caller and fail the run?
   the model kept.
 - Effect on output: Exit status and the SBOM in that failure.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- an unexpected exception is no property of the
+  file; a `WARNING:` and a kept model would turn memory exhaustion into a quiet,
+  different SBOM. The CLI's handler reports it. Confidence: high.
 
 Ruling:
 
@@ -127,6 +157,9 @@ Should `loom enrich` read none of the companion files?
 - Suggested alternative: Read them and write the facts into the fragment.
 - Effect on output: Fragment content.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- the fragment holds no file and no fact of the
+  model, so a read could only warn about content that reaches nothing.
+  Confidence: high.
 
 Ruling:
 
@@ -139,6 +172,9 @@ outcome, a cut hyperparameter being said in the model's own `over-cap` line?
 - Alternative: An outcome on the file.
 - Effect on output: Where the cut is said.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- the limit is the model's per-field one and the
+  entries are the model's fields; the key tables bound what a folder can add (17
+  hyperparameters, three properties), so the case is rare. Confidence: medium.
 
 Ruling:
 
@@ -150,6 +186,9 @@ Is a blank hyperparameter string kept as stated, while a blank name is no name?
 - Suggested alternative: Drop blank values.
 - Effect on output: A hyperparameter entry.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- an empty value that is present is a statement
+  (AGENTS.md: absent against empty); a blank name names nothing. Confidence:
+  high.
 
 Ruling:
 
@@ -162,6 +201,9 @@ did not either), so the precedence's `package-file` case has no writer?
 - Suggested alternative: Read them.
 - Effect on output: Companion facts of packaged models.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- no route reads them today and the old stack did
+  not; reading them is a feature with its own precedence case (`package-file`),
+  to design when asked for. Confidence: medium.
 
 Ruling:
 
@@ -174,6 +216,10 @@ outcome (the reason `outside-project` has no writer on a model)?
 - Alternative: A source outcome `refused` / `outside-project`.
 - Effect on output: One outcome.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- follows the owner's ruling of 2026-12-20 on
+  links (slice 3): a link out of a clone is the host's file, said and not
+  listed; an outcome would record a source the model does not have, under a word
+  (`outside-project`) that names another boundary. Confidence: medium.
 
 Ruling:
 
@@ -181,11 +227,16 @@ Ruling:
 
 Is a Git LFS pointer in place of a companion file quiet?
 
-- Built: Yes.
+- Built: Yes: no line and no outcome; nothing is parsed, and the file is listed
+  with no digest and the reason.
 - Alternative: A source outcome `unavailable` / `lfs-pointer` (registered, not
-  written).
+  written; `unavailable` is never recorded today, `outcome-unavailable`).
 - Effect on output: One outcome.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- the file is listed with no digest and why
+  (`_model_sidecars.py:249`), so the evidence is recorded; the outcome
+  `unavailable` is never written by rule (`outcome-unavailable`,
+  `core/claim/_check.py:428`). Confidence: medium.
 
 Ruling:
 
@@ -194,11 +245,18 @@ Ruling:
 Should a link under a companion file's name (`merges.txt -> /etc/passwd`) be
 followed wherever it leads outside a clone, and listed with that file's hashes?
 
-- Built: Yes: the open point of slice 3's `measure_file`, unchanged.
-- Suggested alternative: Confine it as slice 3 now confines a model's own files
-  (listed with no digest and a `WARNING:`).
+- Built: No (corrected 2026-12-21; slice 4 still states the old behaviour): since
+  the owner's ruling of 2026-12-20 in slice 3 the link is confined as a model's
+  own files are: listed with no digest, nothing read, one `WARNING:`
+  (`file-unreadable/outside-model`; `link_out` in `extract/_model_sidecars.py`).
+- Suggested alternative: Follow it wherever it leads (the behaviour before the
+  ruling).
 - Effect on output: A hash of a file outside the model's directory against none.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built (now confined) -- settled by the owner's ruling of
+  2026-12-20 (slice 3, a link is hashed only where it stays) and built:
+  `read_sidecar` asks `link_out` first (`extract/_model_sidecars.py:374`). The
+  entry was stale and is corrected. Confidence: high.
 
 Ruling:
 
@@ -216,6 +274,10 @@ owner's alternative, provisional)?
   token limit lower).
 - Effect on output: The count on edge cases; memory and time bounds.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- memory is the file's bytes against some 600 MiB
+  for a parse (never load whole structures), and seeded tests hold the count to
+  a parser's; a duplicate key counted as written is a true count of what the
+  file holds. Confidence: medium.
 
 Ruling:
 
@@ -229,19 +291,29 @@ tokens walked.
 - Alternative: Other bounds.
 - Effect on output: Which files are read or refused.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: keep as built -- both bound the read, not the report (an
+  over-limit file is `refused` and said); 64 MiB is above real files and the
+  token limit bounds time at about 30 s. Confidence: medium.
 
 Ruling:
 
 ### R-54 Companion file over the reader limit
 
-Should the over-cap family's `reader_model_limit` variant
-(`messages/_over_cap.py`) serve a file beside a model?
+Is a file beside a model over its limit said with the plain `[over-cap]` line,
+its outcome's reason being `over-reader-model-limit`?
 
-- Built: Yes: `main` says a reason over a setting's limit as that setting's
-  variant.
-- Alternative: A second line in the variant for a file beside a model (the
-  generated `message-codes-files.md` may need its topic split first), or a reason of its own.
+- Built: Yes (corrected 2026-12-21: the entry said the variant was used): the
+  plain line, since the variant `over-cap/reader-model-limit`
+  (`messages/_over_cap.py`) names a model and says "metadata not read". `main`
+  says a reason over a setting's limit as that setting's variant elsewhere.
+- Alternative: A second line in the variant for a file beside a model, or a
+  reason of its own.
 - Effect on output: One message code and its reference page.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
+- Recommended: alternative (a second line in the variant) -- the outcome's
+  reason is `over-reader-model-limit` while the line's code is the plain
+  `[over-cap]` (probed: a 5 MiB `config.json`); code and reason should agree,
+  since the catalogue is the contract with the skills. `message-codes-files.md`
+  is at 27,862 bytes, so no split is needed first. Confidence: medium.
 
 Ruling:

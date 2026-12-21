@@ -22,6 +22,9 @@ Keep `provenance-kit-unsupported` (old: `provenance-kit-untested`)?
 - Effect on output: One message code.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built -- the code is by cause (a version outside the
+  supported ones), and the old one was never released: no compatibility to keep.
+  Confidence: high.
 
 Ruling:
 
@@ -36,19 +39,28 @@ WARNING only, no outcome?
 - Effect on output: One outcome per such model.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built -- follows kit ruling 7 (a run not tied to its file
+  records no outcome word): no run was made, and no existing word fits; the
+  `WARNING:` says the deviation. Confidence: medium.
 
 Ruling:
 
 ### R-57 The conflict record's role
 
 Is the role `declared` for both candidates of the kit's conflict record, as
-`main`'s `source_order_conflict` fixes it?
+`main`'s `source_order_conflict` fixed it?
 
-- Built: Yes.
-- Alternative: A role per candidate (the kit's side is a detection).
+- Built: No (corrected 2026-12-21): since #775 each candidate's role is that of
+  its own claim (`candidate_role` in `core/field_conflict.py`): the card's side
+  `declared`, the kit's `detected`.
+- Alternative: `declared` for both (the behaviour before #775).
 - Effect on output: The record's candidate roles.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built (role per candidate) -- settled: #775 takes each
+  candidate's role from its own claim (`core/field_conflict.py:122`), so the
+  kit's side is `detected`. The entry was stale and is corrected. Confidence:
+  high.
 
 Ruling:
 
@@ -62,6 +74,9 @@ records, not the claims or the outcome?
 - Effect on output: Fragment content.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built -- `main`'s fragment has no `fields/2` statement,
+  and the enrichment record carries role and source; the claim form of that
+  record is step 9's (mapping, ruled on main, not built). Confidence: medium.
 
 Ruling:
 
@@ -76,6 +91,9 @@ kit looked for, so a missing kit is only the `WARNING: Options:` line?
 - Effect on output: A failure exit in those cases.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built -- the `WARNING: Options:` line already says the
+  flag has no effect; failing a command for a tool it would not run adds an
+  error and no information. Confidence: high.
 
 Ruling:
 
@@ -89,6 +107,8 @@ new code `provenance-scan-unsafe`?
 - Effect on output: One message code.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built -- a code is by cause: here a report may still be
+  read, which `provenance-scan-unusable` denies. Confidence: medium.
 
 Ruling:
 
@@ -103,6 +123,8 @@ Is a folder path ending in white space not scanned, said as
 - Effect on output: A skipped scan.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built -- no path the kit would not strip exists, so a
+  scan would be of another folder; the skip is said. Confidence: high.
 
 Ruling:
 
@@ -116,6 +138,9 @@ own file name (or no string) give no run?
 - Effect on output: Which models are scanned.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built -- `null` and the model's own name leave the kit
+  loading the file Pitloom read; refusing on the key alone skips sound models.
+  Confidence: medium.
 
 Ruling:
 
@@ -129,6 +154,9 @@ outcomes?
 - Effect on output: One more outcome.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built -- the user asked for the scan and the kit reads
+  the file with its own loader; each outcome is of its own source (Pitloom's
+  reader, the kit). Confidence: medium.
 
 Ruling:
 
@@ -143,6 +171,9 @@ reads the newest `config.<version>.json`, which may set `transformers_weights`)?
 - Effect on output: Which models are scanned.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built -- resolving the file as transformers does copies a
+  third party's private algorithm, which a release can change with every test
+  green; no run is the safe reading. Confidence: medium.
 
 Ruling:
 
@@ -156,6 +187,9 @@ kit's environment the kit adds the adapter's weights)?
 - Effect on output: Which models are scanned.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built -- allowing it means probing the kit's environment
+  for `peft`, a second fragile check; an adapter folder is not the file the
+  claim would name anyway (follows R-69). Confidence: medium.
 
 Ruling:
 
@@ -171,6 +205,10 @@ dropped trigger words for the new formats?
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled),
   [slice 3](../slice-3.md#awaiting-the-owner)
+- Recommended: alternative (shorten other trigger text, or split the skill) --
+  AGENTS.md: a skill is discovered through its frontmatter `description` only,
+  so a flag named only in the body is not found; trim the format list or split a
+  model skill off, and re-run the trigger audit. Confidence: medium.
 
 Ruling:
 
@@ -186,6 +224,10 @@ class? (`Value` is ruled: #761 question 9.)
 - Effect on output: The technique word of the kit's claim.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built -- the owner ruled at #761 question 9 that the
+  claim stays of no technique; `weight-agreement` would be a word for one
+  caller, and `Agrees` on the card's claim hides Pitloom's own measurement.
+  Confidence: high.
 
 Ruling:
 
@@ -201,6 +243,9 @@ conflict record?
 - Effect on output: One conflict Annotation.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built for now -- `conflict/1` has no value for "not this
+  model", and the outcome `inconclusive` / `no-match` with the `WARNING:`
+  records the run; revisit with `conflict/2` (R-81). Confidence: medium.
 
 Ruling:
 
@@ -215,6 +260,9 @@ unscanned where that is not one file?
 - Effect on output: Which file the claim names.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: keep as built -- a claim names the file that was measured;
+  attaching one scan to every file claims of a file what was measured of
+  another. Confidence: high.
 
 Ruling:
 
@@ -231,5 +279,11 @@ no range enforced; `pipeline_score` can be a metadata score on a
 - Effect on output: Claim scores and `over-cap` lines.
 - Source: [slice 8
   points](../slice-8-owner-points.md#awaiting-the-owner-and-the-points-ruled)
+- Recommended: third option: caps and no range as built, `pipeline_score` by its
+  tier -- a cut list said with `over-cap` bounds reading only, and the kit
+  states no range; but a metadata score on a `weight-comparison` claim
+  (`enrich/provenance_kit/_enricher.py:132`) passes one kind of evidence off as
+  another: write it on the claim of the technique its tier says. Confidence:
+  low.
 
 Ruling:

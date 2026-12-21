@@ -27,6 +27,10 @@ recorded?
 - Effect on output: One claim and its enrichment field fewer; no edge changes.
 - Source: [derivation mapping
   3a](../derivation-mapping.md#3a-a-card-relation-with-no-card-base-owner-ruling-2026-12-21-option-c)
+- Recommended: keep as built -- record precisely, map loosely: the card's
+  statement stays as a claim though no edge can carry it; dropping it in the
+  second case loses what a card naming only itself recorded before. Confidence:
+  high.
 
 Ruling:
 
@@ -41,6 +45,9 @@ included?
 - Effect on output: A `derivation:` comment on the file's edges against none.
 - Source: [derivation mapping
   3a](../derivation-mapping.md#3a-a-card-relation-with-no-card-base-owner-ruling-2026-12-21-option-c)
+- Recommended: keep as built -- `base_model: []` is empty-but-present, an
+  authoritative statement (AGENTS.md: absent against empty); applying the
+  relation to the file's bases would contradict the card. Confidence: high.
 
 Ruling:
 
@@ -57,6 +64,9 @@ record?
   against none.
 - Source: [derivation mapping
   5](../derivation-mapping.md#5-a-hub-tag-naming-no-stated-base-question-4)
+- Recommended: keep as built -- a stable tie-break (the Hub's tag order), said
+  in an `INFO:`, and the `conflict/1` record keeps the relation passed over;
+  dropping both loses two stated facts. Confidence: high.
 
 Ruling:
 
@@ -70,6 +80,12 @@ silently?
 - Effect on output: One stderr line; the SBOM does not change.
 - Source: [derivation mapping
   6](../derivation-mapping.md#6-unknown-card-relation-words)
+- Recommended: third option: keep the word as stated -- record precisely: write
+  the card's word as the table's "another word" row does for every other source
+  (`derivation: <word>`, through the field writers, derivation mapping 1), with
+  its claim and no implied dataset role; at the least the coded `INFO:`.
+  `card_base_model_relation` (`core/base_models.py:202`) drops a stated fact
+  today. Confidence: medium.
 
 Ruling:
 
@@ -89,6 +105,11 @@ draws?
 - Source: [derivation mapping
   7](../derivation-mapping.md#7-a-fragment-and-a-base-the-base-document-drew),
   [fragment-relationship-amend](../../fragment-relationship-amend.md#awaiting-the-owner)
+- Recommended: alternative (the fragment restates the edge) -- the owner ruled
+  on 2026-12-21 that a fragment amends the existing edge, and #777 built the
+  fold that makes it possible; the `WARNING:` is now a deviation from that
+  ruling. Drop the `fragment-relation` variant with its page and skill quotes in
+  the same change. Confidence: high.
 
 Ruling:
 
@@ -103,6 +124,11 @@ conflict record against the file and the card (q1(d), #766-10)?
   package.
 - Source: [derivation mapping
   9](../derivation-mapping.md#9-follow-ups-not-in-this-pr)
+- Recommended: alternative (an `sbom-author` claim and the record) -- the
+  caller's text is the caller's statement; writing it as `originator` passes one
+  asserter off as another (evidence levels: a declared value keeps its source).
+  `sbom-author` is in `ASSERTERS` (`core/claim/_vocab.py:57`). Confidence:
+  medium.
 
 Ruling:
 
@@ -116,6 +142,10 @@ match a renamed stated base?
 - Effect on output: The relation lands on the renamed base's edge when online.
 - Source: [derivation mapping
   9](../derivation-mapping.md#9-follow-ups-not-in-this-pr)
+- Recommended: keep as built -- the `INFO:` already says the relation is on no
+  edge; a redirect lookup adds network access for one comment, and a guess is
+  not a claim. Revisit with the lineage fetch (R-15), which would own that
+  reach. Confidence: medium.
 
 Ruling:
 
@@ -125,10 +155,16 @@ What is the name of the explicit lineage-depth fetch option, and may `--config`
 set it?
 
 - Built: Not built (design only).
-- Suggested alternative: Name and config key as the note proposes.
+- Suggested alternative: As the note proposes: `--base-model-depth`, a CLI flag
+  and library keyword only, no `--config` key at first.
 - Effect on output: A new option and setting.
 - Source: [lineage fetch, open
   questions](../../../design/base-model-lineage-fetch.md#open-questions)
+- Recommended: as the note proposes -- `--base-model-depth` (library
+  `base_model_depth`), CLI flag and library keyword only, no `--config` key at
+  first: a download of repositories a card names is the runner's security
+  decision, as `--provenance-scan` is. This is a ruled exception to the
+  configuration cascade, so say it in the docs. Confidence: medium.
 
 Ruling:
 
@@ -142,6 +178,10 @@ the kit download with the Hub online (unbounded bytes, the old behaviour)?
 - Effect on output: Bytes fetched and the bound on them.
 - Source: [lineage fetch, open
   questions](../../../design/base-model-lineage-fetch.md#open-questions)
+- Recommended: as the note assumes (Pitloom downloads) -- caps bound reading:
+  only Pitloom's own Hub route has a byte cap, a timeout and the endpoint
+  refusal; the kit online is the unbounded read kit-19 removed. Confidence:
+  high.
 
 Ruling:
 
@@ -155,6 +195,11 @@ private temporary cache removed after the run?
 - Effect on output: Side effects on disk; repeated downloads.
 - Source: [lineage fetch, open
   questions](../../../design/base-model-lineage-fetch.md#open-questions)
+- Recommended: the user's Hugging Face cache -- the kit's compare reads that
+  cache (kit-19) and the note's "a model already cached is never fetched again"
+  needs it; resource efficiency (cache to limit network access). The user asked
+  for the download by giving a depth; say each file written in an `INFO:`.
+  Confidence: medium.
 
 Ruling:
 
@@ -167,6 +212,11 @@ What is the byte cap's default, and is it per file, per model or per run?
 - Effect on output: Which downloads are refused as over the cap.
 - Source: [lineage fetch, open
   questions](../../../design/base-model-lineage-fetch.md#open-questions)
+- Recommended: per model, a setting of its own -- `max-base-model-bytes`,
+  counted on the bytes received, never on a size the Hub declares (a declared
+  value gates no cap); the run is then bounded by depth times the count of R-19.
+  Default: a few GiB (8 GiB suggested), since 512 MiB refuses most base models;
+  the number is the owner's. Confidence: low.
 
 Ruling:
 
@@ -179,6 +229,10 @@ How many base models are fetched per generation at depth 2 and more?
 - Effect on output: The size of a fetched lineage.
 - Source: [lineage fetch, open
   questions](../../../design/base-model-lineage-fetch.md#open-questions)
+- Recommended: depth 0 and 1 only for now -- nothing consumes a base model of
+  generation 2 yet (a compare runs with the declared base only), so accept 0 and
+  1 and refuse more with a coded line; when a consumer exists, a bound per
+  generation with an `over-cap` line, never no bound. Confidence: low.
 
 Ruling:
 
@@ -192,6 +246,10 @@ decision 5)?
 - Effect on output: Datasets of a derived model.
 - Source: [lineage fetch, open
   questions](../../../design/base-model-lineage-fetch.md#open-questions)
+- Recommended: alternative (yes, the same depth) -- one shared, explicit
+  mechanism for one cross-cutting choice (AGENTS.md, usage surfaces): how far
+  Pitloom reaches over the network for base models. Decide it when #762 decision
+  5 is built; until then the depth governs the compare only. Confidence: low.
 
 Ruling:
 
@@ -204,5 +262,9 @@ Does a base model refused by depth keep the reason `not-cached` or get its own?
 - Effect on output: One reason word.
 - Source: [lineage fetch, open
   questions](../../../design/base-model-lineage-fetch.md#open-questions)
+- Recommended: keep `not-cached` -- the word is final and still true of a base
+  model not fetched (it is not in the cache); the depth is in the run record,
+  and a `Note` can name it. A second word for one cause adds vocabulary under
+  closed lists (R-78). Confidence: medium.
 
 Ruling:
