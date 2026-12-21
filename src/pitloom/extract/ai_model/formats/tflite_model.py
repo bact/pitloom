@@ -131,7 +131,9 @@ class TfliteModel(NamedTuple):
             (``None`` for an unnamed one).
         min_runtime_version: The ``min_runtime_version`` entry's value, its
             NUL padding removed; ``None`` without the entry.
-        signatures: Every signature definition, in file order.
+        signatures: The signature definitions, at most the reader's
+            ``listed`` of them, in file order; their input and output names
+            at most ``listed`` all together (a later one's cut, to none).
         model_metadata: The TFLite Model Metadata, ``None`` without a
             ``TFLITE_METADATA`` entry whose buffer has the ``M001``
             identifier.

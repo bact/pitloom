@@ -15,6 +15,7 @@ See also: :mod:`pitloom.extract.ai_model.tflite` and ``test_tflite.py``.
 
 from __future__ import annotations
 
+import json
 import logging
 import random
 import struct
@@ -33,6 +34,7 @@ from pitloom.extract.ai_model.tflite import read_tflite
 from pitloom.logging_config import CODE_ATTR
 from tests.extract.ai_model.entry_text import stated
 from tests.fixtures.tflite_build import (
+    aliased_signatures,
     model,
     offset_buffer,
     rich,
@@ -222,3 +224,23 @@ def test_long_inputs_are_read_one_past_the_cap_and_cut_by_it(
     [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert getattr(record, CODE_ATTR) == "over-cap/reader-field-limit"
     assert "the first 1000 kept in inputs" in record.getMessage()
+
+
+def test_aliased_signatures_keep_one_total_of_names(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A 5 KB file of 4,096 offsets to one signature of 2 x 1,001 aliased
+    maps: 1,000 signatures and 1,000 names kept in all, not 1,000 a list
+    (some 8 million), the cut said once and on the claim."""
+    meta = read_tflite(_write(tmp_path, aliased_signatures(4096, 1001)))
+    text = meta.properties["signature_defs"]
+    assert len(text) < 64 * 1024
+    found = json.loads(text)
+    assert len(found) == MAX_MODEL_ENTRIES
+    assert sum(len(s["inputs"]) + len(s["outputs"]) for s in found) == 1000
+    assert meta.provenance["property.signature_defs"].endswith(" | Change: cut")
+    [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert getattr(record, CODE_ATTR) == "over-cap"
+    assert record.getMessage().endswith(
+        "the first 1000 kept in property.signature_defs, property.signature_defs.inputs"
+    )

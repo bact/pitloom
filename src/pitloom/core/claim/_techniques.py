@@ -12,7 +12,7 @@ of the design page (``pointer-oid``, a pointer file's digest, and
 ``stated-count``, a count a header states;
 ``format-signature``, for the model readers),
 the provisional ``license-name`` (a licence named in prose), the four
-techniques of model provenance (three of them provisional) and the
+techniques of model provenance (two of them provisional) and the
 four ``stand-in-``
 stand-ins.
 Each entry keeps the old provenance ``Method`` values it replaces in
@@ -370,12 +370,11 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         SYNTHESIZED,
         "a value built from an identifier by a fixed pattern",
     ),
-    # Model provenance: provisional names, but for same-folder-grouping.
+    # Model provenance: the two comparisons are provisional names.
     _t(
         TECHNIQUE_RELATION_IMPLIED,
         SYNTHESIZED,
-        "a value set from the kind of relationship another claim states "
-        "(provisional name)",
+        "a value set from the kind of relationship another claim states",
     ),
     _t(
         TECHNIQUE_SAME_FOLDER_GROUPING,

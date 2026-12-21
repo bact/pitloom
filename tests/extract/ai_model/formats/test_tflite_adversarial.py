@@ -40,6 +40,7 @@ from tests.fixtures.tflite_build import (
     Signature,
     Table,
     aliased,
+    aliased_signatures,
     buffer,
     model,
     offset_buffer,
@@ -305,6 +306,24 @@ def test_a_long_tensor_list_is_read_to_its_listed_entries_only(where: str) -> No
     assert long.read_bytes == short.read_bytes
     built = long.signatures[0].inputs if where == "signature" else getattr(long, where)
     assert len(built) == 3
+
+
+def test_aliased_signatures_build_one_total_of_names() -> None:
+    """256 offsets to one signature whose inputs and outputs are 1,001
+    offsets to one map (a 5 KB file, 512,512 names if each list were read
+    to its own ``listed``): the signatures and their names together are
+    read to ``listed`` each, the work about that of one signature."""
+    data = aliased_signatures(256, 1001)
+    assert len(data) < 8 * 1024
+    one = read_tflite(aliased_signatures(1, 1001), Limits())
+    found = read_tflite(data, Limits(), 300)
+    assert len(found.signatures) == 256
+    names = [n for s in found.signatures for n in (*s.inputs, *s.outputs)]
+    assert len(names) == 300 and names[-1] == "x"
+    assert [len(s.inputs) for s in found.signatures[:2]] == [300, 0]
+    assert found.read_bytes < 2 * one.read_bytes
+    many = read_tflite(aliased_signatures(4096, 1001), Limits(), 3)
+    assert len(many.signatures) == 3
 
 
 def test_only_the_main_subgraph_s_inputs_and_outputs_are_read() -> None:

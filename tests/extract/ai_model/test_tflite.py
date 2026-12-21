@@ -23,6 +23,9 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.extract.ai_model._tflite_properties import tflite_properties
+from pitloom.extract.ai_model.formats import Limits
+from pitloom.extract.ai_model.formats import tflite as tflite_reader
 from pitloom.extract.ai_model.tflite import read_tflite
 from pitloom.logging_config import CODE_ATTR
 from tests.extract.ai_model.entry_text import (
@@ -33,6 +36,7 @@ from tests.extract.ai_model.entry_text import (
     stated_count,
 )
 from tests.fixtures.tflite_build import (
+    Signature,
     buffer,
     model,
     offset_buffer,
@@ -259,31 +263,87 @@ def test_a_long_list_is_cut_with_one_warning(
     assert "the first 1000 kept in property.custom_operators" in record.getMessage()
 
 
-def test_a_signature_s_long_inputs_are_cut_with_one_warning(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+_NAMES = [f"in{i:04}" for i in range(1005)]
+
+
+@pytest.mark.parametrize(
+    ("signatures", "kept", "cut"),
+    [
+        (
+            [("a", 0, _NAMES, ["out"]), ("b", 0, ["x"], ["y"])],
+            [(1000, 0), (0, 0)],
+            "inputs",
+        ),
+        (
+            [("a", 0, _NAMES[:990], _NAMES), ("b", 0, ["x"], [])],
+            [(990, 10), (0, 0)],
+            "outputs",
+        ),
+        (
+            [("a", 0, _NAMES[:500], _NAMES[:500]), ("b", 0, ["x"], [])],
+            [(500, 500), (0, 0)],
+            "inputs",
+        ),
+        (
+            [("a", 0, _NAMES[:600], ["o"]), ("b", 0, ["x"], _NAMES[:398])],
+            [(600, 1), (1, 398)],
+            "",
+        ),
+    ],
+    ids=["inputs", "outputs", "next-signature", "at-the-bound"],
+)
+def test_signature_names_are_cut_to_one_total_with_one_warning(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    signatures: list[Signature],
+    kept: list[tuple[int, int]],
+    cut: str,
 ) -> None:
-    """A signature's inputs and outputs are cut as the other lists are:
-    1,000 kept and the cut said, once for both signatures over it."""
-    names = [f"in{i:04}" for i in range(1005)]
-    signatures = [
-        ("a", 0, names, ["out"]),
-        ("b", 0, names[:3], names),
-        ("c", 0, names, ["out"]),  # inputs cut again: still named once
-    ]
+    """The signatures' input and output names are kept to 1,000 of them all
+    together, not per list: the cut said once, naming the list it fell in;
+    exactly 1,000 cuts nothing."""
     data = tflite(model([subgraph([])], signatures=signatures))
     meta = read_tflite(_write(tmp_path, data))
-    first, second, third = json.loads(meta.properties["signature_defs"])
-    assert len(third["inputs"]) == 1000
-    assert len(first["inputs"]) == 1000 and first["inputs"][-1] == "in0999"
-    assert first["outputs"] == ["out"]
-    assert len(second["inputs"]) == 3 and len(second["outputs"]) == 1000
+    found = json.loads(meta.properties["signature_defs"])
+    assert [(len(s["inputs"]), len(s["outputs"])) for s in found] == kept
+    assert found[0]["inputs"][:2] == list(signatures[0][2][:2])
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    if not cut:
+        assert "Change" not in meta.provenance["property.signature_defs"]
+        assert not warnings
+        return
     assert meta.provenance["property.signature_defs"].endswith(" | Change: cut")
-    [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
+    [record] = warnings
     assert getattr(record, CODE_ATTR) == "over-cap"
-    assert (
+    assert record.getMessage().endswith(
+        f"the first 1000 kept in property.signature_defs.{cut}"
+    )
+
+
+def test_a_model_of_more_names_is_cut_to_the_total_named_once(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A model read past the default ``listed`` (here 5,000): every list
+    past the total is cut, to none, and each list is named once."""
+    signatures: list[Signature] = [
+        ("a", 0, _NAMES, []),
+        ("b", 0, ["x"], ["y"]),
+        ("c", 0, ["z"], []),
+    ]
+    data = tflite(model([subgraph([])], signatures=signatures))
+    found = tflite_reader.read_tflite(data, Limits(), 5000)
+    properties, _ = tflite_properties(found, "m.tflite", {}, "m.tflite")
+    kept = json.loads(properties["signature_defs"])
+    assert [(len(s["inputs"]), len(s["outputs"])) for s in kept] == [
+        (1000, 0),
+        (0, 0),
+        (0, 0),
+    ]
+    [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert record.getMessage().endswith(
         "the first 1000 kept in property.signature_defs.inputs, "
         "property.signature_defs.outputs"
-    ) in record.getMessage()
+    )
 
 
 def test_at_the_entry_bound_nothing_is_cut(

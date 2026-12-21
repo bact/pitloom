@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-10-20
+Last-Modified: 2026-12-20
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,9 +20,13 @@ past a summary.
 `AiModelMetadata` carries dataset references (`DatasetReference`,
 `pitloom.core.dataset_metadata`). `add_datasets_for_model()`
 (`src/pitloom/assemble/spdx3/dataset.py`) emits `trainedOn`/`testedOn`
-`Relationship`s natively, falling back to `RelationshipType.other` plus
-an explanatory comment for the three relationship types SPDX 3.0.1
-itself lacks: `finetunedOn`, `validatedOn`, `pretrainedOn`.
+`Relationship`s natively. For the three roles SPDX 3.0.1 lacks it writes
+the nearest true type with a comment that starts with the role and a colon:
+`finetunedOn` and `pretrainedOn` as `trainedOn`, `validatedOn` as `testedOn`
+(`finetunedOn: SPDX 3.0.1 has no such type; trainedOn is the nearest true
+one`). Any other role is `other` with `<role>: SPDX 3.0.1 has no such type`.
+The reference keeps the precise role; SPDX 3.1 has all three types natively
+(format gap FG-44).
 
 Wired in from `assemble/spdx3/ai.py` and `_document_model.py`.
 
@@ -31,7 +35,16 @@ Wired in from `assemble/spdx3/ai.py` and `_document_model.py`.
 `add_datasets_for_model()` first merges the references that name one dataset
 (`pitloom.core.dataset_merge`, key from `core/dataset_names.dataset_key`), then
 builds one package, creator and licence elements per dataset and one
-relationship per role.
+relationship per SPDX 3.0.1 type its roles map to
+(`assemble/spdx3/dataset_roles.role_relationships`). Two roles on one type
+(`trainedOn` and `finetunedOn`, or `finetunedOn` and `pretrainedOn`) give
+one edge whose comment names every approximated role in the table's order
+(`finetunedOn, pretrainedOn: SPDX 3.0.1 has no such types; trainedOn is the
+nearest true one`), whatever the references' order: a merge's relationship
+dedupe keys on (from, type, to), so two edges of one type would fold to
+whichever sorts first. A blank role is `other` commented `no role stated`,
+with a `dataset-field-invalid` `WARNING:`. The `loom` SDK uses the same rule:
+`add_validation_dataset()` is the role `validatedOn`.
 
 The Python SDK (`loom.Run`) builds its packages itself
 (`_loom_dataset.LoomElements`) and applies the same name rule: a name that is no
