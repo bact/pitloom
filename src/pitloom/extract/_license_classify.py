@@ -5,9 +5,11 @@
 
 """Classify a licence value as an SPDX expression, licence text,
 ``NOASSERTION`` or ``NONE``, in canonical form, with the provenance notes
-that record a rewrite. LicenseID reads every expression; this module
-keeps Pitloom's own rules around it: the named individuals, the values too
-long or on several lines to read, the warnings.
+that record a rewrite. The value's strength (absent, placeholder, none,
+real) is the licence row of :mod:`pitloom.core.value_strength`; LicenseID
+reads every real value as an expression; this module keeps Pitloom's own
+rules around it: the named individuals, the values too long or on several
+lines to read, the warnings.
 
 See also: :mod:`pitloom.extract._license` (detection, re-exports these
 names), :mod:`pitloom.extract._license_resolve` (the reading) and
@@ -22,6 +24,13 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from pitloom.core.value_strength import (
+    LICENCE_NOASSERTION,
+    LICENCE_NONE,
+    Strength,
+    classify,
+    is_placeholder,
+)
 from pitloom.extract._license_change import deprecated_notes, normalization_notes
 from pitloom.extract._license_resolve import (
     DeclaredResolution,
@@ -45,6 +54,14 @@ _SPDX_OPERATOR_CASING_RE = re.compile(
 
 LicenseKind = Literal["expression", "text", "noassertion", "none"]
 
+#: The strength of each kind: an expression and a text are real values.
+_STRENGTH_OF_KIND: dict[LicenseKind, Strength] = {
+    "expression": Strength.REAL,
+    "text": Strength.REAL,
+    "noassertion": Strength.PLACEHOLDER,
+    "none": Strength.NONE,
+}
+
 
 @dataclass(frozen=True)
 class ClassifiedLicense:
@@ -60,6 +77,12 @@ class ClassifiedLicense:
         default=None, compare=False
     )
 
+    @property
+    def strength(self) -> Strength:
+        """The value strength of the licence: ``noassertion`` is a
+        placeholder, ``none`` a none, any other kind real."""
+        return _STRENGTH_OF_KIND[self.kind]
+
 
 #: Longer or multi-line values are licence text; they are not read (a
 #: licence body is text, not an expression to resolve).
@@ -67,12 +90,13 @@ _MAX_EXPRESSION_LENGTH = 200
 
 _EXPRESSION_OPERATOR_RE = re.compile(r"(?<![\w-])(?:AND|OR|WITH|NOT)(?![\w-])")
 _EXPRESSION_TOKEN_RE = re.compile(r"[A-Za-z0-9.+:\-]+")
-#: Words standing for a named individual; ``UNKNOWN`` is a source saying it
-#: does not know: ``NOASSERTION``. Value: ``(kind, canonical value)``.
-_INDIVIDUAL_WORDS: dict[str, tuple[LicenseKind, str]] = {
-    "NOASSERTION": ("noassertion", "NOASSERTION"),
-    "UNKNOWN": ("noassertion", "NOASSERTION"),
-    "NONE": ("none", "NONE"),
+#: The strengths whose words (the licence row of
+#: :mod:`pitloom.core.value_strength`) stand for a named individual; a
+#: placeholder (``UNKNOWN`` too: a source saying it does not know) is
+#: ``NOASSERTION``. Value: ``(kind, canonical value)``.
+_INDIVIDUAL_BY_STRENGTH: dict[Strength, tuple[LicenseKind, str]] = {
+    Strength.PLACEHOLDER: ("noassertion", LICENCE_NOASSERTION),
+    Strength.NONE: ("none", LICENCE_NONE),
 }
 #: A lone surrogate (not UTF-8 encodable) in a licence value.
 _SURROGATE_RE = re.compile("[\ud800-\udfff]")
@@ -146,22 +170,23 @@ def _classify(
     recorded: *warn*, or the *field* it was read from is given."""
     if raw and _SURROGATE_RE.search(raw):
         raw = _replace_surrogates(raw, warn)
-    stripped = (raw or "").strip()
-    word = stripped.upper()
-    if not stripped:
+    stated = classify("licence", raw)
+    if stated is None:
         return None, _NO_REFUSAL
-    if word in _INDIVIDUAL_WORDS:
-        kind, value = _INDIVIDUAL_WORDS[word]
-        return ClassifiedLicense(kind, value, raw or ""), _NO_REFUSAL
+    raw = stated.value
+    if stated.strength in _INDIVIDUAL_BY_STRENGTH:
+        kind, value = _INDIVIDUAL_BY_STRENGTH[stated.strength]
+        return ClassifiedLicense(kind, value, raw), _NO_REFUSAL
+    stripped = raw.strip()
     if "\n" in stripped or len(stripped) > _MAX_EXPRESSION_LENGTH:
         reason = (
             "more than one line"
             if "\n" in stripped
             else f"longer than {_MAX_EXPRESSION_LENGTH} characters, not parsed"
         )
-        text = ClassifiedLicense("text", empty_blank_lines(stripped), raw or "")
+        text = ClassifiedLicense("text", empty_blank_lines(stripped), raw)
         return text, Refusal(reason)
-    return _expression_or_text(stripped, raw or "", warn, field)
+    return _expression_or_text(stripped, raw, warn, field)
 
 
 def _expression_or_text(
@@ -233,8 +258,7 @@ def is_vague_license_value(value: str | None) -> bool:
 def is_weak_licence(value: str | None) -> bool:
     """Whether *value* is a placeholder (``NOASSERTION``/``UNKNOWN``, any
     case), not a claim. ``NONE`` is a statement, not weak."""
-    classified = classify_license(value, warn=False)
-    return classified is not None and classified.kind == "noassertion"
+    return is_placeholder("licence", value)
 
 
 def tag_license_normalization(

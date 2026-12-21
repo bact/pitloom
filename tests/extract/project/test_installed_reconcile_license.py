@@ -31,15 +31,16 @@ from tests.extract.conftest import licence_pair
         ("mit and apache-2.0", "Apache-2.0 AND MIT", False, "mit and apache-2.0"),
         ("MIT", "Apache-2.0", True, "MIT"),
         # `license = ""` with no LICENSE file found collapses to None but is
-        # still declared: no crash, a real disagreement, static's None kept
-        (None, "MIT", True, None),
+        # still declared: absent all the same (step 8 Q16), so installed's
+        # licence fills it, a placeholder too, with no conflict
+        (None, "MIT", False, "MIT"),
         # NOASSERTION/UNKNOWN is weak: no conflict, the real licence wins
         ("MIT", "NOASSERTION", False, "MIT"),
         ("UNKNOWN", "noassertion", False, "UNKNOWN"),
         ("unknown", "MIT", False, "MIT"),
         # weak against declared-but-blank agrees too: static kept
         ("UNKNOWN", None, False, "UNKNOWN"),
-        (None, "NOASSERTION", False, None),
+        (None, "NOASSERTION", False, "NOASSERTION"),
         # a licence's SPDX List name and its id are one licence
         ("MIT", "MIT License", False, "MIT"),
         ("MIT License", "MIT", False, "MIT License"),
@@ -63,9 +64,9 @@ def test_reconcile_license_comparison_is_by_classified_value(
     # as deps_license.py labels the declared-vs-concluded conflict.
     assert ("license" in merged.field_conflicts) is conflict
     assert "license_name" not in merged.field_conflicts
-    if conflict:  # the static candidate, a blank one as ""
+    if conflict:  # the static candidate
         candidates = conflict_candidates(merged.field_conflicts["license"])
-        assert candidates[0]["value"] == (static_value or "")
+        assert candidates[0]["value"] == static_value
     assert merged.license_name == kept
     source = "pkg.egg-info" if kept != static_value else "pyproject.toml"
     assert merged.provenance["license"] == f"Source: {source}"

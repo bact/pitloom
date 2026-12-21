@@ -139,19 +139,39 @@ def test_a_uv_lock_keeps_its_package_once_per_walk(tmp_path: Path) -> None:
     )
 
 
-def test_held_open_step_8_q16_a_uv_entry_with_no_version_notes_nothing(
+@pytest.mark.parametrize(
+    ("entries", "expected", "dropped"),
+    [
+        ('[[package]]\nname = "dup"\n', (), "'2', 'no version'"),
+        ('[[package]]\nname = "dup"\nversion = ""\n', (), "'', '2'"),
+        (
+            '[[package]]\nname = "dup"\n[[package]]\nname = "dup"\nversion = "3"\n',
+            (SeveralVersions("dup", ("dup==2", "dup==3")),),
+            "'2', '3', 'no version'",
+        ),
+        ('[[package]]\nname = "dup"\nversion = 3\n', (), "'2', '3'"),
+    ],
+    ids=["no-version", "empty-version", "two-stated", "not-text"],
+)
+def test_a_uv_entry_with_no_version_is_no_candidate(
+    entries: str,
+    expected: tuple[SeveralVersions, ...],
+    dropped: str,
     tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Held, open: step 8 Q16. ``dup`` is dropped (one entry has no
-    version) with the ``lock-entry-conflict`` line, as today; whether an
-    absent version is a candidate is open, so no record is built."""
-    lock = _UV_TOP + (
-        '[[package]]\nname = "dup"\n[[package]]\nname = "dup"\nversion = "2"\n'
-    )
-    origin = read_project(_project(tmp_path, "uv.lock", lock))[0]
+    """Step 8 Q16 (ruled 2026-12-21): an entry with no version, or an empty
+    one, is absent, so no candidate of the record of several versions; the
+    releases the others state are. ``dup`` is still dropped with the
+    ``lock-entry-conflict`` line, which lists every entry: which entry a
+    reference names is not settled."""
+    lock = _UV_TOP + entries + '[[package]]\nname = "dup"\nversion = "2"\n'
+    with caplog.at_level("WARNING"):
+        origin = read_project(_project(tmp_path, "uv.lock", lock))[0]
     assert origin.locked_dependencies == ["a==1", "b==1"]
     assert origin.locked_dependencies_origin is not None
-    assert origin.locked_dependencies_origin.several_versions == ()
+    assert origin.locked_dependencies_origin.several_versions == expected
+    assert f"dropped {dropped}\n" in caplog.text
 
 
 def test_a_lock_with_no_package_at_several_versions_holds_none(
