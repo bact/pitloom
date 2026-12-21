@@ -24,6 +24,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE, CARD_STATES_NO_BASE_NOTE
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claims_entry
@@ -240,23 +241,30 @@ def test_a_relation_read_twice_is_stated_once(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "card",
+    ("card", "note"),
     [
-        "base_model: org/a\nbase_model_relation: distilled\n",
-        "base_model: org/a\nbase_model_relation: [quantized]\n",
-        "base_model: []\nbase_model_relation: quantized\n",
-        "base_model_relation: quantized\n",
+        ("base_model: org/a\nbase_model_relation: distilled\n", None),
+        ("base_model: org/a\nbase_model_relation: [quantized]\n", None),
+        (
+            "base_model: []\nbase_model_relation: quantized\n",
+            CARD_STATES_NO_BASE_NOTE,
+        ),
+        ("base_model_relation: quantized\n", CARD_NO_BASE_DRAWN_NOTE),
     ],
     ids=["not-a-hub-word", "not-text", "no-base", "bases-absent"],
 )
 def test_no_relation_without_a_hub_word_and_a_card_base(
-    tmp_path: Path, card: str
+    tmp_path: Path, card: str, note: str | None
 ) -> None:
+    """No edge; a Hub word with no base model is recorded, with its
+    *note*."""
     model = AiModelMetadata(name="m")
     fields = _enrich(tmp_path, card, model)
     assert not model.base_model_relations_at
-    assert "base_model_relation" not in model.provenance
-    assert all(field != "base_model_relation" for field, _ in fields)
+    claim = model.provenance.get("base_model_relation")
+    assert (claim is None) == (note is None)
+    assert note is None or str(claim).endswith(f" | Note: {note}")
+    assert any(field == "base_model_relation" for field, _ in fields) == bool(note)
 
 
 def test_a_held_entry_in_another_form_is_its_own_candidate(

@@ -180,6 +180,24 @@ def test_a_relation_the_fragment_cannot_carry_is_said_once(
     _assert_said(said, "loom model --enrich records it" if warned else None)
 
 
+def test_a_card_naming_only_the_model_itself_names_none(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A card whose ``base_model`` names only the model itself names no
+    base model: its relation is on the file's, and the base naming the
+    model is still said (``model-field-invalid/own-base``)."""
+    model = str(_model(tmp_path, "org/base", "m"))
+    found, said = _run(monkeypatch, caplog, "model", model, "--enrich")
+    assert found == [("org/base", _FT)] and not said
+    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
+    assert "model-field-invalid/own-base" in codes
+    found, said = _run(monkeypatch, caplog, "enrich", model)
+    assert not found
+    _assert_said(said, "loom model --enrich records it")
+
+
 def test_no_relation_read_is_none_to_say(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

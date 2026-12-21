@@ -145,7 +145,8 @@ model(s); each either names linked, the difference recorded
   it was converted from" in the conflict record (a GGUF's
   `general.base_model.*` names the bases of the original, not of the
   conversion), except when the file states the relation `converted`
-  itself. A card naming none: section 3a.
+  itself. A card naming none, only the model itself, or stating
+  `base_model: []`: section 3a.
 - Alternative not taken (the old rule): the card's bases replace the
   file's, or are dropped with an INFO. Both lose a stated fact.
 
@@ -166,20 +167,48 @@ writes it) instead of the GGUF metadata annotation.
 Where a local card's `base_model_relation` applies depends on whether the
 card names base models:
 
-- The card names some (`base_model`): the relation is of the card's
-  bases only (section 3). A base only the model file names gets none.
-- The card names none (no `base_model`, or an empty list): the relation
-  is of each base model the model file names that the SBOM draws and no
-  source states a relation of (a GGUF `converted` source, a library
-  caller's one relation stand). Its claim carries the fixed `Note`
-  `relation from the card, which names no base model`
-  (`CARD_NO_BASE_RELATION_NOTE`); the `descendantOf` comment is
-  `derivation: <word>` as usual. The dataset role the relation implies
+- The card names some the SBOM draws (`base_model`): the relation is of
+  the card's bases only (section 3). A base only the model file names
+  gets none.
+- The card names none (no `base_model`; or, owner ruling 2026-12-21
+  round 3, only the model itself, decided after dropping self and blank
+  names, `_draws_any`): the relation is of each base model the model
+  file names that the SBOM draws and no source states a relation of (a
+  GGUF `converted` source, a library caller's one relation stand). Its
+  claim carries the fixed `Note` `relation from the card, which names no
+  base model` (`CARD_NO_BASE_RELATION_NOTE`); the `descendantOf` comment
+  is `derivation: <word>` as usual. A card naming only the model itself
+  still adds that statement, so the assembler's
+  `model-field-invalid/own-base` warning fires as on main.
+- The card names none and every base the SBOM draws already has a
+  relation (round 3): the claim is recorded, on no edge, with the `Note`
+  `relation from the card, which names no base model, not applied: each
+  base has a relation` (`CARD_UNAPPLIED_RELATION_NOTE`), and an
+  enrichment field. The same when the SBOM draws no base model at all
+  (`..., not applied: no base model drawn`, `CARD_NO_BASE_DRAWN_NOTE`):
+  the ruling named the first case; leaving the second silent would drop
+  the claim a card naming only the model itself recorded before.
+- `base_model: []` (round 3): the card states there is no base model.
+  Its relation is put on no edge, the file's bases included; the claim
+  is recorded with the `Note` `the card states no base model`
+  (`CARD_STATES_NO_BASE_NOTE`). A list of only blank entries reads as
+  absent (`card_base_models` returns `None` for it, the tri-state
+  helper's rule), so the bullet above applies.
+- The joiner inside a `Note` is `, `: the dataset role's `Note` already
+  joins the relation claim's with it, and a `;` is written `\u003b` in a
+  provenance comment.
+- The dataset role the relation implies
   (`core/dataset_roles.implied_dataset_role`) follows the same rule,
-  stays `inferred`, and its `Note` ends with the same words
+  stays `inferred`, and its `Note` ends with the relation claim's
   (`derivation: finetune (card-stated), relation from the card, which
-  names no base model`). This restores #762's behaviour for the no-base
-  case, with the `Note` added.
+  names no base model`). For a claim recorded on no edge the role
+  still follows what the claim states (owner ruling 2026-12-21, round
+  3: `finetune` gives `finetunedOn`, `inferred`, citing the card's
+  claim), but only when no drawn base's relation implies one; the
+  card's unapplied claim is never cited for a drawn base's relation (a
+  library caller's `finetune` beside a card's `merge` keeps a role with
+  no claim). The enricher passes the relation as `unapplied`
+  (`CardBases.unapplied`): the claim carries no value.
 - A fragment (`loom enrich`) cannot add it to the base document's edge:
   the run reports the statements it related
   (`EnrichmentResult.related_held`) and the fragment says
@@ -261,7 +290,9 @@ states, is stated with a relation the model file does not state; an
 enrichment fragment cannot add it; loom model --enrich records it
 [field-not-recordable/fragment-relation]` (the library line names
 `generate_model_sbom(enrich=True)`). A base only the card names is drawn
-by the fragment with its relation.
+by the fragment with its relation. A card relation recorded on no edge
+(section 3a) relates no base: the fragment carries its claim in the
+enrichment record and says nothing.
 
 - Alternative not taken: write a second, commented `descendantOf` in the
   fragment. A merge would hold two edges to one base, one without the

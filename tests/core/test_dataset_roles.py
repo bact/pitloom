@@ -37,6 +37,7 @@ from pitloom.enrich.readme import ReadmeEnricher
 from tests.core._dataset_roles_support import (
     CARD_ADAPTER,
     CARD_FT,
+    HUB_FT,
     IMPLIED,
     LOCAL,
     OTHER_KIND,
@@ -45,6 +46,14 @@ from tests.core._dataset_roles_support import (
 )
 
 pytestmark = pytest.mark.platform  # a card written and read
+
+#: A Hub relation tag's claim of a model's relation.
+_HUB_TAG = cm.Claim(
+    field="base_model_relation",
+    source=cm.SourceRef(label="hub", kind=cm.KIND_REGISTRY, location="#/tags/0"),
+    asserter=cm.OTHER_PARTY,
+    basis=cm.DETECTED,
+)
 
 
 @pytest.mark.parametrize(
@@ -119,6 +128,10 @@ def test_the_role_a_relation_implies(
             claims_entry(OTHER_KIND, RELATION),
             "Source: README.md | Kind: card | Location: #/x" + IMPLIED + CARD_FT,
         ),
+        (
+            claims_entry(OTHER_KIND, _HUB_TAG),
+            "Source: hub | Kind: registry | Location: #/tags/0" + IMPLIED + HUB_FT,
+        ),
         (None, None),
         ("Source: README.md | Method: yaml_frontmatter", None),
         (str(claims_entry(RELATION)), None),
@@ -128,6 +141,7 @@ def test_the_role_a_relation_implies(
         "other-kind",
         "two-other-kind",
         "card-after-file",
+        "tag-after-file",
         "absent",
         "older-form",
         "caller-text",
@@ -209,16 +223,6 @@ _FINETUNED = [
             [("o/d", "trainedOn", None), ("o/e", "trainedOn", None)],
         ),
         (
-            f"base_model_relation: finetune\n{_TWO}",
-            None,
-            [("o/d", "trainedOn", None), ("o/e", "trainedOn", None)],
-        ),
-        (
-            f"base_model: []\nbase_model_relation: finetune\n{_TWO}",
-            None,
-            [("o/d", "trainedOn", None), ("o/e", "trainedOn", None)],
-        ),
-        (
             f"base_model: o/b\nbase_model_relation: fine-tune\n{_TWO}",
             None,
             [("o/d", "trainedOn", None), ("o/e", "trainedOn", None)],
@@ -234,25 +238,16 @@ _FINETUNED = [
             [],
         ),
         ("base_model: o/b\nbase_model_relation: finetune\n", "finetune", []),
-        (
-            # Recorded of the card's statement, which draws no base model.
-            f"base_model: M\nbase_model_relation: finetune\n{_TWO}",
-            "finetune",
-            [("o/d", "trainedOn", None), ("o/e", "trainedOn", None)],
-        ),
     ],
     ids=[
         "finetune",
         "two-bases",
         "adapter",
         "quantized",
-        "no-base",
-        "base-none",
         "unknown-word",
         "not-a-string",
         "datasets-empty",
         "datasets-absent",
-        "self-named",
     ],
 )
 def test_a_local_card_s_datasets_take_the_role_its_relation_implies(

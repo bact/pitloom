@@ -282,7 +282,7 @@ def test_a_base_model_that_is_no_text_is_said_once(
 def test_each_added_base_model_carries_its_own_claim(tmp_path: Path) -> None:
     model = AiModelMetadata(name="m", base_models=["org/x"])
     path = tmp_path / "README.md"
-    fields, held, _ = _readme_base_models.add_card_base_models(
+    fields, held, *_ = _readme_base_models.add_card_base_models(
         model, ["org/a", "org/b"], path
     )
     assert held == 1 and [f.field for f in fields] == ["base_models:1", "base_models:2"]

@@ -29,7 +29,11 @@ a `base_model_relation` but no `base_model` states it of the model file's
 base models, which the base SBOM already links: the fragment cannot add
 it (`WARNING: ... [field-not-recordable/fragment-relation]`); `loom model
 --enrich` records it, its claim noted `relation from the card, which
-names no base model`. Where the card
+names no base model`. A card naming only the model itself names none.
+When each of the file's bases already has a relation (a GGUF `converted`
+source), or the card states `base_model: []`, the relation's claim is
+recorded on no edge, its `Note` saying so, and the dataset role still
+follows it. Where the card
 and the model file name different base models, both stating something (a
 GGUF `general.base_model.count` of 0 is a statement), every one is linked
 and both statements are in a conflict record of `base_model`

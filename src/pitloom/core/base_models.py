@@ -54,7 +54,11 @@ __all__ = [
     "BASE_MODEL_RELATION_TAGS_CAP",
     "CARD_BASE_MODEL_POINTER",
     "CARD_BASE_MODEL_RELATION_POINTER",
+    "CARD_NO_BASE_DRAWN_NOTE",
     "CARD_NO_BASE_RELATION_NOTE",
+    "CARD_RELATION_UNAPPLIED_NOTES",
+    "CARD_STATES_NO_BASE_NOTE",
+    "CARD_UNAPPLIED_RELATION_NOTE",
     "CARD_BASE_MODELS_CAP",
     "MAX_BASE_MODELS",
     "ModelRelations",
@@ -124,6 +128,30 @@ CARD_BASE_MODEL_RELATION_POINTER: Final = "#/base_model_relation"
 #: card names no base model: the relation is then stated of the base models
 #: the model file names, and of the dataset role it implies.
 CARD_NO_BASE_RELATION_NOTE: Final = "relation from the card, which names no base model"
+#: The ``Note`` of that claim when each base model the SBOM draws already
+#: has a relation (a GGUF ``converted`` source, a library caller's one
+#: relation): the claim is recorded, stated of no base model. ``, `` joins
+#: the parts, as it joins a dataset role's ``Note`` to this one: a ``;``
+#: would be written ``\u003b`` in a provenance comment.
+CARD_UNAPPLIED_RELATION_NOTE: Final = (
+    f"{CARD_NO_BASE_RELATION_NOTE}, not applied: each base has a relation"
+)
+#: The ``Note`` of that claim when the SBOM draws no base model at all.
+CARD_NO_BASE_DRAWN_NOTE: Final = (
+    f"{CARD_NO_BASE_RELATION_NOTE}, not applied: no base model drawn"
+)
+#: The ``Note`` of the claim of a card's ``base_model_relation`` when the
+#: card states there is no base model (``base_model: []``): recorded,
+#: stated of no base model.
+CARD_STATES_NO_BASE_NOTE: Final = "the card states no base model"
+#: The notes of a card's relation claim stated of no base model.
+CARD_RELATION_UNAPPLIED_NOTES: Final = frozenset(
+    {
+        CARD_UNAPPLIED_RELATION_NOTE,
+        CARD_NO_BASE_DRAWN_NOTE,
+        CARD_STATES_NO_BASE_NOTE,
+    }
+)
 
 
 class StatedBase(NamedTuple):

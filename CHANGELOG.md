@@ -41,8 +41,8 @@ and this project adheres to
   class and vocabulary size, as properties `tokenizer_*` ([#759])
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
-- `--enrich` reads a local model card's `base_model_relation` onto the bases
-  the card names, else the file's; a fragment warns it cannot for a file's base ([#762])
+- `--enrich` reads a local card's `base_model_relation` onto its bases, else the
+  file's unrelated ones, else records it; a fragment warns ([#762], [#NNN])
 - Read model files of one model in a folder with a Hugging Face
   `config.json` get `hasVariant` and a `variant_of` claim ([#763])
 - A TensorFlow Lite reader: name, description, version, licence, author,
@@ -150,8 +150,8 @@ and this project adheres to
   comment ([#767])
 - A base-model edge's comment is `derivation: <word>`; a card and model file
   naming different bases link both and record a conflict, with a warning ([#NNN])
-- A local card's `base_model_relation` is read; a Hub tag's relation is
-  `Basis: inferred`; `hf.base_model` holds the card's whole list ([#NNN])
+- A Hub tag's base model relation is `Basis: inferred`; `hf.base_model` holds
+  the card's whole list ([#NNN])
 - A dataset role's comment is `dataset role: <role>[, ...]`; `evaluatedOn` is
   written as `testedOn`, as `validatedOn` is ([#NNN])
 
