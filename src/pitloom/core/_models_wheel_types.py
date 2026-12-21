@@ -131,10 +131,17 @@ class BackendDiscoverer(Protocol):
     already-parsed ``pyproject.toml`` (see
     :func:`pitloom.extract.project.setuptools.read_pyproject_toml`); a backend
     that doesn't need it (e.g. Hatchling, which re-reads config itself via
-    ``WheelBuilder``) still accepts and ignores the keyword."""
+    ``WheelBuilder``) still accepts and ignores the keyword. *build_dir*,
+    given to a backend registered as needing one (PDM), is an empty
+    directory Pitloom made and removes once the SBOM is written; every
+    other backend accepts and ignores it."""
 
     def __call__(
-        self, project_dir: Path, *, pyproject_data: dict[str, object] | None = None
+        self,
+        project_dir: Path,
+        *,
+        pyproject_data: dict[str, object] | None = None,
+        build_dir: Path | None = None,
     ) -> list[IncludedFile] | None: ...
 
 

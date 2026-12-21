@@ -264,10 +264,12 @@ def get_wheel_files(
 
     Returns ``(merkle_root, project_files, cleanup)``. ``cleanup`` MUST be
     called once the caller is done reading any returned
-    :class:`~pitloom.core.project.ProjectFile`'s bytes from disk -- a
-    no-op for every static backend, but for a build-and-read-sourced
-    result (see *build_options* below) it removes the temporary extraction
-    directory those files physically live in. Call it only after every
+    :class:`~pitloom.core.project.ProjectFile`'s bytes from disk. It
+    removes the temporary directory files may physically live in: the
+    extraction directory of a build-and-read-sourced result (see
+    *build_options* below), or the build directory of a PDM discovery,
+    where a build hook may write files; a no-op for the other static
+    backends. Call it only after every
     downstream step that re-reads a file's bytes from
     ``physical_path`` finishes (e.g. AI-model scanning/enrichment) --
     calling it too early turns those re-reads into spurious "file not

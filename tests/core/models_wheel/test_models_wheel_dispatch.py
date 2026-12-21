@@ -306,10 +306,8 @@ def test_get_wheel_files_dispatches_pdm_backend_to_its_module(
     the PDM discovery module, not the Hatchling heuristic."""
     make_backend_project(tmp_path, "pdm.backend")
 
-    def _fake_discover(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
-    ) -> list[IncludedFile]:
-        del project_dir, pyproject_data
+    def _fake_discover(project_dir: Path, **_: object) -> list[IncludedFile]:
+        del project_dir
         return [IncludedFile(path=str(tmp_path / "a.py"), distribution_path="pkg/a.py")]
 
     (tmp_path / "a.py").write_text("a = 1\n", encoding="utf-8")
@@ -324,7 +322,8 @@ def test_get_wheel_files_dispatches_pdm_backend_to_its_module(
         "pitloom.core._models_wheel_hatchling.discover", _fail_if_called
     )
 
-    _root, files, _ = get_wheel_files(tmp_path)
+    _root, files, cleanup = get_wheel_files(tmp_path)
+    cleanup()
 
     assert not hatchling_called
     assert [f.distribution_path for f in files] == ["pkg/a.py"]

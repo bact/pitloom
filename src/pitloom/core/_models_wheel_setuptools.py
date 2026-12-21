@@ -350,7 +350,11 @@ def _warn_if_setup_py_overrides_packaging(project_dir: Path) -> None:
 
 
 def discover(
-    project_dir: Path, *, pyproject_data: dict[str, object] | None = None
+    project_dir: Path,
+    *,
+    pyproject_data: dict[str, object] | None = None,
+    # pylint: disable-next=unused-argument
+    build_dir: Path | None = None,
 ) -> list[IncludedFile] | None:
     """Discover a setuptools wheel's file set from static config only.
 
