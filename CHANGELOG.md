@@ -42,8 +42,8 @@ and this project adheres to
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
 - `--enrich` reads a local model card's `base_model_relation` into each
-  `descendantOf` comment; a `loom enrich` fragment warns it cannot for a
-  file's base ([#762])
+  `descendantOf` comment; a fragment warns it cannot for a file's base
+  ([#762])
 - Read model files of one model in one folder with a Hugging Face
   `config.json` (`model.safetensors`, `model.onnx`) get `hasVariant` and a
   `variant_of` claim ([#763])
