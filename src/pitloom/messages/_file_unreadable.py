@@ -7,8 +7,9 @@
 ``file-unreadable``, its variants ``file-unreadable/not-utf8``,
 ``file-unreadable/not-declared-encoding``,
 ``file-unreadable/outside-project``,
-``file-unreadable/outside-repository`` and
-``file-unreadable/outside-model``, and ``dir-unlistable``. A file or
+``file-unreadable/outside-repository``,
+``file-unreadable/outside-model`` and ``file-unreadable/linked-hub-repo``,
+and ``dir-unlistable``. A file or
 directory that is absent is none of them: absent data is quiet.
 
 The codes equal the evidence reasons of the same names
@@ -285,30 +286,73 @@ FILE_UNREADABLE_OUTSIDE_REPOSITORY: Final = Message(
     since="0.23.4",
 )
 
+#: A file of a model (in a model directory, beside a model file, a marker or
+#: a card) that links out of the model's directory.
+OUTSIDE_MODEL_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: a link out of the model's directory; not read",
+)
+#: A model file or model directory found in a directory or project scanned
+#: that links out of it.
+OUTSIDE_SCANNED_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: a link out of the directory scanned; not read as a model",
+)
+
 FILE_UNREADABLE_OUTSIDE_MODEL: Final = Message(
     code="file-unreadable/outside-model",
+    condition="unreadable",
+    lines=(OUTSIDE_MODEL_LINE, OUTSIDE_SCANNED_LINE),
+    summary="A file of a model is a link (symbolic, or a junction) out of "
+    "the model's directory, and not into the blobs/ of the Hugging Face hub "
+    "cache the directory is a snapshot of; or a model file or model "
+    "directory found in a directory or project scanned is one out of it. "
+    "Hashing or reading it would confirm the content of any file the user "
+    "can read.",
+    did="Listed the file with no hash and why, whatever digests a build "
+    "holds of it, also when the file opened left the directory after the "
+    "check, or a path leaves it by no reported link; in a project the model "
+    "does not contain it, and the project's own file element of it keeps "
+    "the digest its build reads (the build ships those bytes). A model file "
+    "or directory scanned is not read as a model, nor a directory "
+    "recognised by such a marker. A link named as the model is read.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which link leads out, as the line says. To have it "
+    "read, they replace the link with its file, point it inside, or name "
+    "the model file itself. Do not copy, move or relink files for them; "
+    f"{ASK_FIRST}",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+FILE_UNREADABLE_LINKED_HUB_REPO: Final = Message(
+    code="file-unreadable/linked-hub-repo",
     condition="unreadable",
     lines=(
         Line(
             level="WARNING",
-            template="FILE=%(file)s: a symbolic link out of the model's "
-            "directory; not read",
+            template="DIR=%(dir)s: in a Hugging Face cache whose repository "
+            "directory or blobs/ is a link; its cache files not hashed; scan the "
+            "model by its real path",
         ),
     ),
-    summary="A file of a model is a symbolic link out of the model's "
-    "directory, and not into the blobs/ (itself no link) of the Hugging Face "
-    "hub cache the directory is a snapshot of.",
-    did="Listed the link with no hash and why, whatever digests a build holds "
-    "of it, also when the file opened left the directory after the check, or "
-    "a listed path leaves it by no reported link (a junction); in a project "
-    "the model does not contain it.",
+    summary="A model's directory is a snapshot of a Hugging Face hub cache "
+    "repository whose directory (models--org--name) or blobs/ is itself a "
+    "link, so its snapshot links could reach any file: the cache's own "
+    "exception for them does not hold. Said once per model, in place of a "
+    "file-unreadable/outside-model line per file.",
+    did="Listed each file of the model that links into that blobs/ with no "
+    "hash and why, and read no fact from it; such a model file of a directory "
+    "scanned is not read as a model.",
     effect="thinner",
     actor="user",
-    advice="Tell the user which link leads out of the model's directory, as the "
-    "line says. To have it hashed, they replace the link with its file, or "
-    "point it inside the directory. Do not copy, move or relink files for them; "
-    f"{ASK_FIRST}",
-    subject_key="FILE",
+    advice="Tell the user the model was reached through a linked cache "
+    "directory, as the line says. They scan the model by its real path and "
+    "generate again; a linked cache root above the repository directory (a "
+    "linked ~/.cache or HF_HOME) is fine. Do not move, copy or relink files "
+    f"for them; {ASK_FIRST}",
+    subject_key="DIR",
     since="0.26.0",
 )
 
@@ -353,5 +397,6 @@ ENTRIES: Final = (
     FILE_UNREADABLE_OUTSIDE,
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
     FILE_UNREADABLE_OUTSIDE_MODEL,
+    FILE_UNREADABLE_LINKED_HUB_REPO,
     DIR_UNLISTABLE,
 )

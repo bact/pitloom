@@ -59,14 +59,12 @@ from pitloom.core.wheel_dist_info import (
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.logging_config import configure_logging
 from pitloom.messages import emit
+from pitloom.messages.build import FILE_UNWRITABLE_MODE
 from pitloom.messages.config import (
     Parameter,
     invalid_type,
     invalid_value,
     require_path_argument,
-)
-from pitloom.messages.files import (
-    FILE_UNWRITABLE_MODE,
 )
 from pitloom.messages.wheel_sboms import say_entry_date_ceiled
 

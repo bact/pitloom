@@ -77,12 +77,14 @@ class FolderModels:
     each named *shown_prefix* ``/`` its name, and what sniffing them met."""
 
     def __init__(self, folder: Path, shown_prefix: str, subject: str | None) -> None:
-        names = scan_candidate_names(folder)
         self.folder = folder
         self.shown_prefix = shown_prefix
         self.where = str(folder) if subject is None else subject
         #: How a line names the folder itself: as the user named it.
         self.shown_where = shown_prefix or self.where.rstrip("/\\") or "."
+        names = scan_candidate_names(
+            folder, functools.partial(shown_in, shown_prefix), self.shown_where
+        )
         self.read_names = [n for n in names if is_model_candidate_name(n)]
         self.unread_names = [n for n in names if not is_model_candidate_name(n)]
         self.pointers: list[str] = []

@@ -162,7 +162,9 @@ def test_a_sibling_in_another_case_is_left_out_only_when_it_is_the_file(
     path = folder / "model.safetensors"
     candidate = local_model_candidate(path)
     monkeypatch.setattr(
-        _model_named, "scan_candidate_names", lambda _folder: ["MODEL.safetensors"]
+        _model_named,
+        "scan_candidate_names",
+        lambda _folder, _shown_of, _where: ["MODEL.safetensors"],
     )
     _failing_os(monkeypatch, path_samefile=samefile)
     plan = named_plan(path, candidate, _F.SAFETENSORS)

@@ -45,7 +45,11 @@ and its tokenizer. Pitloom reads those files for a model on disk:
   link's name. A link out of the folder is listed with no hash, nothing is
   read from it, and one
   [`file-unreadable/outside-model`](message-codes-files.md#file-unreadableoutside-model)
-  `WARNING:` says so. In a repository read from a Git URL a link out of
+  `WARNING:` says so. Where `models--org--name` or its `blobs/` is itself a
+  link, the cache's exception does not hold: its links are listed with no
+  hash, said in one
+  [`file-unreadable/linked-hub-repo`](message-codes-files.md#file-unreadablelinked-hub-repo)
+  `WARNING:` for the model instead. In a repository read from a Git URL a link out of
   the repository is not followed, nor listed.
 - **Which commands**: `loom model` on the file or its folder, `loom
   generate`, `loom project`, the Hatchling build hook, the library

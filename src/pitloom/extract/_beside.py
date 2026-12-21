@@ -14,9 +14,13 @@ model's files is hashed, or read, only when its file resolves inside the
 model's folder (a model directory, or the folder of a model file) or inside
 the one cache layout Pitloom knows: a Hugging Face hub cache, whose
 ``<repo>/snapshots/<revision>/`` links into ``<repo>/blobs/``
-(:func:`hub_cache_blobs`). Any other link would let a hostile folder have
-Pitloom confirm the content of a file the user can read. The check is made
-again on the file opened, so a link swapped between the two is refused.
+(:func:`hub_cache_blobs`), where the repository folder and its ``blobs``
+are the cache's own, no links (:func:`in_linked_hub` tells a link into a
+linked one). Any other link would let a hostile folder have Pitloom
+confirm the content of a file the user can read. The check is made again
+on the file opened, bound by the model's folder, so a link swapped
+between the two, or a directory on the path swapped for one, is
+refused.
 A hard link cannot be told from the file it names (one inode, no target):
 it is read as the folder's own.
 
@@ -42,7 +46,9 @@ from pitloom.core.path_confine import (
 __all__ = [
     "HUB_REPO_PREFIXES",
     "LeftFolderError",
+    "folder_shown",
     "hub_cache_blobs",
+    "in_linked_hub",
     "link_leaves",
     "open_regular",
     "read_head",
@@ -61,6 +67,12 @@ def shown_beside(shown: str, name: str) -> str:
     name the model (a separator of this system's kept as written)."""
     cut = max(shown.rfind(sep) for sep in ("/", os.sep, os.altsep) if sep)
     return shown[: cut + 1] + name
+
+
+def folder_shown(shown: str) -> str:
+    """How a line names the folder of the file named *shown*: as the user
+    named it, ``.`` for none."""
+    return shown_beside(shown, "").rstrip("/\\") or "."
 
 
 def shown_in(prefix: str, name: str) -> str:
@@ -105,8 +117,9 @@ def open_regular(path: Path, *, folder: Path | None = None) -> BinaryIO:
     :func:`~pitloom.core.path_confine.open_inside` too, bound by where
     :func:`link_leaves` lets the file be: a link's own target in *folder*,
     else in the hub cache blobs (:func:`hub_cache_blobs`); any other file
-    in its own directory. The check is made on the file opened, so a link
-    swapped since it was asked is refused, not followed out.
+    in *folder*, so a directory on its path swapped for a link out is
+    refused too. The check is made on the file opened, so a link swapped
+    since it was asked is refused, not followed out.
 
     Raises:
         NotRegularFileError: It is no regular file.
@@ -119,7 +132,7 @@ def open_regular(path: Path, *, folder: Path | None = None) -> BinaryIO:
         return open_inside(path, path.parent if root is None else Path(root))
     if folder is None:
         return open_regular_file(path)
-    bound = _bound(path, folder) if os.path.islink(path) else path.parent
+    bound = _bound(path, folder) if os.path.islink(path) else folder
     if bound is None:
         raise LeftFolderError
     try:
@@ -160,14 +173,13 @@ def _same(one: str, other: str) -> bool:
     return os.path.normcase(one) == os.path.normcase(other)
 
 
-def hub_cache_blobs(folder: Path) -> PurePath | None:
+def _hub_blobs(folder: Path) -> tuple[PurePath, bool] | None:
     """The real ``blobs`` folder of the Hugging Face hub cache repository
     whose snapshot *folder* is, or is in (:func:`_hub_repo`: as spelt,
-    else resolved), when the repository folder and its ``blobs`` are the
-    cache's own: real directories where they are named, neither a link
-    nor a junction (the cache makes neither). ``None`` for any other
-    folder: a ``blobs`` or repository that leads elsewhere would let a
-    snapshot's links reach any file there.
+    else resolved), and whether the repository folder and its ``blobs``
+    are the cache's own: real directories where they are named, neither a
+    link nor a junction (the cache makes neither); ``None`` for a folder
+    in no hub cache layout.
 
     Raises:
         OSError: A path cannot be resolved (a link loop on Windows).
@@ -179,12 +191,42 @@ def hub_cache_blobs(folder: Path) -> PurePath | None:
     if repo is None:
         return None
     real_repo = os.path.realpath(repo)
-    if not _same(real_repo, os.path.join(os.path.realpath(repo.parent), repo.name)):
-        return None  # the repository folder is a link
     real_blobs = os.path.realpath(repo / "blobs")
-    if not _same(real_blobs, os.path.join(real_repo, "blobs")):
-        return None  # its blobs folder is a link
-    return PurePath(real_blobs)
+    own = _same(
+        real_repo, os.path.join(os.path.realpath(repo.parent), repo.name)
+    ) and _same(real_blobs, os.path.join(real_repo, "blobs"))
+    return PurePath(real_blobs), own
+
+
+def hub_cache_blobs(folder: Path) -> PurePath | None:
+    """The real ``blobs`` folder of the Hugging Face hub cache repository
+    whose snapshot *folder* is, or is in, when the repository folder and
+    its ``blobs`` are the cache's own (:func:`_hub_blobs`). ``None`` for
+    any other folder: a ``blobs`` or repository that leads elsewhere would
+    let a snapshot's links reach any file there.
+
+    Raises:
+        OSError: A path cannot be resolved (a link loop on Windows).
+        ValueError: A path holds a NUL.
+    """
+    found = _hub_blobs(folder)
+    return found[0] if found is not None and found[1] else None
+
+
+def in_linked_hub(path: Path, folder: Path) -> bool:
+    """Whether the link *path* leads into the ``blobs`` of the hub cache
+    repository *folder* is a snapshot of, where that repository folder or
+    its ``blobs`` is itself a link (:func:`_hub_blobs`): a cache reached
+    through a link, whose snapshot links :func:`link_leaves` takes as links
+    out. ``False`` when a path cannot be resolved."""
+    try:
+        found = _hub_blobs(folder)
+        if found is None or found[1]:
+            return False
+        return is_inside(PurePath(os.path.realpath(path)), found[0])
+    except (OSError, ValueError) as exc:  # unresolvable; a NUL
+        reraise_internal(exc)
+        return False
 
 
 def _bound(path: Path, folder: Path) -> PurePath | None:

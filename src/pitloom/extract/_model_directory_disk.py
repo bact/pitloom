@@ -38,7 +38,7 @@ from pitloom.core.clone_mark import (
 )
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.path_confine import is_inside
-from pitloom.extract._beside import read_head
+from pitloom.extract._beside import folder_shown
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
     is_package_root,
@@ -48,6 +48,7 @@ from pitloom.extract._model_directory_walk import (
     ListedFile,
     walk_directory,
 )
+from pitloom.extract._model_link_out import candidate_out, read_marker
 from pitloom.extract.ai_model.directory_formats import (
     bundle_format,
     container_marker_names,
@@ -81,14 +82,17 @@ def listed_names(folder: Path) -> frozenset[str]:
         return frozenset()
 
 
-def read_on_disk(directory: Path, name: str, limit: int) -> bytes | None:
+def read_on_disk(directory: Path, name: str, limit: int, shown: str) -> bytes | None:
     """At most *limit* bytes of the regular file *name* directly in
-    *directory*, spelt exactly; ``None`` when it is not there as one, or
-    cannot be read (quietly: the directory is then not recognised by it, and
-    its listing says what could not be read)."""
+    *directory* (named *shown*), spelt exactly; ``None`` when it is not
+    there as one, or cannot be read (quietly: the directory is then not
+    recognised by it, and its listing says what could not be read), or is
+    a link out of *directory* (said once, so the user knows why it is not
+    recognised by it:
+    :func:`~pitloom.extract._model_link_out.read_marker`)."""
     if name not in listed_names(directory):
         return None
-    return read_head(directory / name, limit, directory)
+    return read_marker(directory / name, limit, directory, shown)
 
 
 def recognise_on_disk(
@@ -109,7 +113,7 @@ def recognise_on_disk(
     path = Path(os.path.abspath(path))
     return recognise_said(
         model_directory_name(path) if name is None else name,
-        lambda marker: read_on_disk(path, marker.name, marker.limit),
+        lambda marker: read_on_disk(path, marker.name, marker.limit, shown),
         shown,
     )
 
@@ -235,7 +239,9 @@ def child_directories(
     """The model directories directly in *folder*, in name order, each named
     *shown_of* its name: each subdirectory (in a Git URL's clone a link is
     not followed) that could be one by its names
-    (:func:`_could_be_model_directory`), confirmed by its marker. Over
+    (:func:`_could_be_model_directory`), confirmed by its marker; one that
+    is a link out of *folder* is none, said once
+    (:func:`~pitloom.extract._model_link_out.candidate_out`). Over
     *limit* such subdirectories none is confirmed, said once in an
     ``over-cap`` line naming the folder *where* (as the user named it;
     ``None``: quietly, where a model file of a format Pitloom reads is
@@ -260,6 +266,8 @@ def child_directories(
     found: list[DirectoryCandidate] = []
     for name in names:
         path, shown = folder / name, shown_of(name)
+        if candidate_out(folder, name, shown, folder_shown(shown)):
+            continue
         fmt = recognise_on_disk(path, shown)
         if fmt is not None:
             found.append(local_directory_candidate(path, shown, fmt))

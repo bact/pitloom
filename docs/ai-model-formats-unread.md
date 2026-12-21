@@ -191,13 +191,20 @@ GGUF), else left as they are, said in one
   directory. A link to a file is hashed only where its file is inside the
   model directory, or in the `blobs/` of the Hugging Face hub cache whose
   `snapshots/` the directory is in (`models--org--name/snapshots/<rev>/`
-  linking into `models--org--name/blobs/`); never in a Git URL's clone. A
+  linking into `models--org--name/blobs/`); never in a Git URL's clone.
+  That exception holds only where the repository folder and its `blobs/`
+  are the cache's own: when `models--org--name` or its `blobs/` is itself
+  a link, its snapshot links are links out, said in one
+  [`file-unreadable/linked-hub-repo`](message-codes-files.md#file-unreadablelinked-hub-repo)
+  `WARNING:` per model (scan the model by its real path; a linked
+  `~/.cache` or `HF_HOME` above the repository folder is fine). A
   link out of the directory is listed with no hash, its `comment` saying
-  `not measured: symbolic link out of the model's directory, not followed`, and
+  `not measured: link out of the model's directory, not followed`, and
   said in one
   [`file-unreadable/outside-model`](message-codes-files.md#file-unreadableoutside-model)
   `WARNING:`: hashing the file it leads to would let a directory confirm
-  the content of any file you can read. The same rule holds for the files
+  the content of any file you can read. So is a marker that links out:
+  the directory is then not recognised by it. The same rule holds for the files
   beside a model (`config.json`, the tokenizer's files, another
   serialisation), with the model file's folder in place of the directory:
   nothing is read from such a link. Any other link, a dangling one

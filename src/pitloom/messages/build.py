@@ -54,6 +54,11 @@ from pitloom.messages._fields_build import (
     OUTPUT_CHARACTERS,
     TERMINATION_SIGNALS,
 )
+from pitloom.messages._file_unwritable import (
+    FILE_UNWRITABLE,
+    FILE_UNWRITABLE_MODE,
+    MODE_NOT_RESTORED_LINE,
+)
 from pitloom.messages._hook import (
     HOOK_DISABLED_LINE,
     HOOK_EDITABLE_LINE,
@@ -83,6 +88,8 @@ __all__ = [
     "BUILD_TIMEOUT",
     "BUILD_UNUSABLE_LINE",
     "BUILD_WHEEL_COUNT_LINE",
+    "FILE_UNWRITABLE",
+    "FILE_UNWRITABLE_MODE",
     "HOOK_DISABLED_LINE",
     "HOOK_EDITABLE_LINE",
     "HOOK_NOT_WHEEL_LINE",
@@ -92,6 +99,7 @@ __all__ = [
     "INTERRUPTED_AFTER_LINE",
     "INTERRUPTED_DURING_LINE",
     "INTERRUPTED_ERROR_LINE",
+    "MODE_NOT_RESTORED_LINE",
     "OUTPUT_CHARACTERS",
     "PROCESSES_KILLED_LINE",
     "PROCESSES_UNCONFIRMED_LINE",

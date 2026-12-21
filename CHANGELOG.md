@@ -131,6 +131,8 @@ and this project adheres to
   or ONNX file is the outer one's, said `[serialization-ambiguous/nested]` ([#NNN])
 - A link in a model folder is hashed only inside it or into the Hub cache's
   `blobs/`; one out is listed unhashed, `[file-unreadable/outside-model]` ([#NNN])
+- A model file, model directory, marker or card linking out of the folder
+  scanned is not read; a linked Hub repository folder: `[.../linked-hub-repo]` ([#NNN])
 - A `config.json` over a cap, taken as no evidence to group the models beside
   it, now says so in an `[over-cap]` `WARNING:` ([#NNN])
 

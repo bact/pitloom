@@ -59,6 +59,7 @@ from pitloom.extract._model_evidence import (
     config_read_by,
     listed_beside,
 )
+from pitloom.extract._model_link_out import project_link_out, read_marker
 from pitloom.extract.ai_model import read_ai_model_header
 from pitloom.extract.ai_model.directory_formats import Marker
 from pitloom.extract.ai_model.hf_config import CONFIG_FILE
@@ -68,6 +69,7 @@ from pitloom.extract.scan_candidates import (
     ModelCandidate,
     ReaderGate,
     UsageSource,
+    is_scan_candidate,
 )
 from pitloom.extract.scanner import scan_ai_models
 from pitloom.extract.scanner_wheel import reader_gate
@@ -232,7 +234,10 @@ def project_candidates(
     *gate* (none: every format read). The files beside one are those the
     list holds (:class:`_Listed`). A file of a model beside its model file
     reuses the digests the list holds of it (both of them, of its content:
-    never a Git LFS pointer's), so it is hashed once."""
+    never a Git LFS pointer's), so it is hashed once. A file the scan would
+    look at that lies through a link out of *project_dir* is none
+    (:func:`~pitloom.extract._model_link_out.project_link_out`): its header
+    is not read, so nothing is said of it but that."""
     files = list(files)
     listed = _Listed(project_dir, files)
     digests = {
@@ -244,7 +249,7 @@ def project_candidates(
     }
     for pf in files:
         path = listed.on_disk(pf)
-        yield ModelCandidate(
+        candidate = ModelCandidate(
             distribution_path=pf.distribution_path,
             physical_path=_stable_path(pf),
             sniff=_sniffer(path),
@@ -263,6 +268,11 @@ def project_candidates(
                 root=project_dir,
             ),
         )
+        if not (
+            is_scan_candidate(candidate)
+            and project_link_out(project_dir, pf.physical_path)
+        ):
+            yield candidate
 
 
 def _listed_file(pf: ProjectFile, name: str, path: Path) -> ListedFile:
@@ -325,11 +335,13 @@ def _one_per_path(
 
 
 def _listed_marker(
-    listed: _Listed, members: Iterable[ProjectFile], prefix: str
+    listed: _Listed, members: Iterable[ProjectFile], prefix: str, shown: str
 ) -> Callable[[Marker], bytes | None]:
     """A marker of the directory *prefix* read as the list places it: the
-    one of *members* directly under *prefix* by the marker's name, spelt
-    exactly, read bounded where it is on disk; ``None`` when the list holds
+    one of *members* directly under *prefix* (named *shown*) by the
+    marker's name, spelt exactly, read bounded where it is on disk
+    (:func:`~pitloom.extract._model_link_out.read_marker`: a link
+    out of its directory is said, not read); ``None`` when the list holds
     none or it cannot be read. The list says which file is the marker, as a
     wheel's member list does, so a directory a force-include assembles
     from several source directories is the model its wheel holds."""
@@ -340,7 +352,7 @@ def _listed_marker(
         if found is None:
             return None
         path = listed.on_disk(found)
-        return read_head(path, marker.limit, path.parent)
+        return read_marker(path, marker.limit, path.parent, shown)
 
     return read
 
@@ -358,15 +370,19 @@ def _project_directory(
     is no model directory), and a member listed through a link out of it is
     none of its files (:func:`~pitloom.extract._model_directory_walk.
     confined`); where they do not, by its distribution path. The format of
-    each one recognised joins *formats*, by distribution path."""
+    each one recognised joins *formats*, by distribution path. A directory
+    placed through a link out of the project is none
+    (:func:`~pitloom.extract._model_link_out.project_link_out`)."""
     placed = _directory_on_disk(prefix, members)
     raw, shown = (None, prefix) if placed is None else placed
     path = None if raw is None else listed.project_dir / raw
     if path is not None and in_remote_clone() and os.path.islink(path):
         return None
+    if raw is not None and project_link_out(listed.project_dir, raw):
+        return None
     # By its name in the distribution: a force-include may rename it.
     name = PurePosixPath(prefix).name
-    fmt = recognise_said(name, _listed_marker(listed, members, prefix), shown)
+    fmt = recognise_said(name, _listed_marker(listed, members, prefix, shown), shown)
     if fmt is None:
         return None
     formats[prefix] = fmt

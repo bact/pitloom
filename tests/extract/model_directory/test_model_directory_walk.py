@@ -138,7 +138,7 @@ def test_a_file_link_is_hashed_only_where_it_stays_a_directory_link_never(
         "out-link", unmeasured=LINK_OUT_OF_FOLDER
     )  # not under a models--*/snapshots/: no cache of the hub
     assert caplog.messages == [
-        "FILE=d/out-link: a symbolic link out of the model's directory; not read"
+        "FILE=d/out-link: a link out of the model's directory; not read"
     ]
     assert _codes(caplog) == ["file-unreadable/outside-model"]
     assert listed["dangling"] == ListedFile("dangling", unmeasured=DANGLING)

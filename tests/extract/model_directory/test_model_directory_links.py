@@ -76,7 +76,7 @@ def test_a_link_out_of_a_named_directory_is_not_read(
     assert _codes(caplog) == [_OUT]
     [said] = caplog.messages
     assert said.endswith(
-        "tiny.mlpackage/outlink: a symbolic link out of the model's directory; not read"
+        "tiny.mlpackage/outlink: a link out of the model's directory; not read"
     )
     graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
     files = {e["name"]: e for e in graph if e.get("type") == "software_File"}
@@ -216,7 +216,7 @@ def test_confined_keeps_a_link_into_the_hub_caches_blobs(
         kept = confined(directory, "d", listed)
     assert kept == [ListedFile("out", unmeasured=LINK_OUT_OF_FOLDER), listed[2]]
     assert caplog.messages == [
-        "FILE=d/out: a symbolic link out of the model's directory; not read"
+        "FILE=d/out: a link out of the model's directory; not read"
     ]
 
 
@@ -225,8 +225,7 @@ def test_a_quiet_link_out_is_listed_and_not_said(
 ) -> None:
     (tmp_path / "m").mkdir()
     (tmp_path / "m" / "x").symlink_to(_secret(tmp_path))
-    log = logging.getLogger("pitloom.test")
     with caplog.at_level(logging.DEBUG, logger="pitloom"):
-        out = link_out(tmp_path / "m" / "x", "x", "m/x", log, quiet=True)
+        out = link_out(tmp_path / "m" / "x", "x", "m/x", quiet=True)
     assert out == ListedFile("x", unmeasured=LINK_OUT_OF_FOLDER)
     assert not caplog.records

@@ -170,6 +170,34 @@ The findings, by class, are in three parts:
     Its reach is narrower (a file on the same file system, and where the
     system protects hard links, one the link's maker owns or can read),
     but the SBOM confirms that content all the same.
+20. The model itself can be the link: a folder's candidate model file or
+    model directory (`c3/model.safetensors -> /elsewhere/x`) is read for its
+    header before any member check, so its format verdict ("header is not
+    safetensors") already says something of the outside file. Ask the link
+    before the sniff, on every route that scans a folder or project; a
+    link the user names itself is their choice and is read. A directory's
+    marker and a model card are files of the model too: ask them, and say
+    why a directory whose marker links out is no model. Bind the open by
+    the model's folder, not the file's parent, so a directory on the path
+    swapped for a link is refused. Where no part of a path that resolves
+    out is reported as a link (a junction before Python 3.12), fail closed
+    on the shortest part that resolves out, unless a link the cache layout
+    allows explains it.
+
+Owner rulings (2026-12-21) on the folders branch:
+
+- A Hugging Face cache scanned through a repository folder
+  (`models--org--name`) or `blobs/` that is itself a link gets no cache
+  exception: its files are listed with no digest, said in ONE `WARNING:`
+  per model (`file-unreadable/linked-hub-repo`, "scan the model by its real
+  path"), not one per file; an ordinary link out keeps its per-file
+  `file-unreadable/outside-model`. The same model by its real path hashes
+  normally; a linked `~/.cache` or `HF_HOME` above the repository folder is
+  no link the layout sees.
+- A model file or model directory linking out of the folder named
+  (`loom model DIR`, `loom project`, the hook) is not read as a model; `loom
+  model LINK` reads it. On `loom project` the project's own `software_File`
+  of a link-out file keeps its digest: the build ships those bytes.
 
 ## 5. Status at the time of writing
 

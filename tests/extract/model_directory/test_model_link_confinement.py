@@ -27,7 +27,7 @@ import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.model_member import LINK_OUT_OF_FOLDER
-from pitloom.extract import _beside, _model_directory_walk
+from pitloom.extract import _beside, _model_directory_walk, _model_link_out
 from pitloom.extract._beside import hub_cache_blobs, link_leaves, read_head
 from pitloom.extract._model_directory_disk import recognise_on_disk
 from pitloom.extract._model_directory_walk import ListedFile, confined, walk_directory
@@ -52,6 +52,7 @@ pytestmark = pytest.mark.platform
 
 _F = AiModelFormat
 _OUT = "file-unreadable/outside-model"
+_HUB = "file-unreadable/linked-hub-repo"
 _LINKS = pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
 
 
@@ -90,7 +91,7 @@ def test_a_hub_layout_through_a_link_grants_no_exception(
         model = read_model_file(bundle, shown="tiny.mlpackage")
     member = {m.name: m for m in model.member_files}["tiny.mlpackage/w"]
     assert (member.sha256, member.unmeasured) == (None, LINK_OUT_OF_FOLDER)
-    assert _said(caplog) == [_OUT]
+    assert _said(caplog) == [_HUB]  # one for the model, none for the file
 
 
 @_LINKS
@@ -204,24 +205,25 @@ def test_a_path_out_by_no_named_link_is_taken_as_one_out(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A path that resolves out though no part is a link the system
-    reports (a junction before Python 3.12): the whole path is one link
-    out, said once; a junction that is reported is named itself."""
+    reports (a junction before Python 3.12): its shortest part that
+    resolves out is one link out, said once; a junction that is reported
+    is named itself."""
     (tmp_path / "j" / "k").mkdir(parents=True)
     (tmp_path / "j" / "k" / "f").write_bytes(b"f")
     monkeypatch.setattr(
-        _model_directory_walk, "_resolves_out", lambda _directory, _parts: True
+        _model_link_out, "_resolves_out", lambda _directory, _parts: True
     )
     listed = [ListedFile("j/k/f", "1" * 64, "2" * 128)]
-    monkeypatch.setattr(_model_directory_walk, "isjunction", None)
+    monkeypatch.setattr(_model_link_out, "isjunction", None)
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         kept = confined(tmp_path, "d", listed)
-    assert kept == [ListedFile("j/k/f", unmeasured=LINK_OUT_OF_FOLDER)]
+    assert kept == [ListedFile("j", unmeasured=LINK_OUT_OF_FOLDER)]
     assert caplog.messages == [
-        "FILE=d/j/k/f: a symbolic link out of the model's directory; not read"
+        "FILE=d/j: a link out of the model's directory; not read"
     ]
     caplog.clear()
     monkeypatch.setattr(
-        _model_directory_walk, "isjunction", lambda path: Path(path).name == "k"
+        _model_link_out, "isjunction", lambda path: Path(path).name == "k"
     )
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         kept = confined(tmp_path, "d", listed)

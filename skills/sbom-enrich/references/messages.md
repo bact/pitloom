@@ -59,8 +59,8 @@ the table of prefixes.
 - [Project metadata](messages-metadata.md): 11 codes
 - [Authors](messages-authors.md): 3 codes
 - [File discovery](messages-file-discovery.md): 3 codes
-- [Builds and temporary directories](messages-build.md): 8 codes
-- [Files and size caps](messages-files.md): 15 codes
+- [Builds and temporary directories](messages-build.md): 10 codes
+- [Files and size caps](messages-files.md): 14 codes
 - [Text and documents](messages-text.md): 6 codes
 - [Lock files](messages-lock-files.md): 7 codes
 - [Dependencies](messages-dependencies.md): 7 codes
@@ -135,13 +135,14 @@ the table of prefixes.
 | [`file-discovery-needs-build`](messages-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
 | [`file-discovery-unusable`](messages-file-discovery.md#file-discovery-unusable) | WARNING | 0.25.0 |
 | [`file-unreadable`](messages-files.md#file-unreadable) | ERROR, WARNING | 0.22.0 |
+| [`file-unreadable/linked-hub-repo`](messages-files.md#file-unreadablelinked-hub-repo) | WARNING | 0.26.0 |
 | [`file-unreadable/not-declared-encoding`](messages-files.md#file-unreadablenot-declared-encoding) | WARNING | 0.25.2 |
 | [`file-unreadable/not-utf8`](messages-files.md#file-unreadablenot-utf8) | ERROR, WARNING | 0.22.0 |
 | [`file-unreadable/outside-model`](messages-files.md#file-unreadableoutside-model) | WARNING | 0.26.0 |
 | [`file-unreadable/outside-project`](messages-files.md#file-unreadableoutside-project) | WARNING | 0.22.0 |
 | [`file-unreadable/outside-repository`](messages-files.md#file-unreadableoutside-repository) | WARNING | 0.23.4 |
-| [`file-unwritable`](messages-files.md#file-unwritable) | ERROR, WARNING | 0.25.0 |
-| [`file-unwritable/mode`](messages-files.md#file-unwritablemode) | WARNING | 0.25.0 |
+| [`file-unwritable`](messages-build.md#file-unwritable) | ERROR, WARNING | 0.25.0 |
+| [`file-unwritable/mode`](messages-build.md#file-unwritablemode) | WARNING | 0.25.0 |
 | [`fragment-conflict`](messages-fragments.md#fragment-conflict) | WARNING | 0.25.0 |
 | [`fragment-digest-invalid`](messages-fragments.md#fragment-digest-invalid) | WARNING | 0.25.0 |
 | [`fragment-hash-conflict`](messages-fragments.md#fragment-hash-conflict) | WARNING | 0.25.0 |

@@ -103,7 +103,7 @@ def measure_beside(
     if path is None:
         return ListedFile(name)
     shown = shown_beside(candidate.physical_path, name)
-    out = link_out(path, name, shown, log, quiet=quiet)
+    out = link_out(path, name, shown, quiet=quiet)
     if out is not None:
         return out  # before any digest the producer holds of it
     measured = candidate.beside.measured

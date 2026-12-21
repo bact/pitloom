@@ -36,8 +36,8 @@ the table of prefixes.
 - [Project metadata](message-codes-metadata.md): 11 codes
 - [Authors](message-codes-authors.md): 3 codes
 - [File discovery](message-codes-file-discovery.md): 3 codes
-- [Builds and temporary directories](message-codes-build.md): 8 codes
-- [Files and size caps](message-codes-files.md): 15 codes
+- [Builds and temporary directories](message-codes-build.md): 10 codes
+- [Files and size caps](message-codes-files.md): 14 codes
 - [Text and documents](message-codes-text.md): 6 codes
 - [Lock files](message-codes-lock-files.md): 7 codes
 - [Dependencies](message-codes-dependencies.md): 7 codes
@@ -112,13 +112,14 @@ the table of prefixes.
 | [`file-discovery-needs-build`](message-codes-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
 | [`file-discovery-unusable`](message-codes-file-discovery.md#file-discovery-unusable) | WARNING | 0.25.0 |
 | [`file-unreadable`](message-codes-files.md#file-unreadable) | ERROR, WARNING | 0.22.0 |
+| [`file-unreadable/linked-hub-repo`](message-codes-files.md#file-unreadablelinked-hub-repo) | WARNING | 0.26.0 |
 | [`file-unreadable/not-declared-encoding`](message-codes-files.md#file-unreadablenot-declared-encoding) | WARNING | 0.25.2 |
 | [`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8) | ERROR, WARNING | 0.22.0 |
 | [`file-unreadable/outside-model`](message-codes-files.md#file-unreadableoutside-model) | WARNING | 0.26.0 |
 | [`file-unreadable/outside-project`](message-codes-files.md#file-unreadableoutside-project) | WARNING | 0.22.0 |
 | [`file-unreadable/outside-repository`](message-codes-files.md#file-unreadableoutside-repository) | WARNING | 0.23.4 |
-| [`file-unwritable`](message-codes-files.md#file-unwritable) | ERROR, WARNING | 0.25.0 |
-| [`file-unwritable/mode`](message-codes-files.md#file-unwritablemode) | WARNING | 0.25.0 |
+| [`file-unwritable`](message-codes-build.md#file-unwritable) | ERROR, WARNING | 0.25.0 |
+| [`file-unwritable/mode`](message-codes-build.md#file-unwritablemode) | WARNING | 0.25.0 |
 | [`fragment-conflict`](message-codes-fragments.md#fragment-conflict) | WARNING | 0.25.0 |
 | [`fragment-digest-invalid`](message-codes-fragments.md#fragment-digest-invalid) | WARNING | 0.25.0 |
 | [`fragment-hash-conflict`](message-codes-fragments.md#fragment-hash-conflict) | WARNING | 0.25.0 |

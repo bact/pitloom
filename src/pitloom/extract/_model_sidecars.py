@@ -106,6 +106,7 @@ from pitloom.messages import emit
 from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_MODEL,
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
+    OUTSIDE_MODEL_LINE,
     Cap,
     warn_file_unreadable,
     warn_over_cap,
@@ -266,7 +267,13 @@ def _opened(
         with open_regular(path, folder=path.parent) as handle:
             return _consume(handle, limit.limit, name, hashed)
     except LeftFolderError:
-        emit(log, FILE_UNREADABLE_OUTSIDE_MODEL, logging.WARNING, file=shown)
+        emit(
+            log,
+            FILE_UNREADABLE_OUTSIDE_MODEL,
+            logging.WARNING,
+            line=OUTSIDE_MODEL_LINE,
+            file=shown,
+        )
         return ListedFile(name, unmeasured=LINK_OUT_OF_FOLDER)
     except OutsideRootError:
         emit(log, FILE_UNREADABLE_OUTSIDE_REPOSITORY, logging.WARNING, file=shown)
@@ -364,7 +371,7 @@ def read_sidecar(
     read up to its limits, and its record as a file of the model (its
     digests *known*, else measured here in chunks; none for a file that is
     no regular file). See the module docstring for what is said."""
-    out = link_out(path, name, shown, log)
+    out = link_out(path, name, shown)
     if out is not None:
         return SidecarRead(listed=out)  # neither hashed nor read
     return _read_inside(path, name, shown, known)
