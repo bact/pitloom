@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-20
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -92,9 +92,12 @@ Strata of the hub sample (`scripts/sample.py`, seed 761):
    `/api/models/<id>` (or `/api/models/<id>/revision/<rev>` when pinned).
 2. **File**: one `.gguf` per repo, chosen deterministically
    (`scripts/fetch.py`, `candidates`): non-first split shards excluded;
-   auxiliary names (imatrix, mmproj, LoRA, MTP, VAE, draft, ...) last, then
-   by size, then by name. A file whose `general.type` is `imatrix` or
-   `adapter` gives way to the next candidate (up to four).
+   auxiliary paths (imatrix, mmproj, LoRA, MTP, VAE, draft, ... anywhere in
+   the path, folders included) last, then by size, then by name. The
+   committed sample was drawn when the filter matched the file's basename
+   only, so a draft under `MTP/` was taken
+   ([worked example 10](worked-examples.md)). A file whose `general.type`
+   is `imatrix` or `adapter` gives way to the next candidate (up to four).
 3. **Header**: a streaming GGUF parser (`scripts/gguf_header.py`) reads the
    magic, version, counts and every key-value pair, typed arrays included,
    over HTTP Range requests: 256 KiB, doubling, **capped at 8 MiB**. No
@@ -175,6 +178,9 @@ Source: `data/summary.json`, `class`.)
 | (e) unverified: B's card unreadable, header empty | 0 | 0 | 5 | 5 |
 | (e) other (merge ingredients against a renamed merge) | 0 | 0 | 2 | 2 |
 
+Source: `data/summary.json`, `cause`; the counts below that it does not
+hold come from `scripts/tables.py`.
+
 - Of the 88 two-level cases, 77 match B's card as of the file's date and
   11 match B's card now (its README history before the file was not
   listed). Of the 75 root cases, 68 were checked at the file's date and 7
@@ -208,7 +214,7 @@ Source: `data/summary.json`, `class`.)
 | ... and leaves the strong links altogether | 0 | **109** |
 | repos where an upstream family the card lacks is surfaced | 24 | 0 |
 
-- Families lost under file wins: Qwen 58, Llama 21, Gemma 10, Mistral 9,
+- Families lost under file wins: Qwen 58, Llama 20, Mistral 10, Gemma 10,
   Phi 4, FLUX 3, MiniMax 2, and DeepSeek, Falcon, GLM, LFM, Nemotron 1
   each. Families union surfaces: Qwen 10, Mistral 5, Gemma 4, Llama 4,
   DeepSeek 1, Command-R 1.
@@ -235,13 +241,13 @@ its two aggregate strata.
 | quantiser: lmstudio-community | 6 | 6 | 0 | 0 | 5 |
 | quantiser: QuantFactory | 6 | 2 | 0 | 0 | 2 |
 | quantiser: mradermacher | 6 | 6 | 0 | 6 | 0 |
-| quantiser: MaziyarPanahi | 6 | 6 | 0 | 5 | 0 |
+| quantiser: MaziyarPanahi | 6 | 6 | 0 | 5 | 1 |
 | original: Qwen | 5 | 5 | 0 | 0 | 5 |
 | original: google | 5 | 5 | 0 | 5 | 0 |
 | original: microsoft | 5 | 0 | 0 | 0 | 0 |
 | original: mistralai | 5 | 5 | 0 | 5 | 0 |
 | original: ggml-org | 5 | 4 | 0 | 1 | 1 |
-| longtail (both) | 45 | 41 | 0 | 7 | 22 |
+| longtail (both) | 45 | 41 | 0 | 7 | 21 |
 | sbomminbench: mid | 16 | 13 | 0 | 4 | 2 |
 | sbomminbench: top | 3 | 1 | 0 | 0 | 1 |
 | private: mid | 182 | 138 | 0 | 50 | 50 |
@@ -272,8 +278,9 @@ evidence the rulings rested on.
   end of the key-value section (vocabularies of 150k to 260k tokens); 55
   of them were classified "header empty". Every incomplete read reached
   the first `tokenizer.*` key, and gguf-py writes `general.*` before the
-  tokenizer: of 208 complete headers with a tokenizer, 1 (an unsloth
-  file edited after conversion) has base keys after it. So about 0 to 1
+  tokenizer: of 208 complete headers with a tokenizer
+  (`scripts/tables.py`), 1 (an unsloth file edited after conversion) has
+  base keys after it. So about 0 to 1
   file may be misclassified, not zero.
 - **Truth** is the conversion source, proved by the chain match in 88
   repos and supported by the Hub's `quantized` tags in the root cases. In
@@ -285,8 +292,9 @@ evidence the rulings rested on.
   between files of one repo is unmeasured. The benchmark `mid` bands are
   rank-stratified, not random.
 - **Licence families** are a name-substring heuristic
-  (`norm.LICENCE_FAMILIES`): they show which families are at stake, not
-  which licence applies.
+  (`norm.LICENCE_FAMILIES`, with `norm.FAMILY_ALIASES` for Mistral names
+  such as Mixtral), matched on the model name, never the owner: they show
+  which families are at stake, not which licence applies.
 - **Causes** come from automated rules; each record keeps its evidence.
 
 ## Reproducing
@@ -306,12 +314,27 @@ command line are relative to the data folder.
 4. `python scripts/chain.py raw.jsonl chain.jsonl` and
    `python scripts/chain.py raw-bench.jsonl chain-bench.jsonl`.
 5. `python scripts/analyse.py`: writes `data.jsonl` and `summary.json`.
-6. `python scripts/tables.py`: the per-stratum table and the two
-   observations.
+   Without the private records it writes `summary-public.json` instead
+   (the `hub` and `sbomminbench` parts are the same; its `combined` part
+   is public only), so the committed `summary.json` is never overwritten
+   by a partial one.
+6. `python scripts/tables.py`: the per-stratum table and every other
+   number here that `summary.json` does not hold (commit dates, header
+   order, cause evidence, count key, source URL, relation tags).
 
 Offline, steps 5 and 6 on the committed `raw*` and `chain*` files give
 `data.jsonl` byte for byte and the `hub` and `sbomminbench` parts of
 `summary.json`; the private and combined parts need the private records.
+`data/.gitignore` keeps `data/private/` out of the repository.
+
+Limits of the scripts as committed:
+
+- `scripts/fetch.py` now records each repo's revision (`sha`); the
+  committed `raw*` files predate that and do not hold it.
+- `scripts/chain.py` reads the first page only of a tree listing and of a
+  commit list (the `Link` header is not followed): a file in a large folder
+  or a commit older than the first page is missed (the "list truncated?"
+  errors in `chain*`).
 A rerun of steps 1 to 4 reads the Hub as it is then: the bench entries are
 pinned, the hub sample is not.
 

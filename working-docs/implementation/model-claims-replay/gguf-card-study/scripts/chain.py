@@ -34,6 +34,7 @@ def front_matter(text):
 
 
 def last_commit(repo, path, rev="main"):
+    """path's last commit, from the first page of its folder's tree listing."""
     d = os.path.dirname(path)
     url = (
         API
@@ -58,6 +59,7 @@ def last_commit(repo, path, rev="main"):
 
 
 def commits(repo):
+    """The first page of the commit list only (the Link header is not followed)."""
     try:
         return get_json(API + repo + "/commits/main")
     except Exception as e:  # noqa: BLE001
@@ -135,10 +137,11 @@ def one(rec):
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else "raw.jsonl"
     dst = sys.argv[2] if len(sys.argv) > 2 else "chain.jsonl"
-    recs = [json.loads(x) for x in open(os.path.join(ROOT, src))]
+    with open(os.path.join(ROOT, src), encoding="utf-8") as fh:
+        recs = [json.loads(x) for x in fh]
     with ThreadPoolExecutor(8) as ex:
         evs = list(ex.map(one, recs))
-    with open(os.path.join(ROOT, dst), "w") as fh:
+    with open(os.path.join(ROOT, dst), "w", encoding="utf-8") as fh:
         for e in evs:
             fh.write(json.dumps(e, default=str) + "\n")
     print("done", len(evs))

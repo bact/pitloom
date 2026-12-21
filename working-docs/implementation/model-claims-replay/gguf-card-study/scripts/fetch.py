@@ -27,8 +27,9 @@ AUX = re.compile(
 
 
 def candidates(siblings):
-    """Model .gguf files in a deterministic order: non-auxiliary names first
-    (imatrix, mmproj, LoRA, MTP, VAE ... last), then size, then name. Non-first
+    """Model .gguf files in a deterministic order: non-auxiliary paths first
+    (imatrix, mmproj, LoRA, MTP, VAE ... anywhere in the path, folders
+    included, last), then size, then name. Non-first
     split shards are excluded (they carry no general.* metadata)."""
     cands = []
     for s in siblings:
@@ -39,7 +40,7 @@ def candidates(siblings):
         if m and m.group(1) != "00001":
             continue
         size = s.get("size") or (s.get("lfs") or {}).get("size") or 0
-        cands.append((bool(AUX.search(os.path.basename(n))), size, n))
+        cands.append((bool(AUX.search(n)), size, n))
     cands.sort()
     return cands
 
@@ -58,6 +59,7 @@ def one(entry):
     except Exception as e:  # noqa: BLE001
         rec["error"] = f"model api: {e}"
         return rec
+    rec["sha"] = info.get("sha")
     rec["gated"] = info.get("gated")
     rec["lastModified"] = info.get("lastModified")
     rec["createdAt"] = info.get("createdAt")
@@ -115,11 +117,11 @@ def one(entry):
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else "sample.json"
     dst = sys.argv[2] if len(sys.argv) > 2 else "raw.jsonl"
-    with open(os.path.join(ROOT, src)) as fh:
+    with open(os.path.join(ROOT, src), encoding="utf-8") as fh:
         sample = json.load(fh)
     with ThreadPoolExecutor(8) as ex:
         recs = list(ex.map(one, sample))
-    with open(os.path.join(ROOT, dst), "w") as fh:
+    with open(os.path.join(ROOT, dst), "w", encoding="utf-8") as fh:
         for r in recs:
             fh.write(json.dumps(r, default=str) + "\n")
     ok = sum(1 for r in recs if "header" in r)

@@ -18,7 +18,6 @@ LICENCE_FAMILIES = {
     "gemma": "Gemma terms",
     "qwen": "Qwen licence (some sizes)",
     "mistral": "Mistral (some MRL)",
-    "ministral": "Mistral (some MRL)",
     "codestral": "Mistral MNPL",
     "nemotron": "NVIDIA open model licence",
     "deepseek": "DeepSeek licence",
@@ -32,9 +31,17 @@ LICENCE_FAMILIES = {
     "olmo": "Apache-2.0 (AI2)",
 }
 
+# Mistral model names that do not contain "mistral" (matched on the name only).
+FAMILY_ALIASES = {"ministral": "mistral", "mixtral": "mistral", "voxtral": "mistral"}
+
 
 def family(key):
-    k = key.lower()
+    """The licence family the key's model name (its last path part) names;
+    the owner is not matched, so an owner such as "unsloth-llama" names none."""
+    k = key.lower().split("/")[-1]
+    for alias, f in FAMILY_ALIASES.items():
+        if alias in k:
+            return f
     for f in LICENCE_FAMILIES:
         if f in k:
             return f

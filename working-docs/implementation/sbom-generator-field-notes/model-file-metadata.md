@@ -316,8 +316,8 @@ fact-check of the LLMSC 2027 workshop paper draft against 0.24.0 (#483,
   that never saw the card. A count of 0 is the source's "none" too (an
   empty `base_model` on its card). So "the file wins" is wrong for
   lineage: it drops the true direct base from the strong links in 255 of
-  328 repos (78%), and a licence-bearing family (Qwen 58, Llama 21, Gemma
-  10, Mistral 9, ...) from them altogether in 109 (33%); a union of both
+  328 repos (78%), and a licence-bearing family (Qwen 58, Llama 20,
+  Mistral 10, Gemma 10, ...) from them altogether in 109 (33%); a union of both
   drops it in none, and links a grandparent as a base in the same 88
   repos either way. In one repo in four (83 of 328), a converter also
   wrote `general.source.url`; it names a card base in 80. Do: union the
@@ -328,12 +328,12 @@ fact-check of the LLMSC 2027 workshop paper draft against 0.24.0 (#483,
   its metadata describes.
 - **Two card fields that look like they disagree can corroborate.** A
   Hugging Face card's `datasets:` is "Datasets used to train" (the Hub's
-  own wording, `docs/hub/model-cards.md`); its `base_model_relation:
-  finetune` says the model is a fine-tune. Read alone, the first says
-  `trainedOn`; with the second, the same data is fine-tuning data. That
-  is no conflict: fine-tuning is training, and the relation narrows the
-  list's role rather than contradicting it, so the card's two fields
-  support one reading (`finetunedOn`, written `trainedOn` with the role in
+  own wording, `huggingface/hub-docs` `docs/hub/model-cards.md`); its
+  `base_model_relation: finetune` says the model is a fine-tune. Read
+  alone, the first says `trainedOn`; with the second, the same data is
+  fine-tuning data. That is no conflict: fine-tuning is training, and the
+  relation narrows the list's role rather than contradicting it, so the
+  card's two fields support one reading (`finetunedOn`, written `trainedOn` with the role in
   a comment where SPDX 3.0.1 has no such type). The same holds when only
   the Hub's tags reach a reader: `base_model:finetune:<id>` carries the
   relation and `dataset:<id>` the list the Hub derived from the card.

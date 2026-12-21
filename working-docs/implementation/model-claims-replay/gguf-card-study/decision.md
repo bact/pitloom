@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-20
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,7 +11,9 @@ SPDX-License-Identifier: CC0-1.0
 See also: [README.md](README.md) (the study the rulings rest on),
 [worked-examples.md](worked-examples.md),
 [../slice-5.md](../slice-5.md) (the decisions and the questions these
-rule; its section "Ruled by the owner (2026-12-20)" lists them) and
+rule; its section "Ruled by the owner (2026-12-20)" lists them, and
+"Ruled by the owner (2026-12-20, second batch)" the later rulings, one
+of them on this study's Hub relation tags) and
 [../../../design/provenance-taxonomy/conflict.md](../../../design/provenance-taxonomy/conflict.md)
 (the conflict record).
 
@@ -101,7 +103,7 @@ machine reader meets one shape whatever the model states.
   never saw the card's base or lost it (34).
 - **File wins** drops the true direct base from the strong lineage in 255
   repos (78%), and a licence-bearing family from it altogether in 109
-  (33%: Qwen 58, Llama 21, Gemma 10, Mistral 9, ...). **Union** drops it
+  (33%: Qwen 58, Llama 20, Mistral 10, Gemma 10, ...). **Union** drops it
   in 0.
 - Both rules link a grandparent in the same 88 repos (27%): file wins
   links it as the *only* strong base, union beside the true one. Union

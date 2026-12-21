@@ -284,8 +284,9 @@ request.
 5. (10) F6: a Hub relation tag naming no stated base goes on no edge (the
    default), now said by one coded `INFO:` per model. When online, the Hub
    route asks the Hub for each stated base's current name, so a renamed
-   base's tag matches (in the GGUF study, 3 or 4 of the 5 repos with such
-   a tag were renames).
+   base's tag matches (in the GGUF study, 5 public repos, 8 with the
+   private corpus, carry a relation tag naming no stated base:
+   `gguf-card-study/scripts/tables.py`).
 6. (11) R1: bare `key`, `sig` and `auth` stay definite credentials, left
    out of the identity (the default).
 7. (12) R1: another document's package named with a value left out and no

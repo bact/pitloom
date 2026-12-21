@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-20
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -96,4 +96,6 @@ card's base.
     `b5451dd4c6bf`. The card names `nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16`;
     the header names `nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B`. The file is a
     DFlash draft model under `MTP/`, which the auxiliary-name filter
-    missed: a card that describes the repo, not this file.
+    missed (it then matched the basename only; `scripts/fetch.py` now
+    matches the whole path): a card that describes the repo, not this
+    file.

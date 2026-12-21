@@ -69,7 +69,7 @@ def main():
     recent = ids(f"{API}?filter=gguf&sort=createdAt&direction=-1&limit=1000")
     recent = [i for i in recent if i not in seen]
     add(rng.sample(recent, min(25, len(recent))), "longtail:recent_created", 25)
-    with open(OUT, "w") as fh:
+    with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(sample, fh, indent=1)
     from collections import Counter
 

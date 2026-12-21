@@ -5,7 +5,9 @@
 """Classify each repo, attribute a cause, score the two rules.
 
 Writes data.jsonl (own Hub sample + public sbomminbench), private/
-data-private.jsonl, and summary.json (aggregates only)."""
+data-private.jsonl, and summary.json (aggregates only). Without the private
+records it writes summary-public.json instead, so the committed summary.json
+keeps its private and combined parts."""
 
 import json
 import os
@@ -43,7 +45,10 @@ SETS = [
 
 def load(p):
     p = os.path.join(ROOT, p)
-    return [json.loads(x) for x in open(p)] if os.path.exists(p) else []
+    if not os.path.exists(p):
+        return []
+    with open(p, encoding="utf-8") as fh:
+        return [json.loads(x) for x in fh]
 
 
 def keys_of(value):
@@ -320,12 +325,14 @@ def main():  # noqa: C901
                 "readme_commit": (ev.get("readme_commit") or {}).get("date"),
             }
             rows[src].append(r)
-    with open(os.path.join(ROOT, "data.jsonl"), "w") as fh:
+    with open(os.path.join(ROOT, "data.jsonl"), "w", encoding="utf-8") as fh:
         for src in ("hub", "sbomminbench"):
             for r in rows[src]:
                 fh.write(json.dumps(r, default=str) + "\n")
     if rows["sbomminbench-private"]:
-        with open(os.path.join(PRIVATE, "data-private.jsonl"), "w") as fh:
+        with open(
+            os.path.join(PRIVATE, "data-private.jsonl"), "w", encoding="utf-8"
+        ) as fh:
             for r in rows["sbomminbench-private"]:
                 fh.write(json.dumps(r, default=str) + "\n")
     # combined: dedupe by repo id, hub record first
@@ -425,9 +432,10 @@ def main():  # noqa: C901
                 "class": Counter(r["classification"] for r in sub),
             }
         summ[g] = s
-    json.dump(
-        summ, open(os.path.join(ROOT, "summary.json"), "w"), indent=1, default=str
-    )
+    name = "summary.json" if rows["sbomminbench-private"] else "summary-public.json"
+    with open(os.path.join(ROOT, name), "w", encoding="utf-8") as fh:
+        json.dump(summ, fh, indent=1, default=str)
+    print("wrote", name)
     for g in ("hub", "sbomminbench", "sbomminbench-private", "combined"):
         s = summ.get(g)
         if not s:

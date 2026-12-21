@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Read the two local benchmark corpora (read-only) into pinned samples.
-The private sample is written under private/ and never named in report.md."""
+The private sample is written under private/ and never committed."""
 
 import glob
 import json
@@ -29,10 +29,11 @@ def main():
         files = sorted(
             f
             for f in glob.glob(root + "**/*.json", recursive=True)
-            if "gguf" in f.lower()
+            if "gguf" in os.path.relpath(f, root).lower()
         )
         for i, f in enumerate(files):
-            d = json.load(open(f))
+            with open(f, encoding="utf-8") as fh:
+                d = json.load(fh)
             purl = d["id"]
             repo, rev = purl[len("pkg:huggingface/") :].rsplit("@", 1)
             rec = {
@@ -53,7 +54,8 @@ def main():
             dst = os.path.join(PRIVATE, "sample-private.json")
         else:
             dst = os.path.join(DATA, "sample-bench.json")
-        json.dump(out, open(dst, "w"), indent=1)
+        with open(dst, "w", encoding="utf-8") as fh:
+            json.dump(out, fh, indent=1)
         print(name, len(out))
 
 

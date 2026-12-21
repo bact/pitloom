@@ -2,9 +2,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tables the README adds to analyse.py's summary, from data.jsonl (and the
-private records when present): the rule outcome per stratum, the README
-commit dates, and the general.source.url check. Prints Markdown."""
+"""The README's numbers that analyse.py's summary.json does not hold, from
+data.jsonl, raw*.jsonl and chain*.jsonl (and the private records when
+present): the rule outcome per stratum (Markdown), the commit-date checks,
+the header key order, the cause evidence, the count-key and source-url
+checks, and Hub relation tags naming no stated base."""
 
 import json
 import os
@@ -13,7 +15,18 @@ import sys
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from norm import card_entries  # noqa: E402
 from paths import DATA, PRIVATE  # noqa: E402
+
+# (raw, chain) per sample, in analyse.py's order (the first-listed is kept).
+SAMPLES = [
+    (os.path.join(DATA, "raw.jsonl"), os.path.join(DATA, "chain.jsonl")),
+    (os.path.join(DATA, "raw-bench.jsonl"), os.path.join(DATA, "chain-bench.jsonl")),
+    (
+        os.path.join(PRIVATE, "raw-private.jsonl"),
+        os.path.join(PRIVATE, "chain-private.jsonl"),
+    ),
+]
 
 HF = re.compile(r"^https?://huggingface\.co/([^/]+/[^/?#]+?)/?$", re.I)
 
@@ -21,7 +34,7 @@ HF = re.compile(r"^https?://huggingface\.co/([^/]+/[^/?#]+?)/?$", re.I)
 def load(path):
     if not os.path.exists(path):
         return []
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         return [json.loads(x) for x in fh]
 
 
@@ -57,7 +70,7 @@ def per_stratum(rows):
         )
 
 
-def combined(rows):
+def combined(rows, read=lambda r: r["status"] == "read"):
     """De-duplicated by repo id, the first-listed sample's record kept."""
     seen, out = set(), []
     for r in rows:
@@ -65,7 +78,102 @@ def combined(rows):
         if k not in seen:
             seen.add(k)
             out.append(r)
-    return [r for r in out if r["status"] == "read"]
+    return [r for r in out if read(r)]
+
+
+def keys_of(value):
+    return set(card_entries(value)[0])
+
+
+def commit_dates():
+    """Per sample read, before de-duplication: the README committed after the
+    file; the card's base_model at the file's commit against now; each card
+    base's own base_model at the file's date against now."""
+    c = Counter()
+    for raw, chain in SAMPLES:
+        evs = {e["id"]: e for e in load(chain)}
+        for r in load(raw):
+            if "header" not in r:
+                continue
+            c["reads"] += 1
+            ev = evs.get(r["id"], {})
+            f = (ev.get("file_commit") or {}).get("date")
+            d = (ev.get("readme_commit") or {}).get("date")
+            if f and d:
+                c["both_dates"] += 1
+                c["readme_after_file"] += d > f
+            own = ev.get("own_card_at_file_commit")
+            if own and "error" not in own:
+                c["readme_at_file_commit"] += 1
+                c["base_model_changed_since"] += keys_of(
+                    own.get("base_model")
+                ) != keys_of(r["card"].get("base_model"))
+            for b in (ev.get("bases") or {}).values():
+                t, now = b.get("at_file_time"), b.get("now")
+                if t and now:
+                    c["base_card_checks"] += 1
+                    c["base_card_changed"] += keys_of(t["base_model"]) != keys_of(
+                        now["base_model"]
+                    )
+    print("commit dates:", dict(c))
+
+
+def header_order():
+    """Combined: complete headers with a tokenizer, those with base keys after
+    the first tokenizer.* key, and incomplete reads that reached it."""
+    raws = [r for raw, _ in SAMPLES for r in load(raw)]
+    rows = combined(raws, read=lambda r: "header" in r)
+    late = 0
+    done = [r for r in rows if r["header"]["complete"] and r["header_has_tokenizer"]]
+    for r in done:
+        ko = r["key_order"]
+        i = next(j for j, k in enumerate(ko) if k.startswith("tokenizer."))
+        late += any(k.startswith("general.base_model.") for k in ko[i:])
+    cut = [r for r in rows if not r["header"]["complete"]]
+    print(
+        f"header order: {len(done)} complete with a tokenizer, {late} with base"
+        f" keys after it; {len(cut)} incomplete,"
+        f" {sum(r['header_has_tokenizer'] for r in cut)} reached the tokenizer"
+    )
+
+
+def cause_evidence(rows):
+    """Combined: the two-level and root causes, by which of B's cards matched."""
+    c = Counter()
+    for r in combined(rows):
+        if r["cause"] == "a:two_levels":
+            c["two_levels:" + ("now" if "current" in r["evidence"] else "file")] += 1
+        elif r["cause"] == "a:source_is_root":
+            c["root:" + ("now" if "(now)" in r["evidence"] else "file")] += 1
+    print("cause evidence:", dict(sorted(c.items())))
+
+
+def no_count_key(rows):
+    """Combined: headers with no general.base_model.count beside card bases."""
+    n = sum(
+        1 for r in combined(rows) if r["header_base_keys"] is None and r["card_keys"]
+    )
+    print(f"no count key, card bases: {n}")
+
+
+def stray_relation_tags(rows):
+    """Repos whose Hub relation tag (base_model:<relation>:<id>) names no base
+    the card states; public samples, and combined with the private corpus."""
+
+    def stray(r):
+        stated = {k[3:] for k in r["card_keys"] if k.startswith("hf:")}
+        tags = r["card_fields"]["hub_tags"] or []
+        named = {t.split(":", 2)[2].lower() for t in tags if t.count(":") == 2}
+        return bool(named - stated)
+
+    public = [r for r in rows if r["source"] != "sbomminbench-private"]
+    print(
+        "relation tag naming no stated base:",
+        sum(map(stray, combined(public))),
+        "public,",
+        sum(map(stray, combined(rows))),
+        "combined",
+    )
 
 
 def source_url(rows):
@@ -100,8 +208,13 @@ def main():
     rows = public + private
     print(f"records: {len(public)} public, {len(private)} private")
     per_stratum(rows)
-    source_url(rows)
+    commit_dates()
+    header_order()
+    cause_evidence(rows)
+    no_count_key(rows)
     count_zero(rows)
+    source_url(rows)
+    stray_relation_tags(rows)
 
 
 if __name__ == "__main__":
