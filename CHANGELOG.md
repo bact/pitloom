@@ -42,8 +42,11 @@ and this project adheres to
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
 - `--enrich` reads a local model card's `base_model_relation` into each
-  `descendantOf` comment; a `loom enrich` fragment warns it cannot for a
-  file's base ([#762])
+  `descendantOf` comment; a fragment warns it cannot for a file's base
+  ([#762])
+- Read model files of one model in one folder with a Hugging Face
+  `config.json` (`model.safetensors`, `model.onnx`) get `hasVariant` and a
+  `variant_of` claim ([#763])
 
 ### Changed
 
@@ -191,6 +194,7 @@ and this project adheres to
 [#760]: https://github.com/bact/pitloom/pull/760
 [#761]: https://github.com/bact/pitloom/pull/761
 [#762]: https://github.com/bact/pitloom/pull/762
+[#763]: https://github.com/bact/pitloom/pull/763
 [#767]: https://github.com/bact/pitloom/pull/767
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

@@ -23,7 +23,8 @@ model. Nothing else is evidence: files in different directories never are.
 **What is grouped.** Only a file in a format Pitloom recognises and has no
 reader for (:func:`~pitloom.extract.ai_model.format_roles.
 attached_as_serialisation`) is listed under another; a serialisation
-Pitloom reads stays its own model. In a directory with such a
+Pitloom reads stays its own model, and may be recorded as a variant of the
+primary (:mod:`pitloom.extract._model_variants`). In a directory with such a
 ``config.json``:
 
 - with a read model file the folder's config describes
@@ -297,6 +298,9 @@ class ScanPlan:
             order (a container with a read model file in it, or in a
             Python package, is none).
         demoted: The containers that are no model directory, in path order.
+        variants: Each primary read model file's key to the keys of the read
+            files that are variants of its model, in path order
+            (:func:`~pitloom.extract._model_variants.variant_sets`).
     """
 
     grouping: Grouping = field(default_factory=Grouping)
@@ -309,6 +313,7 @@ class ScanPlan:
     files: tuple[ModelCandidate, ...] = ()
     models: tuple[DirectoryCandidate, ...] = ()
     demoted: tuple[Demoted, ...] = ()
+    variants: Mapping[Key, tuple[Key, ...]] = field(default_factory=dict)
 
     def is_attached(self, candidate: ModelCandidate | DirectoryCandidate) -> bool:
         """Whether *candidate* is listed as a file of another's model."""

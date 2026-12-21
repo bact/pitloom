@@ -128,6 +128,39 @@ limit. The rules of an entry are the ledger's.
 - Status: noted
 - Date: 2026-12-17
 
+### FG-36 A `hasVariant` does not say "the same model in another format"
+
+- Format and version: SPDX 3.0.1 Core (`Relationship`,
+  `RelationshipType.hasVariant`)
+- Element or property: `Relationship` `hasVariant` between two
+  `ai_AIPackage` elements. Nearest: FG-32's `contains` (for a file that is
+  no package of its own)
+- Fact to record: that two read model files (`model.safetensors`,
+  `model.onnx`) are serialisations of one model, inferred from one
+  directory, a Hugging Face model `config.json` there, formats met once
+  and names alike; which file is the primary
+- Pitloom today: one `hasVariant` from the primary's package to each
+  variant's, with no comment (`assemble/spdx3/_ai_variants.py`); the
+  judgement is the `variant_of` claim on the variant's package
+  (`Technique: same-folder-grouping`, `Basis: inferred`), since a
+  Relationship carries no claim. The precise record is
+  `pitloom.core.ai_metadata.AiModelMetadata.variant_of`
+- Why imprecise: `hasVariant` says "a variant", which a fine-tune or a
+  quantisation is too; nothing says "the same weights, another encoding",
+  and nothing on the relationship says it is inferred (FG-13). A
+  conversion is both a variant and a descendant; SPDX 3.0.1 has no type
+  linking them, so Pitloom writes two edges when a source states a
+  conversion (`original hasVariant converted`, `converted descendantOf
+  original`, comment `derivation: converted`; ruled 2026-12-21, built with
+  the lineage reader); see FG-45
+- Proposal: a serialisation relationship type (with FG-32), or an
+  evidence property on `Relationship`, to SPDX 3.1 [maintainer to add link
+  and wording]
+- Evidence: `tests/assemble/test_ai_variants.py`,
+  `tests/extract/model_grouping/test_model_variants.py`
+- Status: noted
+- Date: 2026-12-18
+
 ### FG-43 A base model's version and organization a converter guessed
 
 - Format and version: SPDX 3.0.1, Software and AI profiles

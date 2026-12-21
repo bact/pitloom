@@ -79,6 +79,7 @@ from pitloom.extract._model_grouping_attach import attach_planned
 from pitloom.extract._model_scan_plan import plan_scan
 from pitloom.extract._model_sidecar_facts import beside_file, fill_from_sidecars
 from pitloom.extract._model_sidecars import SidecarCache
+from pitloom.extract._model_variants import record_variants
 from pitloom.extract._reader_log import capture_reader_logs
 from pitloom.extract._scanner_messages import (
     relog_reader_records,
@@ -371,7 +372,9 @@ def discover_ai_models(
     several serialisations in one folder is one entry
     (:mod:`pitloom.extract._model_grouping`): a file or directory listed
     under another's model gives none, unless that model gives no entry
-    either (then it is read as its own, after the others). A container
+    either (then it is read as its own, after the others). A read model file
+    that is a variant of its folder's primary stays its own entry, which
+    records that primary (:mod:`pitloom.extract._model_variants`). A container
     marker in a directory that is no model directory is said in one
     ``INFO:`` when nothing lists its files. See the module docstring for
     what becomes an entry.
@@ -403,6 +406,7 @@ def discover_ai_models(
         if meta is not None:
             read.append((key_of(item), meta))
     say_containers_left(plan, listed)
+    record_variants(read, plan.variants)
     return [meta for _, meta in sorted(read, key=operator.itemgetter(0))]
 
 

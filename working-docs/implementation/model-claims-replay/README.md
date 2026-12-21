@@ -20,6 +20,7 @@ follow-ups: [slice-5-follow-ups.md](slice-5-follow-ups.md); the GGUF
 header against card study behind its 2026-12-20 rulings:
 [gguf-card-study/README.md](gguf-card-study/README.md)),
 [slice-6.md](slice-6.md) (slice 6: the role of a card's datasets),
+[slice-7.md](slice-7.md) (slice 7: model variants, `hasVariant`),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:
 [source.md](../../design/provenance-taxonomy/source.md#the-kind-companion-file-final-2026-12-17),
@@ -36,7 +37,7 @@ with the alternative not taken, every new vocabulary word, and what a
 user of the old branches would see change. It starts with slice 2, the
 vocabulary; later slices add to it, each on a page of its own
 (slice 3: [slice-3.md](slice-3.md); slice 4: [slice-4.md](slice-4.md); slice 5: [slice-5.md](slice-5.md);
-slice 6: [slice-6.md](slice-6.md);
+slice 6: [slice-6.md](slice-6.md); slice 7: [slice-7.md](slice-7.md);
 slice 8, the Model Provenance Kit: [slice-8.md](slice-8.md), its review
 fix round: [slice-8-review.md](slice-8-review.md)). It was one page
 (`model-claims-replay.md`) and a second on relationships until
@@ -419,3 +420,12 @@ Ruled by the owner on 2026-12-17:
   the identity of its reference set is written under the key
   `Reference`, looked at again as basis.md foresaw for a match whose
   data ships apart from its tool and has no property in the format.
+
+Ruled by the owner on 2026-12-21:
+
+- model variants (slice 7): the rule, GGUF quantisations unrelated, the
+  claim `variant_of` on the variant's package, no comment, as built; a
+  variant whose read failed or was refused stays linked; the set of
+  network formats in its own module; a stated conversion gets both
+  `hasVariant` and `descendantOf`
+  ([slice-7.md](slice-7.md#ruled-by-the-owner-2026-12-21)).

@@ -193,6 +193,16 @@ other_serialization: Source: model.safetensors | Kind: artifact-name | Asserter:
 is made from. The list of the files of a model directory is no judgement
 and has no entry.
 
+Two model files Pitloom reads, in such a folder, may be one model in two
+formats ([the rule](ai-model-formats.md#several-serialisations-of-one-model)):
+each is its own package, and the primary's has a `hasVariant` to the
+other's. That judgement has one claim per relationship, on the variant's
+package, under the key `variant_of`, its `Source` the variant's own file:
+
+```text
+variant_of: Source: model.onnx | Kind: artifact-name | Asserter: sbom-tool | Method: synthesized | Technique: same-folder-grouping | Basis: inferred
+```
+
 ## Files beside a model
 
 A model on disk takes what its own file does not state from the Hugging
