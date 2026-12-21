@@ -302,6 +302,11 @@ input". Recorded in [reason.md](../reason.md#ruled-2026-12-09-the-class-names-an
 
 ## Q19. Closed lists in a published schema against Q5
 
+Owner rulings on one page,
+[open-rulings.md](../../../implementation/model-claims-replay/open-rulings.md):
+R-78 ([vocabulary and
+schema](../../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md)).
+
 New, from the review of the schema generator (9.0c,
 [claim-schema-generator.md](../../../implementation/claim-schema-generator.md)).
 Open. Holds up 9.6, where the schemas are published (this page's

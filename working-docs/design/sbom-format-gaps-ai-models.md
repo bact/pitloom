@@ -269,9 +269,6 @@ limit. The rules of an entry are the ledger's.
 
 ### FG-44 A dataset's fine-tuning, pretraining, validation or evaluation role has no type
 
-Number taken after the highest on `main`; it may be renumbered at merge
-beside the entries of other open branches.
-
 - Format and version: SPDX 3.0.1, Core and AI profiles
 - Element or property: `Relationship` `relationshipType` from an
   `ai_AIPackage` to a `dataset_DatasetPackage`
@@ -332,7 +329,7 @@ Numbered after FG-44, which #767 (dataset roles) takes; FG-35 is unused
   because a conversion is both a variant and a descendant and no 3.0.1
   type says both; a folder-grouped variant with no direction evidence
   gets `hasVariant` only, for a rule that draws one (#763; the
-  hasVariant gap, FG-36, may be renumbered). The
+  hasVariant gap, FG-36). The
   comment names the word only, after its prefix (one comment builder with
   FG-44's `dataset role: <role>`,
   `assemble/spdx3/relationship_edges.py`); `descendantOf` is the nearest
