@@ -122,7 +122,7 @@ def test_a_match_that_is_none_of_them_is_a_conflict_with_the_compared_one(
     assert weights.agrees == () and model.weight_matches == ["gpt2"]
     assert conflict_candidates(model.base_model_conflicts) == [
         {"value": kept, "role": "declared", "source": claim_entry(claim)},
-        {"value": "gpt2", "role": "declared", "source": claims_entry(weights)},
+        {"value": "gpt2", "role": "detected", "source": claims_entry(weights)},
     ]
     ((_, code, line),) = _said(caplog)
     assert code == "base-model-conflict"

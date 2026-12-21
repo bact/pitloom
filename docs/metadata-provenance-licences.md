@@ -63,18 +63,14 @@ value) -- so none of these are misreported as a conflict.
   ```
 
   `ref` is the `spdxId` of the candidate's licence element. `role` says
-  *whose* determination each candidate is: `declared` is the
-  project's own stated claim; `detected` is Pitloom's own independent
-  directory-search procedure's result; `sbomAuthorSupplied` is asserted
-  directly by the human operating Pitloom (e.g. a
-  `[[tool.pitloom.content-type.override]]` match, or a value the
-  `sbom-enrich` Skill records on the SBOM author's direct say-so).
-  `inferred` isn't emitted by Pitloom's own deterministic code, but is
-  what the `sbom-enrich` Skill's agent-authored fragments use for a value
-  the agent derived itself rather than one the SBOM author stated.
-  `externalReported` remains reserved for a future candidate source (a
-  linked GitHub/Hugging Face Hub API) -- not built yet. A dependency's licence conflict (its stated licence text against the
-  licence its installed licence files name; see below) has two `declared`
+  *whose* determination each candidate is, from the asserter of its claim
+  ([conflict candidate roles](metadata-provenance.md#conflict-candidate-roles)):
+  here `declared` for the project's own stated licence and `detected` for
+  the licence Pitloom concluded from the text it found; a concluded licence
+  a library caller gives (`license_concluded`) is `sbomAuthorSupplied`
+  when its provenance is a claim. A dependency's
+  licence conflict (its stated licence text against the licence its
+  installed licence files name; see below) has two `declared`
   candidates: both are the dependency's own statements.
 
 - A `NOASSERTION` (or `UNKNOWN`) candidate is not a disagreement: it only
