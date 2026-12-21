@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-11-23
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,7 +23,9 @@ parameter count" on, they are from the producer and parameter-count work,
 #306 ([g7-model-producer-parameter-count.md](../g7-model-producer-parameter-count.md)),
 except the fastText defaults item (#361) and the last five, from the
 fact-check of the LLMSC 2027 workshop paper draft against 0.24.0 (#483,
-2026-11-14).
+2026-11-14). The item on a GGUF header's base models is from the study of
+2026-12-20 that settled slice 5's open questions after #761
+([gguf-card-study](../model-claims-replay/gguf-card-study/README.md)).
 
 - **A field name shared with SPDX can mean something else.** ONNX
   `ModelProto.domain` is "a reverse-DNS name to indicate the model
@@ -297,3 +299,45 @@ fact-check of the LLMSC 2027 workshop paper draft against 0.24.0 (#483,
   figure once, apply that definition in each reader, and keep a narrower
   figure for its own field; check what the format stores once that its index
   lists twice.
+- **A converted file's base models are its source's, one generation up.**
+  llama.cpp's converter (gguf-py 0.19.0, `Metadata.load` ->
+  `load_model_card(model_path)`) reads the README of the checkout it
+  converts and writes *that* card's `base_model` as
+  `general.base_model.*`; it never records the checkout itself. The Hub
+  repo's own card names the checkout. Read on 2026-12-20 over 328 Hub GGUF
+  repos (a stratified Hub sample of 152, the 19 public SBOM-MinBench GGUF
+  entries at their pinned revisions, 185 of a private benchmark; 28
+  overlaps counted once), the header and the card name the same set in 21
+  (6%) and differ in 268 (82%); where both name bases, they are disjoint
+  in 98 of 119 and never partly overlap. 163 of the 268 are this gap,
+  checked against the card base's own card: 88 headers name the card
+  base's bases, 75 are empty because the card base has none. Most of the
+  rest (87) come from writers that predate base-model keys or a converter
+  that never saw the card. A count of 0 is the source's "none" too (an
+  empty `base_model` on its card). So "the file wins" is wrong for
+  lineage: it drops the true direct base from the strong links in 255 of
+  328 repos (78%), and a licence-bearing family (Qwen 58, Llama 15,
+  Gemma 11, Mistral 10, ...) from them altogether in 104 (32%); a union of
+  both drops it in none, and links a grandparent as a base in the same 88
+  repos either way. In one repo in four (83 of 328), a converter also
+  wrote `general.source.url`; it names a card base in 80. Do: union the
+  bases of a model file and its card as `descendantOf` (an ancestor, not
+  a parent); keep the card's relation (`quantized`) on the card's bases
+  only; record the disagreement where a reader sees it, never pick a
+  winner by source; read a converter's source to learn which generation
+  its metadata describes.
+- **Two card fields that look like they disagree can corroborate.** A
+  Hugging Face card's `datasets:` is "Datasets used to train" (the Hub's
+  own wording, `huggingface/hub-docs` `docs/hub/model-cards.md`); its
+  `base_model_relation: finetune` says the model is a fine-tune. Read
+  alone, the first says `trainedOn`; with the second, the same data is
+  fine-tuning data. That is no conflict: fine-tuning is training, and the
+  relation narrows the list's role rather than contradicting it, so the
+  card's two fields support one reading (`finetunedOn`, written
+  `trainedOn` with the role in a comment where SPDX 3.0.1 has no such
+  type). The same holds when only the Hub's tags reach a reader:
+  `base_model:finetune:<id>` carries the relation and `dataset:<id>` the
+  list the Hub derived from the card. Ruled by the owner on 2026-12-21. Do: before recording a conflict
+  between two statements, ask whether one only narrows the other; record
+  a conflict only where both cannot hold, and say how the narrower role
+  was derived (a claim, `inferred`, naming the relation).

@@ -1,0 +1,4 @@
+# The private corpus records (GGUF_STUDY_PRIVATE default) and the
+# public-only summary analyse.py writes without them.
+private/
+summary-public.json

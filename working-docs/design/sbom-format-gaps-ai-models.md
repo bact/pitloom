@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -140,3 +140,68 @@ limit. The rules of an entry are the ledger's.
 - Evidence: PR #761 (the GGUF base-model cases written with gguf 0.19.0)
 - Status: noted
 - Date: 2026-12-19
+
+### FG-44 A dataset's fine-tuning, pretraining or validation role has no type
+
+Number taken after the highest on `main`; it may be renumbered at merge
+beside the entries of other open branches.
+
+- Format and version: SPDX 3.0.1, Core and AI profiles
+- Element or property: `Relationship` `relationshipType` from an
+  `ai_AIPackage` to a `dataset_DatasetPackage`
+- Fact to record: the stage a dataset served, as its source states it:
+  `finetunedOn`, `pretrainedOn` or `validatedOn` (a
+  `DatasetReference.relationship_type`)
+- Pitloom today: the nearest true type, `trainedOn` for fine-tuning and
+  pretraining (both are training), `testedOn` for validation, with the
+  relationship's comment starting with the role and a colon
+  (`finetunedOn: SPDX 3.0.1 has no such type; trainedOn is the nearest true
+  one`); any other role is `other` with `<role>: SPDX 3.0.1 has no such
+  type`. Several roles on one type give one edge naming each
+  (`finetunedOn, pretrainedOn: SPDX 3.0.1 has no such types; ...`). An
+  exact role beside an approximate one on the same type (`trainedOn` with
+  `finetunedOn`) is not named in the comment: the edge says only that the
+  approximate role is there, not that the dataset was also the training set
+  proper. A role is not normalised (letter case, spacing): `FinetunedOn` is
+  an unknown role, `other` (unchanged by this mapping). The
+  reference keeps the precise role
+- Why imprecise: the vocabulary is too coarse; a reader that does not parse
+  the comment sees a fine-tuning set as the training set
+- Proposal: none needed: SPDX 3.1 adds `finetunedOn`, `pretrainedOn`,
+  `validatedOn` (and `evaluatedOn`); a 3.1 output writes them natively
+  (`ROLE_TO_RELATIONSHIP` in `src/pitloom/assemble/spdx3/dataset_roles.py`)
+- Evidence: `tests/assemble/test_spdx3_dataset_relationships.py`
+- Status: accepted (SPDX 3.1)
+
+### FG-45 SPDX cannot say how a model derives from its base
+
+Numbered after FG-44, which #767 (dataset roles) takes; branches not yet merged
+hold FG-35 to FG-42, so this number may change at merge.
+
+- Format and version: SPDX 3.0.1 and the 3.1-dev model, Core profile
+- Element or property: `RelationshipType` `descendantOf` (and `ancestorOf`,
+  `hasVariant`) between two `ai_AIPackage`s
+- Fact to record: the method a model was derived by from each base model:
+  fine-tune, adapter, quantisation or merge (the Hugging Face
+  `base_model_relation` values), distillation, or conversion to another
+  format (GGUF `general.source.*`)
+- Pitloom today: `descendantOf` per base model, the relation in its
+  `comment` `base_model_relation:<relation>`
+  (`assemble/spdx3/_ai_base_model.py`, `_lineage_edge`). A stated
+  conversion (ruled 2026-12-21, not yet built): two edges, `original
+  hasVariant converted` and `converted descendantOf original` with the
+  comment `derivation: converted`, because a conversion is both a variant
+  and a descendant and no 3.0.1 type says both; a folder-grouped variant with
+  no direction evidence gets `hasVariant` only (the hasVariant gap, FG-36,
+  may be renumbered)
+- Why imprecise: relationship type too coarse; the method, which decides
+  what a consumer may assume is inherited (licence, training data,
+  behaviour, a runtime need for the base), is in free text
+- Proposal: relationship types `finetunedFrom`, `adapterOf`,
+  `quantizedFrom`, `mergedFrom`, `distilledFrom`, `convertedFrom`, each a
+  more specific form
+  of `descendantOf`, to SPDX 3.1 or later. See
+  [model-derivation-relationship-types.md](model-derivation-relationship-types.md)
+- Evidence: [model-derivation-relationship-types/evidence.md](model-derivation-relationship-types/evidence.md)
+- Status: to propose
+- Date: 2026-12-20
