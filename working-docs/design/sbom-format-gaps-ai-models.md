@@ -22,8 +22,10 @@ limit. The rules of an entry are the ledger's.
 - Format and version: SPDX 3.0.1, Core, Software and AI profiles
 - Element or property: `Relationship` `contains` from an `ai_AIPackage` to
   a `software_File`; the file's `comment`. Nearest unused:
-  `software_contentType` (no registered media type for Flax, TensorFlow
-  Lite, Core ML, OpenVINO IR or `rust_model.ot`)
+  `contentType` (Core, on `software_File`; no registered media type for
+  Flax, TensorFlow Lite, Core ML, OpenVINO IR or `rust_model.ot`);
+  `hasVariant` (says "a variant", not "the same model in another
+  encoding")
 - Fact to record: that a file beside the model file (`flax_model.msgpack`,
   `64.tflite`, `rust_model.ot`, an OpenVINO IR `.xml` and its `.bin`) is
   the same model in another serialisation, not read; its format; for an
@@ -54,8 +56,8 @@ limit. The rules of an entry are the ledger's.
 
 - Format and version: SPDX 3.0.1, Core, Software and AI profiles
   (`software_FileKindType` has `directory` for a `software_File`, but
-  nothing ties an `ai_AIPackage` to one as its content; the 3.1
-  development model not checked)
+  nothing ties an `ai_AIPackage` to one as its content; 3.1-dev the same,
+  read 2026-12-21)
 - Element or property: the `ai_AIPackage` of a Core ML `.mlpackage` or
   `.mlmodelc`, a TensorFlow SavedModel or an Orbax checkpoint step;
   `Relationship` `contains` to each `software_File` in it;
@@ -76,24 +78,33 @@ limit. The rules of an entry are the ledger's.
 - Why imprecise: `contains` says the package holds the files, not that
   they are the model's one directory; the package has no digest a consumer
   can check the directory against
-- Proposal: a directory content identifier for a package (a digest of its
-  file set, defined over sorted relative paths and file digests) to SPDX
-  3.1 [maintainer to add link and wording]
+- Proposal: none for the digest (corrected 2026-12-21): SPDX 3.0.1
+  `software_contentIdentifier` of type `swhid` covers directories ("trees
+  (also known as directories or folders)"), so a directory SWHID
+  (`swh:1:dir:...`) on the package is the digest; Pitloom does not write
+  one yet
 - Evidence: `tests/extract/model_directory/test_model_directory_surfaces.py`
 - Status: noted
 - Date: 2026-12-16
 
 ### FG-34 No relationship marks a configuration or tokenizer file of a model
 
-- Format and version: SPDX 3.0.1, Core, Software and AI profiles (the 3.1
-  development model not checked)
+- Format and version: SPDX 3.0.1, Core, Software and AI profiles. 3.1-dev
+  (read 2026-12-21) adds `AI/Classes/InteractionTemplate` (a subclass of
+  `Artifact`) for an interaction template; a chat (inference) template is
+  linked by a
+  `LifecycleScopedRelationship` `configures` (scope `runtime`) from the
+  `ai_AIPackage` to the template, the reverse of the direction in the
+  definition of `configures`; it has no tokenizer type or property
 - Element or property: `Relationship` `contains` from an `ai_AIPackage`
   to the `software_File` of a `config.json`, `generation_config.json`,
   `tokenizer_config.json`, `tokenizer.json` or another tokenizer file
   beside the model. Nearest unused: `hasMetadata` (direction and meaning
   are of an element that *is* metadata about another, which fits a
   config file and not a vocabulary), `dependsOn` (a model does need its
-  tokenizer; it does not need a config file whose facts it states itself)
+  tokenizer; it does not need a config file whose facts it states itself),
+  `configures` ("a configuration applied to each `to` Element", from the
+  config file; a candidate for the configuration, added 2026-12-21)
 - Fact to record: that the file is the model's configuration, or its
   tokenizer (or a part of it), saved with the model and not part of the
   model file; and three facts those files state that have no property: the
@@ -110,9 +121,9 @@ limit. The rules of an entry are the ledger's.
   file lies beside the model's file; one comment covers two roles
   (configuration, tokenizer); a consumer finds the tokenizer's class only
   by reading an annotation in Pitloom's own schema
-- Proposal: relationship types for a model's configuration and its
-  tokenizer, and tokenizer properties on `ai_AIPackage`, to SPDX 3.1
-  [maintainer to add link and wording]
+- Proposal: a relationship type for a model's tokenizer (and for its
+  configuration, unless `configures` fits), and tokenizer properties on
+  `ai_AIPackage`, to SPDX 3.1 [maintainer to add link and wording]
 - Evidence: `tests/extract/model_sidecars/test_model_sidecar_surfaces.py`
 - Status: noted
 - Date: 2026-12-17
@@ -262,12 +273,13 @@ beside the entries of other open branches.
   (`ROLE_TO_RELATIONSHIP` in `src/pitloom/assemble/spdx3/dataset_roles.py`)
 - Evidence: `tests/assemble/test_spdx3_dataset_relationships.py`,
   `tests/core/test_dataset_roles.py`
-- Status: accepted (SPDX 3.1)
+- Status: accepted (SPDX 3.1-dev, spdx-3-model #1081 and #1121; 3.1 not
+  released)
 
 ### FG-45 SPDX cannot say how a model derives from its base
 
-Numbered after FG-44, which #767 (dataset roles) takes; branches not yet merged
-hold FG-35 to FG-42, so this number may change at merge.
+Numbered after FG-44, which #767 (dataset roles) takes; FG-37 to FG-42 belong
+to branches not yet merged.
 
 - Format and version: SPDX 3.0.1 and the 3.1-dev model, Core profile
 - Element or property: `RelationshipType` `descendantOf` (and `ancestorOf`,
