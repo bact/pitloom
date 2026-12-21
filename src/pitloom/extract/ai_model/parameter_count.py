@@ -30,6 +30,7 @@ from pitloom.messages.files import warn_over_cap
 from pitloom.messages.model_fields import (
     PARAMETER_COUNT_INVALID,
     PARAMETER_COUNT_SKIPPED,
+    STATED_COUNT_LINE,
 )
 
 _log = logging.getLogger(__name__)
@@ -57,7 +58,14 @@ def warn_parameter_count(
     elif exc.value is not None:
         emit(log, PARAMETER_COUNT_INVALID, logging.WARNING, value=exc.value)
     else:
-        emit(log, PARAMETER_COUNT_INVALID, logging.WARNING, format=fmt, file=where)
+        emit(
+            log,
+            PARAMETER_COUNT_INVALID,
+            logging.WARNING,
+            line=STATED_COUNT_LINE,
+            format=fmt,
+            file=where,
+        )
 
 
 def derived_parameter_count(

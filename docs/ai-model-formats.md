@@ -226,7 +226,8 @@ it labels that too.
   each `const` operation's tensor, by the dimensions the model file states,
   each weight blob (file name and offset) once; the weight file is never
   opened. A blob stated by two element counts gives no count
-  (`source-malformed`). An ML Program with compressed weights (a
+  (`source-malformed`) and one `parameter-count-invalid` warning; the
+  model's other fields are kept. An ML Program with compressed weights (a
   `constexpr_` operation, or a weight blob anywhere but in a `const`
   operation's tensor) gives none, `weights-undecoded`; a neural network,
   a pipeline or a classical model, which keeps its weights where Pitloom

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import logging
 import random
+import sys
 from pathlib import Path
 from typing import NoReturn
 
@@ -54,6 +55,9 @@ from tests.fixtures.coreml_build import (
 )
 
 pytestmark = pytest.mark.platform  # a memory map, closed before the file goes
+
+#: A file name holding a newline cannot be made on Windows.
+_WINDOWS = sys.platform == "win32"
 
 _W = "@model_path/weights/weight.bin"
 _COUNT_AT = "/mlProgram/functions"
@@ -241,6 +245,40 @@ def test_the_scanner_records_partial_for_a_count_it_cannot_make(
         if expected is None
         else [f"Source: m.mlmodel | Kind: artifact-content | Outcome: {expected}"]
     )
+
+
+@pytest.mark.parametrize(
+    ("name", "shown"),
+    [
+        ("m.mlmodel", "m.mlmodel"),
+        pytest.param(
+            "m\nx.mlmodel",
+            "m\\nx.mlmodel'",
+            marks=pytest.mark.skipif(_WINDOWS, reason="no newline in a name"),
+        ),
+    ],
+    ids=["plain", "newline"],
+)
+def test_a_blob_of_two_counts_is_said_once_and_the_model_kept(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, name: str, shown: str
+) -> None:
+    counts = [const(tensor_type(n), blob=(_W, 0)) for n in (2, 3, 4, 3)]
+    data = model(description(metadata(lfield(1, "about"))), ml_program(*counts))
+    path = _write(tmp_path, data, name)
+    with caplog.at_level(logging.WARNING):
+        meta = read_coreml(path)
+    [record] = caplog.records
+    assert getattr(record, CODE_ATTR) == "parameter-count-invalid"
+    text = record.getMessage()
+    assert text.startswith("FORMAT=coreml FILE=")
+    assert text.endswith(
+        f"{shown}: an ML Program weight blob is stated with two element counts;"
+        " parameter count not recorded"
+    )
+    assert "\n" not in text
+    assert meta.parameter_count is None
+    assert meta.description == "about"
+    assert "Reason: source-malformed" in meta.provenance["parameter_count"]
 
 
 def test_a_count_not_made_and_a_cut_field_are_two_outcomes(tmp_path: Path) -> None:
