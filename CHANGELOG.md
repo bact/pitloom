@@ -147,18 +147,12 @@ and this project adheres to
 - `finetunedOn`/`pretrainedOn` datasets are written as `trainedOn`,
   `validatedOn` (and `add_validation_dataset()`) as `testedOn`, with a role
   comment ([#767])
-- `--provenance-scan` compares only with a base model in the local Hugging Face
-  cache, offline, `--offline` too; else outcome `refused`, reason `not-cached`
+- `--provenance-scan` compares only with a base in the local Hugging Face cache,
+  offline, else `refused`, `not-cached`; `loom enrich --offline` added ([#780])
+- A kit run counts only if it loaded the file Pitloom read (a folder of several
+  is scanned); unfinished is `tool-failed`, no signals `no-weight-signals` ([#780])
+- At `detail = "minimal"`, a claim named in a kept claim's `Agrees` is kept too
   ([#780])
-- A folder with several weight files is scanned; a run is recorded only when
-  the kit's record shows it loaded the file Pitloom read ([#780])
-- A kit run that did not finish, or overran its output cap, is reason
-  `tool-failed`; a report of no weight signals is `inconclusive`, reason
-  `no-weight-signals`; every compare claim has a `Value` ([#780])
-- At `detail = "minimal"`, a claim that a kept claim names in `Agrees` is kept
-  too, so `Agrees` never names a claim left out ([#780])
-- `loom enrich --offline` and `enrich_model(offline=)`, over the config's
-  `offline`, for a provenance scan's runs; without one they warn ([#780])
 
 ### Fixed
 
