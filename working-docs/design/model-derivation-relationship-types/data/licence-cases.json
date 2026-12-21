@@ -1,0 +1,27 @@
+{
+ "queried_at": "2026-12-20",
+ "source": "https://huggingface.co/api/models/<id> (anonymous); fields tags license:*, cardData.license, cardData.base_model",
+ "quantized": {
+  "model": "AlicanKiraz0/Cybersecurity-BaronLLM_Offensive_Security_LLM_Q6_K_GGUF",
+  "sha": "0e17b7ba798ff0c94b5a5c5e27996ed338a2bd3a",
+  "license_tag": "mit",
+  "card_base_model": ["AlicanKiraz0/BaronLLM-llama3.1-v1", "meta-llama/Llama-3.1-8B-Instruct"],
+  "card_base_model_relation": null,
+  "hub_tags": ["base_model:meta-llama/Llama-3.1-8B-Instruct", "base_model:quantized:meta-llama/Llama-3.1-8B-Instruct"],
+  "base": {"model": "meta-llama/Llama-3.1-8B-Instruct", "sha12": "0e9e39f249a1", "license_tag": "llama3.1", "gated": "manual"},
+  "note": "AlicanKiraz0/BaronLLM-llama3.1-v1 was not readable anonymously (API answered as for a private or missing repository)"
+ },
+ "merge": {
+  "model": "T145/Llama-3.1-8B-Instruct-Zeus",
+  "sha12": "86af383e556c",
+  "license_tag": "apache-2.0",
+  "card_base_model": ["meta-llama/Llama-3.1-8B-Instruct", "akjindal53244/Llama-3.1-Storm-8B", "arcee-ai/Llama-3.1-SuperNova-Lite", "Orenguteng/Llama-3.1-8B-Lexi-Uncensored-V2"],
+  "card_base_model_relation": null,
+  "hub_relation": "merge (every base)",
+  "bases_read": {
+   "meta-llama/Llama-3.1-8B-Instruct": "llama3.1",
+   "akjindal53244/Llama-3.1-Storm-8B": "llama3.1"
+  },
+  "note": "the other two bases were not read: the API rate-limited the requests"
+ }
+}
