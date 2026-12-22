@@ -43,6 +43,7 @@ tests/test_linear_time.py (its own tests).
 from __future__ import annotations
 
 import functools
+import gc
 import sys
 import time
 from collections.abc import Callable
@@ -118,9 +119,18 @@ def floor_seconds(clock: Clock) -> float:
 
 
 def _timed(run: Callable[[str], object], text: str, clock: Clock) -> float:
-    started = clock()
-    run(text)
-    return clock() - started
+    """The time of one run, with the garbage collector paused, as
+    :mod:`timeit` does: how often it runs, and over how large a heap,
+    depends on the tests before this one, not on how the call grows."""
+    collecting = gc.isenabled()
+    gc.disable()
+    try:
+        started = clock()
+        run(text)
+        return clock() - started
+    finally:
+        if collecting:
+            gc.enable()
 
 
 class Guard:

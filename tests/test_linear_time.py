@@ -13,6 +13,7 @@ of a noisy ratio, on given ratios).
 
 from __future__ import annotations
 
+import gc
 import time
 from collections.abc import Callable
 
@@ -27,6 +28,7 @@ from tests._linear_time import (
     RATIO_BOUND,
     assert_ends_in_budget,
     assert_linear_time,
+    best_time,
     floor_seconds,
     timed_size,
 )
@@ -347,3 +349,30 @@ def test_a_quadratic_part_too_small_at_sixteen_times_fails_at_sixty_four() -> No
     run = _FakeRun(cost)
     with pytest.raises(AssertionError, match="at 64 times 1600"):
         _assert(run)
+
+
+@pytest.mark.parametrize("fails", [False, True], ids=["returns", "raises"])
+@pytest.mark.parametrize("before", [True, False], ids=["on", "off"])
+def test_a_run_is_timed_with_the_collector_paused(before: bool, fails: bool) -> None:
+    """A collection's time depends on the heap the earlier tests left, so
+    it is no part of a run's; the collector is left as it was found."""
+    seen: list[bool] = []
+
+    def run(_text: str) -> None:
+        seen.append(gc.isenabled())
+        if fails:
+            raise ValueError("run")
+
+    was = gc.isenabled()
+    try:
+        (gc.enable if before else gc.disable)()
+        if fails:
+            with pytest.raises(ValueError, match="run"):
+                best_time(run, "")
+        else:
+            best_time(run, "")
+        assert gc.isenabled() is before
+    finally:
+        (gc.enable if was else gc.disable)()
+    assert seen
+    assert not any(seen)
