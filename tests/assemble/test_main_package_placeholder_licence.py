@@ -260,3 +260,42 @@ def test_a_placeholder_file_concludes_nothing_on_embed(tmp_path: Path) -> None:
         (name,) = [n for n in archive.namelist() if "/sboms/" in n]
         sbom = archive.read(name).decode("utf-8")
     assert _licences(sbom) == {"hasDeclaredLicense": ["MIT"]}
+
+
+_POETRY_BACKEND = (
+    '[build-system]\nrequires = ["poetry-core"]\n'
+    'build-backend = "poetry.core.masonry.api"\n'
+    '[project]\nname = "demo"\nversion = "1.0"\nlicense = {text = "%s"}\n'
+    '[tool.poetry]\nlicense = "%s"\n'
+)
+
+
+@pytest.mark.parametrize(
+    "surface", SETUPTOOLS_SURFACES.values(), ids=SETUPTOOLS_SURFACES
+)
+@pytest.mark.parametrize(
+    ("project", "poetry", "declared"),
+    [
+        pytest.param("UNKNOWN", "MIT", "MIT", id="placeholder-gives-way"),
+        pytest.param("UNKNOWN", "NONE", _NONE, id="to-none"),
+        pytest.param("MIT", "UNKNOWN", "MIT", id="real-stays"),
+    ],
+)
+def test_a_placeholder_licence_gives_way_to_tool_poetry(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    surface: Surface,
+    project: str,
+    poetry: str,
+    declared: str,
+) -> None:
+    """poetry-core reads ``[tool.poetry]`` where ``[project]`` is silent:
+    a ``[project]`` licence stated as the placeholder is silent."""
+    root = tmp_path / "p"
+    (root / "demo").mkdir(parents=True)
+    (root / "demo" / "__init__.py").write_bytes(b"")
+    text = _POETRY_BACKEND % (project, poetry)
+    (root / "pyproject.toml").write_bytes(text.encode())
+    licences = _licences(surface(root, monkeypatch, capsys))
+    assert licences["hasDeclaredLicense"] == [declared]

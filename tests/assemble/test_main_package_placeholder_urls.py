@@ -246,3 +246,29 @@ def test_an_sdist_placeholder_project_url_gives_way_to_the_manifest(
     assert "project.urls.Homepage" in entry["urls"]
     assert "Project-URL" in entry["urls"]
 
+
+_POETRY_BACKEND = (
+    '[build-system]\nrequires = ["poetry-core"]\n'
+    'build-backend = "poetry.core.masonry.api"\n'
+    '[project]\nname = "demo"\nversion = "1.0"\n'
+    '[project.urls]\nHomepage = "UNKNOWN"\n'
+    f'[tool.poetry]\nhomepage = "{_REAL}"\n'
+)
+
+
+@pytest.mark.parametrize(
+    "surface", SETUPTOOLS_SURFACES.values(), ids=SETUPTOOLS_SURFACES
+)
+def test_a_placeholder_url_gives_way_to_tool_poetry(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    surface: Surface,
+) -> None:
+    """poetry-core reads ``[tool.poetry]`` where ``[project]`` is silent:
+    a ``[project.urls]`` label stated as the placeholder is silent."""
+    root = tmp_path / "p"
+    (root / "demo").mkdir(parents=True)
+    (root / "demo" / "__init__.py").write_bytes(b"")
+    (root / "pyproject.toml").write_bytes(_POETRY_BACKEND.encode())
+    assert _urls(surface(root, monkeypatch, capsys))["software_homePage"] == _REAL

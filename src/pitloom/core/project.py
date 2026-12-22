@@ -27,6 +27,7 @@ from pitloom.core.lock_origin import (
     lock_seed_text,
 )
 from pitloom.core.path_below import nfc
+from pitloom.core.placeholder_merge import prefer_claims
 
 # The archive extensions an sdist is distributed as.
 SDIST_EXTENSIONS = (".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".zip")
@@ -495,4 +496,5 @@ def merge_project_metadata(
         provenance_key = provenance_key_for(f.name)
         if not primary_value and provenance_key not in primary.provenance:
             setattr(merged, f.name, getattr(secondary, f.name))
+    prefer_claims(merged, primary, secondary)
     return merged
