@@ -194,7 +194,8 @@ and this project adheres to
   `===UNKNOWN` lock or declared pin to the other; a blank or `UNKNOWN` URL is
   none ([#796])
 - `UNKNOWN` is no project URL, author, e-mail or name (`unknown`, no PURL); a
-  placeholder licence gives way to the licence file; `mit` is `MIT` ([#000])
+  placeholder licence gives way to the licence file; a dataset licence `mit` is
+  `MIT` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
