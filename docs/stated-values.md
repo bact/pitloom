@@ -1,0 +1,171 @@
+---
+Created: 2026-12-22
+Last-Modified: 2026-12-22
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# How Pitloom reads a stated value
+
+Before Pitloom compares what two sources say, it asks what kind of statement
+each one makes. A source that says `UNKNOWN` does not say the same thing as a
+source that says nothing, or one that says `NONE`.
+
+See also: [Dependency sources](dependency-sources.md),
+[Metadata provenance, licences and copyright](metadata-provenance-licences.md)
+and [Message codes: Dependencies](message-codes-dependencies.md).
+
+## The four classes
+
+| Class | Meaning | Example (a licence) |
+| --- | --- | --- |
+| absent | No source stated it. An empty or blank value is absent too, where the format gives empty no meaning. | no `license` key, or `license = {text = ""}` |
+| placeholder | The source wrote a word that says "no information". It is not a claim. | `license = {text = "NOASSERTION"}` |
+| none | The source states that there is nothing. | `license = {text = "NONE"}` |
+| real | An actual value. | `license = "MIT"` |
+
+An empty `License:` or `Version:` in installed metadata is absent in the same
+way. Only a licence has words for "none": for any other field, `NONE` is an
+ordinary value.
+
+## What the SBOM holds
+
+| Class | SPDX 3 output |
+| --- | --- |
+| absent | the property or relationship is left out |
+| placeholder | a licence: a licence relationship to the `NoAssertionLicense` individual, when nothing better is stated; other fields: see below |
+| none | a licence: a licence relationship to the `NoneLicense` individual |
+| real | the value |
+
+Pitloom does not write `NoAssertionElement` or `NoneElement`.
+
+One field is an exception to "left out": when Pitloom finds no copyright
+notice for the main package or a dependency, the package's
+`software_copyrightText` is `NOASSERTION`.
+
+What a placeholder leaves when no real value or none follows it:
+
+| Field | SBOM |
+| --- | --- |
+| licence | `NoAssertionLicense` |
+| dataset field | left out. The exception is your own `declared_license="NOASSERTION"`, written as `NoAssertionLicense` |
+| project version from `setup.py`, `setup.cfg`, Poetry, a wheel or an sdist | left out, with one `INFO:` ([`project-version-missing`](message-codes-metadata.md#project-version-missing)) |
+| project name from a wheel or sdist | the stand-in `unknown`, with no PURL |
+| project name from `setup.py` or `pyproject.toml` | written as stated (`UNKNOWN`) |
+| author, e-mail from `setup.py`, `setup.cfg` or package metadata | left out |
+| dependency URL | left out |
+| dependency pin (`===UNKNOWN`), no lock file | the package has no version; no line |
+
+A version of `UNKNOWN` in `[project].version` is not a PEP 440 version, so the
+run stops with [`metadata-invalid`](message-codes-metadata.md#metadata-invalid).
+
+## The placeholder words
+
+Surrounding white space is ignored in every row.
+
+| Field | Placeholder words | Letter case |
+| --- | --- | --- |
+| licence | `NOASSERTION`, `UNKNOWN` (none: `NONE`) | any |
+| project name | `UNKNOWN` | exact, upper case |
+| author, maintainer | `UNKNOWN` | exact, upper case |
+| e-mail | `UNKNOWN` | exact, upper case |
+| dependency URL | `UNKNOWN` | exact, upper case |
+| project version | `UNKNOWN` | exact, upper case |
+| dependency pin (`===`) | `UNKNOWN` | any |
+| dataset text field (card, Croissant) | `unknown`, `noassertion`, `n/a` | any |
+
+So `unknown` is a real project name and a real version, and `0.0.0` is a real
+version.
+
+The words are not read everywhere. An author named `UNKNOWN` in
+`[project].authors` is written as that name, and a project homepage of
+`UNKNOWN` (in `[project.urls]`, `setup(url=...)` or a wheel's `Home-page`) is
+written as that URL.
+
+## When two values conflict
+
+A conflict needs two sources that Pitloom compares:
+
+- `setup.py` against `setup.cfg`: name, version and licence;
+- declared metadata against an installed `.egg-info` or `.dist-info`: version
+  and licence;
+- the project's stated licence against the licence Pitloom detects in its
+  files;
+- a dependency's stated licence against its installed licence files;
+- a dependency's declared requirement against the lock file;
+- two references to one dataset;
+- two entries of one lock file for one package.
+
+In other places the first source that states a value is used and no other is
+compared. A later real value or none still replaces a placeholder, for
+example a PyPI licence after an installed `UNKNOWN`.
+
+| Pair | Conflict? | What Pitloom keeps and says |
+| --- | --- | --- |
+| absent, absent | no | nothing is stated |
+| absent, placeholder | no | an absent source is never a candidate: the placeholder stands, see [What the SBOM holds](#what-the-sbom-holds) |
+| absent, none | no | the none |
+| absent, real | no | the real value |
+| placeholder, placeholder | no | one of them, in source order |
+| placeholder, none | no | the none |
+| placeholder, real | no | the real value, with one exception for a detected licence, below |
+| none, none | no | the none |
+| none, real | yes, for a licence | the stated side, see below |
+| real, real | only when they differ | see below |
+
+### When a placeholder gives way
+
+A placeholder never conflicts, and in most places nothing is said when it
+gives way. There are two differences:
+
+- **A dependency pin.** `six===UNKNOWN` against a lock at `1.16.0` takes
+  `1.16.0`, with one `INFO:`
+  ([`dependency-pin-conflict/placeholder`](message-codes-dependencies.md#dependency-pin-conflictplaceholder)).
+  A locked `===UNKNOWN` is dropped with the same code. With no lock and no
+  other pin, the lone placeholder is held, silently.
+  [Dependency sources](dependency-sources.md) gives the other cases.
+- **A licence detected from the project's files** is a second relationship,
+  not a replacement. A declared `NOASSERTION` beside a detected `Apache-2.0`
+  gives `hasDeclaredLicense` to `NoAssertionLicense` and
+  `hasConcludedLicense` to `Apache-2.0`, with no conflict record.
+
+A dependency's stated placeholder licence does give way to the licence its
+installed licence files name, when LicenseID identifies one there.
+
+### How real values are compared
+
+| Field | "Differ" means |
+| --- | --- |
+| project name | not the same PEP 503 name (`Demo_x` and `demo-x` agree) |
+| project version | not the same PEP 440 release (`1.0` and `1.0.0` agree) |
+| licence | not the same licence once both are read (`mit`, `MIT` and `MIT License` agree) |
+| exact dependency pin | the locked version is not allowed by the pin |
+| dependency range | the locked version does not satisfy it |
+| lock file entries | not the same PEP 440 release |
+| dataset field | the two texts are not identical (`MIT` and `mit` differ); two spellings of one Hub dataset page agree |
+
+### What is kept and said
+
+| Comparison | Kept | Said |
+| --- | --- | --- |
+| `setup.py`, `setup.cfg` | `setup.py`'s; for a licence, a `license` field beats a classifier | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
+| declared, installed | the declared value | the same |
+| stated licence, detected licence | both: `hasDeclaredLicense` and `hasConcludedLicense` | a conflict annotation |
+| dependency licence, its licence files | both, each `hasDeclaredLicense` | a conflict annotation |
+| exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
+| range, lock | the locked version | the same |
+| dataset references | the first | one `WARNING:` (`dataset-conflict`) |
+| lock file entries | neither: the package is left out of the transitive list | one `WARNING:` (`lock-entry-conflict`) |
+
+A `NONE` against a real licence is a conflict where licences are compared,
+except for a dependency: a stated `NONE` is final, and its licence files are
+not read for a second opinion.
+
+For example, `setup.py` states `license='NONE'` and `setup.cfg` states
+`license = MIT` (standard error only):
+
+```text
+$ loom project /path/to/demo --offline -o out.spdx3.json
+WARNING: DIR=/path/to/demo: license: setup.py and setup.cfg disagree; kept setup.py's 'NONE', dropped setup.cfg's 'MIT' [metadata-conflict]
+```

@@ -55,6 +55,7 @@ nav:
       - Dependency sources: dependency-sources.md
       - Credentials in URLs: url-credentials.md
       - Creation metadata: creation-metadata.md
+      - How Pitloom reads a stated value: stated-values.md
       - Metadata provenance: metadata-provenance.md
       - Metadata provenance, reasons: metadata-provenance-reasons.md
       - Metadata provenance, source outcomes: metadata-provenance-source-outcomes.md

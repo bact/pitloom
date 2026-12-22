@@ -245,7 +245,8 @@ from setuptools:
   record and no line; when both files state `UNKNOWN`, the name is
   `setup.py`'s `UNKNOWN`. An `author` or `author_email` of `UNKNOWN` gives
   way to the other file's in the same way; when both are `UNKNOWN`, no
-  author is written for that field.
+  author is written for that field. See
+  [How Pitloom reads a stated value](stated-values.md).
 - When `setup.py` overrides a different real name, licence or version of
   `setup.cfg`, Pitloom keeps `setup.py`'s, records the other as a conflict
   annotation and gives one `WARNING:` per field. A different

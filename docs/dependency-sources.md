@@ -262,6 +262,7 @@ two places:
   adds a `conflict` Annotation (`field: "dependency_version"`) to the
   generated SBOM, not just a stderr `WARNING:` -- see [Metadata
   provenance](metadata-provenance.md#how-a-dependency-version-source-is-chosen).
+  See [How Pitloom reads a stated value](stated-values.md).
 
 A version with a number over 640 digits (`1.` followed by 5,000 nines; any
 run of digits counts, in a version, a specifier or a marker) is
