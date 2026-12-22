@@ -115,7 +115,7 @@ def record_setuptools_conflicts(
     file states on its own (:func:`own_licence`), whichever file's is kept
     (a ``license`` field beats a classifier): ``setup.py``'s when
     *licence_from*, where the kept licence is stated
-    (:class:`~pitloom.extract.project._setuptools_options.SetuptoolsProject`),
+    (:class:`~pitloom.extract.project._setuptools_build.SetuptoolsProject`),
     is where ``setup.py`` states its own."""
     for field_name, key in _OVERRIDE_CHECKED:
         py_option, cfg_option = py.get(key), cfg.get(key)

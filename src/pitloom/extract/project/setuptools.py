@@ -51,13 +51,13 @@ from pitloom.extract.project._setup_cfg_directives import (
     _resolve_cfg_version,
     resolve_attr_directive,
 )
+from pitloom.extract.project._setuptools_build import build_setuptools_project
 from pitloom.extract.project._setuptools_conflicts import (
     ConflictReport,
     record_setuptools_conflicts,
 )
 from pitloom.extract.project._setuptools_options import (
     SetupOptions,
-    build_setuptools_project,
 )
 from pitloom.extract.project.setuptools_cfg import (
     _NoProjectNameError,
