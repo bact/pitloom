@@ -34,6 +34,7 @@ __all__ = [
     "Strength",
     "classify",
     "is_placeholder",
+    "is_real",
     "strength_of",
 ]
 
@@ -150,3 +151,9 @@ def strength_of(field_type: FieldType, raw: object) -> Strength | None:
 def is_placeholder(field_type: FieldType, raw: object) -> bool:
     """Whether *raw* is one of *field_type*'s placeholder words."""
     return strength_of(field_type, raw) is Strength.PLACEHOLDER
+
+
+def is_real(field_type: FieldType, raw: object) -> bool:
+    """Whether *raw* states a real value of *field_type*: not absent, not
+    a placeholder word and not a none word."""
+    return strength_of(field_type, raw) is Strength.REAL

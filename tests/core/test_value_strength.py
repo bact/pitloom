@@ -28,6 +28,7 @@ from pitloom.core.value_strength import (
     Strength,
     classify,
     is_placeholder,
+    is_real,
     strength_of,
 )
 
@@ -81,6 +82,7 @@ def test_classify(
     assert found == expected
     assert strength_of(field_type, raw) is strength
     assert is_placeholder(field_type, raw) is (strength is _PLACEHOLDER)
+    assert is_real(field_type, raw) is (strength is _REAL)
 
 
 def test_the_value_is_kept_as_read() -> None:
