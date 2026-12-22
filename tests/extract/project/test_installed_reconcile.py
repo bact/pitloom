@@ -147,12 +147,12 @@ def test_reconcile_requires_python_gap_fill_from_installed_declared_empty_is_non
     assert merged.field_conflicts == {}
 
 
-def test_reconcile_version_gap_fill_from_installed_declared_empty_is_none(
+def test_reconcile_version_from_installed_declared_empty_fills_nothing(
     tmp_path: Path,
 ) -> None:
-    """Gap-filling version from an installed source whose value is already None
-    from the parser (declared empty) leaves merged.version as None, not the
-    raw empty string, as every static producer does."""
+    """An installed version stated empty (``None`` from the parser, its
+    entry recorded) is absent: it fills no gap and records no entry
+    (step 8 Q16)."""
     static = ProjectMetadata(name="pkg")  # version undeclared
     installed = ProjectMetadata(name="pkg", version=None)
     installed.provenance["version"] = "Source: pkg.egg-info"
@@ -160,7 +160,7 @@ def test_reconcile_version_gap_fill_from_installed_declared_empty_is_none(
     merged = reconcile_installed_metadata(static, installed, tmp_path)
 
     assert merged.version is None
-    assert merged.provenance["version"] == "Source: pkg.egg-info"
+    assert "version" not in merged.provenance
     assert merged.field_conflicts == {}
 
 

@@ -14,8 +14,8 @@ See also: [questions-7-to-12.md](questions-7-to-12.md) (questions 7 to
 [pull-requests.md](pull-requests.md), [conflicts.md](conflicts.md).
 
 Status (2026-12-21): all three ruled. Q15 (owner, 2026-12-09) is built
-(#732); Q14 (B) and Q16 (the existing rules) are ruled 2026-12-21, not
-built.
+(#732); Q14 (B) and Q16 (the existing rules) are ruled 2026-12-21. Q16
+and its "how absent is held" are built by #795; Q14 is not built.
 
 ## Step 8 Q14. A licence over another in one statement (ruled)
 
@@ -179,10 +179,9 @@ Pick: ruled below.
 Met again by 8.1b (measured, a test project): a `uv.lock` whose package
 `dup` has one entry with no `version` and one with `2`. The package is
 left out with the `lock-entry-conflict` line, which lists
-`'no version'`, as today; no record of several versions is built (an
-absent version would be a candidate, or not, by this question). Pinned
-by `tests/extract/lock/test_several_versions.py`
-(`test_held_open_step_8_q16_...`). A version stated empty cannot reach
+`'no version'`; no record of several versions was built (an absent
+version would be a candidate, or not, by this question). Built with the
+ruling: below. A version stated empty cannot reach
 a dependency's version conflict: a lock reader refuses it and a pin
 `six==` does not parse (read).
 
@@ -194,8 +193,19 @@ core-metadata `Version:` has none), and conflict.md item 4: absent
 sources are never candidates. So B: the installed site stops
 recording `""` (cases `installed-empty`, `static-empty`). A
 stated `none` (`NoneLicense`, `NoneElement`) is a claim and
-conflicts with a real value (rule 3); it is not absent. Ruled, not
-built.
+conflicts with a real value (rule 3); it is not absent. Built by #795: both sites share one rule
+(`_field_agreement.disagree`), and an absent side is no candidate. At
+the installed site, an absent static value gives way to the installed
+one, as an undeclared one does. What changed in the output:
+[value-strength.md](../value-strength.md), the second "Built" note.
+
+The `uv.lock` case: the entry with no version (or an empty one) is no
+candidate, so one stated release builds no record of several versions,
+and two others build one. The package is still left out with the
+`lock-entry-conflict` line. Which entry a reference names is a fact
+about the lock, not a candidate, so the line and the drop stay. Pinned
+by `tests/extract/lock/test_several_versions.py`
+(`test_a_uv_entry_with_no_version_is_no_candidate`).
 
 **How `absent` is held in the code (owner, 2026-12-21: B).** The
 owner asked for a better way than Python's `None`; of three options
@@ -209,4 +219,6 @@ nothing else. One classifier, grown from the licence one
 `dependencies = []` is `Stated(real, [])`. Used where a source can
 state none or a placeholder: licences, conflict candidates, and the
 readers that turn a stated-empty value into `None`; the `X | None`
-returns that mean "not stated" stay. Not built.
+returns that mean "not stated" stay. Built by the same branch:
+`core/value_strength.py` ([value-strength.md](../value-strength.md),
+the second "Built" note).

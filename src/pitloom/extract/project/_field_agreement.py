@@ -24,6 +24,7 @@ from packaging.utils import canonicalize_name
 from pitloom.core.field_conflict import FieldConflict, with_conflict
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.value_strength import FieldType, Stated, classify
 from pitloom.extract._license import classify_license, is_weak_licence
 from pitloom.extract.lock.common import is_same_version
 from pitloom.logging_config import one_line
@@ -83,6 +84,42 @@ _FIELD_COMPARATORS: dict[str, Callable[[str, str], bool]] = {
     "version": is_same_version,
     "license_name": _license_equal,
 }
+
+
+#: The field type (:mod:`pitloom.core.value_strength`) of each field
+#: :func:`values_agree` compares.
+_FIELD_TYPES: dict[str, FieldType] = {
+    "name": "name",
+    "version": "version",
+    "license_name": "licence",
+}
+
+
+def stated(field_name: str, value: str | None) -> Stated[str] | None:
+    """*value* of *field_name* (``name`` or one of
+    :data:`CONFLICT_CHECKED_FIELDS`) as a source states it, with its
+    strength; ``None`` when it is absent: no value, or an empty or blank
+    one, which no format read for these fields gives a meaning
+    (value-strength.md, rule 1). A reader may hold a value a source states
+    as empty as ``None`` with its provenance recorded; it is absent all the
+    same."""
+    return classify(_FIELD_TYPES[field_name], value)
+
+
+def disagree(field_name: str, a: str | None, b: str | None) -> bool:
+    """Whether *a* and *b*, two sources' values of *field_name*, are a
+    conflict: each is stated (:func:`stated`; an absent source is never a
+    candidate, conflict.md, "What is recorded", item 4) and they do not
+    agree (:func:`values_agree`). Both producers of ``field_conflicts``
+    here use it for when an empty value is a candidate. It does not apply
+    value-strength.md rule 2 (a placeholder is no claim) to every field:
+    a licence placeholder agrees with anything (:func:`values_agree`), and
+    a project's version placeholder is no value by the time it is read,
+    but a name ``UNKNOWN`` against a real name is still a conflict. That
+    case is open for the owner (step 8 Q15, "Open, not asked")."""
+    if stated(field_name, a) is None or stated(field_name, b) is None:
+        return False
+    return not values_agree(field_name, a, b)
 
 
 def values_agree(field_name: str, a: str | None, b: str | None) -> bool:

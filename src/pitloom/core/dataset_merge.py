@@ -31,10 +31,10 @@ from pitloom.core.dataset_metadata import (
     FOLLOWER_FIELDS,
     DatasetMetadata,
     DatasetReference,
-    is_placeholder,
 )
 from pitloom.core.dataset_names import dataset_key, log_one_dataset
 from pitloom.core.hub_dataset_id import hub_dataset_page
+from pitloom.core.value_strength import Strength, strength_of
 from pitloom.messages.datasets import DatasetModel, warn_dataset_conflict
 
 log = logging.getLogger(__name__)
@@ -69,7 +69,7 @@ def _is_unset(value: Any) -> bool:
     not a claim and so does not block a later reference that states the
     field."""
     if isinstance(value, str):
-        return not value.strip() or is_placeholder(value)
+        return strength_of("dataset", value) in (None, Strength.PLACEHOLDER)
     return value is None or value == []
 
 

@@ -1,0 +1,110 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Tests for pitloom.core.value_strength: the one classifier of a stated
+value's strength, ``None`` for absent.
+
+See also: tests/core/test_placeholder_words.py (a project's version and
+name), tests/extract/test_license_classify.py (the licence classifier
+built on it).
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+import pitloom
+from pitloom.core import claim as cm
+from pitloom.core.value_strength import (
+    FieldType,
+    Stated,
+    Strength,
+    classify,
+    is_placeholder,
+    strength_of,
+)
+
+_PLACEHOLDER = Strength.PLACEHOLDER
+_NONE = Strength.NONE
+_REAL = Strength.REAL
+
+
+@pytest.mark.parametrize(
+    ("field_type", "raw", "strength"),
+    [
+        ("licence", None, None),
+        ("licence", "", None),
+        ("licence", " \t\n", None),
+        ("licence", "NOASSERTION", _PLACEHOLDER),
+        ("licence", " unknown ", _PLACEHOLDER),
+        ("licence", "None", _NONE),
+        ("licence", "MIT", _REAL),
+        ("licence", "N/A", _REAL),
+        ("version", "UNKNOWN", _PLACEHOLDER),
+        ("version", " UNKNOWN\t", _PLACEHOLDER),
+        ("version", "unknown", _REAL),
+        ("version", "0.0.0", _REAL),
+        ("version", "NONE", _REAL),
+        ("version", "", None),
+        ("name", "UNKNOWN", _PLACEHOLDER),
+        ("author", "Unknown", _REAL),
+        ("dataset", "N/A", _PLACEHOLDER),
+        ("dataset", " NoAssertion ", _PLACEHOLDER),
+        ("dataset", "none", _REAL),
+        ("dataset", " ", None),
+        ("version", 0, _REAL),
+        ("version", [], _REAL),
+    ],
+)
+def test_classify(
+    field_type: FieldType, raw: object, strength: Strength | None
+) -> None:
+    """Each row's words, in its letter case, after stripping; empty and
+    blank text is absent (``None``); a value that is no text is real."""
+    found = classify(field_type, raw)
+    expected = None if strength is None else Stated(strength, raw)
+    assert found == expected
+    assert strength_of(field_type, raw) is strength
+    assert is_placeholder(field_type, raw) is (strength is _PLACEHOLDER)
+
+
+def test_the_value_is_kept_as_read() -> None:
+    stated = classify("licence", " noassertion\n")
+    assert stated is not None
+    assert stated.value == " noassertion\n"
+
+
+def test_the_classes_are_the_vocabularys() -> None:
+    """Drift guard: the members and ``None`` (absent) are the taxonomy's
+    four classes."""
+    members = {strength.value for strength in Strength}
+    assert members | {cm.STRENGTH_ABSENT} == set(cm.VALUE_STRENGTHS)
+    assert cm.STRENGTH_ABSENT not in members
+
+
+@pytest.mark.parametrize(
+    "first",
+    ["pitloom.core.value_strength", "pitloom.core.placeholder_words"],
+)
+def test_imports_in_either_order(first: str) -> None:
+    """The classifier imports no Pitloom module, so each order works."""
+    others = [
+        "pitloom.core.value_strength",
+        "pitloom.core.placeholder_words",
+        "pitloom.core.dataset_metadata",
+        "pitloom.extract._license_classify",
+    ]
+    order = [first] + [name for name in others if name != first]
+    code = "import importlib\n" + "".join(
+        f"importlib.import_module({name!r})\n" for name in order
+    )
+    src = str(Path(pitloom.__file__).resolve().parents[1])
+    env = {**os.environ, "PYTHONPATH": src}
+    subprocess.run([sys.executable, "-c", code], check=True, env=env)
