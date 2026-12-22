@@ -15,11 +15,13 @@ tests/test_sdist_unknown_identity_registry.py (the archive routes).
 from __future__ import annotations
 
 import io
+import sys
 import tarfile
 from pathlib import Path
 
 import pytest
 
+from pitloom import __main__
 from pitloom.assemble import generate_project_sbom, project_document_id
 from pitloom.core.creation import CreationMetadata
 from tests.assemble._main_package_placeholders import (
@@ -139,3 +141,21 @@ def test_the_document_id_route_names_the_stand_in(
         if e["type"] == "SpdxDocument"
     )
     assert project_document_id(root) == document["spdxId"]
+
+
+def test_the_default_output_file_is_named_for_the_stand_in(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """``loom project`` without ``-o`` names the file as the document names
+    the package."""
+    root = write_setup_py(tmp_path / "p", "name='UNKNOWN', version='1.0'")
+    out = tmp_path / "out"
+    out.mkdir()
+    monkeypatch.chdir(out)
+    argv = ["loom", "project", str(root), "--offline", "--creation-datetime", CREATED]
+    monkeypatch.setattr(sys, "argv", argv)
+    assert __main__.main() == 0
+    capsys.readouterr()
+    assert sorted(p.name for p in out.iterdir()) == ["unknown-1.0.spdx3.json"]

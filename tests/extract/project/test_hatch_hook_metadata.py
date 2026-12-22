@@ -348,6 +348,8 @@ def test_check_hatchling_sbom_support_raises_when_metadata_missing() -> None:
     [
         pytest.param("My_Pkg.Name", "1.0", "My_Pkg.Name-1.0", id="raw-name-kept"),
         pytest.param("My_Pkg.Name", None, "My_Pkg.Name", id="no-version"),
+        # The placeholder is named as the document names it.
+        pytest.param("UNKNOWN", "1.0", "unknown-1.0", id="placeholder"),
     ],
 )
 def test_default_hook_basename_uses_the_raw_name(

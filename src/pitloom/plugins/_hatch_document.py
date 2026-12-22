@@ -19,7 +19,11 @@ from typing import Any
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
 from pitloom.core.config import PitloomConfig
 from pitloom.core.creation import CreationMetadata, resolve_source_date_epoch
-from pitloom.core.document import DocumentModel, project_document_fields
+from pitloom.core.document import (
+    DocumentModel,
+    document_name,
+    project_document_fields,
+)
 from pitloom.core.file_names import default_sbom_basename
 from pitloom.core.models import get_wheel_files
 from pitloom.core.project import FilesOrigin
@@ -157,4 +161,4 @@ def default_hook_sbom_basename(hatch_metadata: Any) -> str:
     """
     name = hatch_metadata.core.raw_name
     version = str(hatch_metadata.version) if hatch_metadata.version else None
-    return default_sbom_basename(name, version)
+    return default_sbom_basename(document_name(name), version)

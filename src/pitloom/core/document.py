@@ -64,6 +64,13 @@ def name_known(metadata: ProjectMetadata) -> bool:
     return metadata.name != UNKNOWN_NAME or "name" in metadata.provenance
 
 
+def document_name(name: str) -> str:
+    """The name a project stated as *name* is known by in its document and
+    the files named after it: the stand-in :data:`UNKNOWN_NAME` for the
+    placeholder ``UNKNOWN`` (:func:`placeholder_name`), else *name*."""
+    return UNKNOWN_NAME if placeholder_name(name) else name
+
+
 def name_as_stated(metadata: ProjectMetadata) -> ProjectMetadata:
     """*metadata* with a name stated as the placeholder ``UNKNOWN``
     (:func:`placeholder_name`) read as no name: a copy named the stand-in
@@ -75,7 +82,7 @@ def name_as_stated(metadata: ProjectMetadata) -> ProjectMetadata:
     provenance = dict(metadata.provenance)
     provenance.pop("name", None)
     return metadata.replace_with_fresh_containers(
-        name=UNKNOWN_NAME, provenance=provenance
+        name=document_name(metadata.name), provenance=provenance
     )
 
 
