@@ -21,11 +21,10 @@ from pitloom.extract.lock.common import is_same_version
 
 def is_placeholder_pin(version: str | None) -> bool:
     """Whether *version*, an exact pin's version, is the placeholder of a
-    version (value-strength.md: ``UNKNOWN``). Only ``===`` takes the word
-    (``==`` needs a PEP 440 version), and its arbitrary equality ignores
-    letter case (``packaging``), so ``===unknown``, as Hatchling's
-    normalisation spells ``===UNKNOWN``, is the same pin."""
-    return version is not None and is_placeholder("version", version.upper())
+    version (the ``pin`` row of :mod:`pitloom.core.value_strength`). Only
+    ``===`` takes the word (``==`` needs a PEP 440 version), compared as
+    its arbitrary equality compares, without letter case."""
+    return is_placeholder("pin", version)
 
 
 def pin_gives_way(pinned: str | None, locked_version: str | None) -> bool:

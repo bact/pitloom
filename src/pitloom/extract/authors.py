@@ -95,8 +95,9 @@ __all__ = [
 ]
 
 #: The field type of an author field (:mod:`pitloom.core.value_strength`):
-#: a name field, or an address field.
-AuthorField = Literal["author", "maintainer", "email"]
+#: a name field (an author's or a maintainer's: one row), or an address
+#: field.
+AuthorField = Literal["author", "email"]
 
 #: What may join several names in one name field: ``,``, ``;``, ``and``.
 _JOINER_RE = re.compile(r"[,;]|(?<=\s)and(?=\s)", re.IGNORECASE)

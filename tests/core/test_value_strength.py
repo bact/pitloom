@@ -55,8 +55,10 @@ _REAL = Strength.REAL
         ("version", "", None),
         ("name", "UNKNOWN", _PLACEHOLDER),
         ("author", "Unknown", _REAL),
-        ("maintainer", " UNKNOWN ", _PLACEHOLDER),
-        ("maintainer", "unknown", _REAL),
+        ("pin", " UNKNOWN ", _PLACEHOLDER),
+        ("pin", "unknown", _PLACEHOLDER),  # packaging's === ignores case
+        ("pin", "UN\u212aNOWN", _PLACEHOLDER),  # Kelvin sign: str.lower is k
+        ("pin", "1.0", _REAL),
         ("email", "UNKNOWN", _PLACEHOLDER),
         ("email", "NONE", _REAL),
         ("url", "UNKNOWN", _PLACEHOLDER),

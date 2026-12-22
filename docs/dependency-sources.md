@@ -230,8 +230,13 @@ two places:
   `2.31.1`), Pitloom logs a `WARNING:` but keeps the *declared* pin --
   the lock's differing value never silently overrides an exact pin the
   project itself declared. A pin to the placeholder `UNKNOWN`
-  (`six===UNKNOWN`) is no version: the lock's version is used, with no
-  `WARNING:` and no conflict. Either direction, a genuine disagreement also
+  (`six===UNKNOWN`, or `six===unknown`: `===` ignores letter case) is no
+  version: the lock's version is used, with no `WARNING:` and no conflict.
+  The requirement's other clauses are still checked: `six===UNKNOWN,>=2`
+  against a locked `1.16.0` keeps `1.16.0` with the range's `WARNING:`
+  (naming `>=2`) and its conflict. With no lock file, or a lock whose own
+  version is a placeholder, the pin stands as declared. Either
+  direction, a genuine disagreement also
   adds a `conflict` Annotation (`field: "dependency_version"`) to the
   generated SBOM, not just a stderr `WARNING:` -- see [Metadata
   provenance](metadata-provenance.md#how-a-dependency-version-source-is-chosen).

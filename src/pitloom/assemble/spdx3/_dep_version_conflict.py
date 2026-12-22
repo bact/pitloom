@@ -85,7 +85,7 @@ def build_dependency_version_conflict(
     ``None`` (never an empty conflict) also when the declared constraint
     could not be parsed: an inability to verify is not a conflict.
     """
-    req, pinned = _declared_pin(dep, locked_version)
+    req, pinned, _ = _declared_pin(dep, locked_version)
     lock = ConflictSide(locked_version, locked_source)
     if pinned is not None:
         if not is_exact_pin_conflict(req, pinned, locked_version):

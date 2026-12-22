@@ -63,7 +63,7 @@ output does not show them yet.
 | --- | --- | --- |
 | licence | `NOASSERTION`, `UNKNOWN` (any case) | `NONE` (any case) |
 | author, maintainer, e-mail, URL | `UNKNOWN` | - |
-| version (of the project) | `UNKNOWN`: exact, upper case, after stripping the surrounding white space (ruled 2026-12-09, step 8 Q15 C; [questions-14-to-16.md](wiring-step-8/questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)). Not `0.0.0` (a valid version, which setuptools writes for a missing one), not `unknown`. Pitloom's own `"unknown"` fallback for an unresolved dependency version is not a source's word; it becomes an absent version: ruled 2026-12-08, [method.md](method.md), "Stand-ins". A dependency's exact pin: `===UNKNOWN`, in any case (`===` compares without case; built 2026-12-22, below) | - |
+| version (of the project) | `UNKNOWN`: exact, upper case, after stripping the surrounding white space (ruled 2026-12-09, step 8 Q15 C; [questions-14-to-16.md](wiring-step-8/questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)). Not `0.0.0` (a valid version, which setuptools writes for a missing one), not `unknown`. Pitloom's own `"unknown"` fallback for an unresolved dependency version is not a source's word; it becomes an absent version: ruled 2026-12-08, [method.md](method.md), "Stand-ins". A dependency's exact pin: `===UNKNOWN`, compared as `packaging` compares `===` (`str.lower`; the `pin` row, built 2026-12-22, below) | - |
 | name of a model | an exporter's default graph name | - |
 | dataset text field (card, Croissant) | `unknown`, `noassertion`, `n/a` (any case): read since before this page; built as the `dataset` row (2026-12-21) | - |
 | any other text field | none read today. `N/A`, `n/a`, `TBD`, `-` are a proposal for the code stage (ruled 2026-11-23: not adopted here; the class is the taxonomy's, the word list is data, to be added with real inputs and a before and after sweep) | - |
@@ -131,10 +131,16 @@ dependency's pin `===UNKNOWN` gives way to the lock's real version
 (`_deps_pin_checks.pin_gives_way`, `deps_installed._declared_pin`): no
 conflict, no record, no line
 ([questions-17-to-18.md](wiring-step-8/questions-17-to-18.md)). Rule 4:
-the table has the rows `maintainer`, `email` and `url` beside `author`
-(this page's one row, the same word and case); the dependency's URL
+the table has the rows `email` and `url` beside `author` (this page's
+one row, the same word and case); the dependency's URL
 (`deps_originator._resolve_metadata_url`) and an author's e-mail field
-read them, and a blank or space-padded `UNKNOWN` URL is now no URL.
+read them, and a blank or space-padded `UNKNOWN` URL is now no URL. A
+maintainer's name shares the `author` row: the readers of the author
+and maintainer pairs are one function, so no row of its own (less
+churn; the words are the same). A `pin` row holds a dependency's `===`
+pin version: `unknown`, folded with `str.lower`, as `packaging`
+compares arbitrary equality (so `UN\u212aNOWN`, with a Kelvin sign,
+is the placeholder too, as `packaging` matches it).
 
 What changed in the output (2026-12-22), `loom project --offline
 --use-lockfile` on the 24 fixtures of `tests/fixtures/projects` and 34
@@ -152,7 +158,9 @@ stderr; the differences are all of the ruling:
   package's version is `1.16.0` from the lock, the
   `dependency-pin-conflict` line and the annotation are gone.
   `six===UNKNOWN,>=2`: the lock's `1.16.0` stands over the range,
-  with the range's line and record.
+  with the range's record (its declared candidate `>=2`) and a third
+  line of `dependency-pin-conflict` that names `>=2` and says the
+  placeholder pin gave way (it named `six===UNKNOWN,>=2` before).
 
 Not changed: a lower-case `unknown` name (a real name, still a
 conflict); two placeholders; the licence, author and version cases,

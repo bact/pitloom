@@ -15,7 +15,7 @@ import logging
 import re
 from importlib.metadata import PackageNotFoundError, distribution
 from importlib.metadata import version as get_package_version
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Final, Literal, NamedTuple
 
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import InvalidSpecifier
@@ -60,6 +60,7 @@ from pitloom.messages.dependencies import (
     DEPENDENCY_PIN_CONFLICT,
     EXACT_PIN_KEPT_LINE,
     LOCKED_KEPT_LINE,
+    LOCKED_OVER_PLACEHOLDER_LINE,
     LOCKED_UNCHECKED_LINE,
     REQUIREMENT_INVALID,
 )
@@ -187,9 +188,17 @@ def _exact_pin_of(specifier: SpecifierSet) -> str | None:
     return None
 
 
-def _declared_pin(
-    dep: str, locked_version: str | None
-) -> tuple[Requirement | None, str | None]:
+class DeclaredPin(NamedTuple):
+    """A dependency string's requirement and exact pin as compared with the
+    lock (:func:`_declared_pin`); *gave_way*: a placeholder pin's clause
+    was dropped from *req*."""
+
+    req: Requirement | None
+    pinned: str | None
+    gave_way: bool = False
+
+
+def _declared_pin(dep: str, locked_version: str | None) -> DeclaredPin:
     """:func:`_extract_exact_pin` of *dep*, except that a placeholder pin
     (``===UNKNOWN``) gives way to the lock's real *locked_version*
     (:func:`~pitloom.assemble.spdx3._deps_pin_checks.pin_gives_way`): it is
@@ -198,9 +207,9 @@ def _declared_pin(
     can be read."""
     req, pinned = _extract_exact_pin(dep)
     if not pin_gives_way(pinned, locked_version):
-        return req, pinned
+        return DeclaredPin(req, pinned)
     if req is None:
-        return None, None
+        return DeclaredPin(None, None, gave_way=True)
     # *req* is this call's own parse: no caller holds it yet. Each clause
     # was parsed once already, so this parse cannot raise.
     req.specifier = parse_specifier_set(
@@ -208,7 +217,40 @@ def _declared_pin(
             str(spec) for spec in req.specifier if not is_placeholder_pin(spec.version)
         )
     )
-    return req, _exact_pin_of(req.specifier)
+    return DeclaredPin(req, _exact_pin_of(req.specifier), gave_way=True)
+
+
+def _check_locked(
+    dep_name: str, dep: str, declared: DeclaredPin, locked_version: str
+) -> None:
+    """Say when *locked_version*, which stands, does not meet *dep*'s
+    constraint (*declared*, as :func:`_declared_pin` reads it), or cannot
+    be checked against it. Over a placeholder pin that gave way, the line
+    names the clauses compared (``>=2``), as the conflict record holds
+    them; else the string."""
+    req = declared.req
+    satisfies = satisfies_constraint(req, locked_version)
+    if satisfies is None:
+        emit(
+            log,
+            REQUIREMENT_INVALID,
+            logging.WARNING,
+            line=LOCKED_UNCHECKED_LINE,
+            dependency=dep,
+            version=locked_version,
+        )
+    elif not satisfies:
+        emit(
+            log,
+            DEPENDENCY_PIN_CONFLICT,
+            logging.WARNING,
+            line=LOCKED_OVER_PLACEHOLDER_LINE
+            if declared.gave_way
+            else LOCKED_KEPT_LINE,
+            package=dep_name,
+            kept=locked_version,
+            dropped=str(req.specifier) if declared.gave_way and req else dep,
+        )
 
 
 def _resolve_version(
@@ -235,7 +277,8 @@ def _resolve_version(
     The installed-environment lookup is a fallback for the case where neither
     pins an exact version.
     """
-    req, pinned = _declared_pin(dep, locked_version)
+    declared = _declared_pin(dep, locked_version)
+    req, pinned = declared.req, declared.pinned
     if pinned is not None:
         if (
             warn
@@ -255,26 +298,7 @@ def _resolve_version(
 
     if locked_version is not None:
         if warn:
-            satisfies = satisfies_constraint(req, locked_version)
-            if satisfies is None:
-                emit(
-                    log,
-                    REQUIREMENT_INVALID,
-                    logging.WARNING,
-                    line=LOCKED_UNCHECKED_LINE,
-                    dependency=dep,
-                    version=locked_version,
-                )
-            elif not satisfies:
-                emit(
-                    log,
-                    DEPENDENCY_PIN_CONFLICT,
-                    logging.WARNING,
-                    line=LOCKED_KEPT_LINE,
-                    package=dep_name,
-                    kept=locked_version,
-                    dropped=dep,
-                )
+            _check_locked(dep_name, dep, declared, locked_version)
         return locked_version, VERSION_FROM_LOCK
 
     try:

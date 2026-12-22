@@ -34,10 +34,12 @@ is held, and no `dependency-pin-conflict` line is said. Where it is
 decided: `deps_installed._declared_pin`, which `_resolve_version` and
 `build_dependency_version_conflict` share; it drops the placeholder
 clause when the lock states a real version, and the rest of the string
-is read as declared (`six===UNKNOWN,>=2` still conflicts as a range).
-`===` compares letter case away (`packaging`), and Hatchling's
-normalisation writes `===UNKNOWN` as `===unknown`, so both spellings
-are the placeholder in a pin (`_deps_pin_checks.is_placeholder_pin`).
+is read as declared (`six===UNKNOWN,>=2` still conflicts as a range;
+its line and record both name `>=2`, and the line says the placeholder
+pin gave way). `===` compares with `str.lower` (`packaging`), and
+Hatchling's normalisation writes `===UNKNOWN` as `===unknown`, so both
+spellings are the placeholder in a pin (the `pin` row of
+`core/value_strength.py`, read by `_deps_pin_checks.is_placeholder_pin`).
 Before the change the lower-case pin also met Pitloom's stand-in
 `unknown`, so no version was written; now `1.16.0` is.
 

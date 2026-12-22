@@ -246,13 +246,26 @@ LOCKED_KEPT_LINE: Final = Line(
     "%(dropped)s",
 )
 
+#: The lock's version does not meet the clauses left of the declared
+#: constraint once its placeholder pin (``===UNKNOWN``) gave way; *dropped*
+#: is those clauses, as compared.
+LOCKED_OVER_PLACEHOLDER_LINE: Final = Line(
+    level="WARNING",
+    template="PACKAGE=%(package)s: locked version does not satisfy the "
+    "declared constraint after its placeholder pin gave way; kept the locked "
+    "%(kept)s, dropped the declared %(dropped)s",
+    since="0.26.0",
+)
+
 DEPENDENCY_PIN_CONFLICT: Final = Message(
     code="dependency-pin-conflict",
     condition="conflict",
-    lines=(EXACT_PIN_KEPT_LINE, LOCKED_KEPT_LINE),
+    lines=(EXACT_PIN_KEPT_LINE, LOCKED_KEPT_LINE, LOCKED_OVER_PLACEHOLDER_LINE),
     summary="A project's lock file and its declared dependency disagree: the "
     "lock pins a version other than an exact declared pin (==), or one the "
-    "declared constraint does not allow. A lock file not regenerated after "
+    "declared constraint does not allow. A pin to the placeholder UNKNOWN "
+    "(===UNKNOWN) is no version and gives way to the lock; the third line "
+    "names the clauses left. A lock file not regenerated after "
     "the declaration changed is the usual cause.",
     did="Recorded the version the line keeps: an exact declared pin over the "
     "lock, else the locked version. The SBOM is written.",
