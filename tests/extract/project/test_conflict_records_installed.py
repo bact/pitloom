@@ -283,7 +283,8 @@ def test_a_licence_declared_empty_takes_the_installed_word(
 ) -> None:
     """A licence declared empty states nothing: the installed licence is
     taken, a placeholder or none word too (step 8 Q16), with no conflict
-    and one coded ``INFO:`` that says so."""
+    and one coded ``INFO:`` that says so; none for a placeholder, which
+    states nothing either."""
     root = _pyproject_project(tmp_path, licence, installed)
     with caplog.at_level(logging.INFO, logger="pitloom"):
         metadata = read_project(root)[0]
@@ -297,6 +298,9 @@ def test_a_licence_declared_empty_takes_the_installed_word(
         if getattr(record, "pitloom_code", None) == "metadata-no-effect/empty"
         and record.levelno == logging.INFO
     ]
+    if installed == "NOASSERTION":
+        assert not said
+        return
     assert len(said) == 1
     assert (
         said[0]
@@ -306,6 +310,26 @@ def test_a_licence_declared_empty_takes_the_installed_word(
             f"value {installed!r}"
         )
     )
+
+
+@pytest.mark.parametrize("licence", ['""', '{text = ""}'], ids=["empty", "text"])
+def test_an_empty_licence_and_an_installed_placeholder_say_one_line(
+    licence: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Declared empty, installed ``UNKNOWN``, a licence file stating MIT:
+    the file's licence is used, and the one line says the installed
+    placeholder gave way to it, naming the file that states it; nothing
+    says the empty value was replaced by the placeholder."""
+    root = _pyproject_project(tmp_path, licence, "UNKNOWN")
+    (root / "LICENSE").write_bytes(b"MIT\n")
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        metadata = read_project(root)[0]
+    assert (metadata.license_name or "").strip() == "MIT"
+    assert [r.getMessage() for r in caplog.records if r.levelno >= logging.INFO] == [
+        f"DIR={root}: license: stated as the placeholder 'UNKNOWN' in "
+        "demo.egg-info/PKG-INFO, which states nothing; used MIT, read from "
+        "LICENSE"
+    ]
 
 
 def test_a_field_not_declared_is_filled_with_no_line(

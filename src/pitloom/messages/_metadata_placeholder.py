@@ -47,12 +47,13 @@ PROJECT_VERSION_MISSING: Final = Message(
 )
 
 #: The project at *dir* states its licence as a placeholder (*license* as
-#: written), which gave way to the licence *expression* its licence file
-#: *file* states.
+#: written) in *source*, which gave way to the licence *expression* its
+#: licence file *file* states.
 LICENCE_PLACEHOLDER_LINE: Final = Line(
     level="INFO",
-    template="DIR=%(dir)s: %(field)s: stated as the placeholder %(license)s, "
-    "which states nothing; used %(expression)s, read from %(file)s",
+    template="DIR=%(dir)s: %(field)s: stated as the placeholder %(license)s "
+    "in %(source)s, which states nothing; used %(expression)s, read from "
+    "%(file)s",
 )
 
 METADATA_NO_EFFECT_PLACEHOLDER: Final = Message(
@@ -62,9 +63,11 @@ METADATA_NO_EFFECT_PLACEHOLDER: Final = Message(
     summary="The project states its licence only as a placeholder, UNKNOWN "
     "or NOASSERTION (any case), the words legacy setuptools and SPDX write "
     "for a licence not given, in setup.py, setup.cfg, pyproject.toml, "
-    "[tool.poetry] or an sdist's PKG-INFO, and a licence file at the project "
-    "root (COPYING, a CITATION.cff, a codemeta.json) states a licence. "
-    "The line names the file.",
+    "[tool.poetry], an sdist's PKG-INFO or a .dist-info or .egg-info beside "
+    "the project, no other source states one, and a licence file at the "
+    "project root (COPYING, a CITATION.cff, a codemeta.json) states a "
+    "licence. The line names the file that states the placeholder and the "
+    "licence file.",
     did="Wrote the file's licence as the declared licence, and no "
     "NOASSERTION: a placeholder is no claim, so it gives way, as a "
     "dependency's does to its own licence files. NONE is a statement and "

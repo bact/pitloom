@@ -34,6 +34,7 @@ from pathlib import Path, PurePath
 
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract._license_classify import (
     classify_license,
     empty_blank_lines,
@@ -224,11 +225,38 @@ def apply_in_package_license(
             dir=project,
             field="license",
             license=stated,
+            source=_stating_file(metadata.provenance.get("license")),
             expression=detected.strip(),
             file=file,
         )
     metadata.license_name = detected
     metadata.provenance["license"] = provenance
+
+
+#: What a line names as the file stating a licence its provenance does not
+#: name.
+_UNNAMED_SOURCE = "the project metadata"
+
+#: The ``pyproject.toml`` tables a licence's provenance location can name.
+_PYPROJECT_TABLES = ("project.", "tool.")
+
+
+def _stating_file(provenance: str | None) -> str:
+    """The file that states the licence *provenance* records, relative to
+    the project directory or archive: ``demo.egg-info/PKG-INFO`` for an
+    in-tree installed copy, ``PKG-INFO`` for an sdist's, ``pyproject.toml``
+    for a key of its tables (the Hatchling hook names its backend as the
+    source), else the source (``setup.py``)."""
+    record = parse_provenance_value(provenance or "")
+    source, member = record.get("source", ""), record.get("file")
+    if member and source.endswith((".egg-info", ".dist-info")):
+        return f"{source}/{member}"
+    if record.get("location", "").startswith(_PYPROJECT_TABLES):
+        return "pyproject.toml"
+    sdist, _, name = source.partition(" ")
+    if sdist == "sdist" and name:
+        return name
+    return source or _UNNAMED_SOURCE
 
 
 def apply_in_package_license_files(

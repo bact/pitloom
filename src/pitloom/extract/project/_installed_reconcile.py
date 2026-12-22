@@ -26,7 +26,7 @@ from pathlib import Path
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.project import ProjectMetadata, provenance_key_for
 from pitloom.core.url_table import filled_urls
-from pitloom.core.value_strength import Stated
+from pitloom.core.value_strength import Stated, Strength
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.project._field_agreement import (
     CONFLICT_CHECKED_FIELDS,
@@ -78,8 +78,13 @@ def _say_declared_empty(
 ) -> None:
     """One ``INFO:`` (``metadata-no-effect/empty``), once per project and
     field, when *static* declares the field empty and the installed value
-    is taken; nothing when *static* does not declare it."""
-    if not field_declared(static.provenance, provenance_key):
+    is taken; nothing when *static* does not declare it, or when the
+    installed value is a placeholder, which states nothing either: a
+    licence file that then replaces it says so itself
+    (``metadata-no-effect/placeholder``)."""
+    if installed_side.strength is Strength.PLACEHOLDER or not field_declared(
+        static.provenance, provenance_key
+    ):
         return
     emit(
         log,

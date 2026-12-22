@@ -44,13 +44,21 @@ pytestmark = pytest.mark.platform
 
 _CODE = "[metadata-no-effect/placeholder]"
 _LINE = (
-    "INFO: DIR={dir}: license: stated as the placeholder {value}, which "
-    f"states nothing; used {{used}}, read from {{file}} {_CODE}"
+    "INFO: DIR={dir}: license: stated as the placeholder {value} in {stated_in}, "
+    f"which states nothing; used {{used}}, read from {{file}} {_CODE}"
 )
 
 
-def _line(where: Path | str, value: str, file: str, used: str = "MIT") -> str:
-    return _LINE.format(dir=where, value=repr(value), file=file, used=used)
+def _line(
+    where: Path | str,
+    value: str,
+    file: str,
+    used: str = "MIT",
+    stated_in: str = "pyproject.toml",
+) -> str:
+    return _LINE.format(
+        dir=where, value=repr(value), file=file, used=used, stated_in=stated_in
+    )
 
 
 def _licences(sbom: str) -> dict[str, list[str]]:
@@ -110,6 +118,8 @@ def test_a_setup_py_placeholder_licence_gives_way_to_the_file(
     )
     (root / "LICENSE").write_bytes(b"MIT\n")
     assert _licences(surface(root, monkeypatch, capsys)) == _DECLARED
+    line = _line(root, "UNKNOWN", "LICENSE", stated_in="setup.py")
+    assert _said(capsys.readouterr().err) == [line]
 
 
 def test_an_sdist_placeholder_licence_gives_way_to_its_file(
@@ -127,7 +137,7 @@ def test_an_sdist_placeholder_licence_gives_way_to_its_file(
     assert _licences(cli_sbom(sdist, monkeypatch, capsys)) == _DECLARED
     assert _said(capsys.readouterr().err) == [
         # The archive as the SBOM names it: by its name and version.
-        _line(sdist, "UNKNOWN", "demo-1.0.tar.gz:LICENSE")
+        _line(sdist, "UNKNOWN", "demo-1.0.tar.gz:LICENSE", stated_in="PKG-INFO")
     ]
 
 
@@ -164,9 +174,10 @@ def test_the_line_is_said_once_per_project_file_and_value(
             assert metadata.license_name == "MIT\n"
     said = [r.getMessage() for r in caplog.records if "placeholder" in r.getMessage()]
     assert [line.split(", which", 1)[0] for line in said] == [
-        "DIR=one: license: stated as the placeholder 'UNKNOWN'",
-        "DIR=one: license: stated as the placeholder 'NOASSERTION'",
-        "DIR=two: license: stated as the placeholder 'UNKNOWN'",
+        "DIR=one: license: stated as the placeholder 'UNKNOWN' in the project metadata",
+        "DIR=one: license: stated as the placeholder 'NOASSERTION' in the "
+        "project metadata",
+        "DIR=two: license: stated as the placeholder 'UNKNOWN' in the project metadata",
     ]
 
 
