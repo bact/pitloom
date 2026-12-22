@@ -35,7 +35,7 @@ __all__ = [
 ]
 
 #: The field types that have placeholder words here.
-PlaceholderField = Literal["name", "author", "version"]
+PlaceholderField = Literal["name", "author", "maintainer", "email", "url", "version"]
 
 
 def is_placeholder_word(field: PlaceholderField, value: object) -> bool:

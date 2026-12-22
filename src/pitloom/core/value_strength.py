@@ -65,7 +65,9 @@ class Stated(Generic[_Value]):
 
 
 #: The field types that have a row in the table.
-FieldType = Literal["licence", "name", "author", "version", "dataset"]
+FieldType = Literal[
+    "licence", "name", "author", "maintainer", "email", "url", "version", "dataset"
+]
 
 #: The SPDX licence words for "no assertion" and "none".
 LICENCE_NOASSERTION: Final = "NOASSERTION"
@@ -101,7 +103,12 @@ _WORDS: Final[dict[FieldType, _Words]] = {
         str.upper,
     ),
     "name": _Words(frozenset({_LEGACY_UNKNOWN})),
+    # One row of value-strength.md: the author, maintainer, e-mail and URL
+    # fields of core metadata, which setuptools writes UNKNOWN for.
     "author": _Words(frozenset({_LEGACY_UNKNOWN})),
+    "maintainer": _Words(frozenset({_LEGACY_UNKNOWN})),
+    "email": _Words(frozenset({_LEGACY_UNKNOWN})),
+    "url": _Words(frozenset({_LEGACY_UNKNOWN})),
     "version": _Words(frozenset({_LEGACY_UNKNOWN})),
     # Any text field of a dataset card or a Croissant file; ``NONE`` is
     # none of its words (for its licence that is the licence row's).

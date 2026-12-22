@@ -13,11 +13,11 @@ option only when the keyword's value is falsy
 on the raw value, a list replacing the other, never joined. Pitloom reads
 ``setup.py`` without running it, so a keyword it cannot use (not a
 literal, blank, of a type it does not read) is not an option here and
-``setup.cfg``'s is used, with a ``WARNING:``. A placeholder licence,
-author or version (``UNKNOWN``; each file's reader drops the version's)
-gives way to a real one in the other file. A real
-disagreement on the name, the licence or the version is recorded as a
-conflict.
+``setup.cfg``'s is used, with a ``WARNING:``. A placeholder name,
+licence, author or version (``UNKNOWN``; each file's reader drops the
+version's) gives way to a real one in the other file, with no conflict
+and no line. A real disagreement on the name, the licence or the version
+is recorded as a conflict.
 
 See also: :mod:`pitloom.extract.project.setuptools_py` and
 :mod:`pitloom.extract.project.setuptools_cfg` (the option readers),
@@ -46,12 +46,14 @@ from pitloom.extract._core_metadata import (
     license_cascade,
 )
 from pitloom.extract.authors import (
+    AuthorField,
     AuthorSplit,
     is_unset_placeholder,
     read_author_fields,
     split_into_several,
     warn_author_splits,
 )
+from pitloom.extract.project._field_agreement import gives_way
 from pitloom.extract.project._requirements_files import (
     ListedFiles,
     RequirementsFiles,
@@ -284,18 +286,31 @@ def read_listed_requirements(
     return resolved, list(files.used)
 
 
-def _stated_author_options(merged: SetupOptions, cfg: SetupOptions) -> SetupOptions:
-    """*merged* with an ``author``/``author_email`` holding the ``UNKNOWN``
-    placeholder replaced by ``setup.cfg``'s real one, else left out: a
+#: The author options, each with its field type.
+_AUTHOR_OPTIONS: tuple[tuple[str, AuthorField], ...] = (
+    ("author", "author"),
+    ("author_email", "email"),
+)
+
+
+def _stated_options(merged: SetupOptions, cfg: SetupOptions) -> SetupOptions:
+    """*merged* with a placeholder ``setup.py`` states giving way to
+    ``setup.cfg``'s real value (value-strength.md, rule 2): a ``name``
+    (:func:`~pitloom.extract.project._field_agreement.gives_way`; two
+    placeholders, ``setup.py``'s is kept), and an ``author`` or
+    ``author_email`` holding the ``UNKNOWN`` placeholder, else left out: a
     placeholder is no statement, so it neither hides a real value nor
     records ``authors`` provenance."""
     stated = dict(merged)
-    for key in ("author", "author_email"):
+    name, cfg_name = stated.get("name"), cfg.get("name")
+    if name and cfg_name and gives_way("name", name.value, cfg_name.value):
+        stated["name"] = cfg_name
+    for key, field in _AUTHOR_OPTIONS:
         option = stated.get(key)
-        if option is None or not is_unset_placeholder(option.value):
+        if option is None or not is_unset_placeholder(option.value, field):
             continue
         fallback = cfg.get(key)
-        if fallback is None or is_unset_placeholder(fallback.value):
+        if fallback is None or is_unset_placeholder(fallback.value, field):
             del stated[key]
         else:
             stated[key] = fallback
@@ -443,7 +458,7 @@ def build_setuptools_project(
     merged by :func:`merge_setup_options`; name ``""`` when neither file
     names the project. *quiet* silences the ``WARNING:`` for an
     ``extras_require`` entry that cannot be used and for the authors."""
-    merged = _stated_author_options(merge_setup_options(cfg, py), cfg)
+    merged = _stated_options(merge_setup_options(cfg, py), cfg)
     merged, files = read_listed_requirements(merged, quiet=quiet)
     authors, authors_split = _authors(merged, quiet)
     metadata = ProjectMetadata(

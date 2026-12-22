@@ -47,7 +47,7 @@ from __future__ import annotations
 
 import re
 from email.utils import getaddresses, unquote
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Literal, NamedTuple
 
 from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.extract._author_parts import (
@@ -80,6 +80,7 @@ __all__ = [
     "AUTHOR_FIELD_MAX_CHARS",
     "AUTHOR_FIELD_MAX_NAMES",
     "AUTHOR_KEYS",
+    "AuthorField",
     "AuthorSplit",
     "author_pairs",
     "collapse_whitespace",
@@ -92,6 +93,10 @@ __all__ = [
     "warn_author_splits",
     "warn_project_authors_unread",
 ]
+
+#: The field type of an author field (:mod:`pitloom.core.value_strength`):
+#: a name field, or an address field.
+AuthorField = Literal["author", "maintainer", "email"]
 
 #: What may join several names in one name field: ``,``, ``;``, ``and``.
 _JOINER_RE = re.compile(r"[,;]|(?<=\s)and(?=\s)", re.IGNORECASE)
@@ -157,17 +162,18 @@ def _capped(field: str, parts: list[str], what: _Field, report: _Report) -> list
     return kept
 
 
-def is_unset_placeholder(value: object) -> bool:
+def is_unset_placeholder(value: object, field: AuthorField = "author") -> bool:
     """Whether *value* is the ``UNKNOWN`` placeholder older setuptools
-    writes for an unset author field
+    writes for an unset author field, *field* its type (``email`` for an
+    address field)
     (:func:`~pitloom.core.placeholder_words.is_placeholder_word`)."""
-    return is_placeholder_word("author", value)
+    return is_placeholder_word(field, value)
 
 
-def stated_text(value: str | None) -> str:
+def stated_text(value: str | None, field: AuthorField = "author") -> str:
     """*value* stripped, ``""`` when absent, blank or
-    :func:`is_unset_placeholder`."""
-    return "" if is_unset_placeholder(value) else (value or "").strip()
+    :func:`is_unset_placeholder` of the field type *field*."""
+    return "" if is_unset_placeholder(value, field) else (value or "").strip()
 
 
 def _display_name(name: str, addr: str) -> str | None:
@@ -341,7 +347,9 @@ def author_pairs(
     report = _Report(caps=not quiet, addresses=noted, package=package)
     names_text = stated_text(names)
     address_field = _Field(keys[1], named=False)
-    parsed = _field_entries(stated_text(addresses), address_field, splits, report)
+    parsed = _field_entries(
+        stated_text(addresses, "email"), address_field, splits, report
+    )
     named = _field_entries(names_text, _Field(keys[0], named=True), splits, report)
     warn_not_addresses(noted or [])
     if named and len(parsed) == 1 and not parsed[0][0].strip() and parsed[0][1]:

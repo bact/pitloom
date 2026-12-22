@@ -24,8 +24,8 @@ from packaging.utils import canonicalize_name
 from pitloom.core.field_conflict import FieldConflict, with_conflict
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.value_strength import FieldType, Stated, classify
-from pitloom.extract._license import classify_license, is_weak_licence
+from pitloom.core.value_strength import FieldType, Stated, Strength, classify
+from pitloom.extract._license import classify_license
 from pitloom.extract.lock.common import is_same_version
 from pitloom.logging_config import one_line
 
@@ -68,11 +68,10 @@ def _license_equal(a: str, b: str) -> bool:
     """Same licence once classified (``mit`` == ``MIT``, ``GPL-2.0+`` ==
     ``GPL-2.0-or-later``, ``MIT License`` == ``MIT``,
     ``GNU Free Documentation License v1.3`` == ``GFDL-1.3``: LicenseID reads
-    each as its id), the rule the declared vs concluded check uses.
-    ``NOASSERTION``/``UNKNOWN`` is weak: it agrees with anything, a blank
-    value too. A value that states none compares as empty."""
-    if is_weak_licence(a) or is_weak_licence(b):
-        return True
+    each as its id), the rule the declared vs concluded check uses. The
+    placeholders ``NOASSERTION`` and ``UNKNOWN`` read as one value; that a
+    placeholder never conflicts is :func:`disagree`'s rule. A value that
+    states none compares as empty."""
     first, second = (classify_license(v, warn=False) for v in (a, b))
     if first is None or second is None:
         return first is None and second is None
@@ -106,18 +105,36 @@ def stated(field_name: str, value: str | None) -> Stated[str] | None:
     return classify(_FIELD_TYPES[field_name], value)
 
 
+def gives_way(field_name: str, held: str | None, other: str | None) -> bool:
+    """Whether *held*, one source's value of *field_name*, is a placeholder
+    that gives way to *other*, another source's value that is real or
+    none (value-strength.md, rule 2: a placeholder is not a claim, so it
+    never wins over one). Two placeholders: ``False``, the order of the
+    sources settles it."""
+    held_side, other_side = stated(field_name, held), stated(field_name, other)
+    if held_side is None or other_side is None:
+        return False
+    return (
+        held_side.strength is Strength.PLACEHOLDER
+        and other_side.strength is not Strength.PLACEHOLDER
+    )
+
+
 def disagree(field_name: str, a: str | None, b: str | None) -> bool:
     """Whether *a* and *b*, two sources' values of *field_name*, are a
     conflict: each is stated (:func:`stated`; an absent source is never a
-    candidate, conflict.md, "What is recorded", item 4) and they do not
-    agree (:func:`values_agree`). Both producers of ``field_conflicts``
-    here use it for when an empty value is a candidate. It does not apply
-    value-strength.md rule 2 (a placeholder is no claim) to every field:
-    a licence placeholder agrees with anything (:func:`values_agree`), and
-    a project's version placeholder is no value by the time it is read,
-    but a name ``UNKNOWN`` against a real name is still a conflict. That
-    case is open for the owner (step 8 Q15, "Open, not asked")."""
-    if stated(field_name, a) is None or stated(field_name, b) is None:
+    candidate, conflict.md, "What is recorded", item 4), neither is a
+    placeholder (value-strength.md, rule 2: a placeholder never conflicts
+    with a real value, and two placeholders say nothing to disagree on;
+    conflict.md, item 2: a placeholder that gave way is never a conflict;
+    ruled 2026-12-22, "UNKNOWN never conflicts") and they do not agree
+    (:func:`values_agree`). The one rule of both producers of
+    ``field_conflicts``; which value stands where one is a placeholder is
+    :func:`gives_way`."""
+    first, second = stated(field_name, a), stated(field_name, b)
+    if first is None or second is None:
+        return False
+    if Strength.PLACEHOLDER in (first.strength, second.strength):
         return False
     return not values_agree(field_name, a, b)
 
