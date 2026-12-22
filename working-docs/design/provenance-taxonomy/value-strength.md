@@ -185,6 +185,47 @@ Not changed: a lower-case `unknown` name (a real name, still a
 conflict); two placeholders; the licence, author and version cases,
 which already gave way; a pin `===UNKNOWN` with no lock.
 
+Built (2026-12-22, the places the user docs page found still reading a
+placeholder as a value; branch `placeholder-remaining-fields`):
+
+- **Project URLs.** The main package writes a home page or download
+  location only from a label whose URL is `real` (`is_real("url", ...)`,
+  `_document_main_package._stated_url`): `Homepage = "UNKNOWN"` writes
+  no `software_homePage`, and a `Source` of `UNKNOWN` gives way to a real
+  `Homepage` as the download location. Every route (directory, hook,
+  sdist, wheel `Home-page`). A wheel's `Download-URL` is never the
+  download location (only `Source` and `Homepage` are), so its
+  `UNKNOWN` already wrote nothing: confirmed by a test.
+- **Structured authors.** `[project].authors`, Hatchling's authors,
+  `[tool.poetry].authors` and an sdist's archived `pyproject.toml` read
+  each entry through `extract/authors.author_entry`, which applies the
+  `author` and `email` rows as the free-text fields do: no Person named
+  `UNKNOWN`, no email identifier `UNKNOWN`. Hatchling refuses an email
+  of `UNKNOWN`, so the hook meets only the name's.
+- **Project name.** `core/document.name_as_stated` reads a directory's
+  `UNKNOWN` name (setup.py, setup.cfg, pyproject, Hatchling) as an
+  archive reader does: the stand-in `unknown`, no `name` provenance
+  (`stand-in-name` is written), `ProjectMetadata.name_stand_in` set.
+  `project_identity` then gives `identity_known` false (no PURL, no ID
+  registry lookup or record) and, for a directory, never an
+  `identity_seed` (its folder name is where it was checked out). The
+  Hatchling hook now takes its identity from `project_identity` too. A
+  caller-built `ProjectMetadata(name="unknown")` stays a name.
+- **Detected licence.** `extract/_license.apply_in_package_license`: a
+  placeholder licence (`is_weak_licence`) gives way to the licence the
+  project's licence file states, which becomes the declared licence (no
+  `NoAssertionLicense`, no concluded licence), with one `INFO:`
+  (`metadata-no-effect/placeholder`, once per file and value). `NONE`
+  stays declared, the file concluded. Not changed: `embed-wheel
+  --project-dir` (`_embed_overlay.add_concluded_license`), where a
+  wheel's placeholder still has the project's file as the concluded
+  licence beside `NoAssertionLicense` (owner's choice, open).
+- **Dataset licence.** `core/dataset_merge._differ` compares a `license`
+  by `extract/_license_classify.same_licence` (the project licence's
+  equivalence, moved there from `_field_agreement`): `mit` is `MIT`,
+  `GPL-2.0+` is `GPL-2.0-or-later`. Other text fields stay compared as
+  written; the download URL as before.
+
 What changed in the output, measured on hand-made projects with `loom
 project --offline` against `main` (the 25 fixtures of
 `tests/fixtures/projects` write the same SBOM and stderr):

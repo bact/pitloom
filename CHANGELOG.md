@@ -193,6 +193,8 @@ and this project adheres to
 - `UNKNOWN` gives way, no conflict: a name to the other setuptools file's, a
   `===UNKNOWN` lock or declared pin to the other; a blank or `UNKNOWN` URL is
   none ([#796])
+- `UNKNOWN` is no project URL, author, e-mail or name (`unknown`, no PURL); a
+  placeholder licence gives way to the licence file; `mit` is `MIT` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -240,6 +242,7 @@ and this project adheres to
 [#792]: https://github.com/bact/pitloom/pull/792
 [#795]: https://github.com/bact/pitloom/pull/795
 [#796]: https://github.com/bact/pitloom/pull/796
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
