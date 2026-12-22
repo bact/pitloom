@@ -113,7 +113,7 @@ second value to compare.
 
 | Subject | Stated licence (declared) | Licence files read | What the files give |
 | --- | --- | --- | --- |
-| Project directory, `loom project`, `generate_project_sbom()`, the Hatchling build hook | `project.license`, `[tool.poetry] license`, `setup.cfg`/`setup.py` `license`, the `License ::` classifiers | `CITATION.cff`, `codemeta.json`, then `LICENSE`, `LICENCE`, `COPYING`, `COPYRIGHT` (bare or `.txt`, `.rst`, `.md`) at the root, first decided wins | With a stated licence: the **concluded** licence. With none: the **declared** licence. |
+| Project directory, `loom project`, `generate_project_sbom()`, the Hatchling build hook | `project.license`, `[tool.poetry] license`, `setup.cfg`/`setup.py` `license`, the `License ::` classifiers | `CITATION.cff`, `codemeta.json`, then `LICENSE`, `LICENCE`, `COPYING`, `COPYRIGHT` (bare or `.txt`, `.rst`, `.md`) at the root, first decided wins | With a stated licence: the **concluded** licence. With none, or only a placeholder (`UNKNOWN`, `NOASSERTION`, which then gives way, with one `INFO:`, [`metadata-no-effect/placeholder`](message-codes-metadata.md#metadata-no-effectplaceholder)): the **declared** licence. |
 | sdist | `License-Expression`/`License` of its `PKG-INFO` (else `pyproject.toml`), the `License ::` classifiers | the same files at the root of the directory holding `PKG-INFO` | As for a project directory. |
 | Wheel, `loom wheel` | `License-Expression`/`License` of its `METADATA`, the `License ::` classifiers | none | Nothing: only the declared licence. |
 | Wheel, `loom embed-wheel` with `--project-dir` | the wheel's `METADATA`, as above | the project directory's, as for a project, only when the wheel states a licence | The **concluded** licence. |

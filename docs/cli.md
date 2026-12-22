@@ -235,7 +235,8 @@ from setuptools:
   files follow [Dependency sources](dependency-sources.md#extras-and-the-optional-edge).
 - A placeholder licence (`UNKNOWN`, `NOASSERTION`) in `setup()` gives way to
   the licence classifier kept, else to the `license` of `setup.cfg` it
-  overrode; setuptools keeps the placeholder. `NONE` is a statement. A
+  overrode, else to a licence file at the project root; setuptools keeps
+  the placeholder. `NONE` is a statement. A
   version of `UNKNOWN` in either file states none: the other file's is
   used, with no conflict record; with neither, no version, and one `INFO:`
   (once per process)

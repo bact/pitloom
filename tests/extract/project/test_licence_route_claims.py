@@ -122,11 +122,11 @@ def _sdist_route(directory: Path, lines: str) -> Stated:
             "project.license",
             False,
         ),
-        ('license = {text = "UNKNOWN"}\n', "project.license.text", False),
+        ('license = {text = "Proprietary"}\n', "project.license.text", False),
         (CLASSIFIER, "project.classifiers", False),
         ('license = {file = "LICENSE"}\n', "project.license.file", True),
     ],
-    ids=["id", "with", "placeholder-text", "classifier", "file-table"],
+    ids=["id", "with", "text", "classifier", "file-table"],
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_project_table_is_the_claim_of_its_source(

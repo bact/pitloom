@@ -28,6 +28,7 @@ See Also:
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -66,6 +67,10 @@ from pitloom.extract._license_text_match import (
 )
 from pitloom.extract._licenseid_tool import with_tool
 from pitloom.extract.copyright_notices import apply_in_package_copyright
+from pitloom.messages import emit
+from pitloom.messages.metadata import METADATA_NO_EFFECT_PLACEHOLDER
+
+log = logging.getLogger(__name__)
 
 __all__ = [
     "apply_in_package_license",
@@ -105,18 +110,29 @@ def license_from_candidates(
     agrees with, is said
     (:func:`~pitloom.extract._license_text_match.say_reading`); after a
     notice the search moves on."""
+    found = _licence_and_file(candidates, stated)
+    return None if found is None else found[:2]
+
+
+def _licence_and_file(
+    candidates: Sequence[LicenseCandidate], stated: str | None
+) -> tuple[str, str, str] | None:
+    """:func:`license_from_candidates`, with the file the licence was read
+    from (:attr:`~pitloom.extract._license_detect.LicenseCandidate.file`)."""
     for candidate in candidates:
         value, origin = candidate.value, candidate.origin
         if _looks_like_spdx_license_id(value) or _looks_like_spdx_license_expression(
             value
         ):
-            return value, stated_licence_entry(origin, rule=STATED_IN_FILE)
+            entry = stated_licence_entry(origin, rule=STATED_IN_FILE)
+            return value, entry, candidate.file
         reading = read_license_text(value, stated=stated)
         say_reading(reading, value, candidate.file)
         if reading.several_texts:
             return None
         if reading.expression:
-            return reading.expression, matched_licence_entry(origin, rule=reading.rule)
+            entry = matched_licence_entry(origin, rule=reading.rule)
+            return reading.expression, entry, candidate.file
     return None
 
 
@@ -162,18 +178,34 @@ def apply_in_package_license(
     project reader (:func:`apply_in_package_license_files`): when the manifest
     states a licence (``license_name`` not blank), the detection is the
     concluded second opinion (G2); when it is silent, the declared licence.
-    Nothing changes when no candidate gives a licence."""
+    A placeholder (``UNKNOWN``, ``NOASSERTION``:
+    :func:`~pitloom.extract._license_classify.is_weak_licence`) is no claim:
+    it gives way to the detection as the declared licence, as a
+    dependency's does to its own licence files, with one ``INFO:``
+    (``metadata-no-effect/placeholder``). Nothing changes when no
+    candidate gives a licence."""
     stated = (metadata.license_name or "").strip()
-    found = license_from_candidates(candidates, stated=stated)
+    placeholder = is_weak_licence(stated)
+    found = _licence_and_file(candidates, "" if placeholder else stated)
     if found is None:
         return
-    detected, provenance = found
-    if stated:
+    detected, provenance, file = found
+    if stated and not placeholder:
         metadata.license_concluded = detected
         metadata.provenance["license_concluded"] = provenance
-    else:
-        metadata.license_name = detected
-        metadata.provenance["license"] = provenance
+        return
+    if placeholder:
+        emit(
+            log,
+            METADATA_NO_EFFECT_PLACEHOLDER,
+            logging.INFO,
+            once=f"licence-placeholder|{file}|{stated}",
+            license=stated,
+            expression=detected.strip(),
+            file=file,
+        )
+    metadata.license_name = detected
+    metadata.provenance["license"] = provenance
 
 
 def apply_in_package_license_files(

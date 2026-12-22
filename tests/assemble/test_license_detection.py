@@ -364,7 +364,9 @@ _FILES = [LicenseCandidate("Apache-2.0", file_origin("LICENSE"), "LICENSE")]
     ("stated", "candidates", "expected"),
     [
         ("MIT", _FILES, ("MIT", "Apache-2.0")),  # stated: files concluded
-        ("UNKNOWN", _FILES, ("UNKNOWN", "Apache-2.0")),  # a placeholder states
+        ("UNKNOWN", _FILES, ("Apache-2.0", None)),  # a placeholder gives way
+        (" noassertion ", _FILES, ("Apache-2.0", None)),
+        ("NONE", _FILES, ("NONE", "Apache-2.0")),  # none is a statement
         (None, _FILES, ("Apache-2.0", None)),  # silent: files declared
         ("", _FILES, ("Apache-2.0", None)),  # blank is silent
         (" \n", _FILES, ("Apache-2.0", None)),

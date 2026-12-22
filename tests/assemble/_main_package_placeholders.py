@@ -73,11 +73,14 @@ def cli_sbom(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> str:
-    """``loom project`` on *root*, written to stdout."""
+    """``loom project`` on *root*, written to stdout; its stderr is left
+    for the test to read."""
     argv = ["loom", "project", str(root), "--offline", "-o", "-"]
     monkeypatch.setattr(sys, "argv", [*argv, "--creation-datetime", CREATED])
     assert __main__.main() == 0
-    return capsys.readouterr().out
+    captured = capsys.readouterr()
+    sys.stderr.write(captured.err)
+    return captured.out
 
 
 def library_sbom(
