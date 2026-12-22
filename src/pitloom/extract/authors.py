@@ -73,6 +73,8 @@ from pitloom.extract._author_warnings import (
 from pitloom.messages.files import Cap
 
 if TYPE_CHECKING:
+    from collections.abc import Sized
+
     #: A name/address pair; either part may be None.
     NameEmail = tuple[str | None, str | None]
 
@@ -91,6 +93,7 @@ __all__ = [
     "read_author_fields",
     "split_into_several",
     "stated_text",
+    "states_authors",
     "warn_author_splits",
     "warn_project_authors_unread",
 ]
@@ -192,6 +195,15 @@ def author_entry(name: str | None, email: str | None) -> dict[str, str]:
     if email and not is_unset_placeholder(email, "email"):
         entry["email"] = email
     return entry
+
+
+def states_authors(declared: Sized, read: Sized) -> bool:
+    """Whether a declared author list, *declared* as written and *read*
+    as its entries were read (:func:`author_entry`), states anything:
+    ``authors = []`` states that there are none, but a list none of whose
+    entries names an author or an address (each ``UNKNOWN``) states
+    nothing, so the next source is read (value-strength.md, rule 2)."""
+    return not declared or bool(read)
 
 
 def _display_name(name: str, addr: str) -> str | None:

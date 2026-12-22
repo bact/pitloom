@@ -42,7 +42,7 @@ from pitloom.extract._license import (
 )
 from pitloom.extract._license_detect import read_license_members
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
-from pitloom.extract.authors import author_entry
+from pitloom.extract.authors import author_entry, states_authors
 from pitloom.extract.project._optional_dependencies import (
     OPTIONAL_DEPENDENCIES_FIELD,
     add_optional_dependencies,
@@ -270,7 +270,9 @@ def metadata_from_hatchling(
     # merge_project_metadata() must not silently fill in from a
     # lower-priority source ([tool.poetry] gap-fill below).
     authors = _declared_authors(core.authors or [])
-    if _hatchling_field_declared(core, "authors"):
+    if _hatchling_field_declared(core, "authors") and states_authors(
+        core.authors or [], authors
+    ):
         provenance["authors"] = _hatch_entry("authors")
 
     urls = dict(core.urls or {})

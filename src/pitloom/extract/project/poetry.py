@@ -93,7 +93,7 @@ from pitloom.extract._license import (
     apply_in_package_license_files,
 )
 from pitloom.extract._license_detect import read_license_members
-from pitloom.extract.authors import author_entry
+from pitloom.extract.authors import author_entry, states_authors
 from pitloom.extract.project._poetry_deps import parse_poetry_deps
 from pitloom.extract.project._poetry_extras import (
     drop_ignored_dependencies,
@@ -242,6 +242,8 @@ def extract_poetry_metadata(
     if deps_ignored:
         prov.pop("dependencies", None)
     prov = {"name": pyproject_entry("name", name_field), **prov}
+    if not states_authors(poetry.get("authors") or [], authors):
+        prov.pop("authors", None)
 
     metadata = ProjectMetadata(
         name=name,

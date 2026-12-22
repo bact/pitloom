@@ -51,7 +51,7 @@ from pitloom.extract._core_metadata_license import (
 )
 from pitloom.extract._license import apply_in_package_license_files
 from pitloom.extract._sdist_container import sdist_container
-from pitloom.extract.authors import author_entry
+from pitloom.extract.authors import author_entry, states_authors
 from pitloom.extract.project._pyproject_fields import (
     project_urls_keys,
     pyproject_entry,
@@ -246,9 +246,10 @@ def _poetry_authors(pyproject: Any, container: str) -> _DeclaredAuthors | None:
         isinstance(entry, str) for entry in declared
     ):
         return None
-    return _DeclaredAuthors(
-        parse_poetry_authors(declared), poetry_authors_entry(container)
-    )
+    authors = parse_poetry_authors(declared)
+    if not states_authors(declared, authors):
+        return None
+    return _DeclaredAuthors(authors, poetry_authors_entry(container))
 
 
 def _declared_authors(pyproject: Any, container: str) -> _DeclaredAuthors | None:
@@ -275,6 +276,8 @@ def _declared_authors(pyproject: Any, container: str) -> _DeclaredAuthors | None
         author = author_entry(entry.get("name"), entry.get("email"))
         if author:
             authors.append(author)
+    if not states_authors(declared, authors):
+        return _poetry_authors(pyproject, container)
     return _DeclaredAuthors(
         authors, pyproject_entry("authors", "project.authors", container)
     )

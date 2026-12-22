@@ -36,6 +36,7 @@ from pitloom.extract._license import (
     apply_in_package_license_files,
 )
 from pitloom.extract._license_detect import read_license_members
+from pitloom.extract.authors import states_authors
 from pitloom.extract.lock.common import (
     POETRY_LOCK_SOURCE_NAME,
     several_versions_entries,
@@ -223,6 +224,9 @@ def read_pyproject(
             "requires_python", "project.requires-python"
         )
 
+    authors = extract_authors(std, project_data)
+    if not states_authors(project_data.get("authors") or [], authors):
+        provenance.pop("authors", None)
     metadata = ProjectMetadata(
         name=std.name,
         version=str(std.version) if std.version else None,
@@ -231,7 +235,7 @@ def read_pyproject(
         requires_python=str(std.requires_python) if std.requires_python else None,
         license_name=license_name,
         keywords=std.keywords or [],
-        authors=extract_authors(std, project_data),
+        authors=authors,
         urls=std.urls or {},
         dependencies=held.restore_dependencies(
             [normalize_dependency_specifier(str(d)) for d in std.dependencies]
