@@ -12,7 +12,12 @@ See also: [messages-url-credentials.md](messages-url-credentials.md) (the
 `credentials-unsafe` codes, generated from the catalogue),
 [id-registry.md](id-registry.md) (the ID registry's own lines).
 
-Pitloom never rewrites a value it writes. A URL-typed field of the SBOM that
+Pitloom rewrites no value it writes but one: a base model's locator has its
+`code` or `model_key` value masked (`?code=***`), unless the URL holds a
+credential besides (then it is written as stated). That masked value is told
+as `INFO: ... [credentials-unsafe/masked]`, or as the `credentials-unsafe`
+warning when another string of the SBOM (a description, a statement's text)
+states that address with a value. A URL-typed field of the SBOM that
 holds a credential is, by default (the `warn` mode), **written into the SBOM
 as it is**, with one `WARNING: ... [credentials-unsafe/written]` per value
 and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
@@ -31,7 +36,8 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   provenance:` comment). A value's kind starts in its first word, so a
   character in front of it hides nothing (`!https://user:pass@host` is
   found); a URL after the first white space is prose. A name, a
-  description, README text or any other prose is never read. A file given
+  description, README text or any other prose is never read (only looked
+  through, as text, for a masked locator's address). A file given
   to `embed-wheel --sbom` is the exception: every string of it is read as a
   whole value (a `name` that is a credentialed URL counts; a sentence
   holding one does not).

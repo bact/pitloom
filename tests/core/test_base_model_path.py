@@ -154,8 +154,14 @@ def _display(
         # Another card text gives the same entry: none joins.
         ([("./m", None), ("../m", None), _display("M")], set(), {0: 1, 1: 0}),
         ([("./m", None), ("m", None), _display("M")], set(), {0: 1}),
-        # No display name: nothing to join, nothing said.
+        # No GGUF entry: nothing to join, nothing said.
         ([("./m", None), ("org/a", None)], set(), {}),
+        # A GGUF entry at a Hub page, no display name: none a path gives.
+        (
+            [("./m", None), ("org/m", BaseDetail(False, None, "Org", repo=True))],
+            set(),
+            {0: None},
+        ),
         # A display name and no path.
         ([("m", None), _display("M")], set(), {}),
     ],
@@ -168,7 +174,8 @@ def _display(
         "repo-url",
         "two-paths",
         "path-and-id",
-        "no-display",
+        "no-entry",
+        "hub-entry",
         "no-path",
     ],
 )

@@ -20,7 +20,9 @@ for a value that holds a credential:
   the command exits 1 (the build hook fails the build), unless the run accepts
   that value by its fingerprint.
 
-Pitloom never rewrites a value, so what an SBOM states is what the source said.
+Pitloom rewrites no value but one, so what an SBOM states is what the source
+said: a base model's locator has its `code` or `model_key` value masked
+(`?code=***`; see [What is found](#what-is-found)).
 For CI, turn the `refuse` mode on:
 
 ```toml
@@ -77,7 +79,18 @@ A parameter named `code`, `session`, `ticket`, `sid` or `otp`, another that
 ends in `_key` and is no kind of secret key (`sort_key`), and a user name alone
 on an `ssh` or `git` URL (`ssh://git@github.com/o/r`) may hold a credential
 only. These are **only warned of, in either mode**: the SBOM states them as
-written, and the warning shows the value masked, once.
+written, and the warning shows the value masked, once per address (two values
+that differ only there, or by surrounding white space or a display escape, are
+one line).
+
+The one exception is a base model's locator: Pitloom masks its `code` or
+`model_key` value (`?code=***`), being no part of the model, unless the URL
+holds a credential besides (`?token=`, `user:pass@`), when it is the locator as
+written, so the one fingerprint of the URL as the source writes it accepts it.
+The line is then `INFO: ... the SBOM states its value masked
+[credentials-unsafe/masked]`, unless any string of the SBOM (a description, a
+name, a statement's text) still states that address with a value there: the
+line is then the warning, as for any other value.
 
 A parameter name is compared with these names in two readings, each
 percent-decoded and with `-` and `.` read as `_`: its camelCase words in lower
@@ -114,9 +127,11 @@ it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
 
 Prose. A README, a description, a licence text, a comment line that is not
 Pitloom's provenance line, a name or a summary is never read, even when it
-shows a URL with a password or a token. (A file given to `embed-wheel --sbom`
-is not Pitloom's own: a string of it that is a whole URL with a credential, a
-`name` too, is found; a sentence holding one is not.) A README example must
+shows a URL with a password or a token; it is only looked through, as text,
+for the address of a masked base model locator (see
+[What is found](#what-is-found)). (A file given to `embed-wheel --sbom` is not
+Pitloom's own: a string of it that is a whole URL with a credential, a `name`
+too, is found; a sentence holding one is not.) A README example must
 not block a build, and finding secrets in prose is a secret scanner's job.
 Pitloom's log lines and `-v` details do mask a credential they print
 (`https://***:***@host`, `ghp_***`); that is display only. They also mask an

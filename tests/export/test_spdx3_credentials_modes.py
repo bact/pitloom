@@ -17,6 +17,7 @@ depth) and tests/test_credential_surfaces.py (every surface).
 from __future__ import annotations
 
 import copy
+import json
 import logging
 from datetime import datetime, timezone
 from typing import Any
@@ -24,11 +25,13 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings.v3_0_1 import model as spdx_model
 
+from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
 from pitloom.export._spdx3_credentials import check_graph_credentials
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import code_of
+from tests._linear_time import assert_linear_time
 
 _SECRET = "S3CRET"
 _URL = f"https://u:{_SECRET}@h.example/x"
@@ -154,6 +157,90 @@ def test_two_weak_values_shown_alike_are_said_once(
         check_graph_credentials(graph, CredentialPolicy())
     assert _codes(caplog) == ["credentials-unsafe"] * 2
     assert len(set(caplog.messages)) == 2
+
+
+def _stated(value: str) -> dict[str, Any]:
+    """An annotation whose enrichment statement states *value*."""
+    statement = {"schema": ENRICHMENT_SCHEMA_URL, "changes": [{"after": value}]}
+    return {
+        "spdxId": "urn:s",
+        "type": "Annotation",
+        "contentType": "application/json",
+        "statement": json.dumps(statement),
+    }
+
+
+_X = "https://h/x?code="
+
+
+@pytest.mark.parametrize(
+    ("locator", "other", "level"),
+    [
+        (f"{_X}***", {"description": f"see {_X}ABC, the model"}, logging.WARNING),
+        (f"{_X}***", {"name": f"{_X}ABC"}, logging.WARNING),
+        (f"{_X}***", _stated(f" {_X}ABC "), logging.WARNING),
+        (
+            "https://h/x%E2%80%AE?code=***",
+            _stated("https://h/x\\u202e?code=ABC"),
+            logging.WARNING,
+        ),
+        (f"{_X}***&code=***", {"description": f"{_X}***&code=ABC"}, logging.WARNING),
+        (f"{_X}***", {"description": f"see {_X}***, the model"}, logging.INFO),
+        (
+            f"{_X}***",
+            {"description": "https://h/y?code=ABC https://h/x?id=1"},
+            logging.INFO,
+        ),
+        (f"{_X}***&code=***", {"description": f"{_X}***&code=***"}, logging.INFO),
+    ],
+    ids=[
+        "prose",
+        "name",
+        "padded-statement",
+        "escaped-statement",
+        "second-value",
+        "prose-masked",
+        "other-address",
+        "both-masked",
+    ],
+)
+def test_a_masked_value_another_string_states_is_said_as_written(
+    locator: str,
+    other: dict[str, Any],
+    level: int,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A locator's ``code`` masked is said masked only when no string of
+    the SBOM, prose and statement text included, states that address with
+    a value there; else it is the one line, the warning, whatever white
+    space or display escape tells the two spellings apart."""
+    graph = [{"spdxId": "urn:a", "software_homePage": locator}, other]
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        check_graph_credentials(graph, CredentialPolicy())
+    assert [r.levelno for r in caplog.records] == [level]
+    masked = level == logging.INFO
+    assert (_codes(caplog) == ["credentials-unsafe/masked"]) is masked
+    assert ("ABC" in caplog.text) is False
+
+
+def test_masked_values_are_looked_for_in_linear_time() -> None:
+    """Many masked locators and a long text that states each: one walk of
+    the text, not one look per locator (a quadratic check: 256)."""
+
+    def check(text: str) -> None:
+        count = len(text) // 24
+        graph: list[dict[str, Any]] = [
+            {"spdxId": f"urn:{i}", "software_homePage": f"https://h/{i:06d}?code=***"}
+            for i in range(count)
+        ]
+        graph.append({"spdxId": "urn:d", "description": text})
+        check_graph_credentials(graph, CredentialPolicy())
+
+    assert_linear_time(
+        check,
+        lambda n: "".join(f"https://h/{i:06d}?code=A " for i in range(n // 24)),
+        16_000,
+    )
 
 
 def test_a_stale_fingerprint_is_said_in_the_warn_mode_too(

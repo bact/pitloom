@@ -35,6 +35,7 @@ from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.model_name_cap import cap_model_name
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.core.url_masking import (
+    holds_url_credentials,
     mask_named_params,
     sanitize_url,
     split_userinfo,
@@ -230,7 +231,14 @@ def written_locator(url: str) -> str:
     """The URL *url* as a base model's locator is written: the value of a
     ``code`` or ``model_key`` parameter masked (``***``), being no part of
     the model (owner ruling R-05) and possibly a secret; the rest as
-    written."""
+    written. A URL that holds a credential besides
+    (:func:`~pitloom.core.url_masking.holds_url_credentials`, as an SBOM's
+    URL field is read: ``?token=``, ``user:pass@``) is written as it is:
+    the SBOM states it as the source does all the same, so it is the one
+    value, of one fingerprint, the credential check warns of, refuses or
+    finds accepted."""
+    if holds_url_credentials(url, account=True):
+        return url
     return mask_named_params(url, _NO_IDENTITY_PARAMS)
 
 
@@ -251,7 +259,7 @@ def base_model_key(base_model_str: str) -> tuple[str, str | None]:
     other URL (a Hub site page too) is its locator as written, less the
     trailing slashes of one with no query and no fragment and with the
     value of a ``code`` or ``model_key`` parameter masked (``***``, owner
-    ruling R-05), and is named by
+    ruling R-05; :func:`written_locator`), and is named by
     :func:`_url_name`, with no locator when it states no host; any other
     text (``hf.co/o/m``, a plain name) names itself and states no
     locator."""

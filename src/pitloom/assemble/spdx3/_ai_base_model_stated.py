@@ -57,6 +57,7 @@ __all__ = [
     "say_related_held",
     "say_spellings",
     "say_unmatched_tags",
+    "shown_text",
     "stated_of",
 ]
 
@@ -259,17 +260,24 @@ def say_spellings(
     *kept* drew, once per text (of one text stated in several files, the
     first file by name), whatever their order: each as the member spelt
     as the package's name (the first file by name), else as *kept*; of
-    two statements before index *first* (the base document's), none."""
+    two statements before index *first* (the base document's), none. Two
+    texts a line shows alike (:func:`shown_text`: they differ only in a
+    masked value) are said once, as the least."""
     named = [m for m in members if m.text.strip() == kept.key]
     shown = min(named, key=lambda m: (m.source, m.text), default=kept)
     said = {shown.text}
-    for member in sorted(members, key=lambda m: (m.text, m.source)):
-        if member.text not in said and max(member.at, shown.at) >= first:
-            said.add(member.text)
+    lines: set[str] = set()
+    for member in sorted(members, key=lambda m: (shown_text(m.text), m.text, m.source)):
+        if member.text in said or max(member.at, shown.at) < first:
+            continue
+        said.add(member.text)
+        line = shown_text(member.text)
+        if line not in lines:
+            lines.add(line)
             say_spelling(ai_model, member, shown)
 
 
-def _shown(text: str) -> str:
+def shown_text(text: str) -> str:
     """*text* as a line shows it: its credentials masked."""
     return masked_given_path(sanitize_url(text))
 
@@ -280,7 +288,7 @@ def say_spelling(ai_model: AiModelMetadata, base: Stated, kept: Stated) -> None:
     show alike (they differ only in a masked value), that they differ only
     there."""
     fmt, where = _model_where(ai_model)
-    if _shown(base.text) == _shown(kept.text):
+    if shown_text(base.text) == shown_text(kept.text):
         emit(
             log,
             MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,

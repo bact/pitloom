@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
+from pitloom.assemble.spdx3._ai_base_model_stated import shown_text
 from pitloom.assemble.spdx3._ai_package import _model_where
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
@@ -65,8 +66,10 @@ def say_shared(
     that differ by a version or an organisation): it adds no package of
     its own; and, when another such statement's locator is the one they
     take (``BaseFold.unkept``), that its own is on none, naming that one.
-    Once per text and locator (of one stated in several files, the first
-    file by name), the base models it names in an order of their own."""
+    Once per text and locator as a line shows them (:func:`shown_text`:
+    two that differ only in a masked value are one; of one stated in
+    several files, the first file by name), the base models it names in an
+    order of their own."""
     unkept: dict[int, int] = {}
     for index, kept in sorted(fold.unkept, key=lambda u: _said_order(bases[u[1]])):
         unkept.setdefault(index, kept)
@@ -74,7 +77,7 @@ def say_shared(
     shared = [(i, at) for i, at in fold.shared if bases[i].at >= first]
     for index, positions in sorted(shared, key=lambda s: _said_order(bases[s[0]])):
         base = bases[index]
-        key = (base.text, base.url if index in unkept else None)
+        key = (shown_text(base.text), _locator_shown(base, index in unkept))
         if key in said:
             continue
         said.add(key)
@@ -110,10 +113,17 @@ def say_shared(
         )
 
 
-def _said_order(base: Stated) -> tuple[str, str, str]:
+def _locator_shown(base: Stated, unkept: bool) -> str | None:
+    """The locator of *base* as its line shows it when the line names it
+    (*unkept*), else ``None``."""
+    return shown_text(base.url) if unkept and base.url is not None else None
+
+
+def _said_order(base: Stated) -> tuple[str, str, str, str]:
     """An order of statements a line is said of that does not depend on
-    where they stand: the text, the locator, the source."""
-    return base.text, base.url or "", base.source
+    where they stand: the text as shown, the text, the locator, the
+    source."""
+    return shown_text(base.text), base.text, base.url or "", base.source
 
 
 def _paged(lead: Stated) -> str:
@@ -165,9 +175,10 @@ def say_paths(
 ) -> None:
     """The ``INFO:`` that a card's local path of *ai_model* (of *bases*,
     folded as *fold*), from index *first* on, is a base model of its own,
-    and why (owner ruling R-03), once per text, as :func:`say_ties`; not
-    when its base model holds a GGUF display name all the same (one spelt
-    as the path, the spelling line says it)."""
+    and why (owner ruling R-03), once per text as a line shows it
+    (:func:`shown_text`), as :func:`say_ties`; not when its base model
+    holds a GGUF display name all the same (one spelt as the path, the
+    spelling line says it)."""
     several = dict(fold.several)
     said = {
         bases[i].text
@@ -175,13 +186,13 @@ def say_paths(
         if any(_displayed(bases[m]) for m in group.members)
         for i in group.members
     }
-    for index, other in sorted(
-        fold.apart, key=lambda a: (bases[a[0]].text, bases[a[0]].source)
-    ):
+    lines: set[str] = set()
+    for index, other in sorted(fold.apart, key=lambda a: _said_order(bases[a[0]])):
         base = bases[index]
-        if base.at < first or base.text in said:
+        line = shown_text(base.text)
+        if base.at < first or base.text in said or line in lines:
             continue
-        said.add(base.text)
+        lines.add(line)
         fmt, where = _model_where(ai_model)
         if other is not None:
             emit(

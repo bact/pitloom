@@ -29,6 +29,7 @@ import pytest
 from pitloom import __main__
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import BaseDetail
+from pitloom.core.credential_policy import fingerprint
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._author_routes import isolate
 
@@ -313,3 +314,95 @@ def test_a_locator_also_written_unmasked_keeps_the_written_line(
     assert "code=SECRETA" in (tmp_path / "m.json").read_text("utf-8")
     assert len(said(caplog, "credentials-unsafe")) == 1
     assert not said(caplog, "credentials-unsafe/masked")
+
+
+def test_a_path_beside_a_hub_entry_says_why_it_is_its_own(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Owner ruling R-03 (2026-12-21): a GGUF entry at a Hub page (no
+    display name) is none ``gguf-py`` writes from ``./other``: the path is
+    a base model of its own, said once, as beside a display name."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    hub = BaseDetail(False, "v1", "Org", repo=True)
+    stated: list[tuple[str, BaseDetail | None]] = [
+        ("./other", None),
+        ("./other", None),
+        ("org/llama-v1", hub),
+    ]
+    _, exporter = lineage(_model(stated))
+    assert _drawn(exporter) == ["./other", "org/llama-v1"]
+    assert [line.split(": ", 1)[1] for line in said(caplog, _PATH)] == [
+        "base model ./other (from acme/model) is a local path; no GGUF entry "
+        "is the one gguf-py writes from it, so a base model of its own"
+    ]
+
+
+_CODE = "https://e.org/m?code="
+
+
+@pytest.mark.parametrize(
+    ("stated", "code"),
+    [
+        ([(f"{_CODE}{v}", None) for v in ("A1", "B2", "C3", "D4")], _SHARED),
+        (
+            [
+                *(
+                    (f"{_CODE}A1", BaseDetail(False, v, repo=True))
+                    for v in ("v1", "v2")
+                ),
+                (f"{_CODE}B2", None),
+                (f"{_CODE}C3", None),
+            ],
+            _SHARED,
+        ),
+        (
+            [("./m?code=A1", None), ("./m?code=B2", None), ("M", BaseDetail(True))],
+            _PATH,
+        ),
+    ],
+    ids=["spelling", "shared", "path"],
+)
+def test_texts_that_differ_only_in_a_masked_value_say_one_line(
+    caplog: pytest.LogCaptureFixture,
+    stated: list[tuple[str, BaseDetail | None]],
+    code: str,
+) -> None:
+    """Statements that differ only in a ``code`` value would say one line
+    word for word: each line is said once per text as it shows it."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    lineage(_model(stated))
+    lines = said(caplog, code)
+    assert len(lines) == 1
+    assert "***" in lines[0]
+    assert not any(v in lines[0] for v in ("A1", "B2", "C3", "D4"))
+
+
+@pytest.mark.parametrize(
+    "card",
+    ["https://e.org/m?code=SECRETA&token=T0K", "https://u:pw@e.org/m?code=SECRETA"],
+    ids=["token", "password"],
+)
+def test_a_url_s_one_fingerprint_accepts_its_locator(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    card: str,
+) -> None:
+    """A card URL holding a token besides its ``code`` is accepted by the
+    fingerprint of the URL as the source writes it, in the ``refuse``
+    mode: its locator is that URL, not a second value of its own."""
+    isolate(tmp_path, monkeypatch)
+    gguf_with_bases(tmp_path, "acme/model", [])
+    (tmp_path / "README.md").write_text(
+        f"---\nbase_model: {json.dumps(card)}\n---\n", "utf-8"
+    )
+    caplog.set_level(logging.INFO, logger="pitloom")
+    accept = fingerprint(card)
+    _loom(
+        monkeypatch,
+        *("model", "m.gguf", "--enrich", "-o", "m.json", "--refuse-url-credentials"),
+        *("--accept-url-credential", accept),
+    )
+    assert len(said(caplog, "credentials-unsafe/accepted")) == 1
+    assert not said(caplog, "credentials-unsafe/refused")
+    assert card in (tmp_path / "m.json").read_text("utf-8")

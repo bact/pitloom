@@ -166,8 +166,16 @@ _GET = "https://e.org/get"
         ("?code=A&code=B", "?code=B&code=A", True),
         ("?Code=A", "?code=B", False),
         ("?modelKey=a", "?model_key=b", False),
+        ("?a=b?code=A", "?a=b?code=B", True),
     ],
-    ids=["fragment", "encoded-name", "repeated", "name-case", "name-spelling"],
+    ids=[
+        "fragment",
+        "encoded-name",
+        "repeated",
+        "name-case",
+        "name-spelling",
+        "nested",
+    ],
 )
 def test_the_boundaries_of_a_value_left_out_of_the_identity(
     first: str, second: str, one: bool
@@ -212,6 +220,25 @@ def test_a_written_locator_masks_a_code_or_model_key_value(query: str) -> None:
     assert "SECRETVAL" not in name
     assert "SECRETVAL" not in locator
     assert locator.endswith("=***")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        f"{_GET}?code=SECRETVAL&token=T0K",
+        "https://u:pw@e.org/get?code=SECRETVAL",
+        "https://bob@e.org/get?model_key=SECRETVAL",
+    ],
+    ids=["token", "password", "user"],
+)
+def test_a_locator_holding_a_credential_is_written_as_stated(url: str) -> None:
+    """A URL that holds a credential besides its ``code`` is stated as the
+    source states it (the one value, of one fingerprint, an acceptance
+    names): masking its ``code`` alone would give it a second fingerprint
+    an accepted one does not match. The name keeps neither value."""
+    name, locator = base_model_key(url)
+    assert locator == url
+    assert "SECRETVAL" not in name
 
 
 @pytest.mark.parametrize(

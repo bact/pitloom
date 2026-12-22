@@ -176,8 +176,9 @@ CREDENTIALS_UNSAFE: Final = Message(
     "location; a dependency's direct URL is not stated) holds what may be a credential "
     "only: a query parameter named code, session, ticket, sid or otp, "
     "another whose name ends in _key, or a user name alone on an ssh or git "
-    "URL (git@). Pitloom never rewrites a value: one that holds a "
-    "credential is warned of (credentials-unsafe/written) or, in the "
+    "URL (git@). Pitloom rewrites no value but a base model's locator, "
+    "whose code or model_key value it masks (credentials-unsafe/masked): "
+    "one that holds a credential is warned of (credentials-unsafe/written) or, in the "
     "refuse mode, refused (credentials-unsafe/refused) unless the user "
     "accepts that value by its fingerprint; one that may be a credential "
     "only, common in example and OAuth URLs, is warned of in either mode.",
@@ -204,11 +205,13 @@ CREDENTIALS_UNSAFE_MASKED: Final = Message(
     summary="A URL-typed value the SBOM states holds a query parameter "
     "named code, session, ticket, sid or otp, or another whose name ends "
     "in _key, that may be a credential only, and the value of each such "
-    "parameter is masked (***) in what the SBOM states: a base model's "
-    "locator, whose code or model_key value Pitloom masks before writing "
-    "it, or a source that wrote *** itself.",
+    "parameter is masked (***) in what the SBOM states, and no other "
+    "string of the SBOM (a description, a name, a statement's text) states "
+    "that address with a value there: a base model's locator, whose code "
+    "or model_key value Pitloom masks before writing it when the URL holds "
+    "no other credential, or a source that wrote *** itself.",
     did="Wrote the SBOM with the parameter's value masked; said once per "
-    "value of each SBOM. The value read stays in its source.",
+    "address of each SBOM. The value read stays in its source.",
     effect="none",
     actor="none",
     advice="Nothing to do for the SBOM: it does not carry the value. If "

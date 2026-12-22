@@ -193,8 +193,9 @@ and this project adheres to
 - `UNKNOWN` gives way, no conflict: a name to the other setuptools file's, a
   `===UNKNOWN` lock or declared pin to the other; a blank or `UNKNOWN` URL is
   none ([#796])
-- A card's local path joins the GGUF entry gguf-py writes from it; `?code=` and
-  `?model_key=` values name one base model; a shared base's link is kept ([#000])
+- A card's local path joins the GGUF entry gguf-py writes from it; `code` and
+  `model_key` values name one base model, masked in its link; a shared base's
+  link is kept ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

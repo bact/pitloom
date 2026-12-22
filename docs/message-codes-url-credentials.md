@@ -20,12 +20,12 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`credentials-unsafe`](#credentials-unsafe) | WARNING | A URL-typed value the SBOM states (a project URL, a download location; a dependency's direct URL is not stated) holds what may be a credential only: a query parameter named code, session, ticket, sid or otp, another whose name ends in _key, or a user name alone on an ssh or git URL (git@). Pitloom never rewrites a value: one that holds a credential is warned of (credentials-unsafe/written) or, in the refuse mode, refused (credentials-unsafe/refused) unless the user accepts that value by its fingerprint; one that may be a credential only, common in example and OAuth URLs, is warned of in either mode. | 0.25.0 |
+| [`credentials-unsafe`](#credentials-unsafe) | WARNING | A URL-typed value the SBOM states (a project URL, a download location; a dependency's direct URL is not stated) holds what may be a credential only: a query parameter named code, session, ticket, sid or otp, another whose name ends in _key, or a user name alone on an ssh or git URL (git@). Pitloom rewrites no value but a base model's locator, whose code or model_key value it masks (credentials-unsafe/masked): one that holds a credential is warned of (credentials-unsafe/written) or, in the refuse mode, refused (credentials-unsafe/refused) unless the user accepts that value by its fingerprint; one that may be a credential only, common in example and OAuth URLs, is warned of in either mode. | 0.25.0 |
 | [`credentials-unsafe/accepted`](#credentials-unsafeaccepted) | WARNING | A URL-typed value the SBOM states holds what reads as a credential, and the user accepted it by its fingerprint (--accept-url-credential, accept-url-credentials in [tool.pitloom], the library's CredentialPolicy(accepted=...)), in either mode. | 0.25.0 |
 | [`credentials-unsafe/git-line-break`](#credentials-unsafegit-line-break) | WARNING | The user name or password of a Git URL holds a line break (an encoded %0A or %0D). A line break would add a line to what the credential helper hands git, so git could be told another value. | 0.25.0 |
 | [`credentials-unsafe/git-userinfo`](#credentials-unsafegit-userinfo) | ERROR | A Git URL holds user information (an @ before the first /) that Pitloom cannot split off the command line the way git reads it: a bracket or port that is not valid, an empty host, or an @ git reads as a password where the URL parser sees a query. Or the user name or password holds a NUL (an encoded %00), which cannot be handed to git at all. | 0.25.0 |
 | [`credentials-unsafe/http-clear`](#credentials-unsafehttp-clear) | WARNING | A plain http:// Git URL holds a user name or password: git sends it to the server unencrypted, readable by anyone on the path. | 0.25.0 |
-| [`credentials-unsafe/masked`](#credentials-unsafemasked) | INFO | A URL-typed value the SBOM states holds a query parameter named code, session, ticket, sid or otp, or another whose name ends in _key, that may be a credential only, and the value of each such parameter is masked (***) in what the SBOM states: a base model's locator, whose code or model_key value Pitloom masks before writing it, or a source that wrote *** itself. | 0.26.0 |
+| [`credentials-unsafe/masked`](#credentials-unsafemasked) | INFO | A URL-typed value the SBOM states holds a query parameter named code, session, ticket, sid or otp, or another whose name ends in _key, that may be a credential only, and the value of each such parameter is masked (***) in what the SBOM states, and no other string of the SBOM (a description, a name, a statement's text) states that address with a value there: a base model's locator, whose code or model_key value Pitloom masks before writing it when the URL holds no other credential, or a source that wrote *** itself. | 0.26.0 |
 | [`credentials-unsafe/refused`](#credentials-unsaferefused) | ERROR | A URL-typed value the SBOM would state (a download location, a PURL, an external reference's locator; a dependency's direct URL is not stated) holds a user name or password, a query parameter named like a secret, an access token's shape, an scp-style address with a password, or a query nested or encoded too deeply to read, and the run is in the refuse mode (url-credentials = "refuse" in [tool.pitloom], --refuse-url-credentials, the library's CredentialPolicy(refuse=True)). An SBOM can be published, so it must not carry one. Each such value is one line naming the element and field that hold it and its fingerprint; the last line counts them and names no URL. Each line says how the surface that ran accepts the value: the command line's option, the build hook's [tool.pitloom] list, or the library's credentials argument (ConfigOverrides.credentials for embed_wheel_sbom()). | 0.25.0 |
 | [`credentials-unsafe/registry`](#credentials-unsaferegistry) | ERROR, WARNING | A key or namespace given to the ID registry (an external reference URL), or the key or id of an SBOM element it would record, holds a user name or password, a query parameter named like a secret or an access token (also percent-encoded in a PURL qualifier), or a query nested too deeply to read (a value with more than 16 ?) or a PURL qualifier encoded too deeply to read (still encoded after five decodes). The registry file stores a key, an id and its namespace as written. A key given (register, 'loom id generate -e') and a registry file's entry follow the run's url-credentials mode; a namespace is refused in either mode. | 0.25.0 |
 | [`credentials-unsafe/written`](#credentials-unsafewritten) | WARNING | A URL-typed value the SBOM states (a download location, a PURL, an external reference's locator; a dependency's direct URL is not stated) holds a user name or password, a query parameter named like a secret, an access token's shape, an scp-style address with a password, or a query nested or encoded too deeply to read, and the run is in the warn mode, the default (Pitloom runs in CI and build hooks and does not fail them by default). Each such value is one line naming the element and field that hold it and its fingerprint, and how the surface that ran turns the refuse mode on: the command line's --refuse-url-credentials, the build hook's [tool.pitloom] url-credentials, or the library's credentials argument (ConfigOverrides.credentials for embed_wheel_sbom()). | 0.25.0 |
@@ -37,9 +37,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   location; a dependency's direct URL is not stated) holds what may be a
   credential only: a query parameter named code, session, ticket, sid or otp,
   another whose name ends in _key, or a user name alone on an ssh or git URL
-  (git@). Pitloom never rewrites a value: one that holds a credential is warned
-  of (credentials-unsafe/written) or, in the refuse mode, refused
-  (credentials-unsafe/refused) unless the user accepts that value by its
+  (git@). Pitloom rewrites no value but a base model's locator, whose code or
+  model_key value it masks (credentials-unsafe/masked): one that holds a
+  credential is warned of (credentials-unsafe/written) or, in the refuse mode,
+  refused (credentials-unsafe/refused) unless the user accepts that value by its
   fingerprint; one that may be a credential only, common in example and OAuth
   URLs, is warned of in either mode.
 - **SBOM effect**: none: the SBOM states what the input holds.
@@ -149,11 +150,13 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Means**: A URL-typed value the SBOM states holds a query parameter named
   code, session, ticket, sid or otp, or another whose name ends in _key, that
   may be a credential only, and the value of each such parameter is masked (***)
-  in what the SBOM states: a base model's locator, whose code or model_key value
-  Pitloom masks before writing it, or a source that wrote *** itself.
+  in what the SBOM states, and no other string of the SBOM (a description, a
+  name, a statement's text) states that address with a value there: a base
+  model's locator, whose code or model_key value Pitloom masks before writing it
+  when the URL holds no other credential, or a source that wrote *** itself.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Wrote the SBOM with the parameter's value masked; said once
-  per value of each SBOM. The value read stays in its source.
+  per address of each SBOM. The value read stays in its source.
 - **Nothing to do**: Nothing to do for the SBOM: it does not carry the value. If
   the parameter is a credential, it is still in the source (a model card, a
   model file's metadata) and its history.

@@ -134,7 +134,8 @@ a GGUF entry are one base model, named by the entry, when the entry's
 from that path (`M` from `./m`; `Data/M` with `repo_url`
 `https://huggingface.co//data/m` from `/data/m`), only one entry is it
 (releases `M` v1 and v2 are two), and no other text of the card gives the
-same entry. Otherwise they are two or more, with one `INFO:` saying why
+same entry. Otherwise (beside an entry at a Hub page too) they are two or
+more, with one `INFO:` saying why
 ([`model-field-conflict/base-model-path`](message-codes-model-fields.md#model-field-conflictbase-model-path)).
 A Windows path (`.\m`, `C:\m`, `\\server\share\m`), `~user/m` and a
 `file:` URL are local paths too, and the entry is the one `gguf-py` writes
@@ -144,14 +145,16 @@ from the card's text as stated, its surrounding spaces kept.
 
 A Hub id or URL links to `https://huggingface.co/<id>`; another URL to
 itself as written but for the value of a `code` or `model_key` parameter,
-masked (`?code=***`), the package named without its user information or a
+masked (`?code=***`; a URL that holds a credential besides, `?token=`, is
+written as stated, so one fingerprint accepts it), the package named without its user information or a
 credential parameter's value (two values of a parameter only possibly a
 credential, `?sort_key=`, are two packages, but two values of `code` or
 `model_key` on one address are one; see
 [Credentials in URLs](url-credentials.md)). Such a masked value is told
 as `INFO: ... the SBOM states its value masked
-[credentials-unsafe/masked]`, unless another field of the SBOM states
-the same address unmasked. A package with no link says why in its
+[credentials-unsafe/masked]`, unless any string of the SBOM (a
+description, a statement's text) states that address with a value there,
+when it is the warning. A package with no link says why in its
 `comment`:
 
 | `comment` | When |

@@ -136,12 +136,14 @@ def fold_paths(
     statement and its repeats) is it: they share a key (:func:`entry_key`).
     A text and its repeats are one statement, whatever their surrounding
     white space: it joins each entry one of its spellings is, and is set
-    apart, with why, only when none is, where the model has a display name
-    (two releases ``gguf-py`` wrote from one path tell no one apart). Each
-    statement is transformed once: linear in the statements."""
+    apart, with why, only when none is, where the model states a GGUF
+    entry (two releases ``gguf-py`` wrote from one path tell no one apart;
+    an entry with a Hub ``repo_url`` and no display name is none a path
+    gives, so the path is apart beside it too). Each statement is
+    transformed once: linear in the statements."""
     held = _gather(statements, raw)
     found = PathFold({}, {}, {})
-    if not held.entries:
+    if all(detail is None for _, detail in statements):
         return found
     # The two least texts of each entry (another text than one is either),
     # and how many entries are it (a statement and its repeats one).
