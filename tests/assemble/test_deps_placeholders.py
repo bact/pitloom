@@ -21,12 +21,18 @@ test_deps_placeholders_end_to_end.py (the library, the CLI and the hook).
 
 from __future__ import annotations
 
+import json
 import logging
 
 import pytest
 from packaging.specifiers import Specifier
 
-from pitloom.assemble.spdx3._deps_pin_checks import is_placeholder_pin, is_real_version
+from pitloom.assemble.spdx3._dep_groups import group_dependencies
+from pitloom.assemble.spdx3._deps_pin_checks import (
+    is_exact_pin_conflict,
+    is_placeholder_pin,
+    is_real_version,
+)
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_LOCK,
     VERSION_FROM_PIN,
@@ -35,16 +41,19 @@ from pitloom.assemble.spdx3.deps_installed import (
     _resolve_version,
 )
 from pitloom.assemble.spdx3.deps_originator import _resolve_metadata_url
+from pitloom.assemble.spdx3.document import build
+from pitloom.core.creation import CreationMetadata
+from pitloom.core.document import DocumentModel
+from pitloom.core.pep508 import parse_requirement
+from pitloom.core.project import ProjectMetadata
 
 
 @pytest.mark.parametrize(
     ("version", "placeholder", "real"),
     [
         ("UNKNOWN", True, False),
-        # === ignores letter case, as packaging folds it; a lock's version
-        # reads the version row (exact case): the readers drop these first.
-        ("unknown", True, True),
-        ("UN\u212aNOWN", True, True),
+        ("unknown", True, False),  # === ignores letter case
+        ("UN\u212aNOWN", True, False),  # as packaging folds it
         ("1.16.0", False, True),
         (" ", False, False),
         (None, False, False),
@@ -54,7 +63,7 @@ def test_placeholder_pin_and_real_version(
     version: str | None, placeholder: bool, real: bool
 ) -> None:
     """The ``pin`` row (a declared pin) and the lock's side: a lock version
-    that is absent, blank or the placeholder ``UNKNOWN`` is not real."""
+    that is absent, blank or a placeholder in either row is not real."""
     assert is_placeholder_pin(version) is placeholder
     assert is_real_version(version) is real
 
@@ -296,3 +305,97 @@ def test_a_placeholder_or_blank_url_is_no_url(core: str) -> None:
 def test_a_lower_case_unknown_url_is_kept() -> None:
     """Only the exact upper-case word is the placeholder."""
     assert _resolve_metadata_url("unknown", {}, ("home",)) == "unknown"
+
+
+@pytest.mark.parametrize(
+    ("locked", "conflict"),
+    [("UNKNOWN", False), ("unknown", False), ("2.0", True), ("1.0", False)],
+)
+def test_a_placeholder_locked_value_is_no_exact_pin_conflict(
+    locked: str, conflict: bool
+) -> None:
+    assert is_exact_pin_conflict(parse_requirement("six==1.0"), "1.0", locked) is (
+        conflict
+    )
+
+
+def test_a_hand_built_placeholder_lock_is_no_locked_version(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A hand-built ``locked_dependencies`` (no reader drops its
+    placeholder): the declared pin stands with no conflict, and a range
+    is not given the version ``UNKNOWN``."""
+    project = ProjectMetadata(
+        name="demo",
+        version="1.0",
+        dependencies=["six==1.0", "idna>=1"],
+        locked_dependencies=["six===UNKNOWN", "idna===unknown"],
+        provenance={"locked_dependencies": "Source: test.lock | Method: test"},
+    )
+    doc = DocumentModel(
+        project=project,
+        creation_metadata=CreationMetadata(creation_datetime="2026-01-01T00:00:00Z"),
+    )
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        graph = json.loads(build(doc, offline=True).to_json())["@graph"]
+    packages = {e["name"]: e for e in graph if e.get("type") == "software_Package"}
+    assert packages["six"]["software_packageVersion"] == "1.0"
+    assert packages["idna"].get("software_packageVersion", "").lower() != "unknown"
+    statements = [json.loads(e["statement"]) for e in graph if "statement" in e]
+    assert statements  # the annotations were read
+    assert all(statement["kind"] != "conflict" for statement in statements)
+    assert "dependency-pin-conflict" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "dependencies",
+    [
+        ["six===UNKNOWN", "six==1"],
+        ["six==1", "Six===unknown"],
+        ["six===UNKNOWN", "six===unknown", "six==1"],
+    ],
+    ids=["placeholder-first", "pin-first", "two-placeholders"],
+)
+def test_a_held_placeholder_joins_a_siblings_real_pin(
+    dependencies: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    """With no lock, a string pinned only to the placeholder gives way to
+    a sibling string of the package that pins a real version: one package,
+    at ``1``, its version the real pin's, and one ``INFO:``."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        groups = group_dependencies(dependencies, "demo")
+    (group,) = groups.groups
+    assert (group.canonical_name, group.version) == ("six", "1")
+    assert len(group.declared) == len(dependencies)
+    assert group.standing is not None and group.standing.dep.endswith("==1")
+    (line,) = [r.getMessage() for r in caplog.records]
+    assert line.lower().startswith(  # the string's own spelling of the name
+        "package=six: declared placeholder pin states no version; kept the "
+        "declared '1', dropped the declared '==="
+    )
+
+
+@pytest.mark.parametrize(
+    "dependencies", [["six===UNKNOWN"], ["six===UNKNOWN", "six>=1", "idna==3"]]
+)
+def test_a_held_placeholder_with_no_real_sibling_pin_stands(
+    dependencies: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    """No sibling pins a real version (a range does not): the placeholder
+    is held in a package of its own, its own standing string, silently."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        groups = group_dependencies(dependencies, "demo")
+    (held,) = [g for g in groups.groups if g.version == "UNKNOWN"]
+    assert held.standing is not None and held.standing.dep == "six===UNKNOWN"
+    assert "dependency-pin-conflict" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "dep", ["six===UNKNOWN,===unknown", "six===unknown,===UNKNOWN"]
+)
+def test_two_placeholder_spellings_hold_one_stable_pin(dep: str) -> None:
+    """The held pin does not hang on the clause order (or an older
+    ``packaging``'s hash order): the text order picks it."""
+    declared = _declared_pin(dep, None)
+    assert (declared.pinned, declared.dropped) == ("UNKNOWN", None)
+    assert _declared_pin(dep, "1.16.0").dropped == "===UNKNOWN"

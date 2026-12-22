@@ -29,6 +29,7 @@ from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3._deps_pin_checks import (
     is_exact_pin_conflict,
+    is_real_version,
     satisfies_constraint,
 )
 from pitloom.assemble.spdx3.deps_installed import (
@@ -128,6 +129,10 @@ def resolve_dependency_with_conflict(
         if locked_versions is not None
         else None
     )
+    if not is_real_version(locked_ver):
+        # A placeholder locked value (a hand-built list; the lock readers
+        # drop one) is no locked version.
+        locked_ver = None
     dep_version, version_from = _resolve_version(
         dep_name, dep, locked_version=locked_ver, said=said
     )

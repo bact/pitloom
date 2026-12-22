@@ -27,54 +27,54 @@ stood over the lock's `1.16.0` (`explicit-pin`, met by 8.1b and
 listed under Q15), typed record and `conflict/1` alike.
 
 **Ruled (owner, 2026-12-22): "UNKNOWN never conflicts"**, for every
-field, the dependency case included. Built by this branch: the pin
-`===UNKNOWN` gives way, so the lock's `1.16.0` stands (entry: the
-lock's claim, no `Rule`), and neither a `conflict/1` nor a typed record
-is held, and no `dependency-pin-conflict` line is said. Where it is
-decided: `deps_installed._declared_pin`, which `_resolve_version` and
-`build_dependency_version_conflict` share; it drops the placeholder
-clause when the lock states a real version, and the rest of the string
-is read as declared (`six===UNKNOWN,>=2` still conflicts as a range;
-its line and record both name `>=2`, and the line says the placeholder
-pin gave way). `===` compares with `str.lower` (`packaging`), and
-Hatchling's normalisation writes `===UNKNOWN` as `===unknown`, so both
-spellings are the placeholder in a pin (the `pin` row of
-`core/value_strength.py`, read by `_deps_pin_checks.is_placeholder_pin`).
-Before the change the lower-case pin also met Pitloom's stand-in
-`unknown`, so no version was written; now `1.16.0` is.
+field, the dependency case included; **and (owner, 2026-12-22) a
+dropped `UNKNOWN` is said with a coded `INFO:`**, the reverse, for a
+dependency's pin, of Q15 C's "no line" (which still holds for the
+project's own version).
 
-A locked `===UNKNOWN` (`requirements.txt`, `Pipfile.lock`) is the
-mirror: `extract.lock._pins.resolve_pinned_dependencies` drops it, so
-it is no candidate beside a real pin and no locked version alone; the
-declared requirement stands.
+Built by this branch, as the code stands:
 
-**Ruled (owner, 2026-12-22): a placeholder pin that gives way is said
-with a coded `INFO:`**, the reverse, for a dependency's pin, of Q15 C's
-"no line" (which still holds for the project's own version). Built: one
-entry, `dependency-pin-conflict/placeholder` (a variant of the family
-that would have said the conflict; effect and actor `none`, so no R1
-exemption), with two lines, once per package: the declared pin gave way
-to the lock (`PACKAGE=six: declared pin states no version; kept the
-locked '1.16.0', dropped the declared '===unknown'`, memo per
-dependency list in `_dep_groups.group_dependencies`, not said when a
-`dependency-pin-conflict` line about the clauses left is), and a lock
-file's placeholder pin was dropped (`FILE=requirements.txt
-PACKAGE=six: locked pin states no version; dropped the locked
-'===UNKNOWN'`, memo per file read). The lock formats that hold a
-PEP 440 version keep `lock-entry-malformed`.
+- **The drop rule** (`deps_installed._declared_pin`, shared by
+  `_resolve_version` and `build_dependency_version_conflict`): every
+  placeholder clause of a requirement (`===UNKNOWN`, any letter case,
+  wherever it stands) is dropped when the lock's version is real
+  (`_deps_pin_checks.is_real_version`) or another clause remains; the
+  rest is read as declared. So `six===UNKNOWN` takes the lock's
+  `1.16.0` (entry: the lock's claim, no `Rule`; no `conflict/1`, no
+  typed record); `six===UNKNOWN,==1.16.0` (Hatchling writes it
+  `==1.16.0,===unknown`) keeps the declared `1.16.0` with no conflict
+  against a lock at `1.16.0`; `six===UNKNOWN,>=2` still conflicts as a
+  range against a lock at `1.16.0`, its line and record naming `>=2`.
+  A lone `===UNKNOWN` with no lock is held as declared, unless a
+  sibling string of the same package (PEP 503 name) pins a real
+  version: `_dep_groups.group_dependencies` then puts it in that
+  package. `===` compares with `str.lower` (`packaging`), so both
+  spellings are the placeholder in a pin (the `pin` row of
+  `core/value_strength.py`, read by `_deps_pin_checks.is_placeholder_pin`).
+  A placeholder locked value never conflicts
+  (`is_exact_pin_conflict`) and is no locked version
+  (`resolve_dependency_with_conflict`).
+- **The lock side**: a locked `===UNKNOWN` (`requirements.txt`,
+  `Pipfile.lock`) is dropped by
+  `extract.lock._pins.resolve_pinned_dependencies`, so it is no
+  candidate beside a real pin and no locked version alone. The lock
+  formats that hold a PEP 440 version keep `lock-entry-malformed`.
+- **The line**: one variant, `dependency-pin-conflict/placeholder`
+  (effect and actor `none`, so no R1 exemption), once per package (memo
+  per dependency list, or per lock file read), with four lines:
+  - `PACKAGE=six: declared placeholder pin states no version; kept the
+    locked '1.16.0', dropped the declared '===unknown'`;
+  - `...; kept the declared '1.16.0', dropped the declared
+    '===unknown'` (a real pin in the requirement, or a sibling's);
+  - `...; dropped the declared '===UNKNOWN'` (the rest read as
+    declared, no lock);
+  - `FILE=requirements.txt PACKAGE=six: locked pin states no version;
+    dropped the locked '===UNKNOWN'`.
 
-Third review (2026-12-22): a placeholder clause is dropped wherever it
-stands. Before, only a first exact pin that was the placeholder gave
-way, so `six===UNKNOWN,==1.16.0` (which Hatchling writes as
-`==1.16.0,===unknown`) kept `===unknown` and conflicted with a lock's
-`1.16.0`. Now `deps_installed._declared_pin` drops every placeholder
-clause when the lock's version is real or another clause remains; the
-rest decides. The `INFO:` has three declared lines: the lock's version
-kept, the declared real pin kept, or the rest read as declared (no
-lock, a range). It is said after a `requirement-invalid` "cannot check"
-line too (that line does not name the placeholder); only the
-`dependency-pin-conflict` line that says the placeholder gave way
-replaces it. A lone `===UNKNOWN` with no lock stays held, silently.
+  It is said for every drop, after a `requirement-invalid` "cannot
+  check" line too; only the `dependency-pin-conflict` line that says
+  the placeholder pin gave way replaces it. A lone pin held as declared
+  says nothing.
 
 ## Step 8 Q17. The value of a `locked_dependency` candidate (ruled)
 

@@ -29,16 +29,23 @@ def is_placeholder_pin(version: str | None) -> bool:
 
 def is_real_version(version: str | None) -> bool:
     """Whether *version* (a lock's) states a version: neither absent,
-    blank nor a placeholder, so a declared placeholder pin gives way to it
+    blank nor a placeholder (the ``version`` row, or the ``pin`` row: a
+    lock's ``===unknown`` is one too), so a declared placeholder pin gives way to it
     (value-strength.md, rule 2; ruled 2026-12-22, "UNKNOWN never
     conflicts")."""
-    return strength_of("version", version) not in (None, Strength.PLACEHOLDER)
+    return strength_of("version", version) not in (
+        None,
+        Strength.PLACEHOLDER,
+    ) and not is_placeholder_pin(version)
 
 
 def is_exact_pin_conflict(
     req: Requirement | None, pinned: str, locked_version: str
 ) -> bool:
-    """Return True if locked_version conflicts with declared exact pin."""
+    """Return True if locked_version conflicts with declared exact pin; a
+    placeholder *locked_version* (:func:`is_real_version`) never does."""
+    if not is_real_version(locked_version):
+        return False
     if req is not None and req.specifier:
         contained = specifier_contains(req.specifier, locked_version)
         if contained is not None:

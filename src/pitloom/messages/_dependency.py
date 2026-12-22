@@ -319,18 +319,21 @@ DEPENDENCY_PIN_PLACEHOLDER: Final = Message(
     ),
     summary="A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, "
     "any letter case), which names no release: in a declared requirement "
-    "that has another clause or a lock's real version beside it (the first "
-    "three lines), or in requirements.txt or Pipfile.lock (the last). A "
-    "placeholder never conflicts with a real value.",
+    "that has another clause, a lock's real version or a sibling string "
+    "pinning a real version beside it (the first three lines), or in "
+    "requirements.txt or Pipfile.lock (the last). A placeholder never "
+    "conflicts with a real value.",
     did="Read the placeholder pin as no pin. A declared one is dropped "
     "from its requirement, whatever its place in it: the lock's version "
-    "stands (the first line), else the requirement's own exact pin (the "
-    "second), else the rest of the requirement is read as declared (the "
+    "stands (the first line), else the requirement's own exact pin or that "
+    "of another string of the package, which it joins (the second), else "
+    "the rest of the requirement is read as declared (the "
     "third). A locked one is no locked version, so the declaration or "
     "another pin in the lock stands. No conflict is recorded. Said once per "
     "package; a declared one is not said when the dependency-pin-conflict "
     "line that says the placeholder pin gave way is said instead. A lone "
-    "===UNKNOWN with no lock is held as declared, with no line. The SBOM "
+    "===UNKNOWN with no lock and no such sibling is held as declared, with "
+    "no line. The SBOM "
     "is written.",
     effect="none",
     actor="none",

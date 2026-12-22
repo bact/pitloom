@@ -182,8 +182,9 @@ def _extract_exact_pin(dep: str) -> tuple[Requirement | None, str | None]:
 
 def _exact_pin_of(specifier: SpecifierSet) -> str | None:
     """The version of the first exact pin (``==`` or ``===``, no
-    wildcard) among *specifier*'s clauses, else ``None``."""
-    for spec in specifier:
+    wildcard) among *specifier*'s clauses in text order, else ``None``:
+    sorted, as an older ``packaging`` iterates them in hash order."""
+    for spec in sorted(specifier, key=str):
         if spec.operator in ("==", "===") and "*" not in spec.version:
             return spec.version
     return None

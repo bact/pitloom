@@ -259,3 +259,23 @@ def test_project_command_a_real_pin_beside_a_placeholder_stands(
     assert [ln for ln in err.splitlines() if "dependency-pin-conflict" in ln] == [
         f"INFO: {_DECLARED_STANDS} {_PLACEHOLDER_CODE}"
     ]
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize(
+    "declared", ['six===UNKNOWN", "six==1', 'six==1", "six===UNKNOWN']
+)
+def test_a_held_placeholder_writes_no_package_of_its_own(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, declared: str
+) -> None:
+    """The library API, no lock: ``six===UNKNOWN`` beside ``six==1`` is one
+    package at ``1``, with one ``INFO:``, not a second ``six`` with no
+    version."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        six, _ = _six_and_statements(tmp_path, declared, None)
+    assert six["software_packageVersion"] == "1"
+    assert _pin_lines(caplog.records) == [
+        "INFO: PACKAGE=six: declared placeholder pin states no version; kept "
+        "the declared '1', dropped the declared '===unknown' "
+        f"{_PLACEHOLDER_CODE}"
+    ]
