@@ -274,11 +274,11 @@ _POETRY_BACKEND = (
     "surface", SETUPTOOLS_SURFACES.values(), ids=SETUPTOOLS_SURFACES
 )
 @pytest.mark.parametrize(
-    ("project", "poetry", "declared"),
+    "case",
     [
-        pytest.param("UNKNOWN", "MIT", "MIT", id="placeholder-gives-way"),
-        pytest.param("UNKNOWN", "NONE", _NONE, id="to-none"),
-        pytest.param("MIT", "UNKNOWN", "MIT", id="real-stays"),
+        pytest.param(("UNKNOWN", "MIT", "MIT"), id="placeholder-gives-way"),
+        pytest.param(("UNKNOWN", "NONE", _NONE), id="to-none"),
+        pytest.param(("MIT", "UNKNOWN", "MIT"), id="real-stays"),
     ],
 )
 def test_a_placeholder_licence_gives_way_to_tool_poetry(
@@ -286,15 +286,14 @@ def test_a_placeholder_licence_gives_way_to_tool_poetry(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     surface: Surface,
-    project: str,
-    poetry: str,
-    declared: str,
+    case: tuple[str, str, str],
 ) -> None:
     """poetry-core reads ``[tool.poetry]`` where ``[project]`` is silent:
     a ``[project]`` licence stated as the placeholder is silent."""
     root = tmp_path / "p"
     (root / "demo").mkdir(parents=True)
     (root / "demo" / "__init__.py").write_bytes(b"")
+    project, poetry, declared = case
     text = _POETRY_BACKEND % (project, poetry)
     (root / "pyproject.toml").write_bytes(text.encode())
     licences = _licences(surface(root, monkeypatch, capsys))

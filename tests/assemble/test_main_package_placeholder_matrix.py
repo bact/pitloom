@@ -23,9 +23,11 @@ from typing import Any
 
 import pytest
 
+from pitloom.assemble import generate_project_sbom
+from pitloom.core.creation import CreationMetadata
 from tests.assemble._main_package_placeholders import (
+    CREATED,
     graph,
-    library_sbom,
     main_package,
     of_type,
 )
@@ -415,14 +417,10 @@ def _write(tmp_path: Path, kind: str, files: dict[str, str]) -> Path:
 
 @pytest.mark.parametrize(("kind", "files", "what", "value"), _CELLS)
 def test_the_real_value_of_a_pair_is_written(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    kind: str,
-    files: dict[str, str],
-    what: str,
-    value: Any,
+    tmp_path: Path, kind: str, files: dict[str, str], what: str, value: Any
 ) -> None:
     assert any(_U in text for text in files.values())  # guard: a placeholder
-    sbom = library_sbom(_write(tmp_path, kind, files), monkeypatch, capsys)
+    created = CreationMetadata(creation_datetime=CREATED)
+    target = _write(tmp_path, kind, files)
+    sbom = generate_project_sbom(target, creation_metadata=created, offline=True)
     assert _get(sbom, what) == value
