@@ -139,6 +139,7 @@ def _entry(fields: Mapping[str, Any], index: int) -> StatedBase | None:
         read("organization"),
         read("url") if display else None,
         repo=naming == "repo_url" or unlocated,
+        repo_url=read("repo_url") if display else None,
     )
     keys = tuple(key(field) for field in (naming, *beside))
     return StatedBase(str(read(naming)), keys[0] if len(keys) == 1 else keys, detail)

@@ -34,6 +34,7 @@ TOPIC_TITLES: Final[Mapping[str, str]] = MappingProxyType(
     {
         "models": "AI models",
         "model-fields": "Model fields",
+        "model-fields-unrecordable": "Fields not recordable",
         "model-formats": "Model formats not read",
         "provenance-kit": "Model Provenance Kit",
         "provenance-match": "Model Provenance Kit findings",
@@ -78,13 +79,13 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "usage-unusable",
         ),
         "model-fields": (
-            "field-not-recordable",
             "hyperparameter-conflict",
             "model-field-conflict",
             "model-field-invalid",
             "model-field-unreadable",
             "parameter-count-invalid",
         ),
+        "model-fields-unrecordable": ("field-not-recordable",),
         "model-formats": (
             "no-reader",
             "serialization-ambiguous",

@@ -64,7 +64,7 @@ from pitloom.id_registry import (
     model_name_key,
 )
 from pitloom.messages import emit
-from pitloom.messages.model_fields import (
+from pitloom.messages.model_fields_unrecordable import (
     FIELD_NOT_RECORDABLE_FRAGMENT,
     FRAGMENT_DATASET_FILL_LINES,
 )

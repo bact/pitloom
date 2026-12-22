@@ -360,7 +360,8 @@ and the surfaces of the cells changed on this branch are tested in the
   (`reconcile_installed_metadata` leaves authors untouched).
 - (e) The wheel's licence is not compared with the project's: the
   project's licence file is the concluded licence (f).
-- (f) The licence file is read after every row above has settled the
+- (f) Ruled (owner, 2026-12-22), an in-tree install's licence included.
+  The licence file is read after every row above has settled the
   licence, so it fills a placeholder only when no source states one
   (`test_main_package_placeholder_licence_order.py`: each licence pair,
   both directions, the other source real, `NONE` or a placeholder, the

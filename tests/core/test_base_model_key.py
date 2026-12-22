@@ -28,6 +28,11 @@ from pitloom.core.base_model_key import (
     names_hub_revision,
     package_key,
 )
+from pitloom.core.url_masking import (
+    mask_named_params,
+    sanitize_url,
+    strip_named_params,
+)
 
 #: A bare id is a path asked of the file system.
 pytestmark = pytest.mark.platform
@@ -129,21 +134,111 @@ def test_two_spellings_name_two_models(first: str, second: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "name",
-    ["model_key", "sort-key", "code", "session", "sid", "ticket", "otp"],
+    ("name", "two"),
+    [
+        *((name, True) for name in ("sort-key", "session", "sid", "ticket", "otp")),
+        *((name, False) for name in ("model_key", "modelKey", "code", "Code")),
+    ],
 )
 def test_a_parameter_only_possibly_a_credential_tells_two_models_apart(
-    name: str,
+    name: str, two: bool
 ) -> None:
     """Its value is no proof two URLs name one model, so it is part of the
-    identity; the name written out still leaves it out. (A name the
-    detector refuses, ``key`` or ``sig`` whole, is a credential: its value
-    is left out of both.)"""
+    identity; the name written out still leaves it out. ``code`` and
+    ``model_key`` are no part of it (owner ruling R-05): the name shows two
+    values alike. (A name the detector refuses, ``key`` or ``sig`` whole,
+    is a credential: its value is left out of both.)"""
     llama, mistral = (f"https://e.org/get?{name}={v}" for v in ("llama", "mistral"))
-    assert not base_model_identity(llama) & base_model_identity(mistral)
+    assert bool(base_model_identity(llama) & base_model_identity(mistral)) is not two
     assert base_model_key(llama)[0] == base_model_key(mistral)[0]
     assert "llama" not in base_model_key(llama)[0]
     assert base_model_identity(llama) == base_model_identity(f" {llama} ")
+
+
+_GET = "https://e.org/get"
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "one"),
+    [
+        ("#code=A", "#code=B", True),
+        ("?%63ode=A", "?%63ode=B", True),
+        ("?code=A&code=B", "?code=B&code=A", True),
+        ("?Code=A", "?code=B", False),
+        ("?modelKey=a", "?model_key=b", False),
+        ("?a=b?code=A", "?a=b?code=B", True),
+    ],
+    ids=[
+        "fragment",
+        "encoded-name",
+        "repeated",
+        "name-case",
+        "name-spelling",
+        "nested",
+    ],
+)
+def test_the_boundaries_of_a_value_left_out_of_the_identity(
+    first: str, second: str, one: bool
+) -> None:
+    """Owner ruling R-05: a ``code`` or ``model_key`` value is no part of
+    the identity wherever the parameter stands, however its name is
+    encoded and in whatever order its values come; its name stays part of
+    it, spelt as stated."""
+    shared = base_model_identity(_GET + first) & base_model_identity(_GET + second)
+    assert bool(shared) is one
+
+
+def test_an_identity_keeps_no_secret_value() -> None:
+    identity = base_model_identity(f"{_GET}?code=SECRETVAL&token=TOKENVAL")
+    assert identity
+    assert not any("SECRETVAL" in k or "TOKENVAL" in k for k in identity)
+
+
+def test_a_named_parameter_alone_loses_its_value() -> None:
+    """``strip_named_params`` leaves user information and any other
+    parameter as they are, for ``sanitize_url`` to mask."""
+    url = "https://u:pw@e.org/get?code=A&id=3&token=T#code=B"
+    stripped = strip_named_params(url, frozenset({"code"}))
+    assert stripped == "https://u:pw@e.org/get?code&id=3&token=T#code"
+    assert (
+        sanitize_url(stripped) == "https://***:***@e.org/get?code&id=3&token=***#code"
+    )
+    masked = mask_named_params(url, frozenset({"code"}))
+    assert masked == "https://u:pw@e.org/get?code=***&id=3&token=T#code=***"
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["?code=SECRETVAL", "?model_key=SECRETVAL", "?id=1#modelKey=SECRETVAL"],
+)
+def test_a_written_locator_masks_a_code_or_model_key_value(query: str) -> None:
+    """Owner ruling R-05 (2026-12-21): the value is masked where the
+    locator is written too, in the style of a secret's; the name keeps
+    neither."""
+    name, locator = base_model_key(f" {_GET}{query} ")
+    assert locator is not None
+    assert "SECRETVAL" not in name
+    assert "SECRETVAL" not in locator
+    assert locator.endswith("=***")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        f"{_GET}?code=SECRETVAL&token=T0K",
+        "https://u:pw@e.org/get?code=SECRETVAL",
+        "https://bob@e.org/get?model_key=SECRETVAL",
+    ],
+    ids=["token", "password", "user"],
+)
+def test_a_locator_holding_a_credential_is_written_as_stated(url: str) -> None:
+    """A URL that holds a credential besides its ``code`` is stated as the
+    source states it (the one value, of one fingerprint, an acceptance
+    names): masking its ``code`` alone would give it a second fingerprint
+    an accepted one does not match. The name keeps neither value."""
+    name, locator = base_model_key(url)
+    assert locator == url
+    assert "SECRETVAL" not in name
 
 
 @pytest.mark.parametrize(
@@ -177,7 +272,8 @@ def test_a_parameter_only_possibly_a_credential_tells_two_models_apart(
         # as written.
         (
             "https://e.org/get?model_key=llama",
-            ("https://e.org/get?model_key", "https://e.org/get?model_key=llama"),
+            # Owner ruling R-05 (2026-12-21): its value masked when written.
+            ("https://e.org/get?model_key", "https://e.org/get?model_key=***"),
         ),
         # The name masks a credential; the locator is as written.
         (

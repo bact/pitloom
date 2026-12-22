@@ -148,6 +148,13 @@ def _plain_names(name: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys((plain_name(name), plain_name(name.lower()))))
 
 
+def is_named(name: str, plain: frozenset[str]) -> bool:
+    """Whether the parameter *name* is one of *plain* (names as
+    :func:`plain_name` writes them) in either reading
+    (:func:`_plain_names`: ``modelKey`` is ``model_key``)."""
+    return not plain.isdisjoint(_plain_names(name))
+
+
 def is_weak_name(name: str) -> bool:
     """Whether the parameter *name* holds a secret only sometimes
     (:data:`WEAK_SECRET_NAMES`, or a name ending in ``_key`` that is no
@@ -261,6 +268,31 @@ def sub_params(
     for param in _top_params(pattern, text, 0, len(text)):
         parts += (text[done : param.start()], replace(param))
         done = param.end()
+    return "".join(parts) + text[done:]
+
+
+def sub_named_params(text: str, plain: frozenset[str], value: str) -> str:
+    """*text*, a text that is one URL, with each query or fragment parameter
+    named one of *plain* (:func:`is_named`) written as its name and *value*
+    (``""``: its name alone; ``"=***"``: its value masked), also one after a
+    ``?`` in another parameter's value (``?a=b?code=S``), as
+    :func:`iter_params` reads them (with *weak* false); any other text as
+    written. Iterative, and linear: a value is looked into at most
+    :data:`MAX_QUERY_MARKS` levels deep."""
+    spans: list[tuple[int, int]] = []
+    regions = [(0, len(text))]
+    while regions:
+        start, bound = regions.pop()
+        for param in _top_params(WHOLE_PARAM_RE, text, start, bound):
+            if is_named(param.group(2), plain):
+                spans.append((param.end(2), param.end()))
+            elif "?" in param.group(3) and not is_secret_param(param, weak=False):
+                regions.append((param.start(3), param.end(3)))
+    parts: list[str] = []
+    done = 0
+    for begin, end in sorted(spans):
+        parts += (text[done:begin], value)
+        done = end
     return "".join(parts) + text[done:]
 
 

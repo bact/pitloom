@@ -293,18 +293,42 @@ def test_a_hub_card_that_lists_several_base_models_links_each(
 def test_a_possible_credential_s_value_tells_two_models_apart(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """``?model_key=`` is only possibly a credential: two values are two
+    """``?sort_key=`` is only possibly a credential: two values are two
     base models, each its own package (the name leaves the value out, the
     locator keeps it as written, of the least spelling); a third with the
     first value is the first, said once."""
     caplog.set_level(logging.INFO, logger="pitloom")
-    llama, mistral = (f"https://e.org/get?model_key={v}" for v in ("llama", "mistral"))
+    llama, mistral = (f"https://e.org/get?sort_key={v}" for v in ("llama", "mistral"))
     model = AiModelMetadata(
         name="m", base_models=[llama, mistral, llama.replace("e.org", "E.ORG")]
     )
     found, exporter = lineage(model)
-    assert found == [("https://e.org/get?model_key", None)] * 2
-    locators = sorted(
+    assert found == [("https://e.org/get?sort_key", None)] * 2
+    assert _base_locators(exporter) == [llama.replace("e.org", "E.ORG"), mistral]
+    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
+    assert codes == ["model-field-conflict/base-model-spelling"]
+
+
+@pytest.mark.parametrize("name", ["code", "model_key"])
+def test_a_code_or_model_key_value_is_no_part_of_the_identity(
+    name: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Owner ruling R-05 (J-M6): two values of ``code`` or ``model_key`` on
+    one address are one base model, one package (its name leaves the value
+    out, as the two packages of one name before did); the locator is the
+    least spelling's, its value masked (2026-12-21), the other said once,
+    its value masked."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    first, second = (f"https://e.org/get?{name}={v}" for v in ("aaa", "bbb"))
+    found, exporter = lineage(AiModelMetadata(name="m", base_models=[first, second]))
+    assert found == [(f"https://e.org/get?{name}", None)]
+    assert _base_locators(exporter) == [f"https://e.org/get?{name}=***"]
+    (line,) = said(caplog, "model-field-conflict/base-model-spelling")
+    assert "bbb" not in line and "aaa" not in line
+
+
+def _base_locators(exporter: Spdx3JsonExporter) -> list[str]:
+    return sorted(
         str(locator)
         for o in exporter.object_set.objects
         if isinstance(o, spdx3.ai_AIPackage) and o.name != "m"
@@ -312,19 +336,16 @@ def test_a_possible_credential_s_value_tells_two_models_apart(
         if isinstance(ref, spdx3.ExternalRef)
         for locator in ref.locator
     )
-    assert locators == [llama.replace("e.org", "E.ORG"), mistral]
-    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
-    assert codes == ["model-field-conflict/base-model-spelling"]
 
 
 def test_only_a_stub_s_locator_tells_a_package_s_model() -> None:
     """A package of the name with another kind of link is not the base
     model a possible credential's value names: a stub of its own."""
-    llama = "https://e.org/get?model_key=llama"
+    llama = "https://e.org/get?sort_key=llama"
     ci, exporter = _make_ci(), Spdx3JsonExporter()
     other = spdx3.ai_AIPackage(
         spdxId="urn:other",
-        name="https://e.org/get?model_key",
+        name="https://e.org/get?sort_key",
         creationInfo=ci,
         externalRef=[spdx3.ExternalRef(comment="docs", locator=[llama])],
     )
@@ -447,3 +468,24 @@ def test_a_fragment_s_own_name_is_compared_as_a_package_name() -> None:
     results = [EnrichmentResult("readme", [field], held_bases=0)]
     fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
     assert edges(exporter, "urn:m") == [("plain name", None)]
+
+
+def test_a_tie_and_a_path_apart_are_said_once_per_text(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Owner rulings R-07 and R-03: a text that ties (here a display name
+    and a card's text alike, of no page) and a local path no GGUF entry
+    joins are each said once, however often stated."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    pages = [f"{_HUB}/{owner}/llama" for owner in ("a", "b")]
+    shown = [("my llama", BaseDetail(True, url=page)) for page in pages]
+    stated = [*shown, ("my llama", BaseDetail(True)), ("my llama", None)]
+    stated += [("./m", None), ("./m", None), ("Other", BaseDetail(True))]
+    model = AiModelMetadata(
+        name="acme/model",
+        base_models=[text for text, _ in stated],
+        base_model_details={i: d for i, (_, d) in enumerate(stated) if d},
+    )
+    lineage(model)
+    assert len(said(caplog, "model-field-conflict/base-model-tie")) == 1
+    assert len(said(caplog, "model-field-conflict/base-model-path")) == 1

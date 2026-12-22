@@ -17,6 +17,7 @@ depth) and tests/test_credential_surfaces.py (every surface).
 from __future__ import annotations
 
 import copy
+import json
 import logging
 from datetime import datetime, timezone
 from typing import Any
@@ -24,8 +25,13 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings.v3_0_1 import model as spdx_model
 
+from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
-from pitloom.export._spdx3_credentials import check_graph_credentials
+from pitloom.export._spdx3_credentials import (
+    check_graph_credentials,
+    find_graph_credentials,
+)
+from pitloom.export._spdx3_credentials._check import _raw_written
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import code_of
@@ -109,6 +115,37 @@ def test_a_weak_value_is_only_warned_of_in_either_mode(
     assert _codes(caplog) == ["credentials-unsafe"]
 
 
+@pytest.mark.parametrize(
+    ("url", "code", "level"),
+    [
+        ("https://h/x?code=***", "credentials-unsafe/masked", logging.INFO),
+        ("https://h/x?code=***#k_key=***", "credentials-unsafe/masked", logging.INFO),
+        ("https://h/x?code=***&k_key=AB", "credentials-unsafe", logging.WARNING),
+        ("https://h/x?code=", "credentials-unsafe", logging.WARNING),
+        ("https://h/x?code=%2A%2A%2A", "credentials-unsafe", logging.WARNING),
+        ("ssh://git@h/x", "credentials-unsafe", logging.WARNING),
+    ],
+    ids=["masked", "both-masked", "one-unmasked", "empty", "encoded", "account"],
+)
+def test_a_weak_value_written_masked_is_said_masked(
+    url: str, code: str, level: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Owner ruling R-05 (2026-12-21): a weak parameter whose every value
+    is written ``***`` (a base model's ``code`` or ``model_key``) is said
+    masked in the SBOM, once per value; one written as it is keeps the
+    line saying so."""
+    graph = [
+        {"spdxId": "urn:a", "software_downloadLocation": url},
+        {"spdxId": "urn:b", "software_homePage": url},
+    ]
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        check_graph_credentials(graph, CredentialPolicy())
+    assert [(_codes(caplog), r.levelno) for r in caplog.records] == [([code], level)]
+    masked = code.endswith("/masked")
+    assert ("states its value masked" in caplog.messages[0]) is masked
+    assert ("states it as written" in caplog.messages[0]) is not masked
+
+
 def test_two_weak_values_shown_alike_are_said_once(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -123,6 +160,133 @@ def test_two_weak_values_shown_alike_are_said_once(
         check_graph_credentials(graph, CredentialPolicy())
     assert _codes(caplog) == ["credentials-unsafe"] * 2
     assert len(set(caplog.messages)) == 2
+
+
+def _stated(value: str) -> dict[str, Any]:
+    """An annotation whose enrichment statement states *value*."""
+    statement = {"schema": ENRICHMENT_SCHEMA_URL, "changes": [{"after": value}]}
+    return {
+        "spdxId": "urn:s",
+        "type": "Annotation",
+        "contentType": "application/json",
+        "statement": json.dumps(statement),
+    }
+
+
+_X = "https://h/x?code="
+
+
+@pytest.mark.parametrize(
+    ("locator", "other", "level"),
+    [
+        (f"{_X}***", {"description": f"see {_X}ABC, the model"}, logging.WARNING),
+        (f"{_X}***", {"name": f"{_X}ABC"}, logging.WARNING),
+        (f"{_X}***", _stated(f" {_X}ABC "), logging.WARNING),
+        (
+            "https://h/x%E2%80%AE?code=***",
+            _stated("https://h/x\\u202e?code=ABC"),
+            logging.WARNING,
+        ),
+        (f"{_X}***&code=***", {"description": f"{_X}***&code=ABC"}, logging.WARNING),
+        (f"{_X}***", {"description": f"see {_X}***, the model"}, logging.INFO),
+        (
+            f"{_X}***",
+            {"description": "https://h/y?code=ABC https://h/x?id=1"},
+            logging.INFO,
+        ),
+        (f"{_X}***&code=***", {"description": f"{_X}***&code=***"}, logging.INFO),
+    ],
+    ids=[
+        "prose",
+        "name",
+        "padded-statement",
+        "escaped-statement",
+        "second-value",
+        "prose-masked",
+        "other-address",
+        "both-masked",
+    ],
+)
+def test_a_masked_value_another_string_states_is_said_as_written(
+    locator: str,
+    other: dict[str, Any],
+    level: int,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A locator's ``code`` masked is said masked only when no string of
+    the SBOM, prose and statement text included, states that address with
+    a value there; else it is the one line, the warning, whatever white
+    space or display escape tells the two spellings apart."""
+    graph = [{"spdxId": "urn:a", "software_homePage": locator}, other]
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        check_graph_credentials(graph, CredentialPolicy())
+    assert [r.levelno for r in caplog.records] == [level]
+    masked = level == logging.INFO
+    assert (_codes(caplog) == ["credentials-unsafe/masked"]) is masked
+    assert ("ABC" in caplog.text) is False
+
+
+_D = "https://h/d?"
+_MASKED = "credentials-unsafe/masked"
+_WEAK = "credentials-unsafe"
+
+
+def _homepages(*urls: str) -> list[dict[str, Any]]:
+    return [
+        {"spdxId": f"urn:{i}", "software_homePage": url} for i, url in enumerate(urls)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("graph", "codes"),
+    [
+        (_homepages(f"{_D}code=***&id=1", f"{_D}code=***&id=2"), [_MASKED] * 2),
+        (
+            _homepages(f"{_D}id=1&code=***&x=1", f"{_D}id=1&code=***&x=2"),
+            [_MASKED] * 2,
+        ),
+        (_homepages(f"{_D}code=***", f"{_D}code=***&id=2"), [_MASKED] * 2),
+        (
+            [
+                *_homepages(f"{_D}code=***&id=1"),
+                {"description": f"see {_D}code=***, or the page"},
+            ],
+            [_MASKED],
+        ),
+        (
+            [
+                *_homepages(f"{_D}code=***&id=1", f"{_D}code=***&id=2"),
+                {"description": f"from {_D}code=SECA&id=1"},
+            ],
+            [_WEAK, _MASKED],
+        ),
+    ],
+    ids=["two-addresses", "shared-text", "prefix", "prose-mask", "beside-a-value"],
+)
+def test_another_mask_at_one_address_is_no_value(
+    graph: list[dict[str, Any]], codes: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    """Another locator's ``***``, or prose quoting one, states no value of
+    an address: only a value there makes a masked locator said as
+    written."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        check_graph_credentials(graph, CredentialPolicy())
+    assert _codes(caplog) == codes
+    assert "SECA" not in caplog.text
+
+
+def test_many_masked_locators_over_a_large_graph() -> None:
+    """A few hundred masked locators beside prose that states every other
+    one's value: each is said as it is, the rest masked."""
+    count = 300
+    graph: list[dict[str, Any]] = _homepages(
+        *(f"https://h/{i:04d}?code=***&id={i}" for i in range(count))
+    )
+    prose = " ".join(f"https://h/{i:04d}?code=V{i}&id={i}" for i in range(0, count, 2))
+    graph.append({"spdxId": "urn:d", "description": "x" * 50_000 + prose})
+    found = find_graph_credentials(graph)
+    raw = _raw_written(graph, [f for f in found if f.finding.weak])
+    assert raw == {f"https://h/{i:04d}?code=***&id={i}" for i in range(0, count, 2)}
 
 
 def test_a_stale_fingerprint_is_said_in_the_warn_mode_too(

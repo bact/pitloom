@@ -49,11 +49,12 @@ _CAP = Cap(2, "entry", "test-base-models")
         ("not a mapping", None),
         ({"base_model": []}, []),
         ({"base_model": [5, None, " "]}, None),
-        ({"base_model": " org/base "}, [("org/base", "#/base_model")]),
+        # Kept as stated: gguf-py writes an entry from it so.
+        ({"base_model": " org/base "}, [(" org/base ", "#/base_model")]),
         ({"base_model": ["org/base"]}, [("org/base", "#/base_model/0")]),
         (
             {"base_model": [5, "", "org/a", {"x": 1}, " org/b "]},
-            [("org/a", "#/base_model/2"), ("org/b", "#/base_model/4")],
+            [("org/a", "#/base_model/2"), (" org/b ", "#/base_model/4")],
         ),
     ],
     ids=[

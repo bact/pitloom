@@ -50,7 +50,8 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](messages-models.md): 15 codes
-- [Model fields](messages-model-fields.md): 16 codes
+- [Model fields](messages-model-fields.md): 14 codes
+- [Fields not recordable](messages-model-fields-unrecordable.md): 4 codes
 - [Model formats not read](messages-model-formats.md): 4 codes
 - [Model Provenance Kit](messages-provenance-kit.md): 8 codes
 - [Model Provenance Kit findings](messages-provenance-match.md): 4 codes
@@ -68,7 +69,7 @@ the table of prefixes.
 - [PyPI](messages-pypi.md): 13 codes
 - [Network](messages-network.md): 14 codes
 - [Git URLs](messages-git.md): 8 codes
-- [URL credentials](messages-url-credentials.md): 8 codes
+- [URL credentials](messages-url-credentials.md): 9 codes
 - [ID registry](messages-id-registry.md): 5 codes
 - [ID registry ids and keys](messages-id-registry-ids.md): 16 codes
 - [Licences](messages-licences.md): 10 codes
@@ -105,6 +106,7 @@ the table of prefixes.
 | [`credentials-unsafe/git-line-break`](messages-url-credentials.md#credentials-unsafegit-line-break) | WARNING | 0.25.0 |
 | [`credentials-unsafe/git-userinfo`](messages-url-credentials.md#credentials-unsafegit-userinfo) | ERROR | 0.25.0 |
 | [`credentials-unsafe/http-clear`](messages-url-credentials.md#credentials-unsafehttp-clear) | WARNING | 0.25.0 |
+| [`credentials-unsafe/masked`](messages-url-credentials.md#credentials-unsafemasked) | INFO | 0.26.0 |
 | [`credentials-unsafe/refused`](messages-url-credentials.md#credentials-unsaferefused) | ERROR | 0.25.0 |
 | [`credentials-unsafe/registry`](messages-url-credentials.md#credentials-unsaferegistry) | ERROR, WARNING | 0.25.0 |
 | [`credentials-unsafe/written`](messages-url-credentials.md#credentials-unsafewritten) | WARNING | 0.25.0 |
@@ -130,10 +132,10 @@ the table of prefixes.
 | [`environment-unreadable`](messages-dependencies.md#environment-unreadable) | ERROR | 0.25.0 |
 | [`extra-gate-ambiguous`](messages-dependencies.md#extra-gate-ambiguous) | WARNING | 0.25.0 |
 | [`extra-gate-unusable`](messages-dependencies.md#extra-gate-unusable) | WARNING | 0.25.0 |
-| [`field-not-recordable`](messages-model-fields.md#field-not-recordable) | INFO | 0.23.0 |
-| [`field-not-recordable/fragment`](messages-model-fields.md#field-not-recordablefragment) | WARNING | 0.25.2 |
-| [`field-not-recordable/fragment-base-model`](messages-model-fields.md#field-not-recordablefragment-base-model) | WARNING | 0.26.0 |
-| [`field-not-recordable/fragment-relation`](messages-model-fields.md#field-not-recordablefragment-relation) | WARNING | 0.26.0 |
+| [`field-not-recordable`](messages-model-fields-unrecordable.md#field-not-recordable) | INFO | 0.23.0 |
+| [`field-not-recordable/fragment`](messages-model-fields-unrecordable.md#field-not-recordablefragment) | WARNING | 0.25.2 |
+| [`field-not-recordable/fragment-base-model`](messages-model-fields-unrecordable.md#field-not-recordablefragment-base-model) | WARNING | 0.26.0 |
+| [`field-not-recordable/fragment-relation`](messages-model-fields-unrecordable.md#field-not-recordablefragment-relation) | WARNING | 0.26.0 |
 | [`file-ambiguous`](messages-pypi.md#file-ambiguous) | INFO | 0.24.0 |
 | [`file-discovery-conflict`](messages-file-discovery.md#file-discovery-conflict) | WARNING | 0.25.0 |
 | [`file-discovery-needs-build`](messages-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
@@ -214,7 +216,9 @@ the table of prefixes.
 | [`model-ambiguous/over-cap`](messages-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
 | [`model-config-conflict`](messages-provenance-match.md#model-config-conflict) | WARNING | 0.26.0 |
 | [`model-field-conflict`](messages-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
+| [`model-field-conflict/base-model-path`](messages-model-fields.md#model-field-conflictbase-model-path) | INFO | 0.26.0 |
 | [`model-field-conflict/base-model-spelling`](messages-model-fields.md#model-field-conflictbase-model-spelling) | INFO | 0.26.0 |
+| [`model-field-conflict/base-model-tie`](messages-model-fields.md#model-field-conflictbase-model-tie) | INFO | 0.26.0 |
 | [`model-field-conflict/base-relation-tag`](messages-model-fields.md#model-field-conflictbase-relation-tag) | INFO | 0.26.0 |
 | [`model-field-conflict/base-relation-tags`](messages-model-fields.md#model-field-conflictbase-relation-tags) | INFO | 0.26.0 |
 | [`model-field-conflict/card-base-models`](messages-model-fields.md#model-field-conflictcard-base-models) | WARNING | 0.26.0 |

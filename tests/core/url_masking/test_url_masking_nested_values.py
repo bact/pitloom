@@ -16,6 +16,7 @@ test_url_masking_modes.py (an empty port), test_url_masking_hits.py
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from urllib.parse import unquote
 
 import pytest
@@ -24,10 +25,13 @@ from pitloom.core.url_masking import (
     find_url_credentials,
     holds_url_credentials,
     mask_free_params,
+    mask_named_params,
     masked_given_path,
     split_userinfo,
+    strip_named_params,
 )
 from pitloom.log_masking import masked_text
+from tests._linear_time import assert_linear_time
 from tests.core.url_masking._probe_corpus import b62, encoded
 
 _INNER = "https://u:S3CRET@h2.example/x"
@@ -286,3 +290,57 @@ def test_what_the_detector_finds_the_masker_hides_at_every_depth(text: str) -> N
     for printed in (*shown, masked_given_path(text), masked_text(text)):
         plain = _fully_decoded(printed)
         assert "S3CRET" not in plain and "SECRETB" not in plain, printed
+
+
+_NAMED = frozenset({"code", "model_key"})
+
+
+@pytest.mark.parametrize(
+    ("url", "masked", "stripped"),
+    [
+        (
+            "https://e.org/m?a=b?code=S&id=1",
+            "https://e.org/m?a=b?code=***&id=1",
+            "https://e.org/m?a=b?code&id=1",
+        ),
+        (
+            "https://e.org/m?x=1?y=2?modelKey=S#code=T",
+            "https://e.org/m?x=1?y=2?modelKey=***#code=***",
+            "https://e.org/m?x=1?y=2?modelKey#code",
+        ),
+        (
+            "https://e.org/m?token=a?code=S",
+            "https://e.org/m?token=a?code=S",
+            "https://e.org/m?token=a?code=S",
+        ),
+        (
+            "https://e.org/m?q=" + "?" * 17 + "code=S",
+            "https://e.org/m?q=" + "?" * 17 + "code=S",
+            "https://e.org/m?q=" + "?" * 17 + "code=S",
+        ),
+    ],
+    ids=["nested", "nested-twice", "in-a-secret", "past-the-marks"],
+)
+def test_a_named_parameter_in_another_s_value_is_rewritten(
+    url: str, masked: str, stripped: str
+) -> None:
+    """A ``code`` after a ``?`` in another parameter's value is read as
+    the detector reads it (a secret's value, or one with more than 16
+    ``?``, read whole): masked in a locator and left out of an identity
+    alike, or neither."""
+    assert mask_named_params(url, _NAMED) == masked
+    assert strip_named_params(url, _NAMED) == stripped
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda n: "https://h/x?" + "a=b?code=c&" * (n // 11),
+        lambda n: "https://h/x?" + "a=b?" * (n // 4),
+    ],
+    ids=["many-nested", "one-deep-run"],
+)
+def test_named_parameters_are_rewritten_in_linear_time(
+    make: Callable[[int], str],
+) -> None:
+    assert_linear_time(lambda url: mask_named_params(url, _NAMED), make, 100_000)

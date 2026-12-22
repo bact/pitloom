@@ -5,11 +5,11 @@
 
 """The base models one model states, as its lineage draws them, and what
 is said of them: a dot segment, another spelling of one base model, a
-statement that names several, a fragment's base model the base document
-names another way.
+fragment's base model the base document names another way.
 
 See also: :mod:`pitloom.assemble.spdx3._ai_base_model` (the packages and
-edges they draw).
+edges they draw) and :mod:`pitloom.assemble.spdx3._ai_base_model_several`
+(a statement that names several, a tie, a local path kept apart).
 """
 
 from __future__ import annotations
@@ -22,11 +22,10 @@ from pitloom.assemble.spdx3._ai_package import _model_where
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import (
     BaseDetail,
-    BaseIdentity,
     statement_hub_id,
     statement_key,
 )
-from pitloom.core.base_model_fold import BaseFold, lead_index
+from pitloom.core.base_model_fold import lead_index
 from pitloom.core.base_model_key import dot_segment_part, own_name_key, package_key
 from pitloom.core.base_models import BASE_MODEL_FIELD, model_bases, stated_bases
 from pitloom.core.claim.entry import ClaimEntry
@@ -36,27 +35,29 @@ from pitloom.messages.model_fields import (
     BASE_DOT_PATH_LINE,
     BASE_DOT_REVISION_LINE,
     BASE_MODEL_MASKED_SPELLING_LINE,
-    BASE_MODEL_SHARED_LINE,
     BASE_MODEL_SPELLING_LINE,
     BASE_RELATION_TAG_LINE,
+    MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
+    MODEL_FIELD_CONFLICT_BASE_RELATION_TAG,
+    MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
+)
+from pitloom.messages.model_fields_unrecordable import (
     FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
     FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
     FRAGMENT_BASE_LINK_LINES,
     FRAGMENT_BASE_NAME_LINES,
     FRAGMENT_BASE_RENAME_LINES,
     FRAGMENT_RELATION_LINES,
-    MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
-    MODEL_FIELD_CONFLICT_BASE_RELATION_TAG,
-    MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,
 )
 
 __all__ = [
     "Stated",
     "say_held",
+    "say_link_not_recorded",
     "say_related_held",
-    "say_shared",
     "say_spellings",
     "say_unmatched_tags",
+    "shown_text",
     "stated_of",
 ]
 
@@ -148,8 +149,25 @@ def say_held(
     say_spellings(ai_model, members, kept, first)
     _say_held_relation(ai_model, members, lead, first)
     cannot = None if lead.at < first else _not_recordable(lead, kept)
-    if cannot is None:
-        return
+    if cannot is not None:
+        _say_not_recordable(ai_model, cannot, lead, kept)
+
+
+def say_link_not_recorded(
+    ai_model: AiModelMetadata, base: Stated, kept: Stated
+) -> None:
+    """Say (``WARNING:``) that an enrichment fragment cannot add the
+    locator of the run's statement *base*, which names several base
+    models the base document drew with none (the package of *kept* among
+    them; owner ruling R-07 keeps it on each)."""
+    _say_not_recordable(ai_model, _LINK, base, kept)
+
+
+def _say_not_recordable(
+    ai_model: AiModelMetadata, cannot: str, lead: Stated, kept: Stated
+) -> None:
+    """Say (``WARNING:``) what an enrichment fragment cannot record of the
+    package *kept* drew, which *lead* names better (*cannot*)."""
     fmt, where = _model_where(ai_model)
     emit(
         log,
@@ -242,17 +260,24 @@ def say_spellings(
     *kept* drew, once per text (of one text stated in several files, the
     first file by name), whatever their order: each as the member spelt
     as the package's name (the first file by name), else as *kept*; of
-    two statements before index *first* (the base document's), none."""
+    two statements before index *first* (the base document's), none. Two
+    texts a line shows alike (:func:`shown_text`: they differ only in a
+    masked value) are said once, as the least."""
     named = [m for m in members if m.text.strip() == kept.key]
     shown = min(named, key=lambda m: (m.source, m.text), default=kept)
     said = {shown.text}
-    for member in sorted(members, key=lambda m: (m.text, m.source)):
-        if member.text not in said and max(member.at, shown.at) >= first:
-            said.add(member.text)
+    lines: set[str] = set()
+    for member in sorted(members, key=lambda m: (shown_text(m.text), m.text, m.source)):
+        if member.text in said or max(member.at, shown.at) < first:
+            continue
+        said.add(member.text)
+        line = shown_text(member.text)
+        if line not in lines:
+            lines.add(line)
             say_spelling(ai_model, member, shown)
 
 
-def _shown(text: str) -> str:
+def shown_text(text: str) -> str:
     """*text* as a line shows it: its credentials masked."""
     return masked_given_path(sanitize_url(text))
 
@@ -263,7 +288,7 @@ def say_spelling(ai_model: AiModelMetadata, base: Stated, kept: Stated) -> None:
     show alike (they differ only in a masked value), that they differ only
     there."""
     fmt, where = _model_where(ai_model)
-    if _shown(base.text) == _shown(kept.text):
+    if shown_text(base.text) == shown_text(kept.text):
         emit(
             log,
             MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
@@ -288,50 +313,6 @@ def say_spelling(ai_model: AiModelMetadata, base: Stated, kept: Stated) -> None:
         kept_base=kept.text,
         kept_source=kept.source,
     )
-
-
-def _release(lead: Stated, identity: BaseIdentity) -> str:
-    """The base model of *identity* as a line names it: its package's name
-    (*lead*'s), and the version and the organisation stated of it."""
-    said = [
-        f"{label} {value}"
-        for label, value in (
-            ("version", identity.version),
-            ("organization", identity.organization),
-        )
-        if value is not None
-    ]
-    return f"{lead.key} ({', '.join(said)})" if said else lead.key
-
-
-def say_shared(
-    ai_model: AiModelMetadata, bases: list[Stated], fold: BaseFold, first: int
-) -> None:
-    """The ``INFO:`` that a base model of *ai_model* (of *bases*, folded
-    as *fold*), from index *first* on, which states no version and no
-    organisation, names each of several base models (most often releases
-    that differ by a version or an organisation): it adds no package of
-    its own. Once per text (of one text stated in several files, the first
-    file by name), the base models it names in an order of their own."""
-    said: set[str] = set()
-    shared = [(bases[i], at) for i, at in fold.shared if bases[i].at >= first]
-    for base, positions in sorted(shared, key=lambda s: (s[0].text, s[0].source)):
-        if base.text in said:
-            continue
-        said.add(base.text)
-        named = [fold.groups[at] for at in positions]
-        fmt, where = _model_where(ai_model)
-        emit(
-            log,
-            MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
-            logging.INFO,
-            line=BASE_MODEL_SHARED_LINE,
-            format=fmt,
-            file=where,
-            base=base.text,
-            base_source=base.source,
-            kept_bases=sorted(_release(bases[g.lead], g.identity) for g in named),
-        )
 
 
 def say_unmatched_tags(ai_model: AiModelMetadata, tags: list[str]) -> None:
