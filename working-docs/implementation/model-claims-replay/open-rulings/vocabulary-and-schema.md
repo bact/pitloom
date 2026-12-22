@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,6 +12,12 @@ See also: [open-rulings.md](../open-rulings.md) (the index, how to rule, and wha
 is settled since) and the other groups listed there.
 
 11 points, R-71 to R-81. Quick confirmations of built defaults come first.
+
+Re-checked 2026-12-22 against `main` at 5b98faa3: no file of `core/claim/`
+changed since 8f66113c. R-78 is ruled B (not built), which changes the
+reason of R-71, R-76 and R-77 and sharpens R-76. One reference is fixed
+(R-76: the provisional set is in `_vocab.py`). The names of this group
+freeze with the first release that writes them (0.26.0).
 
 ### R-71 file-extension for a format told by a suffix
 
@@ -25,7 +31,10 @@ mapping c3's reading of its definition?
 - Source: [format-fact](../format-fact.md#awaiting-the-owner)
 - Recommended: keep as built -- class and basis are the same and the meaning
   (what kind of file, from its extension) holds; a new word for the same act
-  widens a closed list. Confidence: medium.
+  is a second word for one technique. Confidence: medium.
+  (re-checked 2026-12-22: same option. With R-78 ruled B a new word no
+  longer breaks a reader, so the cost of `model-file-suffix` is only the
+  second word. The word written on these claims freezes with 0.26.0.)
 
 Ruling:
 
@@ -102,7 +111,8 @@ written for a model reader's missing library, `extract/_source_outcomes.py`;
 corrected 2026-12-21), `reader-not-run`, `outside-project` (no writer on a
 model) and `access-denied` (the Hub route) are final, renamed or dropped?
 
-- Built: All four provisional (`_vocab_outcome.py`).
+- Built: All four provisional (`PROVISIONAL`, `core/claim/_vocab.py:335`; the
+  words are in `_vocab_outcome.py`).
 - Suggested alternative: Drop `tool-missing` and `outside-project` until a
   writer exists.
 - Effect on output: Registry, schemas and term pages.
@@ -112,8 +122,12 @@ model) and `access-denied` (the Hub route) are final, renamed or dropped?
   writer (a model reader's missing library, `extract/_source_outcomes.py:167`;
   the entry is corrected), `reader-not-run` (`extract/scanner.py:264`) and
   `access-denied` (`extract/remote/_hub_api.py:221`) too: final.
-  `outside-project` has no writer of a source outcome: keep it provisional, or
-  drop it, until one exists (R-49 adds none). Confidence: medium.
+  `outside-project` has no writer of a source outcome (only the code map of
+  `core/claim/_reasons.py:138` names it): drop it until one exists (R-49
+  adds none). Confidence: medium.
+  (re-checked 2026-12-22: sharpened from "keep it provisional, or drop it".
+  No word should still be provisional at 0.26.0, which freezes every name it
+  writes, and R-78 B lets the word come back later at no cost to a reader.)
 
 Ruling:
 
@@ -126,8 +140,10 @@ word, `weights-undecoded` not covering it?
 - Alternative: A new `reference` reason.
 - Effect on output: A reason word, when a reader needs it.
 - Source: [README](../README.md#open-for-the-owner)
-- Recommended: keep as built (no word yet) -- no reader needs it; a word with no
-  writer is a placeholder in a closed list. Confidence: high.
+- Recommended: keep as built (no word yet) -- no reader needs it, and with
+  R-78 ruled B the word can be added when one does. Confidence: high.
+  (re-checked 2026-12-22: same option; the reason no longer rests on closed
+  lists.)
 
 Ruling:
 

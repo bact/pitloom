@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,6 +12,12 @@ See also: [open-rulings.md](../open-rulings.md) (the index, how to rule, and wha
 is settled since) and the other groups listed there.
 
 18 points, R-37 to R-54. Quick confirmations of built defaults come first.
+
+Re-checked 2026-12-22 against `main` at 5b98faa3: no file of the companion
+readers changed since 8f66113c, and the line references hold. Probed again:
+R-42, R-43, R-47 and R-54. One recommendation changes: R-47, from keep to
+the alternative. Notes are at R-37, R-42 and R-47; the Built line of R-42
+is corrected.
 
 ### R-37 Which tokenizer facts are kept
 
@@ -30,6 +36,10 @@ Keep only the tokenizer's class and vocabulary size?
   (`extract/remote/huggingface_field.py:297`) and a local folder does not
   (AGENTS.md: a format maps every field its siblings do). Add that one as
   `declared`. Confidence: medium.
+  (re-checked 2026-12-22: unchanged. The Hub route leaves out a length of
+  10**20 or more, the library's stand-in for "no limit"
+  (`_TOKENIZER_MAX_LEN_UNLIMITED`, `huggingface_field.py:65`): a placeholder
+  in the sense of #795. A local read must share that rule.)
 
 Ruling:
 
@@ -104,14 +114,22 @@ Ruling:
 Are a config's `NaN` and `Infinity` recorded as stated hyperparameters, as on
 the Hub route?
 
-- Built: Yes: `json.loads` reads them and the mapping is shared.
+- Built: Yes: `json.loads` reads them. Written as text, `NaN` and `INF`
+  (probed: `Infinity` is written `INF`). The two routes share the key tables
+  (`HYPERPARAMETER_KEYS`), each with a loop of its own
+  (`extract/ai_model/hf_config.py:286`,
+  `extract/remote/_hub_config_fields.py:67`).
 - Alternative: Drop a value that is no finite number, with an outcome on the
   file, on both routes.
 - Effect on output: Hyperparameter values and one outcome.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
 - Recommended: keep as built -- record precisely: the values are stated, a
-  hyperparameter value is text in SPDX, and the Hub route shares the mapping
-  (one rule on both routes). Confidence: medium.
+  hyperparameter value is text in SPDX, and the Hub route shares the key
+  tables (one rule on both routes). Confidence: medium.
+  (re-checked 2026-12-22: unchanged, Built line corrected. #795 agrees: a
+  value that is no text is `real` (`classify`, `core/value_strength.py:123`),
+  so `NaN` is no placeholder. `INF` for `Infinity` is a change of spelling;
+  say if the stated spelling should be kept.)
 
 Ruling:
 
@@ -186,9 +204,20 @@ Is a blank hyperparameter string kept as stated, while a blank name is no name?
 - Suggested alternative: Drop blank values.
 - Effect on output: A hyperparameter entry.
 - Source: [slice 4](../slice-4.md#awaiting-the-owner)
-- Recommended: keep as built -- an empty value that is present is a statement
-  (AGENTS.md: absent against empty); a blank name names nothing. Confidence:
-  high.
+- Recommended: alternative (a blank value is absent, on both routes) --
+  value-strength rule 1, which the owner ruled again on 2026-12-21 (step 8
+  Q16, built by #795; `docs/stated-values.md`, #797): an empty or blank text
+  is absent where the format gives it no meaning, and no config gives a blank
+  `torch_dtype` one. Probed at HEAD: `"torch_dtype": ""` and
+  `"hidden_size": "  "` are written as `ai_hyperparameter` entries of value
+  `""` and `"  "`, while a blank `model_type` of the same file is already
+  left out (`_stated`, `extract/ai_model/hf_config.py:194`). The Hub route
+  keeps a blank value too (`_hub_config_fields.py:67`). `classify` has no
+  hyperparameter row, so the reader decides (rule 1: per field). Confidence:
+  medium.
+  (re-checked 2026-12-22: was keep, high. The "absent against empty" rule of
+  AGENTS.md is about `[]` and `{}`; for a text the owner's ruling of
+  2026-12-21 says empty is absent.)
 
 Ruling:
 
@@ -245,7 +274,7 @@ Ruling:
 Should a link under a companion file's name (`merges.txt -> /etc/passwd`) be
 followed wherever it leads outside a clone, and listed with that file's hashes?
 
-- Built: No (corrected 2026-12-21; slice 4 still states the old behaviour): since
+- Built: No (corrected 2026-12-21): since
   the owner's ruling of 2026-12-20 in slice 3 the link is confined as a model's
   own files are: listed with no digest, nothing read, one `WARNING:`
   (`file-unreadable/outside-model`; `link_out` in `extract/_model_sidecars.py`).

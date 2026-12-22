@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -88,7 +88,7 @@ review before each release tag. See
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md); ids change
   once (hazard 1 of
   [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md)).
-- [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; the 12 questions ruled 2026-12-09; built: #702, #703, #714, #725, #731, #732; open: #775; Q14, Q16 to Q18 ruled 2026-12-21; Q16 built by #795, the others not).
+- [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; the 12 questions ruled 2026-12-09; built: #702, #703, #714, #725, #731, #732; open: #775; Q14, Q16 to Q18 ruled 2026-12-21; Q16 built by #795, the others not; the "UNKNOWN never conflicts" ruling of 2026-12-22 built by #796, user docs `docs/stated-values.md` by #797).
   See [wiring-step-8/conflicts.md](provenance-taxonomy/wiring-step-8/conflicts.md).
 - [ ] **Wiring step 9, the final switch and the release** (planned 2026-12-09, #704; 18 questions ruled 2026-12-09, Q19 ruled 2026-12-21 (B); built: #712, #716, #723, #736 (9.2b); 56 items measured).
   See [wiring-step-9/final-switch.md](provenance-taxonomy/wiring-step-9/final-switch.md).
