@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,6 +12,11 @@ See also: [open-rulings.md](../open-rulings.md) (the index, how to rule, and wha
 is settled since) and the other groups listed there.
 
 15 points, R-22 to R-36. Quick confirmations of built defaults come first.
+
+Re-checked 2026-12-22 against `main` at 5b98faa3: no file of the readers,
+the format recognition or the member files changed since 8f66113c
+(`git diff --stat`), and both line references still hold. No recommendation
+changes its option. Notes are at R-23 and R-29.
 
 ### R-22 TensorFlow Lite weights bound
 
@@ -37,8 +42,11 @@ Is `source-malformed` enough for a malformed `.tflite`?
 - Effect on output: Reason words in the outcome; more vocabulary to rule.
 - Source: [slice 9](../slice-9.md#awaiting-the-owner)
 - Recommended: keep as built -- one reason with the defect in the line; a word
-  per defect is vocabulary no consumer needs, in lists a published schema closes
-  (R-78). Confidence: high.
+  per defect is vocabulary no consumer needs. R-78 is ruled B since (open
+  lists in the schemas), so a word can be added when a consumer asks for one;
+  a released word is never renamed. Confidence: high.
+  (re-checked 2026-12-22: same option; the reason no longer rests on closed
+  lists.)
 
 Ruling:
 
@@ -133,6 +141,9 @@ before minting `File-member-N`?
   the same file (`assemble/spdx3/_ai_member_files.py:29`). The user gave the
   registry to get stable ids; mint the series only for a file it does not hold.
   Confidence: medium.
+  (re-checked 2026-12-22: unchanged. On the unmerged masking branch the
+  registry mints an id from the masked name (`core/iri.id_name`); a lookup
+  built here should use the same name. Not verified on `main`.)
 
 Ruling:
 

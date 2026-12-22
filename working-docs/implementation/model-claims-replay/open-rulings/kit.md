@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,6 +12,12 @@ See also: [open-rulings.md](../open-rulings.md) (the index, how to rule, and wha
 is settled since) and the other groups listed there.
 
 16 points, R-55 to R-70. Quick confirmations of built defaults come first.
+
+Re-checked 2026-12-22 against `main` at 5b98faa3: no file of
+`enrich/provenance_kit/` or `core/field_conflict.py` changed since 8f66113c,
+and both line references hold. The description of `sbom-generate` is still
+at its 1,024-character limit (R-66). No recommendation changes. A note is
+at R-68.
 
 ### R-55 Kit unsupported code name
 
@@ -246,6 +252,10 @@ conflict record?
 - Recommended: keep as built for now -- `conflict/1` has no value for "not this
   model", and the outcome `inconclusive` / `no-match` with the `WARNING:`
   records the run; revisit with `conflict/2` (R-81). Confidence: medium.
+  (re-checked 2026-12-22: unchanged. #796 does not reach it: "not this
+  model" is neither a placeholder nor a source's "none"; only a licence has a
+  word for none. If a side "not this model" is wanted, say so before the
+  `conflict/2` form is published with 0.26.0.)
 
 Ruling:
 
