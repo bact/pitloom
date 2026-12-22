@@ -29,7 +29,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
-from pitloom.extract.project.pyproject import read_pyproject
+from pitloom.extract.project import read_project
 from pitloom.extract.project.sdist import read_sdist
 from tests._raw_archive import write_raw_tar, write_raw_zip
 from tests.warning_helpers import logged_warnings
@@ -243,7 +243,7 @@ def _dir_and_sdist(
         f"{_TOP}/{n}": d for n, d in {"pyproject.toml": pyproject, **members}.items()
     }
     sdist = read_sdist(_sdist(tmp_path, raw), read_config=False).metadata
-    return read_pyproject(root / "pyproject.toml")[0], sdist
+    return read_project(root, include_locked_dependencies=False)[0], sdist
 
 
 _MIT_CLASSIFIER = '"License :: OSI Approved :: MIT License"'

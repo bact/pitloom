@@ -239,9 +239,11 @@ def apply_in_package_license_files(
     project: PurePath | str,
 ) -> None:
     """Record what the project's own licence sources say on *metadata*,
-    the one call every project reader (directory, Hatchling hook, sdist)
-    makes: its licence (:func:`apply_in_package_license`) and the copyright
-    notices found (:func:`~pitloom.extract.copyright_notices.\
+    the one call each route (directory, Hatchling hook, sdist) makes once
+    every metadata source is settled, so a licence file never fills a
+    placeholder another source states a licence over: its licence
+    (:func:`apply_in_package_license`) and the copyright notices found
+    (:func:`~pitloom.extract.copyright_notices.\
 apply_in_package_copyright`). *members* maps a root-level name to its bytes
     (:func:`~pitloom.extract._license_detect.read_license_members` for a
     directory); *archive* names the archive they come from; *project* is

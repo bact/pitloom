@@ -346,7 +346,9 @@ def _config(
     return dataclasses.replace(config, id_registry=None, fragments=[]), member
 
 
-def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
+def read_sdist(
+    sdist_path: Path, *, read_config: bool = True, include_license_files: bool = True
+) -> SdistContents:
     """Read metadata, files and the project's own config from an sdist
     archive (.tar.gz, .tgz, .zip).
 
@@ -356,6 +358,9 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
     minus ``id-registry`` and fragments, which cannot apply to an archive.
     Without *read_config* it is not parsed and the defaults are returned --
     an explicit config replaces it, so a fault in it cannot fail the read.
+    The archive's licence files are read once its metadata is settled,
+    unless *include_license_files* is ``False``
+    (:func:`~pitloom.extract.project.read_project`).
 
     Raises:
         FileNotFoundError: Nothing is at *sdist_path*, or not a regular
@@ -402,9 +407,10 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
     )
     if isinstance(raw_pkg_info, Cap):
         _warn_pkg_info_over_cap(name, raw_pkg_info, fallback=pyproject is not None)
-    apply_in_package_license_files(
-        metadata, members.licence, container, project=sdist_path
-    )
+    if include_license_files:
+        apply_in_package_license_files(
+            metadata, members.licence, container, project=sdist_path
+        )
 
     config, member = (
         _config(members.root, pyproject, name)

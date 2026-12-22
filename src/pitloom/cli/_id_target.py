@@ -73,6 +73,7 @@ def _read_project_config(project_dir: Path) -> tuple[PitloomConfig, str]:
         project_dir,
         include_locked_dependencies=False,
         include_installed_metadata=False,
+        include_license_files=False,
         quiet=True,
         require_name=False,
     )

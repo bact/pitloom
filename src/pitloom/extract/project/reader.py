@@ -32,6 +32,8 @@ from pitloom.core.project import (
 )
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._core_metadata import folder_metadata_source
+from pitloom.extract._license import apply_in_package_license_files
+from pitloom.extract._license_detect import read_license_members
 from pitloom.extract.lock import apply_locked_dependencies
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
 from pitloom.extract.project.installed import (
@@ -155,11 +157,13 @@ def _require_project_name(
         )
 
 
+# pylint: disable-next=too-many-arguments
 def read_project(
     project_path: Path,
     *,
     include_locked_dependencies: bool = True,
     include_installed_metadata: bool = True,
+    include_license_files: bool = True,
     quiet: bool = False,
     read_config: bool = True,
     require_name: bool = True,
@@ -194,6 +198,12 @@ def read_project(
             the result (default ``True``). Independent of
             *include_locked_dependencies*; pass ``False`` from a caller that
             discards the metadata, to skip the filesystem search.
+        include_license_files: Whether to read the project's own licence
+            files and copyright notices once every metadata source is
+            settled (default ``True``;
+            :func:`~pitloom.extract._license.apply_in_package_license_files`).
+            Pass ``False`` from a caller that discards the licence, so no
+            line speaks of a licence the output does not use.
         quiet: Suppress this read's own ``WARNING:`` lines (default
             ``False``). For a caller whose result is discarded or whose
             warnings another read of the same *project_path* emits (a
@@ -235,13 +245,10 @@ def read_project(
         raise input_not_found("project path", project_path)
 
     if is_sdist_archive(project_path):
-        contents = read_sdist(project_path, read_config=read_config)
-        contents.metadata.files = contents.files
-        member = contents.config_member
-        return (
-            contents.metadata,
-            contents.config,
-            None if member is None else project_path / member,
+        return _read_sdist_project(
+            project_path,
+            read_config=read_config,
+            include_license_files=include_license_files,
         )
 
     setup_cfg = project_path / "setup.cfg"
@@ -289,8 +296,37 @@ def read_project(
 
     if include_installed_metadata and metadata.name:
         metadata = _apply_installed_metadata(metadata, project_path, quiet=quiet)
-
+    if include_license_files:
+        _apply_license_files(metadata, project_path)
     return metadata, pitloom_config, config_path
+
+
+def _read_sdist_project(
+    sdist_path: Path, *, read_config: bool, include_license_files: bool
+) -> tuple[ProjectMetadata, PitloomConfig, Path | None]:
+    """:func:`read_project`'s result for the sdist archive *sdist_path*."""
+    contents = read_sdist(
+        sdist_path,
+        read_config=read_config,
+        include_license_files=include_license_files,
+    )
+    contents.metadata.files = contents.files
+    member = contents.config_member
+    return (
+        contents.metadata,
+        contents.config,
+        None if member is None else sdist_path / member,
+    )
+
+
+def _apply_license_files(metadata: ProjectMetadata, project_path: Path) -> None:
+    """Read *project_path*'s own licence files and copyright notices into
+    *metadata* once every metadata source is settled, as an sdist's reader
+    does: a licence file never fills a placeholder another source states a
+    licence over (:func:`~pitloom.extract._license.apply_in_package_license_files`)."""
+    apply_in_package_license_files(
+        metadata, read_license_members(project_path), project=project_path
+    )
 
 
 def _apply_installed_metadata(

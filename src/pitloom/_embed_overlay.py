@@ -106,6 +106,7 @@ def adopt_project_authors(
             project_dir,
             include_locked_dependencies=False,
             include_installed_metadata=False,
+            include_license_files=False,
             quiet=quiet,
             read_config=False,
         )

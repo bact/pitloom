@@ -325,13 +325,15 @@ def metadata_from_hatchling(
             cm.KIND_BUILD_BACKEND,
             claims=(_hatch_claim("dependencies", dependencies_origin.field),),
         )
-    apply_in_package_license_files(
-        metadata, read_license_members(project_dir), project=project_dir
-    )
 
     # Fill any remaining gaps from [tool.poetry], exactly mirroring what
     # read_pyproject() does for the CLI path (project fields always win).
     metadata, from_poetry = _poetry_fallback_metadata(metadata, project_dir)
+    # Once every metadata source is settled: a licence file never fills a
+    # placeholder that [tool.poetry] states a licence for.
+    apply_in_package_license_files(
+        metadata, read_license_members(project_dir), project=project_dir
+    )
     # Hatchling has already expanded a self-reference (`demo[dev]`).
     add_optional_dependencies(
         metadata,

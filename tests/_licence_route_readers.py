@@ -23,9 +23,9 @@ from hatchling.plugin.manager import PluginManager
 
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._core_metadata import folder_metadata_source
+from pitloom.extract.project import read_project
 from pitloom.extract.project.hatchling import metadata_from_hatchling
 from pitloom.extract.project.installed import read_installed_metadata
-from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.wheel import read_wheel
 from tests._raw_archive import write_raw_tar, write_raw_zip
@@ -72,8 +72,8 @@ def _project(directory: Path, body: str, files: Files) -> Path:
 def from_pyproject(directory: Path, body: str, files: Files) -> Stated:
     """The licence the CLI route reads from a ``pyproject.toml`` of *body*
     beside *files*."""
-    path = _project(directory, body, files)
-    return stated(read_pyproject(path, read_config=False)[0])
+    _project(directory, body, files)
+    return stated(read_project(directory, read_config=False)[0])
 
 
 def from_hook(directory: Path, body: str, files: Files) -> Stated:

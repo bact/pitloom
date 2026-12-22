@@ -32,10 +32,6 @@ from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.core.project import ProjectMetadata, merge_project_metadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract._extract_utils import field_declared
-from pitloom.extract._license import (
-    apply_in_package_license_files,
-)
-from pitloom.extract._license_detect import read_license_members
 from pitloom.extract.authors import states_authors
 from pitloom.extract.lock.common import (
     POETRY_LOCK_SOURCE_NAME,
@@ -104,13 +100,7 @@ def _read_pyproject_fallback(
     prov: dict[str, str] = {}
     if name:
         prov["name"] = "Source: pyproject.toml | Field: project.name"
-    metadata = ProjectMetadata(name=name, provenance=prov)
-    apply_in_package_license_files(
-        metadata,
-        read_license_members(pyproject_path.parent),
-        project=pyproject_path.parent,
-    )
-    return metadata, pitloom_config
+    return ProjectMetadata(name=name, provenance=prov), pitloom_config
 
 
 def _project_name(project_data: object, pyproject_path: Path) -> str:
@@ -244,11 +234,6 @@ def read_pyproject(
     )
     if "dependencies" in provenance:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
-    apply_in_package_license_files(
-        metadata,
-        read_license_members(pyproject_path.parent),
-        project=pyproject_path.parent,
-    )
     # Before the merge: a non-empty list wins it whole, as a static one.
     dynamic = read_setuptools_dynamic(data, pyproject_path.parent, quiet=quiet)
     dynamic.add_dependencies(metadata)

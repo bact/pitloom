@@ -20,6 +20,7 @@ import pytest
 
 from pitloom.core.creation import Creator
 from pitloom.extract._license_text_match import LicenseTextReading
+from pitloom.extract.project import read_project
 from pitloom.extract.project.setuptools import (
     detect_build_backend,
     read_setup_cfg,
@@ -103,7 +104,7 @@ def test_read_setuptools_license_fallback_detection_cfg_only() -> None:
         tmp_path = Path(d)
         (tmp_path / "setup.cfg").write_text(cfg)
         (tmp_path / "LICENSE").write_text("MIT", encoding="utf-8")
-        metadata, _ = read_setuptools(tmp_path)
+        metadata = read_project(tmp_path)[0]
     assert metadata.license_name == "MIT"
     assert metadata.license_concluded is None
 
@@ -119,7 +120,7 @@ def test_read_setuptools_license_conflict_cfg_only() -> None:
             "pitloom.extract._license.read_license_text",
             return_value=LicenseTextReading("Apache-2.0"),
         ):
-            metadata, _ = read_setuptools(tmp_path)
+            metadata = read_project(tmp_path)[0]
     assert metadata.license_name == "MIT"
     assert metadata.license_concluded == "Apache-2.0"
     assert "LICENSE" in (metadata.provenance.get("license_concluded") or "")
@@ -139,7 +140,7 @@ def test_read_setuptools_license_conflict_py_only() -> None:
             "pitloom.extract._license.read_license_text",
             return_value=LicenseTextReading("Apache-2.0"),
         ):
-            metadata, _ = read_setuptools(tmp_path)
+            metadata = read_project(tmp_path)[0]
     assert metadata.license_name == "MIT"
     assert metadata.license_concluded == "Apache-2.0"
 
@@ -157,7 +158,7 @@ def test_read_setuptools_license_resolution_runs_once_when_both_files_present() 
             "pitloom.extract._license.read_license_text",
             return_value=LicenseTextReading("MIT"),
         ) as mock_detect:
-            metadata, _ = read_setuptools(tmp_path)
+            metadata = read_project(tmp_path)[0]
     assert metadata.license_concluded == "MIT"
     assert mock_detect.call_count == 1
 
@@ -235,7 +236,7 @@ def test_fixture_read_setuptools_merges_cfg_and_py() -> None:
 
 
 def test_read_setuptools_detects_project_license_when_unspecified() -> None:
-    """read_setuptools detects license from directory when omitted from setup.cfg."""
+    """read_project detects the licence from directory when omitted from setup.cfg."""
     cfg = "[metadata]\nname = lic-pkg\nversion = 1.0\n"
     with tempfile.TemporaryDirectory() as d:
         p = Path(d)
@@ -245,6 +246,6 @@ def test_read_setuptools_detects_project_license_when_unspecified() -> None:
             "pitloom.extract._license.read_license_text",
             return_value=LicenseTextReading("Apache-2.0"),
         ):
-            metadata, _ = read_setuptools(p)
+            metadata = read_project(p)[0]
             assert metadata.license_name == "Apache-2.0"
             assert "license" in metadata.provenance

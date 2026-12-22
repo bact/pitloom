@@ -13,7 +13,7 @@ for a dependency's installed ``License-File``
 
 See also: :mod:`pitloom.extract._license_detect` (which licence files are
 read, and their size cap) and :mod:`pitloom.extract._license` (the
-project readers' one call, ``apply_in_package_license_files``).
+routes' one call, ``apply_in_package_license_files``).
 """
 
 from __future__ import annotations
