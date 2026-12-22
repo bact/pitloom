@@ -14,6 +14,7 @@ tests/assemble/test_main_package_provenance.py (the URL labels held).
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -105,3 +106,77 @@ def test_a_wheel_placeholder_home_page_and_download_url_write_nothing(
     and ``Homepage`` give."""
     headers = "Name: demo\nVersion: 1.0\nHome-page: UNKNOWN\nDownload-URL: UNKNOWN"
     assert _urls(wheel_sbom(write_wheel(tmp_path, headers))) == {}
+
+
+_OTHER = "https://example.org/other"
+
+
+@pytest.mark.parametrize(
+    "surface", SETUPTOOLS_SURFACES.values(), ids=SETUPTOOLS_SURFACES
+)
+@pytest.mark.parametrize(
+    ("project_urls", "homepage"),
+    [
+        pytest.param("{'Homepage': 'UNKNOWN'}", _REAL, id="placeholder-gives-way"),
+        pytest.param(f"{{'Homepage': '{_OTHER}'}}", _OTHER, id="real-replaces"),
+    ],
+)
+def test_a_project_urls_placeholder_keeps_the_url_keyword(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    surface: Surface,
+    project_urls: str,
+    homepage: str,
+) -> None:
+    """``project_urls``' ``Homepage = UNKNOWN`` does not hide ``url``; a
+    real one still takes its place."""
+    keywords = f"name='demo', version='1.0', url='{_REAL}', project_urls={project_urls}"
+    root = write_setup_py(tmp_path / "p", keywords)
+    sbom = surface(root, monkeypatch, capsys)
+    assert _urls(sbom)["software_homePage"] == homepage
+    assert _url_claim(sbom) == ("project_urls" if homepage == _OTHER else "url")
+
+
+def _url_claim(sbom: str) -> str:
+    """The setup() keyword the home page's provenance names."""
+    text = json.dumps(main_package(sbom))
+    return "project_urls" if "project_urls" in text else "url"
+
+
+def test_a_project_url_placeholder_keeps_the_home_page_header(
+    tmp_path: Path,
+) -> None:
+    """A wheel's ``Project-URL: Homepage, UNKNOWN`` does not hide its
+    ``Home-page``."""
+    wheel = write_wheel(
+        tmp_path,
+        f"Name: demo\nVersion: 1.0\nHome-page: {_REAL}\nProject-URL: Homepage, UNKNOWN",
+    )
+    assert _urls(wheel_sbom(wheel))["software_homePage"] == _REAL
+
+
+@pytest.mark.parametrize(
+    "surface", SETUPTOOLS_SURFACES.values(), ids=SETUPTOOLS_SURFACES
+)
+def test_a_static_placeholder_url_gives_way_to_the_installed_one(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    surface: Surface,
+) -> None:
+    """``[project.urls] Homepage = UNKNOWN`` gives way to an in-tree
+    egg-info's ``Home-page``; its other labels stay."""
+    table = f'[project.urls]\nHomepage = "UNKNOWN"\nSource = "{_OTHER}"\n'
+    root = write_pyproject(tmp_path / "p", f'name = "demo"\nversion = "1.0"\n{table}')
+    egg_info = root / "demo.egg-info"
+    egg_info.mkdir()
+    pkg_info = f"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nHome-page: {_REAL}\n"
+    (egg_info / "PKG-INFO").write_bytes(pkg_info.encode())
+    sbom = surface(root, monkeypatch, capsys)
+    assert _urls(sbom) == {
+        "software_homePage": _REAL,
+        "software_downloadLocation": _OTHER,
+    }
+    # The home page's claim is the egg-info's.
+    assert "project_url.Homepage: Source: PKG-INFO" in main_package(sbom)["comment"]

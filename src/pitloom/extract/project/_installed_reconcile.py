@@ -23,9 +23,13 @@ import dataclasses
 import logging
 from pathlib import Path
 
+from pitloom.core.claim import Claim, ClaimText
+from pitloom.core.claim.entry import entry_claims
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
+from pitloom.core.field_origin import project_url_field
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata, provenance_key_for
-from pitloom.core.value_strength import Stated
+from pitloom.core.value_strength import Stated, gives_way_to
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.project._field_agreement import (
     CONFLICT_CHECKED_FIELDS,
@@ -164,6 +168,8 @@ def _reconcile_gap_fill_field(
     """Reconcile one of ``GAP_FILL_ONLY_FIELDS`` in place on *merged*."""
     provenance_key = provenance_key_for(field_name)
     if field_declared(static.provenance, provenance_key):
+        if field_name == "urls":
+            _fill_placeholder_urls(merged, static, installed)
         return
     if not field_declared(installed.provenance, provenance_key):
         return
@@ -174,6 +180,39 @@ def _reconcile_gap_fill_field(
         value = value.copy()
     setattr(merged, field_name, value)
     merged.provenance[provenance_key] = installed.provenance[provenance_key]
+
+
+def _claims(entry: str | None) -> tuple[Claim, ...] | None:
+    """The claims of *entry*, a provenance entry; ``None`` when it is not
+    in the claim form."""
+    return entry_claims(entry) if isinstance(entry, ClaimText) else None
+
+
+def _fill_placeholder_urls(
+    merged: ProjectMetadata, static: ProjectMetadata, installed: ProjectMetadata
+) -> None:
+    """On *merged*, each URL *static* states only as a placeholder that
+    gives way to *installed*'s URL of the same label
+    (:func:`~pitloom.core.value_strength.gives_way_to`), that label's claim
+    with it; *static*'s other labels and claims stay. Nothing changes
+    when either entry does not read as claims, or *installed*'s names no
+    such label."""
+    filled = {
+        label: url
+        for label, url in installed.urls.items()
+        if gives_way_to("url", static.urls.get(label), url)
+    }
+    fields = {project_url_field(label) for label in filled}
+    static_claims = _claims(static.provenance["urls"])
+    installed_claims = _claims(installed.provenance.get("urls"))
+    if not fields or static_claims is None or installed_claims is None:
+        return
+    added = [claim for claim in installed_claims if claim.field in fields]
+    if len(added) != len(fields):
+        return
+    kept = [claim for claim in static_claims if claim.field not in fields]
+    merged.urls = {**static.urls, **filled}
+    merged.provenance["urls"] = claims_entry(*kept, *added)
 
 
 def reconcile_installed_metadata(

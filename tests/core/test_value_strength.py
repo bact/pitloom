@@ -27,6 +27,7 @@ from pitloom.core.value_strength import (
     Stated,
     Strength,
     classify,
+    gives_way_to,
     is_placeholder,
     is_real,
     strength_of,
@@ -118,3 +119,21 @@ def test_imports_in_either_order(first: str) -> None:
     src = str(Path(pitloom.__file__).resolve().parents[1])
     env = {**os.environ, "PYTHONPATH": src}
     subprocess.run([sys.executable, "-c", code], check=True, env=env)
+
+
+@pytest.mark.parametrize(
+    ("field_type", "held", "other", "gives_way"),
+    [
+        ("url", "UNKNOWN", "https://example.org", True),
+        ("licence", "NOASSERTION", "NONE", True),
+        ("url", "UNKNOWN", "UNKNOWN", False),
+        ("url", "UNKNOWN", None, False),
+        ("url", "UNKNOWN", "  ", False),
+        ("url", "https://example.org", "UNKNOWN", False),
+        ("url", None, "https://example.org", False),
+    ],
+)
+def test_a_placeholder_gives_way_to_a_claim(
+    field_type: FieldType, held: str | None, other: str | None, gives_way: bool
+) -> None:
+    assert gives_way_to(field_type, held, other) is gives_way

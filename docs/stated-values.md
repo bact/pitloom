@@ -77,8 +77,13 @@ Surrounding white space is ignored in every row.
 
 So `unknown` is a real project name and a real version, and `0.0.0` is a real
 version. Two unrelated project directories stated as `UNKNOWN`, at one version
-and with the same files, share one document namespace. A `Source` URL of `UNKNOWN` gives way to a real `Homepage` as the
-download location.
+and with the same files, share one document namespace.
+
+A `Source` URL of `UNKNOWN` gives way to a real `Homepage` as the download
+location, and a URL label stated as `UNKNOWN` gives way to the same label's
+real URL from another source: `url` in `setup()` against `project_urls`, a
+wheel's `Home-page` against its `Project-URL`, an in-tree `.egg-info` or
+`.dist-info` against `[project.urls]`.
 
 ## When two values conflict
 

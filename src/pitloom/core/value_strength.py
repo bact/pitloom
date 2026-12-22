@@ -33,6 +33,7 @@ __all__ = [
     "Stated",
     "Strength",
     "classify",
+    "gives_way_to",
     "is_placeholder",
     "is_real",
     "strength_of",
@@ -157,3 +158,18 @@ def is_real(field_type: FieldType, raw: object) -> bool:
     """Whether *raw* states a real value of *field_type*: not absent, not
     a placeholder word and not a none word."""
     return strength_of(field_type, raw) is Strength.REAL
+
+
+def gives_way_to(field_type: FieldType, held: object, other: object) -> bool:
+    """Whether *held*, one source's value of *field_type*, is a placeholder
+    that gives way to *other*, another source's value for the same slot
+    that is real or none (value-strength.md, rule 2: a placeholder is no
+    claim, so it never wins over one, whichever source comes first). Two
+    placeholders, or an absent side: ``False``, the order of the sources
+    settles it."""
+    held_strength = strength_of(field_type, held)
+    other_strength = strength_of(field_type, other)
+    return held_strength is Strength.PLACEHOLDER and other_strength not in (
+        None,
+        Strength.PLACEHOLDER,
+    )

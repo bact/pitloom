@@ -26,6 +26,7 @@ from pitloom.core import claim as cm
 from pitloom.core.field_origin import located, split_claim, stated_claim, table_entry
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.provenance import provenance_segment
+from pitloom.core.value_strength import gives_way_to
 from pitloom.extract._license import classify_license
 from pitloom.extract._license_resolve import resolve_value, say_resolved
 from pitloom.extract.authors import (
@@ -120,7 +121,11 @@ def _url_headers(
             label = label.strip()
             if lowercase_labels:
                 label = label.lower()
-            urls[label] = (url.strip(), "Project-URL")
+            url = url.strip()
+            # A placeholder never takes the place of a URL stated before.
+            held = urls.get(label)
+            if held is None or not gives_way_to("url", url, held[0]):
+                urls[label] = (url, "Project-URL")
     return urls
 
 

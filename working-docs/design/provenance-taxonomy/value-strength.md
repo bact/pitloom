@@ -196,6 +196,15 @@ placeholder as a value; branch `placeholder-remaining-fields`):
   sdist, wheel `Home-page`). A wheel's `Download-URL` is never the
   download location (only `Source` and `Homepage` are), so its
   `UNKNOWN` already wrote nothing: confirmed by a test.
+  A label stated as `UNKNOWN` also gives way to the same label's real URL
+  from another source, by `core/value_strength.gives_way_to` (which
+  `_field_agreement.gives_way` now calls): `setup()`'s `url` against
+  `project_urls` (`_setuptools_options._url_parts`, which the provenance
+  reads too), a `Home-page` against a `Project-URL` (`_core_metadata`),
+  and an in-tree install against `[project.urls]` (label by label, with
+  its claim, `_installed_reconcile._fill_placeholder_urls`). An sdist's
+  `PKG-INFO` `Home-page` is not read at all (`include_homepage=False`,
+  before this work), so it has nothing to give way to.
 - **Structured authors.** `[project].authors`, Hatchling's authors,
   `[tool.poetry].authors` and an sdist's archived `pyproject.toml` read
   each entry through `extract/authors.author_entry`, which applies the

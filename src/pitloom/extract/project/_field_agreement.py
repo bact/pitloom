@@ -24,7 +24,13 @@ from packaging.utils import canonicalize_name
 from pitloom.core.field_conflict import FieldConflict, with_conflict
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.value_strength import FieldType, Stated, Strength, classify
+from pitloom.core.value_strength import (
+    FieldType,
+    Stated,
+    Strength,
+    classify,
+    gives_way_to,
+)
 from pitloom.extract._license_classify import same_licence
 from pitloom.extract.lock.common import is_same_version
 from pitloom.logging_config import one_line
@@ -99,13 +105,7 @@ def gives_way(field_name: str, held: str | None, other: str | None) -> bool:
     none (value-strength.md, rule 2: a placeholder is not a claim, so it
     never wins over one). Two placeholders: ``False``, the order of the
     sources settles it."""
-    held_side, other_side = stated(field_name, held), stated(field_name, other)
-    if held_side is None or other_side is None:
-        return False
-    return (
-        held_side.strength is Strength.PLACEHOLDER
-        and other_side.strength is not Strength.PLACEHOLDER
-    )
+    return gives_way_to(_FIELD_TYPES[field_name], held, other)
 
 
 def disagree(field_name: str, a: str | None, b: str | None) -> bool:
