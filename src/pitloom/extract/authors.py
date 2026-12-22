@@ -82,6 +82,7 @@ __all__ = [
     "AUTHOR_KEYS",
     "AuthorField",
     "AuthorSplit",
+    "author_entry",
     "author_pairs",
     "collapse_whitespace",
     "dependency_author_splits",
@@ -175,6 +176,22 @@ def stated_text(value: str | None, field: AuthorField = "author") -> str:
     """*value* stripped, ``""`` when absent, blank or
     :func:`is_unset_placeholder` of the field type *field*."""
     return "" if is_unset_placeholder(value, field) else (value or "").strip()
+
+
+def author_entry(name: str | None, email: str | None) -> dict[str, str]:
+    """One entry of a structured author list (``[project].authors``,
+    Hatchling's, Poetry's) as ``{name?, email?}``: the name with its white
+    space collapsed (:func:`collapse_whitespace`), the address as given,
+    each left out when empty or the placeholder ``UNKNOWN`` of its field
+    type (:func:`is_unset_placeholder`), as the free-text fields read it
+    (:func:`stated_text`). ``{}`` when neither is left."""
+    entry: dict[str, str] = {}
+    shown = collapse_whitespace(name or "")
+    if shown and not is_unset_placeholder(shown):
+        entry["name"] = shown
+    if email and not is_unset_placeholder(email, "email"):
+        entry["email"] = email
+    return entry
 
 
 def _display_name(name: str, addr: str) -> str | None:

@@ -51,7 +51,7 @@ from pitloom.extract._core_metadata_license import (
 )
 from pitloom.extract._license import apply_in_package_license_files
 from pitloom.extract._sdist_container import sdist_container
-from pitloom.extract.authors import collapse_whitespace
+from pitloom.extract.authors import author_entry
 from pitloom.extract.project._pyproject_fields import (
     project_urls_keys,
     pyproject_entry,
@@ -253,8 +253,8 @@ def _poetry_authors(pyproject: Any, container: str) -> _DeclaredAuthors | None:
 
 def _declared_authors(pyproject: Any, container: str) -> _DeclaredAuthors | None:
     """``[project].authors`` of a parsed ``pyproject.toml`` as
-    ``{name?, email?}`` dicts in declared order (a name's white space
-    collapsed, :func:`~pitloom.extract.authors.collapse_whitespace`), else,
+    ``{name?, email?}`` dicts in declared order (each read as every
+    surface reads one, :func:`~pitloom.extract.authors.author_entry`), else,
     as the directory fills that gap, ``[tool.poetry].authors``
     (:func:`_poetry_authors`);
     ``None`` when neither is declared as a list of tables with string
@@ -272,8 +272,7 @@ def _declared_authors(pyproject: Any, container: str) -> _DeclaredAuthors | None
             isinstance(entry.get(key, ""), str) for key in ("name", "email")
         ):
             return None
-        named = {**entry, "name": collapse_whitespace(entry.get("name", ""))}
-        author = {key: named[key] for key in ("name", "email") if named.get(key)}
+        author = author_entry(entry.get("name"), entry.get("email"))
         if author:
             authors.append(author)
     return _DeclaredAuthors(

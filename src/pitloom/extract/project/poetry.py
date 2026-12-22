@@ -93,7 +93,7 @@ from pitloom.extract._license import (
     apply_in_package_license_files,
 )
 from pitloom.extract._license_detect import read_license_members
-from pitloom.extract.authors import collapse_whitespace
+from pitloom.extract.authors import author_entry
 from pitloom.extract.project._poetry_deps import parse_poetry_deps
 from pitloom.extract.project._poetry_extras import (
     drop_ignored_dependencies,
@@ -379,8 +379,8 @@ def _resolve_poetry_license(
 
 def parse_poetry_authors(authors: list[Any]) -> list[dict[str, str]]:
     """Parse Poetry ``"Name <email>"`` author strings into dicts, one per
-    string, never split, a name's white space collapsed
-    (:func:`~pitloom.extract.authors.collapse_whitespace`; the directory and
+    string, never split, each read as every surface reads one
+    (:func:`~pitloom.extract.authors.author_entry`; the directory and
     sdist routes' one reading)."""
     result: list[dict[str, str]] = []
     for author in authors:
@@ -389,13 +389,7 @@ def parse_poetry_authors(authors: list[Any]) -> list[dict[str, str]]:
         m = _AUTHOR_RE.match(author.strip())
         if not m:
             continue
-        entry: dict[str, str] = {}
-        name_part = collapse_whitespace(m.group("name") or "")
-        email_part = (m.group("email") or "").strip()
-        if name_part:
-            entry["name"] = name_part
-        if email_part:
-            entry["email"] = email_part
+        entry = author_entry(m.group("name"), (m.group("email") or "").strip())
         if entry:
             result.append(entry)
     return result

@@ -42,7 +42,7 @@ from pitloom.extract._license import (
 )
 from pitloom.extract._license_detect import read_license_members
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
-from pitloom.extract.authors import collapse_whitespace
+from pitloom.extract.authors import author_entry
 from pitloom.extract.project._optional_dependencies import (
     OPTIONAL_DEPENDENCIES_FIELD,
     add_optional_dependencies,
@@ -83,13 +83,12 @@ def _poetry_fallback_metadata(
 
 def _declared_authors(authors: list[dict[str, str]]) -> list[dict[str, str]]:
     """Hatchling's ``authors`` as ``[{name?, email?}, ...]`` in declared
-    order, without empty values and entries left with neither, a name's
-    white space collapsed
-    (:func:`~pitloom.extract.authors.collapse_whitespace`)."""
+    order, each entry read as every surface reads one
+    (:func:`~pitloom.extract.authors.author_entry`), entries left with
+    neither dropped."""
     result = []
     for entry in authors:
-        named = {**entry, "name": collapse_whitespace(entry.get("name") or "")}
-        author = {k: v for k, v in named.items() if k in ("name", "email") and v}
+        author = author_entry(entry.get("name"), entry.get("email"))
         if author:
             result.append(author)
     return result

@@ -33,7 +33,7 @@ from pitloom.core.legacy_entry import NoField
 from pitloom.core.path_confine import OutsideRootError, open_inside
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
-from pitloom.extract.authors import collapse_whitespace
+from pitloom.extract.authors import author_entry
 from pitloom.messages.files import warn_file_unreadable
 
 log = logging.getLogger(__name__)
@@ -271,18 +271,16 @@ def extract_authors(
 
     ``pyproject_metadata`` fills ``"Unknown"`` for an entry declaring only an
     ``email``; the raw ``[project].authors`` entry (same order) says whether a
-    name was declared, and an undeclared one stays absent. A name has its
-    white space collapsed, as every surface reads it
-    (:func:`~pitloom.extract.authors.collapse_whitespace`).
+    name was declared, and an undeclared one stays absent. Each entry is
+    read as every surface reads one
+    (:func:`~pitloom.extract.authors.author_entry`: white space collapsed,
+    the placeholder ``UNKNOWN`` no value).
     """
     result = []
     # std.authors is validated one-to-one with the raw entries.
     raws = project_data.get("authors", [])
     for (name, email), raw in zip(std.authors, raws, strict=True):
-        name = collapse_whitespace(name or "") if raw.get("name") else ""
-        entry: dict[str, str] = {"name": name} if name else {}
-        if email:
-            entry["email"] = email
+        entry = author_entry(name if raw.get("name") else None, email)
         if entry:
             result.append(entry)
     return result

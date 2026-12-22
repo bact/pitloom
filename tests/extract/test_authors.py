@@ -23,6 +23,7 @@ from pitloom.assemble.spdx3.deps_pypi import _extract_pypi_originator
 from pitloom.extract.authors import (
     AUTHOR_FIELD_MAX_CHARS,
     AuthorSplit,
+    author_entry,
     dependency_author_splits,
     read_author_fields,
     warn_author_splits,
@@ -397,3 +398,21 @@ def test_dependency_maintainer_only_for_an_absent_author(
     with caplog.at_level(logging.WARNING):
         assert _DEPENDENCY_ROUTES[route](fields) == expected
     assert [m[: len(line)] for m in caplog.messages] == ([line] if line else [])
+
+
+@pytest.mark.parametrize(
+    ("name", "email", "entry"),
+    [
+        (None, None, {}),
+        ("", "", {}),
+        ("UNKNOWN", "UNKNOWN", {}),
+        ("Ann\n  Bob", "a@x.org", {"name": "Ann Bob", "email": "a@x.org"}),
+        ("Unknown", "unknown", {"name": "Unknown", "email": "unknown"}),
+    ],
+)
+def test_author_entry(
+    name: str | None, email: str | None, entry: dict[str, str]
+) -> None:
+    """Only the exact upper-case word is a placeholder, as in the
+    free-text fields; a name's white space is collapsed."""
+    assert author_entry(name, email) == entry
