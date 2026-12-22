@@ -194,9 +194,10 @@ and this project adheres to
   `===UNKNOWN` lock or declared pin to the other; a blank or `UNKNOWN` URL is
   none ([#796])
 - `UNKNOWN` is no project URL, author, e-mail or name (`unknown`, no PURL) and
-  gives way to another source's value or licence file; a licence file is read
-  last, so an in-tree install's licence is declared, the file's concluded; a
-  dataset licence `mit` is `MIT` ([#000])
+  gives way to another source's value or licence file; a dataset licence `mit`
+  is `MIT` ([#800])
+- A licence file is read last: a licence any metadata source states, an in-tree
+  install's too, is declared, the file's concluded ([#800])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -244,7 +245,7 @@ and this project adheres to
 [#792]: https://github.com/bact/pitloom/pull/792
 [#795]: https://github.com/bact/pitloom/pull/795
 [#796]: https://github.com/bact/pitloom/pull/796
-[#000]: https://github.com/bact/pitloom/pull/000
+[#800]: https://github.com/bact/pitloom/pull/800
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
