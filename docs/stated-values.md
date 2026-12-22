@@ -80,10 +80,44 @@ version. Two unrelated project directories stated as `UNKNOWN`, at one version
 and with the same files, share one document namespace.
 
 A `Source` URL of `UNKNOWN` gives way to a real `Homepage` as the download
-location, and a URL label stated as `UNKNOWN` gives way to the same label's
-real URL from another source: `url` in `setup()` against `project_urls`, a
-wheel's `Home-page` against its `Project-URL`, an in-tree `.egg-info` or
-`.dist-info` against `[project.urls]`.
+location.
+
+When two sources can each state a field and one states only `UNKNOWN`, the
+other source's value is written, whichever of the two holds `UNKNOWN`. An
+empty URL is treated like `UNKNOWN`. These are the pairs:
+
+| Sources | Name | Version | Authors | E-mail | URLs | Licence |
+| --- | --- | --- | --- | --- | --- | --- |
+| `setup.py` and `setup.cfg` | yes | yes | yes | yes | yes, per label | yes |
+| `url` and `project_urls` `Homepage` in `setup()` | - | - | - | - | yes | - |
+| a wheel's `Home-page` and `Project-URL` | - | - | - | - | yes | - |
+| `[project]` and `[tool.poetry]`, built with poetry-core | `[project]` only | (1) | yes, whole list | (2) | yes, per label | yes |
+| an sdist's `PKG-INFO` and its `pyproject.toml` | yes | yes | yes, whole list | yes, whole list | yes, per label | (3) |
+| declared metadata and an in-tree `.egg-info` or `.dist-info` | - | yes | (4) | (4) | yes, per label | yes |
+| the stated licence and the project's licence file | - | - | - | - | - | yes (6) |
+| a wheel and `embed-wheel --project-dir` | - | - | yes, whole list | yes, whole list | - | (5) |
+
+"Per label" means each URL label (`Homepage`, `Source`) separately; a label
+only the second source has is not added. "Whole list" means an author list
+whose every entry is `UNKNOWN` states nothing, so the next source's list is
+used; `authors = []` still states that there are none.
+
+1. `version = "UNKNOWN"` in `[project]` is not a valid version, so the
+   project is refused.
+2. An e-mail belongs to an author entry: `{name = "Ann", email = "UNKNOWN"}`
+   is Ann with no address. Pitloom does not match another list's address to
+   her by name.
+3. An sdist's `pyproject.toml` licence is not read beside `PKG-INFO`: a
+   `License: UNKNOWN` gives way only to the licence file in the archive.
+4. An installed `.egg-info` or `.dist-info` is not read for authors.
+5. The wheel's licence is not compared with the project's: the project's
+   licence file is the concluded licence (6).
+6. A licence file that states only `UNKNOWN` is never the concluded
+   licence.
+
+A pinned version of `===UNKNOWN` names no release: it neither conflicts with
+the lock file nor is kept alone. In a dataset reference, a placeholder is
+filled by a later reference that states the field.
 
 ## When two values conflict
 
