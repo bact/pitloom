@@ -119,6 +119,7 @@ _OTHER = "https://example.org/other"
     [
         pytest.param("{'Homepage': 'UNKNOWN'}", _REAL, id="placeholder-gives-way"),
         pytest.param(f"{{'Homepage': '{_OTHER}'}}", _OTHER, id="real-replaces"),
+        pytest.param("{'Homepage': ''}", _REAL, id="empty-gives-way"),
     ],
 )
 def test_a_project_urls_placeholder_keeps_the_url_keyword(
@@ -144,14 +145,16 @@ def _url_claim(sbom: str) -> str:
     return "project_urls" if "project_urls" in text else "url"
 
 
+@pytest.mark.parametrize("stated", ["UNKNOWN", ""], ids=["placeholder", "empty"])
 def test_a_project_url_placeholder_keeps_the_home_page_header(
-    tmp_path: Path,
+    tmp_path: Path, stated: str
 ) -> None:
-    """A wheel's ``Project-URL: Homepage, UNKNOWN`` does not hide its
-    ``Home-page``."""
+    """A wheel's ``Project-URL: Homepage, UNKNOWN`` (or empty) does not
+    hide its ``Home-page``."""
     wheel = write_wheel(
         tmp_path,
-        f"Name: demo\nVersion: 1.0\nHome-page: {_REAL}\nProject-URL: Homepage, UNKNOWN",
+        f"Name: demo\nVersion: 1.0\nHome-page: {_REAL}\n"
+        f"Project-URL: Homepage, {stated}",
     )
     assert _urls(wheel_sbom(wheel))["software_homePage"] == _REAL
 

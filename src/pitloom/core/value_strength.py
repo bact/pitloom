@@ -36,6 +36,7 @@ __all__ = [
     "gives_way_to",
     "is_placeholder",
     "is_real",
+    "overrides",
     "strength_of",
 ]
 
@@ -173,3 +174,15 @@ def gives_way_to(field_type: FieldType, held: object, other: object) -> bool:
         None,
         Strength.PLACEHOLDER,
     )
+
+
+def overrides(field_type: FieldType, new: object, held: object) -> bool:
+    """Whether *new*, a later source's value of *field_type* for a slot,
+    takes the place of *held*, an earlier source's, where the later source
+    wins (``project_urls`` over ``url``, a ``Project-URL`` over
+    ``Home-page``): unless *new* is absent (rule 1: an empty value states
+    nothing) while *held* is stated, or *new* is a placeholder that gives
+    way to *held* (:func:`gives_way_to`)."""
+    if strength_of(field_type, new) is None:
+        return strength_of(field_type, held) is None
+    return not gives_way_to(field_type, new, held)

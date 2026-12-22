@@ -41,7 +41,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import (
     flatten_optional_dependencies,
 )
-from pitloom.core.value_strength import gives_way_to
+from pitloom.core.value_strength import overrides
 from pitloom.extract._core_metadata import (
     first_license,
     license_cascade,
@@ -343,14 +343,14 @@ def _urls(merged: SetupOptions) -> dict[str, str]:
 def _url_parts(merged: SetupOptions) -> dict[str, tuple[str, bool]]:
     """Each URL label with its URL and whether ``project_urls`` gave it:
     ``url`` is ``Homepage``, and a ``project_urls`` label takes the place
-    of the same label unless it states only a placeholder the other
-    states a URL over (:func:`~pitloom.core.value_strength.gives_way_to`)."""
+    of the same label unless it is empty or a placeholder and ``url``
+    states one (:func:`~pitloom.core.value_strength.overrides`)."""
     parts: dict[str, tuple[str, bool]] = {}
     if _value(merged, "url"):
         parts["Homepage"] = (_value(merged, "url"), False)
     for label, url in (_value(merged, "project_urls") or {}).items():
         held = parts.get(label)
-        if held is None or not gives_way_to("url", url, held[0]):
+        if overrides("url", url, None if held is None else held[0]):
             parts[label] = (url, True)
     return parts
 
