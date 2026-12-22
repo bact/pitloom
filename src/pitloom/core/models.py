@@ -26,6 +26,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.iri import doc_namespace, iri_segment
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
+from pitloom.core.unkept_params import mask_value
 
 if TYPE_CHECKING:
     from pathlib import PurePath
@@ -217,7 +218,9 @@ def generate_spdx_id(
     """Generate a unique SPDX ID with UUID following SPDX 3 best practices.
 
     *prefix* and *doc_name* are raw names: both pass through
-    :func:`~pitloom.core.iri.iri_segment`, so the id is a valid IRI.
+    :func:`~pitloom.core.unkept_params.mask_value`, so the id holds no value
+    the name it is made of is stated without, and
+    :func:`~pitloom.core.iri.iri_segment`, so it is a valid IRI.
     *width*: the number is written with at least that many digits
     (zero-padded), so ids made in order sort in that order.
     """
@@ -227,7 +230,7 @@ def generate_spdx_id(
     if prefix == "SpdxDocument":
         return namespace
 
-    prefix = iri_segment(prefix)
+    prefix = iri_segment(mask_value(prefix))
 
     counter_key = (current_doc_uuid, prefix)
     reserved = _RESERVED.get(counter_key, ())

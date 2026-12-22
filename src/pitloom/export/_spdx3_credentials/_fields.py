@@ -33,9 +33,13 @@ __all__ = [
     "CLAIM_COMMENT_PREFIX",
     "REFERENCE_FIELDS",
     "SOURCE_OUTCOME_COMMENT_PREFIX",
+    "STATEMENT_ID_KEYS",
     "URL_FIELDS",
     "URL_READING",
+    "VALUE_FIELDS",
     "Reading",
+    "is_path_key",
+    "is_prose_key",
 ]
 
 
@@ -111,6 +115,50 @@ URL_FIELDS: Final[dict[str, Reading]] = {
     "security_locator": URL_READING,
     **dict.fromkeys(sorted(REFERENCE_FIELDS), IDENTIFIER_READING),
 }
+
+#: Each field whose string is a value Pitloom may mask a part of
+#: (:mod:`pitloom.export._spdx3_credentials._mask`): a URL, a name (but a
+#: file's, its path, and a licence's that is its text) or a version. No
+#: other field's string is changed: an id's, or free text.
+VALUE_FIELDS: Final = frozenset(
+    {
+        *(key for key, reading in URL_FIELDS.items() if reading is URL_READING),
+        *("name", "software_packageVersion"),
+    }
+)
+#: The keys of Pitloom's statements that hold an id of the SBOM.
+STATEMENT_ID_KEYS: Final = frozenset({"element", "namespace", "ref", "unified"})
+#: How the last word of a key that names a field of free text ends, in a
+#: statement or the element field it is copied from (``description``,
+#: ``general.license``, ``software_copyrightText``).
+_PROSE_ENDINGS: Final = (
+    *("description", "summary", "comment", "readme"),
+    *("license", "licence", "licensetext", "licencetext"),
+    *("copyright", "copyrighttext"),
+)
+#: The same of a key that holds where a value was read: a file's path or a
+#: URL.
+_PATH_ENDINGS: Final = (
+    *("source", "location", "container", "listed", "fragment"),
+    *("file", "path"),
+)
+
+
+def _last_word(key: str) -> str:
+    """The last dotted part of *key*, in lower case, its ``_`` and ``-``
+    dropped (``general.license_text`` is ``licensetext``)."""
+    return key.rpartition(".")[2].lower().replace("_", "").replace("-", "")
+
+
+def is_prose_key(key: str) -> bool:
+    """Whether *key* names a field of free text."""
+    return _last_word(key).endswith(_PROSE_ENDINGS)
+
+
+def is_path_key(key: str) -> bool:
+    """Whether *key* holds where a value was read."""
+    return _last_word(key).endswith(_PATH_ENDINGS)
+
 
 #: The ``anyURI`` fields of the SPDX 3.0.1 model not read, each with why.
 #: Every ``anyURI`` field is in :data:`URL_FIELDS` or here (a drift test).

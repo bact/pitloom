@@ -80,6 +80,7 @@ from pitloom.assemble.spdx3.provenance import build_unification_annotation
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import FragmentConfig
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.export._spdx3_credentials import mask_object_values
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.logging_config import configure_logging
 from pitloom.messages import (
@@ -377,7 +378,9 @@ def _load_fragment(
     if frag_doc_id is not None and frag_doc_id == main_doc_id:
         warn_same_document(log, shown, frag_doc_id, required=required)
         return None
-    return escaped_fragment(fragment_set, shown), frag_doc_id
+    escaped = escaped_fragment(fragment_set, shown)
+    mask_object_values(escaped)
+    return escaped, frag_doc_id
 
 
 @checked_bools
@@ -427,6 +430,8 @@ def merge_fragments(
     configure_logging()
     main_doc = _find_main_document(exporter.object_set)
     main_doc_id = str(main_doc.spdxId) if main_doc and main_doc.spdxId else None
+    if fragments:
+        mask_object_values(exporter.object_set)
     index = _MergeIndex(exporter, main_doc_id)
     events: _UnificationEvents = {}
     fragment_imports: list[spdx3.ExternalMap] = []

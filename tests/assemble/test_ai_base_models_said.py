@@ -298,22 +298,27 @@ def test_a_masked_locator_is_said_masked_in_the_sbom(
     assert not said(caplog, "credentials-unsafe")
 
 
+@pytest.mark.parametrize("prose", [False, True], ids=["values", "prose"])
 def test_a_locator_also_written_unmasked_keeps_the_written_line(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
+    prose: bool,
 ) -> None:
-    """The enrichment's ``changes`` annotation states the card's value as
-    read: the URL shown alike is said as written, never as masked too."""
+    """The enrichment's ``changes`` annotation states the card's value masked
+    as the locator is; a description holding the URL states it as read: the
+    URL is then said as written, never as masked too."""
     isolate(tmp_path, monkeypatch)
-    gguf_with_bases(tmp_path, "acme/model", [])
-    front = "---\nbase_model: https://e.org/get?code=SECRETA\n---\n"
+    url = "https://e.org/get?code=SECRETA"
+    about = f"Made from {url} by hand." if prose else ""
+    gguf_with_bases(tmp_path, "acme/model", [], description=about)
+    front = f"---\nbase_model: {url}\n---\n"
     (tmp_path / "README.md").write_text(front, "utf-8")
     caplog.set_level(logging.INFO, logger="pitloom")
     _loom(monkeypatch, "model", "m.gguf", "--enrich", "-o", "m.json")
-    assert "code=SECRETA" in (tmp_path / "m.json").read_text("utf-8")
-    assert len(said(caplog, "credentials-unsafe")) == 1
-    assert not said(caplog, "credentials-unsafe/masked")
+    assert ("code=SECRETA" in (tmp_path / "m.json").read_text("utf-8")) is prose
+    assert len(said(caplog, "credentials-unsafe")) == int(prose)
+    assert len(said(caplog, "credentials-unsafe/masked")) == int(not prose)
 
 
 def test_a_path_beside_a_hub_entry_says_why_it_is_its_own(

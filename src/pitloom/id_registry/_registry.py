@@ -33,6 +33,7 @@ from pitloom.core.given_path import TypedPath
 from pitloom.core.internal_error import InternalError
 from pitloom.core.iri import doc_namespace, iri_segment, namespace_problem
 from pitloom.core.path_below import nfc
+from pitloom.core.unkept_params import mask_value
 from pitloom.core.walk_rules import same_path
 from pitloom.id_registry._ambiguous import RecordedHashes, RecordedKeys
 from pitloom.id_registry._counters import (
@@ -467,7 +468,7 @@ class IdRegistry:
         """
         if not prefix:  # register() refuses an empty type name
             raise InternalError("ID registry: no id prefix for an empty type name")
-        prefix = iri_segment(prefix)
+        prefix = iri_segment(mask_value(prefix))
         self._reserve_held()
         held = {entry.spdx_id for entry in self.elements.values()}
         number = self.id_counters.get(prefix, 0) + 1

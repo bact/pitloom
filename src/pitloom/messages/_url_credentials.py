@@ -176,8 +176,11 @@ CREDENTIALS_UNSAFE: Final = Message(
     "location; a dependency's direct URL is not stated) holds what may be a credential "
     "only: a query parameter named code, session, ticket, sid or otp, "
     "another whose name ends in _key, or a user name alone on an ssh or git "
-    "URL (git@). Pitloom rewrites no value but a base model's locator, "
-    "whose code or model_key value it masks (credentials-unsafe/masked): "
+    "URL (git@). Pitloom masks the value of code and model_key in a URL, a "
+    "name or a version (credentials-unsafe/masked) and rewrites nothing "
+    "else, so this line tells of one in free text (a description, a licence "
+    "text), in an id Pitloom did not make, or beside another credential, "
+    "and of every other such parameter: "
     "one that holds a credential is warned of (credentials-unsafe/written) or, in the "
     "refuse mode, refused (credentials-unsafe/refused) unless the user "
     "accepts that value by its fingerprint; one that may be a credential "
@@ -185,8 +188,7 @@ CREDENTIALS_UNSAFE: Final = Message(
     did="Did not refuse the value: the SBOM is written with it as written, "
     "unless another value is refused (credentials-unsafe/refused), which "
     "refuses the whole SBOM; said once per address of each SBOM, shown "
-    "masked. The value is not removed; only a base model's locator has its "
-    "code or model_key value masked (credentials-unsafe/masked).",
+    "masked. The value is not removed.",
     effect="none",
     actor="user",
     advice="Tell the user which value, as the line shows it, and that the "
@@ -203,15 +205,14 @@ CREDENTIALS_UNSAFE_MASKED: Final = Message(
     code="credentials-unsafe/masked",
     condition="unsafe",
     lines=(MASKED_LINE,),
-    summary="A URL-typed value the SBOM states holds a query parameter "
+    summary="A URL, a name or a version the SBOM states holds a parameter "
     "named code, session, ticket, sid or otp, or another whose name ends "
     "in _key, that may be a credential only, and the value of each such "
     "parameter is masked (***) in what the SBOM states, and no other "
     "string of the SBOM (a description, a name, a statement's text), "
     "searched as literal text, states that address with a value there: "
-    "a base model's locator, whose code or model_key value Pitloom masks "
-    "before writing it when the URL holds no other credential, or a source "
-    "that wrote *** itself.",
+    "Pitloom masks the value of code and model_key unless the text holds "
+    "another credential, or a source wrote *** itself.",
     did="Wrote the SBOM with the parameter's value masked; said once per "
     "address of each SBOM. The value read stays in its source.",
     effect="none",

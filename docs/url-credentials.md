@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,9 +20,10 @@ for a value that holds a credential:
   the command exits 1 (the build hook fails the build), unless the run accepts
   that value by its fingerprint.
 
-Pitloom rewrites no value but one, so what an SBOM states is what the source
-said: a base model's locator has its `code` or `model_key` value masked
-(`?code=***`; see [What is found](#what-is-found)).
+Pitloom rewrites one thing only: the value of a `code` or `model_key`
+parameter in a URL, a name or a version is masked (`?code=***`; see [What is
+masked](#what-is-masked)). All else is stated as the source states it.
+
 For CI, turn the `refuse` mode on:
 
 ```toml
@@ -79,19 +80,9 @@ A parameter named `code`, `session`, `ticket`, `sid` or `otp`, another that
 ends in `_key` and is no kind of secret key (`sort_key`), and a user name alone
 on an `ssh` or `git` URL (`ssh://git@github.com/o/r`) may hold a credential
 only. These are **only warned of, in either mode**: the SBOM states them as
-written, and the warning shows the value masked, once per address (two values
+written (but for [what is masked](#what-is-masked)), and the warning shows the value masked, once per address (two values
 that differ only there, or by surrounding white space or a display escape, are
 one line).
-
-The one exception is a base model's locator: Pitloom masks its `code` or
-`model_key` value (`?code=***`), being no part of the model, unless the URL
-holds a credential besides (`?token=`, `user:pass@`), when it is the locator as
-written, so the one fingerprint of the URL as the source writes it accepts it.
-The line is then `INFO: ... the SBOM states its value masked
-[credentials-unsafe/masked]`, unless any string of the SBOM (a description, a
-name, a statement's text), searched as literal text, still states that address
-with a value there (another locator's `***` is none): the line is then the
-warning, as for any other value.
 
 A parameter name is compared with these names in two readings, each
 percent-decoded and with `-` and `.` read as `_`: its camelCase words in lower
@@ -101,6 +92,43 @@ name in lower case (`ToKeN` is `token`, `oauthKey` is `oauthkey`, which ends in
 is masked and refused like `token=`, `CoDe=` and `sortKey=` are weak, and
 `oauthKey=` is refused. Matching is not blind to letter case otherwise:
 `sortkey=` has neither reading `sort_key`, and is no credential.
+
+## What is masked
+
+The value of a `code` or `model_key` parameter is no part of what a URL or a
+name names, and may be a secret. Pitloom writes it as `***` in every **value**:
+
+- each URL field, each element's name and each package version;
+- each id and namespace Pitloom makes from a name;
+- each copy of the value in Pitloom's own statements and provenance lines.
+
+The parameter counts in any spelling (`modelKey`, `Model Key` as `gguf-py`
+writes it, `model+key`, percent-encoded), with a URL around it or not
+(`acme/org?Model Key=...`), after a `?`, `&`, `;` or `#`. The whole value is
+masked, from the `=` to the next `&` or `#` or the end, so a name such as
+`A CLI; code = parser` becomes `A CLI; code =***`. A `***` a source wrote itself,
+alone or followed by `-` and a number or a UUID, counts as masked.
+
+Each masked value is one `INFO: ... the SBOM states its value masked
+[credentials-unsafe/masked]`.
+
+Stated as written:
+
+- **A value that holds another credential** (`?token=`, `user:pass@`): it is
+  warned of or refused as any credential is, by the fingerprint of the value as
+  the source writes it, so one accepted fingerprint accepts it.
+- **Free text**: a description, a summary, a comment, a licence or copyright
+  text, a licence's name that is its text, and a copy of one in a statement.
+- **An id or a namespace Pitloom did not make**: of a merged fragment, of the ID
+  registry, or given.
+- **A file's path**, and a file given to `embed-wheel --sbom`.
+
+A URL with such a value in free text or in an id is one `WARNING: ... the SBOM
+states it as written [credentials-unsafe]`. In free text a URL starts at its
+scheme and ends at white space, so `acme/m?code=...` there is told of only when
+the same text is also masked as a value elsewhere: that value's line is then the
+warning, since the SBOM still holds what was masked. A file's path is not told
+of.
 
 ## Fields read
 
@@ -128,9 +156,8 @@ it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
 
 Prose. A README, a description, a licence text, a comment line that is not
 Pitloom's provenance line, a name or a summary is never read, even when it
-shows a URL with a password or a token; it is only searched, as literal text,
-for the address of a masked base model locator (see
-[What is found](#what-is-found)). (A file given to `embed-wheel --sbom` is not
+shows a URL with a password or a token; it is only searched for the value of a
+`code` or `model_key` parameter (see [What is masked](#what-is-masked)). (A file given to `embed-wheel --sbom` is not
 Pitloom's own: a string of it that is a whole URL with a credential, a `name`
 too, is found; a sentence holding one is not.) A README example must
 not block a build, and finding secrets in prose is a secret scanner's job.

@@ -26,7 +26,10 @@ from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import size_text
 from pitloom.core.untrusted_text import unescape_display_controls
-from pitloom.export._spdx3_credentials import check_graph_credentials
+from pitloom.export._spdx3_credentials import (
+    check_graph_credentials,
+    mask_graph_values,
+)
 from pitloom.export._spdx3_graph import (
     annotate_relationships,
     check_no_duplicate_spdx_ids,
@@ -361,17 +364,22 @@ class Spdx3JsonExporter:
         serializer = spdx3.JSONLDSerializer()
         serializer.write(self.object_set, out_f)
         data = json.loads(out_f.getvalue())
-        escape_lone_surrogates_in_graph(data.get("@graph", [data]))
+        graph = data.get("@graph", [data])
+        escape_lone_surrogates_in_graph(graph)
         if "@graph" in data:
             data["@graph"] = deduplicate_creation_infos(data["@graph"])
             data["@graph"] = deduplicate_named_elements(data["@graph"])
-            check_no_duplicate_spdx_ids(data["@graph"])
+            graph = data["@graph"]
+            check_no_duplicate_spdx_ids(graph)
+        # Before a description quotes a name; a lone element is written
+        # without a graph, and masked and checked as well.
+        stated = mask_graph_values(graph)
+        if "@graph" in data:
             if describe_relationship:
-                annotate_relationships(data["@graph"])
-            data["@graph"].sort(key=graph_sort_key)
-        # Last, on the graph as written; a lone element is written without
-        # one and checked as well.
-        check_graph_credentials(data.get("@graph", [data]), credentials)
+                annotate_relationships(graph)
+            graph.sort(key=graph_sort_key)
+        # Last, on the graph as written.
+        check_graph_credentials(graph, credentials, stated=stated)
         if pretty:
             return canonical_json_indented(data)
         return rfc8785.dumps(data).decode("utf-8")

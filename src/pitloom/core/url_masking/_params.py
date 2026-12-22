@@ -271,31 +271,6 @@ def sub_params(
     return "".join(parts) + text[done:]
 
 
-def sub_named_params(text: str, plain: frozenset[str], value: str) -> str:
-    """*text*, a text that is one URL, with each query or fragment parameter
-    named one of *plain* (:func:`is_named`) written as its name and *value*
-    (``""``: its name alone; ``"=***"``: its value masked), also one after a
-    ``?`` in another parameter's value (``?a=b?code=S``), as
-    :func:`iter_params` reads them (with *weak* false); any other text as
-    written. Iterative, and linear: a value is looked into at most
-    :data:`MAX_QUERY_MARKS` levels deep."""
-    spans: list[tuple[int, int]] = []
-    regions = [(0, len(text))]
-    while regions:
-        start, bound = regions.pop()
-        for param in _top_params(WHOLE_PARAM_RE, text, start, bound):
-            if is_named(param.group(2), plain):
-                spans.append((param.end(2), param.end()))
-            elif "?" in param.group(3) and not is_secret_param(param, weak=False):
-                regions.append((param.start(3), param.end(3)))
-    parts: list[str] = []
-    done = 0
-    for begin, end in sorted(spans):
-        parts += (text[done:begin], value)
-        done = end
-    return "".join(parts) + text[done:]
-
-
 def mask_param(match: re.Match[str], *, weak: bool = True) -> str:
     """The parameter *match* with its value masked when it is a secret
     (:func:`is_secret_param`, with *weak*), and each parameter after a

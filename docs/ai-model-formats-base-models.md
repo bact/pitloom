@@ -150,11 +150,8 @@ written as stated, so one fingerprint accepts it), the package named without its
 credential parameter's value (two values of a parameter only possibly a
 credential, `?sort_key=`, are two packages, but two values of `code` or
 `model_key` on one address are one; see
-[Credentials in URLs](url-credentials.md)). Such a masked value is told
-as `INFO: ... the SBOM states its value masked
-[credentials-unsafe/masked]`, unless any string of the SBOM (a
-description, a statement's text) states that address with a value there,
-when it is the warning. A package with no link says why in its
+[Credentials in URLs](url-credentials.md#what-is-masked), also for the line
+said). A package with no link says why in its
 `comment`:
 
 | `comment` | When |
