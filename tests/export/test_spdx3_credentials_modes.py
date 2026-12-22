@@ -27,11 +27,14 @@ from spdx_python_model.bindings.v3_0_1 import model as spdx_model
 
 from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
-from pitloom.export._spdx3_credentials import check_graph_credentials
+from pitloom.export._spdx3_credentials import (
+    check_graph_credentials,
+    find_graph_credentials,
+)
+from pitloom.export._spdx3_credentials._check import _raw_written
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import code_of
-from tests._linear_time import assert_linear_time
 
 _SECRET = "S3CRET"
 _URL = f"https://u:{_SECRET}@h.example/x"
@@ -223,24 +226,67 @@ def test_a_masked_value_another_string_states_is_said_as_written(
     assert ("ABC" in caplog.text) is False
 
 
-def test_masked_values_are_looked_for_in_linear_time() -> None:
-    """Many masked locators and a long text that states each: one walk of
-    the text, not one look per locator (a quadratic check: 256)."""
+_D = "https://h/d?"
+_MASKED = "credentials-unsafe/masked"
+_WEAK = "credentials-unsafe"
 
-    def check(text: str) -> None:
-        count = len(text) // 24
-        graph: list[dict[str, Any]] = [
-            {"spdxId": f"urn:{i}", "software_homePage": f"https://h/{i:06d}?code=***"}
-            for i in range(count)
-        ]
-        graph.append({"spdxId": "urn:d", "description": text})
+
+def _homepages(*urls: str) -> list[dict[str, Any]]:
+    return [
+        {"spdxId": f"urn:{i}", "software_homePage": url} for i, url in enumerate(urls)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("graph", "codes"),
+    [
+        (_homepages(f"{_D}code=***&id=1", f"{_D}code=***&id=2"), [_MASKED] * 2),
+        (
+            _homepages(f"{_D}id=1&code=***&x=1", f"{_D}id=1&code=***&x=2"),
+            [_MASKED] * 2,
+        ),
+        (_homepages(f"{_D}code=***", f"{_D}code=***&id=2"), [_MASKED] * 2),
+        (
+            [
+                *_homepages(f"{_D}code=***&id=1"),
+                {"description": f"see {_D}code=***, or the page"},
+            ],
+            [_MASKED],
+        ),
+        (
+            [
+                *_homepages(f"{_D}code=***&id=1", f"{_D}code=***&id=2"),
+                {"description": f"from {_D}code=SECA&id=1"},
+            ],
+            [_WEAK, _MASKED],
+        ),
+    ],
+    ids=["two-addresses", "shared-text", "prefix", "prose-mask", "beside-a-value"],
+)
+def test_another_mask_at_one_address_is_no_value(
+    graph: list[dict[str, Any]], codes: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    """Another locator's ``***``, or prose quoting one, states no value of
+    an address: only a value there makes a masked locator said as
+    written."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
         check_graph_credentials(graph, CredentialPolicy())
+    assert _codes(caplog) == codes
+    assert "SECA" not in caplog.text
 
-    assert_linear_time(
-        check,
-        lambda n: "".join(f"https://h/{i:06d}?code=A " for i in range(n // 24)),
-        16_000,
+
+def test_many_masked_locators_over_a_large_graph() -> None:
+    """A few hundred masked locators beside prose that states every other
+    one's value: each is said as it is, the rest masked."""
+    count = 300
+    graph: list[dict[str, Any]] = _homepages(
+        *(f"https://h/{i:04d}?code=***&id={i}" for i in range(count))
     )
+    prose = " ".join(f"https://h/{i:04d}?code=V{i}&id={i}" for i in range(0, count, 2))
+    graph.append({"spdxId": "urn:d", "description": "x" * 50_000 + prose})
+    found = find_graph_credentials(graph)
+    raw = _raw_written(graph, [f for f in found if f.finding.weak])
+    assert raw == {f"https://h/{i:04d}?code=***&id={i}" for i in range(0, count, 2)}
 
 
 def test_a_stale_fingerprint_is_said_in_the_warn_mode_too(

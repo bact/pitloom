@@ -36,8 +36,8 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   provenance:` comment). A value's kind starts in its first word, so a
   character in front of it hides nothing (`!https://user:pass@host` is
   found); a URL after the first white space is prose. A name, a
-  description, README text or any other prose is never read (only looked
-  through, as text, for a masked locator's address). A file given
+  description, README text or any other prose is never read (only searched,
+  as literal text, for a masked locator's address). A file given
   to `embed-wheel --sbom` is the exception: every string of it is read as a
   whole value (a `name` that is a credentialed URL counts; a sentence
   holding one does not).

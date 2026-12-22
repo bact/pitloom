@@ -14,7 +14,7 @@ See also: :mod:`pitloom.export._spdx3_credentials._find` (the findings) and
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import re
 from typing import TYPE_CHECKING, Any, Final
 
 from pitloom.core.credential_policy import full_fingerprint
@@ -43,6 +43,10 @@ __all__ = ["check_graph_credentials"]
 
 #: Where a masked value starts: the ``=`` of its parameter and the mask.
 _MASK: Final = "=***"
+#: The mask a value is written as.
+_MASKED: Final = "***"
+#: What ends a value where a mask stands: a delimiter or white space.
+_VALUE_END_RE: Final = re.compile(r"[&;#\s]")
 
 
 def check_graph_credentials(
@@ -128,60 +132,60 @@ def _address(item: GraphFinding) -> str:
     return unescape_display_controls_any(masked_given_path(item.shown)).strip()
 
 
-@dataclass
-class _Node:
-    """A node of a trie of texts read backwards: the next character back,
-    and each text that ends here, as ``(rest, value)``: what follows it in
-    a masked value, and that value."""
-
-    children: dict[str, _Node] = field(default_factory=dict)
-    ends: list[tuple[str, str]] = field(default_factory=list)
-
-
 def _raw_written(graph: list[dict[str, Any]], masked: list[GraphFinding]) -> set[str]:
     """The values of *masked* (weak findings, each value masked:
     :func:`_masked`) whose address some string of *graph* states with a
-    value: a plain look for the text up to the first masked value's ``=``
-    (as written, and with display escapes written back), followed by
-    anything but the masked rest. No string is read as a URL. Each ``=``
-    of a string walks back a trie of those texts, so the time is linear in
-    the strings (times the length of the longest such text), whatever the
-    number of masked values."""
+    value: a plain search, as literal text, for the value up to its first
+    masked ``=`` (as written, and with display escapes written back), each
+    hit read on by :func:`_holds_value`. No string is read as a URL."""
     found: set[str] = set()
     if not masked:
         return found
-    root = _Node()
+    texts = [
+        form
+        for text in graph_strings(graph)
+        if "=" in text
+        for form in dict.fromkeys((text, unescape_display_controls_any(text)))
+    ]
     for item in masked:
         for form in dict.fromkeys(
             (item.value, unescape_display_controls_any(item.value))
         ):
             cut = form.find(_MASK) + 1
-            node = root
-            for char in reversed(form[:cut]):
-                node = node.children.setdefault(char, _Node())
-            node.ends.append((form[cut:], item.value))
-    for text in graph_strings(graph):
-        for form in dict.fromkeys((text, unescape_display_controls_any(text))):
-            _look(form, root, found)
+            head, rest = form[:cut], form[cut:].split(_MASKED)
+            if any(_holds_value(text, head, rest) for text in texts):
+                found.add(item.value)
+                break
     return found
 
 
-def _look(text: str, root: _Node, found: set[str]) -> None:
-    """Add to *found* each value of the trie *root* (:func:`_raw_written`)
-    whose text ends at an ``=`` of *text* and is followed there by anything
-    but its masked rest."""
-    equals = text.find("=")
-    while equals != -1:
-        node = root
-        for at in range(equals, -1, -1):
-            child = node.children.get(text[at])
-            if child is None:
+def _holds_value(text: str, head: str, rest: list[str]) -> bool:
+    """Whether *text* states, after *head*, the address of a masked value
+    with a value where it masks one: *rest* is what follows *head* split at
+    each mask (``***&id=1`` is ``["", "&id=1"]``). Each mask's place holds
+    a mask (another locator's, or prose quoting one: no value) or a value
+    (to the next ``&``, ``;``, ``#`` or white space, empty too), and what
+    follows must be the address's next text, else it is another address
+    (``&id=2``, punctuation after a quoted mask)."""
+    at = text.find(head)
+    while at != -1:
+        pos = at + len(head)
+        valued = False
+        for part in rest[1:]:
+            if text.startswith(_MASKED, pos):
+                pos += len(_MASKED)
+            else:
+                valued = True
+                end = _VALUE_END_RE.search(text, pos)
+                pos = len(text) if end is None else end.start()
+            if not text.startswith(part, pos):
                 break
-            node = child
-            for rest, value in node.ends:
-                if text[equals + 1 : equals + 1 + len(rest)] != rest:
-                    found.add(value)
-        equals = text.find("=", equals + 1)
+            pos += len(part)
+        else:
+            if valued:
+                return True
+        at = text.find(head, at + 1)
+    return False
 
 
 def _document_name(graph: list[dict[str, Any]]) -> str:

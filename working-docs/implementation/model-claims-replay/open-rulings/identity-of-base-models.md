@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -129,6 +129,16 @@ it, not only in the identity (owner, 2026-12-21).
 Ruling: the existing `INFO:` on a parameter that may be a credential no longer
 says the SBOM states it as written where the value is masked; it says the value
 is masked in the SBOM (owner, 2026-12-21: "agree with masking. reword").
+
+Exception built, **awaiting the owner's confirmation** (not ruled): a locator
+that also holds another credential (`?token=`, `user:pass@`, `bob@` on
+`https`) is written as stated, its `code` or `model_key` value unmasked
+(`written_locator`, `core/base_model_key.py`). Why: the SBOM states that
+credential all the same (warned of, or refused), and the user accepts it by the
+fingerprint of the URL as the source writes it, the one origin/main gave;
+masking `code` alone gave the locator a second fingerprint, so an accepted URL
+was refused in the `refuse` mode. The credential check cannot map a masked
+value back to its source, which it never sees.
 
 ### R-06 Non-text base model items in a Hub card
 

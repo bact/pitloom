@@ -184,8 +184,9 @@ CREDENTIALS_UNSAFE: Final = Message(
     "only, common in example and OAuth URLs, is warned of in either mode.",
     did="Did not refuse the value: the SBOM is written with it as written, "
     "unless another value is refused (credentials-unsafe/refused), which "
-    "refuses the whole SBOM; said once per value of each SBOM, shown masked. "
-    "Nothing is removed or rewritten.",
+    "refuses the whole SBOM; said once per address of each SBOM, shown "
+    "masked. The value is not removed; only a base model's locator has its "
+    "code or model_key value masked (credentials-unsafe/masked).",
     effect="none",
     actor="user",
     advice="Tell the user which value, as the line shows it, and that the "
@@ -206,10 +207,11 @@ CREDENTIALS_UNSAFE_MASKED: Final = Message(
     "named code, session, ticket, sid or otp, or another whose name ends "
     "in _key, that may be a credential only, and the value of each such "
     "parameter is masked (***) in what the SBOM states, and no other "
-    "string of the SBOM (a description, a name, a statement's text) states "
-    "that address with a value there: a base model's locator, whose code "
-    "or model_key value Pitloom masks before writing it when the URL holds "
-    "no other credential, or a source that wrote *** itself.",
+    "string of the SBOM (a description, a name, a statement's text), "
+    "searched as literal text, states that address with a value there: "
+    "a base model's locator, whose code or model_key value Pitloom masks "
+    "before writing it when the URL holds no other credential, or a source "
+    "that wrote *** itself.",
     did="Wrote the SBOM with the parameter's value masked; said once per "
     "address of each SBOM. The value read stays in its source.",
     effect="none",

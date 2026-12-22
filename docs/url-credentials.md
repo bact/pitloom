@@ -89,8 +89,9 @@ holds a credential besides (`?token=`, `user:pass@`), when it is the locator as
 written, so the one fingerprint of the URL as the source writes it accepts it.
 The line is then `INFO: ... the SBOM states its value masked
 [credentials-unsafe/masked]`, unless any string of the SBOM (a description, a
-name, a statement's text) still states that address with a value there: the
-line is then the warning, as for any other value.
+name, a statement's text), searched as literal text, still states that address
+with a value there (another locator's `***` is none): the line is then the
+warning, as for any other value.
 
 A parameter name is compared with these names in two readings, each
 percent-decoded and with `-` and `.` read as `_`: its camelCase words in lower
@@ -127,7 +128,7 @@ it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
 
 Prose. A README, a description, a licence text, a comment line that is not
 Pitloom's provenance line, a name or a summary is never read, even when it
-shows a URL with a password or a token; it is only looked through, as text,
+shows a URL with a password or a token; it is only searched, as literal text,
 for the address of a masked base model locator (see
 [What is found](#what-is-found)). (A file given to `embed-wheel --sbom` is not
 Pitloom's own: a string of it that is a whole URL with a credential, a `name`
