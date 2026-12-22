@@ -78,28 +78,44 @@ Surrounding white space is ignored in every row.
 So `unknown` is a real project name and a real version, and `0.0.0` is a real
 version.
 
-The words are not read everywhere. An author named `UNKNOWN` in
-`[project].authors` is written as that name, and a project homepage of
-`UNKNOWN` (in `[project.urls]`, `setup(url=...)` or a wheel's `Home-page`) is
-written as that URL.
+Some places do not yet read the words. There, `UNKNOWN` is written as
+stated:
+
+- in `[project].authors`, a name becomes a Person of that name, and an
+  `email` becomes an external identifier of the Person;
+- a Poetry author `"UNKNOWN <UNKNOWN>"` gives a Person with that name and
+  e-mail;
+- a project homepage (`url` in `setup()` or `setup.cfg`, a wheel's
+  `Home-page`, or `Homepage` in `[project.urls]`) is written as both
+  `software_homePage` and `software_downloadLocation`;
+- a `Source` URL of `UNKNOWN` in `[project.urls]` is written as
+  `software_downloadLocation`.
 
 ## When two values conflict
 
-A conflict needs two sources that Pitloom compares:
+A conflict needs two sources that Pitloom compares. For project, dependency,
+dataset and lock file metadata, these are:
 
 - `setup.py` against `setup.cfg`: name, version and licence;
 - declared metadata against an installed `.egg-info` or `.dist-info`: version
   and licence;
 - the project's stated licence against the licence Pitloom detects in its
   files;
-- a dependency's stated licence against its installed licence files;
+- a dependency's licence, stated as free text, against its installed licence
+  files;
 - a dependency's declared requirement against the lock file;
 - two references to one dataset;
 - two entries of one lock file for one package.
 
-In other places the first source that states a value is used and no other is
-compared. A later real value or none still replaces a placeholder, for
-example a PyPI licence after an installed `UNKNOWN`.
+AI models have their own comparisons, such as
+[`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models)
+and
+[`base-model-conflict`](message-codes-provenance-match.md#base-model-conflict);
+see [AI model formats, base models](ai-model-formats-base-models.md).
+
+Where sources are only tried in turn, a later real value or none still
+replaces a placeholder, for example a PyPI licence after an installed
+`UNKNOWN`.
 
 | Pair | Conflict? | What Pitloom keeps and says |
 | --- | --- | --- |
@@ -130,8 +146,12 @@ gives way. There are two differences:
   gives `hasDeclaredLicense` to `NoAssertionLicense` and
   `hasConcludedLicense` to `Apache-2.0`, with no conflict record.
 
-A dependency's stated placeholder licence does give way to the licence its
-installed licence files name, when LicenseID identifies one there.
+A dependency's installed licence files are read only when its stated licence
+is absent, a placeholder, or free text that LicenseID does not read as an
+SPDX id or expression. They are not read when its classifiers name several
+licences. Where LicenseID identifies a licence there, an absent or
+placeholder licence gives way to it, and free text that names a different
+licence is a conflict. A stated SPDX id is never compared with the files.
 
 ### How real values are compared
 
@@ -143,7 +163,8 @@ installed licence files name, when LicenseID identifies one there.
 | exact dependency pin | the locked version is not allowed by the pin |
 | dependency range | the locked version does not satisfy it |
 | lock file entries | not the same PEP 440 release |
-| dataset field | the two texts are not identical (`MIT` and `mit` differ); two spellings of one Hub dataset page agree |
+| dataset download URL | not the same text ignoring letter case; two spellings of one Hub dataset page agree |
+| other dataset field | the two texts are not identical (`MIT` and `mit` differ) |
 
 ### What is kept and said
 
@@ -152,7 +173,7 @@ installed licence files name, when LicenseID identifies one there.
 | `setup.py`, `setup.cfg` | `setup.py`'s; for a licence, a `license` field beats a classifier | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
 | declared, installed | the declared value | the same |
 | stated licence, detected licence | both: `hasDeclaredLicense` and `hasConcludedLicense` | a conflict annotation |
-| dependency licence, its licence files | both, each `hasDeclaredLicense` | a conflict annotation |
+| dependency's free-text licence, different licence in its files | both, each `hasDeclaredLicense` | a conflict annotation |
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
 | range, lock | the locked version | the same |
 | dataset references | the first | one `WARNING:` (`dataset-conflict`) |
