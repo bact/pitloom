@@ -190,9 +190,9 @@ and this project adheres to
   ([#792])
 - A version or licence stated empty, in the project or an in-tree install, is
   taken as not stated: the other source's value is used, no conflict ([#795])
-- A placeholder name `UNKNOWN` gives way to the other setuptools file's, a pin
-  `===UNKNOWN` to the lock, no conflict; a blank or `UNKNOWN` dependency URL
-  is none ([#000])
+- `UNKNOWN` gives way, no conflict: a name to the other setuptools file's, a
+  `===UNKNOWN` lock or declared pin to the other; a blank or `UNKNOWN` URL is
+  none ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

@@ -140,7 +140,15 @@ and maintainer pairs are one function, so no row of its own (less
 churn; the words are the same). A `pin` row holds a dependency's `===`
 pin version: `unknown`, folded with `str.lower`, as `packaging`
 compares arbitrary equality (so `UN\u212aNOWN`, with a Kelvin sign,
-is the placeholder too, as `packaging` matches it).
+is the placeholder too, as `packaging` matches it). The mirror, a
+locked `===UNKNOWN` (`requirements.txt`, `Pipfile.lock`), reads the
+same row once, where every pin-shaped lock reader meets
+(`extract.lock._pins.resolve_pinned_dependencies`): it is dropped
+silently, so it is no candidate beside a real pin and no locked version
+alone. The lock formats that hold a PEP 440 version (`pylock.toml`,
+`uv.lock`, `poetry.lock`, `pdm.lock`) keep skipping `UNKNOWN` as a
+malformed entry with its `WARNING:` (`lock-entry-malformed`): there it
+is not the format's placeholder but a value the format forbids.
 
 What changed in the output (2026-12-22), `loom project --offline
 --use-lockfile` on the 24 fixtures of `tests/fixtures/projects` and 34
@@ -161,6 +169,12 @@ stderr; the differences are all of the ruling:
   with the range's record (its declared candidate `>=2`) and a third
   line of `dependency-pin-conflict` that names `>=2` and says the
   placeholder pin gave way (it named `six===UNKNOWN,>=2` before).
+- A `requirements.txt` `six===UNKNOWN` against a declared `six>=1`:
+  the version is the declared one's (no lock), not `UNKNOWN`; against
+  `six==1.15.0`, `1.15.0`; the `dependency-pin-conflict` line and the
+  annotation are gone either way. Beside `six==1.16.0` in the same
+  file: `1.16.0` stands, where the `lock-entry-conflict` line dropped
+  both and read no pins from the file.
 
 Not changed: a lower-case `unknown` name (a real name, still a
 conflict); two placeholders; the licence, author and version cases,

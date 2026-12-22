@@ -6,11 +6,14 @@
 """A dependency's placeholders: a pin ``six===UNKNOWN`` against the lock's
 real version is no claim, so the lock's version stands, with no conflict
 and no line (value-strength.md, rule 2; ruled 2026-12-22, "UNKNOWN never
-conflicts"); a URL ``UNKNOWN`` is no URL (the ``url`` row, rule 4).
+conflicts"), and a locked ``six===UNKNOWN`` is no locked version, so the
+declared requirement stands; a URL ``UNKNOWN`` is no URL (the ``url``
+row, rule 4).
 
 See also: test_dep_version_conflict.py (the conflict held),
 test_deps_resolution_pins.py (the other pins and their lines),
-test_deps_enrichment_pypi_fallback.py (the URL's other cases).
+test_deps_enrichment_pypi_fallback.py (the URL's other cases),
+tests/extract/lock/test_lock_placeholder_pins.py (the lock readers).
 """
 
 # pylint: disable=protected-access
@@ -19,6 +22,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from pathlib import Path
 
 import hatchling.metadata.core as hatchling_metadata_core
@@ -26,6 +30,7 @@ import pytest
 from hatchling.plugin.manager import PluginManager
 from packaging.specifiers import Specifier
 
+from pitloom import __main__
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3._dep_version_conflict import (
     resolve_dependency_with_conflict,
@@ -179,12 +184,33 @@ def test_a_lower_case_unknown_url_is_kept() -> None:
 
 _PYPROJECT = (
     '[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n'
-    '[project]\nname = "demo"\nversion = "1.0"\ndependencies = ["six===UNKNOWN"]\n'
+    '[project]\nname = "demo"\nversion = "1.0"\ndependencies = ["%s"]\n'
 )
 _PYLOCK = (
     'lock-version = "1.0"\ncreated-by = "test"\n'
     '[[packages]]\nname = "six"\nversion = "1.16.0"\n'
 )
+
+
+def _six_and_statements(
+    project: Path, declared: str, lock_name: str, lock_text: str
+) -> tuple[dict[str, str], list[dict[str, str]]]:
+    """Generate *project*'s SBOM through the library API with one lock
+    file; return the ``six`` package and every annotation's statement."""
+    (project / "pyproject.toml").write_bytes((_PYPROJECT % declared).encode())
+    (project / lock_name).write_bytes(lock_text.encode())
+    (project / "demo").mkdir()
+    (project / "demo" / "__init__.py").write_bytes(b"")
+    created = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
+    graph = json.loads(
+        generate_project_sbom(
+            project, creation_metadata=created, offline=True, use_lockfile=True
+        )
+    )["@graph"]
+    (six,) = [e for e in graph if e.get("name") == "six"]
+    statements = [json.loads(e["statement"]) for e in graph if "statement" in e]
+    assert statements  # the annotations were read
+    return six, statements
 
 
 @pytest.mark.platform
@@ -194,21 +220,30 @@ def test_the_sbom_takes_the_locks_version_over_a_placeholder_pin(
     """End to end (the library API): the pin is no candidate, so the
     package is ``1.16.0`` from the lock and no ``conflict`` annotation is
     written."""
-    (tmp_path / "pyproject.toml").write_bytes(_PYPROJECT.encode())
-    (tmp_path / "pylock.toml").write_bytes(_PYLOCK.encode())
-    (tmp_path / "demo").mkdir()
-    (tmp_path / "demo" / "__init__.py").write_bytes(b"")
-    created = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
-    graph = json.loads(
-        generate_project_sbom(
-            tmp_path, creation_metadata=created, offline=True, use_lockfile=True
-        )
-    )["@graph"]
-    (six,) = [e for e in graph if e.get("name") == "six"]
+    six, statements = _six_and_statements(
+        tmp_path, "six===UNKNOWN", "pylock.toml", _PYLOCK
+    )
     assert six["software_packageVersion"] == "1.16.0"
-    statements = [json.loads(e["statement"]) for e in graph if "statement" in e]
-    assert statements  # the annotations were read
     assert all(statement["kind"] != "conflict" for statement in statements)
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize("declared", ["six>=1", "six==1.15.0"])
+def test_a_placeholder_locked_version_gives_way_to_the_declared(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, declared: str
+) -> None:
+    """The mirror: ``six===UNKNOWN`` in ``requirements.txt`` is no locked
+    version, so the declared requirement stands, with no conflict, no
+    ``dependency-pin-conflict`` line and never the version ``UNKNOWN``."""
+    with caplog.at_level(logging.INFO):
+        six, statements = _six_and_statements(
+            tmp_path, declared, "requirements.txt", "six===UNKNOWN\n"
+        )
+    assert six.get("software_packageVersion", "").lower() != "unknown"
+    if declared == "six==1.15.0":
+        assert six["software_packageVersion"] == "1.15.0"
+    assert all(statement["kind"] != "conflict" for statement in statements)
+    assert "dependency-pin-conflict" not in caplog.text
 
 
 @pytest.mark.platform
@@ -218,7 +253,7 @@ def test_the_hook_path_spells_the_placeholder_pin_in_lower_case(
     """The Hatchling hook reads ``===UNKNOWN`` as ``===unknown`` (Hatchling's
     normalisation); that spelling is the placeholder too, and gives way to
     a lock's version with no conflict."""
-    (tmp_path / "pyproject.toml").write_bytes(_PYPROJECT.encode())
+    (tmp_path / "pyproject.toml").write_bytes((_PYPROJECT % "six===UNKNOWN").encode())
     hatch = hatchling_metadata_core.ProjectMetadata(str(tmp_path), PluginManager())
     metadata = metadata_from_hatchling(hatch, tmp_path)
     assert metadata.dependencies == ["six===unknown"]
@@ -227,3 +262,50 @@ def test_the_hook_path_spells_the_placeholder_pin_in_lower_case(
         dep, {"six": "1.16.0"}, "declared", None
     )
     assert (version, version_from, conflict) == ("1.16.0", VERSION_FROM_LOCK, None)
+
+
+@pytest.mark.platform
+def test_project_command_lock_version_stands_over_a_placeholder_pin(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """``loom project --offline --use-lockfile``: a declared ``six===UNKNOWN``
+    gives way to the lock's ``1.16.0``, with no conflict and no line."""
+    project_dir = tmp_path / "proj"
+    (project_dir / "demo").mkdir(parents=True)
+    (project_dir / "demo" / "__init__.py").write_bytes(b"")
+    (project_dir / "pyproject.toml").write_bytes(
+        b'[build-system]\nrequires = ["hatchling"]\n'
+        b'build-backend = "hatchling.build"\n'
+        b'[project]\nname = "demo"\nversion = "1.0"\n'
+        b'dependencies = ["six===UNKNOWN"]\n'
+    )
+    (project_dir / "pylock.toml").write_bytes(
+        b'lock-version = "1.0"\ncreated-by = "test"\n'
+        b'[[packages]]\nname = "six"\nversion = "1.16.0"\n'
+    )
+    out = tmp_path / "out.spdx3.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["loom", "project", str(project_dir), "-o", str(out)]
+        + [
+            "--offline",
+            "--use-lockfile",
+            "--creation-datetime",
+            "2026-01-01T00:00:00Z",
+        ],
+    )
+
+    assert __main__.main() == 0
+
+    graph = json.loads(out.read_bytes())["@graph"]
+    (six,) = [n for n in graph if n.get("name") == "six"]
+    assert six["software_packageVersion"] == "1.16.0"
+    statements = [json.loads(n["statement"]) for n in graph if "statement" in n]
+    assert statements  # the annotations were read
+    assert all(statement["kind"] != "conflict" for statement in statements)
+    err = capsys.readouterr().err
+    assert "dependency-pin-conflict" not in err
+    assert "unknown" not in err.lower()

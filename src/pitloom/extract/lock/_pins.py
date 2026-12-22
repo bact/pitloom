@@ -23,6 +23,7 @@ from packaging.utils import canonicalize_name
 
 from pitloom.core.pep440 import parse_version
 from pitloom.core.pep508 import parse_requirement
+from pitloom.core.value_strength import is_placeholder
 from pitloom.extract.lock._common_warnings import (
     note_several_versions,
     warn_conflicting_versions,
@@ -150,6 +151,10 @@ def resolve_pinned_dependencies(
     """Group pins by canonical name and format each as ``name<op>version``
     (``==`` for a ``(name, version)`` pair).
 
+    A pin whose version is a placeholder (``===UNKNOWN``: the ``pin`` row
+    of :mod:`pitloom.core.value_strength`) is dropped first, silently: it
+    names no release, so the declared requirement stands for that package.
+
     Parameters:
         pins: ``(name, version)`` pairs or ``(name, op, version)`` triples.
         lock_file: Label for log messages (a name or a path).
@@ -160,7 +165,10 @@ def resolve_pinned_dependencies(
     """
     file_label = lock_file.name if isinstance(lock_file, Path) else str(lock_file)
     dependencies: list[str] = []
-    for group in group_by_canonical_name(pins).values():
+    # A placeholder version (``===UNKNOWN``) is no locked version: never a
+    # candidate, so it neither conflicts with a real pin nor is kept alone.
+    real_pins = [pin for pin in pins if not is_placeholder("pin", pin[-1])]
+    for group in group_by_canonical_name(real_pins).values():
         first = group[0]
         name = first[0]
         version = first[-1]
