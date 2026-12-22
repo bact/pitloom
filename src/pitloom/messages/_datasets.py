@@ -148,7 +148,9 @@ DATASET_CONFLICT: Final = Message(
     condition="conflict",
     lines=(CONFLICT_LINE, MODEL_CONFLICT_LINE),
     summary="Two references to one dataset (a model's card and its file, "
-    "or a model listing it twice) state different values of one field. Said "
+    "or a model listing it twice) state different values of one field: a "
+    "licence compared as an SPDX licence expression (mit is MIT), a download "
+    "URL in any case, any other field as written. Said "
     "once per model, dataset and field; the line names the model by its "
     "file, or by its name when it has none.",
     did="Recorded the first reference's value; the other is left out. The "

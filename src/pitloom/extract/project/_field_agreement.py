@@ -25,7 +25,7 @@ from pitloom.core.field_conflict import FieldConflict, with_conflict
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.value_strength import FieldType, Stated, Strength, classify
-from pitloom.extract._license import classify_license
+from pitloom.extract._license_classify import same_licence
 from pitloom.extract.lock.common import is_same_version
 from pitloom.logging_config import one_line
 
@@ -64,24 +64,12 @@ CONFLICT_CHECKED_FIELDS = frozenset({"version", "license_name"})
 GAP_FILL_ONLY_FIELDS = frozenset({"description", "keywords", "urls", "requires_python"})
 
 
-def _license_equal(a: str, b: str) -> bool:
-    """Same licence once classified (``mit`` == ``MIT``, ``GPL-2.0+`` ==
-    ``GPL-2.0-or-later``, ``MIT License`` == ``MIT``,
-    ``GNU Free Documentation License v1.3`` == ``GFDL-1.3``: LicenseID reads
-    each as its id), the rule the declared vs concluded check uses. The
-    placeholders ``NOASSERTION`` and ``UNKNOWN`` read as one value; that a
-    placeholder never conflicts is :func:`disagree`'s rule. A value that
-    states none compares as empty."""
-    first, second = (classify_license(v, warn=False) for v in (a, b))
-    if first is None or second is None:
-        return first is None and second is None
-    return first.value == second.value
-
-
 _FIELD_COMPARATORS: dict[str, Callable[[str, str], bool]] = {
     "name": lambda a, b: canonicalize_name(a) == canonicalize_name(b),  # PEP 503
     "version": is_same_version,
-    "license_name": _license_equal,
+    # Same licence once classified, the rule the declared vs concluded check
+    # uses; that a placeholder never conflicts is disagree()'s rule.
+    "license_name": same_licence,
 }
 
 
