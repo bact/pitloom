@@ -298,6 +298,15 @@ project --offline` against `main` (the 25 fixtures of
   Each follows the rules: the empty static value is absent, so the
   installed statement is the first one, and a placeholder is kept when
   nothing better follows (rule 2), a none is a claim (rule 3).
+  Since the placeholder branch: against an installed placeholder the
+  `metadata-no-effect/empty` line is not said (an empty value is not
+  replaced by a placeholder, which states nothing either); a licence
+  file that then replaces the placeholder says so, naming
+  `demo.egg-info/PKG-INFO`. A `[project]` licence stated empty also
+  gives way to `[tool.poetry]`'s (`prefer_claims`). Not changed: a
+  `[project] description = ""` stays empty beside a `[tool.poetry]`
+  description (the field has no row in the table, so no ruling makes
+  its empty value absent).
 
 Not changed: the roughly 290 `X | None` returns that already mean "not
 stated", and the readers that hold a value stated empty as `None` with
