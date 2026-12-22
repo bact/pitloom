@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -134,8 +134,10 @@ create and choose one), [messages.md](messages.md) (every line's code).
   kept <kept>, dropped <dropped> [fragment-conflict]` per other name.
 - `INFO: ID registry: package identity unknown; not looked up or recorded
   [registry-identity-missing]` -- a wheel with no usable `.dist-info` or
-  `METADATA` name, or an sdist that states no name (a legacy `UNKNOWN` is
-  none); the registry is not touched for its package.
+  `METADATA` name, an sdist that states no name (a legacy `UNKNOWN` is
+  none), or a project that states only the placeholder `UNKNOWN` (each
+  called `unknown`, with no PURL); the registry is not touched for its
+  package.
 - `INFO: ID registry: package <spdx-id>: identity unknown (no name or
   placeholder name); not imported [registry-identity-missing]` -- `id
   import` met an SBOM whose root package has no PURL and no name or the
