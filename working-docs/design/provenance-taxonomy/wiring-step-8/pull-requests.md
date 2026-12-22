@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -219,9 +219,10 @@ writes `Rule: explicit-pin` on the standing claim for both (ruled: step
 | several versions, the document (`_dedup_and_locked_versions`) | typed from the lock entry's one claim, held with the reader's on `ProjectDependencies.locked_conflicts` | the same |
 | several versions, not held | a `uv.lock` entry with no version (Q16); a `requirements.txt` refused whole (no lock is used); an entry of today's form | |
 
-Held as today: [Q15](questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
-(`six===UNKNOWN` stands over the lock: a dependency's version is out of
-the ruling), [Q16](questions-14-to-16.md#step-8-q16-an-empty-stated-value-as-a-candidate-ruled)
+Held as today then: [Q15](questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
+(`six===UNKNOWN` stood over the lock; ruled 2026-12-22, "UNKNOWN never
+conflicts": the lock's version stands, no record, built:
+[questions-17-to-18.md](questions-17-to-18.md)), [Q16](questions-14-to-16.md#step-8-q16-an-empty-stated-value-as-a-candidate-ruled)
 (the uv entry with no version; ruled 2026-12-21: absent, no
 candidate), and ruled 2026-12-21, not built: [Q17](questions-17-to-18.md) (a
 `locked_dependency` candidate's value), [Q18](questions-17-to-18.md)

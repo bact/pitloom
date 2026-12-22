@@ -240,6 +240,10 @@ from setuptools:
   used, with no conflict record; with neither, no version, and one `INFO:`
   (once per process)
   ([`project-version-missing`](message-codes-metadata.md#project-version-missing)).
+- A name of `UNKNOWN` (exact, upper case) in either file states none: the
+  other file's name is used, with no conflict record and no line; with two,
+  `setup.py`'s. An `author` or `author_email` of `UNKNOWN` gives way the
+  same way.
 - When `setup.py` overrides a different real name, licence or version of
   `setup.cfg`, Pitloom keeps `setup.py`'s, records the other as a conflict
   annotation and gives one `WARNING:` per field. A different

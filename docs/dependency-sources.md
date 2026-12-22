@@ -229,7 +229,9 @@ two places:
   resolved it to a version that doesn't normalise the same way (e.g.
   `2.31.1`), Pitloom logs a `WARNING:` but keeps the *declared* pin --
   the lock's differing value never silently overrides an exact pin the
-  project itself declared. Either direction, a genuine disagreement also
+  project itself declared. A pin to the placeholder `UNKNOWN`
+  (`six===UNKNOWN`) is no version: the lock's version is used, with no
+  `WARNING:` and no conflict. Either direction, a genuine disagreement also
   adds a `conflict` Annotation (`field: "dependency_version"`) to the
   generated SBOM, not just a stderr `WARNING:` -- see [Metadata
   provenance](metadata-provenance.md#how-a-dependency-version-source-is-chosen).

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,10 +22,24 @@ record it builds is not written.
 
 Step 8 Q15 is ruled for the project's own version (owner, 2026-12-09:
 C, a placeholder `UNKNOWN` is no candidate; built in #732, merged). That ruling
-does not cover a dependency's version: a declared `six===UNKNOWN`
-standing over the lock's `1.16.0` (`explicit-pin`, met by 8.1b and
-listed under Q15) stays held as today, typed record and `conflict/1`
-alike, until a ruling names the dependency case.
+did not cover a dependency's version: a declared `six===UNKNOWN`
+stood over the lock's `1.16.0` (`explicit-pin`, met by 8.1b and
+listed under Q15), typed record and `conflict/1` alike.
+
+**Ruled (owner, 2026-12-22): "UNKNOWN never conflicts"**, for every
+field, the dependency case included. Built by this branch: the pin
+`===UNKNOWN` gives way, so the lock's `1.16.0` stands (entry: the
+lock's claim, no `Rule`), and neither a `conflict/1` nor a typed record
+is held, and no `dependency-pin-conflict` line is said. Where it is
+decided: `deps_installed._declared_pin`, which `_resolve_version` and
+`build_dependency_version_conflict` share; it drops the placeholder
+clause when the lock states a real version, and the rest of the string
+is read as declared (`six===UNKNOWN,>=2` still conflicts as a range).
+`===` compares letter case away (`packaging`), and Hatchling's
+normalisation writes `===UNKNOWN` as `===unknown`, so both spellings
+are the placeholder in a pin (`_deps_pin_checks.is_placeholder_pin`).
+Before the change the lower-case pin also met Pitloom's stand-in
+`unknown`, so no version was written; now `1.16.0` is.
 
 ## Step 8 Q17. The value of a `locked_dependency` candidate (ruled)
 
