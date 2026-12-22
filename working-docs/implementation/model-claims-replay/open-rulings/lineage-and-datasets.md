@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,6 +12,13 @@ See also: [open-rulings.md](../open-rulings.md) (the index, how to rule, and wha
 is settled since) and the other groups listed there.
 
 14 points, R-08 to R-21. Quick confirmations of built defaults come first.
+
+Re-checked 2026-12-22 against `main` at 5b98faa3 (after #792, #795, #796 and
+#797): R-08 to R-11 probed with a local card, the others read against the
+code and the design note. One stale line reference is fixed (R-11); no
+recommendation changes its option. Notes are at R-09, R-11, R-12, R-13, R-17,
+R-20 and R-21. R-15 to R-21 are not built, so only their design note is
+checked.
 
 ### R-08 Card relation recorded on no edge
 
@@ -48,6 +55,13 @@ included?
 - Recommended: keep as built -- `base_model: []` is empty-but-present, an
   authoritative statement (AGENTS.md: absent against empty); applying the
   relation to the file's bases would contradict the card. Confidence: high.
+  (re-checked 2026-12-22: unchanged. #795 counts an empty or blank *text* as
+  absent, and the code agrees: probed, `base_model: ""` and `[""]` read as
+  absent and take the Note `...not applied: no base model drawn`, while `[]`
+  keeps `the card states no base model`
+  (`card_base_models`, `core/base_models.py:171`). An empty list is the
+  case value-strength rule 1 keeps as a statement, and derivation mapping 3
+  already compares "a count of 0" with the file's bases.)
 
 Ruling:
 
@@ -84,8 +98,15 @@ silently?
   the card's word as the table's "another word" row does for every other source
   (`derivation: <word>`, through the field writers, derivation mapping 1), with
   its claim and no implied dataset role; at the least the coded `INFO:`.
-  `card_base_model_relation` (`core/base_models.py:202`) drops a stated fact
-  today. Confidence: medium.
+  `card_base_model_relation` (`core/base_models.py:235`) drops a stated fact
+  today. A blank word stays absent and silent (#795: an empty or blank text
+  is absent). Confidence: medium.
+  (re-checked 2026-12-22: line reference fixed, 202 to 235; probed,
+  `base_model_relation: distill` gives no comment, no claim and no line. The
+  blank case is added. No placeholder word is read for this field
+  (`core/value_strength.py:99` has no row), so `base_model_relation: unknown`
+  would be written `derivation: unknown` under this option; say if that word
+  should be left out instead.)
 
 Ruling:
 
@@ -110,6 +131,11 @@ draws?
   fold that makes it possible; the `WARNING:` is now a deviation from that
   ruling. Drop the `fragment-relation` variant with its page and skill quotes in
   the same change. Confidence: high.
+  (re-checked 2026-12-22: unchanged; the variant is still written,
+  `messages/_model_field_fragment.py:134`. The unmerged branch
+  `base-model-rulings-r03-r05-r07` builds an element's id from its masked
+  name; the restated edge must find the base by that same id. Not verified:
+  the branch is not merged.)
 
 Ruling:
 
@@ -129,6 +155,10 @@ conflict record against the file and the card (q1(d), #766-10)?
   asserter off as another (evidence levels: a declared value keeps its source).
   `sbom-author` is in `ASSERTERS` (`core/claim/_vocab.py:57`). Confidence:
   medium.
+  (re-checked 2026-12-22: unchanged. Under the "mask every URL" ruling a
+  `code` or `model_key` value in the caller's text is written `***` in the
+  claim and in the record's candidates, and by R-05 two texts that differ
+  only there are one base, so no record.)
 
 Ruling:
 
@@ -200,6 +230,9 @@ private temporary cache removed after the run?
   needs it; resource efficiency (cache to limit network access). The user asked
   for the download by giving a depth; say each file written in an `INFO:`.
   Confidence: medium.
+  (re-checked 2026-12-22: unchanged. Every such line, and every locator the
+  fetch records, takes the masking of the "mask every URL" ruling once its
+  branch merges; fetch by the repository id, never by a stated URL's query.)
 
 Ruling:
 
@@ -250,6 +283,10 @@ decision 5)?
   mechanism for one cross-cutting choice (AGENTS.md, usage surfaces): how far
   Pitloom reaches over the network for base models. Decide it when #762 decision
   5 is built; until then the depth governs the compare only. Confidence: low.
+  (re-checked 2026-12-22: unchanged. A base model's card read for datasets
+  would go through the `dataset` row of #795
+  (`core/value_strength.py:119`): a name `unknown`, `noassertion` or `n/a`
+  is a placeholder and draws no dataset.)
 
 Ruling:
 
@@ -264,7 +301,11 @@ Does a base model refused by depth keep the reason `not-cached` or get its own?
   questions](../../../design/base-model-lineage-fetch.md#open-questions)
 - Recommended: keep `not-cached` -- the word is final and still true of a base
   model not fetched (it is not in the cache); the depth is in the run record,
-  and a `Note` can name it. A second word for one cause adds vocabulary under
-  closed lists (R-78). Confidence: medium.
+  and a `Note` can name it. R-78 is ruled B since (the schemas' lists are
+  open), so a word of its own can be added later without breaking a reader,
+  while a released word is never renamed: nothing is lost by waiting.
+  Confidence: medium.
+  (re-checked 2026-12-22: same option; the reason no longer rests on closed
+  lists.)
 
 Ruling:
