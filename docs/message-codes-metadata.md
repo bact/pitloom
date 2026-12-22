@@ -293,15 +293,16 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Wrote the file's licence as the declared licence, and no
   NOASSERTION: a placeholder is no claim, so it gives way, as a dependency's
-  does to its own licence files. NONE is a statement and stays. Said once per
-  file and value.
+  does to its own licence files. NONE is a statement and stays. A file that
+  states only a placeholder is passed over for a later one, and never gives way.
+  Said once per project, file and value.
 - **Nothing to do**: Nothing to do: the SBOM states the licence the project's
   own file gives. A real licence set in the project metadata is written in the
   next SBOM, the file's then a second opinion.
 - **Lines**:
 
   ```text
-  INFO: LICENSE=<license>: stated as a placeholder, which states nothing; used <expression>, read from <file> [metadata-no-effect/placeholder]
+  INFO: DIR=<dir>: <field>: stated as the placeholder <license>, which states nothing; used <expression>, read from <file> [metadata-no-effect/placeholder]
   ```
 
 ### `project-name-missing`

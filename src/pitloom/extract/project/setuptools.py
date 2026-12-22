@@ -285,7 +285,9 @@ def read_setuptools(
         ConflictReport(str(project_dir), quiet),
         licence_from=licence_from,
     )
-    apply_in_package_license_files(metadata, read_license_members(project_dir))
+    apply_in_package_license_files(
+        metadata, read_license_members(project_dir), project=project_dir
+    )
     metadata.version_placeholder_files = tuple(
         str(project_dir / file) for file in metadata.version_placeholder_files
     )

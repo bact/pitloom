@@ -380,7 +380,7 @@ def test_apply_in_package_license_is_one_rule_for_every_reader(
     expected: tuple[str | None, str | None],
 ) -> None:
     metadata = ProjectMetadata(name="p", license_name=stated)
-    apply_in_package_license(metadata, candidates)
+    apply_in_package_license(metadata, candidates, "p")
     assert (metadata.license_name, metadata.license_concluded) == expected
     field = "license_concluded" if expected[1] else "license"
     assert metadata.provenance.get(field) == (

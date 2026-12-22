@@ -39,9 +39,13 @@ pytestmark = pytest.mark.platform
 
 _CODE = "[metadata-no-effect/placeholder]"
 _LINE = (
-    "INFO: LICENSE={value}: stated as a placeholder, which states nothing; "
-    f"used MIT, read from {{file}} {_CODE}"
+    "INFO: DIR={dir}: license: stated as the placeholder {value}, which "
+    f"states nothing; used {{used}}, read from {{file}} {_CODE}"
 )
+
+
+def _line(where: Path | str, value: str, file: str, used: str = "MIT") -> str:
+    return _LINE.format(dir=where, value=repr(value), file=file, used=used)
 
 
 def _licences(sbom: str) -> dict[str, list[str]]:
@@ -63,6 +67,8 @@ def _licences(sbom: str) -> dict[str, list[str]]:
 
 
 _DECLARED = {"hasDeclaredLicense": ["MIT"]}
+_NO_ASSERTION = "expandedlicensing_NoAssertionLicense"
+_NONE = "expandedlicensing_NoneLicense"
 
 
 def _said(err: str) -> list[str]:
@@ -82,9 +88,7 @@ def test_a_pyproject_placeholder_licence_gives_way_to_the_file(
     root = write_pyproject(tmp_path / "p", project)
     (root / "LICENSE").write_bytes(b"MIT\n")
     assert _licences(surface(root, monkeypatch, capsys)) == _DECLARED
-    assert _said(capsys.readouterr().err) == [
-        _LINE.format(value=repr(value), file="LICENSE")
-    ]
+    assert _said(capsys.readouterr().err) == [_line(root, value, "LICENSE")]
 
 
 @pytest.mark.parametrize(
@@ -118,7 +122,7 @@ def test_an_sdist_placeholder_licence_gives_way_to_its_file(
     assert _licences(cli_sbom(sdist, monkeypatch, capsys)) == _DECLARED
     assert _said(capsys.readouterr().err) == [
         # The archive as the SBOM names it: by its name and version.
-        _LINE.format(value="'UNKNOWN'", file="demo-1.0.tar.gz:LICENSE")
+        _line(sdist, "UNKNOWN", "demo-1.0.tar.gz:LICENSE")
     ]
 
 
@@ -137,18 +141,77 @@ def test_none_is_a_statement_the_file_does_not_replace(
     assert not _said(capsys.readouterr().err)
 
 
-def test_the_line_is_said_once_per_file_and_value(
+def test_the_line_is_said_once_per_project_file_and_value(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A project read twice in one process says it once."""
+    """A project read twice in one process says it once; another project
+    with the same file and value says it again, naming itself."""
     members = {"LICENSE": b"MIT\n"}
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        for value in ("UNKNOWN", "UNKNOWN", "NOASSERTION"):
+        for value, project in (
+            ("UNKNOWN", "one"),
+            ("UNKNOWN", "one"),
+            ("NOASSERTION", "one"),
+            ("UNKNOWN", "two"),
+        ):
             metadata = ProjectMetadata(name="demo", license_name=value)
-            apply_in_package_license_files(metadata, members, "once-test.tar.gz")
+            apply_in_package_license_files(metadata, members, project=project)
             assert metadata.license_name == "MIT\n"
     said = [r.getMessage() for r in caplog.records if "placeholder" in r.getMessage()]
-    assert [line.split(":", 1)[0] for line in said] == [
-        "LICENSE='UNKNOWN'",
-        "LICENSE='NOASSERTION'",
+    assert [line.split(", which", 1)[0] for line in said] == [
+        "DIR=one: license: stated as the placeholder 'UNKNOWN'",
+        "DIR=one: license: stated as the placeholder 'NOASSERTION'",
+        "DIR=two: license: stated as the placeholder 'UNKNOWN'",
+    ]
+
+
+_CODEMETA_NOASSERTION = b'{"name": "demo", "license": "NOASSERTION"}'
+
+
+def test_a_placeholder_file_is_passed_over_for_a_real_one(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A ``codemeta.json`` stating ``NOASSERTION`` neither gives way to
+    nor hides the ``LICENSE`` that states MIT."""
+    project = 'name = "demo"\nversion = "1.0"\nlicense = {text = "UNKNOWN"}\n'
+    root = write_pyproject(tmp_path / "p", project)
+    (root / "codemeta.json").write_bytes(_CODEMETA_NOASSERTION)
+    (root / "LICENSE").write_bytes(b"MIT\n")
+    assert _licences(cli_sbom(root, monkeypatch, capsys)) == _DECLARED
+    assert _said(capsys.readouterr().err) == [_line(root, "UNKNOWN", "LICENSE")]
+
+
+def test_a_placeholder_file_alone_says_nothing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Placeholder against placeholder: the stated one stays, no line."""
+    project = 'name = "demo"\nversion = "1.0"\nlicense = {text = "UNKNOWN"}\n'
+    root = write_pyproject(tmp_path / "p", project)
+    (root / "codemeta.json").write_bytes(_CODEMETA_NOASSERTION)
+    found = _licences(cli_sbom(root, monkeypatch, capsys))
+    assert found == {"hasDeclaredLicense": [_NO_ASSERTION]}
+    assert not _said(capsys.readouterr().err)
+
+
+def test_a_file_stating_none_is_a_claim(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Guard: a ``CITATION.cff`` stating ``NONE`` is a statement, so the
+    placeholder gives way to it."""
+    project = 'name = "demo"\nversion = "1.0"\nlicense = {text = "UNKNOWN"}\n'
+    root = write_pyproject(tmp_path / "p", project)
+    (root / "CITATION.cff").write_bytes(
+        b"cff-version: 1.2.0\ntitle: demo\nmessage: x\nauthors:\n"
+        b"  - name: A\nlicense: NONE\n"
+    )
+    found = _licences(cli_sbom(root, monkeypatch, capsys))
+    assert found == {"hasDeclaredLicense": [_NONE]}
+    assert _said(capsys.readouterr().err) == [
+        _line(root, "UNKNOWN", "CITATION.cff", used="NONE")
     ]

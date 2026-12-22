@@ -460,7 +460,9 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
     )
     if isinstance(raw_pkg_info, Cap):
         _warn_pkg_info_over_cap(name, raw_pkg_info, fallback=pyproject is not None)
-    apply_in_package_license_files(metadata, members.licence, container)
+    apply_in_package_license_files(
+        metadata, members.licence, container, project=sdist_path
+    )
 
     config, member = (
         _config(members.root, pyproject, name)

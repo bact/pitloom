@@ -135,7 +135,10 @@ gives way. Two cases say one `INFO:`:
   `hasDeclaredLicense` to `Apache-2.0` alone, with one `INFO:`
   ([`metadata-no-effect/placeholder`](message-codes-metadata.md#metadata-no-effectplaceholder)),
   as a dependency's placeholder gives way to its own licence files. A
-  declared `NONE` stays, the file's licence then concluded.
+  declared `NONE` stays, the file's licence then concluded. A licence file
+  that states only `NOASSERTION` or `UNKNOWN` is passed over for a later
+  file that states a licence, and a declared placeholder never gives way to
+  it.
 
 A dependency's installed licence files are read only when its stated licence
 is absent, a placeholder, or free text that LicenseID does not read as an

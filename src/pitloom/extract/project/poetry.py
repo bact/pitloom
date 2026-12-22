@@ -373,7 +373,9 @@ def _resolve_poetry_license(
     resolved = ProjectMetadata(name="", license_name=license_name)
     if license_name:
         resolved.provenance["license"] = pyproject_licence_entry("tool.poetry.license")
-    apply_in_package_license_files(resolved, read_license_members(project_dir))
+    apply_in_package_license_files(
+        resolved, read_license_members(project_dir), project=project_dir
+    )
     return resolved
 
 

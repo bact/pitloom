@@ -46,12 +46,13 @@ PROJECT_VERSION_MISSING: Final = Message(
     since="0.26.0",
 )
 
-#: A placeholder licence (*license* as written) gave way to the licence
-#: *expression* the project's licence file *file* states.
+#: The project at *dir* states its licence as a placeholder (*license* as
+#: written), which gave way to the licence *expression* its licence file
+#: *file* states.
 LICENCE_PLACEHOLDER_LINE: Final = Line(
     level="INFO",
-    template="LICENSE=%(license)s: stated as a placeholder, which states "
-    "nothing; used %(expression)s, read from %(file)s",
+    template="DIR=%(dir)s: %(field)s: stated as the placeholder %(license)s, "
+    "which states nothing; used %(expression)s, read from %(file)s",
 )
 
 METADATA_NO_EFFECT_PLACEHOLDER: Final = Message(
@@ -67,13 +68,14 @@ METADATA_NO_EFFECT_PLACEHOLDER: Final = Message(
     did="Wrote the file's licence as the declared licence, and no "
     "NOASSERTION: a placeholder is no claim, so it gives way, as a "
     "dependency's does to its own licence files. NONE is a statement and "
-    "stays. Said once per file and value.",
+    "stays. A file that states only a placeholder is passed over for a "
+    "later one, and never gives way. Said once per project, file and value.",
     effect="none",
     actor="none",
     advice="Nothing to do: the SBOM states the licence the project's own "
     "file gives. A real licence set in the project metadata is written in "
     "the next SBOM, the file's then a second opinion.",
-    subject_key="LICENSE",
+    subject_key="DIR",
     since="0.26.0",
 )
 

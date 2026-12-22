@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Mapping, Sequence
-from pathlib import Path
+from pathlib import Path, PurePath
 
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.project import ProjectMetadata
@@ -118,22 +118,31 @@ def _licence_and_file(
     candidates: Sequence[LicenseCandidate], stated: str | None
 ) -> tuple[str, str, str] | None:
     """:func:`license_from_candidates`, with the file the licence was read
-    from (:attr:`~pitloom.extract._license_detect.LicenseCandidate.file`)."""
+    from (:attr:`~pitloom.extract._license_detect.LicenseCandidate.file`).
+
+    A file that states only a placeholder (``NOASSERTION``, ``UNKNOWN``:
+    :func:`~pitloom.extract._license_classify.is_weak_licence`) is no
+    claim: the search moves on, and the first such file is the answer only
+    when no later file states a licence."""
+    weak: tuple[str, str, str] | None = None
     for candidate in candidates:
         value, origin = candidate.value, candidate.origin
         if _looks_like_spdx_license_id(value) or _looks_like_spdx_license_expression(
             value
         ):
             entry = stated_licence_entry(origin, rule=STATED_IN_FILE)
-            return value, entry, candidate.file
+            if not is_weak_licence(value.strip()):
+                return value, entry, candidate.file
+            weak = weak or (value, entry, candidate.file)
+            continue
         reading = read_license_text(value, stated=stated)
         say_reading(reading, value, candidate.file)
         if reading.several_texts:
-            return None
+            return weak
         if reading.expression:
             entry = matched_licence_entry(origin, rule=reading.rule)
             return reading.expression, entry, candidate.file
-    return None
+    return weak
 
 
 def stated_text_agrees(text: str, detected: str, *, hint: str | None = None) -> bool:
@@ -171,7 +180,9 @@ def resolve_license_concluded(
 
 
 def apply_in_package_license(
-    metadata: ProjectMetadata, candidates: Sequence[LicenseCandidate]
+    metadata: ProjectMetadata,
+    candidates: Sequence[LicenseCandidate],
+    project: PurePath | str,
 ) -> None:
     """Record what the project's own licence files say (*candidates*, see
     :func:`license_from_candidates`) on *metadata*, the one rule for every
@@ -182,8 +193,10 @@ def apply_in_package_license(
     :func:`~pitloom.extract._license_classify.is_weak_licence`) is no claim:
     it gives way to the detection as the declared licence, as a
     dependency's does to its own licence files, with one ``INFO:``
-    (``metadata-no-effect/placeholder``). Nothing changes when no
-    candidate gives a licence."""
+    (``metadata-no-effect/placeholder``) naming *project*, the project
+    directory or archive, once per project, file and value; a file that
+    states only a placeholder too leaves the stated one, silently. Nothing
+    changes when no candidate gives a licence."""
     stated = (metadata.license_name or "").strip()
     placeholder = is_weak_licence(stated)
     found = _licence_and_file(candidates, "" if placeholder else stated)
@@ -195,11 +208,15 @@ def apply_in_package_license(
         metadata.provenance["license_concluded"] = provenance
         return
     if placeholder:
+        if is_weak_licence(detected.strip()):
+            return
         emit(
             log,
             METADATA_NO_EFFECT_PLACEHOLDER,
             logging.INFO,
-            once=f"licence-placeholder|{file}|{stated}",
+            once=f"licence-placeholder|{project}|{file}|{stated}",
+            dir=project,
+            field="license",
             license=stated,
             expression=detected.strip(),
             file=file,
@@ -212,6 +229,8 @@ def apply_in_package_license_files(
     metadata: ProjectMetadata,
     members: Mapping[str, bytes],
     archive: str | None = None,
+    *,
+    project: PurePath | str,
 ) -> None:
     """Record what the project's own licence sources say on *metadata*,
     the one call every project reader (directory, Hatchling hook, sdist)
@@ -219,9 +238,10 @@ def apply_in_package_license_files(
     notices found (:func:`~pitloom.extract.copyright_notices.\
 apply_in_package_copyright`). *members* maps a root-level name to its bytes
     (:func:`~pitloom.extract._license_detect.read_license_members` for a
-    directory); *archive* names the archive they come from."""
+    directory); *archive* names the archive they come from; *project* is
+    the project directory or archive, which a line names."""
     apply_in_package_license(
-        metadata, license_candidates_from_members(members, archive)
+        metadata, license_candidates_from_members(members, archive), project
     )
     apply_in_package_copyright(metadata, members, archive)
 

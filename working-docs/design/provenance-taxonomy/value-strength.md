@@ -218,8 +218,12 @@ placeholder as a value; branch `placeholder-remaining-fields`):
   placeholder licence (`is_weak_licence`) gives way to the licence the
   project's licence file states, which becomes the declared licence (no
   `NoAssertionLicense`, no concluded licence), with one `INFO:`
-  (`metadata-no-effect/placeholder`, once per file and value). `NONE`
-  stays declared, the file concluded. Not changed: `embed-wheel
+  (`metadata-no-effect/placeholder`, `DIR=`, once per project, file and
+  value). `NONE` stays declared, the file concluded. A licence file that
+  states only a placeholder is passed over for a later one
+  (`_licence_and_file`, on the dependency route too) and is the answer
+  only when none follows; against a stated placeholder it leaves the
+  stated one, silently. Not changed: `embed-wheel
   --project-dir` (`_embed_overlay.add_concluded_license`), where a
   wheel's placeholder still has the project's file as the concluded
   licence beside `NoAssertionLicense` (owner's choice, open).

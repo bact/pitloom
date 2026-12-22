@@ -314,7 +314,9 @@ def metadata_from_hatchling(
             cm.KIND_BUILD_BACKEND,
             claims=(_hatch_claim("dependencies", dependencies_origin.field),),
         )
-    apply_in_package_license_files(metadata, read_license_members(project_dir))
+    apply_in_package_license_files(
+        metadata, read_license_members(project_dir), project=project_dir
+    )
 
     # Fill any remaining gaps from [tool.poetry], exactly mirroring what
     # read_pyproject() does for the CLI path (project fields always win).

@@ -105,7 +105,9 @@ def _read_pyproject_fallback(
         prov["name"] = "Source: pyproject.toml | Field: project.name"
     metadata = ProjectMetadata(name=name, provenance=prov)
     apply_in_package_license_files(
-        metadata, read_license_members(pyproject_path.parent)
+        metadata,
+        read_license_members(pyproject_path.parent),
+        project=pyproject_path.parent,
     )
     return metadata, pitloom_config
 
@@ -239,7 +241,9 @@ def read_pyproject(
     if "dependencies" in provenance:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     apply_in_package_license_files(
-        metadata, read_license_members(pyproject_path.parent)
+        metadata,
+        read_license_members(pyproject_path.parent),
+        project=pyproject_path.parent,
     )
     # Before the merge: a non-empty list wins it whole, as a static one.
     dynamic = read_setuptools_dynamic(data, pyproject_path.parent, quiet=quiet)
