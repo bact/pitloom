@@ -29,7 +29,7 @@ import pytest
 from pitloom import __main__
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.config import PitloomConfig
-from pitloom.core.document import name_known
+from pitloom.core.document import name_as_stated, name_known, project_identity
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from pitloom.id_registry import PACKAGE_TYPE
@@ -271,3 +271,23 @@ def test_directory_metadata_named_unknown_is_a_name(tmp_path: Path) -> None:
         pitloom_config=PitloomConfig(),
     )
     assert _main_id(sbom) == _PINNED
+
+
+@pytest.mark.parametrize(
+    ("name", "known"),
+    [(" UNKNOWN ", False), ("demo", True), ("unknown", True)],
+)
+def test_a_directory_identity_follows_the_name_read(
+    tmp_path: Path, name: str, known: bool
+) -> None:
+    """A directory's placeholder name is the stand-in, as an archive's; a
+    directory's id is never seeded with its own name, known or not."""
+    read = ProjectMetadata(name=name, provenance={"name": "setup.py"})
+    metadata = name_as_stated(read)
+    assert (metadata.name, "name" in metadata.provenance) == (
+        (name, True) if known else ("unknown", False)
+    )
+    assert project_identity(metadata, tmp_path) == {
+        "identity_known": known,
+        "identity_seed": None,
+    }

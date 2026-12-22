@@ -136,7 +136,7 @@ comment form is proposed, not settled):
 | Technique | Where |
 | --- | --- |
 | `stand-in-root` | the name, version and description of the root package of `loom env` |
-| `stand-in-name` | the name `unknown` of a wheel or sdist that states none |
+| `stand-in-name` | the name `unknown` of a wheel or sdist that states none, or of a project that states only `UNKNOWN` |
 
 ```json
 {"field": {"dependency": {"asserter": "sbom-tool", "basis": "measured", "kind": "environment", "method": "derived", "source": "pipdeptree", "tool": "pipdeptree 4.2.5"}}, "kind": "fields", "schema": "https://bact.github.io/pitloom/provenance/fields/2", "stand_in": {"description": "stand-in-root", "name": "stand-in-root", "version": "stand-in-root"}}

@@ -140,4 +140,3 @@ def test_an_sdist_pyproject_placeholder_author_is_not_written(
     members: dict[str, bytes | None] = {"pyproject.toml": pyproject.encode()}
     sdist = _make_sdist(tmp_path, members=members)
     assert _people(cli_sbom(sdist, monkeypatch, capsys)) == [("Bob", [])]
-

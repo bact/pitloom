@@ -242,10 +242,10 @@ from setuptools:
   ([`project-version-missing`](message-codes-metadata.md#project-version-missing)).
 - A name of `UNKNOWN` (upper case, surrounding white space ignored) in
   either file states none: the other file's name is used, with no conflict
-  record and no line; when both files state `UNKNOWN`, the name is
-  `setup.py`'s `UNKNOWN`. An `author` or `author_email` of `UNKNOWN` gives
-  way to the other file's in the same way; when both are `UNKNOWN`, no
-  author is written for that field.
+  record and no line; when both state `UNKNOWN`, the package is named
+  `unknown` with no PURL, as for a wheel. An `author` or `author_email` of
+  `UNKNOWN` gives way to the other file's in the same way; when both are
+  `UNKNOWN`, no author is written for that field.
 - When `setup.py` overrides a different real name, licence or version of
   `setup.cfg`, Pitloom keeps `setup.py`'s, records the other as a conflict
   annotation and gives one `WARNING:` per field. A different

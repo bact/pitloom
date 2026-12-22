@@ -287,6 +287,10 @@ class ProjectMetadata:
     #: placeholder ``UNKNOWN``, which no reader takes as a version
     #: (:func:`~pitloom.core.placeholder_words.stated_version`).
     version_placeholder_files: tuple[str, ...] = ()
+    #: Whether a project directory stated its name only as the placeholder
+    #: ``UNKNOWN``, read as the stand-in ``unknown``: no name
+    #: (:func:`~pitloom.core.document.name_as_stated`).
+    name_stand_in: bool = False
 
     #: Every dict/list-valued field name on this dataclass: the fields
     #: :meth:`replace_with_fresh_containers` copies. Listed by hand; a new

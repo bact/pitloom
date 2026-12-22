@@ -22,6 +22,7 @@ from typing import Any
 
 from pitloom.core import claim as cm
 from pitloom.core._project_toml import load_project_toml
+from pitloom.core.document import name_as_stated
 from pitloom.core.field_origin import (
     FieldOrigin,
     backend_tool,
@@ -331,7 +332,7 @@ def metadata_from_hatchling(
         claim=_hatch_claim("dependencies", OPTIONAL_DEPENDENCIES_FIELD),
     )
 
-    return metadata
+    return name_as_stated(metadata)
 
 
 __all__ = ["metadata_from_hatchling"]

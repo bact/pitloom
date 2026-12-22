@@ -64,6 +64,20 @@ def name_known(metadata: ProjectMetadata) -> bool:
     return metadata.name != UNKNOWN_NAME or "name" in metadata.provenance
 
 
+def name_as_stated(metadata: ProjectMetadata) -> ProjectMetadata:
+    """*metadata*, a project directory's as read, with a name stated as
+    the placeholder ``UNKNOWN`` (:func:`placeholder_name`) read as no name:
+    the stand-in :data:`UNKNOWN_NAME`, no ``name`` provenance and
+    :attr:`~pitloom.core.project.ProjectMetadata.name_stand_in` set, as an
+    archive reader leaves a name it does not read (:func:`name_known` is
+    ``False``). Changed in place and returned."""
+    if placeholder_name(metadata.name):
+        metadata.name = UNKNOWN_NAME
+        metadata.provenance.pop("name", None)
+        metadata.name_stand_in = True
+    return metadata
+
+
 def placeholder_identity(name: object, package_url: object) -> bool:
     """Whether a document's root package, named *name* with the PURL
     *package_url*, has the placeholder identity of an archive that states
@@ -114,12 +128,17 @@ def project_identity(
     metadata: ProjectMetadata, target: PurePath | str
 ) -> ArchiveIdentity:
     """:func:`archive_identity` for a document of the project at *target*,
-    read as *metadata*: a directory is known by the name read; an sdist (a
-    file) that states none (:func:`name_known`) is a placeholder.
+    read as *metadata*: an sdist (a file) that states no name
+    (:func:`name_known`) is a placeholder; a directory is known by the
+    name read, unless it stated only the placeholder
+    (:func:`name_as_stated`), and is never seeded with its own name: that
+    is where it was checked out, not the project's.
 
     Shared by the route that builds the project's SBOM and those that only
     compute its document id, so both seed one id."""
-    return archive_identity(not os.path.isfile(target) or name_known(metadata), target)
+    if os.path.isfile(target):
+        return archive_identity(name_known(metadata), target)
+    return {"identity_known": not metadata.name_stand_in, "identity_seed": None}
 
 
 @dataclass

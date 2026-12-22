@@ -1,0 +1,105 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A project name stated as the placeholder ``UNKNOWN`` names no project,
+on every route: the package is the stand-in ``unknown`` with no PURL and
+is looked up in no ID registry, as for a wheel or sdist that states none
+(``pitloom.core.document.name_as_stated``).
+
+See also: tests/assemble/_main_package_placeholders.py (the builders),
+tests/test_sdist_unknown_identity_registry.py (the archive routes).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from tests.assemble._main_package_placeholders import (
+    PROJECT_SURFACES,
+    SETUPTOOLS_SURFACES,
+    Surface,
+    cli_sbom,
+    graph,
+    main_package,
+    wheel_sbom,
+    write_pyproject,
+    write_setup_py,
+    write_wheel,
+)
+
+pytestmark = pytest.mark.platform
+
+_DOCUMENT = "https://spdx.org/spdxdocs/unknown-"
+
+
+def _identity(sbom: str) -> tuple[str, str | None, bool]:
+    """The main package's name and PURL, and whether the document is
+    named for the stand-in."""
+    package = main_package(sbom)
+    (document,) = (e for e in graph(sbom) if e["type"] == "SpdxDocument")
+    return (
+        package["name"],
+        package.get("software_packageUrl"),
+        document["spdxId"].startswith(_DOCUMENT),
+    )
+
+
+_STAND_IN = ("unknown", None, True)
+
+
+@pytest.mark.parametrize("surface", PROJECT_SURFACES.values(), ids=PROJECT_SURFACES)
+def test_a_pyproject_placeholder_name_is_the_stand_in(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    surface: Surface,
+) -> None:
+    root = write_pyproject(
+        tmp_path / "p", 'name = "UNKNOWN"\nversion = "1.0"\n', package="unknown"
+    )
+    assert _identity(surface(root, monkeypatch, capsys)) == _STAND_IN
+
+
+@pytest.mark.parametrize(
+    "surface", SETUPTOOLS_SURFACES.values(), ids=SETUPTOOLS_SURFACES
+)
+def test_a_setup_py_placeholder_name_is_the_stand_in(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    surface: Surface,
+) -> None:
+    root = write_setup_py(tmp_path / "p", "name=' UNKNOWN ', version='1.0'")
+    assert _identity(surface(root, monkeypatch, capsys)) == _STAND_IN
+
+
+def test_a_setup_cfg_placeholder_name_is_the_stand_in(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    root = tmp_path / "p"
+    root.mkdir()
+    (root / "setup.cfg").write_bytes(b"[metadata]\nname = UNKNOWN\nversion = 1.0\n")
+    assert _identity(cli_sbom(root, monkeypatch, capsys)) == _STAND_IN
+
+
+def test_a_wheel_placeholder_name_is_the_stand_in(tmp_path: Path) -> None:
+    """The archive route the project routes now match."""
+    wheel = write_wheel(tmp_path, "Name: UNKNOWN\nVersion: 1.0", name="UNKNOWN")
+    assert _identity(wheel_sbom(wheel)) == _STAND_IN
+
+
+def test_a_real_name_keeps_its_purl(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Guard: ``unknown`` in lower case is a name as stated."""
+    root = write_setup_py(tmp_path / "p", "name='unknown', version='1.0'")
+    sbom = cli_sbom(root, monkeypatch, capsys)
+    assert _identity(sbom) == ("unknown", "pkg:pypi/unknown@1.0", True)
