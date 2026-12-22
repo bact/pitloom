@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -190,6 +190,9 @@ and this project adheres to
   ([#792])
 - A version or licence stated empty, in the project or an in-tree install, is
   taken as not stated: the other source's value is used, no conflict ([#795])
+- `UNKNOWN` gives way, no conflict: a name to the other setuptools file's, a
+  `===UNKNOWN` lock or declared pin to the other; a blank or `UNKNOWN` URL is
+  none ([#796])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -236,6 +239,7 @@ and this project adheres to
 [#790]: https://github.com/bact/pitloom/pull/790
 [#792]: https://github.com/bact/pitloom/pull/792
 [#795]: https://github.com/bact/pitloom/pull/795
+[#796]: https://github.com/bact/pitloom/pull/796
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -131,19 +131,39 @@ keeps the old SBOM (`wheel-sbom-conflict/held`); `verify-wheel` then
 says `wheel-sbom-ambiguous`. A: as built, the folder's name; B: a name
 with no version part.
 
-Open, not asked: `setup.py` `name='UNKNOWN'` against a real
-`setup.cfg` name (still a conflict, `UNKNOWN` `selected`); a
-dependency's version (`six===UNKNOWN`, an installed distribution's
-`Version: UNKNOWN`, a lock entry: read as stated); other words (`N/A`,
-`none`, any case of `unknown`); an empty value (Q16, ruled below).
+Open, not asked (as listed before the ruling below): `setup.py`
+`name='UNKNOWN'` against a real `setup.cfg` name (a conflict then,
+`UNKNOWN` `selected`); a dependency's version (`six===UNKNOWN`, an
+installed distribution's `Version: UNKNOWN`, a lock entry: read as
+stated); other words (`N/A`, `none`, any case of `unknown`); an empty
+value (Q16, ruled below).
 
 Met again by 8.1b (measured, hand-made project, `loom project
 --offline`): a declared `six===UNKNOWN` against a lock's `1.16.0`. The
-pin stands (`explicit-pin`, as `_resolve_version` keeps it): the typed
-record holds the pin `selected` and `1.16.0` `passed-over`; written as
-today. Pinned by
-`tests/assemble/test_dep_version_conflict.py`
-(`test_held_open_step_8_q15_...`).
+pin stood (`explicit-pin`, as `_resolve_version` kept it): the typed
+record held the pin `selected` and `1.16.0` `passed-over`.
+
+**Ruled (owner, 2026-12-22): "UNKNOWN never conflicts".** A
+placeholder word never conflicts with a real value, for every field
+([value-strength.md](../value-strength.md), rule 2: "A placeholder is
+not a claim. It never conflicts with a real value and never wins over
+one."). Built by this branch:
+
+- `setup.py` `name='UNKNOWN'` against `setup.cfg` `name = demo`: the
+  name is `demo`, with no conflict record and no line, as for the
+  version's placeholder that gave way (Q15 C: "no record and no line").
+  Either file's placeholder gives way; two placeholders keep the order
+  rule (`setup.py`'s). The same for a licence (`UNKNOWN`,
+  `NOASSERTION`), an author and an author's e-mail, which already gave
+  way. One rule: `_field_agreement.disagree` counts no placeholder, and
+  `_field_agreement.gives_way` says which value stands, at both sites
+  (`_setuptools_conflicts.py`, `_installed_reconcile.py`).
+- A dependency's pin `===UNKNOWN` against a lock's real version: see
+  [questions-17-to-18.md](questions-17-to-18.md).
+- Still open: an installed distribution's `Version: UNKNOWN` for a
+  dependency (read as stated) and a pin `===UNKNOWN` with no lock (kept
+  as stated; the environment's version is not read over it); other
+  words (not adopted without real inputs and a sweep).
 
 ## Step 8 Q16. An empty stated value as a candidate (ruled)
 

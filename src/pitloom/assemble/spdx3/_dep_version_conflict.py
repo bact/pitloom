@@ -29,12 +29,13 @@ from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3._deps_pin_checks import (
     is_exact_pin_conflict,
+    is_real_version,
     satisfies_constraint,
 )
 from pitloom.assemble.spdx3.deps_installed import (
     _DEFAULT_LOCKED_PROVENANCE,
     VersionFrom,
-    _extract_exact_pin,
+    _declared_pin,
     _parse_dep_name,
     _resolve_version,
 )
@@ -73,7 +74,10 @@ def build_dependency_version_conflict(
     cannot be determined.
 
     An exact pin stands over the lock's version; the lock's version over a
-    range it does not meet; both ``explicit-pin``. *dep_source* and
+    range it does not meet; both ``explicit-pin``. A placeholder pin
+    (``===UNKNOWN``) is no candidate: every placeholder clause is dropped,
+    wherever it stands, and the rest is compared (``_declared_pin``; ruled
+    2026-12-22). *dep_source* and
     *locked_source* are the two sides' provenance entries.
 
     Re-derives the disagreement apart from ``_resolve_version``'s own
@@ -83,7 +87,7 @@ def build_dependency_version_conflict(
     ``None`` (never an empty conflict) also when the declared constraint
     could not be parsed: an inability to verify is not a conflict.
     """
-    req, pinned = _extract_exact_pin(dep)
+    req, pinned, _ = _declared_pin(dep, locked_version)
     lock = ConflictSide(locked_version, locked_source)
     if pinned is not None:
         if not is_exact_pin_conflict(req, pinned, locked_version):
@@ -111,18 +115,26 @@ def resolve_dependency_with_conflict(
     locked_versions: dict[str, str] | None,
     dep_provenance: str,
     locked_provenance: str | None,
+    *,
+    said: set[str] | None = None,
 ) -> tuple[str, str, str, VersionFrom | None, FieldConflict | None]:
     """*dep*'s name, the version that stands, where it came from, and its
     conflict with the lock's version when they disagree
-    (:func:`build_dependency_version_conflict`)."""
+    (:func:`build_dependency_version_conflict`). *said*: the memo of the
+    placeholder pins said, as ``_resolve_version`` of
+    :mod:`pitloom.assemble.spdx3.deps_installed` keeps it."""
     dep_name = _parse_dep_name(dep)
     locked_ver = (
         locked_versions.get(canonicalize_name(dep_name))
         if locked_versions is not None
         else None
     )
+    if not is_real_version(locked_ver):
+        # A placeholder locked value (a hand-built list; the lock readers
+        # drop one) is no locked version.
+        locked_ver = None
     dep_version, version_from = _resolve_version(
-        dep_name, dep, locked_version=locked_ver
+        dep_name, dep, locked_version=locked_ver, said=said
     )
     conflict = (
         build_dependency_version_conflict(

@@ -22,6 +22,8 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project._field_agreement import (
     add_conflict,
     conflict_text,
+    disagree,
+    gives_way,
     values_agree,
 )
 
@@ -42,7 +44,8 @@ def test_conflict_text(value: object, text: str) -> None:
         ("version", "1.0", "1.0.0", True),  # PEP 440, not SemVer
         ("version", "2.0", "1.0", False),
         ("license_name", "MIT License", "MIT", True),
-        ("license_name", "UNKNOWN", "Apache-2.0", True),  # weak agrees
+        ("license_name", "UNKNOWN", "noassertion", True),  # one placeholder
+        ("license_name", "UNKNOWN", "Apache-2.0", False),  # disagree's rule
         ("license_name", "NONE", "MIT", False),  # NONE is a statement
         ("license_name", "MIT", "Apache-2.0", False),
         ("license_name", None, "MIT", False),
@@ -51,6 +54,50 @@ def test_conflict_text(value: object, text: str) -> None:
 )
 def test_values_agree(field: str, a: str | None, b: str | None, agree: bool) -> None:
     assert values_agree(field, a, b) is agree
+
+
+@pytest.mark.parametrize(
+    ("field", "a", "b", "conflict"),
+    [
+        ("name", "demo", "other", True),
+        ("name", "demo", "Demo", False),  # PEP 503: one name
+        ("name", "UNKNOWN", "demo", False),  # a placeholder never conflicts
+        ("name", "demo", "UNKNOWN", False),  # either side
+        ("name", " UNKNOWN ", "demo", False),  # stripped
+        ("name", "UNKNOWN", "UNKNOWN", False),
+        ("name", "unknown", "demo", True),  # exact upper case only
+        ("version", "UNKNOWN", "1.0", False),
+        ("license_name", "NOASSERTION", "MIT", False),
+        ("license_name", "UNKNOWN", "NONE", False),
+        ("license_name", "NONE", "MIT", True),  # none is a claim
+        ("version", None, "1.0", False),  # absent: no candidate
+        ("version", "1.0", " ", False),
+    ],
+)
+def test_disagree(field: str, a: str | None, b: str | None, conflict: bool) -> None:
+    """value-strength.md, rule 2 (ruled 2026-12-22, "UNKNOWN never
+    conflicts"), and conflict.md, item 4."""
+    assert disagree(field, a, b) is conflict
+
+
+@pytest.mark.parametrize(
+    ("field", "held", "other", "way"),
+    [
+        ("name", "UNKNOWN", "demo", True),
+        ("name", "demo2", "demo", False),  # only the held side not one
+        ("name", "UNKNOWN", "UNKNOWN", False),  # only the other side one
+        ("name", "UNKNOWN", None, False),  # the other absent
+        ("name", "UNKNOWN", "  ", False),
+        ("name", None, "demo", False),  # the held absent
+        ("version", "UNKNOWN", "1.0", True),
+        ("license_name", "NOASSERTION", "NONE", True),  # none is a claim
+        ("license_name", "UNKNOWN", "noassertion", False),
+    ],
+)
+def test_gives_way(field: str, held: str | None, other: str | None, way: bool) -> None:
+    """A placeholder gives way to a real or none value, not to another
+    placeholder or an absent one."""
+    assert gives_way(field, held, other) is way
 
 
 @pytest.mark.parametrize(

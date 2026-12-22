@@ -25,13 +25,14 @@ from pathlib import Path
 
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.project import ProjectMetadata, provenance_key_for
-from pitloom.core.value_strength import Stated, Strength
+from pitloom.core.value_strength import Stated
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.project._field_agreement import (
     CONFLICT_CHECKED_FIELDS,
     GAP_FILL_ONLY_FIELDS,
     add_conflict,
     disagree,
+    gives_way,
     stated,
 )
 from pitloom.messages import emit
@@ -105,10 +106,13 @@ def _reconcile_conflict_checked_field(
     An absent side (:func:`_stated_side`) gives way: installed fills the
     field when static's is absent, and nothing changes when installed's
     is. A placeholder of static gives way to an installed value that is
-    no placeholder (a placeholder version is held as no value, so only a
-    licence meets this). Two stated values that do not agree
-    (:func:`~pitloom.extract.project._field_agreement.disagree`) are a
-    conflict, static kept."""
+    no placeholder
+    (:func:`~pitloom.extract.project._field_agreement.gives_way`; a
+    placeholder version is held as no value, so only a licence meets
+    this); an installed placeholder gives way to static's value. Two
+    stated values that do not agree
+    (:func:`~pitloom.extract.project._field_agreement.disagree`, which
+    never counts a placeholder) are a conflict, static kept."""
     provenance_key = provenance_key_for(field_name)
     installed_side = _stated_side(installed, field_name, provenance_key)
     if installed_side is None:
@@ -116,9 +120,8 @@ def _reconcile_conflict_checked_field(
     static_side = _stated_side(static, field_name, provenance_key)
     if static_side is None and not quiet:
         _say_declared_empty(static, provenance_key, installed_side, project_dir)
-    if static_side is None or (
-        static_side.strength is Strength.PLACEHOLDER
-        and installed_side.strength is not Strength.PLACEHOLDER
+    if static_side is None or gives_way(
+        field_name, static_side.value, installed_side.value
     ):
         _take_installed(merged, installed, field_name, provenance_key)
         return

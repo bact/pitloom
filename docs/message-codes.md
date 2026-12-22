@@ -41,7 +41,7 @@ the table of prefixes.
 - [Files and size caps](message-codes-files.md): 14 codes
 - [Text and documents](message-codes-text.md): 6 codes
 - [Lock files](message-codes-lock-files.md): 7 codes
-- [Dependencies](message-codes-dependencies.md): 7 codes
+- [Dependencies](message-codes-dependencies.md): 8 codes
 - [PyPI](message-codes-pypi.md): 13 codes
 - [Network](message-codes-network.md): 14 codes
 - [Git URLs](message-codes-git.md): 8 codes
@@ -94,6 +94,7 @@ the table of prefixes.
 | [`datetime-unpinned`](message-codes-config.md#datetime-unpinned) | INFO | 0.25.0 |
 | [`dependency-name-ambiguous`](message-codes-dependencies.md#dependency-name-ambiguous) | INFO | 0.25.0 |
 | [`dependency-pin-conflict`](message-codes-dependencies.md#dependency-pin-conflict) | WARNING | 0.25.0 |
+| [`dependency-pin-conflict/placeholder`](message-codes-dependencies.md#dependency-pin-conflictplaceholder) | INFO | 0.26.0 |
 | [`digest-invalid`](message-codes-pypi.md#digest-invalid) | ERROR | 0.24.0 |
 | [`dir-unlistable`](message-codes-files.md#dir-unlistable) | ERROR, WARNING | 0.22.0 |
 | [`dist-info-ambiguous`](message-codes-wheels.md#dist-info-ambiguous) | ERROR, WARNING | 0.25.0 |

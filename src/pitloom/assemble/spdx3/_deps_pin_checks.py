@@ -15,13 +15,37 @@ from __future__ import annotations
 from packaging.requirements import Requirement
 
 from pitloom.core.pep440 import specifier_contains
+from pitloom.core.value_strength import Strength, is_placeholder, strength_of
 from pitloom.extract.lock.common import is_same_version
+
+
+def is_placeholder_pin(version: str | None) -> bool:
+    """Whether *version*, an exact pin's version, is the placeholder of a
+    version (the ``pin`` row of :mod:`pitloom.core.value_strength`). Only
+    ``===`` takes the word (``==`` needs a PEP 440 version), compared as
+    its arbitrary equality compares, without letter case."""
+    return is_placeholder("pin", version)
+
+
+def is_real_version(version: str | None) -> bool:
+    """Whether *version* (a lock's) states a version: neither absent,
+    blank nor a placeholder (the ``version`` row, or the ``pin`` row: a
+    lock's ``===unknown`` is one too), so a declared placeholder pin gives way to it
+    (value-strength.md, rule 2; ruled 2026-12-22, "UNKNOWN never
+    conflicts")."""
+    return strength_of("version", version) not in (
+        None,
+        Strength.PLACEHOLDER,
+    ) and not is_placeholder_pin(version)
 
 
 def is_exact_pin_conflict(
     req: Requirement | None, pinned: str, locked_version: str
 ) -> bool:
-    """Return True if locked_version conflicts with declared exact pin."""
+    """Return True if locked_version conflicts with declared exact pin; a
+    placeholder *locked_version* (:func:`is_real_version`) never does."""
+    if not is_real_version(locked_version):
+        return False
     if req is not None and req.specifier:
         contained = specifier_contains(req.specifier, locked_version)
         if contained is not None:

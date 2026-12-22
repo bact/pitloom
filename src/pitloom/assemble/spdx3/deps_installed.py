@@ -15,7 +15,7 @@ import logging
 import re
 from importlib.metadata import PackageNotFoundError, distribution
 from importlib.metadata import version as get_package_version
-from typing import Final, Literal
+from typing import TYPE_CHECKING, Final, Literal, NamedTuple
 
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import InvalidSpecifier
@@ -24,6 +24,8 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._deps_license_files import with_dist_license_files
 from pitloom.assemble.spdx3._deps_pin_checks import (
     is_exact_pin_conflict,
+    is_placeholder_pin,
+    is_real_version,
     satisfies_constraint,
 )
 from pitloom.assemble.spdx3.deps_license import WeakLicense, _apply_license
@@ -58,9 +60,14 @@ from pitloom.messages.dependencies import (
     DEPENDENCY_PIN_CONFLICT,
     EXACT_PIN_KEPT_LINE,
     LOCKED_KEPT_LINE,
+    LOCKED_OVER_PLACEHOLDER_LINE,
     LOCKED_UNCHECKED_LINE,
     REQUIREMENT_INVALID,
+    say_declared_placeholder,
 )
+
+if TYPE_CHECKING:
+    from packaging.specifiers import SpecifierSet
 
 _VERSION_OPERATORS = ("===", "~=", "!=", "==", ">=", "<=", ">", "<")
 
@@ -170,10 +177,94 @@ def _extract_exact_pin(dep: str) -> tuple[Requirement | None, str | None]:
         req = parse_requirement(dep)
     except InvalidRequirement:
         return None, _extract_pin_from_unparseable(dep)
-    for spec in req.specifier:
+    return req, _exact_pin_of(req.specifier)
+
+
+def _exact_pin_of(specifier: SpecifierSet) -> str | None:
+    """The version of the first exact pin (``==`` or ``===``, no
+    wildcard) among *specifier*'s clauses in text order, else ``None``:
+    sorted, as an older ``packaging`` iterates them in hash order."""
+    for spec in sorted(specifier, key=str):
         if spec.operator in ("==", "===") and "*" not in spec.version:
-            return req, spec.version
-    return req, None
+            return spec.version
+    return None
+
+
+class DeclaredPin(NamedTuple):
+    """A dependency string's requirement and exact pin as compared with the
+    lock (:func:`_declared_pin`); *dropped*: the placeholder pin's clause
+    dropped from *req*, as written (``===unknown``), else ``None``."""
+
+    req: Requirement | None
+    pinned: str | None
+    dropped: str | None = None
+
+    @property
+    def gave_way(self) -> bool:
+        """Whether a placeholder pin's clause was dropped."""
+        return self.dropped is not None
+
+
+def _declared_pin(dep: str, locked_version: str | None) -> DeclaredPin:
+    """:func:`_extract_exact_pin` of *dep*, except that a placeholder pin
+    (``===UNKNOWN``) is no claim: every placeholder clause, wherever it
+    stands in *dep*, is dropped, and the rest of *dep* is read as declared,
+    when the lock states a real *locked_version* or another clause remains
+    (value-strength.md, rule 2). A lone placeholder with no lock is held as
+    declared. *dep* that does not parse gives way only to a lock's real
+    version, and then states no constraint that can be read."""
+    req, pinned = _extract_exact_pin(dep)
+    lock_is_real = is_real_version(locked_version)
+    if req is None:
+        if lock_is_real and is_placeholder_pin(pinned):
+            return DeclaredPin(None, None, f"==={pinned}")
+        return DeclaredPin(req, pinned)
+    # Sorted: an older packaging iterates the clauses in hash order.
+    placeholders = sorted(
+        str(spec) for spec in req.specifier if is_placeholder_pin(spec.version)
+    )
+    rest = [str(spec) for spec in req.specifier if str(spec) not in placeholders]
+    if not placeholders or not (lock_is_real or rest):
+        return DeclaredPin(req, pinned)
+    # *req* is this call's own parse: no caller holds it yet. Each clause
+    # was parsed once already, so this parse cannot raise.
+    req.specifier = parse_specifier_set(",".join(rest))
+    return DeclaredPin(req, _exact_pin_of(req.specifier), placeholders[0])
+
+
+def _check_locked(
+    dep_name: str, dep: str, declared: DeclaredPin, locked_version: str
+) -> bool:
+    """Say when *locked_version*, which stands, does not meet *dep*'s
+    constraint (*declared*, as :func:`_declared_pin` reads it), or cannot
+    be checked against it; whether the line said that a placeholder pin
+    gave way. Over a placeholder pin that gave way, the line names the
+    clauses compared (``>=2``), as the conflict record holds them; else the
+    string."""
+    req = declared.req
+    satisfies = satisfies_constraint(req, locked_version)
+    if satisfies:
+        return False
+    if satisfies is None:
+        emit(
+            log,
+            REQUIREMENT_INVALID,
+            logging.WARNING,
+            line=LOCKED_UNCHECKED_LINE,
+            dependency=dep,
+            version=locked_version,
+        )
+        return False
+    emit(
+        log,
+        DEPENDENCY_PIN_CONFLICT,
+        logging.WARNING,
+        line=LOCKED_OVER_PLACEHOLDER_LINE if declared.gave_way else LOCKED_KEPT_LINE,
+        package=dep_name,
+        kept=locked_version,
+        dropped=str(req.specifier) if declared.gave_way and req else dep,
+    )
+    return declared.gave_way
 
 
 def _resolve_version(
@@ -182,6 +273,7 @@ def _resolve_version(
     *,
     locked_version: str | None = None,
     warn: bool = True,
+    said: set[str] | None = None,
 ) -> tuple[str, VersionFrom | None]:
     """Resolve the authoritative version string for *dep* and where it came
     from (:data:`VersionFrom`; ``None`` for the stand-in ``unknown``).
@@ -197,10 +289,18 @@ def _resolve_version(
     over the host environment. When it does not satisfy the declared constraint
     in *dep*, a warning is emitted.
 
+    A placeholder pin (``===UNKNOWN``) dropped from *dep*
+    (:func:`_declared_pin`) is said once per package in the memo *said*
+    (one of its own when ``None``): ``dependency-pin-conflict/placeholder``,
+    unless the ``dependency-pin-conflict`` line that says it gave way is
+    said instead.
+
     The installed-environment lookup is a fallback for the case where neither
     pins an exact version.
     """
-    req, pinned = _extract_exact_pin(dep)
+    declared = _declared_pin(dep, locked_version)
+    req, pinned = declared.req, declared.pinned
+    memo = set() if said is None else said
     if pinned is not None:
         if (
             warn
@@ -216,32 +316,27 @@ def _resolve_version(
                 kept=pinned,
                 dropped=locked_version,
             )
+        if warn and declared.dropped is not None:
+            say_declared_placeholder(
+                log,
+                dep_name,
+                declared.dropped,
+                said=memo,
+                kept=pinned,
+                kept_from="declared",
+            )
         return pinned, VERSION_FROM_PIN
 
     if locked_version is not None:
-        if warn:
-            satisfies = satisfies_constraint(req, locked_version)
-            if satisfies is None:
-                emit(
-                    log,
-                    REQUIREMENT_INVALID,
-                    logging.WARNING,
-                    line=LOCKED_UNCHECKED_LINE,
-                    dependency=dep,
-                    version=locked_version,
-                )
-            elif not satisfies:
-                emit(
-                    log,
-                    DEPENDENCY_PIN_CONFLICT,
-                    logging.WARNING,
-                    line=LOCKED_KEPT_LINE,
-                    package=dep_name,
-                    kept=locked_version,
-                    dropped=dep,
-                )
+        said_by_check = warn and _check_locked(dep_name, dep, declared, locked_version)
+        if warn and not said_by_check and declared.dropped is not None:
+            say_declared_placeholder(
+                log, dep_name, declared.dropped, said=memo, kept=locked_version
+            )
         return locked_version, VERSION_FROM_LOCK
 
+    if warn and declared.dropped is not None:
+        say_declared_placeholder(log, dep_name, declared.dropped, said=memo)
     try:
         return get_package_version(dep_name), VERSION_FROM_ENVIRONMENT
     except PackageNotFoundError:

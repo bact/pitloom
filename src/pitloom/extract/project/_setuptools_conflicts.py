@@ -5,7 +5,9 @@
 
 """Where ``setup.py`` and ``setup.cfg`` state different real values: the
 conflicts recorded on the :class:`~pitloom.core.project.ProjectMetadata`
-built from them.
+built from them. A placeholder that gave way to the other file's value
+is none
+(:func:`~pitloom.extract.project._field_agreement.disagree`).
 
 See also: :mod:`pitloom.extract.project._setuptools_options` (the options
 and the metadata), :mod:`pitloom.extract.project._field_agreement` (the
@@ -128,7 +130,7 @@ def record_setuptools_conflicts(
         _record(metadata, field_name, sides, True, report)
     py_licence, py_option = own_licence(py)
     cfg_licence, cfg_option = own_licence(cfg)
-    # A placeholder agrees with anything (values_agree).
+    # A placeholder never conflicts (disagree): it gave way to the other.
     if not (
         py_option and cfg_option and disagree("license_name", py_licence, cfg_licence)
     ):

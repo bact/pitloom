@@ -65,7 +65,9 @@ class Stated(Generic[_Value]):
 
 
 #: The field types that have a row in the table.
-FieldType = Literal["licence", "name", "author", "version", "dataset"]
+FieldType = Literal[
+    "licence", "name", "author", "email", "url", "version", "pin", "dataset"
+]
 
 #: The SPDX licence words for "no assertion" and "none".
 LICENCE_NOASSERTION: Final = "NOASSERTION"
@@ -101,8 +103,17 @@ _WORDS: Final[dict[FieldType, _Words]] = {
         str.upper,
     ),
     "name": _Words(frozenset({_LEGACY_UNKNOWN})),
+    # One row of value-strength.md: the author, maintainer, e-mail and URL
+    # fields of core metadata, which setuptools writes UNKNOWN for. A
+    # maintainer's name is read with the author row.
     "author": _Words(frozenset({_LEGACY_UNKNOWN})),
+    "email": _Words(frozenset({_LEGACY_UNKNOWN})),
+    "url": _Words(frozenset({_LEGACY_UNKNOWN})),
     "version": _Words(frozenset({_LEGACY_UNKNOWN})),
+    # The version of a dependency's ``===`` pin: the version's word, compared
+    # as ``packaging`` compares arbitrary equality, ``str.lower`` (so
+    # ``===unknown``, Hatchling's spelling of ``===UNKNOWN``, is the same pin).
+    "pin": _Words(frozenset({_LEGACY_UNKNOWN.lower()}), fold=str.lower),
     # Any text field of a dataset card or a Croissant file; ``NONE`` is
     # none of its words (for its licence that is the licence row's).
     "dataset": _Words(frozenset({"unknown", "noassertion", "n/a"}), fold=str.casefold),

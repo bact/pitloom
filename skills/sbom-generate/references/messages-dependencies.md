@@ -20,7 +20,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`dependency-name-ambiguous`](#dependency-name-ambiguous) | INFO | A dependency is a direct reference (name @ URL): its name may not be the PyPI project of that name, so PyPI's record of the name may not describe it. | 0.25.0 |
-| [`dependency-pin-conflict`](#dependency-pin-conflict) | WARNING | A project's lock file and its declared dependency disagree: the lock pins a version other than an exact declared pin (==), or one the declared constraint does not allow. A lock file not regenerated after the declaration changed is the usual cause. | 0.25.0 |
+| [`dependency-pin-conflict`](#dependency-pin-conflict) | WARNING | A project's lock file and its declared dependency disagree: the lock pins a version other than an exact declared pin (==), or one the declared constraint does not allow. A pin to the placeholder UNKNOWN (===UNKNOWN) is no version and gives way to the lock; the third line names the clauses left. A lock file not regenerated after the declaration changed is the usual cause. | 0.25.0 |
+| [`dependency-pin-conflict/placeholder`](#dependency-pin-conflictplaceholder) | INFO | A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, any letter case), which names no release: in a declared requirement that has another clause, a lock's real version or a sibling string pinning a real version beside it (the first three lines), or in requirements.txt or Pipfile.lock (the last). A placeholder never conflicts with a real value. | 0.26.0 |
 | [`environment-unreadable`](#environment-unreadable) | ERROR | 'loom env' (the library: generate_env_sbom) could not read the installed environment: pipdeptree, which lists it, exited with an error (the line shows its last line of output: most often 'No module named pipdeptree' when it is not installed in the interpreter Pitloom runs under), could not be started, or printed what is not its flat --json list (a pipdeptree too old or too new, or a wrapper printing other text). | 0.25.0 |
 | [`extra-gate-ambiguous`](#extra-gate-ambiguous) | WARNING | A requirement declared in one extra carries an extra marker of its own, so it is installed only with several extras together. An SBOM relationship states one optional scope, not a set of extras that must all be asked for. | 0.25.0 |
 | [`extra-gate-unusable`](#extra-gate-unusable) | WARNING | A dependency's marker tests an extra in a way Pitloom cannot isolate from its other clauses (it reads the marker's text, never evaluates it), so Pitloom cannot tell which extra installs it. | 0.25.0 |
@@ -50,8 +51,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Level**: WARNING.
 - **Means**: A project's lock file and its declared dependency disagree: the
   lock pins a version other than an exact declared pin (==), or one the declared
-  constraint does not allow. A lock file not regenerated after the declaration
-  changed is the usual cause.
+  constraint does not allow. A pin to the placeholder UNKNOWN (===UNKNOWN) is no
+  version and gives way to the lock; the third line names the clauses left. A
+  lock file not regenerated after the declaration changed is the usual cause.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Recorded the version the line keeps: an exact declared pin
   over the lock, else the locked version. The SBOM is written.
@@ -64,6 +66,39 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   ```text
   WARNING: PACKAGE=<package>: lock and declared exact pin disagree; kept the declared <kept>, dropped the locked <dropped> [dependency-pin-conflict]
   WARNING: PACKAGE=<package>: locked version does not satisfy the declared constraint; kept the locked <kept>, dropped the declared <dropped> [dependency-pin-conflict]
+  WARNING: PACKAGE=<package>: locked version does not satisfy the declared constraint after its placeholder pin gave way; kept the locked <kept>, dropped the declared <dropped> [dependency-pin-conflict]
+  ```
+
+- **Since**: 0.25.0; line 3: 0.26.0
+
+### `dependency-pin-conflict/placeholder`
+
+- **Level**: INFO.
+- **Means**: A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, any
+  letter case), which names no release: in a declared requirement that has
+  another clause, a lock's real version or a sibling string pinning a real
+  version beside it (the first three lines), or in requirements.txt or
+  Pipfile.lock (the last). A placeholder never conflicts with a real value.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Read the placeholder pin as no pin. A declared one is dropped
+  from its requirement, whatever its place in it: the lock's version stands (the
+  first line), else the requirement's own exact pin or that of another string of
+  the package, which it joins (the second), else the rest of the requirement is
+  read as declared (the third). A locked one is no locked version, so the
+  declaration or another pin in the lock stands. No conflict is recorded. Said
+  once per package; a declared one is not said when the dependency-pin-conflict
+  line that says the placeholder pin gave way is said instead. A lone ===UNKNOWN
+  with no lock and no such sibling is held as declared, with no line. The SBOM
+  is written.
+- **Nothing to do**: Nothing to do: the SBOM records the version that is stated.
+  A real pin set in the project or the lock is used in the next SBOM.
+- **Lines**:
+
+  ```text
+  INFO: PACKAGE=<package>: declared placeholder pin states no version; kept the locked <kept>, dropped the declared <dropped> [dependency-pin-conflict/placeholder]
+  INFO: PACKAGE=<package>: declared placeholder pin states no version; kept the declared <kept>, dropped the declared <dropped> [dependency-pin-conflict/placeholder]
+  INFO: PACKAGE=<package>: declared placeholder pin states no version; dropped the declared <dropped> [dependency-pin-conflict/placeholder]
+  INFO: FILE=<file> PACKAGE=<package>: locked pin states no version; dropped the locked <dropped> [dependency-pin-conflict/placeholder]
   ```
 
 ### `environment-unreadable`

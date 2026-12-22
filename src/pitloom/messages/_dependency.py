@@ -8,8 +8,9 @@ that is not a valid declaration (``requirement-invalid``), a Poetry local
 source (``requirement-unusable``), an extra gate needing several extras
 together (``extra-gate-ambiguous``) or one Pitloom cannot isolate
 (``extra-gate-unusable``), a direct reference not looked up on PyPI
-(``dependency-name-ambiguous``), and a lock pin that disagrees with the
-declaration (``dependency-pin-conflict``).
+(``dependency-name-ambiguous``), a lock pin that disagrees with the
+declaration (``dependency-pin-conflict``) and a pin to the placeholder
+``UNKNOWN`` read as no pin (``dependency-pin-conflict/placeholder``).
 
 A skipped dependency is said by its cause (:data:`CAUSE_LINES`); the cause
 picks the code and the line. A direct reference's URL is never printed:
@@ -246,13 +247,26 @@ LOCKED_KEPT_LINE: Final = Line(
     "%(dropped)s",
 )
 
+#: The lock's version does not meet the clauses left of the declared
+#: constraint once its placeholder pin (``===UNKNOWN``) gave way; *dropped*
+#: is those clauses, as compared.
+LOCKED_OVER_PLACEHOLDER_LINE: Final = Line(
+    level="WARNING",
+    template="PACKAGE=%(package)s: locked version does not satisfy the "
+    "declared constraint after its placeholder pin gave way; kept the locked "
+    "%(kept)s, dropped the declared %(dropped)s",
+    since="0.26.0",
+)
+
 DEPENDENCY_PIN_CONFLICT: Final = Message(
     code="dependency-pin-conflict",
     condition="conflict",
-    lines=(EXACT_PIN_KEPT_LINE, LOCKED_KEPT_LINE),
+    lines=(EXACT_PIN_KEPT_LINE, LOCKED_KEPT_LINE, LOCKED_OVER_PLACEHOLDER_LINE),
     summary="A project's lock file and its declared dependency disagree: the "
     "lock pins a version other than an exact declared pin (==), or one the "
-    "declared constraint does not allow. A lock file not regenerated after "
+    "declared constraint does not allow. A pin to the placeholder UNKNOWN "
+    "(===UNKNOWN) is no version and gives way to the lock; the third line "
+    "names the clauses left. A lock file not regenerated after "
     "the declaration changed is the usual cause.",
     did="Recorded the version the line keeps: an exact declared pin over the "
     "lock, else the locked version. The SBOM is written.",
@@ -264,6 +278,69 @@ DEPENDENCY_PIN_CONFLICT: Final = Message(
     f"project for them; {ASK_FIRST}",
     subject_key="PACKAGE",
     since=_SINCE,
+)
+
+#: A declared placeholder pin (``===UNKNOWN``) was dropped from the
+#: requirement: the lock's version stands (*kept*), the requirement's own
+#: exact pin does (*kept*), or the rest of the requirement is read as
+#: declared. *dropped* is the placeholder clause as written.
+_DECLARED_PLACEHOLDER: Final = (
+    "PACKAGE=%(package)s: declared placeholder pin states no version; "
+)
+DECLARED_PLACEHOLDER_LINE: Final = Line(
+    level="INFO",
+    template=f"{_DECLARED_PLACEHOLDER}kept the locked %(kept)s, dropped the "
+    "declared %(dropped)s",
+)
+DECLARED_PIN_OVER_PLACEHOLDER_LINE: Final = Line(
+    level="INFO",
+    template=f"{_DECLARED_PLACEHOLDER}kept the declared %(kept)s, dropped the "
+    "declared %(dropped)s",
+)
+PLACEHOLDER_DROPPED_LINE: Final = Line(
+    level="INFO",
+    template=f"{_DECLARED_PLACEHOLDER}dropped the declared %(dropped)s",
+)
+#: A lock file's placeholder pin (``===UNKNOWN``) was read as no pin.
+LOCKED_PLACEHOLDER_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s PACKAGE=%(package)s: locked pin states no "
+    "version; dropped the locked %(dropped)s",
+)
+
+DEPENDENCY_PIN_PLACEHOLDER: Final = Message(
+    code="dependency-pin-conflict/placeholder",
+    condition="conflict",
+    lines=(
+        DECLARED_PLACEHOLDER_LINE,
+        DECLARED_PIN_OVER_PLACEHOLDER_LINE,
+        PLACEHOLDER_DROPPED_LINE,
+        LOCKED_PLACEHOLDER_LINE,
+    ),
+    summary="A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, "
+    "any letter case), which names no release: in a declared requirement "
+    "that has another clause, a lock's real version or a sibling string "
+    "pinning a real version beside it (the first three lines), or in "
+    "requirements.txt or Pipfile.lock (the last). A placeholder never "
+    "conflicts with a real value.",
+    did="Read the placeholder pin as no pin. A declared one is dropped "
+    "from its requirement, whatever its place in it: the lock's version "
+    "stands (the first line), else the requirement's own exact pin or that "
+    "of another string of the package, which it joins (the second), else "
+    "the rest of the requirement is read as declared (the "
+    "third). A locked one is no locked version, so the declaration or "
+    "another pin in the lock stands. No conflict is recorded. Said once per "
+    "package; a declared one is not said when the dependency-pin-conflict "
+    "line that says the placeholder pin gave way is said instead. A lone "
+    "===UNKNOWN with no lock and no such sibling is held as declared, with "
+    "no line. The SBOM "
+    "is written.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: the SBOM records the version that is stated. A "
+    "real pin set in the project or the lock is used in the next SBOM.",
+    subject_key="PACKAGE",
+    since="0.26.0",
 )
 
 #: The causes a skipped dependency or extra entry is said by: cause ->
@@ -286,6 +363,7 @@ CAUSE_LINES: Final[Mapping[str, tuple[Line | None, Line | None]]] = MappingProxy
 ENTRIES: Final = (
     REQUIREMENT_INVALID,
     DEPENDENCY_PIN_CONFLICT,
+    DEPENDENCY_PIN_PLACEHOLDER,
     REQUIREMENT_UNUSABLE,
     EXTRA_GATE_AMBIGUOUS,
     EXTRA_GATE_UNUSABLE,

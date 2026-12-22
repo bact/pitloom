@@ -229,7 +229,36 @@ two places:
   resolved it to a version that doesn't normalise the same way (e.g.
   `2.31.1`), Pitloom logs a `WARNING:` but keeps the *declared* pin --
   the lock's differing value never silently overrides an exact pin the
-  project itself declared. Either direction, a genuine disagreement also
+  project itself declared. A pin to the placeholder `UNKNOWN`
+  (`six===UNKNOWN`, or `six===unknown`: `===` ignores letter case) is no
+  version and never conflicts. Every placeholder clause is dropped,
+  wherever it stands in the requirement, when a lock gives a real
+  version or another clause remains, and the other clauses decide:
+  - `six===UNKNOWN` against a lock at `1.16.0` takes `1.16.0`, with no
+    `WARNING:` and no conflict;
+  - `six===UNKNOWN,==1.16.0` (or `six==1.16.0,===UNKNOWN`) keeps the
+    declared `1.16.0`, with or without a lock; against a lock at
+    `1.16.0` there is no conflict, against a lock at `2.0` the exact
+    pin's usual `WARNING:` and conflict;
+  - `six===UNKNOWN,>=2` against a lock at `1.16.0` takes `1.16.0` with
+    the range's `WARNING:`, which names `>=2` and says the placeholder
+    pin gave way, and its conflict;
+  - a lone `six===UNKNOWN` with no lock stands as declared, silently,
+    unless another string pins `six` to a real version (`six==1`): it
+    then joins that package.
+
+  Each drop (a joined lone pin too) is said once per package by an
+  `INFO:` (`dependency-pin-conflict/placeholder`), except where the
+  range's `WARNING:` says the placeholder pin gave way. The mirror holds too: a locked
+  `six===UNKNOWN` (in `requirements.txt` or `Pipfile.lock`, any letter
+  case) is no locked version. It is dropped, with one `INFO:` per
+  package (the same code), so a real pin for `six` in the same file
+  stands with no `lock-entry-conflict`, and with none the declared
+  requirement stands, with no `WARNING:` and no conflict, as if the lock
+  did not name `six`. `pylock.toml`, `uv.lock`, `poetry.lock` and
+  `pdm.lock` hold a PEP 440 version, so `UNKNOWN` there is a malformed
+  entry: skipped with a `WARNING:` (`lock-entry-malformed`), with the
+  same result. Either direction, a genuine disagreement also
   adds a `conflict` Annotation (`field: "dependency_version"`) to the
   generated SBOM, not just a stderr `WARNING:` -- see [Metadata
   provenance](metadata-provenance.md#how-a-dependency-version-source-is-chosen).

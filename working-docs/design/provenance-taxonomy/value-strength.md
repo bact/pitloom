@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -63,7 +63,7 @@ output does not show them yet.
 | --- | --- | --- |
 | licence | `NOASSERTION`, `UNKNOWN` (any case) | `NONE` (any case) |
 | author, maintainer, e-mail, URL | `UNKNOWN` | - |
-| version (of the project) | `UNKNOWN`: exact, upper case, after stripping the surrounding white space (ruled 2026-12-09, step 8 Q15 C; [questions-14-to-16.md](wiring-step-8/questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)). Not `0.0.0` (a valid version, which setuptools writes for a missing one), not `unknown`. Pitloom's own `"unknown"` fallback for an unresolved dependency version is not a source's word; it becomes an absent version: ruled 2026-12-08, [method.md](method.md), "Stand-ins". A dependency's version: none read today | - |
+| version (of the project) | `UNKNOWN`: exact, upper case, after stripping the surrounding white space (ruled 2026-12-09, step 8 Q15 C; [questions-14-to-16.md](wiring-step-8/questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)). Not `0.0.0` (a valid version, which setuptools writes for a missing one), not `unknown`. Pitloom's own `"unknown"` fallback for an unresolved dependency version is not a source's word; it becomes an absent version: ruled 2026-12-08, [method.md](method.md), "Stand-ins". A dependency's exact pin: `===UNKNOWN`, compared as `packaging` compares `===` (`str.lower`; the `pin` row, built 2026-12-22, below) | - |
 | name of a model | an exporter's default graph name | - |
 | dataset text field (card, Croissant) | `unknown`, `noassertion`, `n/a` (any case): read since before this page; built as the `dataset` row (2026-12-21) | - |
 | any other text field | none read today. `N/A`, `n/a`, `TBD`, `-` are a proposal for the code stage (ruled 2026-11-23: not adopted here; the class is the taxonomy's, the word list is data, to be added with real inputs and a before and after sweep) | - |
@@ -116,6 +116,74 @@ Croissant file). The rows' readers:
   stated empty is filled from the installed metadata.
 - A `uv.lock` entry with no version, or an empty one, is no candidate of
   a record of several versions.
+
+Built (2026-12-22, the owner's ruling "UNKNOWN never conflicts": rule 2
+for every field): `_field_agreement.disagree` counts no placeholder (one
+on either side, or two, is no conflict) and `_field_agreement.gives_way`
+says which value stands: a placeholder gives way to a `real` or `none`
+value, two placeholders keep the order of the sources. Both sites use
+them: `setup.py` against `setup.cfg` (a name `UNKNOWN` now gives way, as
+the licence, the author and the version already did) and the static
+metadata against in-tree installed metadata (the licence; a placeholder
+version is held as no value). A placeholder that gave way says nothing,
+as the version's did (step 8 Q15 C: "no record and no line"). A
+dependency's pin `===UNKNOWN` gives way to the lock's real version
+(`deps_installed._declared_pin`, every placeholder clause wherever it
+stands; `_deps_pin_checks.is_real_version`): no
+conflict and no record; one `INFO:` per package
+(`dependency-pin-conflict/placeholder`, ruled 2026-12-22, the one
+placeholder that gives way with a line)
+([questions-17-to-18.md](wiring-step-8/questions-17-to-18.md)). Rule 4:
+the table has the rows `email` and `url` beside `author` (this page's
+one row, the same word and case); the dependency's URL
+(`deps_originator._resolve_metadata_url`) and an author's e-mail field
+read them, and a blank or space-padded `UNKNOWN` URL is now no URL. A
+maintainer's name shares the `author` row: the readers of the author
+and maintainer pairs are one function, so no row of its own (less
+churn; the words are the same). A `pin` row holds a dependency's `===`
+pin version: `unknown`, folded with `str.lower`, as `packaging`
+compares arbitrary equality (so `UN\u212aNOWN`, with a Kelvin sign,
+is the placeholder too, as `packaging` matches it). The mirror, a
+locked `===UNKNOWN` (`requirements.txt`, `Pipfile.lock`), reads the
+same row once, where every pin-shaped lock reader meets
+(`extract.lock._pins.resolve_pinned_dependencies`): it is dropped,
+with the same code's `INFO:` once per package, so it is no candidate beside a real pin and no locked version
+alone. The lock formats that hold a PEP 440 version (`pylock.toml`,
+`uv.lock`, `poetry.lock`, `pdm.lock`) keep skipping `UNKNOWN` as a
+malformed entry with its `WARNING:` (`lock-entry-malformed`): there it
+is not the format's placeholder but a value the format forbids.
+
+What changed in the output (2026-12-22), `loom project --offline
+--use-lockfile` on the 24 fixtures of `tests/fixtures/projects` and 34
+hand-made probes, against #795: the fixtures write the same SBOM and
+stderr; the differences are all of the ruling:
+
+- `setup.py` `name='UNKNOWN'` (or `' UNKNOWN '`) against `setup.cfg`
+  `name = demo`: the name, document id and PURL are `demo`, the
+  `metadata-conflict` line and the `conflict/1` annotation are gone.
+  An in-tree `demo.egg-info` beside it is now read (its name matches).
+- `setup.cfg` `name = UNKNOWN` against `setup.py` `name='demo'`: the
+  same name as before, the line and the annotation gone.
+- A pin `six===UNKNOWN` (or `===unknown`) against a lock's `1.16.0`
+  (`pylock.toml`, `uv.lock`, from `pyproject.toml` or `setup.py`): the
+  package's version is `1.16.0` from the lock, the
+  `dependency-pin-conflict` line and the annotation are gone; one
+  `INFO:` (`dependency-pin-conflict/placeholder`) says the pin gave way.
+  `six===UNKNOWN,>=2`: the lock's `1.16.0` stands over the range,
+  with the range's record (its declared candidate `>=2`) and a third
+  line of `dependency-pin-conflict` that names `>=2` and says the
+  placeholder pin gave way (it named `six===UNKNOWN,>=2` before).
+- A `requirements.txt` `six===UNKNOWN` against a declared `six>=1`:
+  the version is the declared one's (no lock), not `UNKNOWN`; against
+  `six==1.15.0`, `1.15.0`; the `dependency-pin-conflict` line and the
+  annotation are gone either way. Beside `six==1.16.0` in the same
+  file: `1.16.0` stands, where the `lock-entry-conflict` line dropped
+  both and read no pins from the file. Each says one `INFO:` that the
+  lock's placeholder was dropped.
+
+Not changed: a lower-case `unknown` name (a real name, still a
+conflict); two placeholders; the licence, author and version cases,
+which already gave way; a pin `===UNKNOWN` with no lock.
 
 What changed in the output, measured on hand-made projects with `loom
 project --offline` against `main` (the 25 fixtures of
