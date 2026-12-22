@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -150,6 +150,12 @@ review before each release tag. See
   the same field (a layer count it reads from the weights), so both sides
   are claims. See FG-42 in
   [sbom-format-gaps-model-provenance.md](sbom-format-gaps-model-provenance.md).
+- [ ] **Seed the namespace of a stand-in-named directory project**: two
+  unrelated directory projects stated as `UNKNOWN`, at one version and
+  file set, share one document namespace (also before the placeholder
+  name became the stand-in). Decide a seed that is the project's, not its
+  checkout folder's. See
+  [value-strength.md](provenance-taxonomy/value-strength.md).
 
 ### Carried over from 0.21.0
 

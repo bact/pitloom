@@ -76,7 +76,8 @@ Surrounding white space is ignored in every row.
 | dataset text field (card, Croissant) | `unknown`, `noassertion`, `n/a` | any |
 
 So `unknown` is a real project name and a real version, and `0.0.0` is a real
-version. A `Source` URL of `UNKNOWN` gives way to a real `Homepage` as the
+version. Two unrelated project directories stated as `UNKNOWN`, at one version
+and with the same files, share one document namespace. A `Source` URL of `UNKNOWN` gives way to a real `Homepage` as the
 download location.
 
 ## When two values conflict
