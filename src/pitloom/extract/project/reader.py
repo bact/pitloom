@@ -25,7 +25,6 @@ from pitloom.core.config import (
     select_project_config,
 )
 from pitloom.core.current_dir import current_dir
-from pitloom.core.document import name_as_stated
 from pitloom.core.project import (
     ProjectMetadata,
     is_sdist_archive,
@@ -291,7 +290,7 @@ def read_project(
     if include_installed_metadata and metadata.name:
         metadata = _apply_installed_metadata(metadata, project_path, quiet=quiet)
 
-    return name_as_stated(metadata), pitloom_config, config_path
+    return metadata, pitloom_config, config_path
 
 
 def _apply_installed_metadata(

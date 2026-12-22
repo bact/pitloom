@@ -49,7 +49,7 @@ from pitloom.core.config_cascade import (
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
-from pitloom.core.document import DocumentModel, project_identity
+from pitloom.core.document import DocumentModel, project_document_fields
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
     PROJECT,
@@ -401,7 +401,6 @@ def generate_project_sbom(
             cleanup_discovery()
 
     doc = DocumentModel(
-        project=project_metadata,
         creation_metadata=creation_metadata or cfg.creation_metadata,
         ai_models=ai_models,
         acquisition=acquisition,
@@ -410,8 +409,9 @@ def generate_project_sbom(
             if target_path.is_file()
             else FilesOrigin(project_dir=target_path)
         ),
-        # An sdist that states no name is "unknown": a placeholder.
-        **project_identity(project_metadata, target_path),
+        # An sdist that states no name, or a project stated as UNKNOWN, is
+        # "unknown": a placeholder.
+        **project_document_fields(project_metadata, target_path),
     )
     exporter = build(
         doc,

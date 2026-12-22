@@ -286,8 +286,6 @@ class ProjectMetadata:
     #: The files, in the order read, that stated the version as ``UNKNOWN``:
     #: no version (:func:`~pitloom.core.placeholder_words.stated_version`).
     version_placeholder_files: tuple[str, ...] = ()
-    #: A name stated as ``UNKNOWN``: the stand-in (``document.name_as_stated``).
-    name_stand_in: bool = False
 
     #: Every dict/list-valued field name on this dataclass: the fields
     #: :meth:`replace_with_fresh_containers` copies. Listed by hand; a new

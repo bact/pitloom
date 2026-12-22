@@ -6,7 +6,7 @@
 """A project name stated as the placeholder ``UNKNOWN`` names no project,
 on every route: the package is the stand-in ``unknown`` with no PURL and
 is looked up in no ID registry, as for a wheel or sdist that states none
-(``pitloom.core.document.name_as_stated``).
+(``pitloom.core.document.project_document_fields``).
 
 See also: tests/assemble/_main_package_placeholders.py (the builders),
 tests/test_sdist_unknown_identity_registry.py (the archive routes).
@@ -14,11 +14,16 @@ tests/test_sdist_unknown_identity_registry.py (the archive routes).
 
 from __future__ import annotations
 
+import io
+import tarfile
 from pathlib import Path
 
 import pytest
 
+from pitloom.assemble import generate_project_sbom, project_document_id
+from pitloom.core.creation import CreationMetadata
 from tests.assemble._main_package_placeholders import (
+    CREATED,
     PROJECT_SURFACES,
     SETUPTOOLS_SURFACES,
     Surface,
@@ -103,3 +108,34 @@ def test_a_real_name_keeps_its_purl(
     root = write_setup_py(tmp_path / "p", "name='unknown', version='1.0'")
     sbom = cli_sbom(root, monkeypatch, capsys)
     assert _identity(sbom) == ("unknown", "pkg:pypi/unknown@1.0", True)
+
+
+def test_an_sdist_placeholder_name_is_the_stand_in(tmp_path: Path) -> None:
+    """The sdist route, whose ``PKG-INFO`` states ``UNKNOWN``."""
+    sdist = tmp_path / "UNKNOWN-1.0.tar.gz"
+    with tarfile.open(sdist, "w:gz") as tar:
+        for name, text in (
+            ("PKG-INFO", b"Metadata-Version: 2.1\nName: UNKNOWN\nVersion: 1.0\n"),
+            ("setup.py", b"from setuptools import setup\nsetup()\n"),
+        ):
+            info = tarfile.TarInfo(f"UNKNOWN-1.0/{name}")
+            info.size, info.mtime = len(text), 0
+            tar.addfile(info, io.BytesIO(text))
+    created = CreationMetadata(creation_datetime=CREATED)
+    sbom = generate_project_sbom(sdist, creation_metadata=created, offline=True)
+    assert _identity(sbom)[:2] == _STAND_IN[:2]
+
+
+def test_the_document_id_route_names_the_stand_in(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """``loom fragment list``'s document id is the one the SBOM has."""
+    root = write_setup_py(tmp_path / "p", "name='UNKNOWN', version='1.0'")
+    (document,) = (
+        e
+        for e in graph(cli_sbom(root, monkeypatch, capsys))
+        if e["type"] == "SpdxDocument"
+    )
+    assert project_document_id(root) == document["spdxId"]

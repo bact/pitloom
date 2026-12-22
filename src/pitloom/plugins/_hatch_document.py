@@ -19,7 +19,7 @@ from typing import Any
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
 from pitloom.core.config import PitloomConfig
 from pitloom.core.creation import CreationMetadata, resolve_source_date_epoch
-from pitloom.core.document import DocumentModel, project_identity
+from pitloom.core.document import DocumentModel, project_document_fields
 from pitloom.core.file_names import default_sbom_basename
 from pitloom.core.models import get_wheel_files
 from pitloom.core.project import FilesOrigin
@@ -137,13 +137,12 @@ def build_document_model(
         project_dir,
     )
     document = DocumentModel(
-        project=metadata,
         creation_metadata=creation_metadata,
         ai_models=ai_models,
         phantom_dependencies=phantom_deps,
         files_origin=FilesOrigin(project_dir=project_dir),
         # A placeholder name names no project, as on `loom project`.
-        **project_identity(metadata, project_dir),
+        **project_document_fields(metadata, project_dir),
     )
     return document, merkle_root, enrichment_results_by_model
 

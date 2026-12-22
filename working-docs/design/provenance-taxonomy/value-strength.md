@@ -202,15 +202,18 @@ placeholder as a value; branch `placeholder-remaining-fields`):
   `author` and `email` rows as the free-text fields do: no Person named
   `UNKNOWN`, no email identifier `UNKNOWN`. Hatchling refuses an email
   of `UNKNOWN`, so the hook meets only the name's.
-- **Project name.** `core/document.name_as_stated` reads a directory's
-  `UNKNOWN` name (setup.py, setup.cfg, pyproject, Hatchling) as an
-  archive reader does: the stand-in `unknown`, no `name` provenance
-  (`stand-in-name` is written), `ProjectMetadata.name_stand_in` set.
-  `project_identity` then gives `identity_known` false (no PURL, no ID
-  registry lookup or record) and, for a directory, never an
-  `identity_seed` (its folder name is where it was checked out). The
-  Hatchling hook now takes its identity from `project_identity` too. A
-  caller-built `ProjectMetadata(name="unknown")` stays a name.
+- **Project name.** `core/document.project_document_fields`, the one
+  point every route that builds a project's `DocumentModel` passes (CLI,
+  library with or without a caller's `ProjectMetadata`, Hatchling hook,
+  `project_document_id`), reads an `UNKNOWN` name from the name itself:
+  `name_as_stated` gives a copy named the stand-in `unknown` with no
+  `name` provenance (`stand-in-name` is written), and `project_identity`
+  gives `identity_known` false (no PURL, no ID registry lookup or record)
+  and, for a directory, never an `identity_seed` (its folder name is
+  where it was checked out). No flag is held on `ProjectMetadata`. A
+  caller-built `ProjectMetadata(name="unknown")` stays a name. Open: two
+  unrelated directory projects stated as `UNKNOWN` at one version and
+  file set share one document namespace (roadmap follow-up).
 - **Detected licence.** `extract/_license.apply_in_package_license`: a
   placeholder licence (`is_weak_licence`) gives way to the licence the
   project's licence file states, which becomes the declared licence (no
