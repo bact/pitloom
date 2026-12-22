@@ -27,7 +27,8 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](message-codes-models.md): 15 codes
-- [Model fields](message-codes-model-fields.md): 16 codes
+- [Model fields](message-codes-model-fields.md): 14 codes
+- [Fields not recordable](message-codes-model-fields-unrecordable.md): 4 codes
 - [Model formats not read](message-codes-model-formats.md): 4 codes
 - [Model Provenance Kit](message-codes-provenance-kit.md): 8 codes
 - [Model Provenance Kit findings](message-codes-provenance-match.md): 4 codes
@@ -45,7 +46,7 @@ the table of prefixes.
 - [PyPI](message-codes-pypi.md): 13 codes
 - [Network](message-codes-network.md): 14 codes
 - [Git URLs](message-codes-git.md): 8 codes
-- [URL credentials](message-codes-url-credentials.md): 8 codes
+- [URL credentials](message-codes-url-credentials.md): 9 codes
 - [ID registry](message-codes-id-registry.md): 5 codes
 - [ID registry ids and keys](message-codes-id-registry-ids.md): 16 codes
 - [Licences](message-codes-licences.md): 10 codes
@@ -82,6 +83,7 @@ the table of prefixes.
 | [`credentials-unsafe/git-line-break`](message-codes-url-credentials.md#credentials-unsafegit-line-break) | WARNING | 0.25.0 |
 | [`credentials-unsafe/git-userinfo`](message-codes-url-credentials.md#credentials-unsafegit-userinfo) | ERROR | 0.25.0 |
 | [`credentials-unsafe/http-clear`](message-codes-url-credentials.md#credentials-unsafehttp-clear) | WARNING | 0.25.0 |
+| [`credentials-unsafe/masked`](message-codes-url-credentials.md#credentials-unsafemasked) | INFO | 0.26.0 |
 | [`credentials-unsafe/refused`](message-codes-url-credentials.md#credentials-unsaferefused) | ERROR | 0.25.0 |
 | [`credentials-unsafe/registry`](message-codes-url-credentials.md#credentials-unsaferegistry) | ERROR, WARNING | 0.25.0 |
 | [`credentials-unsafe/written`](message-codes-url-credentials.md#credentials-unsafewritten) | WARNING | 0.25.0 |
@@ -107,10 +109,10 @@ the table of prefixes.
 | [`environment-unreadable`](message-codes-dependencies.md#environment-unreadable) | ERROR | 0.25.0 |
 | [`extra-gate-ambiguous`](message-codes-dependencies.md#extra-gate-ambiguous) | WARNING | 0.25.0 |
 | [`extra-gate-unusable`](message-codes-dependencies.md#extra-gate-unusable) | WARNING | 0.25.0 |
-| [`field-not-recordable`](message-codes-model-fields.md#field-not-recordable) | INFO | 0.23.0 |
-| [`field-not-recordable/fragment`](message-codes-model-fields.md#field-not-recordablefragment) | WARNING | 0.25.2 |
-| [`field-not-recordable/fragment-base-model`](message-codes-model-fields.md#field-not-recordablefragment-base-model) | WARNING | 0.26.0 |
-| [`field-not-recordable/fragment-relation`](message-codes-model-fields.md#field-not-recordablefragment-relation) | WARNING | 0.26.0 |
+| [`field-not-recordable`](message-codes-model-fields-unrecordable.md#field-not-recordable) | INFO | 0.23.0 |
+| [`field-not-recordable/fragment`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment) | WARNING | 0.25.2 |
+| [`field-not-recordable/fragment-base-model`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment-base-model) | WARNING | 0.26.0 |
+| [`field-not-recordable/fragment-relation`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment-relation) | WARNING | 0.26.0 |
 | [`file-ambiguous`](message-codes-pypi.md#file-ambiguous) | INFO | 0.24.0 |
 | [`file-discovery-conflict`](message-codes-file-discovery.md#file-discovery-conflict) | WARNING | 0.25.0 |
 | [`file-discovery-needs-build`](message-codes-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
@@ -190,7 +192,9 @@ the table of prefixes.
 | [`model-ambiguous/over-cap`](message-codes-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
 | [`model-config-conflict`](message-codes-provenance-match.md#model-config-conflict) | WARNING | 0.26.0 |
 | [`model-field-conflict`](message-codes-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
+| [`model-field-conflict/base-model-path`](message-codes-model-fields.md#model-field-conflictbase-model-path) | INFO | 0.26.0 |
 | [`model-field-conflict/base-model-spelling`](message-codes-model-fields.md#model-field-conflictbase-model-spelling) | INFO | 0.26.0 |
+| [`model-field-conflict/base-model-tie`](message-codes-model-fields.md#model-field-conflictbase-model-tie) | INFO | 0.26.0 |
 | [`model-field-conflict/base-relation-tag`](message-codes-model-fields.md#model-field-conflictbase-relation-tag) | INFO | 0.26.0 |
 | [`model-field-conflict/base-relation-tags`](message-codes-model-fields.md#model-field-conflictbase-relation-tags) | INFO | 0.26.0 |
 | [`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models) | WARNING | 0.26.0 |

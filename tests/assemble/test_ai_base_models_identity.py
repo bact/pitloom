@@ -43,7 +43,7 @@ from .conftest import _make_ci
 _HUB = "https://huggingface.co"
 _SPELLING = "model-field-conflict/base-model-spelling"
 _DOTTED = "model-field-invalid/base-dot-segment"
-_WEAK = "https://e.org/get?model_key"
+_WEAK = "https://e.org/get?sort_key"
 
 
 def _locators(package: spdx3.ai_AIPackage) -> list[str]:
@@ -63,8 +63,8 @@ def _locators(package: spdx3.ai_AIPackage) -> list[str]:
             [f"{_HUB}/org/../x?code"],
         ),
         (
-            [f"{_HUB}/org/../x?code=A", f"{_HUB}/org/../x?code=B"],
-            [f"{_HUB}/org/../x?code"] * 2,
+            [f"{_HUB}/org/../x?sid=A", f"{_HUB}/org/../x?sid=B"],
+            [f"{_HUB}/org/../x?sid"] * 2,
         ),
     ],
     ids=["one-model-two-spellings", "two-models"],
@@ -86,7 +86,7 @@ def test_a_stub_with_no_locator_is_found_by_its_text_s_identity(
 def test_a_relation_tag_is_keyed_by_the_identity_of_its_text() -> None:
     """Two bases that differ by a possible credential's value share a name:
     the tag's relation is on the edge of the one its text names."""
-    first, second = (f"https://x.org/m?model_key={v}" for v in ("a", "b"))
+    first, second = (f"https://x.org/m?sort_key={v}" for v in ("a", "b"))
     model = AiModelMetadata(
         name="m",
         base_models=[first, second],

@@ -7,7 +7,6 @@
 not read (``model-field-unreadable``), a key the file states twice
 (``model-field-conflict``; with ``/card-base-models``, a local model
 card's base models against the model file's; with
-``/base-model-spelling``, two spellings of one base model; with
 ``/card-dataset-role``, a dataset's role the model file states against
 the one a card's relation implies), a field SPDX 3.0.1 has no property
 for (``field-not-recordable``; its ``/fragment`` variants, what an
@@ -224,62 +223,6 @@ MODEL_FIELD_CONFLICT_CARD_BASE_MODELS: Final = Message(
     since="0.26.0",
 )
 
-#: Two spellings of one base model a model states, drawn as one package.
-BASE_MODEL_SPELLING_LINE: Final = Line(
-    level="INFO",
-    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from "
-    "%(base_source)s) is %(kept_base)s (from %(kept_source)s) spelt another "
-    "way; one package and one descendantOf kept",
-)
-#: Two spellings of one base model that differ only in a masked value.
-BASE_MODEL_MASKED_SPELLING_LINE: Final = Line(
-    level="INFO",
-    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from "
-    "%(base_source)s) and the one from %(kept_source)s differ only in a "
-    "masked value; one package and one descendantOf kept",
-)
-#: One statement naming several base models that differ by a version or
-#: an organisation (a card's id beside two releases a GGUF file states).
-BASE_MODEL_SHARED_LINE: Final = Line(
-    level="INFO",
-    template="FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from "
-    "%(base_source)s) names each of %(kept_bases)s; no package of its own",
-)
-MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING: Final = Message(
-    code="model-field-conflict/base-model-spelling",
-    condition="conflict",
-    lines=(
-        BASE_MODEL_SPELLING_LINE,
-        BASE_MODEL_MASKED_SPELLING_LINE,
-        BASE_MODEL_SHARED_LINE,
-    ),
-    summary="A model states one base model in two spellings: two letter "
-    "cases of a Hugging Face id, a Hub URL and the id it names, a Hub model "
-    "and its default branch (@main, /tree/main), a revision percent-encoded "
-    "or not, two URLs that differ only in the case of the scheme or host, a "
-    "default or empty port, an empty query or a credential's value, a "
-    "GGUF display name and the card id llama.cpp wrote it from. Or one "
-    "statement (a card's id) names several base models that differ by a "
-    "version or an organisation (two releases a GGUF file states). Said "
-    "once per spelling and model.",
-    did="Drew one base model package and one descendantOf to it, whatever "
-    "the order: drawn from a spelling that names a Hugging Face model (a "
-    "stated URL over the id it names, its locator kept; of letter cases the "
-    "least); each spelling keeps its own claim of base_model. The line names "
-    "the other spelling and the one spelt as the package's name, else the "
-    "one it is drawn from (credentials masked), each with the file that "
-    "states it; when the two differ only in a "
-    "value the line masks, it names the other one and both files. A "
-    "statement that names several base models adds no package: the line "
-    "names each, with the version and organisation stated of it.",
-    effect="none",
-    actor="none",
-    advice="Nothing to do: the spellings name one base model, recorded "
-    "once; each statement keeps its own claim.",
-    subject_key="FILE",
-    since="0.26.0",
-)
-
 #: A dataset the model file names, which a local model card lists, keeps
 #: the model file's role where the card's relation implies another.
 CARD_DATASET_ROLE_LINE: Final = Line(
@@ -422,7 +365,6 @@ ENTRIES: Final = (
     MODEL_FIELD_UNREADABLE,
     MODEL_FIELD_CONFLICT,
     MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
-    MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
     MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE,
     FIELD_NOT_RECORDABLE,
     FIELD_NOT_RECORDABLE_FRAGMENT,

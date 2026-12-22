@@ -46,12 +46,14 @@ from pitloom.core.base_model_key import (
     is_own_base,
     names_hub_model,
     package_key,
+    written_locator,
 )
 
 __all__ = [
     "BaseDetail",
     "BaseIdentity",
     "base_identity",
+    "entry_key",
     "id_to_title",
     "joined_identity",
     "one_page",
@@ -85,13 +87,15 @@ class BaseDetail(NamedTuple):
     locator of a display name; ``None``: none), and whether the text is a
     ``repo_url`` (*repo*: a Hub model page, as ``gguf-py`` writes one; of a
     display name, whether its entry states a ``repo_url`` that cannot be a
-    locator)."""
+    locator, and that ``repo_url``, *repo_url*: a card's local path is
+    matched by it, :mod:`pitloom.core.base_model_path`)."""
 
     display: bool
     version: str | None = None
     organization: str | None = None
     url: str | None = None
     repo: bool = False
+    repo_url: str | None = None
 
 
 if TYPE_CHECKING:
@@ -158,6 +162,14 @@ def _exact_key(text: str) -> str:
     return _WRITTEN_MARK + json.dumps(text.strip())
 
 
+def entry_key(name: str | None, organization: str | None, repo_url: str | None) -> str:
+    """The key a card's local path and the GGUF display name ``gguf-py``
+    writes from it meet by (:func:`~pitloom.core.base_model_path.fold_paths`):
+    the entry's *name*, *organization* and *repo_url*, exactly (no name key
+    of a text, no :func:`_written_key` and no :func:`_exact_key` is one)."""
+    return _WRITTEN_MARK + json.dumps(["gguf-py", name, organization, repo_url])
+
+
 def without_written(keys: frozenset[str]) -> frozenset[str]:
     """*keys* with no :func:`_written_key` and no :func:`_exact_key`: the
     keys a package's name or locator meets them by."""
@@ -179,13 +191,15 @@ def _written_of_id(text: str) -> frozenset[str]:
 def statement_key(text: str, detail: BaseDetail | None) -> tuple[str, str | None]:
     """The package name and locator of the base model stated as *text*
     with *detail*: a display name as written, its stated ``url`` the
-    locator; any other text by
+    locator (:func:`~pitloom.core.base_model_key.written_locator`); any
+    other text by
     :func:`~pitloom.core.base_model_key.base_model_key`, but a ``repo_url``
     on a Hub host that names no Hub model (``gguf-py`` writes
     ``https://huggingface.co//data/m`` for a card's local path) has no
     locator: it is no page of the model."""
     if detail is not None and detail.display:
-        return text, detail.url
+        url = detail.url
+        return text, None if url is None else written_locator(url)
     name, locator = base_model_key(text)
     if detail is not None and detail.repo and not names_hub_model(text):
         return name, None if is_hub_url(text) else locator

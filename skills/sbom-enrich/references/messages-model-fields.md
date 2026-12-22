@@ -19,13 +19,11 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`field-not-recordable`](#field-not-recordable) | INFO | A model holds a value for a G7 SBOM for AI element that SPDX 3.0.1 has no property for (the model architecture). | 0.23.0 |
-| [`field-not-recordable/fragment`](#field-not-recordablefragment) | WARNING | A local model card gives the download location of a dataset the model file already names (a Hub dataset page). An enrichment fragment (loom enrich, enrich_model()) has no element it can merge into that dataset, so it cannot carry the location. Said once per dataset. | 0.25.2 |
-| [`field-not-recordable/fragment-base-model`](#field-not-recordablefragment-base-model) | WARNING | A local model card names, by a Hugging Face id, a base model the model file names another way (a GGUF display name llama.cpp wrote from that id) or with no link. The model's own SBOM names the package by the id, with its Hub link; an enrichment fragment (loom enrich, enrich_model()) cannot change the base document's package. Said once per base model, only for another name (not only another letter case), a link the package lacks, or both, as the line names. | 0.26.0 |
-| [`field-not-recordable/fragment-relation`](#field-not-recordablefragment-relation) | WARNING | A local model card states how the model was derived (its base_model_relation) from a base model the model file also names (the card names that base, or names no base model at all), and the model file states no such relation. The model's own SBOM puts the relation on that base model's relationships; an enrichment fragment (loom enrich, enrich_model()) cannot change the relationships the base document holds. A base model only the card names is drawn in the fragment, with the relation. Said once per base model. | 0.26.0 |
 | [`hyperparameter-conflict`](#hyperparameter-conflict) | WARNING | A model states a hyperparameter named parameters, the key the SBOM holds its parameter count under. | 0.22.0 |
 | [`model-field-conflict`](#model-field-conflict) | WARNING | A model states one key twice: a GGUF file states the length of an array as a key of its own, or an ONNX file repeats a metadata_props key. | 0.23.0 |
+| [`model-field-conflict/base-model-path`](#model-field-conflictbase-model-path) | INFO | A model card states a local path as a base model (./m, /data/m, .\m, C:/m, ~/m, a file: URL) beside a GGUF file's display names, and no entry is the one llama.cpp's gguf-py writes from it, several are (two releases), or gguf-py writes that entry from another of the card's texts too. Said once per text and model. | 0.26.0 |
 | [`model-field-conflict/base-model-spelling`](#model-field-conflictbase-model-spelling) | INFO | A model states one base model in two spellings: two letter cases of a Hugging Face id, a Hub URL and the id it names, a Hub model and its default branch (@main, /tree/main), a revision percent-encoded or not, two URLs that differ only in the case of the scheme or host, a default or empty port, an empty query or a credential's value, a GGUF display name and the card id llama.cpp wrote it from. Or one statement (a card's id) names several base models that differ by a version or an organisation (two releases a GGUF file states). Said once per spelling and model. | 0.26.0 |
+| [`model-field-conflict/base-model-tie`](#model-field-conflictbase-model-tie) | INFO | A model states a base model with no page (a GGUF display name stating no url) beside several of its name that state different pages (display names, each with its url): nothing it states tells which one it is. Said once per text and model. | 0.26.0 |
 | [`model-field-conflict/base-relation-tag`](#model-field-conflictbase-relation-tag) | INFO | A Hugging Face Hub model's base_model:<relation>:<id> tag names a base model its card does not state: in most such repositories the base model was renamed on the Hub after the card named it. Said once per model. | 0.26.0 |
 | [`model-field-conflict/base-relation-tags`](#model-field-conflictbase-relation-tags) | INFO | A Hugging Face Hub model's base_model:<relation>:<id> tags name one base model its card states (in two spellings, or one spelling twice) with two relations, and the card states no relation of its own. Said once per model. | 0.26.0 |
 | [`model-field-conflict/card-base-models`](#model-field-conflictcard-base-models) | WARNING | An enrichment run (--enrich, loom enrich) read a local model card whose base_model names base models the model file does not, or the other way round, both stating something: a GGUF file's general.base_model.* entries or its general.source.* (the model it was converted from). A count of 0 is a statement (llama.cpp writes it when the converted model's own card names no base, or one it cannot read), as is a card's empty list; a source that states nothing is no difference. In most such repositories the file names the bases of the model it was converted from, and the card the model itself. | 0.26.0 |
@@ -35,99 +33,6 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`model-field-invalid/own-base`](#model-field-invalidown-base) | WARNING | A model names itself as its base model: the base model's name (a repository id, or the id a Hugging Face URL names) is the model's own name. The match is by name alone. | 0.25.2 |
 | [`model-field-unreadable`](#model-field-unreadable) | WARNING | A model reader read the file but not one of its parts (a fastText call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or config, a GGUF base-model count that is no whole number of 0 or more): the fields the line names are not recorded, or are recorded weaker. | 0.23.0 |
 | [`parameter-count-invalid`](#parameter-count-invalid) | WARNING | A model's parameter count cannot be had: a tensor dimension in the file, or the count its metadata or the Hugging Face Hub states, is not a non-negative integer, or a Core ML ML Program states one weight blob with two element counts. | 0.22.0 |
-
-### `field-not-recordable`
-
-- **Level**: INFO.
-- **Means**: A model holds a value for a G7 SBOM for AI element that SPDX 3.0.1
-  has no property for (the model architecture).
-- **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Wrote the value in the broader property the line names
-  (ai_typeOfModel, after the type), or did not record it; the SBOM is otherwise
-  unchanged.
-- **Nothing to do**: SPDX 3.0.1 has no property for the element; the line says
-  where its value is written, if anywhere.
-- **Lines**:
-
-  ```text
-  INFO: FORMAT=<format> FILE=<file>: no SPDX 3.0.1 property: <elements> [field-not-recordable]
-  ```
-
-### `field-not-recordable/fragment`
-
-- **Level**: WARNING.
-- **Means**: A local model card gives the download location of a dataset the
-  model file already names (a Hub dataset page). An enrichment fragment (loom
-  enrich, enrich_model()) has no element it can merge into that dataset, so it
-  cannot carry the location. Said once per dataset.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Wrote the fragment without the location; the model's SBOM
-  made with enrichment (loom model --enrich, generate_model_sbom(enrich=True))
-  records it.
-- **Tell the user**: the merged SBOM lacks the dataset's location from the model
-  card; generating the model's SBOM with enrichment, as the line says, records
-  it. Do not run it for them.
-- **Lines**:
-
-  ```text
-  WARNING: DATASET='<dataset>': an enrichment fragment cannot carry its download location from the model card; loom model --enrich records it [field-not-recordable/fragment]
-  WARNING: DATASET='<dataset>': an enrichment fragment cannot carry its download location from the model card; generate_model_sbom(enrich=True) records it [field-not-recordable/fragment]
-  ```
-
-### `field-not-recordable/fragment-base-model`
-
-- **Level**: WARNING.
-- **Means**: A local model card names, by a Hugging Face id, a base model the
-  model file names another way (a GGUF display name llama.cpp wrote from that
-  id) or with no link. The model's own SBOM names the package by the id, with
-  its Hub link; an enrichment fragment (loom enrich, enrich_model()) cannot
-  change the base document's package. Said once per base model, only for another
-  name (not only another letter case), a link the package lacks, or both, as the
-  line names.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Wrote the fragment with no second package and no second
-  descendantOf: the merged SBOM keeps the package named and linked as the model
-  file states it; the model's SBOM made with enrichment (loom model --enrich,
-  generate_model_sbom(enrich=True)) names it by the id, with its link.
-- **Tell the user**: the merged SBOM names that base model as the model file
-  does (the line says whether its name, its link or both differ); generating the
-  model's SBOM with enrichment, as the line says, records both. Do not run it
-  for them.
-- **Lines**:
-
-  ```text
-  WARNING: FORMAT=<format> FILE=<file>: base model <base> names the one the model file states as <kept-base>; an enrichment fragment cannot rename that package nor add its link; loom model --enrich records it [field-not-recordable/fragment-base-model]
-  WARNING: FORMAT=<format> FILE=<file>: base model <base> names the one the model file states as <kept-base>; an enrichment fragment cannot rename that package nor add its link; generate_model_sbom(enrich=True) records it [field-not-recordable/fragment-base-model]
-  WARNING: FORMAT=<format> FILE=<file>: base model <base> names the one the model file states as <kept-base>; an enrichment fragment cannot rename that package; loom model --enrich records it [field-not-recordable/fragment-base-model]
-  WARNING: FORMAT=<format> FILE=<file>: base model <base> names the one the model file states as <kept-base>; an enrichment fragment cannot rename that package; generate_model_sbom(enrich=True) records it [field-not-recordable/fragment-base-model]
-  WARNING: FORMAT=<format> FILE=<file>: base model <base> names the one the model file states as <kept-base> with no link; an enrichment fragment cannot add it; loom model --enrich records it [field-not-recordable/fragment-base-model]
-  WARNING: FORMAT=<format> FILE=<file>: base model <base> names the one the model file states as <kept-base> with no link; an enrichment fragment cannot add it; generate_model_sbom(enrich=True) records it [field-not-recordable/fragment-base-model]
-  ```
-
-### `field-not-recordable/fragment-relation`
-
-- **Level**: WARNING.
-- **Means**: A local model card states how the model was derived (its
-  base_model_relation) from a base model the model file also names (the card
-  names that base, or names no base model at all), and the model file states no
-  such relation. The model's own SBOM puts the relation on that base model's
-  relationships; an enrichment fragment (loom enrich, enrich_model()) cannot
-  change the relationships the base document holds. A base model only the card
-  names is drawn in the fragment, with the relation. Said once per base model.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Wrote the fragment with no second relationship to that base
-  model: the merged SBOM keeps the relationships the model file states; the
-  model's SBOM made with enrichment (loom model --enrich,
-  generate_model_sbom(enrich=True)) carries the relation.
-- **Tell the user**: the merged SBOM lacks the model card's relation to that
-  base model; generating the model's SBOM with enrichment, as the line says,
-  records it. Do not run it for them.
-- **Lines**:
-
-  ```text
-  WARNING: FORMAT=<format> FILE=<file>: base model <base>, which the model file states, is stated with a relation the model file does not state; an enrichment fragment cannot add it; loom model --enrich records it [field-not-recordable/fragment-relation]
-  WARNING: FORMAT=<format> FILE=<file>: base model <base>, which the model file states, is stated with a relation the model file does not state; an enrichment fragment cannot add it; generate_model_sbom(enrich=True) records it [field-not-recordable/fragment-relation]
-  ```
 
 ### `hyperparameter-conflict`
 
@@ -167,6 +72,31 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: ONNX metadata_props: <number> key(s) appear more than once; kept the last value of each: <name> [model-field-conflict]
   ```
 
+### `model-field-conflict/base-model-path`
+
+- **Level**: INFO.
+- **Means**: A model card states a local path as a base model (./m, /data/m,
+  .\m, C:/m, ~/m, a file: URL) beside a GGUF file's display names, and no entry
+  is the one llama.cpp's gguf-py writes from it, several are (two releases), or
+  gguf-py writes that entry from another of the card's texts too. Said once per
+  text and model.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Recorded the path as stated, never resolved, as a base model
+  of its own with its own descendantOf; the GGUF entries are drawn as they are.
+  The line says why (no entry is the one gguf-py writes from it, the count of
+  those that are, or another text the line names that it writes that entry
+  from).
+- **Nothing to do**: Nothing to do: a local path names a place, not a model, so
+  it is recorded as stated, a base model of its own beside the GGUF file's
+  entries, none of which is the one written from it alone; the line says why.
+- **Lines**:
+
+  ```text
+  INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) is a local path; no GGUF entry is the one gguf-py writes from it, so a base model of its own [model-field-conflict/base-model-path]
+  INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) is a local path; gguf-py writes its GGUF entry from <kept-base> too, so a base model of its own [model-field-conflict/base-model-path]
+  INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) is a local path; <number> GGUF entries are the one gguf-py writes from it, so a base model of its own [model-field-conflict/base-model-path]
+  ```
+
 ### `model-field-conflict/base-model-spelling`
 
 - **Level**: INFO.
@@ -187,15 +117,42 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   from (credentials masked), each with the file that states it; when the two
   differ only in a value the line masks, it names the other one and both files.
   A statement that names several base models adds no package: the line names
-  each, with the version and organisation stated of it.
+  each, with the version and organisation stated of it. Each of them that states
+  no locator takes the one such a statement states; of several statements
+  stating different ones, that of the one naming a package best (a Hub id
+  first). The line of each other one says its locator is on none and names, at
+  its locator, the one taken.
 - **Nothing to do**: Nothing to do: the spellings name one base model, recorded
-  once; each statement keeps its own claim.
+  once, and a statement naming several adds no package; each statement keeps its
+  own claim.
 - **Lines**:
 
   ```text
   INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) is <kept-base> (from <kept-source>) spelt another way; one package and one descendantOf kept [model-field-conflict/base-model-spelling]
   INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) and the one from <kept-source> differ only in a masked value; one package and one descendantOf kept [model-field-conflict/base-model-spelling]
   INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) names each of <kept-bases>; no package of its own [model-field-conflict/base-model-spelling]
+  INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) names each of <kept-bases>; no package of its own, and its locator is on none: they take the one of <kept-base> [model-field-conflict/base-model-spelling]
+  ```
+
+### `model-field-conflict/base-model-tie`
+
+- **Level**: INFO.
+- **Means**: A model states a base model with no page (a GGUF display name
+  stating no url) beside several of its name that state different pages (display
+  names, each with its url): nothing it states tells which one it is. Said once
+  per text and model.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Joined it to the first of them by sort order (its package,
+  descendantOf and claim are that one's), whatever the order stated; the others
+  are base models of their own. The line names each, at its page, and the one
+  joined.
+- **Nothing to do**: Nothing to do: nothing stated tells which base model of its
+  name it is, so it is drawn as the first by sort order, not by a source; the
+  line names each, at its page, and the one joined.
+- **Lines**:
+
+  ```text
+  INFO: FORMAT=<format> FILE=<file>: base model <base> (from <base-source>) names each of <kept-bases>; joined to <kept-base>, the first by sort order [model-field-conflict/base-model-tie]
   ```
 
 ### `model-field-conflict/base-relation-tag`

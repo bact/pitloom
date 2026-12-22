@@ -187,7 +187,7 @@ def test_one_base_model_in_several_texts_is_one(second: str) -> None:
             ["https://huggingface.co/org/a", "org/b"],
         ),
         (["FT", "org/b", "  "], ["org/b"]),
-        (["https://e.org/m?code=a", "https://e.org/m?code=b"], None),
+        (["https://e.org/m?sid=a", "https://e.org/m?sid=b"], None),
     ],
     ids=["spellings", "own-and-blank", "possible-credential"],
 )

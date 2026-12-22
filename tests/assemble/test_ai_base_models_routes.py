@@ -23,7 +23,6 @@ from __future__ import annotations
 import json
 import logging
 import re
-import struct
 import sys
 from collections import Counter
 from pathlib import Path
@@ -41,9 +40,9 @@ from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.extract.remote.huggingface import read_huggingface
 from tests._author_routes import CREATED, isolate
-from tests.extract.ai_model.gguf_builders import UINT32, gguf_file, kv
-from tests.extract.ai_model.gguf_builders import text_kv as _text
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
+
+from ._base_lineage import gguf_with_bases
 
 pytestmark = pytest.mark.platform  # files written, read and merged
 
@@ -51,10 +50,13 @@ _OWN = "acme/model"
 _HUB = "https://huggingface.co"
 _OWN_BASE = "model-field-invalid/own-base"
 _SPELLING = "model-field-conflict/base-model-spelling"
+_TIE = "model-field-conflict/base-model-tie"
+_PATH = "model-field-conflict/base-model-path"
+_SAID = (_SPELLING, _TIE, _PATH)
 _DOT = "model-field-invalid/base-dot-segment"
 _FRAGMENT = "field-not-recordable/fragment-base-model"
 _CAP = "over-cap"
-_CODES = (_OWN_BASE, _SPELLING, _DOT, _FRAGMENT)
+_CODES = (_OWN_BASE, *_SAID, _DOT, _FRAGMENT)
 
 #: A base model package: its name, locators and version.
 Stub = tuple[str, tuple[str, ...], str | None]
@@ -82,6 +84,10 @@ def _hub(name: str) -> tuple[str, ...]:
 _HUNDRED = [f"org/m{i}" for i in range(101)]
 _ONE = "spelt another way; one package and one descendantOf kept"
 _MISTRAL = f"{_HUB}/mistralai/Mistral-7B-v0.1"
+_MISTRAL_SHARED = (
+    "base model Mistral names each of Mistral (version v0.1), Mistral "
+    "(version v0.2); no package of its own"
+)
 
 CASES: dict[str, Case] = {
     # A Hub URL in the header, its id in another case and a new id in the card.
@@ -171,19 +177,61 @@ CASES: dict[str, Case] = {
         {},
         frag=([("Plain", (), None)], {_FRAGMENT: 1}, ()),
     ),
-    # Two releases: two packages; the card's name names both, adds none.
+    # Two releases: two packages; the card's name names both, adds none,
+    # its locator kept on each (R-07).
     "two-versions-and-a-card": Case(
         [
             {"name": "Mistral", "version": "v0.1"},
             {"name": "Mistral", "version": "v0.2"},
         ],
         ["Mistral"],
-        [("Mistral", (), "v0.1"), ("Mistral", (), "v0.2")],
+        [("Mistral", _hub("Mistral"), "v0.1"), ("Mistral", _hub("Mistral"), "v0.2")],
         {_SPELLING: 1},
-        (
-            "base model Mistral names each of Mistral (version v0.1), Mistral "
-            "(version v0.2); no package of its own",
+        (_MISTRAL_SHARED,),
+        # A fragment cannot add the link to the base document's packages.
+        frag=(
+            [("Mistral", (), "v0.1"), ("Mistral", (), "v0.2")],
+            {_SPELLING: 1, _FRAGMENT: 1},
+            (_MISTRAL_SHARED,),
         ),
+    ),
+    # Hand-written display entries (R-07): a stated locator kept on both
+    # releases its entry names.
+    "two-versions-and-a-located-entry": Case(
+        [
+            {"name": "Mistral", "version": "v0.1"},
+            {"name": "Mistral", "version": "v0.2"},
+            {"name": "Mistral", "url": _MISTRAL},
+        ],
+        None,
+        [("Mistral", (_MISTRAL,), "v0.1"), ("Mistral", (_MISTRAL,), "v0.2")],
+        {_SPELLING: 1},
+        (_MISTRAL_SHARED,),
+    ),
+    # An entry of no page naming two pages joins the first by sort order,
+    # said.
+    "entry-of-no-page-and-two-pages": Case(
+        [
+            {"name": "Llama", "url": f"{_HUB}/b/llama"},
+            {"name": "Llama", "url": f"{_HUB}/a/llama"},
+            {"name": "Llama"},
+        ],
+        None,
+        [("Llama", _hub("a/llama"), None), ("Llama", _hub("b/llama"), None)],
+        {_TIE: 1},
+        (
+            f"base model Llama names each of Llama at {_HUB}/a/llama, Llama at "
+            f"{_HUB}/b/llama; joined to Llama at {_HUB}/a/llama, the first by "
+            "sort order",
+        ),
+    ),
+    # A display name spelt as a Hub id, no card: two packages; no display
+    # name is read back into an id (R-07, R-04).
+    "display-spelt-as-an-id-entry": Case(
+        [{"name": "gpt2"}, {"repo_url": f"{_HUB}/gpt2"}],
+        None,
+        [("gpt2", (), None), ("gpt2", _hub("gpt2"), None)],
+        {},
     ),
     "two-versions-of-a-url": Case(
         [
@@ -221,6 +269,46 @@ CASES: dict[str, Case] = {
         [(f"{_HUB}//data/models/my-model", (), None)],
         {},
     ),
+    # A card's local path and the entry gguf-py writes from it: one
+    # package, named by the entry (R-03).
+    "local-path-and-its-entry": Case(
+        [{"name": "M"}],
+        ["./m"],
+        [("M", (), None)],
+        {_SPELLING: 1},
+        (f"base model ./m is M {_ONE}",),
+    ),
+    "absolute-path-and-its-entry": Case(
+        [{"name": "Data/M", "organization": "", "repo_url": f"{_HUB}//data/m"}],
+        ["/data/m"],
+        [("Data/M", (), None)],
+        {_SPELLING: 1},
+        (f"base model /data/m is Data/M {_ONE}",),
+    ),
+    # Two paths gguf-py writes one entry from: neither joins it, said.
+    "two-paths-of-one-entry": Case(
+        [{"name": "M"}],
+        ["./m", "../m"],
+        [("../m", (), None), ("./m", (), None), ("M", (), None)],
+        {_PATH: 2},
+        (
+            "base model ../m is a local path; gguf-py writes its GGUF entry "
+            "from ./m too, so a base model of its own",
+            "base model ./m is a local path; gguf-py writes its GGUF entry "
+            "from ../m too, so a base model of its own",
+        ),
+    ),
+    # A path whose entry is not the one gguf-py writes from it.
+    "path-and-another-entry": Case(
+        [{"name": "m"}],
+        ["./m"],
+        [("./m", (), None), ("m", (), None)],
+        {_PATH: 1},
+        (
+            "base model ./m is a local path; no GGUF entry is the one gguf-py "
+            "writes from it, so a base model of its own",
+        ),
+    ),
     "own-name": Case(
         [],
         [_OWN, "org/b"],
@@ -252,19 +340,6 @@ CASES: dict[str, Case] = {
         lib=([(name, _hub(name), None) for name in _HUNDRED], {}, ()),
     ),
 }
-
-
-def _gguf(folder: Path, entries: list[dict[str, str]]) -> None:
-    pairs = [_text("general.name", _OWN), _text("general.architecture", "llama")]
-    if entries:
-        count = struct.pack("<I", len(entries))
-        pairs.append(kv(b"general.base_model.count", UINT32, count))
-    pairs += [
-        _text(f"general.base_model.{i}.{key}", value)
-        for i, entry in enumerate(entries)
-        for key, value in entry.items()
-    ]
-    (folder / "m.gguf").write_bytes(gguf_file(0, len(pairs), b"".join(pairs)))
 
 
 def _loom(monkeypatch: pytest.MonkeyPatch, *argv: str) -> None:
@@ -316,7 +391,7 @@ def _route(text: str, caplog: pytest.LogCaptureFixture) -> _Route:
         for target in e["to"]
     )
     codes = Counter(code for r in caplog.records if (code := _code(r)) is not None)
-    spelt = sorted(_spelt(r) for r in caplog.records if _code(r) == _SPELLING)
+    spelt = sorted(_spelt(r) for r in caplog.records if _code(r) in _SAID)
     caplog.clear()
     return _Route(stubs, edges, dict(codes), spelt)
 
@@ -359,7 +434,7 @@ def test_every_route_draws_one_statement_set_alike(
     case = CASES[name]
     want = _expected(case.stubs, case.codes, case.spelt)
     isolate(tmp_path, monkeypatch)
-    _gguf(tmp_path, case.entries)
+    gguf_with_bases(tmp_path, _OWN, case.entries)
     if case.card is not None:
         front = "".join(f"  - {json.dumps(base)}\n" for base in case.card)
         (tmp_path / "README.md").write_text(f"---\nbase_model:\n{front}---\n", "utf-8")

@@ -62,7 +62,7 @@ Where the relation comes from:
   role follows the recorded relation.
   An enrichment fragment cannot add it to the base document's edge and
   says so once per base model, `WARNING:`
-  ([`field-not-recordable/fragment-relation`](message-codes-model-fields.md#field-not-recordablefragment-relation)).
+  ([`field-not-recordable/fragment-relation`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment-relation)).
 - A GGUF file's `general.source.repo_url` (else `general.source.url`) is
   one more base model, the model it was converted from, with `converted`;
   a source that names the model itself is no base model and states no
@@ -115,21 +115,47 @@ The entry's `version` and `organization` are the package's
 `gguf-py` takes from the id's spelling: `Microsoft` and `MICROSOFT`, `v0.2`
 and `V0.2` are one) are two packages; a card's id (stating
 neither) joins the one it names, and adds none when it names two, with
-one `INFO:` naming them.
+one `INFO:` naming them; each that states no link takes the one it
+states. When several such statements state different links, each takes
+that of the one naming a package best (a Hub id first), and the `INFO:`
+of each other one says its link is on none and names the one taken. An
+entry stating no `url` beside two entries of its name that state
+different ones joins the first by sort order, with one `INFO:` naming
+each
+([`model-field-conflict/base-model-tie`](message-codes-model-fields.md#model-field-conflictbase-model-tie)). A
+display name spelt as a Hub id (`gpt2`) is not that id: two packages.
 
 A GGUF `repo_url` on the Hub that names no Hub model (`gguf-py` writes
 `https://huggingface.co//data/m` for a card's local path) has no link; the
 entry is then named by its `name`, if it states one. A card's local path
-(`./m`, `/data/m`) and the GGUF entry written from it are two base models.
+(`./m`, `../org/m`, `/data/m`), recorded as stated and never resolved, and
+a GGUF entry are one base model, named by the entry, when the entry's
+`name`, `organization` and `repo_url` are exactly what `gguf-py` writes
+from that path (`M` from `./m`; `Data/M` with `repo_url`
+`https://huggingface.co//data/m` from `/data/m`), only one entry is it
+(releases `M` v1 and v2 are two), and no other text of the card gives the
+same entry. Otherwise (beside an entry at a Hub page too) they are two or
+more, with one `INFO:` saying why
+([`model-field-conflict/base-model-path`](message-codes-model-fields.md#model-field-conflictbase-model-path)).
+A Windows path (`.\m`, `C:\m`, `\\server\share\m`), `~user/m` and a
+`file:` URL are local paths too, and the entry is the one `gguf-py` writes
+from the card's text as stated, its surrounding spaces kept.
 
 ## Links and stubs
 
 A Hub id or URL links to `https://huggingface.co/<id>`; another URL to
-itself as written, the package named without its user information or a
+itself as written but for the value of a `code` or `model_key` parameter,
+masked (`?code=***`; a URL that holds a credential besides, `?token=`, is
+written as stated, so one fingerprint accepts it), the package named without its user information or a
 credential parameter's value (two values of a parameter only possibly a
-credential, `?code=`, are two packages; see
-[Credentials in URLs](url-credentials.md)). A package with no link says
-why in its `comment`:
+credential, `?sort_key=`, are two packages, but two values of `code` or
+`model_key` on one address are one; see
+[Credentials in URLs](url-credentials.md)). Such a masked value is told
+as `INFO: ... the SBOM states its value masked
+[credentials-unsafe/masked]`, unless any string of the SBOM (a
+description, a statement's text) states that address with a value there,
+when it is the warning. A package with no link says why in its
+`comment`:
 
 | `comment` | When |
 | --- | --- |
@@ -141,12 +167,12 @@ why in its `comment`:
 An enrichment fragment (`loom enrich`) cannot rename or link a package
 the model file drew; when a card's id names it better, the fragment says
 so
-([`field-not-recordable/fragment-base-model`](message-codes-model-fields.md#field-not-recordablefragment-base-model)),
+([`field-not-recordable/fragment-base-model`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment-base-model)),
 naming whether the name, the link or both differ. `loom model --enrich`
 records both.
 
 A fragment cannot add a card's relation to a base model the model file
 names, which the base SBOM already links: one `WARNING:` per base model
-([`field-not-recordable/fragment-relation`](message-codes-model-fields.md#field-not-recordablefragment-relation)).
+([`field-not-recordable/fragment-relation`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment-relation)).
 A base model only the card names is drawn in the fragment, with the
 relation. `loom model --enrich` records it.

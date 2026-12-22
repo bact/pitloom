@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-21
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,7 +12,12 @@ See also: [messages-url-credentials.md](messages-url-credentials.md) (the
 `credentials-unsafe` codes, generated from the catalogue),
 [id-registry.md](id-registry.md) (the ID registry's own lines).
 
-Pitloom never rewrites a value it writes. A URL-typed field of the SBOM that
+Pitloom rewrites no value it writes but one: a base model's locator has its
+`code` or `model_key` value masked (`?code=***`), unless the URL holds a
+credential besides (then it is written as stated). That masked value is told
+as `INFO: ... [credentials-unsafe/masked]`, or as the `credentials-unsafe`
+warning when another string of the SBOM (a description, a statement's text)
+states that address with a value. A URL-typed field of the SBOM that
 holds a credential is, by default (the `warn` mode), **written into the SBOM
 as it is**, with one `WARNING: ... [credentials-unsafe/written]` per value
 and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
@@ -31,7 +36,8 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   provenance:` comment). A value's kind starts in its first word, so a
   character in front of it hides nothing (`!https://user:pass@host` is
   found); a URL after the first white space is prose. A name, a
-  description, README text or any other prose is never read. A file given
+  description, README text or any other prose is never read (only searched,
+  as literal text, for a masked locator's address). A file given
   to `embed-wheel --sbom` is the exception: every string of it is read as a
   whole value (a `name` that is a credentialed URL counts; a sentence
   holding one does not).
@@ -44,7 +50,10 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   exit 0): a `code`, `session`, `ticket`, `sid` or `otp` parameter, another
   ending in `_key` that names no kind of secret key (`sort_key`; `api_key`
   is a credential), or an `ssh` user name alone (`git@`). The SBOM states
-  it as written; relay the line.
+  it as written; relay the line. Where every such parameter's value is
+  written `***` (a base model's `code` or `model_key`), the line is
+  `INFO: ... the SBOM states its value masked [credentials-unsafe/masked]`
+  instead: nothing to relay.
 
 Every surface that writes an SBOM checks it: `loom generate`, `project`,
 `wheel`, `model`, `env`, `enrich`, `merge`, `embed-wheel` (its `--sbom

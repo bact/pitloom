@@ -193,6 +193,9 @@ and this project adheres to
 - `UNKNOWN` gives way, no conflict: a name to the other setuptools file's, a
   `===UNKNOWN` lock or declared pin to the other; a blank or `UNKNOWN` URL is
   none ([#796])
+- A card's local path joins the GGUF entry gguf-py writes from it; `code` and
+  `model_key` values name one base model, masked in its link; a shared base's
+  link is kept ([#799])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -240,6 +243,7 @@ and this project adheres to
 [#792]: https://github.com/bact/pitloom/pull/792
 [#795]: https://github.com/bact/pitloom/pull/795
 [#796]: https://github.com/bact/pitloom/pull/796
+[#799]: https://github.com/bact/pitloom/pull/799
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

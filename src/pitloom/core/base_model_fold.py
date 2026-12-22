@@ -35,6 +35,7 @@ from pitloom.core.base_model_display import (
     statement_hub_id,
     statement_key,
 )
+from pitloom.core.base_model_path import fold_paths, is_local_path
 
 if TYPE_CHECKING:
     from typing import TypeAlias
@@ -47,22 +48,39 @@ __all__ = ["BaseFold", "BaseGroup", "fold_bases", "lead_index"]
 class BaseGroup(NamedTuple):
     """One base model of a model's statements (:func:`fold_bases`): the
     index of each statement that names it (*members*, in order), the one
-    its package is named by (*lead*, :func:`lead_index`) and the identity
-    of them all (*identity*, :func:`joined_identity`)."""
+    its package is named by (*lead*, :func:`lead_index`), the identity
+    of them all (*identity*, :func:`joined_identity`), and, when the lead
+    states no locator, the statement naming several base models whose
+    locator its package takes (*located*; ``None``: none)."""
 
     members: tuple[int, ...]
     lead: int
     identity: BaseIdentity
+    located: int | None = None
 
 
 class BaseFold(NamedTuple):
     """A model's statements folded into its base models (:func:`fold_bases`):
-    the *groups*, in the order of their first statement, and each
-    statement that names several of them (*shared*: its index, and the
-    position of each group it names), which is a base model of none."""
+    the *groups*, in the order of their first statement; each statement
+    that names several of them (*shared*: its index, and the position of
+    each group it names), which is a base model of none; and each that
+    states no page and names several that state different pages (*ties*:
+    its index and the position of each), joined to the one its group is
+    by sort order; and each card's local path no GGUF entry joined beside
+    a GGUF display name (*apart*: its index, and that of another card
+    text that gives the entry ``gguf-py`` writes from it, ``None``: none,
+    :func:`~pitloom.core.base_model_path.fold_paths`; *several*: each of
+    those that several GGUF entries are the one ``gguf-py`` writes from,
+    and their count); and each statement
+    naming several whose locator none of them takes (*unkept*: its index,
+    and that of the statement whose locator they take instead)."""
 
     groups: tuple[BaseGroup, ...]
     shared: tuple[tuple[int, tuple[int, ...]], ...]
+    ties: tuple[tuple[int, tuple[int, ...]], ...] = ()
+    apart: tuple[tuple[int, int | None], ...] = ()
+    unkept: tuple[tuple[int, int], ...] = ()
+    several: tuple[tuple[int, int], ...] = ()
 
 
 def _sort_key(text: str, detail: BaseDetail | None) -> tuple[str, str]:
@@ -73,15 +91,18 @@ def _sort_key(text: str, detail: BaseDetail | None) -> tuple[str, str]:
 
 def _lead_rank(
     text: str, detail: BaseDetail | None
-) -> tuple[bool, bool, bool, str, str, str]:
+) -> tuple[bool, bool, bool, bool, str, str, str]:
     """How well the statement *text* with *detail* names its package (the
     least is best): one naming a Hub model id, then one with a locator,
-    then one stating it (a URL over the id it names: a stated locator is
-    never dropped), then by its package's name and :func:`_sort_key`."""
+    then one that is no local path (a path names a place, not a model:
+    the GGUF display name written from it names the package), then one
+    stating it (a URL over the id it names: a stated locator is never
+    dropped), then by its package's name and :func:`_sort_key`."""
     key, locator = statement_key(text, detail)
     return (
         statement_hub_id(text, detail) is None,
         locator is None,
+        detail is None and is_local_path(text),
         text.strip() == key,
         key,
         *_sort_key(text, detail),
@@ -209,13 +230,14 @@ def _sharing(index: int, buckets: list[list[int]], at: dict[int, int]) -> list[i
 
 def _first_pass(
     statements: Sequence[Statement], identities: list[BaseIdentity]
-) -> _Parts:
+) -> tuple[_Parts, dict[int, set[int]]]:
     """Join each two statements that name one model and state the same
     version and organisation (both none counts as the same), in an order
     of their own (:func:`_sort_key`), so a refused join does not depend on
     where they stand. A statement repeated as it is (its text and its
     detail) joins the first of its run: it meets every other statement as
-    that one does."""
+    that one does. Return the parts, and each statement that states no
+    page and names statements of several pages (:func:`_ties`)."""
     parts = _Parts(identities)
     order = sorted(range(len(statements)), key=lambda i: _sort_key(*statements[i]))
     leads: list[int] = []
@@ -233,7 +255,34 @@ def _first_pass(
         # none): the two name one model (same_base).
         for second in _sharing(first, buckets, at):
             parts.join(first, second)
-    return parts
+    return parts, _ties(parts, {lead: identities[lead] for lead in leads})
+
+
+def _ties(parts: _Parts, identities: dict[int, BaseIdentity]) -> dict[int, set[int]]:
+    """Each of *identities* (by index) that states no page and shares a
+    key and the detail with those of two or more parts that state
+    different pages, and those parts' roots: it joined the one its order
+    reached first. Each page of a key is looked at once, so a list of
+    pages of one name is not compared pairwise."""
+    paged: dict[tuple[str, object], dict[frozenset[str], int]] = {}
+    for index, identity in identities.items():
+        if identity.locus is not None:
+            mark = stated_detail(identity)
+            for key in identity.keys:
+                paged.setdefault((key, mark), {}).setdefault(identity.locus, index)
+    ties: dict[int, set[int]] = {}
+    for index, identity in identities.items():
+        if identity.locus is not None:
+            continue
+        mark = stated_detail(identity)
+        roots = {
+            parts.find(held)
+            for key in identity.keys
+            for held in paged.get((key, mark), {}).values()
+        }
+        if len(roots) > 1:
+            ties[index] = roots
+    return ties
 
 
 #: How many values a statement can state beside its text: a version and an
@@ -301,30 +350,75 @@ def _second_pass(parts: _Parts) -> dict[int, tuple[int, ...]]:
     return shared
 
 
-def fold_bases(statements: Sequence[Statement]) -> BaseFold:
+def _located(
+    statements: Sequence[Statement],
+    identities: list[BaseIdentity],
+    found: dict[int, list[int]],
+    shared: dict[int, tuple[int, ...]],
+) -> tuple[dict[int, int], set[tuple[int, int]]]:
+    """The statement naming several base models (of *shared*, by root)
+    whose locator each part it names takes (by its root): of those with a
+    locator, the one :func:`lead_index` ranks first (owner ruling R-07);
+    and each other one whose page is not that one's and whose locator no
+    part takes, with the one taken instead (said by the caller)."""
+    offered: dict[int, list[int]] = {}
+    for root, named in shared.items():
+        for index in found[root]:
+            if statement_key(*statements[index])[1] is not None:
+                for target in named:
+                    offered.setdefault(target, []).append(index)
+    located: dict[int, int] = {}
+    unkept: set[tuple[int, int]] = set()
+    for target, held in offered.items():
+        kept = held[lead_index([statements[i] for i in held])]
+        located[target] = kept
+        page = identities[kept].locus
+        unkept.update(
+            (index, kept)
+            for index in held
+            if not one_page(identities[index].locus, page)
+        )
+    taken = set(located.values())
+    return located, {pair for pair in unkept if pair[0] not in taken}
+
+
+def fold_bases(
+    statements: Sequence[Statement], raw: Sequence[str] | None = None
+) -> BaseFold:
     """*statements* (one model's) folded into its base models, whatever
     their order. First, each two that name one model (:func:`same_base`)
-    and state the same version and organisation are one. Then each that
+    and state the same version and organisation are one; one stating no
+    page that names several of different pages joins the one its order
+    reaches first (a tie, said by the caller). Then each that
     leaves either out joins the one base model it names that states more
     (one stating a value before one stating none); one naming several
     (a card's ``Llama`` beside two releases a GGUF file states) is a base
     model of none, so it neither merges them nor adds one, and one naming
-    none is a base model of its own. No base model holds two pages (two
-    Hub ids that differ by more than letter case). Each is led by
-    :func:`lead_index`."""
+    none is a base model of its own; each it names whose lead states no
+    locator takes its locator, of several such statements of different
+    pages the one :func:`lead_index` ranks first (the others' are
+    *unkept*). A card's local path and the GGUF
+    display name ``gguf-py`` writes from it alone share a key
+    (:func:`~pitloom.core.base_model_path.fold_paths`). No base model
+    holds two pages (two Hub ids that differ by more than letter case).
+    Each is led by :func:`lead_index`. *raw*: each statement's text as its
+    source states it, before it was stripped, which ``gguf-py`` writes an
+    entry from (``None``: as given)."""
     identities = [base_identity(*statement) for statement in statements]
-    parts = _first_pass(statements, identities)
+    paths = fold_paths(statements, raw)
+    for index, keys in paths.keys.items():
+        identities[index] = identities[index]._replace(
+            keys=identities[index].keys | keys
+        )
+    parts, ties = _first_pass(statements, identities)
     shared = _second_pass(parts)
     found = parts.parts()
     groups = sorted((m, r) for r, m in found.items() if r not in shared)
     position = {root: at for at, (_, root) in enumerate(groups)}
+    located, unkept = _located(statements, identities, found, shared)
     return BaseFold(
         tuple(
-            BaseGroup(
-                tuple(members),
-                members[lead_index([statements[i] for i in members])],
-                parts.identity[root],
-            )
+            _group(statements, members, parts.identity[root], located.get(root))
             for members, root in groups
         ),
         tuple(
@@ -334,4 +428,44 @@ def fold_bases(statements: Sequence[Statement]) -> BaseFold:
                 for index in found[root]
             )
         ),
+        _tied(ties, parts, position),
+        tuple(sorted(paths.apart.items())),
+        tuple(sorted(unkept)),
+        tuple(sorted(paths.several.items())),
     )
+
+
+def _group(
+    statements: Sequence[Statement],
+    members: list[int],
+    identity: BaseIdentity,
+    located: int | None,
+) -> BaseGroup:
+    """The base model of the statements at *members*, of *identity*, led
+    by :func:`lead_index`; when its lead states no locator, at the one the
+    statement at *located* (naming several, :func:`_located`) states, its
+    page joined to *identity*."""
+    lead = members[lead_index([statements[i] for i in members])]
+    if located is None or statement_key(*statements[lead])[1] is not None:
+        return BaseGroup(tuple(members), lead, identity)
+    page = base_identity(*statements[located]).locus
+    joined = joined_identity(identity, BaseIdentity(frozenset(), locus=page))
+    return BaseGroup(tuple(members), lead, joined, located)
+
+
+def _tied(
+    ties: dict[int, set[int]], parts: _Parts, position: dict[int, int]
+) -> tuple[tuple[int, tuple[int, ...]], ...]:
+    """Each tie (:func:`_ties`) whose statement still names several base
+    models once the fold is done, with the position of each, in order; one
+    whose own part names several (a statement naming several, by
+    *position*'s absence) is left out: the shared line says it."""
+    found: list[tuple[int, tuple[int, ...]]] = []
+    for index, roots in sorted(ties.items()):
+        if parts.find(index) not in position:
+            continue
+        named = {parts.find(r) for r in roots} | {parts.find(index)}
+        at = sorted(position[r] for r in named if r in position)
+        if len(at) > 1:
+            found.append((index, tuple(at)))
+    return tuple(found)

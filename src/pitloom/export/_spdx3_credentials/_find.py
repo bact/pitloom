@@ -58,7 +58,7 @@ if TYPE_CHECKING:
 
     from pitloom.core.url_masking import Finding
 
-__all__ = ["GraphFinding", "element_name", "find_graph_credentials"]
+__all__ = ["GraphFinding", "element_name", "find_graph_credentials", "graph_strings"]
 
 
 @dataclass(frozen=True)
@@ -366,6 +366,16 @@ def _string_values(
     elif key == "comment":
         for at, value, written in _comment_values(node):
             yield f"{pointer}{at}", value, NOTE_READING, written
+
+
+def graph_strings(graph: list[dict[str, Any]]) -> Iterator[str]:
+    """Every string of *graph*, in graph order: each string value of each
+    element as written (a description, a name and other prose included),
+    and each value read back in a statement Pitloom writes or in its
+    provenance comment (:func:`_values`)."""
+    for element in graph:
+        for _, value, _, _ in _values(element, True):
+            yield value
 
 
 def element_name(element: dict[str, Any]) -> str:

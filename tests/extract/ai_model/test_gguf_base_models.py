@@ -293,7 +293,7 @@ def test_a_file_with_no_count_states_none(tmp_path: Path) -> None:
         ),
         (
             _entry(0, repo_url="https://huggingface.co//data/m", name="Local"),
-            BaseDetail(True, repo=True),
+            BaseDetail(True, repo=True, repo_url="https://huggingface.co//data/m"),
         ),
         (
             _entry(0, repo_url="https://huggingface.co//data/m"),
