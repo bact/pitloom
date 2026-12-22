@@ -35,7 +35,6 @@ from pitloom.core.dataset_metadata import (
 from pitloom.core.dataset_names import dataset_key, log_one_dataset
 from pitloom.core.hub_dataset_id import hub_dataset_page
 from pitloom.core.value_strength import Strength, strength_of
-from pitloom.extract._license_classify import same_licence
 from pitloom.messages.datasets import DatasetModel, warn_dataset_conflict
 
 log = logging.getLogger(__name__)
@@ -95,6 +94,11 @@ def _differ(field_name: str, mine: Any, theirs: Any) -> bool:
     (:func:`~pitloom.extract._license_classify.same_licence`: ``mit`` is
     ``MIT``); every other field as written."""
     if field_name == "license":
+        # Lazy: importing pitloom.extract imports this module (a GGUF
+        # reader merges its datasets), so a top-level import is circular.
+        # pylint: disable-next=import-outside-toplevel
+        from pitloom.extract._license_classify import same_licence
+
         return not same_licence(str(mine), str(theirs))
     if field_name == "download_url":
         pages = [hub_dataset_page(str(url)) for url in (mine, theirs)]
