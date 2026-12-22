@@ -113,10 +113,14 @@ def resolve_dependency_with_conflict(
     locked_versions: dict[str, str] | None,
     dep_provenance: str,
     locked_provenance: str | None,
+    *,
+    said: set[str] | None = None,
 ) -> tuple[str, str, str, VersionFrom | None, FieldConflict | None]:
     """*dep*'s name, the version that stands, where it came from, and its
     conflict with the lock's version when they disagree
-    (:func:`build_dependency_version_conflict`)."""
+    (:func:`build_dependency_version_conflict`). *said*: the memo of the
+    placeholder pins said, as ``_resolve_version`` of
+    :mod:`pitloom.assemble.spdx3.deps_installed` keeps it."""
     dep_name = _parse_dep_name(dep)
     locked_ver = (
         locked_versions.get(canonicalize_name(dep_name))
@@ -124,7 +128,7 @@ def resolve_dependency_with_conflict(
         else None
     )
     dep_version, version_from = _resolve_version(
-        dep_name, dep, locked_version=locked_ver
+        dep_name, dep, locked_version=locked_ver, said=said
     )
     conflict = (
         build_dependency_version_conflict(

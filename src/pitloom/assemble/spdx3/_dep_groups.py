@@ -147,10 +147,11 @@ def group_dependencies(
     PEP 440 version; a string naming *project_name* itself adds no package
     (:class:`~pitloom.assemble.spdx3._dep_scope.DependencyScopes`)."""
     scopes = DependencyScopes(dependencies, project_name)
+    said: set[str] = set()  # a placeholder pin is said once per package
     resolved = tuple(
         Declared(
             *resolve_dependency_with_conflict(
-                dep, locked_versions, dep_provenance, locked_provenance
+                dep, locked_versions, dep_provenance, locked_provenance, said=said
             )
         )
         for dep in dependencies

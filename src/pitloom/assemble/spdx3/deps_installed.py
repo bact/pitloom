@@ -63,6 +63,7 @@ from pitloom.messages.dependencies import (
     LOCKED_OVER_PLACEHOLDER_LINE,
     LOCKED_UNCHECKED_LINE,
     REQUIREMENT_INVALID,
+    say_declared_placeholder,
 )
 
 if TYPE_CHECKING:
@@ -222,14 +223,16 @@ def _declared_pin(dep: str, locked_version: str | None) -> DeclaredPin:
 
 def _check_locked(
     dep_name: str, dep: str, declared: DeclaredPin, locked_version: str
-) -> None:
+) -> bool:
     """Say when *locked_version*, which stands, does not meet *dep*'s
     constraint (*declared*, as :func:`_declared_pin` reads it), or cannot
-    be checked against it. Over a placeholder pin that gave way, the line
-    names the clauses compared (``>=2``), as the conflict record holds
-    them; else the string."""
+    be checked against it; whether a line was said. Over a placeholder pin
+    that gave way, the line names the clauses compared (``>=2``), as the
+    conflict record holds them; else the string."""
     req = declared.req
     satisfies = satisfies_constraint(req, locked_version)
+    if satisfies:
+        return False
     if satisfies is None:
         emit(
             log,
@@ -239,7 +242,7 @@ def _check_locked(
             dependency=dep,
             version=locked_version,
         )
-    elif not satisfies:
+    else:
         emit(
             log,
             DEPENDENCY_PIN_CONFLICT,
@@ -251,6 +254,7 @@ def _check_locked(
             kept=locked_version,
             dropped=str(req.specifier) if declared.gave_way and req else dep,
         )
+    return True
 
 
 def _resolve_version(
@@ -259,6 +263,7 @@ def _resolve_version(
     *,
     locked_version: str | None = None,
     warn: bool = True,
+    said: set[str] | None = None,
 ) -> tuple[str, VersionFrom | None]:
     """Resolve the authoritative version string for *dep* and where it came
     from (:data:`VersionFrom`; ``None`` for the stand-in ``unknown``).
@@ -273,6 +278,10 @@ def _resolve_version(
     declared as a range or unpinned (e.g. ``requests>=2.0``) is authoritative
     over the host environment. When it does not satisfy the declared constraint
     in *dep*, a warning is emitted.
+
+    A placeholder pin (``===UNKNOWN``) that gave way to the lock, with no
+    other line about it, is said once per package in the memo *said* (one
+    of its own when ``None``): ``dependency-pin-conflict/placeholder``.
 
     The installed-environment lookup is a fallback for the case where neither
     pins an exact version.
@@ -297,8 +306,20 @@ def _resolve_version(
         return pinned, VERSION_FROM_PIN
 
     if locked_version is not None:
-        if warn:
-            _check_locked(dep_name, dep, declared, locked_version)
+        if (
+            warn
+            and not _check_locked(dep_name, dep, declared, locked_version)
+            and declared.gave_way
+        ):
+            # The placeholder as written: _declared_pin dropped its clause.
+            _, written_pin = _extract_exact_pin(dep)
+            say_declared_placeholder(
+                log,
+                dep_name,
+                locked_version,
+                f"==={written_pin}",
+                said=set() if said is None else said,
+            )
         return locked_version, VERSION_FROM_LOCK
 
     try:

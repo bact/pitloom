@@ -129,7 +129,9 @@ version is held as no value). A placeholder that gave way says nothing,
 as the version's did (step 8 Q15 C: "no record and no line"). A
 dependency's pin `===UNKNOWN` gives way to the lock's real version
 (`_deps_pin_checks.pin_gives_way`, `deps_installed._declared_pin`): no
-conflict, no record, no line
+conflict and no record; one `INFO:` per package
+(`dependency-pin-conflict/placeholder`, ruled 2026-12-22, the one
+placeholder that gives way with a line)
 ([questions-17-to-18.md](wiring-step-8/questions-17-to-18.md)). Rule 4:
 the table has the rows `email` and `url` beside `author` (this page's
 one row, the same word and case); the dependency's URL
@@ -143,8 +145,8 @@ compares arbitrary equality (so `UN\u212aNOWN`, with a Kelvin sign,
 is the placeholder too, as `packaging` matches it). The mirror, a
 locked `===UNKNOWN` (`requirements.txt`, `Pipfile.lock`), reads the
 same row once, where every pin-shaped lock reader meets
-(`extract.lock._pins.resolve_pinned_dependencies`): it is dropped
-silently, so it is no candidate beside a real pin and no locked version
+(`extract.lock._pins.resolve_pinned_dependencies`): it is dropped,
+with the same code's `INFO:` once per package, so it is no candidate beside a real pin and no locked version
 alone. The lock formats that hold a PEP 440 version (`pylock.toml`,
 `uv.lock`, `poetry.lock`, `pdm.lock`) keep skipping `UNKNOWN` as a
 malformed entry with its `WARNING:` (`lock-entry-malformed`): there it
@@ -164,7 +166,8 @@ stderr; the differences are all of the ruling:
 - A pin `six===UNKNOWN` (or `===unknown`) against a lock's `1.16.0`
   (`pylock.toml`, `uv.lock`, from `pyproject.toml` or `setup.py`): the
   package's version is `1.16.0` from the lock, the
-  `dependency-pin-conflict` line and the annotation are gone.
+  `dependency-pin-conflict` line and the annotation are gone; one
+  `INFO:` (`dependency-pin-conflict/placeholder`) says the pin gave way.
   `six===UNKNOWN,>=2`: the lock's `1.16.0` stands over the range,
   with the range's record (its declared candidate `>=2`) and a third
   line of `dependency-pin-conflict` that names `>=2` and says the
@@ -174,7 +177,8 @@ stderr; the differences are all of the ruling:
   `six==1.15.0`, `1.15.0`; the `dependency-pin-conflict` line and the
   annotation are gone either way. Beside `six==1.16.0` in the same
   file: `1.16.0` stands, where the `lock-entry-conflict` line dropped
-  both and read no pins from the file.
+  both and read no pins from the file. Each says one `INFO:` that the
+  lock's placeholder was dropped.
 
 Not changed: a lower-case `unknown` name (a real name, still a
 conflict); two placeholders; the licence, author and version cases,

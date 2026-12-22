@@ -28,6 +28,7 @@ from pitloom.extract.lock._common_warnings import (
     note_several_versions,
     warn_conflicting_versions,
 )
+from pitloom.messages.dependencies import say_locked_placeholder
 from pitloom.messages.lock_files import VERSIONS_FILE_LINE, say_lock_entry
 
 log = logging.getLogger(__name__)
@@ -142,6 +143,26 @@ def distinct_pins(
     return tuple(sorted(f"{name}{op}{version}" for name, op, version in kept))
 
 
+def _real_pins(
+    pins: Iterable[tuple[str, str] | tuple[str, str, str]], file_label: str
+) -> list[tuple[str, str] | tuple[str, str, str]]:
+    """*pins* but those whose version is a placeholder (``===UNKNOWN``: the
+    ``pin`` row of :mod:`pitloom.core.value_strength`), which name no
+    release: never a candidate, so one neither conflicts with a real pin
+    nor is kept alone. Each dropped package is said once
+    (``dependency-pin-conflict/placeholder``)."""
+    real: list[tuple[str, str] | tuple[str, str, str]] = []
+    said: set[str] = set()
+    for pin in pins:
+        if is_placeholder("pin", pin[-1]):
+            say_locked_placeholder(
+                log, file_label, pin[0], f"{_pin_operator(pin)}{pin[-1]}", said=said
+            )
+        else:
+            real.append(pin)
+    return real
+
+
 def resolve_pinned_dependencies(
     pins: Iterable[tuple[str, str] | tuple[str, str, str]],
     lock_file: str | Path,
@@ -151,9 +172,9 @@ def resolve_pinned_dependencies(
     """Group pins by canonical name and format each as ``name<op>version``
     (``==`` for a ``(name, version)`` pair).
 
-    A pin whose version is a placeholder (``===UNKNOWN``: the ``pin`` row
-    of :mod:`pitloom.core.value_strength`) is dropped first, silently: it
-    names no release, so the declared requirement stands for that package.
+    A pin whose version is a placeholder (``===UNKNOWN``) is dropped first
+    (:func:`_real_pins`): it names no release, so the declared requirement
+    stands for that package.
 
     Parameters:
         pins: ``(name, version)`` pairs or ``(name, op, version)`` triples.
@@ -165,9 +186,7 @@ def resolve_pinned_dependencies(
     """
     file_label = lock_file.name if isinstance(lock_file, Path) else str(lock_file)
     dependencies: list[str] = []
-    # A placeholder version (``===UNKNOWN``) is no locked version: never a
-    # candidate, so it neither conflicts with a real pin nor is kept alone.
-    real_pins = [pin for pin in pins if not is_placeholder("pin", pin[-1])]
+    real_pins = _real_pins(pins, file_label)
     for group in group_by_canonical_name(real_pins).values():
         first = group[0]
         name = first[0]

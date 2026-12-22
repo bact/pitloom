@@ -8,8 +8,9 @@ that is not a valid declaration (``requirement-invalid``), a Poetry local
 source (``requirement-unusable``), an extra gate needing several extras
 together (``extra-gate-ambiguous``) or one Pitloom cannot isolate
 (``extra-gate-unusable``), a direct reference not looked up on PyPI
-(``dependency-name-ambiguous``), and a lock pin that disagrees with the
-declaration (``dependency-pin-conflict``).
+(``dependency-name-ambiguous``), a lock pin that disagrees with the
+declaration (``dependency-pin-conflict``) and a pin to the placeholder
+``UNKNOWN`` read as no pin (``dependency-pin-conflict/placeholder``).
 
 A skipped dependency is said by its cause (:data:`CAUSE_LINES`); the cause
 picks the code and the line. A direct reference's URL is never printed:
@@ -279,6 +280,43 @@ DEPENDENCY_PIN_CONFLICT: Final = Message(
     since=_SINCE,
 )
 
+#: A declared placeholder pin (``===UNKNOWN``) gave way to the lock's
+#: version; *dropped* is the pin's clause as written.
+DECLARED_PLACEHOLDER_LINE: Final = Line(
+    level="INFO",
+    template="PACKAGE=%(package)s: declared pin states no version; kept the "
+    "locked %(kept)s, dropped the declared %(dropped)s",
+)
+#: A lock file's placeholder pin (``===UNKNOWN``) was read as no pin.
+LOCKED_PLACEHOLDER_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s PACKAGE=%(package)s: locked pin states no "
+    "version; dropped the locked %(dropped)s",
+)
+
+DEPENDENCY_PIN_PLACEHOLDER: Final = Message(
+    code="dependency-pin-conflict/placeholder",
+    condition="conflict",
+    lines=(DECLARED_PLACEHOLDER_LINE, LOCKED_PLACEHOLDER_LINE),
+    summary="A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, "
+    "any letter case), which names no release: in the declaration, beside "
+    "a lock's real version (the first line), or in requirements.txt or "
+    "Pipfile.lock (the second). A placeholder never conflicts with a real "
+    "value.",
+    did="Read the placeholder pin as no pin: the declared one gives way to "
+    "the lock's version, the locked one is no locked version, so the "
+    "declaration or another pin in the lock stands. No conflict is "
+    "recorded. Said once per package, the first line only when no "
+    "dependency-pin-conflict line names the clauses left. The SBOM is "
+    "written.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: the SBOM records the version that is stated. A "
+    "real pin set in the project or the lock is used in the next SBOM.",
+    subject_key="PACKAGE",
+    since="0.26.0",
+)
+
 #: The causes a skipped dependency or extra entry is said by: cause ->
 #: (the line for a dependency, the line for an extra's entry), ``None``
 #: where the cause does not apply. A line naming ``failure`` takes the
@@ -299,6 +337,7 @@ CAUSE_LINES: Final[Mapping[str, tuple[Line | None, Line | None]]] = MappingProxy
 ENTRIES: Final = (
     REQUIREMENT_INVALID,
     DEPENDENCY_PIN_CONFLICT,
+    DEPENDENCY_PIN_PLACEHOLDER,
     REQUIREMENT_UNUSABLE,
     EXTRA_GATE_AMBIGUOUS,
     EXTRA_GATE_UNUSABLE,

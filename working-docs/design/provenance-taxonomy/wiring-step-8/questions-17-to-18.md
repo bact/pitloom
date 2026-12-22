@@ -43,6 +43,26 @@ spellings are the placeholder in a pin (the `pin` row of
 Before the change the lower-case pin also met Pitloom's stand-in
 `unknown`, so no version was written; now `1.16.0` is.
 
+A locked `===UNKNOWN` (`requirements.txt`, `Pipfile.lock`) is the
+mirror: `extract.lock._pins.resolve_pinned_dependencies` drops it, so
+it is no candidate beside a real pin and no locked version alone; the
+declared requirement stands.
+
+**Ruled (owner, 2026-12-22): a placeholder pin that gives way is said
+with a coded `INFO:`**, the reverse, for a dependency's pin, of Q15 C's
+"no line" (which still holds for the project's own version). Built: one
+entry, `dependency-pin-conflict/placeholder` (a variant of the family
+that would have said the conflict; effect and actor `none`, so no R1
+exemption), with two lines, once per package: the declared pin gave way
+to the lock (`PACKAGE=six: declared pin states no version; kept the
+locked '1.16.0', dropped the declared '===unknown'`, memo per
+dependency list in `_dep_groups.group_dependencies`, not said when a
+`dependency-pin-conflict` line about the clauses left is), and a lock
+file's placeholder pin was dropped (`FILE=requirements.txt
+PACKAGE=six: locked pin states no version; dropped the locked
+'===UNKNOWN'`, memo per file read). The lock formats that hold a
+PEP 440 version keep `lock-entry-malformed`.
+
 ## Step 8 Q17. The value of a `locked_dependency` candidate (ruled)
 
 Opened by the pull request of row 8.1b, which builds the record of a

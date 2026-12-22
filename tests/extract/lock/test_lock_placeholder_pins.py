@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A placeholder version in a lock file (``six===UNKNOWN``) names no
-release: the pin readers drop it, silently, so it is never a candidate
+release: the pin readers drop it, with one ``INFO:`` per package
+(``dependency-pin-conflict/placeholder``), so it is never a candidate
 beside a real pin and no locked version alone (value-strength.md, rule
 2; ruled 2026-12-22, "UNKNOWN never conflicts").
 
@@ -25,28 +26,55 @@ from pitloom.extract.lock.requirements import (
 )
 
 
+def _lines(caplog: pytest.LogCaptureFixture) -> list[str]:
+    """Every captured line, with its code."""
+    return [
+        f"{r.levelname}: {r.getMessage()} [{getattr(r, 'pitloom_code', '')}]"
+        for r in caplog.records
+    ]
+
+
+def _dropped(file: str, pin: str, package: str = "six") -> str:
+    """The ``INFO:`` line that *file*'s placeholder *pin* was dropped."""
+    return (
+        f"INFO: FILE={file} PACKAGE={package}: locked pin states no version; "
+        f"dropped the locked '{pin}' [dependency-pin-conflict/placeholder]"
+    )
+
+
+_UNKNOWN = ("six", "===", "UNKNOWN")
+
+
 @pytest.mark.parametrize(
-    ("pins", "expected"),
+    ("pins", "expected", "pin"),
     [
-        ([("six", "===", "UNKNOWN"), ("six", "==", "1.16.0")], ["six==1.16.0"]),
-        ([("six", "==", "1.16.0"), ("six", "===", "unknown")], ["six==1.16.0"]),
-        ([("six", "===", "UNKNOWN"), ("idna", "==", "3.7")], ["idna==3.7"]),
-        ([("six", "===", "UN\u212aNOWN")], []),
-        ([("six", "===", "UNKNOWN-1")], ["six===UNKNOWN-1"]),
+        ([_UNKNOWN, ("six", "==", "1.16.0")], ["six==1.16.0"], "===UNKNOWN"),
+        (
+            [("six", "==", "1.16.0"), ("six", "===", "unknown")],
+            ["six==1.16.0"],
+            "===unknown",
+        ),
+        ([_UNKNOWN, ("idna", "==", "3.7")], ["idna==3.7"], "===UNKNOWN"),
+        ([("six", "===", "UN\u212aNOWN")], [], "===UN\u212aNOWN"),
+        ([_UNKNOWN, ("Six", "===", "unknown")], [], "===UNKNOWN"),
+        ([("six", "UNKNOWN")], [], "==UNKNOWN"),
+        ([("six", "===", "UNKNOWN-1")], ["six===UNKNOWN-1"], None),
     ],
-    ids=["first", "last", "alone-beside-other", "kelvin", "not-the-word"],
+    ids=["first", "last", "beside-other", "kelvin", "twice", "pair", "not-the-word"],
 )
 def test_resolve_pinned_dependencies_drops_a_placeholder_pin(
-    pins: list[tuple[str, str, str]],
+    pins: list[tuple[str, str] | tuple[str, str, str]],
     expected: list[str],
+    pin: str | None,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A placeholder version names no release: never a candidate, so it
-    neither conflicts with a real pin nor stands alone, and nothing is
-    said (value-strength.md, rule 2: "UNKNOWN never conflicts")."""
+    neither conflicts with a real pin nor stands alone (value-strength.md,
+    rule 2: "UNKNOWN never conflicts"); one ``INFO:`` per package says so,
+    the pin as written."""
     with caplog.at_level(logging.DEBUG):
         assert resolve_pinned_dependencies(pins, "test.lock") == expected
-    assert not caplog.records
+    assert _lines(caplog) == ([] if pin is None else [_dropped("test.lock", pin)])
 
 
 @pytest.mark.platform
@@ -67,8 +95,9 @@ def test_a_placeholder_pin_is_no_locked_version(
 ) -> None:
     """``six===UNKNOWN`` names no release: it is no candidate, so a real
     ``1.16.0`` beside it stands with no ``lock-entry-conflict``, and alone
-    it pins nothing; the file is still read, silently."""
+    it pins nothing; the file is still read, with one ``INFO:``."""
     (tmp_path / "requirements.txt").write_bytes(content.encode())
     with caplog.at_level(logging.DEBUG):
         assert extract_pinned_requirements_dependencies(tmp_path) == expected
-    assert not caplog.records
+    pin = content.split("\n", 1)[0].removeprefix("six")
+    assert _lines(caplog) == [_dropped("requirements.txt", pin)]

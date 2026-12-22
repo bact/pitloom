@@ -101,14 +101,43 @@ def test_declared_pin_of_an_unparseable_string() -> None:
     assert declared == DeclaredPin(None, None, gave_way=True)
 
 
-@pytest.mark.parametrize("dep", ["six===UNKNOWN", "six===unknown"])
-def test_the_lock_stands_over_a_placeholder_pin_silently(
-    dep: str, caplog: pytest.LogCaptureFixture
+_GAVE_WAY = (
+    "PACKAGE=six: declared pin states no version; kept the locked '1.16.0', "
+    "dropped the declared '===%s'"
+)
+
+
+@pytest.mark.parametrize("pin", ["UNKNOWN", "unknown"])
+def test_the_lock_stands_over_a_placeholder_pin_with_one_info(
+    pin: str, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """The lock's version stands, with no conflict line: one ``INFO:``
+    naming the pin as written, once per package in the memo (a second
+    string, ``Six``, is the same package), none with ``warn`` off."""
+    said: set[str] = set()
+    with caplog.at_level(logging.DEBUG, logger="pitloom"):
+        for name in ("six", "Six"):
+            found = _resolve_version(
+                name, f"{name}==={pin}", locked_version="1.16.0", said=said
+            )
+            assert found == ("1.16.0", VERSION_FROM_LOCK)
+        _resolve_version("six", f"six==={pin}", locked_version="1.16.0", warn=False)
+    assert [r.getMessage() for r in caplog.records] == [_GAVE_WAY % pin]
+    (record,) = caplog.records
+    assert record.levelno == logging.INFO
+    assert (
+        getattr(record, "pitloom_code", None) == "dependency-pin-conflict/placeholder"
+    )
+
+
+def test_with_no_memo_each_call_says_its_line(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A caller that keeps no memo gets a memo per call: the line each time."""
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        found = _resolve_version("six", dep, locked_version="1.16.0")
-    assert found == ("1.16.0", VERSION_FROM_LOCK)
-    assert not caplog.records
+        for _ in range(2):
+            _resolve_version("six", "six===UNKNOWN", locked_version="1.16.0")
+    assert [r.getMessage() for r in caplog.records] == [_GAVE_WAY % "UNKNOWN"] * 2
 
 
 @pytest.mark.parametrize(
@@ -127,8 +156,8 @@ def test_the_rest_of_the_string_is_read_as_declared(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """With the placeholder dropped, another clause is checked against the
-    lock as it would be alone: one line each."""
-    with caplog.at_level(logging.WARNING, logger="pitloom"):
+    lock as it would be alone: one line each, and no ``INFO:`` beside it."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
         assert _resolve_version("six", dep, locked_version="1.16.0") == found
     codes = [getattr(record, "pitloom_code", "") for record in caplog.records]
     assert len(codes) == 1
@@ -213,18 +242,29 @@ def _six_and_statements(
     return six, statements
 
 
+#: A declared ``dependencies`` list naming ``six===UNKNOWN`` twice, in two
+#: spellings of one package (put between the template's quotes).
+_TWICE = 'six===UNKNOWN", "Six===UNKNOWN'
+_PLACEHOLDER_CODE = "[dependency-pin-conflict/placeholder]"
+
+
 @pytest.mark.platform
 def test_the_sbom_takes_the_locks_version_over_a_placeholder_pin(
-    tmp_path: Path,
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """End to end (the library API): the pin is no candidate, so the
-    package is ``1.16.0`` from the lock and no ``conflict`` annotation is
-    written."""
-    six, statements = _six_and_statements(
-        tmp_path, "six===UNKNOWN", "pylock.toml", _PYLOCK
-    )
+    package is ``1.16.0`` from the lock, no ``conflict`` annotation is
+    written, and one ``INFO:`` says so for the two strings."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        six, statements = _six_and_statements(tmp_path, _TWICE, "pylock.toml", _PYLOCK)
     assert six["software_packageVersion"] == "1.16.0"
     assert all(statement["kind"] != "conflict" for statement in statements)
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", "").startswith("dependency-pin-conflict")
+    ]
+    assert lines == [_GAVE_WAY % "unknown"]  # as Hatchling normalises it
 
 
 @pytest.mark.platform
@@ -234,7 +274,8 @@ def test_a_placeholder_locked_version_gives_way_to_the_declared(
 ) -> None:
     """The mirror: ``six===UNKNOWN`` in ``requirements.txt`` is no locked
     version, so the declared requirement stands, with no conflict, no
-    ``dependency-pin-conflict`` line and never the version ``UNKNOWN``."""
+    ``dependency-pin-conflict`` WARNING and never the version ``UNKNOWN``:
+    one ``INFO:`` that the lock's pin was dropped."""
     with caplog.at_level(logging.INFO):
         six, statements = _six_and_statements(
             tmp_path, declared, "requirements.txt", "six===UNKNOWN\n"
@@ -243,7 +284,15 @@ def test_a_placeholder_locked_version_gives_way_to_the_declared(
     if declared == "six==1.15.0":
         assert six["software_packageVersion"] == "1.15.0"
     assert all(statement["kind"] != "conflict" for statement in statements)
-    assert "dependency-pin-conflict" not in caplog.text
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", "").startswith("dependency-pin-conflict")
+    ]
+    assert lines == [
+        "FILE=requirements.txt PACKAGE=six: locked pin states no version; "
+        "dropped the locked '===UNKNOWN'"
+    ]
 
 
 @pytest.mark.platform
@@ -271,7 +320,8 @@ def test_project_command_lock_version_stands_over_a_placeholder_pin(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """``loom project --offline --use-lockfile``: a declared ``six===UNKNOWN``
-    gives way to the lock's ``1.16.0``, with no conflict and no line."""
+    (twice) gives way to the lock's ``1.16.0``, with no conflict and one
+    ``INFO:`` line."""
     project_dir = tmp_path / "proj"
     (project_dir / "demo").mkdir(parents=True)
     (project_dir / "demo" / "__init__.py").write_bytes(b"")
@@ -279,7 +329,7 @@ def test_project_command_lock_version_stands_over_a_placeholder_pin(
         b'[build-system]\nrequires = ["hatchling"]\n'
         b'build-backend = "hatchling.build"\n'
         b'[project]\nname = "demo"\nversion = "1.0"\n'
-        b'dependencies = ["six===UNKNOWN"]\n'
+        b'dependencies = ["six===UNKNOWN", "Six===UNKNOWN"]\n'
     )
     (project_dir / "pylock.toml").write_bytes(
         b'lock-version = "1.0"\ncreated-by = "test"\n'
@@ -307,5 +357,6 @@ def test_project_command_lock_version_stands_over_a_placeholder_pin(
     assert statements  # the annotations were read
     assert all(statement["kind"] != "conflict" for statement in statements)
     err = capsys.readouterr().err
-    assert "dependency-pin-conflict" not in err
-    assert "unknown" not in err.lower()
+    assert [ln for ln in err.splitlines() if "dependency-pin-conflict" in ln] == [
+        f"INFO: {_GAVE_WAY % 'unknown'} {_PLACEHOLDER_CODE}"  # as Hatchling reads it
+    ]

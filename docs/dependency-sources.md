@@ -231,14 +231,16 @@ two places:
   the lock's differing value never silently overrides an exact pin the
   project itself declared. A pin to the placeholder `UNKNOWN`
   (`six===UNKNOWN`, or `six===unknown`: `===` ignores letter case) is no
-  version: the lock's version is used, with no `WARNING:` and no conflict.
+  version: the lock's version is used, with no `WARNING:` and no conflict,
+  and one `INFO:` per package (`dependency-pin-conflict/placeholder`).
   The requirement's other clauses are still checked: `six===UNKNOWN,>=2`
   against a locked `1.16.0` keeps `1.16.0` with the range's `WARNING:`
-  (naming `>=2`) and its conflict. With no lock file, the pin stands as
-  declared. The mirror holds too: a locked `six===UNKNOWN` (in
-  `requirements.txt` or `Pipfile.lock`, any letter case) is no locked
-  version. It is dropped silently, so a real pin for `six` in the same
-  file stands with no `lock-entry-conflict`, and with none the declared
+  (naming `>=2`) and its conflict, in place of the `INFO:`. With no lock
+  file, the pin stands as declared. The mirror holds too: a locked
+  `six===UNKNOWN` (in `requirements.txt` or `Pipfile.lock`, any letter
+  case) is no locked version. It is dropped, with one `INFO:` per package
+  (the same code), so a real pin for `six` in the same file stands with
+  no `lock-entry-conflict`, and with none the declared
   requirement stands, with no `WARNING:` and no conflict, as if the lock
   did not name `six`. `pylock.toml`, `uv.lock`, `poetry.lock` and
   `pdm.lock` hold a PEP 440 version, so `UNKNOWN` there is a malformed
