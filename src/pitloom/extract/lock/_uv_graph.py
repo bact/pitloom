@@ -22,6 +22,7 @@ from typing import Any
 
 from packaging.utils import canonicalize_name
 
+from pitloom.core.value_strength import strength_of
 from pitloom.extract.lock.common import (
     distinct_pins,
     find_first_present_key,
@@ -140,13 +141,18 @@ def find_root_package(
 
 
 def _note_several(name: str, versions: list[object]) -> None:
-    """Note *name* as pinned at several *versions*
-    (:func:`~pitloom.extract.lock.common.note_several_versions`) when each
-    is text; an entry with no version, or one not text, notes nothing (no
-    record is built: whether an absent version is a candidate is open)."""
-    texts = [version for version in versions if isinstance(version, str)]
-    if len(texts) == len(versions):
-        note_several_versions(name, distinct_pins((name, v) for v in texts))
+    """Note *name* as pinned at the several *versions* its entries state
+    (:func:`~pitloom.extract.lock.common.note_several_versions`). An entry
+    with no version, or an empty one, is absent and no candidate (step 8
+    Q16, ruled 2026-12-21), so fewer than two releases stated notes
+    nothing; a version that is not text notes nothing either."""
+    stated = [v for v in versions if strength_of("version", v) is not None]
+    texts = [version for version in stated if isinstance(version, str)]
+    if len(texts) != len(stated):
+        return
+    pins = distinct_pins((name, v) for v in texts)
+    if len(pins) > 1:
+        note_several_versions(name, pins)
 
 
 def resolved_package_for_dependency(

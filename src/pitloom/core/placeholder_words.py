@@ -8,9 +8,10 @@
 table by field type.
 
 A placeholder is no claim: a reader takes it as not stated, so a real
-value of another source stands and no conflict names it. The licence has
-its own, wider classifier
-(:func:`pitloom.extract._license_classify.is_weak_licence`).
+value of another source stands and no conflict names it. The words are a
+row each of the one table, :mod:`pitloom.core.value_strength`, which the
+licence's classifier
+(:func:`pitloom.extract._license_classify.is_weak_licence`) reads too.
 
 See also: :mod:`pitloom.core.stand_in_values` (the values Pitloom itself
 writes where no source gives one: no claim either, and not a source's
@@ -19,7 +20,9 @@ word).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final, Literal, TypeVar
+from typing import TYPE_CHECKING, Literal, TypeVar
+
+from pitloom.core.value_strength import is_placeholder
 
 if TYPE_CHECKING:
     from pitloom.core.project import ProjectMetadata
@@ -31,28 +34,15 @@ __all__ = [
     "stated_version",
 ]
 
-#: What setuptools writes for a field it has no value of, and reads back
-#: as none (``setuptools._core_metadata``): exact, upper case.
-_LEGACY_UNKNOWN: Final = "UNKNOWN"
-
 #: The field types that have placeholder words here.
-PlaceholderField = Literal["name", "author", "version"]
-
-#: Field type -> its placeholder words, compared after stripping the
-#: surrounding white space, letter case as written. A version's ``0.0.0``
-#: (what setuptools writes for a missing version) is a valid version, so
-#: no placeholder.
-_PLACEHOLDER_WORDS: Final[dict[PlaceholderField, frozenset[str]]] = {
-    "name": frozenset({_LEGACY_UNKNOWN}),
-    "author": frozenset({_LEGACY_UNKNOWN}),
-    "version": frozenset({_LEGACY_UNKNOWN}),
-}
+PlaceholderField = Literal["name", "author", "email", "url", "version"]
 
 
 def is_placeholder_word(field: PlaceholderField, value: object) -> bool:
     """Whether *value*, as a source states the field type *field*, is one
-    of its placeholder words."""
-    return isinstance(value, str) and value.strip() in _PLACEHOLDER_WORDS[field]
+    of its placeholder words
+    (:func:`pitloom.core.value_strength.is_placeholder`)."""
+    return is_placeholder(field, value)
 
 
 #: A value as read: its type is not checked here.

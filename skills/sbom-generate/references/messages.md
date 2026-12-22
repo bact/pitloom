@@ -58,14 +58,14 @@ the table of prefixes.
 - [Targets](messages-targets.md): 14 codes
 - [Options](messages-options.md): 6 codes
 - [Configuration](messages-config.md): 6 codes
-- [Project metadata](messages-metadata.md): 11 codes
+- [Project metadata](messages-metadata.md): 12 codes
 - [Authors](messages-authors.md): 3 codes
 - [File discovery](messages-file-discovery.md): 3 codes
 - [Builds and temporary directories](messages-build.md): 10 codes
 - [Files and size caps](messages-files.md): 14 codes
 - [Text and documents](messages-text.md): 6 codes
 - [Lock files](messages-lock-files.md): 7 codes
-- [Dependencies](messages-dependencies.md): 7 codes
+- [Dependencies](messages-dependencies.md): 8 codes
 - [PyPI](messages-pypi.md): 13 codes
 - [Network](messages-network.md): 14 codes
 - [Git URLs](messages-git.md): 8 codes
@@ -119,6 +119,7 @@ the table of prefixes.
 | [`datetime-unpinned`](messages-config.md#datetime-unpinned) | INFO | 0.25.0 |
 | [`dependency-name-ambiguous`](messages-dependencies.md#dependency-name-ambiguous) | INFO | 0.25.0 |
 | [`dependency-pin-conflict`](messages-dependencies.md#dependency-pin-conflict) | WARNING | 0.25.0 |
+| [`dependency-pin-conflict/placeholder`](messages-dependencies.md#dependency-pin-conflictplaceholder) | INFO | 0.26.0 |
 | [`digest-invalid`](messages-pypi.md#digest-invalid) | ERROR | 0.24.0 |
 | [`dir-unlistable`](messages-files.md#dir-unlistable) | ERROR, WARNING | 0.22.0 |
 | [`dist-info-ambiguous`](messages-wheels.md#dist-info-ambiguous) | ERROR, WARNING | 0.25.0 |
@@ -209,6 +210,7 @@ the table of prefixes.
 | [`metadata-invalid/kept`](messages-metadata.md#metadata-invalidkept) | WARNING | 0.26.0 |
 | [`metadata-malformed`](messages-metadata.md#metadata-malformed) | ERROR, WARNING | 0.25.0 |
 | [`metadata-no-effect`](messages-metadata.md#metadata-no-effect) | WARNING | 0.25.0 |
+| [`metadata-no-effect/empty`](messages-metadata.md#metadata-no-effectempty) | INFO | 0.26.0 |
 | [`model-ambiguous`](messages-models.md#model-ambiguous) | ERROR, INFO | 0.23.4 |
 | [`model-ambiguous/over-cap`](messages-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
 | [`model-config-conflict`](messages-provenance-match.md#model-config-conflict) | WARNING | 0.26.0 |

@@ -9,7 +9,8 @@ dependency by its cause (:func:`warn_skipped_dependency`,
 :func:`warn_skipped_extra_entry`), an extra gate
 (:func:`warn_extra_gate_ambiguous`, :func:`warn_extra_gate_unusable`,
 :func:`warn_required_not_pep508`) and a direct reference
-(:func:`say_direct_reference`).
+(:func:`say_direct_reference`) and a placeholder pin read as no pin
+(:func:`say_declared_placeholder`, :func:`say_locked_placeholder`).
 
 A memo here is per run: a set the caller makes and passes down, never
 :func:`~pitloom.logging_config.log_once`, so a second library call on
@@ -34,12 +35,17 @@ from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import EXCERPT_CHARS, collapsed, one_line
 from pitloom.messages._dependency import (
     CAUSE_LINES,
+    DECLARED_PIN_OVER_PLACEHOLDER_LINE,
+    DECLARED_PLACEHOLDER_LINE,
     DEPENDENCY_NAME_AMBIGUOUS,
+    DEPENDENCY_PIN_PLACEHOLDER,
     DIRECT_REFERENCE_LINE,
     EXTRA_GATE_AMBIGUOUS,
     EXTRA_GATE_UNUSABLE,
     GATE_LINE,
     JOINED_LINE,
+    LOCKED_PLACEHOLDER_LINE,
+    PLACEHOLDER_DROPPED_LINE,
     REQUIRED_LINE,
     REQUIREMENT_INVALID,
     REQUIREMENT_UNUSABLE,
@@ -406,3 +412,77 @@ def say_direct_reference(log: logging.Logger, package: str, *, said: set[str]) -
         line=DIRECT_REFERENCE_LINE,
         package=package,
     )
+
+
+def _first_time(package: str, said: set[str]) -> bool:
+    """Whether *package*, by its PEP 503 name, is not yet in the memo
+    *said*; adds it."""
+    key = canonicalize_name(package)
+    if key in said:
+        return False
+    said.add(key)
+    return True
+
+
+def say_declared_placeholder(
+    log: logging.Logger,
+    package: str,
+    dropped: str,
+    *,
+    said: set[str],
+    kept: str | None = None,
+    kept_from: Literal["locked", "declared"] = "locked",
+) -> None:
+    """The one ``INFO:`` on *log* that *package*'s declared placeholder pin
+    *dropped* (``===UNKNOWN``) was dropped from its requirement
+    (``dependency-pin-conflict/placeholder``): the *kept_from* version
+    *kept* stands, or, with *kept* ``None``, the rest of the requirement is
+    read as declared. Once per package, by its PEP 503 name, in the memo
+    *said* the caller keeps per document."""
+    if not _first_time(package, said):
+        return
+    if kept is None:
+        emit(
+            log,
+            DEPENDENCY_PIN_PLACEHOLDER,
+            logging.INFO,
+            line=PLACEHOLDER_DROPPED_LINE,
+            package=package,
+            dropped=dropped,
+        )
+        return
+    emit(
+        log,
+        DEPENDENCY_PIN_PLACEHOLDER,
+        logging.INFO,
+        line=DECLARED_PLACEHOLDER_LINE
+        if kept_from == "locked"
+        else DECLARED_PIN_OVER_PLACEHOLDER_LINE,
+        package=package,
+        kept=kept,
+        dropped=dropped,
+    )
+
+
+def say_locked_placeholder(
+    log: logging.Logger,
+    file: str,
+    package: str,
+    dropped: str,
+    *,
+    said: set[str],
+) -> None:
+    """The one ``INFO:`` on *log* that lock *file*'s placeholder pin
+    *dropped* (``===UNKNOWN``) for *package* is read as no pin
+    (``dependency-pin-conflict/placeholder``): once per package, by its
+    PEP 503 name, in the memo *said* the caller keeps per file read."""
+    if _first_time(package, said):
+        emit(
+            log,
+            DEPENDENCY_PIN_PLACEHOLDER,
+            logging.INFO,
+            line=LOCKED_PLACEHOLDER_LINE,
+            file=file,
+            package=package,
+            dropped=dropped,
+        )

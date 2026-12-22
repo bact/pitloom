@@ -238,11 +238,20 @@ def test_old_form_entries_are_written_as_today() -> None:
     ]
 
 
-def test_held_open_step_8_q15_a_placeholder_pin_stands_over_the_lock() -> None:
-    """Held, open: step 8 Q15. ``===UNKNOWN`` is an exact pin, so it stands
-    over the lock's real ``1.16.0`` by ``explicit-pin``, as today."""
-    record = _record("six===UNKNOWN", "1.16.0")
+@pytest.mark.parametrize("dep", ["six===UNKNOWN", "six===unknown", "six===UNKNOWN,>=1"])
+def test_a_placeholder_pin_is_no_candidate(dep: str) -> None:
+    """``===UNKNOWN`` is no claim: it gives way to the lock's real
+    ``1.16.0`` with no conflict (value-strength.md, rule 2; ruled
+    2026-12-22). ``===unknown`` is the same pin (``===`` ignores letter
+    case; Hatchling's normalisation spells it so)."""
+    assert _conflict(dep, "1.16.0") is None
+
+
+def test_a_placeholder_pin_leaves_the_rest_of_the_string() -> None:
+    """The clause dropped, a range the lock does not meet still
+    conflicts, the lock's version kept (held in the order written)."""
+    record = _record("six===UNKNOWN,>=2", "1.16.0")
     assert _summary(record) == [
-        ("UNKNOWN", cm.SELECTED, "version"),
-        ("1.16.0", cm.PASSED_OVER, None),
+        (">=2", cm.PASSED_OVER, None),
+        ("1.16.0", cm.SELECTED, "version"),
     ]

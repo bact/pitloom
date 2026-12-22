@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -14,8 +14,8 @@ See also: [questions-7-to-12.md](questions-7-to-12.md) (questions 7 to
 [pull-requests.md](pull-requests.md), [conflicts.md](conflicts.md).
 
 Status (2026-12-21): all three ruled. Q15 (owner, 2026-12-09) is built
-(#732); Q14 (B) and Q16 (the existing rules) are ruled 2026-12-21, not
-built.
+(#732); Q14 (B) and Q16 (the existing rules) are ruled 2026-12-21. Q16
+and its "how absent is held" are built by #795; Q14 is not built.
 
 ## Step 8 Q14. A licence over another in one statement (ruled)
 
@@ -131,19 +131,39 @@ keeps the old SBOM (`wheel-sbom-conflict/held`); `verify-wheel` then
 says `wheel-sbom-ambiguous`. A: as built, the folder's name; B: a name
 with no version part.
 
-Open, not asked: `setup.py` `name='UNKNOWN'` against a real
-`setup.cfg` name (still a conflict, `UNKNOWN` `selected`); a
-dependency's version (`six===UNKNOWN`, an installed distribution's
-`Version: UNKNOWN`, a lock entry: read as stated); other words (`N/A`,
-`none`, any case of `unknown`); an empty value (Q16, ruled below).
+Open, not asked (as listed before the ruling below): `setup.py`
+`name='UNKNOWN'` against a real `setup.cfg` name (a conflict then,
+`UNKNOWN` `selected`); a dependency's version (`six===UNKNOWN`, an
+installed distribution's `Version: UNKNOWN`, a lock entry: read as
+stated); other words (`N/A`, `none`, any case of `unknown`); an empty
+value (Q16, ruled below).
 
 Met again by 8.1b (measured, hand-made project, `loom project
 --offline`): a declared `six===UNKNOWN` against a lock's `1.16.0`. The
-pin stands (`explicit-pin`, as `_resolve_version` keeps it): the typed
-record holds the pin `selected` and `1.16.0` `passed-over`; written as
-today. Pinned by
-`tests/assemble/test_dep_version_conflict.py`
-(`test_held_open_step_8_q15_...`).
+pin stood (`explicit-pin`, as `_resolve_version` kept it): the typed
+record held the pin `selected` and `1.16.0` `passed-over`.
+
+**Ruled (owner, 2026-12-22): "UNKNOWN never conflicts".** A
+placeholder word never conflicts with a real value, for every field
+([value-strength.md](../value-strength.md), rule 2: "A placeholder is
+not a claim. It never conflicts with a real value and never wins over
+one."). Built by this branch:
+
+- `setup.py` `name='UNKNOWN'` against `setup.cfg` `name = demo`: the
+  name is `demo`, with no conflict record and no line, as for the
+  version's placeholder that gave way (Q15 C: "no record and no line").
+  Either file's placeholder gives way; two placeholders keep the order
+  rule (`setup.py`'s). The same for a licence (`UNKNOWN`,
+  `NOASSERTION`), an author and an author's e-mail, which already gave
+  way. One rule: `_field_agreement.disagree` counts no placeholder, and
+  `_field_agreement.gives_way` says which value stands, at both sites
+  (`_setuptools_conflicts.py`, `_installed_reconcile.py`).
+- A dependency's pin `===UNKNOWN` against a lock's real version: see
+  [questions-17-to-18.md](questions-17-to-18.md).
+- Still open: an installed distribution's `Version: UNKNOWN` for a
+  dependency (read as stated) and a pin `===UNKNOWN` with no lock (kept
+  as stated; the environment's version is not read over it); other
+  words (not adopted without real inputs and a sweep).
 
 ## Step 8 Q16. An empty stated value as a candidate (ruled)
 
@@ -179,10 +199,9 @@ Pick: ruled below.
 Met again by 8.1b (measured, a test project): a `uv.lock` whose package
 `dup` has one entry with no `version` and one with `2`. The package is
 left out with the `lock-entry-conflict` line, which lists
-`'no version'`, as today; no record of several versions is built (an
-absent version would be a candidate, or not, by this question). Pinned
-by `tests/extract/lock/test_several_versions.py`
-(`test_held_open_step_8_q16_...`). A version stated empty cannot reach
+`'no version'`; no record of several versions was built (an absent
+version would be a candidate, or not, by this question). Built with the
+ruling: below. A version stated empty cannot reach
 a dependency's version conflict: a lock reader refuses it and a pin
 `six==` does not parse (read).
 
@@ -194,8 +213,19 @@ core-metadata `Version:` has none), and conflict.md item 4: absent
 sources are never candidates. So B: the installed site stops
 recording `""` (cases `installed-empty`, `static-empty`). A
 stated `none` (`NoneLicense`, `NoneElement`) is a claim and
-conflicts with a real value (rule 3); it is not absent. Ruled, not
-built.
+conflicts with a real value (rule 3); it is not absent. Built by #795: both sites share one rule
+(`_field_agreement.disagree`), and an absent side is no candidate. At
+the installed site, an absent static value gives way to the installed
+one, as an undeclared one does. What changed in the output:
+[value-strength.md](../value-strength.md), the second "Built" note.
+
+The `uv.lock` case: the entry with no version (or an empty one) is no
+candidate, so one stated release builds no record of several versions,
+and two others build one. The package is still left out with the
+`lock-entry-conflict` line. Which entry a reference names is a fact
+about the lock, not a candidate, so the line and the drop stay. Pinned
+by `tests/extract/lock/test_several_versions.py`
+(`test_a_uv_entry_with_no_version_is_no_candidate`).
 
 **How `absent` is held in the code (owner, 2026-12-21: B).** The
 owner asked for a better way than Python's `None`; of three options
@@ -209,4 +239,6 @@ nothing else. One classifier, grown from the licence one
 `dependencies = []` is `Stated(real, [])`. Used where a source can
 state none or a placeholder: licences, conflict candidates, and the
 readers that turn a stated-empty value into `None`; the `X | None`
-returns that mean "not stated" stay. Not built.
+returns that mean "not stated" stay. Built by the same branch:
+`core/value_strength.py` ([value-strength.md](../value-strength.md),
+the second "Built" note).

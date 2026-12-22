@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from pitloom.core.claim import SourceOutcome
+from pitloom.core.value_strength import is_placeholder as _is_placeholder
 
 #: Package comment for a dataset whose source lists several licences.
 #: Argument: the source (``dataset card``, ``Croissant file``, ...).
@@ -23,15 +24,12 @@ SEVERAL_LICENCES_COMMENT = (
 )
 
 
-#: Text that fills a field without stating anything (compared in lower
-#: case). ``NONE`` is not one: for a licence it is a statement.
-_PLACEHOLDERS = frozenset({"unknown", "noassertion", "n/a"})
-
-
 def is_placeholder(text: str) -> bool:
     """Whether *text* is ``unknown``, ``NOASSERTION`` or ``N/A`` (any case),
-    a value that is not a claim."""
-    return text.strip().casefold() in _PLACEHOLDERS
+    a value that is not a claim: the ``dataset`` row of
+    :mod:`pitloom.core.value_strength`. ``NONE`` is not one: for a licence
+    it is a statement."""
+    return _is_placeholder("dataset", text)
 
 
 #: A field set and copied only together with the one it follows, from the

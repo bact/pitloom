@@ -18,6 +18,7 @@ import logging
 
 import pytest
 
+from pitloom.core.value_strength import strength_of
 from pitloom.extract._license_classify import ClassifiedLicense, classify_license
 from tests.extract.license_classify_cases import CASES
 
@@ -40,6 +41,8 @@ def test_classify_license(
     else:
         assert got is not None
         assert (got.kind, got.value, got.raw) == (kind, value, raw or "")
+        # the kind's class is the one the shared classifier gives
+        assert got.strength is strength_of("licence", raw)
     assert len(caplog.records) == int(warns)
 
 

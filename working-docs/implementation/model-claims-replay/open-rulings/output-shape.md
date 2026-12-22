@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,6 +12,12 @@ See also: [open-rulings.md](../open-rulings.md) (the index, how to rule, and wha
 is settled since) and the other groups listed there.
 
 8 points, R-82 to R-89. Quick confirmations of built defaults come first.
+
+Re-checked 2026-12-22 against `main` at 5b98faa3: `finish_built_document`
+is still called by the project, model, fragment and deployed builders
+(`assemble/spdx3/document.py:443`, `_document_model.py:310` and `:486`,
+`_document_deployed.py:420`); no file of this group changed since 8f66113c.
+No recommendation changes.
 
 ### R-82 Fold in every builder (#777 a)
 

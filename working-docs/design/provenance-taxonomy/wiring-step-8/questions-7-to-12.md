@@ -27,7 +27,8 @@ second half of Q9 a was superseded later the same day. Step 8 Q14 to
 Q16 come from PR 725 and its review (now in
 [questions-14-to-16.md](questions-14-to-16.md)): Q15 is ruled (owner, 2026-12-09:
 C, then "A" on its points a and b) and built; Q14 and Q16 are ruled
-(owner, 2026-12-21: B; the existing rules), not built. Each
+(owner, 2026-12-21: B; the existing rules); Q16 is built by #795,
+Q14 is not. Each
 ruling is under its question; what this session reads into a ruling is
 marked "proposed" or "not ruled". The pull request that records the
 answers changes no code.

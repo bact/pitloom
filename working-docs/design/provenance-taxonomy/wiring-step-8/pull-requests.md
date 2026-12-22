@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,8 +11,8 @@ SPDX-License-Identifier: CC0-1.0
 See also: [conflicts.md](conflicts.md) (the plan), [inventory.md](inventory.md)
 (the sites), [questions.md](questions.md) and
 [questions-7-to-12.md](questions-7-to-12.md) (Q1 to Q13 ruled, Q1
-cutting the output change into three; Q15 ruled and built, Q14 and Q16
-ruled 2026-12-21, not built),
+cutting the output change into three; Q15 ruled and built; Q16 ruled
+2026-12-21, built by #795; Q14 ruled 2026-12-21, not built),
 [questions-17-to-18.md](questions-17-to-18.md) (Q17, Q18, from 8.1b, ruled 2026-12-21, not built),
 [content-facts.md](../wiring-step-2/content-facts.md)
 (the rule of the steps), the step pages whose pull requests this one
@@ -171,7 +171,7 @@ back to the untyped form with no log (`:197-200`); harmless today, as
 the output is the same either way.
 
 Also as today: a version stated and empty is a candidate with the
-value `""`; ruled 2026-12-21, not built: it is absent, no candidate
+value `""`; ruled 2026-12-21, built by #795: it is absent, no candidate
 ([step 8 Q16](questions-14-to-16.md#step-8-q16-an-empty-stated-value-as-a-candidate-ruled));
 `UNKNOWN` as a version was a candidate until
 [step 8 Q15](questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
@@ -219,11 +219,12 @@ writes `Rule: explicit-pin` on the standing claim for both (ruled: step
 | several versions, the document (`_dedup_and_locked_versions`) | typed from the lock entry's one claim, held with the reader's on `ProjectDependencies.locked_conflicts` | the same |
 | several versions, not held | a `uv.lock` entry with no version (Q16); a `requirements.txt` refused whole (no lock is used); an entry of today's form | |
 
-Held as today: [Q15](questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
-(`six===UNKNOWN` stands over the lock: a dependency's version is out of
-the ruling), [Q16](questions-14-to-16.md#step-8-q16-an-empty-stated-value-as-a-candidate-ruled)
+Held as today then: [Q15](questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)
+(`six===UNKNOWN` stood over the lock; ruled 2026-12-22, "UNKNOWN never
+conflicts": the lock's version stands, no record, built by #796:
+[questions-17-to-18.md](questions-17-to-18.md)), [Q16](questions-14-to-16.md#step-8-q16-an-empty-stated-value-as-a-candidate-ruled)
 (the uv entry with no version; ruled 2026-12-21: absent, no
-candidate), and ruled 2026-12-21, not built: [Q17](questions-17-to-18.md) (a
+candidate, built by #795), and ruled 2026-12-21, not built: [Q17](questions-17-to-18.md) (a
 `locked_dependency` candidate's value), [Q18](questions-17-to-18.md)
 (a pin that agrees with the lock beside a range that does not: the
 record selects the lock's candidate, the entry is the pin's claim).

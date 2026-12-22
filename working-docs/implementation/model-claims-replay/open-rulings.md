@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,6 +34,9 @@ An alternative is marked *Suggested* where the source states none.
 | [Vocabulary and schema](open-rulings/vocabulary-and-schema.md) | 11 | R-71 to R-81 |
 | [Output shape](open-rulings/output-shape.md) | 8 | R-82 to R-89 |
 | Total | 89 | |
+| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 81 open | R-08 to R-89 without R-78: (a) 28 to confirm, (b) 47 to pick, (c) 6 close calls |
+
+R-01 to R-07 are ruled (2026-12-21, in the group file) and R-78 is ruled B.
 
 ## How to read the recommendations
 
@@ -41,7 +44,10 @@ Each entry of the group files carries a `Recommended:` line above its blank
 `Ruling:` line: the option, the reason (the principle of `AGENTS.md`, the
 ruling or the code that decides it, as `file:line` below `src/pitloom/`) and a
 confidence. It is a reviewer's advice, made from the source section and the
-code at `main` (8f66113c); the ruling is the owner's.
+code at `main` (8f66113c); the ruling is the owner's. R-08 to R-89 were
+re-checked on 2026-12-22 against `main` at 5b98faa3 (after #792, #795, #796
+and #797): a changed line ends with `(re-checked 2026-12-22: ...)`, and each
+group file says at its top what was probed.
 
 - **keep**: the built default (for a point not built, R-15 to R-21, what the
   design note proposes or assumes; for a name, final under that name; for
@@ -56,10 +62,17 @@ code at `main` (8f66113c); the ruling is the owner's.
   asks only for a confirmation (its "Alternative" is the revert).
 - R-51 and R-57 were found settled by a later ruling and the code; their
   entries are corrected and their line asks only for a confirmation.
+- R-47 changed on the re-check, from keep (high) to the alternative (medium):
+  the owner's ruling of 2026-12-21 that an empty or blank text is absent
+  (#795) reaches a blank hyperparameter string. R-76 is sharpened
+  (`outside-project` dropped, not left provisional), and the reasons of R-21,
+  R-23, R-71 and R-77 no longer rest on closed lists (R-78, ruled B).
 
 ## Summary of the recommendations
 
 ### Identity of base models
+
+All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 
 | Id | Point | Recommendation | Confidence |
 | --- | --- | --- | --- |
@@ -124,7 +137,7 @@ code at `main` (8f66113c); the ruling is the owner's.
 | R-44 | An unexpected exception in a companion read | keep | high |
 | R-45 | loom enrich reads none of the files | keep | high |
 | R-46 | Entries share the model's per-field limits | keep | medium |
-| R-47 | A blank hyperparameter string | keep | high |
+| R-47 | A blank hyperparameter string | alternative | medium |
 | R-48 | Wheel and sdist members | keep | medium |
 | R-49 | A link out of a clone | keep | medium |
 | R-50 | A Git LFS pointer in a file's place | keep | medium |
@@ -190,11 +203,11 @@ code at `main` (8f66113c); the ruling is the owner's.
 | Identity of base models | 5 | 1 | 1 |
 | Lineage and datasets | 7 | 3 | 4 |
 | Formats and readers | 13 | 2 | 0 |
-| Formats and readers: files beside a model | 15 | 1 | 2 |
+| Formats and readers: files beside a model | 14 | 2 | 2 |
 | Kit | 14 | 1 | 1 |
 | Vocabulary and schema | 9 | 1 | 1 |
 | Output shape | 8 | 0 | 0 |
-| Total | 71 | 9 | 9 |
+| Total | 70 | 10 | 9 |
 
 ## Recommended against the built default
 
@@ -219,6 +232,8 @@ built.
   writes.
 - R-40 (third): a gated model and one whose library is missing take the folder's
   facts.
+- R-47 (alternative, changed 2026-12-22): a blank hyperparameter string is
+  absent, on both routes (#795: an empty or blank text is absent).
 - R-54 (alternative): a line of the `reader-model-limit` variant for a file
   beside a model, so code and reason agree.
 - R-66 (alternative): make the kit discoverable from the skill's description
@@ -226,7 +241,7 @@ built.
 - R-70 (third): write `pipeline_score` on the claim of the technique its tier
   says.
 - R-76 (third): `tool-missing`, `reader-not-run` and `access-denied` final;
-  `outside-project` waits for a writer.
+  `outside-project` dropped until a writer exists.
 - R-78 (alternative): option B: open the lists in the schemas, closed lists in
   the term pages. Ruled B (owner, 2026-12-21).
 
@@ -293,3 +308,10 @@ companion-file points of slice 4 are listed as the source states them,
 with no check of the code at `main`. J-M1 and J-M6 were checked in review.
 Checked since against the code, with the recommendations: R-50, R-51 and R-54
 of slice 4 (R-51 and R-54 corrected), R-57 and R-76 (corrected).
+
+Re-check of 2026-12-22 (R-08 to R-89, `main` at 5b98faa3): every `file:line`
+reference was read at HEAD (two fixed: R-11, R-76). Probed with `loom model`:
+R-08, R-09, R-11, R-42, R-43, R-47 and R-54. For the rest the files the entry
+names are unchanged since 8f66113c (`git diff --stat`), so the Built line
+stands as checked then; R-15 to R-21 are not built. Not verified: anything
+on the unmerged masking branch `base-model-rulings-r03-r05-r07`.

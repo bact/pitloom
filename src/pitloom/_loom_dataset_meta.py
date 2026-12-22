@@ -45,6 +45,7 @@ from pitloom.core.model_name_cap import (
 )
 from pitloom.core.provenance import ProvenanceConfig, provenance_segment
 from pitloom.core.url_masking import URL_AS_PATH_RE
+from pitloom.core.value_strength import LICENCE_NOASSERTION
 from pitloom.enrich.readme import DATASET_CARD
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.dataset import read_croissant, read_dataset_card
@@ -72,9 +73,6 @@ _FOLLOWERS = frozenset(FOLLOWER_FIELDS.values())
 
 #: A URL of any scheme, also as a ``Path`` writes it (not a Windows drive).
 _URL_RE = URL_AS_PATH_RE
-
-#: The licence a caller declares by saying they make no assertion.
-_NOASSERTION = "NOASSERTION"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -114,7 +112,7 @@ def _declared_licence(value: str | None) -> str | None:
     source."""
     if value is None:
         return None
-    if value.strip().upper() == _NOASSERTION:
+    if value.strip().upper() == LICENCE_NOASSERTION:
         return value.strip()
     licence = dataset_licence(value, source="declared_license")
     return None if licence is None else licence.text

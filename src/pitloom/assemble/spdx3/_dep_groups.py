@@ -19,6 +19,7 @@ See also: :mod:`pitloom.assemble.spdx3._package_ids` (the lookups),
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import NamedTuple
@@ -29,6 +30,7 @@ from pitloom.assemble.spdx3._dep_scope import DependencyScopes
 from pitloom.assemble.spdx3._dep_version_conflict import (
     resolve_dependency_with_conflict,
 )
+from pitloom.assemble.spdx3._deps_pin_checks import is_placeholder_pin
 from pitloom.assemble.spdx3.deps_installed import (
     _DEFAULT_LOCKED_PROVENANCE,
     VERSION_FROM_ENVIRONMENT,
@@ -45,6 +47,9 @@ from pitloom.core.pep508 import is_direct_reference
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock.common import is_same_version
 from pitloom.id_registry import package_key
+from pitloom.messages.dependencies import say_declared_placeholder
+
+log = logging.getLogger(__name__)
 
 __all__ = [
     "Declared",
@@ -95,11 +100,14 @@ class DependencyGroup:
     @property
     def standing(self) -> Declared | None:
         """The string whose version the package takes: the first with a
-        pin, else the first resolved by the lock, else by the environment;
-        ``None`` when none gives a version."""
+        pin (a placeholder pin only in a package of its own), else the
+        first resolved by the lock, else by the environment; ``None`` when
+        none gives a version."""
         for way in _VERSION_FROM_ORDER:
             for declared in self.declared:
-                if declared.version_from == way:
+                if declared.version_from == way and not (
+                    _held_placeholder(declared) and not is_placeholder_pin(self.version)
+                ):
                     return declared
         return None
 
@@ -133,6 +141,26 @@ class DependencyGroups:
         return [(group.name, group.version) for group in self.groups if group.on_pypi]
 
 
+def _held_placeholder(declared: Declared) -> bool:
+    """Whether *declared*'s version is a placeholder pin it held (no lock
+    to give way to)."""
+    return declared.version_from == VERSION_FROM_PIN and is_placeholder_pin(
+        declared.version
+    )
+
+
+def _real_pins(resolved: Sequence[Declared]) -> dict[str, Declared]:
+    """The first string of each PEP 503 name in *resolved* that pins a real
+    version, by that name."""
+    found: dict[str, Declared] = {}
+    for declared in resolved:
+        if declared.version_from == VERSION_FROM_PIN and not _held_placeholder(
+            declared
+        ):
+            found.setdefault(canonicalize_name(declared.name), declared)
+    return found
+
+
 def group_dependencies(
     dependencies: Sequence[str],
     project_name: str,
@@ -145,27 +173,45 @@ def group_dependencies(
     :mod:`pitloom.assemble.spdx3._dep_version_conflict`, which logs its
     ``WARNING:`` lines) and group them by PEP 503 name and
     PEP 440 version; a string naming *project_name* itself adds no package
-    (:class:`~pitloom.assemble.spdx3._dep_scope.DependencyScopes`)."""
+    (:class:`~pitloom.assemble.spdx3._dep_scope.DependencyScopes`). A
+    string whose only version is a held placeholder pin (``===UNKNOWN``,
+    no lock) joins the package of the first sibling string that pins a
+    real version, said once (``dependency-pin-conflict/placeholder``)."""
     scopes = DependencyScopes(dependencies, project_name)
+    said: set[str] = set()  # a placeholder pin is said once per package
     resolved = tuple(
         Declared(
             *resolve_dependency_with_conflict(
-                dep, locked_versions, dep_provenance, locked_provenance
+                dep, locked_versions, dep_provenance, locked_provenance, said=said
             )
         )
         for dep in dependencies
         if not scopes.is_self_reference(dep)
     )
     grouped: dict[tuple[str, str], list[Declared]] = {}
+    real_pins = _real_pins(resolved)
     for declared in resolved:
         canonical = canonicalize_name(declared.name)
+        version = declared.version
+        real = real_pins.get(canonical) if _held_placeholder(declared) else None
+        if real is not None:
+            # A held placeholder pin gives way to a sibling's real pin.
+            version = real.version
+            say_declared_placeholder(
+                log,
+                declared.name,
+                f"==={declared.version}",
+                said=said,
+                kept=version,
+                kept_from="declared",
+            )
         found = next(
             (
-                (name, version)
-                for name, version in grouped
-                if name == canonical and is_same_version(version, declared.version)
+                (name, held)
+                for name, held in grouped
+                if name == canonical and is_same_version(held, version)
             ),
-            (canonical, declared.version),
+            (canonical, version),
         )
         grouped.setdefault(found, []).append(declared)
     groups = tuple(

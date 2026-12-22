@@ -5,7 +5,9 @@
 
 """Where ``setup.py`` and ``setup.cfg`` state different real values: the
 conflicts recorded on the :class:`~pitloom.core.project.ProjectMetadata`
-built from them.
+built from them. A placeholder that gave way to the other file's value
+is none
+(:func:`~pitloom.extract.project._field_agreement.disagree`).
 
 See also: :mod:`pitloom.extract.project._setuptools_options` (the options
 and the metadata), :mod:`pitloom.extract.project._field_agreement` (the
@@ -25,7 +27,7 @@ from pitloom.extract._core_metadata import first_license, license_from_classifie
 from pitloom.extract.project._field_agreement import (
     add_conflict,
     conflict_text,
-    values_agree,
+    disagree,
 )
 from pitloom.extract.project._setuptools_options import (
     SetupOption,
@@ -119,9 +121,7 @@ def record_setuptools_conflicts(
         py_option, cfg_option = py.get(key), cfg.get(key)
         if not (py_option and cfg_option and py_option.given):
             continue
-        if not (py_option.value and cfg_option.value):
-            continue
-        if values_agree(field_name, py_option.value, cfg_option.value):
+        if not disagree(field_name, py_option.value, cfg_option.value):
             continue
         sides = (
             ConflictSide(py_option.value, option_claim_entry(py_option, field_name)),
@@ -130,9 +130,9 @@ def record_setuptools_conflicts(
         _record(metadata, field_name, sides, True, report)
     py_licence, py_option = own_licence(py)
     cfg_licence, cfg_option = own_licence(cfg)
-    # A placeholder agrees with anything (values_agree).
-    if not (py_option and cfg_option and py_licence and cfg_licence) or values_agree(
-        "license_name", py_licence, cfg_licence
+    # A placeholder never conflicts (disagree): it gave way to the other.
+    if not (
+        py_option and cfg_option and disagree("license_name", py_licence, cfg_licence)
     ):
         return
     py_wins = licence_from is not None and licence_from == py_option.origin

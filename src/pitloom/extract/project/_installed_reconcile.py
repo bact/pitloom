@@ -7,7 +7,8 @@
 (:mod:`pitloom.extract.project.installed`) into the static metadata
 (``pyproject.toml``/``setup.cfg``/``setup.py``) -- static always wins on a
 genuine disagreement (recorded, never silently substituted); installed
-only fills gaps the static source left undeclared. The two are one
+only fills gaps the static source left undeclared, or absent (stated
+empty). The two are one
 statement, so the difference is settled by the order of the sources
 (:func:`~pitloom.core.field_conflict.source_order_conflict`).
 
@@ -24,28 +25,69 @@ from pathlib import Path
 
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.project import ProjectMetadata, provenance_key_for
+from pitloom.core.value_strength import Stated
 from pitloom.extract._extract_utils import field_declared
-from pitloom.extract._license import classify_license, is_weak_licence
 from pitloom.extract.project._field_agreement import (
     CONFLICT_CHECKED_FIELDS,
     GAP_FILL_ONLY_FIELDS,
     add_conflict,
-    values_agree,
+    disagree,
+    gives_way,
+    stated,
 )
 from pitloom.messages import emit
-from pitloom.messages.metadata import INSTALLED_LINE, METADATA_CONFLICT
+from pitloom.messages.metadata import (
+    INSTALLED_LINE,
+    METADATA_CONFLICT,
+    METADATA_NO_EFFECT_EMPTY,
+)
 
 log = logging.getLogger(__name__)
 
 
-def _weak_static_licence(static: ProjectMetadata, installed: ProjectMetadata) -> bool:
-    """Whether static's licence is only ``NOASSERTION``/``UNKNOWN`` and the
-    installed one states a real licence, which then wins."""
-    stated = classify_license(installed.license_name, warn=False)
-    return (
-        is_weak_licence(static.license_name)
-        and stated is not None
-        and stated.kind != "noassertion"
+def _stated_side(
+    metadata: ProjectMetadata, field_name: str, provenance_key: str
+) -> Stated[str] | None:
+    """*metadata*'s value of *field_name* as its source states it; ``None``
+    when the source does not state the field, or states it empty or blank
+    (held as ``None`` with its provenance recorded): absent, so it gives
+    way to the other source and is no candidate of a conflict (step 8 Q16,
+    ruled 2026-12-21)."""
+    if not field_declared(metadata.provenance, provenance_key):
+        return None
+    return stated(field_name, getattr(metadata, field_name))
+
+
+def _take_installed(
+    merged: ProjectMetadata,
+    installed: ProjectMetadata,
+    field_name: str,
+    provenance_key: str,
+) -> None:
+    """Set *field_name* on *merged* to *installed*'s value, with its entry."""
+    setattr(merged, field_name, getattr(installed, field_name))
+    merged.provenance[provenance_key] = installed.provenance[provenance_key]
+
+
+def _say_declared_empty(
+    static: ProjectMetadata,
+    provenance_key: str,
+    installed_side: Stated[str],
+    project_dir: Path,
+) -> None:
+    """One ``INFO:`` (``metadata-no-effect/empty``), once per project and
+    field, when *static* declares the field empty and the installed value
+    is taken; nothing when *static* does not declare it."""
+    if not field_declared(static.provenance, provenance_key):
+        return
+    emit(
+        log,
+        METADATA_NO_EFFECT_EMPTY,
+        logging.INFO,
+        once=f"declared-empty|{project_dir}|{provenance_key}",
+        dir=project_dir,
+        field=provenance_key,
+        license=installed_side.value,
     )
 
 
@@ -59,33 +101,31 @@ def _reconcile_conflict_checked_field(
     quiet: bool,
 ) -> None:
     """Reconcile one of ``CONFLICT_CHECKED_FIELDS`` in place on *merged*;
-    *project_dir* names the project in the disagreement ``WARNING:``."""
-    provenance_key = provenance_key_for(field_name)
-    installed_declared = field_declared(installed.provenance, provenance_key)
-    if not installed_declared:
-        return
-    static_declared = field_declared(static.provenance, provenance_key)
-    installed_value = getattr(installed, field_name)
-    if not static_declared:
-        setattr(merged, field_name, installed_value)
-        merged.provenance[provenance_key] = installed.provenance[provenance_key]
-        return
+    *project_dir* names the project in the disagreement ``WARNING:``.
 
-    static_value = getattr(static, field_name)
-    # Either side can be None even though its own *_declared is True: both
-    # this module's own parser and every static producer collapse an
-    # explicitly-declared-empty source value to None (`str(x) if x else
-    # None` -- `requires-python = ""`, PEP 621's "no constraint" convention
-    # matching Poetry's `python = "*"`; likewise an empty/undetected
-    # `license`). The recorded candidates' ``value`` is typed ``str``, never
-    # ``None``, so it takes the empty string None is equivalent to; the
-    # warning says it too.
-    comparable_static_value = static_value if static_value is not None else ""
-    comparable_installed_value = installed_value if installed_value is not None else ""
-    if values_agree(field_name, comparable_static_value, comparable_installed_value):
-        if field_name == "license_name" and _weak_static_licence(static, installed):
-            merged.license_name = installed.license_name
-            merged.provenance[provenance_key] = installed.provenance[provenance_key]
+    An absent side (:func:`_stated_side`) gives way: installed fills the
+    field when static's is absent, and nothing changes when installed's
+    is. A placeholder of static gives way to an installed value that is
+    no placeholder
+    (:func:`~pitloom.extract.project._field_agreement.gives_way`; a
+    placeholder version is held as no value, so only a licence meets
+    this); an installed placeholder gives way to static's value. Two
+    stated values that do not agree
+    (:func:`~pitloom.extract.project._field_agreement.disagree`, which
+    never counts a placeholder) are a conflict, static kept."""
+    provenance_key = provenance_key_for(field_name)
+    installed_side = _stated_side(installed, field_name, provenance_key)
+    if installed_side is None:
+        return
+    static_side = _stated_side(static, field_name, provenance_key)
+    if static_side is None and not quiet:
+        _say_declared_empty(static, provenance_key, installed_side, project_dir)
+    if static_side is None or gives_way(
+        field_name, static_side.value, installed_side.value
+    ):
+        _take_installed(merged, installed, field_name, provenance_key)
+        return
+    if not disagree(field_name, static_side.value, installed_side.value):
         return
 
     # Keyed by provenance_key, not field_name, so license_name's conflict
@@ -98,10 +138,8 @@ def _reconcile_conflict_checked_field(
         provenance_key,
         source_order_conflict(
             provenance_key,
-            ConflictSide(comparable_static_value, static.provenance[provenance_key]),
-            ConflictSide(
-                comparable_installed_value, installed.provenance[provenance_key]
-            ),
+            ConflictSide(static_side.value, static.provenance[provenance_key]),
+            ConflictSide(installed_side.value, installed.provenance[provenance_key]),
         ),
     )
     if not quiet:
@@ -112,8 +150,8 @@ def _reconcile_conflict_checked_field(
             line=INSTALLED_LINE,
             dir=project_dir,
             field=provenance_key,
-            kept=comparable_static_value,
-            dropped=comparable_installed_value,
+            kept=static_side.value,
+            dropped=installed_side.value,
         )
 
 
@@ -148,7 +186,8 @@ def reconcile_installed_metadata(
     """Fold *installed* (parsed from an in-tree ``.egg-info``/``.dist-info``)
     into *static* (``pyproject.toml``/``setup.cfg``/``setup.py``). *static*
     stays authoritative on any genuine disagreement; *installed* only fills
-    gaps *static* left undeclared. A real disagreement is recorded in the
+    gaps *static* left undeclared (or, for ``CONFLICT_CHECKED_FIELDS``,
+    stated empty: absent). A real disagreement is recorded in the
     result's ``field_conflicts`` and logged as a ``WARNING:``, never
     silently substituted.
 

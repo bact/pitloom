@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-22
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -396,9 +396,12 @@ model](open-rulings/formats-and-readers-companion-files.md)); R-86, R-88 to R-89
   exhausted) goes to the caller on all three routes, and from the CLI to
   its error handler, failing the run. *Alternative*: a coded `WARNING:`
   naming the file, with a source outcome on it, and the model kept.
-- **A link under a file's name is followed wherever it leads** outside a
-  clone (`merges.txt -> /etc/passwd` is listed with that file's hashes):
-  the open point of slice 3's `measure_file`, unchanged here.
+- **A link under a file's name that leads outside the model** is confined
+  as the model's own files are (`merges.txt -> /etc/passwd` is listed with
+  no digest, nothing read, one `WARNING:` `file-unreadable/outside-model`;
+  `link_out` in `extract/_model_sidecars.py`), since the owner's ruling of
+  2026-12-20 in slice 3; awaiting a confirmation only
+  ([R-51](open-rulings/formats-and-readers-companion-files.md#r-51-a-link-under-a-companion-files-name)).
 - **`loom enrich` reads none of the files** (was: read, warn, write
   nothing).
 - **The count of a vocabulary without a parse** (built in the second
