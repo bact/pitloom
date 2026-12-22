@@ -283,13 +283,10 @@ class ProjectMetadata:
     field_conflicts: dict[str, tuple[field_conflict.FieldConflict, ...]] = field(
         default_factory=dict
     )
-    #: The files, in the order read, that stated the version as the
-    #: placeholder ``UNKNOWN``, which no reader takes as a version
-    #: (:func:`~pitloom.core.placeholder_words.stated_version`).
+    #: The files, in the order read, that stated the version as ``UNKNOWN``:
+    #: no version (:func:`~pitloom.core.placeholder_words.stated_version`).
     version_placeholder_files: tuple[str, ...] = ()
-    #: Whether a project directory stated its name only as the placeholder
-    #: ``UNKNOWN``, read as the stand-in ``unknown``: no name
-    #: (:func:`~pitloom.core.document.name_as_stated`).
+    #: A name stated as ``UNKNOWN``: the stand-in (``document.name_as_stated``).
     name_stand_in: bool = False
 
     #: Every dict/list-valued field name on this dataclass: the fields

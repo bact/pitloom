@@ -51,9 +51,9 @@ What a placeholder leaves when no real value or none follows it:
 | licence | `NoAssertionLicense` |
 | dataset field | left out. The exception is your own `declared_license="NOASSERTION"`, written as `NoAssertionLicense` |
 | project version from `setup.py`, `setup.cfg`, Poetry, a wheel or an sdist | left out, with one `INFO:` ([`project-version-missing`](message-codes-metadata.md#project-version-missing)) |
-| project name from a wheel or sdist | the stand-in `unknown`, with no PURL |
-| project name from `setup.py` or `pyproject.toml` | written as stated (`UNKNOWN`) |
-| author, e-mail from `setup.py`, `setup.cfg` or package metadata | left out |
+| project name (`setup.py`, `setup.cfg`, `pyproject.toml`, a wheel, an sdist) | the stand-in `unknown`, with no PURL and no ID registry entry |
+| author, e-mail (`[project].authors`, `[tool.poetry].authors`, `setup.py`, `setup.cfg`, package metadata) | left out: no Person of that name, no e-mail identifier |
+| project URL (`Homepage` or `Source` in `[project.urls]`, `url` in `setup()` or `setup.cfg`, a wheel's `Home-page`) | left out: no `software_homePage` and no `software_downloadLocation` from it |
 | dependency URL | left out |
 | dependency pin (`===UNKNOWN`), no lock file | the package has no version; no line |
 
@@ -70,26 +70,14 @@ Surrounding white space is ignored in every row.
 | project name | `UNKNOWN` | exact, upper case |
 | author, maintainer | `UNKNOWN` | exact, upper case |
 | e-mail | `UNKNOWN` | exact, upper case |
-| dependency URL | `UNKNOWN` | exact, upper case |
+| URL (project or dependency) | `UNKNOWN` | exact, upper case |
 | project version | `UNKNOWN` | exact, upper case |
 | dependency pin (`===`) | `UNKNOWN` | any |
 | dataset text field (card, Croissant) | `unknown`, `noassertion`, `n/a` | any |
 
 So `unknown` is a real project name and a real version, and `0.0.0` is a real
-version.
-
-Some places do not yet read the words. There, `UNKNOWN` is written as
-stated:
-
-- in `[project].authors`, a name becomes a Person of that name, and an
-  `email` becomes an external identifier of the Person;
-- a Poetry author `"UNKNOWN <UNKNOWN>"` gives a Person with that name and
-  e-mail;
-- a project homepage (`url` in `setup()` or `setup.cfg`, a wheel's
-  `Home-page`, or `Homepage` in `[project.urls]`) is written as both
-  `software_homePage` and `software_downloadLocation`;
-- a `Source` URL of `UNKNOWN` in `[project.urls]` is written as
-  `software_downloadLocation`.
+version. A `Source` URL of `UNKNOWN` gives way to a real `Homepage` as the
+download location.
 
 ## When two values conflict
 
@@ -125,7 +113,7 @@ replaces a placeholder, for example a PyPI licence after an installed
 | absent, real | no | the real value |
 | placeholder, placeholder | no | one of them, in source order |
 | placeholder, none | no | the none |
-| placeholder, real | no | the real value, with one exception for a detected licence, below |
+| placeholder, real | no | the real value; for a pin or a detected licence, with one `INFO:`, below |
 | none, none | no | the none |
 | none, real | yes, for a licence | the stated side, see below |
 | real, real | only when they differ | see below |
@@ -133,7 +121,7 @@ replaces a placeholder, for example a PyPI licence after an installed
 ### When a placeholder gives way
 
 A placeholder never conflicts, and in most places nothing is said when it
-gives way. There are two differences:
+gives way. Two cases say one `INFO:`:
 
 - **A dependency pin.** `six===UNKNOWN` against a lock at `1.16.0` takes
   `1.16.0`, with one `INFO:`
@@ -141,10 +129,12 @@ gives way. There are two differences:
   A locked `===UNKNOWN` is dropped with the same code. With no lock and no
   other pin, the lone placeholder is held, silently.
   [Dependency sources](dependency-sources.md) gives the other cases.
-- **A licence detected from the project's files** is a second relationship,
-  not a replacement. A declared `NOASSERTION` beside a detected `Apache-2.0`
-  gives `hasDeclaredLicense` to `NoAssertionLicense` and
-  `hasConcludedLicense` to `Apache-2.0`, with no conflict record.
+- **A licence detected from the project's files.** A declared `NOASSERTION`
+  or `UNKNOWN` beside a licence file stating `Apache-2.0` gives
+  `hasDeclaredLicense` to `Apache-2.0` alone, with one `INFO:`
+  ([`metadata-no-effect/placeholder`](message-codes-metadata.md#metadata-no-effectplaceholder)),
+  as a dependency's placeholder gives way to its own licence files. A
+  declared `NONE` stays, the file's licence then concluded.
 
 A dependency's installed licence files are read only when its stated licence
 is absent, a placeholder, or free text that LicenseID does not read as an
@@ -164,7 +154,8 @@ licence is a conflict. A stated SPDX id is never compared with the files.
 | dependency range | the locked version does not satisfy it |
 | lock file entries | not the same PEP 440 release |
 | dataset download URL | not the same text ignoring letter case; two spellings of one Hub dataset page agree |
-| other dataset field | the two texts are not identical (`MIT` and `mit` differ) |
+| dataset licence | not the same licence once both are read (`mit` and `MIT` agree) |
+| other dataset field | the two texts are not identical (`Alice` and `alice` differ) |
 
 ### What is kept and said
 
