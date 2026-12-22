@@ -34,7 +34,7 @@ from pitloom.assemble.spdx3._deps_pin_checks import (
 from pitloom.assemble.spdx3.deps_installed import (
     _DEFAULT_LOCKED_PROVENANCE,
     VersionFrom,
-    _extract_exact_pin,
+    _declared_pin,
     _parse_dep_name,
     _resolve_version,
 )
@@ -73,7 +73,9 @@ def build_dependency_version_conflict(
     cannot be determined.
 
     An exact pin stands over the lock's version; the lock's version over a
-    range it does not meet; both ``explicit-pin``. *dep_source* and
+    range it does not meet; both ``explicit-pin``. A placeholder pin
+    (``===UNKNOWN``) is no candidate: it gives way to the lock's version
+    with no conflict (``_declared_pin``; ruled 2026-12-22). *dep_source* and
     *locked_source* are the two sides' provenance entries.
 
     Re-derives the disagreement apart from ``_resolve_version``'s own
@@ -83,7 +85,7 @@ def build_dependency_version_conflict(
     ``None`` (never an empty conflict) also when the declared constraint
     could not be parsed: an inability to verify is not a conflict.
     """
-    req, pinned = _extract_exact_pin(dep)
+    req, pinned = _declared_pin(dep, locked_version)
     lock = ConflictSide(locked_version, locked_source)
     if pinned is not None:
         if not is_exact_pin_conflict(req, pinned, locked_version):

@@ -49,6 +49,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import NO_FIELD, claim_entry, claims_entry
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.value_strength import Strength, strength_of
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
     agent_key,
@@ -175,17 +176,26 @@ def _parse_project_urls(pkg_meta: CoreMetadata) -> dict[str, str]:
 def _resolve_metadata_url(
     core_value: str, project_urls: dict[str, str], labels: tuple[str, ...]
 ) -> str | None:
-    """Return *core_value* if set and not ``"UNKNOWN"``, else the first
+    """Return *core_value* if it states a URL, else the first
     *project_urls* entry matching one of *labels* (checked in order --
     *labels* must be an ordered sequence, not a set, so which one wins
-    when several match is deterministic), else ``None``."""
+    when several match is deterministic), else ``None``. A URL is stated
+    when it is neither absent (empty, blank) nor the placeholder
+    ``UNKNOWN`` (:func:`pitloom.core.value_strength.strength_of`, the
+    ``url`` row)."""
     value = core_value
-    if not value or value == "UNKNOWN":
+    if not _states_url(value):
         for label in labels:
             if label in project_urls:
                 value = project_urls[label]
                 break
-    return value if value and value != "UNKNOWN" else None
+    return value if _states_url(value) else None
+
+
+def _states_url(value: str | None) -> bool:
+    """Whether *value* states a URL: it is a real value of the ``url``
+    field type, not absent and not a placeholder."""
+    return strength_of("url", value) is Strength.REAL
 
 
 # pylint: disable-next=too-many-arguments,too-many-locals,too-many-positional-arguments

@@ -15,7 +15,7 @@ import logging
 import re
 from importlib.metadata import PackageNotFoundError, distribution
 from importlib.metadata import version as get_package_version
-from typing import Final, Literal
+from typing import TYPE_CHECKING, Final, Literal
 
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import InvalidSpecifier
@@ -24,6 +24,8 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._deps_license_files import with_dist_license_files
 from pitloom.assemble.spdx3._deps_pin_checks import (
     is_exact_pin_conflict,
+    is_placeholder_pin,
+    pin_gives_way,
     satisfies_constraint,
 )
 from pitloom.assemble.spdx3.deps_license import WeakLicense, _apply_license
@@ -61,6 +63,9 @@ from pitloom.messages.dependencies import (
     LOCKED_UNCHECKED_LINE,
     REQUIREMENT_INVALID,
 )
+
+if TYPE_CHECKING:
+    from packaging.specifiers import SpecifierSet
 
 _VERSION_OPERATORS = ("===", "~=", "!=", "==", ">=", "<=", ">", "<")
 
@@ -170,10 +175,40 @@ def _extract_exact_pin(dep: str) -> tuple[Requirement | None, str | None]:
         req = parse_requirement(dep)
     except InvalidRequirement:
         return None, _extract_pin_from_unparseable(dep)
-    for spec in req.specifier:
+    return req, _exact_pin_of(req.specifier)
+
+
+def _exact_pin_of(specifier: SpecifierSet) -> str | None:
+    """The version of the first exact pin (``==`` or ``===``, no
+    wildcard) among *specifier*'s clauses, else ``None``."""
+    for spec in specifier:
         if spec.operator in ("==", "===") and "*" not in spec.version:
-            return req, spec.version
-    return req, None
+            return spec.version
+    return None
+
+
+def _declared_pin(
+    dep: str, locked_version: str | None
+) -> tuple[Requirement | None, str | None]:
+    """:func:`_extract_exact_pin` of *dep*, except that a placeholder pin
+    (``===UNKNOWN``) gives way to the lock's real *locked_version*
+    (:func:`~pitloom.assemble.spdx3._deps_pin_checks.pin_gives_way`): it is
+    no claim, so its clause is dropped and the rest of *dep* is read as
+    declared. *dep* that does not parse then states no constraint that
+    can be read."""
+    req, pinned = _extract_exact_pin(dep)
+    if not pin_gives_way(pinned, locked_version):
+        return req, pinned
+    if req is None:
+        return None, None
+    # *req* is this call's own parse: no caller holds it yet. Each clause
+    # was parsed once already, so this parse cannot raise.
+    req.specifier = parse_specifier_set(
+        ",".join(
+            str(spec) for spec in req.specifier if not is_placeholder_pin(spec.version)
+        )
+    )
+    return req, _exact_pin_of(req.specifier)
 
 
 def _resolve_version(
@@ -200,7 +235,7 @@ def _resolve_version(
     The installed-environment lookup is a fallback for the case where neither
     pins an exact version.
     """
-    req, pinned = _extract_exact_pin(dep)
+    req, pinned = _declared_pin(dep, locked_version)
     if pinned is not None:
         if (
             warn

@@ -15,7 +15,29 @@ from __future__ import annotations
 from packaging.requirements import Requirement
 
 from pitloom.core.pep440 import specifier_contains
+from pitloom.core.value_strength import Strength, is_placeholder, strength_of
 from pitloom.extract.lock.common import is_same_version
+
+
+def is_placeholder_pin(version: str | None) -> bool:
+    """Whether *version*, an exact pin's version, is the placeholder of a
+    version (value-strength.md: ``UNKNOWN``). Only ``===`` takes the word
+    (``==`` needs a PEP 440 version), and its arbitrary equality ignores
+    letter case (``packaging``), so ``===unknown``, as Hatchling's
+    normalisation spells ``===UNKNOWN``, is the same pin."""
+    return version is not None and is_placeholder("version", version.upper())
+
+
+def pin_gives_way(pinned: str | None, locked_version: str | None) -> bool:
+    """Whether *pinned*, a dependency's exact pin, is a placeholder
+    (:func:`is_placeholder_pin`) that gives way to *locked_version*, the
+    lock's version, which is no placeholder: a placeholder is not a claim,
+    so it never stands over a real value and never conflicts with one
+    (value-strength.md, rule 2; ruled 2026-12-22, "UNKNOWN never
+    conflicts")."""
+    return is_placeholder_pin(pinned) and strength_of(
+        "version", locked_version
+    ) not in (None, Strength.PLACEHOLDER)
 
 
 def is_exact_pin_conflict(
