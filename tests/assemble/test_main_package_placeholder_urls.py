@@ -19,16 +19,19 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.extract.project import read_project
 from tests.assemble._main_package_placeholders import (
     PROJECT_SURFACES,
     SETUPTOOLS_SURFACES,
     Surface,
+    cli_sbom,
     main_package,
     wheel_sbom,
     write_pyproject,
     write_setup_py,
     write_wheel,
 )
+from tests.assemble.conftest import _make_sdist
 
 pytestmark = pytest.mark.platform
 
@@ -183,3 +186,63 @@ def test_a_static_placeholder_url_gives_way_to_the_installed_one(
     }
     # The home page's claim is the egg-info's.
     assert "project_url.Homepage: Source: PKG-INFO" in main_package(sbom)["comment"]
+
+
+_SETUP_CFG = (
+    f"[metadata]\nname = demo\nversion = 1.0\nurl = {_REAL}\n"
+    f"project_urls =\n    Source = {_OTHER}\n"
+)
+
+
+@pytest.mark.parametrize(
+    "surface", SETUPTOOLS_SURFACES.values(), ids=SETUPTOOLS_SURFACES
+)
+@pytest.mark.parametrize("stated", ["UNKNOWN", ""], ids=["placeholder", "empty"])
+def test_a_setup_py_placeholder_url_gives_way_to_setup_cfg(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    surface: Surface,
+    stated: str,
+) -> None:
+    """``setup()``'s ``url`` and ``project_urls`` label stated empty or as
+    the placeholder give way to ``setup.cfg``'s, with its claim."""
+    keywords = f"url='{stated}' or None, project_urls={{'Source': '{stated}'}}"
+    root = write_setup_py(tmp_path / "p", keywords)
+    (root / "setup.cfg").write_bytes(_SETUP_CFG.encode())
+    sbom = surface(root, monkeypatch, capsys)
+    assert _urls(sbom) == {
+        "software_homePage": _REAL,
+        "software_downloadLocation": _OTHER,
+    }
+    read = read_project(root, include_locked_dependencies=False)[0]
+    assert read.provenance["urls"].count("setup.cfg") == 2
+
+
+def test_an_sdist_placeholder_project_url_gives_way_to_the_manifest(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """``Project-URL: Homepage, UNKNOWN`` in ``PKG-INFO`` takes the
+    archived ``[project.urls]``'s label; its other labels stay."""
+    pkg_info = (
+        b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n"
+        b"Project-URL: Homepage, UNKNOWN\n"
+        + f"Project-URL: Source, {_OTHER}\n".encode()
+    )
+    pyproject = f'[project]\nname = "demo"\n[project.urls]\nHomepage = "{_REAL}"\n'
+    members: dict[str, bytes | None] = {
+        "PKG-INFO": pkg_info,
+        "pyproject.toml": pyproject.encode(),
+    }
+    sdist = _make_sdist(tmp_path, members=members)
+    sbom = cli_sbom(sdist, monkeypatch, capsys)
+    assert _urls(sbom) == {
+        "software_homePage": _REAL,
+        "software_downloadLocation": _OTHER,
+    }
+    entry = read_project(sdist, include_locked_dependencies=False)[0].provenance
+    assert "project.urls.Homepage" in entry["urls"]
+    assert "Project-URL" in entry["urls"]
+

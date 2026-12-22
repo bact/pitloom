@@ -36,6 +36,7 @@ from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.placeholder_words import noted_version
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.core.quote_source import quote_source
+from pitloom.core.url_table import filled_urls
 from pitloom.extract._core_metadata import (
     CoreMetadataSource,
     archive_metadata_source,
@@ -302,7 +303,9 @@ def _apply_manifest(metadata: ProjectMetadata, pyproject: Any, container: str) -
     ``[project]`` table of the archive's parsed *pyproject* (in the archive
     *container*): the name, the version, the description and the URL
     table, each when the table states it (ruled 2026-12-08, Q6:
-    ``PKG-INFO`` first, the manifest filling in)."""
+    ``PKG-INFO`` first, the manifest filling in), and a URL label
+    ``PKG-INFO`` states only as a placeholder
+    (:func:`~pitloom.core.url_table.filled_urls`)."""
     project = pyproject.get("project") if isinstance(pyproject, dict) else None
     if not isinstance(project, dict):
         return
@@ -322,12 +325,18 @@ def _apply_manifest(metadata: ProjectMetadata, pyproject: Any, container: str) -
     stated = isinstance(urls, dict) and all(
         isinstance(url, str) for url in urls.values()
     )
-    if stated and urls and "urls" not in metadata.provenance:
+    if not (stated and urls):
+        return
+    keys = project_urls_keys(urls)
+    entry = pyproject_urls_entry("project.urls", keys, container)
+    if "urls" not in metadata.provenance:
         metadata.urls = dict(urls)
-        keys = project_urls_keys(urls)
-        metadata.provenance["urls"] = pyproject_urls_entry(
-            "project.urls", keys, container
-        )
+        metadata.provenance["urls"] = entry
+        return
+    # PKG-INFO's labels stated empty or as UNKNOWN take the manifest's.
+    filled = filled_urls(metadata.urls, metadata.provenance["urls"], urls, entry)
+    if filled is not None:
+        metadata.urls, metadata.provenance["urls"] = filled
 
 
 def _optional_pyproject(raw: bytes | Cap, sdist_name: str) -> Any:

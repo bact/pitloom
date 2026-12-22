@@ -34,6 +34,7 @@ __all__ = [
     "Strength",
     "classify",
     "gives_way_to",
+    "is_claim",
     "is_placeholder",
     "is_real",
     "overrides",
@@ -161,6 +162,12 @@ def is_real(field_type: FieldType, raw: object) -> bool:
     return strength_of(field_type, raw) is Strength.REAL
 
 
+def is_claim(field_type: FieldType, raw: object) -> bool:
+    """Whether *raw* is a claim of *field_type*: real or none, not absent
+    and not a placeholder word."""
+    return strength_of(field_type, raw) in (Strength.REAL, Strength.NONE)
+
+
 def gives_way_to(field_type: FieldType, held: object, other: object) -> bool:
     """Whether *held*, one source's value of *field_type*, is a placeholder
     that gives way to *other*, another source's value for the same slot
@@ -168,12 +175,7 @@ def gives_way_to(field_type: FieldType, held: object, other: object) -> bool:
     claim, so it never wins over one, whichever source comes first). Two
     placeholders, or an absent side: ``False``, the order of the sources
     settles it."""
-    held_strength = strength_of(field_type, held)
-    other_strength = strength_of(field_type, other)
-    return held_strength is Strength.PLACEHOLDER and other_strength not in (
-        None,
-        Strength.PLACEHOLDER,
-    )
+    return is_placeholder(field_type, held) and is_claim(field_type, other)
 
 
 def overrides(field_type: FieldType, new: object, held: object) -> bool:

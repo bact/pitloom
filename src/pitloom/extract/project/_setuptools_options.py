@@ -41,7 +41,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import (
     flatten_optional_dependencies,
 )
-from pitloom.core.value_strength import overrides
+from pitloom.core.value_strength import is_claim, overrides
 from pitloom.extract._core_metadata import (
     first_license,
     license_cascade,
@@ -336,22 +336,49 @@ def _authors(merged: SetupOptions, quiet: bool) -> tuple[list[dict[str, str]], b
     return authors, split_into_several(splits)
 
 
-def _urls(merged: SetupOptions) -> dict[str, str]:
-    return {label: url for label, (url, _) in _url_parts(merged).items()}
+class _UrlPart(NamedTuple):
+    """A URL label's *value*, the *option* that gave it and, for a
+    ``project_urls`` label, that label as *part* (``None`` for ``url``)."""
+
+    value: str
+    option: SetupOption
+    part: str | None
 
 
-def _url_parts(merged: SetupOptions) -> dict[str, tuple[str, bool]]:
-    """Each URL label with its URL and whether ``project_urls`` gave it:
-    ``url`` is ``Homepage``, and a ``project_urls`` label takes the place
-    of the same label unless it is empty or a placeholder and ``url``
-    states one (:func:`~pitloom.core.value_strength.overrides`)."""
-    parts: dict[str, tuple[str, bool]] = {}
-    if _value(merged, "url"):
-        parts["Homepage"] = (_value(merged, "url"), False)
-    for label, url in (_value(merged, "project_urls") or {}).items():
+def _urls(merged: SetupOptions, cfg: SetupOptions) -> dict[str, str]:
+    return {label: url for label, (url, _, _) in _url_parts(merged, cfg).items()}
+
+
+def _url_parts(merged: SetupOptions, cfg: SetupOptions) -> dict[str, _UrlPart]:
+    """Each URL label of *merged* (:func:`_option_urls`), a label left empty
+    or a placeholder taking *cfg*'s claim of it where ``setup.py`` stated
+    the option (value-strength.md, rule 2); a label only *cfg* states is
+    not added, as setuptools replaces the whole option."""
+    parts = _option_urls(merged)
+    for label, fallback in _option_urls(cfg).items():
         held = parts.get(label)
-        if overrides("url", url, None if held is None else held[0]):
-            parts[label] = (url, True)
+        if held is None or is_claim("url", held.value):
+            continue
+        if is_claim("url", fallback.value):
+            parts[label] = fallback
+    return parts
+
+
+def _option_urls(options: SetupOptions) -> dict[str, _UrlPart]:
+    """Each URL label of *options*: ``url`` is ``Homepage``, and a
+    ``project_urls`` label takes the place of the same label unless it is
+    empty or a placeholder and ``url`` states one
+    (:func:`~pitloom.core.value_strength.overrides`)."""
+    parts: dict[str, _UrlPart] = {}
+    url, project_urls = options.get("url"), options.get("project_urls")
+    if url is not None and url.value:
+        parts["Homepage"] = _UrlPart(url.value, url, None)
+    if project_urls is None:
+        return parts
+    for label, value in (project_urls.value or {}).items():
+        held = parts.get(label)
+        if overrides("url", value, None if held is None else held.value):
+            parts[label] = _UrlPart(value, project_urls, label)
     return parts
 
 
@@ -392,18 +419,16 @@ def _one_source(option: SetupOption, field: str) -> str:
     return option_entry(claim, option_origin(option))
 
 
-def _urls_entry(merged: SetupOptions, stating: list[SetupOption]) -> str:
+def _urls_entry(
+    merged: SetupOptions, cfg: SetupOptions, stating: list[SetupOption]
+) -> str:
     """The entry of the URL table, a claim per label of :func:`_urls`: the
-    ``project_urls`` part, else ``url`` for ``Homepage``; the first option
-    *stating* the table when it has none."""
-    url, project_urls = merged.get("url"), merged.get("project_urls")
+    ``project_urls`` part, else ``url`` for ``Homepage``, of the file that
+    gave it; the first option *stating* the table when it has none."""
     parts = []
-    for label, (_, from_table) in _url_parts(merged).items():
-        # A label of `project_urls` holds it; else it is `url`'s Homepage.
-        if from_table:
-            parts.append((label, option_located(project_urls).at_part(label)))
-        else:
-            parts.append((label, option_located(url)))
+    for label, (_, option, part) in _url_parts(merged, cfg).items():
+        located = option_located(option)
+        parts.append((label, located if part is None else located.at_part(part)))
     table = option_located(stating[0]).claim_of("urls")
     return table_entry(table, ((label, at.claim_of("urls")) for label, at in parts))
 
@@ -417,7 +442,9 @@ _CLAIM_FORM = frozenset({"name", "version", "description", "authors", "urls"})
 _PER_FILE = frozenset({"authors", "dependencies"})
 
 
-def _provenance(merged: SetupOptions, authors_split: bool) -> dict[str, str]:
+def _provenance(
+    merged: SetupOptions, cfg: SetupOptions, authors_split: bool
+) -> dict[str, str]:
     prov: dict[str, str] = {}
     name = _value(merged, "name")
     if name:
@@ -436,7 +463,7 @@ def _provenance(merged: SetupOptions, authors_split: bool) -> dict[str, str]:
             continue
         split = authors_split and prov_key == "authors"
         if prov_key == "urls":
-            prov[prov_key] = _urls_entry(merged, stating)
+            prov[prov_key] = _urls_entry(merged, cfg, stating)
         elif prov_key in _PER_FILE:
             located = [option_located(option) for option in stating]
             prov[prov_key] = files_entry(prov_key, located, split=split)
@@ -478,11 +505,11 @@ def build_setuptools_project(
         requires_python=_value(merged, "python_requires"),
         keywords=list(_value(merged, "keywords") or []),
         authors=authors,
-        urls=_urls(merged),
+        urls=_urls(merged, cfg),
         dependencies=_dependencies(merged, quiet),
         dependency_files=files,
     )
-    metadata.provenance = _provenance(merged, authors_split)
+    metadata.provenance = _provenance(merged, cfg, authors_split)
     metadata.version_placeholder_files = tuple(
         file
         for file, options in ((SETUP_PY, py), (SETUP_CFG, cfg))
