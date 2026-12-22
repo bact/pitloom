@@ -116,16 +116,14 @@ def _url_headers(
         if download:
             urls["Download"] = (download, "Download-URL")
     for entry in msg.get_all("Project-URL") or []:
-        if "," in entry:
-            label, url = entry.split(",", 1)
-            label = label.strip()
-            if lowercase_labels:
-                label = label.lower()
-            url = url.strip()
-            # An empty or placeholder URL never replaces one stated before.
-            held = urls.get(label)
-            if overrides("url", url, None if held is None else held[0]):
-                urls[label] = (url, "Project-URL")
+        if "," not in entry:
+            continue
+        label, url = (part.strip() for part in entry.split(",", 1))
+        label = label.lower() if lowercase_labels else label
+        # An empty or placeholder URL never replaces one stated before.
+        held = urls.get(label)
+        if overrides("url", url, None if held is None else held[0]):
+            urls[label] = (url, "Project-URL")
     return urls
 
 

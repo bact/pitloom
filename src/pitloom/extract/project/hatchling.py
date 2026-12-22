@@ -94,6 +94,19 @@ def _declared_authors(authors: list[dict[str, str]]) -> list[dict[str, str]]:
     return result
 
 
+def _hatch_authors(core: Any, provenance: dict[str, str]) -> list[dict[str, str]]:
+    """*core*'s authors (:func:`_declared_authors`), their entry set in
+    *provenance* when declared and stating something: ``[]`` states that
+    there are none, a list of placeholders only nothing
+    (:func:`~pitloom.extract.authors.states_authors`)."""
+    authors = _declared_authors(core.authors or [])
+    if _hatchling_field_declared(core, "authors") and states_authors(
+        core.authors or [], authors
+    ):
+        provenance["authors"] = _hatch_entry("authors")
+    return authors
+
+
 def _hatch_origin(key: str) -> FieldOrigin:
     """``project.<key>`` as Hatchling resolved it, in memory (a source of
     the kind ``build-backend``)."""
@@ -269,11 +282,7 @@ def metadata_from_hatchling(
     # `dependencies = []` is a genuine, authoritative "zero" that
     # merge_project_metadata() must not silently fill in from a
     # lower-priority source ([tool.poetry] gap-fill below).
-    authors = _declared_authors(core.authors or [])
-    if _hatchling_field_declared(core, "authors") and states_authors(
-        core.authors or [], authors
-    ):
-        provenance["authors"] = _hatch_entry("authors")
+    authors = _hatch_authors(core, provenance)
 
     urls = dict(core.urls or {})
     if _hatchling_field_declared(core, "urls"):
