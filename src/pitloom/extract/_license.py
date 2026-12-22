@@ -173,10 +173,15 @@ def resolve_license_concluded(
     has_declared_license: bool, project_dir: Path, *, stated: str | None = None
 ) -> tuple[str | None, str | None]:
     """Return ``(concluded_id, concluded_provenance)`` (G2 second opinion;
-    *stated*, the declared licence: see :func:`license_from_candidates`)."""
+    *stated*, the declared licence: see :func:`license_from_candidates`);
+    ``(None, None)`` when the files state only a placeholder, as
+    :func:`apply_in_package_license` reads them."""
     if not has_declared_license:
         return None, None
-    return detect_independent_license(project_dir, stated=stated)
+    concluded, provenance = detect_independent_license(project_dir, stated=stated)
+    if is_weak_licence((concluded or "").strip()):
+        return None, None  # a file's placeholder concludes nothing
+    return concluded, provenance
 
 
 def apply_in_package_license(
@@ -194,22 +199,23 @@ def apply_in_package_license(
     it gives way to the detection as the declared licence, as a
     dependency's does to its own licence files, with one ``INFO:``
     (``metadata-no-effect/placeholder``) naming *project*, the project
-    directory or archive, once per project, file and value; a file that
-    states only a placeholder too leaves the stated one, silently. Nothing
-    changes when no candidate gives a licence."""
+    directory or archive, once per project, file and value. A file that
+    states only a placeholder is no second opinion: against a stated
+    licence (real, none or placeholder) it changes nothing, silently.
+    Nothing changes when no candidate gives a licence."""
     stated = (metadata.license_name or "").strip()
     placeholder = is_weak_licence(stated)
     found = _licence_and_file(candidates, "" if placeholder else stated)
     if found is None:
         return
     detected, provenance, file = found
+    if stated and is_weak_licence(detected.strip()):
+        return  # a file's placeholder concludes nothing, and never gives way
     if stated and not placeholder:
         metadata.license_concluded = detected
         metadata.provenance["license_concluded"] = provenance
         return
     if placeholder:
-        if is_weak_licence(detected.strip()):
-            return
         emit(
             log,
             METADATA_NO_EFFECT_PLACEHOLDER,

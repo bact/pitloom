@@ -17,13 +17,17 @@ tests/assemble/test_deps_license_files.py (the dependency rule).
 from __future__ import annotations
 
 import logging
+import zipfile
 from pathlib import Path
 
 import pytest
 
+from pitloom.core.creation import CreationMetadata
 from pitloom.core.project import ProjectMetadata
+from pitloom.embed import embed_wheel_sbom
 from pitloom.extract._license import apply_in_package_license_files
 from tests.assemble._main_package_placeholders import (
+    CREATED,
     PROJECT_SURFACES,
     SETUPTOOLS_SURFACES,
     Surface,
@@ -32,6 +36,7 @@ from tests.assemble._main_package_placeholders import (
     main_package,
     write_pyproject,
     write_setup_py,
+    write_wheel,
 )
 from tests.assemble.conftest import _make_sdist
 
@@ -215,3 +220,43 @@ def test_a_file_stating_none_is_a_claim(
     assert _said(capsys.readouterr().err) == [
         _line(root, "UNKNOWN", "CITATION.cff", used="NONE")
     ]
+
+
+@pytest.mark.parametrize(
+    ("stated", "found"),
+    [
+        pytest.param('license = "MIT"\n', {"hasDeclaredLicense": ["MIT"]}, id="real"),
+        pytest.param(
+            'license = {text = "NONE"}\n', {"hasDeclaredLicense": [_NONE]}, id="none"
+        ),
+        # Guard: with nothing stated, the file's placeholder is all there is.
+        pytest.param("", {"hasDeclaredLicense": [_NO_ASSERTION]}, id="silent"),
+    ],
+)
+def test_a_placeholder_file_concludes_nothing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    stated: str,
+    found: dict[str, list[str]],
+) -> None:
+    """A licence file stating only ``NOASSERTION`` is no second opinion
+    beside a stated licence: no concluded licence is written."""
+    root = write_pyproject(tmp_path / "p", f'name = "demo"\nversion = "1.0"\n{stated}')
+    (root / "codemeta.json").write_bytes(_CODEMETA_NOASSERTION)
+    assert _licences(cli_sbom(root, monkeypatch, capsys)) == found
+    assert not _said(capsys.readouterr().err)
+
+
+def test_a_placeholder_file_concludes_nothing_on_embed(tmp_path: Path) -> None:
+    """``embed-wheel --project-dir``: the same rule for the project's
+    files as a second opinion on the wheel's licence."""
+    wheel = write_wheel(tmp_path, "Name: demo\nVersion: 1.0\nLicense: MIT")
+    root = write_pyproject(tmp_path / "p", 'name = "demo"\nversion = "1.0"\n')
+    (root / "codemeta.json").write_bytes(_CODEMETA_NOASSERTION)
+    created = CreationMetadata(creation_datetime=CREATED)
+    embed_wheel_sbom(wheel, project_dir=root, creation_metadata=created)
+    with zipfile.ZipFile(wheel) as archive:
+        (name,) = [n for n in archive.namelist() if "/sboms/" in n]
+        sbom = archive.read(name).decode("utf-8")
+    assert _licences(sbom) == {"hasDeclaredLicense": ["MIT"]}
