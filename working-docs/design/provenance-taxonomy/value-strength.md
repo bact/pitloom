@@ -201,12 +201,12 @@ placeholder as a value; branch `placeholder-remaining-fields`):
   replaces the held one only when `core/value_strength.overrides` says
   so (never an empty one over a stated one, never a placeholder over a
   claim): `setup()`'s `url` against `project_urls`
-  (`_setuptools_options._option_urls`), a `Home-page` against a
+  (`_setuptools_build._option_urls`), a `Home-page` against a
   `Project-URL` (`_core_metadata._url_headers`). Across two sources one
   helper, `core/url_table.filled_urls`, fills each such label with the
   other source's URL and that label's claim, and adds no label only the
   other source names: `setup.py` against `setup.cfg`
-  (`_setuptools_options._url_parts`), an sdist's `PKG-INFO` against its
+  (`_setuptools_build._url_parts`), an sdist's `PKG-INFO` against its
   archived `[project.urls]` (`sdist._apply_manifest`), an in-tree install
   against the declared table (`_installed_reconcile`), and `[project]`
   against `[tool.poetry]` under poetry-core
