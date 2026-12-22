@@ -74,8 +74,9 @@ def build_dependency_version_conflict(
 
     An exact pin stands over the lock's version; the lock's version over a
     range it does not meet; both ``explicit-pin``. A placeholder pin
-    (``===UNKNOWN``) is no candidate: it gives way to the lock's version
-    with no conflict (``_declared_pin``; ruled 2026-12-22). *dep_source* and
+    (``===UNKNOWN``) is no candidate: every placeholder clause is dropped,
+    wherever it stands, and the rest is compared (``_declared_pin``; ruled
+    2026-12-22). *dep_source* and
     *locked_source* are the two sides' provenance entries.
 
     Re-derives the disagreement apart from ``_resolve_version``'s own

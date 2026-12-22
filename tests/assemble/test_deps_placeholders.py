@@ -5,37 +5,28 @@
 
 """A dependency's placeholders: a pin ``six===UNKNOWN`` against the lock's
 real version is no claim, so the lock's version stands, with no conflict
-and no line (value-strength.md, rule 2; ruled 2026-12-22, "UNKNOWN never
-conflicts"), and a locked ``six===UNKNOWN`` is no locked version, so the
+and one ``INFO:`` (value-strength.md, rule 2; ruled 2026-12-22, "UNKNOWN
+never conflicts"), and a locked ``six===UNKNOWN`` is no locked version, so the
 declared requirement stands; a URL ``UNKNOWN`` is no URL (the ``url``
 row, rule 4).
 
 See also: test_dep_version_conflict.py (the conflict held),
 test_deps_resolution_pins.py (the other pins and their lines),
 test_deps_enrichment_pypi_fallback.py (the URL's other cases),
-tests/extract/lock/test_lock_placeholder_pins.py (the lock readers).
+tests/extract/lock/test_lock_placeholder_pins.py (the lock readers),
+test_deps_placeholders_end_to_end.py (the library, the CLI and the hook).
 """
 
 # pylint: disable=protected-access
 
 from __future__ import annotations
 
-import json
 import logging
-import sys
-from pathlib import Path
 
-import hatchling.metadata.core as hatchling_metadata_core
 import pytest
-from hatchling.plugin.manager import PluginManager
 from packaging.specifiers import Specifier
 
-from pitloom import __main__
-from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3._dep_version_conflict import (
-    resolve_dependency_with_conflict,
-)
-from pitloom.assemble.spdx3._deps_pin_checks import is_placeholder_pin, pin_gives_way
+from pitloom.assemble.spdx3._deps_pin_checks import is_placeholder_pin, is_real_version
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_LOCK,
     VERSION_FROM_PIN,
@@ -44,28 +35,28 @@ from pitloom.assemble.spdx3.deps_installed import (
     _resolve_version,
 )
 from pitloom.assemble.spdx3.deps_originator import _resolve_metadata_url
-from pitloom.core.creation import CreationMetadata
-from pitloom.extract.project.hatchling import metadata_from_hatchling
 
 
 @pytest.mark.parametrize(
-    ("pinned", "locked", "way"),
+    ("version", "placeholder", "real"),
     [
-        ("UNKNOWN", "1.16.0", True),
-        ("unknown", "1.16.0", True),  # === ignores letter case
-        ("UN\u212aNOWN", "1.16.0", True),  # as packaging folds it
-        ("1.15.0", "1.16.0", False),  # only the pin not a placeholder
-        ("UNKNOWN", "UNKNOWN", False),  # only the lock not real
-        ("UNKNOWN", None, False),  # no lock
-        ("UNKNOWN", " ", False),
-        (None, "1.16.0", False),
+        ("UNKNOWN", True, False),
+        # === ignores letter case, as packaging folds it; a lock's version
+        # reads the version row (exact case): the readers drop these first.
+        ("unknown", True, True),
+        ("UN\u212aNOWN", True, True),
+        ("1.16.0", False, True),
+        (" ", False, False),
+        (None, False, False),
     ],
 )
-def test_pin_gives_way(pinned: str | None, locked: str | None, way: bool) -> None:
-    assert pin_gives_way(pinned, locked) is way
-    assert is_placeholder_pin(pinned) is (
-        pinned in ("UNKNOWN", "unknown", "UN\u212aNOWN")
-    )
+def test_placeholder_pin_and_real_version(
+    version: str | None, placeholder: bool, real: bool
+) -> None:
+    """The ``pin`` row (a declared pin) and the lock's side: a lock version
+    that is absent, blank or the placeholder ``UNKNOWN`` is not real."""
+    assert is_placeholder_pin(version) is placeholder
+    assert is_real_version(version) is real
 
 
 def test_the_pin_row_folds_as_packaging_does() -> None:
@@ -76,33 +67,63 @@ def test_the_pin_row_folds_as_packaging_does() -> None:
 
 
 @pytest.mark.parametrize(
-    ("dep", "pinned", "specifier", "gave_way"),
+    ("dep", "locked", "pinned", "specifier", "dropped"),
     [
-        ("six===UNKNOWN", None, "", True),
-        ("six===UNKNOWN,>=1", None, ">=1", True),
-        ("six===UNKNOWN,==1.15.0", "1.15.0", "==1.15.0", True),
-        ("six==1.15.0", "1.15.0", "==1.15.0", False),  # no placeholder
+        ("six===UNKNOWN", "1.16.0", None, "", "===UNKNOWN"),
+        ("six===UNKNOWN", None, "UNKNOWN", "===UNKNOWN", None),  # held
+        ("six===UNKNOWN", "UNKNOWN", "UNKNOWN", "===UNKNOWN", None),  # held
+        ("six===UNKNOWN,>=1", None, None, ">=1", "===UNKNOWN"),
+        ("six===UNKNOWN,==1.16.0", "1.16.0", "1.16.0", "==1.16.0", "===UNKNOWN"),
+        ("six==1.16.0,===unknown", "1.16.0", "1.16.0", "==1.16.0", "===unknown"),
+        ("six==1.16.0,===unknown", None, "1.16.0", "==1.16.0", "===unknown"),
+        ("six===unknown,===UNKNOWN", "1.16.0", None, "", "===UNKNOWN"),
+        ("six==1.15.0", "1.16.0", "1.15.0", "==1.15.0", None),  # no placeholder
+    ],
+    ids=[
+        "lock",
+        "alone-no-lock",
+        "lock-placeholder",
+        "range-no-lock",
+        "pin-after",
+        "pin-before",
+        "pin-before-no-lock",
+        "two-placeholders",
+        "none",
     ],
 )
-def test_declared_pin_drops_the_placeholder_clause(
-    dep: str, pinned: str | None, specifier: str, gave_way: bool
+def test_declared_pin_drops_every_placeholder_clause(
+    dep: str,
+    locked: str | None,
+    pinned: str | None,
+    specifier: str,
+    dropped: str | None,
 ) -> None:
-    declared = _declared_pin(dep, "1.16.0")
-    assert declared.pinned == pinned
-    assert declared.gave_way is gave_way
+    """Every placeholder clause is dropped, wherever it stands, when the
+    lock is real or another clause remains; the rest decides."""
+    declared = _declared_pin(dep, locked)
+    assert (declared.pinned, declared.dropped) == (pinned, dropped)
+    assert declared.gave_way is (dropped is not None)
     assert declared.req is not None
     assert str(declared.req.specifier) == specifier
 
 
-def test_declared_pin_of_an_unparseable_string() -> None:
-    """A string that does not parse states no constraint that can be
-    read once its placeholder pin gives way."""
-    declared = _declared_pin("six===UNKNOWN; bad @ marker", "1.16.0")
-    assert declared == DeclaredPin(None, None, gave_way=True)
+@pytest.mark.parametrize(
+    ("locked", "expected"),
+    [("1.16.0", DeclaredPin(None, None, "===UNKNOWN")), (None, None)],
+)
+def test_declared_pin_of_an_unparseable_string(
+    locked: str | None, expected: DeclaredPin | None
+) -> None:
+    """A string that does not parse gives way only to a lock's real
+    version, and then states no constraint that can be read; with no lock
+    its pin is held as read."""
+    declared = _declared_pin("six===UNKNOWN; bad @ marker", locked)
+    assert declared == (expected or DeclaredPin(None, "UNKNOWN"))
 
 
 _GAVE_WAY = (
-    "PACKAGE=six: declared pin states no version; kept the locked '1.16.0', "
+    "PACKAGE=six: declared placeholder pin states no version; kept the locked "
+    "'1.16.0', "
     "dropped the declared '===%s'"
 )
 
@@ -140,28 +161,94 @@ def test_with_no_memo_each_call_says_its_line(
     assert [r.getMessage() for r in caplog.records] == [_GAVE_WAY % "UNKNOWN"] * 2
 
 
+_PLACEHOLDER = "dependency-pin-conflict/placeholder"
+
+
 @pytest.mark.parametrize(
-    ("dep", "found", "code"),
+    ("dep", "locked", "found", "codes"),
     [
-        ("six===UNKNOWN,==1.15.0", ("1.15.0", VERSION_FROM_PIN), "pin"),
-        ("six===UNKNOWN,>=2", ("1.16.0", VERSION_FROM_LOCK), "pin"),
-        ("six===UNKNOWN; bad @ marker", ("1.16.0", VERSION_FROM_LOCK), "invalid"),
+        (
+            "six===UNKNOWN,==1.15.0",
+            "1.16.0",
+            ("1.15.0", VERSION_FROM_PIN),
+            ["dependency-pin-conflict", _PLACEHOLDER],
+        ),
+        (
+            "six===UNKNOWN,==1.16.0",
+            "1.16.0",
+            ("1.16.0", VERSION_FROM_PIN),
+            [_PLACEHOLDER],
+        ),
+        (
+            "six==1.16.0,===unknown",
+            "1.16.0",
+            ("1.16.0", VERSION_FROM_PIN),
+            [_PLACEHOLDER],
+        ),
+        ("six==1.16.0,===unknown", None, ("1.16.0", VERSION_FROM_PIN), [_PLACEHOLDER]),
+        (
+            "six===UNKNOWN,>=2",
+            "1.16.0",
+            ("1.16.0", VERSION_FROM_LOCK),
+            ["dependency-pin-conflict"],
+        ),
+        (
+            "six===UNKNOWN; bad @ marker",
+            "1.16.0",
+            ("1.16.0", VERSION_FROM_LOCK),
+            ["requirement-invalid", _PLACEHOLDER],
+        ),
     ],
-    ids=["second-pin", "range", "unparseable"],
+    ids=[
+        "second-pin",
+        "same-pin",
+        "pin-first",
+        "pin-first-no-lock",
+        "range",
+        "unparseable",
+    ],
 )
 def test_the_rest_of_the_string_is_read_as_declared(
     dep: str,
+    locked: str | None,
     found: tuple[str, str],
-    code: str,
+    codes: list[str],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """With the placeholder dropped, another clause is checked against the
-    lock as it would be alone: one line each, and no ``INFO:`` beside it."""
+    """With the placeholder dropped, the rest is checked against the lock
+    as it would be alone, whatever the clause order; the ``INFO:`` says the
+    drop unless the conflict line already says the placeholder gave way."""
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        assert _resolve_version("six", dep, locked_version="1.16.0") == found
-    codes = [getattr(record, "pitloom_code", "") for record in caplog.records]
-    assert len(codes) == 1
-    assert code in codes[0]
+        assert _resolve_version("six", dep, locked_version=locked) == found
+    assert [getattr(r, "pitloom_code", "") for r in caplog.records] == codes
+
+
+@pytest.mark.parametrize(
+    ("dep", "locked", "line"),
+    [
+        (
+            "six==1.16.0,===unknown",
+            "1.16.0",
+            "PACKAGE=six: declared placeholder pin states no version; kept the "
+            "declared '1.16.0', dropped the declared '===unknown'",
+        ),
+        (
+            "six===UNKNOWN,>=1",
+            None,
+            "PACKAGE=six: declared placeholder pin states no version; dropped "
+            "the declared '===UNKNOWN'",
+        ),
+    ],
+    ids=["declared-pin-stands", "rest-read-as-declared"],
+)
+def test_the_info_says_what_stands(
+    dep: str, locked: str | None, line: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The line names what stood: the declared real pin, or nothing (the
+    rest of the requirement is read as declared)."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        _resolve_version("six", dep, locked_version=locked)
+    assert [r.getMessage() for r in caplog.records] == [line]
 
 
 @pytest.mark.parametrize(
@@ -209,154 +296,3 @@ def test_a_placeholder_or_blank_url_is_no_url(core: str) -> None:
 def test_a_lower_case_unknown_url_is_kept() -> None:
     """Only the exact upper-case word is the placeholder."""
     assert _resolve_metadata_url("unknown", {}, ("home",)) == "unknown"
-
-
-_PYPROJECT = (
-    '[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n'
-    '[project]\nname = "demo"\nversion = "1.0"\ndependencies = ["%s"]\n'
-)
-_PYLOCK = (
-    'lock-version = "1.0"\ncreated-by = "test"\n'
-    '[[packages]]\nname = "six"\nversion = "1.16.0"\n'
-)
-
-
-def _six_and_statements(
-    project: Path, declared: str, lock_name: str, lock_text: str
-) -> tuple[dict[str, str], list[dict[str, str]]]:
-    """Generate *project*'s SBOM through the library API with one lock
-    file; return the ``six`` package and every annotation's statement."""
-    (project / "pyproject.toml").write_bytes((_PYPROJECT % declared).encode())
-    (project / lock_name).write_bytes(lock_text.encode())
-    (project / "demo").mkdir()
-    (project / "demo" / "__init__.py").write_bytes(b"")
-    created = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
-    graph = json.loads(
-        generate_project_sbom(
-            project, creation_metadata=created, offline=True, use_lockfile=True
-        )
-    )["@graph"]
-    (six,) = [e for e in graph if e.get("name") == "six"]
-    statements = [json.loads(e["statement"]) for e in graph if "statement" in e]
-    assert statements  # the annotations were read
-    return six, statements
-
-
-#: A declared ``dependencies`` list naming ``six===UNKNOWN`` twice, in two
-#: spellings of one package (put between the template's quotes).
-_TWICE = 'six===UNKNOWN", "Six===UNKNOWN'
-_PLACEHOLDER_CODE = "[dependency-pin-conflict/placeholder]"
-
-
-@pytest.mark.platform
-def test_the_sbom_takes_the_locks_version_over_a_placeholder_pin(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    """End to end (the library API): the pin is no candidate, so the
-    package is ``1.16.0`` from the lock, no ``conflict`` annotation is
-    written, and one ``INFO:`` says so for the two strings."""
-    with caplog.at_level(logging.INFO, logger="pitloom"):
-        six, statements = _six_and_statements(tmp_path, _TWICE, "pylock.toml", _PYLOCK)
-    assert six["software_packageVersion"] == "1.16.0"
-    assert all(statement["kind"] != "conflict" for statement in statements)
-    lines = [
-        r.getMessage()
-        for r in caplog.records
-        if getattr(r, "pitloom_code", "").startswith("dependency-pin-conflict")
-    ]
-    assert lines == [_GAVE_WAY % "unknown"]  # as Hatchling normalises it
-
-
-@pytest.mark.platform
-@pytest.mark.parametrize("declared", ["six>=1", "six==1.15.0"])
-def test_a_placeholder_locked_version_gives_way_to_the_declared(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, declared: str
-) -> None:
-    """The mirror: ``six===UNKNOWN`` in ``requirements.txt`` is no locked
-    version, so the declared requirement stands, with no conflict, no
-    ``dependency-pin-conflict`` WARNING and never the version ``UNKNOWN``:
-    one ``INFO:`` that the lock's pin was dropped."""
-    with caplog.at_level(logging.INFO):
-        six, statements = _six_and_statements(
-            tmp_path, declared, "requirements.txt", "six===UNKNOWN\n"
-        )
-    assert six.get("software_packageVersion", "").lower() != "unknown"
-    if declared == "six==1.15.0":
-        assert six["software_packageVersion"] == "1.15.0"
-    assert all(statement["kind"] != "conflict" for statement in statements)
-    lines = [
-        r.getMessage()
-        for r in caplog.records
-        if getattr(r, "pitloom_code", "").startswith("dependency-pin-conflict")
-    ]
-    assert lines == [
-        "FILE=requirements.txt PACKAGE=six: locked pin states no version; "
-        "dropped the locked '===UNKNOWN'"
-    ]
-
-
-@pytest.mark.platform
-def test_the_hook_path_spells_the_placeholder_pin_in_lower_case(
-    tmp_path: Path,
-) -> None:
-    """The Hatchling hook reads ``===UNKNOWN`` as ``===unknown`` (Hatchling's
-    normalisation); that spelling is the placeholder too, and gives way to
-    a lock's version with no conflict."""
-    (tmp_path / "pyproject.toml").write_bytes((_PYPROJECT % "six===UNKNOWN").encode())
-    hatch = hatchling_metadata_core.ProjectMetadata(str(tmp_path), PluginManager())
-    metadata = metadata_from_hatchling(hatch, tmp_path)
-    assert metadata.dependencies == ["six===unknown"]
-    (dep,) = metadata.dependencies
-    _, _, version, version_from, conflict = resolve_dependency_with_conflict(
-        dep, {"six": "1.16.0"}, "declared", None
-    )
-    assert (version, version_from, conflict) == ("1.16.0", VERSION_FROM_LOCK, None)
-
-
-@pytest.mark.platform
-def test_project_command_lock_version_stands_over_a_placeholder_pin(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """``loom project --offline --use-lockfile``: a declared ``six===UNKNOWN``
-    (twice) gives way to the lock's ``1.16.0``, with no conflict and one
-    ``INFO:`` line."""
-    project_dir = tmp_path / "proj"
-    (project_dir / "demo").mkdir(parents=True)
-    (project_dir / "demo" / "__init__.py").write_bytes(b"")
-    (project_dir / "pyproject.toml").write_bytes(
-        b'[build-system]\nrequires = ["hatchling"]\n'
-        b'build-backend = "hatchling.build"\n'
-        b'[project]\nname = "demo"\nversion = "1.0"\n'
-        b'dependencies = ["six===UNKNOWN", "Six===UNKNOWN"]\n'
-    )
-    (project_dir / "pylock.toml").write_bytes(
-        b'lock-version = "1.0"\ncreated-by = "test"\n'
-        b'[[packages]]\nname = "six"\nversion = "1.16.0"\n'
-    )
-    out = tmp_path / "out.spdx3.json"
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        ["loom", "project", str(project_dir), "-o", str(out)]
-        + [
-            "--offline",
-            "--use-lockfile",
-            "--creation-datetime",
-            "2026-01-01T00:00:00Z",
-        ],
-    )
-
-    assert __main__.main() == 0
-
-    graph = json.loads(out.read_bytes())["@graph"]
-    (six,) = [n for n in graph if n.get("name") == "six"]
-    assert six["software_packageVersion"] == "1.16.0"
-    statements = [json.loads(n["statement"]) for n in graph if "statement" in n]
-    assert statements  # the annotations were read
-    assert all(statement["kind"] != "conflict" for statement in statements)
-    err = capsys.readouterr().err
-    assert [ln for ln in err.splitlines() if "dependency-pin-conflict" in ln] == [
-        f"INFO: {_GAVE_WAY % 'unknown'} {_PLACEHOLDER_CODE}"  # as Hatchling reads it
-    ]

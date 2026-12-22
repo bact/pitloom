@@ -35,6 +35,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import EXCERPT_CHARS, collapsed, one_line
 from pitloom.messages._dependency import (
     CAUSE_LINES,
+    DECLARED_PIN_OVER_PLACEHOLDER_LINE,
     DECLARED_PLACEHOLDER_LINE,
     DEPENDENCY_NAME_AMBIGUOUS,
     DEPENDENCY_PIN_PLACEHOLDER,
@@ -44,6 +45,7 @@ from pitloom.messages._dependency import (
     GATE_LINE,
     JOINED_LINE,
     LOCKED_PLACEHOLDER_LINE,
+    PLACEHOLDER_DROPPED_LINE,
     REQUIRED_LINE,
     REQUIREMENT_INVALID,
     REQUIREMENT_UNUSABLE,
@@ -423,22 +425,43 @@ def _first_time(package: str, said: set[str]) -> bool:
 
 
 def say_declared_placeholder(
-    log: logging.Logger, package: str, kept: str, dropped: str, *, said: set[str]
+    log: logging.Logger,
+    package: str,
+    dropped: str,
+    *,
+    said: set[str],
+    kept: str | None = None,
+    kept_from: Literal["locked", "declared"] = "locked",
 ) -> None:
     """The one ``INFO:`` on *log* that *package*'s declared placeholder pin
-    *dropped* (``===UNKNOWN``) gave way to the locked version *kept*
-    (``dependency-pin-conflict/placeholder``): once per package, by its
-    PEP 503 name, in the memo *said* the caller keeps per document."""
-    if _first_time(package, said):
+    *dropped* (``===UNKNOWN``) was dropped from its requirement
+    (``dependency-pin-conflict/placeholder``): the *kept_from* version
+    *kept* stands, or, with *kept* ``None``, the rest of the requirement is
+    read as declared. Once per package, by its PEP 503 name, in the memo
+    *said* the caller keeps per document."""
+    if not _first_time(package, said):
+        return
+    if kept is None:
         emit(
             log,
             DEPENDENCY_PIN_PLACEHOLDER,
             logging.INFO,
-            line=DECLARED_PLACEHOLDER_LINE,
+            line=PLACEHOLDER_DROPPED_LINE,
             package=package,
-            kept=kept,
             dropped=dropped,
         )
+        return
+    emit(
+        log,
+        DEPENDENCY_PIN_PLACEHOLDER,
+        logging.INFO,
+        line=DECLARED_PLACEHOLDER_LINE
+        if kept_from == "locked"
+        else DECLARED_PIN_OVER_PLACEHOLDER_LINE,
+        package=package,
+        kept=kept,
+        dropped=dropped,
+    )
 
 
 def say_locked_placeholder(

@@ -63,6 +63,19 @@ PACKAGE=six: locked pin states no version; dropped the locked
 '===UNKNOWN'`, memo per file read). The lock formats that hold a
 PEP 440 version keep `lock-entry-malformed`.
 
+Third review (2026-12-22): a placeholder clause is dropped wherever it
+stands. Before, only a first exact pin that was the placeholder gave
+way, so `six===UNKNOWN,==1.16.0` (which Hatchling writes as
+`==1.16.0,===unknown`) kept `===unknown` and conflicted with a lock's
+`1.16.0`. Now `deps_installed._declared_pin` drops every placeholder
+clause when the lock's version is real or another clause remains; the
+rest decides. The `INFO:` has three declared lines: the lock's version
+kept, the declared real pin kept, or the rest read as declared (no
+lock, a range). It is said after a `requirement-invalid` "cannot check"
+line too (that line does not name the placeholder); only the
+`dependency-pin-conflict` line that says the placeholder gave way
+replaces it. A lone `===UNKNOWN` with no lock stays held, silently.
+
 ## Step 8 Q17. The value of a `locked_dependency` candidate (ruled)
 
 Opened by the pull request of row 8.1b, which builds the record of a

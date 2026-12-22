@@ -128,7 +128,8 @@ metadata against in-tree installed metadata (the licence; a placeholder
 version is held as no value). A placeholder that gave way says nothing,
 as the version's did (step 8 Q15 C: "no record and no line"). A
 dependency's pin `===UNKNOWN` gives way to the lock's real version
-(`_deps_pin_checks.pin_gives_way`, `deps_installed._declared_pin`): no
+(`deps_installed._declared_pin`, every placeholder clause wherever it
+stands; `_deps_pin_checks.is_real_version`): no
 conflict and no record; one `INFO:` per package
 (`dependency-pin-conflict/placeholder`, ruled 2026-12-22, the one
 placeholder that gives way with a line)

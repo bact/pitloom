@@ -27,16 +27,12 @@ def is_placeholder_pin(version: str | None) -> bool:
     return is_placeholder("pin", version)
 
 
-def pin_gives_way(pinned: str | None, locked_version: str | None) -> bool:
-    """Whether *pinned*, a dependency's exact pin, is a placeholder
-    (:func:`is_placeholder_pin`) that gives way to *locked_version*, the
-    lock's version, which is no placeholder: a placeholder is not a claim,
-    so it never stands over a real value and never conflicts with one
+def is_real_version(version: str | None) -> bool:
+    """Whether *version* (a lock's) states a version: neither absent,
+    blank nor a placeholder, so a declared placeholder pin gives way to it
     (value-strength.md, rule 2; ruled 2026-12-22, "UNKNOWN never
     conflicts")."""
-    return is_placeholder_pin(pinned) and strength_of(
-        "version", locked_version
-    ) not in (None, Strength.PLACEHOLDER)
+    return strength_of("version", version) not in (None, Strength.PLACEHOLDER)
 
 
 def is_exact_pin_conflict(

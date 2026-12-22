@@ -233,10 +233,14 @@ two places:
   (`six===UNKNOWN`, or `six===unknown`: `===` ignores letter case) is no
   version: the lock's version is used, with no `WARNING:` and no conflict,
   and one `INFO:` per package (`dependency-pin-conflict/placeholder`).
-  The requirement's other clauses are still checked: `six===UNKNOWN,>=2`
-  against a locked `1.16.0` keeps `1.16.0` with the range's `WARNING:`
-  (naming `>=2`) and its conflict, in place of the `INFO:`. With no lock
-  file, the pin stands as declared. The mirror holds too: a locked
+  Every placeholder clause is dropped, wherever it stands in the
+  requirement, and the other clauses decide: `six===UNKNOWN,==1.16.0`
+  (or `six==1.16.0,===UNKNOWN`) keeps the declared `1.16.0`, with or
+  without a lock and with no conflict, and `six===UNKNOWN,>=2` against a
+  locked `1.16.0` keeps `1.16.0` with the range's `WARNING:` (naming
+  `>=2`) and its conflict, in place of the `INFO:`. Each drop is said by
+  the same `INFO:`. A lone `six===UNKNOWN` with no lock file stands as
+  declared, with no line. The mirror holds too: a locked
   `six===UNKNOWN` (in `requirements.txt` or `Pipfile.lock`, any letter
   case) is no locked version. It is dropped, with one `INFO:` per package
   (the same code), so a real pin for `six` in the same file stands with

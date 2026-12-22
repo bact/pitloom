@@ -280,12 +280,26 @@ DEPENDENCY_PIN_CONFLICT: Final = Message(
     since=_SINCE,
 )
 
-#: A declared placeholder pin (``===UNKNOWN``) gave way to the lock's
-#: version; *dropped* is the pin's clause as written.
+#: A declared placeholder pin (``===UNKNOWN``) was dropped from the
+#: requirement: the lock's version stands (*kept*), the requirement's own
+#: exact pin does (*kept*), or the rest of the requirement is read as
+#: declared. *dropped* is the placeholder clause as written.
+_DECLARED_PLACEHOLDER: Final = (
+    "PACKAGE=%(package)s: declared placeholder pin states no version; "
+)
 DECLARED_PLACEHOLDER_LINE: Final = Line(
     level="INFO",
-    template="PACKAGE=%(package)s: declared pin states no version; kept the "
-    "locked %(kept)s, dropped the declared %(dropped)s",
+    template=f"{_DECLARED_PLACEHOLDER}kept the locked %(kept)s, dropped the "
+    "declared %(dropped)s",
+)
+DECLARED_PIN_OVER_PLACEHOLDER_LINE: Final = Line(
+    level="INFO",
+    template=f"{_DECLARED_PLACEHOLDER}kept the declared %(kept)s, dropped the "
+    "declared %(dropped)s",
+)
+PLACEHOLDER_DROPPED_LINE: Final = Line(
+    level="INFO",
+    template=f"{_DECLARED_PLACEHOLDER}dropped the declared %(dropped)s",
 )
 #: A lock file's placeholder pin (``===UNKNOWN``) was read as no pin.
 LOCKED_PLACEHOLDER_LINE: Final = Line(
@@ -297,18 +311,27 @@ LOCKED_PLACEHOLDER_LINE: Final = Line(
 DEPENDENCY_PIN_PLACEHOLDER: Final = Message(
     code="dependency-pin-conflict/placeholder",
     condition="conflict",
-    lines=(DECLARED_PLACEHOLDER_LINE, LOCKED_PLACEHOLDER_LINE),
+    lines=(
+        DECLARED_PLACEHOLDER_LINE,
+        DECLARED_PIN_OVER_PLACEHOLDER_LINE,
+        PLACEHOLDER_DROPPED_LINE,
+        LOCKED_PLACEHOLDER_LINE,
+    ),
     summary="A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, "
-    "any letter case), which names no release: in the declaration, beside "
-    "a lock's real version (the first line), or in requirements.txt or "
-    "Pipfile.lock (the second). A placeholder never conflicts with a real "
-    "value.",
-    did="Read the placeholder pin as no pin: the declared one gives way to "
-    "the lock's version, the locked one is no locked version, so the "
-    "declaration or another pin in the lock stands. No conflict is "
-    "recorded. Said once per package, the first line only when no "
-    "dependency-pin-conflict line names the clauses left. The SBOM is "
-    "written.",
+    "any letter case), which names no release: in a declared requirement "
+    "that has another clause or a lock's real version beside it (the first "
+    "three lines), or in requirements.txt or Pipfile.lock (the last). A "
+    "placeholder never conflicts with a real value.",
+    did="Read the placeholder pin as no pin. A declared one is dropped "
+    "from its requirement, whatever its place in it: the lock's version "
+    "stands (the first line), else the requirement's own exact pin (the "
+    "second), else the rest of the requirement is read as declared (the "
+    "third). A locked one is no locked version, so the declaration or "
+    "another pin in the lock stands. No conflict is recorded. Said once per "
+    "package; a declared one is not said when the dependency-pin-conflict "
+    "line that says the placeholder pin gave way is said instead. A lone "
+    "===UNKNOWN with no lock is held as declared, with no line. The SBOM "
+    "is written.",
     effect="none",
     actor="none",
     advice="Nothing to do: the SBOM records the version that is stated. A "

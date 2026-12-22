@@ -25,7 +25,7 @@ from pitloom.assemble.spdx3._deps_license_files import with_dist_license_files
 from pitloom.assemble.spdx3._deps_pin_checks import (
     is_exact_pin_conflict,
     is_placeholder_pin,
-    pin_gives_way,
+    is_real_version,
     satisfies_constraint,
 )
 from pitloom.assemble.spdx3.deps_license import WeakLicense, _apply_license
@@ -191,34 +191,44 @@ def _exact_pin_of(specifier: SpecifierSet) -> str | None:
 
 class DeclaredPin(NamedTuple):
     """A dependency string's requirement and exact pin as compared with the
-    lock (:func:`_declared_pin`); *gave_way*: a placeholder pin's clause
-    was dropped from *req*."""
+    lock (:func:`_declared_pin`); *dropped*: the placeholder pin's clause
+    dropped from *req*, as written (``===unknown``), else ``None``."""
 
     req: Requirement | None
     pinned: str | None
-    gave_way: bool = False
+    dropped: str | None = None
+
+    @property
+    def gave_way(self) -> bool:
+        """Whether a placeholder pin's clause was dropped."""
+        return self.dropped is not None
 
 
 def _declared_pin(dep: str, locked_version: str | None) -> DeclaredPin:
     """:func:`_extract_exact_pin` of *dep*, except that a placeholder pin
-    (``===UNKNOWN``) gives way to the lock's real *locked_version*
-    (:func:`~pitloom.assemble.spdx3._deps_pin_checks.pin_gives_way`): it is
-    no claim, so its clause is dropped and the rest of *dep* is read as
-    declared. *dep* that does not parse then states no constraint that
-    can be read."""
+    (``===UNKNOWN``) is no claim: every placeholder clause, wherever it
+    stands in *dep*, is dropped, and the rest of *dep* is read as declared,
+    when the lock states a real *locked_version* or another clause remains
+    (value-strength.md, rule 2). A lone placeholder with no lock is held as
+    declared. *dep* that does not parse gives way only to a lock's real
+    version, and then states no constraint that can be read."""
     req, pinned = _extract_exact_pin(dep)
-    if not pin_gives_way(pinned, locked_version):
-        return DeclaredPin(req, pinned)
+    lock_is_real = is_real_version(locked_version)
     if req is None:
-        return DeclaredPin(None, None, gave_way=True)
+        if lock_is_real and is_placeholder_pin(pinned):
+            return DeclaredPin(None, None, f"==={pinned}")
+        return DeclaredPin(req, pinned)
+    # Sorted: an older packaging iterates the clauses in hash order.
+    placeholders = sorted(
+        str(spec) for spec in req.specifier if is_placeholder_pin(spec.version)
+    )
+    rest = [str(spec) for spec in req.specifier if str(spec) not in placeholders]
+    if not placeholders or not (lock_is_real or rest):
+        return DeclaredPin(req, pinned)
     # *req* is this call's own parse: no caller holds it yet. Each clause
     # was parsed once already, so this parse cannot raise.
-    req.specifier = parse_specifier_set(
-        ",".join(
-            str(spec) for spec in req.specifier if not is_placeholder_pin(spec.version)
-        )
-    )
-    return DeclaredPin(req, _exact_pin_of(req.specifier), gave_way=True)
+    req.specifier = parse_specifier_set(",".join(rest))
+    return DeclaredPin(req, _exact_pin_of(req.specifier), placeholders[0])
 
 
 def _check_locked(
@@ -226,9 +236,10 @@ def _check_locked(
 ) -> bool:
     """Say when *locked_version*, which stands, does not meet *dep*'s
     constraint (*declared*, as :func:`_declared_pin` reads it), or cannot
-    be checked against it; whether a line was said. Over a placeholder pin
-    that gave way, the line names the clauses compared (``>=2``), as the
-    conflict record holds them; else the string."""
+    be checked against it; whether the line said that a placeholder pin
+    gave way. Over a placeholder pin that gave way, the line names the
+    clauses compared (``>=2``), as the conflict record holds them; else the
+    string."""
     req = declared.req
     satisfies = satisfies_constraint(req, locked_version)
     if satisfies:
@@ -242,19 +253,17 @@ def _check_locked(
             dependency=dep,
             version=locked_version,
         )
-    else:
-        emit(
-            log,
-            DEPENDENCY_PIN_CONFLICT,
-            logging.WARNING,
-            line=LOCKED_OVER_PLACEHOLDER_LINE
-            if declared.gave_way
-            else LOCKED_KEPT_LINE,
-            package=dep_name,
-            kept=locked_version,
-            dropped=str(req.specifier) if declared.gave_way and req else dep,
-        )
-    return True
+        return False
+    emit(
+        log,
+        DEPENDENCY_PIN_CONFLICT,
+        logging.WARNING,
+        line=LOCKED_OVER_PLACEHOLDER_LINE if declared.gave_way else LOCKED_KEPT_LINE,
+        package=dep_name,
+        kept=locked_version,
+        dropped=str(req.specifier) if declared.gave_way and req else dep,
+    )
+    return declared.gave_way
 
 
 def _resolve_version(
@@ -279,15 +288,18 @@ def _resolve_version(
     over the host environment. When it does not satisfy the declared constraint
     in *dep*, a warning is emitted.
 
-    A placeholder pin (``===UNKNOWN``) that gave way to the lock, with no
-    other line about it, is said once per package in the memo *said* (one
-    of its own when ``None``): ``dependency-pin-conflict/placeholder``.
+    A placeholder pin (``===UNKNOWN``) dropped from *dep*
+    (:func:`_declared_pin`) is said once per package in the memo *said*
+    (one of its own when ``None``): ``dependency-pin-conflict/placeholder``,
+    unless the ``dependency-pin-conflict`` line that says it gave way is
+    said instead.
 
     The installed-environment lookup is a fallback for the case where neither
     pins an exact version.
     """
     declared = _declared_pin(dep, locked_version)
     req, pinned = declared.req, declared.pinned
+    memo = set() if said is None else said
     if pinned is not None:
         if (
             warn
@@ -303,25 +315,27 @@ def _resolve_version(
                 kept=pinned,
                 dropped=locked_version,
             )
-        return pinned, VERSION_FROM_PIN
-
-    if locked_version is not None:
-        if (
-            warn
-            and not _check_locked(dep_name, dep, declared, locked_version)
-            and declared.gave_way
-        ):
-            # The placeholder as written: _declared_pin dropped its clause.
-            _, written_pin = _extract_exact_pin(dep)
+        if warn and declared.dropped is not None:
             say_declared_placeholder(
                 log,
                 dep_name,
-                locked_version,
-                f"==={written_pin}",
-                said=set() if said is None else said,
+                declared.dropped,
+                said=memo,
+                kept=pinned,
+                kept_from="declared",
+            )
+        return pinned, VERSION_FROM_PIN
+
+    if locked_version is not None:
+        said_by_check = warn and _check_locked(dep_name, dep, declared, locked_version)
+        if warn and not said_by_check and declared.dropped is not None:
+            say_declared_placeholder(
+                log, dep_name, declared.dropped, said=memo, kept=locked_version
             )
         return locked_version, VERSION_FROM_LOCK
 
+    if warn and declared.dropped is not None:
+        say_declared_placeholder(log, dep_name, declared.dropped, said=memo)
     try:
         return get_package_version(dep_name), VERSION_FROM_ENVIRONMENT
     except PackageNotFoundError:
