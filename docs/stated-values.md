@@ -94,7 +94,7 @@ empty URL is treated like `UNKNOWN`. These are the pairs:
 | `[project]` and `[tool.poetry]`, built with poetry-core | `[project]` only | (1) | yes, whole list | (2) | yes, per label | yes |
 | an sdist's `PKG-INFO` and its `pyproject.toml` | yes | yes | yes, whole list | yes, whole list | yes, per label | (3) |
 | declared metadata and an in-tree `.egg-info` or `.dist-info` | - | yes | (4) | (4) | yes, per label | yes |
-| the stated licence and the project's licence file | - | - | - | - | - | yes (6) |
+| the stated licence and the project's licence file | - | - | - | - | - | yes, read last (6) |
 | a wheel and `embed-wheel --project-dir` | - | - | yes, whole list | yes, whole list | - | (5) |
 
 "Per label" means each URL label (`Homepage`, `Source`) separately; a label
@@ -112,7 +112,9 @@ used; `authors = []` still states that there are none.
 4. An installed `.egg-info` or `.dist-info` is not read for authors.
 5. The wheel's licence is not compared with the project's: the project's
    licence file is the concluded licence (6).
-6. A licence file that states only `UNKNOWN` is never the concluded
+6. The licence file is read after the sources above have settled the
+   licence, so it replaces `UNKNOWN` only when no source states a licence.
+   A licence file that states only `UNKNOWN` is never the concluded
    licence.
 
 A pinned version of `===UNKNOWN` names no release: it neither conflicts with
@@ -177,7 +179,9 @@ gives way. Two cases say one `INFO:`:
   declared `NONE` stays, the file's licence then concluded. A licence file
   that states only `NOASSERTION` or `UNKNOWN` is passed over for a later
   file that states a licence, and a declared placeholder never gives way to
-  it.
+  it. The licence files are read only after every metadata source has been
+  compared, so a file replaces `UNKNOWN` only when no source states a
+  licence.
 
 A dependency's installed licence files are read only when its stated licence
 is absent, a placeholder, or free text that LicenseID does not read as an

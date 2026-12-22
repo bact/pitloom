@@ -253,7 +253,17 @@ placeholder as a value; branch `placeholder-remaining-fields`):
   only when none follows; against a stated placeholder it leaves the
   stated one, silently, and it is never the concluded licence (beside a
   real or `NONE` declared one either; `resolve_license_concluded` on the
-  embed route too). Not changed: `embed-wheel
+  embed route too). The file step runs once per route, after every
+  metadata source is settled: at the end of `read_project` for a
+  directory (after the `[tool.poetry]` merge, the `setup.py`/`setup.cfg`
+  fallback and the in-tree install), of `read_sdist`, and of
+  `metadata_from_hatchling` (after its `[tool.poetry]` gap-fill); no
+  reader runs it. So a file fills a placeholder only when no source
+  states a licence, and its `INFO:`, claim and concluded licence follow
+  the settled value. A read whose metadata is discarded (an ID registry
+  or config peek, `embed-wheel`'s authors read) passes
+  `include_license_files=False` and reads no licence file, so no line
+  speaks of a licence the output does not use. Not changed: `embed-wheel
   --project-dir` (`_embed_overlay.add_concluded_license`), where a
   wheel's placeholder still has the project's file as the concluded
   licence beside `NoAssertionLicense` (owner's choice, open).
@@ -322,7 +332,7 @@ and the surfaces of the cells changed on this branch are tested in the
 | `[project]` / `[tool.poetry]` (poetry-core) | `[project]` only | (a) | gives way, whole list | (b) | gives way, per label | gives way |
 | sdist `PKG-INFO` / archived `pyproject.toml` | gives way | gives way | gives way, whole list | gives way, whole list | gives way, per label | (c) |
 | declared / in-tree `.egg-info`, `.dist-info` | -- | gives way | (d) | (d) | gives way, per label | gives way |
-| stated licence / licence file | -- | -- | -- | -- | -- | gives way (f) |
+| stated licence / licence file | -- | -- | -- | -- | -- | gives way, last (f) |
 | `embed-wheel` wheel / `--project-dir` | -- | -- | gives way, whole list | gives way, whole list | -- | (e) |
 
 - (a) `[project].version = "UNKNOWN"` is not a PEP 440 version:
@@ -341,8 +351,12 @@ and the surfaces of the cells changed on this branch are tested in the
   (`reconcile_installed_metadata` leaves authors untouched).
 - (e) The wheel's licence is not compared with the project's: the
   project's licence file is the concluded licence (f).
-- (f) A licence file that states only a placeholder is never the
-  concluded licence.
+- (f) The licence file is read after every row above has settled the
+  licence, so it fills a placeholder only when no source states one
+  (`test_main_package_placeholder_licence_order.py`: each licence pair,
+  both directions, the other source real, `NONE` or a placeholder, the
+  file agreeing, differing, a placeholder or absent). A licence file that
+  states only a placeholder is never the concluded licence.
 
 Two rows give way before any pair is compared. A `===UNKNOWN` pin names
 no release: `extract/lock/_pins._real_pins` drops it (with
