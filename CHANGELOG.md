@@ -59,9 +59,9 @@ and this project adheres to
 - A local model has a `tokenizer_max_length` property; its `config.json` and
   `generation_config.json` are also its `hasMetadata` ([#809])
 - An SBOM from a Git URL holds the commit read, as a `swhid` external identifier
-  and in `software_downloadLocation`, in place of the project's URL ([#000])
+  and in `software_downloadLocation`, in place of the project's URL ([#826])
 - The run record's `asked` keeps a Git address the server moved and the revision
-  a Hugging Face URL names ([#000])
+  a Hugging Face URL names ([#826])
 
 ### Changed
 
@@ -105,7 +105,7 @@ and this project adheres to
   package's download location is the file fetched; a Hub run's record states
   `hub_fetch_limit` and `hub_timeout` ([#715])
 - A PyPI, Git or Hugging Face URL over 2,048 characters or holding an invisible
-  character is refused ([#715], [#000])
+  character is refused ([#715], [#826])
 - Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
   `originator`, `dependency`, `locked_dependency`; a dependency's `originatedBy`
   is `author`, `software_attributionText` is `attribution_text`; no model
@@ -303,7 +303,6 @@ and this project adheres to
 [#801]: https://github.com/bact/pitloom/pull/801
 [#806]: https://github.com/bact/pitloom/pull/806
 [#809]: https://github.com/bact/pitloom/pull/809
-[#000]: https://github.com/bact/pitloom/pull/000
 [#810]: https://github.com/bact/pitloom/pull/810
 [#815]: https://github.com/bact/pitloom/pull/815
 [#817]: https://github.com/bact/pitloom/pull/817
@@ -312,6 +311,7 @@ and this project adheres to
 [#822]: https://github.com/bact/pitloom/pull/822
 [#823]: https://github.com/bact/pitloom/pull/823
 [#825]: https://github.com/bact/pitloom/pull/825
+[#826]: https://github.com/bact/pitloom/pull/826
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
