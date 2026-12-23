@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_lineage_ids import LINEAGE_ID
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.core.model_stub import is_base_model_stub
@@ -71,18 +72,18 @@ def drop_unsettled_lineage(held: _Set, fragments: Sequence[_Set]) -> None:
 
 def _drop(part: _Set, model_id: str) -> bool:
     """Take out of *part*, when it holds an enrichment of the model
-    *model_id* and not that model, the relationships between the model and
-    its base models' stubs, and what only those name; whether there were
-    any."""
-    notes = [o for o in part.objects if isinstance(o, spdx3.Annotation)]
+    *model_id* and not that model, the relationships the enrichment drew
+    between the model and its base models' stubs, every statement about one,
+    and what only those relationships name; whether there were any."""
     if part.find_by_id(model_id) is not None or not any(
-        _endpoint_id(note.subject) == model_id
+        isinstance(note, spdx3.Annotation)
+        and _endpoint_id(note.subject) == model_id
         and ENRICHMENT_SCHEMA_URL in str(note.statement)
-        for note in notes
+        for note in part.objects
     ):
         return False
     new = {o for o in part.objects if _is_lineage(o, model_id)}
-    gone = {*new, *(note for note in notes if note.subject in new)}
+    gone = _with_statements_about(part, new)
     collections = [o for o in part.objects if isinstance(o, spdx3.ElementCollection)]
     while new:
         rest = part.objects - gone - set(collections)
@@ -90,15 +91,40 @@ def _drop(part: _Set, model_id: str) -> bool:
         new = {child for o in new for child in o.iter_objects()} - named - gone
         gone |= new
     part.objects -= gone
-    for collection in collections:
-        collection.rootElement = [r for r in collection.rootElement if r not in gone]
+    for held in collections:
+        held.element = [e for e in held.element if e not in gone]
+        held.rootElement = [e for e in held.rootElement if e not in gone]
     part.create_index()
     return bool(gone)
 
 
+def _with_statements_about(
+    part: _Set, elements: set[spdx3.SHACLObject]
+) -> set[spdx3.SHACLObject]:
+    """*elements*, and each annotation and relationship of *part* that is
+    about one of them, or about such a statement in turn. A relationship to
+    others as well keeps those ends."""
+    gone, size = set(elements), -1
+    while len(gone) != size:
+        size = len(gone)
+        for obj in part.objects - gone:
+            if isinstance(obj, spdx3.Annotation) and obj.subject in gone:
+                gone.add(obj)
+            elif isinstance(obj, spdx3.Relationship):
+                ends = [end for end in obj.to if end not in gone]
+                if obj.from_ in gone or not ends:
+                    gone.add(obj)
+                elif len(ends) != len(obj.to):
+                    obj.to = ends
+    return gone
+
+
 def _is_lineage(obj: spdx3.SHACLObject, model_id: str) -> bool:
-    """Whether *obj* relates the model *model_id* and base models' stubs."""
-    if not isinstance(obj, spdx3.Relationship):
+    """Whether *obj* is a relationship an enrichment drew (by its id) between
+    the model *model_id* and base models' stubs."""
+    if not isinstance(obj, spdx3.Relationship) or (
+        f"#{LINEAGE_ID}-" not in str(obj.spdxId)
+    ):
         return False
     ends = [end for end in (obj.from_, *obj.to) if _endpoint_id(end) != model_id]
     return len(ends) <= len(obj.to) and all(

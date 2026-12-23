@@ -287,7 +287,16 @@ Known gaps:
   is left out as well. Ids from `loom id generate` have another form.
 - One base SBOM edge to `Llama` 2, one fragment naming `Llama` and another
   `Llama` 3: the first merge joins `Llama` to 2. Merged again with both
-  fragments, `Llama` can be either, and gets a package of its own.
+  fragments, `Llama` can be either, and gets a package of its own. Fragments
+  that describe one stub in several ways (a version or an organisation in only
+  some) can add packages on a second merge in the same way.
+- "One of several of its name" is told by the ids. A base SBOM made with a
+  registry that holds only the first of two models named `m`, and that model
+  enriched without the registry: its base models are drawn on the second, with
+  no line.
+- A described base model with an author, and a file that names the same author
+  and an organisation, are kept apart, as are the versions `v2` and `2`; the
+  `INFO:` says so. `loom project --enrich` keeps one.
 
 The parts of a comment that say `derivation:` fold into one
 (`model_derivations.fold_derivations`), each word once in the order

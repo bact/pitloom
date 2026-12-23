@@ -24,7 +24,7 @@ from pitloom.assemble.spdx3._ai_package import _LineageContext
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.unkept_params import mask_value
 
-__all__ = ["LINEAGE_ID_WIDTH", "lineage_prefix", "stub_prefix"]
+__all__ = ["LINEAGE_ID", "LINEAGE_ID_WIDTH", "lineage_prefix", "stub_prefix"]
 
 #: The spdxId prefix of a lineage relationship, and the digits of its
 #: number: zero-padded, so a model's relationships, made in stated order,

@@ -195,3 +195,69 @@ def test_a_statement_that_is_no_enrichment_is_drawn(
     for merged in loom_merges(here, monkeypatch, [base, part]):
         assert ("m", "org/b", "", "derivation: adapter") in edges(merged)
     assert _warned(caplog) == []
+
+
+def _statements(edge: str, tool: str, case: str) -> list[dict[str, Any]]:
+    """Elements added by hand that name the relationship *edge*; the id of
+    each ends in ``gone`` or ``kept``."""
+    url = "https://ex.org/n#"
+    about = {"type": "Relationship", "relationshipType": "other"}
+    note = {"type": "Annotation", "annotationType": "other", "statement": "x"}
+    cases: dict[str, list[dict[str, Any]]] = {
+        "to": [{**about, "spdxId": f"{url}gone", "from": tool, "to": [edge]}],
+        "from": [{**about, "spdxId": f"{url}gone", "from": edge, "to": [tool]}],
+        "note-of-note": [
+            {**note, "spdxId": f"{url}b-gone", "subject": f"{url}a-gone"},
+            {**note, "spdxId": f"{url}a-gone", "subject": edge},
+        ],
+        "one-of-two": [
+            {**about, "spdxId": f"{url}kept", "from": tool, "to": [edge, tool]}
+        ],
+        "bundle": [
+            {
+                "type": "Bundle",
+                "spdxId": f"{url}kept",
+                "element": [edge, tool],
+                "rootElement": [tool],
+                "profileConformance": ["core"],
+            }
+        ],
+    }
+    return cases[case]
+
+
+@pytest.mark.parametrize("case", ["to", "from", "note-of-note", "one-of-two", "bundle"])
+def test_nothing_left_names_what_is_left_out(
+    here: Path, monkeypatch: pytest.MonkeyPatch, case: str
+) -> None:
+    base, part = _parts(here, monkeypatch)
+    held = json.loads(part.read_text("utf-8"))
+    graph: list[dict[str, Any]] = held["@graph"]
+    (edge,) = (e for e in graph if e.get("relationshipType") == "descendantOf")
+    (tool, *_) = (e["spdxId"] for e in graph if e["type"] == "Tool")
+    made = _statements(edge["spdxId"], tool, case)
+    graph += [{**e, "creationInfo": edge["creationInfo"]} for e in made]
+    part.write_text(json.dumps(held), "utf-8")
+    kept = {e["spdxId"] for e in made if e["spdxId"].endswith("kept")}
+    for merged in loom_merges(here, monkeypatch, [base, part]):
+        ids = {e.get("spdxId") for e in graph_of(merged)}
+        assert {i for i in ids if str(i).startswith("https://ex.org/n#")} == kept
+        assert edge["spdxId"] not in merged.read_text("utf-8")
+        assert edges(merged) == edges(base), merged.name
+
+
+def test_a_relationship_added_by_hand_stays(
+    here: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only what the enrichment drew is of an unsettled model."""
+    base, part = _parts(here, monkeypatch)
+    held = json.loads(part.read_text("utf-8"))
+    graph: list[dict[str, Any]] = held["@graph"]
+    (edge,) = (e for e in graph if e.get("relationshipType") == "descendantOf")
+    by_hand = {"relationshipType": "other", "comment": "by hand"}
+    graph.append({**edge, **by_hand, "spdxId": "https://ex.org/n#1"})
+    part.write_text(json.dumps(held), "utf-8")
+    for merged in loom_merges(here, monkeypatch, [base, part]):
+        (stays,) = (e for e in graph_of(merged) if e.get("comment") == "by hand")
+        assert stays["from"] == edge["from"]
+        assert edges(merged) == edges(base), merged.name
