@@ -59,7 +59,8 @@ the one list.
   touches provenance. #596 covers the restated value only. P2, not P0: the
   false claim is the fixed P0's, but it needs two fragments that each replace
   the generated value, one of them with a generated value of its own, and the
-  warning names the property. Fix lead: drop a fragment's generated-method
+  warning names the property. The same holds of D's claim in an Annotation it
+  shares with the project or another fragment (equal, of one id). Fix lead: drop a fragment's generated-method
   provenance of a property whose value lost to the replacement
   (`GeneratedValues.replace`, where `_restate` handles the restated case).
 
@@ -232,7 +233,7 @@ the one list.
   names the base (S).** A fragment file with a restating and a replacing
   model, both folding into base `#M` by sha256, each with a `fields`
   Annotation whose `subject` is `#M`: neither Annotation can be told to be
-  one model's, so both are left untouched and the restating one keeps its
+  one model's, so both stay and the restating one keeps its
   `description` claim (the behaviour before #596). An Annotation naming a
   fragment model, or a fragment with one fold into the base, is right
   (`ModelNames.open_fragment`). Fix idea: tell them apart by the
@@ -241,8 +242,9 @@ the one list.
   *Found 2026-12-01, round-2 review of #596.*
 - [x] **Two fragments' Annotations of one spdxId merge by fragment order
   (S).** Fixed: two that say different things both stay
-  (`_fragments_annotations.py`), and a field of one several fragments state
-  goes only with the value of each (`_fragments_model_names._stated`).
+  (`_fragments_annotations.py`), and a field of one they share goes only when
+  each fragment that names it there restated the replaced value
+  (`_fragments_model_names._stated`).
   *Found 2026-12-01, round-2 review of #596.*
 - [ ] **`promote` leaves the fragment's `id_map` stale (S, on `main`).** One
   fragment with two sha256 duplicates of a base model: the first-sorted
