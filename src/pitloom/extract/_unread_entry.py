@@ -23,6 +23,9 @@ the rule a model directory's files are (a Git LFS pointer recorded as one,
 with no digest; in a Git URL's clone a link out of the clone is not
 followed).
 
+A model of a format with a reader, its file not read, is filled from the
+files beside it here too (:func:`fill_stub`).
+
 See also: :mod:`pitloom.extract.scanner` and
 :mod:`pitloom.extract._model_grouping` (the callers).
 """
@@ -45,9 +48,9 @@ from pitloom.core.model_member import (
 from pitloom.extract._beside import shown_beside
 from pitloom.extract._format_only import no_reader
 from pitloom.extract._model_directory_walk import ListedFile, link_out, measure_file
-from pitloom.extract._model_sidecar_facts import beside_file, fill_from_sidecars
+from pitloom.extract._model_sidecar_facts import beside_file, fill_unread_from_sidecars
 from pitloom.extract._model_sidecars import SidecarCache
-from pitloom.extract.ai_model.limits import settle_read_text
+from pitloom.extract.ai_model.limits import cap_and_warn
 from pitloom.extract.ai_model.unread_formats import NEEDS_PAIR, pair_name
 from pitloom.logging_config import loggable
 from pitloom.messages import emit
@@ -61,6 +64,7 @@ if TYPE_CHECKING:
     from pitloom.extract.scan_candidates import ModelCandidate
 
 __all__ = [
+    "fill_stub",
     "measure_beside",
     "serialisation_files",
     "unread_entry",
@@ -164,6 +168,21 @@ def serialisation_files(
     return files
 
 
+def fill_stub(
+    meta: AiModelMetadata,
+    candidate: ModelCandidate,
+    fmt: AiModelFormat,
+    sidecars: SidecarCache | None,
+) -> None:
+    """Give *meta*, the format-only entry of *candidate*, a file of *fmt*
+    whose reader did not give its content, what the Hugging Face files
+    beside it state when the file is sound
+    (:func:`~pitloom.extract._model_sidecar_facts.fill_unread_from_sidecars`),
+    cut and settled as every model's."""
+    if fill_unread_from_sidecars(meta, beside_file(candidate, fmt), sidecars):
+        cap_and_warn(meta, fmt, loggable(candidate.physical_path))
+
+
 def unread_entry(
     fmt: AiModelFormat,
     candidate: ModelCandidate,
@@ -176,8 +195,8 @@ def unread_entry(
     (:func:`~pitloom.extract._format_only.no_reader`), its member files
     (the weights of an OpenVINO IR pair), what the Hugging Face files
     beside it state (a file on disk only;
-    :func:`~pitloom.extract._model_sidecar_facts.fill_from_sidecars`,
-    through the scan's *sidecars*), settled by the text rules, then
+    :func:`~pitloom.extract._model_sidecar_facts.fill_unread_from_sidecars`,
+    through the scan's *sidecars*), cut and settled as every model's, then
     the one ``no-reader`` line. With ``listed=False`` (a caller that
     writes no file of the model) no member file is recorded, so none is
     hashed, no file beside it is read, and the line says so."""
@@ -185,8 +204,8 @@ def unread_entry(
     if listed and fmt in NEEDS_PAIR:
         meta.member_files = [_weights_file(candidate)]
     if listed:
-        fill_from_sidecars(meta, beside_file(candidate, fmt), sidecars)
-    settle_read_text(meta, fmt, loggable(candidate.physical_path))
+        fill_unread_from_sidecars(meta, beside_file(candidate, fmt), sidecars)
+    cap_and_warn(meta, fmt, loggable(candidate.physical_path))
     emit(
         log,
         NO_READER,

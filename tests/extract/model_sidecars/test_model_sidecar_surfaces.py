@@ -36,6 +36,7 @@ from pitloom.assemble import (
     generate_project_sbom,
     generate_wheel_sbom,
 )
+from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.config import PitloomConfig
 from pitloom.extract import _model_sidecars
 from pitloom.extract.ai_model.hf_config import MODEL_CONFIG_MAX_CONTAINERS
@@ -44,6 +45,7 @@ from tests._git_http_server import git
 from tests._loom_child import run_loom
 from tests._model_fixtures import (
     HF_FOLDER_SIDECARS,
+    fixture_path,
     make_hf_model_folder,
     write_model_project,
 )
@@ -57,6 +59,7 @@ pytestmark = pytest.mark.platform
 _LOOSE = ["cli-file", "cli-folder", "cli-generate", "library-model"]
 _PROJECT = ["cli-project", "library-project", "hook"]
 _COMMENT = "Configuration and tokenizer files of the model"
+_METADATA_COMMENT = "Configuration files that describe the model"
 _COUNT = "property.tokenizer_vocabulary_size"
 
 
@@ -147,6 +150,18 @@ def test_every_surface_takes_the_facts_and_lists_the_files(
     assert sorted(f["name"] for f in files) == sorted(
         prefix + name for name in HF_FOLDER_SIDECARS
     )
+    # and, beside it, that the two config files are metadata about the model
+    [metadata] = [e for e in graph if e.get("relationshipType") == "hasMetadata"]
+    assert (metadata["type"], metadata["from"], metadata["comment"]) == (
+        "Relationship",
+        package["spdxId"],
+        _METADATA_COMMENT,
+    )
+    assert set(metadata["to"]) < set(contains["to"])
+    assert [f["name"] for f in files if f["spdxId"] in metadata["to"]] == [
+        f"{prefix}config.json",
+        f"{prefix}generation_config.json",
+    ]
     for file in files:
         assert file["type"] == "software_File"
         assert {h["algorithm"] for h in file["verifiedUsing"]} >= {"sha256"}
@@ -186,6 +201,7 @@ def test_the_full_detail_keeps_every_claim(tmp_path: Path, surface: str) -> None
         "architecture",
         "property.model_family",
         "property.tokenizer_class",
+        "property.tokenizer_max_length",
         _COUNT,
         "hyperparameter.generation.max_new_tokens",
         "hyperparameter.generation.temperature",
@@ -212,6 +228,7 @@ def test_a_wheel_s_model_takes_nothing_from_the_files_shipped_beside_it(
     package = _package(graph)
     assert "ai_typeOfModel" not in package
     assert "companion-file" not in text and _COMMENT not in text
+    assert "hasMetadata" not in text
     assert any(e.get("name") == "demo/hf/config.json" for e in graph)  # shipped
 
 
@@ -240,9 +257,13 @@ def test_the_model_s_own_metadata_annotation_holds_the_properties(
         "format": "pt",
         "model_family": "gpt2",
         "tokenizer_class": "GPT2Tokenizer",
+        "tokenizer_max_length": "1024",
         "tokenizer_vocabulary_size": "14",
     }
-    assert statement["valueTypes"] == {"tokenizer_vocabulary_size": "integer"}
+    assert statement["valueTypes"] == {
+        "tokenizer_max_length": "integer",
+        "tokenizer_vocabulary_size": "integer",
+    }
 
 
 def test_enrich_reads_no_file_beside_the_model(
@@ -261,6 +282,7 @@ def test_enrich_reads_no_file_beside_the_model(
         folder / "model.safetensors", enrich=False, pitloom_config=PitloomConfig()
     )
     assert "software_File" not in fragment and _COMMENT not in fragment
+    assert "hasMetadata" not in fragment
     assert "json-malformed" not in capsys.readouterr().err
 
 
@@ -312,6 +334,19 @@ def _local_git(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GIT_CONFIG_SYSTEM", os.devnull)
 
 
+def _repository(root: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    """The URL of *root* made a Git repository, clones of it kept in a
+    folder of the test's own."""
+    git(root, "init", "-q")
+    git(root, "checkout", "-q", "-b", "main")
+    git(root, "add", ".")
+    git(root, "commit", "-q", "-m", "one")
+    scratch = root.with_name("scratch")
+    scratch.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    return f"file://{root}"
+
+
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 @pytest.mark.skipif(sys.platform == "win32", reason="file:// URLs of POSIX paths")
 @pytest.mark.usefixtures("local_git")
@@ -321,16 +356,7 @@ def test_in_a_git_url_s_clone_the_files_are_the_repository_s(
     """The same files read in a fetched checkout: the kind says where they
     were read (``repository``, named by their path in it, the address the
     container), and no temporary name of the clone is written."""
-    root = tmp_path / "gitrepo"
-    make_hf_model_folder(root)
-    git(root, "init", "-q")
-    git(root, "checkout", "-q", "-b", "main")
-    git(root, "add", ".")
-    git(root, "commit", "-q", "-m", "one")
-    scratch = tmp_path / "scratch"
-    scratch.mkdir()
-    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
-    url = f"file://{root}"
+    url = _repository(make_hf_model_folder(tmp_path / "gitrepo"), monkeypatch)
     text = generate_git_sbom(url, sbom_kind="model")
     graph = json.loads(text)["@graph"]
     assert _package(graph)["ai_typeOfModel"] == ["gpt2", "GPT2LMHeadModel"]
@@ -340,3 +366,30 @@ def test_in_a_git_url_s_clone_the_files_are_the_repository_s(
     assert "companion-file" not in text and "pitloom-git-" not in text
     [contains] = [e for e in graph if e.get("comment") == _COMMENT]
     assert len(contains["to"]) == len(HF_FOLDER_SIDECARS)
+    [metadata] = [e for e in graph if e.get("comment") == _METADATA_COMMENT]
+    assert len(metadata["to"]) == 2 and set(metadata["to"]) < set(contains["to"])
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+@pytest.mark.skipif(sys.platform == "win32", reason="file:// URLs of POSIX paths")
+@pytest.mark.usefixtures("local_git")
+def test_a_model_of_a_clone_whose_reader_is_not_run_takes_the_facts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The gate is of the model's reader; the JSON files beside it are read
+    as in any clone."""
+    folder = make_hf_model_folder(tmp_path / "gitrepo")
+    (folder / "model.safetensors").unlink()
+    shutil.copyfile(fixture_path(AiModelFormat.ONNX), folder / "model.onnx")
+    out = tmp_path / "out.spdx3.json"
+    url = _repository(folder, monkeypatch)
+    generate_git_sbom(url, sbom_kind="model", output_path=out)
+    text = out.read_text(encoding="utf-8")
+    assert "Outcome: refused | Reason: reader-not-run" in text
+    assert "[reader-unsafe/remote]" in capsys.readouterr().err
+    graph = json.loads(text)["@graph"]
+    assert _package(graph)["ai_typeOfModel"] == ["gpt2", "GPT2LMHeadModel"]
+    assert _fields(graph)[_COUNT]["kind"] == "repository"
+    [contains] = [e for e in graph if e.get("comment") == _COMMENT]
+    assert len(contains["to"]) == len(HF_FOLDER_SIDECARS)
+    assert_spdx3_valid(out)

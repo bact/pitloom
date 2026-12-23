@@ -12,16 +12,18 @@ and what the three files, already parsed, state of the model
 
 Each value :func:`config_fields` gives carries the file and the JSON
 Pointer it was read at (:class:`Stated`), from which the reader of the
-files beside a local model makes its claim. Every value is type-checked: a
-key whose value is of the wrong type is left out, with a ``DEBUG`` line
-(the file parsed, so it is no read failure). Only scalars become
-hyperparameters.
+files beside a local model, and that of a Hugging Face Hub repository, make
+their claims: the two routes take the same values. Every value is
+type-checked: a key whose value is of the wrong type is left out, with a
+``DEBUG`` line (the file parsed, so it is no read failure). A scalar, or a
+list of one or more scalars, becomes a hyperparameter; one that is a blank
+text is absent, quietly.
 
 See also: :mod:`pitloom.extract._model_evidence` (the bounded read of the
 grouping), :mod:`pitloom.extract._model_grouping` (the rule that asks),
 :mod:`pitloom.extract._model_sidecars` (the reader of the files beside a
-local model) and :mod:`pitloom.extract.ai_model.hf_tokenizer` (the
-tokenizer's own file).
+local model), :mod:`pitloom.extract.remote._hub_config_fields` (the Hub's)
+and :mod:`pitloom.extract.ai_model.hf_tokenizer` (the tokenizer's own file).
 """
 
 from __future__ import annotations
@@ -46,6 +48,7 @@ __all__ = [
     "MODEL_CONFIG_MAX_BYTES",
     "MODEL_CONFIG_MAX_CONTAINERS",
     "TOKENIZER_CONFIG_FILE",
+    "TOKENIZER_MAX_LENGTH_UNLIMITED",
     "ConfigFields",
     "Stated",
     "config_fields",
@@ -115,6 +118,9 @@ GENERATION_KEYS: Final = (
     "max_new_tokens",
 )
 GENERATION_PREFIX: Final = "generation."
+#: From this number up, a ``model_max_length`` is the ``transformers``
+#: library's stand-in for "no limit" (it writes ``int(1e30)``), not a length.
+TOKENIZER_MAX_LENGTH_UNLIMITED: Final = 10**20
 
 
 #: The encodings whose bytes are walked as text: in every other one a JSON
@@ -243,6 +249,8 @@ class ConfigFields(NamedTuple):
     #: :data:`HYPERPARAMETER_KEYS` order, then the ``generation.*`` ones.
     hyperparameters: dict[str, Stated]
     tokenizer_class: Stated | None
+    #: The most tokens the tokenizer is stated to take, a whole number.
+    tokenizer_max_length: Stated | None
 
     @property
     def model_family(self) -> Stated | None:
@@ -270,6 +278,24 @@ def _text(data: Mapping[str, Any], file: str, key: str) -> Stated | None:
     return None
 
 
+def _max_length(tokenizer: Mapping[str, Any]) -> Stated | None:
+    """The ``model_max_length`` of ``tokenizer_config.json``, when it is a
+    number under :data:`TOKENIZER_MAX_LENGTH_UNLIMITED` (the stand-in for
+    "no limit" states none, quietly): whole, a fraction cut off. A
+    boolean, ``NaN`` and the infinities are no length."""
+    key = "model_max_length"
+    value = tokenizer.get(key)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        _ignored(TOKENIZER_CONFIG_FILE, key, "a number")
+        return None
+    # Compared, never converted first: an integer may be over any float.
+    if not float("-inf") < value < TOKENIZER_MAX_LENGTH_UNLIMITED:
+        return None
+    return Stated(int(value), TOKENIZER_CONFIG_FILE, f"/{key}")
+
+
 def _first_architecture(config: Mapping[str, Any]) -> Stated | None:
     """The first of ``config.json``'s ``architectures``, when it is a
     string with a visible character (a number or a list there is none); an
@@ -283,20 +309,29 @@ def _first_architecture(config: Mapping[str, Any]) -> Stated | None:
     return None
 
 
-def _scalars(
+def _scalar(value: object) -> bool:
+    """Whether *value* is a string with a visible character, a number or a
+    boolean."""
+    return _stated(value) or isinstance(value, (int, float))  # a bool is an int
+
+
+def _hyperparameters(
     data: Mapping[str, Any], file: str, keys: tuple[str, ...], prefix: str = ""
 ) -> dict[str, Stated]:
-    """Each of *keys* that *data* states as a scalar (a string, a number or
-    a boolean), named *prefix* and the key; ``null`` states none."""
+    """Each of *keys* that *data* states as a scalar (:func:`_scalar`) or a
+    list holding scalars only, one at least, kept in its order; named
+    *prefix* and the key. ``null`` and a blank string (empty, or white
+    space only) state none, quietly; nor does any other value."""
     found: dict[str, Stated] = {}
     for key in keys:
         value = data.get(key)
-        if value is None:
+        if value is None or (isinstance(value, str) and not _stated(value)):
             continue
-        if isinstance(value, (str, int, float)):  # a bool is an int
+        listed = value if isinstance(value, list) else [value]
+        if listed and all(map(_scalar, listed)):
             found[f"{prefix}{key}"] = Stated(value, file, f"/{key}")
         else:
-            _ignored(file, key, "a scalar")
+            _ignored(file, key, "a scalar or a list of scalars")
     return found
 
 
@@ -326,6 +361,9 @@ def merge_fields(parts: Iterable[ConfigFields | None]) -> ConfigFields:
         tokenizer_class=next(
             (p.tokenizer_class for p in kept if p.tokenizer_class), None
         ),
+        tokenizer_max_length=next(
+            (p.tokenizer_max_length for p in kept if p.tokenizer_max_length), None
+        ),
     )
 
 
@@ -340,8 +378,8 @@ def config_fields(
     - the ``config.json`` keys of :data:`HYPERPARAMETER_KEYS` and the
       ``generation_config.json`` keys of :data:`GENERATION_KEYS` (prefixed
       ``generation.``) -> ``hyperparameters``;
-    - ``tokenizer_class`` of ``tokenizer_config.json`` -> the tokenizer's
-      class.
+    - ``tokenizer_class`` and ``model_max_length`` of
+      ``tokenizer_config.json`` -> the tokenizer's class and maximum length.
 
     A value of the wrong type is left out (``DEBUG``); so is a file whose
     top level is no object.
@@ -349,13 +387,16 @@ def config_fields(
     model = _mapping(config, CONFIG_FILE)
     generation = _mapping(generation_config, GENERATION_CONFIG_FILE)
     tokenizer = _mapping(tokenizer_config, TOKENIZER_CONFIG_FILE)
-    hyperparameters = _scalars(model, CONFIG_FILE, HYPERPARAMETER_KEYS)
+    hyperparameters = _hyperparameters(model, CONFIG_FILE, HYPERPARAMETER_KEYS)
     hyperparameters.update(
-        _scalars(generation, GENERATION_CONFIG_FILE, GENERATION_KEYS, GENERATION_PREFIX)
+        _hyperparameters(
+            generation, GENERATION_CONFIG_FILE, GENERATION_KEYS, GENERATION_PREFIX
+        )
     )
     return ConfigFields(
         type_of_model=_text(model, CONFIG_FILE, "model_type"),
         architecture=_first_architecture(model),
         hyperparameters=hyperparameters,
         tokenizer_class=_text(tokenizer, TOKENIZER_CONFIG_FILE, "tokenizer_class"),
+        tokenizer_max_length=_max_length(tokenizer),
     )

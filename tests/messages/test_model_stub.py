@@ -103,15 +103,15 @@ def test_the_family_has_its_eight_codes() -> None:
         (
             READER_UNSAFE_REMOTE,
             "INFO: AI models from a Git URL in these formats are listed without "
-            "metadata, their reader not being run on a downloaded file: gguf, "
-            "hdf5; pass --trust-model-files for a repository you trust "
+            "their own metadata, their reader not being run on a downloaded file: "
+            "gguf, hdf5; pass --trust-model-files for a repository you trust "
             "[reader-unsafe/remote]",
         ),
         (
             READER_UNSAFE_REMOTE,
             "INFO: FILE=demo-1.0-py3-none-any.whl: AI models in these formats are "
-            "listed without metadata, their reader not being run on a downloaded "
-            "file: onnx; pass --trust-model-files for a release you trust "
+            "listed without their own metadata, their reader not being run on a "
+            "downloaded file: onnx; pass --trust-model-files for a release you trust "
             "[reader-unsafe/remote]",
         ),
         (

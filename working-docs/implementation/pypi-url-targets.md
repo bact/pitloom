@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-07
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -160,8 +160,8 @@ Where the build differs from the design below:
     the same `--trust-model-files`, but the line is
     `reader-unsafe/remote`'s second one, naming the file
     (`READER_UNSAFE_PYPI_LINES`, its CLI wording: `FILE=<file>: AI models in these formats are
-    listed without metadata, their reader not being run on a downloaded
-    file: ...; pass --trust-model-files for a release you trust`). The Git
+    listed without their own metadata, their reader not being run on a
+    downloaded file: ...; pass --trust-model-files for a release you trust`). The Git
     line keeps its bytes (no `file` value selects it). The switch is
     explicit: `generate_wheel_sbom_with_metadata` passes the
     `Acquisition`'s file name as `downloaded_as`. The clone mark

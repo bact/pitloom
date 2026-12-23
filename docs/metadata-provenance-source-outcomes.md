@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,19 +20,23 @@ A model file in an sdist is not scanned at all: it is a `software_File`
 with its hashes, with no `ai_AIPackage` and no source outcome (see
 [which scans apply which
 limits](ai-model-scan-limits.md#which-scans-apply-which-limits)). Two kinds
-are listed by their file, format and hashes only, by a choice of the run:
+are listed without their own metadata, by a choice of the run:
 
 - a model file in a wheel larger than `max-model-extract-bytes`
   (`--max-model-extract-bytes`; the run record's setting
   `model_extract_size`), on stderr `WARNING: FORMAT=... FILE=...: larger
   than the ...-byte max-model-extract-bytes cap; metadata not read
-  [over-cap/model-extract-size]`: reason `over-model-extract-size`;
+  [over-cap/model-extract-size]`: reason `over-model-extract-size`. Listed by
+  its file, format and hashes only;
 - a model file whose reader Pitloom does not run on a downloaded or packaged
   file (fastText, GGUF, HDF5, ONNX, PyTorch `.pt` and `.pth`) in a wheel, a
   wheel from a PyPI URL or a Git URL's checkout, without
   `--trust-model-files` (the run record's `model_reader` is `safe-only`), on
   stderr one `INFO: ... [reader-unsafe]` or `[reader-unsafe/remote]` line per
-  scan: reason `reader-not-run`.
+  scan: reason `reader-not-run`. In a wheel it is listed by its file, format
+  and hashes only; in a Git URL's checkout its entry also holds what the
+  [files beside it](ai-model-formats-companion-files.md) state (nothing
+  of them for a GGUF file or a trainer's state file, such as `optimizer.pt`).
 
 A file over the cap whose reader is not run anyway records only
 `reader-not-run`: the file is never copied out, and no
@@ -59,8 +63,10 @@ Five more come from the model's reader, or from there being none
   `weights-undecoded`. A file that also reached a limit on one field
   has two `partial` records, one for each reason (a record holds one
   reason);
-- a model file whose read failed, listed by file, format and hashes only,
-  on stderr `WARNING: ... [model-unreadable]` (`[library-missing]`,
+- a model file whose read failed, listed by file, format and hashes only
+  (with `tool-missing`, a model on disk also has what the
+  [files beside it](ai-model-formats-companion-files.md) state, but for a
+  NumPy file or a trainer's state file), on stderr `WARNING: ... [model-unreadable]` (`[library-missing]`,
   `[library-unusable]`): `Outcome: failed`, reason `source-malformed` (a
   broken file), `format-unsupported` (a version the reader does not know),
   `file-unreadable` (the system refused the read, or an I/O error stopped

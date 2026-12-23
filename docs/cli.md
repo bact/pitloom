@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -150,13 +150,13 @@ loom generate https://gitlab.com/group/project/-/tree/main/models -o model.spdx3
 
 The repository is fetched shallowly into a temporary directory; the SBOM is
 written to `-o` or the current directory, never into it. `--offline` is an
-error. fastText, GGUF, HDF5, ONNX and PyTorch `.pt`/`.pth` files are listed
-with name, format and hash only, with one `INFO:`: their readers open the
-file with a C/C++ library (fastText, HDF5, ONNX), parse a pickle (PyTorch) or
-run a parsing loop a crafted file can make very slow or very large (GGUF).
-Keras, Safetensors (its Rust library, read in full on purpose), NumPy,
-CRFsuite and PT2 files are read in full; TensorFlow Lite and Core ML
-`.mlmodel` files are memory-mapped and no weight byte of them is read. Clone the
+error. fastText, GGUF, HDF5, ONNX and PyTorch `.pt`/`.pth` files are listed with
+name, format, hash and what the [files beside it](ai-model-formats-companion-files.md)
+state (nothing of them for GGUF), with one `INFO:`: their readers open the file with
+a C/C++ library (fastText, HDF5, ONNX), parse a pickle (PyTorch) or run a loop a
+crafted file can make very slow or very large (GGUF). Keras, Safetensors, NumPy,
+CRFsuite and PT2 files are read in full; TensorFlow Lite and Core ML `.mlmodel`
+files are memory-mapped and no weight byte of them is read. Clone the
 repository and run `loom
 model <file>` on a file you trust to read the others. The same formats are
 gated in a project from a Git URL (`loom project <url>`, or `loom generate` on

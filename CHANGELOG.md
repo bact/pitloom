@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -55,6 +55,8 @@ and this project adheres to
   `model_format` and `format_version` claims of how each was told ([#766])
 - An adapter also `dependsOn` its base (scope runtime); a conversion's base
   `hasVariant` it; a GGUF's `general.source.*` is a converted-from base ([#776])
+- A local model has a `tokenizer_max_length` property; its `config.json` and
+  `generation_config.json` are also its `hasMetadata` ([#809])
 
 ### Changed
 
@@ -152,6 +154,14 @@ and this project adheres to
   (`[file-unreadable/outside-model]`, `/linked-hub-repo`) ([#781])
 - A `config.json` over a cap, so not used to group models, says so in an
   `[over-cap]` `WARNING:` ([#781])
+- A model whose library is missing or whose reader is not run (Git URL) takes
+  the facts of the config and tokenizer files beside it ([#809])
+- A config file's blank hyperparameter is left out and a list of scalars kept,
+  for a local and a Hub model alike; an empty or mixed list is not ([#809])
+- A Hub model's `model_type`, architecture or tokenizer class that is blank or
+  not text is left out, no longer written as text ([#809])
+- The `[reader-unsafe/remote]` line says "listed without their own metadata"
+  ([#809])
 
 ### Fixed
 
@@ -255,6 +265,7 @@ and this project adheres to
 [#800]: https://github.com/bact/pitloom/pull/800
 [#801]: https://github.com/bact/pitloom/pull/801
 [#806]: https://github.com/bact/pitloom/pull/806
+[#809]: https://github.com/bact/pitloom/pull/809
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

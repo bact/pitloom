@@ -85,11 +85,15 @@ def test_each_fact_of_the_folder_has_its_claim(tmp_path: Path) -> None:
     mine = {
         "model_family": "gpt2",
         "tokenizer_class": "GPT2Tokenizer",
+        "tokenizer_max_length": "1024",
         "tokenizer_vocabulary_size": "14",
     }
     assert {k: meta.properties[k] for k in mine} == mine
     assert {k: meta.raw_metadata[k] for k in mine} == mine
-    assert meta.raw_metadata_types == {"tokenizer_vocabulary_size": "integer"}
+    assert meta.raw_metadata_types == {
+        "tokenizer_max_length": "integer",
+        "tokenizer_vocabulary_size": "integer",
+    }
     claims = {k: v for k, v in meta.provenance.items() if "companion-file" in v}
     assert claims == {
         "type_of_model": _stated("config.json", "/model_type"),
@@ -97,6 +101,9 @@ def test_each_fact_of_the_folder_has_its_claim(tmp_path: Path) -> None:
         "property.model_family": _stated("config.json", "/model_type"),
         "property.tokenizer_class": _stated(
             "tokenizer_config.json", "/tokenizer_class"
+        ),
+        "property.tokenizer_max_length": _stated(
+            "tokenizer_config.json", "/model_max_length"
         ),
         "hyperparameter.generation.max_new_tokens": _stated(
             "generation_config.json", "/max_new_tokens"
@@ -189,7 +196,7 @@ def test_a_key_the_model_file_states_is_not_replaced(tmp_path: Path) -> None:
         _meta(
             hyperparameters={"vocab_size": 7, "torch_dtype": None},
             properties={"model_family": "own"},
-            raw_metadata={"tokenizer_class": "Own"},
+            raw_metadata={"tokenizer_class": "Own", "tokenizer_max_length": "5"},
         ),
     )
     assert meta.hyperparameters["vocab_size"] == 7
@@ -201,6 +208,7 @@ def test_a_key_the_model_file_states_is_not_replaced(tmp_path: Path) -> None:
     }
     assert meta.raw_metadata == {
         "tokenizer_class": "Own",
+        "tokenizer_max_length": "5",
         "tokenizer_vocabulary_size": "14",
     }
     claimed = {k for k, v in meta.provenance.items() if "companion-file" in v}
@@ -210,6 +218,7 @@ def test_a_key_the_model_file_states_is_not_replaced(tmp_path: Path) -> None:
         "hyperparameter.torch_dtype",
         "property.model_family",
         "property.tokenizer_class",
+        "property.tokenizer_max_length",
     }
 
 
@@ -256,7 +265,10 @@ def test_a_file_that_gives_nothing_is_a_source_outcome_and_the_rest_is_read(
     ]
     assert {o.source.kind for o in meta.source_outcome} == {"companion-file"}
     assert meta.type_of_model is None and not meta.hyperparameters
-    assert meta.properties == {"tokenizer_class": "GPT2Tokenizer"}
+    assert meta.properties == {
+        "tokenizer_class": "GPT2Tokenizer",
+        "tokenizer_max_length": "1024",
+    }
     # each is still a file of the model
     assert [f.name for f in meta.member_files] == sorted(HF_FOLDER_SIDECARS)
     codes = sorted(getattr(r, CODE_ATTR, "") for r in caplog.records)

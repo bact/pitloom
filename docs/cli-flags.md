@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -111,7 +111,7 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
 - `--trust-model-files` -- on a built wheel (`wheel`, `wheel --embed`,
   `embed-wheel` without `--project-dir`) or a Git URL's repository (`project`,
   `model`, `generate`), also read the AI model formats that are otherwise
-  listed without metadata there, because a hostile file can crash, hang or
+  listed without their own metadata there, because a hostile file can crash, hang or
   exhaust memory in their readers. Use it only for files you trust. With
   `embed-wheel --project-dir` the models are read from the project, not the
   wheel. No config key, so no config file can opt in. Without it, each

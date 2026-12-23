@@ -144,7 +144,7 @@ config schemas differ from standard decoder-only transformers.  See also
 **Tokenizer `model_max_length` sentinel**
 Some tokenizers set `model_max_length` to `1_000_000_000_000_000_019_884_624_838_656`
 (≈ 10³⁰) to indicate "unlimited".  The extractor compares against
-`_TOKENIZER_MAX_LEN_UNLIMITED = 10**20` and skips values at or above that
+`TOKENIZER_MAX_LENGTH_UNLIMITED = 10**20` and skips values at or above that
 threshold.  Examples: `UBC-NLP/serengeti-E250`, `tencent/HY-MT1.5-1.8B`,
 `pythainlp/wangchanglm-7.5B-sft-enth`.  Real (small) values such as 512
 (`Falconsai/medical_summarization`) and 128 000 (`openai/privacy-filter`)

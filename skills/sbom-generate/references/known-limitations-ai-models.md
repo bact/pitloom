@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,9 +21,15 @@ Formats, suffixes and header checks:
 with `GGUF` or `lCRF`), and a Python path-configuration `.pth`, are silently
 not models (other tools use those suffixes).
 
-A **stub** is an `ai_AIPackage` with no `ai_*` property and no provenance
-entry `Source: <model file> | Kind: artifact-content | ...` (a `Source
-outcome/1:` line is no such entry); its `name` is the file's stem
+A **stub** is an `ai_AIPackage` whose
+provenance has a source outcome of the model file itself
+(`Source outcome/1: Source: <the model file> | Kind: artifact-content | ...`)
+with `Outcome: refused` or `Outcome: failed`, whatever the reason but
+`tool-failed` and `not-cached` (a Model Provenance Kit run). It has no `ai_*`
+property but those the config files beside it give (their entries name
+`config.json` or `generation_config.json`), and can have a `model_format` entry
+of `Kind: artifact-content` (`Technique: format-signature`: the file's first
+bytes, not a read); its `name` is the file's stem
 (`Technique: file-name-stem`). A `comment` citing the README (`--enrich`,
 `Method: yaml_frontmatter`) does not make it read. The stderr line says why
 and ends in its code, which `messages.md` indexes (the page it links says what it means, what
@@ -65,14 +71,17 @@ Pitloom did, what to tell the user):
   not recorded, never that the model has no weights.
 - A model on disk (not GGUF or NumPy, not a trainer's `optimizer.pt`,
   `scheduler.pt`, `scaler.pt` or `rng_state[_<n>].pth` in any letter case,
-  not a member of a wheel or sdist, not one whose own read failed or was
-  refused) takes what
-  its file does not state from the Hugging Face files of its own directory:
+  not a member of a wheel or sdist, not one whose own read failed or went
+  over a limit) takes what
+  its file does not state from the Hugging Face files of its own directory
+  (all of it when its library is missing, `[library-missing]`, or its reader
+  is not run on a Git URL's file, `[reader-unsafe/remote]`):
   type, architecture and hyperparameters from `config.json` and
-  `generation_config.json`, the properties `tokenizer_class` and
-  `tokenizer_vocabulary_size` from `tokenizer_config.json` and
+  `generation_config.json`, the properties `tokenizer_class`,
+  `tokenizer_max_length` and `tokenizer_vocabulary_size` from `tokenizer_config.json` and
   `tokenizer.json`. Those files and the other tokenizer files are files the
-  package `contains` (`Configuration and tokenizer files of the model`).
+  package `contains` (`Configuration and tokenizer files of the model`);
+  `config.json` and `generation_config.json` are also its `hasMetadata`.
   `loom enrich` reads none of them.
   One that gave nothing says one `WARNING:` (`[json-malformed]`,
   `[file-unreadable]`, or `[over-cap]` above 4 MiB, 64 MiB for
@@ -120,7 +129,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   `compile_config` is a model not compiled, silently.
 - A model from a Git URL, named or in a Git project's build file list, in a
   format whose reader is not run on a download (fastText, GGUF, HDF5, ONNX,
-  PyTorch `.pt`/`.pth`) is a name, format and hash only
+  PyTorch `.pt`/`.pth`) has a name, format and hash, and what the config and
+  tokenizer files beside it state (not GGUF, not a trainer's state file)
   (`[reader-unsafe/remote]`); a local project directory reads such models in
   place, ungated. Only the folder a URL names is searched, not its
   subfolders; a copy of an ONNX, Keras, PyTorch, PT2 or NumPy `.npz` model renamed to
