@@ -213,11 +213,9 @@ _RENDERS: list[tuple[str, Callable[[], str]]] = [
         for topic in TOPIC_TITLES
     ),
     *(
-        (
-            f"{site.index.parent.parent.name}-values",
-            lambda s=site: gen.render_values_page(s),
-        )
+        (f"{path.parent.name}-{path.stem}", lambda t=text: t)
         for site in gen.SITES
+        for path, text in gen.values_pages(site).items()
     ),
 ]
 
@@ -435,7 +433,9 @@ def test_pages_are_written_whole_then_stay_unchanged_and_an_orphan_fails(
     assert "stale" in capsys.readouterr().err
     assert gen.run_pages(site, check=False) == 0
     first = {p: p.read_bytes() for p in gen.expected_pages(site)}
-    assert len(first) == len(TOPIC_TITLES) + 1 and all(first.values())
+    assert len(first) == len(TOPIC_TITLES) + len(gen.VALUE_PARTS) and all(
+        first.values()
+    )
     assert gen.run_pages(site, check=True) == 0
     stray = tmp_path / "messages-gone.md"
     stray.write_bytes(b"x")
