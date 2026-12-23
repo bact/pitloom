@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -135,6 +135,21 @@ line, no record; only name, version and licence are checked
 two claims") reads as if it covered that case, but it holds only for
 joined values (authors). Options: record description, author and URL
 disagreements as version is; or fix the project-page sentence only.
+
+Ruled (owner, 2026-12-23): `setup.py` still wins, and a different description,
+author or URL is recorded with a line and a conflict record, as name, version
+and licence are. Built. Choices made while building, taken, owner to confirm:
+
+- A description of exactly `UNKNOWN` is a placeholder for this check only; which
+  value stands is unchanged, so `setup.py`'s `description="UNKNOWN"` still
+  stands over a real one in `setup.cfg`. Whether it should give way is open.
+- A `setup.cfg` `file:` description is not compared: Pitloom does not read it.
+- Only the `Homepage` and `Source` URL labels are compared (no element holds
+  another; as for the Python requirement, step 8 Q8), and labels are matched
+  as written, as the two tables are merged.
+- One record per author option (`author`, `author_email`), both under the field
+  `authors`; one per URL label, under `project_url.<label>`.
+- Authors are compared as a set; an address keeps its letter case.
 
 **From the ledger** (options on
 [questions-14-to-16.md](../../design/provenance-taxonomy/wiring-step-8/questions-14-to-16.md)):

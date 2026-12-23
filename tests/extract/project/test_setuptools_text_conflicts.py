@@ -1,0 +1,318 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A description, an author field or a URL that ``setup.py`` and
+``setup.cfg`` state differently: what is kept, the conflict record, the
+line, and the ``conflict/1`` statements of the SBOM.
+
+See also: tests/extract/project/test_conflict_records.py (the name, version
+and licence), :mod:`pitloom.extract.project._setuptools_conflicts`.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+
+import pytest
+
+from pitloom.assemble import generate_project_sbom
+from pitloom.core.creation import CreationMetadata
+from pitloom.core.field_conflict import conflict_candidates
+from pitloom.extract.project.setuptools import read_setuptools
+from tests.assemble.embed_surfaces_shared import run_cli
+from tests.extract.project._conflict_record_support import labels, the_record
+from tests.extract.project.test_setuptools_merge import write_project
+
+pytestmark = pytest.mark.platform
+
+_NAMED = "[metadata]\nname = p\n"
+
+#: Per row: the ``setup.cfg`` options, the ``setup()`` keywords and, per
+#: conflict field, each record's (kept, its file, dropped, its file).
+_PY, _CFG = "setup.py", "setup.cfg"
+_Sides = list[tuple[str, str, str, str]]
+
+
+def _py_kept(py: str, cfg: str) -> tuple[str, str, str, str]:
+    return (py, _PY, cfg, _CFG)
+
+
+def _cfg_kept(cfg: str, py: str) -> tuple[str, str, str, str]:
+    return (cfg, _CFG, py, _PY)
+
+
+_URLS = "project_urls =\n    "
+
+
+@pytest.mark.parametrize(
+    ("cfg", "py", "expected"),
+    [
+        pytest.param(
+            "description = A\n",
+            "description='B'",
+            {"description": [_py_kept("B", "A")]},
+            id="description",
+        ),
+        pytest.param(
+            "summary = A\n",
+            "description='B'",
+            {"description": [_py_kept("B", "A")]},
+            id="description-as-summary",
+        ),
+        pytest.param(
+            "description = Ab\n",
+            "description='ab'",
+            {"description": [_py_kept("ab", "Ab")]},
+            id="description-case",
+        ),
+        pytest.param(
+            "description = a\n  b   c\n",
+            "description=' a b\\tc '",
+            {},
+            id="description-white-space",
+        ),
+        pytest.param("description = A\n", "description=''", {}, id="py-empty"),
+        pytest.param("description = A\n", "description='  '", {}, id="py-blank"),
+        pytest.param("description =\n", "description='B'", {}, id="cfg-empty"),
+        pytest.param("description = A\n", "", {}, id="cfg-only"),
+        pytest.param("", "description='B'", {}, id="py-only"),
+        pytest.param(
+            "description = A\n", "description='UNKNOWN'", {}, id="py-placeholder"
+        ),
+        pytest.param(
+            "description = UNKNOWN\n", "description='B'", {}, id="cfg-placeholder"
+        ),
+        pytest.param(
+            "description = unknown\n",
+            "description='B'",
+            {"description": [_py_kept("B", "unknown")]},
+            id="lower-case-unknown-is-real",
+        ),
+        pytest.param(
+            "description = file: S\n", "description='B'", {}, id="cfg-directive"
+        ),
+        pytest.param(
+            "author = Ann\n",
+            "author='Bob'",
+            {"authors": [_py_kept("Bob", "Ann")]},
+            id="author",
+        ),
+        pytest.param(
+            "author_email = a@x.org\n",
+            "author_email='b@x.org'",
+            {"authors": [_py_kept("b@x.org", "a@x.org")]},
+            id="author-email",
+        ),
+        pytest.param(
+            "author = Ann\nauthor_email = a@x.org\n",
+            "author='Bob', author_email='b@x.org'",
+            {"authors": [_py_kept("Bob", "Ann"), _py_kept("b@x.org", "a@x.org")]},
+            id="both-author-options",
+        ),
+        pytest.param(
+            "author_email = a@x.org\n",
+            "author_email='A@x.org'",
+            {"authors": [_py_kept("A@x.org", "a@x.org")]},
+            id="address-case",
+        ),
+        pytest.param(
+            "author = Ann\n",
+            "author='Ann <a@x.org>'",
+            {"authors": [_py_kept("Ann <a@x.org>", "Ann")]},
+            id="address-added",
+        ),
+        pytest.param(
+            "author_email = Ann <a@x.org>, b@x.org\n",
+            "author_email='b@x.org,   Ann  <a@x.org>'",
+            {},
+            id="authors-reordered",
+        ),
+        pytest.param("author = Ann  Lee\n", "author='Ann Lee'", {}, id="name-spaces"),
+        pytest.param("author = Ann\n", "author='UNKNOWN'", {}, id="author-py-unknown"),
+        pytest.param("author = UNKNOWN\n", "author='Bob'", {}, id="author-cfg-unknown"),
+        pytest.param("author = Ann\n", "author=''", {}, id="author-py-empty"),
+        pytest.param(
+            "author = Ann\n", "author_email='b@x.org'", {}, id="different-options"
+        ),
+        pytest.param(
+            "author_email = a@\n",
+            "author_email='b@'",
+            {},
+            id="no-address-on-either",
+        ),
+        pytest.param(
+            "url = https://c\n",
+            "url='https://p'",
+            {"project_url.Homepage": [_py_kept("https://p", "https://c")]},
+            id="url",
+        ),
+        pytest.param("url = https://c\n", "url='  https://c '", {}, id="url-spaces"),
+        pytest.param("url = https://c\n", "url='UNKNOWN'", {}, id="url-py-unknown"),
+        pytest.param("url = UNKNOWN\n", "url='https://p'", {}, id="url-cfg-unknown"),
+        pytest.param("url = https://c\n", "url=''", {}, id="url-py-empty"),
+        pytest.param(
+            f"{_URLS}Source = https://c\n",
+            "project_urls={'Source': 'https://p'}",
+            {"project_url.Source": [_py_kept("https://p", "https://c")]},
+            id="source",
+        ),
+        pytest.param(
+            f"{_URLS}Docs = https://c\n",
+            "project_urls={'Docs': 'https://p'}",
+            {},
+            id="label-no-element-holds",
+        ),
+        pytest.param(
+            f"{_URLS}source = https://c\n",
+            "project_urls={'Source': 'https://p'}",
+            {},
+            id="label-case",
+        ),
+        pytest.param(
+            f"{_URLS}Source = https://c\n",
+            "project_urls={'Homepage': 'https://p'}",
+            {},
+            id="label-in-one-file",
+        ),
+        pytest.param(
+            f"{_URLS}Homepage = https://c\n",
+            "url='https://p'",
+            {"project_url.Homepage": [_cfg_kept("https://c", "https://p")]},
+            id="cfg-label-over-py-url",
+        ),
+        pytest.param(
+            "url = https://c\n",
+            "project_urls={'Homepage': 'https://p'}",
+            {"project_url.Homepage": [_py_kept("https://p", "https://c")]},
+            id="py-label-over-cfg-url",
+        ),
+    ],
+)
+def test_two_files_that_differ(
+    cfg: str,
+    py: str,
+    expected: dict[str, _Sides],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """One typed record per difference, the kept value first, and one
+    ``WARNING:`` per record; the kept value is the one in the metadata."""
+    write_project(tmp_path, _NAMED + cfg, py)
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        metadata, _ = read_setuptools(tmp_path)
+
+    found: dict[str, _Sides] = {}
+    for field, held in metadata.field_conflicts.items():
+        for conflict in held:
+            record = the_record((conflict,))
+            pair = [(value, str(file)) for value, file in labels(record)]
+            assert len(pair) == 2
+            found.setdefault(field, []).append((*pair[0], *pair[1]))
+    assert found == expected
+    lines = [m for m in caplog.messages if "setup.py and setup.cfg disagree" in m]
+    assert len(lines) == sum(len(sides) for sides in expected.values())
+    for field, sides in expected.items():
+        for kept_value, kept_file, _, _ in sides:
+            assert any(
+                f": {field}: " in line and f"kept {kept_file}'s" in line
+                for line in lines
+            )
+            if field == "description":
+                assert metadata.description == kept_value
+            elif field.startswith("project_url."):
+                assert metadata.urls[field.partition(".")[2]].strip() == kept_value
+
+
+def test_quiet_records_without_a_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    write_project(
+        tmp_path,
+        _NAMED + "description = A\nauthor = Ann\nurl = https://c\n",
+        "description='B', author='Bob', url='https://p'",
+    )
+    with caplog.at_level(logging.DEBUG, logger="pitloom"):
+        metadata, _ = read_setuptools(tmp_path, quiet=True)
+    assert list(metadata.field_conflicts) == [
+        "description",
+        "authors",
+        "project_url.Homepage",
+    ]
+    assert not [m for m in caplog.messages if "disagree" in m]
+
+
+_ALL_CFG = (
+    "[metadata]\nname = c\nversion = 1.0\nlicense = MIT\ndescription = cfg\n"
+    "author = Cfg\nauthor_email = c@x.org\nurl = https://c\n"
+    f"{_URLS}Source = https://c/src\n"
+)
+_ALL_PY = (
+    "name='p', version='2.0', license='Apache-2.0', description='py',"
+    " author='Py', author_email='p@x.org', url='https://p',"
+    " project_urls={'Source': 'https://p/src'}"
+)
+_FIELDS = [
+    ("name", ["p", "c"]),
+    ("version", ["2.0", "1.0"]),
+    ("license", ["Apache-2.0", "MIT"]),
+    ("description", ["py", "cfg"]),
+    ("authors", ["Py", "Cfg", "p@x.org", "c@x.org"]),
+    ("project_url.Homepage", ["https://p", "https://c"]),
+    ("project_url.Source", ["https://p/src", "https://c/src"]),
+]
+
+
+@pytest.mark.parametrize("surface", ["cli", "library"])
+def test_the_sbom_states_each_conflict(
+    surface: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One annotation per field on the main package, the new fields after
+    the name, version and licence; the same bytes in a second run."""
+    project = tmp_path / "proj"
+    (project / "p").mkdir(parents=True)
+    (project / "p" / "__init__.py").write_bytes(b"x = 1\n")
+    write_project(project, _ALL_CFG, _ALL_PY)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "0")
+
+    def build(name: str) -> str:
+        if surface == "library":
+            created = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
+            return generate_project_sbom(
+                project, creation_metadata=created, offline=True
+            )
+        out = tmp_path / name
+        run_cli(["project", str(project), "--offline", "-o", str(out)], monkeypatch)
+        return out.read_text(encoding="utf-8")
+
+    sbom = build("a.json")
+    assert sbom == build("b.json")
+    graph = json.loads(sbom)["@graph"]
+    (package,) = [
+        e for e in graph if e["type"] == "software_Package" and e["name"] == "p"
+    ]
+    assert package["description"] == "py"
+    assert package["software_homePage"] == "https://p"
+    assert package["software_downloadLocation"] == "https://p/src"
+    found = []
+    for element in graph:
+        statement = json.loads(element.get("statement", "{}"))
+        if statement.get("kind") != "conflict":
+            continue
+        assert element["subject"] == package["spdxId"]
+        values = [c["value"] for c in statement["candidates"]]
+        found.append((statement["field"], values))
+    assert sorted(found) == sorted(_FIELDS)
+
+
+def test_the_statements_keep_the_order_of_the_records(tmp_path: Path) -> None:
+    write_project(tmp_path, _ALL_CFG, _ALL_PY)
+    metadata, _ = read_setuptools(tmp_path, quiet=True)
+    assert [
+        (field, [c["value"] for c in conflict_candidates(held)])
+        for field, held in metadata.field_conflicts.items()
+    ] == _FIELDS

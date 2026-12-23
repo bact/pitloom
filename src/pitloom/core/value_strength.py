@@ -70,7 +70,15 @@ class Stated(Generic[_Value]):
 
 #: The field types that have a row in the table.
 FieldType = Literal[
-    "licence", "name", "author", "email", "url", "version", "pin", "dataset"
+    "licence",
+    "name",
+    "author",
+    "email",
+    "url",
+    "description",
+    "version",
+    "pin",
+    "dataset",
 ]
 
 #: The SPDX licence words for "no assertion" and "none".
@@ -113,6 +121,9 @@ _WORDS: Final[dict[FieldType, _Words]] = {
     "author": _Words(frozenset({_LEGACY_UNKNOWN})),
     "email": _Words(frozenset({_LEGACY_UNKNOWN})),
     "url": _Words(frozenset({_LEGACY_UNKNOWN})),
+    # A description, which setuptools writes UNKNOWN for too: read by the
+    # ``setup.py``/``setup.cfg`` conflict check only.
+    "description": _Words(frozenset({_LEGACY_UNKNOWN})),
     "version": _Words(frozenset({_LEGACY_UNKNOWN})),
     # The version of a dependency's ``===`` pin: the version's word, compared
     # as ``packaging`` compares arbitrary equality, ``str.lower`` (so

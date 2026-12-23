@@ -248,13 +248,22 @@ from setuptools:
   `UNKNOWN` gives way to the other file's in the same way; when both are
   `UNKNOWN`, no author is written for that field. See
   [How Pitloom reads a stated value](stated-values.md).
-- When `setup.py` overrides a different real name, licence or version of
-  `setup.cfg`, Pitloom keeps `setup.py`'s, records the other as a conflict
-  annotation and gives one `WARNING:` per field. A different
-  `python_requires` is kept from `setup.py` with no record and no warning: the
-  SBOM holds no Python requirement. For the
-  licence, a real `license` field in either file beats a classifier, as in the
-  built wheel.
+- When `setup.py` overrides a different real name, version, licence,
+  description, author or URL of `setup.cfg`, Pitloom keeps `setup.py`'s,
+  records the other as a conflict annotation and gives one `WARNING:` per
+  difference. For the licence, a real `license` field in either file beats a
+  classifier, as in the built wheel. An absent or `UNKNOWN` value is no
+  difference.
+  - A description differs beyond its white space. A `setup.cfg` `file:`
+    description is not compared, as Pitloom does not read the file.
+  - `author` and `author_email` are compared apart, each by the names and
+    addresses it names, in any order.
+  - Only the `Homepage` and `Source` URLs, which the package holds, are
+    compared, under the same label spelling, as `project_url.Homepage` and
+    `project_url.Source`. Where `setup.cfg`'s `project_urls` `Homepage`
+    stands over `setup.py`'s `url`, `setup.cfg`'s is kept.
+- A different `python_requires` is kept from `setup.py` with no record and no
+  warning: the SBOM holds no Python requirement.
 
 Only a directory is read this way; an sdist or wheel carries the metadata
 setuptools already merged. With `detail = "full"` provenance, an author entry
