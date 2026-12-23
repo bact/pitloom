@@ -346,10 +346,8 @@ class IdRegistrySession:
                 held = cased = _held_case_variant(
                     registry, lookup.key, sha256, model_name
                 )
-            if held is not None:
-                spdx_id = registry.lookup(
-                    type_name, (held,), sha256=sha256, path=cased is None
-                )
+            if held is not None:  # a held key, looked up exactly
+                spdx_id = registry.lookup(type_name, (held,), sha256=sha256, path=True)
                 if cased is not None or lookup.alias is Alias.LAYOUT:
                     recorded = held
         if spdx_id is None:
@@ -361,9 +359,7 @@ class IdRegistrySession:
             self._keys[claimed] = (type_name, recorded)
             self._alias_hits += aliased
             if cased is not None:
-                key_held = (
-                    registry.get(type_name, lookup.key, path=lookup.path) is not None
-                )
+                key_held = registry.get(type_name, lookup.key) is not None
                 _info_key_case_reused(lookup.key, cased, key_held=key_held)
         return claimed
 
