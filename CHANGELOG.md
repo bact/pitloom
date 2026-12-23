@@ -58,6 +58,10 @@ and this project adheres to
   `hasVariant` it; a GGUF's `general.source.*` is a converted-from base ([#776])
 - A local model has a `tokenizer_max_length` property; its `config.json` and
   `generation_config.json` are also its `hasMetadata` ([#809])
+- An SBOM from a Git URL holds the commit read, as a `swhid` external identifier
+  and in `software_downloadLocation`, in place of the project's URL ([#826])
+- The run record's `asked` keeps a Git address the server moved and the revision
+  a Hugging Face URL names ([#826])
 
 ### Changed
 
@@ -100,8 +104,8 @@ and this project adheres to
 - Hugging Face Hub and PyPI URL provenance is written as claims; a PyPI
   package's download location is the file fetched; a Hub run's record states
   `hub_fetch_limit` and `hub_timeout` ([#715])
-- A PyPI URL over 2,048 characters or holding an invisible character is
-  refused ([#715])
+- A PyPI, Git or Hugging Face URL over 2,048 characters or holding an invisible
+  character is refused ([#715], [#826])
 - Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
   `originator`, `dependency`, `locked_dependency`; a dependency's `originatedBy`
   is `author`, `software_attributionText` is `attribution_text`; no model
@@ -179,6 +183,8 @@ and this project adheres to
   file entry; the main package's is `Technique: merkle-root` ([#823])
 - `loom project` writes no Merkle root for a project with a Git LFS pointer
   among its files: that pointer's hash was not measured ([#823])
+- `loom merge` keeps a run record setting it does not know, with one `INFO:`
+  `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
 
 ### Fixed
 
@@ -306,6 +312,8 @@ and this project adheres to
 [#820]: https://github.com/bact/pitloom/pull/820
 [#822]: https://github.com/bact/pitloom/pull/822
 [#823]: https://github.com/bact/pitloom/pull/823
+[#825]: https://github.com/bact/pitloom/pull/825
+[#826]: https://github.com/bact/pitloom/pull/826
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

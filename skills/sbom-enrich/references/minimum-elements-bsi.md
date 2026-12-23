@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-18
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -42,8 +42,8 @@ it covered.
 | COMP-007 | Hash of the deployable component | a **SHA-512** `Hash` on the package or its distribution artefact | a model file Pitloom read, and a `loom.run` dataset that is one file (SHA-256 and SHA-512; a directory dataset gets only a SHA-256 Merkle root); **not** a project's main package (a SHA-256 Merkle root over its files, not a deployable archive), **not** a dependency (only the lock file's SHA-256 exists, so it cannot be met), **not** a Hugging Face model or a Hub dataset (no hash). The user can supply the built archive's SHA-512 on the COMP-004 `software_File` | yes |
 | COMP-008, COMP-009 | Executable, archive property | -- | stated by leaving the purpose out | no |
 | COMP-010 | Structured property | `container` (structured) or `firmware` (unstructured) in `software_primaryPurpose`/`software_additionalPurpose` of the package or its artefact | **user must supply**: Pitloom writes `library`, `model` and the like; a fragment restating the package can add `software_additionalPurpose` (lists merge as a union). It is the user's statement about the component, never the agent's guess | yes |
-| COMP-011 | Source code URI (if it exists) | `externalRef` of type `vcs` | Pitloom writes none (a `[project.urls]` `Source`, else `Homepage`, URL becomes `software_downloadLocation`), so `not-applicable` | yes |
-| COMP-012 | URI of the deployable form (if it exists) | `software_downloadLocation` or an `altDownloadLocation`/`binaryArtifact` ref | the main package when `[project.urls]` gives a `Source` or `Homepage` URL; a dataset with a download URL (a Hub dataset's page); `not-applicable` for a package with none | yes |
+| COMP-011 | Source code URI (if it exists) | `externalRef` of type `vcs` | Pitloom writes none (a `[project.urls]` `Source`, else `Homepage`, URL becomes `software_downloadLocation`; from a Git URL, the repository and commit do), so `not-applicable` | yes |
+| COMP-012 | URI of the deployable form (if it exists) | `software_downloadLocation` or an `altDownloadLocation`/`binaryArtifact` ref | the main package when `[project.urls]` gives a `Source` or `Homepage` URL, or the SBOM is of a Git URL (`git+<url>@<commit>`, the source, not a built form); a dataset with a download URL (a Hub dataset's page); `not-applicable` for a package with none | yes |
 | COMP-013 | Other unique identifiers (if they exist) | as FSCT COMP-004 | fills | yes |
 | COMP-014 | Original licences (if they exist) | `hasDeclaredLicense` | the project's stated licence (with none stated, the one its licence files show); a dependency's, from its installed metadata, its licence files or PyPI; a model's or dataset's when its source states one | yes |
 | COMP-015 | Effective licence (optional) | `hasConcludedLicense`; the TR maps it to a `Relationship` of type `other` with `comment` `hasEffectiveLicense` to a `LicenseExpression` (CycloneDX: property `bsi:component:effectiveLicense`) | as COMP-006 (they pass or fail together); Pitloom writes no `hasEffectiveLicense` relationship | yes |

@@ -42,9 +42,13 @@ from pitloom.messages._fragments import (
 )
 from pitloom.messages._fragments_provenance import (
     FRAGMENT_INVALID_PROVENANCE,
+    FRAGMENT_UNSUPPORTED_SETTING,
     RUN_RECORD_EMPTY_LINE,
     RUN_RECORD_MALFORMED_LINE,
     RUN_RECORD_OUTSIDE_LINE,
+    SETTINGS_UNKNOWN_LINE,
+    SETTINGS_UNKNOWN_MANY_LINE,
+    SHOWN_SETTINGS,
     SOURCE_OUTCOME_INVALID_LINE,
     STATEMENT_KEY_UNKNOWN_LINE,
 )
@@ -188,6 +192,26 @@ def warn_run_record(
         file=file,
         spdx_id=spdx_id,
         number=number,
+    )
+
+
+def say_settings_unknown(
+    log: logging.Logger, file: str, spdx_id: str, settings: tuple[str, ...]
+) -> None:
+    """The one ``INFO:`` for the run record *spdx_id* of the fragment *file*
+    that holds *settings* this version does not know, sorted, kept as written
+    (``fragment-unsupported/setting``): how many, and the first
+    :data:`SHOWN_SETTINGS` by name."""
+    many = len(settings) > SHOWN_SETTINGS
+    emit(
+        log,
+        FRAGMENT_UNSUPPORTED_SETTING,
+        logging.INFO,
+        line=SETTINGS_UNKNOWN_MANY_LINE if many else SETTINGS_UNKNOWN_LINE,
+        file=file,
+        spdx_id=spdx_id,
+        number=len(settings),
+        entries=settings[:SHOWN_SETTINGS],
     )
 
 

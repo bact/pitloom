@@ -51,6 +51,40 @@ readings and relations are gone by then. Without this slice each later one
 invents its own way to hand them over. No message, setting, doc or
 skill changes.
 
+**Cut in two (2026-12-23).** The first part is built: the rest of item 3 and the
+sweep's reader (the two bullets marked *built*). The record's candidates stand
+in the order of `ordered_conflict`; a licence the concluded one holds
+(`holds_licence`: `MIT` in `MIT OR Apache-2.0`, `GPL-2.0` beside
+`GPL-2.0-only`) is not passed over, nor is a family of licences, which has a
+claim of its own. **Run:** the licence sweep against `licence-families` moves
+nothing, the typed trial included, which records no candidates.
+
+**The second part, the carrying, is built (2026-12-23)**, and differs from the
+list below in four points:
+
+- the carried value is `StatedLicence` (`core/stated_licence.py`: the text as
+  written, its `SourceRef`, whether it is a whole file; the classifiers of one
+  source are one tuple, joined only when read: joining asks LicenseID and says
+  so), in the field
+  `ProjectMetadata.stated_licences`: `core` may not import `extract`.
+  `LicenceReading` and `read_licences` (`extract/_license_reading.py`) read it
+  when asked;
+- the provenance keys moved out of `core/project.py`
+  (`core/provenance_keys.py`), not `ProjectFile`;
+- both lists are joined in `merge_project_metadata`, not in
+  `placeholder_merge.py`; `settle_family` needs no change, both its sides are
+  carried before it is asked;
+- `embed-wheel` carries the project directory's files only when the wheel
+  states a licence: with none, no file is read today, and reading one could say
+  a line (a file over the cap). 7.2b decides whether to read them.
+
+**Left to 7.2b**, as ruled there: the archived `pyproject.toml` of an sdist that
+has a `PKG-INFO` is not carried; a `file` table and the same file on disk are
+two entries with equal text; the
+`license` of a `[project]` table with no `name`, which gives way to `setup.py`,
+is not carried; several classifiers are read as today's one `AND`, in which a
+family (`BSD License` beside `MIT License`) is no longer named.
+
 **Files.**
 
 - New `extract/_license_reading.py`: `LicenceReading`, the statements of one
@@ -63,11 +97,11 @@ skill changes.
   Hatchling, sdist, wheel and installed readers.
 - `extract/_license.py`: `apply_in_package_license` fills it beside
   `license_name` and `license_concluded`, and still decides as today.
-- The rest of PR 7.0 item 3, in `_license_claims_conflict.py` and
+- *Built.* The rest of PR 7.0 item 3, in `_license_claims_conflict.py` and
   `_license_relation.py`: a stable order of the passed-over candidates; a stated
   value compared with the members of an expression by canonical id.
-- `scripts/licence_sweep/_sweep_sbom.py`: `_licence_keys` reads `fields` and
-  `legacy`; it learns `field`, a list of claims under one field, `agrees` and
+- *Built.* `scripts/licence_sweep/_sweep_sbom.py`: `_licence_keys` read `fields`
+  and `legacy`; it learns `field`, a list of claims under one field, `agrees` and
   `source_outcome`. This is needed by 7.2b, not only by 7.3.
 - Where one source's licence replaces another's before the builder: the
   placeholder merge, `_installed_reconcile.py`, `_setuptools_conflicts.py`

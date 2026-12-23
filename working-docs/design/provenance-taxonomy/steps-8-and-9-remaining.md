@@ -61,8 +61,8 @@ ruling pages: corrections are made in place; what it added is marked
 | --- | --- | --- |
 | 9.0a remainder report | done, #716 | run here: 543 references in 767 files, of them L3 125, L1 89, L4 50, L7 172 (measured; not the count of lines the plan gives) |
 | 9.0b probe corpus of old-form input | built | `tests/fixtures/old-forms/`, `scripts/old_form_corpus/`; what today's merge does with each file is in `tests/scripts/test_old_form_corpus_merge.py` |
-| 9.0c schema and term pages | partly, #723 | Q19 B not built (`enum` at `scripts/claim_schemas/parts.py:51`, `:70`; closed map at `:100`); no schema for `enrichment` and `artifact-metadata` |
-| Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | left (**review**: on no PR row of either plan) | a setting: `_settings_valid`, `_run_record_check.py:79`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
+| 9.0c schema and term pages | partly, #723 | Q19 B not built (`enum` at `scripts/claim_schemas/parts.py:51`, `:70`; the `setting` map is open, slice 4a); no schema for `enrichment` and `artifact-metadata` |
+| Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | a setting: built (slice 4a); a word: left (**review**: on no PR row of either plan) | a setting: `_setting_valid`, `_run_record_check.py`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
 | 9.1a, 9.1b file headers, loom library | left | U1 to U4 all in the `legacy` map (measured, slice 9) |
 | 9.2a labels of no area | left | N1 `_loom_caller.py`; N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N3 `_dep_claims.py:68`; N6 `_document_model.py:438`; N7 `ai.py:263`; N8 `dataset.py:129`; N4 has no writer left |
 | 9.2b a `\|` kept | done, #736 | one leftover, question 8 |
@@ -95,7 +95,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 3a | base-model conflicts typed, output-neutral | none (**review**) | 2; the kit session (`_ai_weight_match.py`); question 11 for the union |
 | 3b | `conflict/2` for project metadata | 8.2a | 1, 2; question 1 taken |
 | 3c | `conflict/2` for base models | none (**review**) | 3a, 3b; questions 6, 11 |
-| 4a | a merge skips a setting it does not know | step 9 Q5 C, RG-S3 | now |
+| 4a | a merge skips a setting it does not know | step 9 Q5 C, RG-S3 | built |
 | 4b | output-shaping settings in the run record | C7 | 4a; question 2 taken |
 | 5 | `enrichment/2`, with its schema | 8.3c | now; question 4 taken |
 | 6a | `artifact-metadata/3`, with its schema | 8.3b | 4b (the setting, same files) |
@@ -113,7 +113,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 15 | ledger; run-record points | 9.5a, 9.5b | script now; final run after 14 |
 | 16 | publish; release | 9.6, 9.7 | all |
 
-Can run beside each other now: 4a, 5, 8, 9, 12a; 3b after 1 and 2 (3b and 5 both edit
+Can run beside each other now: 5, 8, 9, 12a; 3b after 1 and 2 (3b and 5 both edit
 `provenance.py`, in different functions). Other work in progress on 2026-12-23: 6.3 (Git
 ref and commit), the rest of 5, step 7 (7.2), the Model Provenance Kit, and
 `setup.py`/`setup.cfg`. None blocks 4a, 4b, 5, 6 or 8. The `setup.py`
@@ -252,7 +252,7 @@ byte-identical across `detail`, `format`, file headers, content types and
 offline, though the SBOMs differ.
 
 - **4a, first:** a merge skips a setting it does not know with one `INFO:`
-  and keeps the record (step 9 Q5 C; today the whole record is lost).
+  and keeps the record (step 9 Q5 C; built).
 - **4b:** sixteen settings (provenance detail and format, network access,
   lock file use, file headers, the content-type detector, enrichment, the
   usage scan, relationship text, source metadata and its size, the download

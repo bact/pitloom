@@ -15,6 +15,7 @@ of the same model).
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -49,10 +50,12 @@ from pitloom.assemble.spdx3.provenance import (
     emit_provenance,
     resolve_encoder,
 )
+from pitloom.assemble.spdx3.provenance_git import add_model_git_state
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_caller import with_caller_bases
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_hash import HexDigests
+from pitloom.core.git_state import GitState
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.run_settings import RunSettings, model_readers_in_force
@@ -175,6 +178,8 @@ def build_model(
     enrichment_results: list[EnrichmentResult] | None = None,
     digest: HexDigests | None = None,
     run_settings: RunSettings | None = None,
+    git_state: GitState | None = None,
+    asked: Mapping[str, str] | None = None,
 ) -> Spdx3JsonExporter:
     """Assemble a standalone SPDX 3 SBOM for a single AI model file, with
     the run record of *run_settings* last (default: every default in
@@ -185,7 +190,8 @@ def build_model(
     (:func:`~pitloom.assemble.spdx3._reserved_ids.reserve_held_ids`), as
     for a project, except the document's own (:func:`_unlooked_keys`).
     *digest*, the model file's SHA-256 and SHA-512 when known, is the
-    package's ``verifiedUsing``."""
+    package's ``verifiedUsing``. *git_state* is written on the model;
+    *asked* is the run record's for a target with none."""
     prov_cfg = provenance or ProvenanceConfig()
     encoder: ProvenanceEncoder = resolve_encoder(prov_cfg.schema)
 
@@ -328,6 +334,10 @@ def build_model(
 
     exporter.add_document(spdx_doc)
     exporter.add_sbom(sbom)
+    if git_state is not None:
+        asked = add_model_git_state(
+            ai_pkg, git_state, (spdx_ci, doc_name, doc_uuid), exporter, prov_cfg
+        )
     add_run_record(
         exporter,
         require_spdx_id(spdx_doc),
@@ -335,6 +345,7 @@ def build_model(
         doc_name,
         doc_uuid,
         run_settings or RunSettings(model_readers=model_readers_in_force()),
+        asked=asked,
     )
     finish_built_document(exporter)
 

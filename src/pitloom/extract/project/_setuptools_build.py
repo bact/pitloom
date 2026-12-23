@@ -25,7 +25,9 @@ from typing import NamedTuple
 from pitloom.core.field_origin import FieldOrigin, table_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import flatten_optional_dependencies
+from pitloom.core.stated_licence import StatedLicence, stated_licences
 from pitloom.core.value_strength import is_claim, overrides
+from pitloom.extract._core_metadata import stated_licence_classifiers
 from pitloom.extract.authors import (
     AuthorField,
     AuthorSplit,
@@ -241,6 +243,25 @@ class SetuptoolsProject(NamedTuple):
     licence_from: FieldOrigin | None
 
 
+def _stated_by_file(options: SetupOptions) -> tuple[StatedLicence, ...]:
+    """What the ``license`` and the ``License ::`` classifiers of one file
+    each say of the licence, whether or not the other file's or the other
+    option's is kept."""
+    field, classifiers = options.get("license"), options.get("classifiers")
+    listed = [] if classifiers is None else classifiers.value
+    values = (
+        (field, None if field is None else field.value),
+        (classifiers, stated_licence_classifiers(listed)),
+    )
+    return stated_licences(
+        *(
+            (value, option.claim.source)
+            for option, value in values
+            if option and option.claim and option.claim.source
+        )
+    )
+
+
 def build_setuptools_metadata(
     cfg: SetupOptions, py: SetupOptions, *, quiet: bool = False
 ) -> ProjectMetadata:
@@ -278,6 +299,7 @@ def build_setuptools_project(
         for file, options in ((SETUP_PY, py), (SETUP_CFG, cfg))
         if (option := options.get("version")) is not None and option.placeholder
     )
+    metadata.stated_licences = _stated_by_file(py) + _stated_by_file(cfg)
     licence, option = resolve_setuptools_licence(merged, cfg)
     metadata.license_name = licence
     if not (licence and option and option.source):

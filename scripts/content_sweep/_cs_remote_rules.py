@@ -26,6 +26,7 @@ from decimal import Decimal
 from typing import Any, NamedTuple
 
 from _cs_project_rules import UNEXPLAINED, as_text, claim_of_text, transparent
+from _cs_remote_git_rules import GIT_RULINGS
 
 __all__ = [
     "CLASSES",
@@ -39,6 +40,7 @@ __all__ = [
     "is_transparent",
     "note_form_changed",
     "part_source",
+    "place_of",
     "reader_settings_new",
     "replaces",
     "same_source",
@@ -104,6 +106,7 @@ RULINGS = {
     NOTE_FORM: "step 3, GitHub PR 728: a limit's `Note` has one writer (`Cap.note`), "
     "`<what>, <unit> limit <n>`, for the Hub's too (was `limit <n> <units>`): "
     "the same outcome, the same number, only the note's words",
+    **GIT_RULINGS,
 }
 CLASSES = (UNEXPLAINED, *RULINGS)
 
@@ -340,6 +343,15 @@ def at_pointer(location: Any, pointer: str) -> bool:
     if not pointer:
         return not found
     return any(item == pointer or item.startswith(pointer + "/") for item in found)
+
+
+def place_of(claim: dict[str, Any]) -> tuple[str, str, str]:
+    """Where *claim* says its value is from; a location of several
+    pointers as a comment writes it."""
+    location = claim.get("location", "")
+    if isinstance(location, list):
+        location = ", ".join(str(item) for item in location)
+    return str(claim.get("source")), str(claim.get("kind")), str(location)
 
 
 def is_complete(claim: dict[str, Any]) -> bool:
