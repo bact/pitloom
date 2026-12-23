@@ -64,8 +64,11 @@ _AUTHOR_OPTIONS: tuple[tuple[str, AuthorField], ...] = (
 
 __all__ = [
     "SetuptoolsProject",
+    "UrlPart",
     "build_setuptools_metadata",
     "build_setuptools_project",
+    "option_urls",
+    "url_parts",
 ]
 
 
@@ -123,7 +126,7 @@ def _authors(merged: SetupOptions, quiet: bool) -> tuple[list[dict[str, str]], b
     return authors, split_into_several(splits)
 
 
-class _UrlPart(NamedTuple):
+class UrlPart(NamedTuple):
     """A URL label's *value*, the *option* that gave it and, for a
     ``project_urls`` label, that label as *part* (``None`` for ``url``)."""
 
@@ -133,16 +136,16 @@ class _UrlPart(NamedTuple):
 
 
 def _urls(merged: SetupOptions, cfg: SetupOptions) -> dict[str, str]:
-    return {label: url for label, (url, _, _) in _url_parts(merged, cfg).items()}
+    return {label: url for label, (url, _, _) in url_parts(merged, cfg).items()}
 
 
-def _url_parts(merged: SetupOptions, cfg: SetupOptions) -> dict[str, _UrlPart]:
-    """Each URL label of *merged* (:func:`_option_urls`), a label left empty
+def url_parts(merged: SetupOptions, cfg: SetupOptions) -> dict[str, UrlPart]:
+    """Each URL label of *merged* (:func:`option_urls`), a label left empty
     or a placeholder taking *cfg*'s claim of it where ``setup.py`` stated
     the option (value-strength.md, rule 2); a label only *cfg* states is
     not added, as setuptools replaces the whole option."""
-    parts = _option_urls(merged)
-    for label, fallback in _option_urls(cfg).items():
+    parts = option_urls(merged)
+    for label, fallback in option_urls(cfg).items():
         held = parts.get(label)
         if held is None or is_claim("url", held.value):
             continue
@@ -151,21 +154,21 @@ def _url_parts(merged: SetupOptions, cfg: SetupOptions) -> dict[str, _UrlPart]:
     return parts
 
 
-def _option_urls(options: SetupOptions) -> dict[str, _UrlPart]:
+def option_urls(options: SetupOptions) -> dict[str, UrlPart]:
     """Each URL label of *options*: ``url`` is ``Homepage``, and a
     ``project_urls`` label takes the place of the same label unless it is
     empty or a placeholder and ``url`` states one
     (:func:`~pitloom.core.value_strength.overrides`)."""
-    parts: dict[str, _UrlPart] = {}
+    parts: dict[str, UrlPart] = {}
     url, project_urls = options.get("url"), options.get("project_urls")
     if url is not None and url.value:
-        parts["Homepage"] = _UrlPart(url.value, url, None)
+        parts["Homepage"] = UrlPart(url.value, url, None)
     if project_urls is None:
         return parts
     for label, value in (project_urls.value or {}).items():
         held = parts.get(label)
         if overrides("url", value, None if held is None else held.value):
-            parts[label] = _UrlPart(value, project_urls, label)
+            parts[label] = UrlPart(value, project_urls, label)
     return parts
 
 
@@ -184,7 +187,7 @@ def _urls_entry(
     ``project_urls`` part, else ``url`` for ``Homepage``, of the file that
     gave it; the first option *stating* the table when it has none."""
     parts = []
-    for label, (_, option, part) in _url_parts(merged, cfg).items():
+    for label, (_, option, part) in url_parts(merged, cfg).items():
         located = option_located(option)
         parts.append((label, located if part is None else located.at_part(part)))
     table = option_located(stating[0]).claim_of("urls")

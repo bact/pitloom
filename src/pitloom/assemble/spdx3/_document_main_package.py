@@ -23,6 +23,7 @@ from pitloom.assemble.spdx3.creation_info import (
 )
 from pitloom.assemble.spdx3.provenance_git import add_git_state
 from pitloom.core.document import DocumentModel
+from pitloom.core.field_origin import DOWNLOAD_LOCATION_LABELS, HOME_PAGE_LABEL
 from pitloom.core.models import build_pypi_purl, generate_spdx_id
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.value_strength import is_real
@@ -36,12 +37,6 @@ log = logging.getLogger(__name__)
 
 #: Creator Agent types a dependency originator or an author can be.
 _KEYED_CREATORS = (spdx3.Person, spdx3.Organization)
-
-#: The URL labels of the download location, the first one given (exact
-#: spelling), and of the home page: the fixed mapping from a project's URL
-#: table to the package (ruled 2026-12-08, Q8 point 1).
-DOWNLOAD_LOCATION_LABELS = ("Source", "Homepage")
-HOME_PAGE_LABEL = "Homepage"
 
 
 def _stated_url(urls: dict[str, str], label: str) -> str | None:

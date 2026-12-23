@@ -106,8 +106,9 @@ is read first for every other field.
 
 One value read from several keys of one file has a list as its location in
 the record (`["metadata.author", "metadata.author_email"]`; the comment
-joins them with a comma). A value two files give (`setup.py` and
-`setup.cfg`) has two claims, one per file, a list in the record and two
+joins them with a comma). A value built from both files (the authors, when
+`setup.py` states one author option and `setup.cfg` the other) has two claims,
+one per file, a list in the record and two
 entries of the field on the comment line. An author field Pitloom split
 into several authors has `Method: parsed`, `Technique: list-split`.
 
@@ -158,6 +159,10 @@ stand-in mark is always kept.
 
 A conflict record on a project field names each candidate's source by its
 claim string (`Source: setup.py | Kind: manifest | Location: version | ...`).
+Where `setup.py` and `setup.cfg` differ, the field is `name`, `version`,
+`license`, `description`, `authors`, `project_url.Homepage` or
+`project_url.Source`. The kept candidate comes first; `authors`, when both
+`author` and `author_email` differ, lists the two of each in turn.
 
 A version stated as `UNKNOWN` (exactly, in upper case; surrounding white
 space is stripped) states none, in
