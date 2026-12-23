@@ -165,6 +165,8 @@ and this project adheres to
 - A stated family (`BSD License`) is no conflict with a file's licence of it,
   which is concluded with a `Narrowed-From` note; LicenseID 0.10.4 required
   ([#000])
+- A dataset reference whose further licences are dropped in a merge is now said
+  (`dataset-conflict`) ([#000])
 
 ### Fixed
 

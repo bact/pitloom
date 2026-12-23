@@ -45,6 +45,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license import classify_license
+from pitloom.extract._license_family import split_narrowed_from
 
 
 def _mapped_elements(
@@ -214,9 +215,13 @@ def build_license_elements(
         if other_declared_id
         else (spdx3.RelationshipType.hasConcludedLicense, CONCLUDED_ROLE)
     )
+    # Without an entry of its own, the second takes the first's, but not the
+    # note of the family the first licence is of.
     concluded = element_of(
         other_declared_id or concluded_license_id or "",
-        other_declared_provenance or concluded_license_provenance or license_provenance,
+        other_declared_provenance
+        or concluded_license_provenance
+        or split_narrowed_from(license_provenance)[0],
     )
     found = family_of_sides(declared, concluded)
 

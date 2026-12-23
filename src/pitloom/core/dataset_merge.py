@@ -109,6 +109,16 @@ def _differ(field_name: str, mine: Any, theirs: Any) -> bool:
     return bool(mine != theirs)
 
 
+def _drops_licences(target: DatasetMetadata, other: DatasetMetadata) -> bool:
+    """Whether *other* lists a further licence *target*, whose are kept,
+    does not."""
+    kept, dropped = (
+        set(m.further_licenses.texts) if m.further_licenses else set()
+        for m in (target, other)
+    )
+    return not dropped <= kept
+
+
 def _settle_family(
     target: DatasetMetadata,
     other: DatasetMetadata,
@@ -153,7 +163,8 @@ def merge_dataset_into(
     *model* to the same dataset; warn once of each field (not in *warned*,
     which this updates) both set to different values: the first is kept,
     but for a licence that names only a family the other is a licence of
-    (:func:`_settle_family`).
+    (:func:`_settle_family`). Further licences only *other* lists are a
+    difference of the licence: they are dropped.
     The warning is logged on *say_on* (a model reader passes its own
     logger, so a model scan relays it naming the model's stable path)."""
     for item in dataclasses.fields(DatasetMetadata):
@@ -168,7 +179,9 @@ def merge_dataset_into(
             continue  # said to conflict, the first kept
         elif item.name == "license" and _settle_family(target, other, model, say_on):
             continue
-        elif _differ(item.name, mine, theirs):
+        elif _differ(item.name, mine, theirs) or (
+            item.name == "license" and _drops_licences(target, other)
+        ):
             warned.add(item.name)
             warn_dataset_conflict(say_on, model, target.name, item.name)
 

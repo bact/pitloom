@@ -336,6 +336,21 @@ def test_two_spellings_of_a_family_leave_the_member(
     assert not caplog.records
 
 
+@pytest.mark.parametrize("dropped", [True, False])
+def test_dropped_further_licences_are_said(
+    dropped: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.WARNING)
+    one = _ref("trainedOn", license="BSD License")
+    several = _ref(
+        "testedOn",
+        license="License :: OSI Approved :: BSD License",
+        further_licenses=FurtherLicences(("MIT",), "dataset card"),
+    )
+    _one([one, several] if dropped else [several, one])
+    assert len(caplog.records) == int(dropped)
+
+
 def test_a_licence_said_to_conflict_is_kept(caplog: pytest.LogCaptureFixture) -> None:
     """After "kept the first", a third reference changes nothing."""
     caplog.set_level(logging.INFO)

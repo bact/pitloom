@@ -82,8 +82,8 @@ would drop the others.
    says "concludes"; both stated and detected licence stay declared, as #569
    ruled for a dependency.
 3. **Two metadata sources**: the member takes the declared licence whichever
-   source came first, with an `INFO:`, not a silent choice. Beside a third,
-   conflicting source nothing is settled, as before.
+   source came first, with an `INFO:`, not a silent choice. A family kept
+   over a third source's licence stays; that conflict lists all three.
 4. **The key's name**, `Narrowed-From`, after `Normalized-From`.
 5. **A family beside an expression of several licences** (`BSD-3-Clause OR
    MIT`) stays a conflict: `in_family()` answers `None`. The typed relation

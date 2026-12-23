@@ -157,39 +157,62 @@ def _names_nothing(statement: LicenseStatement) -> bool:
     )
 
 
-def _untold(family: LicenseStatement, claims: Sequence[LicenseStatement]) -> bool:
-    """Whether *family*, a value that names a family of licences, says
-    nothing LicenseID can tell of any of *claims* (``BSD License`` beside
-    ``BSD-3-Clause OR MIT``): it is left out, as a name of no licence is."""
-    return bool(claims) and all(relate(family, c).kind == UNKNOWN for c in claims)
+def _part(pair: _Pair) -> tuple[int, int] | None:
+    """The claim of *pair* that corroborates one term of the other, a stated
+    expression, and that other; ``None`` when neither does."""
+    relation = pair.relation
+    if relation.term is None or relation.specific is None:
+        return None
+    if relation.specific == LEFT:
+        return pair.second, pair.first
+    return pair.first, pair.second
 
 
 def _pairs(claims: Sequence[LicenseStatement]) -> list[_Pair]:
-    """Every pair of *claims* with its relation, but for a family of
-    licences and what LicenseID cannot tell of it, which neither agrees nor
-    conflicts."""
-    families = {i for i, c in enumerate(claims) if statement_family(c) is not None}
+    """Every pair of *claims* with its relation, but for what a family of
+    licences (``BSD License``) says nothing about: a claim LicenseID cannot
+    compare it with (``BSD-2-Clause OR Apache-2.0``), and a licence outside
+    it that corroborates a term of that claim (the ``Apache-2.0`` file)."""
     pairs = [
         _Pair(i, j, relate(claims[i], claims[j]))
         for i, j in combinations(range(len(claims)), 2)
     ]
+    families = {i for i, c in enumerate(claims) if statement_family(c) is not None}
+    untold = {
+        frozenset((p.first, p.second))
+        for p in pairs
+        if p.relation.kind == UNKNOWN and families & {p.first, p.second}
+    }
+    parts = [part for part in map(_part, pairs) if part is not None]
+    excused = {
+        frozenset((family, single))
+        for family in families
+        for single, whole in parts
+        if frozenset((family, whole)) in untold
+    }
     return [
         p
         for p in pairs
-        if p.relation.kind != UNKNOWN or not families & {p.first, p.second}
+        if frozenset((p.first, p.second)) not in untold
+        and not (
+            p.relation.kind == DIFFERS and frozenset((p.first, p.second)) in excused
+        )
     ]
+
+
+def _untold(family: LicenseStatement, claims: Sequence[LicenseStatement]) -> bool:
+    """Whether *family*, a value that names a family of licences, says
+    nothing of any of *claims* (:func:`_pairs`): it is left out, as a name
+    of no licence is."""
+    last = len(claims)
+    return bool(claims) and all(p.second != last for p in _pairs([*claims, family]))
 
 
 def _counted(pairs: Sequence[_Pair]) -> list[_Pair]:
     """*pairs* without those of two claims that each corroborate a term of
     a stated expression: the licence files of ``MIT OR Apache-2.0`` differ
     from each other and agree with it (D6)."""
-    corroborating = set()
-    for pair in pairs:
-        relation = pair.relation
-        if relation.term is not None and relation.specific is not None:
-            single = pair.second if relation.specific == LEFT else pair.first
-            corroborating.add(single)
+    corroborating = {part[0] for part in map(_part, pairs) if part is not None}
     return [
         pair
         for pair in pairs
@@ -385,8 +408,9 @@ def conclude(
     (``BSD License``) takes part once another statement declares a licence:
     a member of the family is concluded (:data:`NARROWED`), a licence
     outside it differs. What LicenseID cannot tell of a family (an
-    expression of several licences) counts for nothing, and a family of
-    which it can tell nothing is left out. It makes no notice a declaration.
+    expression of several licences) counts for nothing, nor does the family
+    against a file that corroborates a term of it, and a family of which
+    nothing is told is left out. It makes no notice a declaration.
 
     Nothing is concluded, with the reason, when: a statement holds the
     texts of several licences; two statements ``differ`` at any level or

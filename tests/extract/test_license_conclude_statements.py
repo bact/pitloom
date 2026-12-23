@@ -179,11 +179,14 @@ def test_two_spellings_of_a_family_are_one(other: str, expression: str | None) -
             SOLE_STATEMENT,
             ("License", "License"),
         ),
+        (["BSD License"], ["Apache-2.0"], STATEMENTS_AGREE, ("License",)),
+        (["BSD License"], ["Apache-2.0", "BSD-3-Clause"], STATEMENTS_AGREE, ()),
+        (["BSD License"], ["Apache-2.0", "MIT"], None, ()),
     ],
-    ids=["alone", "beside-a-member", "two-families"],
+    ids=["alone", "member", "two-families", "other-term", "both-terms", "outside"],
 )
 def test_what_is_not_told_of_a_family_ends_no_conclusion(
-    families: list[str], others: list[str], rule: str, left_out: tuple[str, ...]
+    families: list[str], others: list[str], rule: str | None, left_out: tuple[str, ...]
 ) -> None:
     """LicenseID cannot tell whether an expression of several licences is
     of a family: that neither agrees nor conflicts."""
@@ -191,7 +194,7 @@ def test_what_is_not_told_of_a_family_ends_no_conclusion(
     names = [read_statement(name, StatementSource("License")) for name in families]
     told = [n for n in names if n is not None]
     found = conclude([*told, *(stated(o) for o in others), stated(whole)])
-    assert found.expression == whole
+    assert found.expression == (whole if rule else None)
     assert (found.rule, found.left_out) == (rule, left_out)
 
 

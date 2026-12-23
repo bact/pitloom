@@ -298,6 +298,21 @@ def test_a_note_a_caller_gives_its_conclusion_is_the_packages(
     ]
 
 
+def test_the_note_is_not_on_an_unrelated_conclusion() -> None:
+    """A conclusion with no entry of its own takes the declared one's,
+    without the family the declared licence is of."""
+    entry = "Source: setup.py | Field: license | Narrowed-From: BSD License"
+    metadata = ProjectMetadata(
+        name="demo",
+        license_name="BSD-3-Clause",
+        license_concluded="MIT",
+        provenance={"license": entry},
+    )
+    noted = [kind for kind, _ in _noted(project_graph(metadata))]
+    assert "hasDeclaredLicense" in noted
+    assert _CONCLUDED not in noted
+
+
 def test_a_callers_conclusion_is_no_conflict() -> None:
     """A library caller's ``license_concluded`` narrows the stated family as
     a file does, its claim kept beside the note."""
