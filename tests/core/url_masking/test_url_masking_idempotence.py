@@ -26,6 +26,8 @@ from pitloom.core.url_masking import (
     sanitize_url_credentials,
 )
 
+pytestmark = pytest.mark.platform
+
 _MASKERS: dict[str, Callable[[str], str]] = {
     "given": masked_given_path,
     "line": partial(masked_given_path, line=True),
@@ -73,7 +75,8 @@ def test_masking_twice_is_masking_once(name: str) -> None:
     changed = {}
     for case in cases:
         once = mask(case)
-        # A ``;`` after a masked value is kept too.
+        # Also stable when a ``;`` follows, which a secret's value is read
+        # over.
         for text in (once, mask(f"{once};")):
             if mask(text) != text:
                 changed[case] = (text, mask(text))
@@ -93,6 +96,20 @@ def test_masking_twice_is_masking_once(name: str) -> None:
 )
 def test_a_masked_value_keeps_its_semicolon(name: str, text: str) -> None:
     assert _MASKERS[name](text) == text
+
+
+@pytest.mark.parametrize(
+    ("url", "masked"),
+    [
+        ("https:\\u:p@h\\dir\\a@b", "https://***:***@h\\dir\\a@b"),
+        ("https:\\u:p?token=a/b&u@h\\r@v1", "https://***:***@h\\r@v1"),
+        ("https:\\u:p@h\\x?e=me@x.org", "https://***:***@h\\x?e=me@x.org"),
+        ("https://u:p?token=a/b&u@h2", "https://***:***@h2"),
+        ("https://u:p@h/x?token=a/b&u@h2", "https://***:***@h/x?token=***&u@h2"),
+    ],
+)
+def test_one_url_keeps_its_host_and_path(url: str, masked: str) -> None:
+    assert sanitize_url(url) == masked
 
 
 @pytest.mark.parametrize("name", [n for n in _MASKERS if n != "checkout"])
