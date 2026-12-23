@@ -34,7 +34,7 @@ An alternative is marked *Suggested* where the source states none.
 | [Vocabulary and schema](open-rulings/vocabulary-and-schema.md) | 11 | R-71 to R-81 |
 | [Output shape](open-rulings/output-shape.md) | 8 | R-82 to R-89 |
 | Total | 89 | |
-| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 75 open | R-08 to R-89 without R-71 to R-76 and R-78: (a) 26 to confirm, (b) 43 to pick, (c) 6 close calls |
+| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 49 open | (a) all ruled; (b) 43 to pick, (c) 6 close calls |
 
 R-01 to R-07 are ruled (2026-12-21, in the group file), R-71 to R-76 are ruled as
 recommended (2026-12-23), and R-78 is ruled B.
@@ -89,9 +89,9 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 
 | Id | Point | Recommendation | Confidence |
 | --- | --- | --- | --- |
-| R-08 | Card relation recorded on no edge | keep | high |
-| R-09 | A card stating no base model | keep | high |
-| R-10 | Two Hub relation tags for one base | keep | high |
+| R-08 | Card relation recorded on no edge; ruled, 2026-12-23 | keep | high |
+| R-09 | A card stating no base model; ruled, 2026-12-23 | keep | high |
+| R-10 | Two Hub relation tags for one base; ruled, 2026-12-23 | keep | high |
 | R-11 | Unknown card relation word | third | medium |
 | R-12 | Fragment amends the relation edge | alternative | high |
 | R-13 | A library caller's base model text | alternative | medium |
@@ -108,20 +108,20 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 
 | Id | Point | Recommendation | Confidence |
 | --- | --- | --- | --- |
-| R-22 | TensorFlow Lite weights bound | keep | high |
-| R-23 | TensorFlow Lite malformed files | keep | high |
-| R-24 | .tflite as a read suffix | keep | high |
+| R-22 | TensorFlow Lite weights bound; ruled, 2026-12-23 | keep | high |
+| R-23 | TensorFlow Lite malformed files; ruled, 2026-12-23 | keep | high |
+| R-24 | .tflite as a read suffix; ruled, 2026-12-23 | keep | high |
 | R-25 | A folder of several serialisations | keep | medium |
-| R-26 | .mlmodel as a read suffix | keep | high |
+| R-26 | .mlmodel as a read suffix; ruled, 2026-12-23 | keep | high |
 | R-27 | Core ML has no conventional name | keep | medium |
 | R-28 | Writing tool as format-implied | keep | medium |
 | R-29 | Member series with an ID registry | alternative | medium |
-| R-30 | Format as an AiModelFormat value | keep | high |
-| R-31 | A container seen by a name rule | keep | high |
+| R-30 | Format as an AiModelFormat value; ruled, 2026-12-23 | keep | high |
+| R-31 | A container seen by a name rule; ruled, 2026-12-23 | keep | high |
 | R-32 | Keras v3 and the HDF5 generation | keep | medium |
 | R-33 | No claim for a caller-stated format | alternative | medium |
 | R-34 | Core ML bundles unread | keep | medium |
-| R-35 | Type of model for a neural network | keep | high |
+| R-35 | Type of model for a neural network; ruled, 2026-12-23 | keep | high |
 | R-36 | Member file that could not be hashed | keep | medium |
 
 ### Formats and readers: files beside a model
@@ -129,20 +129,20 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | Id | Point | Recommendation | Confidence |
 | --- | --- | --- | --- |
 | R-37 | Which tokenizer facts are kept | third | medium |
-| R-38 | A file over a limit is refused | keep | high |
+| R-38 | A file over a limit is refused; ruled, 2026-12-23 | keep | high |
 | R-39 | Which file a folder describes | keep | medium |
 | R-40 | A model whose own read gave nothing | third | medium |
 | R-41 | Container of a model named on its own | keep | medium |
 | R-42 | NaN and Infinity in a config | keep | medium |
 | R-43 | Config files not in UTF-8 | keep | low |
-| R-44 | An unexpected exception in a companion read | keep | high |
-| R-45 | loom enrich reads none of the files | keep | high |
+| R-44 | An unexpected exception in a companion read; ruled, 2026-12-23 | keep | high |
+| R-45 | loom enrich reads none of the files; ruled, 2026-12-23 | keep | high |
 | R-46 | Entries share the model's per-field limits | keep | medium |
 | R-47 | A blank hyperparameter string | alternative | medium |
 | R-48 | Wheel and sdist members | keep | medium |
 | R-49 | A link out of a clone | keep | medium |
 | R-50 | A Git LFS pointer in a file's place | keep | medium |
-| R-51 | A link under a companion file's name | keep | high |
+| R-51 | A link under a companion file's name; ruled, 2026-12-23 | keep | high |
 | R-52 | Vocabulary count without a parse | keep | medium |
 | R-53 | tokenizer.json limits | keep | medium |
 | R-54 | Companion file over the reader limit | alternative | medium |
@@ -151,21 +151,21 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 
 | Id | Point | Recommendation | Confidence |
 | --- | --- | --- | --- |
-| R-55 | Kit unsupported code name | keep | high |
+| R-55 | Kit unsupported code name; ruled, 2026-12-23 | keep | high |
 | R-56 | A model the kit is not run on | keep | medium |
-| R-57 | The conflict record's role | keep | high |
+| R-57 | The conflict record's role; ruled, 2026-12-23 | keep | high |
 | R-58 | The enrich fragment carries no claims | keep | medium |
-| R-59 | Where the scan has no effect | keep | high |
+| R-59 | Where the scan has no effect; ruled, 2026-12-23 | keep | high |
 | R-60 | provenance-scan-unsafe code | keep | medium |
-| R-61 | A folder path ending in white space | keep | high |
+| R-61 | A folder path ending in white space; ruled, 2026-12-23 | keep | high |
 | R-62 | transformers_weights other than the file | keep | medium |
 | R-63 | A model Pitloom could not read is still scanned | keep | medium |
 | R-64 | configuration_files in config.json | keep | medium |
 | R-65 | adapter_config.json in the folder | keep | medium |
 | R-66 | Skill discovery of the kit | alternative | medium |
-| R-67 | compare is Method matched with no technique | keep | high |
+| R-67 | compare is Method matched with no technique; ruled, 2026-12-23 | keep | high |
 | R-68 | A Not Matched compare | keep | medium |
-| R-69 | A scan of a folder | keep | high |
+| R-69 | A scan of a folder; ruled, 2026-12-23 | keep | high |
 | R-70 | Caps of the report | third | low |
 
 ### Vocabulary and schema
@@ -178,23 +178,23 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-74 | The outcome word inconclusive; ruled as recommended, 2026-12-23 | keep | high |
 | R-75 | The reason no-weight-signals; ruled as recommended, 2026-12-23 | keep | high |
 | R-76 | Provisional reasons with no model writer; ruled as recommended, 2026-12-23 | third | medium |
-| R-77 | Weights kept outside the model file | keep | high |
+| R-77 | Weights kept outside the model file; ruled, 2026-12-23 | keep | high |
 | R-78 | Closed lists in a published schema (Q19); ruled B, 2026-12-21 | alternative | medium |
 | R-79 | Reason-Class written beside the reason | keep | medium |
-| R-80 | The class name unable | keep | high |
+| R-80 | The class name unable; ruled, 2026-12-23 | keep | high |
 | R-81 | conflict/2 | keep | medium |
 
 ### Output shape
 
 | Id | Point | Recommendation | Confidence |
 | --- | --- | --- | --- |
-| R-82 | Fold in every builder (#777 a) | keep | high |
-| R-83 | Conflicting completeness or time (#777 b) | keep | high |
+| R-82 | Fold in every builder (#777 a); ruled, 2026-12-23 | keep | high |
+| R-83 | Conflicting completeness or time (#777 b); ruled, 2026-12-23 | keep | high |
 | R-84 | A restatement under the base's own spdxId (#777 c) | keep | medium |
 | R-85 | SPDX home of the format | keep | medium |
 | R-86 | contains for a config file | keep | low |
-| R-87 | Operators and signatures as properties | keep | high |
-| R-88 | Properties visible in an annotation only | keep | high |
+| R-87 | Operators and signatures as properties; ruled, 2026-12-23 | keep | high |
+| R-88 | Properties visible in an annotation only; ruled, 2026-12-23 | keep | high |
 | R-89 | A model's own type against the folder's | keep | medium |
 
 ### Counts

@@ -11,15 +11,14 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index and the summary
 tables) and the group files it lists, which hold each entry in full.
 
-For one fast pass over the 75 points still open: R-08 to R-89 without R-78
-(ruled B) and R-71 to R-76 (ruled as recommended, owner, 2026-12-23), so 26 in
-(a), 43 in (b) and 6 in (c). The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
+For one fast pass over the 49 points still open: 43 in (b) and 6 in (c). All of
+(a), R-71 to R-73 and R-76 are ruled as recommended (owner, 2026-12-23), and
+R-78 is ruled B. The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
 #795, #796 and #797. The lines here are advice; every other
 `Ruling:` line is blank.
 
 How to answer, in one reply:
 
-- "confirm all in (a)", or "(a) except R-nn";
 - "(b) as recommended", or the letter per id: "R-47 A, R-12 B";
 - for (c), a letter, a number, or "wait".
 
@@ -27,13 +26,14 @@ What blocks 0.26.0: that release freezes every name it writes (step 9, "a
 released term is never renamed"), so no word may still be provisional.
 R-71 to R-76 are ruled, and so are `no-match`, `split` and the 13 licence words
 (owner, 2026-12-23): `PROVISIONAL` (`core/claim/_vocab.py`) is empty.
-**R-79, R-80, R-81** set what the step 9 pull request holds; their default
-stands if they are not ruled. Nothing else blocks. The second part of (b)
+**R-79, R-80, R-81** set what the step 9 pull request holds: R-80 is ruled, and
+the default of R-79 and R-81 stands if they are not. Nothing else blocks. The second part of (b)
 changes SBOM content, so it is best ruled before the release too.
 
 ## (a) Bulk confirm
 
-28 points: high confidence, each keeps what is built. `*` marks a name that
+Ruled: all confirmed (owner, 2026-12-23), with a remark on R-35, R-82 and R-88
+(in their entries). 28 points: high confidence, each keeps what is built. `*` marks a name that
 0.26.0 freezes.
 
 | Id | Point | Why keep |

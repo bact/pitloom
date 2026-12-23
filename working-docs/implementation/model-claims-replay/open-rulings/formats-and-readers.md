@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -31,7 +31,7 @@ When a `.tflite` file exceeds the weights bound, keep the model with the count
   stops the count only, so the model is kept and the count is `not-measured`
   with its reason. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-23 TensorFlow Lite malformed files
 
@@ -48,7 +48,7 @@ Is `source-malformed` enough for a malformed `.tflite`?
   (re-checked 2026-12-22: same option; the reason no longer rests on closed
   lists.)
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-24 .tflite as a read suffix
 
@@ -63,7 +63,7 @@ Is `.tflite` a read suffix in `format_roles`?
   `model.tflite` "not listed" (slice 9, decision 11); one role table read by
   every route beats teaching the folder target apart. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-25 A folder of several serialisations
 
@@ -93,7 +93,7 @@ recognised?
 - Recommended: keep as built -- Core ML has no magic; protobuf bytes alone would
   admit other protobuf files as models. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-27 Core ML has no conventional name
 
@@ -161,7 +161,7 @@ Is the format written as the `AiModelFormat` word (`gguf`, `tf_savedmodel`), in
   the annotation; a display name is a second list to keep in step and a media
   type exists for few formats. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-31 A container seen by a name rule
 
@@ -175,7 +175,7 @@ archive`), not a second claim?
 - Recommended: keep as built -- the bytes show a container, not the format; a
   second claim would be of a value no element holds. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-32 Keras v3 and the HDF5 generation
 
@@ -235,7 +235,9 @@ Should a Core ML neural network or ML Program get a type of model?
   kept as `model_type`, so nothing is lost; coining `neural network` maps more
   loosely than the source states. Confidence: high.
 
-Ruling:
+Ruling: keep as built (no type written). A word for another kind may be added
+later; that a word is broad is no reason against it, as `linear model`,
+`support vector machine` and `tree ensemble` are broad too (owner, 2026-12-23).
 
 ### R-36 Member file that could not be hashed
 
