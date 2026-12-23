@@ -34,7 +34,7 @@ An alternative is marked *Suggested* where the source states none.
 | [Vocabulary and schema](open-rulings/vocabulary-and-schema.md) | 11 | R-71 to R-81 |
 | [Output shape](open-rulings/output-shape.md) | 8 | R-82 to R-89 |
 | Total | 89 | |
-| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 37 open | (a) all ruled; (b) 36 to pick, (c) 1 close call (R-86) |
+| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 36 open | (a) and (c) all ruled; (b) 36 to pick |
 
 R-01 to R-07 are ruled (2026-12-21, in the group file), R-71 to R-76 are ruled as
 recommended (2026-12-23), and R-78 is ruled B.
@@ -192,7 +192,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-83 | Conflicting completeness or time (#777 b); ruled, 2026-12-23 | keep | high |
 | R-84 | A restatement under the base's own spdxId (#777 c) | keep | medium |
 | R-85 | SPDX home of the format | keep | medium |
-| R-86 | contains for a config file | keep | low |
+| R-86 | contains for a config file; ruled, 2026-12-23 | keep | low |
 | R-87 | Operators and signatures as properties; ruled, 2026-12-23 | keep | high |
 | R-88 | Properties visible in an annotation only; ruled, 2026-12-23 | keep | high |
 | R-89 | A model's own type against the folder's | keep | medium |

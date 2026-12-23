@@ -11,8 +11,8 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index and the summary
 tables) and the group files it lists, which hold each entry in full.
 
-For one fast pass over the 37 points still open: 36 in (b) and R-86 in (c). All of
-(a), R-11 to R-13, R-18 to R-20, R-33, R-37, R-40, R-43, R-47, R-70 to R-73 and
+For one fast pass over the 36 points still open, all in (b). All of
+(a) and (c), R-11 to R-13, R-18 to R-20, R-33, R-37, R-40, R-43, R-47, R-70 to R-73 and
 R-76 are ruled as recommended (owner, 2026-12-23), and R-78 is ruled B. The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
 #795, #796 and #797. The lines here are advice; every other
 `Ruling:` line is blank.
@@ -341,7 +341,9 @@ when `peft` is absent from the kit's environment.
 
 6 points of low confidence. None blocks; R-86 and R-70 change SBOM content.
 
-**R-86 `contains` for a config file.**
+**R-86 `contains` for a config file.** Ruled: `contains` for all, and
+`hasMetadata` beside it for `config.json` and `generation_config.json` (owner,
+2026-12-23).
 
 - A (built, leaning): `contains` for all nine companion files, gap FG-34.
 - B: `hasMetadata` for `config.json`.
