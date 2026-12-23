@@ -110,18 +110,19 @@ def test_a_name_that_needs_quotes(tmp_path: Path) -> None:
         '    {file = "ruamel.yaml-1.0.tar.gz", hash = "sha256:' + digest + '"},\n]\n',
         encoding="utf-8",
     )
-    found = extract_poetry_lock_hashes(tmp_path, ["ruamel-yaml==1.0"])
+    found = extract_poetry_lock_hashes(tmp_path, ["ruamel-yaml==1.0"]) or {}
     assert found == {
         "ruamel-yaml": LockedHash(digest, 'metadata.files."Ruamel.Yaml"[1].hash')
     }
-    assert _digest_at(tmp_path, "poetry.lock", found["ruamel-yaml"]) == digest
+    located = found["ruamel-yaml"]
+    assert _digest_at(tmp_path, "poetry.lock", located) == digest
 
     entry = {"version": "==1.0", "hashes": ["md5:0", f"sha256:{digest}"]}
     (tmp_path / "Pipfile.lock").write_text(
         json.dumps({"_meta": {"pipfile-spec": 6}, "default": {"A.b": entry}}),
         encoding="utf-8",
     )
-    found = extract_pipfile_lock_hashes(tmp_path, ["a-b==1.0"])
+    found = extract_pipfile_lock_hashes(tmp_path, ["a-b==1.0"]) or {}
     assert found == {"a-b": LockedHash(digest, "#/default/A.b/hashes/1")}
 
 
