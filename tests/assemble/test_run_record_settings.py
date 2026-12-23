@@ -5,17 +5,17 @@
 
 """The settings that shape an SBOM, in its run record: every route writes
 the ones it ran with, one configuration gives one record on each surface,
-two runs that differ in one setting have two records, and a merge keeps
-both, its own record holding none of them.
+and two runs that differ in one setting have two records.
 
-See also: tests/core/test_run_route.py (each setting's word, and the drift
+See also: tests/assemble/test_run_record_options.py (an option with no
+effect), tests/assemble/test_run_record_settings_merge.py (a merge),
+tests/core/test_run_route.py (each setting's word, and the drift
 guard) and tests/scripts/action/test_run_record_inputs.py (the Action).
 """
 
 from __future__ import annotations
 
 import json
-import zipfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -29,7 +29,6 @@ from pitloom.assemble import (
     _generators_git,
     generate_env_sbom,
     generate_git_sbom,
-    generate_merged_sbom,
     generate_model_sbom,
     generate_project_sbom,
     generate_pypi_sbom,
@@ -42,7 +41,6 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.output_settings import OUTPUT_SETTING_NAMES
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.core.run_settings import RUN_SETTING_NAMES
 from pitloom.embed import ConfigOverrides, embed_wheel_sbom
 from pitloom.extract import _file_headers
 from pitloom.extract.remote.git import GitCheckout
@@ -51,6 +49,11 @@ from tests._model_fixtures import fixture_path
 from tests.assemble._pypi_dists import URL as PYPI_URL
 from tests.assemble._pypi_dists import fake_pypi, publish_demo
 from tests.assemble._run_record import run_records, run_settings, without_run_record
+from tests.assemble._run_record_targets import (
+    embedded_sbom,
+    output_settings,
+    write_project,
+)
 from tests.assemble.conftest import _make_dummy_wheel, _make_sdist
 from tests.assemble.embed_surfaces_shared import run_cli
 from tests.extract.conftest import make_hook
@@ -59,15 +62,6 @@ from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 pytestmark = pytest.mark.platform  # projects, archives and wheels on disk
 
 _GIT_URL = "https://git.example.org/o/r"
-_PYPROJECT = """\
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
-
-[project]
-name = "demo"
-version = "1.0.0"
-"""
 _CAP = 50_000_000
 #: What no route's defaults are.
 _CONFIG: dict[str, Any] = {
@@ -84,29 +78,6 @@ _WRITTEN = {
     "download_size": f"{_CAP} B",
     "lock_file_use": "off",
 }
-
-
-def _output(sbom: str) -> dict[str, str]:
-    """The settings of *sbom*'s one run record that shape the output."""
-    settings = run_settings(sbom)
-    return {k: v for k, v in settings.items() if k in OUTPUT_SETTING_NAMES}
-
-
-def _project(folder: Path, toml: str = "", *, model: bool = False) -> Path:
-    package = folder / "demo"
-    package.mkdir(parents=True)
-    (package / "__init__.py").write_text("x = 1\n", encoding="utf-8")
-    if model:
-        source = fixture_path(AiModelFormat.SAFETENSORS)
-        (package / "m.safetensors").write_bytes(source.read_bytes())
-    (folder / "pyproject.toml").write_text(_PYPROJECT + toml, encoding="utf-8")
-    return folder
-
-
-def _embedded(wheel: Path) -> str:
-    with zipfile.ZipFile(wheel) as archive:
-        (name,) = [n for n in archive.namelist() if "/sboms/" in n]
-        return archive.read(name).decode("utf-8")
 
 
 def _hooked(project: Path) -> str:
@@ -150,7 +121,7 @@ def _env(tmp: Path, monkeypatch: pytest.MonkeyPatch, config: PitloomConfig) -> s
 def _embed(tmp: Path, config: PitloomConfig, project: Path | None) -> str:
     wheel = _make_dummy_wheel(tmp / "dist", "demo", "1.0.0")
     embed_wheel_sbom(wheel, project_dir=project, pitloom_config=config)
-    return _embedded(wheel)
+    return embedded_sbom(wheel)
 
 
 def _hub(_tmp: Path, _mp: pytest.MonkeyPatch, config: PitloomConfig) -> str:
@@ -161,7 +132,7 @@ def _hub(_tmp: Path, _mp: pytest.MonkeyPatch, config: PitloomConfig) -> str:
 #: Each local route of the library that writes a run record.
 _ROUTES: dict[str, Callable[[Path, pytest.MonkeyPatch, PitloomConfig], str]] = {
     "project": lambda tmp, _mp, cfg: generate_project_sbom(
-        _project(tmp / "p"), pitloom_config=cfg
+        write_project(tmp / "p"), pitloom_config=cfg
     ),
     "sdist": lambda tmp, _mp, cfg: generate_project_sbom(
         _make_sdist(tmp), pitloom_config=cfg
@@ -175,23 +146,72 @@ _ROUTES: dict[str, Callable[[Path, pytest.MonkeyPatch, PitloomConfig], str]] = {
     ),
     "hub": _hub,
     "embed": lambda tmp, _mp, cfg: _embed(tmp, cfg, None),
-    "embed-project": lambda tmp, _mp, cfg: _embed(tmp, cfg, _project(tmp / "p")),
+    "embed-project": lambda tmp, _mp, cfg: _embed(tmp, cfg, write_project(tmp / "p")),
 }
+
+
+#: The optional steps, each asked for by the configuration of every route.
+_STEPS: dict[str, Any] = {
+    "content_type_enabled": True,
+    "describe_relationship": True,
+    "enrich_local": True,
+    "scan_model_usage": True,
+}
+_DETECTION, _ENRICH = "content_type_detection", "local_enrichment"
+_USAGE, _TEXT, _SCAN = "model_usage_scan", "relationship_description", "provenance_scan"
+#: The steps a route never takes, the Hub no registry either.
+_NOT_TAKEN: dict[str, set[str]] = {
+    "project": set(),
+    "sdist": {_DETECTION, _ENRICH, _SCAN, _USAGE},
+    "wheel": {_DETECTION, _ENRICH, _SCAN},
+    "env": {_DETECTION, _ENRICH, _SCAN, _USAGE},
+    "model-file": {_DETECTION, _USAGE},
+    "hub": {_DETECTION, _ENRICH, _SCAN, _USAGE, "id_registry"},
+    "embed": {_DETECTION, _ENRICH, _SCAN, _TEXT},
+    "embed-project": {_TEXT},
+}
+
+
+def _registry(folder: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """An ID registry of one file in *folder*."""
+    folder.mkdir()
+    (folder / "a.txt").write_text("a", encoding="utf-8")
+    index = ["id", "generate", str(folder), "--project-dir", str(folder)]
+    run_cli([*index, "-o", str(folder / "reg.json")], monkeypatch)
+    return folder / "reg.json"
 
 
 @pytest.mark.parametrize("route", _ROUTES)
 def test_each_route_writes_what_it_ran_with(
     route: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    settings = _output(_ROUTES[route](tmp_path, monkeypatch, PitloomConfig(**_CONFIG)))
-    assert _WRITTEN.items() <= settings.items()
-    assert set(settings) == set(OUTPUT_SETTING_NAMES) - {"provenance_scan_timeout"}
+    """Every setting of its configuration, an optional step it never takes
+    ``off``, and the gate of a wheel's model readers."""
+    install_fake_launch(monkeypatch)
+    config = PitloomConfig(
+        **_CONFIG,
+        **_STEPS,
+        id_registry=str(_registry(tmp_path / "ids", monkeypatch)),
+        provenance_scan=ProvenanceScanOptions(command=write_fake_kit(tmp_path / "kit")),
+    )
+    sbom = _ROUTES[route](tmp_path, monkeypatch, config)
+    steps = {_DETECTION, _ENRICH, _SCAN, _USAGE, _TEXT, "id_registry"}
+    expected = {
+        **_WRITTEN,
+        **{step: "off" if step in _NOT_TAKEN[route] else "on" for step in steps},
+    }
+    settings = output_settings(sbom)
+    assert expected.items() <= settings.items()
+    timeout = set() if expected[_SCAN] == "on" else {"provenance_scan_timeout"}
+    assert set(settings) == set(OUTPUT_SETTING_NAMES) - timeout
+    gated = "safe-only" if route in ("wheel", "embed") else "all"
+    assert run_settings(sbom)["model_reader"] == gated
 
 
 def test_the_hub_route_writes_the_cap_it_fetched_under() -> None:
     with _patch_hf_calls():
         sbom = generate_model_sbom("o/m", max_download_bytes=_CAP)
-    assert _output(sbom)["download_size"] == f"{_CAP} B"
+    assert output_settings(sbom)["download_size"] == f"{_CAP} B"
 
 
 @pytest.mark.parametrize("target", ["project", "model"])
@@ -205,7 +225,7 @@ def test_a_git_url_writes_the_cap_it_was_fetched_under(
 ) -> None:
     """The fetch consumes the option, and the SBOM is of the clone."""
     if target == "project":
-        clone["folder"] = _project(tmp_path / "clone")
+        clone["folder"] = write_project(tmp_path / "clone")
     else:
         clone["folder"] = tmp_path / "clone"
         clone["folder"].mkdir()
@@ -242,7 +262,7 @@ def test_a_pypi_url_writes_what_it_ran_with(
         )
     finally:
         routed.close()  # type: ignore[attr-defined]
-    assert _WRITTEN.items() <= _output(sbom).items()
+    assert _WRITTEN.items() <= output_settings(sbom).items()
 
 
 # -- One configuration on each surface --------------------------------------
@@ -280,6 +300,7 @@ _ARGUMENTS: dict[str, Any] = {
     "max_source_metadata_bytes": 65536,
 }
 _GIVEN = {
+    "content_type_detection": "on",
     "content_type_detector": "extension",
     "download_size": "536870912 B",
     "file_header_read": "off",
@@ -299,7 +320,7 @@ _GIVEN = {
 
 
 def _surface(name: str, tmp: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    project = _project(tmp / "secret p", _KEYS if name in _KEYED else "")
+    project = write_project(tmp / "secret p", _KEYS if name in _KEYED else "")
     registry = project / "reg.json"
     index = ["id", "generate", str(project), "--project-dir", str(project)]
     run_cli([*index, "-o", str(registry)], monkeypatch)
@@ -319,7 +340,7 @@ def _surface(name: str, tmp: Path, monkeypatch: pytest.MonkeyPatch) -> str:
         return _hooked(project)
     wheel = _make_dummy_wheel(tmp / "dist", "demo", "1.0.0")
     embed_wheel_sbom(wheel, project_dir=project)
-    return _embedded(wheel)
+    return embedded_sbom(wheel)
 
 
 _KEYED = ("key", "hook", "embed")
@@ -335,7 +356,7 @@ def test_one_configuration_gives_one_record_on_each_surface(
     expected = dict(_GIVEN)
     if surface in ("hook", "embed"):
         expected["relationship_description"] = "off"
-    assert _output(sbom) == expected
+    assert output_settings(sbom) == expected
     (record,) = run_records(sbom)
     assert "secret" not in json.dumps(record["setting"])
 
@@ -349,7 +370,7 @@ def test_the_detector_asked_for_is_written_not_the_one_that_ran(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Two machines, one with ``magika`` and one without: one record."""
-    project = _project(tmp_path / "p")
+    project = write_project(tmp_path / "p")
     sboms = []
     for magika in (
         _detector("text/x-magika"),
@@ -362,7 +383,7 @@ def test_the_detector_asked_for_is_written_not_the_one_that_ran(
     one, two = sboms[0], sboms[1]
     assert "text/x-magika" in one and "text/x-magika" not in two
     assert run_records(one) == run_records(two)
-    assert _output(one)["content_type_detector"] == "auto"
+    assert output_settings(one)["content_type_detector"] == "auto"
 
 
 # -- One setting, two runs --------------------------------------------------
@@ -374,7 +395,7 @@ _ONE_SETTING: dict[str, dict[str, Any]] = {
     "provenance_format": {"config": {"provenance_format": "comment"}},
     "source_metadata": {"config": {_PRESERVE: "never"}},
     "source_metadata_size": {"max_source_metadata_bytes": 64},
-    "content_type_detector": {"content_type": True},
+    "content_type_detection": {"content_type": True},
     "relationship_description": {"describe_relationship": True},
 }
 #: A setting this project gives nothing to act on: the record alone differs.
@@ -382,6 +403,7 @@ _ONE_SETTING_IDLE: dict[str, dict[str, Any]] = {
     "network_access": {"offline": True},
     "lock_file_use": {"use_lockfile": False},
     "file_header_read": {"extract_file_header": False},
+    "content_type_detector": {"content_type_detector": "extension"},
     "local_enrichment": {"enrich": True},
     "model_usage_scan": {"scan_model_usage": True},
     "download_size": {"config": {"max_download_bytes": 7}},
@@ -395,12 +417,14 @@ def test_two_runs_that_differ_in_one_setting_have_two_records(
 ) -> None:
     given = dict({**_ONE_SETTING, **_ONE_SETTING_IDLE}[name])
     config = given.pop("config", {})
-    project = _project(tmp_path / "p", model=True)
+    project = write_project(tmp_path / "p", model=True)
     base: dict[str, Any] = {_PRESERVE: "always"}  # else none is kept here
     plain = generate_project_sbom(project, pitloom_config=_fixed(**base))
     changed = _fixed(**{**base, **config})
     other = generate_project_sbom(project, pitloom_config=changed, **given)
-    differ = {k for k, v in _output(plain).items() if _output(other)[k] != v}
+    differ = {
+        k for k, v in output_settings(plain).items() if output_settings(other)[k] != v
+    }
     assert differ == {name}
     same = without_run_record(plain) == without_run_record(other)
     assert same == (name in _ONE_SETTING_IDLE)
@@ -416,83 +440,23 @@ def test_a_provenance_scan_writes_its_time_limit(
     install_fake_launch(monkeypatch)
     kit = write_fake_kit(tmp_path / "hunter2 kit")
     scan = ProvenanceScanOptions(command=kit, timeout=41)
-    project = _project(tmp_path / "p", model=True)
+    project = write_project(tmp_path / "p", model=True)
     sbom = generate_project_sbom(project, offline=True, provenance_scan=scan)
-    settings = _output(sbom)
+    settings = output_settings(sbom)
     assert settings["provenance_scan"] == "on"
     assert settings["provenance_scan_timeout"] == "41 s"
     assert "hunter2" not in json.dumps(settings)
-
-
-# -- Merges -----------------------------------------------------------------
-
-
-def _fragments(folder: Path, *sboms: str) -> Path:
-    folder.mkdir()
-    for number, sbom in enumerate(sboms):
-        (folder / f"{number}.json").write_text(sbom, encoding="utf-8")
-    return folder
-
-
-def _runs(folder: Path) -> tuple[str, str]:
-    """A wheel's SBOM at each level of detail."""
-    wheel = _make_dummy_wheel(folder / "dist", "demo", "1.0.0")
-    full = PitloomConfig(provenance_detail="full")
-    return generate_wheel_sbom(wheel), generate_wheel_sbom(wheel, pitloom_config=full)
-
-
-def test_a_merge_keeps_both_values_and_states_none_of_its_own(tmp_path: Path) -> None:
-    merged = generate_merged_sbom(_fragments(tmp_path / "f", *_runs(tmp_path)))
-    settings = [record["setting"] for record in run_records(merged)]
-    details = [s["provenance_detail"] for s in settings if "provenance_detail" in s]
-    assert sorted(details) == ["full", "minimal"]
-    (own,) = [s for s in settings if "provenance_detail" not in s]
-    assert not set(own) & set(OUTPUT_SETTING_NAMES)
-    assert set(own) <= set(RUN_SETTING_NAMES)
-
-
-def test_a_merged_sbom_merges_again_without_a_warning(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    """The first merge's own record reaches nothing, by design; its
-    fragments' records reach every hashed file."""
-    merged = generate_merged_sbom(_fragments(tmp_path / "f", *_runs(tmp_path)))
-    assert {} in [record["scope"] for record in run_records(merged)]
-    caplog.clear()
-    again = generate_merged_sbom(_fragments(tmp_path / "g", merged))
-    assert "run record" not in caplog.text
-    assert len(run_records(again)) == len(run_records(merged))
-
-
-def test_a_fragment_none_of_whose_records_reaches_its_files_is_said(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    """Two records, each of an empty scope: each is named."""
-    merged = json.loads(
-        generate_merged_sbom(_fragments(tmp_path / "f", *_runs(tmp_path)))
-    )
-    records = 0
-    for element in merged["@graph"]:
-        if '"kind":"run"' in element.get("statement", ""):
-            statement = json.loads(element["statement"])
-            statement["scope"] = {}
-            element["statement"] = json.dumps(statement, sort_keys=True)
-            records += 1
-    caplog.clear()
-    generate_merged_sbom(_fragments(tmp_path / "g", json.dumps(merged)))
-    assert records == 3
-    assert caplog.text.count("run record reaches none of its fragment's") == records
 
 
 def test_an_override_of_an_embed_reaches_its_record(tmp_path: Path) -> None:
     wheel = _make_dummy_wheel(tmp_path / "dist", "demo", "1.0.0")
     embed_wheel_sbom(
         wheel,
-        project_dir=_project(tmp_path / "p"),
+        project_dir=write_project(tmp_path / "p"),
         overrides=ConfigOverrides(
             offline=True, build_options=BuildOptions(allow=True, no_isolation=True)
         ),
     )
-    settings = _output(_embedded(wheel))
+    settings = output_settings(embedded_sbom(wheel))
     assert settings["network_access"] == "off"
     assert settings["project_build"] == "environment"

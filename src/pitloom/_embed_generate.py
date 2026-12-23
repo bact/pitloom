@@ -39,6 +39,8 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import (
     ConfigOverrides,
     apply_overrides,
+    overrides_without,
+    require_download_override,
     require_model_extract_override,
     resolve_standalone_config,
 )
@@ -188,6 +190,7 @@ def _settle_build_options(
 _BYTE_CAPS: tuple[tuple[str, Callable[[object], int]], ...] = (
     ("max_source_metadata_bytes", require_max_source_metadata_bytes),
     ("max_model_extract_bytes", require_model_extract_override),
+    ("max_download_bytes", require_download_override),
 )
 
 
@@ -202,8 +205,9 @@ def _settle_embed_options(
     validate the byte caps (:data:`_BYTE_CAPS`) -- once per batch through
     *file_cache* when given, so a batch warns once, as
     :meth:`EmbedFileCache.settle` does for the build flags. Returns
-    *overrides* with the caps validated and an inert one cleared, so the
-    per-wheel :func:`apply_overrides` finds nothing left to warn about."""
+    *overrides* with the caps validated and every option *kind* cannot use
+    cleared, so the per-wheel :func:`apply_overrides` finds nothing left to
+    warn about and none is taken for a setting in force."""
     given_names = frozenset(name for name, value in given.items() if value is not None)
 
     def settle() -> None:
@@ -213,10 +217,7 @@ def _settle_embed_options(
         value = getattr(overrides, name)
         if value is None:
             return None
-        valid = check(value)  # even if inert
-        if name in INERT[kind]:
-            return None  # an inert cap is warned about by settle()
-        return valid
+        return check(value)  # even if inert
 
     # The caps are checked first: an invalid one is an error, not an inert
     # warning.
@@ -233,10 +234,13 @@ def _settle_embed_options(
         settle()
     else:
         file_cache.once(("inert", kind, given_names), settle)
-    return dataclasses.replace(
-        overrides,
-        max_source_metadata_bytes=caps["max_source_metadata_bytes"],
-        max_model_extract_bytes=caps["max_model_extract_bytes"],
+    return overrides_without(
+        dataclasses.replace(
+            overrides,
+            max_source_metadata_bytes=caps["max_source_metadata_bytes"],
+            max_model_extract_bytes=caps["max_model_extract_bytes"],
+        ),
+        INERT[kind],
     )
 
 

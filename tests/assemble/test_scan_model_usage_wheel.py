@@ -35,6 +35,7 @@ from pitloom.id_registry import IdRegistry
 from pitloom.messages import code_of
 from tests._wheel_models import safetensors_bytes, write_model_wheel
 from tests.argument_errors import integer_refusal
+from tests.assemble._run_record import run_settings, without_run_record
 from tests.assemble.embed_surfaces_shared import run_cli
 from tests.assemble.test_scan_model_usage import (
     _MODEL,
@@ -461,7 +462,8 @@ def test_source_metadata_cap_acts_on_a_wheel_model_only_when_always_preserved(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A shipped model's metadata is preserved only under ``always``, so only
-    then has ``--max-source-metadata-bytes`` anything to cap."""
+    then has ``--max-source-metadata-bytes`` anything to cap; the run record
+    states the cap either way."""
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
     config = _config(
         tmp_path,
@@ -476,4 +478,6 @@ def test_source_metadata_cap_acts_on_a_wheel_model_only_when_always_preserved(
     cap = ["--max-source-metadata-bytes", "64"]
     uncapped = _run(kind, tmp_path / "a", monkeypatch, *config, members=members)
     capped = _run(kind, tmp_path / "b", monkeypatch, *config, *cap, members=members)
-    assert (capped != uncapped) is changes
+    differs = without_run_record(capped) != without_run_record(uncapped)
+    assert differs is changes
+    assert run_settings(capped)["source_metadata_size"] == "64 B"

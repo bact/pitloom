@@ -40,7 +40,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
     "namespace": "https://spdx.org/spdxdocs/llama-b53e9a01-56ba-5c33-a348-a7e135d058b5"
   },
   "setting": {
-    "content_type_detector": "off",
+    "content_type_detection": "off",
+    "content_type_detector": "auto",
     "dataset_hash_size": "4294967296 B",
     "download_size": "536870912 B",
     "file_header_read": "on",
@@ -165,7 +166,8 @@ GitHub Action) and on every machine:
 
 | `setting` | What it records | Values |
 | --- | --- | --- |
-| `content_type_detector` | `content-type.enabled`, `.detector` | `off` (content types not detected), `auto`, `magika`, `extension` |
+| `content_type_detection` | `content-type.enabled` | `on`, `off` |
+| `content_type_detector` | `content-type.detector` | `auto`, `magika`, `extension`; also with detection off, as it steers whether and how a dependency's authors file is fetched and typed |
 | `download_size` | `max-download-bytes` | a size, `536870912 B` |
 | `file_header_read` | `extract-file-header` | `on`, `off` |
 | `id_registry` | `id-registry` | `on`, `off` (no registry was used) |
@@ -173,7 +175,7 @@ GitHub Action) and on every machine:
 | `lock_file_use` | `use-lockfile` | `on`, `off` |
 | `model_usage_scan` | `scan-model-usage` | `on`, `off` |
 | `network_access` | `offline` | `on`, `off` (`offline = true`) |
-| `project_build` | `--allow-build`, `--no-build-isolation` | `off`, `isolated`, `environment` (the running one) |
+| `project_build` | `--allow-build`, `--no-build-isolation` | `off`, `isolated`, `environment` (the running one): what was allowed; a project whose file list is found without a build (Hatchling) runs none |
 | `provenance_detail` | `provenance.detail` | `minimal`, `full` |
 | `provenance_format` | `provenance.format` | `annotation`, `comment`, `both` |
 | `provenance_scan` | `--provenance-scan` | `on`, `off` |
@@ -185,11 +187,12 @@ GitHub Action) and on every machine:
 - The word is the one asked for, not what came of it: `auto` is `auto` with
   and without `magika` installed; which detector read a file is in that
   file's own entry.
-- A setting that cannot act on the target (`lock_file_use` for a wheel) is
-  listed as configured. An optional step the target never takes
-  (`local_enrichment` for an installed environment, `relationship_description`
-  from the Hatchling hook or in an embedded SBOM) is `off`, whatever a key
-  says. A flag left out with a "has no effect" `WARNING:` is not recorded.
+- A setting that cannot act on the target (`lock_file_use` for a wheel, the
+  Hatchling hook or an embedded SBOM) is listed as configured. An optional
+  step the target never takes (`local_enrichment` for an installed
+  environment, `relationship_description` from the Hatchling hook or in an
+  embedded SBOM) is `off`, whatever a key says. A flag left out with a "has no
+  effect" `WARNING:` is not recorded, on any surface.
 - No path, command, address, credential, time of day or environment variable
   is in the record: an ID registry is `on`, the kit's scan is `on`.
 - Not listed: what the creation information says already (creators, tools,

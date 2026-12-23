@@ -31,7 +31,6 @@ from pitloom._sbom_io import (
 )
 from pitloom.assemble._generators_project_options import (
     warn_if_metadata_without_config,
-    with_lockfile_choice,
 )
 from pitloom.assemble._generators_pypi import generate_pypi_sbom
 from pitloom.assemble._generators_shared import _sync_registry, archive_project_dir
@@ -46,6 +45,7 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import (
     ConfigOverrides,
     apply_overrides,
+    overrides_without,
     require_download_override,
 )
 from pitloom.core.creation import CreationMetadata
@@ -152,7 +152,8 @@ def generate_project_sbom(
     ``use_lockfile`` only affects metadata resolved by this call: if the
     caller pre-supplies BOTH ``project_metadata`` and ``pitloom_config``
     together, this parameter has no effect -- the lock-file cascade
-    decision was already made when that metadata was produced.
+    decision was already made when that metadata was produced, and the run
+    record's ``lock_file_use`` is that of *pitloom_config*.
     *project_metadata* alone is not supported: it is re-read from
     *project_target*, with a ``WARNING:`` explaining why (see "no silent
     deviations" in AGENTS.md).
@@ -263,7 +264,7 @@ def generate_project_sbom(
     if kind == SDIST:
         # Every option is passed, so an INERT[SDIST] entry needs no change
         # here.
-        settle_inert(
+        inert = settle_inert(
             SDIST,
             target_path,
             {
@@ -286,9 +287,8 @@ def generate_project_sbom(
                 "provenance_scan": scan_given,
             },
         )
-        scan_given = None
     else:
-        settle_inert(
+        inert = settle_inert(
             PROJECT,
             target_path,
             {
@@ -304,25 +304,22 @@ def generate_project_sbom(
             target_path, use_lockfile, pitloom_config
         )
 
-    cfg = apply_overrides(
-        pitloom_config,
-        ConfigOverrides(
-            provenance=provenance,
-            enrich=enrich,
-            extract_file_header=extract_file_header,
-            scan_model_usage=scan_model_usage,
-            content_type=content_type,
-            content_type_detector=content_type_detector,
-            offline=offline,
-            pretty=pretty,
-            describe_relationship=describe_relationship,
-            update_id_registry=update_id_registry,
-            max_source_metadata_bytes=max_source_metadata_bytes,
-            credentials=credentials,
-            provenance_scan=scan_given,
-        ),
+    overrides = ConfigOverrides(
+        provenance=provenance,
+        enrich=enrich,
+        extract_file_header=extract_file_header,
+        scan_model_usage=scan_model_usage,
+        content_type=content_type,
+        content_type_detector=content_type_detector,
+        offline=offline,
+        pretty=pretty,
+        describe_relationship=describe_relationship,
+        update_id_registry=update_id_registry,
+        max_source_metadata_bytes=max_source_metadata_bytes,
+        credentials=credentials,
+        provenance_scan=scan_given,
     )
-    cfg = with_lockfile_choice(cfg, kind, use_lockfile)
+    cfg = apply_overrides(pitloom_config, overrides_without(overrides, inert))
     # Looked for before the scan and any build: a kit that is not there
     # fails fast. None for an sdist archive, whose models are not scanned,
     # also when a library caller's own config asks for the scan.

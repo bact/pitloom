@@ -23,8 +23,9 @@ __all__ = ["SECONDS_PATTERN", "SIZE_PATTERN", "seconds_text", "size_text"]
 #: decimal with no exponent, no sign, no leading zero, no trailing zero
 #: after the point, then `` s``.
 SECONDS_PATTERN: Final = r"(0|[1-9][0-9]{0,19})(\.[0-9]{0,19}[1-9])? s"
-#: The one form of a size in the run record (:func:`size_text`).
-SIZE_PATTERN: Final = r"[0-9]{1,20} B"
+#: The one form of a size in the run record (:func:`size_text`). Of any
+#: length: no option has an upper bound, and a merge takes what a run wrote.
+SIZE_PATTERN: Final = r"[0-9]+ B"
 
 
 def seconds_text(seconds: float) -> str:

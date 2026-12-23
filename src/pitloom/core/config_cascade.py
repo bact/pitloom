@@ -41,7 +41,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +75,7 @@ __all__ = [
     "ConfigOverrides",
     "apply_overrides",
     "load_config_file",
+    "overrides_without",
     "require_download_override",
     "require_model_extract_override",
     "resolve_fetch_policy",
@@ -406,6 +407,22 @@ def resolve_fetch_policy(
         offline=cfg.offline,
         check_url=check_url,
     )
+
+
+def overrides_without(
+    overrides: ConfigOverrides, inert: Iterable[str]
+) -> ConfigOverrides:
+    """*overrides* with each option named in *inert* cleared: the ones
+    :func:`pitloom.core.inert_options.settle_inert` said have no effect on
+    the target (a name that is no field of it is left out). What was
+    dropped is then not taken for a setting in force, as in the run record.
+
+    An override checked by :func:`apply_overrides` alone is no longer
+    checked once cleared: a caller that refuses an invalid value of an
+    inert option checks it first."""
+    names = {field.name for field in dataclasses.fields(overrides)}
+    cleared: dict[str, Any] = dict.fromkeys(names.intersection(inert))
+    return dataclasses.replace(overrides, **cleared)
 
 
 def with_fetch_policy(

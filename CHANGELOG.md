@@ -165,7 +165,7 @@ and this project adheres to
 - `loom merge` keeps a run record setting it does not know, with one `INFO:`
   `[fragment-unsupported/setting]`, instead of dropping the record ([#000])
 - The run record lists the settings that shape the SBOM (`provenance_detail`,
-  `network_access` and 14 more); a merge's own record, its limits only ([#000])
+  `network_access` and 15 more); a merge's own record, its limits only ([#000])
 
 ### Fixed
 

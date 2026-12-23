@@ -21,7 +21,11 @@ from typing import TYPE_CHECKING
 
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.inert_options import HF, INERT
-from pitloom.core.model_extract_limit import require_max_download_bytes
+from pitloom.core.model_extract_limit import (
+    require_max_dataset_hash_bytes,
+    require_max_download_bytes,
+    require_max_model_extract_bytes,
+)
 from pitloom.core.output_settings import (
     PROJECT_BUILD_ENVIRONMENT,
     PROJECT_BUILD_ISOLATED,
@@ -75,15 +79,18 @@ def run_settings_of(
 
     Raises:
         pitloom.messages.CodedTypeError: *config* was built in code with a
-            download cap that is no integer (``option-invalid``).
-        pitloom.messages.CodedValueError: That cap is below 1
+            cap (dataset hash, model extract, download) that is no integer
+            (``option-invalid``).
+        pitloom.messages.CodedValueError: One of them is below 1
             (``option-invalid``).
     """
     inert = INERT[kind]
     scan = None if "provenance_scan" in inert else config.provenance_scan
-    detects = config.content_type_enabled and "content_type" not in inert
     output = OutputSettings(
-        content_type_detector=config.content_type_detector if detects else SETTING_OFF,
+        content_type_detection=(
+            config.content_type_enabled and "content_type" not in inert
+        ),
+        content_type_detector=config.content_type_detector,
         download_size=require_max_download_bytes(
             config.max_download_bytes, Parameter("PitloomConfig.max_download_bytes")
         ),
@@ -108,8 +115,14 @@ def run_settings_of(
     )
     return RunSettings(
         output=output,
-        dataset_hash_size=config.max_dataset_hash_bytes,
-        model_extract_size=config.max_model_extract_bytes,
+        dataset_hash_size=require_max_dataset_hash_bytes(
+            config.max_dataset_hash_bytes,
+            Parameter("PitloomConfig.max_dataset_hash_bytes"),
+        ),
+        model_extract_size=require_max_model_extract_bytes(
+            config.max_model_extract_bytes,
+            Parameter("PitloomConfig.max_model_extract_bytes"),
+        ),
         model_readers=(
             model_readers_in_force() if model_readers is None else model_readers
         ),

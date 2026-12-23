@@ -60,7 +60,8 @@ _ON_OFF: Final = f"{SETTING_ON}|{SETTING_OFF}"
 #: value matches whole.
 OUTPUT_SETTING_SHAPES: Final[Mapping[str, str]] = MappingProxyType(
     {
-        "content_type_detector": f"{SETTING_OFF}|auto|magika|extension",
+        "content_type_detection": _ON_OFF,
+        "content_type_detector": "auto|magika|extension",
         "download_size": SIZE_PATTERN,
         "file_header_read": _ON_OFF,
         "id_registry": _ON_OFF,
@@ -97,8 +98,10 @@ class OutputSettings:
     :func:`pitloom.core.run_route.run_settings_of` makes it.
 
     Attributes:
-        content_type_detector: The detector asked for, or
-            :data:`SETTING_OFF` when content types are not detected.
+        content_type_detection: ``content-type.enabled``.
+        content_type_detector: ``content-type.detector``, the word asked
+            for; also with no detection, as it steers whether and how a
+            dependency's authors file is fetched and typed.
         download_size: ``max-download-bytes``, in bytes.
         file_header_read: ``extract-file-header``.
         id_registry: Whether the run has an ID registry (never its path).
@@ -119,6 +122,7 @@ class OutputSettings:
             bytes; 0 is no cap.
     """
 
+    content_type_detection: bool
     content_type_detector: str
     download_size: int
     file_header_read: bool
@@ -140,6 +144,7 @@ class OutputSettings:
         of :data:`OUTPUT_SETTING_NAMES`."""
         scan = self.provenance_scan_seconds
         written = {
+            "content_type_detection": on_off(self.content_type_detection),
             "content_type_detector": self.content_type_detector,
             "download_size": size_text(self.download_size),
             "file_header_read": on_off(self.file_header_read),

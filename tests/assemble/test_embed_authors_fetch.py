@@ -28,9 +28,12 @@ from urllib.error import URLError
 
 import pytest
 
+from pitloom.assemble import generate_wheel_sbom
 from pitloom.assemble.spdx3._deps_authors_file import resolve_remote_authors_file
+from pitloom.core.creation import CreationMetadata
+from tests.assemble._run_record import run_settings, without_run_record
 from tests.assemble.conftest import _FakeMetadata
-from tests.assemble.embed_surfaces_shared import RUNNERS, config_toml
+from tests.assemble.embed_surfaces_shared import RUNNERS, config_toml, demo_wheel
 
 _AUTHORS_HOST = "raw.githubusercontent.com"
 _AUTHORS_URL = f"https://{_AUTHORS_HOST}/example/fakedep/HEAD/AUTHORS.txt"
@@ -114,3 +117,20 @@ def test_authors_file_fetch_follows_content_type_detector(
     )
     fetched = [url for url in requests if _AUTHORS_HOST in url]
     assert fetched == [_AUTHORS_URL] * expected
+
+
+@pytest.mark.usefixtures("requests")
+def test_two_detectors_give_two_sboms_and_two_run_records(tmp_path: Path) -> None:
+    """The detector acts on the authors file with no content type detected."""
+    wheel = demo_wheel(tmp_path)
+    fixed = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
+    auto, extension = (
+        generate_wheel_sbom(
+            wheel, content_type_detector=detector, creation_metadata=fixed
+        )
+        for detector in ("auto", "extension")
+    )
+    assert without_run_record(auto) != without_run_record(extension)
+    one, two = run_settings(auto), run_settings(extension)
+    assert one["content_type_detection"] == two["content_type_detection"] == "off"
+    assert {k for k in one if one[k] != two[k]} == {"content_type_detector"}

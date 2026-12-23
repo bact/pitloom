@@ -394,7 +394,7 @@
           "items": {
             "maxLength": 2048,
             "minLength": 1,
-            "pattern": "^[ -~]*$",
+            "pattern": "^(?:[^\\u0000-\\u001f\\u007f-\\u00a0\\u00ad\\u034f\\u061c\\u1680\\u180e\\u2000-\\u200f\\u2028-\\u202f\\u205f-\\u2064\\u2066-\\u206f\\u3000\\ud800-\\uf8ff\\ufdd0-\\ufdef\\ufeff\\ufff0-\\uffff\udb40\udc00-\udb43\udfff\udb80\udc00-\udbff\udfff]+)$",
             "type": "string"
           },
           "type": "array"
@@ -402,7 +402,7 @@
         "namespace": {
           "maxLength": 2048,
           "minLength": 1,
-          "pattern": "^[ -~]*$",
+          "pattern": "^(?:[^\\u0000-\\u001f\\u007f-\\u00a0\\u00ad\\u034f\\u061c\\u1680\\u180e\\u2000-\\u200f\\u2028-\\u202f\\u205f-\\u2064\\u2066-\\u206f\\u3000\\ud800-\\uf8ff\\ufdd0-\\ufdef\\ufeff\\ufff0-\\uffff\udb40\udc00-\udb43\udfff\udb80\udc00-\udbff\udfff]+)$",
           "type": "string"
         }
       },
@@ -412,12 +412,13 @@
     "setting": {
       "additionalProperties": {"maxLength": 2048, "minLength": 1, "type": "string"},
       "properties": {
+        "content_type_detection": {"pattern": "^(?:on|off)$", "type": "string"},
         "content_type_detector": {
-          "pattern": "^(?:off|auto|magika|extension)$",
+          "pattern": "^(?:auto|magika|extension)$",
           "type": "string"
         },
-        "dataset_hash_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
-        "download_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
+        "dataset_hash_size": {"pattern": "^(?:[0-9]+ B)$", "type": "string"},
+        "download_size": {"pattern": "^(?:[0-9]+ B)$", "type": "string"},
         "file_header_read": {"pattern": "^(?:on|off)$", "type": "string"},
         "hub_fetch_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "hub_timeout": {
@@ -427,7 +428,7 @@
         "id_registry": {"pattern": "^(?:on|off)$", "type": "string"},
         "local_enrichment": {"pattern": "^(?:on|off)$", "type": "string"},
         "lock_file_use": {"pattern": "^(?:on|off)$", "type": "string"},
-        "model_extract_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
+        "model_extract_size": {"pattern": "^(?:[0-9]+ B)$", "type": "string"},
         "model_reader": {"pattern": "^(?:all|safe-only)$", "type": "string"},
         "model_usage_scan": {"pattern": "^(?:on|off)$", "type": "string"},
         "network_access": {"pattern": "^(?:on|off)$", "type": "string"},
@@ -448,7 +449,7 @@
         "size_number_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "source_metadata": {"pattern": "^(?:auto|always|never)$", "type": "string"},
         "source_metadata_size": {
-          "pattern": "^(?:unbounded|[0-9]{1,20} B)$",
+          "pattern": "^(?:unbounded|[0-9]+ B)$",
           "type": "string"
         }
       },

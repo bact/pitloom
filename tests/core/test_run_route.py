@@ -19,6 +19,7 @@ import argparse
 import dataclasses
 import inspect
 import re
+import unicodedata
 from collections.abc import Callable
 from typing import Any
 
@@ -34,15 +35,18 @@ from pitloom.cli.parser import _build_parser
 from pitloom.core import inert_options as kinds
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.config import PitloomConfig
+from pitloom.core.iri import iri_segment
 from pitloom.core.output_settings import OUTPUT_SETTING_NAMES, OUTPUT_SETTING_SHAPES
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.core.run_route import run_settings_of
-from pitloom.core.run_settings import RunSettings
+from pitloom.core.run_settings import RunSettings, run_record_id
+from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.messages import CodedValueError
-from tests._assembling import ALL_SETTINGS_RUN
+from tests._assembling import ALL_SETTINGS_RUN, DEFAULT_RUN
 
 _DEFAULTS = {
-    "content_type_detector": "off",
+    "content_type_detection": "off",
+    "content_type_detector": "auto",
     "download_size": "536870912 B",
     "file_header_read": "on",
     "id_registry": "off",
@@ -80,13 +84,13 @@ _CASES: list[tuple[dict[str, Any], dict[str, Any], dict[str, str]]] = [
     ({"offline": True}, {}, {"network_access": "off"}),
     ({"use_lockfile": False}, {}, {"lock_file_use": "off"}),
     ({"extract_file_header": False}, {}, {"file_header_read": "off"}),
-    ({"content_type_enabled": True}, {}, {"content_type_detector": "auto"}),
+    ({"content_type_enabled": True}, {}, {"content_type_detection": "on"}),
+    # Also with no detection: it steers a dependency's authors file.
     (
-        {"content_type_enabled": True, "content_type_detector": "magika"},
+        {"content_type_detector": "extension"},
         {},
-        {"content_type_detector": "magika"},
+        {"content_type_detector": "extension"},
     ),
-    ({"content_type_detector": "magika"}, {}, {}),  # not detecting
     ({"enrich_local": True}, {}, {"local_enrichment": "on"}),
     ({"scan_model_usage": True}, {}, {"model_usage_scan": "on"}),
     ({"scan_model_usage": False}, {}, {}),
@@ -147,7 +151,7 @@ def test_every_setting_has_a_case() -> None:
 
 
 _OPTIONAL = {
-    "content_type": "content_type_detector",
+    "content_type": "content_type_detection",
     "describe_relationship": "relationship_description",
     "enrich": "local_enrichment",
     "provenance_scan": "provenance_scan",
@@ -199,10 +203,50 @@ def test_a_value_of_the_wrong_shape_is_refused(name: str) -> None:
         assert not run_record_is_valid(statement), wrong
 
 
-def test_a_download_cap_that_is_none_is_refused() -> None:
+@pytest.mark.parametrize(
+    "cap", ["max_dataset_hash_bytes", "max_download_bytes", "max_model_extract_bytes"]
+)
+def test_a_cap_that_is_none_is_refused(cap: str) -> None:
     """A configuration built in code is never parsed: ``-1 B`` is no size."""
-    with pytest.raises(CodedValueError):
-        _output(PitloomConfig(max_download_bytes=-1))
+    given: dict[str, Any] = {cap: -1}
+    with pytest.raises(CodedValueError, match=f"PitloomConfig.{cap}"):
+        _output(PitloomConfig(**given))
+
+
+def test_a_size_of_any_length_is_one_a_merge_takes() -> None:
+    """No size option has an upper bound: what a run writes is well formed."""
+    size = 10**21
+    config = PitloomConfig(
+        max_dataset_hash_bytes=size,
+        max_download_bytes=size,
+        max_model_extract_bytes=size,
+        provenance_max_source_metadata_bytes=size,
+    )
+    run = run_settings_of(config, kinds.PROJECT, has_registry=False, build_options=None)
+    assert list(run.written().values()).count(f"{size} B") == 4
+    assert run_record_is_valid(run_statement(run, {}))
+
+
+def _is_id(text: str) -> bool:
+    scope = {"namespace": f"urn:{text}", "element": [f"urn:{text}"]}
+    return run_record_is_valid(run_statement(DEFAULT_RUN, scope))
+
+
+def test_an_id_holds_what_pitloom_writes_and_no_hidden_character() -> None:
+    """Every character :func:`iri_segment` keeps is taken, but a white space
+    of another script; every control, invisible or bidi one, white space but
+    U+0020 as before, surrogate and private-use one is refused."""
+    for char in map(chr, range(0x110000)):
+        taken = run_record_id(char)
+        blank = char.isspace() and char != " "
+        if iri_segment(char) == char:
+            assert taken != blank, hex(ord(char))
+        if char in DISPLAY_CONTROLS or unicodedata.category(char) in ("Cc", "Cs", "Co"):
+            assert not taken, hex(ord(char))
+    assert _is_id("s\u03b2") and _is_id("\u30e2\u30c7\u30eb \U00020000")
+    for hidden in ("\n", "\u200b", "\u202e", "\u3000", "\ufeff", "\U000e0041"):
+        assert not _is_id(f"a{hidden}b"), hex(ord(hidden))
+    assert not run_record_id("") and not run_record_id("\u00e9" * 2049)
 
 
 @pytest.mark.parametrize(
@@ -242,7 +286,7 @@ _FIELD_SETTINGS = {
     "max_model_extract_bytes": "model_extract_size",
     "max_dataset_hash_bytes": "dataset_hash_size",
     "max_download_bytes": "download_size",
-    "content_type_enabled": "content_type_detector",
+    "content_type_enabled": "content_type_detection",
     "content_type_detector": "content_type_detector",
     "offline": "network_access",
     "use_lockfile": "lock_file_use",
@@ -274,7 +318,7 @@ _FLAG_SETTINGS = {
     "provenance_scan_timeout": "provenance_scan_timeout",
     "max_model_extract_bytes": "model_extract_size",
     "max_download_bytes": "download_size",
-    "content_type": "content_type_detector",
+    "content_type": "content_type_detection",
     "content_type_detector": "content_type_detector",
     "max_source_metadata_bytes": "source_metadata_size",
     "id_registry": "id_registry",

@@ -45,6 +45,7 @@ from pitloom.core.run_settings import (
     SETTING_READER_MODEL_LIMIT,
     SETTING_SIZE_NUMBER_LIMIT,
     SIZE_PATTERN,
+    run_record_id,
     run_record_text,
 )
 
@@ -132,17 +133,13 @@ def _default_valid(name: object, record: object) -> bool:
     return not parsed.problems and not cm.default_problems(parsed.claim)
 
 
-def _one_id(value: object) -> bool:
-    return run_record_text(value) and isinstance(value, str) and value.isascii()
-
-
 def _scope_valid(scope: object) -> bool:
     if not isinstance(scope, dict) or set(scope) - SCOPE_KEYS:
         return False
-    if "namespace" in scope and not _one_id(scope["namespace"]):
+    if "namespace" in scope and not run_record_id(scope["namespace"]):
         return False
     listed = scope.get("element", [])
-    return isinstance(listed, list) and all(_one_id(i) for i in listed)
+    return isinstance(listed, list) and all(run_record_id(i) for i in listed)
 
 
 def _asked_valid(asked: object) -> bool:

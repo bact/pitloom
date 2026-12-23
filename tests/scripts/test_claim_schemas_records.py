@@ -274,7 +274,7 @@ _RUN_FAULTS: list[tuple[str, Callable[[_Statement], None]]] = [
     ("setting-name", _set(("setting", "hub-file-timeout"), "1 s")),
     ("setting-number", _set(("setting", "hub_file_timeout"), 1)),
     ("size", _set(("setting", "dataset_hash_size"), "1 kB")),
-    ("size-long", _set(("setting", "dataset_hash_size"), "1" * 21 + " B")),
+    ("size-sign", _set(("setting", "dataset_hash_size"), "-1 B")),
     ("fixed", _set(("setting", "size_number_limit"), "9 B")),
     ("number", _set(("setting", "model_reader"), 1)),
     ("no-setting", _drop("setting")),
@@ -292,7 +292,9 @@ _RUN_FAULTS: list[tuple[str, Callable[[_Statement], None]]] = [
     ("id-empty", _set(("scope", "namespace"), "")),
     ("id-long", _set(("scope", "namespace"), "u" * 2049)),
     ("id-control", _set(("scope", "element", 0), "urn:\x7f")),
-    ("id-ascii", _set(("scope", "element", 0), "urn:\u00e9")),
+    ("id-bidi", _set(("scope", "element", 0), "urn:\u202e")),
+    ("id-white-space", _set(("scope", "namespace"), "urn:\u3000")),
+    ("id-tag", _set(("scope", "namespace"), "urn:\U000e0041")),
     ("id-number", _set(("scope", "element", 0), 1)),
     ("top", _set(("note",), "n")),
     ("seconds", _set(("setting", "hub_timeout"), "1.0 s")),
@@ -319,33 +321,23 @@ def test_the_run_schema_refuses_what_the_merge_refuses(
     assert not cs.meets(cs.RUN, statement)
 
 
-@pytest.mark.parametrize(
-    "change",
-    [
-        _set(("scope",), {}),
-        _set(("scope", "namespace"), "u" * 2048),
-        _drop("setting", "model_reader"),
-        _set(("default",), {}),
-        _set(("default", "verified_using", "source"), "a"),
-        _set(("setting", "hub_timeout"), "2.5 s"),
-        _set(("setting", "hub_fetch_limit"), "fixed"),
-        _set(("setting", "hub_file_timeout"), "1 s"),
-        _set(("setting", "a" * 64), "x" * 2048),
-        _set(("asked",), {"target": "t", "version": "1", "revision": "r"}),
-    ],
-    ids=[
-        "no-scope-key",
-        "id-longest",
-        "fewer",
-        "no-default",
-        "source",
-        "seconds",
-        "fetch-limit",
-        "new-setting",
-        "new-setting-longest",
-        "asked",
-    ],
-)
+_RUN_ACCEPTED: dict[str, Callable[[_Statement], None]] = {
+    "no-scope-key": _set(("scope",), {}),
+    "id-longest": _set(("scope", "namespace"), "u" * 2048),
+    "fewer": _drop("setting", "model_reader"),
+    "no-default": _set(("default",), {}),
+    "source": _set(("default", "verified_using", "source"), "a"),
+    "seconds": _set(("setting", "hub_timeout"), "2.5 s"),
+    "fetch-limit": _set(("setting", "hub_fetch_limit"), "fixed"),
+    "new-setting": _set(("setting", "hub_file_timeout"), "1 s"),
+    "new-setting-longest": _set(("setting", "a" * 64), "x" * 2048),
+    "size-long": _set(("setting", "download_size"), f"{10**21} B"),
+    "id-non-ascii": _set(("scope", "namespace"), "urn:s\u03b2\U00020000"),
+    "asked": _set(("asked",), {"target": "t", "version": "1", "revision": "r"}),
+}
+
+
+@pytest.mark.parametrize("change", _RUN_ACCEPTED.values(), ids=_RUN_ACCEPTED)
 def test_the_run_schema_accepts_what_the_merge_accepts(
     change: Callable[[_Statement], None],
 ) -> None:

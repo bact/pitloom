@@ -25,6 +25,7 @@ clone's model readers).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Final, Literal
 
@@ -48,6 +49,7 @@ __all__ = [
     "MODEL_READERS_ALL",
     "MODEL_READERS_SAFE_ONLY",
     "READER_LIMIT_SETTINGS",
+    "RUN_RECORD_ID_PATTERN",
     "RUN_RECORD_TEXT_MAX",
     "RUN_SETTING_NAMES",
     "SETTING_DATASET_HASH_SIZE",
@@ -65,6 +67,7 @@ __all__ = [
     "ModelReaders",
     "RunSettings",
     "model_readers_in_force",
+    "run_record_id",
     "run_record_text",
     "seconds_text",
     "setting_reason",
@@ -77,8 +80,8 @@ RUN_RECORD_TEXT_MAX: Final = 2048
 
 
 def run_record_text(value: object) -> bool:
-    """Whether *value* is a text the run record may hold as an id, a
-    namespace or what was asked for: not empty, at most
+    """Whether *value* is a text the run record may hold as what was asked
+    for (an id: :func:`run_record_id`): not empty, at most
     :data:`RUN_RECORD_TEXT_MAX` characters, every one printable (no control
     or format character: a line break, a soft hyphen, a zero-width space, a
     bidi mark). Its writers keep to it; a merge refuses a record that does
@@ -87,6 +90,36 @@ def run_record_text(value: object) -> bool:
         isinstance(value, str)
         and 0 < len(value) <= RUN_RECORD_TEXT_MAX
         and value.isprintable()
+    )
+
+
+#: An id of a run record's ``scope``, matched whole: any character but a
+#: control, a white space other than U+0020, one of
+#: :data:`pitloom.core.untrusted_text.DISPLAY_CONTROLS` (invisible or bidi),
+#: a surrogate, a private-use character and those RFC 3987 leaves out of an
+#: IRI. A fixed list, so that every Python version and the JSON schema agree;
+#: it takes every id Pitloom writes, a name's non-ASCII letters included
+#: (:func:`pitloom.core.iri.iri_segment`), but one with a white space of
+#: another script (U+00A0, U+3000), which that function keeps.
+RUN_RECORD_ID_PATTERN: Final = (
+    r"[^\u0000-\u001f\u007f-\u00a0\u00ad\u034f\u061c\u1680\u180e"
+    r"\u2000-\u200f\u2028-\u202f\u205f-\u2064\u2066-\u206f\u3000"
+    r"\ud800-\uf8ff\ufdd0-\ufdef\ufeff\ufff0-\uffff"
+    # Above U+FFFF the characters themselves: Python and ECMA-262 share no
+    # escape for them.
+    "\U000e0000-\U000e0fff\U000f0000-\U0010ffff]+"
+)
+_RUN_RECORD_ID: Final = re.compile(RUN_RECORD_ID_PATTERN)
+
+
+def run_record_id(value: object) -> bool:
+    """Whether *value* is a text a run record may hold as an id or a
+    namespace: at most :data:`RUN_RECORD_TEXT_MAX` characters of
+    :data:`RUN_RECORD_ID_PATTERN`."""
+    return (
+        isinstance(value, str)
+        and len(value) <= RUN_RECORD_TEXT_MAX
+        and _RUN_RECORD_ID.fullmatch(value) is not None
     )
 
 

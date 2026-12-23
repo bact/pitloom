@@ -126,7 +126,7 @@ must then write those too, or merge first.
   guard 2). The first draft put base models into 8.2a with no typed step
   and licences' `Rule` into a neutral build: hence 3a, and question 12 in 7a.
 - **Too big for one pull request, cut:** 3 (two areas, one with an open
-  question), 4 (a reader change and sixteen names), 6 (two records' worth
+  question), 4 (a reader change and seventeen names), 6 (two records' worth
   of files), 7 (8.4 is seven sites in other areas' files), 12 (the schema
   lists need nothing; the reason class needs every area).
 - **Output that changes more than once for one reader**, all before the
@@ -253,7 +253,7 @@ offline, though the SBOMs differ.
 
 - **4a, first:** a merge skips a setting it does not know with one `INFO:`
   and keeps the record (step 9 Q5 C; built).
-- **4b:** sixteen settings (provenance detail and format, network access,
+- **4b:** seventeen settings (provenance detail and format, network access,
   lock file use, file headers, the content-type detector, enrichment, the
   usage scan, relationship text, source metadata and its size, the download
   size, the ID registry, the project build, the kit scan and its time

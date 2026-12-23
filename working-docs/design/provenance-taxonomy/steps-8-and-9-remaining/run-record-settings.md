@@ -43,7 +43,8 @@ the run record's (`docs/metadata-provenance-run-record.md`).
 
 **Taken, owner to confirm** (each reversible before the tag):
 
-- **2 a** the 16 names and values of the table below, as proposed. **2 b** the
+- **2 a** the names and values of the table below, with content types as two
+  settings (below), so 17. **2 b** the
   word asked for. **2 c** the environment is left out. **2 d** the merge's own
   record keeps the limits only, so it no longer folds with a run's: a merged
   SBOM holds one more record than before.
@@ -52,7 +53,8 @@ the run record's (`docs/metadata-provenance-run-record.md`).
   types, model usage scan, relationship descriptions, provenance scan) is
   `off` on a kind that never takes it, by the table of
   `core/inert_options.py`: `on` would claim a step that did not run.
-- **An option dropped with "has no effect"** never reaches the record:
+- **An option dropped with "has no effect"** never reaches the record, on any
+  surface (`overrides_without`, `core/config_cascade.py`):
   `--no-extract-file-header` on a wheel leaves `on`, while the key in a
   `--config` file gives `off`. The alternative, recording dropped flags,
   would need each route to carry them on.
@@ -60,9 +62,28 @@ the run record's (`docs/metadata-provenance-run-record.md`).
   Hub model, which uses none.
 - **`download_size`** is the cap the fetch ran under, on the Git and PyPI
   routes too, where the fetch consumes the option before the SBOM is built.
-- **`content_type_detector`** is `off` when content types are not detected.
-  The detector named then still steers whether a dependency's authors file is
-  typed: that use is not visible in the record.
+- **Two settings for content types**: `content_type_detection` (`on`, `off`;
+  off where the target never does it) and `content_type_detector` (`auto`,
+  `magika`, `extension`), always the one in force. The detector also steers
+  whether and how a dependency's authors file is fetched and typed, with
+  detection off: with one setting, two SBOMs differed with equal records.
+- **`--offline` on a local model** has no effect and is not recorded (measured:
+  no reader of any format opens a connection, `enrich` on and a card naming a
+  base model and datasets), but with a provenance scan it acts and is. The
+  `WARNING:` was false when a library caller's own `PitloomConfig` asked for
+  the scan; it is no longer said then.
+- **A size has no upper bound** in the record, as no option has one: a bound of
+  20 digits made a merge refuse a run's own record.
+- **An id of `scope` may hold non-ASCII letters**: `iri_segment` keeps them, so
+  Pitloom wrote ids its own check refused (`run/1`'s `[ -~]`, for which no page
+  gives a reason or a ruling). Controls, invisible and bidi characters,
+  surrogates, private use and white space but U+0020 stay refused, by a fixed
+  list the schema shares (`RUN_RECORD_ID_PATTERN`). **Open:** `iri_segment`
+  also keeps U+00A0 and U+3000, so a name holding one still gives a record a
+  merge does not adopt. Percent-encoding them there changes ids, so it goes
+  with slice 13.
+- **`use_lockfile` with ready-made `project_metadata`** decides nothing and is
+  not recorded: the record has the configuration's.
 - **The `[fragment-invalid/provenance]` warning** "reaches none" is said only
   when *no* record of the fragment reaches a hashed element: a merged SBOM's
   own record reaches nothing by design, so merging it again warned each time.
@@ -99,7 +120,8 @@ unless said. Names are proposed unless marked; question 2.
 | `offline` | F, K, L, A | `network_access` (ruled, step 5) | `on`, `off` (ruled) |
 | `use-lockfile` | F, K, L, A | `lock_file_use` | `on`, `off` |
 | `extract-file-header` | F, K, L, A | `file_header_read` | `on`, `off` |
-| `content-type.enabled`, `.detector` | F, K, L, A | `content_type_detector` | `off`, `auto`, `magika`, `extension` |
+| `content-type.enabled` | F, K, L, A | `content_type_detection` | `on`, `off` |
+| `content-type.detector` | F, K, L, A | `content_type_detector` | `auto`, `magika`, `extension` |
 | `enrich` | F, K, L, A | `local_enrichment` | `on`, `off` |
 | `scan-model-usage` | F, K, L, A | `model_usage_scan` | `on`, `off` (never given is `off`) |
 | `describe-relationship` | F, K, L | `relationship_description` | `on`, `off` (never given: what the route then does) |

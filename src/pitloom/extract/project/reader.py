@@ -14,6 +14,7 @@ a ``use_lockfile`` setting that may be unset.
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from pathlib import Path
 
@@ -364,6 +365,7 @@ def resolve_project_with_lockfile(
     *explicit_config* (``--config``, ``pitloom_config=``) replaces the
     project's own ``[tool.pitloom]``, which is then not parsed, and is
     returned as the config; the returned path is still the project's own.
+    A *use_lockfile* that decided is the returned config's ``use_lockfile``.
     A given *use_lockfile* that has no effect (an sdist) is settled by the
     caller's inert-option check, not here.
 
@@ -401,6 +403,7 @@ def resolve_project_with_lockfile(
                 read_config=read_config,
             ),
             explicit_config,
+            use_lockfile,
         )
 
     # include_installed_metadata stays True on the peek: with
@@ -418,12 +421,16 @@ def resolve_project_with_lockfile(
 def _with_config(
     resolved: tuple[ProjectMetadata, PitloomConfig, Path | None],
     explicit_config: PitloomConfig | None,
+    use_lockfile: bool | None = None,
 ) -> tuple[ProjectMetadata, PitloomConfig, Path | None]:
-    """*resolved* with its config replaced by *explicit_config*, if given."""
-    if explicit_config is None:
-        return resolved
-    metadata, _, path = resolved
-    return metadata, explicit_config, path
+    """*resolved* with its config replaced by *explicit_config*, if given,
+    and the config's ``use_lockfile`` by *use_lockfile*, if given."""
+    metadata, config, path = resolved
+    if explicit_config is not None:
+        config = explicit_config
+    if use_lockfile is not None and use_lockfile != config.use_lockfile:
+        config = dataclasses.replace(config, use_lockfile=use_lockfile)
+    return metadata, config, path
 
 
 __all__ = [
