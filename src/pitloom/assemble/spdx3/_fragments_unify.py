@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -89,16 +89,25 @@ def _as_element(obj: spdx3.SHACLObject) -> spdx3.Element:
     return cast(spdx3.Element, obj)
 
 
-def _as_id_ref(value: Any, id_map: dict[str, str], seen: set[int]) -> Any:
+class _Rewrite(NamedTuple):
+    """One :func:`rewrite_references`: its *id_map* and *mapped_only*, and
+    the objects *seen*."""
+
+    id_map: dict[str, str]
+    mapped_only: bool
+    seen: set[int]
+
+
+def _as_id_ref(value: Any, how: _Rewrite) -> Any:
     """*value* with an element reference as the id string of the element
     that survives the merge; an object with no id is rewritten in place."""
     if isinstance(value, spdx3.Element) and value.spdxId:
         spdx_id = str(value.spdxId)
-        return id_map.get(spdx_id, spdx_id)
+        return how.id_map.get(spdx_id, value if how.mapped_only else spdx_id)
     if isinstance(value, spdx3.SHACLObject):
-        _to_id_refs(value, id_map, seen)
+        _to_id_refs(value, how)
     elif isinstance(value, str):
-        return id_map.get(value, value)
+        return how.id_map.get(value, value)
     return value
 
 
@@ -106,21 +115,20 @@ def _list_to_id_refs(
     obj: spdx3.SHACLObject,
     pyname: str,
     items: list[Any],
-    state: tuple[dict[str, str], set[int]],
+    how: _Rewrite,
 ) -> None:
     """Rewrite the list *items* of *obj*'s *pyname* as :func:`_to_id_refs`
-    does (*state* is its *id_map* and *seen*); a surviving id the rewrite
-    repeats is kept once, at its first place."""
-    id_map, seen = state
+    does; a surviving id the rewrite repeats is kept once, at its first
+    place."""
     rewritten = False
     for i, item in enumerate(items):
-        new = _as_id_ref(item, id_map, seen)
+        new = _as_id_ref(item, how)
         if new is not item:
             items[i] = new
             rewritten = True
     if not rewritten:
         return
-    survivors = set(id_map.values())
+    survivors = set(how.id_map.values())
     met: set[str] = set()
     kept: list[Any] = []
     for item in items:
@@ -134,35 +142,41 @@ def _list_to_id_refs(
 
 
 def rewrite_references(
-    objects: Iterable[spdx3.SHACLObject], id_map: dict[str, str]
+    objects: Iterable[spdx3.SHACLObject],
+    id_map: dict[str, str],
+    *,
+    mapped_only: bool = False,
 ) -> None:
     """Rewrite every element reference of each of *objects* in place as an
     id string through *id_map* (dropped id -> surviving id), as
     :func:`_to_id_refs` does; a nested object two of them share is
-    rewritten once."""
-    seen: set[int] = set()
+    rewritten once. With *mapped_only*, only one to an id of *id_map*: a
+    link to another element follows it when it is renamed later."""
+    if mapped_only and not id_map:
+        return
+    how = _Rewrite(id_map, mapped_only, set())
     for obj in objects:
-        _to_id_refs(obj, id_map, seen)
+        _to_id_refs(obj, how)
 
 
-def _to_id_refs(obj: spdx3.SHACLObject, id_map: dict[str, str], seen: set[int]) -> None:
+def _to_id_refs(obj: spdx3.SHACLObject, how: _Rewrite) -> None:
     """Rewrite *obj*'s element references in place as id strings through
-    *id_map* (dropped id -> surviving id), nested objects with no id
+    the id map of *how* (dropped id -> surviving id), nested objects with no id
     (``CreationInfo``, ``DictionaryEntry``) included: a reference to an
     element object of the fragment would otherwise be serialised as a second
     copy of it. A string equal to a dropped id (a ``customIdToUri`` value)
     is rewritten too."""
-    if id(obj) in seen:
+    if id(obj) in how.seen:
         return
-    seen.add(id(obj))
+    how.seen.add(id(obj))
     for pyname in _class_properties(obj):
         if pyname == "_id":
             continue
         value = getattr(obj, pyname, None)
         if isinstance(value, spdx3.ListProxy):
-            _list_to_id_refs(obj, pyname, cast(list[Any], value), (id_map, seen))
+            _list_to_id_refs(obj, pyname, cast(list[Any], value), how)
             continue
-        new = _as_id_ref(value, id_map, seen)
+        new = _as_id_ref(value, how)
         if new is not value:
             setattr(obj, pyname, new)
 

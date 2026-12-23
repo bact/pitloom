@@ -298,7 +298,7 @@ def _repeated_parts(
 def _add_relation(
     extra_data: dict[str, Any],
     base_models: list[str] | None,
-    card_data: Mapping[str, Any],
+    hf_data: Mapping[str, Any],
     tag_data: _InfoTagData,
     provenance: dict[str, str],
     repo: HubRepo,
@@ -306,7 +306,7 @@ def _add_relation(
     """Add the relation to the *base_models* to *extra_data*, the card's else
     the first tag's, and every claim of it to *provenance*; return the claim
     of the one added (``None``: neither states one)."""
-    stated = card_relation(card_data)
+    stated = card_relation(hf_data)
     relation = tag_data.base_model_relation if stated is None else stated.word
     if not relation:
         return None
@@ -361,7 +361,7 @@ def _build_extra_data(
     if base_models:
         extra_data["hf.base_model"] = list(base_models)
     relation = _add_relation(
-        extra_data, base_models, card_data, tag_data, provenance, repo
+        extra_data, base_models, hf_data, tag_data, provenance, repo
     )
     if relation is not None:
         shared["hf.base_model_relation"] = relation

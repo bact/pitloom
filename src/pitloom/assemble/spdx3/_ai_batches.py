@@ -26,11 +26,12 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
+from pitloom.assemble.spdx3._ai_package import mint_model_id
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract.ai_model.format_roles import built_late
 
-__all__ = ["AddModels", "ModelBatches", "is_unread"]
+__all__ = ["AddModels", "ModelBatches", "is_unread", "settled_model_ids"]
 
 #: :func:`~pitloom.assemble.spdx3.ai.add_ai_models` with every argument but
 #: the models, their registry hits and their enrichment results bound.
@@ -47,10 +48,26 @@ def is_unread(ai_model: AiModelMetadata) -> bool:
     return built_late(ai_model.format_info.model_format)
 
 
+def settled_model_ids(
+    models: Sequence[AiModelMetadata],
+    hits: Sequence[str | None],
+    doc_name: str,
+    doc_uuid: str,
+) -> list[str | None]:
+    """The ``spdxId`` of each of *models*, its registry hit of *hits* or a
+    minted one, the later batch's last: before the first batch, so that no
+    base model it names takes the first id of a name a model of the later
+    one has."""
+    ids = list(hits)
+    for index in sorted(range(len(models)), key=lambda at: is_unread(models[at])):
+        ids[index] = ids[index] or mint_model_id(models[index], doc_name, doc_uuid)
+    return ids
+
+
 @dataclass
 class ModelBatches:
-    """One document's models (*models*, with their registry *hits* and
-    *enrichment* results, same order), built by *add* in two batches.
+    """One document's models (*models*, with their settled ids or registry
+    *hits* and *enrichment* results, same order), built by *add* in two batches.
 
     Attributes:
         ids: Each built model's ``spdxId``, by its index in *models*.

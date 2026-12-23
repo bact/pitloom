@@ -78,7 +78,9 @@ Where the relation comes from:
   (`base_model: []`) puts its relation on no edge either; its claim's
   `Note` is `the card states no base model`. In each case the dataset
   role follows the recorded relation. A Hub card's relation is recorded so
-  too when its `base_model` is `none`, `[]` or a placeholder.
+  too when its `base_model` is `none`, `[]`, a placeholder or only the model
+  itself, or when it has none and the Hub adds no `base_model:` tag (with
+  one, the tag says the relation).
   A word the Hub does not define gives the dataset no role, and a
   placeholder (`unknown`) or `none` states no relation.
 - A GGUF file's `general.source.repo_url` (else `general.source.url`) is
@@ -197,11 +199,22 @@ the same model to, by the rules above (name, link, `version`,
 `organization`), and joins the two: one relationship, with the relation, and
 one package. What the fragment's package says beyond which model it is
 is merged as of any element two sources state, unless the base SBOM describes
-that model itself: such a package is never written on, and the two stay apart
-when the fragment's states something it does not. With none, or two, that
-match, the fragment's package and relationship stay. For two, and for a
-described model that lacks a fact, one `INFO:`
+that model itself: such a package is never written on. The relationship then
+names that model, and one `INFO:`
+([`field-not-recordable/fragment-merge`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment-merge))
+names the properties it does not state; when the two state different values
+of one property, they stay apart. Of several that match, the one spelt the
+same is taken, then the closest, then one the base SBOM states before one
+another fragment adds. With none, or still several, the fragment's package and
+relationship stay. For several, and for a described model that says otherwise,
+one `INFO:`
 ([`relationship-conflict`](message-codes-fragment-merges.md#relationship-conflict)).
+
+When the merged SBOM describes several models of one name, a fragment made
+without an [ID registry](id-registry.md) does not say which it is of. Its base
+models are then left out, with one `WARNING:` (`field-not-recordable/fragment-merge`
+too): use an ID registry for both the SBOM and the fragment, or `--enrich`
+when generating the SBOM.
 The ids of a fragment's packages and relationships are made of what they
 state, so merging it again into the merged SBOM adds nothing.
 A base model only the card names is drawn in the fragment, with the

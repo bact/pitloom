@@ -238,8 +238,9 @@ def test_an_unknown_word_beside_the_tags_of_two_bases(
         ({"base_model": "UNKNOWN"}, CARD_NO_BASE_DRAWN_NOTE),
         ({"base_model": "none"}, CARD_STATES_NO_BASE_NOTE),
         ({"base_model": []}, CARD_STATES_NO_BASE_NOTE),
+        ({"base_model": "Acme/Model"}, CARD_NO_BASE_DRAWN_NOTE),
     ],
-    ids=["placeholder", "none", "empty-list"],
+    ids=["placeholder", "none", "empty-list", "itself"],
 )
 @pytest.mark.parametrize(
     ("word", "tag", "sources", "role"),
@@ -274,6 +275,26 @@ def test_the_relation_of_a_card_that_names_no_base_model_is_recorded(
     assert [c.note for c in claims] == [note, None][: len(claims)]
     assert [d.relationship_type for d in model.datasets] == [role]
     assert "descendantOf" not in text
+
+
+@pytest.mark.parametrize("bases", [{}, {"base_model": None}], ids=["absent", "null"])
+@pytest.mark.parametrize("tag", ["x", "base_model:o/b"], ids=["no-tag", "tag"])
+def test_a_relation_with_no_base_model_is_the_card_s_unless_a_tag_names_one(
+    bases: dict[str, Any], tag: str
+) -> None:
+    card = {**bases, "base_model_relation": "adapter", "datasets": ["o/d"]}
+    with _patch_hf_calls(card_data=card, hub_info={"id": _OWN, "tags": [tag]}):
+        model = read_huggingface(_OWN)
+    entry = model.provenance.get("base_model_relation")
+    role = model.datasets[0].relationship_type
+    if tag != "x":
+        assert (entry, role) == (None, "trainedOn")
+        return
+    assert isinstance(entry, cm.ClaimText)
+    notes = [(c.source and c.source.kind, c.note) for c in entry_claims(entry) or ()]
+    assert notes == [("card", CARD_NO_BASE_DRAWN_NOTE)]
+    assert role == "finetunedOn"
+    assert model.extra_data["hf.base_model_relation"] == "adapter"
 
 
 def test_a_cut_word_says_so() -> None:

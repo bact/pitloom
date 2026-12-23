@@ -18,6 +18,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_base_stubs import join_base_stubs
 from pitloom.assemble.spdx3._fragments_ids import rename_id_clash
+from pitloom.assemble.spdx3._fragments_refs import same_lineage
 from pitloom.core.model_stub import (
     BASE_MODEL_REF_COMMENT,
     BASE_MODEL_STUB_COMMENT,
@@ -204,3 +205,104 @@ def test_the_stubs_of_two_fragments_are_one_and_keep_their_facts(
         for s, part in zip(stubs, parts, strict=True)
     )
     assert (stubs[0].description, stubs[1].summary) == ("one", "two")
+
+
+def _base(name: str, spdx_id: str, version: str | None = None) -> spdx3.ai_AIPackage:
+    package = _package(name, spdx_id)
+    if version:
+        package.software_packageVersion = version
+    if "/" in name:
+        package.externalRef = [
+            spdx3.ExternalRef(
+                comment=BASE_MODEL_REF_COMMENT,
+                externalRefType=spdx3.ExternalRefType.altWebPage,
+                locator=[f"https://huggingface.co/{name}"],
+            )
+        ]
+    return package
+
+
+def _bases_after(
+    own: list[spdx3.ai_AIPackage], *fragments: list[spdx3.ai_AIPackage]
+) -> dict[str, str]:
+    """The id each fragment's stub has once joined, by its own id, for a
+    model that descends from *own* and, in each fragment, from its stubs."""
+    held = _set(_package("m", "m", stub=False), *own)
+    for base in own:
+        held.add(_edge(f"own-{base.name}", "m", _short(str(base.spdxId))))
+    parts = []
+    before = {
+        id(stub): _short(str(stub.spdxId)) for stubs in fragments for stub in stubs
+    }
+    for stubs in fragments:
+        edges = [_edge(f"e-{before[id(s)]}", "m", before[id(s)]) for s in stubs]
+        parts.append(_set(*edges, *stubs))
+    join_base_stubs(held, parts)
+    return {
+        before[id(stub)]: _short(str(stub.spdxId))
+        for stubs in fragments
+        for stub in stubs
+    }
+
+
+@pytest.mark.parametrize("names", ["ab", "ba"], ids=["one-way", "other-way"])
+def test_the_stub_spelt_as_a_base_model_is_joined_to_it(names: str) -> None:
+    """Two spellings of one id in one fragment: the ids do not decide."""
+    ids = dict(zip(("org/a", "Org/A"), names, strict=True))
+    stubs = [_base(name, spdx_id) for name, spdx_id in ids.items()]
+    joined = _bases_after([_base("org/a", "x")], stubs)
+    assert joined == {ids["org/a"]: "x", ids["Org/A"]: ids["Org/A"]}
+
+
+@pytest.mark.parametrize("flip", [False, True], ids=["in-order", "reversed"])
+def test_a_stub_that_can_be_two_does_not_hide_an_exact_one(flip: bool) -> None:
+    fragments = [[_base("Llama", "any")], [_base("Llama", "two", "2")]]
+    own = [_base("Llama", "x2", "2"), _base("Llama", "x3", "3")]
+    joined = _bases_after(own, *(fragments[::-1] if flip else fragments))
+    assert joined == {"any": "any", "two": "x2"}
+
+
+@pytest.mark.parametrize("flip", [False, True], ids=["in-order", "reversed"])
+def test_a_base_model_the_document_states_is_before_a_fragment_s(flip: bool) -> None:
+    fragments = [[_base("Llama", "any")], [_base("Llama", "three", "3")]]
+    own = [_base("Llama", "x2", "2")]
+    joined = _bases_after(own, *(fragments[::-1] if flip else fragments))
+    assert joined == {"any": "x2", "three": "three"}
+
+
+@pytest.mark.parametrize("flip", [False, True], ids=["in-order", "reversed"])
+def test_two_versions_are_never_one_base_model_of_none(flip: bool) -> None:
+    """The first joined states its version of the package from then on."""
+    fragments = [[_base("Llama", "two", "2")], [_base("Llama", "three", "3")]]
+    own = [_base("Llama", "x")]
+    joined = _bases_after(own, *(fragments[::-1] if flip else fragments))
+    assert joined == {"two": "x", "three": "three"}
+
+
+def test_a_type_is_part_of_what_an_id_is() -> None:
+    """Two relationships of one id and the same ends, one no lineage."""
+    descends, runs = _edge("e", "m", "x"), _edge("e", "m", "x")
+    runs.relationshipType = spdx3.RelationshipType.dependsOn
+    assert same_lineage(descends, _edge("e", "m", "x"), {})
+    assert not same_lineage(descends, runs, {})
+    assert not same_lineage(runs, descends, {})
+
+
+def test_a_model_one_document_describes_is_written_on_by_no_stub() -> None:
+    """Of two copies of a base model one is a stub: the fragment's goes."""
+    held = _set(_package("m", "m", stub=False), _edge("o", "m", "x"))
+    held.add(_package("Llama", "x"))
+    other = _set(_package("Llama", "x", stub=False))
+    stub = _package("Llama", "s")
+    stub.description = "said"
+    part = _set(_edge("e", "m", "s"), stub)
+    join_base_stubs(held, [other, part])
+    assert stub not in part.objects
+    (edge,) = (o for o in part.objects if isinstance(o, spdx3.Relationship))
+    assert [_short(to) for to in edge.to] == ["x"]
+
+
+def test_the_closest_of_two_is_joined() -> None:
+    """Spelt another way than both: the one of its version, not of none."""
+    own = [_base("org/a", "x2", "2"), _base("ORG/a", "x")]
+    assert _bases_after(own, [_base("Org/A", "s", "2")]) == {"s": "x2"}

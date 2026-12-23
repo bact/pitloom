@@ -54,6 +54,7 @@ pitloom/
 │       │   │   ├── _fragments_props.py  # Property compare and merge helpers
 │       │   │   ├── _fragments_read.py  # Read one SPDX 3 JSON-LD fragment file into an object set
 │       │   │   ├── _fragments_refs.py  # Referential-integrity check of a merged graph
+│       │   │   ├── _fragments_same_name.py  # Lineage of an enrichment of one of several models of a name, left out
 │       │   │   ├── _fragments_unify.py  # Fragment entity unification and deduplication
 │       │   │   ├── _license_elements.py  # The one place a licence value becomes a licence element
 │       │   │   ├── _licensing_profiles.py  # Licensing profiles a graph needs in profileConformance

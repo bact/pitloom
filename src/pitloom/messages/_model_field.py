@@ -34,6 +34,7 @@ from pitloom.logging_config import field_loss_suffix
 from pitloom.messages._model_field_fragment import (
     FIELD_NOT_RECORDABLE_FRAGMENT,
     FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
+    FIELD_NOT_RECORDABLE_MERGE,
 )
 from pitloom.messages._types import Line, Message
 
@@ -388,6 +389,7 @@ ENTRIES: Final = (
     FIELD_NOT_RECORDABLE,
     FIELD_NOT_RECORDABLE_FRAGMENT,
     FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
+    FIELD_NOT_RECORDABLE_MERGE,
     MODEL_FIELD_INVALID,
     MODEL_FIELD_INVALID_OWN_BASE,
     MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,

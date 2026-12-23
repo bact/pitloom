@@ -226,8 +226,14 @@ of the base model and the stub, and the noted object was gone. Rejected.)
 
 - It looks at each `descendantOf` a fragment states from an element the
   fragment does not hold, and only at the targets of the *same model's*
-  `descendantOf` edges in the inputs that hold the model, then of those the
-  fragments before it added.
+  `descendantOf` edges in the inputs that hold the model, then of those
+  another fragment added.
+- Of several targets that match, the closest: spelt as the stub, then of its
+  identity, then one that can be it; of two as close, one the model's own
+  document states. The stubs of all fragments go in one order, those spelt as
+  a target first, then those that state more, so the order of the fragments
+  does not decide. A package joined once has the version of what joined it: a
+  stub of another version is another.
 - A target is the stub's base model by the identity every route compares by
   (`_ai_base_model_identity.py`): a stub by name, locator, version and
   organisation (`same_base`), a real model by the rule the base document drew
@@ -236,9 +242,15 @@ of the base model and the stub, and the noted object was gone. Rejected.)
   so the merge folds the rest (a description, an organisation) by the rule of
   one element stated twice, its conflict lines included.
 - Exactly one, a model the document describes: never written on. The stub goes
-  and every reference names the model, unless the stub states a fact the
-  model's package does not (a version too); then the stub and its edge stay,
-  one `INFO:` (`relationship-conflict`, property `to`).
+  and every reference names the model, as `loom project --enrich` draws it. A
+  property the stub states and the model's package does not (a GGUF entry's
+  version) is said, one `INFO:` (`field-not-recordable/fragment-merge`). One
+  both state with another value: the stub and its edge stay, one `INFO:`
+  (`relationship-conflict`, property `to`). (Built first by keeping both
+  whenever the stub stated more: every GGUF entry with a version doubled the
+  base model. Rejected.)
+- Only references to a joined stub are rewritten. Every other link stays a
+  link, so it follows an element that the merge gives a new id later.
 - The two edges are then one statement and fold as above, the base document's
   kept.
 - None (a base model only the card names, a document that relates the model to
@@ -256,8 +268,26 @@ of the base model and the stub, and the noted object was gone. Rejected.)
   differ are never folded; the later one gets a new id (`same_lineage`, one
   `INFO:`).
 - A fragment names its model by the first id of the model's name, so
-  `add_ai_models` settles the ids of every described model before any base
-  model is drawn: a stub of that name drawn earlier took the enrichment.
+  `settled_model_ids` (`_ai_batches.py`) settles the ids of every described
+  model, those of both batches, before any base model is drawn: a stub of that
+  name drawn earlier took the enrichment.
+- Several described models of one name (`_fragments_same_name.py`): with no
+  registry, every one's fragment names the first. Such a fragment is known by
+  its enrichment annotation and its subject, a minted `AIPackage-<name>-1`
+  beside another number of that name; its lineage is taken out before the
+  join, one `WARNING:` (`field-not-recordable/fragment-merge`). A statement
+  written by hand has no such annotation and is drawn.
+
+Known gaps:
+
+- The enrichment annotation (and a dataset the card adds) of one of several
+  models of a name still lands on the first of them, as before.
+- A registry that a run filled itself can pin `AIPackage-<name>-1`; the merge
+  cannot tell that settled id from a minted one, so the first model's lineage
+  is left out as well. Ids from `loom id generate` have another form.
+- One base SBOM edge to `Llama` 2, one fragment naming `Llama` and another
+  `Llama` 3: the first merge joins `Llama` to 2. Merged again with both
+  fragments, `Llama` can be either, and gets a package of its own.
 
 The parts of a comment that say `derivation:` fold into one
 (`model_derivations.fold_derivations`), each word once in the order

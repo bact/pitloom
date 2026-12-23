@@ -51,7 +51,7 @@ the table of prefixes.
 
 - [AI models](messages-models.md): 15 codes
 - [Model fields](messages-model-fields.md): 15 codes
-- [Fields not recordable](messages-model-fields-unrecordable.md): 3 codes
+- [Fields not recordable](messages-model-fields-unrecordable.md): 4 codes
 - [Model formats not read](messages-model-formats.md): 4 codes
 - [Model Provenance Kit](messages-provenance-kit.md): 8 codes
 - [Model Provenance Kit findings](messages-provenance-match.md): 4 codes
@@ -135,6 +135,7 @@ the table of prefixes.
 | [`field-not-recordable`](messages-model-fields-unrecordable.md#field-not-recordable) | INFO | 0.23.0 |
 | [`field-not-recordable/fragment`](messages-model-fields-unrecordable.md#field-not-recordablefragment) | WARNING | 0.25.2 |
 | [`field-not-recordable/fragment-base-model`](messages-model-fields-unrecordable.md#field-not-recordablefragment-base-model) | WARNING | 0.26.0 |
+| [`field-not-recordable/fragment-merge`](messages-model-fields-unrecordable.md#field-not-recordablefragment-merge) | WARNING, INFO | 0.26.0 |
 | [`file-ambiguous`](messages-pypi.md#file-ambiguous) | INFO | 0.24.0 |
 | [`file-discovery-conflict`](messages-file-discovery.md#file-discovery-conflict) | WARNING | 0.25.0 |
 | [`file-discovery-needs-build`](messages-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |

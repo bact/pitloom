@@ -26,7 +26,7 @@ from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._ai_batches import ModelBatches
+from pitloom.assemble.spdx3._ai_batches import ModelBatches, settled_model_ids
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
 from pitloom.assemble.spdx3._document_conflicts import attach_metadata_field_conflicts
 from pitloom.assemble.spdx3._document_deployed import build_deployed
@@ -380,7 +380,7 @@ def build(
     # --- AI models (and their associated datasets) ---
     models = ModelBatches(
         doc.ai_models,
-        model_hits.ids,
+        settled_model_ids(doc.ai_models, model_hits.ids, metadata.name, doc_uuid),
         enrichment_results_by_model,
         lambda batch, hits, enrichment: add_ai_models(
             ai_models=batch,

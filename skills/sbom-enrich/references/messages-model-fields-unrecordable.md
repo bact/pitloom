@@ -22,6 +22,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`field-not-recordable`](#field-not-recordable) | INFO | A model holds a value for a G7 SBOM for AI element that SPDX 3.0.1 has no property for (the model architecture). | 0.23.0 |
 | [`field-not-recordable/fragment`](#field-not-recordablefragment) | WARNING | A local model card gives the download location of a dataset the model file already names (a Hub dataset page). An enrichment fragment (loom enrich, enrich_model()) has no element it can merge into that dataset, so it cannot carry the location. Said once per dataset. | 0.25.2 |
 | [`field-not-recordable/fragment-base-model`](#field-not-recordablefragment-base-model) | WARNING | A local model card names, by a Hugging Face id, a base model the model file names another way (a GGUF display name llama.cpp wrote from that id) or with no link. The model's own SBOM names the package by the id, with its Hub link; an enrichment fragment (loom enrich, enrich_model()) cannot change the base document's package. Said once per base model, only for another name (not only another letter case), a link the package lacks, or both, as the line names. | 0.26.0 |
+| [`field-not-recordable/fragment-merge`](#field-not-recordablefragment-merge) | WARNING, INFO | WARNING: an enrichment fragment made with no ID registry is of one of several models of one name, and nothing in it says which. INFO: a fragment relates a model to a base model the document describes, and states properties of it that its description lacks. | 0.26.0 |
 
 ### `field-not-recordable`
 
@@ -89,4 +90,27 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: FORMAT=<format> FILE=<file>: base model <base> names the one the model file states as <kept-base>; an enrichment fragment cannot rename that package; generate_model_sbom(enrich=True) records it [field-not-recordable/fragment-base-model]
   WARNING: FORMAT=<format> FILE=<file>: base model <base> names the one the model file states as <kept-base> with no link; an enrichment fragment cannot add it; loom model --enrich records it [field-not-recordable/fragment-base-model]
   WARNING: FORMAT=<format> FILE=<file>: base model <base> names the one the model file states as <kept-base> with no link; an enrichment fragment cannot add it; generate_model_sbom(enrich=True) records it [field-not-recordable/fragment-base-model]
+  ```
+
+### `field-not-recordable/fragment-merge`
+
+- **Level**: WARNING, INFO.
+- **Means**: WARNING: an enrichment fragment made with no ID registry is of one
+  of several models of one name, and nothing in it says which. INFO: a fragment
+  relates a model to a base model the document describes, and states properties
+  of it that its description lacks.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: WARNING: left out the fragment's relationships to base
+  models, and their packages; its other statements are on the first model of
+  that name. INFO: drew the relationship to the described model and left its
+  package as it is.
+- **Tell the user**: Tell the user, for the WARNING, which model lacks its
+  card's base models: an ID registry (loom id generate) for both the SBOM and
+  the fragment, or enrichment while the SBOM is generated, records them. For the
+  INFO there is nothing to fix. Do not run either for them.
+- **Lines**:
+
+  ```text
+  WARNING: Merge: ELEMENT=<spdx-id>: several models are named <name>; its enrichment fragment's base models not recorded; use an ID registry, or enrich when generating the SBOM [field-not-recordable/fragment-merge]
+  INFO: Merge: ELEMENT=<spdx-id>: a fragment states more of this base model than the document that describes it; not recorded: <fields> [field-not-recordable/fragment-merge]
   ```

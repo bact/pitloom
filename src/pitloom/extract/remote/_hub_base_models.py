@@ -166,23 +166,36 @@ def card_relations_at(
     return dict.fromkeys(range(len(base_models)), (relation.word,))
 
 
-def card_relation(card_data: Mapping[str, Any]) -> CardRelation | None:
+def card_relation(hf_data: Mapping[str, Any]) -> CardRelation | None:
     """The relation the card states
-    (:func:`~pitloom.core.base_model_card.card_base_model_relation`) beside a
-    ``base_model``, one that names no model too; ``None`` when it has none:
-    the Hub's relation tags then say what the relation is to."""
-    if card_data.get("base_model") is None:
+    (:func:`~pitloom.core.base_model_card.card_base_model_relation`);
+    ``None`` when it has no ``base_model`` and the Hub has a ``base_model:``
+    tag, which then says what the relation is to."""
+    card_data = hf_data.get("card_data") or {}
+    tags = (hf_data.get("hub_info") or {}).get("tags") or ()
+    if card_data.get("base_model") is None and any(
+        str(tag).startswith("base_model:") for tag in tags
+    ):
         return None
     return card_base_model_relation(card_data.get("base_model_relation"))
 
 
+def _drawn(base_models: list[str] | None, own_url: str) -> list[str] | None:
+    """The *base_models* but the model at *own_url* itself; ``None`` when a
+    card names that alone, as when it names none."""
+    own = base_model_identity(own_url)
+    others = [b for b in base_models or () if not base_model_identity(b) & own]
+    return others or (None if base_models else base_models)
+
+
 def unapplied_relation(
-    hf_data: Mapping[str, Any], base_models: list[str] | None
+    hf_data: Mapping[str, Any], base_models: list[str] | None, own_url: str
 ) -> str | None:
-    """The relation the card states when it names no base model
-    (*base_models*): recorded, stated of none, as a local card's is."""
-    stated = card_relation(hf_data.get("card_data") or {})
-    return None if base_models or stated is None else stated.word
+    """The relation the card states when it names no base model but the
+    model at *own_url* itself (*base_models*): recorded, stated of none, as a
+    local card's is."""
+    stated = card_relation(hf_data)
+    return None if _drawn(base_models, own_url) or stated is None else stated.word
 
 
 def relation_claims(
@@ -198,12 +211,13 @@ def relation_claims(
     (:func:`~pitloom.core.base_models.leaves_no_tag`), that of the first of
     the relation *tags* naming each base model, which is drawn beside it
     (:func:`~pitloom.core.base_models.base_relations`). A card that names no
-    base model (*base_models* ``None``, or ``[]``: it states there is none)
-    has its relation recorded of none, noted so, as a local card's is, and
-    the first tag's beside it when its word leaves one; one that states no
-    relation leaves the first tag's alone (at *relation_at*; ``None``: no
-    tag). A tag's is another party's, and ``inferred``, as the Hub may have
-    inferred it."""
+    base model but the model itself (*base_models* ``None``, or ``[]``: it
+    states there is none) has its relation recorded of none, noted so, as a
+    local card's is, and the first tag's beside it when its word leaves one;
+    one that states no relation leaves the first tag's alone (at
+    *relation_at*; ``None``: no tag). A tag's is another party's, and
+    ``inferred``, as the Hub may have inferred it."""
+    base_models = _drawn(base_models, repo.url)
     first = [] if relation_at is None else [_tag_relation_claim(relation_at)]
     if stated is None:
         return first

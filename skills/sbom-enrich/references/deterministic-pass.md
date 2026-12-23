@@ -31,7 +31,10 @@ SBOM already links, the fragment holds the same `descendantOf` with the
 relation in its comment, to a package of its own for the base model; the merge
 joins both to the base SBOM's when that model's own base models hold exactly
 one it is, and changes no other package or edge. Merging the fragment again
-adds nothing. A card naming only the model
+adds nothing. When several models of the SBOM have the model's name, the merge
+leaves the base models out with a `WARNING:`
+(`field-not-recordable/fragment-merge`) unless both were made with an ID
+registry. A card naming only the model
 itself names none. When each of the file's bases already has a relation (a GGUF
 `converted` source), or the card states `base_model: []`, the relation's claim
 is recorded on no edge, its `Note` saying so, and the dataset role still

@@ -316,7 +316,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         meta,
         meta.datasets,
         tag_data.relation_pointers,
-        unapplied_relation(hf_data, base_models),
+        unapplied_relation(hf_data, base_models, hf_url),
     )
     settle_read_text(meta, "huggingface", url_text(hf_url))
     mark_read(meta)

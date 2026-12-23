@@ -223,6 +223,8 @@ and this project adheres to
   distill`), the Hub's four in any letter case, beside a Hub tag's ([#000])
 - A base model or file format a library caller states has an `sbom-author`
   claim; base models that differ from the source's give a conflict ([#000])
+- A fragment's base models are left out, with a `WARNING:`, when several models
+  share the model's name and no ID registry tells them apart ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

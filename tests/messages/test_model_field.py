@@ -77,6 +77,7 @@ def test_the_entries() -> None:
         "field-not-recordable",
         "field-not-recordable/fragment",
         "field-not-recordable/fragment-base-model",
+        "field-not-recordable/fragment-merge",
         "model-field-invalid",
         "model-field-invalid/own-base",
         "model-field-invalid/base-dot-segment",
@@ -84,6 +85,7 @@ def test_the_entries() -> None:
     assert [m.since for m in ENTRIES] == ["0.23.0"] * 2 + ["0.26.0"] * 2 + [
         "0.23.0",
         "0.25.2",
+        "0.26.0",
         "0.26.0",
         "0.25.0",
         "0.25.2",
@@ -95,6 +97,7 @@ def test_the_entries() -> None:
         ("none", "user"),
         ("none", "none"),
         ("weaker", "none"),
+        ("thinner", "user"),
         ("thinner", "user"),
         ("thinner", "user"),
         ("thinner", "user"),

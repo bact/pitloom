@@ -293,9 +293,10 @@ tag's word (nor does a card's `converted`, which only a GGUF source states as
 its own: `leaves_no_tag`): both are in the comment, each with its claim, and the tag's gives
 the dataset role. A blank word is
 absent; a value that is no text is `card-malformed`. A Hub card whose
-`base_model` is `none`, `[]` or a placeholder has its relation recorded of
-none, with the local route's `Note`; one with no `base_model` leaves it to the
-tags. A placeholder (`unknown`, `n/a`) or `none` states no relation, one
+`base_model` is `none`, `[]`, a placeholder or the model itself has its
+relation recorded of none, with the local route's `Note`, and so has one with
+no `base_model` when the Hub adds no `base_model:` tag; with one, it is left to
+the tags. A placeholder (`unknown`, `n/a`) or `none` states no relation, one
 `INFO:` (`model-field-invalid/base-placeholder`): the owner's default for a
 placeholder base model, applied to the word. A Hub tag is read as a relation
 tag only with one of the four words, since any other
