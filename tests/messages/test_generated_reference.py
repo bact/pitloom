@@ -165,10 +165,11 @@ def _sections() -> dict[str, list[str]]:
 
 def test_the_index_and_the_pages_list_every_code_in_order() -> None:
     for site in gen.SITES:
-        rows = [r for r in gen.render(site).splitlines() if r.startswith("| [`")]
-        assert [r.split("`")[1] for r in rows] == sorted(MESSAGES)
-        assert {r.count(" | ") for r in rows} == {1}
-        assert all(f"]({site.link(code)})" in gen.render(site) for code in MESSAGES)
+        listed = "\n".join(gen.page_list(site)).replace("\n  ", " ").splitlines()
+        for topic, bullet in zip(TOPIC_TITLES, listed, strict=False):
+            assert f"]({site.path(topic).name}): " in bullet
+            codes = sorted(c for c in MESSAGES if topic_of(c) == topic)
+            assert bullet.split("): ", 1)[1] == ", ".join(f"`{c}`" for c in codes)
         for topic in TOPIC_TITLES:
             page = gen.render_page(site, topic).splitlines()
             rows = [r for r in page if r.startswith("| [`")]
@@ -294,7 +295,7 @@ def test_check_fails_with_a_diff_on_a_stale_target_and_write_fixes_it(
     monkeypatch.setattr(gen, "ROOT", tmp_path)
     assert gen.run([target], check=True, body=_BODY) == 1
     err = capsys.readouterr().err
-    assert "-old" in err and "+| Code |" in err and "stale" in err
+    assert "-old" in err and "+- [AI models]" in err and "stale" in err
     assert target.read_bytes().endswith(b"old\n" + gen.END.encode() + b"\nb\n")
     assert gen.run([target], check=False, body=_BODY) == 0
     assert gen.run([target], check=True, body=_BODY) == 0
@@ -470,17 +471,6 @@ def test_the_command_line_names_an_oversize_index(
     monkeypatch.setattr(gen, "MAX_LINES", 5)
     assert gen.run([index], check=False, body=gen.render(_DOCS)) == 1
     assert "i.md: " in capsys.readouterr().err and "old" in index.read_text("utf-8")
-
-
-@pytest.mark.parametrize(
-    ("codes", "noun"), [(["a"], "1 code"), (["a", "b"], "2 codes")], ids=["one", "two"]
-)
-def test_the_pages_list_counts_a_single_code_in_the_singular(
-    monkeypatch: pytest.MonkeyPatch, codes: list[str], noun: str
-) -> None:
-    monkeypatch.setattr(gen, "_topic_codes", lambda topic: codes)
-    line = f"- [Licences]({_DOCS.path('licences').name}): {noun}"
-    assert line in gen.page_list(_DOCS)
 
 
 def test_a_site_names_each_codes_page_and_anchor() -> None:

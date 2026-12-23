@@ -23,7 +23,7 @@ before the release at the cost named, as no name is frozen until the tag.
 
 | # | Question | Recommended | Holds up | Work goes on? |
 | --- | --- | --- | --- | --- |
-| 1 | when `conflict/2` is written | A, in step 8 | 3b | taken |
+| 1 | when `conflict/2` is written | A, in step 8 | 3b | **ruled A** |
 | 2 | the settings recorded: names, values, the merge's record | A, as asked for | 4b | taken, names shown in the PR |
 | 3 | the id of an entry a merge writes out | A | 13 | taken |
 | 4 | a dataset's field name in `enrichment/2` | B | 5 | taken |
@@ -54,7 +54,8 @@ does not say which one stood; the new one does.
   change, the ledger and the removal wait behind it.
 
 **Recommended: A.** No release is cut in between, so nobody receives a mix.
-**Review: A; taken, owner to confirm.** Q1 is the owner's ruling and R-81
+**Ruled: A** (owner, 2026-12-24): in step 8, in three pull requests by area;
+R-81 is closed. **Review: A.** Q1 is the owner's ruling and R-81
 only a default nobody ruled. B would make one pull request of four areas and
 some twenty sites. To reverse: 3b is held back; nothing built is lost.
 
@@ -370,7 +371,7 @@ rows of [summary.md](../summary.md). Left for the slice that touches the area:
 | [step 9 inventory.md](../wiring-step-9/inventory.md) | line numbers; four newer readers of the old form; K3, S3, S7, S8 done, S5 superseded, N4 has no writer |
 | [deferred.md](../wiring-step-9/deferred.md) | D13 reads as not built (#736); D16 done |
 | [release-gates.md](../wiring-step-9/release-gates.md) | RG-V1 "six catalogue lines": 55 lines under `messages/` name 0.26.0 now; RG-C4b and C6 met |
-| [open-rulings, R-81](../../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md) | does not cite step 8 Q1, which rules the same matter |
+| [open-rulings, R-81](../../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md) | corrected: ruled as step 8 Q1 (owner, 2026-12-24) |
 | `docs/metadata-provenance-run-record.md` | "It records what was in force in the run": not yet for output-shaping settings (slice 4b) |
 | [step 8 questions](../wiring-step-8/questions-7-to-12.md) and [pull-requests.md](../wiring-step-8/pull-requests.md) | "Ruled, not built" for Q14 and Q18: built on the branch `conflict-record-rulings`, which corrects them |
 
