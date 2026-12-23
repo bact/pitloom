@@ -30,7 +30,13 @@ from pitloom.core import claim as cm
 from pitloom.core.internal_error import InternalError
 from pitloom.messages import SURFACE_CLI, current_surface
 
-__all__ = ["COMMAND_LINE", "TARGET_ARGUMENT", "invocation_claim", "under"]
+__all__ = [
+    "COMMAND_LINE",
+    "TARGET_ARGUMENT",
+    "caller_claim",
+    "invocation_claim",
+    "under",
+]
 
 #: The label of a value typed on the command line.
 COMMAND_LINE: Final = "command line"
@@ -68,18 +74,28 @@ def caller_file(root: Path = _PACKAGE_DIR) -> str:
     raise InternalError("no caller outside the package")
 
 
+def caller_claim(field: str, note: str | None = None) -> cm.Claim:
+    """The claim that a library caller states *field*: the operator of
+    Pitloom, ``sbom-author``, ``declared``, whose source is the calling
+    script (kind ``caller``; no location); *note*, the caller's own words on
+    where the value is from."""
+    source = cm.SourceRef(label=cwd_relative_label(caller_file()), kind=cm.KIND_CALLER)
+    return cm.Claim(
+        field=field,
+        source=source,
+        asserter=cm.SBOM_AUTHOR,
+        basis=cm.DECLARED,
+        note=note,
+    )
+
+
 def invocation_claim(field: str, argument: str) -> cm.Claim:
     """The claim that *field* is what the user gave when starting the run:
     on the command line the value of *argument*, else the library caller's
     argument (the caller is the source; no location)."""
-    if current_surface() == SURFACE_CLI:
-        source = cm.SourceRef(
-            label=COMMAND_LINE, kind=cm.KIND_CONFIG, location=argument
-        )
-    else:
-        source = cm.SourceRef(
-            label=cwd_relative_label(caller_file()), kind=cm.KIND_CALLER
-        )
+    if current_surface() != SURFACE_CLI:
+        return caller_claim(field)
+    source = cm.SourceRef(label=COMMAND_LINE, kind=cm.KIND_CONFIG, location=argument)
     return cm.Claim(
         field=field, source=source, asserter=cm.SBOM_AUTHOR, basis=cm.DECLARED
     )

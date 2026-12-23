@@ -167,15 +167,15 @@ def test_the_index_and_the_pages_list_every_code_in_order() -> None:
     for site in gen.SITES:
         rows = [r for r in gen.render(site).splitlines() if r.startswith("| [`")]
         assert [r.split("`")[1] for r in rows] == sorted(MESSAGES)
-        assert {r.count(" | ") for r in rows} == {2}
-        for code in MESSAGES:
-            assert f"]({site.link(code)})" in gen.render(site)
+        assert {r.count(" | ") for r in rows} == {1}
+        assert all(f"]({site.link(code)})" in gen.render(site) for code in MESSAGES)
         for topic in TOPIC_TITLES:
             page = gen.render_page(site, topic).splitlines()
             rows = [r for r in page if r.startswith("| [`")]
             codes = sorted(c for c in MESSAGES if topic_of(c) == topic)
             assert [r.split("`")[1] for r in rows] == codes
             assert {r.count(" | ") for r in rows} == {3}
+            assert [r[-8:-2] for r in rows] == [MESSAGES[c].since for c in codes]
     assert sorted(_sections()) == sorted(MESSAGES)
     assert gen.slug("lfs-pointer/shipped") == "lfs-pointershipped"
 
@@ -213,11 +213,9 @@ _RENDERS: list[tuple[str, Callable[[], str]]] = [
         for topic in TOPIC_TITLES
     ),
     *(
-        (
-            f"{site.index.parent.parent.name}-values",
-            lambda s=site: gen.render_values_page(s),
-        )
+        (f"{path.parts[-3]}-{path.stem}", lambda t=text: t)
         for site in gen.SITES
+        for path, text in gen.values_pages(site).items()
     ),
 ]
 
@@ -435,7 +433,9 @@ def test_pages_are_written_whole_then_stay_unchanged_and_an_orphan_fails(
     assert "stale" in capsys.readouterr().err
     assert gen.run_pages(site, check=False) == 0
     first = {p: p.read_bytes() for p in gen.expected_pages(site)}
-    assert len(first) == len(TOPIC_TITLES) + 1 and all(first.values())
+    assert len(first) == len(TOPIC_TITLES) + len(gen.VALUE_PARTS) and all(
+        first.values()
+    )
     assert gen.run_pages(site, check=True) == 0
     stray = tmp_path / "messages-gone.md"
     stray.write_bytes(b"x")

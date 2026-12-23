@@ -20,10 +20,10 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim import technique_names
+from pitloom.core.field_origin import json_pointer
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import PLAIN_FORM, LegacyForm, legacy_claim_entry
 from pitloom.extract.ai_model._content_claims import (
-    json_pointer,
     model_claim,
     record_key_claims,
 )
@@ -110,7 +110,7 @@ def test_a_fields_statement_reads_a_location_list() -> None:
 
 
 def test_the_format_signature_technique() -> None:
-    """Registered, ``derived``, with no old word (taken, not ruled)."""
+    """Registered, ``derived``, with no old word (final)."""
     entry = cm.TECHNIQUES_BY_NAME[cm.TECHNIQUE_FORMAT_SIGNATURE]
     assert (entry.method_class, entry.was) == ("derived", ())
     claim = cm.Claim(

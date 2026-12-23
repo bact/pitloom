@@ -392,6 +392,11 @@ def test_extract_pypi_license(
     assert _extract_pypi_license(info, _PYPI) == expected
 
 
+def _release_digest(release_info: dict[str, Any]) -> str | None:
+    found = _extract_release_hash(release_info)
+    return None if found is None else found.digest
+
+
 def test_extract_release_hash_prefers_wheel() -> None:
     sdist_hash = "a" * 64
     wheel_hash = "b" * 64
@@ -401,7 +406,7 @@ def test_extract_release_hash_prefers_wheel() -> None:
             {"packagetype": "bdist_wheel", "digests": {"sha256": wheel_hash}},
         ]
     }
-    assert _extract_release_hash(release_info) == wheel_hash
+    assert _release_digest(release_info) == wheel_hash
 
 
 def test_extract_release_hash_multiple_wheels_deterministic_by_filename() -> None:
@@ -432,8 +437,8 @@ def test_extract_release_hash_multiple_wheels_deterministic_by_filename() -> Non
     }
     reversed_order = {"urls": list(reversed(forward_order["urls"]))}
 
-    result_forward = _extract_release_hash(forward_order)
-    result_reversed = _extract_release_hash(reversed_order)
+    result_forward = _release_digest(forward_order)
+    result_reversed = _release_digest(reversed_order)
 
     assert result_forward == result_reversed == macos_hash
 
@@ -443,7 +448,7 @@ def test_extract_release_hash_falls_back_to_sdist() -> None:
     release_info = {
         "urls": [{"packagetype": "sdist", "digests": {"sha256": sdist_hash}}]
     }
-    assert _extract_release_hash(release_info) == sdist_hash
+    assert _release_digest(release_info) == sdist_hash
 
 
 def test_extract_release_hash_prefers_sdist_over_legacy_binary() -> None:
@@ -458,7 +463,7 @@ def test_extract_release_hash_prefers_sdist_over_legacy_binary() -> None:
             {"packagetype": "sdist", "digests": {"sha256": sdist_hash}},
         ]
     }
-    assert _extract_release_hash(release_info) == sdist_hash
+    assert _release_digest(release_info) == sdist_hash
 
 
 def test_extract_release_hash_falls_back_to_first_url() -> None:
@@ -466,46 +471,41 @@ def test_extract_release_hash_falls_back_to_first_url() -> None:
     release_info = {
         "urls": [{"packagetype": "bdist_egg", "digests": {"sha256": egg_hash}}]
     }
-    assert _extract_release_hash(release_info) == egg_hash
+    assert _release_digest(release_info) == egg_hash
 
 
 def test_extract_release_hash_no_urls_returns_none() -> None:
-    assert _extract_release_hash({"urls": []}) is None
-    assert _extract_release_hash({}) is None
+    assert _release_digest({"urls": []}) is None
+    assert _release_digest({}) is None
 
 
 def test_extract_release_hash_validates_hex_sha256() -> None:
     # Non-dict digests
-    assert _extract_release_hash({"urls": [{"digests": "not-a-dict"}]}) is None
-    assert _extract_release_hash({"urls": [{"digests": [1, 2, 3]}]}) is None
-    assert _extract_release_hash({"urls": [{"digests": 123}]}) is None
+    assert _release_digest({"urls": [{"digests": "not-a-dict"}]}) is None
+    assert _release_digest({"urls": [{"digests": [1, 2, 3]}]}) is None
+    assert _release_digest({"urls": [{"digests": 123}]}) is None
     # Invalid length or characters
-    assert (
-        _extract_release_hash({"urls": [{"digests": {"sha256": "too-short"}}]}) is None
-    )
-    assert _extract_release_hash({"urls": [{"digests": {"sha256": "g" * 64}}]}) is None
+    assert _release_digest({"urls": [{"digests": {"sha256": "too-short"}}]}) is None
+    assert _release_digest({"urls": [{"digests": {"sha256": "g" * 64}}]}) is None
     # Uppercase normalised to lowercase
     upper_hash = ("A" * 32) + ("B" * 32)
     assert (
-        _extract_release_hash({"urls": [{"digests": {"sha256": upper_hash}}]})
+        _release_digest({"urls": [{"digests": {"sha256": upper_hash}}]})
         == upper_hash.lower()
     )
     # No "sha256" key at all, and a non-string "sha256" value
-    assert _extract_release_hash({"urls": [{"digests": {"md5": "x"}}]}) is None
-    assert _extract_release_hash({"urls": [{"digests": {"sha256": 12345}}]}) is None
+    assert _release_digest({"urls": [{"digests": {"md5": "x"}}]}) is None
+    assert _release_digest({"urls": [{"digests": {"sha256": 12345}}]}) is None
 
 
 # ---------------------------------------------------------------------------
-# resolve_remote_authors_file -- disallowed-scheme defensive raise
+# resolve_remote_authors_file -- a repository URL that is not http(s)
 # ---------------------------------------------------------------------------
 
 
 def test_resolve_remote_authors_file_disallowed_scheme_falls_back() -> None:
-    """A gitlab.com repo URL with a non-http(s) scheme produces a
-    ``raw_url`` that fails the scheme allowlist -- the defensive
-    ``ValueError`` raise inside the fetch's ``try`` block is caught by the
-    same ``except`` clause as a genuine network failure, so no real
-    network I/O happens."""
+    """A gitlab.com repo URL with a non-http(s) scheme is never fetched:
+    it has a locator only."""
     loc, ctype, text, *_ = resolve_remote_authors_file(
         "ftp://gitlab.com/group/disallowed-scheme-project",
         "AUTHORS",

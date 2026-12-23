@@ -125,7 +125,7 @@
             "properties": {
               "asserter": {"enum": ["originator", "sbom-tool", "other-party"]},
               "technique": {
-                "enum": ["module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "conventional-file-name", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison"]
+                "enum": ["module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "merkle-root", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "conventional-file-name", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison"]
               }
             },
             "required": ["asserter", "technique"]
@@ -168,7 +168,7 @@
             "properties": {
               "method": {"enum": ["parsed", "matched", "synthesized"]},
               "technique": {
-                "enum": ["content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection"]
+                "enum": ["content-hash", "merkle-root", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection"]
               }
             },
             "required": ["technique", "method"]
@@ -208,14 +208,21 @@
         {
           "if": {
             "not": {
-              "properties": {"asserter": {"const": "sbom-tool"}, "method": {"const": "synthesized"}},
-              "required": ["asserter", "method"]
+              "anyOf": [
+                {"properties": {"method": {"const": "synthesized"}}, "required": ["method"]},
+                {"properties": {"technique": {"const": "merkle-root"}}, "required": ["technique"]}
+              ],
+              "properties": {"asserter": {"const": "sbom-tool"}},
+              "required": ["asserter"]
             },
             "properties": {
               "asserter": {
                 "enum": ["originator", "sbom-tool", "other-party", "ai-agent", "sbom-author"]
               },
-              "method": {"enum": ["parsed", "matched", "derived", "synthesized"]}
+              "method": {"enum": ["parsed", "matched", "derived", "synthesized"]},
+              "technique": {
+                "enum": ["file-directive", "pointer-oid", "stated-count", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "merkle-root", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "conventional-file-name", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison", "stand-in-root", "stand-in-name", "stand-in-version", "stand-in-created"]
+              }
             }
           },
           "then": {"required": ["source"]}

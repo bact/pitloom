@@ -26,6 +26,10 @@ from typing import NamedTuple
 
 from packaging.utils import canonicalize_name
 
+from pitloom.assemble.spdx3._dep_declared_pin import (
+    _declared_pin,
+    _extract_exact_pin,
+)
 from pitloom.assemble.spdx3._dep_scope import DependencyScopes
 from pitloom.assemble.spdx3._dep_version_conflict import (
     resolve_dependency_with_conflict,
@@ -43,11 +47,12 @@ from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.field_conflict import ConflictSide, FieldConflict
 from pitloom.core.lock_origin import lock_conflicts
 from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
+from pitloom.core.marker_here import is_true_here
 from pitloom.core.pep508 import is_direct_reference
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock.common import is_same_version
 from pitloom.id_registry import package_key
-from pitloom.messages.dependencies import say_declared_placeholder
+from pitloom.messages.dependencies import say_declared_placeholder, say_pin_not_here
 
 log = logging.getLogger(__name__)
 
@@ -170,6 +175,59 @@ def _real_pins(resolved: Sequence[Declared]) -> dict[str, Declared]:
     return found
 
 
+def _applies_here(declared: Declared) -> bool:
+    """Whether *declared*'s environment marker is certainly true here."""
+    requirement, _ = _extract_exact_pin(declared.dep)
+    return requirement is not None and is_true_here(requirement.marker)
+
+
+def _pins_here(resolved: Sequence[Declared]) -> dict[str, Declared]:
+    """:func:`_real_pins` of the strings that apply here."""
+    return _real_pins([d for d in resolved if _applies_here(d)])
+
+
+def _version_in_group(
+    declared: Declared,
+    real_pins: dict[str, Declared],
+    pins_here: dict[str, Declared],
+    said: set[str],
+) -> str:
+    """The version of the package *declared* joins: its own, but
+
+    * a held placeholder pin's is that of the sibling that pins a real one
+      (*real_pins*), said once;
+    * the lock's version, taken as the string's own pin is for another
+      environment, is that of the sibling pin that applies here
+      (*pins_here*) and stands over the lock, whose own ``WARNING:`` says
+      so; with no such sibling the pin that left is said once
+      (``dependency-pin-conflict/marker``)."""
+    name, version = canonicalize_name(declared.name), declared.version
+    if _held_placeholder(declared):
+        real = real_pins.get(name)
+        if real is None:
+            return version
+        say_declared_placeholder(
+            log,
+            declared.name,
+            f"==={version}",
+            said=said,
+            kept=real.version,
+            kept_from="declared",
+        )
+        return real.version
+    if declared.version_from != VERSION_FROM_LOCK:
+        return version
+    pin = _declared_pin(declared.dep, version)
+    if pin.excluded is None:
+        return version
+    here = pins_here.get(name)
+    if here is not None and not is_same_version(here.version, version):
+        return here.version
+    if pin.left_for(version):
+        say_pin_not_here(log, declared.name, pin.excluded, kept=version, said=said)
+    return version
+
+
 def group_dependencies(
     dependencies: Sequence[str],
     project_name: str,
@@ -185,9 +243,12 @@ def group_dependencies(
     (:class:`~pitloom.assemble.spdx3._dep_scope.DependencyScopes`). A
     string whose only version is a held placeholder pin (``===UNKNOWN``,
     no lock) joins the package of the first sibling string that pins a
-    real version, said once (``dependency-pin-conflict/placeholder``)."""
+    real version, said once (``dependency-pin-conflict/placeholder``). One
+    whose exact pin is for another environment joins the package of the pin
+    that applies here, when that pin stands over the lock
+    (:func:`_version_in_group`)."""
     scopes = DependencyScopes(dependencies, project_name)
-    said: set[str] = set()  # a placeholder pin is said once per package
+    said: set[str] = set()  # a pin that gives way is said once per package
     resolved = tuple(
         Declared(
             *resolve_dependency_with_conflict(
@@ -198,22 +259,10 @@ def group_dependencies(
         if not scopes.is_self_reference(dep)
     )
     grouped: dict[tuple[str, str], list[Declared]] = {}
-    real_pins = _real_pins(resolved)
+    real_pins, pins_here = _real_pins(resolved), _pins_here(resolved)
     for declared in resolved:
         canonical = canonicalize_name(declared.name)
-        version = declared.version
-        real = real_pins.get(canonical) if _held_placeholder(declared) else None
-        if real is not None:
-            # A held placeholder pin gives way to a sibling's real pin.
-            version = real.version
-            say_declared_placeholder(
-                log,
-                declared.name,
-                f"==={declared.version}",
-                said=said,
-                kept=version,
-                kept_from="declared",
-            )
+        version = _version_in_group(declared, real_pins, pins_here, said)
         found = next(
             (
                 (name, held)

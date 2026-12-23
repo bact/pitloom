@@ -18,14 +18,24 @@ from __future__ import annotations
 
 import pytest
 
+from pitloom.assemble.spdx3._ai_package import package_provenance
 from pitloom.core import claim as cm
-from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo
+from pitloom.core.ai_metadata import (
+    AiModelFormat,
+    AiModelFormatInfo,
+    AiModelMetadata,
+)
 from pitloom.core.claim.technique_names import (
     TECHNIQUE_CONVENTIONAL_FILE_NAME,
     TECHNIQUE_FILE_EXTENSION,
 )
+from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claim_entry
-from pitloom.core.model_format_entry import format_claim, format_entries
+from pitloom.core.model_format_entry import (
+    format_claim,
+    format_entries,
+    format_restated,
+)
 from pitloom.core.model_format_recognition import (
     BY_FILE_NAME,
     BY_MARKER,
@@ -50,7 +60,10 @@ def _info(
     **names: str,
 ) -> AiModelFormatInfo:
     return AiModelFormatInfo(
-        file_name="m.gguf", model_format=fmt, recognition=recognition, **names
+        file_name="m.gguf",
+        model_format=fmt,
+        recognition=recognition,
+        **names,  # type: ignore[arg-type]
     )
 
 
@@ -250,10 +263,10 @@ def test_a_name_with_no_suffix_names_none() -> None:
 
 @pytest.mark.parametrize(
     ("found", "fmt"),
-    [(None, _F.GGUF), (FormatRecognition(_F.HDF5, BY_SIGNATURE), _F.KERAS)],
-    ids=["none-recognised", "reader-told-another"],
+    [(None, _F.UNKNOWN), (FormatRecognition(_F.HDF5, BY_SIGNATURE), _F.KERAS)],
+    ids=["none-stated", "reader-told-another"],
 )
-def test_no_claim_without_a_recognition_of_this_format(
+def test_no_claim_of_no_format_or_of_a_finer_one(
     found: FormatRecognition | None, fmt: AiModelFormat
 ) -> None:
     info = _info(found, fmt)
@@ -261,8 +274,48 @@ def test_no_claim_without_a_recognition_of_this_format(
     assert not format_entries(info)
 
 
+def test_a_format_a_caller_states_is_the_sbom_author_s() -> None:
+    """Owner ruling R-33: one ``declared`` claim, of the calling script."""
+    claim = format_claim(_info(None))
+    assert claim is not None and claim.source is not None
+    assert (claim.asserter, claim.basis) == (cm.SBOM_AUTHOR, cm.DECLARED)
+    assert (claim.method, claim.technique, claim.note) == (None, None, None)
+    assert claim.source.kind == cm.KIND_CALLER
+    assert claim.source.label.endswith("test_model_format_entry.py")
+
+
 def test_the_entry_is_the_claims_text_under_its_key() -> None:
     info = _info(FormatRecognition(_F.GGUF, BY_SIGNATURE))
     claim = format_claim(info)
     assert claim is not None
     assert format_entries(info) == {MODEL_FORMAT_KEY: claim_entry(claim)}
+
+
+@pytest.mark.parametrize("rule", [BY_SIGNATURE, None], ids=["recognised", "told"])
+def test_a_format_changed_after_reading_is_the_caller_s(rule: str | None) -> None:
+    """A finer one the reader left itself is not."""
+    found = None if rule is None else FormatRecognition(_F.HDF5, rule)
+    info = _info(None, _F.KERAS)
+    info.mark_recognised(found)
+    assert not format_restated(info)
+    assert (format_claim(info) is None) == (rule is not None)
+    info.model_format = _F.ONNX
+    claim = format_claim(info)
+    assert format_restated(info) and claim is not None
+    assert claim.asserter == cm.SBOM_AUTHOR
+    info.model_format = _F.UNKNOWN
+    assert format_claim(info) is None
+
+
+def test_a_reader_s_own_claim_goes_with_the_format_it_was_of() -> None:
+    model = AiModelMetadata(name="m", format_info=_info(None, _F.KERAS))
+    model.format_info.mark_recognised(FormatRecognition(_F.HDF5, BY_SIGNATURE))
+    reader = caller_claim("model_format", "the reader's")
+    model.provenance["model_format"] = claim_entry(reader)
+    assert package_provenance(model)["model_format"] == claim_entry(reader)
+    model.format_info.model_format = _F.ONNX
+    assert package_provenance(model)["model_format"] == claim_entry(
+        caller_claim("model_format")
+    )
+    model.provenance["model_format"] = "my own words"
+    assert package_provenance(model)["model_format"] == "my own words"

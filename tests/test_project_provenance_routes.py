@@ -138,6 +138,15 @@ def _sdist(path: Path) -> Path:
     return path
 
 
+#: The claim of the package's own hash, a root over its files.
+_MERKLE_ROOT = {
+    "asserter": "sbom-tool",
+    "basis": "measured",
+    "method": "derived",
+    "technique": "merkle-root",
+}
+
+
 def _core(location: str, container: str, label: str = "PKG-INFO") -> dict[str, str]:
     return {
         "asserter": "originator",
@@ -220,17 +229,23 @@ def test_a_wheel_and_one_with_no_metadata(
         "name": _core("Name", name, "METADATA"),
         "project_url.Homepage": _core("Home-page", name, "METADATA"),
         "version": _core("Version", name, "METADATA"),
+        "verified_using": _MERKLE_ROOT,
     }
     package, (statement,) = _root(
         json.loads((tmp_path / f"{bare.stem}.json").read_text())
     )
     assert statement == {
+        "field": {"verified_using": _MERKLE_ROOT},
         "kind": "fields",
         "schema": "https://bact.github.io/pitloom/provenance/fields/2",
         "stand_in": {"name": "stand-in-name"},
     }
     assert "software_packageVersion" not in package
-    assert package["comment"] == "Metadata provenance/2: name: Technique: stand-in-name"
+    assert package["comment"] == (
+        "Metadata provenance/2: name: Technique: stand-in-name; verified_using: "
+        "Asserter: sbom-tool | Method: derived | Technique: merkle-root"
+        " | Basis: measured"
+    )
 
 
 def test_a_project_with_no_version_has_none(tmp_path: Path) -> None:

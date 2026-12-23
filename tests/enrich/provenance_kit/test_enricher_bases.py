@@ -20,6 +20,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_caller import mark_read
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_key import hub_model_of
 from pitloom.core.field_conflict import conflict_candidates
@@ -144,6 +145,7 @@ def test_an_entry_that_keeps_no_claim_per_base_model_gives_no_agrees() -> None:
     """Two base models and one claim: which claim is whose cannot be told."""
     model = _two_bases("acme/other", "openai-community/gpt2")
     model.provenance[BASE_FIELD] = claims_entry(_CARD)
+    mark_read(model)
     _enrich(model, _scan())
     assert [c.agrees for c in _claims(model)] == [()] * 2
 

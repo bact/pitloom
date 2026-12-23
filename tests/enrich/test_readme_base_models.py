@@ -188,16 +188,22 @@ def test_a_field_names_a_base_by_its_place_never_by_its_text(tmp_path: Path) -> 
     assert fields == [("base_models:0", url)]
 
 
-def test_an_entry_in_another_form_is_kept(tmp_path: Path) -> None:
-    """A library caller's own text for the model's base models is never
-    replaced: the card's claims are then in the enrichment fields only."""
+def test_an_entry_in_another_form_is_the_caller_s_note(tmp_path: Path) -> None:
+    """A library caller's own text for the model's base models becomes the
+    ``Note`` of its claim (owner ruling R-13); the card's claims follow."""
     held = AiModelMetadata(name="m", base_models=["org/a"])
     held.provenance["base_model"] = "Source: caller"
     enricher = ReadmeEnricher()
     card = "---\nbase_model: org/b\n---\n"
     (tmp_path / "README.md").write_text(card, encoding="utf-8")
     (added,) = enricher.enrich(held, model_dir=tmp_path).fields
-    assert held.provenance["base_model"] == "Source: caller"
+    entry = held.provenance["base_model"]
+    assert isinstance(entry, cm.ClaimText)
+    claims = entry_claims(entry) or ()
+    assert [(c.asserter, c.note) for c in claims] == [
+        (cm.SBOM_AUTHOR, "Source: caller"),
+        (cm.ORIGINATOR, None),
+    ]
     assert held.base_models == ["org/a", "org/b"]
     assert "Location: #/base_model" in added.source
 

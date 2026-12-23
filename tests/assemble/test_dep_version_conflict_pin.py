@@ -54,10 +54,10 @@ _PASSED = ("pyproject.toml", "passed-over")
 
 
 def _group(
-    deps: list[str], locked: str = "3.6", listing: str = _DECLARED
+    declared: list[str], locked: str = "3.6", listing: str = _DECLARED
 ) -> DependencyGroup:
     (group,) = group_dependencies(
-        deps,
+        declared,
         "main",
         locked_versions={"idna": locked},
         dep_provenance=listing,
@@ -83,7 +83,7 @@ def _record(conflict: FieldConflict) -> cm.ConflictRecord:
 
 
 @pytest.mark.parametrize(
-    ("deps", "expected"),
+    ("declared", "expected"),
     [
         (["idna==3.6", "idna[x]>=4"], [(">=4", *_PASSED), ("3.6", *_PIN)]),
         (["idna[x]>=4", "idna==3.6"], [(">=4", *_PASSED), ("3.6", *_PIN)]),
@@ -130,9 +130,9 @@ def _record(conflict: FieldConflict) -> cm.ConflictRecord:
     ],
 )
 def test_the_selected_candidate_is_the_elements_claim(
-    deps: list[str], expected: list[tuple[str, str, str]]
+    declared: list[str], expected: list[tuple[str, str, str]]
 ) -> None:
-    group = _group(deps)
+    group = _group(declared)
     (held,) = _held(group)
     record = _record(held)
     found = [
@@ -198,8 +198,8 @@ def test_the_build_holds_the_pins_claim() -> None:
             locked_versions={"idna": "3.6"},
             locked_provenance=_LOCK,
         )
-    ((conflict,),) = held
-    selected = [c for c in _record(conflict).candidates if c.status == cm.SELECTED]
+    assert [len(found) for found in held] == [1]
+    selected = [c for c in _record(held[0][0]).candidates if c.status == cm.SELECTED]
     assert [c.source.label for c in selected if c.source] == ["pyproject.toml"]
 
 

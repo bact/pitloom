@@ -31,6 +31,7 @@ import pytest
 from pitloom.assemble.spdx3.run_record_check import run_record_is_valid
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement, parse_conflict_statement
+from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
 from pitloom.core.run_settings import APPLIES_TO_WORDS
 from tests.scripts import _claim_schemas as cs
 
@@ -298,10 +299,14 @@ _BY_METHOD: Final[dict[cm.MethodClass | None, _Json]] = {
 }
 
 
+#: And the one whose claim has no source without a ``synthesized`` method.
+_CLAIM_TECHNIQUES: Final = (None, *_ONE_OF_A_CLASS, TECHNIQUE_MERKLE_ROOT)
+
+
 def _claims() -> Iterator[cm.Claim]:
     """Sound claims, each rule of a claim that reads a word met by some."""
     for source, asserter, method, basis, technique in itertools.product(
-        _SOURCES, cm.ASSERTERS, _WRITTEN, cm.BASES, (None, *_ONE_OF_A_CLASS)
+        _SOURCES, cm.ASSERTERS, _WRITTEN, cm.BASES, _CLAIM_TECHNIQUES
     ):
         claim = cm.Claim(
             field="f",

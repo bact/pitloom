@@ -241,3 +241,18 @@ def test_a_hub_card_s_base_model_that_is_no_text_is_said_once(
         (line,) = lines
         # Named as a card that does not parse is: by its repository id.
         assert line.startswith(f"FILE=acme/model: model card base_model {said_of}")
+
+
+@pytest.mark.parametrize("value", [["adapter"], 5, True, {"a": 1}])
+def test_a_hub_card_s_relation_that_is_no_text_is_said_once(
+    caplog: pytest.LogCaptureFixture, value: object
+) -> None:
+    card = {"base_model": "o/b", "base_model_relation": value}
+    assert "hf.base_model_relation" not in _read(card).extra_data
+    _read(card)
+    (line,) = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", "") == "card-malformed"
+    ]
+    assert line.startswith("FILE=acme/model: model card base_model_relation is not a")

@@ -199,15 +199,110 @@ build the ids follow the input order anyway, so a reordered input already
 gives another document); `fragment-conflict` for two names on two ids (both
 kept, ruled).
 
-## Follow-up for PR #762 (carry over)
+## The enrich route (built, #820)
 
-Once this lands, the enrich route on #762 writes the amended edge instead of
-`WARNING: [field-not-recordable/fragment-relation]`: the fragment restates
-`model descendantOf base` (same `from`, type, `to`; any id of its own) with
-the relation comment (`derivation: <word>` after the model-derivation-mapping
-rename) and its claim `Annotation` on that edge. The merge keeps the base's
-edge id, joins the comment, and moves the claim's `subject` to it. Drop the
-`fragment-relation` variant if nothing else says it.
+`loom enrich` writes the amended edge (owner ruling R-12), in
+`assemble/spdx3/_ai_base_model_amend.py`: the fragment states
+`model descendantOf base` (the base document's `from`) with the comment
+`derivation: <word>`, only the words the base document does not draw. The
+relation's claim stays in the enrichment record of the model (derivation
+mapping 4: the claim is on the model's field, not on the edge).
+
+The `to` is a stub of the fragment's own, under an id of its own, with all
+that identifies the base model (name, locator, version, organisation). The
+fragment never guesses the id the base document gave it: a project numbers
+the base models of all its models in one sequence, can draw a base model as
+one of its own models, or a registry settles the id, and one model's fragment
+sees none of that. (Built first by redrawing the model's bases from counter
+1: the relation could land on another model's base of the same name, and a
+copied stub fold into a real model. Rejected.)
+
+The merge resolves the stubs (`assemble/spdx3/_fragments_base_stubs.py`)
+after it has read every input and before it folds any element by its id. (Built
+first after the folds, noting the fragment's relationships as objects: an
+already merged SBOM can hold the fragment's edge id, joined, because the
+lowest id is kept, so the next merge folded the two by id, `to` became a union
+of the base model and the stub, and the noted object was gone. Rejected.)
+
+- It looks at each `descendantOf` a fragment states from an element the
+  fragment does not hold, and only at the targets of the *same model's*
+  `descendantOf` edges in the inputs that hold the model, then of those
+  another fragment added.
+- Of several targets that match, the closest: spelt as the stub, then of its
+  identity, then one that can be it; of two as close, one the model's own
+  document states. The stubs of all fragments go in one order, those spelt as
+  a target first, then those that state more, so the order of the fragments
+  does not decide. A package joined once has the version of what joined it: a
+  stub of another version is another.
+- A target is the stub's base model by the identity every route compares by
+  (`_ai_base_model_identity.py`): a stub by name, locator, version and
+  organisation (`same_base`), a real model by the rule the base document drew
+  that edge by (`names_base`).
+- Exactly one, itself a stub: the fragment's takes its id, name and locator,
+  so the merge folds the rest (a description, an organisation) by the rule of
+  one element stated twice, its conflict lines included.
+- Exactly one, a model the document describes: never written on. The stub goes
+  and every reference names the model, as `loom project --enrich` draws it. A
+  property the stub states and the model's package does not (a GGUF entry's
+  version) is said, one `INFO:` (`field-not-recordable/fragment-merge`). One
+  both state with another value: the stub and its edge stay, one `INFO:`
+  (`relationship-conflict`, property `to`). (Built first by keeping both
+  whenever the stub stated more: every GGUF entry with a version doubled the
+  base model. Rejected.)
+- Only references to a joined stub are rewritten. Every other link stays a
+  link, so it follows an element that the merge gives a new id later.
+- The two edges are then one statement and fold as above, the base document's
+  kept.
+- None (a base model only the card names, a document that relates the model to
+  others) or several: the stub and its edge stay, a true statement, once.
+  Several say one `INFO:` (`relationship-conflict`, property `to`). None says
+  nothing: it cannot be told from a base model only the card names.
+- Each fragment of one project's models has a document id of its own (the
+  model's package id is in its seed), so two models' fragments share no id.
+- Two fragments of one model (the card changed between two runs) share the
+  document id, so the ids of the stubs and of the lineage relationships carry
+  16 hex digits of the SHA-256 of what they state (`_ai_lineage_ids.py`):
+  under a counter, `finetune` of one base and `adapter` of another had one id,
+  and a fold said both of both.
+- For a fragment written otherwise: two `descendantOf` under one id whose ends
+  differ are never folded; the later one gets a new id (`same_lineage`, one
+  `INFO:`).
+- A fragment names its model by the first id of the model's name, so
+  `settled_model_ids` (`_ai_batches.py`) settles the ids of every described
+  model, those of both batches, before any base model is drawn: a stub of that
+  name drawn earlier took the enrichment.
+- Several described models of one name (`_fragments_same_name.py`): with no
+  registry, every one's fragment names the first. Such a fragment is known by
+  its enrichment annotation and its subject, a minted `AIPackage-<name>-1`
+  beside another number of that name; its lineage is taken out before the
+  join, one `WARNING:` (`field-not-recordable/fragment-merge`). A statement
+  written by hand has no such annotation and is drawn.
+
+Known gaps:
+
+- The enrichment annotation (and a dataset the card adds) of one of several
+  models of a name still lands on the first of them, as before.
+- A registry that a run filled itself can pin `AIPackage-<name>-1`; the merge
+  cannot tell that settled id from a minted one, so the first model's lineage
+  is left out as well. Ids from `loom id generate` have another form.
+- One base SBOM edge to `Llama` 2, one fragment naming `Llama` and another
+  `Llama` 3: the first merge joins `Llama` to 2. Merged again with both
+  fragments, `Llama` can be either, and gets a package of its own. Fragments
+  that describe one stub in several ways (a version or an organisation in only
+  some) can add packages on a second merge in the same way.
+- "One of several of its name" is told by the ids. A base SBOM made with a
+  registry that holds only the first of two models named `m`, and that model
+  enriched without the registry: its base models are drawn on the second, with
+  no line.
+- A described base model with an author, and a file that names the same author
+  and an organisation, are kept apart, as are the versions `v2` and `2`; the
+  `INFO:` says so. `loom project --enrich` keeps one.
+
+The parts of a comment that say `derivation:` fold into one
+(`model_derivations.fold_derivations`), each word once in the order
+`derivation_edges` writes: a file's `converted` and a card's `finetune` read
+`derivation: finetune, converted` by `loom model --enrich`, by a merge, and
+by a merge of the two.
 
 ## Before/after SBOM diff against main (a90a028e), fold in every builder
 
@@ -223,10 +318,9 @@ interpreter, only `PYTHONPATH=src` differing; stdout/stderr also compared.
 | `loom enrich` of the GGUF and of the safetensors file | byte-identical |
 | `loom env` (the active environment, 1194 elements) | 2 elements fewer: `dependsOn` `Relationship-299` (= `-298`: Package-72 to Package-85) and `-383` (= `-382`: Package-114 to Package-25), each an equal duplicate of the edge before it (pipdeptree listing one requirement twice); nothing else changed; no reference to either |
 
-No lost element or relationship that is not a true duplicate. `loom enrich`
-cannot restate a base edge on this branch (it says
-`field-not-recordable/fragment-relation`), so no `enrich` + `merge` amend
-route exists to test; #762 adds it (see above).
+No lost element or relationship that is not a true duplicate. At that time
+`loom enrich` could not restate a base edge; the route is tested in
+`tests/assemble/test_enrich_base_relation_merged.py` (see above).
 
 Tests through the entry points: `loom merge` (library and CLI, both file
 orders), the project library, CLI and Hatchling hook

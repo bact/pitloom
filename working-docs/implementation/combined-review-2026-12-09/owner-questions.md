@@ -98,8 +98,7 @@ in the run record (C7).
 
 **From the ledger** (options on the pages named): the edge of a library
 found by its suffix alone (the claim is ruled, R-a: no `dependency`
-claim by suffix alone; the page still records the SBOM's `dependsOn`
-edge as "OPEN, a suffix-only library's edge"); the five OPEN points of #721 (as the ledger
+claim by suffix alone; the SBOM's edge ruled 2026-12-23: `contains`); the five OPEN points of #721 (as the ledger
 counts them); the technique `dependency-tree`, not registered, "owner to confirm" (all in
 [output-change-rulings.md](../../design/provenance-taxonomy/wiring-step-5/output-change-rulings.md)).
 
@@ -135,6 +134,27 @@ line, no record; only name, version and licence are checked
 two claims") reads as if it covered that case, but it holds only for
 joined values (authors). Options: record description, author and URL
 disagreements as version is; or fix the project-page sentence only.
+
+Ruled (owner, 2026-12-23): `setup.py` still wins, and a different description,
+author or URL is recorded with a line and a conflict record, as name, version
+and licence are. Built. Choices made while building, taken, owner to confirm:
+
+- A description of exactly `UNKNOWN` is a placeholder for this check only; which
+  value stands is unchanged, so `setup.py`'s `description="UNKNOWN"` still
+  stands over a real one in `setup.cfg`. Whether it should give way is open.
+- A `setup.cfg` `file:` description is not compared: Pitloom does not read it.
+- Only the `Homepage` and `Source` URL labels are compared (no element holds
+  another; as for the Python requirement, step 8 Q8), and labels are matched
+  as written, as the two tables are merged.
+- One record per author option (`author`, `author_email`), both under the field
+  `authors`; one per URL label, under `project_url.<label>`.
+- Authors are compared as a set; an address keeps its letter case. No record
+  when both files' author options together name what `setup.cfg` names alone.
+- A dropped value is written as stated, credentials included, as
+  `docs/url-credentials.md` says of a value; the credential check reads it.
+- `embed-wheel --project-dir` records only the `authors` conflict (the other
+  fields are the wheel's) and still prints every line of the project read.
+- Two differing author options give two lines both under `authors`.
 
 **From the ledger** (options on
 [questions-14-to-16.md](../../design/provenance-taxonomy/wiring-step-8/questions-14-to-16.md)):

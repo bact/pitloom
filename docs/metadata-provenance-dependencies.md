@@ -21,9 +21,9 @@ The provenance of a project's dependency list, of its lock or pin file and
 of each dependency package is recorded in the claim form: a claim record
 under `field` in the [`fields/2` statement](metadata-provenance.md#provenance-examples),
 and a claim string on the `Metadata provenance/2:` comment line when the
-`minimal` detail keeps it. A dependency's licence and copyright, the
-dependency tree of `loom env` and a library found by its file suffix alone
-keep today's form under `legacy` until their own change. Every key is singular, also where it holds a list.
+`minimal` detail keeps it. A dependency's licence and copyright
+keep today's form under `legacy` until their own change. Every key is
+singular, also where it holds a list.
 
 ## Fields
 
@@ -40,20 +40,29 @@ On each dependency package:
 | --- | --- |
 | `dependency` | how the package came to be listed: the main package's claim of its declared list, or, for a package only the lock lists, the lock's claim with `Package: <name>` |
 | `version` | where `software_packageVersion` came from (below) |
+| `verified_using` | where the package's SHA-256 came from ([below](#a-packages-hash)) |
 | `author` | the installed metadata (`installed metadata`, kind `environment`) or the PyPI JSON API (kind `registry`) that named the authors, `Package: <name>`; `Method: parsed`, `Technique: list-split` when the fields name several people |
 | `attribution_text` | the authors file the text was read from, for an `Organization` originator (`see AUTHORS`, `et al.`) with a repository URL on `github.com` or `gitlab.com`: `Source: AUTHORS` (the file the author field names), `Kind: repository`, `Container: <repository URL>`, `Rule: default-branch` (read at `HEAD`); `Change: cut` when only its first 64 KiB are kept |
 
 A text read from a file is the only one with an entry. Otherwise
 (`--offline`, `--content-type-detector extension`, another host, a URL that
-is not `http(s)`, or a fetch that failed) the text is a sentence Pitloom
+is not `http(s)`, a file the host does not have, an empty one, or a fetch
+that failed or was refused) the text is a sentence Pitloom
 composes, `Attribution: This package includes contributions from
 additional authors detailed in the AUTHORS file at <repository URL>.`,
 with no entry: it has no source, and the run record states no default for
 it yet. A fetch that failed adds a source outcome of the file, `Outcome:
 failed` with `Reason: access-denied` (HTTP 401 or 403), `download-timeout`
-or `download-network-failed` (also for an answer shorter than the length it
-declared); an HTTP 404 (the repository has no such file, or does not show it,
-as a private one does) adds none. A file cut at 64 KiB says so once,
+(10 seconds for the whole fetch) or `download-network-failed` (also for an
+answer shorter than the length it declared, and for an HTML page answered
+in place of the file: an `AUTHORS.html` is not read either). A redirect
+that leaves the file, as the sign-in page of a private GitLab project does,
+is not followed: `Outcome: refused` with `Reason: address-refused`; one to
+the same file of a renamed project is. Each says one `WARNING:` that ends in
+`no attribution text read from it` (`[download-network-failed]`,
+`[download-timeout]` or `[url-unsafe]`). An HTTP 404 (the repository has no
+such file, or does not show it, as a private GitHub one does) or 410, and an
+empty file, add no outcome and no line. A file cut at 64 KiB says so once,
 `WARNING: PACKAGE=<name> FILE=AUTHORS: larger than the 65536-byte
 authors-file cap; the first 65536 bytes kept [over-cap]`, and a character
 the cut splits is dropped whole. In
@@ -78,6 +87,28 @@ version, or the lock's version over a declared range it does not meet. The
 `dependency_version` conflict record names both, as before. Another
 requirement of the same package that disagreed does not put the rule on a
 claim that did not.
+
+## A package's hash
+
+A dependency's `verifiedUsing` holds the SHA-256 of one file of the release
+(a wheel first, then the lowest file name), and its `verified_using` entry
+names that file's place, so the file can be found again:
+
+| Way | Claim |
+| --- | --- |
+| the lock lists it | `Source: uv.lock`, `Kind: lock-file`, `Location: package[4].wheels[0].hash`, `Package: <name>`, `Asserter: other-party`, `Basis: declared` |
+| no lock hash, and the run is online | `Source: PyPI JSON API`, `Kind: registry`, `Location: #/urls/1/digests/sha256`, `Package: <name>`, `Asserter: other-party`, `Basis: detected` |
+
+A place counts from 0 over every entry of the file, whether Pitloom used it
+or not. It is a TOML key (`packages[0].wheels[0].hashes.sha256` in
+`pylock.toml`, `package[0].files[1].hash` in `poetry.lock` and `pdm.lock`,
+`metadata.files."ruamel.yaml"[0].hash` in an older `poetry.lock`), or a JSON
+Pointer in a JSON document (`#/default/requests/hashes/0` in `Pipfile.lock`).
+The digest is as stated there: Pitloom does not download the file to check
+it. A lock's hash is used only with the lock's version; with another version,
+no hash and no entry come from the lock.
+
+## The requirement text
 
 The declared requirement text (`requests>=2.0; extra == "dev"`) gets no
 entry: no element of the SBOM holds it, and an entry is about a value the
@@ -110,11 +141,15 @@ A shared library of a wheel that is no extension module is a package of
 its own. Its `name` is made from the file name (`Kind: artifact-name`,
 `Method: synthesized`, `Technique: file-name-stem`, `Basis: inferred`). When
 it is in a directory a vendoring tool writes (`<package>.libs/` by
-auditwheel or delvewheel, `.dylibs/` by delocate), its `dependency` is
-`Technique: bundled-library`; one found by its suffix alone elsewhere has
-no `dependency` entry. In both cases its `primary_purpose` (`library`) is
+auditwheel or delvewheel, `.dylibs/` by delocate), the main package
+`dependsOn` it (scope `runtime`) and its `dependency` is `Technique:
+bundled-library`. One found by its suffix alone elsewhere may be the
+project's own file: the main package `contains` it, and it has no
+`dependency` entry. In both cases its `primary_purpose` (`library`) is
 told by the file name's suffix (`Method: synthesized`, `Technique:
-library-file-suffix`, `Basis: inferred`).
+library-file-suffix`, `Basis: inferred`). Its `verified_using` is of its
+bytes: `Source: <the file's path>`, `Kind: artifact-content`, `Method:
+derived`, `Technique: content-hash`, `Basis: measured`.
 
 Such packages come from the wheel routes (`loom wheel`, `embed-wheel`) and
 from the Hatchling build hook, which looks at the files the build selects.

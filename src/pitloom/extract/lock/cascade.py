@@ -33,6 +33,7 @@ from typing import NamedTuple
 from pitloom.core.file_identity import file_id
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lock_origin import LockOrigin
+from pitloom.core.locked_hash import LockedHash
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract.lock._extra_pins import ExtraPinExtractor, apply_extra_pins
@@ -72,7 +73,7 @@ log = logging.getLogger(__name__)
 __all__ = ["apply_locked_dependencies"]
 
 _LockExtractor = Callable[[Path, str | None, Said], list[str] | None]
-_LockHashExtractor = Callable[[Path, list[str]], dict[str, str] | None]
+_LockHashExtractor = Callable[[Path, list[str]], dict[str, LockedHash] | None]
 
 
 def _ignore_expected_name(

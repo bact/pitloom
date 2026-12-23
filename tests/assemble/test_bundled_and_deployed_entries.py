@@ -15,16 +15,20 @@ See also: tests/assemble/test_dep_claims.py (a declared dependency).
 
 from __future__ import annotations
 
+import json
 from importlib.metadata import PackageNotFoundError
+from pathlib import Path
 
 import pytest
 
 from pitloom.assemble.spdx3.deps_phantom import bundled_library_entries
 from pitloom.core import claim as cm
-from pitloom.core.project import PhantomDependency, ProjectFile
+from pitloom.core.phantom_dependency import PhantomDependency
+from pitloom.core.project import ProjectFile
 from pitloom.extract import env
 from pitloom.extract.binary import find_phantom_dependencies, in_vendor_directory
 from pitloom.extract.env import package_entries, pipdeptree_tool
+from tests._wheel_fixtures import make_wheel, run_cli
 
 
 @pytest.mark.parametrize(
@@ -86,6 +90,34 @@ def test_a_library_found_by_its_suffix_has_no_edge() -> None:
     }
     for entry in entries.values():
         assert not cm.parse_claim_string(entry, field="x").problems
+
+
+def test_loom_wheel_contains_a_library_told_by_its_suffix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``loom wheel`` of a wheel with both kinds: the vendored library is a
+    runtime dependency, the other is content (ruled 2026-12-23)."""
+    libs = {"demo.libs/libfoo-1a.so": b"\x7fELF1", "demo/libbar.so": b"\x7fELF2"}
+    wheel = make_wheel(tmp_path, extra=libs)
+    out = tmp_path / "sbom.json"
+    run = run_cli(monkeypatch, capsys, "wheel", wheel, "-o", out, "--offline")
+    assert run.status == 0
+    graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
+    packages = {
+        e["name"]: e["spdxId"] for e in graph if e["type"] == "software_Package"
+    }
+    edges = {
+        name: [
+            (e["type"], e["relationshipType"], e.get("scope"))
+            for e in graph
+            if e.get("from") == packages["demo"] and packages[name] in e["to"]
+        ]
+        for name in ("libfoo-1a", "libbar")
+    }
+    assert edges == {
+        "libfoo-1a": [("LifecycleScopedRelationship", "dependsOn", "runtime")],
+        "libbar": [("Relationship", "contains", None)],
+    }
 
 
 def test_a_package_of_an_environment() -> None:

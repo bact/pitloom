@@ -100,8 +100,8 @@ def test_provenance_source_shapes() -> None:
 
 # The keys the source writes today, listed rather than read from the set.
 _KEYS = [
-    "Deprecated-License-Id", "Field", "File", "Method", "Normalized-From",
-    "Note", "Package", "Role", "Rule", "Tool", "Value",
+    "Deprecated-License-Id", "Field", "File", "Method", "Narrowed-From",
+    "Normalized-From", "Note", "Package", "Role", "Rule", "Tool", "Value",
 ]  # fmt: skip
 
 

@@ -27,6 +27,7 @@ from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.agrees import AGREES_KEY, AGREES_VOCABULARIES
+from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
 from scripts.claim_schemas.parts import (
     TEXT,
     Rule,
@@ -311,10 +312,20 @@ def _tool_and_source_rules(source: bool) -> list[Rule]:
                 ("source-missing",),
                 when(
                     {
-                        # An asserter or a class registered later may have
-                        # no source, as a synthesized value of the tool.
-                        **known(asserter=cm.ASSERTERS, method=_written_methods()),
-                        "not": holds(asserter=cm.SBOM_TOOL, method=cm.SYNTHESIZED),
+                        # A word registered later may have no source, as a
+                        # synthesized value and a Merkle root of the tool.
+                        **known(
+                            asserter=cm.ASSERTERS,
+                            method=_written_methods(),
+                            technique=[*techniques(), *cm.STAND_IN_TECHNIQUES],
+                        ),
+                        "not": {
+                            **holds(asserter=cm.SBOM_TOOL),
+                            "anyOf": [
+                                holds(method=cm.SYNTHESIZED),
+                                holds(technique=TECHNIQUE_MERKLE_ROOT),
+                            ],
+                        },
                     },
                     has("source"),
                 ),

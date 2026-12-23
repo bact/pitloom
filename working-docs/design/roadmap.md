@@ -66,9 +66,11 @@ review before each release tag. See
   area by area in steps 2 to 9, no release from `main` in between). On
   `main` (a90a028e, 2026-12-21): steps 2 and 4 done; step 3 done (#717
   claim form, #726 type only when observed, #728 limits and failures);
-  step 5's output change in part (#721; #739 drops the attribution note
-  of a text not fetched; tree, hash entries and the run-record default
-  for packages left); step 6's output change (#715) and sweep (#724), 6.3
+  step 5's output change (#721, the tree included; #739 drops the
+  attribution note of a text not fetched; the rulings of 2026-12-23 on a
+  library's edge, a pin's marker and the authors fetch built) and the hash
+  entries done; the run-record default for packages and a pin's claim when
+  `setup.py` and `setup.cfg` both state requirements left; step 6's output change (#715) and sweep (#724), 6.3
   (a Git address's commit and ref) left; step 7 writers typed, same
   output (#709, #719), output change 7.2, 7.3 left, planned in
   eleven slices, 7.2a first
@@ -106,10 +108,9 @@ review before each release tag. See
 - [ ] **A file of several texts gives the licence its own name declares**
   (ruled 2026-12-03), when a text in it matches.
   See [licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md).
-- [ ] **Adopt LicenseID 0.10.2 and later** (0.10.4 is latest; measured 2026-12-11 and 2026-12-23, nothing built): output is unchanged under it, so the
-  floor stays 0.10.1 until a call needs it. Open: an exception text beside a licence text now gives no licence and
-  no message (read `exceptions`, say it, record `EXCEPTIONS`); `family_of()`/`in_family()` for the narrowing
-  conflicts of #569 (`relation()` is not upstream). Certifi stays unanswered. See [licenseid-0-10-2-adoption.md](licenseid-0-10-2-adoption.md).
+- [ ] **Adopt LicenseID 0.10.2 and later**: the families are built and the floor is 0.10.4
+  ([licence-families-built.md](../implementation/licenseid/licence-families-built.md)). Open: an exception text beside a licence text now gives no licence and
+  no message (read `exceptions`, say it, record `EXCEPTIONS`). Certifi stays unanswered. See [licenseid-0-10-2-adoption.md](licenseid-0-10-2-adoption.md).
 - [ ] **Unify datasets across fragments in `loom merge`** (by name or purl):
   merging matches datasets only by spdxId or hash, and each document numbers
   its own dataset ids. So a README location that `--enrich` fills into a GGUF
@@ -340,11 +341,6 @@ Seen in Pitloom's own published wheel SBOM. The first two are priority.
 - [ ] **Marker-conditional dependencies**: `tomli` (`python_version <
   "3.11"`) and `auditwheel` (Linux only) are recorded as plain `dependsOn`
   runtime dependencies; the environment marker is lost.
-- [ ] **A pin whose marker is false still conflicts with the lock**
-  (`six==1.15.0; python_version < '3'` against a lock's `1.16.0`: a
-  `dependency-pin-conflict` line and a `conflict/1`; read on `main`
-  6e81ce3d, older than #731). See
-  [questions-17-to-18.md](provenance-taxonomy/wiring-step-8/questions-17-to-18.md).
 - [ ] **Uninstalled optional dependencies** (version `unknown`, yet licence
   and authors of the latest PyPI release): absorbed by wiring step 5, PR
   5.2, not built; no version, each claim names its release. See

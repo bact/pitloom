@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,7 +16,7 @@ which holds the rule for each case: say so plainly, do not paper over it).
 
 Prepare the database before the first run of a session that reads licences:
 `licenseid update --source packaged` (without an install, `uvx --from
-"licenseid>=0.10.1,<0.11" licenseid update --source packaged`). It uses the copy
+"licenseid>=0.10.4,<0.11" licenseid update --source packaged`). It uses the copy
 in the `licenseid` wheel: no network. On a missing database it creates it
 (`Update complete.`, then a `... STATUS=updated PATH=<path>` line); on a
 current one it prints `Database is already at version <v>. Skipping update.`
@@ -71,7 +71,11 @@ first, it is read as that text alone) gives no detected licence, and no later li
 licence (`[license-ambiguous/several-texts]`). A file that is only a notice
 of a licence nothing stated agrees with gives none either, and the next file
 is read (`[license-ambiguous/notice]`). Both are `INFO:`, not failures; relay
-the advice. Every rule, with examples:
+the advice. A stated value that names only a family of licences (`BSD License`)
+is no conflict with a licence of it (`BSD-3-Clause`), which the SBOM concludes;
+that relationship's `comment` has `Narrowed-From: BSD License`. Between two
+metadata sources it is an `INFO:` (`[license-ambiguous/family]`): nothing to do.
+Every rule, with examples:
 <https://bact.github.io/pitloom/licence-decision-rules/>.
 
 If the preflight failed, generate anyway and report the line. Do not run a

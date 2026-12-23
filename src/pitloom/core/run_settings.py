@@ -91,10 +91,11 @@ SETTING_HUB_FETCH_LIMIT: Final = "hub_fetch_limit"
 #: Hugging Face Hub may take; not the overall deadlines of a request, nor
 #: the library's own request.
 SETTING_HUB_TIMEOUT: Final = "hub_timeout"
-#: Seconds one socket operation of a request may take on the Hub and the
-#: PyPI address routes (their requests read it when made; the run record
-#: of a Hub run writes it as :data:`SETTING_HUB_TIMEOUT`). Not ``Final``: a
-#: test shortens it. Other limits are their own: the overall deadlines of
+#: Seconds one socket operation of a request may take on the Hub, the
+#: PyPI address and the authors file routes (their requests read it when
+#: made; the run record of a Hub run writes it as
+#: :data:`SETTING_HUB_TIMEOUT`). Not ``Final``: a test shortens it.
+#: Other limits are their own: the overall deadlines of
 #: a request, the dependency lookups' and the Git redirect check's, and the
 #: Croissant fetch's 30 seconds (``fetch_json``), a whole read of one file.
 SOCKET_TIMEOUT_SECONDS: float = 30.0
