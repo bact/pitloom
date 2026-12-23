@@ -24,6 +24,7 @@ import dataclasses
 from typing import NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.entry import LegacyEntry
 from pitloom.core.field_origin import (
     FieldOrigin,
     dotted_key,
@@ -108,5 +109,7 @@ def files_entry(field: str, options: list[Located], *, split: bool) -> str:
 
 
 def option_entry(claim: cm.Claim, origin: FieldOrigin) -> str:
-    """*claim* as today's entry, ``Field`` the text of *origin*."""
-    return legacy_claim_entry(claim, LegacyForm(field=origin.field))
+    """*claim* as today's entry, ``Field`` the text of *origin*; it keeps
+    *claim* (:class:`~pitloom.core.claim.entry.LegacyEntry`)."""
+    text = legacy_claim_entry(claim, LegacyForm(field=origin.field))
+    return LegacyEntry.of(text, claim)

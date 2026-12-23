@@ -46,6 +46,18 @@ def _slots_of(field: str) -> tuple[str, ...]:
     return (field,)
 
 
+def _is_selected_by_no_rule(record: ConflictRecord, candidate: Candidate) -> bool:
+    """Whether *candidate* is ``selected`` in the declared licence slot
+    while *record* names no rule that chose it there (``no-rule`` says that
+    none did): such a licence is ``coexisting``."""
+    if (candidate.status, candidate.slot) != (v.SELECTED, v.DECLARED_LICENSE_SLOT):
+        return False
+    return not any(
+        slot == v.DECLARED_LICENSE_SLOT and rule != v.RULE_NO_RULE
+        for slot, rule in record.rules
+    )
+
+
 def _slot(record: ConflictRecord, candidate: Candidate) -> list[ClaimProblem]:
     problems = member_problems("status", candidate.status, v.CANDIDATE_STATUSES)
     if candidate.slot is None and candidate.status != v.PASSED_OVER:
@@ -56,7 +68,7 @@ def _slot(record: ConflictRecord, candidate: Candidate) -> list[ClaimProblem]:
         problems.append(problem("slot-not-of-field", "slot"))
     if candidate.status == v.COEXISTING and candidate.slot != v.DECLARED_LICENSE_SLOT:
         problems.append(problem("coexisting-wrong-slot", "slot"))
-    if candidate.status == v.SELECTED and candidate.slot == v.DECLARED_LICENSE_SLOT:
+    if _is_selected_by_no_rule(record, candidate):
         problems.append(problem("selected-in-declared-slot", "slot"))
     if record.field == v.LICENSE_FIELD and candidate.slot is not None:
         kind = None if candidate.source is None else candidate.source.kind
@@ -116,7 +128,8 @@ def _selected(record: ConflictRecord) -> list[ClaimProblem]:
         problem("selected-repeated", f"candidate[{index}].slot")
         for index in _repeated(selected)
     ]
-    if selected and record.no_conclusion is not None:
+    concluded = any(slot != v.DECLARED_LICENSE_SLOT for _, slot in selected)
+    if concluded and record.no_conclusion is not None:
         problems.append(problem("no-conclusion-with-selected", "no_conclusion"))
     return problems
 
@@ -179,18 +192,22 @@ def conflict_problems(record: ConflictRecord) -> tuple[ClaimProblem, ...]:
     ``candidate[<n>]``, from 0) the facet rules of
     :func:`~pitloom.core.claim._check.claim_problems`, its status and slot
     (R15: a slot unless ``passed-over``, then none; the slot word of a
-    field with one slot is the field name), for a licence the slot of its
+    field with one slot is the field name; ``selected`` in the declared
+    licence slot only when the record names the rule that chose it, else
+    ``coexisting``), for a licence the slot of its
     asserter (R14), and its selection rule or a no-claim reason that names
     a licence (:data:`~pitloom.core.claim._vocab_outcome.NAMING_NO_CLAIM_REASONS`),
     one at most and only when ``passed-over`` (R15); then at most one
-    ``selected`` per slot and no ``no_conclusion`` beside a ``selected``
-    candidate (a value concluded and "nothing concluded" contradict each
-    other), one rule per slot from the registries, each for a slot of the
-    field, the grades, and the record's own keys (R15: two candidates at
-    least, none written as another is, each such one after the first
-    reported: two that differ only by what the sanitiser changes are
-    one candidate to a reader, and have no one order). A place names a
-    key as the statement spells it (``no_conclusion``); ``rule[<n>]`` is
+    ``selected`` per slot and no ``no_conclusion`` beside a candidate
+    ``selected`` in another slot than the declared licence's (a value
+    concluded and "nothing concluded" contradict each other; a licence
+    selected as the declared one is no conclusion), one rule per slot from
+    the registries, each for a slot of the field, the grades, and the
+    record's own keys (R15: two candidates at least, none written as another
+    is, each such one after the first reported: two that differ only by what
+    the sanitiser changes are one candidate to a reader, and have no one
+    order). A place names a key as the statement spells it
+    (``no_conclusion``); ``rule[<n>]`` is
     the *n*-th pair of :attr:`ConflictRecord.rules`."""
     problems = [
         found
