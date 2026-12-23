@@ -104,7 +104,7 @@ that of the lines it replaces.
    nothing and the others decide (a tie the stated id is one of, the
    input more than a fragment of it, by `stated-tie`); when none
    agrees, nothing is concluded, reason `statement-blocks`, and
-   `Conclusion.blocked_by` names the file. **No match, not read** name
+   `Conclusion.blocked_by` names each such file. **No match, not read** name
    no licence and give nothing.
 7. **A value that names no licence**, short (`BSD License`) or long
    (the terms of a proprietary licence), is left out of the relations
