@@ -35,9 +35,9 @@ project, model, deployed, enrichment fragment), not only at a merge?
   high.
 
 Ruling: keep as built, with care for the type `other`: two of them between the
-same elements can mean different things, so their other metadata (comment,
-name, description, summary) has to be equal too before they are one
-(owner, 2026-12-23).
+same elements can be different others, so other metadata may have to be looked
+at too (owner, 2026-12-23). What is compared:
+[fragment-relationship-amend.md](../../fragment-relationship-amend.md).
 
 ### R-83 Conflicting completeness or time (#777 b)
 
