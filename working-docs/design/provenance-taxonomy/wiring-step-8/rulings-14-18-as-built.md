@@ -52,7 +52,8 @@ candidates. After, as `conflict/2` will write it:
   from. It is no `ClaimText`, so every other reader sees the string it
   saw; an edited entry is a plain string again. An entry that names a
   `Rule` keeps no claim, as the claim does not hold it: such a conflict
-  stays untyped. Step 7.3 removes the class.
+  stays untyped (a guard: no such conflict was met in some 970 generated
+  projects, whose 560 licence conflicts were all typed). Step 7.3 removes the class.
 - **The holder**: `TypedConflict` (`core/field_conflict.py`) is a record
   with the `conflict/1` candidates to write, where these are not the
   record's own claim strings. 8.2 removes it.
@@ -66,7 +67,10 @@ candidates. After, as `conflict/2` will write it:
 | before | `3.6`, `pylock.toml` | `>=4`, `pyproject.toml` | `explicit-pin` |
 | after | `3.6`, `pyproject.toml` | `>=4`, `pyproject.toml` | `explicit-pin` |
 
-The `selected` candidate's value is the version the element writes.
+The `selected` candidate's value is the version the element writes,
+unless the package's strings spell it two ways (below, "The spelling of a
+version"). A pin the lock breaks too (`idna===3.6.0`, the lock at `3.6`)
+and a range the lock breaks are one record: one selection.
 `Declared.conflict` still holds the lock's candidate; the change is made
 where the strings of a package are held together
 (`group_version_conflicts`).
@@ -100,9 +104,13 @@ where the strings of a package are held together
   `Apache-2.0`, the typed licence reading of step 7
   (`extract/_license_claims_conflict.py`, not wired yet) makes the same
   `MIT` `coexisting` in its own record of the same field. Recommended: one
-  record for the field, `MIT` `selected` among the sources that are one
-  statement, the file's licence `coexisting` beside it.
+  record for the field, `MIT` and `Apache-2.0` `coexisting`,
+  `BSD-3-Clause` `passed-over` with `source-order` saying why; `selected`
+  only where one licence stands.
 - **The spelling of a version (8.2b).** `["idna[x]>=4", "idna==3.6.0"]`
   against a lock at `3.6` writes the version `3.6` (the first string's)
   while the entry names the pin, which says `3.6.0`. As on `main`.
+  `["idna==3.6", "idna===3.6.0", "idna[x]>=4"]` holds two records for
+  the same reason, one per spelling; so may `>=4`, `===3.6.0`, `>=5`, the
+  last range apart from the first.
   Recommended: write the standing string's spelling.

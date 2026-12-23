@@ -95,6 +95,20 @@ def _record(conflict: FieldConflict) -> cm.ConflictRecord:
             ["idna==3.6", "idna[y]==3.6.0", "idna[x]>=4"],
             [(">=4", *_PASSED), ("3.6", *_PIN)],
         ),
+        # The pin's own clause is broken by the lock's spelling: one winner,
+        # one record.
+        (
+            ["idna===3.6.0", "idna[x]>=4"],
+            [
+                ("3.6.0", *_PIN),
+                ("3.6", "pylock.toml", "passed-over"),
+                (">=4", *_PASSED),
+            ],
+        ),
+        (
+            ["idna[x]>=5", "idna==3.6,>=4"],
+            [(">=5", *_PASSED), ("3.6", *_PIN), ("3.6", "pylock.toml", "passed-over")],
+        ),
         # No pin stands: the lock's claim is the element's.
         (["idna", "idna[x]>=4"], [(">=4", *_PASSED), ("3.6", *_LOCKED)]),
         (["idna===UNKNOWN", "idna[x]>=4"], [(">=4", *_PASSED), ("3.6", *_LOCKED)]),
@@ -106,6 +120,8 @@ def _record(conflict: FieldConflict) -> cm.ConflictRecord:
         "pin-respelt",
         "pin-respelt-second",
         "two-pins",
+        "broken-pin-first",
+        "broken-pin-second",
         "no-pin",
         "placeholder-pin",
     ],
@@ -154,6 +170,18 @@ def test_a_pin_the_lock_breaks_is_its_record_already() -> None:
     held = _held(group)
     assert held == group_version_conflicts(d.conflict for d in group.declared)
     assert [_record(c).candidates[0].value for c in held] == ["3.5.0", "3.5"]
+
+
+def test_two_spellings_of_the_version_are_two_records() -> None:
+    """The element takes its first string's spelling, the pin has its own."""
+    held = _held(_group(["idna[x]>=4", "idna===3.6.0"]))
+    chosen = [
+        (c.value, c.source.label)
+        for one in held
+        for c in _record(one).candidates
+        if c.status == cm.SELECTED and c.source
+    ]
+    assert chosen == [("3.6", "pyproject.toml"), ("3.6.0", "pyproject.toml")]
 
 
 @pytest.mark.parametrize(

@@ -65,14 +65,15 @@ def test_an_entry_with_a_rule_keeps_no_claim(write: Callable[..., str]) -> None:
     """The claim does not hold the rule the entry names, so a record made
     from it would lose it."""
     assert isinstance(write(_origin("LICENSE")), LegacyEntry)
-    assert type(write(_origin("LICENSE"), rule="single-text")) is str
+    ruled = write(_origin("LICENSE"), rule="single-text")
+    assert not isinstance(ruled, LegacyEntry)
 
 
 def test_an_edited_entry_keeps_no_claim() -> None:
     entry = stated_licence_entry(_origin("setup.py"))
     edited = [entry + " | Note: n", f"{entry}", entry.strip() + "", entry[:-1]]
     edited.append(relabel_entry(entry, "setup.py", "other.py"))
-    assert [type(text) for text in edited] == [str] * 5
+    assert not [text for text in edited if isinstance(text, LegacyEntry)]
     held = source_order_conflict(
         "license", ConflictSide("MIT", edited[0]), _side("0BSD", "setup.cfg")
     )

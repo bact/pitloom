@@ -169,8 +169,10 @@ def group_version_conflicts(
     8 Q18 B)."""
     held: tuple[FieldConflict, ...] = ()
     for conflict in conflicts:
-        if conflict is not None:
-            held = with_conflict(held, conflict)
-    if pin is None:
-        return held
-    return tuple(selected_from(conflict, pin) for conflict in held)
+        if conflict is None:
+            continue
+        # Before the fold: a pin the lock's spelling breaks and a range the
+        # lock breaks have one winner only once both name the pin.
+        found = conflict if pin is None else selected_from(conflict, pin)
+        held = with_conflict(held, found)
+    return held
