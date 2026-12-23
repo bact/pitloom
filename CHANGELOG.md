@@ -175,6 +175,10 @@ and this project adheres to
   ([#819])
 - A dataset reference whose further licences are dropped in a merge is now said
   (`dataset-conflict`) ([#819])
+- A package's SHA-256 has a `verified_using` claim naming the lock's (or PyPI's)
+  file entry; the main package's is `Technique: merkle-root` ([#823])
+- `loom project` writes no Merkle root for a project with a Git LFS pointer
+  among its files: that pointer's hash was not measured ([#823])
 
 ### Fixed
 
@@ -299,6 +303,7 @@ and this project adheres to
 [#819]: https://github.com/bact/pitloom/pull/819
 [#820]: https://github.com/bact/pitloom/pull/820
 [#822]: https://github.com/bact/pitloom/pull/822
+[#823]: https://github.com/bact/pitloom/pull/823
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -23,7 +23,8 @@ import pytest
 
 from pitloom.assemble.spdx3.deps_phantom import bundled_library_entries
 from pitloom.core import claim as cm
-from pitloom.core.project import PhantomDependency, ProjectFile
+from pitloom.core.phantom_dependency import PhantomDependency
+from pitloom.core.project import ProjectFile
 from pitloom.extract import env
 from pitloom.extract.binary import find_phantom_dependencies, in_vendor_directory
 from pitloom.extract.env import package_entries, pipdeptree_tool

@@ -169,7 +169,8 @@ def build(
     :func:`~pitloom.assemble.spdx3.deps.add_dependencies`.
 
     *merkle_root* is the package's SHA-256 Merkle root over its files, folded
-    into the document id and recorded as the main package's hash. *sbom_type*
+    into the document id and recorded as the main package's hash, unless a
+    file's is only the ``oid`` a Git LFS pointer states. *sbom_type*
     is the ``software_SbomType`` of the ``software_Sbom`` element. *registry*
     supplies stable ids; *provenance* defaults to
     :class:`~pitloom.core.provenance.ProvenanceConfig`'s defaults.
