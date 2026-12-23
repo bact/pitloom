@@ -14,9 +14,11 @@ A conflict is held as a typed
 facets of their claims, the one that stands ``selected``, the others
 ``passed-over``, and the rule of the slot), or, where no typed record is
 built, as an :class:`UntypedConflict`: the candidates as ``conflict/1``
-writes them. :func:`ruled_conflict` says which a conflict gets;
-:func:`conflict_candidates` is the one printer of both, each candidate's
-``role`` that of its own claim (:func:`candidate_role`,
+writes them. A record whose ``conflict/1`` is not its own claim strings (a
+licence, whose entries are still today's strings) is held with the
+candidates to write (:class:`TypedConflict`). :func:`ruled_conflict` says
+which a conflict gets; :func:`conflict_candidates` is the one printer of
+all, each candidate's ``role`` that of its own claim (:func:`candidate_role`,
 :func:`entry_role`).
 
 See also: :mod:`pitloom.extract.project._field_agreement` (when two values
@@ -32,7 +34,7 @@ from dataclasses import dataclass, replace
 from typing import Any, NamedTuple, TypeAlias, TypedDict
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
 from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import loggable
 
@@ -40,12 +42,14 @@ __all__ = [
     "ConflictCandidate",
     "ConflictSide",
     "FieldConflict",
+    "TypedConflict",
     "UntypedConflict",
     "candidate_role",
     "claim_candidate",
     "conflict_candidates",
     "entry_role",
     "ruled_conflict",
+    "selected_from",
     "source_order_conflict",
     "with_conflict",
 ]
@@ -79,8 +83,17 @@ class UntypedConflict:
     candidates: tuple[ConflictCandidate, ...]
 
 
+@dataclass(frozen=True)
+class TypedConflict:
+    """A conflict held as a typed *record* whose claims ``conflict/1`` writes
+    another way: *written*, its candidates as ``conflict/1`` writes them."""
+
+    record: cm.ConflictRecord
+    written: tuple[ConflictCandidate, ...]
+
+
 #: What is held for one conflict of a field.
-FieldConflict: TypeAlias = "cm.ConflictRecord | UntypedConflict"
+FieldConflict: TypeAlias = "cm.ConflictRecord | TypedConflict | UntypedConflict"
 
 
 class ConflictSide(NamedTuple):
@@ -170,6 +183,8 @@ def _written(conflict: FieldConflict) -> Sequence[ConflictCandidate]:
     """The ``conflict/1`` candidates of one *conflict*, in its order."""
     if isinstance(conflict, UntypedConflict):
         return conflict.candidates
+    if isinstance(conflict, TypedConflict):
+        return conflict.written
     return [
         {
             "value": candidate.value,
@@ -207,29 +222,76 @@ def _one_claim_of(entry: object) -> cm.Claim | None:
 
 
 def _one_claim(side: ConflictSide) -> cm.Claim | None:
-    """The claim *side* is a candidate of: the one its entry keeps.
-    ``None`` when its value is no text, or its entry keeps no claim (a
-    string not in the claim form) or several."""
+    """The claim *side* is a candidate of: the one its entry keeps, in the
+    claim form or as today's string of it
+    (:class:`~pitloom.core.claim.entry.LegacyEntry`). ``None`` when its
+    value is no text, or its entry keeps no claim (a plain string) or
+    several."""
     if not isinstance(side.value, str):
         return None
+    if isinstance(side.entry, LegacyEntry):
+        return side.entry.claim
     return _one_claim_of(side.entry)
 
 
-def _candidate_pair(
-    field: str, kept: ConflictSide, dropped: ConflictSide
-) -> tuple[cm.Candidate, cm.Candidate] | None:
-    """The candidates of *kept* (``selected`` in the slot *field*) and
-    *dropped* (``passed-over``), in that order, or ``None`` when a side is
-    not one claim with a text value."""
+def _holds(field: str, candidate: cm.Candidate, claim: cm.Claim) -> bool:
+    """Whether *candidate* of *field*, made from *claim*, says all of it: a
+    facet a candidate has no place for (``package``) is lost."""
+    return _source_text(field, candidate) == cm.claim_string(claim)
+
+
+def _slot_of(field: str, claim: cm.Claim) -> str:
+    """The slot *claim* stands in when it is the one kept of *field*: the
+    declared licence's for a licence, else the field's name."""
+    if field == cm.LICENSE_FIELD:
+        return cm.licence_slot(claim.asserter, claim.kind) or field
+    return field
+
+
+def _ruled_record(
+    field: str, rule: str, kept: ConflictSide, dropped: ConflictSide
+) -> cm.ConflictRecord | None:
+    """The record of *kept* (``selected``) over *dropped* (``passed-over``)
+    by *rule*, in that order; ``None``, with a ``DEBUG`` line, when a side
+    is not one claim with a text value, a claim has a facet that a
+    candidate has no place for, or the record breaks a rule of
+    :func:`~pitloom.core.claim.conflict_problems`."""
     kept_claim, dropped_claim = _one_claim(kept), _one_claim(dropped)
     if kept_claim is None or dropped_claim is None:
         return None
-    return (
-        claim_candidate(kept_claim, kept.value, cm.SELECTED, field, kept.value_type),
+    slot = _slot_of(field, kept_claim)
+    pair = (
+        claim_candidate(kept_claim, kept.value, cm.SELECTED, slot, kept.value_type),
         claim_candidate(
             dropped_claim, dropped.value, cm.PASSED_OVER, None, dropped.value_type
         ),
     )
+    for claim, candidate in zip((kept_claim, dropped_claim), pair, strict=True):
+        if not _holds(field, candidate, claim):
+            log.debug(
+                "conflict of %s held untyped: a candidate cannot hold its claim",
+                loggable(field),
+            )
+            return None
+    record = cm.ConflictRecord(field=field, candidates=pair, rules=((slot, rule),))
+    problems = cm.conflict_problems(record)
+    if problems:
+        log.debug(
+            "conflict of %s held untyped: the record breaks %s",
+            loggable(field),
+            ", ".join(sorted({found.code for found in problems})),
+        )
+        return None
+    return record
+
+
+def _held(
+    record: cm.ConflictRecord, written: tuple[ConflictCandidate, ...]
+) -> FieldConflict:
+    """*record*, alone when it prints *written*, else with it."""
+    if conflict_candidates([record]) == list(written):
+        return record
+    return TypedConflict(record, written)
 
 
 def ruled_conflict(
@@ -245,42 +307,54 @@ def ruled_conflict(
     are held in the order ``conflict/1`` writes them: *kept* first, or
     *dropped* first when *kept_first* is false.
 
-    A typed record, *kept* ``selected`` in the slot *field* and *dropped*
-    ``passed-over``, ``rule`` *rule* for the slot, when each side is one
-    claim with a text value, the record breaks no rule of
-    :func:`~pitloom.core.claim.conflict_problems` and its ``conflict/1``
-    candidates are the two sides as written (a claim facet a candidate has
-    no place for would be lost). Otherwise an :class:`UntypedConflict`;
-    so for a licence, whose slots are not the field's name (its record
-    breaks a rule: no status is defined for one licence that stands over
-    another by an order) and whose entries are not claims.
+    A typed record, *kept* ``selected`` in the slot of the field (its
+    name; ``declared_license`` for a licence, ruled 2026-12-21, step 8 Q14)
+    and *dropped* ``passed-over``, ``rule`` *rule* for the slot, when each
+    side is one claim a candidate can hold, with a text value, and the
+    record breaks no rule of :func:`~pitloom.core.claim.conflict_problems`;
+    with the candidates ``conflict/1`` writes when a side's entry is
+    today's string (:class:`TypedConflict`). Otherwise an
+    :class:`UntypedConflict`.
     """
     sides = (kept, dropped) if kept_first else (dropped, kept)
-    untyped = UntypedConflict(tuple(_as_written(side) for side in sides))
-    pair = _candidate_pair(field, kept, dropped)
-    if pair is None:
-        return untyped
-    record = cm.ConflictRecord(
-        field=field,
-        candidates=pair if kept_first else (pair[1], pair[0]),
-        rules=((field, rule),),
-    )
-    problems = cm.conflict_problems(record)
-    if problems:
-        log.debug(
-            "conflict of %s held untyped: the record breaks %s",
-            loggable(field),
-            ", ".join(sorted({found.code for found in problems})),
+    written = tuple(_as_written(side) for side in sides)
+    record = _ruled_record(field, rule, kept, dropped)
+    if record is None:
+        return UntypedConflict(written)
+    if not kept_first:
+        record = replace(record, candidates=record.candidates[::-1])
+    return _held(record, written)
+
+
+def selected_from(conflict: FieldConflict, standing: ConflictSide) -> FieldConflict:
+    """*conflict* with its ``selected`` candidate made from *standing*, the
+    side the element's own entry is of, which gives the same value (ruled
+    2026-12-21, step 8 Q18: the record and the entry name one claim).
+    ``conflict/1`` is written as before. *conflict* itself when it is
+    untyped, when that candidate is of *standing*'s claim already, or when
+    *standing* is not one claim a candidate can hold.
+
+    The side the candidate was made from agrees with *standing*; the record
+    does not name it (a candidate has no ``agrees``: step 8 Q13 b)."""
+    record, claim = _record_of(conflict), _one_claim(standing)
+    if record is None or claim is None:
+        return conflict
+    candidates = list(record.candidates)
+    for index, found in enumerate(candidates):
+        if found.status != cm.SELECTED:
+            continue
+        own = claim_candidate(
+            claim, standing.value, cm.SELECTED, found.slot, found.value_type
         )
-        return untyped
-    if conflict_candidates([record]) != list(untyped.candidates):
-        log.debug(
-            "conflict of %s held untyped: its candidates would print another"
-            " conflict/1",
-            loggable(field),
-        )
-        return untyped
-    return record
+        if own == replace(found, value=own.value) or not _holds(
+            record.field, own, claim
+        ):
+            return conflict
+        candidates[index] = own
+    changed = replace(record, candidates=tuple(candidates))
+    if cm.conflict_problems(changed):
+        return conflict
+    return _held(changed, tuple(conflict_candidates([conflict])))
 
 
 def source_order_conflict(
@@ -292,23 +366,31 @@ def source_order_conflict(
     return ruled_conflict(field, cm.RULE_SOURCE_ORDER, kept, dropped)
 
 
-def _joined(last: FieldConflict, new: FieldConflict) -> cm.ConflictRecord | None:
-    """*last* and *new* as one record: the candidates of *last*, then those
-    of *new* it has not. ``None`` unless both are typed records of one
-    field with the same rules and the record of both breaks no rule (a
-    second candidate ``selected`` in a slot does)."""
-    if isinstance(last, UntypedConflict) or isinstance(new, UntypedConflict):
+def _record_of(conflict: FieldConflict) -> cm.ConflictRecord | None:
+    """The typed record of *conflict*, ``None`` for an untyped one."""
+    if isinstance(conflict, TypedConflict):
+        return conflict.record
+    return None if isinstance(conflict, UntypedConflict) else conflict
+
+
+def _joined(last: FieldConflict, new: FieldConflict) -> FieldConflict | None:
+    """*last* and *new* as one: the candidates of *last*, then those of
+    *new* it has not. ``None`` unless both hold a typed record of one field
+    with the same rules and the record of both breaks no rule (a second
+    candidate ``selected`` in a slot does)."""
+    first, second = _record_of(last), _record_of(new)
+    if first is None or second is None:
         return None
-    if (last.field, last.rules) != (new.field, new.rules):
+    if (first.field, first.rules) != (second.field, second.rules):
         return None
-    candidates = list(last.candidates)
-    for candidate in new.candidates:
+    candidates = list(first.candidates)
+    for candidate in second.candidates:
         if candidate not in candidates:
             candidates.append(candidate)
-    joined = replace(last, candidates=tuple(candidates))
+    joined = replace(first, candidates=tuple(candidates))
     if cm.conflict_problems(joined):
         return None
-    return joined
+    return _held(joined, tuple(conflict_candidates([last, new])))
 
 
 def with_conflict(

@@ -71,7 +71,7 @@ Of the 82 problem codes of `pitloom.core.claim.PROBLEM_CODES`, the schemas say
 | `rule-slot-not-of-field` | R15 | in part | for the field `license` the slots of `rule` are a closed list; for another field the slot is the field's own name, which a schema cannot compare |
 | `rule-unknown` | R1 | yes | `enum` of the selection and conclusion rules |
 | `selected-in-declared-slot` | R15 | yes | a rule: `if` |
-| `selected-repeated` | R15 | in part | `maxContains` 1: one `selected` candidate in a record, which is one per slot only once the slot rules hold |
+| `selected-repeated` | R15 | in part | `maxContains` 1: one candidate `selected` as the declared licence and one in another slot, which is one per slot only once the slot rules hold |
 | `slot-missing` | R15 | yes | a rule: `if` |
 | `slot-not-of-field` | R15 | no | compares a candidate's `slot` with the `field` |
 | `source-missing` | R10 | yes | a rule: `if` |

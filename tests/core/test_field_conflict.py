@@ -215,7 +215,7 @@ def test_a_claim_facet_a_candidate_cannot_hold_keeps_the_conflict_untyped(
     (record,) = caplog.records
     assert record.levelno == logging.DEBUG
     assert "conflict of version held untyped" in record.getMessage()
-    assert "print another conflict/1" in record.getMessage()
+    assert "a candidate cannot hold its claim" in record.getMessage()
 
 
 @pytest.mark.parametrize(
@@ -246,16 +246,23 @@ def test_a_side_that_is_not_one_claim_keeps_the_conflict_untyped(
     assert conflict_candidates([held]) == _as_written(kept, dropped)
 
 
-def test_a_licence_conflict_is_not_typed() -> None:
-    """Two claims that would make a record for any other field: a
-    licence's slot is not the field's name, and no status is defined for
-    a licence kept over another by an order."""
+def test_a_licence_kept_by_an_order_is_selected_as_the_declared_one() -> None:
+    """A licence's slot is not the field's name: the one kept is
+    ``selected`` in ``declared_license`` by the rule of that slot (step 8
+    Q14, ruled 2026-12-21). One no source declares fills no such slot."""
     kept = _side("MIT", dataclasses.replace(_PY, field="license"))
     dropped = _side("Apache-2.0", dataclasses.replace(_CFG, field="license"))
     assert isinstance(source_order_conflict("name", kept, dropped), cm.ConflictRecord)
-    assert source_order_conflict("license", kept, dropped) == UntypedConflict(
-        tuple(_as_written(kept, dropped))
-    )
+    record = source_order_conflict("license", kept, dropped)
+    assert isinstance(record, cm.ConflictRecord)
+    assert [(c.status, c.slot) for c in record.candidates] == [
+        ("selected", "declared_license"),
+        ("passed-over", None),
+    ]
+    assert record.rules == (("declared_license", "source-order"),)
+    assert not cm.conflict_problems(record)
+    other = _side("MIT", dataclasses.replace(_PY, asserter="other-party"))
+    assert isinstance(source_order_conflict("license", other, dropped), UntypedConflict)
 
 
 def test_a_second_selection_with_the_same_winner_joins_the_record() -> None:
