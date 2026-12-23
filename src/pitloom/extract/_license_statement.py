@@ -14,8 +14,6 @@ A text that states no variant gives the bare id (``GPL-2.0``), never a
 guessed ``-only``. What the statement alone cannot settle is an outcome,
 not a guess: a notice, a tie, a near miss, several texts.
 
-Nothing Pitloom writes reads this module yet.
-
 See also: :mod:`pitloom.extract._license_relation` (how two statements
 relate), :mod:`pitloom.extract._license_conclude` (the licence concluded
 from the statements of one element) and

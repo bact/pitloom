@@ -215,6 +215,9 @@ def test_first_license(candidates: list[str | None], expected: int | None) -> No
     assert first_license(candidates) == expected
 
 
+_CONCLUDABLE = (["MIT"], ["Apache-2.0"], ["NONE"])
+
+
 def _dependency_targets(
     metadata_text: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> tuple[list[str], list[str]]:
@@ -264,8 +267,8 @@ def test_license_readers_agree(
 ) -> None:
     """Drift guard, end to end: the sdist, wheel, installed-project and
     installed-dependency readers record the same licence for one METADATA,
-    through each one's own cascade, with one relationship, and name the
-    classifier in provenance when one was used."""
+    through each one's own cascade, declared by one relationship, and name
+    the classifier in provenance when one was used."""
     msg = _msg(extra)
     readers = {
         "sdist": _parse_pkg_info(
@@ -288,7 +291,17 @@ def test_license_readers_agree(
     dependency, sources = _dependency_targets(_BASE + extra, tmp_path, monkeypatch)
     assert dependency == expected
     for metadata in readers.values():
-        assert license_targets(project_graph(metadata)) == expected
+        graph = project_graph(metadata)
+        declared, concluded = (
+            license_targets(
+                [e for e in graph if e.get("relationshipType") in (None, kind)]
+            )
+            for kind in ("hasDeclaredLicense", "hasConcludedLicense")
+        )
+        assert declared == expected
+        # The main package also concludes it, unless it is free text or
+        # says nothing was asserted.
+        assert concluded == (expected if expected in _CONCLUDABLE else [])
     from_classifier = {
         m.provenance.get("license", "").endswith("Field: Classifier")
         for m in readers.values()

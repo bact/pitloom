@@ -14,8 +14,6 @@ statements conflict, nothing is concluded or a licence was passed over, a
 conflict record with its candidates, their statuses, grades and the rule
 of each slot.
 
-Nothing Pitloom writes reads this module yet.
-
 See also: :mod:`pitloom.extract._license_claims` (one statement, and the
 values with no constant), :mod:`pitloom.extract._license_conclude` and
 :mod:`pitloom.extract._license_relation` (the typed results read here).

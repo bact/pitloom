@@ -35,7 +35,7 @@ merge of the `licence-families` branch.
 | PR | What | Output |
 | --- | --- | --- |
 | 7.2a | the statements travel from the readers to the element builder; the sweep reads claims | none, proved |
-| 7.2b | the root concludes: project directory, Hatchling hook, sdist, `embed-wheel` | licence relationships, rule names |
+| 7.2b (built) | the root concludes: project directory, Hatchling hook, sdist, `embed-wheel` | licence relationships, rule names |
 | 7.2c | a dependency concludes, by the same rules | the same, for packages |
 | 7.2d | the settings: the variant (D1), a dependency's licence files (D11) | only when set |
 | 7.2e | the outcome of each root licence file: the `INFO:` line, a custom text, a Git LFS pointer; one rule for file names | stderr; a declared text |

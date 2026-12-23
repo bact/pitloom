@@ -42,6 +42,7 @@ from tests._license_graph import (
     graph_of,
     license_elements,
     license_targets,
+    root_licences,
     two_packages,
 )
 from tests._spdx3_validate import assert_spdx3_valid
@@ -284,12 +285,18 @@ def test_the_document_is_looked_up_once_whatever_the_graph_size(
     assert len(calls) == 2
 
 
-def test_and_against_a_detected_id_is_a_conflict() -> None:
-    """The listed-name match is for one name; an AND is a conflict unless
-    equal."""
-    graph = graph_of(_and_document(license_concluded="MIT"))
-    assert sorted(license_targets(graph)) == sorted(["MIT", _AND])
-    assert [e for e in graph if "conflict" in e.get("statement", "")]
+@pytest.mark.parametrize(
+    ("concluded", "conflict"),
+    [("MIT", False), ("ISC", True)],
+    ids=["a-part", "no-part"],
+)
+def test_and_against_a_concluded_id(concluded: str, conflict: bool) -> None:
+    """A licence the AND holds agrees with it; one it does not hold is a
+    conflict (the listed-name match is for one name)."""
+    graph = graph_of(_and_document(license_concluded=concluded))
+    assert root_licences(graph)[:2] == ([_AND], [concluded])
+    records = [e for e in graph if '"kind":"conflict"' in e.get("statement", "")]
+    assert len(records) == int(conflict)
 
 
 def test_a_document_with_the_and_validates(tmp_path: Path) -> None:

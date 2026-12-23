@@ -22,8 +22,6 @@ The policy of where an outcome is recorded (always for a file of the
 root, for a dependency only when the file acted) is the caller's: these
 functions give one for every statement.
 
-Nothing Pitloom writes reads this module yet.
-
 See also: :mod:`pitloom.extract._license_claims_conflict` (the statements
 of one element with their conclusion and conflict record),
 :mod:`pitloom.extract._license_change` (the change facets),

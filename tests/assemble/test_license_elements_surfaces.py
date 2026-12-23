@@ -180,21 +180,11 @@ _SURFACES: dict[str, Callable[[str | None], list[dict[str, Any]]]] = {
 }
 
 
-#: Relationship a licence stated by each surface gets: every one is the
-#: package's own statement (pyproject, wheel METADATA, sdist PKG-INFO, a
-#: file's own tag, an AI model's metadata, a dependency's installed metadata
-#: or PyPI record), so *declared* (see ``is_license_concluded``).
-_RELATIONSHIP: dict[str, str] = {
-    "dependency-installed": "hasDeclaredLicense",
-    "dependency-pypi": "hasDeclaredLicense",
-    "main-package": "hasDeclaredLicense",
-    "hook": "hasDeclaredLicense",
-    "wheel": "hasDeclaredLicense",
-    "sdist": "hasDeclaredLicense",
-    "standalone-model": "hasDeclaredLicense",
-    "project-model": "hasDeclaredLicense",
-    "file-tag": "hasDeclaredLicense",
-}
+#: Surfaces whose licence is the main package's: a sole statement naming a
+#: licence (an expression or ``NONE``) is concluded as well as declared.
+#: Everywhere else it is the package's (or model's, or file's) own statement,
+#: declared only (see ``is_license_concluded``).
+_MAIN_PACKAGE = frozenset({"main-package", "hook", "wheel", "sdist"})
 
 
 #: Surfaces reading a field that holds an SPDX expression only (PyPI
@@ -221,22 +211,27 @@ def test_licence_element_by_surface(
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         graph = _SURFACES[surface](raw)
     targets = license_targets(graph)
+    kinds = [
+        r["relationshipType"]
+        for r in graph
+        if r.get("relationshipType") in ("hasDeclaredLicense", "hasConcludedLicense")
+    ]
     if expected is not None:
-        assert {
-            r["relationshipType"]
-            for r in graph
-            if r.get("relationshipType")
-            in ("hasDeclaredLicense", "hasConcludedLicense")
-        } == {_RELATIONSHIP[surface]}
+        concluded = surface in _MAIN_PACKAGE and (
+            expected[0] == _EXPRESSION or expected[1] == _NONE
+        )
+        assert sorted(kinds) == sorted(
+            ["hasDeclaredLicense"] + ["hasConcludedLicense"] * concluded
+        )
     if expected is None:
         assert not _stated(graph) and not targets
     elif expected[0] is None:
         # An individual: no element, and the relationship points at it.
         assert not _stated(graph)
-        assert targets == [expected[1]]
+        assert targets == [expected[1]] * len(kinds)
     else:
         assert _stated(graph) == [expected]
-        assert targets == [expected[1]]
+        assert targets == [expected[1]] * len(kinds)
     # Whatever the surface, NOASSERTION/NONE are never a licence's own value.
     assert not [
         e for e in license_elements(graph) if license_value(e) in {_NOASSERTION, _NONE}
@@ -364,7 +359,11 @@ def test_a_bare_deprecated_id_stays_as_written_with_a_note(raw: str) -> None:
     )
 
     project = ProjectMetadata(
-        name="p", version="1.0", license_name=raw, license_concluded="GPL-2.0"
+        name="p",
+        version="1.0",
+        license_name=raw,
+        license_concluded="GPL-2.0",
+        provenance={"license": "Source: pyproject.toml | Field: project.license"},
     )
     both = project_graph(project)
     (element,) = license_elements(both)

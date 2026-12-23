@@ -1,0 +1,234 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A fragment that concludes a licence for a package Pitloom concluded one
+for: the fragment's stands, on a project build and on ``loom merge``.
+
+See also: tests/assemble/test_root_licences.py (what Pitloom concludes) and
+tests/assemble/test_fragments_surfaces.py (fragments on every surface).
+"""
+
+from __future__ import annotations
+
+import itertools
+import json
+import logging
+import tempfile
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.assemble import generate_project_sbom
+from pitloom.core.provenance import ProvenanceConfig
+from tests._code_records import coded
+from tests._license_graph import fragment_graph, license_elements, license_value
+from tests._root_licence import (
+    Said,
+    Sources,
+    graph_of_sbom,
+    main_package,
+    said,
+    write_project,
+)
+from tests._spdx3_validate import assert_spdx3_valid
+
+from .embed_surfaces_shared import run_cli
+
+pytestmark = pytest.mark.platform
+
+_CODE = "generated-value-conflict"
+_NS = "https://example.org/frag"
+
+
+def _build(tmp: Path, licence: str = "MIT", **kwargs: Any) -> Path:
+    """Pitloom's SBOM of a project stating *licence*."""
+    root = write_project(tmp / "p" / "demo", Sources(f'license = "{licence}"\n'))
+    out = tmp / f"{licence}.spdx3.json"
+    generate_project_sbom(root, output_path=out, offline=True, **kwargs)
+    return out
+
+
+def _concluding(tmp: Path, package: str, *licences: str, name: str = "f") -> Path:
+    """A fragment that concludes each of *licences* for *package*."""
+    elements: list[dict[str, Any]] = [
+        {"type": "software_Package", "spdxId": package, "name": "demo"},
+        {
+            "type": "Annotation",
+            "spdxId": f"{_NS}-{name}#A",
+            "subject": package,
+            "annotationType": "review",
+            "statement": "Checked by hand.",
+        },
+    ]
+    for number, licence in enumerate(licences):
+        ids = f"{_NS}-{name}#L{number}", f"{_NS}-{name}#R{number}"
+        elements += [
+            {
+                "type": "simplelicensing_LicenseExpression",
+                "spdxId": ids[0],
+                "simplelicensing_licenseExpression": licence,
+            },
+            {
+                "type": "Relationship",
+                "spdxId": ids[1],
+                "from": package,
+                "to": [ids[0]],
+                "relationshipType": "hasConcludedLicense",
+            },
+        ]
+    path = tmp / f"{name}.spdx3.json"
+    path.write_text(
+        json.dumps(fragment_graph(elements, f"{_NS}-{name}")), encoding="utf-8"
+    )
+    return path
+
+
+def _merge(tmp: Path, files: Sequence[Path]) -> list[dict[str, Any]]:
+    """``loom merge`` of *files*, in this order (it reads by name)."""
+    folder = Path(tempfile.mkdtemp(dir=tmp))
+    for number, file in enumerate(files):
+        (folder / f"{number}.json").write_bytes(file.read_bytes())
+    out = tmp / "merged.spdx3.json"
+    with pytest.MonkeyPatch.context() as patch:
+        run_cli(["merge", str(folder), "-o", str(out)], patch)
+    assert_spdx3_valid(out)
+    return graph_of_sbom(out.read_text(encoding="utf-8"))
+
+
+def _package(sbom: Path) -> str:
+    return main_package(graph_of_sbom(sbom.read_text(encoding="utf-8")))
+
+
+def _values(graph: list[dict[str, Any]]) -> list[str]:
+    return sorted(license_value(e) or "" for e in license_elements(graph))
+
+
+@pytest.mark.parametrize("record", ["annotation", "comment", "both"])
+def test_the_fragments_conclusion_stands_in_any_order(
+    tmp_path: Path, record: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Pitloom's conclusion goes with its provenance, wherever that is
+    recorded; what is declared stays."""
+    sbom = _build(tmp_path, provenance=ProvenanceConfig(format=record))
+    text = sbom.read_text(encoding="utf-8")
+    assert "license_concluded" in text and "sole-statement" in text
+    package = _package(sbom)
+    fragment = _concluding(tmp_path, package, "Apache-2.0")
+    for files in itertools.permutations([sbom, fragment]):
+        caplog.clear()
+        with caplog.at_level(logging.INFO, logger="pitloom"):
+            graph = _merge(tmp_path, files)
+        assert said(graph, package) == Said(["MIT"], ["Apache-2.0"], None, [])
+        assert "license_concluded" not in json.dumps(graph)
+        assert [m for c, m in coded(caplog) if c == _CODE] == [
+            f"Merge: ELEMENT={package}: licence concluded by Pitloom replaced by "
+            "a fragment's; kept 'Apache-2.0', dropped 'MIT'"
+        ]
+
+
+def test_a_dropped_licence_nothing_else_names_goes(tmp_path: Path) -> None:
+    """``GPL-2.0-only`` was only Pitloom's conclusion: its element and that
+    element's provenance go too."""
+    sbom = _build(tmp_path, "GPL-2.0")
+    assert "GPL-2.0-only" in sbom.read_text(encoding="utf-8")
+    package = _package(sbom)
+    fragment = _concluding(tmp_path, package, "GPL-2.0-or-later")
+    graph = _merge(tmp_path, [sbom, fragment])
+    assert said(graph, package).concluded == ["GPL-2.0-or-later"]
+    assert _values(graph) == ["GPL-2.0", "GPL-2.0-or-later"]
+    ids = {e.get("spdxId") for e in graph}
+    assert {e["subject"] for e in graph if e["type"] == "Annotation"} <= ids
+
+
+def test_the_same_conclusion_is_one(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    sbom = _build(tmp_path)
+    package = _package(sbom)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        graph = _merge(tmp_path, [sbom, _concluding(tmp_path, package, "MIT")])
+    assert said(graph, package) == Said(["MIT"], ["MIT"], "sole-statement", [])
+    assert _CODE not in [c for c, _ in coded(caplog)]
+
+
+def test_two_fragments_conclusions_are_both_kept(tmp_path: Path) -> None:
+    """Pitloom does not choose between two that are not its own, and one
+    that is its own too is the fragment's as well."""
+    sbom = _build(tmp_path)
+    package = _package(sbom)
+    apart = _concluding(tmp_path, package, "Apache-2.0", "ISC", name="a")
+    graph = _merge(tmp_path, [sbom, apart])
+    assert said(graph, package).concluded == ["Apache-2.0", "ISC"]
+    agreeing = _concluding(tmp_path, package, "Apache-2.0", "MIT", name="b")
+    graph = _merge(tmp_path, [sbom, agreeing])
+    assert said(graph, package).concluded == ["Apache-2.0", "MIT"]
+
+
+def test_two_conclusions_of_pitlooms_both_stay(tmp_path: Path) -> None:
+    """Two of its SBOMs of one package, built from different sources."""
+    first, second = _build(tmp_path / "a"), _build(tmp_path / "b", "ISC")
+    package = _package(first)
+    other = second.read_text(encoding="utf-8").replace("spdxdocs/demo-", "spdxdocs/o-")
+    moved = package.replace("spdxdocs/demo-", "spdxdocs/o-")
+    second.write_text(other.replace(f'"{moved}"', f'"{package}"'), encoding="utf-8")
+    graph = _merge(tmp_path, [first, second])
+    assert said(graph, package).concluded == ["ISC", "MIT"]
+
+
+def test_a_conclusion_of_an_element_pitloom_says_nothing_of(tmp_path: Path) -> None:
+    """Two fragments only: nothing is Pitloom's, both stay."""
+    package = f"{_NS}#P"
+    files = [
+        _concluding(tmp_path, package, "MIT", name="a"),
+        _concluding(tmp_path, package, "ISC", name="b"),
+    ]
+    assert said(_merge(tmp_path, files), package).concluded == ["ISC", "MIT"]
+
+
+def test_a_project_build_takes_the_fragments_conclusion(tmp_path: Path) -> None:
+    """The main package, through ``[tool.pitloom.fragment]``."""
+    root = write_project(tmp_path / "demo", Sources('license = "MIT"\n'))
+    package = main_package(graph_of_sbom(generate_project_sbom(root, offline=True)))
+    fragment = _concluding(root, package, "NONE")
+    with (root / "pyproject.toml").open("ab") as config:
+        config.write(f'[tool.pitloom.fragment]\nfiles = ["{fragment.name}"]\n'.encode())
+    graph = graph_of_sbom(generate_project_sbom(root, offline=True))
+    assert main_package(graph) == package
+    found = said(graph)
+    assert found.declared == ["MIT"]
+    assert found.rule is None
+    assert len(found.concluded) == 1 and found.concluded != ["MIT"]
+
+
+@pytest.mark.parametrize("note", ["", "By hand.\n"], ids=["alone", "beside-a-note"])
+def test_a_comment_loses_only_the_entry_of_the_dropped_licence(
+    tmp_path: Path, note: str
+) -> None:
+    """A fragment that concludes there is no licence, by the individual SPDX
+    defines for it; the package's comment holds a user's line, or nothing
+    but the entry."""
+    sbom = _build(tmp_path, provenance=ProvenanceConfig(format="comment"))
+    package = _package(sbom)
+    document = json.loads(sbom.read_text(encoding="utf-8"))
+    (element,) = [e for e in document["@graph"] if e.get("spdxId") == package]
+    (entry,) = [
+        line for line in element["comment"].split("\n") if "license_concluded" in line
+    ]
+    head, tail = entry.split("license_concluded: ")
+    line = f"{head.partition(': ')[0]}: license_concluded: {tail.partition('; ')[0]}"
+    element["comment"] = note + line
+    sbom.write_text(json.dumps(document), encoding="utf-8")
+    fragment = _concluding(tmp_path, package, "MIT-0")
+    text = fragment.read_text(encoding="utf-8")
+    none = "expandedlicensing_NoneLicense"
+    fragment.write_text(
+        text.replace(f'"to": ["{_NS}-f#L0"]', f'"to": ["{none}"]'), encoding="utf-8"
+    )
+    graph = _merge(tmp_path, [sbom, fragment])
+    assert said(graph, package).concluded == [none]
+    (element,) = [e for e in graph if e.get("spdxId") == package]
+    assert element.get("comment", "") == note.strip()

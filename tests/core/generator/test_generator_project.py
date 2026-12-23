@@ -244,21 +244,10 @@ description = "A simple application"
         assert "@graph" in sbom_data
 
 
-@pytest.mark.parametrize(
-    ("source", "relationship"),
-    [
-        # An in-package file states the package's own licence: declared.
-        ("Source: LICENSE file", spdx3.RelationshipType.hasDeclaredLicense),
-        # No source named: concluded, and build_license_elements returns
-        # (None, rel_concluded), which build() must handle.
-        ("Field: license", spdx3.RelationshipType.hasConcludedLicense),
-    ],
-)
-def test_build_main_package_single_licence_relationship_follows_its_source(
-    source: str, relationship: str
-) -> None:
-    """Single-candidate mode (no ``license_concluded``): exactly one
-    relationship, of the kind the source decides."""
+@pytest.mark.parametrize("source", ["Source: LICENSE file", "Field: license"])
+def test_build_main_package_declares_and_concludes_one_statement(source: str) -> None:
+    """A single statement, whatever its provenance names, is declared and
+    concluded on the main package, by one relationship each."""
     project = ProjectMetadata(
         name="concludedonly",
         version="1.0.0",
@@ -269,26 +258,28 @@ def test_build_main_package_single_licence_relationship_follows_its_source(
 
     exporter = build(doc)
 
-    relationships = [
-        o for o in exporter.object_set.objects if isinstance(o, spdx3.Relationship)
+    objects = list(exporter.object_set.objects)
+    (main,) = [
+        o
+        for o in objects
+        if isinstance(o, spdx3.software_Package) and o.name == "concludedonly"
     ]
     license_rels = [
         r
-        for r in relationships
-        if r.relationshipType
+        for r in objects
+        if isinstance(r, spdx3.Relationship)
+        and r.from_ == main.spdxId
+        and r.relationshipType
         in (
             spdx3.RelationshipType.hasDeclaredLicense,
             spdx3.RelationshipType.hasConcludedLicense,
         )
-        and r.from_
-        in {
-            p.spdxId
-            for p in exporter.object_set.objects
-            if isinstance(p, spdx3.software_Package) and p.name == "concludedonly"
-        }
     ]
-    assert len(license_rels) == 1
-    assert license_rels[0].relationshipType == relationship
+    assert sorted(str(r.relationshipType) for r in license_rels) == [
+        spdx3.RelationshipType.hasConcludedLicense,
+        spdx3.RelationshipType.hasDeclaredLicense,
+    ]
+    assert len({r.to[0] for r in license_rels}) == 1
 
 
 def test_magika_version_falls_back_to_unknown_when_package_not_found(

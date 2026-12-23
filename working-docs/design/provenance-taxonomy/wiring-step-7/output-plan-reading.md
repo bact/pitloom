@@ -138,6 +138,9 @@ rest of item 3 with the sweep's reader; then the carrying.
 
 ## 7.2b: the root concludes (about 550)
 
+*Built 2026-12-23*: what was decided on the way, and what is left, is in
+[root-licence-conclusion.md](../../../implementation/root-licence-conclusion.md).
+
 **What.** `conclude()` decides for the main package on the directory, hook and
 sdist routes and in `embed-wheel --project-dir` (one consumer,
 `attach_main_package_license`). Each statement is declared; the conclusion is

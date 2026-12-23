@@ -58,7 +58,7 @@ the table of prefixes.
 - [Targets](messages-targets.md): 14 codes
 - [Options](messages-options.md): 6 codes
 - [Configuration](messages-config.md): 6 codes
-- [Project metadata](messages-metadata.md): 13 codes
+- [Project metadata](messages-metadata.md): 14 codes
 - [Authors](messages-authors.md): 3 codes
 - [File discovery](messages-file-discovery.md): 3 codes
 - [Builds and temporary directories](messages-build.md): 10 codes
@@ -216,6 +216,7 @@ the table of prefixes.
 | [`metadata-malformed`](messages-metadata.md#metadata-malformed) | ERROR, WARNING |
 | [`metadata-no-effect`](messages-metadata.md#metadata-no-effect) | WARNING |
 | [`metadata-no-effect/empty`](messages-metadata.md#metadata-no-effectempty) | INFO |
+| [`metadata-no-effect/no-license-named`](messages-metadata.md#metadata-no-effectno-license-named) | INFO |
 | [`metadata-no-effect/placeholder`](messages-metadata.md#metadata-no-effectplaceholder) | INFO |
 | [`model-ambiguous`](messages-models.md#model-ambiguous) | ERROR, INFO |
 | [`model-ambiguous/over-cap`](messages-models.md#model-ambiguousover-cap) | ERROR |

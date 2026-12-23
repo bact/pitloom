@@ -24,8 +24,6 @@ the ids LicenseID says share a text; the exception level from the
 ``WITH`` operand: a full SPDX id with no ``WITH`` states that there is
 none.
 
-Nothing Pitloom writes reads this module yet.
-
 See also: :mod:`pitloom.extract._license_statement` (a statement) and
 :mod:`pitloom.extract._license_conclude` (what the relations conclude).
 """
@@ -68,6 +66,8 @@ SEVERAL_TERMS: Final = "two expressions of several terms"
 TWO_FAMILIES: Final = "two names of families"
 MEMBER_NOT_TOLD: Final = "not known whether the licence is in the family"
 
+#: The SPDX value for an element stated to have no licence.
+_NO_LICENCE: Final = "NONE"
 _REFERENCE_PREFIXES: Final = ("LicenseRef-", "DocumentRef-")
 
 
@@ -219,8 +219,9 @@ def _family_against_term(family: str, term: _Term, side: Side) -> Relation:
 
 def _against_family(family: str, other: LicenseStatement, side: Side) -> Relation:
     """How *family* relates to *other*, the statement on *side*: the same
-    family, else whether *other*'s one term is in it. LicenseID cannot
-    tell of an expression of several."""
+    family, else whether *other*'s one term is in it. ``NONE`` is no
+    licence, so none of the family. LicenseID cannot tell of an expression
+    of several."""
     theirs = statement_family(other)
     if theirs is not None:
         return (
@@ -228,6 +229,8 @@ def _against_family(family: str, other: LicenseStatement, side: Side) -> Relatio
             if same_value(theirs, family)
             else Relation(UNKNOWN, reason=TWO_FAMILIES)
         )
+    if other.expression == _NO_LICENCE:
+        return Relation(DIFFERS, (FAMILY,))
     terms = _terms(other)
     if len(terms) == 1:
         return _family_against_term(family, terms[0], side)

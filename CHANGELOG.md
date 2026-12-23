@@ -185,6 +185,17 @@ and this project adheres to
   among its files: that pointer's hash was not measured ([#823])
 - `loom merge` keeps a run record setting it does not know, with one `INFO:`
   `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
+- A project declares the licence of its metadata and of each of its own files;
+  Pitloom concludes one, by a `Rule`, unless they disagree: then all are
+  declared, with a conflict ([#000])
+- A fragment's `hasConcludedLicense`, or a caller's `license_concluded=`,
+  replaces Pitloom's own conclusion for that package ([#000])
+- An sdist's `pyproject.toml` fills in a licence `PKG-INFO` lacks; one that
+  differs is a conflict, with a `[metadata-conflict]` `WARNING:` ([#000])
+- A stated value that names no licence (`Proprietary`) gives way to a licence
+  file's, with an `INFO:` `[metadata-no-effect/no-license-named]` ([#000])
+- `embed-wheel --project-dir` also reads the project's licence files when the
+  wheel states no licence ([#000])
 
 ### Fixed
 
@@ -312,6 +323,7 @@ and this project adheres to
 [#823]: https://github.com/bact/pitloom/pull/823
 [#825]: https://github.com/bact/pitloom/pull/825
 [#826]: https://github.com/bact/pitloom/pull/826
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

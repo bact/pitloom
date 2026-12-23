@@ -21,7 +21,6 @@ from contextlib import AbstractContextManager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -39,7 +38,6 @@ from pitloom.assemble.spdx3.provenance import (
 from pitloom.core.config import FragmentConfig
 from pitloom.core.project import ConflictCandidate
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.extract._license_text_match import LicenseTextReading
 from tests._license_graph import fragment_graph, write_fragment
 
 pytestmark = pytest.mark.platform
@@ -118,21 +116,6 @@ def _setuptools(root: Path) -> AbstractContextManager[Any]:
     return nullcontext()
 
 
-def _licence(root: Path) -> AbstractContextManager[Any]:
-    """A licence text with the controls declared, another licence detected
-    (the main package's licence conflict, each candidate with a ``ref``)."""
-    (root / "pyproject.toml").write_bytes(
-        b'[project]\nname = "p"\nversion = "1"\n'
-        b'license = {text = "Custom\\u202e\\u200b\\ufeff\\u0007 terms"}\n'
-    )
-    (root / "LICENSE").write_bytes(b"Apache License\nVersion 2.0\n")
-    return patch(
-        "pitloom.extract._license.read_license_text",
-        autospec=True,
-        return_value=LicenseTextReading("Apache-2.0"),
-    )
-
-
 def _dependency(root: Path) -> AbstractContextManager[Any]:
     """An arbitrary-equality pin (``===``, any text) with the controls
     against the version a ``pylock.toml`` resolves."""
@@ -151,10 +134,9 @@ def _dependency(root: Path) -> AbstractContextManager[Any]:
     ("project", "field", "shown"),
     [
         (_setuptools, "license", "Custom" + _SHOWN + " terms"),
-        (_licence, "license", "Custom" + _SHOWN + " terms"),
         (_dependency, "dependency_version", "1.2.3" + _SHOWN),
     ],
-    ids=["field-conflicts", "licence", "dependency-version"],
+    ids=["field-conflicts", "dependency-version"],
 )
 def test_each_route_writes_its_conflict_record_escaped(
     project: Any, field: str, shown: str, tmp_path: Path
@@ -207,6 +189,7 @@ def test_a_licence_conflict_is_noted_in_the_collector_given(
     license_id: str, noted: bool
 ) -> None:
     escapes = StatementEscapes()
+    exporter = Spdx3JsonExporter()
     build_license_elements(
         license_id,
         _SUBJECT,
@@ -214,12 +197,20 @@ def test_a_licence_conflict_is_noted_in_the_collector_given(
         _ci(),
         "d",
         "00000000-0000-0000-0000-000000000000",
-        Spdx3JsonExporter(),
-        concluded_license_id="Apache-2.0",
-        concluded_license_provenance="Source: LICENSE",
+        exporter,
+        other_declared_id="Apache-2.0",
+        other_declared_provenance="Source: LICENSE",
         escapes=escapes,
     )
     assert ((_SUBJECT, "statement") in escapes.noted) is noted
+    (text,) = (
+        str(o.statement)
+        for o in exporter.object_set.objects
+        if isinstance(o, spdx3.Annotation) and CONFLICT_SCHEMA_URL in str(o.statement)
+    )
+    first = json.loads(text)["candidates"][0]["value"]
+    assert first == ("Custom" + _SHOWN + " terms" if noted else "MIT")
+    assert not any(char in text for char in _HOSTILE)
 
 
 def test_an_escaped_value_is_not_escaped_again() -> None:

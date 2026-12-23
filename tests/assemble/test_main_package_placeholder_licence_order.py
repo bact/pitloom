@@ -177,13 +177,15 @@ def _check_settled(
     value, file, (claim, stated_in) = case
     declared, concluded = _licences(sbom)
     real_file = file not in (None, _U)
-    if value != _U:  # the other source's claim is the declared licence
-        assert declared == [_WRITTEN.get(value, value)]
-        assert concluded == ([file] if real_file else [])
+    if value != _U:  # the other source's claim, and a file that differs
+        stated = _WRITTEN.get(value, value)
+        differs = real_file and file != value
+        assert declared == [stated] + ([file] if differs else [])
+        assert concluded == ([] if differs else [stated])
         assert claim in read_project(root)[0].provenance["license"]
         assert not lines
     elif file is not None and real_file:  # two placeholders: the file's
-        assert (declared, concluded) == ([file], [])
+        assert (declared, concluded) == ([file], [file])
         assert lines == [_placeholder_line(root, stated_in, file)]
     else:
         assert (declared, concluded) == (["NoAssertionLicense"], [])
@@ -237,9 +239,8 @@ def test_the_hook_reads_the_licence_file_after_tool_poetry(
 def test_a_licence_only_tool_poetry_states_is_the_declared_one(
     tmp_path: Path,
 ) -> None:
-    """``[project]`` states no licence, ``[tool.poetry]`` does: Poetry's is
-    declared and the licence file is the concluded second opinion, not the
-    declared licence."""
+    """``[project]`` states no licence, ``[tool.poetry]`` does: Poetry's and
+    the licence file's differ, so both are declared and none concluded."""
     files = {
         "pyproject.toml": _POETRY_HEAD + '[tool.poetry]\nlicense = "Apache-2.0"\n',
         "LICENSE": "MIT\n",
@@ -247,7 +248,7 @@ def test_a_licence_only_tool_poetry_states_is_the_declared_one(
     root = _write(tmp_path / "p", files)
     created = CreationMetadata(creation_datetime=CREATED)
     sbom = generate_project_sbom(root, creation_metadata=created, offline=True)
-    assert _licences(sbom) == (["Apache-2.0"], ["MIT"])
+    assert _licences(sbom) == (["Apache-2.0", "MIT"], [])
 
 
 def test_embed_says_nothing_of_a_licence_it_does_not_use(
@@ -271,7 +272,7 @@ def test_embed_says_nothing_of_a_licence_it_does_not_use(
     with zipfile.ZipFile(wheel) as archive:
         (name,) = [n for n in archive.namelist() if "/sboms/" in n]
         sbom = archive.read(name).decode("utf-8")
-    assert _licences(sbom) == (["Apache-2.0"], ["MIT"])
+    assert _licences(sbom) == (["Apache-2.0", "MIT"], [])
 
 
 @pytest.mark.parametrize("sdist", [False, True], ids=["directory", "sdist"])
@@ -304,7 +305,7 @@ _CLASSIFIER = "License :: OSI Approved :: Apache Software License"
 
 
 @pytest.mark.parametrize(
-    ("files", "declared", "lines"),
+    ("files", "declared", "concluded", "lines"),
     [
         pytest.param(
             {
@@ -312,7 +313,8 @@ _CLASSIFIER = "License :: OSI Approved :: Apache Software License"
                 "demo.egg-info/PKG-INFO": _EGG.format("Apache-2.0"),
                 "LICENSE": "MIT\n",
             },
-            "Apache-2.0",
+            ["Apache-2.0", "MIT"],
+            [],
             [],
             id="pyproject-egg-licence",
         ),
@@ -325,7 +327,8 @@ _CLASSIFIER = "License :: OSI Approved :: Apache Software License"
                 f"Version: 1.0\nClassifier: {_CLASSIFIER}\n",
                 "LICENSE": _APACHE_TEXT,
             },
-            "LicenseRef-loom-text-",
+            ["LicenseRef-loom-text-", "Apache-2.0"],
+            ["Apache-2.0"],
             [
                 "WARNING: FILE={setup_py}: setup() keyword classifiers is "
                 "not a literal; treated as undeclared [metadata-invalid]"
@@ -334,23 +337,28 @@ _CLASSIFIER = "License :: OSI Approved :: Apache Software License"
         ),
     ],
 )
-def test_an_installed_licence_is_declared_the_file_concluded(
+def test_an_installed_licence_is_declared_beside_the_file(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     files: dict[str, str],
-    declared: str,
+    declared: list[str],
+    concluded: list[str],
     lines: list[str],
 ) -> None:
     """The project states no licence, an in-tree ``.egg-info`` does: the
-    installed licence is the declared one (a classifier naming no version
-    is its text, as a stated one is) and the licence file, read after it,
-    the concluded one, with no conflict."""
+    installed licence is declared first, the licence file's after it. They
+    are concluded only when they agree: a classifier naming no version (its
+    text, as a stated one is) is narrowed by the file."""
     root = _write(tmp_path / "p", files)
     created = CreationMetadata(creation_datetime=CREATED)
     sbom = generate_project_sbom(root, creation_metadata=created, offline=True)
-    (found,), concluded = _licences(sbom)
-    assert found.startswith(declared)
-    assert concluded == ["Apache-2.0" if declared != "Apache-2.0" else "MIT"]
+    found, conclusion = _licences(sbom)
+    # the text's reference is a digest of it: compare its prefix
+    assert [
+        "LicenseRef-loom-text-" if x.startswith("LicenseRef-loom-text-") else x
+        for x in found
+    ] == declared
+    assert conclusion == concluded
     said = [line for line in capsys.readouterr().err.splitlines() if line]
     assert said == [line.format(setup_py=root / "setup.py") for line in lines]
 
@@ -363,7 +371,8 @@ def test_an_empty_licence_takes_the_one_tool_poetry_states(
     surface: str,
 ) -> None:
     """``[project] license = {text = ""}`` states nothing (step 8 Q16), so
-    ``[tool.poetry]``'s licence is used, the file then concluded."""
+    ``[tool.poetry]``'s licence is used, declared beside the file's, which
+    differs."""
     files = {
         "pyproject.toml": '[project]\nname = "demo"\nversion = "1.0"\n'
         'license = {text = ""}\n[tool.poetry]\nlicense = "Apache-2.0"\n',
@@ -375,4 +384,4 @@ def test_an_empty_licence_takes_the_one_tool_poetry_states(
     else:
         created = CreationMetadata(creation_datetime=CREATED)
         sbom = generate_project_sbom(root, creation_metadata=created, offline=True)
-    assert _licences(sbom) == (["Apache-2.0"], ["MIT"])
+    assert _licences(sbom) == (["Apache-2.0", "MIT"], [])

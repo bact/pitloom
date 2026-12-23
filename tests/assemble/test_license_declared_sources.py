@@ -20,7 +20,6 @@ import json
 import zipfile
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 import pytest
 
@@ -31,7 +30,6 @@ from pitloom.assemble import (
 )
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.creation import CreationMetadata
-from pitloom.extract._license_text_match import LicenseTextReading
 from tests._license_graph import (
     deployed,
     graph_of,
@@ -39,10 +37,12 @@ from tests._license_graph import (
     license_targets,
     onnx_model,
     project_graph,
+    root_licences,
 )
 
 from .conftest import _make_dummy_wheel
 
+_Expected = tuple[list[str], list[str], "str | None"]
 _LICENSE_RELATIONSHIPS = ("hasDeclaredLicense", "hasConcludedLicense")
 
 
@@ -117,63 +117,53 @@ def test_a_model_files_own_licence_is_declared_on_every_surface(
         assert _relationships(graph, name) == [("hasDeclaredLicense", "Apache-2.0")]
 
 
-_LICENSE_TEXT = "MIT License\n\nPermission is hereby granted" + "." * 200
+_MIT_TEXT = (
+    Path(__file__).resolve().parents[1]
+    / "fixtures"
+    / "license-texts"
+    / "attrs-26.1.0-LICENSE"
+).read_text(encoding="utf-8")
+_CFF = "cff-version: 1.2.0\nlicense: MIT\n"
+_BSD = 'classifiers = ["License :: OSI Approved :: BSD License"]'
+_ONE_MIT: _Expected = (["MIT"], ["MIT"], "sole-statement")
 
 
+@pytest.mark.usefixtures("licenseid_db_path")
 @pytest.mark.parametrize(
     ("files", "expected"),
     [
+        pytest.param({"CITATION.cff": _CFF}, _ONE_MIT, id="citation-cff"),
+        pytest.param({"codemeta.json": '{"license": "MIT"}'}, _ONE_MIT, id="codemeta"),
+        pytest.param({"LICENSE": _MIT_TEXT}, _ONE_MIT, id="license-file-detection"),
+        # The manifest and the file differ: both declared, none concluded.
         pytest.param(
-            {"CITATION.cff": "cff-version: 1.2.0\nlicense: MIT\n"},
-            [("hasDeclaredLicense", "MIT")],
-            id="citation-cff",
-        ),
-        pytest.param(
-            {"codemeta.json": '{"license": "MIT"}'},
-            [("hasDeclaredLicense", "MIT")],
-            id="codemeta",
-        ),
-        pytest.param(
-            {"LICENSE": _LICENSE_TEXT},
-            [("hasDeclaredLicense", "MIT")],
-            id="license-file-detection",
-        ),
-        # The manifest states one: it stays declared, detection is concluded.
-        pytest.param(
-            {"LICENSE": _LICENSE_TEXT, "project": 'license = "Apache-2.0"'},
-            [("hasConcludedLicense", "MIT"), ("hasDeclaredLicense", "Apache-2.0")],
+            {"LICENSE": _MIT_TEXT, "project": 'license = "Apache-2.0"'},
+            (["Apache-2.0", "MIT"], [], None),
             id="manifest-and-file",
         ),
-        # Text the manifest states is not replaced by the directory's value.
+        # Text that names no licence is passed over for the file's licence.
         pytest.param(
-            {
-                "CITATION.cff": "cff-version: 1.2.0\nlicense: MIT\n",
-                "project": 'license = {text = "Custom terms"}',
-            },
-            [("hasConcludedLicense", "MIT"), ("hasDeclaredLicense", "Custom terms")],
+            {"CITATION.cff": _CFF, "project": 'license = {text = "Custom terms"}'},
+            _ONE_MIT,
             id="manifest-text-and-citation",
         ),
-        # A classifier is a statement too: the directory is the second opinion.
+        # A classifier is a statement too: MIT is no BSD licence.
         pytest.param(
-            {
-                "LICENSE": _LICENSE_TEXT,
-                "project": 'classifiers = ["License :: OSI Approved :: BSD License"]',
-            },
-            [("hasConcludedLicense", "MIT"), ("hasDeclaredLicense", "BSD License")],
+            {"LICENSE": _MIT_TEXT, "project": _BSD},
+            (["BSD License", "MIT"], [], None),
             id="classifier-and-file",
         ),
+        # A family alone is not concluded.
         pytest.param(
-            {"project": 'classifiers = ["License :: OSI Approved :: BSD License"]'},
-            [("hasDeclaredLicense", "BSD License")],
-            id="classifier-only",
+            {"project": _BSD}, (["BSD License"], [], None), id="classifier-only"
         ),
-        # The classifier names the licence the file holds: no conflict.
+        # The classifier names the licence the file holds: one relationship.
         pytest.param(
             {
-                "LICENSE": _LICENSE_TEXT,
+                "LICENSE": _MIT_TEXT,
                 "project": 'classifiers = ["License :: OSI Approved :: MIT License"]',
             },
-            [("hasConcludedLicense", "MIT"), ("hasDeclaredLicense", "MIT")],
+            (["MIT"], ["MIT"], "statements-agree"),
             id="classifier-names-the-file",
         ),
     ],
@@ -181,7 +171,7 @@ _LICENSE_TEXT = "MIT License\n\nPermission is hereby granted" + "." * 200
 @pytest.mark.parametrize("surface", ["project", "hook"])
 def test_an_in_package_source_is_declared_when_the_manifest_states_nothing(
     files: dict[str, str],
-    expected: list[tuple[str, str]],
+    expected: _Expected,
     surface: str,
     tmp_path: Path,
 ) -> None:
@@ -194,19 +184,11 @@ def test_an_in_package_source_is_declared_when_the_manifest_states_nothing(
     (tmp_path / "demo" / "__init__.py").write_text("", encoding="utf-8")
     for name, text in files.items():
         (tmp_path / name).write_text(text, encoding="utf-8")
-    with patch(
-        "pitloom.extract._license.read_license_text",
-        autospec=True,
-        side_effect=lambda text, **_: LicenseTextReading(
-            "MIT" if text == _LICENSE_TEXT else None
-        ),
-    ):
-        graph = _read(surface, tmp_path)
-    assert sorted(_relationships(graph, "demo")) == expected
-    conflicts = [e for e in graph if "conflict" in e.get("statement", "")]
-    # Two relationships disagree unless both name one licence.
-    same = len({value for _, value in expected}) == 1
-    assert len(conflicts) == int(len(expected) == 2 and not same)
+    graph = _read(surface, tmp_path)
+    assert root_licences(graph) == expected
+    conflicts = [e for e in graph if '"kind":"conflict"' in e.get("statement", "")]
+    # A conflict record exactly when several declared licences conclude none.
+    assert len(conflicts) == int(len(expected[0]) > 1 and not expected[1])
 
 
 def _read(surface: str, root: Path) -> list[dict[str, Any]]:

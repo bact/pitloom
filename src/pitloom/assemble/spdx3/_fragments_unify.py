@@ -24,6 +24,7 @@ from typing import Any, NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_concluded import drop_superseded_conclusions
 from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
 from pitloom.assemble.spdx3._fragments_generated import GeneratedValues
 from pitloom.assemble.spdx3._fragments_hashes import (
@@ -241,9 +242,12 @@ class _MergeIndex:
         """Settle what needs every fragment folded: the base models' names
         (:meth:`ModelNames.finish`), then the ``not_measured`` provenance a
         merged value supersedes (:func:`drop_superseded_absences`) on the
-        elements a fragment folded into."""
+        elements a fragment folded into, and a licence Pitloom concluded
+        that a fragment concludes otherwise
+        (:func:`drop_superseded_conclusions`)."""
         self.model_names.finish()
         drop_superseded_absences(self.exporter, self.folded.values())
+        drop_superseded_conclusions(self.exporter)
 
     def note_source(self, source: str, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Record that *source* (the base document, ``""``, or a fragment

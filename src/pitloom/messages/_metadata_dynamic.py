@@ -173,6 +173,15 @@ INSTALLED_LINE: Final = Line(
     "disagree; kept the declared %(kept)s, dropped the installed %(dropped)s",
 )
 
+#: An sdist's ``PKG-INFO`` and its archived ``pyproject.toml`` give one
+#: field two values.
+SDIST_MANIFEST_LINE: Final = Line(
+    level="WARNING",
+    template="DIR=%(dir)s: %(field)s: PKG-INFO and pyproject.toml disagree; "
+    "kept %(kept)s of PKG-INFO, dropped %(dropped)s of pyproject.toml",
+    since="0.26.0",
+)
+
 #: ``embed-wheel --project-dir``: the project directory is another project
 #: than the wheel, so its declared authors are not used.
 EMBED_PROJECT_LINE: Final = Line(
@@ -188,12 +197,14 @@ METADATA_CONFLICT: Final = Message(
         SETUP_PY_KEPT_LINE,
         SETUP_CFG_KEPT_LINE,
         INSTALLED_LINE,
+        SDIST_MANIFEST_LINE,
         EMBED_PROJECT_LINE,
     ),
     summary="Two sources of the project's metadata give one field two real "
     "values: setup.py and setup.cfg (a setup() keyword overrides the "
-    "setup.cfg option, as setuptools does), or the declared metadata and an "
-    "installed .dist-info or .egg-info (a stale install). The DIR= line "
+    "setup.cfg option, as setuptools does), the declared metadata and an "
+    "installed .dist-info or .egg-info (a stale install), or an sdist's "
+    "PKG-INFO and its pyproject.toml. The DIR= line "
     "with 'names project' is an embed with a project directory "
     "(embed-wheel --project-dir) whose project is not the wheel's, by PEP "
     "503 name; it prints since 0.25.0.",
