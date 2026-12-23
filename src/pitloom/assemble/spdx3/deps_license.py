@@ -6,7 +6,9 @@
 """License element and relationship construction for dependency enrichment.
 
 See also: :mod:`pitloom.assemble.spdx3.deps`, which calls into this module
-to build declared/concluded license relationships for a dependency package.
+to build declared/concluded license relationships for a dependency package,
+and :mod:`pitloom.assemble.spdx3._license_second` (whether two licences of
+one package conflict).
 """
 
 from __future__ import annotations
@@ -25,88 +27,24 @@ from pitloom.assemble.spdx3._license_elements import (
     LicenseElement,
     get_or_create_license_element,
 )
+from pitloom.assemble.spdx3._license_relationship import build_license_relationship
+from pitloom.assemble.spdx3._license_second import (
+    CONCLUDED_ROLE,
+    DECLARED_ROLE,
+    LicenceSide,
+    differ,
+    emit_licence_conflict,
+    family_of_sides,
+)
 from pitloom.assemble.spdx3.provenance import (
-    ConflictCandidate,
     ProvenanceEncoder,
-    build_conflict_annotation,
-    emit_provenance,
     is_license_concluded,
     parse_provenance_value,
 )
-from pitloom.core import claim as cm
-from pitloom.core.field_conflict import candidate_role, entry_role
-from pitloom.core.internal_error import InternalError
-from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license import classify_license
-
-#: The ``conflict/1`` roles of a package's two licence slots, for a licence
-#: whose provenance is no single claim: the originator's stated licence and
-#: the licence Pitloom matched from text (:func:`candidate_role`).
-_DECLARED_ROLE = candidate_role(cm.ORIGINATOR)
-_CONCLUDED_ROLE = candidate_role(cm.SBOM_TOOL)
-
-
-# Shared document context plus the element; see build_license_elements.
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
-def _build_license_relationship(
-    package_spdx_id: str,
-    element: LicenseElement,
-    relationship_type: str,
-    creation_info: spdx3.CreationInfo,
-    doc_name: str,
-    doc_uuid: str,
-    exporter: Spdx3JsonExporter,
-    *,
-    provenance_config: ProvenanceConfig | None = None,
-    encoder: ProvenanceEncoder | None = None,
-    escapes: StatementEscapes | None = None,
-) -> spdx3.Relationship:
-    """Build a declared/concluded license ``dependsOn``-family relationship.
-
-    Unlike every other :func:`build_relationship` call site in this
-    codebase (``ai.py``, ``_document_files.py``, ``deps.py``, ...), which
-    treat a ``None`` result as expected -- their ``from_id`` often comes
-    from a raw, genuinely-``Optional`` ``.spdxId`` field access -- and
-    skip adding that relationship, this one raises. *package_spdx_id* is
-    typed ``str`` (not ``Optional``) and every caller sources it from
-    :func:`~pitloom.export.spdx3_json.require_spdx_id`, which itself
-    raises immediately if the element has no ``spdxId``. So a ``None``
-    here would mean that guarantee was silently violated somewhere else
-    -- a real internal bug, not an expected missing-data case -- and
-    fails fast instead of masking it as a silently-dropped license edge.
-
-    When *element* was made for an earlier source and this source's value
-    was normalised (or has a deprecated id), that note is recorded on the
-    relationship (it is per source; the shared element keeps only the first
-    source's). *escapes* is the collector of the model *package_spdx_id*
-    is, if any.
-    """
-    rel = build_relationship(
-        from_id=package_spdx_id,
-        to_ids=[element.spdx_id],
-        rel_type=relationship_type,
-        doc_name=doc_name,
-        doc_uuid=doc_uuid,
-        creation_info=creation_info,
-    )
-    if not rel:
-        raise InternalError("Failed to build relationship")
-    if element.noted and not element.created:
-        emit_provenance(
-            subject=rel,
-            provenance={"license": element.provenance},
-            creation_info=creation_info,
-            doc_name=doc_name,
-            doc_uuid=doc_uuid,
-            exporter=exporter,
-            provenance_config=provenance_config,
-            encoder=encoder,
-            escapes=escapes,
-        )
-    return rel
 
 
 def _mapped_elements(
@@ -213,14 +151,19 @@ def build_license_elements(
     conflicts with a real licence. A licence's SPDX List name against its id
     (``MIT License`` and ``MIT``, ``GNU Free Documentation License v1.3`` and
     ``GFDL-1.3``: LicenseID reads the name as the id) is the same licence,
-    not a conflict.
+    not a conflict. Nor is a value that names only a family of licences
+    (``BSD License``) against a licence of it (``BSD-3-Clause``;
+    :func:`~pitloom.extract._license_family.narrowing`): the relationship
+    to the member then records the family's name as ``Narrowed-From``.
 
     Two-declared mode (*other_declared_id* given: an installed dependency's
     licence file beside its stated licence text, both the originator's
     claims --
     :func:`~pitloom.assemble.spdx3._deps_license_files.with_dist_license_files`):
     as two-candidate mode, but the second licence is declared too; it wins
-    over *concluded_license_id* when both are given.
+    over *concluded_license_id* when both are given. When one of the two is
+    the family of the other, a ``hasConcludedLicense`` to the member, which
+    holds the ``Narrowed-From``, is added to *exporter* here.
 
     A conflict candidate's ``role`` is that of the one claim its given
     provenance keeps (:func:`~pitloom.core.field_conflict.entry_role`; a
@@ -244,7 +187,7 @@ def build_license_elements(
         escapes=escapes,
     )
     relate = partial(
-        _build_license_relationship,
+        build_license_relationship,
         package_spdx_id,
         creation_info=creation_info,
         doc_name=doc_name,
@@ -267,55 +210,51 @@ def build_license_elements(
     # licence element and no conflict; the element's provenance records a
     # normalisation (see get_or_create_license_element).
     second_type, second_role = (
-        (spdx3.RelationshipType.hasDeclaredLicense, _DECLARED_ROLE)
+        (spdx3.RelationshipType.hasDeclaredLicense, DECLARED_ROLE)
         if other_declared_id
-        else (spdx3.RelationshipType.hasConcludedLicense, _CONCLUDED_ROLE)
+        else (spdx3.RelationshipType.hasConcludedLicense, CONCLUDED_ROLE)
     )
     concluded = element_of(
         other_declared_id or concluded_license_id or "",
         other_declared_provenance or concluded_license_provenance or license_provenance,
     )
-    rel_declared = rel_concluded = None
-    if declared is not None:
-        rel_declared = relate(declared, spdx3.RelationshipType.hasDeclaredLicense)
-    if concluded is not None:
-        rel_concluded = relate(concluded, second_type)
-    if (
-        declared is not None
-        and concluded is not None
-        and not (declared.is_noassertion or concluded.is_noassertion)
-        and declared.value != concluded.value
-    ):
-        candidates: list[ConflictCandidate] = [
-            {
-                "value": declared.value,
-                "role": entry_role(license_provenance, _DECLARED_ROLE),
-                "source": declared.provenance,
-                "ref": declared.spdx_id,
-            },
-            {
-                "value": concluded.value,
-                "role": entry_role(
+    found = family_of_sides(declared, concluded)
+
+    def slot(
+        element: LicenseElement | None, relationship_type: str
+    ) -> spdx3.Relationship | None:
+        """The relationship to *element*, with the family's note when it is
+        the member and no conclusion of its own holds the note."""
+        if element is None:
+            return None
+        member = found is not None and element.value == found.member
+        noted = found if member and not other_declared_id else None
+        return relate(element, relationship_type, narrowed=noted)
+
+    rel_declared = slot(declared, spdx3.RelationshipType.hasDeclaredLicense)
+    rel_concluded = slot(concluded, second_type)
+    if declared is None or concluded is None:
+        return rel_declared, rel_concluded
+    if found is not None:
+        if other_declared_id:
+            conclude = spdx3.RelationshipType.hasConcludedLicense
+            member = concluded if found.family_first else declared
+            exporter.add_relationship(relate(member, conclude, narrowed=found))
+    elif differ(declared, concluded):
+        emit_licence_conflict(
+            package_spdx_id,
+            (
+                LicenceSide(declared, license_provenance, DECLARED_ROLE),
+                LicenceSide(
+                    concluded,
                     other_declared_provenance or concluded_license_provenance,
                     second_role,
                 ),
-                "source": concluded.provenance,
-                "ref": concluded.spdx_id,
-            },
-        ]
-        exporter.add_annotation(
-            build_conflict_annotation(
-                subject_spdx_id=package_spdx_id,
-                field="license",
-                candidates=candidates,
-                creation_info=creation_info,
-                annotation_spdx_id=generate_spdx_id(
-                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
-                ),
-                escapes=escapes,
-            )
+            ),
+            (creation_info, doc_name, doc_uuid),
+            exporter,
+            escapes,
         )
-
     return rel_declared, rel_concluded
 
 
@@ -357,7 +296,7 @@ def build_file_declared_license(
     )
     if element is None:
         return None
-    return _build_license_relationship(
+    return build_license_relationship(
         file_spdx_id,
         element,
         spdx3.RelationshipType.hasDeclaredLicense,
@@ -535,7 +474,7 @@ def attach_main_package_license(
         )
         relationships = (
             None,
-            _build_license_relationship(
+            build_license_relationship(
                 require_spdx_id(main_package),
                 element,
                 spdx3.RelationshipType.hasConcludedLicense,

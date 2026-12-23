@@ -92,10 +92,10 @@ _Rows = Sequence[Detection]
         [],
         [LicenseStatement("project.license", READ, "not-read", written="")],
         [LicenseStatement("project.license", READ, "not-read", written="UNKNOWN")],
-        [LicenseStatement("License", READ, "no-match", written="BSD License")],
+        [LicenseStatement("License", READ, "no-match", written="Public Domain")],
         [
-            LicenseStatement("License", READ, "no-match", written="BSD License"),
-            LicenseStatement("Classifier", READ, "no-match", written="BSD License"),
+            LicenseStatement("License", READ, "no-match", written="Public Domain"),
+            LicenseStatement("Classifier", READ, "no-match", written="Public Domain"),
         ],
         [LicenseStatement("LICENSE", MATCHED, "no-match", path="LICENSE")],
         [LicenseStatement("LICENSE", MATCHED, "near-miss", candidates=("MIT",))],
@@ -107,7 +107,7 @@ def test_nothing_declared_concludes_nothing(
 ) -> None:
     """Absent, empty and unread are each no conclusion, with one reason;
     a value that names no licence is said to be left out."""
-    names = tuple(s.label for s in statements if s.written == "BSD License")
+    names = tuple(s.label for s in statements if s.written == "Public Domain")
     assert conclude(statements) == Conclusion(None, reason=NO_STATEMENT, left_out=names)
     assert conclude(tuple(statements)) == conclude(statements)
 
@@ -115,12 +115,12 @@ def test_nothing_declared_concludes_nothing(
 def test_a_name_that_is_no_id_is_left_out(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``BSD License`` beside the BSD-3-Clause text (ruled 2026-12-08): the
-    family is not known, so the name cannot be compared and takes no
+    """``Public Domain`` beside the BSD-3-Clause text (ruled 2026-12-08):
+    the name is of no family, so it cannot be compared and takes no
     part; the text concludes, and the conclusion says what was left out,
     whatever the others conclude. A placeholder is no claim and is not
     named."""
-    name = read_statement("BSD License", StatementSource("License"))
+    name = read_statement("Public Domain", StatementSource("License"))
     placeholder = read_statement("UNKNOWN", StatementSource("License"))
     text = read_rows(monkeypatch, BSD3_TEXT)
     assert name is not None and placeholder is not None
@@ -132,6 +132,34 @@ def test_a_name_that_is_no_id_is_left_out(
     assert conclude([name, *differ]) == replace(conclude(differ), left_out=("License",))
     assert conclude(differ).reason == STATEMENTS_DIFFER
     assert conclude([placeholder, text]) == Conclusion("BSD-3-Clause", SOLE_STATEMENT)
+
+
+def test_a_family_is_narrowed_to_its_member(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``BSD License`` beside the BSD-3-Clause text concludes the text's
+    licence as ``narrowed``; beside another licence nothing; and alone, or
+    beside a notice, it declares no licence."""
+    family = read_statement("BSD License", StatementSource("License"))
+    text = read_rows(monkeypatch, BSD3_TEXT)
+    assert family is not None
+    for statements in ([family, text], [text, family]):
+        found = conclude(statements)
+        assert (found.expression, found.rule) == ("BSD-3-Clause", NARROWED)
+        assert (found.reason, found.left_out) == (None, ())
+        assert [r.levels for r in found.relations] == [(MEMBER,)]
+    assert conclude([family, stated("MIT")]).reason == STATEMENTS_DIFFER
+    assert conclude([family]) == Conclusion(None, reason=NO_STATEMENT)
+    notice = LicenseStatement(
+        "LICENSE", MATCHED, "notice", path="LICENSE", candidates=("BSD-3-Clause",)
+    )
+    assert conclude([family, notice]) == Conclusion(None, reason=NOTICE_NOT_AGREED)
+
+
+def test_a_family_of_one_term_is_not_held_against_the_other_terms() -> None:
+    either = stated("BSD-3-Clause OR MIT")
+    family = read_statement("BSD License", StatementSource("License"))
+    assert family is not None
+    found = conclude([either, stated("MIT"), family])
+    assert (found.expression, found.rule) == ("BSD-3-Clause OR MIT", NARROWED)
 
 
 @pytest.mark.parametrize(

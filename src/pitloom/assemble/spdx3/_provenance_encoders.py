@@ -256,8 +256,9 @@ def _says_how(found: Claim) -> bool:
 
 def _is_high_signal(entry: dict[str, str]) -> bool:
     """Return whether a parsed field-provenance entry carries high signal: a
-    method, a normalisation, a non-manifest source, or a value read from a
-    field other than its own (a licence from the ``classifiers``), or an
+    method, a normalisation, a family narrowed to a licence, a non-manifest
+    source, or a value read from a field other than its own (a licence from
+    the ``classifiers``), or an
     ``Evidence:`` segment (a fact that was not measured or only declared, which
     must survive even from a transparent source). A source naming several
     manifests (``setup.py, setup.cfg``) is a manifest read."""
@@ -265,6 +266,7 @@ def _is_high_signal(entry: dict[str, str]) -> bool:
         entry.get("method")
         or EVIDENCE_KEY in entry
         or entry.get("normalized-from")
+        or entry.get("narrowed-from")
         or entry.get("deprecated-license-id")
         or _is_classifier(entry.get("location", ""))
     ):

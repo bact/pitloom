@@ -12,7 +12,9 @@ convention for a variant nothing states, and gives one licence with the
 rule that decided it, or none with the reason. A relation that
 ``differs`` or is ``unknown`` concludes nothing; from ``same`` the
 licence, from ``silent`` the side that says more. A value that names no
-licence is left out; a statement that declares none and names only
+licence and no family of licences is left out; one that names a family
+(``BSD License``) agrees with a member and is never what is concluded; a
+statement that declares none and names only
 licences the others conflict with blocks. A guessed variant appears
 here only, by ``variant-default``, never in a declared licence.
 
@@ -43,6 +45,7 @@ from pitloom.extract._license_relation import (
     VARIANT,
     Relation,
     relate,
+    statement_family,
 )
 from pitloom.extract._license_rules import (
     STATED_AGREES,
@@ -141,13 +144,15 @@ class _Pair(NamedTuple):
 
 def _names_nothing(statement: LicenseStatement) -> bool:
     """Whether *statement* is a value, short or long, that names no
-    licence LicenseID reads (``BSD License``, the terms of a proprietary
-    licence): it cannot be compared, so it is left out of the relations.
+    licence LicenseID reads and no family of licences (``Public Domain``,
+    the terms of a proprietary licence): it cannot be compared, so it is
+    left out of the relations.
     A file's text that matches nothing is no such value."""
     return (
         statement.expression is None
         and statement.path is None
         and statement.outcome == NO_MATCH
+        and statement_family(statement) is None
     )
 
 
@@ -358,9 +363,12 @@ def conclude(
     read alone, and the *convention* for a variant none states
     (:data:`CONVENTIONS`).
 
-    A value that names no licence LicenseID reads (``BSD License``)
-    takes no part: it neither agrees nor conflicts
-    (:attr:`Conclusion.left_out`).
+    A value that names no licence LicenseID reads and no family of
+    licences (``Public Domain``) takes no part: it neither agrees nor
+    conflicts (:attr:`Conclusion.left_out`). One that names a family
+    (``BSD License``) takes part once another statement declares a licence:
+    a member of the family is concluded (:data:`NARROWED`), a licence
+    outside it differs. It makes no notice a declaration.
 
     Nothing is concluded, with the reason, when: a statement holds the
     texts of several licences; two statements ``differ`` at any level or
@@ -396,7 +404,8 @@ def _concluded(
     joined = _join_notices(claims, statements)
     if joined.blocked is not None:
         return Conclusion(None, None, (joined.blocked,), STATEMENTS_DIFFER)
-    decided, winner = _decide(joined.claims, statements, convention)
+    families = [s for s in statements if statement_family(s) is not None]
+    decided, winner = _decide([*joined.claims, *families], statements, convention)
     blocker = None if winner is None else _blocker(winner, statements)
     if blocker is None:
         return decided

@@ -186,13 +186,16 @@ def unescape_provenance_comment_part(text: str, *, field: bool = False) -> str:
 #: ``Value`` carries a fact no SPDX property holds (a downloaded archive's
 #: URL or digest, :mod:`pitloom.assemble.spdx3.provenance_acquisition`).
 #: ``Rule`` names the rule that decided a licence read from a licence file
-#: (:mod:`pitloom.extract._license_rules`).
+#: (:mod:`pitloom.extract._license_rules`). ``Narrowed-From`` holds the name
+#: of a family of licences another source states, of which the licence is one
+#: (:mod:`pitloom.extract._license_family`).
 PROVENANCE_SEGMENT_KEYS: frozenset[str] = frozenset(
     {
         "Deprecated-License-Id",
         "Field",
         "File",
         "Method",
+        "Narrowed-From",
         "Normalized-From",
         "Note",
         "Package",

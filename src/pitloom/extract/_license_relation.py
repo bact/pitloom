@@ -12,10 +12,13 @@ nothing at that level) or ``differs`` (both say something, and not the
 same); or ``unknown`` (a side names no SPDX licence). A ``differs`` at any
 level outranks a ``silent`` at an earlier one.
 
-LicenseID 0.10.1 has no family data, so two different SPDX ids
-``differ`` at a level that is the family or the member, which this
-module cannot tell apart (:attr:`Relation.levels` holds both), and a name
-that is no SPDX id is ``unknown``. The variant level is read from the
+A name that is no SPDX id is a statement when it names a family of
+licences (``BSD License``: :mod:`pitloom.extract._license_family`): beside
+a member it is ``silent`` at the member, beside a licence of another
+family it ``differs`` at the family, and what LicenseID cannot tell is
+``unknown``, as any other name is. Two different SPDX ids ``differ`` at a
+level that is the family or the member, which this module does not tell
+apart (:attr:`Relation.levels` holds both). The variant level is read from the
 expressions (a bare id beside its ``-only`` and ``-or-later``) and from
 the ids LicenseID says share a text; the exception level from the
 ``WITH`` operand: a full SPDX id with no ``WITH`` states that there is
@@ -32,13 +35,13 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, Literal, NamedTuple
 
+from pitloom.extract._license_family import in_named_family, named_family
 from pitloom.extract._license_resolve import resolve_declared_value
+from pitloom.extract._license_statement import NO_MATCH, LicenseStatement
 from pitloom.extract._license_variant import variant_twins
 
 if TYPE_CHECKING:
     from licenseid import Operand
-
-    from pitloom.extract._license_statement import LicenseStatement
 
 Kind = Literal["same", "silent", "differs", "unknown"]
 SAME: Final = "same"
@@ -60,6 +63,8 @@ RIGHT: Final = "right"
 NO_LICENCE_NAMED: Final = "a side names no SPDX licence"
 NOT_ON_THE_LIST: Final = "an id is not on the SPDX License List"
 SEVERAL_TERMS: Final = "two expressions of several terms"
+TWO_FAMILIES: Final = "two names of families"
+MEMBER_NOT_TOLD: Final = "not known whether the licence is in the family"
 
 _REFERENCE_PREFIXES: Final = ("LicenseRef-", "DocumentRef-")
 
@@ -73,8 +78,8 @@ class Relation:
     that says more, for a corroborated *term* the whole expression;
     ``None`` when neither side holds all that both say. *term*: the term
     of an expression of several that the other side was compared with.
-    *left*, *right*: the expressions compared. *reason*: why it is
-    ``unknown``."""
+    *left*, *right*: the expressions compared, a family by its name.
+    *reason*: why it is ``unknown``."""
 
     kind: Kind
     levels: tuple[Level, ...] = ()
@@ -193,22 +198,71 @@ def _against_expression(
     return replace(nearest, specific=None if narrowed else whole)
 
 
+def statement_family(statement: LicenseStatement) -> str | None:
+    """The family of licences *statement*, a value read, names without
+    naming a licence (``BSD License``); ``None`` for any other statement,
+    a file's text included."""
+    if statement.outcome != NO_MATCH or statement.path is not None:
+        return None
+    return named_family(statement.written)
+
+
+def _family_against_term(family: str, term: _Term, side: Side) -> Relation:
+    """How *family* relates to the one *term* of the statement on *side*."""
+    if not term.listed:
+        return Relation(UNKNOWN, reason=NOT_ON_THE_LIST)
+    member = in_named_family(family, term.text)
+    if member is None:
+        return Relation(UNKNOWN, reason=MEMBER_NOT_TOLD)
+    return Relation(SILENT, (MEMBER,), side) if member else Relation(DIFFERS, (FAMILY,))
+
+
+def _against_family(family: str, other: LicenseStatement, side: Side) -> Relation:
+    """How *family* relates to *other*, the statement on *side*: the same
+    family, else by *other*'s nearest term, which is the *term* of the
+    relation when *other* has several."""
+    theirs = statement_family(other)
+    if theirs is not None:
+        return (
+            Relation(SAME)
+            if theirs == family
+            else Relation(UNKNOWN, reason=TWO_FAMILIES)
+        )
+    terms = _terms(other)
+    if not terms:
+        return Relation(UNKNOWN, reason=NO_LICENCE_NAMED)
+    found = [
+        replace(
+            _family_against_term(family, term, side),
+            term=term.text if len(terms) > 1 else None,
+        )
+        for term in terms
+    ]
+    return min(found, key=_nearness)
+
+
 def relate(left: LicenseStatement, right: LicenseStatement) -> Relation:
     """How the statements *left* and *right* relate, by their expressions.
 
-    A statement that declares no expression LicenseID reads (a name that
-    is no SPDX id, ``NONE``) is ``unknown``, unless both declare the same
-    one. Two single terms are compared level by level. A single term is
-    compared with each term of an expression of several (``MIT OR
-    Apache-2.0``) and relates as the nearest does: a file whose id is one
-    term corroborates it. Two expressions of several terms are ``same``
-    when equal, else ``unknown``: they are not compared further."""
+    A name of a family of licences relates by its members
+    (:func:`_against_family`). Any other statement that declares no
+    expression LicenseID reads (another name that is no SPDX id, ``NONE``)
+    is ``unknown``, unless both declare the same one. Two single terms are
+    compared level by level. A single term is compared with each term of
+    an expression of several (``MIT OR Apache-2.0``) and relates as the
+    nearest does: a file whose id is one term corroborates it. Two
+    expressions of several terms are ``same`` when equal, else
+    ``unknown``: they are not compared further."""
     if (
         left.expression is not None
         and left.expression == right.expression
         and left.open_ids == right.open_ids
     ):
         return _between(Relation(SAME), left, right)
+    if (family := statement_family(left)) is not None:
+        return _between(_against_family(family, right, RIGHT), left, right)
+    if (family := statement_family(right)) is not None:
+        return _between(_against_family(family, left, LEFT), left, right)
     ours, theirs = _terms(left), _terms(right)
     if not ours or not theirs:
         return _between(Relation(UNKNOWN, reason=NO_LICENCE_NAMED), left, right)
@@ -225,8 +279,13 @@ def relate(left: LicenseStatement, right: LicenseStatement) -> Relation:
 def _between(
     relation: Relation, left: LicenseStatement, right: LicenseStatement
 ) -> Relation:
-    """*relation* with the expressions of the statements it relates."""
-    return replace(relation, left=left.expression, right=right.expression)
+    """*relation* with what the statements it relates declare: the
+    expression, else the family."""
+    return replace(
+        relation,
+        left=left.expression or statement_family(left),
+        right=right.expression or statement_family(right),
+    )
 
 
 __all__ = [
@@ -235,12 +294,14 @@ __all__ = [
     "FAMILY",
     "LEFT",
     "MEMBER",
+    "MEMBER_NOT_TOLD",
     "NOT_ON_THE_LIST",
     "NO_LICENCE_NAMED",
     "RIGHT",
     "SAME",
     "SEVERAL_TERMS",
     "SILENT",
+    "TWO_FAMILIES",
     "UNKNOWN",
     "VARIANT",
     "Kind",
@@ -248,4 +309,5 @@ __all__ = [
     "Relation",
     "Side",
     "relate",
+    "statement_family",
 ]

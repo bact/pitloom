@@ -36,6 +36,7 @@ from pitloom.core.dataset_names import dataset_key, log_one_dataset
 from pitloom.core.hub_dataset_id import hub_dataset_page
 from pitloom.core.value_strength import Strength, strength_of
 from pitloom.messages.datasets import DatasetModel, warn_dataset_conflict
+from pitloom.messages.licences import say_dataset_family
 
 log = logging.getLogger(__name__)
 
@@ -108,6 +109,31 @@ def _differ(field_name: str, mine: Any, theirs: Any) -> bool:
     return bool(mine != theirs)
 
 
+def _settle_family(
+    target: DatasetMetadata, other: DatasetMetadata, say_on: logging.Logger
+) -> bool:
+    """Whether one of the two licences names only a family (``BSD
+    License``) the other is a licence of
+    (:func:`~pitloom.extract._license_family.narrowing`). When so, *target*
+    states the member, its provenance with the family's name as
+    ``Narrowed-From``, and one ``INFO:`` (``license-ambiguous/family``) says it."""
+    # Lazy: the import is circular at the top level, as in _differ.
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract._license_family import narrowing, tag_narrowed_from
+
+    found = narrowing(target.license, other.license)
+    if found is None:
+        return False
+    if found.family_first:
+        _fill(target, other, "license")
+    if "license" in target.provenance:
+        target.provenance["license"] = tag_narrowed_from(
+            target.provenance["license"], found
+        )
+    say_dataset_family(say_on, target.name, found.family, found.member)
+    return True
+
+
 def merge_dataset_into(
     target: DatasetMetadata,
     other: DatasetMetadata,
@@ -118,7 +144,9 @@ def merge_dataset_into(
 ) -> None:
     """Fill the unset fields of *target* from *other*, a reference of
     *model* to the same dataset; warn once of each field (not in *warned*,
-    which this updates) both set to different values: the first is kept.
+    which this updates) both set to different values: the first is kept,
+    but for a licence that names only a family the other is a licence of
+    (:func:`_settle_family`).
     The warning is logged on *say_on* (a model reader passes its own
     logger, so a model scan relays it naming the model's stable path)."""
     for item in dataclasses.fields(DatasetMetadata):
@@ -129,6 +157,8 @@ def merge_dataset_into(
             continue
         if _is_unset(mine):
             _fill(target, other, item.name)
+        elif item.name == "license" and _settle_family(target, other, say_on):
+            continue
         elif _differ(item.name, mine, theirs) and item.name not in warned:
             warned.add(item.name)
             warn_dataset_conflict(say_on, model, target.name, item.name)

@@ -20,6 +20,7 @@ from pitloom.core.dataset_metadata import (
     DatasetReference,
     FurtherLicences,
 )
+from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.datasets import DatasetModel
 
 _MODEL = DatasetModel(file="m.gguf")
@@ -271,6 +272,52 @@ def test_a_licence_is_compared_as_an_expression(
     merged = _one([_ref("trainedOn", license=first), _ref("testedOn", license=second)])
     assert merged.metadata.license == first
     assert bool(caplog.records) is warns
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "kept"),
+    [
+        ("BSD License", "BSD-3-Clause", 1),
+        ("BSD-3-Clause", "BSD License", 0),
+    ],
+    ids=["family-first", "member-first"],
+)
+def test_a_family_gives_way_to_its_licence(
+    first: str, second: str, kept: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The licence of the family stands, by its own source, with what goes
+    with it; one ``INFO:``, no conflict."""
+    caplog.set_level(logging.INFO)
+    entries = ["Source: a", "Source: b"]
+    refs = [
+        _ref(role, license=value, provenance={"license": entry})
+        for role, value, entry in zip(
+            ("trainedOn", "testedOn"), (first, second), entries, strict=True
+        )
+    ]
+    metadata = _one([*refs, refs[0]]).metadata
+    assert metadata.license == "BSD-3-Clause"
+    assert metadata.provenance == {
+        "license": f"{entries[kept]} | Narrowed-From: BSD License"
+    }
+    assert [getattr(r, CODE_ATTR) for r in caplog.records] == [
+        "license-ambiguous/family"
+    ]
+
+
+def test_a_family_with_no_entry_gives_way_too(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """No entry is made up; a licence outside the family still warns."""
+    caplog.set_level(logging.WARNING)
+    refs = [_ref("trainedOn", license=v) for v in ("BSD License", "BSD-3-Clause")]
+    metadata = _one(refs).metadata
+    assert (metadata.license, metadata.provenance) == ("BSD-3-Clause", {})
+    assert not caplog.records
+    assert _one([refs[0], _ref("testedOn", license="MIT")]).metadata.license == (
+        "BSD License"
+    )
+    assert len(caplog.records) == 1
 
 
 def test_free_text_is_compared_as_written(caplog: pytest.LogCaptureFixture) -> None:

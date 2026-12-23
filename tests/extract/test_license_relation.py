@@ -7,10 +7,9 @@
 level that parts, ``silent`` or ``differs``; or ``unknown``. Every case is
 asked in both directions.
 
-LicenseID 0.10.1 has no family data: the cells of the level table that
-need a family (family ``differs``, member ``silent``, exception ``silent``)
-are ``unknown`` here, and two different ids ``differ`` at a level that is
-the family or the member.
+A name of a family is ``silent`` at the member beside a licence of the
+family and ``differs`` at the family beside another; two different ids
+``differ`` at a level that is the family or the member.
 
 See also: test_license_statement.py, test_license_conclude.py.
 """
@@ -21,23 +20,27 @@ from dataclasses import replace
 
 import pytest
 
+from pitloom.extract import _license_relation
 from pitloom.extract._license_relation import (
     DIFFERS,
     EXCEPTION,
     FAMILY,
     LEFT,
     MEMBER,
+    MEMBER_NOT_TOLD,
     NO_LICENCE_NAMED,
     NOT_ON_THE_LIST,
     RIGHT,
     SAME,
     SEVERAL_TERMS,
     SILENT,
+    TWO_FAMILIES,
     UNKNOWN,
     VARIANT,
     Level,
     Relation,
     relate,
+    statement_family,
 )
 from pitloom.extract._license_statement import (
     ID,
@@ -51,11 +54,16 @@ _BOTH: tuple[Level, ...] = (FAMILY, MEMBER)
 _MIRROR = {LEFT: RIGHT, RIGHT: LEFT, None: None}
 
 
+def _named(name: str) -> LicenseStatement:
+    """A value the originator wrote that is no SPDX id."""
+    return LicenseStatement("License", READ, NO_MATCH, written=name)
+
+
 def _read(expression: str | None) -> LicenseStatement:
     """A statement the originator wrote: *expression*, or a name that is
     no SPDX id."""
     if expression is None:
-        return LicenseStatement("License", READ, NO_MATCH, written="BSD License")
+        return _named("Public Domain")
     return LicenseStatement("project.license", READ, ID, expression=expression)
 
 
@@ -86,13 +94,19 @@ _CLASSPATH = "GPL-2.0-only WITH Classpath-exception-2.0"
 #: (left, right, kind, levels, specific side)
 _CASES = [
     # the level and kind table of the page, cell by cell
-    (_read(None), _text("MIT"), UNKNOWN, (), None),
-    (_read(None), _text("BSD-3-Clause"), UNKNOWN, (), None),
+    (_named("Apache Software License"), _text("MIT"), DIFFERS, (FAMILY,), None),
+    (_named("BSD License"), _text("BSD-3-Clause"), SILENT, (MEMBER,), RIGHT),
     (_read("BSD-2-Clause"), _text("BSD-3-Clause"), DIFFERS, _BOTH, None),
     (_read("GPL-2.0"), _GPL2_LATER, SILENT, (VARIANT,), RIGHT),
     (_read("LGPL-3.0-or-later"), _LGPL3_BARE, SILENT, (VARIANT,), LEFT),
     (_read("LGPL-3.0-only"), _LGPL3_LATER, DIFFERS, (VARIANT,), None),
-    (_read(None), _text(_CLASSPATH), UNKNOWN, (), None),
+    (
+        _named("GNU General Public License (GPL)"),
+        _text(_CLASSPATH),
+        SILENT,
+        (MEMBER,),
+        RIGHT,
+    ),
     (_read("GPL-2.0-only"), _read(_CLASSPATH), DIFFERS, (EXCEPTION,), None),
     (_read("MIT"), _text("MIT"), SAME, (), None),
     # the variant level
@@ -152,6 +166,13 @@ _CASES = [
     (_read("NONE"), _read("NONE"), SAME, (), None),
     (_read("NONE"), _read("MIT"), UNKNOWN, (), None),
     (_read(None), _read(None), UNKNOWN, (), None),
+    (_read(None), _text("MIT"), UNKNOWN, (), None),
+    # a name of a family
+    (_named("BSD License"), _named("BSD License"), SAME, (), None),
+    (_named("BSD License"), _named("Zope Public License"), UNKNOWN, (), None),
+    (_named("BSD License"), _read(None), UNKNOWN, (), None),
+    (_named("BSD License"), _read("NONE"), UNKNOWN, (), None),
+    (_named("BSD License"), _read("LicenseRef-a"), UNKNOWN, (), None),
 ]
 
 
@@ -172,8 +193,8 @@ def test_two_statements_relate_both_ways(
     assert (there.kind, there.levels, there.specific) == (kind, levels, specific)
     assert (back.kind, back.levels) == (kind, levels)
     assert back.specific == _MIRROR[specific]
-    assert (there.left, there.right) == (left.expression, right.expression)
-    assert (back.left, back.right) == (right.expression, left.expression)
+    said = [s.expression or statement_family(s) for s in (left, right)]
+    assert [there.left, there.right] == said == [back.right, back.left]
     assert there.term is None and back.term is None
     assert there.conflict is (kind in (DIFFERS, UNKNOWN))
     assert there.level == (levels[0] if len(levels) == 1 else None)
@@ -187,8 +208,20 @@ def test_two_statements_relate_both_ways(
         (_read("LicenseRef-a"), _read("MIT"), NOT_ON_THE_LIST),
         (_read("MIT"), _read("LicenseRef-a"), NOT_ON_THE_LIST),
         (_read("MIT OR ISC"), _read("MIT AND ISC"), SEVERAL_TERMS),
+        (_named("BSD License"), _named("Artistic License"), TWO_FAMILIES),
+        (_named("BSD License"), _read(None), NO_LICENCE_NAMED),
+        (_named("BSD License"), _read("LicenseRef-a"), NOT_ON_THE_LIST),
     ],
-    ids=["name", "none", "ref-left", "ref-right", "expressions"],
+    ids=[
+        "name",
+        "none",
+        "ref-left",
+        "ref-right",
+        "expressions",
+        "families",
+        "family-and-name",
+        "family-and-ref",
+    ],
 )
 def test_an_unknown_relation_says_why(
     left: LicenseStatement, right: LicenseStatement, reason: str
@@ -284,3 +317,49 @@ def test_a_relation_names_one_level_or_none() -> None:
     assert Relation(DIFFERS, (VARIANT,)).level == VARIANT
     assert Relation(DIFFERS, _BOTH).level is None
     assert not Relation(SILENT, (VARIANT,), LEFT).conflict
+
+
+@pytest.mark.parametrize(
+    ("family", "expression", "kind", "levels", "term"),
+    [
+        ("BSD License", "BSD-3-Clause OR MIT", SILENT, (MEMBER,), "BSD-3-Clause"),
+        ("BSD License", "Apache-2.0 OR MIT", DIFFERS, (FAMILY,), "Apache-2.0"),
+        ("BSD License", "LicenseRef-a OR MIT", DIFFERS, (FAMILY,), "MIT"),
+    ],
+    ids=["a-member", "no-member", "ref-and-other"],
+)
+def test_a_family_is_compared_with_each_term(
+    family: str, expression: str, kind: str, levels: tuple[str, ...], term: str
+) -> None:
+    """A family of one term corroborates the expression, which is the side
+    to conclude."""
+    name, stated = _named(family), _read(expression)
+    there, back = relate(name, stated), relate(stated, name)
+    assert (there.kind, there.levels, there.term) == (kind, levels, term)
+    assert (back.kind, back.levels, back.term) == (kind, levels, term)
+    silent = kind == SILENT
+    assert there.specific == (RIGHT if silent else None)
+    assert back.specific == (LEFT if silent else None)
+
+
+def test_a_member_licenseid_cannot_tell_is_unknown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``None`` of ``in_family`` is never a member, nor a licence outside."""
+    monkeypatch.setattr(_license_relation, "in_named_family", lambda *_: None)
+    found = relate(_named("BSD License"), _read("BSD-3-Clause"))
+    assert (found.kind, found.reason) == (UNKNOWN, MEMBER_NOT_TOLD)
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        _read("BSD-3-Clause"),
+        replace(_named("BSD License"), path="LICENSE"),
+        replace(_named("BSD License"), written=None),
+        _named("MIT License"),
+    ],
+    ids=["id", "file", "no-value", "one-licence"],
+)
+def test_only_a_value_names_a_family(statement: LicenseStatement) -> None:
+    assert statement_family(statement) is None

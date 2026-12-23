@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-22
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -210,8 +210,9 @@ licence is a conflict. A stated SPDX id is never compared with the files.
 | --- | --- | --- |
 | `setup.py`, `setup.cfg` | `setup.py`'s; for a licence, a `license` field beats a classifier | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
 | declared, installed | the declared value | the same |
-| stated licence, detected licence | both: `hasDeclaredLicense` and `hasConcludedLicense` | a conflict annotation |
-| dependency's free-text licence, different licence in its files | both, each `hasDeclaredLicense` | a conflict annotation |
+| a family of licences (`BSD License`), a licence of it, from two sources of a project or a dataset | the licence of the family | one `INFO:` (`license-ambiguous/family`) |
+| stated licence, detected licence | both: `hasDeclaredLicense` and `hasConcludedLicense` | a conflict annotation; none when the stated one names only the family of the other |
+| dependency's free-text licence, different licence in its files | both, each `hasDeclaredLicense` | the same; with only the family stated, the files' is also `hasConcludedLicense` |
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
 | range, lock | the locked version | the same |
 | dataset references | the first | one `WARNING:` (`dataset-conflict`) |

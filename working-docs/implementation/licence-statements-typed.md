@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -281,8 +281,9 @@ Open after the reviews, for the plan:
 
 ## Rows and cells that cannot be built
 
-LicenseID 0.10.1 has no families, so these give `unknown` and are
-tested as that:
+LicenseID 0.10.1 has no families, so these gave `unknown` and were
+tested as that. The first two are built with LicenseID 0.10.4
+([licence-families-built.md](licenseid/licence-families-built.md)):
 
 - the level table: family `differs` (`Apache Software License`, the MIT
   text), member `silent` (`BSD License`, the BSD-3-Clause text),

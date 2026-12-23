@@ -8,16 +8,17 @@ SPDX-License-Identifier: CC0-1.0
 
 # LicenseID 0.10.2: what it answers, what Pitloom has not adopted
 
-Status: measured 2026-12-11; nothing built. LicenseID 0.10.2 is on PyPI.
-Pitloom's requirement stays `licenseid>=0.10.1,<0.11`: no public name is
+Status: the licence families are built (2026-12-23, #000,
+[licence-families-built.md](../implementation/licenseid/licence-families-built.md)),
+with the requirement `licenseid>=0.10.4,<0.11`; the exception texts are not.
+Measured 2026-12-11 with 0.10.1 and 0.10.2: no public name is
 removed or renamed, and the wheel and environment SBOMs below are the same
 under both releases apart from the `Tool: licenseid==` string. Pitloom never
 edits the LicenseID repository.
 
 0.10.3 and 0.10.4 (2026-12-23) add no API Pitloom lacks and move no SBOM
 licence fact; the items below still hold. See
-[findings-0-10-4.md](../implementation/licenseid/findings-0-10-4.md). A change
-that adopts the new API can require the latest release, after its sweep.
+[findings-0-10-4.md](../implementation/licenseid/findings-0-10-4.md).
 
 See also: [roadmap.md](roadmap.md),
 [licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md) (the several-texts
@@ -50,7 +51,7 @@ by `-k licen`.
 | D2: several texts | no answer, `REASON=several texts` | numpy `LICENSE.txt`: no answer; `TEXTS` = BSD-3-Clause, BSD-3-Clause-Open-MPI, GPL-3.0-only | unchanged, by design |
 | D3, C6: certifi's MPL-2.0 notice | notice alone answers; certifi still not | certifi `LICENSE`: no answer, `REASON=below threshold`, as 0.10.1 | **not resolved**; read certifi from its declared value |
 | C5, D4: exception texts | new `EXCEPTIONS` field, new `REASON=exception text` | numpy: `EXCEPTIONS=GCC-exception-3.1`; Apache-2.0 then LLVM exception: no answer (0.10.1: `Apache-2.0`) | **Pitloom does not read it**: see "The exception text" |
-| Licence families | `family_of()`, `in_family()`; no `relation()` | the API answers as the note says (`0BSD` is `BSD License`, `MIT OR Apache-2.0` is `None`, `GPL-2.0-only` against `GPLv2+` is `None`) | **not adopted**: the narrowing conflicts remain |
+| Licence families | `family_of()`, `in_family()`; no `relation()` | the API answers as the note says (`0BSD` is `BSD License`, `MIT OR Apache-2.0` is `None`, `GPL-2.0-only` against `GPLv2+` is `None`) | adopted 2026-12-23 |
 | Findings 2 to 10, one `SPDX-License-Identifier` line | resolved 0.10.1 | nothing to run | resolved |
 
 Output: the ten wheel SBOMs and the `loom env` SBOM differ from 0.10.1 only in
