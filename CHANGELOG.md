@@ -202,7 +202,7 @@ and this project adheres to
 - A licence file is read last: a licence any metadata source states, an in-tree
   install's too, is declared, the file's concluded ([#800])
 - A `code` or `model_key` parameter's value is masked in every URL, name,
-  version and minted id; in free text it stays, with a `WARNING:` ([#000])
+  version and minted id; in free text it stays, with a `WARNING:` ([#801])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -252,7 +252,7 @@ and this project adheres to
 [#796]: https://github.com/bact/pitloom/pull/796
 [#799]: https://github.com/bact/pitloom/pull/799
 [#800]: https://github.com/bact/pitloom/pull/800
-[#000]: https://github.com/bact/pitloom/pull/000
+[#801]: https://github.com/bact/pitloom/pull/801
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
