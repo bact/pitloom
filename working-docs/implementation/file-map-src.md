@@ -193,7 +193,8 @@ pitloom/
 │       │   ├── _spdx3_credentials/  # Warn of or refuse an SBOM whose URL-typed field holds a credential; __init__ re-exports
 │       │   │   ├── _check.py  # check_graph_credentials(): warn/refuse/accept per policy, stale fingerprints
 │       │   │   ├── _fields.py  # URL_FIELDS, REFERENCE_FIELDS, NOT_READ, Reading; statement/comment separators
-│       │   │   └── _find.py  # find_graph_credentials(), GraphFinding: the walk of fields, statements, comments
+│       │   │   ├── _find.py  # find_graph_credentials(), GraphFinding: the walk of fields and comments
+│       │   │   └── _statements.py  # statement_values(), escape_token(): the strings of a JSON statement, each pointer masked
 │       │   ├── hashes.py  # sha256_of, file_digests_of: read an element's SHA-256/SHA-512
 │       │   ├── spdx3_describe.py  # One way to name an SPDX 3 element or value in a message
 │       │   └── spdx3_json.py  # SPDX 3 JSON-LD serialiser

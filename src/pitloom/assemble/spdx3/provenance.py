@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
+from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -52,7 +53,7 @@ from pitloom.assemble.spdx3._provenance_fields_read import (
 )
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import SCHEMA_BASE, SourceOutcome
-from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim.entry import ClaimEntry, add_record
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.project import ConflictCandidate
@@ -61,6 +62,10 @@ from pitloom.core.provenance import (
     VALID_PROVENANCE_FORMATS,
     ProvenanceConfig,
     parse_provenance_value,
+)
+from pitloom.core.untrusted_text import (
+    escape_display_controls,
+    escape_lone_surrogates,
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
@@ -186,13 +191,18 @@ def build_enrichment_annotation(
     """Return an Annotation recording what an enrichment run added (E1/E2),
     the claims of each field *added*, each with its value, as a ``fields``
     statement writes them (a list for several); display-escaped (text from
-    a model card) and noted in *escapes*."""
+    a model card) and noted in *escapes*. Two fields shown alike once
+    escaped are one, a list of the claims of both."""
+    first: dict[str, str] = {}
+    fields: dict[str, Any] = {}
+    for field, entry in added.items():
+        shown = escape_display_controls(escape_lone_surrogates(field))
+        key = first.setdefault(shown, field)
+        add_record(fields, key, claim_entry_record(field, entry))
     statement = {
         "schema": ENRICHMENT_SCHEMA_URL,
         "kind": "enrichment",
-        "field": {
-            field: claim_entry_record(field, entry) for field, entry in added.items()
-        },
+        "field": fields,
     }
     return build_json_annotation(
         subject_spdx_id,

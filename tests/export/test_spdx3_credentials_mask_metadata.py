@@ -294,10 +294,12 @@ def test_an_added_dataset_says_its_address_once(
     assert "code=S" not in graph[0]["statement"]
 
 
-def test_datasets_named_alike_once_masked_are_each_kept() -> None:
+@pytest.mark.parametrize("codes", ["ABC", "CBA", "BCA"])
+def test_datasets_named_alike_once_masked_are_each_kept(codes: str) -> None:
     """Two or more names that differ in a masked value only share a key:
-    a list of their records, one that is a list already joined to it."""
-    urls = [f"https://h.example/d?code={code}" for code in ("A", "B", "C")]
+    a list of their records, one that is a list already joined to it, in
+    the order of the card, which tells nothing of the values."""
+    urls = [f"https://h.example/d?code={code}" for code in codes]
     records = [
         {"location": f"#/datasets/{at}", "value": url} for at, url in enumerate(urls)
     ]
@@ -316,6 +318,14 @@ def test_datasets_named_alike_once_masked_are_each_kept() -> None:
     once = copy.deepcopy(graph)
     mask_graph_values(graph)
     assert graph == once
+
+
+def test_only_a_key_of_the_field_map_names_a_dataset() -> None:
+    """Another map's key ``dataset.<URL>`` (a model file's own) stays."""
+    data = {"schema": _BASE + "x/1", "metadata": {f"dataset.{_URL}": "text"}}
+    graph = [_annotation(canonical_json(data))]
+    mask_graph_values(graph)
+    assert graph[0]["statement"] == canonical_json(data)
 
 
 @pytest.mark.parametrize("first", ["", "\f", "\n\x0b  ", "\\u000c", "\\u202e"])

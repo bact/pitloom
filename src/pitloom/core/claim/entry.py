@@ -18,7 +18,9 @@ See also: :mod:`pitloom.core.claim._text` (the marker of a claim string).
 
 from __future__ import annotations
 
-from typing import cast
+import json
+import re
+from typing import Any, Final, cast
 
 from pitloom.core.claim import (
     Claim,
@@ -29,7 +31,10 @@ from pitloom.core.claim import (
     parse_claim_string,
 )
 
-__all__ = ["ClaimEntry", "StandInText", "entry_claims", "stand_in_text"]
+__all__ = ["ClaimEntry", "StandInText", "add_record", "entry_claims", "stand_in_text"]
+
+#: The numbers of a location, split from the text around them.
+_NUMBERS_RE: Final = re.compile(r"([0-9]+)")
 
 
 class ClaimEntry(ClaimText):
@@ -75,3 +80,29 @@ class StandInText(str):
 def stand_in_text(stand_in: StandIn) -> StandInText:
     """The mark of *stand_in* (:class:`StandInText`)."""
     return StandInText(stand_in.technique)
+
+
+def add_record(records: dict[str, Any], key: str, record: Any) -> None:
+    """Add *record*, a claim's JSON record or a list of them, to *records*
+    under *key*, in one list with what is held there (two keys that differ
+    as read can be written alike), in the order of their locations, each
+    number in one by its value (``#/datasets/2`` before
+    ``#/datasets/10``)."""
+    if key not in records:
+        records[key] = record
+        return
+    found: list[Any] = []
+    for one in (records[key], record):
+        found += one if isinstance(one, list) else [one]
+    records[key] = sorted(found, key=_place)
+
+
+def _place(record: Any) -> tuple[list[Any], str]:
+    """Where *record* sorts: by its location, then by its text. A number is
+    compared by its length, then its digits: none is too long to read."""
+    location = record.get("location") if isinstance(record, dict) else None
+    place: list[Any] = _NUMBERS_RE.split(json.dumps(location))
+    for at in range(1, len(place), 2):
+        digits = place[at].lstrip("0")
+        place[at] = (len(digits), digits)
+    return place, json.dumps(record, sort_keys=True)

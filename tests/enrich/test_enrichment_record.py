@@ -136,7 +136,7 @@ def test_each_claim_states_what_the_element_s_own_entry_states(
         entry = _own_entry(model, added.field)
         if isinstance(entry, ClaimText):
             facts = [
-                (c.source, c.asserter, c.basis, c.method, c.technique)
+                (c.source, c.asserter, c.basis, c.method, c.technique, c.note)
                 for c in entry_claims(entry) or ()
             ]
             claim = added.claim
@@ -146,6 +146,7 @@ def test_each_claim_states_what_the_element_s_own_entry_states(
                 claim.basis,
                 claim.method,
                 claim.technique,
+                claim.note,
             ) in facts
         else:
             assert states_same_fact(parse_provenance_value(entry), added.claim)
@@ -170,6 +171,7 @@ def test_the_entries_of_the_licence_and_the_datasets_stay_as_they_were(
     ("card", "held", "want"),
     [
         ("license: mit\n", AiModelMetadata(license="MIT"), []),
+        ("license: '  mit '\n", AiModelMetadata(), [("license", "mit")]),
         (
             "datasets: [squad, squad, o/d]\n",
             AiModelMetadata(
@@ -180,7 +182,13 @@ def test_the_entries_of_the_licence_and_the_datasets_stay_as_they_were(
         ("base_model: []\n", AiModelMetadata(), [("base_model", "")]),
         ("datasets: []\n", AiModelMetadata(), []),
     ],
-    ids=["licence-held", "dataset-held", "no-base-stated", "no-dataset"],
+    ids=[
+        "licence-held",
+        "licence-padded",
+        "dataset-held",
+        "no-base-stated",
+        "no-dataset",
+    ],
 )
 def test_only_what_the_run_added_is_named(
     card: str, held: AiModelMetadata, want: list[tuple[str, str]], tmp_path: Path

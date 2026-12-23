@@ -41,6 +41,16 @@ has its `value`. `changes`, `before`, `after` and `role` are gone.
    the technique `url-path`, as its element's entry says. The old record
    said `yaml_frontmatter`.
 5. The value of a kit comparison is the claim's own: the declared base
-   model it agrees with.
-6. Two datasets whose names differ only in a masked URL value share a key
-   and are a list.
+   model it agrees with. When the kit calls the match `gpt2` and the
+   declared base model is `openai-community/gpt2`, the kit's own name for
+   the match is no longer in the record, as it was in `enrichment/1`. The
+   owner decides whether to keep it.
+6. Two datasets whose names differ only in a masked URL value, or that
+   read alike once a control character is escaped, share a key and are a
+   list, in the order of the card.
+7. The credential check reads a dataset's name (its claim's `value` and
+   the key) that starts with `/` or `\` as an address with no scheme:
+   `//u:p@h/d`, `//h/d?token=T`. `enrichment/1` was refused for it because
+   its field, `datasets://...`, looked like a URL. One separator counts too,
+   as it did there, so a dataset named `/me@work/d` is still told of. No
+   other string is read so.

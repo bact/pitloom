@@ -21,6 +21,7 @@ from typing import Final
 from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2, SCHEMA_BASE
 
 __all__ = [
+    "DATASET_READING",
     "ENTRY_SEPARATOR",
     "FIELD_SEPARATOR",
     "IDENTIFIER_READING",
@@ -52,6 +53,9 @@ class Reading:
     scp: bool = True
     account: bool = True
     embedded: bool = False
+    #: Read a value that starts with ``/`` or ``\\`` as a URL with no scheme
+    #: too (``//u:p@h/d``).
+    relative: bool = False
 
 
 #: An identifier Pitloom or a merged document stores: read for a URL or a
@@ -191,6 +195,10 @@ NOTE_MAPS: Final[dict[str, str]] = {
 #: field: a dependency's direct reference (``foo @ https://h/x``) is stated
 #: whole in a note, a model's ``source_url`` in its artifact metadata.
 NOTE_READING: Final = Reading()
+#: The name of a dataset, a claim's ``value`` or in its key: any text of a
+#: model card, so an address with no scheme too. No other string is read so:
+#: one that starts with ``/`` is a path, a comment.
+DATASET_READING: Final = Reading(relative=True)
 #: How :func:`pitloom.core.provenance.parse_provenance_value` joins notes.
 NOTE_SEPARATOR: Final = " | "
 

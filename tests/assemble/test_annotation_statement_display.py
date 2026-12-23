@@ -178,6 +178,33 @@ def test_an_enriched_dataset_is_named_as_its_package(name: str) -> None:
     assert values == {f"dataset.{capped}": [capped], "license": ["x" * 2000]}
 
 
+@pytest.mark.parametrize(
+    ("raw", "shown"),
+    [("o/a\u202eb", "o/a\\u202eb"), ("o/a\ud800b", "o/a\\ud800b")],
+    ids=["control", "surrogate"],
+)
+def test_two_datasets_shown_alike_are_each_kept(raw: str, shown: str) -> None:
+    """A name and the text of its escape: one key, both claims, in the
+    order of the card whichever is given first."""
+    claims = [
+        card_field(f"dataset.{name}", name, f"#/datasets/{at}").claim
+        for name, at in ((raw, 10), (shown, 2))
+    ]
+    for order in (claims, claims[::-1]):
+        annotation = build_enrichment_annotation(
+            _SUBJECT,
+            {f"dataset.{claim.value}": claims_entry(claim) for claim in order},
+            _make_ci(),
+            "urn:example#Annotation-1",
+        )
+        ((field, records),) = _decoded(annotation)["field"].items()
+        assert field == f"dataset.{shown}"
+        assert [(r["location"], r["value"]) for r in records] == [
+            ("#/datasets/2", shown),
+            ("#/datasets/10", shown),
+        ]
+
+
 @pytest.mark.platform
 def test_loom_enrich_writes_no_control_from_a_card(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture

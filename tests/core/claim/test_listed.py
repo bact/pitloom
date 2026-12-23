@@ -23,7 +23,7 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.legacy_entry import claims_entry, place_entry
-from pitloom.export._spdx3_credentials import _find
+from pitloom.export._spdx3_credentials._statements import outcome_values
 
 _NFC = "src/pk/caf\u00e9.py"
 _NFD = unicodedata.normalize("NFD", _NFC)
@@ -144,10 +144,8 @@ def test_a_legacy_entry_keeps_the_listed_name() -> None:
 def test_the_credential_check_reads_the_listed_name_of_an_outcome() -> None:
     """Every value of an outcome string is read for a credential."""
     text = cm.outcome_string(_outcome(_WITH))
-    # pylint: disable-next=protected-access
-    assert ("listed", _NFD) in _find._outcome_values(text)
-    # pylint: disable-next=protected-access
-    plain = dict(_find._outcome_values(cm.outcome_string(_outcome(_WITHOUT))))
+    assert ("listed", _NFD) in outcome_values(text)
+    plain = dict(outcome_values(cm.outcome_string(_outcome(_WITHOUT))))
     assert "listed" not in plain and plain["source"] == _NFC
 
 
