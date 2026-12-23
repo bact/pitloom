@@ -16,6 +16,7 @@ See also: :mod:`tests.assemble.test_dep_scope` (the classifier's rules).
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -300,11 +301,11 @@ def test_every_depends_on_edge_is_runtime_scoped_except_in_loom_env() -> None:
     doc = make_doc(
         dependencies=["alpha==1.0"],
         locked=["alpha==1.0", "trans==3.0"],
-        phantom=[phantom_dep("libfoo", "1.0")],
+        phantom=[replace(phantom_dep("libfoo", "1.0"), vendored=True)],
     )
     graph = json.loads(build_doc(doc, None).to_json())["@graph"]
     edges = [e for e in graph if e.get("relationshipType") == "dependsOn"]
-    assert len(edges) == 3  # alpha, trans, libfoo
+    assert len(edges) == 3  # alpha, trans, vendored libfoo
     assert {(e["type"], e["scope"]) for e in edges} == {(_SCOPED, "runtime")}
 
     tree: list[dict[str, Any]] = [

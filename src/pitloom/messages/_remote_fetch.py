@@ -6,11 +6,14 @@
 """The conditions every remote route shares (a Git URL, a PyPI URL, a
 Hugging Face repository): a request that failed, timed out, was sent
 somewhere Pitloom does not fetch from or could not be saved, and offline
-mode, which forbids the fetch (a Hugging Face Hub API request too); and
+mode, which forbids the fetch (a Hugging Face Hub API request too); a
+dependency's authors file, fetched from github.com or gitlab.com, shares the
+first three; and
 ``huggingface_hub``'s ``HF_ENDPOINT``, the Hub a Hugging Face file is asked
 of. One family per condition; each route keeps its own line where its
 subject or action differs. ``ERROR`` stops the read (Git, PyPI); ``WARNING``
-leaves one Hugging Face file, or what one Hub API request states, out.
+leaves one Hugging Face file, one authors file, or what one Hub API request
+states, out.
 
 See also: :mod:`pitloom.messages._pypi` (the PyPI route's own conditions),
 :mod:`pitloom.messages._hub` (the Hugging Face Hub's own),
@@ -34,7 +37,8 @@ REDIRECT_REFUSED_LINE: Final = Line(
     level="ERROR",
     template="URL=%(url)s: redirects to %(target)s; not followed (%(why)s)",
 )
-#: A redirect of a Hugging Face file, or of a Git URL, that is not followed.
+#: A redirect of a Hugging Face file, an authors file or a Git URL, that is
+#: not followed.
 REDIRECT_REFUSED_WARNING_LINE: Final = Line(
     level="WARNING",
     template="URL=%(url)s: redirects to %(target)s; not followed (%(why)s); "
@@ -47,7 +51,8 @@ GIT_REDIRECT_OUTCOME: Final = "the URL itself asked of git"
 TOO_MANY_REDIRECTS_LINE: Final = Line(
     level="ERROR", template="URL=%(url)s: more than %(number)s redirects; not followed"
 )
-#: More redirects of a Hugging Face file than Pitloom follows.
+#: More redirects of a Hugging Face file, or an authors file, than Pitloom
+#: follows.
 TOO_MANY_REDIRECTS_WARNING_LINE: Final = Line(
     level="WARNING",
     template="URL=%(url)s: more than %(number)s redirects; %(outcome)s",
@@ -84,11 +89,15 @@ URL_REFUSED: Final = Message(
     summary="Pitloom would have to send a request somewhere it does not: a "
     "redirect to a URL that is not https or not on a host it reads PyPI or "
     "a Hugging Face file from, a Git URL's redirect to a URL that is not "
-    "https or not a repository's, more redirects than it follows, or a file "
-    "whose download URL PyPI gives on another host.",
+    "https or not a repository's, a redirect of a dependency's authors file "
+    "that leaves the file (the sign-in page of a private GitLab project), "
+    "more redirects than it follows, or a file whose download URL PyPI gives "
+    "on another host.",
     did="Did not follow the redirect or fetch the file, and wrote no SBOM "
     "(the error: git.too-many-redirects for a Git URL); for a Hugging Face "
-    "file, left that file out and read the rest (the warning); for a Git "
+    "file, left that file out and read the rest (the warning); for an "
+    "authors file, kept no text of it and wrote a sentence naming the file "
+    "as the dependency's attribution text (the warning); for a Git "
     "URL's redirect, ran git on the URL as given, which follows no redirect "
     "(the warning).",
     effect="not-written",
@@ -142,7 +151,7 @@ ENDPOINT_MOVED: Final = Message(
 DOWNLOAD_FAILED_LINE: Final = Line(
     level="ERROR", template="URL=%(url)s: %(failure)s; not read"
 )
-#: A request for a Hugging Face file that failed.
+#: A request for a Hugging Face file, or an authors file, that failed.
 DOWNLOAD_FAILED_WARNING_LINE: Final = Line(
     level="WARNING", template="URL=%(url)s: %(failure)s; %(outcome)s"
 )
@@ -161,7 +170,9 @@ DOWNLOAD_FAILED: Final = Message(
     "gated repository read without access), a refused or reset connection, "
     "a name that did not resolve, or an answer cut short. A Croissant "
     "document a library caller names by URL (read_croissant): the same, any "
-    "HTTP error status, a 404 included. The "
+    "HTTP error status, a 404 included. A dependency's authors file "
+    "(github.com, gitlab.com): the same as a Hugging Face file, or an HTML "
+    "page answered in its place. The "
     "Hugging Face Hub API "
     "(model_info(), dataset_info()): any HTTP error status, or a connection "
     "that failed; for a dataset, a repository that does not exist or is "
@@ -172,7 +183,8 @@ DOWNLOAD_FAILED: Final = Message(
     "with any other cause is git-repository-unusable.",
     did="Wrote no SBOM (the error: pypi.download-failed, git.clone-failed; "
     "read_croissant raises ValueError carrying the code); "
-    "for a Hugging Face file, left that file out and read the rest; for a "
+    "for a Hugging Face file, left that file out and read the rest; for an "
+    "authors file, kept no text of it; for a "
     "Hub API request, recorded none of what it states, as the line's outcome "
     "names, and read the rest (the warning).",
     effect="not-written",
@@ -192,7 +204,8 @@ DOWNLOAD_TIMEOUT_LINE: Final = Line(
     template="URL=%(url)s: no complete answer within %(duration)s; not read",
     since=_NEW_LINE_SINCE,
 )
-#: A request for a Hugging Face file that did not finish in time.
+#: A request for a Hugging Face file, or an authors file, that did not
+#: finish in time.
 DOWNLOAD_TIMEOUT_WARNING_LINE: Final = Line(
     level="WARNING",
     template="URL=%(url)s: no complete answer within %(duration)s; %(outcome)s",
@@ -211,14 +224,16 @@ DOWNLOAD_TIMEOUT: Final = Message(
     condition="timeout",
     lines=(DOWNLOAD_TIMEOUT_LINE, GIT_TIMEOUT_LINE, DOWNLOAD_TIMEOUT_WARNING_LINE),
     summary="A request to PyPI, to the host that serves a file (a Croissant "
-    "document a library caller names by URL included) or to the "
+    "document a library caller names by URL and a dependency's authors file "
+    "included) or to the "
     "Hugging Face Hub (a file, or the API's model_info() or dataset_info()), "
     "or the git calls that fetch a repository, did not finish within the "
     "time Pitloom allows.",
     did="Stopped the request and wrote no SBOM (the error: "
     "pypi.download-timeout, git.timeout; read_croissant raises ValueError "
     "carrying the code); for a Hugging Face file, left that "
-    "file out and read the rest; for a Hub API request, recorded none of "
+    "file out and read the rest; for an authors file, kept no text of it; "
+    "for a Hub API request, recorded none of "
     "what it states, as the line's outcome names, and read the rest (the "
     "warning).",
     effect="not-written",

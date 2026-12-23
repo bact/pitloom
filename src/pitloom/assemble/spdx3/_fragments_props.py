@@ -28,6 +28,7 @@ from pitloom.assemble.spdx3._provenance_comment import (
     read_provenance_comment_line,
     read_source_outcome_line,
 )
+from pitloom.assemble.spdx3.model_derivations import fold_derivations
 from pitloom.core.model_parameters import (
     PARAMETER_COUNT_KEY,
     is_parameter_count_text,
@@ -246,14 +247,18 @@ def _joined(whole: str, more: str) -> str:
 
 def _merge_comment(canonical: spdx3.Element, canonical_val: Any, dup_val: Any) -> None:
     """*canonical*'s comment once a duplicate's (*dup_val*) is merged into
-    it: the parts of *dup_val* it lacks appended (:func:`_joined`), or the
-    one given, each time read through
+    it: the parts of *dup_val* it lacks appended (:func:`_joined`; how a
+    relationship says a model was derived in one part,
+    :func:`~pitloom.assemble.spdx3.model_derivations.fold_derivations`), or
+    the one given, each time read through
     :func:`~pitloom.assemble.spdx3._fragments_flip.one_comment_form` (one
     form per field; a field Pitloom no longer writes left out, ruled
     2026-12-09); none when nothing is left."""
     texts = [str(v) for v in (canonical_val, dup_val) if not _is_empty(v)]
     if len(texts) == 2:
         merged = _joined(*texts)
+        if isinstance(canonical, spdx3.Relationship):
+            merged = fold_derivations(merged)
     elif texts:
         merged = texts[0]
     else:

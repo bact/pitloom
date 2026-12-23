@@ -396,8 +396,8 @@ not a `declared`/`detected` pair:
 Either way, the resolved `software_packageVersion` still follows the
 same "explicit pin beats local environment" precedence described in
 [Dependency sources and precedence](dependency-sources.md#version-comparison-pep-440-not-semver)
-(a declared exact pin always wins; otherwise the lock file's version
-wins), and Pitloom adds a `conflict` Annotation (`field:
+(a declared exact pin wins, unless its environment marker is false for the
+Python that runs Pitloom; otherwise the lock file's version wins), and Pitloom adds a `conflict` Annotation (`field:
 "dependency_version"`) on the dependency package recording both values:
 
 ```json

@@ -192,6 +192,19 @@ licences. Where LicenseID identifies a licence there, an absent or
 placeholder licence gives way to it, and free text that names a different
 licence is a conflict. A stated SPDX id is never compared with the files.
 
+### A pin for another environment
+
+An exact pin whose environment marker is false in the Python interpreter
+Pitloom runs in (`six==1.10; python_version < "3"`) does not apply here, so
+the lock's version is used, with one `INFO:`
+(`dependency-pin-conflict/marker`) and no conflict. When another pin of the
+package certainly applies here and differs from the lock, that pin stands, and
+this requirement joins its package. A range of the package still takes the
+lock's version, a package of its own. With no locked version the pin is kept
+as declared, and so is one whose marker cannot be decided (it names an extra);
+an extra's pin takes no other requirement with it. The SBOM of such a project can therefore differ between two Python
+versions or platforms.
+
 ### How real values are compared
 
 | Field | "Differ" means |
@@ -229,6 +242,7 @@ warnings for the project's other fields are printed too.
 | dependency's free-text licence, different licence in its files | both, each `hasDeclaredLicense` | the same; with only the family stated, the files' is also `hasConcludedLicense` |
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
 | range, lock | the locked version | the same |
+| exact pin whose marker is false here, lock | the locked version | one `INFO:` (`dependency-pin-conflict/marker`) |
 | dataset references | the first | one `WARNING:` (`dataset-conflict`) |
 | lock file entries | neither: the package is left out of the transitive list | one `WARNING:` (`lock-entry-conflict`) |
 
