@@ -154,6 +154,14 @@ def sanitize_url(url: str, *, weak: bool = True) -> str:
     name holds a secret only sometimes (``code``, ``sort_key``: one the
     detector does not refuse) keeps its value: a text compared in memory,
     never one written out."""
+    masked = _masked_whole(url, weak=weak)
+    # A masked value may have held the ``/`` that ended the user information
+    # (``https:\\u:p?token=a/b&u@h``), which is then found.
+    return _masked_whole(masked, weak=weak)
+
+
+def _masked_whole(url: str, *, weak: bool) -> str:
+    """One pass of :func:`sanitize_url`."""
     masked = _replaced_userinfo(url, _WHOLE_OPENER, "://***:***@", whole=True)
     return sub_params(
         WHOLE_PARAM_RE, lambda param: mask_param(param, weak=weak), masked

@@ -218,6 +218,8 @@ and this project adheres to
 - Merging no longer drops a second custom `extension` of an element ([#806])
 - Ctrl-C and the time limit also stop a Git that has closed its output; Ctrl-C
   no longer ends, at times, in a `read of closed file` trace ([#810])
+- Credential masking keeps a `;` after `***`, and hides a `u:p@` that was shown
+  when the token after it held a `/` in a backslash URL ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
