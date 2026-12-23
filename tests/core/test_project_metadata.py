@@ -12,6 +12,7 @@ import pytest
 
 from pitloom.core.field_conflict import UntypedConflict
 from pitloom.core.internal_error import InternalError
+from pitloom.core.locked_hash import LockedHash
 from pitloom.core.project import (
     ConflictCandidate,
     ProjectMetadata,
@@ -303,7 +304,7 @@ def test_merge_project_metadata_hashes_bound_to_locked_dependencies() -> None:
     secondary = ProjectMetadata(
         name="pkg",
         locked_dependencies=["bar==2.0"],
-        locked_dependency_hashes={"bar": "a" * 64},
+        locked_dependency_hashes={"bar": LockedHash("a" * 64)},
         provenance={
             "locked_dependencies": "Source: uv.lock | Method: resolved_lockfile"
         },
@@ -316,4 +317,4 @@ def test_merge_project_metadata_hashes_bound_to_locked_dependencies() -> None:
     unlocked_primary = ProjectMetadata(name="pkg")
     merged_fallback = merge_project_metadata(unlocked_primary, secondary)
     assert merged_fallback.locked_dependencies == ["bar==2.0"]
-    assert merged_fallback.locked_dependency_hashes == {"bar": "a" * 64}
+    assert merged_fallback.locked_dependency_hashes == {"bar": LockedHash("a" * 64)}

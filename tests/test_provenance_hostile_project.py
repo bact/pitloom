@@ -209,12 +209,15 @@ def _cfg_file(root: Path, token: str) -> str:
 
 
 def _cfg_attr(root: Path, token: str) -> str:
+    # *token*'s file may be no module; one named module ships either way.
     _project(
         root,
         {
             "setup.cfg": (
                 f"[metadata]\nname = demo\nversion = attr: m_{token}.VERSION\n"
+                "[options]\npy_modules = shipped\n"
             ),
+            "shipped.py": "",
             f"m_{token}.py": 'VERSION = "1.2.3"\n',
         },
     )

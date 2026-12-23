@@ -39,7 +39,7 @@ from pitloom.core.claim.derived_basis import derived_basis
 from pitloom.core.claim.outcome_names import REASON_OVER_READER_FIELD_LIMIT
 from pitloom.core.claim.technique_names import TECHNIQUE_FORMAT_IMPLIED
 from pitloom.core.claim.text_edit import cut_claim_text
-from pitloom.core.field_origin import stated_claim
+from pitloom.core.field_origin import json_pointer, stated_claim
 from pitloom.core.legacy_entry import (
     PLAIN_FORM,
     LegacyForm,
@@ -60,7 +60,6 @@ __all__ = [
     "feature_count_claim",
     "from_stated_claim",
     "inferred_claim",
-    "json_pointer",
     "keys_location",
     "mark_cut",
     "measured_claim",
@@ -95,12 +94,6 @@ def keys_location(keys: Sequence[str]) -> str | tuple[str, ...]:
     if len(keys) == 1:
         return keys[0]
     return tuple(keys)
-
-
-def json_pointer(*parts: str) -> str:
-    """*parts* as a JSON Pointer (RFC 6901): each after a ``/``, with
-    ``~`` written ``~0`` and ``/`` written ``~1``."""
-    return "".join("/" + p.replace("~", "~0").replace("/", "~1") for p in parts)
 
 
 def pointer_location(part: str, *keys: str) -> str:

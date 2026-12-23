@@ -24,7 +24,8 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3.document import build
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
-from pitloom.core.project import PhantomDependency, ProjectMetadata
+from pitloom.core.phantom_dependency import PhantomDependency
+from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.id_registry import PACKAGE_TYPE, IdRegistry
 from tests.conftest import _assert_no_duplicate_spdx_ids

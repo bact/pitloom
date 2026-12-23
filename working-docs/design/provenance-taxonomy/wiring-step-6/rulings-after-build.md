@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -71,7 +71,8 @@ fetched; 2026-12-09):
 | Hub id or URL (`loom model`, `generate_model_sbom`) | the id or the host | refused before any request, `hf-url-invalid` (the id's pattern), with that code's own wording, not the invisible-character line |
 | Git URL (`loom model`, `loom project`, the library) | the host or the path | not refused by `parse_git_page`: the character is kept in the repository URL (a line break is dropped by `urlsplit`); what the clone then does was not run |
 
-Follow-up, not built here: the Git URL route refuses through the same
+Built with PR 6.3 on both routes ([git-state.md](git-state.md)). The
+follow-up as written then: the Git URL route refuses through the same
 predicate with a line of `git-url-invalid`, with a test per surface; and
 the Hub route says the invisible-character line rather than its generic
 one. Each needs a catalogue line and tests on every surface that takes a

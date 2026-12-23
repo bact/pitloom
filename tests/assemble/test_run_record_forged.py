@@ -7,6 +7,7 @@
 back with its own rules (third review of the run record): a scope reaches
 only its own fragment's elements; a forged default, a hostile setting, an
 old plural key make the record malformed (not adopted, said once); a
+setting a later Pitloom added does not (test_run_record_unknown_setting.py); a
 statement with a key its schema has not is not read; the written-out entry
 follows the form the element's provenance takes (``format = "comment"``
 adds no Annotation); of two ``fields`` Annotations of one element, the
@@ -128,7 +129,16 @@ def test_a_scope_naming_another_fragment_reaches_none_of_it(
         lambda s: s.update(settings=s.pop("setting")),
         lambda s: s.update(defaults=s.pop("default")),
         lambda s: s["scope"].update(elements=[]),
-        lambda s: s["setting"].update(network_access="off"),
+        lambda s: s["setting"].update({"a-setting": "off"}),
+        lambda s: s["setting"].update({"a" * 65: "off"}),
+        lambda s: s["setting"].update({"a_setting\n": "off"}),
+        lambda s: s["setting"].update({"dataset_hash_size\n": "1 B"}),
+        lambda s: s["setting"].update(a__b="off"),
+        lambda s: s["setting"].update(a_="off"),
+        lambda s: s["setting"].update(a_setting=""),
+        lambda s: s["setting"].update(a_setting="off\nERROR: forged"),
+        lambda s: s["setting"].update(a_setting="x" * 2049),
+        lambda s: s["setting"].update(a_setting=["off"]),
         lambda s: s.pop("scope"),
         lambda s: s.update(setting=["model_reader"]),
         lambda s: s["default"]["verified_using"].update(applies_to=[]),
@@ -142,6 +152,15 @@ def test_a_scope_naming_another_fragment_reaches_none_of_it(
         "defaults",
         "elements",
         "name",
+        "name-long",
+        "name-newline",
+        "known-name-newline",
+        "name-two-underscores",
+        "name-last-underscore",
+        "unknown-setting-empty",
+        "unknown-setting-hostile",
+        "unknown-setting-long",
+        "unknown-setting-not-text",
         "no-scope",
         "setting-not-a-map",
         "default-applies-to-nothing",

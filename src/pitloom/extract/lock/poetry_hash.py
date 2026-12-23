@@ -41,6 +41,7 @@ from packaging.utils import (
 from packaging.version import Version
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.locked_hash import HashCandidate, LockedHash
 from pitloom.core.pep440 import parse_version
 from pitloom.extract.lock._hash import (
     index_packages_by_name_and_version,
@@ -181,27 +182,30 @@ def _filename_matches_version(
     )
 
 
-def _legacy_metadata_files_by_canonical_name(
+def _legacy_candidates_by_canonical_name(
     data: dict[str, Any],
-) -> dict[str, list[object]]:
-    """Index the top-level ``[metadata.files]`` table (Poetry lock-version
-    1.x) by PEP 503-canonicalized package name -- absent entirely on a
-    2.1+ lock, where every package's own ``files`` field is used instead.
+) -> dict[str, list[HashCandidate]]:
+    """Index the SHA-256 candidates of the top-level ``[metadata.files]``
+    table (Poetry lock-version 1.x) by PEP 503-canonicalized package name --
+    absent entirely on a 2.1+ lock, where every package's own ``files``
+    field is used instead.
     """
     metadata = data.get("metadata")
     files_table = metadata.get("files") if isinstance(metadata, dict) else None
     if not isinstance(files_table, dict):
         return {}
-    files_by_name: dict[str, list[object]] = {}
+    found: dict[str, list[HashCandidate]] = {}
     for name, entries in files_table.items():
         if isinstance(name, str) and isinstance(entries, list):
-            files_by_name.setdefault(canonicalize_name(name), []).extend(entries)
-    return files_by_name
+            found.setdefault(canonicalize_name(name), []).extend(
+                sha256_file_entry_candidates(entries, ("metadata", "files", name))
+            )
+    return found
 
 
 def extract_poetry_lock_hashes(
     project_dir: Path, locked_dependencies: list[str]
-) -> dict[str, str] | None:
+) -> dict[str, LockedHash] | None:
     """Read ``poetry.lock`` next to ``pyproject.toml`` and return a hex
     SHA-256 digest per PEP 503-canonicalized package name, for exactly the
     entries of *locked_dependencies* (the already-resolved output of
@@ -224,21 +228,18 @@ def extract_poetry_lock_hashes(
         return None
 
     index = index_packages_by_name_and_version(packages)
-    legacy_files_by_name = _legacy_metadata_files_by_canonical_name(data)
+    legacy = _legacy_candidates_by_canonical_name(data)
 
-    def _lookup_candidates(
-        canon_name: str, version: str
-    ) -> list[tuple[str | None, str]]:
-        candidates: list[tuple[str | None, str]] = []
-        for pkg in index.get((canon_name, version_key(version)), []):
-            candidates.extend(sha256_file_entry_candidates(pkg.get("files")))
+    def _lookup_candidates(canon_name: str, version: str) -> list[HashCandidate]:
+        candidates: list[HashCandidate] = []
+        for place, pkg in index.get((canon_name, version_key(version)), []):
+            where = ("package", place, "files")
+            candidates.extend(sha256_file_entry_candidates(pkg.get("files"), where))
         if not candidates:
             candidates = [
                 c
-                for c in sha256_file_entry_candidates(
-                    legacy_files_by_name.get(canon_name)
-                )
-                if _filename_matches_version(c[0], version, canon_name=canon_name)
+                for c in legacy.get(canon_name, [])
+                if _filename_matches_version(c.file, version, canon_name=canon_name)
             ]
         return candidates
 

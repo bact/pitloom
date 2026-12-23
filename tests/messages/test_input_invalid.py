@@ -74,8 +74,8 @@ def test_a_memory_error_in_the_sbom_reader_is_not_sbom_invalid(
 
 @pytest.mark.parametrize(
     "source",
-    ["/not/a/hub/model", "https://u:secret@example.org/a\nb"],
-    ids=["path", "credentials-newline"],
+    ["/not/a/hub/model", "https://u:secret@example.org/a b"],
+    ids=["path", "credentials-space"],
 )
 def test_a_target_that_is_no_hub_model_is_hf_url_invalid(source: str) -> None:
     with pytest.raises(ValueError) as caught:

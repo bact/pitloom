@@ -31,10 +31,11 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from typing import Final
-from urllib.parse import quote, unquote, urlsplit, urlunsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from packaging.utils import canonicalize_name
 
+from pitloom.core.asked_address import asked_address
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
 from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
@@ -202,15 +203,6 @@ def _segments(path: str) -> list[str] | None:
     if not 1 <= len(segments) <= 2 or "" in segments:
         return None
     return [unquote(segment) for segment in segments]
-
-
-def asked_address(text: str) -> str:
-    """The PyPI URL *text* (one :func:`parse_pypi_url` reads) as the run
-    record keeps the address asked for: as given, without the query and
-    fragment (which are cut before the URL is read, and may hold a
-    secret)."""
-    parts = urlsplit(text.strip())
-    return urlunsplit(parts._replace(query="", fragment=""))
 
 
 def parse_pypi_url(text: str) -> PypiTarget:

@@ -31,6 +31,7 @@ from pitloom.cli.options_config import add_archive_project_dir_argument, run_opt
 from pitloom.cli.verbose import log_verbose_options
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.current_dir import absolute_path, current_dir
+from pitloom.core.git_state import GitState
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
     GIT,
@@ -55,6 +56,7 @@ def generate_project_from_args(
     build_options: BuildOptions,
     *,
     remote_url: str | None = None,
+    git_state: GitState | None = None,
 ) -> Path:
     """Generate the SBOM for a project directory or sdist *project_dir* from
     parsed arguments; return the output path it was written to.
@@ -65,6 +67,7 @@ def generate_project_from_args(
     *remote_url* is set for a project fetched from that remote repository:
     its own ``[tool.pitloom]`` does not apply, and the options that have no
     effect on it are settled against the URL, not the temporary checkout.
+    *git_state* is what that URL resolved to.
     """
     project_metadata, pitloom_config, config_path, creation = (
         _resolve_project_generation_settings(
@@ -91,6 +94,7 @@ def generate_project_from_args(
         project_metadata=project_metadata,
         pitloom_config=pitloom_config,
         build_options=build_options,
+        git_state=git_state,
         **forward_options(kind, project_dir, generate_project_sbom, options),
     )
     return output_path

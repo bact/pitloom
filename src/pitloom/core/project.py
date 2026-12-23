@@ -26,6 +26,7 @@ from pitloom.core.lock_origin import (
     lock_provenance,
     lock_seed_text,
 )
+from pitloom.core.locked_hash import LockedHash
 from pitloom.core.path_below import nfc
 from pitloom.core.placeholder_merge import prefer_claims
 from pitloom.core.provenance_keys import provenance_key_for
@@ -150,6 +151,15 @@ class ProjectFile:
             return None
         return HexDigests(self.digest_sha256, self.digest_sha512)
 
+    @property
+    def stand_in_pointer(self) -> LfsPointer | None:
+        """The Git LFS pointer whose ``oid`` is recorded as this file's
+        SHA-256 (no SHA-512 read), else ``None``: an archive's pointer keeps
+        its own digests (:func:`~pitloom.core.file_hash.digest_fields`)."""
+        if self.digest_sha512 is not None:
+            return None
+        return self.lfs_pointer
+
     def registry_sha256(self) -> str | None:
         """The SHA-256 an ID registry entry for this file records, and every
         lookup of it gates on: for a Git LFS pointer its ``oid`` on every
@@ -188,32 +198,6 @@ def project_relative_or_fallback(physical_path: str, fallback: str) -> str:
     if Path(physical_path).is_absolute():
         return fallback
     return physical_path
-
-
-@dataclass
-class PhantomDependency:
-    """A bundled binary dependency not tracked by normal package metadata.
-
-    Examples include bundled shared libraries (.so, .dll, .dylib) inside wheels
-    and pre-compiled extension modules (.pyd) that link to external C/C++ libraries.
-
-    Attributes:
-        name: Name of the binary dependency (e.g., 'libz', 'openssl').
-        file_path: Canonical path to the binary inside the distribution/wheel.
-        digest_sha256: Hex-encoded SHA-256 digest of the binary file contents.
-        digest_sha512: Hex-encoded SHA-512 digest of the same contents.
-        version: Inferred version of the binary, if any.
-        vendored: Whether it was found in a directory a vendoring tool
-            writes (``<package>.libs/``, ``.dylibs/``), not only by its
-            suffix.
-    """
-
-    name: str
-    file_path: str
-    digest_sha256: str | None = None
-    digest_sha512: str | None = None
-    version: str | None = None
-    vendored: bool = False
 
 
 @dataclass
@@ -281,7 +265,7 @@ class ProjectMetadata:
     #: (:func:`~pitloom.extract.lock.cascade.apply_locked_dependencies`).
     dependency_files: list[str] = field(default_factory=list)
     locked_dependencies: list[str] = field(default_factory=list)
-    locked_dependency_hashes: dict[str, str] = field(default_factory=dict)
+    locked_dependency_hashes: dict[str, LockedHash] = field(default_factory=dict)
     #: Which lock gave ``locked_dependencies``, set with its provenance by
     #: :meth:`record_lock_origin` only; ``None`` when no reader set it.
     locked_dependencies_origin: LockOrigin | None = None

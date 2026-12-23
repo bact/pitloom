@@ -22,10 +22,17 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._dep_claims import (
     dependency_entries,
+    lock_listing,
     set_package_version,
 )
 from pitloom.assemble.spdx3._dep_declared_pin import _VERSION_OPERATORS
 from pitloom.assemble.spdx3._dep_groups import DependencyGroups, group_dependencies
+from pitloom.assemble.spdx3._dep_hashes import (
+    index_hash_entry,
+    locked_hash_entry,
+    trusted_lock_hash,
+    write_hash,
+)
 from pitloom.assemble.spdx3._dep_version_conflict import group_version_conflicts
 from pitloom.assemble.spdx3._package_ids import DependencyIdHits, dependency_package_id
 from pitloom.assemble.spdx3.deps_installed import (
@@ -61,12 +68,12 @@ from pitloom.assemble.spdx3.provenance import (
     emit_provenance,
 )
 from pitloom.core.field_conflict import conflict_candidates
+from pitloom.core.locked_hash import LockedHash
 from pitloom.core.models import build_pypi_purl, build_relationship, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
-from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id, sha256_hash
+from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.copyright_notices import COPYRIGHT_NOASSERTION
-from pitloom.extract.lock.common import is_same_version
 from pitloom.extract.remote.pypi_url import PYPI_JSON_API
 from pitloom.messages.dependencies import say_direct_reference
 
@@ -103,11 +110,13 @@ def _enrich_from_pypi(
     offline: bool = False,
     content_type_detector: str = "auto",
     weak: WeakLicense | None = None,
+    entries: dict[str, str] | None = None,
 ) -> set[str]:
     """Best-effort PyPI JSON API fallback for originator, license, and hash.
 
     *weak* holds an ``UNKNOWN``/``NOASSERTION`` licence for the caller to emit
-    last (see :class:`~pitloom.assemble.spdx3.deps_license.WeakLicense`)."""
+    last (see :class:`~pitloom.assemble.spdx3.deps_license.WeakLicense`);
+    *entries*, the package's own provenance entries, takes the hash's."""
     if {"originator", "license", "hash"}.issubset(already_filled):
         return set()
 
@@ -171,9 +180,10 @@ def _enrich_from_pypi(
             filled.add("license")
 
     if "hash" not in already_filled and version is not None:
-        digest = _extract_release_hash(release_info)
-        if digest:
-            dep_package.verifiedUsing = [sha256_hash(digest)]
+        found = _extract_release_hash(release_info)
+        if found is not None:
+            hash_entry = index_hash_entry(dep_name, found)
+            write_hash(dep_package, found.digest, hash_entry, entries)
             filled.add("hash")
 
     return filled
@@ -195,8 +205,10 @@ def _finish_dependency_enrichment(
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
     content_type_detector: str = "auto",
-    locked_hashes: dict[str, str] | None = None,
+    locked_hashes: dict[str, LockedHash] | None = None,
     locked_versions: dict[str, str] | None = None,
+    lock_entry: str = "",
+    entries: dict[str, str] | None = None,
     installed_source: str = INSTALLED_DEPENDENCY_SOURCE,
     pypi: bool = True,
 ) -> None:
@@ -205,7 +217,9 @@ def _finish_dependency_enrichment(
     *installed_source* names the installed-metadata record: a project's
     dependency (default) or a deployed package's own (``loom env``).
     *pypi* false reads no PyPI record, as *offline* does, for a package
-    PyPI's record of the name may not describe (a direct reference)."""
+    PyPI's record of the name may not describe (a direct reference).
+    *entries*, the package's own provenance entries, takes that of the hash
+    written, if any; *lock_entry* is that of the lock *locked_hashes* are of."""
     dep_package.software_packageUrl = build_pypi_purl(
         dep_name, dep_version if dep_version != UNKNOWN_VERSION else None
     )
@@ -228,28 +242,13 @@ def _finish_dependency_enrichment(
     )
 
     if "hash" not in filled and locked_hashes:
-        canon_name = canonicalize_name(dep_name)
-        # locked_versions is None for the lock-resolved-transitive-only
-        # call (dep_version there *is* the lock's own version already, by
-        # construction -- no separate declared pin can conflict with it),
-        # so the hash is trusted unconditionally. For the direct-dependency
-        # call, locked_versions is always a (possibly empty) dict: a
-        # canonical name absent from it means either the dependency isn't
-        # lock-resolved at all, or it was excluded there as a genuine
-        # name/version conflict (see _dedup_and_locked_versions) -- either
-        # way locked_hashes must not be trusted for it. And when it *is*
-        # present, dep_version (the "explicit pin beats lock" resolved
-        # version) must PEP 440-equal it, or the hash would describe a
-        # different artifact than the one this package claims to be.
-        version_ok = locked_versions is None or (
-            (locked_version := locked_versions.get(canon_name)) is not None
-            and is_same_version(dep_version, locked_version)
+        locked = trusted_lock_hash(
+            dep_name, dep_version, locked_hashes, locked_versions
         )
-        if version_ok:
-            digest = locked_hashes.get(canon_name)
-            if digest:
-                dep_package.verifiedUsing = [sha256_hash(digest)]
-                filled.add("hash")
+        if locked is not None:
+            hash_entry = locked_hash_entry(lock_entry, dep_name, locked)
+            write_hash(dep_package, locked.digest, hash_entry, entries)
+            filled.add("hash")
 
     if pypi and not offline:
         filled |= _enrich_from_pypi(
@@ -267,6 +266,7 @@ def _finish_dependency_enrichment(
             offline=offline,
             content_type_detector=content_type_detector,
             weak=weak,
+            entries=entries,
         )
 
     if "license" not in filled:
@@ -316,7 +316,7 @@ def add_dependencies(
     | None = None,
     locked_versions: dict[str, str] | None = None,
     locked_provenance: str | None = None,
-    locked_hashes: dict[str, str] | None = None,
+    locked_hashes: dict[str, LockedHash] | None = None,
     resolved_ids: DependencyIdHits | None = None,
     project_name: str | None = None,
     groups: DependencyGroups | None = None,
@@ -384,7 +384,7 @@ def add_dependencies(
     was supplied.
 
     *locked_hashes*, when given, maps PEP 503-canonicalized package names
-    to a hex SHA-256 digest parsed from a project lock file
+    to the SHA-256 digest a project lock file gives, and its place there
     (:attr:`~pitloom.core.project.ProjectMetadata.locked_dependency_hashes`).
     Always takes priority over a PyPI JSON API-looked-up hash when both are
     available -- the lock file names the exact resolved artifact, more
@@ -415,6 +415,7 @@ def add_dependencies(
             locked_provenance=locked_provenance,
         )
     scopes = groups.scopes
+    lock_entry = locked_provenance or _DEFAULT_LOCKED_PROVENANCE
     said = _memo_of(direct_references_said)
     if release_info_cache is None and not offline:
         release_info_cache = _prefetch_pypi_release_infos(groups.release_pairs())
@@ -429,11 +430,7 @@ def add_dependencies(
             (declared.conflict for declared in group.declared),
             group.pin_side(dep_provenance),
         )
-        dep_provenance_fields = dependency_entries(
-            group,
-            dep_provenance,
-            locked_provenance or _DEFAULT_LOCKED_PROVENANCE,
-        )
+        dep_provenance_fields = dependency_entries(group, dep_provenance, lock_entry)
 
         dep_package = spdx3.software_Package(
             spdxId=dependency_package_id(
@@ -466,6 +463,8 @@ def add_dependencies(
             content_type_detector=content_type_detector,
             locked_hashes=locked_hashes,
             locked_versions=locked_versions,
+            lock_entry=lock_listing(dep_provenance, lock_entry),
+            entries=dep_provenance_fields,
             pypi=group.on_pypi,
         )
 

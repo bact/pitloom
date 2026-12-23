@@ -196,15 +196,15 @@ def test_a_url_whose_name_holds_a_split_token_is_refused_masked(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A Hub URL whose model name holds a token split by a zero-width space
-    names no repository (the Hub's id rule) and is refused before any
-    request, with the token masked: escaped first, the token would be two
+    is refused for the space before any request, with the token masked:
+    escaped first, the token would be two
     runs of letters the masker cannot read as one."""
     caplog.set_level(logging.INFO, logger="pitloom")
     half = "T0KENaB3aB3aB3aB3a"
     url = f"https://huggingface.co/o/ghp_{half}\u200bB3aB3aB3aB3aB3aB3x"
     with (
         _patch_hf_calls(hub_info={"author": "o", "sha": "x"}),
-        pytest.raises(ValueError, match="not a valid Hugging Face URL") as raised,
+        pytest.raises(ValueError, match="holds an invisible or control") as raised,
     ):
         read_huggingface(url)
     assert "ghp_***" in str(raised.value)

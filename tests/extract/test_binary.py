@@ -5,6 +5,9 @@
 
 """Tests for pitloom.extract.binary phantom-dependency detection."""
 
+import pytest
+
+from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.project import ProjectFile
 from pitloom.extract.binary import _is_phantom_binary, find_phantom_dependencies
 
@@ -67,3 +70,24 @@ def test_find_phantom_dependencies_from_project_files() -> None:
     assert phantom_deps[0].name == "libfoo-abc123"
     assert phantom_deps[0].file_path == "pkg.libs/libfoo-abc123.so"
     assert phantom_deps[0].digest_sha256 == "b" * 64
+
+
+@pytest.mark.parametrize(
+    ("sha512", "stated"), [(None, True), ("c" * 128, False)], ids=["oid", "text"]
+)
+def test_digest_a_pointer_states_is_told_from_a_measured_one(
+    sha512: str | None, stated: bool
+) -> None:
+    """A pointer's ``oid`` in place of a digest is stated; the digests of
+    the pointer text an archive ships are measured."""
+    file = ProjectFile(
+        physical_path="pkg/libfoo.so",
+        distribution_path="pkg/libfoo.so",
+        digest_sha256="b" * 64,
+        digest_sha512=sha512,
+        lfs_pointer=LfsPointer(oid="b" * 64, size=5),
+    )
+
+    found = find_phantom_dependencies([file])
+
+    assert [dep.digest_stated for dep in found] == [stated]

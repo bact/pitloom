@@ -52,7 +52,7 @@ the page's pick where it has one"); options and picks in
 1. ~~the facets of `library-file-suffix`~~ (RULED: second form above);
 2. an exact pin located at the list key with no item index: as built;
 3. a pin from a list of several files gets no version claim: the reader
-   is to carry each string's file (left to the hash entries' change);
+   is to carry each string's file (**not built**, see the rulings page);
 4. a lock with no usable entry stays `partial`: as built;
 5. two lock entries of one PEP 503 name give one outcome: as built;
 6. ~~a pin whose marker is false still beats the lock~~ RULED: it leaves

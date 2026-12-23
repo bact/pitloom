@@ -55,8 +55,11 @@ from pitloom.core.stand_in_values import UNKNOWN_VERSION
 
 __all__ = [
     "DEPENDENCY",
+    "claim_source",
     "dependency_entries",
+    "entry_claims_of",
     "is_lock_listing",
+    "lock_listing",
     "set_package_version",
 ]
 
@@ -68,14 +71,14 @@ _LOCK_VERSION_KEY: Final = "version"
 _LOCK_NOTE: Final = "Version resolved: Project lock file"
 
 
-def _claims(entry: str) -> tuple[cm.Claim, ...] | None:
+def entry_claims_of(entry: str) -> tuple[cm.Claim, ...] | None:
     """The claims *entry* keeps, ``None`` for an entry of today's form."""
     if isinstance(entry, ClaimEntry):
         return entry.claims
     return None
 
 
-def _source(claim: cm.Claim) -> cm.SourceRef:
+def claim_source(claim: cm.Claim) -> cm.SourceRef:
     """*claim*'s source.
 
     Raises:
@@ -90,20 +93,26 @@ def _source(claim: cm.Claim) -> cm.SourceRef:
 def is_lock_listing(entry: str) -> bool:
     """Whether *entry*, the entry of a dependency list, is a lock or pin
     file's: every claim it keeps is of such a source."""
-    claims = _claims(entry)
+    claims = entry_claims_of(entry)
     if not claims:
         return False
     for claim in claims:
-        if _source(claim).kind not in _LOCK_KINDS:
+        if claim_source(claim).kind not in _LOCK_KINDS:
             return False
     return True
+
+
+def lock_listing(listing: str, lock_entry: str) -> str:
+    """The entry of the lock the packages of *listing* are locked by:
+    *listing* itself when it is a lock's, else *lock_entry*."""
+    return listing if is_lock_listing(listing) else lock_entry
 
 
 def _edge(listing: str, package: str) -> str:
     """The ``dependency`` entry of *package*, listed by *listing*: a lock
     or pin file's claim with ``Package: <package>``; any other entry as it
     is."""
-    claims = _claims(listing)
+    claims = entry_claims_of(listing)
     if claims is None or not is_lock_listing(listing):
         return listing
     return claims_entry(
@@ -116,12 +125,12 @@ def _lock_version(entry: str, package: str, rule: str | None) -> str:
     *entry*: each claim at its record's version (a lock file's ``version``
     key; a pin file names none), with *rule*; today's note for an entry
     with no claims."""
-    claims = _claims(entry)
+    claims = entry_claims_of(entry)
     if claims is None:
         return _LOCK_NOTE
     found = []
     for claim in claims:
-        source = _source(claim)
+        source = claim_source(claim)
         if source.kind == cm.KIND_LOCK_FILE:
             source = dataclasses.replace(source, location=_LOCK_VERSION_KEY)
         found.append(
@@ -142,7 +151,7 @@ def _pin_version(listing: str, rule: str | None) -> str | None:
     the declared list's entry: its one claim, ``parsed``, with *rule*;
     ``None`` when it keeps several claims (which file holds the pin is not
     known) or none."""
-    claims = _claims(listing)
+    claims = entry_claims_of(listing)
     if claims is None or len(claims) != 1:
         return None
     return claims_entry(
