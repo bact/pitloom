@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-11
-Last-Modified: 2026-12-11
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -13,6 +13,11 @@ Pitloom's requirement stays `licenseid>=0.10.1,<0.11`: no public name is
 removed or renamed, and the wheel and environment SBOMs below are the same
 under both releases apart from the `Tool: licenseid==` string. Pitloom never
 edits the LicenseID repository.
+
+0.10.3 and 0.10.4 (2026-12-23) add no API Pitloom lacks and move no SBOM
+licence fact; the items below still hold. See
+[findings-0-10-4.md](../implementation/licenseid/findings-0-10-4.md). A change
+that adopts the new API can require the latest release, after its sweep.
 
 See also: [roadmap.md](roadmap.md),
 [licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md) (the several-texts
