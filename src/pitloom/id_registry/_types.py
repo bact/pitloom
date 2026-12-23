@@ -19,7 +19,7 @@ import logging
 import os
 import stat
 import unicodedata
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -63,7 +63,6 @@ __all__ = [
     "_iter_files",
     "_require_names",
     "_unstorable_name_error",
-    "held_entry",
     "is_utf8_text",
     "model_name_key",
     "package_key",
@@ -205,19 +204,6 @@ def stated_key(type_name: str, name: str) -> str:
         return mask_value(name)
     stated, version = split_package_key(name)
     return package_key(mask_value(stated), version and mask_value(version))
-
-
-def held_entry(
-    elements: Mapping[tuple[str, str], RegistryEntry], type_name: str, name: str
-) -> RegistryEntry | None:
-    """The entry of *name* under *type_name* in *elements*: under *name* as
-    given (a path, or a name an earlier Pitloom wrote), else under its
-    :func:`stated_key`."""
-    for key in (name, stated_key(type_name, name)):
-        entry = elements.get(_element_key(type_name=type_name, name=key))
-        if entry is not None:
-            return entry
-    return None
 
 
 def _require_names(names: Sequence[str]) -> None:

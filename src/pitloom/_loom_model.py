@@ -404,9 +404,9 @@ class LoomModels:
                 warn_no_registry_path()
             return None
         session = self._session
-        key = lookup.written(AI_PACKAGE_TYPE)
-        spdx_id = session.register_id(name, AI_PACKAGE_TYPE, key, sha256=digest)
+        spdx_id = session.register_id(name, AI_PACKAGE_TYPE, lookup, sha256=digest)
         if spdx_id is not None:
+            key = lookup.written(AI_PACKAGE_TYPE)
             session.record_key(spdx_id, AI_PACKAGE_TYPE, key)
         self._recorded.append(spdx_id)
         return spdx_id

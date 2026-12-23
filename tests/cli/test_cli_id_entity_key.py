@@ -370,4 +370,5 @@ def test_entity_entry_keeps_an_unlisted_type_as_given(tmp_path: Path) -> None:
         "m",
         None,
         False,
+        False,
     )

@@ -117,7 +117,8 @@ Every other string (`tokenizer.chat_template`, `config`, a tag, a prompt) is
 free text.
 
 The ID registry stores and looks up a name as the SBOM states it, masked; an
-entry an earlier version stored with its value is still found.
+entry an earlier version stored with its value is still found, after a masked
+one (or before it, when only its SHA-256 matches).
 
 Each masked value is one `INFO: ... the SBOM states its value masked
 [credentials-unsafe/masked]`.

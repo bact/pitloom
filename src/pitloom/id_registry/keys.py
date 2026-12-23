@@ -299,7 +299,7 @@ def alias_candidates(
     wanted, key = sha256.lower(), nfc(key)
     found = []
     for held, shorter in _alias_pairs(key, base):
-        entry = registry.get(type_name, held)
+        entry = registry.get(type_name, held, path=True)
         if entry is not None and entry.sha256 == wanted:
             found.append((held, shorter))
     if not found:

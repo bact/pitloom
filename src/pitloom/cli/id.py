@@ -267,7 +267,7 @@ def _register_entities(
         # Before entity_entry says anything about the entity.
         check_key_credentials(type_name, name, refuse=registry.refuse_credentials)
         entry = entity_entry(registry, project_dir, type_name, name, ceiling)
-        registry.register(type_name, entry.key, sha256=entry.sha256)
+        registry.register(type_name, entry.key, sha256=entry.sha256, path=entry.path)
         stored.append((name, entry))
     return stored
 

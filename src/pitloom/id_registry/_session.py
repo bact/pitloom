@@ -336,6 +336,7 @@ class IdRegistrySession:
             sha256=sha256,
             pin_without_hash=pin_without_hash,
             miss_hashed=miss_hashed,
+            path=lookup.path,
         )
         aliased, cased = False, None
         if spdx_id is None and sha256 is not None:
@@ -346,7 +347,9 @@ class IdRegistrySession:
                     registry, lookup.key, sha256, model_name
                 )
             if held is not None:
-                spdx_id = registry.lookup(type_name, (held,), sha256=sha256)
+                spdx_id = registry.lookup(
+                    type_name, (held,), sha256=sha256, path=cased is None
+                )
                 if cased is not None or lookup.alias is Alias.LAYOUT:
                     recorded = held
         if spdx_id is None:
@@ -358,7 +361,9 @@ class IdRegistrySession:
             self._keys[claimed] = (type_name, recorded)
             self._alias_hits += aliased
             if cased is not None:
-                key_held = registry.get(type_name, lookup.key) is not None
+                key_held = (
+                    registry.get(type_name, lookup.key, path=lookup.path) is not None
+                )
                 _info_key_case_reused(lookup.key, cased, key_held=key_held)
         return claimed
 
@@ -419,9 +424,9 @@ class IdRegistrySession:
         return MappingProxyType(self._hashes)
 
     def register_id(
-        self, claimant: str, type_name: str, name: str, *, sha256: str
+        self, claimant: str, type_name: str, lookup: LookupKey, *, sha256: str
     ) -> str | None:
-        """Register *name* under *type_name* with *sha256*
+        """Register *lookup*'s key under *type_name* with *sha256*
         (:meth:`~pitloom.id_registry.IdRegistry.register`) and claim the id
         for *claimant*, as a hit would be (see :meth:`_claim`): a later
         lookup hitting it in this session mints its own id.
@@ -432,7 +437,9 @@ class IdRegistrySession:
         """
         if self._registry is None:
             raise InternalError("no ID registry loaded in this session")
-        spdx_id = self._registry.register(type_name, name, sha256=sha256)
+        spdx_id = self._registry.register(
+            type_name, lookup.key, sha256=sha256, path=lookup.path
+        )
         return self._claim(claimant, spdx_id)
 
     def claimed_ids(self) -> list[str]:

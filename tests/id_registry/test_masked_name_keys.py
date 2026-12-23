@@ -114,7 +114,7 @@ def test_a_registry_that_holds_either_name_still_pins(
 def test_a_path_key_is_recorded_as_it_is() -> None:
     registry = IdRegistry("https://r.example/x")
     path = "models/m?code=1.gguf"
-    spdx_id = registry.register(AI_PACKAGE_TYPE, path, sha256="ab" * 32)
+    spdx_id = registry.register(AI_PACKAGE_TYPE, path, path=True, sha256="ab" * 32)
     session = IdRegistrySession(registry)
     lookup = LookupKey(path, path=True)
     assert session.lookup_key("c", AI_PACKAGE_TYPE, lookup) == spdx_id

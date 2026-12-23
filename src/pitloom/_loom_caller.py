@@ -298,8 +298,10 @@ def warn_registry_miss(
     for as given and as that key)."""
     model = type_name == AI_PACKAGE_TYPE and not by_path
     key = model_name_key(name) if model else name
-    entry = registry.get(type_name, key)
-    as_given = registry.get(type_name, name) if entry is None else None
+    entry = registry.get(type_name, key, path=by_path)
+    as_given = None
+    if entry is None:
+        as_given = registry.get(type_name, name, path=by_path)
     kind = _TYPE_WORDS.get(type_name, "entity")
     unvouched = unhashed and as_given is not None and as_given.sha256 is not None
     if entry is not None or unvouched:

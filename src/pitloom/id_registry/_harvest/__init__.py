@@ -136,6 +136,17 @@ def _held_under(
     )
 
 
+def _own_entry(
+    registry: IdRegistry, index: SpdxIdIndex, spdx_id: str, key: tuple[str, str]
+) -> RegistryEntry | None:
+    """The entry under *key*, else the one an earlier Pitloom wrote for
+    *spdx_id* under the name *key* masks: its SHA-256 is kept as *key*
+    replaces it (:func:`_release_stale_keys_for_id`)."""
+    raw = sorted(k for k in index.keys.get(spdx_id, ()) if stated_key(*k) == key[1])
+    held = [key, *(k for k in raw if k[0] == key[0])]
+    return next((registry.elements[k] for k in held if k in registry.elements), None)
+
+
 #: R-keep's skipped (spdxId, written key) pairs -> the first key, sorted,
 #: holding that id that no written element moves (:func:`_r_kept`).
 _KeptBy = dict[tuple[str, tuple[str, str]], tuple[str, str]]
@@ -455,7 +466,7 @@ def _import_sbom_element(
         _log_r_kept(written, held, imported=imported)
         return
     sha256 = _own_sha256(obj, key[0], imported=imported, hashes=hashes)
-    existing = registry.elements.get(key)
+    existing = _own_entry(registry, state.index, spdx_id, key)
     if _stale_over(existing, sha256, written, imported=imported):
         say_content_gate(key, spdx_id, existing.spdx_id, older=True)
         return
