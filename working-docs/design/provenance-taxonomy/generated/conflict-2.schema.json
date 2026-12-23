@@ -249,13 +249,6 @@
           "then": {"properties": {"slot": {"const": "declared_license"}}}
         },
         {
-          "if": {
-            "properties": {"status": {"const": "selected"}},
-            "required": ["status"]
-          },
-          "then": {"properties": {"slot": {"not": {"const": "declared_license"}}}}
-        },
-        {
           "if": {"anyOf": [{"required": ["rule"]}, {"required": ["reason"]}]},
           "then": {
             "properties": {"status": {"const": "passed-over"}},
@@ -377,6 +370,10 @@
         "properties": {
           "candidate": {
             "contains": {
+              "not": {
+                "properties": {"slot": {"const": "declared_license"}},
+                "required": ["slot"]
+              },
               "properties": {"status": {"const": "selected"}},
               "required": ["status"]
             }
@@ -385,6 +382,31 @@
         "required": ["candidate"]
       },
       "then": {"not": {"required": ["no_conclusion"]}}
+    },
+    {
+      "if": {
+        "properties": {
+          "candidate": {
+            "contains": {
+              "properties": {
+                "slot": {"const": "declared_license"},
+                "status": {"const": "selected"}
+              },
+              "required": ["status", "slot"]
+            }
+          }
+        },
+        "required": ["candidate"]
+      },
+      "then": {
+        "properties": {
+          "rule": {
+            "properties": {"declared_license": {"not": {"const": "no-rule"}}},
+            "required": ["declared_license"]
+          }
+        },
+        "required": ["rule"]
+      }
     },
     {
       "if": {"properties": {"field": {"const": "license"}}, "required": ["field"]},
@@ -398,13 +420,32 @@
   ],
   "properties": {
     "candidate": {
-      "contains": {
-        "properties": {"status": {"const": "selected"}},
-        "required": ["status"]
-      },
+      "allOf": [
+        {
+          "contains": {
+            "properties": {
+              "slot": {"const": "declared_license"},
+              "status": {"const": "selected"}
+            },
+            "required": ["status", "slot"]
+          },
+          "maxContains": 1,
+          "minContains": 0
+        },
+        {
+          "contains": {
+            "not": {
+              "properties": {"slot": {"const": "declared_license"}},
+              "required": ["slot"]
+            },
+            "properties": {"status": {"const": "selected"}},
+            "required": ["status"]
+          },
+          "maxContains": 1,
+          "minContains": 0
+        }
+      ],
       "items": {"$ref": "#/$defs/candidate"},
-      "maxContains": 1,
-      "minContains": 0,
       "minItems": 2,
       "type": "array",
       "uniqueItems": true

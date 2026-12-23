@@ -427,7 +427,8 @@ def add_dependencies(
         # Every string of the group, not just the first: two extras with
         # different ranges resolving to one locked version each conflict.
         version_conflicts = group_version_conflicts(
-            declared.conflict for declared in group.declared
+            (declared.conflict for declared in group.declared),
+            group.pin_side(dep_provenance),
         )
         dep_provenance_fields = dependency_entries(
             group,
