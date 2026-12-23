@@ -15,7 +15,7 @@ import json
 import re
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -72,9 +72,10 @@ def _at(project: Path, name: str, location: str) -> object:
             for m in _STEP.finditer(location)
             if m.group(0) != "."
         ]
+    found = cast(Any, value)
     for key in keys:
-        value = value[int(key)] if isinstance(value, list) else value[key]
-    return value
+        found = cast(Any, found[int(key)] if isinstance(found, list) else found[key])
+    return cast(object, found)
 
 
 def _digest_at(project: Path, name: str, found: LockedHash) -> str:
