@@ -24,7 +24,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests: two files of one name with different content, or one artefact whose digest in one source is stale. | 0.25.0 |
 | [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm share no value (two artefacts). | 0.25.0 |
 | [`generated-value-conflict`](#generated-value-conflict) | INFO | A fragment states a value Pitloom generated itself, and the fragment's statement wins, by design: in a project build, a base model's value generated from the model file, or its name, replaced by the one the fragments agree on; or a merged element now holds a value its not-measured provenance entry says was not measured. | 0.25.0 |
-| [`relationship-conflict`](#relationship-conflict) | INFO | Two sources state one relationship (the same class, from, type, to and scope) under two ids: the project's own and a fragment's, two fragments', or two parts of one build (a library caller's model listing one member file under two roles, or using one file with two accesses). Their comments differ, or another property (such as completeness, startTime or endTime) holds two values. | 0.26.0 |
+| [`relationship-conflict`](#relationship-conflict) | INFO | Two sources state one relationship (the same class, from, type, to and scope) under two ids: the project's own and a fragment's, two fragments', or two parts of one build (a library caller's model listing one member file under two roles, or using one file with two accesses). Their comments differ, or another property (such as completeness, startTime or endTime) holds two values. For the type other, a comment, name, description, summary, extension or list of external references, identifiers or integrity methods that differs, or is stated by one only, is such a property. | 0.26.0 |
 
 ### `fragment-conflict`
 
@@ -124,18 +124,23 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   or two parts of one build (a library caller's model listing one member file
   under two roles, or using one file with two accesses). Their comments differ,
   or another property (such as completeness, startTime or endTime) holds two
-  values.
+  values. For the type other, a comment, name, description, summary, extension
+  or list of external references, identifiers or integrity methods that differs,
+  or is stated by one only, is such a property.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Kept one relationship, the project's own, else the lowest id
   (a trailing number compared as a number), with the other's comment joined to
   its own (a part already there not again) and every reference to the other id
   pointing at it; the other's creationInfo (who stated it, and when) is not
-  kept. When another property differs, kept both relationships as two
-  statements. No statement either source made is dropped.
+  kept. When another property differs, or for the type other the comment, kept
+  both relationships as two statements; the comments of two relationships of the
+  type other under two ids are never joined. No statement either source made is
+  dropped.
 - **Nothing to do**: Nothing to fix: a fragment amends a relationship of the
   base SBOM by stating the same relationship with its own comment, and the line
-  reports the amendment. Mention it only when the user asks why a relationship
-  holds two comments or is stated twice.
+  reports the amendment; two relationships of the type other that say different
+  things are two, and stay. Mention it only when the user asks why a
+  relationship holds two comments or is stated twice.
 - **Lines**:
 
   ```text

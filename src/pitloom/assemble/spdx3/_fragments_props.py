@@ -11,6 +11,7 @@ calls these) and :mod:`pitloom.assemble.spdx3.fragments` (facade).
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from collections.abc import Iterable
@@ -84,13 +85,32 @@ def _normalize_value(value: Any) -> Any:
     return (3, type(value).__name__, value)
 
 
+def _undeclared(obj: spdx3.SHACLExtensibleObject) -> list[tuple[str, tuple[str, ...]]]:
+    """Each property of *obj* its class does not declare, by IRI, with its
+    values as JSON texts, sorted. As the serialisation does, one value is a
+    list of it and an empty list is no property; a text equals itself where
+    a value may not (``NaN``) or has no hash (an object)."""
+    found: list[tuple[str, tuple[str, ...]]] = []
+    for iri in sorted(key[1] for key in obj.property_keys() if key[0] is None):
+        value = obj[iri]
+        values = value if isinstance(value, list) else [value]
+        if values:
+            texts = (json.dumps(v, sort_keys=True, default=str) for v in values)
+            found.append((iri, tuple(sorted(texts))))
+    return found
+
+
 def _signature(obj: spdx3.SHACLObject) -> tuple[Any, ...]:
-    """Return a comparable signature of *obj*'s content."""
+    """Return a comparable signature of *obj*'s content; of an extension of
+    a type the bindings do not know, its type and its properties, which the
+    class does not declare (:func:`_undeclared`)."""
     parts: list[Any] = [type(obj).__name__]
     for pyname in sorted(_class_properties(obj)):
         if pyname in _SKIP_MERGE_PROPS:
             continue
         parts.append((pyname, _normalize_value(getattr(obj, pyname, None))))
+    if isinstance(obj, spdx3.SHACLExtensibleObject):
+        parts += [str(obj.get_type()), *_undeclared(obj)]
     return tuple(parts)
 
 

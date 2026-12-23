@@ -187,9 +187,9 @@ GENERATED_VALUE_CONFLICT: Final = Message(
     since=_SINCE,
 )
 
-#: What a relationship line says once its element is named: two comments
-#: (one kept, the comments joined on it), or two values of another
-#: property (both kept).
+#: What a relationship line says once its element is named: comments joined
+#: on the one kept, or both kept for a property that differs (for the type
+#: ``other``, the comment too).
 _COMMENTS_JOINED: Final = (
     "relationship also stated as %(reference)s with another comment; "
     "one kept, both comments on it"
@@ -224,20 +224,26 @@ RELATIONSHIP_CONFLICT: Final = Message(
     "two fragments', or two parts of one build (a library caller's model "
     "listing one member file under two roles, or using one file with two "
     "accesses). Their comments differ, or another property "
-    "(such as completeness, startTime or endTime) holds two values.",
+    "(such as completeness, startTime or endTime) holds two values. For the "
+    "type other, a comment, name, description, summary, extension or list "
+    "of external references, identifiers or integrity methods that differs, "
+    "or is stated by one only, is such a property.",
     did="Kept one relationship, the project's own, else the lowest id (a "
     "trailing number compared as a number), with "
     "the other's comment joined to its own (a part already there not again) "
     "and every reference to the other id pointing at it; the other's "
     "creationInfo (who stated it, and when) is not kept. When another "
-    "property differs, kept both relationships as two statements. No "
-    "statement either source made is dropped.",
+    "property differs, or for the type other the comment, kept both "
+    "relationships as two statements; the comments of two relationships of "
+    "the type other under two ids are never joined. No statement either "
+    "source made is dropped.",
     effect="none",
     actor="none",
     advice="Nothing to fix: a fragment amends a relationship of the base "
     "SBOM by stating the same relationship with its own comment, and the line "
-    "reports the amendment. Mention it only when the user asks why a "
-    "relationship holds two comments or is stated twice.",
+    "reports the amendment; two relationships of the type other that say "
+    "different things are two, and stay. Mention it only when the user asks "
+    "why a relationship holds two comments or is stated twice.",
     subject_key="ELEMENT",
     since="0.26.0",
 )

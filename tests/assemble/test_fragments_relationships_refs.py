@@ -39,7 +39,8 @@ from tests.assemble.test_fragments_relationships import (
 
 pytestmark = pytest.mark.platform
 
-_ON_EDGE = "other"
+#: Not ``other``, whose comments are never joined.
+_ON_EDGE = "hasDocumentation"
 
 
 def _on(spdx_id: str, end: str, **extra: Any) -> dict[str, Any]:

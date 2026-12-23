@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -37,6 +37,24 @@ add elements, so the relation had no way onto that edge.
 ## The rule now (`amend_relationships`)
 
 - Identity: class, `from`, `relationshipType`, set of `to`, `scope`.
+- Type `other` (owner ruling R-82, 2026-12-23: the fold stays in every
+  builder, but two `other` relationships can be different ones, so other
+  metadata is looked at): the type says nothing, so its texts (`comment`,
+  `name`, `description`, `summary`) and its lists (`extension`,
+  `externalIdentifier`, `externalRef`, `verifiedUsing`) must be equal too, an
+  absent or empty one differing from a stated one; else both are kept (`both kept`, naming the
+  first differing property). A comment is compared in the form
+  `one_comment_form` leaves it, so a fold does not change what a third
+  statement is compared with. An `Annotation` does not keep two apart: it is
+  an element of its own, restating an edge is how a fragment adds one, and it
+  moves to the edge kept. One `spdxId` is still one element.
+  Before, `other` "distilled from" and `other` "weight match:
+  sharesWeightsWith" became one edge with both comments.
+- Pitloom's writers did not rely on the join: dataset roles are grouped
+  into one edge per type and dataset, with one comment, before the fold
+  (`table_edges`); a weight match is drawn once per target with a fixed
+  comment; the loom SDK states no `other` role. Two fragments whose `other`
+  role comments differ for one dataset now give two edges.
 - Survivor: the document's own relationship (ids held before any fragment
   merged, `_MergeIndex.own_relationships`), else the lowest id in natural
   order (`_natural_id`: a trailing number as an `int`, so `Relationship-9`
@@ -60,8 +78,14 @@ add elements, so the relation had no way onto that edge.
   edges) is kept once, at its first place.
 - Repeated until nothing folds: `A -> R1` and `A -> R2` (one type) are one
   statement only once `R2` is folded into `R1`. A pair kept apart (two
-  `completeness` values) is grouped again by each later pass: a `said` set of
-  (kept, other) ids makes its `INFO:` once per pair, not once per pass.
+  `completeness` values) is grouped again by each later pass, so only the last
+  pass's pairs are said: one `INFO:` each, both ids in the document.
+- Known limit: three restatements, one with no `completeness` and two that
+  contradict, fold the first into the one with the lower id, so the ids decide
+  which value it takes. File order does not matter.
+- An extension of a type the bindings do not know is compared by its type and
+  its undeclared properties (`_signature`); before, two such extensions
+  counted as equal and a union dropped the second.
 - Comments join per part (`_joined`, in `_merge_comment`, so element
   unification gets it too): each part of the other's comment the survivor
   lacks is appended in order (`a` + `a; b` -> `a; b`; `x; y` + `y; x` ->
@@ -221,7 +245,8 @@ Owner rulings on one page,
 datasets](model-claims-replay/open-rulings/lineage-and-datasets.md)); R-82 to
 R-84 ([output shape](model-claims-replay/open-rulings/output-shape.md)).
 
-Built as below; confirm or reverse.
+R-82 is ruled (above): (a) stands, with the `other` rule. The rest, built as
+below: confirm or reverse.
 
 - (a) The fold runs in every builder (`finish_built_document`: project,
   model, deployed, enrichment fragment), not only at a merge.
