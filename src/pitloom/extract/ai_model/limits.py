@@ -217,20 +217,18 @@ def field_cap(cap: Cap, fmt: str) -> Cap:
     return model_cap(cap, fmt)
 
 
-def cap_and_warn(
-    meta: AiModelMetadata, fmt: AiModelFormat, where: str, *, of_file: bool = True
-) -> list[Cap]:
+def cap_and_warn(meta: AiModelMetadata, fmt: AiModelFormat, where: str) -> list[Cap]:
     """Apply :func:`cap_entries` to *meta* and say so once, naming *where*
     (the model's loggable path); returns the limits reached, for the
     file's source outcome ``partial``. A list that keeps its claim
     (``inputs``, ``outputs``, ``originators``) is marked cut on it. Called
     once per local model, after the files beside it are read, on every
-    surface: for a model whose file was read, and with *of_file* false (as
-    :func:`settle_read_text`) for one whose entry holds only what those
-    files state. A Hugging Face model (``read_huggingface``) is not cut.
+    surface: for a model whose file was read, and for one whose entry
+    holds only what those files state. A Hugging Face model
+    (``read_huggingface``) is not cut.
     Then :func:`settle_read_text`, so the text is walked once cut."""
     cut = cap_entries(meta)
-    reached = settle_read_text(meta, fmt, where, of_file=of_file)
+    reached = settle_read_text(meta, fmt, where, of_file=True)
     if cut:
         cap = field_cap(MODEL_ENTRIES_CAP, fmt)
         for name in cut:

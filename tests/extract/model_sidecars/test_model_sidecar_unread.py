@@ -19,6 +19,7 @@ from __future__ import annotations
 import errno
 import json
 import logging
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,7 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.optional_libraries import import_failed, missing
 from pitloom.extract import scanner
+from pitloom.extract._model_named import read_model_directory, read_model_file
 from pitloom.extract._model_sidecar_facts import SOUND_UNREAD, unread_file_is_sound
 from pitloom.extract.ai_model.formats import UnsupportedVersion
 from pitloom.extract.ai_model.limits import (
@@ -46,7 +48,9 @@ from pitloom.messages.files import Cap
 from pitloom.messages.models import LIMIT_ZIP_MALFORMED, LIMIT_ZIP_UNCHECKABLE
 from tests._model_fixtures import (
     HF_FOLDER_SIDECARS,
+    copy_directory_fixture,
     make_hf_model_folder,
+    unread_files,
     write_model_project,
 )
 from tests._spdx3_validate import assert_spdx3_valid
@@ -223,15 +227,36 @@ def test_the_text_a_sound_model_takes_is_settled(tmp_path: Path) -> None:
     assert kept is not None and kept.startswith("a") and "\ud800" not in kept
 
 
-@pytest.mark.parametrize("gated", [False, True])
+@pytest.mark.parametrize(
+    ("route", "outcome"),
+    [
+        ("read", "partial/over-reader-field-limit"),
+        ("gated", "refused/reader-not-run"),
+        ("no-reader-file", "failed/no-reader"),
+        ("directory", "failed/no-reader"),
+    ],
+)
 def test_a_list_from_the_folder_is_cut_on_a_model_read_or_not(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, gated: bool
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, route: str, outcome: str
 ) -> None:
     folder = make_hf_model_folder(tmp_path / "hf")
+    model = folder / "model.safetensors"
+    if route == "no-reader-file":
+        model.unlink()
+        [(name, source)] = unread_files(AiModelFormat.FLAX).items()
+        model = shutil.copyfile(source, folder / name)
+    elif route == "directory":
+        model.unlink()
+        model = copy_directory_fixture(AiModelFormat.TF_SAVEDMODEL, folder)
     config = {"num_attention_heads": list(range(1001)), "hidden_size": [64, 32]}
     (folder / "config.json").write_text(json.dumps(config), "utf-8")
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        meta = _read(folder, gated=gated)
+        if route == "directory":
+            meta = read_model_directory(model)
+        elif route == "no-reader-file":
+            meta = read_model_file(model)
+        else:
+            meta = _read(folder, gated=route == "gated")
     assert meta.hyperparameters["num_attention_heads"] == list(range(1000))
     assert meta.hyperparameters["hidden_size"] == [64, 32]
     claims = meta.provenance
@@ -243,7 +268,6 @@ def test_a_list_from_the_folder_is_cut_on_a_model_read_or_not(
     assert "Change: cut" not in claims["hyperparameter.hidden_size"]
     said = [r.getMessage() for r in caplog.records]
     assert sum("the first 1000 kept in hyperparameters" in line for line in said) == 1
-    outcome = "refused/reader-not-run" if gated else "partial/over-reader-field-limit"
     assert _said_of_the_model(meta) == [outcome]
 
 

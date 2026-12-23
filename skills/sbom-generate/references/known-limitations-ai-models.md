@@ -21,11 +21,15 @@ Formats, suffixes and header checks:
 with `GGUF` or `lCRF`), and a Python path-configuration `.pth`, are silently
 not models (other tools use those suffixes).
 
-A **stub** is an `ai_AIPackage` with no provenance
-entry `Source: <model file> | Kind: artifact-content | ...` (a `Source
-outcome/1:` line is no such entry) and no `ai_*` property but those the config
-files beside it give (their entries name `config.json` or
-`generation_config.json`); its `name` is the file's stem
+A **stub** is an `ai_AIPackage` whose
+provenance has a source outcome of the model file itself
+(`Source outcome/1: Source: <the model file> | Kind: artifact-content | ...`)
+with `Outcome: refused` or `Outcome: failed`, whatever the reason but
+`tool-failed` and `not-cached` (a Model Provenance Kit run). It has no `ai_*`
+property but those the config files beside it give (their entries name
+`config.json` or `generation_config.json`), and can have a `model_format` entry
+of `Kind: artifact-content` (`Technique: format-signature`: the file's first
+bytes, not a read); its `name` is the file's stem
 (`Technique: file-name-stem`). A `comment` citing the README (`--enrich`,
 `Method: yaml_frontmatter`) does not make it read. The stderr line says why
 and ends in its code, which `messages.md` indexes (the page it links says what it means, what

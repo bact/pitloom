@@ -83,9 +83,10 @@ LIBRARY_MISSING: Final = Message(
     "--allow-build or magika content types.",
     did="For a model file, listed the model by its file, format and hashes only "
     "(a format-only entry, named after its file), without its metadata"
-    f"{_BESIDE}. For any other step, did not run it: no SBOM of a Hugging Face "
-    "model, no validation; --allow-build (its warning line, after Build: ) found the "
-    "files without a build, as the file discovery line after it says. "
+    f"{_BESIDE}; loom enrich reads none of them. For any other step, did not "
+    "run it: no SBOM of a Hugging Face model, no validation; --allow-build (its "
+    "warning line, after Build: ) found the files without a build, as the file "
+    "discovery line after it says. "
     "Installed nothing.",
     effect="thinner",
     actor="user",

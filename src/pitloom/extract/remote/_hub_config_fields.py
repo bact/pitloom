@@ -48,8 +48,8 @@ def parse_config_data(
 
     type_of_model = value_of("type_of_model", fields.type_of_model)
     architecture = value_of("architecture", fields.architecture)
-    # One entry per hyperparameter, in sorted order: the files' own key order
-    # must not change the output bytes.
+    # One entry per hyperparameter, sorted by name: the order the provenance
+    # of a Hub model lists them in.
     for name in sorted(fields.hyperparameters):
         value_of(f"{HYPERPARAMETER_PREFIX}.{name}", fields.hyperparameters[name])
     hyperparameters = {k: stated.value for k, stated in fields.hyperparameters.items()}

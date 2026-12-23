@@ -413,7 +413,7 @@ def read_directory_candidate(
         meta.member_files = _members(files, name, DIRECTORY_ROLE, None)
     if listed:
         fill_unread_from_sidecars(meta, beside_directory(candidate), sidecars)
-    cap_and_warn(meta, fmt, loggable(candidate.physical_path), of_file=False)
+    cap_and_warn(meta, fmt, loggable(candidate.physical_path))
     emit(
         log,
         NO_READER,

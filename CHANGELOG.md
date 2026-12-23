@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -55,9 +55,8 @@ and this project adheres to
   `model_format` and `format_version` claims of how each was told ([#766])
 - An adapter also `dependsOn` its base (scope runtime); a conversion's base
   `hasVariant` it; a GGUF's `general.source.*` is a converted-from base ([#776])
-- A local model's `tokenizer_max_length` property, from `tokenizer_config.json`;
-  its `config.json` and `generation_config.json` are also its `hasMetadata`
-  ([#000])
+- A local model has a `tokenizer_max_length` property; its `config.json` and
+  `generation_config.json` are also its `hasMetadata` ([#000])
 
 ### Changed
 
@@ -157,9 +156,10 @@ and this project adheres to
   `[over-cap]` `WARNING:` ([#781])
 - A model whose library is missing or whose reader is not run (Git URL) takes
   the facts of the config and tokenizer files beside it ([#000])
-- A config file's blank hyperparameter is left out, a list of scalars kept, for
-  a local and a Hub model alike; an empty or mixed list or an object is not
-  ([#000])
+- A config file's blank hyperparameter is left out and a list of scalars kept,
+  for a local and a Hub model alike; an empty or mixed list is not ([#000])
+- A Hub model's `model_type`, architecture or tokenizer class that is blank or
+  not text is left out, no longer written as text ([#000])
 - The `[reader-unsafe/remote]` line says "listed without their own metadata"
   ([#000])
 

@@ -112,10 +112,10 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   hashes only (a format-only entry, named after its file), without its metadata,
   but for what the Hugging Face config and tokenizer files beside it on disk
   state (nothing of them for a GGUF or NumPy file, nor for a file a trainer
-  saves its state in, such as optimizer.pt). For any other step, did not run it:
-  no SBOM of a Hugging Face model, no validation; --allow-build (its warning
-  line, after Build: ) found the files without a build, as the file discovery
-  line after it says. Installed nothing.
+  saves its state in, such as optimizer.pt); loom enrich reads none of them. For
+  any other step, did not run it: no SBOM of a Hugging Face model, no
+  validation; --allow-build (its warning line, after Build: ) found the files
+  without a build, as the file discovery line after it says. Installed nothing.
 - **Tell the user**: which models or which step went without the library and
   which extra installs it, as the line names it (pitloom[ai] installs every
   model reader and the Hugging Face Hub client). They install it where Pitloom

@@ -102,8 +102,9 @@ statement, and stays.
 Only a value of the expected type is taken: a name is a string that is not
 blank, a hyperparameter a string that is not blank, a number or a boolean
 (`0` and `false` are values), or a list of such values, kept in its order
-(`num_attention_heads: [1, 2, 5, 8]`), the maximum length a number (not a
-boolean). An empty list, a list that holds anything else (a `null`, a blank
+(`num_attention_heads: [1, 2, 5, 8]`) and written as Python spells the list
+(`[True, 1e-07]`, where a value on its own is `true` or `1e-7`), the maximum
+length a number (not a boolean). An empty list, a list that holds anything else (a `null`, a blank
 string, a list, an object) and an object state no hyperparameter. A value of another
 type, a `null` and a blank string (empty, or white space only) state nothing:
 no entry, no claim and no line. The same rules hold for these files of a

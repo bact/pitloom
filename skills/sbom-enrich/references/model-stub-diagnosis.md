@@ -15,18 +15,24 @@ to tell the user), `deterministic-pass.md` (the stub case in step 2) and
 
 ## Is the `ai_AIPackage` a stub?
 
-An `ai_AIPackage` is a stub (Pitloom did not read the file) when it has no
-provenance entry `Source: <the model file> |
-Kind: artifact-content | ...` (a `Source outcome/1:` line is no such
-entry; its `name` is then the file's stem, `Kind: artifact-name`,
-`Technique: file-name-stem`). A read model has such entries. A stub with no
+An `ai_AIPackage` is a stub (Pitloom did not read the file) when its
+provenance has a source outcome of the model file itself
+(`Source outcome/1: Source: <the model file> | Kind: artifact-content | ...`)
+with `Outcome: refused` or `Outcome: failed`, whatever the reason but
+`tool-failed` and `not-cached` (a Model Provenance Kit run, not the read). Its
+`name` is then the file's stem (`Technique: file-name-stem`). A read model has
+no such outcome, or `partial`; an outcome with `Source: config.json` or another
+file beside the model is that file's. A `Kind: artifact-content` entry does not
+show a read: a stub can have one for `model_format`, told from the file's first
+bytes (`Technique: format-signature`). The one stub with no outcome is a wheel's
+model after the per-wheel budget (`[over-cap]` on the wheel, below). A stub with no
 `[model-unreadable]`, `[library-unusable]` or `[over-cap/...]` line can have
 `ai_*` properties all the same: what `config.json` and
 `generation_config.json` beside it state, whose entries name that file. Keep
 them; the cause below still stands for the rest. A `comment` citing the README (`Source: README.md | Method:
 yaml_frontmatter`, from `--enrich`) does not make it read.
 
-Two stubs also say why in the SBOM itself, as a source outcome: a
+The outcome also says why, in the SBOM itself: a
 `Source outcome/1:` line of the comment and a string of the list
 `source_outcome` in the model's `fields/2` Annotation
 (each where `provenance.format` writes that form),
@@ -44,8 +50,7 @@ listed, not read, and never present a fact as read from it. `loom enrich`
 on such a model says `no fact taken from its content` in that line (a
 directory: `the files in it not read`): its fragment holds no file of the
 model, so it lists and hashes none. Use the
-outcome when the base run's stderr is not at hand; a stub with none proves
-nothing by its absence.
+outcome when the base run's stderr is not at hand.
 
 The base run's stderr says why, in a line that ends in its code: its section
 (`messages.md` names the page) says what Pitloom did and what to tell the

@@ -180,7 +180,7 @@ def fill_stub(
     (:func:`~pitloom.extract._model_sidecar_facts.fill_unread_from_sidecars`),
     cut and settled as every model's."""
     if fill_unread_from_sidecars(meta, beside_file(candidate, fmt), sidecars):
-        cap_and_warn(meta, fmt, loggable(candidate.physical_path), of_file=False)
+        cap_and_warn(meta, fmt, loggable(candidate.physical_path))
 
 
 def unread_entry(
@@ -205,7 +205,7 @@ def unread_entry(
         meta.member_files = [_weights_file(candidate)]
     if listed:
         fill_unread_from_sidecars(meta, beside_file(candidate, fmt), sidecars)
-    cap_and_warn(meta, fmt, loggable(candidate.physical_path), of_file=False)
+    cap_and_warn(meta, fmt, loggable(candidate.physical_path))
     emit(
         log,
         NO_READER,

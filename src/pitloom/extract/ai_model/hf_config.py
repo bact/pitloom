@@ -15,8 +15,9 @@ Pointer it was read at (:class:`Stated`), from which the reader of the
 files beside a local model, and that of a Hugging Face Hub repository, make
 their claims: the two routes take the same values. Every value is
 type-checked: a key whose value is of the wrong type is left out, with a
-``DEBUG`` line (the file parsed, so it is no read failure). Only scalars
-become hyperparameters; one that is a blank text is absent, quietly.
+``DEBUG`` line (the file parsed, so it is no read failure). A scalar, or a
+list of one or more scalars, becomes a hyperparameter; one that is a blank
+text is absent, quietly.
 
 See also: :mod:`pitloom.extract._model_evidence` (the bounded read of the
 grouping), :mod:`pitloom.extract._model_grouping` (the rule that asks),

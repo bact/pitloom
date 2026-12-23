@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-12-21
+# Last-Modified: 2026-12-23
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -142,8 +142,8 @@ Steps:
    the frontmatter has a `license`, read `references/deterministic-pass.md`.
 3. Read the project's `README.md` / model card **prose** and other local docs.
    Propose only fields for gaps step 2 left untouched. If the model's
-   `ai_AIPackage` is a **stub** (no entry `Source: <the model file> | Kind:
-   artifact-content`: Pitloom did not read the file), a
+   `ai_AIPackage` is a **stub** (its file's `Source outcome` is `refused` or
+   `failed`, bar a kit run's: Pitloom did not read it), a
    name ends `...~<hex>`, a CRFsuite/fastText model has `num_labels` but no
    `label`, or `\uXXXX` appears in a name or description, read
    `references/model-stub-diagnosis.md` and tell the user the cause before
