@@ -118,15 +118,18 @@ ledger's.
 - Element or property: `software_downloadLocation`
 - Fact to record: the repository a Git fetch cloned, the commit read and
   the folder taken
-- Pitloom today: nothing (the commit is resolved and written nowhere).
-  Ruled (owner, 2026-12-09, step 6 question Q8 of
-  [wiring-step-6/questions.md](provenance-taxonomy/wiring-step-6/questions.md)),
-  not built: the Git route writes
+- Pitloom today: the Git route writes
   `git+https://<host>/<path>@<commit>#subdirectory=<folder>` (the PURL
   Annex B and pip syntax) beside an `externalIdentifier` of type `swhid`
+  (owner, 2026-12-09, step 6 question Q8 of
+  [wiring-step-6/questions.md](provenance-taxonomy/wiring-step-6/questions.md);
+  built 2026-12-23)
 - Why imprecise: the property's definition gives no format for a
   version control location, so a reader cannot rely on parsing it; the
-  `swhid` holds the commit and repository in a typed form, not the folder
+  `swhid` holds the commit and repository in a typed form, not the folder.
+  A model file's own name has no place in the syntax (the element's `name`
+  has it), and a repository whose commit ids are SHA-256 gets no `swhid`
+  (`swh:1:rev:` holds a SHA-1)
 - Proposal: a stated syntax for a version control download location, to
   SPDX
 - Evidence: [source.md](provenance-taxonomy/source-revision.md#where-spdx-3-can-hold-a-git-commit-read-2026-11-22)

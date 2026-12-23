@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pitloom.core.project import PhantomDependency, ProjectFile
+from pitloom.core.phantom_dependency import PhantomDependency
+from pitloom.core.project import ProjectFile
 
 
 def _is_phantom_binary(filename: str) -> bool:
@@ -69,6 +70,7 @@ def find_phantom_dependencies(files: list[ProjectFile]) -> list[PhantomDependenc
                     digest_sha256=file.digest_sha256,
                     digest_sha512=file.digest_sha512,
                     version=None,
+                    digest_stated=file.stand_in_pointer is not None,
                     vendored=in_vendor_directory(file.distribution_path),
                 )
             )

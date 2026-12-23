@@ -32,8 +32,10 @@ from pitloom.assemble.spdx3._document_main_package import used_url_labels
 from pitloom.assemble.spdx3._main_authors import holds_originator
 from pitloom.core import claim as cm
 from pitloom.core.claim import entry as ce
+from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
 from pitloom.core.dependency_claims import DEPENDENCY
 from pitloom.core.document import UNKNOWN_NAME
+from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.field_origin import project_url_field
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry, stand_in_mark
@@ -87,13 +89,30 @@ def _url_entries(entry: str, labels: frozenset[str]) -> dict[str, str]:
     return {c.field: claims_entry(c) for c in entry.claims if c.field in used}
 
 
+def _merkle_root_entry() -> str:
+    """The ``verified_using`` entry of a main package: the root Pitloom
+    computed over the digests of its files, each measured
+    (:func:`~pitloom.assemble.spdx3._document_main_package.build_main_package`
+    writes no other); no source, as it was read from no one file."""
+    return claims_entry(
+        cm.Claim(
+            field=VERIFIED_USING_FIELD,
+            asserter=cm.SBOM_TOOL,
+            method=cm.DERIVED,
+            technique=TECHNIQUE_MERKLE_ROOT,
+            basis=cm.MEASURED,
+        )
+    )
+
+
 def held_project_provenance(
     metadata: ProjectMetadata, package: spdx3.Element
 ) -> dict[str, str]:
     """The entries of *metadata*'s provenance that *package*, its main
     package, holds a value for, each under the SBOM's name of its field;
     the URL table per used part; the name ``unknown`` an archive reader
-    left for a project that states none marked ``stand-in-name``. Every
+    left for a project that states none marked ``stand-in-name``; its hash,
+    when it has one, as :func:`_merkle_root_entry`. Every
     other entry (a licence, the dependencies) as it is.
 
     Raises:
@@ -108,6 +127,8 @@ def held_project_provenance(
             held.update(_url_entries(entry, used))
         elif _held(field, metadata, package):
             held[SBOM_FIELD_NAMES.get(field, field)] = entry
+    if getattr(package, "verifiedUsing", None):
+        held[VERIFIED_USING_FIELD] = _merkle_root_entry()
     if metadata.name == UNKNOWN_NAME and "name" not in metadata.provenance:
         mark = cm.StandIn(field="name", technique=cm.STAND_IN_NAME, value=UNKNOWN_NAME)
         held = {"name": stand_in_mark(mark), **held}

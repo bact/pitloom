@@ -14,6 +14,7 @@ See also: test_license_claims.py (one statement), test_license_conclude.py.
 from __future__ import annotations
 
 from dataclasses import replace
+from itertools import permutations
 from typing import Any
 
 import pytest
@@ -30,6 +31,7 @@ from pitloom.core.claim import (
     DECLARED,
     DECLARED_LICENSE_SLOT,
     DETECTED,
+    ELIGIBILITY_NOT_COMPARABLE,
     INCOMPATIBLE,
     INFERRED,
     KIND_MANIFEST,
@@ -45,14 +47,15 @@ from pitloom.core.claim import (
     ORIGINATOR,
     OUTCOME_INCONCLUSIVE,
     PASSED_OVER,
-    RULE_NOT_COMPARABLE,
     SBOM_TOOL,
     SELECTED,
     SYNTHESIZED,
     TECHNIQUE_LICENSE_TEXT,
     ConflictGrade,
+    ConflictRecord,
     Grade,
     SourceRef,
+    conflict_problems,
 )
 from pitloom.core.internal_error import InternalError
 from pitloom.extract import _license_statement as typed
@@ -101,6 +104,14 @@ def records(*statements: LicenseStatement, **kwargs: Any) -> ClaimRecords:
     return conclusion_claims(statements, conclude(statements), tool=TOOL, **kwargs)
 
 
+def facets(record: ConflictRecord, names: str) -> list[tuple[Any, ...]]:
+    """The facets *names* of each candidate: its own, else its claim's."""
+    return [
+        tuple(getattr(c if hasattr(c, n) else c.claim, n) for n in names.split())
+        for c in record.candidates
+    ]
+
+
 def test_a_flask_like_licence_file_and_its_manifest_conclude_with_no_record(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -145,9 +156,9 @@ def test_statements_that_differ_are_coexisting_and_graded() -> None:
     found = records(stated("MIT"), stated("BSD-3-Clause"), element="e")
     record = found.conflict
     assert record is not None
-    assert [(c.claim.value, c.status, c.slot) for c in record.candidates] == [
-        ("MIT", COEXISTING, DECLARED_LICENSE_SLOT),
+    assert facets(record, "value status slot") == [
         ("BSD-3-Clause", COEXISTING, DECLARED_LICENSE_SLOT),
+        ("MIT", COEXISTING, DECLARED_LICENSE_SLOT),
     ]
     assert record.grades == (Grade((0, 1), COMPATIBLE),)
     assert (record.rules, record.element) == ((), "e")
@@ -156,17 +167,21 @@ def test_statements_that_differ_are_coexisting_and_graded() -> None:
     assert len(found.claims) == 2
 
 
-def test_a_candidate_carries_the_facets_of_its_claim() -> None:
-    found = records(stated("GPLv2"), stated("MIT"), sources=(PYPROJECT, PYPROJECT))
-    assert found.conflict is not None
-    first = found.conflict.candidates[0]
-    assert (first.claim.asserter, first.claim.basis, first.claim.method) == (
-        ORIGINATOR,
-        DECLARED,
-        None,
+def test_a_candidate_is_its_claim_whole() -> None:
+    """The claim the statement makes, with the form written, what changed it
+    and what the change resolved."""
+    found = records(
+        stated("GPLv2"), stated("MIT"), sources=(PYPROJECT, PYPROJECT), element="e"
     )
-    assert (first.claim.source, first.claim.technique) == (PYPROJECT, None)
-    assert first.claim.tool == TOOL
+    assert found.conflict is not None
+    assert found.conflict.element == "e"
+    first = found.conflict.candidates[0].claim
+    assert (first.asserter, first.basis, first.method) == (ORIGINATOR, DECLARED, None)
+    assert (first.source, first.technique) == (PYPROJECT, None)
+    assert first.change is not None
+    assert (first.change.written, first.change.tool) == ("GPLv2", TOOL)
+    assert first.resolutions
+    assert first == replace(found.claims[0], element=None)
     assert found.unmapped == ()
 
 
@@ -208,20 +223,10 @@ def test_a_value_that_names_no_licence_is_passed_over_as_not_comparable() -> Non
     found = records(UNREAD_NAME, stated("BSD-3-Clause"), element="e")
     record = found.conflict
     assert record is not None
-    assert [
-        (
-            c.claim.value,
-            c.status,
-            c.slot,
-            c.eligibility_rule,
-            c.claim.reason,
-            c.claim.note,
-        )
-        for c in record.candidates
-    ] == [
-        ("BSD-3-Clause", COEXISTING, DECLARED_LICENSE_SLOT, None, None, None),
-        ("Public Domain", PASSED_OVER, None, RULE_NOT_COMPARABLE, None, None),
+    assert facets(record, "value status slot eligibility_rule reason note") == [
         ("BSD-3-Clause", SELECTED, CONCLUDED_LICENSE_SLOT, None, None, None),
+        ("BSD-3-Clause", COEXISTING, DECLARED_LICENSE_SLOT, None, None, None),
+        ("Public Domain", PASSED_OVER, None, ELIGIBILITY_NOT_COMPARABLE, None, None),
     ]
     # The rule is the candidate's, not a slot's.
     assert record.rules == ((CONCLUDED_LICENSE_SLOT, CONCLUSION_SOLE_STATEMENT),)
@@ -247,9 +252,7 @@ def test_a_family_beside_its_member_is_a_claim_and_no_conflict() -> None:
 def test_a_licence_outside_the_family_is_a_conflict() -> None:
     record = records(BSD_FAMILY, stated("MIT")).conflict
     assert record is not None
-    assert [
-        (c.claim.value, c.status, c.eligibility_rule) for c in record.candidates
-    ] == [
+    assert facets(record, "value status eligibility_rule") == [
         ("BSD License", COEXISTING, None),
         ("MIT", COEXISTING, None),
     ]
@@ -295,17 +298,7 @@ def test_a_statement_that_blocks_is_its_named_licences_passed_over() -> None:
     found = records(stated("MIT"), NEAR, TIE)
     record = found.conflict
     assert record is not None
-    assert [
-        (
-            c.claim.value,
-            c.status,
-            c.slot,
-            c.eligibility_rule,
-            c.claim.reason,
-            c.claim.note,
-        )
-        for c in record.candidates
-    ] == [
+    assert facets(record, "value status slot eligibility_rule reason note") == [
         ("MIT", COEXISTING, DECLARED_LICENSE_SLOT, None, None, None),
         ("Apache-2.0", PASSED_OVER, None, None, NO_CLAIM_NEAR_MISS, None),
     ]
@@ -333,10 +326,7 @@ def test_a_statement_that_blocks_is_its_named_licences_passed_over() -> None:
 def test_a_tie_nothing_breaks_lists_every_licence_it_names() -> None:
     record = records(TIE).conflict
     assert record is not None
-    assert [
-        (c.claim.value, c.status, c.claim.reason, c.claim.note)
-        for c in record.candidates
-    ] == [
+    assert facets(record, "value status reason note") == [
         ("JSON", PASSED_OVER, NO_CLAIM_TIE_UNBROKEN, None),
         ("MIT", PASSED_OVER, NO_CLAIM_TIE_UNBROKEN, None),
     ]
@@ -347,7 +337,7 @@ def test_several_texts_beside_a_value_list_both() -> None:
     several = made(typed.SEVERAL_TEXTS, candidates=("Apache-2.0", "MIT"))
     record = records(stated("MIT"), several).conflict
     assert record is not None
-    assert [(c.status, c.claim.reason, c.claim.note) for c in record.candidates] == [
+    assert facets(record, "status reason note") == [
         (COEXISTING, None, None),
         (PASSED_OVER, NO_CLAIM_SEVERAL_TEXTS, None),
         (PASSED_OVER, NO_CLAIM_SEVERAL_TEXTS, None),
@@ -368,19 +358,15 @@ def test_no_record_for_one_candidate_or_a_plain_conclusion(
 def test_a_tie_a_stated_id_settles_lists_the_tied_licence_that_lost() -> None:
     """The file's own reading names both and declares neither; the one the
     stated id settles on is concluded, so only the other is passed over
-    (ruled 2026-12-08); the candidates passed over keep the statements'
-    order."""
+    (ruled 2026-12-08)."""
     found = records(stated("MIT"), TIE, UNREAD_NAME)
     record = found.conflict
     assert record is not None
-    assert [
-        (c.claim.value, c.status, c.eligibility_rule, c.claim.reason)
-        for c in record.candidates
-    ] == [
+    assert facets(record, "value status eligibility_rule reason") == [
+        ("MIT", SELECTED, None, None),
         ("MIT", COEXISTING, None, None),
         ("JSON", PASSED_OVER, None, NO_CLAIM_TIE_UNBROKEN),
-        ("Public Domain", PASSED_OVER, RULE_NOT_COMPARABLE, None),
-        ("MIT", SELECTED, None, None),
+        ("Public Domain", PASSED_OVER, ELIGIBILITY_NOT_COMPARABLE, None),
     ]
     assert record.rules == ((CONCLUDED_LICENSE_SLOT, CONCLUSION_STATED_TIE),)
     assert record.no_conclusion is None
@@ -395,28 +381,21 @@ def test_a_near_miss_beside_a_concluded_licence_is_passed_over() -> None:
     found = records(stated("GPL-2.0"), near, sources=(PYPROJECT, file_source))
     record = found.conflict
     assert record is not None
-    assert [
-        (
-            c.claim.value,
-            c.status,
-            c.slot,
-            c.claim.asserter,
-            c.claim.basis,
-            c.claim.method,
-            c.claim.reason,
-        )
-        for c in record.candidates
-    ] == [
+    assert facets(record, "value status slot asserter basis method reason") == [
+        ("GPL-2.0-only", SELECTED, CONCLUDED_LICENSE_SLOT, SBOM_TOOL, INFERRED)
+        + (SYNTHESIZED, None),
         ("GPL-2.0", COEXISTING, DECLARED_LICENSE_SLOT, ORIGINATOR, DECLARED)
         + (None, None),
         ("GPL-2.0-or-later", PASSED_OVER, None, SBOM_TOOL, DETECTED)
         + (MATCHED, NO_CLAIM_NEAR_MISS),
-        ("GPL-2.0-only", SELECTED, CONCLUDED_LICENSE_SLOT, SBOM_TOOL, INFERRED)
-        + (SYNTHESIZED, None),
     ]
     assert record.rules == ((CONCLUDED_LICENSE_SLOT, CONCLUSION_VARIANT_DEFAULT),)
     assert (record.grades, record.no_conclusion) == ((), None)
     assert found.claims[-1].value == "GPL-2.0-only"
+    # The concluded candidate is the concluded claim, its rule with it.
+    assert found.claims[-1].rule == CONCLUSION_VARIANT_DEFAULT
+    assert record.candidates[0].claim == found.claims[-1]
+    assert not conflict_problems(record)
     assert [o.reason for o in found.outcomes] == [NO_CLAIM_NEAR_MISS]
     assert found.unmapped == ()
 
@@ -430,7 +409,7 @@ def test_a_rule_with_no_constant_is_reported_and_not_written() -> None:
     assert found.conflict is not None
     # Made for the candidate passed over, with no rule of a slot.
     assert found.conflict.rules == ()
-    assert found.conflict.candidates[1].eligibility_rule == RULE_NOT_COMPARABLE
+    assert found.conflict.candidates[-1].eligibility_rule == ELIGIBILITY_NOT_COMPARABLE
 
 
 def test_nothing_concluded_with_no_reason_writes_none() -> None:
@@ -443,18 +422,68 @@ def test_nothing_concluded_with_no_reason_writes_none() -> None:
     assert found.unmapped == ()
 
 
-def test_the_records_follow_the_order_of_the_statements() -> None:
-    one = records(stated("MIT"), stated("BSD-3-Clause"))
-    two = records(stated("BSD-3-Clause"), stated("MIT"))
-    assert one == records(stated("MIT"), stated("BSD-3-Clause"))
-    assert one.conflict is not None and two.conflict is not None
-    assert [c.claim.value for c in one.conflict.candidates] == ["MIT", "BSD-3-Clause"]
-    assert [c.claim.value for c in two.conflict.candidates] == ["BSD-3-Clause", "MIT"]
+def test_the_conflict_record_has_one_order_and_the_claims_the_statements() -> None:
+    """The grades name the places of the ordered candidates."""
+    given = [stated("MIT"), stated("GPL-2.0-only"), stated("GPL-2.0-or-later"), TIE]
+    found = [records(*order) for order in permutations(given)]
+    assert all(f.conflict == found[0].conflict for f in found)
+    record = found[0].conflict
+    assert record is not None
+    assert [c.claim.value for c in record.candidates] == [
+        *("GPL-2.0-only", "GPL-2.0-or-later", "MIT", "JSON", "MIT")
+    ]
+    assert Grade((0, 1), INCOMPATIBLE) in record.grades
+    assert [c.value for c in found[0].claims] == [s.expression for s in given[:3]]
+    assert [c.value for c in found[-1].claims] == [
+        "GPL-2.0-or-later",
+        "GPL-2.0-only",
+        "MIT",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("expression", "named", "passed"),
+    [
+        ("MIT OR Apache-2.0", ("JSON", "MIT"), ["JSON"]),
+        ("GPL-2.0", ("GPL-2.0", "MIT"), ["MIT"]),
+        ("GPL-2.0-only", ("GPL-2.0-only", "GPL-2.0-or-later"), ["GPL-2.0-or-later"]),
+    ],
+    ids=["term", "bare-id", "other-variant"],
+)
+def test_a_licence_the_concluded_one_holds_is_not_passed_over(
+    expression: str, named: tuple[str, ...], passed: list[str]
+) -> None:
+    tie = made(typed.TIE, "COPYING", candidates=named)
+    record = records(stated(expression), tie).conflict
+    assert record is not None
+    assert [
+        c.claim.value for c in record.candidates if c.status == PASSED_OVER
+    ] == passed
+
+
+def test_each_statement_that_blocks_has_its_licences_passed_over() -> None:
+    """Two block: neither's licences are lost, whichever is read first."""
+    near = made(typed.NEAR_MISS, "NOTICE", candidates=("Apache-2.0",))
+    tie = made(typed.TIE, "COPYING", candidates=("ISC", "JSON"))
+    found = [records(*o).conflict for o in permutations([stated("MIT"), near, tie])]
+    assert all(record == found[0] for record in found)
+    assert found[0] is not None
+    assert {c.claim.value for c in found[0].candidates if c.status == PASSED_OVER} == {
+        *("Apache-2.0", "ISC", "JSON")
+    }
+
+
+def test_a_family_left_out_is_declared_and_not_passed_over() -> None:
+    found = records(BSD_FAMILY, stated("BSD-3-Clause OR MIT"))
+    assert found.conflict is None
+    assert [c.value for c in found.claims] == [
+        *("BSD License", "BSD-3-Clause OR MIT", "BSD-3-Clause OR MIT")
+    ]
 
 
 def test_a_statement_that_names_nothing_is_no_candidate_when_none_concluded() -> None:
     not_read = made(typed.NOT_READ)
     found = records(stated("MIT"), stated("BSD-3-Clause"), not_read)
     assert found.conflict is not None
-    assert [c.claim.value for c in found.conflict.candidates] == ["MIT", "BSD-3-Clause"]
+    assert [c.claim.value for c in found.conflict.candidates] == ["BSD-3-Clause", "MIT"]
     assert Unmapped("outcome", typed.NOT_READ, "LICENSE") in found.unmapped

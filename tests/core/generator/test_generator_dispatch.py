@@ -190,8 +190,9 @@ def _model_folder_target(tmp_path: Path) -> str:
 
 # (target builder, delegate attribute, the real delegate, parameters that
 # generate() deliberately does not forward). generate() never pre-supplies
-# project_metadata or an acquisition record; generate_project_sbom() reads the
-# metadata from the target (a download sets the record itself), and
+# project_metadata, an acquisition record or a Git state;
+# generate_project_sbom() reads the metadata from the target (a download or a
+# Git fetch sets its record itself), and
 # a model file is named in messages as given (no shown=). The first
 # positional parameter of each delegate is the target itself.
 _BRANCHES = [
@@ -199,28 +200,28 @@ _BRANCHES = [
         _project_target,
         "generate_project_sbom",
         generate_project_sbom,
-        {"project_target", "project_metadata", "acquisition"},
+        {"project_target", "project_metadata", "acquisition", "git_state"},
         id="project",
     ),
     pytest.param(
         _model_file_target,
         "generate_model_sbom",
         generate_model_sbom,
-        {"source", "shown"},
+        {"source", "shown", "git_state"},
         id="model-file",
     ),
     pytest.param(
         _model_folder_target,
         "generate_model_sbom",
         generate_model_sbom,
-        {"source", "shown"},
+        {"source", "shown", "git_state"},
         id="model-folder",
     ),
     pytest.param(
         lambda _tmp: "https://huggingface.co/example-org/example-model",
         "generate_model_sbom",
         generate_model_sbom,
-        {"source", "shown"},
+        {"source", "shown", "git_state"},
         id="huggingface",
     ),
 ]

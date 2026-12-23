@@ -244,10 +244,10 @@ declined or fixed entry with its outcome.
 - Element or property: the main `software_Package`'s `verifiedUsing` `Hash`
   (a Merkle root over its files' SHA-256)
 - Fact to record: some leaves are pointer `oid`s, not digests Pitloom
-  computed. The root does not change across `git lfs pull` (an `oid` is the
-  content's SHA-256), but it is only as true as the pointers
-- Pitloom today: the root's `comment` says it is over the payload files,
-  not which leaves were stated
+  computed. Such a root does not change across `git lfs pull` (an `oid` is
+  the content's SHA-256), but it is only as true as the pointers
+- Pitloom today: writes no root when a leaf is a stated `oid` (ruled
+  2026-12-09, Q5 B); a root over measured leaves is `merkle-root`
 - Why imprecise: no property (see FG-10, one level up)
 - Proposal: with FG-10, a way to say a digest is built from stated hashes
 - Evidence: `tests/assemble/test_document_files_lfs.py`

@@ -35,11 +35,8 @@ See also: :mod:`pitloom.core.claim._vocab` (the vocabularies),
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
 from pitloom.core.claim._vocab import (
-    ELIGIBILITY_RULES,
-    LICENSE_FIELD,
     Asserter,
     Basis,
     CandidateStatus,
@@ -208,7 +205,7 @@ class SourceOutcome:
     element: str | None = None
 
 
-@dataclass(frozen=True, kw_only=True, init=False)
+@dataclass(frozen=True, kw_only=True)
 class Candidate:
     """One candidate of a conflict record: its *claim*, whole, with a
     value, and what the record says of it. The claim's ``field`` is the
@@ -224,11 +221,7 @@ class Candidate:
     source's own container stays in the claim); *eligibility_rule*, the rule
     that shut it out before any selection (``not-comparable``). The rule of
     a slot is in :attr:`ConflictRecord.rules`. Each is a key of the
-    statement, flat beside the claim's.
-
-    *flat* is the call of ``pitloom.extract._license_claims_conflict`` only,
-    until it passes *claim*: the facets of a licence claim in place of the
-    claim, an eligibility rule under ``rule``."""
+    statement, flat beside the claim's."""
 
     claim: Claim
     status: CandidateStatus
@@ -237,37 +230,6 @@ class Candidate:
     value_type: str | None = None
     fragment: str | None = None
     eligibility_rule: str | None = None
-
-    # pylint: disable-next=too-many-arguments
-    def __init__(
-        self,
-        *,
-        status: CandidateStatus,
-        claim: Claim | None = None,
-        slot: str | None = None,
-        ref: str | None = None,
-        value_type: str | None = None,
-        fragment: str | None = None,
-        eligibility_rule: str | None = None,
-        **flat: Any,
-    ) -> None:
-        if claim is None:
-            if flat.get("rule") in ELIGIBILITY_RULES:
-                eligibility_rule = flat.pop("rule")
-            claim = Claim(field=LICENSE_FIELD, **flat)
-        elif flat:
-            raise InternalError(f"a claim and its facets: {sorted(flat)}")
-        own = {
-            "claim": claim,
-            "status": status,
-            "slot": slot,
-            "ref": ref,
-            "value_type": value_type,
-            "fragment": fragment,
-            "eligibility_rule": eligibility_rule,
-        }
-        for name, value in own.items():
-            object.__setattr__(self, name, value)
 
 
 @dataclass(frozen=True)

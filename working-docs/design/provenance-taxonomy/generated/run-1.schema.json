@@ -5,153 +5,176 @@
       "additionalProperties": false,
       "allOf": [
         {
-          "if": {"properties": {"asserter": {"const": "originator"}}, "required": ["asserter"]},
-          "then": {"properties": {"basis": {"enum": ["declared"], "type": "string"}}}
-        },
-        {
-          "if": {"properties": {"asserter": {"const": "sbom-tool"}}, "required": ["asserter"]},
-          "then": {
+          "not": {
             "properties": {
-              "basis": {
-                "enum": ["declared", "measured", "detected", "inferred", "lower-bound", "not-measured"],
-                "type": "string"
-              }
-            }
+              "asserter": {"const": "originator"},
+              "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}
+            },
+            "required": ["asserter", "basis"]
           }
         },
         {
-          "if": {"properties": {"asserter": {"const": "other-party"}}, "required": ["asserter"]},
-          "then": {
-            "properties": {
-              "basis": {"enum": ["declared", "detected", "inferred"], "type": "string"}
-            }
+          "not": {
+            "properties": {"asserter": {"const": "other-party"}, "basis": {"enum": ["measured", "lower-bound", "not-measured"]}},
+            "required": ["asserter", "basis"]
           }
         },
         {
-          "if": {"properties": {"asserter": {"const": "ai-agent"}}, "required": ["asserter"]},
-          "then": {"properties": {"basis": {"enum": ["inferred"], "type": "string"}}}
+          "not": {
+            "properties": {
+              "asserter": {"const": "ai-agent"},
+              "basis": {"enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]}
+            },
+            "required": ["asserter", "basis"]
+          }
         },
         {
-          "if": {"properties": {"asserter": {"const": "sbom-author"}}, "required": ["asserter"]},
-          "then": {"properties": {"basis": {"enum": ["declared", "inferred"], "type": "string"}}}
+          "not": {
+            "properties": {
+              "asserter": {"const": "sbom-author"},
+              "basis": {"enum": ["measured", "detected", "lower-bound", "not-measured"]}
+            },
+            "required": ["asserter", "basis"]
+          }
         },
         {
           "if": {
             "properties": {"asserter": {"const": "sbom-tool"}, "basis": {"const": "declared"}},
             "required": ["asserter", "basis"]
           },
-          "then": {"properties": {"method": {"const": "derived"}}, "required": ["method"]}
+          "then": {"properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}}, "required": ["method"]}
         },
         {
-          "if": {
-            "properties": {"asserter": {"const": "sbom-tool"}, "method": {"const": "matched"}},
-            "required": ["asserter", "method"]
-          },
-          "then": {"properties": {"basis": {"not": {"enum": ["measured", "inferred"]}}}}
+          "not": {
+            "properties": {
+              "asserter": {"const": "sbom-tool"},
+              "basis": {"enum": ["measured", "inferred"]},
+              "method": {"const": "matched"}
+            },
+            "required": ["asserter", "method", "basis"]
+          }
         },
         {
-          "if": {
-            "properties": {"asserter": {"const": "sbom-tool"}, "method": {"const": "derived"}},
-            "required": ["asserter", "method"]
-          },
-          "then": {"properties": {"basis": {"not": {"enum": ["detected", "inferred"]}}}}
+          "not": {
+            "properties": {
+              "asserter": {"const": "sbom-tool"},
+              "basis": {"enum": ["detected", "inferred"]},
+              "method": {"const": "derived"}
+            },
+            "required": ["asserter", "method", "basis"]
+          }
         },
         {
-          "if": {
-            "properties": {"asserter": {"const": "sbom-tool"}, "method": {"const": "synthesized"}},
-            "required": ["asserter", "method"]
-          },
-          "then": {"properties": {"basis": {"not": {"enum": ["measured", "detected"]}}}}
+          "not": {
+            "properties": {
+              "asserter": {"const": "sbom-tool"},
+              "basis": {"enum": ["measured", "detected"]},
+              "method": {"const": "synthesized"}
+            },
+            "required": ["asserter", "method", "basis"]
+          }
         },
         {
-          "if": {
-            "properties": {"asserter": {"enum": ["ai-agent", "sbom-author"]}},
-            "required": ["asserter"]
-          },
+          "if": {"properties": {"asserter": {"enum": ["ai-agent", "sbom-author"]}}, "required": ["asserter"]},
           "then": {"not": {"anyOf": [{"required": ["method"]}, {"required": ["technique"]}]}}
         },
         {
           "if": {
-            "not": {"properties": {"kind": {"const": "fragment"}}, "required": ["kind"]},
-            "properties": {
-              "asserter": {"enum": ["originator", "other-party"]},
-              "method": {"enum": ["matched", "derived", "synthesized"]}
-            },
-            "required": ["asserter", "method"]
+            "allOf": [
+              {
+                "properties": {
+                  "asserter": {"enum": ["originator", "other-party"]},
+                  "method": {"enum": ["matched", "derived", "synthesized"]}
+                },
+                "required": ["asserter", "method"]
+              },
+              {
+                "properties": {
+                  "kind": {
+                    "enum": ["manifest", "build-backend", "core-metadata", "lock-file", "pin-file", "package-file", "artifact-content", "artifact-name", "pointer", "card", "repository", "companion-file", "linked-document", "registry", "environment", "config", "caller", "session"]
+                  }
+                }
+              }
+            ]
           },
           "then": {
             "properties": {
-              "asserter": {"const": "originator"},
+              "asserter": {"not": {"const": "other-party"}},
               "kind": {"not": {"const": "linked-document"}},
-              "method": {"const": "matched"},
-              "technique": {"const": "license-text"}
+              "method": {"not": {"enum": ["derived", "synthesized"]}},
+              "technique": {
+                "not": {"enum": ["content-type", "installed-requirement-match", "weight-comparison", "architecture-comparison"]}
+              }
             },
             "required": ["technique"]
           }
         },
         {
           "if": {
-            "not": {"required": ["method"]},
-            "properties": {"asserter": {"enum": ["originator", "sbom-tool", "other-party"]}},
-            "required": ["asserter"]
+            "properties": {
+              "asserter": {"enum": ["originator", "sbom-tool", "other-party"]},
+              "technique": {
+                "enum": ["module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "merkle-root", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "conventional-file-name", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison"]
+              }
+            },
+            "required": ["asserter", "technique"]
           },
-          "then": {
+          "then": {"required": ["method"]}
+        },
+        {
+          "not": {
             "properties": {
-              "technique": {
-                "enum": ["file-directive", "pointer-oid", "stated-count"],
-                "type": "string"
-              }
-            }
+              "method": {"enum": ["parsed", "matched", "derived", "synthesized"]},
+              "technique": {"enum": ["file-directive", "pointer-oid", "stated-count"]}
+            },
+            "required": ["technique", "method"]
           }
         },
         {
-          "if": {"properties": {"method": {"const": "parsed"}}, "required": ["method"]},
-          "then": {
+          "not": {
             "properties": {
+              "method": {"enum": ["matched", "derived", "synthesized"]},
               "technique": {
-                "enum": ["module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name"],
-                "type": "string"
+                "enum": ["module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name"]
               }
-            }
+            },
+            "required": ["technique", "method"]
           }
         },
         {
-          "if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]},
-          "then": {
+          "not": {
             "properties": {
+              "method": {"enum": ["parsed", "derived", "synthesized"]},
               "technique": {
-                "enum": ["license-text", "content-type", "installed-requirement-match", "weight-comparison", "architecture-comparison"],
-                "type": "string"
+                "enum": ["license-text", "content-type", "installed-requirement-match", "weight-comparison", "architecture-comparison"]
               }
-            }
+            },
+            "required": ["technique", "method"]
           }
         },
         {
-          "if": {"properties": {"method": {"const": "derived"}}, "required": ["method"]},
-          "then": {
+          "not": {
             "properties": {
+              "method": {"enum": ["parsed", "matched", "synthesized"]},
               "technique": {
-                "enum": ["content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection"],
-                "type": "string"
+                "enum": ["content-hash", "merkle-root", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection"]
               }
-            }
+            },
+            "required": ["technique", "method"]
           }
         },
         {
-          "if": {"properties": {"method": {"const": "synthesized"}}, "required": ["method"]},
-          "then": {
+          "not": {
             "properties": {
+              "method": {"enum": ["parsed", "matched", "derived"]},
               "technique": {
-                "enum": ["bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "conventional-file-name", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping"],
-                "type": "string"
+                "enum": ["bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "conventional-file-name", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping"]
               }
-            }
+            },
+            "required": ["technique", "method"]
           }
         },
-        {
-          "if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]},
-          "then": {"required": ["tool"]}
-        },
+        {"if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]}, "then": {"required": ["tool"]}},
         {
           "if": {
             "properties": {"method": {"const": "parsed"}, "technique": {"const": "license-name"}},
@@ -168,37 +191,26 @@
             "source": ["kind"]
           }
         },
+        {"if": {"properties": {"basis": {"const": "lower-bound"}}, "required": ["basis"]}, "then": {"required": ["budget"]}},
         {
-          "if": {"properties": {"basis": {"const": "lower-bound"}}, "required": ["basis"]},
-          "then": {"required": ["budget"]}
-        },
-        {
-          "if": {
-            "properties": {"basis": {"enum": ["lower-bound", "not-measured"]}},
-            "required": ["basis"]
-          },
+          "if": {"properties": {"basis": {"enum": ["lower-bound", "not-measured"]}}, "required": ["basis"]},
           "then": {"not": {"required": ["value"]}}
         },
-        {
-          "else": {"not": {"required": ["reason"]}},
-          "if": {"properties": {"basis": {"const": "not-measured"}}, "required": ["basis"]},
-          "then": {"required": ["reason"]}
-        },
+        {"if": {"properties": {"basis": {"const": "not-measured"}}, "required": ["basis"]}, "then": {"required": ["reason"]}},
         {
           "if": {
-            "properties": {"change": {"contains": {"enum": ["respelled", "expanded"]}}},
-            "required": ["change"]
+            "properties": {"basis": {"enum": ["declared", "measured", "detected", "inferred", "lower-bound"]}},
+            "required": ["basis"]
           },
+          "then": {"not": {"required": ["reason"]}}
+        },
+        {
+          "if": {"properties": {"change": {"contains": {"enum": ["respelled", "expanded"]}}}, "required": ["change"]},
           "then": {"required": ["tool"]}
         },
         {
           "if": {"required": ["written"]},
-          "then": {
-            "properties": {
-              "change": {"contains": {"enum": ["respelled", "expanded", "cut", "escaped", "split"]}}
-            },
-            "required": ["change"]
-          }
+          "then": {"properties": {"change": {"contains": {"not": {"const": "form"}}}}, "required": ["change"]}
         },
         {
           "if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]},
@@ -206,7 +218,7 @@
         },
         {
           "if": {"required": ["reference"]},
-          "then": {"properties": {"method": {"const": "matched"}}, "required": ["method"]}
+          "then": {"properties": {"method": {"not": {"enum": ["parsed", "derived", "synthesized"]}}}, "required": ["method"]}
         }
       ],
       "properties": {
@@ -214,24 +226,12 @@
           "items": {
             "additionalProperties": false,
             "properties": {
-              "asserter": {
-                "enum": ["originator", "sbom-tool", "other-party", "ai-agent", "sbom-author"],
-                "type": "string"
-              },
-              "basis": {
-                "enum": ["declared", "measured", "detected", "inferred", "lower-bound", "not-measured"],
-                "type": "string"
-              },
-              "kind": {
-                "enum": ["manifest", "build-backend", "core-metadata", "lock-file", "pin-file", "package-file", "artifact-content", "artifact-name", "pointer", "card", "repository", "companion-file", "linked-document", "registry", "environment", "config", "caller", "session", "fragment"],
-                "type": "string"
-              },
-              "method": {
-                "enum": ["read", "parsed", "matched", "derived", "synthesized"],
-                "type": "string"
-              },
+              "asserter": {"$ref": "#/$defs/word"},
+              "basis": {"$ref": "#/$defs/word"},
+              "kind": {"$ref": "#/$defs/word"},
+              "method": {"$ref": "#/$defs/word"},
               "source": {"minLength": 1, "type": "string"},
-              "technique": {"type": "string"},
+              "technique": {"$ref": "#/$defs/word"},
               "tool": {"type": "string"}
             },
             "required": ["source"],
@@ -240,62 +240,34 @@
           "minItems": 1,
           "type": "array"
         },
-        "applies_to": {
-          "items": {"enum": ["dataset", "file", "model", "package"], "type": "string"},
-          "minItems": 1,
-          "type": "array",
-          "uniqueItems": true
-        },
-        "asserter": {
-          "enum": ["originator", "sbom-tool", "other-party", "ai-agent", "sbom-author"],
-          "type": "string"
-        },
-        "basis": {
-          "enum": ["declared", "measured", "detected", "inferred", "lower-bound", "not-measured"],
-          "type": "string"
-        },
+        "applies_to": {"items": {"$ref": "#/$defs/word"}, "minItems": 1, "type": "array", "uniqueItems": true},
+        "asserter": {"$ref": "#/$defs/word"},
+        "basis": {"$ref": "#/$defs/word"},
         "budget": {"type": "string"},
-        "change": {
-          "items": {
-            "enum": ["form", "respelled", "expanded", "cut", "escaped", "split"],
-            "type": "string"
-          },
-          "minItems": 1,
-          "type": "array",
-          "uniqueItems": true
-        },
+        "change": {"items": {"$ref": "#/$defs/word"}, "minItems": 1, "type": "array", "uniqueItems": true},
         "container": {"type": "string"},
         "count": {"type": "string"},
         "expansion": {"items": {"type": "string"}, "minItems": 1, "type": "array"},
-        "kind": {
-          "enum": ["manifest", "build-backend", "core-metadata", "lock-file", "pin-file", "package-file", "artifact-content", "artifact-name", "pointer", "card", "repository", "companion-file", "linked-document", "registry", "environment", "config", "caller", "session", "fragment"],
-          "type": "string"
-        },
+        "kind": {"$ref": "#/$defs/word"},
         "listed": {"type": "string"},
-        "location": {
-          "anyOf": [
-            {"type": "string"},
-            {"items": {"type": "string"}, "minItems": 2, "type": "array"}
-          ]
-        },
-        "method": {"enum": ["parsed", "matched", "derived", "synthesized"], "type": "string"},
+        "location": {"anyOf": [{"type": "string"}, {"items": {"type": "string"}, "minItems": 2, "type": "array"}]},
+        "method": {"$ref": "#/$defs/word", "not": {"const": "read"}},
         "note": {"type": "string"},
         "package": {"type": "string"},
         "reason": {
-          "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused", "over-reader-field-limit", "over-reader-model-limit", "source-malformed", "format-unsupported", "weights-undecoded", "no-reader", "not-cached", "tool-failed"],
-          "type": "string"
+          "$ref": "#/$defs/word",
+          "not": {
+            "enum": ["entry-unsupported", "several-texts", "partial-notice", "near-miss", "tie-unbroken", "no-match", "names-no-license", "no-weight-signals", "no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"]
+          }
         },
         "reference": {"type": "string"},
         "resolution": {"items": {"type": "string"}, "minItems": 1, "type": "array"},
-        "rule": {
-          "enum": ["strength", "synthesized-yields", "basis-order", "explicit-pin", "source-order", "latest", "running-environment", "default-branch", "tie-break", "no-rule", "variant-default", "narrowed", "text-variant", "stated-twin", "stated-tie", "stated-agrees", "statements-agree", "sole-statement"],
-          "type": "string"
-        },
+        "rule": {"$ref": "#/$defs/word", "not": {"const": "not-comparable"}},
         "source": {"type": "string"},
         "superseded": {"type": "string"},
         "technique": {
-          "enum": ["file-directive", "pointer-oid", "stated-count", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "conventional-file-name", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison"],
-          "type": "string"
+          "$ref": "#/$defs/word",
+          "not": {"enum": ["stand-in-root", "stand-in-name", "stand-in-version", "stand-in-created"]}
         },
         "tool": {"type": "string"},
         "value": {"type": "string"},
@@ -303,7 +275,8 @@
       },
       "required": ["applies_to", "asserter", "basis"],
       "type": "object"
-    }
+    },
+    "word": {"not": {"pattern": "\\n"}, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "type": "string"}
   },
   "$id": "https://bact.github.io/pitloom/provenance/run/1/schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -330,31 +303,25 @@
     "scope": {
       "additionalProperties": false,
       "properties": {
-        "element": {
-          "items": {"maxLength": 2048, "minLength": 1, "pattern": "^[ -~]*$", "type": "string"},
-          "type": "array"
-        },
+        "element": {"items": {"maxLength": 2048, "minLength": 1, "pattern": "^[ -~]*$", "type": "string"}, "type": "array"},
         "namespace": {"maxLength": 2048, "minLength": 1, "pattern": "^[ -~]*$", "type": "string"}
       },
       "required": [],
       "type": "object"
     },
     "setting": {
-      "additionalProperties": false,
+      "additionalProperties": {"maxLength": 2048, "minLength": 1, "type": "string"},
       "properties": {
         "dataset_hash_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
         "hub_fetch_limit": {"pattern": "^(?:fixed)$", "type": "string"},
-        "hub_timeout": {
-          "pattern": "^(?:(0|[1-9][0-9]{0,19})(\\.[0-9]{0,19}[1-9])? s)$",
-          "type": "string"
-        },
+        "hub_timeout": {"pattern": "^(?:(0|[1-9][0-9]{0,19})(\\.[0-9]{0,19}[1-9])? s)$", "type": "string"},
         "model_extract_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
         "model_reader": {"pattern": "^(?:all|safe-only)$", "type": "string"},
         "reader_field_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "reader_model_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "size_number_limit": {"pattern": "^(?:fixed)$", "type": "string"}
       },
-      "required": [],
+      "propertyNames": {"maxLength": 64, "not": {"pattern": "\\n"}, "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"},
       "type": "object"
     }
   },

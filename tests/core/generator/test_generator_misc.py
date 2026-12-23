@@ -30,6 +30,7 @@ from pitloom.assemble.spdx3.document import (
     build_model,
 )
 from pitloom.assemble.spdx3.fragments import merge_fragments
+from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.config import FragmentConfig, PitloomConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
@@ -348,7 +349,7 @@ def test_generate_model_sbom_huggingface_source(
     """A Hugging Face source (offline=False) fetches the model via
     read_huggingface() and builds the SBOM without an entity id lookup."""
     monkeypatch.chdir(tmp_path)
-    fake_model = object()
+    fake_model = AiModelMetadata(name="kokoro")
 
     def _fake_read_huggingface(source: str, **_kwargs: object) -> object:
         assert source == "hexgrad/Kokoro-82M"

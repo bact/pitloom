@@ -34,16 +34,15 @@ Recorded today (read, `RunSettings.written`): `dataset_hash_size`,
 
 ## Two pull requests
 
-- **4a, the reader first** (Q5 C of step 9, gate RG-S3; needs nothing).
-  Measured: a fragment whose record has a setting this version does not
-  know (`network_access` added by hand) loses the whole record, with
-  `[fragment-invalid/provenance]`, and its files lose the hash default
-  (read: `_settings_valid`, `_run_record_check.py:79`, wants "each setting
-  a known name"). After: the unknown setting is skipped with one `INFO:`,
-  the record adopted, the setting kept in the merged record as written. A
-  known name with a value of the wrong shape is still refused. Without 4a,
-  a `main` between 4b and a fragment of an older `main` would drop records;
-  with it first, 4b and every later name are additions.
+- **4a, the reader first** (Q5 C of step 9, gate RG-S3; needs nothing). Built.
+  Measured before it: a fragment whose record has a setting this version does
+  not know (`network_access` added by hand) lost the whole record, with
+  `[fragment-invalid/provenance]`, and its files lost the hash default. After:
+  the unknown setting is skipped with one `INFO:`, the record adopted, the
+  setting kept in the merged record as written. A known name with a value of
+  the wrong shape is still refused. Without 4a, a `main` between 4b and a
+  fragment of an older `main` would drop records; with it first, 4b and every
+  later name are additions.
 - **4b, the names**: the table below, in one pull request, so that every
   golden SBOM changes once for it.
 
@@ -167,9 +166,10 @@ flags: one case that an input reaches the record).
   `_run_record_check.py` (value shapes; 4a), `scripts/claim_schemas/records.py`,
   `messages/fragments.py` (4a's line);
   `docs/metadata-provenance-run-record.md`, `docs/configuration-subtables.md`.
-- **Tests that must fail without 4a:** a merge adopts a record with an
-  unknown setting, says one `INFO:` (once for a repeated input), keeps the
-  files' hash default; a known name with a wrong value is still refused.
+- **Tests that must fail without 4a:** a merge adopts a record with an unknown
+  setting, says one `INFO:` for each record adopted (a fragment listed twice
+  says it twice, as the `WARNING:` of a malformed one does), keeps the files'
+  hash default; a known name with a wrong value is still refused.
 - **Tests that must fail without 4b:** one parametrised case per setting:
   two runs that differ only in it have different run records (assert the
   SBOMs differ too, where the route can act on it); the same setting

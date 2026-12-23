@@ -150,6 +150,7 @@ format or product name; no basis word (`detected`, `declared`,
 | `matched` | `license-text` | a licence text matched to an SPDX id | `licenseid_detection` |
 | `matched` | `content-type` | file content matched to a media type | `magika_content_detection` |
 | `derived` | `content-hash` | digest of the bytes read | (no entry today) |
+| `derived` | `merkle-root` | the SHA-256 root over the sorted digests of a package's files, each measured by Pitloom (ruled 2026-12-09, Q5 B of [wiring-step-5/questions.md](wiring-step-5/questions.md)); the claim has no source, as the root is computed from other hashes of the same SBOM | (no entry before) |
 | `derived` | `file-stat` | a size from the file system, content not read | `Evidence: measured_stat` |
 | `derived` | `byte-count` | size counted from the bytes read (ruled 2026-12-08: beside `file-stat`, a size asked of the file system; `Evidence: measured_read` is written for a digest and for such a size, so the old value stays on neither technique) | (no entry today) |
 | `derived` | `tensor-element-sum` | the sum, over every tensor the file lists (a safetensors header, GGUF `tensor_infos`, ONNX initializers; on `main` also PT2 `model_weights_config.json`) and of every data type, of the product of its shape; a file that is one part of a split model gives no count; `declared`, as a shape is a statement | `tensor_element_sum` (file route) |

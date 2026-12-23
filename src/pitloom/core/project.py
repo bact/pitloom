@@ -26,8 +26,11 @@ from pitloom.core.lock_origin import (
     lock_provenance,
     lock_seed_text,
 )
+from pitloom.core.locked_hash import LockedHash
 from pitloom.core.path_below import nfc
 from pitloom.core.placeholder_merge import prefer_claims
+from pitloom.core.provenance_keys import provenance_key_for
+from pitloom.core.stated_licence import StatedLicence, joined_licences
 
 # The archive extensions an sdist is distributed as.
 SDIST_EXTENSIONS = (".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".zip")
@@ -148,6 +151,15 @@ class ProjectFile:
             return None
         return HexDigests(self.digest_sha256, self.digest_sha512)
 
+    @property
+    def stand_in_pointer(self) -> LfsPointer | None:
+        """The Git LFS pointer whose ``oid`` is recorded as this file's
+        SHA-256 (no SHA-512 read), else ``None``: an archive's pointer keeps
+        its own digests (:func:`~pitloom.core.file_hash.digest_fields`)."""
+        if self.digest_sha512 is not None:
+            return None
+        return self.lfs_pointer
+
     def registry_sha256(self) -> str | None:
         """The SHA-256 an ID registry entry for this file records, and every
         lookup of it gates on: for a Git LFS pointer its ``oid`` on every
@@ -189,32 +201,6 @@ def project_relative_or_fallback(physical_path: str, fallback: str) -> str:
 
 
 @dataclass
-class PhantomDependency:
-    """A bundled binary dependency not tracked by normal package metadata.
-
-    Examples include bundled shared libraries (.so, .dll, .dylib) inside wheels
-    and pre-compiled extension modules (.pyd) that link to external C/C++ libraries.
-
-    Attributes:
-        name: Name of the binary dependency (e.g., 'libz', 'openssl').
-        file_path: Canonical path to the binary inside the distribution/wheel.
-        digest_sha256: Hex-encoded SHA-256 digest of the binary file contents.
-        digest_sha512: Hex-encoded SHA-512 digest of the same contents.
-        version: Inferred version of the binary, if any.
-        vendored: Whether it was found in a directory a vendoring tool
-            writes (``<package>.libs/``, ``.dylibs/``), not only by its
-            suffix.
-    """
-
-    name: str
-    file_path: str
-    digest_sha256: str | None = None
-    digest_sha512: str | None = None
-    version: str | None = None
-    vendored: bool = False
-
-
-@dataclass
 # pylint: disable-next=too-many-instance-attributes
 class ProjectMetadata:
     """Format-neutral representation of project metadata with provenance tracking.
@@ -249,6 +235,10 @@ class ProjectMetadata:
     requires_python: str | None = None
     license_name: str | None = None
     license_concluded: str | None = None
+    #: What each source read says of the licence, as written, those that
+    #: ``license_name`` was not taken from included, in the order read:
+    #: the metadata, then the project's own files.
+    stated_licences: tuple[StatedLicence, ...] = ()
     #: The copyright notices found in the project's own licence files
     #: (:mod:`pitloom.extract.copyright_notices`), ``None`` when none was.
     copyright_text: str | None = None
@@ -275,7 +265,7 @@ class ProjectMetadata:
     #: (:func:`~pitloom.extract.lock.cascade.apply_locked_dependencies`).
     dependency_files: list[str] = field(default_factory=list)
     locked_dependencies: list[str] = field(default_factory=list)
-    locked_dependency_hashes: dict[str, str] = field(default_factory=dict)
+    locked_dependency_hashes: dict[str, LockedHash] = field(default_factory=dict)
     #: Which lock gave ``locked_dependencies``, set with its provenance by
     #: :meth:`record_lock_origin` only; ``None`` when no reader set it.
     locked_dependencies_origin: LockOrigin | None = None
@@ -404,43 +394,6 @@ class ProjectMetadata:
         return self.provenance.get("locked_dependencies")
 
 
-#: Maps a :class:`ProjectMetadata` field name to the literal provenance key
-#: its extractors actually record it under, for the cases where they differ:
-#:
-#: - ``license_name``: every producer (``project.pyproject``,
-#:   ``project._setuptools_options``) writes ``provenance["license"]``.
-#: - ``locked_dependency_hashes``: companion to ``locked_dependencies``,
-#:   sharing its ``provenance["locked_dependencies"]`` record so hashes stay
-#:   bound to the winning lock-derived dependency set and never drift.
-#: - ``locked_dependencies_origin``: the same record as typed facts.
-#: - ``dependencies_origin``, ``dependencies_kind``, ``dependencies_claims``:
-#:   ``provenance["dependencies"]`` as typed facts.
-#:
-#: Consulted by :func:`merge_project_metadata`'s "explicitly declared" check
-#: so it looks up the key extractors actually use instead of a field name
-#: that's never present in *provenance*.
-_PROVENANCE_KEY_ALIASES: dict[str, str] = {
-    "license_name": "license",
-    "locked_dependency_hashes": "locked_dependencies",
-    "locked_dependencies_origin": "locked_dependencies",
-    "dependencies_origin": "dependencies",
-    "dependencies_kind": "dependencies",
-    "dependencies_claims": "dependencies",
-}
-
-
-def provenance_key_for(field_name: str) -> str:
-    """The literal ``provenance`` dict key *field_name* is actually
-    recorded under -- see :data:`_PROVENANCE_KEY_ALIASES` above. Public
-    wrapper so a cross-module consumer (e.g.
-    :mod:`pitloom.extract.project._installed_reconcile`, which needs the
-    identical "explicitly declared" lookup this module's own
-    :func:`merge_project_metadata` uses) doesn't have to reach into a
-    leading-underscore module-private name to get it.
-    """
-    return _PROVENANCE_KEY_ALIASES.get(field_name, field_name)
-
-
 def merge_project_metadata(
     primary: ProjectMetadata, secondary: ProjectMetadata
 ) -> ProjectMetadata:
@@ -469,11 +422,12 @@ def merge_project_metadata(
     name (e.g. ``provenance["keywords"]``) -- except ``license_name``, whose
     extractors record its provenance under the literal key ``"license"``
     (see ``project.pyproject``/``project._setuptools_options``), not
-    ``"license_name"``; :data:`_PROVENANCE_KEY_ALIASES`
+    ``"license_name"``; :func:`provenance_key_for`
     maps that known mismatch so the same presence check finds it.
 
-    ``field_conflicts`` is dict-merged like ``provenance``; the merged result
-    holds fresh containers, so neither input is modified.
+    ``stated_licences`` holds both sides', *primary*'s first, whichever
+    licence is kept. ``field_conflicts`` is dict-merged like ``provenance``;
+    the merged result holds fresh containers, so neither input is modified.
 
     Raises:
         pitloom.core.internal_error.InternalError: both sides hold a
@@ -490,11 +444,14 @@ def merge_project_metadata(
         )
     merged.field_conflicts = {**secondary.field_conflicts, **primary.field_conflicts}
     for f in dataclasses.fields(ProjectMetadata):
-        if f.name in ("name", "provenance", "field_conflicts"):
+        if f.name in ("name", "provenance", "field_conflicts", "stated_licences"):
             continue
         primary_value = getattr(primary, f.name)
         provenance_key = provenance_key_for(f.name)
         if not primary_value and provenance_key not in primary.provenance:
             setattr(merged, f.name, getattr(secondary, f.name))
+    merged.stated_licences = joined_licences(
+        primary.stated_licences, secondary.stated_licences
+    )
     prefer_claims(merged, primary, secondary)
     return merged

@@ -157,8 +157,9 @@ def test_archive_pointer_is_an_ordinary_file(tmp_path: Path) -> None:
 
 
 def test_pull_keeps_the_sha256(tmp_path: Path) -> None:
-    """After ``git lfs pull`` the file's SHA-256 and the package's Merkle
-    root are unchanged; only the SHA-512 and the LFS comment differ."""
+    """After ``git lfs pull`` the file's SHA-256 is unchanged; the SHA-512
+    and the LFS comment differ, and the package gains its Merkle root (none
+    over a digest Pitloom did not measure)."""
     content = b"real content\n"
     name = "demo/data.bin"
     before = {_INIT: _tree()[_INIT], name: lfs_pointer_bytes(content)}
@@ -173,12 +174,12 @@ def test_pull_keeps_the_sha256(tmp_path: Path) -> None:
     assert [len(h) for h in hashes] == [1, 2]
     assert "comment" in hashes[0][0] and "comment" not in hashes[1][0]
     roots = [
-        e["verifiedUsing"]
+        len(e.get("verifiedUsing", []))
         for s in sboms
         for e in json.loads(s)["@graph"]
-        if e["type"] == "software_Package" and "verifiedUsing" in e
+        if e["type"] == "software_Package"
     ]
-    assert len(roots) == 2 and roots[0] == roots[1]
+    assert roots == [0, 1]
 
 
 def test_pointer_sbom_is_valid_and_deterministic(tmp_path: Path) -> None:

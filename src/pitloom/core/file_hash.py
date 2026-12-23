@@ -255,7 +255,7 @@ def sha256_digest(
 class DigestFields(TypedDict):
     """The digest fields of a :class:`~pitloom.core.project.ProjectFile`,
     from one read (:func:`digest_fields`); a
-    :class:`~pitloom.core.project.PhantomDependency` takes the two digests
+    :class:`~pitloom.core.phantom_dependency.PhantomDependency` takes the two digests
     from its file one by one."""
 
     digest_sha256: str

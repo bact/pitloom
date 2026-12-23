@@ -161,16 +161,15 @@ class TestSkillFrontmatter:
 def _orphaned_references(skill_dir: Path) -> list[str]:
     """The ``references/*.md`` files of *skill_dir* that ``SKILL.md`` does not
     name, where a ``messages-<topic>.md`` page counts as named when ``SKILL.md``
-    names ``references/messages.md`` and that index links the page (a topic
-    page by its anchor, the values page by its file)."""
+    names ``references/messages.md`` and that index links the page."""
     body = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
     index = skill_dir / "references" / "messages.md"
     index_text = index.read_text(encoding="utf-8") if index.is_file() else ""
     orphans: list[str] = []
     for ref in sorted((skill_dir / "references").glob("*.md")):
         if ref.name.startswith("messages-"):
-            named = "references/messages.md" in body and any(
-                f"]({ref.name}{end}" in index_text for end in ("#", ")")
+            named = "references/messages.md" in body and (
+                f"]({ref.name})" in index_text
             )
         else:
             named = f"references/{ref.name}" in body
@@ -208,7 +207,7 @@ class TestSkillReferences:
 
     def test_every_reference_is_named_in_skill_md(self, skill_dir: Path) -> None:
         """A reference is named in ``SKILL.md``, except a page of the message
-        reference (``messages-<topic>.md``, ``messages-values.md``): the body
+        reference (``messages-<topic>.md``, ``messages-values-a-j.md``): the body
         is at its size cap, so ``messages.md`` (named there) links each page
         instead."""
         orphans = _orphaned_references(skill_dir)
@@ -230,9 +229,9 @@ class TestSkillReferences:
 @pytest.mark.parametrize(
     ("body", "index", "expected"),
     [
-        ("see references/messages.md", "[x](messages-a.md#c)", []),
+        ("see references/messages.md", "[x](messages-a.md)", []),
         ("see references/messages.md", "no links", ["messages-a.md"]),
-        ("no pointer", "[x](messages-a.md#c)", ["messages-a.md", "messages.md"]),
+        ("no pointer", "[x](messages-a.md)", ["messages-a.md", "messages.md"]),
     ],
     ids=["linked", "unlinked", "index-unnamed"],
 )

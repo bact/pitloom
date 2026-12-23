@@ -4,14 +4,15 @@
 
 """The generated schemas accept the records Pitloom's own writers make
 (from synthetic claims) and refuse
-a record with an unknown word, a missing key or a plural key; where a
+a record with a misspelt word, a missing key or a plural key; where a
 reader of the code checks a statement, the schema agrees with it, and
 each limit of ``checks.md`` is pinned by a statement the schema accepts
 and the code refuses.
 
 See also: ``tests/scripts/test_claim_schemas_rules.py`` (the rules of one
-claim, one candidate and one outcome string) and
-``tests/scripts/test_claim_schemas_sbom.py`` (the statements of one SBOM).
+claim, one candidate and one outcome string),
+``tests/scripts/test_claim_schemas_later_words.py`` (a word registered
+later) and ``tests/scripts/test_claim_schemas_sbom.py`` (one SBOM).
 """
 
 # pylint: disable=missing-function-docstring
@@ -192,7 +193,7 @@ def _rename(old: str, new: str, *path: Any) -> Callable[[_Statement], None]:
 
 
 _FAULTS: list[tuple[str, str, Callable[[_Statement], None]]] = [
-    (cs.FIELDS, "word", _set(("field", "name", "asserter"), "nobody")),
+    (cs.FIELDS, "word", _set(("field", "name", "asserter"), "No Body")),
     (cs.FIELDS, "missing", _drop("field", "name", "basis")),
     (cs.FIELDS, "plural", _rename("field", "fields")),
     (cs.FIELDS, "plural-inner", _rename("source", "sources", "field", "name")),
@@ -200,7 +201,7 @@ _FAULTS: list[tuple[str, str, Callable[[_Statement], None]]] = [
     (cs.RUN, "missing", _drop("scope")),
     (cs.RUN, "plural", _rename("setting", "settings")),
     (cs.RUN, "plural-inner", _rename("element", "elements", "scope")),
-    (cs.CONFLICT, "word", _set(("candidate", 0, "status"), "chosen")),
+    (cs.CONFLICT, "word", _set(("candidate", 0, "status"), "Chosen")),
     (cs.CONFLICT, "missing", _drop("field")),
     (cs.CONFLICT, "plural", _rename("candidate", "candidates")),
     (cs.CONFLICT, "plural-inner", _rename("grade", "grades", "grade", 0)),
@@ -229,7 +230,7 @@ def test_a_statement_with_one_fault_is_refused(
 @pytest.mark.parametrize(
     "text",
     [
-        "Source: a | Kind: card | Outcome: lost",
+        "Source: a | Kind: card | Outcome: Lost",
         "Source: a | Outcome: used",
         "Source: a | Kind: card | Outcomes: used",
     ],
@@ -273,7 +274,8 @@ def test_the_fields_schema_refuses_what_its_reader_reports(
 
 _RUN_FAULTS: list[tuple[str, Callable[[_Statement], None]]] = [
     ("kind", _set(("kind",), "runs")),
-    ("setting", _set(("setting", "hub_file_timeout"), "1 s")),
+    ("setting-name", _set(("setting", "hub-file-timeout"), "1 s")),
+    ("setting-number", _set(("setting", "hub_file_timeout"), 1)),
     ("size", _set(("setting", "dataset_hash_size"), "1 kB")),
     ("size-long", _set(("setting", "dataset_hash_size"), "1" * 21 + " B")),
     ("fixed", _set(("setting", "size_number_limit"), "9 B")),
@@ -283,7 +285,7 @@ _RUN_FAULTS: list[tuple[str, Callable[[_Statement], None]]] = [
     ("field", _rename("verified_using", "name", "default")),
     ("no-applies", _drop("default", "verified_using", "applies_to")),
     ("applies-none", _set(("default", "verified_using", "applies_to"), [])),
-    ("applies-word", _set(("default", "verified_using", "applies_to"), ["wheel"])),
+    ("applies-word", _set(("default", "verified_using", "applies_to"), ["Wheel"])),
     ("applies-twice", _set(("default", "verified_using", "applies_to"), ["file"] * 2)),
     ("no-basis", _drop("default", "verified_using", "basis")),
     ("basis", _set(("default", "verified_using", "basis"), cm.DETECTED)),
@@ -330,6 +332,8 @@ def test_the_run_schema_refuses_what_the_merge_refuses(
         _set(("default", "verified_using", "source"), "a"),
         _set(("setting", "hub_timeout"), "2.5 s"),
         _set(("setting", "hub_fetch_limit"), "fixed"),
+        _set(("setting", "hub_file_timeout"), "1 s"),
+        _set(("setting", "a" * 64), "x" * 2048),
         _set(("asked",), {"target": "t", "version": "1", "revision": "r"}),
     ],
     ids=[
@@ -340,6 +344,8 @@ def test_the_run_schema_refuses_what_the_merge_refuses(
         "source",
         "seconds",
         "fetch-limit",
+        "new-setting",
+        "new-setting-longest",
         "asked",
     ],
 )
@@ -381,11 +387,6 @@ _SAID: list[tuple[str, _Change]] = [
         "grade-pair-invalid",
         lambda r: replace(r, grades=(cm.Grade((1, 1), cm.COMPATIBLE),)),
     ),
-    (
-        "rule-unknown",
-        lambda r: replace(r, rules=((cm.CONCLUDED_LICENSE_SLOT, "a-rule"),)),
-    ),
-    ("rule-slot-not-of-field", lambda r: replace(r, rules=(("name", cm.RULE_LATEST),))),
     ("licence-slot-wrong", _with(1, asserter=cm.OTHER_PARTY)),
     (
         "coexisting-wrong-slot",
@@ -468,6 +469,9 @@ def test_the_limits_with_no_code_are_what_the_list_says() -> None:
     unsorted = _run()
     unsorted["default"]["verified_using"]["applies_to"] = ["model", "file"]
     assert cs.meets(cs.RUN, unsorted) and not run_record_is_valid(unsorted)
+    hidden = _run()
+    hidden["setting"]["new_one"] = "a\u202e"
+    assert cs.meets(cs.RUN, hidden) and not run_record_is_valid(hidden)
     both = _fields()
     both["legacy"]["name"] = {}
     assert cs.meets(cs.FIELDS, both)
@@ -476,8 +480,7 @@ def test_the_limits_with_no_code_are_what_the_list_says() -> None:
     }
     unruled = _fields()
     unruled["source_outcome"][0] = "Source: a | Outcome: used"
-    # The statement's reader parses an outcome; the outcome's rules are
-    # another check's, and the schema says them.
+    # The reader parses an outcome; its rules are another check's.
     assert not cm.parse_fields_statement_v2(unruled).problems
     assert cm.outcome_text_problems(unruled["source_outcome"][0])
     assert not cs.meets(cs.FIELDS, unruled)
@@ -488,9 +491,7 @@ def test_the_limits_with_no_code_are_what_the_list_says() -> None:
 
 
 def test_a_legacy_entry_holds_its_notes_as_a_list() -> None:
-    """Ruling 1A: ``note`` is a list of exact strings, never one joined
-    string, in the version the generator writes (an older fragment's
-    string is read by the credential check, not by this schema)."""
+    """Ruling 1A: ``note`` is a list of exact strings, never one string."""
     value = " | ".join(provenance_note(n) for n in ("a |", "b"))
     statement = json.loads(PitloomV2Encoder().encode({"declared_constraint": value}))
     assert statement["legacy"]["declared_constraint"]["note"] == ["a |", "b"]

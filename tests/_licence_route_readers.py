@@ -70,24 +70,41 @@ def _project(directory: Path, body: str, files: Files) -> Path:
 
 
 def from_pyproject(directory: Path, body: str, files: Files) -> Stated:
-    """The licence the CLI route reads from a ``pyproject.toml`` of *body*
+    """:func:`stated` of :func:`read_pyproject`."""
+    return stated(read_pyproject(directory, body, files))
+
+
+def read_pyproject(directory: Path, body: str, files: Files) -> ProjectMetadata:
+    """What the CLI route reads from a ``pyproject.toml`` of *body*
     beside *files*."""
     _project(directory, body, files)
-    return stated(read_project(directory, read_config=False)[0])
+    return read_project(directory, read_config=False)[0]
 
 
 def from_hook(directory: Path, body: str, files: Files) -> Stated:
-    """The licence the Hatchling hook reads: Hatchling's own metadata of
+    """:func:`stated` of :func:`read_hook`."""
+    return stated(read_hook(directory, body, files))
+
+
+def read_hook(directory: Path, body: str, files: Files) -> ProjectMetadata:
+    """What the Hatchling hook reads: Hatchling's own metadata of
     the same project, resolved in memory; nothing is built."""
     _project(directory, HATCH + body, files)
     resolved = hatchling_metadata_core.ProjectMetadata(str(directory), PluginManager())
-    return stated(metadata_from_hatchling(resolved, directory))
+    return metadata_from_hatchling(resolved, directory)
 
 
 def from_sdist(
     directory: Path, pkg_info: bytes | None, files: Files, pyproject: str | None = None
 ) -> Stated:
-    """The licence read from an sdist ``demo-1.0.tar.gz`` written by hand:
+    """:func:`stated` of :func:`read_archive`."""
+    return stated(read_archive(directory, pkg_info, files, pyproject))
+
+
+def read_archive(
+    directory: Path, pkg_info: bytes | None, files: Files, pyproject: str | None = None
+) -> ProjectMetadata:
+    """What is read from an sdist ``demo-1.0.tar.gz`` written by hand:
     *files*, with a ``PKG-INFO`` of *pkg_info* and a ``pyproject.toml`` of
     *pyproject*, each if given."""
     members = {f"demo-1.0/{name}": data for name, data in files.items()}
@@ -96,11 +113,16 @@ def from_sdist(
     if pyproject is not None:
         members["demo-1.0/pyproject.toml"] = pyproject.encode("utf-8")
     path = write_raw_tar(directory / "demo-1.0.tar.gz", members)
-    return stated(read_sdist(path, read_config=False).metadata)
+    return read_sdist(path, read_config=False).metadata
 
 
 def from_wheel(directory: Path, metadata: bytes, files: Files) -> Stated:
-    """The licence read from a wheel written by hand: ``METADATA`` of
+    """:func:`stated` of :func:`read_built_wheel`."""
+    return stated(read_built_wheel(directory, metadata, files))
+
+
+def read_built_wheel(directory: Path, metadata: bytes, files: Files) -> ProjectMetadata:
+    """What is read from a wheel written by hand: ``METADATA`` of
     *metadata* and *files* in its ``licenses/``."""
     info = "demo-1.0.dist-info"
     members = {
@@ -110,7 +132,7 @@ def from_wheel(directory: Path, metadata: bytes, files: Files) -> Stated:
     }
     members.update({f"{info}/licenses/{name}": data for name, data in files.items()})
     path = write_raw_zip(directory / "demo-1.0-py3-none-any.whl", members)
-    return stated(read_wheel(path)[0])
+    return read_wheel(path)[0]
 
 
 def from_installed(directory: Path, pkg_info: bytes) -> Stated:

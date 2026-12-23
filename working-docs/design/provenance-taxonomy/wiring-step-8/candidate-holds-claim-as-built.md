@@ -113,31 +113,42 @@ another value than the one the site compares; a record that
    `===1.0` pin is `1.0`. "The version alone", as ruled.
 8. **The `package` of Q17 is the name the lock reader notes for the
    package**, so two spellings of one name (`A`, `a`) are one there.
-9. **A generated schema file is wrapped at 100 columns** (was 88), as
-   `conflict-2.schema.json` passed the 500-line limit with the claim's
-   keys. Not chosen: cutting the file, since each schema is one document.
-10. **A candidate can still be built from facets**, for one caller (next
-    section).
+9. **A generated schema file is wrapped at 130 columns** (was 100), as
+   `conflict-2.schema.json` was 570 lines with the claim's keys and rules,
+   over the 500 a file may have. Not chosen: cutting the file, since each
+   schema is one document. Reversal: one constant, `WIDTH` in
+   `scripts/claim_schemas/layout.py`.
+10. **A known word under the wrong key of the two is refused by the
+    schema**: `not-comparable` as a `rule`, of a claim or of a slot, and a
+    rule of a claim as an `eligibility_rule`. A word registered later is
+    accepted in both (step 9 Q19), as elsewhere.
 
-## Left: the licence record of step 7
+## The licence record of step 7
 
-`extract/_license_claims_conflict.py` is not changed: #827, merged while
-this was built, edits the lines that build its candidates. Its call
-`Candidate(value=..., rule=..., reason=...)` works as before
-(`Candidate.__init__`, `**flat`, and the name `RULE_NOT_COMPARABLE` in
-`core/claim/__init__.py`): `not-comparable` goes to `eligibility_rule`,
-the rest to a claim of the field `license`. So a licence candidate still
-lacks its claim's written form, change, resolutions and own `rule`. The
-module has no caller in `src`. To do on top of #827:
+A candidate of `extract/_license_claims_conflict.py` is its claim whole,
+with no element. What it gained: the form written, the change and its
+tool, the resolutions, and the `rule` of the concluded claim
+(`variant-default`). The no-claim reason of a licence only named
+(`near-miss`) is in its claim; `not-comparable` is the candidate's
+`eligibility_rule`. `License: GPLv2` beside `MIT`, before (the
+asserter, basis and source left out here):
 
-- `_candidate` returns
-  `Candidate(claim=replace(claim, element=None), status=status, slot=slot,
-  eligibility_rule=eligibility_rule)`; the no-claim `reason` goes into the
-  `replace` that makes the claim of a licence only named; the constant is
-  `ELIGIBILITY_NOT_COMPARABLE`;
-- its tests read `candidate.claim.value` and so on, and
-  `eligibility_rule` for `not-comparable`;
-- `Candidate.__init__` and `RULE_NOT_COMPARABLE` are removed.
+```json
+{"value": "GPL-2.0", "status": "coexisting", "slot": "declared_license",
+ "tool": "licenseid==0.10.4"}
+```
+
+After:
+
+```json
+{"value": "GPL-2.0", "status": "coexisting", "slot": "declared_license",
+ "tool": "licenseid==0.10.4", "written": "GPLv2", "change": ["respelled"],
+ "resolution": ["GPLv2 -> GPL-2.0 (separator, version_spelling)"],
+ "superseded": "GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)"}
+```
+
+How a licence is resolved, and the order of the candidates (#827), are not
+changed.
 
 ## Loss, and what is left
 

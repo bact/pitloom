@@ -24,10 +24,12 @@ from typing import TYPE_CHECKING, Final
 
 from pitloom.core.legacy_entry import NO_FIELD
 from pitloom.core.lfs_pointer import is_pointer_text
+from pitloom.core.stated_licence import StatedLicence, stated_licences
 from pitloom.extract._core_metadata import (
     CoreMetadataSource,
     header_text,
     license_cascade,
+    stated_licence_classifiers,
 )
 from pitloom.extract._license import warn_unless_expression
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
@@ -39,6 +41,7 @@ __all__ = [
     "CLASSIFIER_FIELD",
     "LICENCE_LOCATIONS",
     "core_metadata_licence_origin",
+    "core_metadata_licences",
     "core_metadata_license_with_source",
 ]
 
@@ -136,3 +139,21 @@ def core_metadata_license_with_source(
     if index == 0:
         warn_unless_expression(licence, "License-Expression")
     return licence, stated_licence_entry(_stated_at(origin, index))
+
+
+def core_metadata_licences(
+    msg: CoreMetadata, origin: LicenceOrigin
+) -> tuple[StatedLicence, ...]:
+    """What each header of the Core-Metadata carrier *msg*, read from
+    *origin*, says of the licence, in the order of
+    :data:`LICENCE_LOCATIONS`: all of them, not only the one
+    :func:`core_metadata_license_with_source` picks. Not interpreted: two
+    classifiers are not joined here, which would ask LicenseID and say so."""
+    values: list[str | tuple[str, ...] | None] = [
+        _license_header(msg, "License-Expression"),
+        _license_header(msg, "License"),
+        stated_licence_classifiers(msg.get_all(CLASSIFIER_FIELD) or []),
+    ]
+    return stated_licences(
+        *((value, _stated_at(origin, index).ref) for index, value in enumerate(values))
+    )

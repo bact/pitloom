@@ -89,8 +89,8 @@ CONFIG_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             r".+",
             keys_text,
             "<entries>",
-            "the unknown keys, sorted, comma-separated, each as the file names "
-            "it; in quotes, escaped, when it holds a control character",
+            "the unknown keys or settings, comma-separated, as the file names "
+            "them; one in quotes, escaped, holds a control character",
             free=True,
         ),
         "expected": Field(

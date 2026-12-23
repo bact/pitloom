@@ -21,7 +21,8 @@ from packaging.utils import canonicalize_name
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectFile, ProjectMetadata
-from pitloom.extract._license import resolve_license_concluded
+from pitloom.extract._license import add_file_licences, resolve_license_concluded
+from pitloom.extract._license_detect import collect_license_candidates
 from pitloom.extract.authors import warn_project_authors_unread
 from pitloom.extract.project import read_project
 from pitloom.messages import emit
@@ -75,12 +76,17 @@ def add_concluded_license(metadata: ProjectMetadata, project_dir: Path) -> None:
     opinion comes from the project directory, through the same resolver
     ``loom project`` uses, gated on the wheel's declared licence. An sdist
     *project_dir* gets none, though ``loom project`` on that sdist reads
-    its licence files.
+    its licence files. What each file says is added to *metadata*'s stated
+    licences; with no declared licence no file is read.
     """
-    if metadata.license_concluded is not None or not project_dir.is_dir():
+    if metadata.license_concluded is not None or not metadata.license_name:
         return
+    if not project_dir.is_dir():
+        return
+    candidates = collect_license_candidates(project_dir)
+    add_file_licences(metadata, candidates)
     concluded, provenance = resolve_license_concluded(
-        bool(metadata.license_name), project_dir, stated=metadata.license_name
+        candidates, stated=metadata.license_name
     )
     if concluded is None or provenance is None:
         return

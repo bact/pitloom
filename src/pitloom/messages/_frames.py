@@ -155,6 +155,7 @@ GIT_FRAME: Final = Frame(
             "git-filter-unusable",
             "git-link-unsafe",
             "git-redirect-unusable",
+            "git-swhid-unusable",
             "query-no-effect",
             "target-ambiguous/git-page",
             "temp-dir-unwritable",

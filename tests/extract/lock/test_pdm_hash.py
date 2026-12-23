@@ -44,7 +44,7 @@ def test_real_world_pdm_anyio_wheel_hash() -> None:
 
     hashes = extract_pdm_lock_hashes(project_dir, deps)
     assert hashes is not None
-    assert hashes[canonicalize_name("anyio")] == _ANYIO_WHEEL_HASH
+    assert hashes[canonicalize_name("anyio")].digest == _ANYIO_WHEEL_HASH
 
 
 def test_missing_dependency_omitted_not_error() -> None:
@@ -94,7 +94,9 @@ def test_pep440_version_equivalence_collects_all_branch_candidates() -> None:
             + '"}]\n',
         )
         hashes = extract_pdm_lock_hashes(tmp_path, ["foo==1.0"])
-        assert hashes == {"foo": wheel_hash}
+        assert {name: one.digest for name, one in (hashes or {}).items()} == {
+            "foo": wheel_hash
+        }
 
 
 def test_missing_lock_version_marker_returns_none() -> None:

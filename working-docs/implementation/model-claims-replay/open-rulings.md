@@ -34,10 +34,11 @@ An alternative is marked *Suggested* where the source states none.
 | [Vocabulary and schema](open-rulings/vocabulary-and-schema.md) | 11 | R-71 to R-81 |
 | [Output shape](open-rulings/output-shape.md) | 8 | R-82 to R-89 |
 | Total | 89 | |
-| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 36 open | (a) and (c) all ruled; (b) 36 to pick |
+| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 35 open | (a) and (c) all ruled; (b) 35 to pick |
 
 R-01 to R-07 are ruled (2026-12-21, in the group file), R-71 to R-76 are ruled as
-recommended (2026-12-23), and R-78 is ruled B.
+recommended (2026-12-23), R-78 is ruled B, and R-81 is ruled (2026-12-24): in
+step 8.
 
 ## How to read the recommendations
 
@@ -182,7 +183,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-78 | Closed lists in a published schema (Q19); ruled B, 2026-12-21 | alternative | medium |
 | R-79 | Reason-Class written beside the reason | keep | medium |
 | R-80 | The class name unable; ruled, 2026-12-23 | keep | high |
-| R-81 | conflict/2 | keep | medium |
+| R-81 | conflict/2; ruled, 2026-12-24: in step 8 | keep | medium |
 
 ### Output shape
 

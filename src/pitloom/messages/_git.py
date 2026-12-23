@@ -66,6 +66,20 @@ GIT_URL_PATH_LINE: Final = Line(
     template="URL=%(url)s: a path part decodes to ., .., an empty part, a "
     "backslash, a NUL or .git; nothing fetched",
 )
+#: A URL holding a control or format character (invisible when shown).
+GIT_URL_INVISIBLE_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: holds an invisible or control character; type the "
+    "repository's address without it",
+    since="0.26.0",
+)
+#: A URL longer than the run record keeps.
+GIT_URL_LONG_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: longer than %(limit)s characters, its query and "
+    "fragment aside; give the repository's clone URL",
+    since="0.26.0",
+)
 
 #: A Git URL Pitloom does not hand to git.
 GIT_URL_INVALID: Final = Message(
@@ -78,6 +92,8 @@ GIT_URL_INVALID: Final = Message(
         GIT_URL_HUB_AREA_LINE,
         GIT_URL_PORT_LINE,
         GIT_URL_PATH_LINE,
+        GIT_URL_INVISIBLE_LINE,
+        GIT_URL_LONG_LINE,
     ),
     summary="A Git URL is not one Pitloom fetches: its scheme is not http or "
     "https (ssh://, git://, file:// or an scp-style user@host:path), it names "
@@ -88,7 +104,8 @@ GIT_URL_INVALID: Final = Message(
     "https://huggingface.co/kernels/<org>), its port is not a number, or a "
     "part of its path, once decoded, is ., .., empty, "
     "or holds a backslash, a NUL or .git, which would read outside the "
-    "checkout or git's own files.",
+    "checkout or git's own files; or it holds an invisible or control "
+    "character, or is longer than the run record keeps.",
     did="Started no git process, fetched nothing and wrote no SBOM (git.url-invalid).",
     effect="not-written",
     actor="user",

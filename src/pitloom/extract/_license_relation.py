@@ -39,7 +39,7 @@ from typing import TYPE_CHECKING, Final, Literal, NamedTuple
 from pitloom.extract._license_classify import same_value
 from pitloom.extract._license_family import in_named_family, named_family
 from pitloom.extract._license_resolve import resolve_declared_value
-from pitloom.extract._license_statement import NO_MATCH, LicenseStatement
+from pitloom.extract._license_statement import ID, NO_MATCH, READ, LicenseStatement
 from pitloom.extract._license_variant import variant_twins
 
 if TYPE_CHECKING:
@@ -272,6 +272,24 @@ def relate(left: LicenseStatement, right: LicenseStatement) -> Relation:
     return _between(_relate_terms(_terms(left), _terms(right)), left, right)
 
 
+def holds_licence(expression: str, licence: str) -> bool:
+    """Whether *expression* holds *licence*: a single licence that is one of
+    its terms by canonical id (``MIT`` in ``MIT OR Apache-2.0``), or says
+    less than one (``GPL-2.0`` beside ``GPL-2.0-only``). One that says more,
+    or that LicenseID does not read, is not held. An expression of several
+    terms is held only by itself."""
+    whole, parts = (
+        _terms(LicenseStatement(value, READ, ID, expression=value))
+        for value in (expression, licence)
+    )
+    if len(parts) != 1:
+        return bool(parts) and expression == licence
+    return any(
+        found.kind == SAME or (found.kind == SILENT and found.specific == LEFT)
+        for found in (_compare(term, parts[0]) for term in whole)
+    )
+
+
 def _between(
     relation: Relation, left: LicenseStatement, right: LicenseStatement
 ) -> Relation:
@@ -304,6 +322,7 @@ __all__ = [
     "Level",
     "Relation",
     "Side",
+    "holds_licence",
     "relate",
     "statement_family",
 ]

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -96,7 +96,7 @@ nothing else, and is not guarded.
 
 Each case runs under four settings (format `annotation` or `comment` x
 detail `full` or `minimal`, as the project-metadata sweep varies them),
-`SOURCE_DATE_EPOCH` pinned. 36 cases, 144 runs for each tree.
+`SOURCE_DATE_EPOCH` pinned. 38 cases, 152 runs for each tree.
 
 | Case | What the stand-in answers or the address is |
 | --- | --- |
@@ -133,6 +133,8 @@ detail `full` or `minimal`, as the project-metadata sweep varies them),
 | `pypi-invisible-character` | a project name with U+200B (written `\u200b` in the source) |
 | `git-project` | `loom project` on a repository of the Git server |
 | `git-model-file` | `loom model` on a GitLab-style page URL of a Safetensors file |
+| `git-moved` | an address the server redirects |
+| `git-tag-folder` | a page URL of a tag and a folder |
 
 The Git cases are left out, and the run says so (`WARNING: left out:`),
 where `git` or its `http-backend` is not installed.
@@ -188,6 +190,7 @@ ruling of each class; "step 6" is `wiring-step-6/`
 | `transparent-omitted` | step 6 Q7 A with step 4 R-2s | in a `comment` run at `full`: a base entry with no head claim, where the head's `annotation-full` run of the same input holds the claim, of the same source, under a key no other base entry was left out for, and every claim of that key there is a plain read of a card or a repository file (`originator`, `declared`, no method, technique, change or superseded value) | nothing more |
 | `kept-at-minimal` | step 6 Q7 A | at `minimal`: a head claim of a key the base has no entry of (for a part of `extra_lists`: no `extra_lists` entry), not transparent, stating an asserter and a basis, that the head's `annotation-full` run also holds (same source, kind and location) | its source: the `annotation-full` run classes it |
 | `download-location` | step 6 Q6 C, plan example (k) | a head `software_downloadLocation` equal to the URL the base's `download_location` entry names (the file fetched) | nothing more |
+| `git-commit`, `git-download-location`, `git-url-claim-replaced`, `address-asked` | step 6 Q8 C, Q9 | [git-state.md](../design/provenance-taxonomy/wiring-step-6/git-state.md#the-sweep) | |
 | `statement-added` | follows from the classes above | the keys of a fields statement, and its Annotation's properties, that the base did not write, on an element with at least one explained entry | nothing more |
 
 `UNEXPLAINED`, besides anything no class takes: an entry of today's form

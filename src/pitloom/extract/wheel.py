@@ -40,6 +40,7 @@ from pitloom.extract._core_metadata import (
 )
 from pitloom.extract._core_metadata_license import (
     core_metadata_licence_origin,
+    core_metadata_licences,
     core_metadata_license_with_source,
 )
 from pitloom.extract._license_detect import (
@@ -152,9 +153,9 @@ def _populate_metadata_from_email(
     if msg.get("Requires-Python"):
         metadata.requires_python = msg["Requires-Python"]
 
-    license_name, license_source = core_metadata_license_with_source(
-        msg, core_metadata_licence_origin(source)
-    )
+    origin = core_metadata_licence_origin(source)
+    metadata.stated_licences = core_metadata_licences(msg, origin)
+    license_name, license_source = core_metadata_license_with_source(msg, origin)
     if license_name:
         metadata.license_name = license_name
         provenance["license"] = license_source

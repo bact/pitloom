@@ -260,7 +260,6 @@ from pitloom.core.claim._vocab_outcome import (
     Outcome,
 )
 
-RULE_NOT_COMPARABLE = ELIGIBILITY_NOT_COMPARABLE  # for _license_claims_conflict
 __all__ = [
     "AI_AGENT",
     "ALLOWED_PAIRS",

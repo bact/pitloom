@@ -50,6 +50,7 @@ from pitloom.core.config_cascade import (
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.document import DocumentModel, project_document_fields
+from pitloom.core.git_state import GitState
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
     PROJECT,
@@ -112,6 +113,7 @@ def generate_project_sbom(
     check_url: Callable[[str], None] | None = None,
     max_download_bytes: int | None = None,
     acquisition: Acquisition | None = None,
+    git_state: GitState | None = None,
     credentials: CredentialPolicy | None = None,
     provenance_scan: ScanArgument = None,
 ) -> str:
@@ -128,7 +130,10 @@ def generate_project_sbom(
     *max_download_bytes* has no effect (one ``WARNING:``; an invalid value
     raises all the same). *acquisition* records how an sdist was downloaded
     (set by :func:`~pitloom.assemble.generate_pypi_sbom`): one provenance
-    record on the main package, nothing else.
+    record on the main package, nothing else. *git_state* is what a Git
+    address resolved to (set by :func:`~pitloom.assemble.generate_git_sbom`):
+    the commit read on the main package, and what the run record keeps of
+    the address.
 
     ``build_options`` (see :class:`~pitloom.core.build_options.BuildOptions`),
     unlike every other flag-shaped parameter here, deliberately has no
@@ -404,6 +409,7 @@ def generate_project_sbom(
         creation_metadata=creation_metadata or cfg.creation_metadata,
         ai_models=ai_models,
         acquisition=acquisition,
+        git_state=git_state,
         files_origin=(
             FilesOrigin(project_dir=sdist_project_dir, archive=True, sdist=True)
             if target_path.is_file()

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-15
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -203,8 +203,8 @@ and schema](open-rulings/vocabulary-and-schema.md)).
   [slice-6.md](slice-6.md#ruled-by-the-owner).
 - The rows of `format-unsupported` in the user docs: settled, they say
   `partial` too ([open-rulings.md](open-rulings.md)).
-- The published schemas list each vocabulary as an `enum` (step 9, Q19,
-  open): an older copy refuses the seven words.
+- The generated schemas list no vocabulary (step 9, Q19, ruled B and
+  built): a copy accepts a word registered after it.
 - The TensorFlow Lite reader (slice 9): the weights bound, malformed
   files, `.tflite` as a read suffix;
   [slice-9.md](slice-9.md#awaiting-the-owner).

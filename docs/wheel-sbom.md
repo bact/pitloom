@@ -331,6 +331,15 @@ wheel's payload. What it covers follows the SBOM type:
 - An **sdist** (`loom project <sdist>`): none. The package element has no
   `verifiedUsing`; each file of the archive keeps its own hashes.
 
+Its provenance entry says that Pitloom computed it: `verified_using`,
+`Asserter: sbom-tool | Method: derived | Technique: merkle-root | Basis:
+measured`, with no `Source` (it is made from the files' hashes).
+
+With a Git LFS pointer among the files, `loom project` writes no root and no
+entry: the pointer only states its content's hash. Run `git lfs pull` first to
+get one. A wheel or the hook ships the pointer text itself, so that text is
+measured and the root stays.
+
 A wheel's `<name>-<version>.data/` directory (PEP 427: files installed outside
 `site-packages`, such as `scripts/`, `data/` and `headers/`) is payload, not
 packaging metadata. It is listed and hashed under its path in the wheel, e.g.

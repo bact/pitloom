@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -84,8 +84,8 @@ c6f17f99 (2026-12-09) the output is in the claim form for content facts
 #728), project metadata (#707), dependencies (#721, in part; the
 attribution-text follow-up built in part (#739): the fetched claim and
 the failed outcome; the run-record default is OPEN, see
-[dependencies.md](wiring-step-5/dependencies.md#the-attribution-text-follow-up)) and the remote routes (#715, in part;
-6.3, a Git address's commit and ref, left). Of licences, the
+[dependencies.md](wiring-step-5/dependencies.md#the-attribution-text-follow-up)) and the remote routes (#715, in
+part; 6.3, a Git address's commit and ref, built). Of licences, the
 output-neutral half is built (#709, #719) but for what
 [typed-claims-rest-built.md](wiring-step-7/typed-claims-rest-built.md#not-built)
 lists (W14, W18, W19 not typed; W12, W15 to W17 left to steps 3 and 6);
