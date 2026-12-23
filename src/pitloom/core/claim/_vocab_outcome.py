@@ -143,8 +143,7 @@ REASONS: Final[tuple[str, ...]] = (
 REASON_ENTRY_UNSUPPORTED: Final = "entry-unsupported"
 
 # Reasons of the fifth outcome, a source read that gave no claim
-# (reason.md, 2026-12-08, in the order of its table); all provisional
-# but ``no-weight-signals``.
+# (reason.md, 2026-12-08, in the order of its table).
 NO_CLAIM_SEVERAL_TEXTS: Final = "several-texts"
 NO_CLAIM_PARTIAL_NOTICE: Final = "partial-notice"
 NO_CLAIM_NEAR_MISS: Final = "near-miss"
@@ -176,7 +175,7 @@ NAMING_NO_CLAIM_REASONS: Final[tuple[str, ...]] = (
 
 # Why nothing is concluded, the conflict record's own key
 # (:attr:`pitloom.core.claim._records.ConflictRecord.no_conclusion`), not a
-# ``Reason``; all provisional. A source's own no-claim reason carried up
+# ``Reason``. A source's own no-claim reason carried up
 # (``several-texts``, ``tie-unbroken``) is the same concept and keeps its
 # :data:`NO_CLAIM_REASONS` constant; these are the values only a conclusion
 # has, in the order of ``pitloom.extract._license_conclude``; the relation

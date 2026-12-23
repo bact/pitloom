@@ -13,12 +13,12 @@ See also: [../README.md](../README.md) (every generated file) and
 
 7 terms, in the order of the code; 7 with no definition in the code.
 
-| Term | Definition | Name |
-| --- | --- | --- |
-| `several-texts` | none in the code | provisional |
-| `partial-notice` | none in the code | provisional |
-| `near-miss` | none in the code | provisional |
-| `tie-unbroken` | none in the code | provisional |
-| `no-match` | none in the code | provisional |
-| `names-no-license` | none in the code | provisional |
-| `no-weight-signals` | none in the code |  |
+| Term | Definition |
+| --- | --- |
+| `several-texts` | none in the code |
+| `partial-notice` | none in the code |
+| `near-miss` | none in the code |
+| `tie-unbroken` | none in the code |
+| `no-match` | none in the code |
+| `names-no-license` | none in the code |
+| `no-weight-signals` | none in the code |

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -39,7 +39,7 @@ recorded?
   second case loses what a card naming only itself recorded before. Confidence:
   high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-09 A card stating no base model
 
@@ -63,7 +63,7 @@ included?
   case value-strength rule 1 keeps as a statement, and derivation mapping 3
   already compares "a count of 0" with the file's bases.)
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-10 Two Hub relation tags for one base
 
@@ -82,7 +82,7 @@ record?
   in an `INFO:`, and the `conflict/1` record keeps the relation passed over;
   dropping both loses two stated facts. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-11 Unknown card relation word
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -32,7 +32,7 @@ Keep `provenance-kit-unsupported` (old: `provenance-kit-untested`)?
   supported ones), and the old one was never released: no compatibility to keep.
   Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-56 A model the kit is not run on
 
@@ -68,7 +68,7 @@ Is the role `declared` for both candidates of the kit's conflict record, as
   kit's side is `detected`. The entry was stale and is corrected. Confidence:
   high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-58 The enrich fragment carries no claims
 
@@ -101,7 +101,7 @@ kit looked for, so a missing kit is only the `WARNING: Options:` line?
   flag has no effect; failing a command for a tool it would not run adds an
   error and no information. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-60 provenance-scan-unsafe code
 
@@ -132,7 +132,7 @@ Is a folder path ending in white space not scanned, said as
 - Recommended: keep as built -- no path the kit would not strip exists, so a
   scan would be of another folder; the skip is said. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-62 transformers_weights other than the file
 
@@ -235,7 +235,7 @@ class? (`Value` is ruled: #761 question 9.)
   caller, and `Agrees` on the card's claim hides Pitloom's own measurement.
   Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-68 A Not Matched compare
 
@@ -274,7 +274,7 @@ unscanned where that is not one file?
   attaching one scan to every file claims of a file what was measured of
   another. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-70 Caps of the report
 

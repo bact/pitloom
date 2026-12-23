@@ -11,10 +11,8 @@ a new technique is a new entry here. It holds the registered techniques
 of the design page (``pointer-oid``, a pointer file's digest, and
 ``stated-count``, a count a header states;
 ``format-signature``, for the model readers),
-the provisional ``license-name`` (a licence named in prose), the four
-techniques of model provenance and the
-four ``stand-in-``
-stand-ins.
+``license-name`` (a licence named in prose), the four techniques of
+model provenance and the four ``stand-in-`` stand-ins.
 Each entry keeps the old provenance ``Method`` values it replaces in
 :attr:`Technique.was`.
 
@@ -255,7 +253,7 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
     _t(
         TECHNIQUE_LICENSE_NAME,
         PARSED,
-        "a licence named in prose, looked up to its id (provisional name)",
+        "a licence named in prose, looked up to its id",
     ),
     _t(
         TECHNIQUE_LICENSE_TEXT,

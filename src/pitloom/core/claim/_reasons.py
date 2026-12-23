@@ -72,7 +72,7 @@ __all__ = [
 
 ReasonClass = Literal["fault", "limit", "policy", "denied", "reference", "not-able"]
 
-#: The six classes, in the order of the design page (names provisional).
+#: The six classes, in the order of the design page.
 REASON_CLASSES: Final[tuple[ReasonClass, ...]] = (
     "fault",
     "limit",

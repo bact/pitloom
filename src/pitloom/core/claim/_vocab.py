@@ -35,7 +35,6 @@ from types import MappingProxyType
 from typing import Final, Literal
 
 from pitloom.core.claim._vocab_outcome import (
-    NO_CLAIM_NO_WEIGHT_SIGNALS,
     NO_CLAIM_REASONS,
     NO_CONCLUSION_OWN,
     OUTCOMES,
@@ -165,15 +164,14 @@ SOURCE_KINDS: Final[tuple[SourceKind, ...]] = (
     KIND_FRAGMENT,
 )
 
-# Change step kind (change.md, "Step kinds"); the provisional kind of a
-# split by a rule that can be wrong (C4) comes last.
+# Change step kind (change.md, "Step kinds"); the kind of a split
+# by a rule that can be wrong (C4) comes last.
 ChangeKind = Literal["form", "respelled", "expanded", "cut", "escaped", "split"]
 CHANGE_FORM: Final = "form"
 CHANGE_RESPELLED: Final = "respelled"
 CHANGE_EXPANDED: Final = "expanded"
 CHANGE_CUT: Final = "cut"
 CHANGE_ESCAPED: Final = "escaped"
-#: Provisional.
 CHANGE_SPLIT: Final = "split"
 CHANGE_KINDS: Final[tuple[ChangeKind, ...]] = (
     CHANGE_FORM,
@@ -184,7 +182,7 @@ CHANGE_KINDS: Final[tuple[ChangeKind, ...]] = (
     CHANGE_SPLIT,
 )
 #: The change kind of the step from a licence named in prose to an id:
-#: the existing kind, so not provisional itself.
+#: the existing kind.
 LICENSE_NAME_CHANGE: Final = CHANGE_RESPELLED
 
 # Value strength, internal and never written (value-strength.md,
@@ -220,7 +218,7 @@ INCOMPATIBLE: Final = "incompatible"
 GRADES: Final[tuple[ConflictGrade, ...]] = (COMPATIBLE, INCOMPATIBLE)
 
 # Selection rule (conflict.md, "Rules", in the order they apply); the
-# provisional eligibility rule "the value can be compared" comes last.
+# eligibility rule "the value can be compared" comes last.
 RULE_STRENGTH: Final = "strength"
 RULE_SYNTHESIZED_YIELDS: Final = "synthesized-yields"
 RULE_BASIS_ORDER: Final = "basis-order"
@@ -231,7 +229,6 @@ RULE_RUNNING_ENVIRONMENT: Final = "running-environment"
 RULE_DEFAULT_BRANCH: Final = "default-branch"
 RULE_TIE_BREAK: Final = "tie-break"
 RULE_NO_RULE: Final = "no-rule"
-#: Provisional.
 RULE_NOT_COMPARABLE: Final = "not-comparable"
 SELECTION_RULES: Final[tuple[str, ...]] = (
     RULE_STRENGTH,
@@ -286,7 +283,7 @@ STAND_IN_TECHNIQUES: Final[tuple[StandInTechnique, ...]] = (
 )
 
 
-#: Provisional technique, class ``parsed``, of a licence named in prose;
+#: Technique, class ``parsed``, of a licence named in prose;
 #: its registry entry is :mod:`pitloom.core.claim._techniques`'.
 TECHNIQUE_LICENSE_NAME: Final = "license-name"
 #: The technique, class ``matched``, of a licence text matched to an id.
@@ -327,16 +324,8 @@ CONFLICT_SCHEMA: Final = SCHEMA_BASE + "conflict/2"
 RUN_KIND: Final = "run"
 RUN_SCHEMA: Final = SCHEMA_BASE + "run/1"
 
-#: Every spelling the owner has not ruled yet.
-PROVISIONAL: Final[frozenset[str]] = frozenset(
-    {
-        *(r for r in NO_CLAIM_REASONS if r != NO_CLAIM_NO_WEIGHT_SIGNALS),
-        *NO_CONCLUSION_OWN,
-        RULE_NOT_COMPARABLE,
-        TECHNIQUE_LICENSE_NAME,
-        CHANGE_SPLIT,
-    }
-)
+#: Every spelling the owner has not ruled yet: none. A new word starts here.
+PROVISIONAL: Final[frozenset[str]] = frozenset()
 
 #: Each closed vocabulary by name, for the checks across vocabularies
 #: (kebab-case, no word in two vocabularies).

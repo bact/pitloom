@@ -13,11 +13,11 @@ See also: [../README.md](../README.md) (every generated file) and
 
 6 terms, in the order of the code; 6 with no definition in the code.
 
-| Term | Definition | Name |
-| --- | --- | --- |
-| `no-statement` | none in the code | provisional |
-| `differs` | none in the code | provisional |
-| `relation-unknown` | none in the code | provisional |
-| `notice-not-agreed` | none in the code | provisional |
-| `not-combined` | none in the code | provisional |
-| `statement-blocks` | none in the code | provisional |
+| Term | Definition |
+| --- | --- |
+| `no-statement` | none in the code |
+| `differs` | none in the code |
+| `relation-unknown` | none in the code |
+| `notice-not-agreed` | none in the code |
+| `not-combined` | none in the code |
+| `statement-blocks` | none in the code |

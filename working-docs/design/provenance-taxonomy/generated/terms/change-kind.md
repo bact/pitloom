@@ -13,11 +13,11 @@ See also: [../README.md](../README.md) (every generated file) and
 
 6 terms, in the order of the code; 6 with no definition in the code.
 
-| Term | Definition | Name |
-| --- | --- | --- |
-| `form` | none in the code |  |
-| `respelled` | none in the code |  |
-| `expanded` | none in the code |  |
-| `cut` | none in the code |  |
-| `escaped` | none in the code |  |
-| `split` | none in the code | provisional |
+| Term | Definition |
+| --- | --- |
+| `form` | none in the code |
+| `respelled` | none in the code |
+| `expanded` | none in the code |
+| `cut` | none in the code |
+| `escaped` | none in the code |
+| `split` | none in the code |

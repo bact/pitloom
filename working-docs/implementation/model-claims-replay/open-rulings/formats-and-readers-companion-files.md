@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,7 +54,7 @@ Is `refused` the outcome for a companion file over a limit?
 - Recommended: keep as built -- nothing of the file is parsed, so `partial`
   would say something was used. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-39 Which file a folder describes
 
@@ -165,7 +165,7 @@ caller and fail the run?
   file; a `WARNING:` and a kept model would turn memory exhaustion into a quiet,
   different SBOM. The CLI's handler reports it. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-45 loom enrich reads none of the files
 
@@ -179,7 +179,7 @@ Should `loom enrich` read none of the companion files?
   model, so a read could only warn about content that reaches nothing.
   Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-46 Entries share the model's per-field limits
 
@@ -287,7 +287,7 @@ followed wherever it leads outside a clone, and listed with that file's hashes?
   `read_sidecar` asks `link_out` first (`extract/_model_sidecars.py:374`). The
   entry was stale and is corrected. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-52 Vocabulary count without a parse
 

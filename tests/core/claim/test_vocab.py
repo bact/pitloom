@@ -31,8 +31,9 @@ from pitloom.extract._license_conclude import (
 
 _KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
-#: The provisional names, pinned: ruling one final is a visible change here.
-_PINNED_PROVISIONAL = frozenset(
+#: The licence words and the list split, final (owner, 2026-12-08 and
+#: 2026-12-23).
+_FINAL_WORDS = frozenset(
     {
         "several-texts",
         "partial-notice",
@@ -73,7 +74,7 @@ _FINAL_MODEL_WORDS = frozenset(
     }
 )
 
-#: Where each provisional name lives: a vocabulary of
+#: Where each of these words lives: a vocabulary of
 #: :data:`~pitloom.core.claim._vocab.VOCABULARIES`, or a registry slot that
 #: is no closed vocabulary of this module.
 _SLOTS: dict[str, frozenset[str]] = {
@@ -199,8 +200,9 @@ def test_a_marker_of_the_claim_model_is_the_base_a_kind_and_a_version() -> None:
     assert claim_pkg.FIELDS_SCHEMA_V2 == _vocab.SCHEMA_BASE + "fields/2"
 
 
-def test_provisional_is_pinned() -> None:
-    assert _vocab.PROVISIONAL == _PINNED_PROVISIONAL
+def test_no_word_is_provisional() -> None:
+    """A release freezes every word it writes; a new one is listed here."""
+    assert not _vocab.PROVISIONAL
 
 
 def test_final_model_words_are_not_provisional() -> None:
@@ -210,10 +212,8 @@ def test_final_model_words_are_not_provisional() -> None:
     assert _vocab.TECHNIQUE_SAME_FOLDER_GROUPING == "same-folder-grouping"
 
 
-@pytest.mark.parametrize(
-    "value", sorted(_PINNED_PROVISIONAL | _FINAL_MODEL_WORDS), ids=str
-)
-def test_provisional_or_model_word_has_exactly_one_home(value: str) -> None:
+@pytest.mark.parametrize("value", sorted(_FINAL_WORDS | _FINAL_MODEL_WORDS), ids=str)
+def test_final_word_has_exactly_one_home(value: str) -> None:
     homes = [n for n, values in _vocab.VOCABULARIES.items() if value in values]
     homes += [n for n, slot in _SLOTS.items() if value in slot]
     assert len(homes) == 1, homes
