@@ -341,7 +341,7 @@ to be tagged.
 | RG-N4 | five lines name `pitloom.dev` | 15 |
 | RG-N6 | in the brief of the pull request that adds a second default | rest of 5.2 |
 | RG-S1, S2 | published schemas; a validator is a new test dependency: ask | 16 |
-| RG-S3 | an unknown setting (4a) or word (12b) skipped with one `INFO:`; nothing of it is built | 4a, 12b |
+| RG-S3 | an unknown setting (4a) or word (12b) skipped with one `INFO:`; the setting is built, the word not | 4a, 12b |
 | RG-S5, S6 | markers at 1; none equal to a released form | 14 |
 | RG-D1 to D9, K1 to K5 | whole reads of docs and skills | 16 |
 | RG-W1 to W7, W3b | sweeps against `v0.25.2` | 13, 14, 16 |

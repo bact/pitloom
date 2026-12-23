@@ -12,10 +12,10 @@ closed list, a scope (always: a record without one is malformed, O-18) of
 a namespace and a list of ids, and, when given, what was asked for and not
 written (``asked``): an address, with the version or revision asked for.
 
-A setting of another name is one a later Pitloom added: a new setting keeps
-the schema's version (ruled 2026-12-09: step 9, Q5 C). It does not make the
-record malformed when its name is a property name and its value a text the
-record may hold; :func:`unknown_settings` lists such names.
+A setting of another name is taken for one a later Pitloom added: a new
+setting keeps the schema's version (ruled 2026-12-09: step 9, Q5 C). It does
+not make the record malformed when its name is a property name and its value
+a text the record may hold; :func:`unknown_settings` lists such names.
 
 See also: :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller) and
 :mod:`pitloom.assemble.spdx3._run_record` (the writer).
@@ -55,6 +55,7 @@ __all__ = [
     "RUN_RECORD_KEYS",
     "SCOPE_KEYS",
     "SETTING_VALUE_SHAPES",
+    "UNKNOWN_SETTING_MAX",
     "UNKNOWN_SETTING_PATTERN",
     "run_record_is_valid",
     "unknown_settings",
@@ -82,8 +83,10 @@ SETTING_VALUE_SHAPES: Final[Mapping[str, re.Pattern[str]]] = {
     SETTING_SIZE_NUMBER_LIMIT: _FIXED,
     **{name: re.compile(shape) for name, shape in OUTPUT_SETTING_SHAPES.items()},
 }
-#: The name of a setting: snake_case, of a bounded length.
-UNKNOWN_SETTING_PATTERN: Final = r"(?=.{1,64}$)[a-z][a-z0-9]*(?:_[a-z0-9]+)*"
+#: The name of a setting: snake_case, of at most
+#: :data:`UNKNOWN_SETTING_MAX` characters.
+UNKNOWN_SETTING_PATTERN: Final = r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*"
+UNKNOWN_SETTING_MAX: Final = 64
 _UNKNOWN_SETTING: Final = re.compile(UNKNOWN_SETTING_PATTERN)
 #: The fields a default may be written for.
 DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
@@ -92,7 +95,11 @@ DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
 def _setting_valid(name: str, value: object) -> bool:
     shape = SETTING_VALUE_SHAPES.get(name)
     if shape is None:
-        return _UNKNOWN_SETTING.fullmatch(name) is not None and run_record_text(value)
+        return (
+            len(name) <= UNKNOWN_SETTING_MAX
+            and _UNKNOWN_SETTING.fullmatch(name) is not None
+            and run_record_text(value)
+        )
     return isinstance(value, str) and shape.fullmatch(value) is not None
 
 

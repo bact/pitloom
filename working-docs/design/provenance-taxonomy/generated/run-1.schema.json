@@ -452,7 +452,7 @@
           "type": "string"
         }
       },
-      "propertyNames": {"pattern": "^(?=.{1,64}$)[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"},
+      "propertyNames": {"maxLength": 64, "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"},
       "type": "object"
     }
   },

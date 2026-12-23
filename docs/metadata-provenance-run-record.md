@@ -130,10 +130,12 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   `scope`) is not adopted: it is left out of the merge, no default reaches
   its run's elements, and a `WARNING:` with `[fragment-invalid/provenance]`
   says so.
-  A setting a later Pitloom added does not make a record malformed: a new
-  setting keeps the schema's version, so the record is adopted, the setting
-  kept as written, and an `INFO:` with `[fragment-unsupported/setting]` names
-  it. A new or changed key is a new version of the schema.
+  A setting a later Pitloom added does not make a record malformed: a new setting
+  keeps the schema's version, so the record is adopted, the setting kept as
+  written, and an `INFO:` with `[fragment-unsupported/setting]` names it (the
+  first ten, when there are more). Its name is snake_case, of at most 64
+  characters, and its value printable text of 1 to 2048; anything else is
+  malformed. A new or changed key is a new version of the schema.
   A valid record whose scope reaches none of its fragment's hashed files or
   models (an empty scope, or one naming only packages) is adopted; when no
   record of the fragment reaches one, each gets a `WARNING:` of the same
