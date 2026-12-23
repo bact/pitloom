@@ -90,8 +90,8 @@ only once a writer hands the claim itself to the encoder.
 3. the corpus: built. Each project folder of `real-world-extras` and
    `real-world-locks` is a target (`extras:<backend>/<name>`,
    `locks:<format>/<name>`), copied out first;
-4. the `fields/2` statement and a list of claims under one field: not
-   built; the plan places it with PR 7.3.
+4. the `fields/2` statement and a list of claims under one field: built
+   with 7.2a (2026-12-23).
 
 ### One helper for "tool name and version"
 

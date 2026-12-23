@@ -166,8 +166,8 @@ def _passed_over(
     """The candidates of *statements* that fill no slot: each value left out
     (it cannot be compared; a family of licences has a claim of its own),
     and each licence a statement names without declaring it
-    (:func:`_named_only`), whether or not a licence is concluded (only the
-    blocker's when one blocks)."""
+    (:func:`_named_only`), whether or not a licence is concluded (only those
+    of the statements that block when any does)."""
     found: list[Candidate] = []
     unmapped: list[Unmapped] = []
     blocks = conclusion.reason == conclude.STATEMENT_BLOCKS
@@ -186,7 +186,7 @@ def _passed_over(
             continue
         place = statement.path or statement.label
         if statement.outcome in NAMING_REASONS and (
-            not blocks or place == conclusion.blocked_by
+            not blocks or place in conclusion.blocked_by
         ):
             found += _named_only(statement, source, conclusion, tool)
     return _Passed(tuple(found), tuple(unmapped))

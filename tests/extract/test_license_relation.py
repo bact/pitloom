@@ -361,8 +361,8 @@ def test_only_a_value_names_a_family(statement: LicenseStatement) -> None:
     [
         ("MIT", "MIT", True),
         ("MIT OR Apache-2.0", "Apache-2.0", True),
-        ("MIT OR Apache-2.0", "Apache-2.0 AND MIT", True),
-        ("MIT OR Apache-2.0", "MIT OR ISC", False),
+        ("MIT OR Apache-2.0", "MIT OR Apache-2.0", True),
+        ("MIT OR Apache-2.0", "Apache-2.0 AND MIT", False),
         ("GPL-2.0-only", "GPL-2.0", True),
         ("GPL-2.0", "GPL-2.0-only", False),
         ("GPL-2.0-only", "GPL-2.0-or-later", False),

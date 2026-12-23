@@ -444,6 +444,18 @@ def test_a_licence_the_concluded_one_holds_is_not_passed_over(
     assert [c.value for c in record.candidates if c.status == PASSED_OVER] == passed
 
 
+def test_each_statement_that_blocks_has_its_licences_passed_over() -> None:
+    """Two block: neither's licences are lost, whichever is read first."""
+    near = made(typed.NEAR_MISS, "NOTICE", candidates=("Apache-2.0",))
+    tie = made(typed.TIE, "COPYING", candidates=("ISC", "JSON"))
+    found = [records(*o).conflict for o in permutations([stated("MIT"), near, tie])]
+    assert all(record == found[0] for record in found)
+    assert found[0] is not None
+    assert {c.value for c in found[0].candidates if c.status == PASSED_OVER} == {
+        *("Apache-2.0", "ISC", "JSON")
+    }
+
+
 def test_a_family_left_out_is_declared_and_not_passed_over() -> None:
     found = records(BSD_FAMILY, stated("BSD-3-Clause OR MIT"))
     assert found.conflict is None

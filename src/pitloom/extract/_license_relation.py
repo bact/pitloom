@@ -273,20 +273,20 @@ def relate(left: LicenseStatement, right: LicenseStatement) -> Relation:
 
 
 def holds_licence(expression: str, licence: str) -> bool:
-    """Whether *expression* holds *licence*: each term of *licence* is a
-    term of it by canonical id (``MIT`` in ``MIT OR Apache-2.0``), or says
-    less than one (``GPL-2.0`` beside ``GPL-2.0-only``). A term that says
-    more, or that LicenseID does not read, is not held."""
+    """Whether *expression* holds *licence*: a single licence that is one of
+    its terms by canonical id (``MIT`` in ``MIT OR Apache-2.0``), or says
+    less than one (``GPL-2.0`` beside ``GPL-2.0-only``). One that says more,
+    or that LicenseID does not read, is not held. An expression of several
+    terms is held only by itself."""
     whole, parts = (
         _terms(LicenseStatement(value, READ, ID, expression=value))
         for value in (expression, licence)
     )
-    return bool(parts) and all(
-        any(
-            found.kind == SAME or (found.kind == SILENT and found.specific == LEFT)
-            for found in (_compare(term, part) for term in whole)
-        )
-        for part in parts
+    if len(parts) != 1:
+        return bool(parts) and expression == licence
+    return any(
+        found.kind == SAME or (found.kind == SILENT and found.specific == LEFT)
+        for found in (_compare(term, parts[0]) for term in whole)
     )
 
 

@@ -122,8 +122,8 @@ class Conclusion:
     """What the statements of one element conclude: the *expression*, or
     ``None``; the *rule* that decided it (:data:`CONCLUSION_RULES`); the
     *relations* found between the statements that took part; for ``None``
-    the *reason*, and for :data:`STATEMENT_BLOCKS` the statement
-    (*blocked_by*, its path, else its label). *left_out*: the labels of
+    the *reason*, and for :data:`STATEMENT_BLOCKS` every statement that
+    blocks (*blocked_by*, each path, else label, sorted). *left_out*: the labels of
     the values that name no licence, or only a family LicenseID can tell
     nothing of, which took no part."""
 
@@ -131,7 +131,7 @@ class Conclusion:
     rule: str | None = None
     relations: tuple[Relation, ...] = ()
     reason: str | None = None
-    blocked_by: str | None = None
+    blocked_by: tuple[str, ...] = ()
     left_out: tuple[str, ...] = ()
 
 
@@ -333,14 +333,15 @@ def _join_notices(
     return _Joined(joined)
 
 
-def _blocker(
+def _blockers(
     winner: LicenseStatement, statements: Sequence[LicenseStatement]
-) -> LicenseStatement | None:
-    """The first of *statements* that declares no licence, names
-    candidates (a notice that is not the whole file, a tie, a near miss)
-    and of whose candidates none agrees with *winner*, the statement
-    the others conclude by; ``None`` when each has a candidate that
-    agrees. A statement that names no candidate blocks nothing."""
+) -> tuple[str, ...]:
+    """The places (path, else label) of each of *statements* that declares
+    no licence, names candidates (a notice that is not the whole file, a
+    tie, a near miss) and of whose candidates none agrees with *winner*,
+    the statement the others conclude by; sorted, each once. A statement
+    that names no candidate blocks nothing."""
+    found: set[str] = set()
     for statement in statements:
         if statement.outcome not in _WEAK or statement.expression is not None:
             continue
@@ -350,8 +351,8 @@ def _blocker(
         ]
         agrees = any(not relate(winner, one).conflict for one in named)
         if named and not agrees:
-            return statement
-    return None
+            found.add(statement.path or statement.label)
+    return tuple(sorted(found))
 
 
 def _decide(
@@ -453,15 +454,15 @@ def _concluded(
         return Conclusion(None, None, (joined.blocked,), STATEMENTS_DIFFER)
     families = [s for s in statements if statement_family(s) and not _untold(s, claims)]
     decided, winner = _decide([*joined.claims, *families], statements, convention)
-    blocker = None if winner is None else _blocker(winner, statements)
-    if blocker is None:
+    blockers = () if winner is None else _blockers(winner, statements)
+    if not blockers:
         return decided
     return Conclusion(
         None,
         None,
         decided.relations,
         STATEMENT_BLOCKS,
-        blocked_by=blocker.path or blocker.label,
+        blocked_by=blockers,
     )
 
 

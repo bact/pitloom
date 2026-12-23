@@ -180,7 +180,7 @@ merged as #719):
 | W18, W19 | PR 7.1, the form only | not typed: another open pull request rewrites the Hub dataset code |
 | W12, W15, W16, W17 | steps 6 and 3 | not this step's |
 | `Claim.agrees` | PR 7.0, item 4 | built; no writer sets it yet (PR 7.3) |
-| the sweep extension (`scripts/licence_sweep`) | PR 7.0, item 5 | built: the SBOM byte comparison and the corpus; the `fields/2` reader is left for PR 7.3 |
+| the sweep extension (`scripts/licence_sweep`) | PR 7.0, item 5 | built: the SBOM byte comparison and the corpus; the `fields/2` reader with 7.2a |
 | a stable order of the candidates passed over; the stated value compared with the members of an expression by canonical id | PR 7.0, item 3 | built with 7.2a (2026-12-23): `ordered_conflict` and `holds_licence`, called by `_license_claims_conflict.py` |
 | a claim per licence file for the copyright notices | PR 7.3 | not built: one entry of joined names today; two claims are an output change |
 | the `file` table's facets printed (`project.license.file`) | PR 7.3 | not built: today's entry names `project.license`, or the file read; the claim holds the ruled place |

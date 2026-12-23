@@ -83,11 +83,16 @@ def _multiset(kind: str, before: list[str], after: list[str]) -> Iterator[Move]:
         yield f"{kind} gained", [], gained
 
 
+def _place(entry: Record) -> str:
+    return f"[{entry['place']}]" if entry.get("place") else ""
+
+
 def _key_triples(provenance: list[Record]) -> list[list[str]]:
     """Which key stands where: (role, where and field, key), sorted,
-    each once."""
+    each once; the second claim of one field is ``field[1]``, so a claim
+    more or less is a move."""
     triples = {
-        (p["role"], f"{p['on']}.{p['field']}", key)
+        (p["role"], f"{p['on']}.{p['field']}{_place(p)}", key)
         for p in provenance
         for key in p["keys"]
     }
@@ -113,6 +118,8 @@ def _provenance(before: Record, after: Record) -> Iterator[Move]:
 
 
 def _element(before: Record, after: Record) -> Iterator[Move]:
+    """Another order of the same source outcomes is no move here: only
+    ``sbom bytes changed`` tells it."""
     if before["declared"] != after["declared"]:
         yield "declared changed", before["declared"], after["declared"]
     yield from _concluded(before["concluded"], after["concluded"])

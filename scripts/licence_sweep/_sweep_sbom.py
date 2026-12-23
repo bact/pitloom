@@ -10,7 +10,9 @@ declared and concluded licences (``hasDeclaredLicense``,
 ``license`` and the provenance of each licence: the keys of the
 ``fields`` Annotation on the element itself (``license``,
 ``license_concluded``), on the relationship, or on the licence element,
-which several packages may share (``shared`` says how many).
+which several packages may share (``shared`` says how many). A record
+also lists the source outcomes on the same three, of any field: an
+outcome names none.
 
 See also: ``_sweep_worker.py`` (which SBOMs), ``_sweep_diff.py`` (how two
 runs of these records are compared).
@@ -29,6 +31,8 @@ ROLES = {"hasDeclaredLicense": "declared", "hasConcludedLicense": "concluded"}
 #: A provenance value longer than this is written as its digest and
 #: length (a licence text quoted in ``normalized-from``).
 LONG = 120
+#: What the type of a licence element starts with.
+LICENCE_TYPES = ("simplelicensing_", "expandedlicensing_")
 Node = Mapping[str, Any]
 #: The provenance entries of each licence field: its keys, one for each claim.
 Entries = dict[str, list[dict[str, str]]]
@@ -141,9 +145,10 @@ def _annotations(
     """The licence conflicts by subject, the provenance entries of each
     licence field (``license``, ``license_concluded``) by subject (an
     element, a relationship or a licence element), and the source outcomes
-    by subject, in the order written."""
+    by subject; what several Annotations of one subject give is joined, in
+    the order written."""
     conflicts: dict[str, list[str]] = defaultdict(list)
-    provenance: dict[str, Entries] = defaultdict(dict)
+    provenance: dict[str, Entries] = defaultdict(lambda: defaultdict(list))
     outcomes: dict[str, list[str]] = defaultdict(list)
     for node in nodes:
         if node.get("type") != "Annotation":
@@ -152,10 +157,24 @@ def _annotations(
         subject = str(node.get("subject"))
         if statement.get("kind") == "conflict" and statement.get("field") == "license":
             conflicts[subject].append(_conflict_line(statement))
-        provenance[subject].update(_licence_keys(statement))
+        for field, claims in _licence_keys(statement).items():
+            provenance[subject][field] += claims
         listed = statement.get("source_outcome")
         outcomes[subject] += map(short, listed if isinstance(listed, list) else [])
     return conflicts, provenance, outcomes
+
+
+def _owners(subject: str, graph: _Graph) -> list[str]:
+    """The elements a record of *subject*'s Annotation is for: a
+    relationship's ``from``, each package that uses a licence element
+    (none when none does), else the element itself."""
+    node = graph.by_id.get(subject, {})
+    if "relationshipType" in node:
+        return [str(node.get("from"))]
+    if not str(node.get("type")).startswith(LICENCE_TYPES):
+        return [subject] if node else []
+    users = {str(r.get("from")) for r in graph.relations if subject in r.get("to", [])}
+    return sorted(users)
 
 
 def _claims(
@@ -271,8 +290,9 @@ def _graph(document: Mapping[str, Any]) -> _Graph:
 
 def element_records(target: str, document: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The element records of the SBOM *document* generated for *target*:
-    one for each element with a licence or a licence conflict, and one
-    for each root element whatever it has. Sorted by id."""
+    one for each element with a licence, a licence conflict, a licence
+    claim or a source outcome, and one for each root element whatever it
+    has. Sorted by id."""
     graph = _graph(document)
     facts: dict[str, dict[str, Any]] = {}
 
@@ -291,10 +311,14 @@ def element_records(target: str, document: Mapping[str, Any]) -> list[dict[str, 
             record["provenance"].extend(found)
     for subject, lines in graph.conflicts.items():
         fact(subject)["conflicts"].extend(lines)
-    for spdx_id in sorted(graph.roots | set(facts)):
+    for subject, outcomes in sorted(graph.outcomes.items()):
+        for owner in _owners(subject, graph) if outcomes else ():
+            fact(owner)["outcomes"].extend(outcomes)
+    claimed = {s for s, fields in graph.provenance.items() if fields}
+    own = {s for s in claimed if _owners(s, graph) == [s]}
+    for spdx_id in sorted(graph.roots | set(facts) | own):
         record = fact(spdx_id)
         record["provenance"].extend(_own_entries(graph.provenance.get(spdx_id, {})))
-        record["outcomes"].extend(graph.outcomes.get(spdx_id, []))
         for key in ("declared", "concluded", "conflicts"):
             record[key].sort()
         record["provenance"].sort(key=lambda p: json.dumps(p, sort_keys=True))

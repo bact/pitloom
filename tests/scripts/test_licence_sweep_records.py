@@ -163,6 +163,50 @@ def test_another_order_of_claims_and_an_outcome_are_moves(
     assert list(moves) == ["source outcome gained", "source outcome lost"]
 
 
+@pytest.mark.parametrize(
+    ("subject", "statement", "owner", "kind"),
+    [
+        ("c", {"source_outcome": ["x"]}, "c", "record gained"),
+        ("c", {"field": {"license": {"source": "A"}}}, "c", "record gained"),
+        ("R2", {"source_outcome": ["x"]}, "a", "source outcome gained"),
+        ("MIT", {"source_outcome": ["x"]}, "a b", "source outcome gained"),
+        ("c", {"source_outcome": []}, "", ""),
+        ("c", {"field": {"name": {"source": "A"}}}, "", ""),
+    ],
+    ids=["outcome", "claim", "relationship", "licence", "empty", "other-field"],
+)
+def test_an_annotation_is_a_move_of_the_element_it_is_about(
+    sweep: dict[str, ModuleType],
+    subject: str,
+    statement: dict[str, Any],
+    owner: str,
+    kind: str,
+) -> None:
+    """``c`` has no licence relationship."""
+    read, diff = sweep["_sweep_sbom"].element_records, sweep["_sweep_diff"].diff_records
+    graph = _graph()
+    package = {"type": "software_Package", "spdxId": NS + "c", "name": "c"}
+    graph["@graph"].append(package)
+    base = read("t", graph)
+    graph["@graph"].append(_annotation(subject, statement))
+    moves = diff(base, read("t", graph))
+    found = {m["id"].split()[3] for m in moves.get(kind, [])}
+    assert (found, list(moves)) == (set(owner.split()), [kind] if kind else [])
+
+
+def test_the_claims_of_two_annotations_of_one_field_are_all_read(
+    sweep: dict[str, ModuleType],
+) -> None:
+    read, diff = sweep["_sweep_sbom"].element_records, sweep["_sweep_diff"].diff_records
+    one, two = _graph(), _graph()
+    claims = [{"field": {"license": {"source": s}}} for s in "AB"]
+    one["@graph"].append(_annotation("b", claims[0]))
+    two["@graph"] += [_annotation("b", claim) for claim in claims]
+    (move,) = diff(read("t", one), read("t", two))["provenance key changed"]
+    gained = [t for t in move["after"] if t not in move["before"]]
+    assert gained == [["declared", "element.license[1]", "source"]]
+
+
 @pytest.mark.parametrize("held", ["text", ["text"], []])
 def test_a_licence_field_that_is_no_claim_is_no_entry(
     sweep: dict[str, ModuleType], held: Any

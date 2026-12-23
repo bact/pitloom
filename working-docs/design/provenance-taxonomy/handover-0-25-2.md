@@ -280,18 +280,16 @@ Still open:
   `pitloom.core.project.project_relative_or_fallback`, never absolute or
   with backslashes, or the SBOM differs by operating system. Today
   `_license_claims.statement_source` uses `statement.path` as given.
-- Built 2026-12-23 (7.2a, first part): the candidates passed over are compared
-  with the members of the concluded expression by canonical id, so `MIT`
-  beside `MIT OR Apache-2.0` and `GPL-2.0` beside `GPL-2.0-only` are not
-  listed (`holds_licence`); the record's candidates have one order
-  whatever the order of the statements (`ordered_conflict`).
-- `_license_claims.py` is at the size limit: the next change moves the
-  conclusion and conflict part (from `_candidate` on) to
-  `_license_claims_conflict.py`, as `_check_conflict.py` does.
 - More in the step plan:
   [wiring-step-2/content-facts.md](wiring-step-2/content-facts.md); the
   content-fact writers in
   [wiring-step-2/typed-claims.md](wiring-step-2/typed-claims.md).
+
+Built 2026-12-23 (7.2a, first part): the candidates passed over are compared
+with the members of the concluded expression by canonical id, so `MIT`
+beside `MIT OR Apache-2.0` and `GPL-2.0` beside `GPL-2.0-only` are not
+listed (`holds_licence`); the record's candidates have one order
+whatever the order of the statements (`ordered_conflict`).
 
 Ruled (owner, 2026-12-08): a licence a source names without declaring it
 is passed over also beside a concluded licence; a tie that a stated id
