@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -213,9 +213,10 @@ to its file) at 25. Points 4, 7, 8 to 12, 18 and 22 were ruled the same day.
     than 16 levels (the kit's nest 4) is malformed; a score must be a
     finite number (the kit writes a NaN as `null`, `utils.nan_safe`),
     with no range enforced (`models/results.py` states none). Kit 1.2.0's
-    `pipeline_score` is its decision score: the MFI score for a metadata
-    match (tiers 1 and 2), else `identity_score`, so on a
-    `weight-comparison` claim it can be a metadata score.
+    `pipeline_score` is its decision score: `identity_score` (or that
+    capped) when the weights give one, else the MFI score, whatever the
+    tier; on a claim (a confirmed match only) it is the identity score
+    ([kit.md, R-70](open-rulings/kit.md#r-70-caps-of-the-report)).
     *Alternatives*: refuse a list over the cap as malformed instead of
     cutting it; a range of [0, 1]; `pipeline_score` on the claim of the
     technique its tier says.
