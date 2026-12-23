@@ -50,7 +50,7 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](messages-models.md): 15 codes
-- [Model fields](messages-model-fields.md): 14 codes
+- [Model fields](messages-model-fields.md): 15 codes
 - [Fields not recordable](messages-model-fields-unrecordable.md): 4 codes
 - [Model formats not read](messages-model-formats.md): 4 codes
 - [Model Provenance Kit](messages-provenance-kit.md): 8 codes
@@ -136,7 +136,7 @@ the table of prefixes.
 | [`field-not-recordable`](messages-model-fields-unrecordable.md#field-not-recordable) | INFO |
 | [`field-not-recordable/fragment`](messages-model-fields-unrecordable.md#field-not-recordablefragment) | WARNING |
 | [`field-not-recordable/fragment-base-model`](messages-model-fields-unrecordable.md#field-not-recordablefragment-base-model) | WARNING |
-| [`field-not-recordable/fragment-relation`](messages-model-fields-unrecordable.md#field-not-recordablefragment-relation) | WARNING |
+| [`field-not-recordable/fragment-merge`](messages-model-fields-unrecordable.md#field-not-recordablefragment-merge) | WARNING, INFO |
 | [`file-ambiguous`](messages-pypi.md#file-ambiguous) | INFO |
 | [`file-discovery-conflict`](messages-file-discovery.md#file-discovery-conflict) | WARNING |
 | [`file-discovery-needs-build`](messages-file-discovery.md#file-discovery-needs-build) | WARNING |
@@ -227,6 +227,7 @@ the table of prefixes.
 | [`model-field-conflict/card-dataset-role`](messages-model-fields.md#model-field-conflictcard-dataset-role) | INFO |
 | [`model-field-invalid`](messages-model-fields.md#model-field-invalid) | WARNING |
 | [`model-field-invalid/base-dot-segment`](messages-model-fields.md#model-field-invalidbase-dot-segment) | WARNING |
+| [`model-field-invalid/base-placeholder`](messages-model-fields.md#model-field-invalidbase-placeholder) | INFO |
 | [`model-field-invalid/own-base`](messages-model-fields.md#model-field-invalidown-base) | WARNING |
 | [`model-field-unreadable`](messages-model-fields.md#model-field-unreadable) | WARNING |
 | [`model-file-missing`](messages-datasets.md#model-file-missing) | WARNING |

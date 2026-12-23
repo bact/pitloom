@@ -42,7 +42,8 @@ and this project adheres to
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
 - `--enrich` reads a local card's `base_model_relation` onto its bases, else the
-  file's unrelated ones, else records it; a fragment warns ([#762], [#776])
+  file's unrelated ones, else records it; a fragment's joins the base SBOM's
+  relationship when merged, once or again ([#762], [#776], [#820])
 - Read model files of one model in a folder with a Hugging Face `config.json`
   get `hasVariant` and a `variant_of` claim ([#763])
 - TensorFlow Lite and Core ML `.mlmodel` readers: name, description, version,
@@ -230,6 +231,14 @@ and this project adheres to
   no longer ends, at times, in a `read of closed file` trace ([#810])
 - A dependency's authors file: an HTML page or a redirect away from the file
   (a sign-in page) is refused; a failed fetch says a coded `WARNING:` ([#817])
+- A base model stated as `UNKNOWN` or `N/A` gives no package or relationship;
+  `none` states that there is none; each is said once, `INFO:` ([#820])
+- Any word of a card's `base_model_relation` is recorded (`derivation:
+  distill`), the Hub's four in any letter case, beside a Hub tag's ([#820])
+- A base model or file format a library caller states has an `sbom-author`
+  claim; base models that differ from the source's give a conflict ([#820])
+- A fragment's base models are left out, with a `WARNING:`, when several models
+  share the model's name and no ID registry tells them apart ([#820])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -286,6 +295,7 @@ and this project adheres to
 [#815]: https://github.com/bact/pitloom/pull/815
 [#817]: https://github.com/bact/pitloom/pull/817
 [#819]: https://github.com/bact/pitloom/pull/819
+[#820]: https://github.com/bact/pitloom/pull/820
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

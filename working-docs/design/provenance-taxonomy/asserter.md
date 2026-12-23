@@ -174,13 +174,14 @@ so the argument fixes the asserter when the caller gives no provenance.
 | Argument | Asserter | Why |
 | --- | --- | --- |
 | `license_concluded=` | `sbom-author` | the caller states a conclusion (agreed 2026-11-14) |
+| `base_models=`, `model_format=` of a model | `sbom-author` | the caller states the fact itself, beside or against what the model file says (R-13, R-33, ruled 2026-12-23) |
 | `license_name=`, the SDK's `declared_license=`, any other metadata field | `originator` | the caller hands on what the element's maker states; the source kind `caller` says it was not read by Pitloom |
 | a value with the caller's own provenance | as that provenance says | - |
 
-The second row is ruled (2026-11-23): `originator`. The argument's name
+The third row is ruled (2026-11-23): `originator`. The argument's name
 says what the caller hands on, a caller who concluded has
 `license_concluded=`, and one who has another source passes its own
-provenance (third row). Not taken: `sbom-author` for everything a
+provenance (fourth row). Not taken: `sbom-author` for everything a
 caller passes, which would turn a caller's `license_name` into
 `hasConcludedLicense`, where today it is declared. Pitloom cannot check
 that the caller relays the maker's statement; the kind `caller` is what

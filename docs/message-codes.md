@@ -27,7 +27,7 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](message-codes-models.md): 15 codes
-- [Model fields](message-codes-model-fields.md): 14 codes
+- [Model fields](message-codes-model-fields.md): 15 codes
 - [Fields not recordable](message-codes-model-fields-unrecordable.md): 4 codes
 - [Model formats not read](message-codes-model-formats.md): 4 codes
 - [Model Provenance Kit](message-codes-provenance-kit.md): 8 codes
@@ -113,7 +113,7 @@ the table of prefixes.
 | [`field-not-recordable`](message-codes-model-fields-unrecordable.md#field-not-recordable) | INFO |
 | [`field-not-recordable/fragment`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment) | WARNING |
 | [`field-not-recordable/fragment-base-model`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment-base-model) | WARNING |
-| [`field-not-recordable/fragment-relation`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment-relation) | WARNING |
+| [`field-not-recordable/fragment-merge`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment-merge) | WARNING, INFO |
 | [`file-ambiguous`](message-codes-pypi.md#file-ambiguous) | INFO |
 | [`file-discovery-conflict`](message-codes-file-discovery.md#file-discovery-conflict) | WARNING |
 | [`file-discovery-needs-build`](message-codes-file-discovery.md#file-discovery-needs-build) | WARNING |
@@ -204,6 +204,7 @@ the table of prefixes.
 | [`model-field-conflict/card-dataset-role`](message-codes-model-fields.md#model-field-conflictcard-dataset-role) | INFO |
 | [`model-field-invalid`](message-codes-model-fields.md#model-field-invalid) | WARNING |
 | [`model-field-invalid/base-dot-segment`](message-codes-model-fields.md#model-field-invalidbase-dot-segment) | WARNING |
+| [`model-field-invalid/base-placeholder`](message-codes-model-fields.md#model-field-invalidbase-placeholder) | INFO |
 | [`model-field-invalid/own-base`](message-codes-model-fields.md#model-field-invalidown-base) | WARNING |
 | [`model-field-unreadable`](message-codes-model-fields.md#model-field-unreadable) | WARNING |
 | [`model-file-missing`](message-codes-datasets.md#model-file-missing) | WARNING |
