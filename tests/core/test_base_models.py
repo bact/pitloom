@@ -4,12 +4,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for pitloom.core.base_models: what a card's ``base_model`` states
-(absent, empty, one, several) and its ``base_model_relation``, each base
+(absent, empty, one, several), each base
 model once, the cap, the entry of one claim per base model, and the base
 models a model states.
 
-See also: :mod:`tests.extract.ai_model.test_gguf_base_models` (a GGUF
-header), :mod:`tests.enrich.test_readme_base_models` (a local card) and
+See also: :mod:`tests.core.test_base_model_words` (placeholders, ``none``
+and ``base_model_relation``),
+:mod:`tests.extract.ai_model.test_gguf_base_models` (a GGUF header),
+:mod:`tests.enrich.test_readme_base_models` (a local card) and
 :mod:`tests.assemble.test_ai_base_models_several` (the SBOM).
 """
 
@@ -24,11 +26,10 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_card import card_base_models
+from pitloom.core.base_model_words import StatedBase
 from pitloom.core.base_models import (
-    StatedBase,
     base_models_entry,
-    card_base_model_relation,
-    card_base_models,
     distinct_bases,
     stated_base_models,
 )
@@ -178,24 +179,3 @@ def test_the_base_models_a_model_states(
 ) -> None:
     model = AiModelMetadata(name="m", base_models=bases, extra_data=dict(extra))
     assert stated_base_models(model) == expected
-
-
-@pytest.mark.parametrize(
-    ("value", "expected"),
-    [
-        (None, None),
-        (5, None),
-        (["finetune"], None),
-        ("", None),
-        ("fine-tune", None),
-        ("Finetune", None),
-        (" finetune ", "finetune"),
-        ("quantized", "quantized"),
-        ("merge", "merge"),
-        ("adapter", "adapter"),
-    ],
-)
-def test_a_card_states_a_relation_the_hub_defines(
-    value: object, expected: str | None
-) -> None:
-    assert card_base_model_relation(value) == expected

@@ -162,7 +162,11 @@ it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
 | `identifier`, whatever its `externalIdentifierType` | The same |
 | `locationHint` | The same, but a value that is only scp-shaped is a file path (`meet-10:30@ab:c.json`), not a credential |
 | `spdxId`, `@id`, `externalSpdxId`, `namespace`, and each field that refers to an element, an agent or other object by id (`createdBy`, `suppliedBy`, `creationInfo`, `from`, `to`, `subject`, `rootElement`, `element`, ...) when it holds an id and not the object | An identifier Pitloom or a merged document stores: a URL or an access token anywhere in it counts; an `ssh` or `git` user name alone is warned of, as in a URL field (a model named `ssh://git@github.com/o/m`). An id is also read percent-decoded, each depth as a client reads it (a dataset or model name that is a URL is part of its id, encoded) |
-| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`, both maps), the run record, metadata copied from a model, a conflict's candidates; a statement an earlier version wrote carries another address and is not read), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address (a dependency's direct reference, `foo @ https://host/x.whl`, is not in the SBOM: no element holds a requirement's text). A dataset's name, in its claim's key, that starts with `/` or `\` is read as a URL with no scheme too |
+| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`, both maps), the run record, metadata copied from a model, a conflict's candidates; a statement an earlier version wrote carries another address and is not read), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address (a dependency's direct reference, `foo @ https://host/x.whl`, is not in the SBOM: no element holds a requirement's text). A dataset name in a claim key starting with `/` or `\` is one too |
+
+A `url`, `project_urls` or `description` of `setup.cfg` that `setup.py`
+overrode is written too, in that conflict's candidates, and read as the row
+above says.
 
 ## What is not read
 
@@ -251,7 +255,7 @@ listed header name before another quoted word loses that word (`the
 ## What you see
 
 In the `warn` mode, one `WARNING:` per value: the value (masked), the element
-and the field (an RFC 6901 pointer into it, credentials in its keys masked) that hold it, a fingerprint and how
+and the field (an RFC 6901 pointer, masked) that hold it, a fingerprint and how
 this surface turns the `refuse` mode on (see [By surface](#by-surface)). The
 SBOM is written and the exit status is 0; the ID registry is saved as usual.
 

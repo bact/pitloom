@@ -225,7 +225,7 @@ _FINETUNED = [
         ),
         (
             f"base_model: o/b\nbase_model_relation: fine-tune\n{_TWO}",
-            None,
+            "fine-tune",
             [("o/d", "trainedOn", None), ("o/e", "trainedOn", None)],
         ),
         (

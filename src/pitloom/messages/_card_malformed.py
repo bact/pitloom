@@ -32,6 +32,14 @@ CARD_BASE_SHAPE_LINE: Final = Line(
     "list; no base model read from it",
     since="0.26.0",
 )
+#: A model card's ``base_model_relation`` (beside a local model or on the
+#: Hub) that is no text.
+CARD_RELATION_SHAPE_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: model card base_model_relation is not a text; "
+    "no relation read from it",
+    since="0.26.0",
+)
 #: A model card's ``base_model`` list (beside a local model or on the Hub)
 #: holding items that are no text.
 CARD_BASE_ITEMS_LINE: Final = Line(
@@ -44,7 +52,12 @@ CARD_BASE_ITEMS_LINE: Final = Line(
 CARD_MALFORMED: Final = Message(
     code="card-malformed",
     condition="malformed",
-    lines=(CARD_LINE, CARD_BASE_SHAPE_LINE, CARD_BASE_ITEMS_LINE),
+    lines=(
+        CARD_LINE,
+        CARD_BASE_SHAPE_LINE,
+        CARD_BASE_ITEMS_LINE,
+        CARD_RELATION_SHAPE_LINE,
+    ),
     summary="The YAML frontmatter at the top of a card (the block between "
     "two --- lines) does not parse: a model card beside a local model, a "
     "dataset's own card, a Hugging Face model's card, or a Hugging Face "
@@ -52,7 +65,8 @@ CARD_MALFORMED: Final = Message(
     "The line gives what the parser reported. Or a model card (beside a "
     "local model, or a Hugging Face model's) states base_model in a shape "
     "no reader takes: a mapping, a number or true/false, or a list holding "
-    "such items (or null). Each line is said once per card.",
+    "such items (or null); or a base_model_relation that is no text. "
+    "Each line is said once per card.",
     did="Used nothing of the frontmatter and went on: a model card beside a "
     "local model sets no license or datasets; a Hugging Face model card "
     "also no tags, base_model, library_name, language, pipeline_tag or "
@@ -60,12 +74,13 @@ CARD_MALFORMED: Final = Message(
     "version, tags or pretty_name; a Hugging Face dataset card no license or "
     "keywords (the description is still read from the card's text). Of a "
     "base_model of another shape, read no base model from it; of a list, "
-    "left out each item that is no text and read the rest.",
+    "left out each item that is no text and read the rest; of a "
+    "base_model_relation that is no text, read no relation.",
     effect="thinner",
     actor="user",
     advice="Tell the user which card's frontmatter is not valid YAML and what "
-    "the parser reported, or which card's base_model was not read whole, as "
-    "the line says. They fix the card and generate "
+    "the parser reported, or which card's base_model or base_model_relation was "
+    "not read whole, as the line says. They fix the card and generate "
     "again; a Hugging Face dataset card only its maintainers can fix. Do not "
     f"edit the card for them; {ASK_FIRST}",
     subject_key="FILE",

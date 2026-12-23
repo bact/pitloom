@@ -61,6 +61,7 @@ from typing import ClassVar, Final
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_caller import settle_caller_bases
 from pitloom.core.base_model_display import statement_hub_id
 from pitloom.core.base_model_key import hub_model_of
 from pitloom.core.base_models import stated_base_models
@@ -251,7 +252,7 @@ class ProvenanceKitEnricher:
         *found*, with the line it calls for: a claim by the weights, and
         one by the stated configuration when that is the reference
         model's."""
-        shown, name = _shown(model), model.resolve_name()[0]
+        shown, name = model.shown_source, model.resolve_name()[0]
         stated = candidate.model_id.strip()
         if not is_hub_repo_id(stated):
             warn_unnamed(log, shown, name)
@@ -289,7 +290,7 @@ class ProvenanceKitEnricher:
         report = result.report
         if report is None:
             return
-        shown, name = _shown(model), model.resolve_name()[0]
+        shown, name = model.shown_source, model.resolve_name()[0]
         if report.config_inconsistent:
             warn_config_conflict(log, shown, name, _inconsistency_text(report))
         for candidate in report.candidates:
@@ -315,11 +316,12 @@ class ProvenanceKitEnricher:
             pitloom.messages.CodedRuntimeError: The system would not start
                 the kit's executable (``provenance-scan-unusable/start``).
         """
+        settle_caller_bases(model)
         results = self._runner.results_for(model, model_dir)
         for result in results:
             if result.unattributed is not None:
                 why = f"{result.unattributed} ({KIT_PROGRAM} {result.kind})"
-                warn_unattributed(log, _shown(model), why)
+                warn_unattributed(log, model.shown_source, why)
         ran = [r for r in results if r.not_run is None and r.unattributed is None]
         not_run = [
             _not_run_outcome(model, result)
@@ -334,7 +336,7 @@ class ProvenanceKitEnricher:
             self._read(model, result, found)
         if found.unconfirmed:
             say_unconfirmed(
-                log, _shown(model), model.resolve_name()[0], found.unconfirmed
+                log, model.shown_source, model.resolve_name()[0], found.unconfirmed
             )
         failed = [r for r in ran if r.failure is not None]
         given = failed if found.claims else ran
@@ -353,11 +355,6 @@ class ProvenanceKitEnricher:
             self.name,
             [EnrichedField(claim.field, claim) for claim in found.claims],
         )
-
-
-def _shown(model: AiModelMetadata) -> str:
-    """*model* as a line names it: its file as read, else its name."""
-    return model.format_info.shown_path or model.resolve_name()[0]
 
 
 def _verdict(candidate: KitCandidate, model: AiModelMetadata) -> tuple[str, str]:

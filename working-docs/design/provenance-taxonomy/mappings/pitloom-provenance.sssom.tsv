@@ -22,12 +22,12 @@
 #  cisa2026: https://pitloom.dev/provenance/terms/placeholder/cisa-2026/
 #mapping_set_id: https://pitloom.dev/provenance/terms/mappings/draft
 #mapping_set_title: Pitloom provenance taxonomy to external schemas (draft)
-#mapping_set_description: "Draft, a starting set and not complete; see ../README.md. Terms on the left are provisional. The bsi, cdx and cisa2026 CURIEs are placeholders: those sources publish no IRI for the term."
+#mapping_set_description: "Draft, a starting set and not complete; see ../README.md. The mappings are a draft. The bsi, cdx and cisa2026 CURIEs are placeholders: those sources publish no IRI for the term."
 #creator_label:
 #  - Arthit Suriyawongkul
 #license: https://creativecommons.org/publicdomain/zero/1.0/
 #mapping_date: 2026-11-16
-#comment: "SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul; SPDX-FileType: DOCUMENTATION; SPDX-License-Identifier: CC0-1.0; Created: 2026-11-14; Last-Modified: 2026-11-16"
+#comment: "SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul; SPDX-FileType: DOCUMENTATION; SPDX-License-Identifier: CC0-1.0; Created: 2026-11-14; Last-Modified: 2026-12-23"
 subject_id	subject_label	predicate_id	object_id	object_label	mapping_justification	comment
 loom:asserter/originator	originator	skos:relatedMatch	pav:authoredBy	authored by	semapv:ManualMappingCuration	the party that originated the content
 loom:asserter/originator	originator	skos:relatedMatch	spdxcore:originatedBy	originatedBy	semapv:ManualMappingCuration	SPDX names the party by a property of the artefact

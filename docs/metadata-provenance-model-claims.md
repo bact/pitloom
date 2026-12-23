@@ -301,11 +301,12 @@ dataset `squad` (shortened: each claim also has `"asserter": "originator"`,
 | --- | --- |
 | `license` | the licence the card states, where the model file states none |
 | `dataset.<name>` | a dataset the model file does not name, by the name of its package; `Method: parsed`, `Technique: url-path` when the card gives the address of its Hub page |
-| `base_model` | a base model only the card names, one claim each; the value `""`: the card states there is none (`base_model: []`) |
-| `base_model_relation` | the card's word for how the model was derived |
+| `base_model` | a base model only the card names, one claim each; the value `""`: the card states there is none (`base_model: []`, `none`) |
+| `base_model_relation` | the card's word for how the model was derived, a Hub word in lower case with `Change: form` (`Finetune` is `finetune`) |
 | `base_model_match` | a model whose weights the [Model Provenance Kit](model-provenance-kit.md) matched, one claim for each technique |
 
-A field with one value holds one claim, a field with several a list. Two
+A value the SBOM does not record (`UNKNOWN`, the model's own id) has no
+claim. A field with one value holds one claim, a field with several a list. Two
 datasets whose names differ only in a value masked in the SBOM
 (`?code=***`) share one key and are such a list.
 

@@ -70,18 +70,18 @@ class EnrichmentResult:
             ``base_models``, a spelling of one held too): an enrichment
             fragment draws the base models only the run's name, and says
             what they call for. ``None``: the run added none to the list.
-        related_held: The index of each base model the model stated before
-            this run that the run stated a relation of, adding no base
-            model (a card naming none states its ``base_model_relation``
-            of the model file's): an enrichment fragment cannot add it and
-            says so.
+        related_held: The relation this run stated of each base model the
+            model stated before it, by its index (a card states its
+            ``base_model_relation`` of one it names as the model does, or,
+            naming none, of the model file's): an enrichment fragment
+            restates the relationship with it.
     """
 
     source_name: str
     fields: list[EnrichedField] = dataclasses.field(default_factory=list)
     filled_datasets: list[str] = dataclasses.field(default_factory=list)
     held_bases: int | None = None
-    related_held: tuple[int, ...] = ()
+    related_held: dict[int, str] = dataclasses.field(default_factory=dict)
 
 
 # pylint: disable-next=too-few-public-methods

@@ -24,6 +24,7 @@ from pitloom.assemble.spdx3._dep_claims import (
     dependency_entries,
     set_package_version,
 )
+from pitloom.assemble.spdx3._dep_declared_pin import _VERSION_OPERATORS
 from pitloom.assemble.spdx3._dep_groups import DependencyGroups, group_dependencies
 from pitloom.assemble.spdx3._dep_version_conflict import group_version_conflicts
 from pitloom.assemble.spdx3._package_ids import DependencyIdHits, dependency_package_id
@@ -31,7 +32,6 @@ from pitloom.assemble.spdx3.deps_installed import (
     _DEFAULT_LOCKED_PROVENANCE,
     _DOWNLOAD_LABELS,
     _HOMEPAGE_LABELS,
-    _VERSION_OPERATORS,
     _enrich_from_installed,
     _parse_dep_name,
     _resolve_version,

@@ -496,16 +496,13 @@ def test_extract_release_hash_validates_hex_sha256() -> None:
 
 
 # ---------------------------------------------------------------------------
-# resolve_remote_authors_file -- disallowed-scheme defensive raise
+# resolve_remote_authors_file -- a repository URL that is not http(s)
 # ---------------------------------------------------------------------------
 
 
 def test_resolve_remote_authors_file_disallowed_scheme_falls_back() -> None:
-    """A gitlab.com repo URL with a non-http(s) scheme produces a
-    ``raw_url`` that fails the scheme allowlist -- the defensive
-    ``ValueError`` raise inside the fetch's ``try`` block is caught by the
-    same ``except`` clause as a genuine network failure, so no real
-    network I/O happens."""
+    """A gitlab.com repo URL with a non-http(s) scheme is never fetched:
+    it has a locator only."""
     loc, ctype, text, *_ = resolve_remote_authors_file(
         "ftp://gitlab.com/group/disallowed-scheme-project",
         "AUTHORS",

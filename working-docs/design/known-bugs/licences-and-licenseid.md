@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-11
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -137,8 +137,18 @@ entries come first; fixed entries stay in the last section for history.
   same, which gives more packages a copyright text and needs its own
   before/after. Not built for now (user, 2026-11-28).
   *Found 2026-11-27, review of the dependency licence-file fallback.*
-- [ ] **A G2 conflict where a generic licence name narrows to its file's
-  licence (S, upstream).** With #569 a dependency's stated licence text
+- [ ] **A licence name LicenseID knows as no family still conflicts with its
+  file's licence (S, upstream).** What is left of "a G2 conflict where a
+  generic licence name narrows": a name of a family (`BSD License`, `Apache
+  Software License`) beside a licence of it is no conflict since the
+  adoption of LicenseID 0.10.4 (#819,
+  [licence-families-built.md](../../implementation/licenseid/licence-families-built.md)).
+  Open: a short `License` header (`BSD`, `Expat license`, `PSFL`) that hides
+  the classifier naming the family; a family's
+  name LicenseID reads as an id (`GNU Lesser General Public License v2
+  (LGPLv2)` is `LGPL-2.0`, so it differs from an LGPL-2.1 file); several
+  classifiers, whose `AND` is no family; a notice or a tie that a stated
+  family could settle. As found: with #569 a dependency's stated licence text
   and its licence file's detection are both declared, the originator's
   claims, with a conflict annotation when they differ. A generic trove
   classifier name the file narrows to one member of (`BSD License` ->
@@ -147,15 +157,10 @@ entries come first; fixed entries stay in the last section for history.
   classifier, 6 by a short `License` header (`BSD`, `Apache Software
   License`, `Expat license`, `PSFL`) whose package's classifier narrows
   the same way or, for mccabe, names `MIT`; rfc8785 and pip-audit too
-  (`Apache Software License`, an Apache 2.0 file). Waits on LicenseID relation API
-  (narrowing; 0.10.2 has `family_of()` and `in_family()` but no `relation()`,
-  and Pitloom calls neither yet, so the same five packages of `loom env` still
-  conflict, checked 2026-12-11): `trovenames` reads these generic names as `none` today; the
-  ask is
+  (`Apache Software License`, an Apache 2.0 file). The ask is
   [licence-families-handoff.md](../../implementation/licenseid/licence-families-handoff.md).
-  Narrowing then needs a Pitloom record (perhaps `Relation: narrowing` in
-  provenance, not decided); widening (`-only` stated, `-or-later`
-  detected) and a different family stay conflicts.
+  Widening (`-only` stated, `-or-later`
+  detected) and a different family stay conflicts, by design.
   *Found 2026-11-27, before/after sweep of the #569 G2 change.*
 - [ ] **A licence with no source is concluded (S-M, to rule).**
   `is_license_concluded` (`assemble/spdx3/_provenance_encoders.py`)

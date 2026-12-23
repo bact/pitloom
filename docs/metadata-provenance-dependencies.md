@@ -21,9 +21,9 @@ The provenance of a project's dependency list, of its lock or pin file and
 of each dependency package is recorded in the claim form: a claim record
 under `field` in the [`fields/2` statement](metadata-provenance.md#provenance-examples),
 and a claim string on the `Metadata provenance/2:` comment line when the
-`minimal` detail keeps it. A dependency's licence and copyright, the
-dependency tree of `loom env` and a library found by its file suffix alone
-keep today's form under `legacy` until their own change. Every key is singular, also where it holds a list.
+`minimal` detail keeps it. A dependency's licence and copyright
+keep today's form under `legacy` until their own change. Every key is
+singular, also where it holds a list.
 
 ## Fields
 
@@ -45,15 +45,23 @@ On each dependency package:
 
 A text read from a file is the only one with an entry. Otherwise
 (`--offline`, `--content-type-detector extension`, another host, a URL that
-is not `http(s)`, or a fetch that failed) the text is a sentence Pitloom
+is not `http(s)`, a file the host does not have, an empty one, or a fetch
+that failed or was refused) the text is a sentence Pitloom
 composes, `Attribution: This package includes contributions from
 additional authors detailed in the AUTHORS file at <repository URL>.`,
 with no entry: it has no source, and the run record states no default for
 it yet. A fetch that failed adds a source outcome of the file, `Outcome:
 failed` with `Reason: access-denied` (HTTP 401 or 403), `download-timeout`
-or `download-network-failed` (also for an answer shorter than the length it
-declared); an HTTP 404 (the repository has no such file, or does not show it,
-as a private one does) adds none. A file cut at 64 KiB says so once,
+(10 seconds for the whole fetch) or `download-network-failed` (also for an
+answer shorter than the length it declared, and for an HTML page answered
+in place of the file: an `AUTHORS.html` is not read either). A redirect
+that leaves the file, as the sign-in page of a private GitLab project does,
+is not followed: `Outcome: refused` with `Reason: address-refused`; one to
+the same file of a renamed project is. Each says one `WARNING:` that ends in
+`no attribution text read from it` (`[download-network-failed]`,
+`[download-timeout]` or `[url-unsafe]`). An HTTP 404 (the repository has no
+such file, or does not show it, as a private GitHub one does) or 410, and an
+empty file, add no outcome and no line. A file cut at 64 KiB says so once,
 `WARNING: PACKAGE=<name> FILE=AUTHORS: larger than the 65536-byte
 authors-file cap; the first 65536 bytes kept [over-cap]`, and a character
 the cut splits is dropped whole. In
@@ -110,9 +118,11 @@ A shared library of a wheel that is no extension module is a package of
 its own. Its `name` is made from the file name (`Kind: artifact-name`,
 `Method: synthesized`, `Technique: file-name-stem`, `Basis: inferred`). When
 it is in a directory a vendoring tool writes (`<package>.libs/` by
-auditwheel or delvewheel, `.dylibs/` by delocate), its `dependency` is
-`Technique: bundled-library`; one found by its suffix alone elsewhere has
-no `dependency` entry. In both cases its `primary_purpose` (`library`) is
+auditwheel or delvewheel, `.dylibs/` by delocate), the main package
+`dependsOn` it (scope `runtime`) and its `dependency` is `Technique:
+bundled-library`. One found by its suffix alone elsewhere may be the
+project's own file: the main package `contains` it, and it has no
+`dependency` entry. In both cases its `primary_purpose` (`library`) is
 told by the file name's suffix (`Method: synthesized`, `Technique:
 library-file-suffix`, `Basis: inferred`).
 

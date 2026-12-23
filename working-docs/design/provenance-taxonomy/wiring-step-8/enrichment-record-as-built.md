@@ -29,14 +29,32 @@ has its `value`. `changes`, `before`, `after` and `role` are gone.
 - The schema is `generated/enrichment-2.schema.json`: a `fields` map whose
   claims each need a `value`.
 
+## With the base-model rulings (#820)
+
+- The record names what those rulings record: `Finetune` is `finetune` with
+  `Change: form`, a word cut for its length has `Change: cut`, another word
+  is as spelt. A placeholder, a `none` beside a base model and the model's
+  own id have no claim. A `none` beside a caller's or a file's base models
+  is in the conflict record only.
+- Each claim is the one the model's own entry holds, with the value. At the
+  default detail (`minimal`) the element's `fields` statement leaves out a
+  plain declared claim (`filter_high_signal`), so there the enrichment
+  record is the only one that shows it.
+- A merge that leaves out the base models of one of several models of a name
+  (`_fragments_same_name.py`) knows the record by its schema of any version:
+  a fragment with an `enrichment/1` record is one too. The record itself
+  stays, on the first model of the name, and still names the base model left
+  out: the known gap of
+  [fragment-relationship-amend.md](../../../implementation/fragment-relationship-amend.md).
+
 ## Taken, owner to confirm
 
 1. A claim has its `location` (`#/license`, `#/datasets/<index>`), as the
    base model claims have. The sketch of question 4 shows none.
 2. A field with several values has one key and a list: `base_model`, not
    `base_models:<n>`; `base_model_match`, not `base_model_match:<model>`.
-3. A card that states no base model (`base_model: []`) is `base_model`
-   with the value `""`, as the conflict record states it.
+3. A card that states no base model (`base_model: []`, `none`) is
+   `base_model` with the value `""`, as the conflict record states it.
 4. A dataset read from its Hub page address has the method `parsed` and
    the technique `url-path`, as its element's entry says. The old record
    said `yaml_frontmatter`.

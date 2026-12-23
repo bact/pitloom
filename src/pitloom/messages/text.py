@@ -18,6 +18,7 @@ from pitloom.messages._card_malformed import (
     CARD_BASE_ITEMS_LINE,
     CARD_BASE_SHAPE_LINE,
     CARD_MALFORMED,
+    CARD_RELATION_SHAPE_LINE,
 )
 from pitloom.messages._json_malformed import (
     BOM_DROPPED_LINE,
@@ -51,6 +52,7 @@ __all__ = [
     "CARD_BASE_ITEMS_LINE",
     "CARD_BASE_SHAPE_LINE",
     "CARD_MALFORMED",
+    "CARD_RELATION_SHAPE_LINE",
     "DATASET_TEXT_LINE",
     "MERGED_TEXT_LINE",
     "JSON_MALFORMED",

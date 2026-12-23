@@ -230,7 +230,8 @@ A dependency's authors file fetched for its attribution text (see
 `failed` on the dependency package, the file as its source (kind
 `repository`, the repository URL as `Container`), with reason
 `access-denied` (HTTP 401 or 403), `download-timeout` or
-`download-network-failed`; no line says it.
+`download-network-failed`; one whose address redirects away from the file
+is `refused`, with `address-refused`. One `WARNING:` says each.
 
 A source outcome
 is written at every `detail` (`minimal` keeps it) and in either form; a merge

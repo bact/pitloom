@@ -65,7 +65,7 @@ author-declared):
   "annotationType": "other",
   "contentType": "application/json",
   "subject": "https://spdx.org/spdxdocs/mypackage-.../#Package-1",
-  "statement": "{\"kind\":\"fields\",\"legacy\":{\"license\":{\"method\":\"licenseid_detection\",\"source\":\"LICENSE\",\"tool\":\"licenseid==0.10.1\"}},\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
+  "statement": "{\"kind\":\"fields\",\"legacy\":{\"license\":{\"method\":\"licenseid_detection\",\"source\":\"LICENSE\",\"tool\":\"licenseid==0.10.4\"}},\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
 }
 ```
 
@@ -117,7 +117,7 @@ includes `"comment"`, the default `"both"` does):
   "type": "software_Package",
   "name": "mypackage",
   "software_packageVersion": "1.2.3",
-  "comment": "Metadata provenance: license_concluded: Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.1"
+  "comment": "Metadata provenance: license_concluded: Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.4"
 }
 ```
 
@@ -294,8 +294,8 @@ out an entry only when it is a plain statement of a transparent source (a
 manifest such as `pyproject.toml`, a Hub card or file): in a claim string, an `originator` claim,
 `declared`, with no method, technique, change or superseded value, not read
 from the `classifiers`; in an old-form string, one with no `Method`,
-`Evidence`, `Normalized-From`, `Deprecated-License-Id` or `classifiers`
-location. Anything else is kept, so a claim from a manifest that says how its
+`Evidence`, `Normalized-From`, `Narrowed-From`, `Deprecated-License-Id` or
+`classifiers` location. Anything else is kept, so a claim from a manifest that says how its
 value was got or changed stays, and so does a string that cannot be read
 whole. An entry holding a claim that a kept claim names in `Agrees` is kept
 too, so `Agrees` always names a claim in the statement (the card's
@@ -398,8 +398,8 @@ not a `declared`/`detected` pair:
 Either way, the resolved `software_packageVersion` still follows the
 same "explicit pin beats local environment" precedence described in
 [Dependency sources and precedence](dependency-sources.md#version-comparison-pep-440-not-semver)
-(a declared exact pin always wins; otherwise the lock file's version
-wins), and Pitloom adds a `conflict` Annotation (`field:
+(a declared exact pin wins, unless its environment marker is false for the
+Python that runs Pitloom; otherwise the lock file's version wins), and Pitloom adds a `conflict` Annotation (`field:
 "dependency_version"`) on the dependency package recording both values:
 
 ```json

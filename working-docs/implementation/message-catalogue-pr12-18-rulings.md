@@ -132,7 +132,8 @@ Open (asked 2026-11-18, ruled above):
     the index is about 14.3 KB, 15.7 after PR 12, about 19 after PR 17; the
     values page about 15.6 KB, about 18 after PR 17. Rejected: shorter rows
     (dropping `Since` and `Level` saves about 25 bytes a row, 3 KB: one PR's
-    worth); an index of pages only (a skill finds a code's page in
+    worth; `Since` was dropped later, on 2026-12-23, as each page's table has
+    it); an index of pages only (a skill finds a code's page in
     `messages.md`: `known-limitations.md:90`, `pypi-url.md:137`,
     `deterministic-pass.md:24`); raising the limit (CLAUDE.md's file cap).
     Files: `scripts/generate_message_reference.py` (`render` drops

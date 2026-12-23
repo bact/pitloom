@@ -38,7 +38,7 @@ its claim recorded
 (:data:`~pitloom.core.base_models.CARD_STATES_NO_BASE_NOTE`).
 
 See also: :mod:`pitloom.enrich.readme` (the enricher) and
-:mod:`pitloom.core.base_models` (reading a card's ``base_model``).
+:mod:`pitloom.core.base_model_card` (reading a card's ``base_model``).
 """
 
 from __future__ import annotations
@@ -50,24 +50,29 @@ from pathlib import Path
 from typing import NamedTuple
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_caller import mark_read, settle_caller_bases
+from pitloom.core.base_model_card import (
+    CARD_BASE_MODEL_POINTER,
+    CARD_BASE_MODEL_RELATION_POINTER,
+    CardRelation,
+    card_base_models,
+    say_unread_card_bases,
+)
 from pitloom.core.base_model_key import own_name_key
+from pitloom.core.base_model_words import StatedBase
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
     BASE_MODEL_RELATION_FIELD,
-    CARD_BASE_MODEL_POINTER,
-    CARD_BASE_MODEL_RELATION_POINTER,
     CARD_BASE_MODELS_CAP,
     CARD_NO_BASE_DRAWN_NOTE,
     CARD_NO_BASE_RELATION_NOTE,
     CARD_STATES_NO_BASE_NOTE,
     CARD_UNAPPLIED_RELATION_NOTE,
-    StatedBase,
     base_models_entry,
     base_relations,
-    card_base_models,
     distinct_bases,
+    hub_relation,
     model_bases,
-    say_unread_card_bases,
     stated_bases,
 )
 from pitloom.core.claim import Claim, ClaimText
@@ -86,26 +91,26 @@ __all__ = ["CardBases", "add_card_base_models", "base_model_texts"]
 class CardBases(NamedTuple):
     """What a card's ``base_model`` did to a model: the enrichment
     *fields*, how many base models the model stated before the card's
-    (*held*; ``None``: the card added none to the list), the index of
-    each of the model file's statements the card's relation is stated of,
-    the card naming no base model (*related_held*), and the card's relation
+    (*held*; ``None``: the card added none to the list), the card's relation
+    of each of those statements it is newly stated of, by its index
+    (*related_held*), and the card's relation
     when its claim is recorded but stated of no base model (*unapplied*;
     the dataset role still follows it)."""
 
     fields: list[EnrichedField]
     held: int | None
-    related_held: tuple[int, ...] = ()
-    unapplied: str | None = None
+    related_held: dict[int, str]
+    unapplied: str | None
 
 
 class _Related(NamedTuple):
-    """Where a card naming no base model stated its relation: its
-    enrichment *fields*, the model file's statements it is stated of
-    (*held*) and the relation when it is stated of none (*unapplied*)."""
+    """Where a card's relation is stated: its enrichment *fields*, the
+    relation of each statement it is newly stated of, by its index (*at*),
+    and the relation when it is stated of none (*unapplied*)."""
 
     fields: list[EnrichedField]
-    held: tuple[int, ...] = ()
-    unapplied: str | None = None
+    at: dict[int, str]
+    unapplied: str | None
 
 
 def base_model_texts(value: object, card_path: Path) -> str | list[str | None] | None:
@@ -114,7 +119,7 @@ def base_model_texts(value: object, card_path: Path) -> str | list[str | None] |
     before it (:func:`~pitloom.core.repeated_objects.each_once`: a YAML
     alias), as ``None`` (so each keeps its index), else ``None``. What
     names no model is said, naming the card at *card_path*
-    (:func:`~pitloom.core.base_models.say_unread_card_bases`)."""
+    (:func:`~pitloom.core.base_model_card.say_unread_card_bases`)."""
     say_unread_card_bases(value, str(card_path))
     if isinstance(value, str):
         return value
@@ -124,17 +129,12 @@ def base_model_texts(value: object, card_path: Path) -> str | list[str | None] |
 
 
 def _add_claims(model: AiModelMetadata, claims: Sequence[Claim]) -> None:
-    """Put *claims* after the claims *model*'s base-model entry holds. An
-    entry in another form (a library caller's own text, a claim string that
-    does not read whole) is kept as it is:
-    the card's claims are then in its enrichment fields only."""
+    """Put *claims* after the claims *model*'s base-model entry holds, one
+    of each base model it states (a library caller's settled:
+    :func:`~pitloom.core.base_model_caller.settle_caller_bases`)."""
     entry = model.provenance.get(BASE_MODEL_FIELD)
-    if entry is None:
-        model.provenance[BASE_MODEL_FIELD] = claims_entry(*claims)
-        return
     held = entry_claims(entry) if isinstance(entry, ClaimText) else None
-    if held is not None:
-        model.provenance[BASE_MODEL_FIELD] = claims_entry(*held, *claims)
+    model.provenance[BASE_MODEL_FIELD] = claims_entry(*(held or ()), *claims)
 
 
 def _states_none(model: AiModelMetadata, claim: Claim) -> list[EnrichedField]:
@@ -152,7 +152,7 @@ def add_card_base_models(
     model: AiModelMetadata,
     value: object,
     card_path: Path,
-    relation: str | None = None,
+    relation: CardRelation | None = None,
 ) -> CardBases:
     """Add to *model* each base model the card at *card_path* states under
     ``base_model`` (*value*, :func:`base_model_texts`) in a spelling the
@@ -167,7 +167,24 @@ def add_card_base_models(
     none the SBOM draws (only the model itself, say), as
     :func:`_relate_unnamed` says; a difference
     from the model file's statement is recorded
-    (:func:`~pitloom.enrich._readme_base_conflict.record_difference`)."""
+    (:func:`~pitloom.enrich._readme_base_conflict.record_difference`). A
+    library caller's base models are settled first and stand as the model
+    file's do, their claims the caller's
+    (:func:`~pitloom.core.base_model_caller.settle_caller_bases`)."""
+    settle_caller_bases(model)
+    found = _add_card_bases(model, value, card_path, relation)
+    mark_read(model)
+    return found
+
+
+def _add_card_bases(
+    model: AiModelMetadata,
+    value: object,
+    card_path: Path,
+    relation: CardRelation | None,
+) -> CardBases:
+    """:func:`add_card_base_models`, of a *model* whose own base models are
+    settled."""
     stated = card_base_models({"base_model": value})
     if not stated:
         return _names_none(model, stated is not None, relation, card_path)
@@ -199,24 +216,28 @@ def add_card_base_models(
         model.base_models = bases
     named = _card_indices(model, len(held), stated)
     if _draws_any(model, named):
-        related = _Related(_add_relation(model, relation, named, card_path))
+        related = _add_relation(model, relation, named, card_path)
     else:
         # Only the model itself: the card names no base model it has.
         related = _relate_unnamed(model, relation, card_path)
     if file_stated:
         side = CardSide(_card_statements(stated, card_path), named)
         record_difference(model, held, entry, side, card_path)
+    related_held = {i: word for i, word in related.at.items() if i < len(held)}
     if not kept:
-        return CardBases(related.fields, None, related.held, related.unapplied)
+        return CardBases(related.fields, None, related_held, related.unapplied)
     added = [
         EnrichedField.of(BASE_MODEL_FIELD, claims[index - len(held)], bases[index])
         for index in _added(model, len(held))
     ]
-    return CardBases(added + related.fields, len(held), related.held, related.unapplied)
+    return CardBases(added + related.fields, len(held), related_held, related.unapplied)
 
 
 def _names_none(
-    model: AiModelMetadata, states_none: bool, relation: str | None, card_path: Path
+    model: AiModelMetadata,
+    states_none: bool,
+    relation: CardRelation | None,
+    card_path: Path,
 ) -> CardBases:
     """What the card at *card_path*, which names no base model, does to
     *model*: its *relation* stated as :func:`_relate_unnamed` says, absent
@@ -227,7 +248,7 @@ def _names_none(
     recorded."""
     if not states_none:
         related = _relate_unnamed(model, relation, card_path)
-        return CardBases(related.fields, None, related.held, related.unapplied)
+        return CardBases(related.fields, None, related.at, related.unapplied)
     fields = _record_relation(model, relation, card_path, CARD_STATES_NO_BASE_NOTE)
     claim = card_claim(card_path.name, CARD_BASE_MODEL_POINTER, BASE_MODEL_FIELD)
     if model.base_models is not None:
@@ -237,12 +258,13 @@ def _names_none(
     return CardBases(
         fields + _states_none(model, claim),
         None,
-        unapplied=relation if fields else None,
+        {},
+        relation.word if relation else None,
     )
 
 
 def _relate_unnamed(
-    model: AiModelMetadata, relation: str | None, card_path: Path
+    model: AiModelMetadata, relation: CardRelation | None, card_path: Path
 ) -> _Related:
     """State the *relation* of the card at *card_path*, which names no base
     model the SBOM draws, of each base model the model file names that no
@@ -255,14 +277,13 @@ def _relate_unnamed(
     when the card states no relation."""
     related = _unrelated_bases(model)
     if related:
-        fields = _add_relation(
+        return _add_relation(
             model, relation, related, card_path, CARD_NO_BASE_RELATION_NOTE
         )
-        return _Related(fields, tuple(related) if fields else ())
     drawn = bool(model_bases(model, own_name_key(model)).stated)
     note = CARD_UNAPPLIED_RELATION_NOTE if drawn else CARD_NO_BASE_DRAWN_NOTE
     fields = _record_relation(model, relation, card_path, note)
-    return _Related(fields, unapplied=relation if fields else None)
+    return _Related(fields, {}, relation.word if relation else None)
 
 
 def _draws_any(model: AiModelMetadata, named: list[int]) -> bool:
@@ -330,27 +351,29 @@ def _unrelated_bases(model: AiModelMetadata) -> list[int]:
 
 def _add_relation(
     model: AiModelMetadata,
-    relation: str | None,
+    relation: CardRelation | None,
     named: list[int],
     card_path: Path,
     note: str | None = None,
-) -> list[EnrichedField]:
+) -> _Related:
     """State the card's *relation* of each base model at *named*, with its
     claim (:func:`_record_relation`); nothing when the card states none or
     *named* is empty. *note*: the ``Note`` of the relation's claim (a card
     naming no base model)."""
     if relation is None or not named:
-        return []
+        return _Related([], {}, None)
+    at: dict[int, str] = {}
     for index in named:
         held = model.base_model_relations_at.get(index, ())
-        if relation not in held:
-            model.base_model_relations_at[index] = (*held, relation)
-    return _record_relation(model, relation, card_path, note)
+        if relation.word not in map(hub_relation, held):
+            model.base_model_relations_at[index] = (*held, relation.word)
+            at[index] = relation.word
+    return _Related(_record_relation(model, relation, card_path, note), at, None)
 
 
 def _record_relation(
     model: AiModelMetadata,
-    relation: str | None,
+    relation: CardRelation | None,
     card_path: Path,
     note: str | None = None,
 ) -> list[EnrichedField]:
@@ -366,13 +389,14 @@ def _record_relation(
             BASE_MODEL_RELATION_FIELD,
         ),
         note=note,
+        change=relation.change,
     )
     before = model.provenance.get(BASE_MODEL_RELATION_FIELD)
     held_claims = entry_claims(before) if isinstance(before, ClaimText) else ()
     model.provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(
         *(held_claims or ()), claim
     )
-    return [EnrichedField.of(BASE_MODEL_RELATION_FIELD, claim, relation)]
+    return [EnrichedField.of(BASE_MODEL_RELATION_FIELD, claim, relation.word)]
 
 
 def _added(model: AiModelMetadata, held: int) -> list[int]:

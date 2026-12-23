@@ -38,6 +38,8 @@ See also:
   licence families (`in_family`, `family_of`, `relation`) so a generic
   trove classifier can narrow to its file's licence without a conflict
   (#569).
+- [licence-families-built.md](licence-families-built.md): what was built on
+  `in_family`, the 0.10.4 floor, its sweeps, decisions to confirm.
 - [licenseid-0-10-2-adoption.md](../../design/licenseid-0-10-2-adoption.md):
   what 0.10.2 answers of Pitloom's handoff items, measured with real runs
   (2026-12-11), and what Pitloom has not adopted.

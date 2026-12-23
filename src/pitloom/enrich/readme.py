@@ -36,7 +36,10 @@ from typing import Any, ClassVar
 import yaml
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_models import card_base_model_relation
+from pitloom.core.base_model_card import (
+    card_base_model_relation,
+    say_unread_card_relation,
+)
 from pitloom.core.frontmatter import opens_frontmatter, split_frontmatter
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_legacy_claim
@@ -316,11 +319,12 @@ class ReadmeEnricher:
         # surrogate no output can hold.
         license_value = frontmatter.get("license")
         datasets_value = frontmatter.get("datasets")
+        relation_value = frontmatter.get("base_model_relation")
+        say_unread_card_relation(relation_value, str(card_path))
+        relation = card_base_model_relation(relation_value)
         read = {
             "base_model": base_model_texts(frontmatter.get("base_model"), card_path),
-            "base_model_relation": card_base_model_relation(
-                frontmatter.get("base_model_relation")
-            ),
+            "base_model_relation": None if relation is None else relation.word,
             "license": license_value if isinstance(license_value, str) else None,
             "datasets": (
                 [e if isinstance(e, str) else None for e in each_once(datasets_value)]
@@ -333,6 +337,8 @@ class ReadmeEnricher:
             warn_lone_surrogates(log, file=card_path)
         license_value, datasets_value = read["license"], read["datasets"]
         base_value = read["base_model"]
+        if relation is not None:
+            relation = relation._replace(word=read["base_model_relation"])
 
         changed: list[EnrichedField] = []
 
@@ -346,9 +352,7 @@ class ReadmeEnricher:
             record_legacy_claim(model.provenance, claim, CARD_ENTRY)
             changed.append(EnrichedField.of(claim.field, claim, model.license))
 
-        bases = add_card_base_models(
-            model, base_value, card_path, read["base_model_relation"]
-        )
+        bases = add_card_base_models(model, base_value, card_path, relation)
         changed += bases.fields
         filled: list[str] = []
         if isinstance(datasets_value, list):
