@@ -196,6 +196,11 @@ and this project adheres to
 - A card's local path joins the GGUF entry gguf-py writes from it; `code` and
   `model_key` values name one base model, masked in its link; a shared base's
   link is kept ([#799])
+- `UNKNOWN` is no project URL, author, e-mail or name (`unknown`, no PURL) and
+  gives way to another source's value or licence file; a dataset licence `mit`
+  is `MIT` ([#800])
+- A licence file is read last: a licence any metadata source states, an in-tree
+  install's too, is declared, the file's concluded ([#800])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -244,6 +249,7 @@ and this project adheres to
 [#795]: https://github.com/bact/pitloom/pull/795
 [#796]: https://github.com/bact/pitloom/pull/796
 [#799]: https://github.com/bact/pitloom/pull/799
+[#800]: https://github.com/bact/pitloom/pull/800
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

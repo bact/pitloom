@@ -269,9 +269,11 @@ METADATA_NO_EFFECT_EMPTY: Final = Message(
     "project.license.text, as an empty or blank text, which states nothing, "
     "and an installed .dist-info or .egg-info beside the project states a "
     "licence.",
-    did="Wrote the installed metadata's licence (a placeholder or NONE "
-    "too) as the declared licence, as for a licence not declared at all; "
-    "no conflict is recorded. Said once per field.",
+    did="Wrote the installed metadata's licence (NONE too) as the declared "
+    "licence, as for a licence not declared at all; no conflict is "
+    "recorded. Said once per field. An installed placeholder states "
+    "nothing either: no line, and a licence file that replaces it says so "
+    "(metadata-no-effect/placeholder).",
     effect="weaker",
     actor="none",
     advice="Nothing to do: the installed metadata can be stale, so the "

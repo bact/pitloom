@@ -42,7 +42,7 @@ from pitloom.extract._license import (
 )
 from pitloom.extract._license_detect import read_license_members
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
-from pitloom.extract.authors import collapse_whitespace
+from pitloom.extract.authors import author_entry, states_authors
 from pitloom.extract.project._optional_dependencies import (
     OPTIONAL_DEPENDENCIES_FIELD,
     add_optional_dependencies,
@@ -83,16 +83,28 @@ def _poetry_fallback_metadata(
 
 def _declared_authors(authors: list[dict[str, str]]) -> list[dict[str, str]]:
     """Hatchling's ``authors`` as ``[{name?, email?}, ...]`` in declared
-    order, without empty values and entries left with neither, a name's
-    white space collapsed
-    (:func:`~pitloom.extract.authors.collapse_whitespace`)."""
+    order, each entry read as every surface reads one
+    (:func:`~pitloom.extract.authors.author_entry`), entries left with
+    neither dropped."""
     result = []
     for entry in authors:
-        named = {**entry, "name": collapse_whitespace(entry.get("name") or "")}
-        author = {k: v for k, v in named.items() if k in ("name", "email") and v}
+        author = author_entry(entry.get("name"), entry.get("email"))
         if author:
             result.append(author)
     return result
+
+
+def _hatch_authors(core: Any, provenance: dict[str, str]) -> list[dict[str, str]]:
+    """*core*'s authors (:func:`_declared_authors`), their entry set in
+    *provenance* when declared and stating something: ``[]`` states that
+    there are none, a list of placeholders only nothing
+    (:func:`~pitloom.extract.authors.states_authors`)."""
+    authors = _declared_authors(core.authors or [])
+    if _hatchling_field_declared(core, "authors") and states_authors(
+        core.authors or [], authors
+    ):
+        provenance["authors"] = _hatch_entry("authors")
+    return authors
 
 
 def _hatch_origin(key: str) -> FieldOrigin:
@@ -270,9 +282,7 @@ def metadata_from_hatchling(
     # `dependencies = []` is a genuine, authoritative "zero" that
     # merge_project_metadata() must not silently fill in from a
     # lower-priority source ([tool.poetry] gap-fill below).
-    authors = _declared_authors(core.authors or [])
-    if _hatchling_field_declared(core, "authors"):
-        provenance["authors"] = _hatch_entry("authors")
+    authors = _hatch_authors(core, provenance)
 
     urls = dict(core.urls or {})
     if _hatchling_field_declared(core, "urls"):
@@ -315,11 +325,15 @@ def metadata_from_hatchling(
             cm.KIND_BUILD_BACKEND,
             claims=(_hatch_claim("dependencies", dependencies_origin.field),),
         )
-    apply_in_package_license_files(metadata, read_license_members(project_dir))
 
     # Fill any remaining gaps from [tool.poetry], exactly mirroring what
     # read_pyproject() does for the CLI path (project fields always win).
     metadata, from_poetry = _poetry_fallback_metadata(metadata, project_dir)
+    # Once every metadata source is settled: a licence file never fills a
+    # placeholder that [tool.poetry] states a licence for.
+    apply_in_package_license_files(
+        metadata, read_license_members(project_dir), project=project_dir
+    )
     # Hatchling has already expanded a self-reference (`demo[dev]`).
     add_optional_dependencies(
         metadata,

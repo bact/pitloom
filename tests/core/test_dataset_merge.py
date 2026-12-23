@@ -252,6 +252,36 @@ def test_download_url_conflict(
     assert bool(caplog.records) is warns
 
 
+@pytest.mark.parametrize(
+    ("first", "second", "warns"),
+    [
+        ("MIT", "mit", False),  # an SPDX id is case-insensitive
+        ("cc-by-4.0", "CC-BY-4.0", False),
+        ("GPL-2.0+", "GPL-2.0-or-later", False),  # the project rule's equivalence
+        ("mit OR apache-2.0", "Apache-2.0 OR MIT", False),
+        ("MIT", "Apache-2.0", True),
+        ("https://x.example/l", "https://x.example/L", True),  # text as written
+    ],
+    ids=["id-case", "cc-case", "plus", "expression-order", "other-id", "url-text"],
+)
+def test_a_licence_is_compared_as_an_expression(
+    first: str, second: str, warns: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.WARNING)
+    merged = _one([_ref("trainedOn", license=first), _ref("testedOn", license=second)])
+    assert merged.metadata.license == first
+    assert bool(caplog.records) is warns
+
+
+def test_free_text_is_compared_as_written(caplog: pytest.LogCaptureFixture) -> None:
+    """Guard: only the licence is read as an expression."""
+    caplog.set_level(logging.WARNING)
+    _merge([_ref("trainedOn", creator="mit"), _ref("testedOn", creator="MIT")])
+    assert [getattr(r, "pitloom_code", None) for r in caplog.records] == [
+        "dataset-conflict"
+    ]
+
+
 @pytest.mark.parametrize("placeholder", ["NOASSERTION", "unknown", " N/A ", ""])
 def test_any_placeholder_spelling_is_unset(placeholder: str) -> None:
     merged = _one(

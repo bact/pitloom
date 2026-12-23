@@ -27,7 +27,10 @@ from pitloom.core.value_strength import (
     Stated,
     Strength,
     classify,
+    gives_way_to,
     is_placeholder,
+    is_real,
+    overrides,
     strength_of,
 )
 
@@ -81,6 +84,7 @@ def test_classify(
     assert found == expected
     assert strength_of(field_type, raw) is strength
     assert is_placeholder(field_type, raw) is (strength is _PLACEHOLDER)
+    assert is_real(field_type, raw) is (strength is _REAL)
 
 
 def test_the_value_is_kept_as_read() -> None:
@@ -116,3 +120,41 @@ def test_imports_in_either_order(first: str) -> None:
     src = str(Path(pitloom.__file__).resolve().parents[1])
     env = {**os.environ, "PYTHONPATH": src}
     subprocess.run([sys.executable, "-c", code], check=True, env=env)
+
+
+@pytest.mark.parametrize(
+    ("field_type", "held", "other", "gives_way"),
+    [
+        ("url", "UNKNOWN", "https://example.org", True),
+        ("licence", "NOASSERTION", "NONE", True),
+        ("url", "UNKNOWN", "UNKNOWN", False),
+        ("url", "UNKNOWN", None, False),
+        ("url", "UNKNOWN", "  ", False),
+        ("url", "https://example.org", "UNKNOWN", False),
+        ("url", None, "https://example.org", False),
+    ],
+)
+def test_a_placeholder_gives_way_to_a_claim(
+    field_type: FieldType, held: str | None, other: str | None, gives_way: bool
+) -> None:
+    assert gives_way_to(field_type, held, other) is gives_way
+
+
+@pytest.mark.parametrize(
+    ("new", "held", "takes_place"),
+    [
+        ("https://example.org/b", "https://example.org/a", True),
+        ("https://example.org/b", "UNKNOWN", True),
+        ("UNKNOWN", "https://example.org/a", False),
+        ("UNKNOWN", "UNKNOWN", True),
+        ("UNKNOWN", None, True),
+        ("", "https://example.org/a", False),
+        ("  ", "UNKNOWN", False),
+        ("", None, True),
+    ],
+)
+def test_a_later_value_takes_the_place_of_a_held_one(
+    new: str, held: str | None, takes_place: bool
+) -> None:
+    """An absent value never takes the place of a stated one."""
+    assert overrides("url", new, held) is takes_place

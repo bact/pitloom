@@ -99,7 +99,7 @@ def test_a_project_file(
     expected: str,
 ) -> None:
     metadata = ProjectMetadata(name="p", license_name=stated)
-    apply_in_package_license_files(metadata, members, archive)
+    apply_in_package_license_files(metadata, members, archive, project="p")
     assert metadata.provenance[slot] == expected
 
 
@@ -109,12 +109,12 @@ def test_copyright_notices() -> None:
         "COPYING": b"Copyright 2025 B\n",
     }
     metadata = ProjectMetadata(name="p")
-    apply_in_package_license_files(metadata, members, "p.whl")
+    apply_in_package_license_files(metadata, members, "p.whl", project="p.whl")
     assert metadata.provenance["copyright_text"] == (
         "Source: LICENSE, COPYING | File: p.whl | Method: copyright_notice_lines"
     )
     alone = ProjectMetadata(name="p")
-    apply_in_package_license_files(alone, {"LICENSE": members["LICENSE"]})
+    apply_in_package_license_files(alone, {"LICENSE": members["LICENSE"]}, project="p")
     assert alone.provenance["copyright_text"] == (
         "Source: LICENSE | Method: copyright_notice_lines"
     )

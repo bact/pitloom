@@ -42,10 +42,10 @@ from pitloom.extract.project._setup_cfg_values import (
     parse_sub_section,
     split_cfg_list,
 )
+from pitloom.extract.project._setuptools_build import build_setuptools_metadata
 from pitloom.extract.project._setuptools_options import (
     SetupOption,
     SetupOptions,
-    build_setuptools_metadata,
     placeholder_option,
     stated_option,
 )

@@ -26,6 +26,7 @@ from pitloom.core import claim as cm
 from pitloom.core.field_origin import located, split_claim, stated_claim, table_entry
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.provenance import provenance_segment
+from pitloom.core.value_strength import overrides
 from pitloom.extract._license import classify_license
 from pitloom.extract._license_resolve import resolve_value, say_resolved
 from pitloom.extract.authors import (
@@ -115,12 +116,14 @@ def _url_headers(
         if download:
             urls["Download"] = (download, "Download-URL")
     for entry in msg.get_all("Project-URL") or []:
-        if "," in entry:
-            label, url = entry.split(",", 1)
-            label = label.strip()
-            if lowercase_labels:
-                label = label.lower()
-            urls[label] = (url.strip(), "Project-URL")
+        if "," not in entry:
+            continue
+        label, url = (part.strip() for part in entry.split(",", 1))
+        label = label.lower() if lowercase_labels else label
+        # An empty or placeholder URL never replaces one stated before.
+        held = urls.get(label)
+        if overrides("url", url, None if held is None else held[0]):
+            urls[label] = (url, "Project-URL")
     return urls
 
 

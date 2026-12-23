@@ -185,6 +185,94 @@ Not changed: a lower-case `unknown` name (a real name, still a
 conflict); two placeholders; the licence, author and version cases,
 which already gave way; a pin `===UNKNOWN` with no lock.
 
+Built (2026-12-22, the places the user docs page found still reading a
+placeholder as a value; branch `placeholder-remaining-fields`):
+
+- **Project URLs.** The main package writes a home page or download
+  location only from a label whose URL is `real` (`is_real("url", ...)`,
+  `_document_main_package._stated_url`): `Homepage = "UNKNOWN"` writes
+  no `software_homePage`, and a `Source` of `UNKNOWN` gives way to a real
+  `Homepage` as the download location. Every route (directory, hook,
+  sdist, wheel `Home-page`). A wheel's `Download-URL` is never the
+  download location (only `Source` and `Homepage` are), so its
+  `UNKNOWN` already wrote nothing: confirmed by a test.
+  A label stated empty or as `UNKNOWN` also takes the same label's real
+  or none URL from another source. Within one source the later value
+  replaces the held one only when `core/value_strength.overrides` says
+  so (never an empty one over a stated one, never a placeholder over a
+  claim): `setup()`'s `url` against `project_urls`
+  (`_setuptools_build._option_urls`), a `Home-page` against a
+  `Project-URL` (`_core_metadata._url_headers`). Across two sources one
+  helper, `core/url_table.filled_urls`, fills each such label with the
+  other source's URL and that label's claim, and adds no label only the
+  other source names: `setup.py` against `setup.cfg`
+  (`_setuptools_build._url_parts`), an sdist's `PKG-INFO` against its
+  archived `[project.urls]` (`sdist._apply_manifest`), an in-tree install
+  against the declared table (`_installed_reconcile`), and `[project]`
+  against `[tool.poetry]` under poetry-core
+  (`core/placeholder_merge.prefer_claims`, which
+  `merge_project_metadata` calls). An sdist's `PKG-INFO` `Home-page` is
+  not read at all (`include_homepage=False`, before this work), so it has
+  nothing to give way to.
+- **Structured authors.** `[project].authors`, Hatchling's authors,
+  `[tool.poetry].authors` and an sdist's archived `pyproject.toml` read
+  each entry through `extract/authors.author_entry`, which applies the
+  `author` and `email` rows as the free-text fields do: no Person named
+  `UNKNOWN`, no email identifier `UNKNOWN`. Hatchling refuses an email
+  of `UNKNOWN`, so the hook meets only the name's. A declared list none
+  of whose entries is left (each `UNKNOWN`) states nothing
+  (`extract/authors.states_authors`): its reader records no `authors`
+  provenance, so the next source is read: `[tool.poetry]` under
+  poetry-core, `PKG-INFO` in an sdist, the wheel's `METADATA` on
+  `embed-wheel --project-dir`. `authors = []` still states that there
+  are none. An entry keeps its other part: `{name = "Ann", email =
+  "UNKNOWN"}` is Ann with no address, and no other source's address is
+  matched to her by name.
+- **Project name.** `core/document.project_document_fields`, the one
+  point every route that builds a project's `DocumentModel` passes (CLI,
+  library with or without a caller's `ProjectMetadata`, Hatchling hook,
+  `project_document_id`), reads an `UNKNOWN` name from the name itself
+  (the default output file is named for the stand-in too,
+  `unknown-1.0.spdx3.json`, through `document_name`):
+  `name_as_stated` gives a copy named the stand-in `unknown` with no
+  `name` provenance (`stand-in-name` is written), and `project_identity`
+  gives `identity_known` false (no PURL, no ID registry lookup or record)
+  and, for a directory, never an `identity_seed` (its folder name is
+  where it was checked out). No flag is held on `ProjectMetadata`. A
+  caller-built `ProjectMetadata(name="unknown")` stays a name. Open: two
+  unrelated directory projects stated as `UNKNOWN` at one version and
+  file set share one document namespace (roadmap follow-up).
+- **Detected licence.** `extract/_license.apply_in_package_license`: a
+  placeholder licence (`is_weak_licence`) gives way to the licence the
+  project's licence file states, which becomes the declared licence (no
+  `NoAssertionLicense`, no concluded licence), with one `INFO:`
+  (`metadata-no-effect/placeholder`, `DIR=`, once per project, file and
+  value). `NONE` stays declared, the file concluded. A licence file that
+  states only a placeholder is passed over for a later one
+  (`_licence_and_file`, on the dependency route too) and is the answer
+  only when none follows; against a stated placeholder it leaves the
+  stated one, silently, and it is never the concluded licence (beside a
+  real or `NONE` declared one either; `resolve_license_concluded` on the
+  embed route too). The file step runs once per route, after every
+  metadata source is settled: at the end of `read_project` for a
+  directory (after the `[tool.poetry]` merge, the `setup.py`/`setup.cfg`
+  fallback and the in-tree install), of `read_sdist`, and of
+  `metadata_from_hatchling` (after its `[tool.poetry]` gap-fill); no
+  reader runs it. So a file fills a placeholder only when no source
+  states a licence, and its `INFO:`, claim and concluded licence follow
+  the settled value. A read whose metadata is discarded (an ID registry
+  or config peek, `embed-wheel`'s authors read) passes
+  `include_license_files=False` and reads no licence file, so no line
+  speaks of a licence the output does not use. Not changed: `embed-wheel
+  --project-dir` (`_embed_overlay.add_concluded_license`), where a
+  wheel's placeholder still has the project's file as the concluded
+  licence beside `NoAssertionLicense` (owner's choice, open).
+- **Dataset licence.** `core/dataset_merge._differ` compares a `license`
+  by `extract/_license_classify.same_licence` (the project licence's
+  equivalence, moved there from `_field_agreement`): `mit` is `MIT`,
+  `GPL-2.0+` is `GPL-2.0-or-later`. Other text fields stay compared as
+  written; the download URL as before.
+
 What changed in the output, measured on hand-made projects with `loom
 project --offline` against `main` (the 25 fixtures of
 `tests/fixtures/projects` write the same SBOM and stderr):
@@ -210,6 +298,15 @@ project --offline` against `main` (the 25 fixtures of
   Each follows the rules: the empty static value is absent, so the
   installed statement is the first one, and a placeholder is kept when
   nothing better follows (rule 2), a none is a claim (rule 3).
+  Since the placeholder branch: against an installed placeholder the
+  `metadata-no-effect/empty` line is not said (an empty value is not
+  replaced by a placeholder, which states nothing either); a licence
+  file that then replaces the placeholder says so, naming
+  `demo.egg-info/PKG-INFO`. A `[project]` licence stated empty also
+  gives way to `[tool.poetry]`'s (`prefer_claims`). Not changed: a
+  `[project] description = ""` stays empty beside a `[tool.poetry]`
+  description (the field has no row in the table, so no ruling makes
+  its empty value absent).
 
 Not changed: the roughly 290 `X | None` returns that already mean "not
 stated", and the readers that hold a value stated empty as `None` with
@@ -225,6 +322,59 @@ The Hub card's vague licence words (`other`, `custom`, `proprietary`,
 and send the reader to the repository's licence files
 ([license-rules.md](../license-rules.md)). That is a cascade step, written
 in the order table, not a fifth class.
+
+### Source pairs
+
+Every pair of sources that can each state one of a project's fields,
+with the placeholder in one and a real value in the other. "Gives way"
+means the real value is written whichever of the two holds the
+placeholder; each cell is one case of
+`tests/assemble/test_main_package_placeholder_matrix.py` per direction,
+and the surfaces of the cells changed on this branch are tested in the
+`test_main_package_placeholder_*.py` files beside it.
+
+| Pair | Name | Version | Authors | E-mail | URLs | Licence |
+| --- | --- | --- | --- | --- | --- | --- |
+| `setup.py` / `setup.cfg` | gives way | gives way | gives way | gives way | gives way, per label | gives way |
+| `setup()` `url` / `project_urls` `Homepage` | -- | -- | -- | -- | gives way | -- |
+| wheel `Home-page` / `Project-URL` | -- | -- | -- | -- | gives way | -- |
+| `[project]` / `[tool.poetry]` (poetry-core) | `[project]` only | (a) | gives way, whole list | (b) | gives way, per label | gives way |
+| sdist `PKG-INFO` / archived `pyproject.toml` | gives way | gives way | gives way, whole list | gives way, whole list | gives way, per label | (c) |
+| declared / in-tree `.egg-info`, `.dist-info` | -- | gives way | (d) | (d) | gives way, per label | gives way |
+| stated licence / licence file | -- | -- | -- | -- | -- | gives way, last (f) |
+| `embed-wheel` wheel / `--project-dir` | -- | -- | gives way, whole list | gives way, whole list | -- | (e) |
+
+- (a) `[project].version = "UNKNOWN"` is not a PEP 440 version:
+  `pyproject-metadata` refuses the table (`metadata-invalid`), so it is
+  no value to give way.
+- (b) An e-mail is part of an author entry: a list with a real name
+  states its authors, and `{name = "Ann", email = "UNKNOWN"}` is Ann with
+  no address. Matching another list's address to her by name is a merge
+  rule no source states; open for the owner.
+- (c) An sdist's archived `pyproject.toml` fills only the name, version,
+  description, URL table and authors (ruled 2026-12-08, Q6); its licence
+  is not read beside `PKG-INFO`, so a `License: UNKNOWN` gives way only
+  to the archive's licence file. Reading it is the same owner question
+  as reading `Home-page`.
+- (d) An installed `.egg-info` or `.dist-info` is no authors source
+  (`reconcile_installed_metadata` leaves authors untouched).
+- (e) The wheel's licence is not compared with the project's: the
+  project's licence file is the concluded licence (f).
+- (f) Ruled (owner, 2026-12-22), an in-tree install's licence included.
+  The licence file is read after every row above has settled the
+  licence, so it fills a placeholder only when no source states one
+  (`test_main_package_placeholder_licence_order.py`: each licence pair,
+  both directions, the other source real, `NONE` or a placeholder, the
+  file agreeing, differing, a placeholder or absent). A licence file that
+  states only a placeholder is never the concluded licence.
+
+Two rows give way before any pair is compared. A `===UNKNOWN` pin names
+no release: `extract/lock/_pins._real_pins` drops it (with
+`dependency-pin-conflict/placeholder`), so it neither conflicts with a
+real pin nor is kept alone (`tests/extract/lock/test_lock_placeholder_pins.py`).
+A dataset reference's placeholder text is unset to
+`core/dataset_merge._is_unset`, so a later reference that states the
+field fills it (`tests/core/test_dataset_merge.py`).
 
 ## Why not a facet
 

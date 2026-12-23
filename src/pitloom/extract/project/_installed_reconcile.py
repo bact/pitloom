@@ -25,7 +25,8 @@ from pathlib import Path
 
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.project import ProjectMetadata, provenance_key_for
-from pitloom.core.value_strength import Stated
+from pitloom.core.url_table import filled_urls
+from pitloom.core.value_strength import Stated, Strength
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.project._field_agreement import (
     CONFLICT_CHECKED_FIELDS,
@@ -77,8 +78,13 @@ def _say_declared_empty(
 ) -> None:
     """One ``INFO:`` (``metadata-no-effect/empty``), once per project and
     field, when *static* declares the field empty and the installed value
-    is taken; nothing when *static* does not declare it."""
-    if not field_declared(static.provenance, provenance_key):
+    is taken; nothing when *static* does not declare it, or when the
+    installed value is a placeholder, which states nothing either: a
+    licence file that then replaces it says so itself
+    (``metadata-no-effect/placeholder``)."""
+    if installed_side.strength is Strength.PLACEHOLDER or not field_declared(
+        static.provenance, provenance_key
+    ):
         return
     emit(
         log,
@@ -164,6 +170,8 @@ def _reconcile_gap_fill_field(
     """Reconcile one of ``GAP_FILL_ONLY_FIELDS`` in place on *merged*."""
     provenance_key = provenance_key_for(field_name)
     if field_declared(static.provenance, provenance_key):
+        if field_name == "urls":
+            _fill_placeholder_urls(merged, static, installed)
         return
     if not field_declared(installed.provenance, provenance_key):
         return
@@ -174,6 +182,22 @@ def _reconcile_gap_fill_field(
         value = value.copy()
     setattr(merged, field_name, value)
     merged.provenance[provenance_key] = installed.provenance[provenance_key]
+
+
+def _fill_placeholder_urls(
+    merged: ProjectMetadata, static: ProjectMetadata, installed: ProjectMetadata
+) -> None:
+    """On *merged*, each URL *static* states empty or as a placeholder
+    taking *installed*'s URL of the same label, with its claim
+    (:func:`~pitloom.core.url_table.filled_urls`)."""
+    filled = filled_urls(
+        static.urls,
+        static.provenance["urls"],
+        installed.urls,
+        installed.provenance.get("urls"),
+    )
+    if filled is not None:
+        merged.urls, merged.provenance["urls"] = filled
 
 
 def reconcile_installed_metadata(

@@ -28,11 +28,13 @@ See Also:
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, Sequence
-from pathlib import Path
+from pathlib import Path, PurePath
 
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract._license_classify import (
     classify_license,
     empty_blank_lines,
@@ -66,6 +68,10 @@ from pitloom.extract._license_text_match import (
 )
 from pitloom.extract._licenseid_tool import with_tool
 from pitloom.extract.copyright_notices import apply_in_package_copyright
+from pitloom.messages import emit
+from pitloom.messages.metadata import METADATA_NO_EFFECT_PLACEHOLDER
+
+log = logging.getLogger(__name__)
 
 __all__ = [
     "apply_in_package_license",
@@ -105,19 +111,39 @@ def license_from_candidates(
     agrees with, is said
     (:func:`~pitloom.extract._license_text_match.say_reading`); after a
     notice the search moves on."""
+    found = _licence_and_file(candidates, stated)
+    return None if found is None else found[:2]
+
+
+def _licence_and_file(
+    candidates: Sequence[LicenseCandidate], stated: str | None
+) -> tuple[str, str, str] | None:
+    """:func:`license_from_candidates`, with the file the licence was read
+    from (:attr:`~pitloom.extract._license_detect.LicenseCandidate.file`).
+
+    A file that states only a placeholder (``NOASSERTION``, ``UNKNOWN``:
+    :func:`~pitloom.extract._license_classify.is_weak_licence`) is no
+    claim: the search moves on, and the first such file is the answer only
+    when no later file states a licence."""
+    weak: tuple[str, str, str] | None = None
     for candidate in candidates:
         value, origin = candidate.value, candidate.origin
         if _looks_like_spdx_license_id(value) or _looks_like_spdx_license_expression(
             value
         ):
-            return value, stated_licence_entry(origin, rule=STATED_IN_FILE)
+            entry = stated_licence_entry(origin, rule=STATED_IN_FILE)
+            if not is_weak_licence(value.strip()):
+                return value, entry, candidate.file
+            weak = weak or (value, entry, candidate.file)
+            continue
         reading = read_license_text(value, stated=stated)
         say_reading(reading, value, candidate.file)
         if reading.several_texts:
-            return None
+            return weak
         if reading.expression:
-            return reading.expression, matched_licence_entry(origin, rule=reading.rule)
-    return None
+            entry = matched_licence_entry(origin, rule=reading.rule)
+            return reading.expression, entry, candidate.file
+    return weak
 
 
 def stated_text_agrees(text: str, detected: str, *, hint: str | None = None) -> bool:
@@ -148,48 +174,110 @@ def resolve_license_concluded(
     has_declared_license: bool, project_dir: Path, *, stated: str | None = None
 ) -> tuple[str | None, str | None]:
     """Return ``(concluded_id, concluded_provenance)`` (G2 second opinion;
-    *stated*, the declared licence: see :func:`license_from_candidates`)."""
+    *stated*, the declared licence: see :func:`license_from_candidates`);
+    ``(None, None)`` when the files state only a placeholder, as
+    :func:`apply_in_package_license` reads them."""
     if not has_declared_license:
         return None, None
-    return detect_independent_license(project_dir, stated=stated)
+    concluded, provenance = detect_independent_license(project_dir, stated=stated)
+    if is_weak_licence((concluded or "").strip()):
+        return None, None  # a file's placeholder concludes nothing
+    return concluded, provenance
 
 
 def apply_in_package_license(
-    metadata: ProjectMetadata, candidates: Sequence[LicenseCandidate]
+    metadata: ProjectMetadata,
+    candidates: Sequence[LicenseCandidate],
+    project: PurePath | str,
 ) -> None:
     """Record what the project's own licence files say (*candidates*, see
     :func:`license_from_candidates`) on *metadata*, the one rule for every
     project reader (:func:`apply_in_package_license_files`): when the manifest
     states a licence (``license_name`` not blank), the detection is the
     concluded second opinion (G2); when it is silent, the declared licence.
+    A placeholder (``UNKNOWN``, ``NOASSERTION``:
+    :func:`~pitloom.extract._license_classify.is_weak_licence`) is no claim:
+    it gives way to the detection as the declared licence, as a
+    dependency's does to its own licence files, with one ``INFO:``
+    (``metadata-no-effect/placeholder``) naming *project*, the project
+    directory or archive, once per project, file and value. A file that
+    states only a placeholder is no second opinion: against a stated
+    licence (real, none or placeholder) it changes nothing, silently.
     Nothing changes when no candidate gives a licence."""
     stated = (metadata.license_name or "").strip()
-    found = license_from_candidates(candidates, stated=stated)
+    placeholder = is_weak_licence(stated)
+    found = _licence_and_file(candidates, "" if placeholder else stated)
     if found is None:
         return
-    detected, provenance = found
-    if stated:
+    detected, provenance, file = found
+    if stated and is_weak_licence(detected.strip()):
+        return  # a file's placeholder concludes nothing, and never gives way
+    if stated and not placeholder:
         metadata.license_concluded = detected
         metadata.provenance["license_concluded"] = provenance
-    else:
-        metadata.license_name = detected
-        metadata.provenance["license"] = provenance
+        return
+    if placeholder:
+        emit(
+            log,
+            METADATA_NO_EFFECT_PLACEHOLDER,
+            logging.INFO,
+            once=f"licence-placeholder|{project}|{file}|{stated}",
+            dir=project,
+            field="license",
+            license=stated,
+            source=_stating_file(metadata.provenance.get("license")),
+            expression=detected.strip(),
+            file=file,
+        )
+    metadata.license_name = detected
+    metadata.provenance["license"] = provenance
+
+
+#: What a line names as the file stating a licence its provenance does not
+#: name.
+_UNNAMED_SOURCE = "the project metadata"
+
+#: The ``pyproject.toml`` tables a licence's provenance location can name.
+_PYPROJECT_TABLES = ("project.", "tool.")
+
+
+def _stating_file(provenance: str | None) -> str:
+    """The file that states the licence *provenance* records, relative to
+    the project directory or archive: ``demo.egg-info/PKG-INFO`` for an
+    in-tree installed copy, ``PKG-INFO`` for an sdist's, ``pyproject.toml``
+    for a key of its tables (the Hatchling hook names its backend as the
+    source), else the source (``setup.py``)."""
+    record = parse_provenance_value(provenance or "")
+    source, member = record.get("source", ""), record.get("file")
+    if member and source.endswith((".egg-info", ".dist-info")):
+        return f"{source}/{member}"
+    if record.get("location", "").startswith(_PYPROJECT_TABLES):
+        return "pyproject.toml"
+    sdist, _, name = source.partition(" ")
+    if sdist == "sdist" and name:
+        return name
+    return source or _UNNAMED_SOURCE
 
 
 def apply_in_package_license_files(
     metadata: ProjectMetadata,
     members: Mapping[str, bytes],
     archive: str | None = None,
+    *,
+    project: PurePath | str,
 ) -> None:
     """Record what the project's own licence sources say on *metadata*,
-    the one call every project reader (directory, Hatchling hook, sdist)
-    makes: its licence (:func:`apply_in_package_license`) and the copyright
-    notices found (:func:`~pitloom.extract.copyright_notices.\
+    the one call each route (directory, Hatchling hook, sdist) makes once
+    every metadata source is settled, so a licence file never fills a
+    placeholder another source states a licence over: its licence
+    (:func:`apply_in_package_license`) and the copyright notices found
+    (:func:`~pitloom.extract.copyright_notices.\
 apply_in_package_copyright`). *members* maps a root-level name to its bytes
     (:func:`~pitloom.extract._license_detect.read_license_members` for a
-    directory); *archive* names the archive they come from."""
+    directory); *archive* names the archive they come from; *project* is
+    the project directory or archive, which a line names."""
     apply_in_package_license(
-        metadata, license_candidates_from_members(members, archive)
+        metadata, license_candidates_from_members(members, archive), project
     )
     apply_in_package_copyright(metadata, members, archive)
 

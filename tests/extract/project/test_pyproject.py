@@ -28,6 +28,7 @@ from pyproject_metadata import StandardMetadata
 
 from pitloom.core._config_types import PitloomConfig
 from pitloom.extract._license_text_match import LicenseTextReading
+from pitloom.extract.project import read_project
 from pitloom.extract.project._poetry_fields import _FIELD_SHAPES
 from pitloom.extract.project._pyproject_fields import (
     build_provenance,
@@ -50,7 +51,7 @@ from pitloom.messages import code_of
 def test_read_pyproject_no_project_no_poetry_detects_license_from_dir() -> None:
     """No ``[project]``/``[tool.poetry]``: falls through to an empty
     ``ProjectMetadata`` whose licence is detected independently from the
-    project directory (line 85's ``license_prov`` truthy branch)."""
+    project directory once its sources are settled (``read_project``)."""
     with tempfile.TemporaryDirectory() as d:
         tmp_path = Path(d)
         (tmp_path / "pyproject.toml").write_text("[build-system]\n")
@@ -59,7 +60,7 @@ def test_read_pyproject_no_project_no_poetry_detects_license_from_dir() -> None:
             "pitloom.extract._license.read_license_text",
             return_value=LicenseTextReading("MIT"),
         ):
-            metadata, _config = read_pyproject(tmp_path / "pyproject.toml")
+            metadata = read_project(tmp_path, require_name=False)[0]
     assert metadata.name == ""
     assert metadata.license_name == "MIT"
     assert "license" in metadata.provenance

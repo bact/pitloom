@@ -73,6 +73,8 @@ from pitloom.extract._author_warnings import (
 from pitloom.messages.files import Cap
 
 if TYPE_CHECKING:
+    from collections.abc import Sized
+
     #: A name/address pair; either part may be None.
     NameEmail = tuple[str | None, str | None]
 
@@ -82,6 +84,7 @@ __all__ = [
     "AUTHOR_KEYS",
     "AuthorField",
     "AuthorSplit",
+    "author_entry",
     "author_pairs",
     "collapse_whitespace",
     "dependency_author_splits",
@@ -90,6 +93,7 @@ __all__ = [
     "read_author_fields",
     "split_into_several",
     "stated_text",
+    "states_authors",
     "warn_author_splits",
     "warn_project_authors_unread",
 ]
@@ -175,6 +179,31 @@ def stated_text(value: str | None, field: AuthorField = "author") -> str:
     """*value* stripped, ``""`` when absent, blank or
     :func:`is_unset_placeholder` of the field type *field*."""
     return "" if is_unset_placeholder(value, field) else (value or "").strip()
+
+
+def author_entry(name: str | None, email: str | None) -> dict[str, str]:
+    """One entry of a structured author list (``[project].authors``,
+    Hatchling's, Poetry's) as ``{name?, email?}``: the name with its white
+    space collapsed (:func:`collapse_whitespace`), the address as given,
+    each left out when empty or the placeholder ``UNKNOWN`` of its field
+    type (:func:`is_unset_placeholder`), as the free-text fields read it
+    (:func:`stated_text`). ``{}`` when neither is left."""
+    entry: dict[str, str] = {}
+    shown = collapse_whitespace(name or "")
+    if shown and not is_unset_placeholder(shown):
+        entry["name"] = shown
+    if email and not is_unset_placeholder(email, "email"):
+        entry["email"] = email
+    return entry
+
+
+def states_authors(declared: Sized, read: Sized) -> bool:
+    """Whether a declared author list, *declared* as written and *read*
+    as its entries were read (:func:`author_entry`), states anything:
+    ``authors = []`` states that there are none, but a list none of whose
+    entries names an author or an address (each ``UNKNOWN``) states
+    nothing, so the next source is read (value-strength.md, rule 2)."""
+    return not declared or bool(read)
 
 
 def _display_name(name: str, addr: str) -> str | None:

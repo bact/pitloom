@@ -127,7 +127,7 @@ def stated_pyproject_license(
     (:func:`~pitloom.extract._license.warn_unless_expression`); a ``text``
     table is free text, quiet. The project's own licence files are not read
     here: :func:`~pitloom.extract._license.apply_in_package_license_files` adds
-    them, on every reader alike.
+    them once every metadata source is settled, on every route alike.
 
     Returns a 2-tuple:
 

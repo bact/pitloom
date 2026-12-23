@@ -27,6 +27,7 @@ from pitloom.core.lock_origin import (
     lock_seed_text,
 )
 from pitloom.core.path_below import nfc
+from pitloom.core.placeholder_merge import prefer_claims
 
 # The archive extensions an sdist is distributed as.
 SDIST_EXTENSIONS = (".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".zip")
@@ -283,9 +284,8 @@ class ProjectMetadata:
     field_conflicts: dict[str, tuple[field_conflict.FieldConflict, ...]] = field(
         default_factory=dict
     )
-    #: The files, in the order read, that stated the version as the
-    #: placeholder ``UNKNOWN``, which no reader takes as a version
-    #: (:func:`~pitloom.core.placeholder_words.stated_version`).
+    #: The files, in the order read, that stated the version as ``UNKNOWN``:
+    #: no version (:func:`~pitloom.core.placeholder_words.stated_version`).
     version_placeholder_files: tuple[str, ...] = ()
 
     #: Every dict/list-valued field name on this dataclass: the fields
@@ -496,4 +496,5 @@ def merge_project_metadata(
         provenance_key = provenance_key_for(f.name)
         if not primary_value and provenance_key not in primary.provenance:
             setattr(merged, f.name, getattr(secondary, f.name))
+    prefer_claims(merged, primary, secondary)
     return merged

@@ -152,18 +152,23 @@ def test_a_directory_project_named_unknown_is_imported(
     tmp_path: Path, route: str, name: str
 ) -> None:
     """A directory project (CLI and library path, or the Hatchling hook)
-    names itself, whatever the spelling: it has a PURL, so ``id import``
-    records it under the key a run looks it up by."""
+    named ``unknown`` names itself: it has a PURL, so ``id import`` records
+    it under the key a run looks it up by. One that states only the
+    placeholder ``UNKNOWN`` names none, as a nameless archive: no PURL,
+    left out."""
     project = _directory(tmp_path, name)
     text = generate_project_sbom(project) if route == "project" else hook_sbom(project)
     sbom = tmp_path / "dir.spdx3.json"
     sbom.write_text(text, encoding="utf-8")
     main = _main(sbom)
-    assert main["software_packageUrl"] == "pkg:pypi/unknown@1.0"
-    assert not placeholder_identity(main["name"], main["software_packageUrl"])
+    named = name == "unknown"
+    purl = main.get("software_packageUrl")
+    assert purl == ("pkg:pypi/unknown@1.0" if named else None)
+    assert placeholder_identity(main["name"], purl) is not named
     registry = IdRegistry.new("proj")
     registry.import_sbom(sbom)
-    assert registry.elements[(PACKAGE_TYPE, "unknown@1")].spdx_id == main["spdxId"]
+    imported = registry.elements.get((PACKAGE_TYPE, "unknown@1"))
+    assert (imported and imported.spdx_id) == (main["spdxId"] if named else None)
 
 
 def test_a_left_out_root_id_is_never_minted(tmp_path: Path) -> None:

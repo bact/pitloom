@@ -80,7 +80,10 @@ value) -- so none of these are misreported as a conflict.
 The same rule applies where a project's static metadata is checked against
 its installed metadata: an agreeing pair, or a `NOASSERTION`/`UNKNOWN` on
 either side, is no conflict, and a real installed licence replaces a
-`NOASSERTION`/`UNKNOWN` static one.
+`NOASSERTION`/`UNKNOWN` static one. The installed licence is a stated
+licence like the static one: when the static metadata states none, it is
+the declared licence, and the project's licence files, read after every
+metadata source, give the concluded licence beside it.
 
 The check runs where Pitloom reads a project's own files: `loom project`
 or `generate_project_sbom()` on a directory or an sdist, and the Hatchling

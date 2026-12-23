@@ -126,18 +126,17 @@ def test_merge_project_metadata_explicit_empty_container_preserved() -> None:
     )
 
 
-def test_merge_project_metadata_explicit_empty_license_name_preserved() -> None:
-    """Every ``license_name`` producer
-    (``project.pyproject``/``project.setuptools_py``/``project.setuptools_cfg``)
-    records its provenance under the literal key ``"license"``, not
-    ``"license_name"`` -- the field/provenance-key name mismatch the
-    ``_PROVENANCE_KEY_ALIASES`` map exists to bridge. An explicitly
-    declared-but-empty ``license_name`` in *primary* (e.g. `license = ""`)
-    with that provenance recorded must not be overwritten by *secondary*'s
-    ``license_name``."""
+@pytest.mark.parametrize("empty", ["", "  ", None])
+def test_merge_project_metadata_empty_license_name_gives_way(
+    empty: str | None,
+) -> None:
+    """A licence *primary* states empty or blank (``license = ""``, its
+    provenance recorded under the literal key ``"license"``) states
+    nothing (value-strength.md, rule 1; step 8 Q16): *secondary*'s
+    licence is used, with its provenance."""
     primary = ProjectMetadata(
         name="pkg",
-        license_name="",
+        license_name=empty,
         provenance={"license": "Source: pyproject.toml | Field: project.license"},
     )
     secondary = ProjectMetadata(
@@ -148,9 +147,9 @@ def test_merge_project_metadata_explicit_empty_license_name_preserved() -> None:
 
     merged = merge_project_metadata(primary, secondary)
 
-    assert merged.license_name == ""
+    assert merged.license_name == "MIT"
     assert merged.provenance["license"] == (
-        "Source: pyproject.toml | Field: project.license"
+        "Source: tool.poetry | Field: tool.poetry.license"
     )
 
 

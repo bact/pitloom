@@ -235,17 +235,18 @@ from setuptools:
   files follow [Dependency sources](dependency-sources.md#extras-and-the-optional-edge).
 - A placeholder licence (`UNKNOWN`, `NOASSERTION`) in `setup()` gives way to
   the licence classifier kept, else to the `license` of `setup.cfg` it
-  overrode; setuptools keeps the placeholder. `NONE` is a statement. A
+  overrode, else to a licence file at the project root; setuptools keeps
+  the placeholder. `NONE` is a statement. A
   version of `UNKNOWN` in either file states none: the other file's is
   used, with no conflict record; with neither, no version, and one `INFO:`
   (once per process)
   ([`project-version-missing`](message-codes-metadata.md#project-version-missing)).
 - A name of `UNKNOWN` (upper case, surrounding white space ignored) in
   either file states none: the other file's name is used, with no conflict
-  record and no line; when both files state `UNKNOWN`, the name is
-  `setup.py`'s `UNKNOWN`. An `author` or `author_email` of `UNKNOWN` gives
-  way to the other file's in the same way; when both are `UNKNOWN`, no
-  author is written for that field. See
+  record and no line; when both state `UNKNOWN`, the package is named
+  `unknown` with no PURL, as for a wheel. An `author` or `author_email` of
+  `UNKNOWN` gives way to the other file's in the same way; when both are
+  `UNKNOWN`, no author is written for that field. See
   [How Pitloom reads a stated value](stated-values.md).
 - When `setup.py` overrides a different real name, licence or version of
   `setup.cfg`, Pitloom keeps `setup.py`'s, records the other as a conflict

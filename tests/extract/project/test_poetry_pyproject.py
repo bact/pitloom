@@ -17,7 +17,7 @@ from unittest.mock import patch
 import pytest
 
 from pitloom.extract._license_text_match import LicenseTextReading
-from pitloom.extract.project.poetry import extract_poetry_metadata
+from pitloom.extract.project import read_project
 from pitloom.extract.project.pyproject import _try_read_poetry, read_pyproject
 
 FIXTURE_DIR = Path(__file__).parent.parent.parent / "fixtures"
@@ -308,82 +308,42 @@ def test_fixture_read_pyproject_falls_back_to_poetry() -> None:
 # ---------------------------------------------------------------------------
 # G2: licence fallback detection / conflict (poetry-only path)
 #
-# The poetry-only extraction path applies the licence files through
-# apply_in_package_license() in _license.py, the one rule every project
-# reader shares: a fallback when [tool.poetry] states no licence, the
-# second opinion when it does.
+# The project's licence files are read once every metadata source is
+# settled (read_project()), by apply_in_package_license() in _license.py,
+# the one rule every project route shares: a fallback when [tool.poetry]
+# states no licence, the second opinion when it does.
 # ---------------------------------------------------------------------------
 
 
-def test_extract_poetry_metadata_license_fallback_detection() -> None:
-    """No [tool.poetry] license declared: falls back to directory
-    detection, same baseline every other extractor has."""
-    data = {"tool": {"poetry": {"name": "pkg", "version": "1.0.0"}}}
-    with tempfile.TemporaryDirectory() as d:
-        tmp_path = Path(d)
-        (tmp_path / "LICENSE").write_text("MIT", encoding="utf-8")
-        metadata = extract_poetry_metadata(data, tmp_path)
-    assert metadata.license_name == "MIT"
-    assert metadata.license_concluded is None
-    assert "LICENSE" in (metadata.provenance.get("license") or "")
-
-
-def test_extract_poetry_metadata_license_conflict() -> None:
-    """Declared MIT + independently-detected Apache-2.0: G2 populates
-    license_concluded with the detected value (and its own provenance),
-    distinct from the declared license_name."""
-    data = {"tool": {"poetry": {"name": "pkg", "version": "1.0.0", "license": "MIT"}}}
-    with tempfile.TemporaryDirectory() as d:
-        tmp_path = Path(d)
-        (tmp_path / "LICENSE").write_text("Apache License", encoding="utf-8")
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("Apache-2.0"),
-        ):
-            metadata = extract_poetry_metadata(data, tmp_path)
-    assert metadata.license_name == "MIT"
-    assert metadata.license_concluded == "Apache-2.0"
-    assert "LICENSE" in (metadata.provenance.get("license_concluded") or "")
-
-
-def test_read_pyproject_fallback_license_conflict_end_to_end() -> None:
-    """``read_pyproject()``'s fallback-to-``[tool.poetry]`` branch (no
-    ``[project]`` section) resolves G2 end-to-end from a real file, not just
-    via a direct :func:`extract_poetry_metadata` call with a pre-parsed dict
-    (as the other G2 tests here do); see ``resolve_license_concluded()``'s
-    docstring."""
-    content = """
-[tool.poetry]
-name = "poetry-pkg"
-version = "1.0.0"
-license = "MIT"
-"""
-    with tempfile.TemporaryDirectory() as d:
-        tmp_path = Path(d)
-        (tmp_path / "pyproject.toml").write_text(content)
-        (tmp_path / "LICENSE").write_text("Apache License", encoding="utf-8")
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("Apache-2.0"),
-        ):
-            metadata, _ = read_pyproject(tmp_path / "pyproject.toml")
-
-    assert metadata.license_name == "MIT"
-    assert metadata.license_concluded == "Apache-2.0"
-
-
-def test_extract_poetry_metadata_license_agrees() -> None:
-    """Declared and independently-detected license agree: license_concluded
-    is still populated (equal to the declared value) -- G2 records both
-    sides regardless of agreement, only the Annotation is conflict-gated."""
-    data = {"tool": {"poetry": {"name": "pkg", "version": "1.0.0", "license": "MIT"}}}
-    with tempfile.TemporaryDirectory() as d:
-        tmp_path = Path(d)
-        (tmp_path / "LICENSE").write_text("MIT License", encoding="utf-8")
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("MIT"),
-        ):
-            metadata = extract_poetry_metadata(data, tmp_path)
-    assert metadata.license_name == "MIT"
-    assert metadata.license_concluded == "MIT"
+@pytest.mark.parametrize(
+    ("licence", "detected", "declared", "concluded"),
+    [
+        pytest.param(None, "MIT", "MIT", None, id="fallback"),
+        pytest.param("MIT", "Apache-2.0", "MIT", "Apache-2.0", id="conflict"),
+        pytest.param("MIT", "MIT", "MIT", "MIT", id="agrees"),
+    ],
+)
+def test_a_poetry_project_reads_its_licence_file(
+    tmp_path: Path,
+    licence: str | None,
+    detected: str,
+    declared: str,
+    concluded: str | None,
+) -> None:
+    """``[tool.poetry]``'s licence, else the licence file's; the file is
+    the concluded second opinion beside a declared one."""
+    line = "" if licence is None else f'license = "{licence}"\n'
+    content = f'[tool.poetry]\nname = "pkg"\nversion = "1.0.0"\n{line}'
+    (tmp_path / "pyproject.toml").write_text(content, encoding="utf-8")
+    (tmp_path / "LICENSE").write_text("Licence text", encoding="utf-8")
+    with patch(
+        "pitloom.extract._license.read_license_text",
+        return_value=LicenseTextReading(detected),
+    ):
+        metadata = read_project(tmp_path, include_locked_dependencies=False)[0]
+    assert (metadata.license_name, metadata.license_concluded) == (
+        declared,
+        concluded,
+    )
+    entry = "license" if concluded is None else "license_concluded"
+    assert "LICENSE" in metadata.provenance[entry]

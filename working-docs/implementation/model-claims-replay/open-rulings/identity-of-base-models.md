@@ -130,7 +130,7 @@ Ruling: the existing `INFO:` on a parameter that may be a credential no longer
 says the SBOM states it as written where the value is masked; it says the value
 is masked in the SBOM (owner, 2026-12-21: "agree with masking. reword").
 
-Exception built, **awaiting the owner's confirmation** (not ruled): a locator
+Ruling: one exception, as built (owner, 2026-12-22): a locator
 that also holds another credential (`?token=`, `user:pass@`, `bob@` on
 `https`) is written as stated, its `code` or `model_key` value unmasked
 (`written_locator`, `core/base_model_key.py`). Why: the SBOM states that

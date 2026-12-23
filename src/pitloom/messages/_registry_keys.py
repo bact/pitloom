@@ -285,8 +285,9 @@ REGISTRY_IDENTITY_MISSING: Final = Message(
     condition="missing",
     lines=(IDENTITY_UNKNOWN_LINE, IDENTITY_UNKNOWN_IMPORT_LINE, NO_VERSION_LINE),
     summary="A package has no name or version to key it by: a wheel or "
-    "sdist whose metadata states none (Pitloom names it unknown, with no "
-    "PURL), or a 'loom id generate -e' package pin without '@VERSION'.",
+    "sdist whose metadata states none, or a project that states only the "
+    "placeholder UNKNOWN (Pitloom names it unknown, with no PURL), or a "
+    "'loom id generate -e' package pin without '@VERSION'.",
     did="A package of unknown identity is neither looked up nor recorded, "
     "nor imported by 'loom id import': its id is the SBOM's own. A pin "
     "without a version holds only a package that states none.",

@@ -25,10 +25,10 @@ from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project._field_agreement import shown_value
 from pitloom.extract.project._requirements_files import requirement_lines
+from pitloom.extract.project._setuptools_build import build_setuptools_metadata
 from pitloom.extract.project._setuptools_options import (
     SetupOption,
     SetupOptions,
-    build_setuptools_metadata,
     placeholder_option,
     stated_option,
 )

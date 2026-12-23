@@ -36,6 +36,7 @@ from pitloom.core.creation import (
     Tool,
 )
 from pitloom.core.current_dir import current_dir
+from pitloom.core.document import document_name
 from pitloom.core.file_names import default_sbom_basename, sbom_file_name
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata, is_sdist_archive
@@ -355,7 +356,7 @@ def _resolve_output_path(
         return explicit
     if pitloom_config.sbom_basename:
         return Path(sbom_file_name(pitloom_config.sbom_basename))
-    base = default_sbom_basename(metadata.name, metadata.version)
+    base = default_sbom_basename(document_name(metadata.name), metadata.version)
     return Path(base + SPDX3_JSONLD_EXTENSION)
 
 

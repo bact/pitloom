@@ -35,7 +35,7 @@ the table of prefixes.
 - [Targets](message-codes-targets.md): 14 codes
 - [Options](message-codes-options.md): 6 codes
 - [Configuration](message-codes-config.md): 6 codes
-- [Project metadata](message-codes-metadata.md): 12 codes
+- [Project metadata](message-codes-metadata.md): 13 codes
 - [Authors](message-codes-authors.md): 3 codes
 - [File discovery](message-codes-file-discovery.md): 3 codes
 - [Builds and temporary directories](message-codes-build.md): 10 codes
@@ -188,6 +188,7 @@ the table of prefixes.
 | [`metadata-malformed`](message-codes-metadata.md#metadata-malformed) | ERROR, WARNING | 0.25.0 |
 | [`metadata-no-effect`](message-codes-metadata.md#metadata-no-effect) | WARNING | 0.25.0 |
 | [`metadata-no-effect/empty`](message-codes-metadata.md#metadata-no-effectempty) | INFO | 0.26.0 |
+| [`metadata-no-effect/placeholder`](message-codes-metadata.md#metadata-no-effectplaceholder) | INFO | 0.26.0 |
 | [`model-ambiguous`](message-codes-models.md#model-ambiguous) | ERROR, INFO | 0.23.4 |
 | [`model-ambiguous/over-cap`](message-codes-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
 | [`model-config-conflict`](message-codes-provenance-match.md#model-config-conflict) | WARNING | 0.26.0 |
