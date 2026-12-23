@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -59,6 +59,9 @@ corrected by #543 (it now says `%20` ends a run): not in scope.
 | `_SCHEME_RUN_RE`/`URL_AS_PATH_RE` read `\thttps://` as scheme `thttps` | userinfo masked all the same (#526) | stays documented |
 | Converting the 41 `loggable(x)` sites one by one | M6 fixes them centrally (R2) | not needed |
 | `Request ID` in `log.debug(exc.request_id)` | off stderr | sweep C carried list |
+| Second pass (2026-12-23): `sanitize_url` of a backslash URL with `@` in its path masks more | the first pass writes `://`, so only `/` then ends the user information; nothing more is shown | stays documented |
+| Second pass (2026-12-23): `Cookie: Bearer private_token=abc` and two fuzz-only shapes change again in `masked_given_path` | the header or scheme pass reads the first pass's `***`; only hides more | stays documented |
+| `url_text` of a text already holding `token=***;` after a secret header name (`X-Api-Key: https://h?token=***;&a=S`) shows what follows the `;` | the header masker stops at `;`; the old masking hid it only by dropping the `;` | stays documented |
 
 ## 3. Rulings needed
 
