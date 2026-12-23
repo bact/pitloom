@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for :mod:`pitloom.export._spdx3_credentials` on a given SBOM
-(``embed-wheel --sbom``, every string read) and on an id whose credential
-only a percent-decode shows: no line or error shows a secret at any decode
-depth.
+(``embed-wheel --sbom``, every string read), on an id whose credential only
+a percent-decode shows, and on a statement that gives a key twice: no line
+or error shows a secret at any decode depth.
 
 See also: test_spdx3_credentials.py and test_spdx3_credentials_references.py
 in this folder, tests/core/url_masking/test_url_masking_decode.py (the
@@ -23,9 +23,14 @@ from urllib.parse import unquote
 
 import pytest
 
-from pitloom.assemble import ConfigOverrides, embed_wheel_sbom
+from pitloom.assemble import (
+    ConfigOverrides,
+    embed_wheel_sbom,
+    generate_merged_sbom,
+)
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import (
     check_graph_credentials,
@@ -33,6 +38,7 @@ from pitloom.export._spdx3_credentials import (
 )
 from pitloom.messages import code_of
 from tests._author_routes import CREATED, write_wheel
+from tests.cli.shared import FRAGMENT_FIXTURE
 
 #: The ``refuse`` mode: these tests are about what is refused.
 _REFUSE = CredentialPolicy(refuse=True)
@@ -168,3 +174,56 @@ def test_a_model_named_by_an_ssh_account_is_written_with_a_warning(
         build_model(
             AiModelMetadata(name=name.replace("git@", "git:S3CRET@")), CREATED
         ).to_json(credentials=_REFUSE)
+
+
+_OWN = f'"schema":"{SCHEMA_BASE}fields/2"'
+#: A statement that gives a key twice: a JSON reader keeps the last value,
+#: the SBOM holds both.
+_TWICE: dict[str, str] = {
+    "value": f'{{{_OWN},"a":"{_URL}","a":"ok"}}',
+    "schema": f'{{"schema":"{_URL}",{_OWN}}}',
+    "below": f'{{{_OWN},"a":[{{"b":{{"c":["{_URL}"]}},"b":1,"b":2}}]}}',
+}
+
+
+@pytest.mark.parametrize("name", sorted(_TWICE))
+def test_a_value_a_repeated_key_hides_is_read(name: str) -> None:
+    text = _TWICE[name]
+    assert "S3CRET" in text and "S3CRET" not in json.dumps(json.loads(text))
+    element = {"contentType": "application/json", "statement": text}
+    found = find_graph_credentials([element])
+    assert [(item.pointer, item.value) for item in found] == [("/statement", _URL)]
+
+
+def test_a_key_given_once_hides_nothing() -> None:
+    text = f'{{{_OWN},"a":"{_URL}","b":"ok"}}'
+    element = {"contentType": "application/json", "statement": text}
+    assert [item.pointer for item in find_graph_credentials([element])] == [
+        "/statement/a"
+    ]
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize("name", sorted(_TWICE))
+def test_a_merge_refuses_a_value_a_repeated_key_hides(
+    name: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data = json.loads(FRAGMENT_FIXTURE.read_bytes())
+    package = next(e for e in data["@graph"] if e["type"].endswith("Package"))
+    note = {
+        "type": "Annotation",
+        "spdxId": "https://ex.org/note",
+        "creationInfo": package["creationInfo"],
+        "annotationType": "other",
+        "subject": package["spdxId"],
+        "contentType": "application/json",
+        "statement": _TWICE[name],
+    }
+    data["@graph"].append(note)
+    (tmp_path / "a.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match="refused") as refused:
+        generate_merged_sbom(tmp_path, credentials=_REFUSE)
+    assert code_of(refused.value) == _REFUSED
+    said = capsys.readouterr()
+    assert "/statement" in said.err
+    assert not _shows_a_secret(said.out + said.err + str(refused.value))

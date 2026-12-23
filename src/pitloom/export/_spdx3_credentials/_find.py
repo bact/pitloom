@@ -182,19 +182,36 @@ def _segment_values(text: str) -> list[tuple[str, str]]:
     return pairs
 
 
+def _parsed_statement(statement: str) -> tuple[object, list[object]]:
+    """The decoded JSON *statement* (``None``: not JSON), and each value in
+    it that a later one of the same key hides: a JSON reader may keep
+    either, and the SBOM holds the statement with both."""
+    hidden: list[object] = []
+
+    def made(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        found = dict(pairs)
+        if len(found) != len(pairs):
+            last = {key: index for index, (key, _) in enumerate(pairs)}
+            hidden.extend(v for i, (key, v) in enumerate(pairs) if last[key] != i)
+        return found
+
+    try:
+        return json.loads(statement, object_pairs_hook=made), hidden
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        return None, []
+
+
 def _statement_values(statement: str) -> Iterator[tuple[str, str]]:
     """Each ``(pointer, value)`` of *statement*, a JSON statement Pitloom
     writes (its ``schema`` under :data:`PITLOOM_SCHEMA_PREFIX`): every
     string in it (of a ``fields/2`` statement, both maps and
     ``source_outcome``), a note of an entry of today's form split into its
     notes (:data:`NOTE_MAPS`), a source outcome string into its values
-    (:func:`_outcome_values`, as its comment entry is read). Any other
-    statement has none."""
-    try:
-        data = json.loads(statement)
-    except (ValueError, RecursionError) as exc:
-        reraise_internal(exc)
-        return
+    (:func:`_outcome_values`, as its comment entry is read). A string that
+    a repeated key hides (Pitloom writes none) is at ``/statement``: no
+    pointer names it. Any other statement has none."""
+    data, hidden = _parsed_statement(statement)
     if not isinstance(data, dict):
         return
     schema = data.get("schema")
@@ -212,6 +229,8 @@ def _statement_values(statement: str) -> Iterator[tuple[str, str]]:
             yield from _keyed(f"/statement{pointer}", _outcome_values(value))
         else:
             yield f"/statement{pointer}", value
+    for _, value in _json_strings(hidden):
+        yield "/statement", value
 
 
 def _keyed(
