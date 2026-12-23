@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,7 +15,8 @@ See also: [final-switch.md](final-switch.md) (the plan),
 [questions.md](questions.md), [questions-7-to-11.md](questions-7-to-11.md),
 [questions-12-to-18.md](questions-12-to-18.md) (which question holds up which PR;
 the owner ruled Q1 to Q18 on 2026-12-09, Q19 on 2026-12-21 (B); built: 9.0a,
-9.0c, 9.2c, below),
+9.0c, 9.2b, 9.2c, below; what is left:
+[steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md)),
 [pull-requests.md of step 8](../wiring-step-8/pull-requests.md) (the
 step before, and the merge points it lists).
 
