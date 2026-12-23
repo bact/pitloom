@@ -31,6 +31,7 @@ from pitloom import loom
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import deps_originator
 from pitloom.assemble.spdx3._deps_authors_file import AuthorsFile, attribution
+from pitloom.assemble.spdx3._provenance_comment import CLAIM_COMMENT_PREFIX
 from pitloom.core.claim import (
     REASON_DOWNLOAD_NETWORK_FAILED,
     ClaimText,
@@ -98,12 +99,11 @@ def _loom_provenance(
     texts: list[str] = []
     for element in graph:
         for line in str(element.get("comment", "")).splitlines():
-            if line.startswith("Metadata provenance: "):
-                field, _, value = line.removeprefix("Metadata provenance: ").partition(
-                    ": "
-                )
-                keys[f"comment:{field}"] = _keys(value)
-                texts.append(value)
+            if line.startswith(CLAIM_COMMENT_PREFIX):
+                for entry in line.removeprefix(CLAIM_COMMENT_PREFIX).split("; "):
+                    field, _, value = entry.partition(": ")
+                    keys[f"comment:{field}"] = _keys(ClaimText(value))
+                    texts.append(value)
         if element.get("type") == "Annotation":
             fields = statement_entries(json.loads(element["statement"]))
             for field, parts in fields.items():

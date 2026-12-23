@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -124,7 +124,8 @@ and a file's `limit 1048576 bytes` became `model card, byte limit
 
 ## Found for other pull requests (not changed here)
 
-- `_loom_caller.py` (the loom SDK) writes `hyperparameters.<key>` plural
+- (Done: [loom-entries-as-built.md](../wiring-step-9/loom-entries-as-built.md).)
+  `_loom_caller.py` (the loom SDK) writes `hyperparameters.<key>` plural
   (on `main` too); the singular ruling of step 3 covers it.
 - `tests/extract/project/test_archive_containers.py` (two tests, the
   renamed sdist and the one above it) call `generate_project_sbom` twice

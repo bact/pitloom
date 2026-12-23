@@ -162,6 +162,8 @@ and this project adheres to
   not text is left out, no longer written as text ([#809])
 - The `[reader-unsafe/remote]` line says "listed without their own metadata"
   ([#809])
+- A `loom` run's caller and `hyperparameter.<key>` provenance is written as
+  claims; no entry, not `Source: unknown`, when no caller is found ([#000])
 
 ### Fixed
 

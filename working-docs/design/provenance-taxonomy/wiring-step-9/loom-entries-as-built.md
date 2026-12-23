@@ -1,0 +1,71 @@
+---
+Created: 2026-12-23
+Last-Modified: 2026-12-23
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# The loom library's entries: as built
+
+See also: [pull-requests.md](pull-requests.md) (rows 9.1a, 9.1b),
+[inventory.md](inventory.md) (U4, N1, T2),
+[method.md](../method.md), [asserter.md](../asserter.md),
+[source.md](../source.md) (the rules applied).
+
+The loom half of slice 9. The file half (U2, U3 in `_document_files.py`)
+and the dataset licence entry (W19, step 7) are not touched.
+
+## What is written
+
+`src/pitloom/_loom_claims.py` makes both claims. For
+`set_model("m", hyperparameters={"lr": "0.01"})` in `fit()` of `train.py`:
+
+| Field | Before | Now |
+| --- | --- | --- |
+| `package` | `Source: train.py \| Method: inspect_caller (tool: pitloom.loom, function: fit)` | `Source: train.py \| Kind: caller \| Location: fit \| Asserter: sbom-tool \| Method: derived \| Technique: caller-frame \| Tool: pitloom.loom \| Basis: measured` |
+| `hyperparameter.lr` (was `hyperparameters.lr`) | the same, then `\| Field: lr` | `Source: train.py \| Kind: caller \| Location: lr \| Asserter: originator \| Basis: declared \| Note: function fit` |
+| either, no caller found | `Source: unknown \| Method: inspect_caller (tool: pitloom.loom)` | no entry; `WARNING:` `[caller-info-unreadable]` |
+
+A fragment has no `legacy` map for them. Only a dataset's
+`declared_license=` entry (W19) keeps the string form, `Source: unknown`
+included.
+
+## Proof
+
+- Typed first, printed as before: SBOM, stdout, stderr and exit code
+  byte-identical over 26 runs (context manager, decorator, `Run` methods, a
+  thread, a lambda, module level, `-c`, stdin, a REPL, a notebook cell, a
+  script outside the current directory, hostile script names and keys, no
+  caller, two project builds).
+- Then the output change over the same runs: each of the 237 old entries has
+  one claim with the same source, key and function; no claim breaks a rule.
+  Nothing else differs, but the id of a merged document, which is made from
+  the content of its inputs.
+- Tests: `tests/core/test_loom_claims.py`.
+
+## Taken, owner to confirm
+
+1. **A hyperparameter is `originator`, `declared`**, by the argument table of
+   [asserter.md](../asserter.md) ("any other metadata field"), not
+   `sbom-author` as a model name typed on the command line is.
+2. **Its `Location` is the key, its function a `Note`.** With the function
+   as `Location` the key stood only in the field name, which the credential
+   check does not read: a key holding a URL credential lost its
+   `credentials-unsafe` line (seen while building).
+3. **No caller, no entry** (rule 5 of [source.md](../source.md)). The
+   `WARNING:` is now also said when every frame is in a file named as a loom
+   module (a script called `loom.py`), which was silent.
+4. **The field name `package` is kept** for the caller's entry, on a
+   dataset too.
+5. **A merge's comment drops an older fragment's `package` entry only for a claim of
+   the same script and function**; an old `hyperparameters.<key>` stays beside
+   the new `hyperparameter.<key>`, as the names differ. Both Annotations are
+   kept.
+
+## Left
+
+- The label is `cwd_relative_label`'s, as before: not normalised to NFC, no
+  `Listed`.
+- A frame is taken for loom's own by its bare file name, so a user's script
+  named `loom.py` is never the caller.

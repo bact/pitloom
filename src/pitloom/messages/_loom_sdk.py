@@ -29,15 +29,17 @@ _SINCE: Final = "0.25.0"
 #: What every line of the loom SDK starts with.
 LOOM_SDK_PREFIX: Final = "loom SDK: "
 
-#: ``inspect.stack()`` failed while naming a loom call's caller.
+#: ``inspect.stack()`` failed while naming a loom call's caller, or the
+#: stack holds none outside the loom library.
 CALLER_INFO_LINE: Final = Line(
     level="WARNING",
     template=f"{LOOM_SDK_PREFIX}caller info not determined: %(failure)s"
     + field_loss_suffix(
-        "degraded",
-        "provenance Source (falls back to 'unknown'; Method: inspect_caller "
-        "is still recorded)",
+        "skipped",
+        "provenance of the call (its script and function, and of each "
+        "hyperparameter it gave)",
     ),
+    since="0.26.0",
 )
 #: ``inspect.stack()`` failed while naming the script that opened the run.
 CALLER_SCRIPT_LINE: Final = Line(
@@ -51,18 +53,20 @@ CALLER_INFO_UNREADABLE: Final = Message(
     condition="unreadable",
     lines=(CALLER_INFO_LINE, CALLER_SCRIPT_LINE),
     summary="The loom SDK could not inspect the call stack (inspect.stack "
-    "raised: a sandboxed or frozen interpreter) to name the script and "
-    "function that made a loom call, or the script that opened the run. "
+    "raised: a sandboxed or frozen interpreter), or found no caller outside "
+    "the loom library on it (a script named as one of its modules, such as "
+    "loom.py), to name the script and function that made a loom call, or "
+    "the script that opened the run. "
     "Said once per process.",
-    did="Recorded the provenance with Source 'unknown' (Method: "
-    "inspect_caller still recorded), or the fragment without the calling "
+    did="Recorded what the call declared with no provenance entry for its "
+    "caller or its hyperparameters, or the fragment without the calling "
     "script's file and its relationships to the model and output datasets; "
     "the fragment is written.",
     effect="thinner",
     actor="none",
     advice="Nothing to do: the interpreter does not let a program inspect "
-    "its own call stack. Run the script under a standard CPython to have "
-    "the caller recorded.",
+    "its own call stack. Run the script under a standard CPython, and under "
+    "another file name when it is loom.py, to have the caller recorded.",
     since=_SINCE,
 )
 

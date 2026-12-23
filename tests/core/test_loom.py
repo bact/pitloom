@@ -29,19 +29,19 @@ from pitloom.core.models import _ID_COUNTERS
 from .conftest import _relationships
 
 
-def test_get_caller_info_exception_logs_and_returns_fallback(
+def test_get_caller_exception_logs_and_gives_no_caller(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """When inspect.stack() itself raises, _get_caller_info() catches it,
+    """When inspect.stack() itself raises, _get_caller() catches it,
     logs via warn_once() (WARNING the first time in this process, DEBUG
-    after), and returns the same fallback."""
+    after), and gives no caller."""
     with patch(
         "pitloom._loom_caller.inspect.stack", side_effect=RuntimeError("no frames")
     ):
         with caplog.at_level(logging.DEBUG, logger="pitloom.loom"):
-            result = _loom_active_run._get_caller_info()
+            result = _loom_active_run._get_caller()
 
-    assert result == "Source: unknown | Method: inspect_caller (tool: pitloom.loom)"
+    assert result is None
     assert any("caller info" in r.message for r in caplog.records)
 
 

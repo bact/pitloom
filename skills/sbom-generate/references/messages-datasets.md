@@ -19,7 +19,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`caller-info-unreadable`](#caller-info-unreadable) | WARNING | The loom SDK could not inspect the call stack (inspect.stack raised: a sandboxed or frozen interpreter) to name the script and function that made a loom call, or the script that opened the run. Said once per process. | 0.25.0 |
+| [`caller-info-unreadable`](#caller-info-unreadable) | WARNING | The loom SDK could not inspect the call stack (inspect.stack raised: a sandboxed or frozen interpreter), or found no caller outside the loom library on it (a script named as one of its modules, such as loom.py), to name the script and function that made a loom call, or the script that opened the run. Said once per process. | 0.25.0 |
 | [`dataset-conflict`](#dataset-conflict) | WARNING | Two references to one dataset (a model's card and its file, or a model listing it twice) state different values of one field: a licence compared as an SPDX licence expression (mit is MIT), a download URL in any case, any other field as written. Said once per model, dataset and field; the line names the model by its file, or by its name when it has none. | 0.25.0 |
 | [`dataset-conflict/spelling`](#dataset-conflictspelling) | INFO | Two references name one dataset in different spellings (a Hub id in other case, or other spacing), which name one dataset. | 0.25.0 |
 | [`dataset-field-invalid`](#dataset-field-invalid) | WARNING | A dataset source (a dataset card, a Croissant document, a GGUF file's dataset keys, a Hugging Face model card's datasets) or a library caller's DatasetMetadata states a value its field cannot hold: a value that is not text, text in a URL field that is not a URL, or a size that is not a whole number of zero or more. A card version YAML read as a number, a Boolean or a date was written unquoted (1.10 reads as 1.1). A library caller's DatasetReference gives a relationship_type that is not text, or empty or white space only. | 0.25.0 |
@@ -30,23 +30,26 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 - **Level**: WARNING.
 - **Means**: The loom SDK could not inspect the call stack (inspect.stack
-  raised: a sandboxed or frozen interpreter) to name the script and function
-  that made a loom call, or the script that opened the run. Said once per
-  process.
+  raised: a sandboxed or frozen interpreter), or found no caller outside the
+  loom library on it (a script named as one of its modules, such as loom.py), to
+  name the script and function that made a loom call, or the script that opened
+  the run. Said once per process.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Recorded the provenance with Source 'unknown' (Method:
-  inspect_caller still recorded), or the fragment without the calling script's
-  file and its relationships to the model and output datasets; the fragment is
-  written.
+- **Pitloom did**: Recorded what the call declared with no provenance entry for
+  its caller or its hyperparameters, or the fragment without the calling
+  script's file and its relationships to the model and output datasets; the
+  fragment is written.
 - **Nothing to do**: Nothing to do: the interpreter does not let a program
-  inspect its own call stack. Run the script under a standard CPython to have
-  the caller recorded.
+  inspect its own call stack. Run the script under a standard CPython, and under
+  another file name when it is loom.py, to have the caller recorded.
 - **Lines**:
 
   ```text
-  WARNING: loom SDK: caller info not determined: <failure> | Field(s) affected (degraded): provenance Source (falls back to 'unknown'; Method: inspect_caller is still recorded) [caller-info-unreadable]
+  WARNING: loom SDK: caller info not determined: <failure> | Field(s) affected (skipped): provenance of the call (its script and function, and of each hyperparameter it gave) [caller-info-unreadable]
   WARNING: loom SDK: caller script path not determined: <failure> | Field(s) affected (skipped): caller_script_path [caller-info-unreadable]
   ```
+
+- **Since**: 0.25.0; line 1: 0.26.0
 
 ### `dataset-conflict`
 

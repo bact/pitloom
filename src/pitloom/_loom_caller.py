@@ -24,15 +24,12 @@ from pathlib import Path
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.__about__ import __version__
+from pitloom._loom_claims import LoomCaller
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import LfsPointer, pointer_entry
-from pitloom.core.provenance import (
-    ProvenanceConfig,
-    provenance_segment,
-    provenance_source,
-)
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import file_hashes, lfs_pointer_hashes
 from pitloom.id_registry import (
     AI_PACKAGE_TYPE,
@@ -116,35 +113,31 @@ def cwd_relative_label(location: str | os.PathLike[str]) -> str:
         return Path(absolute).name
 
 
-def _get_caller_info() -> str:
-    """Find the first caller frame outside of the pitloom.loom module."""
+def _get_caller() -> LoomCaller | None:
+    """The first caller frame outside of the pitloom.loom module; ``None``,
+    said, when there is none or the stack cannot be read."""
+    failure: Exception = LookupError("no caller outside pitloom.loom on the stack")
     try:
         for frame_info in inspect.stack():
-            frame_path = Path(frame_info.filename)
-            if frame_path.name not in _SKIPPED_LOOM_FILENAMES:
-                source = provenance_source(cwd_relative_label(frame_info.filename))
-                return provenance_segment(
-                    source,
-                    "Method",
-                    "inspect_caller (tool: pitloom.loom, "
-                    f"function: {frame_info.function})",
-                )
+            if Path(frame_info.filename).name not in _SKIPPED_LOOM_FILENAMES:
+                label = cwd_relative_label(frame_info.filename)
+                return LoomCaller(label, str(frame_info.function))
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
-        # WARNING once per process, DEBUG after -- inspect.stack() failing
-        # is a per-process environment condition (sandboxed/frozen
-        # interpreter), not a one-off, so it would otherwise repeat on
-        # every loom call in a training loop.
-        emit(
-            log,
-            CALLER_INFO_UNREADABLE,
-            logging.WARNING,
-            line=CALLER_INFO_LINE,
-            once="caller_info",
-            failure=exc,
-        )
-    return "Source: unknown | Method: inspect_caller (tool: pitloom.loom)"
+        failure = exc
+    # WARNING once per process, DEBUG after: a per-process condition (a
+    # sandboxed or frozen interpreter, a script named as a loom module), so
+    # it would otherwise repeat on every loom call in a training loop.
+    emit(
+        log,
+        CALLER_INFO_UNREADABLE,
+        logging.WARNING,
+        line=CALLER_INFO_LINE,
+        once="caller_info",
+        failure=failure,
+    )
+    return None
 
 
 def _get_caller_script_path() -> str | None:
@@ -180,16 +173,6 @@ def _get_caller_script_path() -> str | None:
 def _default_run_comment() -> str:
     """Default CreationInfo.comment for a fragment."""
     return f"Generated via Pitloom loom SDK v{__version__} (script/notebook capture)"
-
-
-def _record_hyperparameter_provenance(
-    provenance: dict[str, str], hyperparameters: dict[str, str], caller_info: str
-) -> None:
-    """Record exact per-key provenance for hyperparameters, in key order."""
-    for key in sorted(hyperparameters):
-        provenance[f"hyperparameters.{key}"] = provenance_segment(
-            caller_info, "Field", str(key)
-        )
 
 
 #: What a loom message calls an element of each registry type.

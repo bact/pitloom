@@ -63,8 +63,9 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.0b probe corpus of old-form input | left | no such fixture in `tests/fixtures` |
 | 9.0c schema and term pages | partly, #723 | Q19 B not built (`enum` at `scripts/claim_schemas/parts.py:51`, `:70`; closed map at `:100`); no schema for `enrichment` and `artifact-metadata` |
 | Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | left (**review**: on no PR row of either plan) | a setting: `_settings_valid`, `_run_record_check.py:79`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
-| 9.1a, 9.1b file headers, loom library | left | U1 to U4 all in the `legacy` map (measured, slice 9) |
-| 9.2a labels of no area | left | N1 `_loom_caller.py`; N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N3 `_dep_claims.py:68`; N6 `_document_model.py:438`; N7 `ai.py:263`; N8 `dataset.py:129`; N4 has no writer left |
+| 9.1a, 9.1b loom library (U4) | built | [as built](wiring-step-9/loom-entries-as-built.md) |
+| 9.1a, 9.1b file headers | left | U1 to U3 all in the `legacy` map (measured, slice 9) |
+| 9.2a labels of no area | left | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N3 `_dep_claims.py:68`; N6 `_document_model.py:438`; N7 `ai.py:263`; N8 `dataset.py:129`; N4 has no writer left |
 | 9.2b a `\|` kept | done, #736 | one leftover, question 8 |
 | 9.2c three renames | done, #712 | |
 | 9.2d reason class | left | `reason_class()` (`core/claim/_reasons.py:150`) has no writer; `not-able` still spelt so (`:73`) |
@@ -363,6 +364,9 @@ old line still found (RG-C4, RG-W5). This clone has no tags: fetch them.
 
 ### Slice 9: file-header and loom-library entries
 
+The loom library's half is built ([as built](wiring-step-9/loom-entries-as-built.md)). Left: the file half
+(`_document_files.py`); W19 in `_loom_dataset_meta.py` is step 7's.
+
 - **Files:** `assemble/spdx3/_document_files.py` (about 111 to 245),
   `_loom_caller.py`, `_loom_dataset_meta.py`; first output-neutral, then the
   output change. **Before** (measured):
@@ -399,7 +403,7 @@ record per element and field; no `conflict/1` in any corpus SBOM.
 
 | # | What | Must fail without it | Main risk |
 | --- | --- | --- | --- |
-| 11 | N1 to N3, N6 to N8 become a claim or no entry; the skill writes a claim string (Q3); T1, T2 | no such label in any corpus SBOM | N6 to N8 are licence labels: 7.3 may have taken them, read first |
+| 11 | N2, N3, N6 to N8 become a claim or no entry; the skill writes a claim string (Q3); T1 (N1, T2 are done) | no such label in any corpus SBOM | N6 to N8 are licence labels: 7.3 may have taken them, read first |
 | 12a | schema lists as `pattern`, the `setting` map open (Q19 B); the generator only, so now | a word and a setting made up in the test are accepted by the schema and refused by Pitloom's check when writing | regenerated again as names move |
 | 12b | `reason_class`, `Reason-Class` beside each reason: `{"reason": "over-hub-fetch-limit", "reason_class": "limit"}`; `not-able` to `unable` (R-80, ruled for this PR); a merge and the conflict parser skip a closed-list word they do not know with one `INFO:` and keep the record (step 9 Q5 C: this release must ship it); the pair rules inside `agrees` (question 7) | each reason word printed with its class; a fragment with an unknown reason, technique or candidate status is adopted with one line; an `ai-agent` entry with `measured` in `agrees` refused | every source outcome changes: after all areas' reasons; "skipped" must not hide a word Pitloom itself writes wrongly: its own check stays closed |
 | 13 | seed from typed lock facts; `Annotation-<kind>-<n>`; a moved run record `Annotation-run-<16 hex>` (Q14). Two PRs back to back, one report of moved ids. `#Annotation-1` becomes `#Annotation-fields-1` | a hand-set provenance text does not move the id; no bare `Annotation-<n>` | every id moves once more (after 3b, 3c, 7a, 10); question 3 |

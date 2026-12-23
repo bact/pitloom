@@ -26,6 +26,7 @@ import pytest
 
 from pitloom import loom
 from pitloom._loom_active_run import _ActiveRun
+from pitloom._loom_claims import LoomCaller
 from pitloom.core.dataset_hash import hash_dataset
 from pitloom.core.file_hash import HexDigests
 from pitloom.id_registry import DATASET_PACKAGE_TYPE, FILE_TYPE, IdRegistry
@@ -383,8 +384,8 @@ def test_a_repeat_without_sources_adds_only_its_kind(project: Path) -> None:
     held: list[Any] = []
 
     def body(run: _ActiveRun) -> None:
-        held.append(run.elements.dataset(name, "text", "a.py:1"))
-        held.append(run.elements.dataset(name, "image", "a.py:2"))
+        held.append(run.elements.dataset(name, "text", LoomCaller("a.py", "f")))
+        held.append(run.elements.dataset(name, "image", LoomCaller("a.py", "g")))
 
     graph = _run(project / "out.json", registry, body)
 

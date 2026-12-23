@@ -39,7 +39,7 @@ _ROW_RE = re.compile(r"^\| `([a-z_-]+)`", re.M)
 #: scan cannot read (a variable, a record's attribute, text built at run
 #: time). A new file here needs a look: add its values to :data:`_DYNAMIC`.
 _UNSEEN_FILES = {
-    "_loom_caller.py",  # "inspect_caller (...)": seen as a literal
+    "_loom_claims.py",  # "inspect_caller (...)", through a LegacyForm
     "core/legacy_entry.py",  # LegacyForm.method: each writer's own word
     "core/legacy_licence_entry.py",  # LicenceForm.method: the same
 }
@@ -48,7 +48,6 @@ _SCANNED = [
     "copyright_notice_lines",
     "extension_guess",
     "hub_dataset_id",
-    "inspect_caller",
     "licenseid_detection",
     "licenseid_resolution",
     "magika_content_detection",
@@ -56,10 +55,11 @@ _SCANNED = [
     "yaml_frontmatter",
 ]
 #: Tags the scan cannot see: ``extract/lock/cascade.py`` passes
-#: ``pinned_requirements`` in a record; ``extract/env.py`` writes the old
+#: ``pinned_requirements`` in a record; ``_loom_claims.py`` passes
+#: ``inspect_caller`` in a :class:`LegacyForm`; ``extract/env.py`` writes the old
 #: word of ``stand-in-root`` (``synthetic environment root``, documented by
 #: its first word) through ``legacy_entry.stand_in_entry``.
-_DYNAMIC = {"pinned_requirements", "synthetic"}
+_DYNAMIC = {"inspect_caller", "pinned_requirements", "synthetic"}
 
 
 def _documented_methods() -> set[str]:

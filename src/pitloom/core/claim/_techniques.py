@@ -58,6 +58,7 @@ __all__ = [
     "TECHNIQUES_BY_NAME",
     "TECHNIQUE_BYTE_COUNT",
     "TECHNIQUE_BUNDLED_LIBRARY",
+    "TECHNIQUE_CALLER_FRAME",
     "TECHNIQUE_CALL_KEYWORD",
     "TECHNIQUE_CODE_LOOKUP",
     "TECHNIQUE_CONTENT_HASH",
@@ -99,6 +100,9 @@ TECHNIQUE_PACKED_VERSION: Final = "packed-version"
 TECHNIQUE_CODE_LOOKUP: Final = "code-lookup"
 #: A file's format or container told from its signature bytes.
 TECHNIQUE_FORMAT_SIGNATURE: Final = "format-signature"
+#: The calling script and function of a loom library call, found on the
+#: call stack.
+TECHNIQUE_CALLER_FRAME: Final = "caller-frame"
 #: The ``parsed`` technique of one text split into several values.
 TECHNIQUE_LIST_SPLIT: Final = "list-split"
 #: The ``parsed`` technique of an identifier picked out of a URL's path.
@@ -307,7 +311,7 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "a file's format or container told from its signature bytes",
     ),
     _t(
-        "caller-frame",
+        TECHNIQUE_CALLER_FRAME,
         DERIVED,
         "the calling script found by stack inspection",
         "inspect_caller",

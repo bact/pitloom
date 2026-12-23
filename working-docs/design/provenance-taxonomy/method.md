@@ -275,9 +275,9 @@ Not traced: whether `AiModelFormat.UNKNOWN` and `UsageAccess.UNKNOWN`
 reach the SBOM as values, and whether each is a stand-in or a finding
 ("the format was not recognised").
 
-Not a stand-in: `Source: unknown | Method: inspect_caller (tool:
-pitloom.loom)` (`_loom_caller.py`, `_get_caller_info`, read), written when the call stack
-cannot be read (`caller-info-unreadable`). The value is real (a caller
+Not a stand-in, and no longer written ([as built](wiring-step-9/loom-entries-as-built.md);
+a dataset's `declared_license=` entry still is, W19): `Source: unknown | Method:
+inspect_caller (tool: pitloom.loom)`, when the call stack cannot be read (`caller-info-unreadable`). The value is real (a caller
 exists); its source label is a default, so rule 5 of
 [source.md](source.md) applies.
 

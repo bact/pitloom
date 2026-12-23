@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-23
-Last-Modified: 2026-10-23
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,7 +54,7 @@ it estimable.
 | model + `add_dataset` / `add_validation_dataset` | `trainedOn` / `testedOn` from the run's model |
 | `add_output_dataset` | `hasInput` to the inputs it names (all when `None`) |
 | the calling script | a `software_File`; `generates` (scope `build`) to the model when `generated=True`, or when `generated` is `None` and a training dataset was declared; otherwise `hasDataFile` (scope `runtime`); `generates` to output datasets |
-| each call | a provenance `Annotation` naming the caller (`Method: inspect_caller`) |
+| each call | a provenance `Annotation` naming the caller (claims `package`, `hyperparameter.<key>`: [loom-entries-as-built.md](provenance-taxonomy/wiring-step-9/loom-entries-as-built.md)) |
 
 The fragment is written only when the block exits without an exception; a
 model the registry did not know is registered after the fragment is written.

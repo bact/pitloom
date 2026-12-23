@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -232,6 +232,26 @@ resolved path: an input declared as `../data/t.txt` is not found by
 input_datasets=..., which no add_input_dataset of this run declared; not
 linked [reference-not-found/dataset]`), even though a registry keys
 both to one package.
+
+### Provenance of a run
+
+Each model and dataset a script declares says, as a
+[claim](metadata-provenance.md#content-facts-the-claim-form) on the field
+`package`, which script and function made the call; each hyperparameter says
+who gave it. For `loom.set_model("m", hyperparameters={"lr": "0.01"})` in
+`fit()` of `train.py`, the entries are, one per line here:
+
+```text
+package: Source: train.py | Kind: caller | Location: fit | Asserter: sbom-tool | Method: derived | Technique: caller-frame | Tool: pitloom.loom | Basis: measured
+hyperparameter.lr: Source: train.py | Kind: caller | Location: lr | Asserter: originator | Basis: declared | Note: function fit
+```
+
+`Source` is the script's path from the current directory, or its bare name
+when it lies elsewhere (a notebook cell: the kernel's file name for it; a
+REPL: its own label, such as `<stdin>`). At module level the function is
+`<module>`. When no caller is found (the interpreter hides its call stack, or
+the script is itself named `loom.py`), neither entry is written, with one
+`WARNING:` (`caller-info-unreadable`).
 
 ## Config
 
