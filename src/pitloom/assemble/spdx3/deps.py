@@ -430,11 +430,7 @@ def add_dependencies(
             (declared.conflict for declared in group.declared),
             group.pin_side(dep_provenance),
         )
-        dep_provenance_fields = dependency_entries(
-            group,
-            dep_provenance,
-            lock_entry,
-        )
+        dep_provenance_fields = dependency_entries(group, dep_provenance, lock_entry)
 
         dep_package = spdx3.software_Package(
             spdxId=dependency_package_id(
