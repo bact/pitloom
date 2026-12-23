@@ -273,7 +273,8 @@ How many base models are fetched per generation at depth 2 and more?
   1 and refuse more with a coded line; when a consumer exists, a bound per
   generation with an `over-cap` line, never no bound. Confidence: low.
 
-Ruling:
+Ruling: depth 0 and 1 only for now, more is refused with a coded line (owner,
+2026-12-23). Not built.
 
 ### R-20 Lineage fetch: depth and base model cards
 
@@ -294,7 +295,7 @@ decision 5)?
   (`core/value_strength.py:119`): a name `unknown`, `noassertion` or `n/a`
   is a placeholder and draws no dataset.)
 
-Ruling:
+Ruling: yes, the same depth (owner, 2026-12-23). Not built.
 
 ### R-21 Lineage fetch: reason for a depth refusal
 

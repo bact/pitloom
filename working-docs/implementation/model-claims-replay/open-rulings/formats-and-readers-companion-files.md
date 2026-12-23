@@ -152,7 +152,7 @@ no count (`json-malformed`)?
   writer produces. The difference is said (`json-malformed` cites RFC 8259).
   Confidence: low.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-44 An unexpected exception in a companion read
 
