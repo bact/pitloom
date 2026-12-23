@@ -9,7 +9,8 @@ files of a model directory, the configuration and tokenizer files beside
 it) as ``software_File`` elements that its
 ``ai_AIPackage`` ``contains``: one element each, with its measured digests,
 and one ``contains`` relationship per role, with a comment saying what the
-files are.
+files are; beside it, one ``hasMetadata`` to the files that only describe
+the model (:data:`METADATA_FILES`).
 
 Every surface that builds an ``ai_AIPackage`` uses it: a project or wheel
 (``mint=False``) reuses the file elements it has and mints none;
@@ -22,13 +23,15 @@ FG-32): such a file is a plain ``contains`` of the package, and its own
 reused element without a comment gets it). Nor can it say that a directory
 is the model (FG-33): the package of a model directory ``contains`` each
 file in it, named by its path from the directory's parent. And no
-relationship says that a file states facts of a model or is its tokenizer
-(FG-34): a configuration or tokenizer file beside the model is a plain
-``contains`` of the package too.
+relationship says that a file is a model's configuration or its tokenizer
+(FG-34): such a file beside the model is a plain ``contains`` of the
+package too, and a configuration file its ``hasMetadata`` ("Every `to`
+Element is metadata about the `from` Element").
 
 **Ids.** A member file's relationships, and the file elements minted for
-it, have their own series (``Relationship-member-N``, ``File-member-N``),
-so a model with member files moves no other element's id.
+it, have their own series (``Relationship-member-N``, ``File-member-N``;
+``Relationship-metadata-N`` for ``hasMetadata``), so a model with member
+files moves no other element's id.
 """
 
 from __future__ import annotations
@@ -56,8 +59,9 @@ from pitloom.export.spdx3_json import (
     file_hashes,
     require_spdx_id,
 )
+from pitloom.extract.ai_model.hf_config import CONFIG_FILE, GENERATION_CONFIG_FILE
 
-__all__ = ["add_member_files", "member_comment"]
+__all__ = ["METADATA_FILES", "add_member_files", "member_comment"]
 
 #: The comment of the ``contains`` relationship to the member files, by
 #: their role in the model.
@@ -68,10 +72,18 @@ _ROLE_COMMENTS: Final = {
     COMPANION_ROLE: "Configuration and tokenizer files of the model",
 }
 
-#: The ``spdxId`` prefixes of the file elements minted here and of the
-#: ``contains`` relationships added.
+#: The files beside a model (role ``companion``), by exact name, that only
+#: describe the model: metadata about it. Not ``tokenizer_config.json``,
+#: which describes the tokenizer, nor a file of the tokenizer itself.
+METADATA_FILES: Final = frozenset({CONFIG_FILE, GENERATION_CONFIG_FILE})
+#: The comment of the ``hasMetadata`` relationship to them.
+_METADATA_COMMENT: Final = "Configuration files that describe the model"
+
+#: The ``spdxId`` prefix of the file elements minted here, and the type and
+#: ``spdxId`` prefix of each kind of relationship added.
 _FILE_SERIES: Final = "File-member"
-_RELATIONSHIP_SERIES: Final = "Relationship-member"
+_CONTAINS: Final = (spdx3.RelationshipType.contains, "Relationship-member")
+_HAS_METADATA: Final = (spdx3.RelationshipType.hasMetadata, "Relationship-metadata")
 
 
 def member_comment(file: MemberFile) -> str | None:
@@ -134,6 +146,33 @@ def _comment_on(spdx_id: str, comment: str, exporter: Spdx3JsonExporter) -> None
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def _relate(
+    ai_pkg_id: str,
+    to_ids: Sequence[str],
+    kind: tuple[str, str],
+    comment: str,
+    doc: Doc,
+    exporter: Spdx3JsonExporter,
+) -> None:
+    """Add one relationship of *kind* (its type and ``spdxId`` prefix), with
+    *comment*, from the package *ai_pkg_id* to *to_ids*; none, and no id
+    taken, when there is no end."""
+    creation_info, doc_name, doc_uuid = doc
+    relationship = build_relationship(
+        from_id=ai_pkg_id if to_ids else None,
+        to_ids=list(to_ids),
+        rel_type=kind[0],
+        doc_name=doc_name,
+        doc_uuid=doc_uuid,
+        creation_info=creation_info,
+        id_suffix=kind[1],
+        comment=comment,
+    )
+    if relationship:
+        exporter.add_relationship(relationship)
+
+
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _add_role(
     files: Sequence[MemberFile],
     comment: str,
@@ -153,8 +192,12 @@ def _add_role(
     it; otherwise a file the distribution does not hold is left out, never
     claimed as contained, and so is a link out of the model's folder (the
     distribution's own element records the content its build ships, which
-    is no file of the model). A reused element keeps a comment it has."""
+    is no file of the model). A reused element keeps a comment it has.
+
+    Of the files beside the model, those of :data:`METADATA_FILES` this
+    lists also get one ``hasMetadata`` from the package."""
     ids: list[str] = []
+    metadata_ids: list[str] = []
     for file in files:
         if not mint and file.unmeasured == LINK_OUT_OF_FOLDER:
             continue  # the distribution's element holds what the build ships
@@ -168,19 +211,10 @@ def _add_role(
             if own is not None:
                 _comment_on(file_spdx_ids[name], own, exporter)
         ids.append(file_spdx_ids[name])
-    creation_info, doc_name, doc_uuid = doc
-    relationship = build_relationship(
-        from_id=ai_pkg_id if ids else None,  # no file: no relationship, no id
-        to_ids=ids,
-        rel_type=spdx3.RelationshipType.contains,
-        doc_name=doc_name,
-        doc_uuid=doc_uuid,
-        creation_info=creation_info,
-        id_suffix=_RELATIONSHIP_SERIES,
-        comment=comment,
-    )
-    if relationship:
-        exporter.add_relationship(relationship)
+        if file.role == COMPANION_ROLE and file.name in METADATA_FILES:
+            metadata_ids.append(file_spdx_ids[name])
+    _relate(ai_pkg_id, ids, _CONTAINS, comment, doc, exporter)
+    _relate(ai_pkg_id, metadata_ids, _HAS_METADATA, _METADATA_COMMENT, doc, exporter)
 
 
 # pylint: disable-next=too-many-arguments
@@ -195,7 +229,8 @@ def add_member_files(
 ) -> None:
     """List the member files of *ai_model* under its package *ai_pkg_id*:
     one ``contains`` relationship per role, the roles sorted, the files of
-    one role sorted by name."""
+    one role sorted by name; and one ``hasMetadata`` to the files beside the
+    model that only describe it (:data:`METADATA_FILES`)."""
     for role in sorted({file.role for file in ai_model.member_files}):
         _add_role(
             sorted(

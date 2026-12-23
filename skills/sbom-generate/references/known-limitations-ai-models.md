@@ -65,14 +65,17 @@ Pitloom did, what to tell the user):
   not recorded, never that the model has no weights.
 - A model on disk (not GGUF or NumPy, not a trainer's `optimizer.pt`,
   `scheduler.pt`, `scaler.pt` or `rng_state[_<n>].pth` in any letter case,
-  not a member of a wheel or sdist, not one whose own read failed or was
-  refused) takes what
-  its file does not state from the Hugging Face files of its own directory:
+  not a member of a wheel or sdist, not one whose own read failed or went
+  over a limit) takes what
+  its file does not state from the Hugging Face files of its own directory
+  (all of it when its library is missing, `[library-missing]`, or its reader
+  is not run on a Git URL's file, `[reader-unsafe/remote]`):
   type, architecture and hyperparameters from `config.json` and
-  `generation_config.json`, the properties `tokenizer_class` and
-  `tokenizer_vocabulary_size` from `tokenizer_config.json` and
+  `generation_config.json`, the properties `tokenizer_class`,
+  `tokenizer_max_length` and `tokenizer_vocabulary_size` from `tokenizer_config.json` and
   `tokenizer.json`. Those files and the other tokenizer files are files the
-  package `contains` (`Configuration and tokenizer files of the model`).
+  package `contains` (`Configuration and tokenizer files of the model`);
+  `config.json` and `generation_config.json` are also its `hasMetadata`.
   `loom enrich` reads none of them.
   One that gave nothing says one `WARNING:` (`[json-malformed]`,
   `[file-unreadable]`, or `[over-cap]` above 4 MiB, 64 MiB for

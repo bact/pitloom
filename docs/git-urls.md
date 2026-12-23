@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -270,7 +270,9 @@ PyTorch, PT2, Safetensors, TensorFlow Lite, Core ML `.mlmodel`). Which command r
   hostile file could crash, hang or exhaust them in memory. A model of one of
   these formats that a model SBOM from a Git URL describes, or that the build
   file list of a project from a Git URL holds, is listed with its name,
-  format and hash only, and one `INFO:` per SBOM says so. Keras, Safetensors
+  format and hash, with what the
+  [files beside it](ai-model-formats-companion-files.md) state, and one
+  `INFO:` per SBOM says so. Keras, Safetensors
   (with its Rust library, read in full on purpose), NumPy, CRFsuite and PT2
   files are read in full; TensorFlow Lite and Core ML `.mlmodel` files are
   memory-mapped and no weight byte of them is read. To read the others from a repository you trust, pass

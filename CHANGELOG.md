@@ -55,6 +55,9 @@ and this project adheres to
   `model_format` and `format_version` claims of how each was told ([#766])
 - An adapter also `dependsOn` its base (scope runtime); a conversion's base
   `hasVariant` it; a GGUF's `general.source.*` is a converted-from base ([#776])
+- A local model's `tokenizer_max_length` property, from `tokenizer_config.json`;
+  its `config.json` and `generation_config.json` are also its `hasMetadata`
+  ([#000])
 
 ### Changed
 
@@ -152,6 +155,10 @@ and this project adheres to
   (`[file-unreadable/outside-model]`, `/linked-hub-repo`) ([#781])
 - A `config.json` over a cap, so not used to group models, says so in an
   `[over-cap]` `WARNING:` ([#781])
+- A model whose library is missing or whose reader is not run (Git URL) takes
+  the facts of the config and tokenizer files beside it ([#000])
+- A blank hyperparameter in a config file is left out; a Hub model's config
+  values follow the local rule: no list or object, no blank name ([#000])
 
 ### Fixed
 
@@ -255,6 +262,7 @@ and this project adheres to
 [#800]: https://github.com/bact/pitloom/pull/800
 [#801]: https://github.com/bact/pitloom/pull/801
 [#806]: https://github.com/bact/pitloom/pull/806
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

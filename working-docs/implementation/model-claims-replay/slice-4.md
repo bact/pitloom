@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -61,7 +61,8 @@ reach, less the files a folder's config does not describe
 | five `generation_config.json` keys | `ai_hyperparameter` `generation.*` | kept, one claim each |
 | `tokenizer_class` (`tokenizer_config.json`) | `ai_hyperparameter` `tokenizer.class` | kept as the property `tokenizer_class`, claim |
 | number of `model.vocab` entries (`tokenizer.json`) | `ai_hyperparameter` `tokenizer.vocab_size` | kept as the property `tokenizer_vocabulary_size`, claim `derived` / `element-count` / `measured` |
-| `model_max_length`, `bos_token`, `eos_token`, `unk_token`, `pad_token` (`tokenizer_config.json`) | `ai_hyperparameter` `tokenizer.*` | **not written** (the ruling keeps the tokenizer's class and vocabulary size) |
+| `model_max_length` (`tokenizer_config.json`) | `ai_hyperparameter` `tokenizer.*` | kept as the property `tokenizer_max_length`, claim (R-37, #000); no entry from 10^20 up |
+| `bos_token`, `eos_token`, `unk_token`, `pad_token` (`tokenizer_config.json`) | `ai_hyperparameter` `tokenizer.*` | **not written** (the ruling keeps the tokenizer's class and vocabulary size) |
 | tokenizer algorithm (`model.type`), `pre_tokenizer.type`, number of merges | `ai_hyperparameter` `tokenizer.*` | **not written** |
 | number of added tokens; number of special ones | `ai_hyperparameter` `tokenizer.added_token_count`, `special_token_count` | **not written** (the count of special entries by the owner's ruling; the added count with it) |
 | the seven tokenizer file names, hashed | `software_File` under "Tokenizer files of the model" | kept, role `companion`, with `config.json` and `generation_config.json` beside them |
@@ -305,10 +306,12 @@ statement, and so would a trainer's `optimizer.pt`.
   pickle or joblib file beside a config does too, as do `ema.pt` and an
   adapter's weights; grouping still lets a NumPy file or `optimizer.pt`
   be the primary an unread file is listed under.
-- **A model whose own read gave nothing** (failed, refused over a limit,
-  gated, its library missing) takes nothing from the folder and lists no
-  file of it, where a model with no reader does: the fill runs only after
-  a read that returned.
+- **A model whose own read gave nothing** takes the folder's facts, and
+  lists its files, when its source outcome leaves the file sound
+  (`no-reader`, `reader-not-run`, `tool-missing`:
+  `_model_sidecar_facts.SOUND_UNREAD`; R-40, #000), as a model with no
+  reader always did. One that failed or was refused over a limit takes
+  nothing.
 
 ## Names
 
@@ -365,10 +368,9 @@ model](open-rulings/formats-and-readers-companion-files.md)); R-86, R-88 to R-89
   file being a primary), or only the folder's primary taking the facts;
   the trainer's files as a pattern (`optimizer*.pt`, `scheduler*.pt`)
   rather than names, which would also catch a renamed model file.
-- **A model whose own read gave nothing takes nothing from the folder**
-  (failed, refused, gated, library missing), while a model with no
-  reader does. *Alternative*: fill those entries too, as a format-only
-  entry with the folder's facts, which needs the fill on four more exits.
+- **A model whose own read gave nothing.** Ruled (R-40, built by #000):
+  filled for a gated read and a missing library, not for a failed or
+  refused read.
 - **A folder's on-disk name in `Container` for a model named on its
   own.** Built: the caller's name for the model names the folder when it
   is not where the model is; otherwise the folder's own name; a bare file
@@ -419,8 +421,8 @@ model](open-rulings/formats-and-readers-companion-files.md)); R-86, R-88 to R-89
 - **The entries of the files share the model's per-field limits** and
   its `partial` outcome: a hyperparameter cut there is said in the
   model's own `over-cap` line. *Alternative*: an outcome on the file.
-- **A blank hyperparameter string is kept** (a scalar as stated), where a
-  blank name is no name.
+- **A blank hyperparameter string.** Ruled (R-47, built by #000): absent,
+  as a blank name is, on both routes.
 - **`config.json` is opened twice in a project scan**: once by slice 3's
   grouping evidence (`is_model_config`, a yes or no) and once here. The
   two reads share no bytes; sharing them means the evidence keeping the
@@ -435,7 +437,8 @@ model](open-rulings/formats-and-readers-companion-files.md)); R-86, R-88 to R-89
   source outcome `unavailable` / `lfs-pointer` (registered, not written).
 - **`contains` for a config file.** SPDX 3.0.1 has `hasMetadata`, whose
   meaning fits `config.json` and not a vocabulary; one relationship type
-  for all nine files was kept (FG-34).
+  for all nine files was kept (FG-34); since R-86 (#000) `config.json` and
+  `generation_config.json` have a `hasMetadata` beside it.
 - **The limits on `tokenizer.json`** (64 MiB, the old stack's, and
   16,777,216 tokens walked, set in the third review) are not ruled; its
   count of arrays and objects was dropped with the parse.

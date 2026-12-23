@@ -108,8 +108,9 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   --allow-build or magika content types.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: For a model file, listed the model by its file, format and
-  hashes only (a format-only entry, named after its file), without its metadata.
-  For any other step, did not run it: no SBOM of a Hugging Face model, no
+  hashes only (a format-only entry, named after its file), without its metadata,
+  but for what the Hugging Face config and tokenizer files beside it on disk
+  state. For any other step, did not run it: no SBOM of a Hugging Face model, no
   validation; --allow-build (its warning line, after Build: ) found the files
   without a build, as the file discovery line after it says. Installed nothing.
 - **Tell the user**: which models or which step went without the library and
@@ -327,7 +328,8 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 - **Pitloom did**: Listed the model by its file, format and hashes only (a
   format-only entry, named after its file), without its metadata, its reader not
   run; the SBOM records the file as a source outcome refused, reason
-  reader-not-run.
+  reader-not-run. For a Git URL, the entry also holds what the Hugging Face
+  config and tokenizer files beside it on disk state.
 - **Tell the user**: which models from the Git URL or the PyPI URL were not
   read, and why. If they trust the repository's or the release's model files,
   they pass --trust-model-files (trust_model_files=True in the library; for a

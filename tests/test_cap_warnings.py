@@ -196,7 +196,7 @@ _ALLOWED = {
     "extract/remote/pypi_select.py:_MAX_NAME": (
         "a format rule: a longer name is no file name, refused with a WARNING"
     ),
-    "extract/remote/huggingface_field.py:_TOKENIZER_MAX_LEN_UNLIMITED": _NOT_INPUT,
+    "extract/ai_model/hf_config.py:TOKENIZER_MAX_LENGTH_UNLIMITED": _NOT_INPUT,
     # A larger id number cannot be a mint's, so harvest reserves none for it.
     "id_registry/_counters.py:MAX_ID_NUMBER": "over it: ERROR",
 }

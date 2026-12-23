@@ -255,8 +255,8 @@ def settle_read_text(
     (:func:`~pitloom.extract.ai_model.unrecordable.notice_unrecordable`).
     Called once per model, before anything is derived from its text (an
     id, a name): by :func:`cap_and_warn` for a model file, by
-    ``read_huggingface`` for a Hugging Face model, and for a model of a
-    format with no reader, whose entry holds only what the files beside it
+    ``read_huggingface`` for a Hugging Face model, and for a model whose
+    file was not read, whose entry holds only what the files beside it
     state (no list of it can reach the entry cap). A model file's path is
     kept as read for its later warnings first
     (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.logged_path`).

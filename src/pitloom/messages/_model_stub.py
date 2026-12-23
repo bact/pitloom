@@ -40,6 +40,10 @@ _STUB: Final = (
     "Listed the model by its file, format and hashes only (a format-only "
     "entry, named after its file), without its metadata"
 )
+#: What such an entry still holds, when the file itself is sound.
+_BESIDE: Final = (
+    ", but for what the Hugging Face config and tokenizer files beside it on disk state"
+)
 #: What a gated model's entry records of why (its source outcome).
 _NOT_RUN: Final = (
     "; the SBOM records the file as a source outcome refused, reason reader-not-run"
@@ -74,9 +78,9 @@ LIBRARY_MISSING: Final = Message(
     "extra for a model reader, the Hugging Face Hub, SPDX 3 validation, "
     "--allow-build or magika content types.",
     did="For a model file, listed the model by its file, format and hashes only "
-    "(a format-only entry, named after its file), without its metadata. For "
-    "any other step, did not run it: no SBOM of a Hugging Face model, no "
-    "validation; --allow-build (its warning line, after Build: ) found the "
+    "(a format-only entry, named after its file), without its metadata"
+    f"{_BESIDE}. For any other step, did not run it: no SBOM of a Hugging Face "
+    "model, no validation; --allow-build (its warning line, after Build: ) found the "
     "files without a build, as the file discovery line after it says. "
     "Installed nothing.",
     effect="thinner",
@@ -237,7 +241,8 @@ READER_UNSAFE_REMOTE: Final = Message(
     "reader Pitloom does not run on a downloaded file (fastText, GGUF, HDF5, "
     "ONNX, PyTorch .pt and .pth): a hostile file could crash or hang it, or "
     "exhaust its memory.",
-    did=f"{_STUB}, its reader not run{_NOT_RUN}.",
+    did=f"{_STUB}, its reader not run{_NOT_RUN}. For a Git URL, the entry also "
+    f"holds{_BESIDE.removeprefix(', but for')}.",
     effect="thinner",
     actor="user",
     advice="Tell the user which models from the Git URL or the PyPI URL were "

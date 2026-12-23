@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -110,6 +110,9 @@ This reads the model card, `config.json`, `tokenizer_config.json`,
 `generation_config.json` and the Hub's model information, and produces an
 `ai_AIPackage` as in the tables in
 [What each format holds](ai-model-formats-fields.md#what-each-format-holds).
+What counts as a stated value in the three config files is the rule of the
+[files beside a local model](ai-model-formats-companion-files.md#what-is-recorded):
+a blank string, and a list or an object as a hyperparameter, state nothing.
 
 Those files (and a licence file, and each listed dataset's card) are
 downloaded at the revision the Hub's model information names, from the Hub

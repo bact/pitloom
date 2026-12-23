@@ -103,7 +103,7 @@ Is a config file related by `contains` like the other eight companion files
 Ruling: both: `contains` for every file, and a `hasMetadata` relationship beside
 it where a rule says that the file only describes the model. The rule names
 `config.json` and `generation_config.json`; `tokenizer_config.json` describes the
-tokenizer and has none (owner, 2026-12-23). Not built.
+tokenizer and has none (owner, 2026-12-23). Built (#000).
 
 ### R-87 Operators and signatures as properties
 

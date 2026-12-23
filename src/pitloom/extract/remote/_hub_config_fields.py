@@ -4,34 +4,27 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The fields a Hugging Face model's config files state: its type and
-architecture from ``config.json``, and its hyperparameters from
-``config.json`` and ``generation_config.json``.
+architecture from ``config.json``, its hyperparameters from ``config.json``
+and ``generation_config.json``, and its tokenizer's class and maximum length
+from ``tokenizer_config.json``.
 
-The keys kept as hyperparameters are those the reader of a local model
-folder keeps (:mod:`pitloom.extract.ai_model.hf_config`).
+What counts as a stated value is the one rule of
+:func:`pitloom.extract.ai_model.hf_config.config_fields`, which the reader
+of the files beside a local model uses too.
 
 See also: :mod:`pitloom.extract.remote.huggingface_field` (the other
 field-extraction helpers) and :mod:`pitloom.extract.remote.huggingface`
-(the one caller).
+(the callers).
 """
 
 from __future__ import annotations
 
+from collections.abc import MutableMapping
 from typing import Any
 
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX
-from pitloom.extract.ai_model.hf_config import (
-    GENERATION_KEYS,
-    GENERATION_PREFIX,
-    HYPERPARAMETER_KEYS,
-)
-from pitloom.extract.remote._hub_claims import (
-    CONFIG_FILE,
-    GENERATION_CONFIG_FILE,
-    HubRepo,
-    file_claim,
-    hub_entry,
-)
+from pitloom.extract.ai_model.hf_config import Stated, config_fields
+from pitloom.extract.remote._hub_claims import HubRepo, file_claim, hub_entry
 
 
 def parse_config_data(
@@ -41,44 +34,39 @@ def parse_config_data(
 ) -> tuple[str | None, str | None, dict[str, Any]]:
     """Extract model type, architecture, and hyperparameters from the config
     files of *repo*."""
-    config: dict[str, Any] | None = hf_data.get("config")
-    generation_config: dict[str, Any] | None = hf_data.get("generation_config")
+    fields = config_fields(
+        hf_data.get("config"), hf_data.get("generation_config"), None
+    )
 
-    type_of_model: str | None = None
-    architecture: str | None = None
-    if config:
-        model_type = config.get("model_type")
-        if model_type:
-            type_of_model = str(model_type)
-            provenance["type_of_model"] = hub_entry(
-                file_claim("type_of_model", CONFIG_FILE, "#/model_type", repo)
-            )
-        architectures = config.get("architectures")
-        if isinstance(architectures, list) and architectures:
-            architecture = str(architectures[0])
-            provenance["architecture"] = hub_entry(
-                file_claim("architecture", CONFIG_FILE, "#/architectures/0", repo)
-            )
+    def value_of(field: str, stated: Stated | None) -> Any:
+        """The value of *stated*, its claim recorded; ``None`` for none."""
+        if stated is None:
+            return None
+        claim = file_claim(field, stated.file, f"#{stated.pointer}", repo)
+        provenance[field] = hub_entry(claim)
+        return stated.value
 
-    hyperparameters: dict[str, Any] = {}
-    # Where each hyperparameter was read: its file and its key there.
-    read_at: dict[str, tuple[str, str]] = {}
-    if config:
-        for key in HYPERPARAMETER_KEYS:
-            val = config.get(key)
-            if val is not None:
-                hyperparameters[key] = val
-                read_at[key] = (CONFIG_FILE, key)
-    if generation_config:
-        for key in GENERATION_KEYS:
-            val = generation_config.get(key)
-            if val is not None:
-                hyperparameters[f"{GENERATION_PREFIX}{key}"] = val
-                read_at[f"{GENERATION_PREFIX}{key}"] = (GENERATION_CONFIG_FILE, key)
+    type_of_model = value_of("type_of_model", fields.type_of_model)
+    architecture = value_of("architecture", fields.architecture)
     # One entry per hyperparameter, in sorted order: the files' own key order
     # must not change the output bytes.
-    for name in sorted(read_at):
-        file, key = read_at[name]
-        field = f"{HYPERPARAMETER_PREFIX}.{name}"
-        provenance[field] = hub_entry(file_claim(field, file, f"#/{key}", repo))
+    for name in sorted(fields.hyperparameters):
+        value_of(f"{HYPERPARAMETER_PREFIX}.{name}", fields.hyperparameters[name])
+    hyperparameters = {k: stated.value for k, stated in fields.hyperparameters.items()}
     return type_of_model, architecture, hyperparameters
+
+
+def populate_tokenizer_info(
+    extra_data: MutableMapping[str, Any], tokenizer_config: object
+) -> None:
+    """Record in *extra_data* the tokenizer's class and maximum length that
+    *tokenizer_config*, the parsed ``tokenizer_config.json`` (``None``: no
+    such file), states. Their claims are
+    :func:`~pitloom.extract.remote._hub_part_claims.extra_data_claims`'s."""
+    fields = config_fields(None, None, tokenizer_config)
+    for key, stated in (
+        ("hf.tokenizer_class", fields.tokenizer_class),
+        ("hf.tokenizer_max_length", fields.tokenizer_max_length),
+    ):
+        if stated is not None:
+            extra_data[key] = stated.value

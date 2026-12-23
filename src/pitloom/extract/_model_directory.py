@@ -72,7 +72,7 @@ from pitloom.extract._format_only import no_reader_outcome
 from pitloom.extract._model_directory_walk import ListedFile
 from pitloom.extract._model_sidecar_facts import (
     beside_directory,
-    fill_from_sidecars,
+    fill_unread_from_sidecars,
 )
 from pitloom.extract._model_sidecars import SidecarCache
 from pitloom.extract.ai_model.directory_formats import (
@@ -385,7 +385,7 @@ def read_directory_candidate(
     its files (role ``directory``) and its source outcome, the directory
     as the source (``failed``, reason ``no-reader``); what the Hugging Face
     files beside it state (on disk only;
-    :func:`~pitloom.extract._model_sidecar_facts.fill_from_sidecars`,
+    :func:`~pitloom.extract._model_sidecar_facts.fill_unread_from_sidecars`,
     through the scan's *sidecars*), settled by the text rules; then
     one ``no-reader`` line. No fact is taken from a file in it. With
     ``listed=False`` (a caller that writes no file of the model) its files
@@ -412,7 +412,7 @@ def read_directory_candidate(
         files = listed_files(candidate)
         meta.member_files = _members(files, name, DIRECTORY_ROLE, None)
     if listed:
-        fill_from_sidecars(meta, beside_directory(candidate), sidecars)
+        fill_unread_from_sidecars(meta, beside_directory(candidate), sidecars)
     settle_read_text(meta, fmt, loggable(candidate.physical_path))
     emit(
         log,
