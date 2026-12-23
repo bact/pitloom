@@ -28,6 +28,8 @@ from pitloom.messages._types import ASK_FIRST, Line, Message
 
 #: The release of a library twin of a line that names a flag.
 _TWIN_SINCE: Final = "0.25.0"
+#: The release of a downloaded model's line, "without their own metadata".
+_OWN_SINCE: Final = "0.26.0"
 #: How each surface lifts the reader gate, after ``; ``.
 _TRUST_CLI: Final = "pass --trust-model-files"
 _TRUST_LIBRARY: Final = "set trust_model_files=True"
@@ -42,7 +44,9 @@ _STUB: Final = (
 )
 #: What such an entry still holds, when the file itself is sound.
 _BESIDE: Final = (
-    ", but for what the Hugging Face config and tokenizer files beside it on disk state"
+    ", but for what the Hugging Face config and tokenizer files beside it on disk "
+    "state (nothing of them for a GGUF or NumPy file, nor for a file a trainer "
+    "saves its state in, such as optimizer.pt)"
 )
 #: What a gated model's entry records of why (its source outcome).
 _NOT_RUN: Final = (
@@ -194,22 +198,26 @@ READER_UNSAFE: Final = Message(
 )
 
 _GIT_GATED: Final = (
-    "AI models from a Git URL in these formats are listed without metadata, "
-    "their reader not being run on a downloaded file: %(formats)s; "
+    "AI models from a Git URL in these formats are listed without their own "
+    "metadata, their reader not being run on a downloaded file: %(formats)s; "
 )
 _PYPI_GATED: Final = (
-    "FILE=%(file)s: AI models in these formats are listed without metadata, "
-    "their reader not being run on a downloaded file: %(formats)s; "
+    "FILE=%(file)s: AI models in these formats are listed without their own "
+    "metadata, their reader not being run on a downloaded file: %(formats)s; "
 )
 #: The Git URL's line: a model file of its temporary clone, named on its own
 #: or found in a project's build file list. One line per SBOM.
 _READER_UNSAFE_REMOTE_LINE: Final = Line(
-    level="INFO", template=f"{_GIT_GATED}{_TRUST_CLI} for a repository you trust"
+    level="INFO",
+    template=f"{_GIT_GATED}{_TRUST_CLI} for a repository you trust",
+    since=_OWN_SINCE,
 )
 #: The same for the models of a wheel downloaded from a PyPI URL, named by
 #: its file (so a call naming no file says the Git URL's line).
 _READER_UNSAFE_PYPI_LINE: Final = Line(
-    level="INFO", template=f"{_PYPI_GATED}{_TRUST_CLI} for a release you trust"
+    level="INFO",
+    template=f"{_PYPI_GATED}{_TRUST_CLI} for a release you trust",
+    since=_OWN_SINCE,
 )
 #: The Git URL's line, as each surface lifts the gate.
 READER_UNSAFE_REMOTE_LINES: Final = Twins.no_hook(
@@ -217,7 +225,7 @@ READER_UNSAFE_REMOTE_LINES: Final = Twins.no_hook(
     library=Line(
         level="INFO",
         template=f"{_GIT_GATED}{_TRUST_LIBRARY} for a repository you trust",
-        since=_TWIN_SINCE,
+        since=_OWN_SINCE,
     ),
 )
 #: The PyPI URL's line, as each surface lifts the gate.
@@ -226,7 +234,7 @@ READER_UNSAFE_PYPI_LINES: Final = Twins.no_hook(
     library=Line(
         level="INFO",
         template=f"{_PYPI_GATED}{_TRUST_LIBRARY} for a release you trust",
-        since=_TWIN_SINCE,
+        since=_OWN_SINCE,
     ),
 )
 

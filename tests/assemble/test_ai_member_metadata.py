@@ -101,6 +101,33 @@ def test_a_file_the_distribution_does_not_list_is_named_by_neither() -> None:
     assert not _edges([config], {"other.json": "urn:o"})
 
 
+_LFS_POINTER = (
+    b"version https://git-lfs.github.com/spec/v1\n"
+    b"oid sha256:" + b"0" * 64 + b"\nsize 12\n"
+)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b'{"port": 80}', b"{", _LFS_POINTER],
+    ids=["another-program", "broken", "lfs-pointer"],
+)
+def test_the_file_name_decides_and_not_what_the_file_holds(
+    tmp_path: Path, content: bytes
+) -> None:
+    """The rule is by name, as for ``contains``: a lone model beside a
+    ``config.json`` that is no model's config, or gives nothing."""
+    folder = make_hf_model_folder(tmp_path / "hf")
+    for path in folder.iterdir():
+        if path.name != "model.safetensors":
+            path.unlink()
+    (folder / "config.json").write_bytes(content)
+    text = generate_model_sbom(folder / "model.safetensors")
+    [contains] = _relationships(text, "contains")
+    [metadata] = _relationships(text, "hasMetadata")
+    assert contains["to"] == metadata["to"]
+
+
 def _relationships(text: str, kind: str) -> list[dict[str, Any]]:
     graph = json.loads(text)["@graph"]
     return [e for e in graph if e.get("relationshipType") == kind]

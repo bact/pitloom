@@ -422,7 +422,9 @@ model](open-rulings/formats-and-readers-companion-files.md)); R-86, R-88 to R-89
   its `partial` outcome: a hyperparameter cut there is said in the
   model's own `over-cap` line. *Alternative*: an outcome on the file.
 - **A blank hyperparameter string.** Ruled (R-47, built by #000): absent,
-  as a blank name is, on both routes.
+  as a blank name is, on both routes. A non-empty list of scalars is a
+  stated value on both; an empty list, a list holding anything else and an
+  object are not.
 - **`config.json` is opened twice in a project scan**: once by slice 3's
   grouping evidence (`is_model_config`, a yes or no) and once here. The
   two reads share no bytes; sharing them means the evidence keeping the

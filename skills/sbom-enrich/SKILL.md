@@ -142,8 +142,8 @@ Steps:
    the frontmatter has a `license`, read `references/deterministic-pass.md`.
 3. Read the project's `README.md` / model card **prose** and other local docs.
    Propose only fields for gaps step 2 left untouched. If the model's
-   `ai_AIPackage` is a **stub** (no `ai_*` property and no entry
-   `Source: <the model file> | Kind: artifact-content`: Pitloom did not read the file), a
+   `ai_AIPackage` is a **stub** (no entry `Source: <the model file> | Kind:
+   artifact-content`: Pitloom did not read the file), a
    name ends `...~<hex>`, a CRFsuite/fastText model has `num_labels` but no
    `label`, or `\uXXXX` appears in a name or description, read
    `references/model-stub-diagnosis.md` and tell the user the cause before
@@ -254,7 +254,7 @@ b. **Gap analysis:** per element, report present / missing /
    `NOASSERTION`-or-empty (a licence with no relationship is missing); the
    reference's "covered"/"conditional" calls were checked against one real SBOM,
    so don't trust them. A stub `ai_AIPackage` (step 3) counts every G7 model
-   element as missing: report its stderr cause first. Optional cross-check, when
+   element it lacks as missing: report its stderr cause first. Optional cross-check, when
    the user asks or agrees (non-interactive: only if `sbomcheck` is already
    installed, else report the command), `-c` one of `ntia`, `fsct3`, `cisa2026`,
    `g7ai`, `bsi`:

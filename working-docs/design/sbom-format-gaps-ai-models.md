@@ -123,8 +123,10 @@ limit. The rules of an entry are the ledger's.
   and each fact's file and JSON Pointer
 - Why imprecise: `contains` says the package holds the file, where the
   file lies beside the model's file; `hasMetadata` says a file describes
-  the model, not that a loader applies it as the configuration; nothing
-  marks the tokenizer; a consumer finds the tokenizer's class only
+  the model, not that a loader applies it as the configuration. Both go
+  by the file's name: a `config.json` of another program beside a lone
+  model, a broken one and a Git LFS pointer get `hasMetadata` too, as they
+  get `contains`. Nothing marks the tokenizer; a consumer finds the tokenizer's class only
   by reading an annotation in Pitloom's own schema
 - Proposal: a relationship type for a model's tokenizer (and for its
   configuration, unless `configures` fits), and tokenizer properties on

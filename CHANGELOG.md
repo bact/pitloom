@@ -157,8 +157,11 @@ and this project adheres to
   `[over-cap]` `WARNING:` ([#781])
 - A model whose library is missing or whose reader is not run (Git URL) takes
   the facts of the config and tokenizer files beside it ([#000])
-- A blank hyperparameter in a config file is left out; a Hub model's config
-  values follow the local rule: no list or object, no blank name ([#000])
+- A config file's blank hyperparameter is left out, a list of scalars kept, for
+  a local and a Hub model alike; an empty or mixed list or an object is not
+  ([#000])
+- The `[reader-unsafe/remote]` line says "listed without their own metadata"
+  ([#000])
 
 ### Fixed
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,9 +21,11 @@ Formats, suffixes and header checks:
 with `GGUF` or `lCRF`), and a Python path-configuration `.pth`, are silently
 not models (other tools use those suffixes).
 
-A **stub** is an `ai_AIPackage` with no `ai_*` property and no provenance
+A **stub** is an `ai_AIPackage` with no provenance
 entry `Source: <model file> | Kind: artifact-content | ...` (a `Source
-outcome/1:` line is no such entry); its `name` is the file's stem
+outcome/1:` line is no such entry) and no `ai_*` property but those the config
+files beside it give (their entries name `config.json` or
+`generation_config.json`); its `name` is the file's stem
 (`Technique: file-name-stem`). A `comment` citing the README (`--enrich`,
 `Method: yaml_frontmatter`) does not make it read. The stderr line says why
 and ends in its code, which `messages.md` indexes (the page it links says what it means, what
@@ -123,7 +125,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   `compile_config` is a model not compiled, silently.
 - A model from a Git URL, named or in a Git project's build file list, in a
   format whose reader is not run on a download (fastText, GGUF, HDF5, ONNX,
-  PyTorch `.pt`/`.pth`) is a name, format and hash only
+  PyTorch `.pt`/`.pth`) has a name, format and hash, and what the config and
+  tokenizer files beside it state (not GGUF, not a trainer's state file)
   (`[reader-unsafe/remote]`); a local project directory reads such models in
   place, ungated. Only the folder a URL names is searched, not its
   subfolders; a copy of an ONNX, Keras, PyTorch, PT2 or NumPy `.npz` model renamed to

@@ -305,8 +305,9 @@ but isn't. For the wording and bounds of any case, read
   name them.
 - **AI model formats** are broad, not universal: say so when one is not
   scanned.
-- **AI model stubs:** an `ai_AIPackage` with no `ai_*` property and no
-  `Kind: artifact-content` provenance entry was not read. Its stderr line
+- **AI model stubs:** an `ai_AIPackage` with no `Kind: artifact-content`
+  provenance entry was not read (`ai_*` is a config file's).
+  Its stderr line
   ends in the cause's code (`[reader-unsafe]`, `[library-missing]`,
   `[library-unusable]`, `[model-unreadable]`, `[over-cap/...]`); when
   one does, read `references/messages.md` and relay its advice.

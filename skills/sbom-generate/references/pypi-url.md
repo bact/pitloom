@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -89,7 +89,7 @@ Rules to state to the user:
 - AI models in the downloaded wheel are gated as a Git URL's are: fastText,
   GGUF, HDF5, ONNX and PyTorch `.pt`/`.pth` models are listed with name,
   format and hash only, with one `INFO: FILE=<file>: AI models in these
-  formats are listed without metadata ... [reader-unsafe/remote]`. Relay it;
+  formats are listed without their own metadata ... [reader-unsafe/remote]`. Relay it;
   offer, never add unasked, `--trust-model-files` for a release the user
   trusts. `loom project <url>` does not scan the sdist for models (as for a
   local sdist), so the flag warns there that it has no effect.

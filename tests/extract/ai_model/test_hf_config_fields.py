@@ -127,7 +127,9 @@ def test_a_name_is_a_string_that_says_something(
     assert set(entries) == {k for k, v in named.items() if v is not None}
 
 
-def test_only_a_scalar_is_a_hyperparameter(caplog: pytest.LogCaptureFixture) -> None:
+def test_a_hyperparameter_is_a_scalar_or_a_list_of_them(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     config = {
         "vocab_size": [1],
         "hidden_size": None,
@@ -139,13 +141,14 @@ def test_only_a_scalar_is_a_hyperparameter(caplog: pytest.LogCaptureFixture) -> 
     with caplog.at_level(logging.DEBUG, logger="pitloom"):
         found = config_fields(config, {"top_k": [], "top_p": 0.0}, None)
     assert {k: s.value for k, s in found.hyperparameters.items()} == {
+        "vocab_size": [1],
         "seq_length": True,
         "head_dim": 0,
         "generation.top_p": 0.0,
     }
     # a wrong type is said at DEBUG, a null is not said at all
     said = [r.getMessage() for r in caplog.records]
-    assert sum("is not a scalar" in line for line in said) == 4
+    assert sum("is not a scalar or a list of scalars" in line for line in said) == 3
     assert not any("hidden_size" in line for line in said)
 
 
@@ -170,8 +173,16 @@ def _hub(
         ("\t\n\u00a0", False),
         (None, False),
         ([], False),
-        ([3, 6], False),
         ({}, False),
+        ([1, 2, 5, 8], True),
+        ([8, 1, 8], True),
+        ([0], True),
+        (["a ", 1, 2.5, False], True),
+        ([1, None], False),
+        ([1, ""], False),
+        ([" "], False),
+        ([1, [2]], False),
+        ([{}, 1], False),
         ("0", True),
         (" x ", True),
         ("UNKNOWN", True),
@@ -186,7 +197,8 @@ def test_a_blank_hyperparameter_is_absent_on_both_routes(
     caplog: pytest.LogCaptureFixture, value: object, kept: bool
 ) -> None:
     """No entry, no claim and no line at any level; a stated value stays as
-    it is written, a zero or a false one too."""
+    it is written, a zero or a false one too, and a list of them in its
+    order."""
     config, generation = {"torch_dtype": value}, {"top_p": value}
     with caplog.at_level(logging.DEBUG, logger="pitloom"):
         found = config_fields(config, generation, None).hyperparameters

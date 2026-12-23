@@ -50,7 +50,7 @@ from pitloom.extract._format_only import no_reader
 from pitloom.extract._model_directory_walk import ListedFile, link_out, measure_file
 from pitloom.extract._model_sidecar_facts import beside_file, fill_unread_from_sidecars
 from pitloom.extract._model_sidecars import SidecarCache
-from pitloom.extract.ai_model.limits import settle_read_text
+from pitloom.extract.ai_model.limits import cap_and_warn
 from pitloom.extract.ai_model.unread_formats import NEEDS_PAIR, pair_name
 from pitloom.logging_config import loggable
 from pitloom.messages import emit
@@ -178,9 +178,9 @@ def fill_stub(
     whose reader did not give its content, what the Hugging Face files
     beside it state when the file is sound
     (:func:`~pitloom.extract._model_sidecar_facts.fill_unread_from_sidecars`),
-    settled by the text rules."""
+    cut and settled as every model's."""
     if fill_unread_from_sidecars(meta, beside_file(candidate, fmt), sidecars):
-        settle_read_text(meta, fmt, loggable(candidate.physical_path))
+        cap_and_warn(meta, fmt, loggable(candidate.physical_path), of_file=False)
 
 
 def unread_entry(
@@ -196,7 +196,7 @@ def unread_entry(
     (the weights of an OpenVINO IR pair), what the Hugging Face files
     beside it state (a file on disk only;
     :func:`~pitloom.extract._model_sidecar_facts.fill_unread_from_sidecars`,
-    through the scan's *sidecars*), settled by the text rules, then
+    through the scan's *sidecars*), cut and settled as every model's, then
     the one ``no-reader`` line. With ``listed=False`` (a caller that
     writes no file of the model) no member file is recorded, so none is
     hashed, no file beside it is read, and the line says so."""
@@ -205,7 +205,7 @@ def unread_entry(
         meta.member_files = [_weights_file(candidate)]
     if listed:
         fill_unread_from_sidecars(meta, beside_file(candidate, fmt), sidecars)
-    settle_read_text(meta, fmt, loggable(candidate.physical_path))
+    cap_and_warn(meta, fmt, loggable(candidate.physical_path), of_file=False)
     emit(
         log,
         NO_READER,

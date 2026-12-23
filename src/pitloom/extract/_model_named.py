@@ -167,7 +167,7 @@ def read_model_file(
     messages naming it *shown* (default: *path*). In a Git URL's temporary
     clone the formats of
     :func:`~pitloom.extract.scanner_project.remote_reader_gate` are listed
-    without metadata, said in one ``INFO:`` after the read.
+    without their own metadata, said in one ``INFO:`` after the read.
 
     Grouped with the files beside it as a scan groups them
     (:mod:`pitloom.extract._model_grouping`): as its directory's primary it

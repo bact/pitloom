@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,10 +16,14 @@ to tell the user), `deterministic-pass.md` (the stub case in step 2) and
 ## Is the `ai_AIPackage` a stub?
 
 An `ai_AIPackage` is a stub (Pitloom did not read the file) when it has no
-`ai_*` property and no provenance entry `Source: <the model file> |
+provenance entry `Source: <the model file> |
 Kind: artifact-content | ...` (a `Source outcome/1:` line is no such
 entry; its `name` is then the file's stem, `Kind: artifact-name`,
-`Technique: file-name-stem`). A read model has such entries. A `comment` citing the README (`Source: README.md | Method:
+`Technique: file-name-stem`). A read model has such entries. A stub with no
+`[model-unreadable]`, `[library-unusable]` or `[over-cap/...]` line can have
+`ai_*` properties all the same: what `config.json` and
+`generation_config.json` beside it state, whose entries name that file. Keep
+them; the cause below still stands for the rest. A `comment` citing the README (`Source: README.md | Method:
 yaml_frontmatter`, from `--enrich`) does not make it read.
 
 Two stubs also say why in the SBOM itself, as a source outcome: a

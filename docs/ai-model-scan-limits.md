@@ -32,7 +32,7 @@ the project or wheel. A cap reads as every cap Pitloom applies does:
 | Same, plus `WARNING: ... max-model-extract-bytes cap; metadata not read [over-cap/model-extract-size]`; the source outcome's reason is `over-model-extract-size` | File larger than `max-model-extract-bytes` | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) |
 | Same, plus `WARNING: FILE=<wheel>: larger than the N-byte per-wheel model-scan budget cap; ...` | The wheel's total budget is spent | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) |
 | Same, plus another `...; metadata not read` line | A bound inside the file was exceeded | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) |
-| A model, or a model listed in a project's build file list, from a Git URL, or a model in a wheel from a PyPI URL: an `ai_AIPackage` with name, format and hash only (from a Git URL, also what the [files beside it](ai-model-formats-companion-files.md) state), plus one `INFO: ... listed without metadata ... [reader-unsafe/remote]`; a source outcome `refused`, reason `reader-not-run` | fastText, GGUF, HDF5, ONNX or PyTorch reader not run on a download | [Formats gated for a download](#formats-gated-for-a-download) |
+| A model, or a model listed in a project's build file list, from a Git URL, or a model in a wheel from a PyPI URL: an `ai_AIPackage` with name, format and hash only (from a Git URL, also what the [files beside it](ai-model-formats-companion-files.md) state, but for a GGUF file or a trainer's state file), plus one `INFO: ... listed without their own metadata ... [reader-unsafe/remote]`; a source outcome `refused`, reason `reader-not-run` | fastText, GGUF, HDF5, ONNX or PyTorch reader not run on a download | [Formats gated for a download](#formats-gated-for-a-download) |
 | Only the first 1000 inputs, hyperparameters, ... | Entry cap | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) |
 | No `parameters` hyperparameter, plus `WARNING: ... parameter count not recorded` | A tensor dimension or the count is malformed or over the parameter-count cap | [Size and count caps](ai-model-scan-limits-caps.md#size-and-count-caps) (Parameter count) |
 | A format-only stub, plus `WARNING: ... failed to extract metadata; <error>` | The reader could not parse a file whose header is that of a model (truncated, corrupt) | [What cannot be recorded](#what-cannot-be-recorded) |
@@ -57,7 +57,10 @@ SHA-256 and SHA-512 hashes. The hash comes from the file list and does not depen
 model being read. With `--enrich` (project scans) a stub can also carry a
 `comment` from the README or model card, `Source: README.md | Method:
 yaml_frontmatter`, plus the licence and datasets it names; it is still a
-stub.
+stub. So is one on disk whose library is missing or whose reader is not run
+on a Git URL's file, which also has the facts of the
+[files beside it](ai-model-formats-companion-files.md) (`ai_*` properties
+too, each claim naming its file) and lists those files.
 
 ## Which scans apply which limits
 
@@ -200,12 +203,13 @@ not trust, and a model in a wheel from a PyPI URL is read from a file you
 downloaded, so the formats of the wheel gate are gated there too: a fastText,
 GGUF, HDF5, ONNX or PyTorch (`.pt`, `.pth`) file is listed with its name,
 format and hashes (from a Git URL, also what the
-[files beside it](ai-model-formats-companion-files.md) state), and one line per
-SBOM says so (the second names the downloaded wheel):
+[files beside it](ai-model-formats-companion-files.md) state, but for a GGUF
+file or a trainer's state file, such as `optimizer.pt`), and one line per SBOM
+says so (the second names the downloaded wheel):
 
 ```text
-INFO: AI models from a Git URL in these formats are listed without metadata, their reader not being run on a downloaded file: gguf; pass --trust-model-files for a repository you trust
-INFO: FILE=demo-1.0-py3-none-any.whl: AI models in these formats are listed without metadata, their reader not being run on a downloaded file: gguf; pass --trust-model-files for a release you trust
+INFO: AI models from a Git URL in these formats are listed without their own metadata, their reader not being run on a downloaded file: gguf; pass --trust-model-files for a repository you trust
+INFO: FILE=demo-1.0-py3-none-any.whl: AI models in these formats are listed without their own metadata, their reader not being run on a downloaded file: gguf; pass --trust-model-files for a release you trust
 ```
 
 A library call ends each line with `set trust_model_files=True for a ...

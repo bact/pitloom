@@ -260,7 +260,7 @@ PyTorch, PT2, Safetensors, TensorFlow Lite, Core ML `.mlmodel`). Which command r
   [`input-not-found`](message-codes-targets.md#input-not-found). A named FIFO or other
   special file is refused, never opened.
 - A file is a model by its **content**, not its name: a GGUF file named `m.dat`
-  is recognised as GGUF when its URL is given, and listed without metadata
+  is recognised as GGUF when its URL is given, and listed without its own metadata
   (the GGUF reader is not run on a download: next item). A folder's candidates are chosen by the
   suffixes the scan knows, then confirmed by their content.
 - **Some readers are not run on a download.** The readers
@@ -271,8 +271,9 @@ PyTorch, PT2, Safetensors, TensorFlow Lite, Core ML `.mlmodel`). Which command r
   these formats that a model SBOM from a Git URL describes, or that the build
   file list of a project from a Git URL holds, is listed with its name,
   format and hash, with what the
-  [files beside it](ai-model-formats-companion-files.md) state, and one
-  `INFO:` per SBOM says so. Keras, Safetensors
+  [files beside it](ai-model-formats-companion-files.md) state (nothing of
+  them for a GGUF file or a trainer's state file, such as `optimizer.pt`),
+  and one `INFO:` per SBOM says so. Keras, Safetensors
   (with its Rust library, read in full on purpose), NumPy, CRFsuite and PT2
   files are read in full; TensorFlow Lite and Core ML `.mlmodel` files are
   memory-mapped and no weight byte of them is read. To read the others from a repository you trust, pass

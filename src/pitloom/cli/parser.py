@@ -231,7 +231,7 @@ def _build_parent_parser() -> argparse.ArgumentParser:
             "PyTorch .pt/.pth). Only for files you trust: a hostile model "
             "file can crash Pitloom, make it hang or use unbounded memory, "
             "and Ctrl-C cannot interrupt it. Without it, those models are "
-            "listed without metadata. "
+            "listed without their own metadata. "
             "Deliberately has no [tool.pitloom] equivalent."
         ),
     )

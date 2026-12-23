@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -52,7 +52,8 @@ package: two claims of the PyPI JSON API, `download_location` and `version`
   used -- needs consent"). The project's own PyPI metadata that the SBOM
   already holds is not an outside source.
 - **A model stub in a wheel's SBOM** (`[reader-unsafe/remote]`, `INFO:
-  FILE=<file>: AI models in these formats are listed without metadata ...`):
+  FILE=<file>: AI models in these formats are listed without their own metadata
+  ...`):
   Pitloom did not run the format's reader on a downloaded file. Report it as
   a gap with that cause (`model-stub-diagnosis.md`); never add
   `--trust-model-files` yourself, and do not infer what the file would give.

@@ -308,21 +308,29 @@ def _first_architecture(config: Mapping[str, Any]) -> Stated | None:
     return None
 
 
-def _scalars(
+def _scalar(value: object) -> bool:
+    """Whether *value* is a string with a visible character, a number or a
+    boolean."""
+    return _stated(value) or isinstance(value, (int, float))  # a bool is an int
+
+
+def _hyperparameters(
     data: Mapping[str, Any], file: str, keys: tuple[str, ...], prefix: str = ""
 ) -> dict[str, Stated]:
-    """Each of *keys* that *data* states as a scalar (a string, a number or
-    a boolean), named *prefix* and the key; ``null`` and a blank string
-    (empty, or white space only) state none."""
+    """Each of *keys* that *data* states as a scalar (:func:`_scalar`) or a
+    list holding scalars only, one at least, kept in its order; named
+    *prefix* and the key. ``null`` and a blank string (empty, or white
+    space only) state none, quietly; nor does any other value."""
     found: dict[str, Stated] = {}
     for key in keys:
         value = data.get(key)
         if value is None or (isinstance(value, str) and not _stated(value)):
             continue
-        if isinstance(value, (str, int, float)):  # a bool is an int
+        listed = value if isinstance(value, list) else [value]
+        if listed and all(map(_scalar, listed)):
             found[f"{prefix}{key}"] = Stated(value, file, f"/{key}")
         else:
-            _ignored(file, key, "a scalar")
+            _ignored(file, key, "a scalar or a list of scalars")
     return found
 
 
@@ -378,9 +386,11 @@ def config_fields(
     model = _mapping(config, CONFIG_FILE)
     generation = _mapping(generation_config, GENERATION_CONFIG_FILE)
     tokenizer = _mapping(tokenizer_config, TOKENIZER_CONFIG_FILE)
-    hyperparameters = _scalars(model, CONFIG_FILE, HYPERPARAMETER_KEYS)
+    hyperparameters = _hyperparameters(model, CONFIG_FILE, HYPERPARAMETER_KEYS)
     hyperparameters.update(
-        _scalars(generation, GENERATION_CONFIG_FILE, GENERATION_KEYS, GENERATION_PREFIX)
+        _hyperparameters(
+            generation, GENERATION_CONFIG_FILE, GENERATION_KEYS, GENERATION_PREFIX
+        )
     )
     return ConfigFields(
         type_of_model=_text(model, CONFIG_FILE, "model_type"),

@@ -101,7 +101,10 @@ statement, and stays.
 
 Only a value of the expected type is taken: a name is a string that is not
 blank, a hyperparameter a string that is not blank, a number or a boolean
-(`0` and `false` are values), the maximum length a number. A value of another
+(`0` and `false` are values), or a list of such values, kept in its order
+(`num_attention_heads: [1, 2, 5, 8]`), the maximum length a number (not a
+boolean). An empty list, a list that holds anything else (a `null`, a blank
+string, a list, an object) and an object state no hyperparameter. A value of another
 type, a `null` and a blank string (empty, or white space only) state nothing:
 no entry, no claim and no line. The same rules hold for these files of a
 [Hugging Face Hub model](ai-model-formats-hugging-face.md). Nothing else of
@@ -121,7 +124,7 @@ the tokenizer is written: not its special tokens or the number of them.
   toward the model's
   [per-field limits](ai-model-scan-limits-caps.md) with what the model file
   gave; an entry cut there is said in the model's own `over-cap` line and
-  its outcome `partial`.
+  its outcome `partial`. A list keeps its first 1000 items.
 
 SPDX 3.0.1 has no property for a model family or for a tokenizer, so the
 four properties are kept with the model's
@@ -136,7 +139,9 @@ and tokenizer files of the model`, with its SHA-256 and SHA-512.
 `config.json` and `generation_config.json` only describe the model, so the
 package also has one `hasMetadata` relationship to those of them that are
 listed, with the comment `Configuration files that describe the model`. The
-other files have none: `tokenizer_config.json` describes the tokenizer. The
+other files have none: `tokenizer_config.json` describes the tokenizer. Both
+relationships go by the file's name, not by what it holds: a `config.json`
+that is another program's, a broken one and a Git LFS pointer have them too. The
 hashes are of the whole file, whatever limit stopped its parse: hashing
 has no size limit, and reads the file in pieces. In a project scan the
 file's own element in the SBOM is used: no second one is made. A Git LFS

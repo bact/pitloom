@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -158,8 +158,8 @@ The download is untrusted data:
   `[tool.pitloom]` is never read; `--config FILE` is yours and applies.
 - **AI models in a downloaded wheel are gated** as a Git URL's are: a
   fastText, GGUF, HDF5, ONNX or PyTorch (`.pt`, `.pth`) model is listed
-  without metadata, with one `INFO: FILE=<file>: AI models in these formats
-  are listed without metadata ...`
+  without its own metadata, with one `INFO: FILE=<file>: AI models in these
+  formats are listed without their own metadata ...`
   ([`reader-unsafe/remote`](message-codes-models.md#reader-unsaferemote)), unless you
   pass `--trust-model-files` (`trust_model_files=True`) for a release you
   trust; see [Formats gated for a

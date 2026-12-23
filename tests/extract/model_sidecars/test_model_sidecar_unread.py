@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import errno
 import json
+import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -220,6 +221,49 @@ def test_the_text_a_sound_model_takes_is_settled(tmp_path: Path) -> None:
     (folder / "config.json").write_text('{"model_type": "a\\ud800"}', "ascii")
     kept = _read(folder, gated=True).type_of_model
     assert kept is not None and kept.startswith("a") and "\ud800" not in kept
+
+
+@pytest.mark.parametrize("gated", [False, True])
+def test_a_list_from_the_folder_is_cut_on_a_model_read_or_not(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, gated: bool
+) -> None:
+    folder = make_hf_model_folder(tmp_path / "hf")
+    config = {"num_attention_heads": list(range(1001)), "hidden_size": [64, 32]}
+    (folder / "config.json").write_text(json.dumps(config), "utf-8")
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        meta = _read(folder, gated=gated)
+    assert meta.hyperparameters["num_attention_heads"] == list(range(1000))
+    assert meta.hyperparameters["hidden_size"] == [64, 32]
+    claims = meta.provenance
+    assert "Change: cut" in claims["hyperparameter.num_attention_heads"]
+    assert (
+        "Location: #/num_attention_heads"
+        in claims["hyperparameter.num_attention_heads"]
+    )
+    assert "Change: cut" not in claims["hyperparameter.hidden_size"]
+    said = [r.getMessage() for r in caplog.records]
+    assert sum("the first 1000 kept in hyperparameters" in line for line in said) == 1
+    outcome = "refused/reader-not-run" if gated else "partial/over-reader-field-limit"
+    assert _said_of_the_model(meta) == [outcome]
+
+
+@pytest.mark.parametrize("surface", ["model", "project"])
+def test_a_list_is_written_as_one_entry(tmp_path: Path, surface: str) -> None:
+    project = write_model_project(tmp_path / "proj", [])
+    folder = make_hf_model_folder(project / "demo" / "hf")
+    config = {"num_attention_heads": [1, 2, 5, 8], "head_dim": []}
+    (folder / "config.json").write_text(json.dumps(config), "utf-8")
+    out = tmp_path / "out.spdx3.json"
+    if surface == "model":
+        generate_model_sbom(folder / "model.safetensors", output_path=out)
+    else:
+        generate_project_sbom(project, output_path=out, offline=True)
+    graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
+    [package] = [e for e in graph if e["type"] == "ai_AIPackage"]
+    entries = {e["key"]: e["value"] for e in package["ai_hyperparameter"]}
+    assert entries["num_attention_heads"] == "[1, 2, 5, 8]"  # as the Hub route's
+    assert "head_dim" not in entries
+    assert_spdx3_valid(out)
 
 
 @pytest.mark.parametrize("surface", ["model", "project"])
