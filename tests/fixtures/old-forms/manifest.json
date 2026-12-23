@@ -1,0 +1,106 @@
+{
+ "files": {
+  "hand/credential-line.spdx3.json": {
+   "command": "hand-made edit of v0.25.2/loom.spdx3.json",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "credential-in-line",
+    "fields/1",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "01e581635fe3ee3eb4d7b130a4c370289c46687044c42a7a591cfcb41025db0a"
+  },
+  "hand/credential-statement.spdx3.json": {
+   "command": "hand-made edit of v0.25.2/loom.spdx3.json",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "credential-in-statement",
+    "fields/1",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "1d04a5da2d29e2c91d38f933b036a10ff3f73fef7983f94fdecab5dbf21d85b1"
+  },
+  "step-2/loom.spdx3.json": {
+   "command": "python train.py",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "comment-line/2",
+    "fields/2",
+    "legacy-map",
+    "new-host",
+    "typed-claim"
+   ],
+   "ref": "88edb03115d46d27ca4a122b8189d811ccc9857b",
+   "sha256": "a8e5aa7c92ff1f8423d097ca0fc28592eda7bc60e40782230d0b090f3b1c57fe"
+  },
+  "step-2/model.spdx3.json": {
+   "command": "loom model model -o out.json --offline --no-creation-tool --enrich",
+   "forms": [
+    "artifact-metadata/2",
+    "comment-line",
+    "comment-line/2",
+    "enrichment/1",
+    "fields/2",
+    "legacy-map",
+    "new-host",
+    "run/1",
+    "typed-claim"
+   ],
+   "ref": "88edb03115d46d27ca4a122b8189d811ccc9857b",
+   "sha256": "cf749746c8138139f52410069bdbdb23782fc519adcd3ee09d53ac35cb5eac38"
+  },
+  "step-2/project.spdx3.json": {
+   "command": "loom project project -o out.json --offline --no-creation-tool --extract-file-header --content-type --content-type-method extension",
+   "forms": [
+    "comment-line",
+    "conflict/1",
+    "fields/2",
+    "legacy-map",
+    "new-host",
+    "run/1"
+   ],
+   "ref": "88edb03115d46d27ca4a122b8189d811ccc9857b",
+   "sha256": "c7b932752cfa4000395f0fe4fda7e24c92fb6d54b1f6e98747ddfcd6b7ebccc5"
+  },
+  "v0.25.2/loom.spdx3.json": {
+   "command": "python train.py",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "fields/1",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "fccaa99cc33d3b047ee0a471fe0b235b780763705a358ed4ff6e87c0008ca0a9"
+  },
+  "v0.25.2/model.spdx3.json": {
+   "command": "loom model model -o out.json --offline --no-creation-tool --enrich",
+   "forms": [
+    "artifact-metadata/2",
+    "comment-line",
+    "enrichment/1",
+    "fields/1",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "17c460e4bf140fc9ca8c7a3d1af87b04109a00207e5a5fdcae6e51f5778ebaf4"
+  },
+  "v0.25.2/project.spdx3.json": {
+   "command": "loom project project -o out.json --offline --no-creation-tool --extract-file-header --content-type --content-type-method extension",
+   "forms": [
+    "comment-line",
+    "conflict/1",
+    "fields/1",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "3d68268d264e219a3a1c0319d3ea54f360a1233571620b8940ea8e16102061e8"
+  }
+ },
+ "source_date_epoch": 1767225600
+}
