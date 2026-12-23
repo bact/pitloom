@@ -276,18 +276,65 @@ def test_no_caller_found_is_said_and_writes_no_entry(
     assert "caller info not determined: no | " in said[0]  # the real failure
 
 
-def test_a_script_named_loom_run_as_a_module_has_no_caller(here: Path) -> None:
-    """``python -m loom``: the script is taken for loom's own, and the
-    interpreter's module runner below it is no caller, nor the script."""
-    (here / "loom.py").write_bytes(
-        b"from pitloom import loom\nwith loom.run('f.json'):\n    loom.set_model('m')\n"
-    )
+_SCRIPT = (
+    b"from pitloom import loom\nwith loom.run('f.json'):\n    loom.set_model('m')\n"
+)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [["-m", "pkg.loom"], ["-c", "import importlib as i; i.import_module('pkg.loom')"]],
+    ids=["module", "imported"],
+)
+def test_the_top_level_of_a_file_named_loom_has_no_caller(
+    here: Path, args: list[str]
+) -> None:
+    """The file is taken for loom's own, and the interpreter's module runner
+    or import system below it is no caller, nor the script."""
+    (here / "pkg").mkdir()
+    (here / "pkg" / "loom.py").write_bytes(_SCRIPT)
     done = subprocess.run(
-        [sys.executable, "-m", "loom"], capture_output=True, check=True, timeout=120
+        [sys.executable, *args], capture_output=True, check=True, timeout=120
     )
     assert done.stderr.count(b"[caller-info-unreadable]") == 1
     graph = _graph(here / "f.json")
     assert not [e for e in graph if e["type"] in ("Annotation", "software_File")]
+
+
+def test_a_module_run_with_m_is_the_caller_and_the_script(here: Path) -> None:
+    """The user's frame comes before the module runner's."""
+    (here / "pkg").mkdir()
+    (here / "pkg" / "train.py").write_bytes(_SCRIPT)
+    subprocess.run([sys.executable, "-m", "pkg.train"], check=True, timeout=120)
+    graph = _graph(here / "f.json")
+    (model,) = _statements(graph, "ai_AIPackage")
+    assert model["field"]["package"] == _caller("<module>", "pkg/train.py")
+    (script,) = [e for e in graph if e["type"] == "software_File"]
+    assert script["name"] == "pkg/train.py"
+
+
+@pytest.mark.parametrize(
+    "prelude",
+    [
+        "sys.modules['runpy'] = types.ModuleType('runpy')",
+        "sys.modules['runpy'] = None",
+        "sys.modules.pop('runpy', None)",
+    ],
+    ids=["no-file", "not-importable", "absent"],
+)
+def test_the_module_runner_is_looked_up_and_never_imported(
+    here: Path, prelude: str
+) -> None:
+    """An embedded Python's frozen ``runpy`` has no ``__file__``, and a
+    script may have a ``runpy.py`` of its own beside it, which an import
+    would run on Python 3.10: neither costs the caller or the script."""
+    code = f"import sys, types\n{prelude}\n".encode() + _SCRIPT
+    (here / "train.py").write_bytes(code)
+    subprocess.run([sys.executable, "train.py"], check=True, timeout=120)
+    graph = _graph(here / "f.json")
+    (model,) = _statements(graph, "ai_AIPackage")
+    assert model["field"]["package"] == _caller("<module>", "train.py")
+    assert [e["name"] for e in graph if e["type"] == "software_File"] == ["train.py"]
 
 
 def test_a_credential_in_a_hyperparameter_key_is_still_found(

@@ -249,16 +249,21 @@ hyperparameter.lr: Source: train.py | Kind: caller | Location: lr | Asserter: or
 `Source` is the script's path from the current directory, or its bare name
 when it lies elsewhere (a notebook cell: the kernel's file name for it; a
 REPL: its own label, such as `<stdin>`). At module level the function is
-`<module>`. A file named `loom.py` is taken for the library: a call in a
-helper of that name is recorded as made by the file that uses it. A `loom`
-function given straight to a thread as its target is recorded as called by
-Python's own `threading.py` or `thread.py`; wrap it in a function of yours.
+`<module>`. A `loom` function given straight to a thread as its target is
+recorded as called by Python's own `threading.py` or `thread.py`; wrap it in a
+function of yours.
 
-When no caller is found (the interpreter hides its call stack, or `loom.py` is
-the script itself, `python -m loom` included), neither entry is written, with
-one `WARNING:` (`caller-info-unreadable`). The entry of a dataset's
-`declared_license=` is not one of these claims yet: it keeps the older form,
-`Source: unknown` in that case.
+A file of yours named `loom.py` is taken for the library. A call in one of its
+functions is recorded as made by the other file that called the function. A
+call with no other file behind it (`loom.py` is the script, that no other file
+runs or imports, or the call runs as `loom.py` is imported) has no caller;
+rename the file.
+
+When no caller is found, for that reason or because the interpreter hides its
+call stack, neither entry is written and a `WARNING:` says so
+(`caller-info-unreadable`; a hidden stack gives a second one, for the script).
+The entry of a dataset's `declared_license=` is not one of these claims yet:
+it keeps the older form, `Source: unknown` in that case.
 
 ## Config
 

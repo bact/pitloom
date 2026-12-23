@@ -18,7 +18,7 @@ import functools
 import inspect
 import logging
 import os
-import runpy
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -92,15 +92,21 @@ _SKIPPED_LOOM_FILENAMES = frozenset(
 )
 
 
-def _not_a_caller(filename: str) -> bool:
-    """Whether *filename*, a stack frame's, is a loom module (told by its
-    bare name) or the interpreter's own code: a frozen module, or the runner
-    of ``python -m`` (frozen from Python 3.11, a file before)."""
-    return (
-        Path(filename).name in _SKIPPED_LOOM_FILENAMES
-        or filename.startswith("<frozen ")
-        or filename == runpy.__file__
-    )
+def _is_loom_file(filename: str) -> bool:
+    """Whether *filename*, a stack frame's, is a loom module, by its bare
+    name."""
+    return Path(filename).name in _SKIPPED_LOOM_FILENAMES
+
+
+def _is_interpreter_file(filename: str) -> bool:
+    """Whether *filename*, a stack frame's, is the interpreter's own code: a
+    frozen module (the import system), or the runner of ``python -m``
+    (frozen from Python 3.11, a file before). It is looked up, never
+    imported: a script may have a ``runpy.py`` beside it, and a frozen one
+    may have no ``__file__``. A search for the caller ends there: what is
+    below only started or imported the file above."""
+    runner = getattr(sys.modules.get("runpy"), "__file__", None)
+    return filename.startswith("<frozen ") or filename == runner
 
 
 def cwd_relative_label(location: str | os.PathLike[str]) -> str:
@@ -131,9 +137,12 @@ def _get_caller() -> LoomCaller | None:
     failure: Exception = LookupError("no caller outside pitloom.loom on the stack")
     try:
         for frame_info in inspect.stack():
-            if not _not_a_caller(frame_info.filename):
-                label = cwd_relative_label(frame_info.filename)
-                return LoomCaller(label, str(frame_info.function))
+            if _is_loom_file(frame_info.filename):
+                continue
+            if _is_interpreter_file(frame_info.filename):
+                break
+            label = cwd_relative_label(frame_info.filename)
+            return LoomCaller(label, str(frame_info.function))
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
@@ -160,9 +169,9 @@ def _get_caller_script_path() -> str | None:
     try:
         for frame_info in inspect.stack():
             filename = frame_info.filename
-            if _not_a_caller(filename) or filename == contextlib.__file__:
+            if _is_loom_file(filename) or filename == contextlib.__file__:
                 continue
-            if filename.startswith("<"):
+            if filename.startswith("<") or _is_interpreter_file(filename):
                 return None
             return filename if Path(filename).is_file() else None
     # pylint: disable-next=broad-exception-caught

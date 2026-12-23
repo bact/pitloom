@@ -54,8 +54,9 @@ CALLER_INFO_UNREADABLE: Final = Message(
     lines=(CALLER_INFO_LINE, CALLER_SCRIPT_LINE),
     summary="The loom SDK could not inspect the call stack (inspect.stack "
     "raised: a sandboxed or frozen interpreter), or found no caller outside "
-    "the loom library on it (a script named as one of its modules, such as "
-    "loom.py, that no other file runs or imports), to name the script and "
+    "the loom library on it (a loom call in a file named as one of its "
+    "modules, such as loom.py, with no function of another file calling "
+    "it), to name the script and "
     "function that made a loom call, or the script that opened the run. "
     "Said once per process.",
     did="Recorded what the call declared with no provenance entry for its "
@@ -64,10 +65,11 @@ CALLER_INFO_UNREADABLE: Final = Message(
     "script's file and its relationships to the model and output datasets; "
     "the fragment is written.",
     effect="thinner",
-    actor="none",
-    advice="Nothing to do: the interpreter does not let a program inspect "
-    "its own call stack. Run the script under a standard CPython, and under "
-    "another file name when it is loom.py, to have the caller recorded.",
+    actor="caller",
+    advice="A file of yours named as a module of the loom library, such as "
+    "loom.py: give it another name. An interpreter that does not let a "
+    "program inspect its own call stack: run the script under a standard "
+    "CPython, or leave the caller unrecorded.",
     since=_SINCE,
 )
 

@@ -59,23 +59,26 @@ included.
    `credentials-unsafe` line (seen while building).
 3. **No caller, no entry** (rule 5 of [source.md](../source.md)). The
    `WARNING:` is now also said when every frame is in a file named as a loom
-   module (a script called `loom.py`), which was silent. The interpreter's own
-   frames (`<frozen ...>`, the runner of `python -m`) are no caller either, nor
-   the run's script: `python -m loom` recorded `<frozen runpy>`.
+   module (a script called `loom.py`), which was silent. The search for
+   the caller ends at the interpreter's own code (`<frozen ...>`, the runner of
+   `python -m`): `python -m loom` recorded `<frozen runpy>`, and a file below
+   only started or imported the one above. The run's script is found as before,
+   with one change: on Python 3.10, where the runner is a file, `python -m
+   loom` no longer names `runpy.py` as the script.
 4. **The field name `package` is kept** for the caller's entry, on a
    dataset too.
 5. **A merge's comment drops an older fragment's `package` entry only for a
-   claim of the same script and function**, each compared whole; an old `hyperparameters.<key>` stays beside
-   the new `hyperparameter.<key>`, as the names differ. Both Annotations are
-   kept.
+   claim of the same script and function**, each compared whole; an old
+   `hyperparameters.<key>` stays beside the new `hyperparameter.<key>`, as the
+   names differ. Both Annotations are kept.
 
 ## Left
 
 - The label is `cwd_relative_label`'s, as before: not normalised to NFC, no
   `Listed`.
 - A frame is taken for loom's own by its bare file name, so a user's script
-  named `loom.py` is never the caller; a call in a helper of that name is
-  recorded as made by the file that uses it.
+  named `loom.py` is never the caller; a call in a function of a helper of that
+  name is recorded as made by the file that called the function.
 - A loom function handed straight to a thread is recorded as called by
   `threading.py` or `thread.py` (older than this change).
 - Two hyperparameter names that escape alike (a real U+202E and the text

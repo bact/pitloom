@@ -16,9 +16,9 @@ import collections
 import json
 import logging
 import os
-import runpy
 import sys
 import tempfile
+import types
 from pathlib import Path
 from unittest.mock import patch
 
@@ -150,25 +150,37 @@ def test_caller_all_frames_skipped_is_said_and_gives_none(
     assert getattr(said, CODE_ATTR) == "caller-info-unreadable"
 
 
+_RUNNER = str(Path(tempfile.gettempdir(), "lib", "runpy.py"))
+
+
+def _runpy(file: str | None) -> types.ModuleType:
+    module = types.ModuleType("runpy")
+    if file is not None:
+        module.__file__ = file
+    return module
+
+
 @pytest.mark.parametrize(
-    "runner", ["<frozen runpy>", runpy.__file__], ids=["frozen", "file"]
+    ("runpy", "frame"),
+    [(_runpy(_RUNNER), _RUNNER), (_runpy(None), "<frozen runpy>")],
+    ids=["file", "frozen"],
 )
-def test_the_interpreters_own_frames_are_never_the_caller(
-    runner: str, tmp_path: Path
+def test_the_search_for_the_caller_ends_at_the_interpreters_own_code(
+    runpy: types.ModuleType, frame: str, tmp_path: Path
 ) -> None:
-    """The module runner is frozen from Python 3.11, a file before."""
+    """The runner of ``python -m`` and the import system: neither is the
+    caller or the script, nor is a file below, which only started or
+    imported the one above."""
     fake_frame = collections.namedtuple("fake_frame", ["filename", "function"])
-    script = tmp_path / "train.py"
+    script = tmp_path / "driver.py"
     script.write_bytes(b"")
-    frames = [fake_frame("loom.py", "f"), fake_frame(runner, "_run_code")]
+    below = fake_frame(str(script), "main")
+    frames = [fake_frame("loom.py", "f"), fake_frame(frame, "_run_code"), below]
     # pylint: disable=protected-access
-    with patch("pitloom._loom_caller.inspect.stack", return_value=frames):
-        assert _loom_caller._get_caller() is None
-        assert _loom_caller._get_caller_script_path() is None
-    frames.append(fake_frame(str(script), "main"))
-    with patch("pitloom._loom_caller.inspect.stack", return_value=frames):
-        assert _loom_caller._get_caller() == LoomCaller("train.py", "main")
-        assert _loom_caller._get_caller_script_path() == str(script)
+    with patch.dict(sys.modules, {"runpy": runpy}):
+        with patch("pitloom._loom_caller.inspect.stack", return_value=frames):
+            assert _loom_caller._get_caller() is None
+            assert _loom_caller._get_caller_script_path() is None
 
 
 def test_caller_script_path_all_frames_skipped_returns_none() -> None:
