@@ -286,16 +286,17 @@ def test_a_dependency_asks_and_warns_once(
     """The whole route: a refused redirect composes the sentence, records a
     ``refused`` outcome and guesses the content type by extension; a second
     dependency of the same repository asks and says nothing more."""
-    host.routes["/o/r/-/raw/HEAD/AUTHORS.md"] = redirect("/users/sign_in")
+    host.routes["/o/r/-/raw/HEAD/AUTHORS.txt"] = redirect("/users/sign_in")
     repo = "http://gitlab.com/o/r.git"
     found = [
-        resolve_remote_authors_file(repo, "AUTHORS.md", False, "auto") for _ in range(2)
+        resolve_remote_authors_file(repo, "AUTHORS.txt", False, "auto")
+        for _ in range(2)
     ][-1]
-    page = "http://gitlab.com/o/r/-/blob/HEAD/AUTHORS.md"
+    page = "http://gitlab.com/o/r/-/blob/HEAD/AUTHORS.txt"
     refused = cm.REASON_ADDRESS_REFUSED
-    assert found == AuthorsFile(page, "text/markdown", None, False, refused)
+    assert found == AuthorsFile(page, "text/plain", None, False, refused)
     assert len(host.seen) == len(_said(caplog)) == 1
-    outcome = attribution(repo, "AUTHORS.md", found).outcome
+    outcome = attribution(repo, "AUTHORS.txt", found).outcome
     assert outcome is not None and not cm.outcome_problems(outcome)
     assert (outcome.outcome, outcome.reason) == (cm.OUTCOME_REFUSED, refused)
 
