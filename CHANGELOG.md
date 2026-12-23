@@ -214,6 +214,8 @@ and this project adheres to
 - A `code` or `model_key` parameter's value is masked in every URL, name,
   version and minted id; in free text it stays, with a `WARNING:` ([#801])
 - Merging no longer drops a second custom `extension` of an element ([#806])
+- Ctrl-C and the time limit also stop a Git that has closed its output; Ctrl-C
+  no longer ends, at times, in a `read of closed file` trace ([#810])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -266,6 +268,7 @@ and this project adheres to
 [#801]: https://github.com/bact/pitloom/pull/801
 [#806]: https://github.com/bact/pitloom/pull/806
 [#809]: https://github.com/bact/pitloom/pull/809
+[#810]: https://github.com/bact/pitloom/pull/810
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
