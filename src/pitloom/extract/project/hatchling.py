@@ -35,8 +35,8 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.core.stated_licence import StatedLicence, stated_licences
 from pitloom.extract._core_metadata import (
-    license_from_classifiers,
     license_or_classifier,
+    stated_licence_classifiers,
 )
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract._license import (
@@ -223,7 +223,7 @@ def _hatchling_licences(core: Any) -> tuple[StatedLicence, ...]:
     return stated_licences(
         (licence, _stated_origin(core, expression).ref),
         (
-            license_from_classifiers(core.classifiers or []),
+            stated_licence_classifiers(core.classifiers or []),
             _licence_origin("classifiers").ref,
         ),
     )

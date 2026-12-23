@@ -29,7 +29,7 @@ from pitloom.extract._core_metadata import (
     CoreMetadataSource,
     header_text,
     license_cascade,
-    license_from_classifiers,
+    stated_licence_classifiers,
 )
 from pitloom.extract._license import warn_unless_expression
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
@@ -147,12 +147,12 @@ def core_metadata_licences(
     """What each header of the Core-Metadata carrier *msg*, read from
     *origin*, says of the licence, in the order of
     :data:`LICENCE_LOCATIONS`: all of them, not only the one
-    :func:`core_metadata_license_with_source` picks; the classifiers as the
-    one value they are joined to."""
-    values = [
+    :func:`core_metadata_license_with_source` picks. Not interpreted: two
+    classifiers are not joined here, which would ask LicenseID and say so."""
+    values: list[str | tuple[str, ...] | None] = [
         _license_header(msg, "License-Expression"),
         _license_header(msg, "License"),
-        license_from_classifiers(msg.get_all(CLASSIFIER_FIELD) or []),
+        stated_licence_classifiers(msg.get_all(CLASSIFIER_FIELD) or []),
     ]
     return stated_licences(
         *((value, _stated_at(origin, index).ref) for index, value in enumerate(values))

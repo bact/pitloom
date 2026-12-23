@@ -24,6 +24,7 @@ from typing import NamedTuple
 
 from pitloom.core.claim import SourceRef
 from pitloom.core.stated_licence import StatedLicence
+from pitloom.extract._core_metadata import license_from_classifiers
 from pitloom.extract._license_statement import (
     LicenseStatement,
     StatementSource,
@@ -52,16 +53,25 @@ def _statement_source(licence: StatedLicence) -> StatementSource:
     return StatementSource(" ".join((source.label, *named)))
 
 
+def _text(licence: StatedLicence) -> str | None:
+    """The one text of *licence*: classifiers are the licence they state
+    together (:func:`~pitloom.extract._core_metadata.\
+license_from_classifiers`), which asks LicenseID for several."""
+    if isinstance(licence.text, str):
+        return licence.text
+    return license_from_classifiers(licence.text)
+
+
 def read_licences(stated: Sequence[StatedLicence]) -> LicenceReading:
     """Each of *stated* read alone. With several, a missing LicenseID
     database is said as for a second opinion (*beside_stated* of
     :func:`~pitloom.extract._license_statement.read_statement`)."""
     several = len(stated) > 1
     read = [
-        (read_statement(s.text, _statement_source(s), beside_stated=several), s.source)
+        read_statement(_text(s), _statement_source(s), beside_stated=several)
         for s in stated
     ]
-    kept = [(statement, source) for statement, source in read if statement is not None]
+    kept = [(r, s.source) for r, s in zip(read, stated, strict=True) if r is not None]
     return LicenceReading(
         tuple(statement for statement, _ in kept),
         tuple(source for _, source in kept),

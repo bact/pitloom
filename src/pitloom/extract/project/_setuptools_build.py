@@ -27,7 +27,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import flatten_optional_dependencies
 from pitloom.core.stated_licence import StatedLicence, stated_licences
 from pitloom.core.value_strength import is_claim, overrides
-from pitloom.extract._core_metadata import license_from_classifiers
+from pitloom.extract._core_metadata import stated_licence_classifiers
 from pitloom.extract.authors import (
     AuthorField,
     AuthorSplit,
@@ -248,12 +248,10 @@ def _stated_by_file(options: SetupOptions) -> tuple[StatedLicence, ...]:
     each say of the licence, whether or not the other file's or the other
     option's is kept."""
     field, classifiers = options.get("license"), options.get("classifiers")
+    listed = [] if classifiers is None else classifiers.value
     values = (
         (field, None if field is None else field.value),
-        (
-            classifiers,
-            license_from_classifiers([] if classifiers is None else classifiers.value),
-        ),
+        (classifiers, stated_licence_classifiers(listed)),
     )
     return stated_licences(
         *(

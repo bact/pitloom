@@ -46,6 +46,28 @@ def test_each_licence_is_read_alone_with_its_source() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("names", "expression", "written"),
+    [
+        (["MIT License"], "MIT", "MIT License"),
+        (["MIT License", "ISC License (ISCL)"], "ISC AND MIT", "ISC AND MIT"),
+        (["BSD License"], None, "BSD License"),
+    ],
+    ids=["one", "several", "family"],
+)
+def test_the_classifiers_of_a_source_are_one_statement(
+    names: list[str], expression: str | None, written: str
+) -> None:
+    listed = tuple(f"License :: OSI Approved :: {name}" for name in names)
+    stated = StatedLicence(listed, SourceRef(label="METADATA", location="Classifier"))
+    (statement,) = reading.read_licences([stated]).statements
+    assert (statement.label, statement.expression, statement.written) == (
+        "METADATA Classifier",
+        expression,
+        written,
+    )
+
+
 @pytest.mark.parametrize("count", [0, 1, 2])
 def test_several_licences_are_read_beside_one_another(
     monkeypatch: pytest.MonkeyPatch, count: int

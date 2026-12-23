@@ -340,6 +340,11 @@ def test_file_target_and_record_moves(sweep: dict[str, ModuleType]) -> None:
     # The document alone moved: no licence fact, no line.
     other = module.diff_records([_target()], [_target(sbom_sha256="1" * 64)])
     assert list(other) == ["sbom bytes changed"]
+    # The same lines in another order.
+    lines = [_target(stderr=order) for order in (["INFO: a", "INFO: b"],) * 2]
+    assert not module.diff_records(lines[:1], lines[1:])
+    turned = [_target(stderr=["INFO: b", "INFO: a"])]
+    assert list(module.diff_records(lines[:1], turned)) == ["stderr order changed"]
     assert module.diff_records(base, base) == {}
     with pytest.raises(sweep["_sweep_corpus"].SweepError, match="share the id"):
         module.diff_records([_file(), _file()], [])

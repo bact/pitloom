@@ -63,7 +63,9 @@ nothing, the typed trial included, which records no candidates.
 list below in four points:
 
 - the carried value is `StatedLicence` (`core/stated_licence.py`: the text as
-  written, its `SourceRef`, whether it is a whole file), in the field
+  written, its `SourceRef`, whether it is a whole file; the classifiers of one
+  source are one tuple, joined only when read: joining asks LicenseID and says
+  so), in the field
   `ProjectMetadata.stated_licences`: `core` may not import `extract`.
   `LicenceReading` and `read_licences` (`extract/_license_reading.py`) read it
   when asked;
@@ -78,7 +80,10 @@ list below in four points:
 
 **Left to 7.2b**, as ruled there: the archived `pyproject.toml` of an sdist that
 has a `PKG-INFO` is not carried; a `file` table and the same file on disk are
-two entries with equal text.
+two entries with equal text; the
+`license` of a `[project]` table with no `name`, which gives way to `setup.py`,
+is not carried; several classifiers are read as today's one `AND`, in which a
+family (`BSD License` beside `MIT License`) is no longer named.
 
 **Files.**
 

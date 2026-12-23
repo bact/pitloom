@@ -27,24 +27,31 @@ __all__ = ["StatedLicence", "joined_licences", "stated_licences"]
 
 class StatedLicence(NamedTuple):
     """One source's licence: *text*, as written (an id, an expression, a
-    name, a licence text); *source*, where it is; *is_file*, whether the
-    text is a whole licence file, not a value."""
+    name, a licence text; the ``License ::`` classifiers of one source are
+    one statement, a tuple of them); *source*, where it is; *is_file*,
+    whether the text is a whole licence file, not a value."""
 
-    text: str
+    text: str | tuple[str, ...]
     source: SourceRef
     is_file: bool = False
 
 
+def _states(text: str | tuple[str, ...] | None) -> bool:
+    if not isinstance(text, str):
+        return bool(text)
+    return bool(text.strip()) and not is_pointer_text(text)
+
+
 def stated_licences(
-    *stated: tuple[str | None, SourceRef],
+    *stated: tuple[str | tuple[str, ...] | None, SourceRef],
 ) -> tuple[StatedLicence, ...]:
     """Each value of *stated* with its source, in the order given; not one
-    that is absent, blank or a whole Git LFS pointer (a licence file not
+    that is absent, empty, blank or a whole Git LFS pointer (a licence file not
     pulled, written in as its text), which states no licence."""
     return tuple(
         StatedLicence(text, source)
         for text, source in stated
-        if text is not None and text.strip() and not is_pointer_text(text)
+        if text is not None and _states(text)
     )
 
 

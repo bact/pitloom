@@ -27,15 +27,18 @@ _POINTER = (
 )
 
 
-@pytest.mark.parametrize("text", [None, "", " \n", _POINTER])
-def test_a_source_that_states_nothing_is_left_out(text: str | None) -> None:
+@pytest.mark.parametrize("text", [None, "", " \n", _POINTER, ()])
+def test_a_source_that_states_nothing_is_left_out(
+    text: str | tuple[str, ...] | None,
+) -> None:
     assert stated_licences((text, _A), ("UNKNOWN", _B)) == (
         StatedLicence("UNKNOWN", _B),
     )
 
 
 def test_a_value_is_kept_as_written() -> None:
-    assert stated_licences((" mit\n", _A)) == (StatedLicence(" mit\n", _A),)
+    for text in (" mit\n", ("License :: b", "License :: a")):
+        assert stated_licences((text, _A)) == (StatedLicence(text, _A),)
 
 
 def test_joined_licences_keep_their_order_each_once() -> None:

@@ -43,6 +43,7 @@ KINDS: tuple[str, ...] = (
     "source outcome lost",
     "root changed",
     "stderr line changed",
+    "stderr order changed",
     "sbom bytes changed",
     "outcome changed",
     "reading changed",
@@ -137,6 +138,8 @@ def _target(before: Record, after: Record) -> Iterator[Move]:
     lost, gained = sorted((was - now).elements()), sorted((now - was).elements())
     if lost or gained:
         yield "stderr line changed", lost, gained
+    elif before["stderr"] != after["stderr"]:
+        yield "stderr order changed", before["stderr"], after["stderr"]
     # Any move of the document, a licence fact or not.
     was_bytes, now_bytes = before.get("sbom_sha256"), after.get("sbom_sha256")
     if was_bytes != now_bytes:

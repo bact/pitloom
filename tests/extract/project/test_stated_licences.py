@@ -50,19 +50,24 @@ _FILES = {
     "CITATION.cff": _CFF,
     "codemeta.json": _CODEMETA,
 }
-_TEXTS = ["MIT", "Apache Software License"]
+_CLASSIFIERS = (_APACHE,)
+_TEXTS: list[Any] = ["MIT", _CLASSIFIERS]
 _FILE_TEXTS = ["ISC", "Zlib", MIT.decode(), "Terms"]
 
 
 def _said(metadata: ProjectMetadata) -> list[tuple[str, str, Any]]:
-    """Each stated licence: its first line, its label and its place."""
-    return [
-        (s.text.split("\n", 1)[0], s.source.label, s.source.location)
-        for s in metadata.stated_licences
-    ]
+    """Each stated licence: its first line (the last part of its one
+    classifier), its label and its place."""
+    found = []
+    for text, source, _ in metadata.stated_licences:
+        if not isinstance(text, str):
+            (classifier,) = text
+            text = classifier.rsplit(" :: ", 1)[-1]
+        found.append((text.split("\n", 1)[0], source.label, source.location))
+    return found
 
 
-def _texts(metadata: ProjectMetadata) -> list[str]:
+def _texts(metadata: ProjectMetadata) -> list[Any]:
     return [s.text for s in metadata.stated_licences]
 
 
@@ -171,6 +176,64 @@ def test_setup_files_are_both_carried(tmp_path: Path, licence: str) -> None:
         ("Apache Software License", "setup.py"),
         (licence, "setup.cfg"),
     ]
+
+
+_SEVERAL = [
+    ["License :: OSI Approved :: " + name for name in names]
+    for names in (
+        ("MIT License", "ISC License (ISCL)"),
+        (
+            "GNU General Public License v2 (GPLv2)",
+            "Boost Software License 1.0 (BSL-1.0)",
+        ),
+    )
+]
+
+
+def _setup_files(directory: Path, py_name: str, cfg_name: str) -> None:
+    """Two setup files, each of two licence classifiers of its own."""
+    py, cfg = _SEVERAL
+    (directory / "setup.py").write_text(
+        "from setuptools import setup\n"
+        f'setup({py_name}version="1.0", classifiers={py!r})\n',
+        encoding="utf-8",
+    )
+    lines = "".join(f"  {c}\n" for c in cfg)
+    (directory / "setup.cfg").write_text(
+        f"[metadata]\n{cfg_name}version = 2.0\nclassifiers =\n{lines}",
+        encoding="utf-8",
+    )
+
+
+def test_carrying_several_classifiers_moves_no_message(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Regression: joining the classifiers of each file to carry them said
+    what LicenseID reads each as before the conflicts of the name and the
+    version."""
+    _setup_files(tmp_path, 'name="demo", ', "name = other\n")
+    with caplog.at_level("INFO", logger="pitloom"):
+        found = read_project(tmp_path, read_config=False)[0]
+    assert _texts(found) == [tuple(sorted(names)) for names in _SEVERAL]
+    said = [r.getMessage() for r in caplog.records]
+    version = next(
+        n for n, line in enumerate(said) if ": version: setup.py and" in line
+    )
+    boost = next(n for n, line in enumerate(said) if "Boost" in line)
+    assert boost > version, said
+
+
+def test_a_read_that_fails_says_nothing_of_the_classifiers(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """No file names the project, so the losing file's are never read."""
+    _setup_files(tmp_path, "", "")
+    with (
+        caplog.at_level("INFO", logger="pitloom"),
+        pytest.raises(FileNotFoundError, match="no project name"),
+    ):
+        read_project(tmp_path, read_config=False)
+    assert not [r for r in caplog.records if "Boost" in r.getMessage()]
 
 
 def test_a_project_directory_is_carried_with_its_wheel(tmp_path: Path) -> None:

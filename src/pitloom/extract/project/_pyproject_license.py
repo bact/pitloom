@@ -23,8 +23,8 @@ from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.core.stated_licence import StatedLicence, stated_licences
 from pitloom.extract._core_metadata import (
-    license_from_classifiers,
     license_or_classifier,
+    stated_licence_classifiers,
 )
 from pitloom.extract._license import stated_license_entry, warn_unless_expression
 from pitloom.extract._license_detect import decode_text, read_license_file
@@ -171,7 +171,7 @@ def pyproject_licences(
     return stated_licences(
         (value, pyproject_source(key, container)),
         (
-            license_from_classifiers(classifiers),
+            stated_licence_classifiers(classifiers),
             pyproject_source(_CLASSIFIERS_FIELD, container),
         ),
     )
