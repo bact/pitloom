@@ -11,9 +11,9 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index and the summary
 tables) and the group files it lists, which hold each entry in full.
 
-For one fast pass over the 49 points still open: 43 in (b) and 6 in (c). All of
-(a), R-71 to R-73 and R-76 are ruled as recommended (owner, 2026-12-23), and
-R-78 is ruled B. The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
+For one fast pass over the 46 points still open: 41 in (b) and 5 in (c). All of
+(a), R-11, R-18, R-40, R-71 to R-73 and R-76 are ruled as recommended (owner,
+2026-12-23), and R-78 is ruled B. The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
 #795, #796 and #797. The lines here are advice; every other
 `Ruling:` line is blank.
 
@@ -148,7 +148,8 @@ Recommended against the built default first.
 - A (built): the format line, no claim.
 - B (recommended): one `declared` claim, `Asserter: sbom-author`.
 
-**R-11 An unknown card relation word** (`base_model_relation: distill`).
+**R-11 An unknown card relation word** (`base_model_relation: distill`). Ruled
+C (owner, 2026-12-23).
 
 - A (built): ignored, no line (probed).
 - B: a coded `INFO:` naming the word; the SBOM does not change.
@@ -170,7 +171,7 @@ Recommended against the built default first.
 - C (recommended): A plus the stated maximum length, which the Hub route
   already writes (`hf.tokenizer_max_length`), with its "no limit" rule.
 
-**R-40 A model whose own read gave nothing.**
+**R-40 A model whose own read gave nothing.** Ruled C (owner, 2026-12-23).
 
 - A (built): a failed, refused, gated or library-less model takes no fact of
   the folder; a model with no reader does.
@@ -362,7 +363,8 @@ when `peft` is absent from the kit's environment.
 - Settles it: whether any real config or tokenizer file is not UTF-8. None is
   known; if none, either option is safe and A needs no work.
 
-**R-18 Lineage fetch: byte cap** (not built).
+**R-18 Lineage fetch: byte cap** (not built). Ruled: 8 GiB per model by default
+(owner, 2026-12-23).
 
 - Options: per file, per model (leaning, a setting of its own, counted on
   bytes received) or per run; the default number.
@@ -388,7 +390,9 @@ Each needs an owner's word before any change.
 - A card's `base_model: UNKNOWN`, `N/A` or `none` draws a package of that
   name and a `descendantOf` edge (probed). No placeholder word is read for a
   base model; the ruling of 2026-11-23 adds words only with real inputs and
-  a sweep.
+  a sweep. **Ruled (owner, 2026-12-23), not built:** `UNKNOWN` and `N/A` are
+  absent, so the next source is asked; `none` states that there is no base; no
+  package is written for any of them, and an `INFO:` says so.
 - The Hub route keeps a hyperparameter of any type and a `model_type` of
   spaces; a local folder keeps scalars only and drops the blank type (read in
   `_hub_config_fields.py`, not run).

@@ -34,7 +34,7 @@ An alternative is marked *Suggested* where the source states none.
 | [Vocabulary and schema](open-rulings/vocabulary-and-schema.md) | 11 | R-71 to R-81 |
 | [Output shape](open-rulings/output-shape.md) | 8 | R-82 to R-89 |
 | Total | 89 | |
-| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 49 open | (a) all ruled; (b) 43 to pick, (c) 6 close calls |
+| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 46 open | (a) all ruled; (b) 41 to pick, (c) 5 close calls |
 
 R-01 to R-07 are ruled (2026-12-21, in the group file), R-71 to R-76 are ruled as
 recommended (2026-12-23), and R-78 is ruled B.
@@ -92,14 +92,14 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-08 | Card relation recorded on no edge; ruled, 2026-12-23 | keep | high |
 | R-09 | A card stating no base model; ruled, 2026-12-23 | keep | high |
 | R-10 | Two Hub relation tags for one base; ruled, 2026-12-23 | keep | high |
-| R-11 | Unknown card relation word | third | medium |
+| R-11 | Unknown card relation word; ruled, 2026-12-23 | third | medium |
 | R-12 | Fragment amends the relation edge | alternative | high |
 | R-13 | A library caller's base model text | alternative | medium |
 | R-14 | Online Hub rename lookup | keep | medium |
 | R-15 | Lineage fetch: name and config | keep | medium |
 | R-16 | Lineage fetch: who downloads | keep | high |
 | R-17 | Lineage fetch: where downloads go | third | medium |
-| R-18 | Lineage fetch: byte cap | third | low |
+| R-18 | Lineage fetch: byte cap; ruled, 2026-12-23 | third | low |
 | R-19 | Lineage fetch: base models per generation | third | low |
 | R-20 | Lineage fetch: depth and base model cards | alternative | low |
 | R-21 | Lineage fetch: reason for a depth refusal | keep | medium |
@@ -131,7 +131,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-37 | Which tokenizer facts are kept | third | medium |
 | R-38 | A file over a limit is refused; ruled, 2026-12-23 | keep | high |
 | R-39 | Which file a folder describes | keep | medium |
-| R-40 | A model whose own read gave nothing | third | medium |
+| R-40 | A model whose own read gave nothing; ruled, 2026-12-23 | third | medium |
 | R-41 | Container of a model named on its own | keep | medium |
 | R-42 | NaN and Infinity in a config | keep | medium |
 | R-43 | Config files not in UTF-8 | keep | low |
