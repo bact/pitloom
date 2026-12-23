@@ -166,6 +166,16 @@ def test_a_character_outside_ascii_stops_the_script(
     assert not list(tmp_path.iterdir())
 
 
+def test_only_a_provisional_term_is_marked(monkeypatch: pytest.MonkeyPatch) -> None:
+    path = "terms/change-kind.md"
+    assert b"provisional" not in gen.expected_files()[path]
+    monkeypatch.setattr(cm, "PROVISIONAL", frozenset({"split"}))
+    page = gen.expected_files()[path].decode("ascii")
+    rows = [row for row in page.splitlines() if row.startswith("| `")]
+    marked = [row.split("`")[1] for row in rows if "| provisional |" in row]
+    assert marked == ["split"] and len(rows) == len(cm.CHANGE_KINDS)
+
+
 def test_a_definition_is_one_table_cell(monkeypatch: pytest.MonkeyPatch) -> None:
     _technique(monkeypatch, "a | b\nc")
     page = gen.expected_files()["terms/technique.md"].decode("ascii")

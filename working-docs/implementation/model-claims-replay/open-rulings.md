@@ -296,8 +296,8 @@ settled; they are not in the groups.
   the double `config.json` open of slice 4.
 - Slice 6 and 7 "known minor points" (wording of three messages, provenance form of
   a local card's dataset names, claim `Source` in a project).
-- Licence-only provisional words (`license-name`, `split`, `not-comparable`, the
-  no-claim reasons) and the licence points of wiring steps 7 and 8.
+- The licence points of wiring steps 7 and 8 (their words are final: owner,
+  2026-12-23).
 - Questions of the SPDX proposal pages (`model-derivation-relationship-types.md`),
   which are for the SPDX community.
 - A later SPDX version's column in `DERIVATION_EDGES`: waits for an accepted type.

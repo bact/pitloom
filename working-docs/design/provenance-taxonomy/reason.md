@@ -107,6 +107,10 @@ outcome for that case. It is kept here for the day one does; add it back
 to `core/claim/_vocab_outcome.py` and `_reasons.py` with that writer. The
 message code `file-unreadable/outside-project` is another thing and stays.
 
+**Ruled (owner, 2026-12-23): no word is provisional.** The names of
+2026-12-08 below, `not-comparable`, `license-name` and the change kind
+`split` are final in the code too.
+
 The questions as asked on 2026-11-28:
 
 - The cut of the list. Put forward: six classes by what
