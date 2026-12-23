@@ -31,6 +31,8 @@ from pitloom.assemble.spdx3.relationship_edges import (
     EdgeSpec,
     EdgeTable,
     named_edge,
+    ordered_words,
+    prefixed_comment,
     table_edges,
 )
 from pitloom.core.base_models import (
@@ -40,11 +42,13 @@ from pitloom.core.base_models import (
     RELATION_MERGE,
     RELATION_QUANTIZED,
 )
+from pitloom.core.provenance import escape_provenance_comment_part
 
 __all__ = [
     "DERIVATION_COMMENT_PREFIX",
     "DERIVATION_EDGES",
     "derivation_edges",
+    "fold_derivations",
 ]
 
 #: The start of the comment that names how a model was derived from its
@@ -89,6 +93,34 @@ DERIVATION_EDGES: Final[EdgeTable] = {
 }
 
 
+def _comment_word(word: str) -> str:
+    """*word* as one of the comma-separated words of one part of a comment:
+    :func:`~pitloom.core.provenance.escape_provenance_comment_part` of it,
+    its ``,`` written ``\\u002c`` too."""
+    return escape_provenance_comment_part(word).replace(",", "\\u002c")
+
+
+def fold_derivations(comment: str) -> str:
+    """The relationship *comment* (parts joined by ``"; "``) with every
+    ``derivation:`` part folded into the first: the words of all, each once,
+    in the order :func:`derivation_edges` writes them. Another part is
+    unchanged, as is a comment with fewer than two such parts."""
+    parts = comment.split("; ")
+    at = [i for i, p in enumerate(parts) if p.startswith(DERIVATION_COMMENT_PREFIX)]
+    if len(at) < 2:
+        return comment
+    words = [
+        word
+        for index in at
+        for word in parts[index].removeprefix(DERIVATION_COMMENT_PREFIX).split(", ")
+    ]
+    folded = prefixed_comment(
+        DERIVATION_COMMENT_PREFIX, ordered_words(words, DERIVATION_EDGES)
+    )
+    parts[at[0]] = folded or ""
+    return "; ".join(p for i, p in enumerate(parts) if p and i not in at[1:])
+
+
 def derivation_edges(
     relations: Iterable[str], version: str = SPDX_3_0_1
 ) -> list[EdgeSpec]:
@@ -96,8 +128,11 @@ def derivation_edges(
     *relations*, in *version*
     (:func:`~pitloom.assemble.spdx3.relationship_edges.table_edges` of
     :data:`DERIVATION_EDGES`; another word: a commented ``descendantOf``).
-    None stated: a ``descendantOf`` with no comment."""
+    None stated: a ``descendantOf`` with no comment. A card states such a
+    word: it is written as one part of the comment
+    (:func:`_comment_word`)."""
+    words = [_comment_word(word) for word in relations]
     edges = table_edges(
-        relations, DERIVATION_EDGES, version, DERIVATION_COMMENT_PREFIX, _derived
+        words, DERIVATION_EDGES, version, DERIVATION_COMMENT_PREFIX, _derived
     )
     return edges or [EdgeSpec(spdx3.RelationshipType.descendantOf)]

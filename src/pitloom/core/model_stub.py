@@ -27,6 +27,7 @@ __all__ = [
     "BASE_MODEL_REF_COMMENT",
     "BASE_MODEL_STUB_COMMENT",
     "BASE_MODEL_UNLOCATED_COMMENT",
+    "STUB_COMMENTS",
     "is_base_model_stub",
 ]
 
@@ -42,7 +43,7 @@ BASE_MODEL_UNLOCATED_COMMENT: Final = (
     "Base model stub: the stated URL is not a repository locator"
 )
 #: Every comment a stub with no external reference carries.
-_STUB_COMMENTS: Final = frozenset(
+STUB_COMMENTS: Final = frozenset(
     {BASE_MODEL_STUB_COMMENT, BASE_MODEL_UNLOCATED_COMMENT}
 )
 
@@ -63,7 +64,7 @@ def is_base_model_stub(obj: Any) -> bool:
         return False
     if getattr(obj, "verifiedUsing", None):
         return False
-    if getattr(obj, "comment", None) in _STUB_COMMENTS:
+    if getattr(obj, "comment", None) in STUB_COMMENTS:
         return True
     return any(
         getattr(ref, "comment", None) == BASE_MODEL_REF_COMMENT

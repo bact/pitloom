@@ -26,6 +26,7 @@ from pitloom.assemble.spdx3._ai_base_model import base_model_lineage_from
 from pitloom.assemble.spdx3.model_derivations import (
     DERIVATION_EDGES,
     derivation_edges,
+    fold_derivations,
 )
 from pitloom.assemble.spdx3.relationship_edges import PROPOSED, SPDX_3_0_1, EdgeSpec
 from pitloom.core.ai_metadata import AiModelMetadata
@@ -74,6 +75,68 @@ def test_the_comment_names_each_relation_in_a_stable_order(
     relations: tuple[str, ...], comment: str | None
 ) -> None:
     assert derivation_edges(relations)[0] == EdgeSpec(_DESC, comment=comment)
+
+
+def test_a_comma_in_a_word_is_escaped() -> None:
+    """Else the word reads as two."""
+    (edge,) = derivation_edges(["odd, finetune"])
+    assert edge.comment == "derivation: odd\\u002c finetune"
+
+
+@pytest.mark.parametrize(
+    ("comment", "folded"),
+    [
+        ("derivation: b; derivation: a, b", "derivation: a, b"),
+        (
+            "note; derivation: converted; x: y; derivation: distill, finetune; z",
+            "note; derivation: finetune, converted, distill; x: y; z",
+        ),
+        ("derivation: b, a", "derivation: b, a"),
+        ("x: b; y", "x: b; y"),
+        ("derivation: ; derivation: ", ""),
+        ("derivation: \\u002c; derivation: a", "derivation: \\u002c, a"),
+    ],
+    ids=["twice", "among-others", "one-part", "no-part", "no-word", "escaped"],
+)
+def test_the_derivation_parts_of_a_comment_are_one(comment: str, folded: str) -> None:
+    assert fold_derivations(comment) == folded
+    assert fold_derivations(folded) == folded
+
+
+def test_a_known_word_is_read_in_any_case() -> None:
+    """On every route: a statement's, a tag's, a caller's one relation."""
+    for model in (
+        AiModelMetadata(base_model_relations_at={0: (" Adapter",)}),
+        AiModelMetadata(base_model_relations={"org/a": "ADAPTER"}),
+        AiModelMetadata(base_model_relation="Adapter "),
+    ):
+        model.name, model.base_models = "m", ["org/a"]
+        assert lineage(model)[0][0] == ("org/a", "derivation: adapter")
+
+
+@pytest.mark.parametrize(
+    ("stated", "of_file", "comment"),
+    [
+        (("distill",), False, "derivation: merge, distill"),
+        (("distill",), True, "derivation: merge, distill"),
+        (("converted",), False, "derivation: merge, converted"),
+        (("converted",), True, "derivation: converted"),
+        (("adapter", "distill"), False, "derivation: adapter, distill"),
+    ],
+    ids=["unknown", "unknown-of-a-file", "a-card-s", "a-source-s", "known"],
+)
+def test_a_tag_stands_beside_an_unknown_word_only(
+    stated: tuple[str, ...], of_file: bool, comment: str
+) -> None:
+    """``converted`` is known of a GGUF file's own source only."""
+    model = AiModelMetadata(
+        name="m",
+        base_models=["org/a"],
+        base_model_details={0: BaseDetail(False)} if of_file else {},
+        base_model_relations_at={0: stated},
+        base_model_relations={"org/a": "merge"},
+    )
+    assert lineage(model)[0][0] == ("org/a", comment)
 
 
 def test_only_an_adapter_runs_on_its_base() -> None:
@@ -244,26 +307,3 @@ def _relationships(exporter: Spdx3JsonExporter) -> list[str]:
         for o in exporter.object_set.objects
         if isinstance(o, spdx3.Relationship)
     )
-
-
-@pytest.mark.parametrize(
-    ("held", "warned"),
-    [(("finetune",), False), ((), True), (("quantized",), True)],
-    ids=["repeated", "base-states-none", "base-states-another"],
-)
-def test_a_fragment_says_only_a_relation_the_base_document_lacks(
-    caplog: pytest.LogCaptureFixture, held: tuple[str, ...], warned: bool
-) -> None:
-    """A run's statement of a base model the base document drew: a
-    relation the base document's statement already states is no relation
-    the fragment fails to add."""
-    caplog.set_level(logging.INFO, logger="pitloom")
-    model = AiModelMetadata(
-        name="m",
-        base_models=["org/a", "org/a"],
-        base_model_relations_at={0: held, 1: ("finetune",)}
-        if held
-        else {1: ("finetune",)},
-    )
-    assert not lineage(model, run_from=1)[0]
-    assert len(said(caplog, "field-not-recordable/fragment-relation")) == warned

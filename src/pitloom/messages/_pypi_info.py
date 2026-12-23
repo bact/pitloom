@@ -193,7 +193,7 @@ URL_MOVED: Final = Message(
     condition="moved",
     lines=(REDIRECT_LINE,),
     summary="PyPI, or the host serving a file, redirected a request to "
-    "another URL on a host Pitloom reads PyPI from (a renamed project, a "
+    "another URL on a host Pitloom may read it from (a renamed project, a "
     "normalised name); or a Git URL, asked before git is run, redirects to "
     "another https URL of a repository (a renamed or moved repository).",
     did="Checked the target and followed it (for a Git URL, git is run on the target).",
