@@ -5,10 +5,13 @@
 """The rules of the generated schemas agree with the checks of the claim
 model: over grids of claims, candidates and source outcomes built as the
 code builds them, a record meets its schema exactly when the check finds
-no problem (for a conflict record: no problem a schema says).
+no problem (for a conflict record: no problem a schema says). Each word
+of a grid is a registered one: a schema accepts another on purpose.
 
-See also: ``scripts/claim_schemas/claim.py`` (the rules, written by hand)
-and ``tests/scripts/test_claim_schemas_records.py`` (whole statements).
+See also: ``scripts/claim_schemas/claim.py`` (the rules, written by hand),
+``tests/scripts/test_claim_schemas_later_words.py`` (a word registered
+later) and ``tests/scripts/test_claim_schemas_records.py`` (whole
+statements).
 """
 
 # pylint: disable=missing-function-docstring
@@ -45,7 +48,6 @@ _TECHNIQUES = (
     cm.TECHNIQUE_CONTENT_HASH,
     cm.TECHNIQUE_VCS_TAG,
     cm.STAND_IN_NAME,
-    "not-registered",
 )
 
 
@@ -103,7 +105,7 @@ def test_a_claim_meets_the_schema_when_its_technique_and_tool_are_right() -> Non
 
 
 def test_a_claim_meets_the_schema_when_its_bounds_and_reason_are_right() -> None:
-    reasons = (None, cm.REASON_FILE_UNREADABLE, cm.NO_CLAIM_NEAR_MISS, "no-reason")
+    reasons = (None, cm.REASON_FILE_UNREADABLE, cm.NO_CLAIM_NEAR_MISS)
     claims = [
         cm.Claim(
             field="f",
@@ -122,7 +124,7 @@ def test_a_claim_meets_the_schema_when_its_bounds_and_reason_are_right() -> None
             reasons,
             (None, "1 B"),
             (None, "v"),
-            (None, cm.RULE_LATEST, cm.CONCLUSION_NARROWED, "no-rule-of-ours"),
+            (None, cm.RULE_LATEST, cm.CONCLUSION_NARROWED),
         )
     ]
     assert _disagreements(claims) == []
@@ -190,10 +192,12 @@ _AGREEING: tuple[cm.Agreeing, ...] = (
         tool="t 1",
     ),
     cm.Agreeing(source=""),
-    cm.Agreeing(source="b", kind=cast("cm.SourceKind", "shelf")),
-    cm.Agreeing(source="b", asserter=cast("cm.Asserter", "nobody")),
-    cm.Agreeing(source="b", basis=cast("cm.Basis", "felt")),
-    cm.Agreeing(source="b", method=cast("cm.MethodClass", "guessed")),
+    cm.Agreeing(source="b", kind=cast("cm.SourceKind", "Shelf")),
+    cm.Agreeing(source="b", asserter=cast("cm.Asserter", "no body")),
+    cm.Agreeing(source="b", basis=cast("cm.Basis", "felt-")),
+    cm.Agreeing(source="b", method=cast("cm.MethodClass", "gu--essed")),
+    cm.Agreeing(source="b", technique="Not Kebab"),
+    cm.Agreeing(source="b", technique="any-kebab"),
 )
 
 
@@ -211,21 +215,6 @@ def test_an_agrees_entry_meets_the_schema_as_the_check_says(
     assert _agrees(claim), entry
 
 
-def test_an_agrees_entry_technique_is_any_string_to_the_schema() -> None:
-    """In part (checks.md): the check asks kebab-case, the schema does
-    not."""
-    claim = cm.Claim(
-        field="f",
-        source=cm.SourceRef(label="a", kind=cm.KIND_MANIFEST),
-        asserter=cm.ORIGINATOR,
-        basis=cm.DECLARED,
-        agrees=(cm.Agreeing(source="b", technique="Not Kebab"),),
-    )
-    codes = {found.code for found in cm.claim_problems(claim)}
-    assert codes == {"technique-not-kebab"}
-    assert cs.meets(cs.FIELDS, cm.claim_record(claim), "claim")
-
-
 def _record(field: str, candidate: cm.Candidate) -> cm.ConflictRecord:
     other = cm.Candidate(
         value="other",
@@ -238,8 +227,14 @@ def _record(field: str, candidate: cm.Candidate) -> cm.ConflictRecord:
 
 
 def _candidates(field: str) -> list[cm.ConflictRecord]:
-    slots = (None, cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT, "name")
-    kinds: tuple[cm.SourceKind, ...] = (cm.KIND_MANIFEST, cm.KIND_LINKED_DOCUMENT)
+    slots = [None, cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT]
+    if field != cm.LICENSE_FIELD:
+        slots.append(field)
+    kinds: tuple[cm.SourceKind, ...] = (
+        cm.KIND_MANIFEST,
+        cm.KIND_FRAGMENT,
+        cm.KIND_LINKED_DOCUMENT,
+    )
     return [
         _record(
             field,
@@ -285,8 +280,11 @@ def test_a_candidate_meets_the_schema_as_the_conflict_check_says(field: str) -> 
     assert 0 < accepted < len(records)
 
 
+_REASON_LISTS = ("reason", "no-claim-reason", "no-conclusion-reason")
+
+
 def test_an_outcome_string_meets_the_pattern_when_the_check_finds_no_problem() -> None:
-    reasons = (None, *cm.REASONS[:2], *cm.NO_CLAIM_REASONS[:2], "no-reason")
+    reasons = (None, *(r for name in _REASON_LISTS for r in cm.VOCABULARIES[name]))
     kinds: tuple[cm.SourceKind | None, ...] = (None, cm.KIND_CARD)
     locations: tuple[str | tuple[str, ...] | None, ...] = (None, "a", ("a", "b"))
     seen = set()
@@ -316,7 +314,7 @@ def test_an_outcome_string_meets_the_pattern_when_the_check_finds_no_problem() -
         "Source: a | Kind: card | Outcome: used | Basis: declared",
         "Source: a | Kind: card | Outcome: used\n",
         "Source: a | Kind: card",
-        "Source: a | Kind: cards | Outcome: used",
+        "Source: a | Kind: Card | Outcome: used",
     ],
     ids=["empty", "tail", "join", "order", "twice", "key", "lf", "none", "kind"],
 )

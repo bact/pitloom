@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The schema of each record kind: the ``fields`` statement, the run
-record, a source outcome, the conflict record and the unification
-record.
+record, the conflict record and the unification record, and every schema
+by its file.
 
 The keys of each statement are written here beside their types and held
 to the code's own key set (:func:`scripts.claim_schemas.parts.same_keys`),
@@ -12,7 +12,8 @@ so a key the code adds or renames stops the generator until it is given
 a type. The unification record has no key set in the code: its keys are
 listed here, and a test holds them to its writer.
 
-See also: :mod:`scripts.claim_schemas.claim` (a claim record) and
+See also: :mod:`scripts.claim_schemas.claim` (a claim record),
+:mod:`scripts.claim_schemas.outcome` (a source outcome) and
 ``tests/scripts/test_claim_schemas_records.py``.
 """
 
@@ -37,7 +38,6 @@ from pitloom.core.claim.conflict import (
     CONFLICT_STATEMENT_KEYS,
 )
 from pitloom.core.run_settings import (
-    APPLIES_TO_WORDS,
     RUN_RECORD_TEXT_MAX,
     RUN_SETTING_NAMES,
 )
@@ -45,34 +45,37 @@ from scripts.claim_schemas.claim import (
     claim_properties,
     claim_schema,
     facet_rules,
-    rule_words,
+    reason_words,
+    techniques,
 )
+from scripts.claim_schemas.outcome import source_outcome
 from scripts.claim_schemas.parts import (
     DRAFT,
     NOTE,
     TEXT,
+    WORD,
     Rule,
     Schema,
     closed,
     has,
     holds,
     lacks,
+    never,
     same_keys,
     texts,
     when,
-    words,
+    without,
+    word,
 )
 
-__all__ = ["SOURCE_OUTCOME_FILE", "outcome_pattern", "record_rules", "schemas"]
+__all__ = ["SOURCE_OUTCOME_FILE", "record_rules", "schemas"]
 
 #: The file of the schema of a source outcome, which has no marker.
 SOURCE_OUTCOME_FILE: Final = "source-outcome.schema.json"
 #: The ``kind`` of a unification record, as its writer spells it.
 _UNIFICATION_KIND: Final = "unification"
-#: A value of the string form: no ``|`` (the sanitiser writes ``/``) and
-#: no line break (escaped).
-_VALUE: Final = r"[^|\n\r]*"
-_JOIN: Final = r" \| "
+#: The slots of a licence this version knows.
+_LICENCE_SLOTS: Final = (cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT)
 
 
 def _file(marker: str) -> str:
@@ -87,59 +90,6 @@ def _document(title: str, marker: str | None, body: Schema) -> Schema:
     if marker is not None:
         head["$id"] = marker + "/schema.json"
     return {**head, **body}
-
-
-def _outcome_ends() -> list[str]:
-    """Each way an outcome string may end its ``Outcome`` and ``Reason``:
-    asked of :func:`pitloom.core.claim.outcome_problems`, one outcome and
-    one reason at a time."""
-    probe = cm.SourceRef(label="s", kind=cm.SOURCE_KINDS[0])
-    reasons: list[str] = []
-    for outcome in cm.OUTCOMES:
-        reasons += [r for r in cm.reasons_of_outcome(outcome) if r not in reasons]
-    by_reasons: dict[tuple[str | None, ...], list[str]] = {}
-    for outcome in cm.OUTCOMES:
-        allowed = tuple(
-            reason
-            for reason in (None, *reasons)
-            if not cm.outcome_problems(
-                cm.SourceOutcome(source=probe, outcome=outcome, reason=reason)
-            )
-        )
-        if allowed:
-            by_reasons.setdefault(allowed, []).append(outcome)
-    ends: list[str] = []
-    for allowed, outcomes in by_reasons.items():
-        named = "|".join(reason for reason in allowed if reason is not None)
-        end = f"(?:{'|'.join(outcomes)})"
-        if named:
-            reason = f"{_JOIN}Reason: (?:{named})"
-            end += f"(?:{reason})?" if None in allowed else reason
-        ends.append(end)
-    return ends
-
-
-def outcome_pattern() -> str:
-    """The pattern of an outcome string
-    (:func:`pitloom.core.claim.outcome_string`): its keys in their one
-    order, ``Source`` and ``Kind`` always, the outcomes that are recorded,
-    each with the reasons it may carry."""
-    segments: Final = {
-        "Source": f"Source: {_VALUE}",
-        "Kind": f"{_JOIN}Kind: (?:{'|'.join(cm.SOURCE_KINDS)})",
-        "Location": f"(?:{_JOIN}Location: {_VALUE})?",
-        "Container": f"(?:{_JOIN}Container: {_VALUE})?",
-        "Listed": f"(?:{_JOIN}Listed: {_VALUE})?",
-        "Outcome": f"{_JOIN}Outcome: (?:{'|'.join(_outcome_ends())})",
-        "Reason": "",
-        "Note": f"(?:{_JOIN}Note: {_VALUE})?",
-    }
-    same_keys("source outcome", segments, cm.OUTCOME_KEY_ORDER)
-    return "^" + "".join(segments[key] for key in cm.OUTCOME_KEY_ORDER) + "$"
-
-
-def _source_outcome() -> Schema:
-    return {"type": "string", "pattern": outcome_pattern()}
 
 
 def _fields() -> Schema:
@@ -172,7 +122,7 @@ def _fields() -> Schema:
         cm.STAND_IN_MAP: {
             "type": "object",
             "minProperties": 1,
-            "additionalProperties": words(cm.STAND_IN_TECHNIQUES),
+            "additionalProperties": word(techniques()),
         },
         cm.SOURCE_OUTCOME_KEY: {
             "type": "array",
@@ -183,7 +133,11 @@ def _fields() -> Schema:
     same_keys("fields statement", properties, cm.V2_STATEMENT_KEYS)
     return {
         **closed(properties, ["schema", "kind"]),
-        "$defs": {"claim": claim_schema(), "source_outcome": _source_outcome()},
+        "$defs": {
+            "claim": claim_schema(),
+            "source_outcome": source_outcome(),
+            **WORD,
+        },
     }
 
 
@@ -233,78 +187,67 @@ def _run() -> Schema:
     required: Final = [key for key in properties if key != ASKED_KEY]
     applies_to: Final[Schema] = {
         "type": "array",
-        "items": words(APPLIES_TO_WORDS),
+        "items": word(),
         "minItems": 1,
         "uniqueItems": True,
     }
     return {
         **closed(properties, required),
-        "$defs": {"default": claim_schema(source=False, applies_to=applies_to)},
+        "$defs": {
+            "default": claim_schema(source=False, applies_to=applies_to),
+            **WORD,
+        },
     }
 
 
-def _slot_is(slot: str | None) -> Schema:
-    """The object's ``slot``, when it has one, is *slot*; none for
-    ``None``."""
-    if slot is None:
-        return lacks("slot")
-    return {"properties": {"slot": {"const": slot}}}
-
-
 def _licence_slot_rules() -> list[Rule]:
-    """R14: the slot of a licence candidate by its asserter and the kind
-    of its source, asked of :func:`pitloom.core.claim.licence_slot`."""
-    rules: list[Rule] = []
+    """R14: the slots a licence candidate does not fill, by its asserter
+    and the kind of its source, asked of
+    :func:`pitloom.core.claim.licence_slot`: those no kind gives the
+    asserter, whatever the kind, then those one kind does not."""
+    by_asserter: dict[tuple[str, ...], list[str]] = {}
+    wrong: list[Schema] = []
     for asserter in cm.ASSERTERS:
-        usual = cm.licence_slot(asserter, None)
-        apart: dict[str | None, list[str]] = {}
+        kinds: dict[str | None, list[str]] = {}
         for kind in cm.SOURCE_KINDS:
-            slot = cm.licence_slot(asserter, kind)
-            if slot != usual:
-                apart.setdefault(slot, []).append(kind)
-        condition = holds(asserter=asserter)
-        if apart:
-            kinds = [kind for found in apart.values() for kind in found]
-            condition = {**condition, "not": holds(kind=kinds)}
-        rules.append(Rule(("licence-slot-wrong",), when(condition, _slot_is(usual))))
-        rules += [
-            Rule(
-                ("licence-slot-wrong",),
-                when(holds(asserter=asserter, kind=kinds), _slot_is(slot)),
-            )
-            for slot, kinds in apart.items()
-        ]
-    return rules
+            kinds.setdefault(cm.licence_slot(asserter, kind), []).append(kind)
+        unfilled = tuple(without(_LICENCE_SLOTS, kinds))
+        by_asserter.setdefault(unfilled, []).append(asserter)
+        for slot, found in kinds.items():
+            others = without(_LICENCE_SLOTS, [*unfilled, slot or ""])
+            if others:
+                wrong.append(never(asserter=asserter, kind=found, slot=others))
+    wrong += [
+        never(asserter=who, slot=slots) for slots, who in by_asserter.items() if slots
+    ]
+    return [Rule(("licence-slot-wrong",), schema) for schema in wrong]
 
 
 def _candidate_rules() -> list[Rule]:
     """R15: the status, the slot and the why of a candidate, after the
     rules it shares with a claim."""
     declared: Final = cm.DECLARED_LICENSE_SLOT
+    # The known ones: a status registered later may go with a slot or
+    # with none, and with a why.
+    not_passed: Final = without(cm.CANDIDATE_STATUSES, [cm.PASSED_OVER])
     return [
         *facet_rules(),
         Rule(
-            ("slot-missing", "passed-over-with-slot"),
-            {
-                "if": holds(status=cm.PASSED_OVER),
-                "then": lacks("slot"),
-                "else": has("slot"),
-            },
+            ("passed-over-with-slot",),
+            when(holds(status=cm.PASSED_OVER), lacks("slot")),
         ),
+        Rule(("slot-missing",), when(holds(status=not_passed), has("slot"))),
         Rule(
             ("coexisting-wrong-slot",),
-            when(holds(status=cm.COEXISTING), _slot_is(declared)),
+            never(status=cm.COEXISTING, slot=without(_LICENCE_SLOTS, [declared])),
         ),
         Rule(
             ("selected-in-declared-slot",),
-            when(
-                holds(status=cm.SELECTED),
-                {"properties": {"slot": {"not": {"const": declared}}}},
-            ),
+            never(status=cm.SELECTED, slot=declared),
         ),
         Rule(
             ("why-not-passed-over",),
-            when({"anyOf": [has("rule"), has("reason")]}, holds(status=cm.PASSED_OVER)),
+            when(holds(status=not_passed), lacks("rule", "reason")),
         ),
         Rule(("rule-and-reason",), {"not": has("rule", "reason")}),
     ]
@@ -313,10 +256,10 @@ def _candidate_rules() -> list[Rule]:
 def _candidate() -> Schema:
     of_claim = claim_properties()
     properties: Schema = {key: of_claim[key] for key in sorted(CANDIDATE_CLAIM_KEYS)}
-    properties["rule"] = words(cm.SELECTION_RULES)
-    properties["reason"] = words(cm.NAMING_NO_CLAIM_REASONS)
+    properties["rule"] = word(cm.CONCLUSION_RULES)
+    properties["reason"] = word(without(reason_words(), cm.NAMING_NO_CLAIM_REASONS))
     own: Schema = {
-        "status": words(cm.CANDIDATE_STATUSES),
+        "status": word(),
         "slot": TEXT,
         "ref": TEXT,
         "value_type": TEXT,
@@ -330,7 +273,6 @@ def _candidate() -> Schema:
 def _conflict_rules() -> list[Rule]:
     """The rules of a conflict statement that reach over its keys."""
     selected: Final = holds(status=cm.SELECTED)
-    slots: Final = [cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT]
     return [
         Rule(
             ("no-conclusion-with-selected",),
@@ -343,13 +285,12 @@ def _conflict_rules() -> list[Rule]:
             ),
         ),
         Rule(
-            ("licence-slot-wrong", "rule-slot-not-of-field"),
+            ("licence-slot-wrong",),
             when(
                 holds(field=cm.LICENSE_FIELD),
                 {
                     "properties": {
-                        "candidate": {"items": {"$ref": "#/$defs/licence_candidate"}},
-                        "rule": {"propertyNames": {"enum": slots}},
+                        "candidate": {"items": {"$ref": "#/$defs/licence_candidate"}}
                     }
                 },
             ),
@@ -382,16 +323,14 @@ def _conflict() -> Schema:
         "rule": {
             "type": "object",
             "minProperties": 1,
-            "additionalProperties": words(rule_words()),
+            "additionalProperties": word(),
         },
         "grade": {
             "type": "array",
-            "items": closed(
-                {"pair": pair, "grade": words(cm.GRADES)}, ["pair", "grade"]
-            ),
+            "items": closed({"pair": pair, "grade": word()}, ["pair", "grade"]),
             "minItems": 1,
         },
-        "no_conclusion": words(cm.NO_CONCLUSION_REASONS),
+        "no_conclusion": word(without(reason_words(), cm.NO_CONCLUSION_REASONS)),
     }
     same_keys("conflict record", properties, CONFLICT_STATEMENT_KEYS)
     required: Final = ["schema", "kind", "field", "candidate"]
@@ -402,6 +341,7 @@ def _conflict() -> Schema:
             "licence_candidate": {
                 "allOf": [rule.schema for rule in _licence_slot_rules()]
             },
+            **WORD,
         },
     }
 
@@ -441,6 +381,6 @@ def schemas() -> dict[str, Schema]:
             _unification(),
         ),
         SOURCE_OUTCOME_FILE: _document(
-            "Pitloom provenance: source outcome", None, _source_outcome()
+            "Pitloom provenance: source outcome", None, source_outcome()
         ),
     }

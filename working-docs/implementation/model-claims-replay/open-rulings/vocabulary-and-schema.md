@@ -14,7 +14,7 @@ is settled since) and the other groups listed there.
 11 points, R-71 to R-81. Quick confirmations of built defaults come first.
 
 Re-checked 2026-12-22 against `main` at 5b98faa3: no file of `core/claim/`
-changed since 8f66113c. R-78 is ruled B (not built), which changes the
+changed since 8f66113c. R-78 is ruled B (built since), which changes the
 reason of R-71, R-76 and R-77 and sharpens R-76. One reference is fixed
 (R-76: the provisional set is in `_vocab.py`). The names of this group
 freeze with the first release that writes them (0.26.0).

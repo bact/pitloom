@@ -33,8 +33,18 @@ __all__ = [
 ]
 
 _CLOSED: Final = "`additionalProperties` false: a key outside the record's own"
-_PATTERN: Final = "the `pattern` of a source outcome"
 _TYPE: Final = "`type`"
+_LATER: Final = (
+    "a kebab-case word outside the list passes, as a later release may "
+    "register it (the term pages list the words of this one)"
+)
+_SPELLING: Final = (
+    f"the `pattern` of a word refuses one that is not kebab-case; {_LATER}"
+)
+_KNOWN_SLOT: Final = (
+    "a known slot of a licence that is wrong here is refused; another slot "
+    "passes, as a later release may name it"
+)
 _ONE_LINE: Final = (
     "the `pattern` of a source outcome refuses it; the one-line string of a "
     "claim has no schema"
@@ -43,29 +53,22 @@ _VOCABULARY: Final = "a rule of the vocabularies themselves, not of a record"
 
 #: The codes a keyword says, with the keyword.
 BY_KEYWORD: Final[Mapping[str, str]] = {
-    "value-not-in-list": "`enum` of each closed list",
-    "technique-unregistered": "`enum` of the registered techniques",
-    "technique-stand-in": "`enum` of the registered techniques, no stand-in",
-    "rule-unknown": "`enum` of the selection and conclusion rules",
+    "technique-not-kebab": "the `pattern` of a word",
+    "technique-stand-in": "`not` one of the four stand-ins",
     "change-empty": (
         "`minItems` 1 of `change` refuses `change: []`, the one way a record "
         "holds an empty change (the reader's code for it: `value-not-in-list`)"
     ),
     "change-repeated": "`uniqueItems` of `change`",
     "location-not-several": "`minItems` 2 of a list `location`",
-    "reason-unknown": "`enum` of `reason`",
-    "reason-not-of-outcome": _PATTERN,
-    "outcome-unavailable": _PATTERN,
-    "outcome-missing": _PATTERN,
-    "rule-not-selection": "`enum` of a candidate's `rule`",
-    "reason-not-naming": "`enum` of a candidate's `reason`",
+    "outcome-unavailable": "a pattern a source outcome does `not` match",
+    "outcome-missing": "the `pattern` of a source outcome",
     "candidates-too-few": "`minItems` 2 of `candidate`",
     "candidate-repeated": "`uniqueItems` of `candidate`",
-    "no-conclusion-unknown": "`enum` of `no_conclusion`",
     "record-kind-wrong": "`const` of `kind`",
     "record-schema-wrong": "`const` of `schema`",
     "facet-missing": "`required`",
-    "method-read-written": "`enum` of `method`, without `read`",
+    "method-read-written": "`not` the word `read` in `method`",
     "unknown-key": _CLOSED,
     "legacy-key": _CLOSED,
     "statement-key-unknown": _CLOSED,
@@ -82,15 +85,29 @@ BY_KEYWORD: Final[Mapping[str, str]] = {
 }
 #: The codes said in part, with the part said and the part not said.
 IN_PART: Final[Mapping[str, str]] = {
-    "technique-not-kebab": (
-        "`enum` of the registered techniques for a claim's `technique`; the "
-        "`technique` of an `agrees` entry is any string"
+    "value-not-in-list": _SPELLING,
+    "technique-unregistered": _SPELLING,
+    "rule-unknown": _SPELLING,
+    "reason-unknown": (
+        "a known word that is no reason of a claim is refused (one of no "
+        "claim, of no conclusion, `entry-unsupported`), and one that is not "
+        f"kebab-case; {_LATER}"
     ),
-    "rule-slot-not-of-field": (
-        "for the field `license` the slots of `rule` are a closed list; for "
-        "another field the slot is the field's own name, which a schema "
-        "cannot compare"
+    "reason-not-of-outcome": (
+        "patterns a source outcome does `not` match: a known outcome with no "
+        "reason where it has one, or with a known reason that is not its own; "
+        f"{_LATER}"
     ),
+    "rule-not-selection": f"`not` one of the conclusion rules; {_LATER}",
+    "reason-not-naming": (
+        f"`not` one of the known reasons that name no licence; {_LATER}"
+    ),
+    "no-conclusion-unknown": (
+        "a known reason of a source that gave nothing is refused, and a word "
+        f"that is not kebab-case; {_LATER}"
+    ),
+    "coexisting-wrong-slot": _KNOWN_SLOT,
+    "licence-slot-wrong": _KNOWN_SLOT,
     "selected-repeated": (
         "`maxContains` 1: one `selected` candidate in a record, which is one "
         "per slot only once the slot rules hold"
@@ -109,6 +126,10 @@ NOT_SAID: Final[Mapping[str, str]] = {
     "vocabulary-not-kebab": _VOCABULARY,
     "value-in-two-lists": _VOCABULARY,
     "value-is-word-of-other": _VOCABULARY,
+    "rule-slot-not-of-field": (
+        "a licence may have a slot a later release names; for another field "
+        "the slot is the field's own name, which a schema cannot compare"
+    ),
     "tool-differs": "a record writes one `tool`",
     "rule-repeated": "a JSON object holds a key once",
     "key-not-string": "a JSON key is a string",
@@ -122,6 +143,12 @@ NOT_SAID: Final[Mapping[str, str]] = {
 #: What else the schemas do not say, or say more narrowly than the
 #: reader; none has a problem code.
 OTHER_LIMITS: Final[tuple[str, ...]] = (
+    "A closed list is open to a word registered later: any kebab-case word "
+    "is accepted, a word of another list too. A rule is said of the words "
+    "this version knows; of a record that holds another word where the rule "
+    "or its exception reads one, the rule says nothing.",
+    "The value of a setting this version knows keeps its closed shape: "
+    "`model_reader` is one of two words.",
     "The order of an object's keys (RFC 8785) and of a sorted list "
     "(`applies_to`, `scope.element`, `unified`, `fragment`, the candidates "
     "of a conflict record): JSON Schema has no keyword for an order.",

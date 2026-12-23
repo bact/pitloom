@@ -28,6 +28,17 @@ NOTE: Final = (
     "do not edit."
 )
 TEXT: Final[Schema] = {"type": "string"}
+#: The spelling of a word of a closed list, for a pattern: that of
+#: :func:`pitloom.core.claim.is_kebab_case` (a test holds the two equal).
+#: A list is open in a schema: a word registered later keeps the version
+#: of the schema (step 9, Q5 and Q19), so a published schema accepts it.
+KEBAB: Final = "[a-z0-9]+(?:-[a-z0-9]+)*"
+#: The ``$defs`` entry each closed list refers to (:func:`word`). ``$`` is
+#: the end of the text in ECMA-262 and matches before a final line feed
+#: too in Python, so a line feed is refused by a pattern of its own.
+WORD: Final[Schema] = {
+    "word": {"type": "string", "pattern": f"^{KEBAB}$", "not": {"pattern": r"\n"}}
+}
 
 
 @dataclass(frozen=True)
@@ -39,16 +50,34 @@ class Rule:
     schema: Schema
 
 
-def ordered(members: Collection[str], order: Sequence[str]) -> list[str]:
-    """*members* in the order of *order*, the registry that lists them;
-    one it does not list comes after, sorted."""
-    listed = [word for word in order if word in members]
-    return listed + sorted(set(members) - set(listed))
+def without(values: Iterable[str], allowed: Collection[str | None]) -> list[str]:
+    """The words of *values* that are not in *allowed*, in their order."""
+    return [value for value in values if value not in allowed]
 
 
-def words(values: Iterable[str]) -> Schema:
-    """A string that is one of *values*, a closed list, in their order."""
-    return {"type": "string", "enum": list(values)}
+def none_of(wrong: Iterable[str]) -> Schema:
+    """Not one of *wrong*, words this version knows: what a rule says of
+    a closed list, so that it accepts a word registered later."""
+    listed = list(wrong)
+    if len(listed) == 1:
+        return {"not": {"const": listed[0]}}
+    return {"not": {"enum": listed}}
+
+
+def word(wrong: Iterable[str] = ()) -> Schema:
+    """A word of a closed list, by its spelling (:data:`WORD`), and none
+    of *wrong*, the words this version knows and does not allow here."""
+    schema: Schema = {"$ref": "#/$defs/word"}
+    listed = list(wrong)
+    if listed:
+        schema.update(none_of(listed))
+    return schema
+
+
+def known(**values: Sequence[str]) -> Schema:
+    """Each key of *values* the object has holds one of those values: a
+    condition that is false of a word registered later."""
+    return {"properties": {key: {"enum": list(value)} for key, value in values.items()}}
 
 
 def texts(least: int = 1) -> Schema:
@@ -69,6 +98,13 @@ def holds(**values: str | Sequence[str]) -> Schema:
         else:
             properties[key] = {"enum": list(value)}
     return {"properties": properties, "required": list(values)}
+
+
+def never(**values: str | Sequence[str]) -> Schema:
+    """The object does not have all of *values* (as in :func:`holds`)
+    together: with a word registered later in one of the keys, nothing is
+    said."""
+    return {"not": holds(**values)}
 
 
 def has(*keys: str) -> Schema:

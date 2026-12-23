@@ -9,7 +9,10 @@ say.
 The lists come from the registries; a table the checks keep private is
 read from the public function that stands for it
 (:func:`pitloom.core.claim.default_basis`,
-:func:`pitloom.core.claim.effective_method`). The shape of each rule is
+:func:`pitloom.core.claim.effective_method`). A list is open: a rule
+names the words it refuses, never those it allows, and a rule that would
+read a word registered later as the opposite of a known one names the
+known words it is about. The shape of each rule is
 written here by hand, and ``tests/scripts/test_claim_schemas_rules.py``
 holds it to the checks over a grid of claims.
 
@@ -31,12 +34,15 @@ from scripts.claim_schemas.parts import (
     closed,
     has,
     holds,
+    known,
     lacks,
-    ordered,
+    never,
+    none_of,
     same_keys,
     texts,
     when,
-    words,
+    without,
+    word,
 )
 
 __all__ = [
@@ -46,7 +52,7 @@ __all__ = [
     "claim_schema",
     "facet_rules",
     "own_methods",
-    "rule_words",
+    "reason_words",
     "techniques",
 ]
 
@@ -86,10 +92,15 @@ def techniques(method: str | None = None) -> list[str]:
     ]
 
 
-def rule_words() -> list[str]:
-    """The values of ``rule``: the selection rules, then the conclusion
-    rules."""
-    return [*cm.SELECTION_RULES, *cm.CONCLUSION_RULES]
+def reason_words() -> list[str]:
+    """Every word a key of the code holds a reason with: the reasons of a
+    source, those of no claim and those of no conclusion. A key refuses
+    the ones that are another key's."""
+    return [
+        word
+        for name in ("reason", "no-claim-reason", "no-conclusion-reason")
+        for word in cm.VOCABULARIES[name]
+    ]
 
 
 def own_methods() -> list[cm.MethodClass]:
@@ -104,29 +115,27 @@ def own_methods() -> list[cm.MethodClass]:
 
 def _agreeing() -> Schema:
     """An entry of ``agrees``: the keys of
-    :class:`pitloom.core.claim.Agreeing`, ``source`` always, each closed
-    list that of :data:`pitloom.core.claim.agrees.AGREES_VOCABULARIES`.
-    Its ``technique`` is any string: the check asks it to be kebab-case
-    only.
+    :class:`pitloom.core.claim.Agreeing`, ``source`` always, a word for
+    each closed list of
+    :data:`pitloom.core.claim.agrees.AGREES_VOCABULARIES` and for
+    ``technique``, which the check asks to be kebab-case only.
 
     Raises:
         ValueError: The entry's keys and the code's differ.
     """
     entry: Schema = {
         "source": {"type": "string", "minLength": 1},
-        "technique": TEXT,
+        "technique": word(),
         "tool": TEXT,
     }
-    entry.update(
-        {key: words(vocabulary) for key, vocabulary in AGREES_VOCABULARIES.items()}
-    )
+    entry.update({key: word() for key in AGREES_VOCABULARIES})
     same_keys("agrees entry", entry, [f.name for f in fields(cm.Agreeing)])
     return closed(entry, ["source"])
 
 
 def claim_properties() -> Schema:
-    """Each key of a claim record with its type and closed list, in the
-    order of :data:`pitloom.core.claim.KEY_ORDER`.
+    """Each key of a claim record with its type, a word for a closed list,
+    in the order of :data:`pitloom.core.claim.KEY_ORDER`.
 
     Raises:
         ValueError: A key of the code is neither in :data:`PLAIN_KEYS` nor
@@ -135,16 +144,16 @@ def claim_properties() -> Schema:
     typed: Schema = dict.fromkeys(PLAIN_KEYS, TEXT)
     typed.update(
         {
-            "asserter": words(cm.ASSERTERS),
-            "basis": words(cm.BASES),
-            "kind": words(cm.SOURCE_KINDS),
-            "method": words(_written_methods()),
-            "technique": words(techniques()),
-            "reason": words(cm.REASONS),
-            "rule": words(rule_words()),
+            "asserter": word(),
+            "basis": word(),
+            "kind": word(),
+            "method": word([cm.READ]),
+            "technique": word(cm.STAND_IN_TECHNIQUES),
+            "reason": word(without(reason_words(), cm.REASONS)),
+            "rule": word(),
             "change": {
                 "type": "array",
-                "items": words(cm.CHANGE_KINDS),
+                "items": word(),
                 "minItems": 1,
                 "uniqueItems": True,
             },
@@ -159,43 +168,55 @@ def claim_properties() -> Schema:
     return {key: typed[key] for key in keys}
 
 
+def _other_methods(method: str) -> list[str]:
+    """The method classes a record writes but *method*."""
+    return without(_written_methods(), [method])
+
+
+def _method_is(method: str) -> Schema:
+    """The object has a ``method``, and it is *method* or a class
+    registered later."""
+    return {
+        "properties": {"method": none_of(_other_methods(method))},
+        **has("method"),
+    }
+
+
 def _pair_rules() -> list[Rule]:
-    """R3, R4: the bases of each asserter, and of ``sbom-tool`` by its
-    method class; ``declared`` is ``sbom-tool``'s for a ``derived`` value
-    only."""
+    """R3, R4: the bases no claim of each asserter has, and of
+    ``sbom-tool`` by its method class; ``declared`` is ``sbom-tool``'s
+    with the method ``derived`` only."""
     rules = [
         Rule(
             ("asserter-basis-pair", "basis-tool-only"),
-            when(
-                holds(asserter=asserter),
-                {"properties": {"basis": words(ordered(allowed, cm.BASES))}},
-            ),
+            never(asserter=asserter, basis=without(cm.BASES, allowed)),
         )
         for asserter, allowed in cm.ALLOWED_PAIRS.items()
+        if without(cm.BASES, allowed)
     ]
     rules.append(
         Rule(
             ("tool-declared",),
             when(
                 holds(asserter=cm.SBOM_TOOL, basis=cm.DECLARED),
-                holds(method=cm.DERIVED),
+                _method_is(cm.DERIVED),
             ),
         )
     )
     by_method = {
         method: cm.default_basis(cm.SBOM_TOOL, method) for method in own_methods()
     }
-    for method, basis in by_method.items():
-        others = [b for b in cm.BASES if b in by_method.values() and b != basis]
-        rules.append(
-            Rule(
-                ("tool-basis-by-method",),
-                when(
-                    holds(asserter=cm.SBOM_TOOL, method=method),
-                    {"properties": {"basis": {"not": {"enum": others}}}},
-                ),
-            )
+    rules += [
+        Rule(
+            ("tool-basis-by-method",),
+            never(
+                asserter=cm.SBOM_TOOL,
+                method=method,
+                basis=[b for b in cm.BASES if b in by_method.values() and b != basis],
+            ),
         )
+        for method, basis in by_method.items()
+    ]
     return rules
 
 
@@ -213,39 +234,47 @@ def _method_rules() -> list[Rule]:
             ("asserter-not-tool",),
             when(
                 {
-                    **holds(
-                        asserter=[cm.ORIGINATOR, cm.OTHER_PARTY], method=own_methods()
-                    ),
-                    "not": holds(kind=cm.KIND_FRAGMENT),
+                    "allOf": [
+                        holds(
+                            asserter=[cm.ORIGINATOR, cm.OTHER_PARTY],
+                            method=own_methods(),
+                        ),
+                        # A kind registered later may carry the claims of
+                        # others, as a fragment does.
+                        known(kind=without(cm.SOURCE_KINDS, [cm.KIND_FRAGMENT])),
+                    ]
                 },
                 {
                     "properties": {
-                        "asserter": {"const": cm.ORIGINATOR},
-                        "method": {"const": cm.MATCHED},
-                        "technique": {"const": cm.TECHNIQUE_LICENSE_TEXT},
-                        "kind": {"not": {"const": cm.KIND_LINKED_DOCUMENT}},
+                        "asserter": none_of([cm.OTHER_PARTY]),
+                        "method": none_of(without(own_methods(), [cm.MATCHED])),
+                        # One of another class: technique-wrong-class.
+                        "technique": none_of(
+                            without(techniques(cm.MATCHED), [cm.TECHNIQUE_LICENSE_TEXT])
+                        ),
+                        "kind": none_of([cm.KIND_LINKED_DOCUMENT]),
                     },
-                    "required": ["technique"],
+                    **has("technique"),
                 },
             ),
         ),
         Rule(
             ("technique-wrong-class",),
             when(
-                {**holds(asserter=reads), "not": has("method")},
-                {"properties": {"technique": words(techniques(cm.READ))}},
+                holds(
+                    asserter=reads,
+                    technique=without(techniques(), techniques(cm.READ)),
+                ),
+                has("method"),
             ),
         ),
     ]
     rules += [
         Rule(
             ("technique-wrong-class",),
-            when(
-                holds(method=method),
-                {"properties": {"technique": words(techniques(method))}},
-            ),
+            never(technique=techniques(method), method=_other_methods(method)),
         )
-        for method in _written_methods()
+        for method in cm.METHOD_CLASSES
     ]
     return rules
 
@@ -280,10 +309,15 @@ def _tool_and_source_rules(source: bool) -> list[Rule]:
         rules.append(
             Rule(
                 ("source-missing",),
-                {
-                    "if": holds(asserter=cm.SBOM_TOOL, method=cm.SYNTHESIZED),
-                    "else": has("source"),
-                },
+                when(
+                    {
+                        # An asserter or a class registered later may have
+                        # no source, as a synthesized value of the tool.
+                        **known(asserter=cm.ASSERTERS, method=_written_methods()),
+                        "not": holds(asserter=cm.SBOM_TOOL, method=cm.SYNTHESIZED),
+                    },
+                    has("source"),
+                ),
             )
         )
     return rules
@@ -300,17 +334,17 @@ def _claim_only_rules() -> list[Rule]:
     claim that a candidate has not."""
     bounded = [cm.LOWER_BOUND, cm.NOT_MEASURED]
     by_tool = [cm.CHANGE_RESPELLED, cm.CHANGE_EXPANDED]
-    beyond_form = [kind for kind in cm.CHANGE_KINDS if kind != cm.CHANGE_FORM]
     return [
         Rule(("budget-missing",), when(holds(basis=cm.LOWER_BOUND), has("budget"))),
         Rule(("value-not-allowed",), when(holds(basis=bounded), lacks("value"))),
+        Rule(("reason-missing",), when(holds(basis=cm.NOT_MEASURED), has("reason"))),
+        # Of the known bases only: one registered later may have a reason.
         Rule(
-            ("reason-missing", "reason-not-allowed"),
-            {
-                "if": holds(basis=cm.NOT_MEASURED),
-                "then": has("reason"),
-                "else": lacks("reason"),
-            },
+            ("reason-not-allowed",),
+            when(
+                holds(basis=without(cm.BASES, [cm.NOT_MEASURED])),
+                lacks("reason"),
+            ),
         ),
         Rule(
             ("tool-missing-change",),
@@ -327,7 +361,7 @@ def _claim_only_rules() -> list[Rule]:
             when(
                 has("written"),
                 {
-                    "properties": {"change": {"contains": {"enum": beyond_form}}},
+                    "properties": {"change": {"contains": none_of([cm.CHANGE_FORM])}},
                     "required": ["change"],
                 },
             ),
@@ -335,7 +369,7 @@ def _claim_only_rules() -> list[Rule]:
         Rule(("written-matched",), when(holds(method=cm.MATCHED), lacks("written"))),
         Rule(
             ("reference-not-matched",),
-            when(has("reference"), holds(method=cm.MATCHED)),
+            when(has("reference"), _method_is(cm.MATCHED)),
         ),
     ]
 

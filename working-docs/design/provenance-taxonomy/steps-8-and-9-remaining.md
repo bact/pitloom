@@ -61,7 +61,7 @@ ruling pages: corrections are made in place; what it added is marked
 | --- | --- | --- |
 | 9.0a remainder report | done, #716 | run here: 543 references in 767 files, of them L3 125, L1 89, L4 50, L7 172 (measured; not the count of lines the plan gives) |
 | 9.0b probe corpus of old-form input | left | no such fixture in `tests/fixtures` |
-| 9.0c schema and term pages | partly, #723 | Q19 B not built (`enum` at `scripts/claim_schemas/parts.py:51`, `:70`; the `setting` map is open, slice 4a); no schema for `enrichment` and `artifact-metadata` |
+| 9.0c schema and term pages | partly, #723 | Q19 B built: the `setting` map (slice 4a), the lists (slice 12a, [as built](../../implementation/claim-schema-generator.md#a-word-registered-later)); no schema for `enrichment` and `artifact-metadata` |
 | Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | a setting: built (slice 4a); a word: left (**review**: on no PR row of either plan) | a setting: `_setting_valid`, `_run_record_check.py`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
 | 9.1a, 9.1b file headers, loom library | left | U1 to U4 all in the `legacy` map (measured, slice 9) |
 | 9.2a labels of no area | left | N1 `_loom_caller.py`; N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N3 `_dep_claims.py:68`; N6 `_document_model.py:438`; N7 `ai.py:263`; N8 `dataset.py:129`; N4 has no writer left |
@@ -106,14 +106,14 @@ letter marks a slice the review cut in two, each its own pull request.
 | 9 | file-header and loom entries | 9.1a, 9.1b | now; the step 7 session holds `_document_files.py` |
 | 10 | `conflict/2` for licences | 8.1c, 8.2c | 7.2, 7.3, 3b; question 13 |
 | 11 | labels of no area | 9.2a | 9, rest of 5.2, 7.3 |
-| 12a | schema lists opened | Q19 B | now (the generator only) |
+| 12a | schema lists opened | Q19 B | built |
 | 12b | reason class; an unknown word skipped; pairs in `agrees` | 9.2d, Q5 C, P13 | every area's reasons; question 7 taken |
 | 13 | ids, once | 9.4a, 9.4b | 3b, 3c, 5, 6a, 6b, 7a, 10, rest of 5.2; question 3 taken |
 | 14 | removal; markers to 1 | 9.3a, 9.3b, 9.4c | 8, 9, 11, 13; gates RG-E1 to E3; questions 8, 9 taken |
 | 15 | ledger; run-record points | 9.5a, 9.5b | script now; final run after 14 |
 | 16 | publish; release | 9.6, 9.7 | all |
 
-Can run beside each other now: 4a, 5, 8, 9, 12a; 3b after 1 and 2 (3b and 5 both edit
+Can run beside each other now: 5, 8, 9; 3b after 1 and 2 (3b and 5 both edit
 `provenance.py`, in different functions). Other work in progress on 2026-12-23: 6.3 (Git
 ref and commit), the rest of 5, step 7 (7.2), the Model Provenance Kit, and
 `setup.py`/`setup.cfg`. None blocks 4a, 4b, 5, 6 or 8. The `setup.py`
@@ -400,7 +400,7 @@ record per element and field; no `conflict/1` in any corpus SBOM.
 | # | What | Must fail without it | Main risk |
 | --- | --- | --- | --- |
 | 11 | N1 to N3, N6 to N8 become a claim or no entry; the skill writes a claim string (Q3); T1, T2 | no such label in any corpus SBOM | N6 to N8 are licence labels: 7.3 may have taken them, read first |
-| 12a | schema lists as `pattern`, the `setting` map open (Q19 B); the generator only, so now | a word and a setting made up in the test are accepted by the schema and refused by Pitloom's check when writing | regenerated again as names move |
+| 12a | **built**: schema lists as `pattern`, the `setting` map open (Q19 B); the generator only | a word and a setting made up in the test are accepted by the schema and refused by Pitloom's check when writing | regenerated again as names move |
 | 12b | `reason_class`, `Reason-Class` beside each reason: `{"reason": "over-hub-fetch-limit", "reason_class": "limit"}`; `not-able` to `unable` (R-80, ruled for this PR); a merge and the conflict parser skip a closed-list word they do not know with one `INFO:` and keep the record (step 9 Q5 C: this release must ship it); the pair rules inside `agrees` (question 7) | each reason word printed with its class; a fragment with an unknown reason, technique or candidate status is adopted with one line; an `ai-agent` entry with `measured` in `agrees` refused | every source outcome changes: after all areas' reasons; "skipped" must not hide a word Pitloom itself writes wrongly: its own check stays closed |
 | 13 | seed from typed lock facts; `Annotation-<kind>-<n>`; a moved run record `Annotation-run-<16 hex>` (Q14). Two PRs back to back, one report of moved ids. `#Annotation-1` becomes `#Annotation-fields-1` | a hand-set provenance text does not move the id; no bare `Annotation-<n>` | every id moves once more (after 3b, 3c, 7a, 10); question 3 |
 | 14 | the old builders, `legacy` map and `Metadata provenance: ` line go (byte-identical), then their readers, then each marker to 1 (`fields/1`, `Metadata provenance/1: `) | 0 names left by `ast`; the corpus of slice 8 passes; no marker above 1 | an old reader taking the new `fields/1` for the old: 9.4c after 9.3b |

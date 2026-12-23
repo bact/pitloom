@@ -60,28 +60,30 @@ four gaps and none of the rest, and would be a second copy of the keys.
 ## What is built
 
 - `scripts/generate_claim_schemas.py` (the command) and
-  `scripts/claim_schemas/` (`parts`, `claim`, `records`, `layout`,
-  `checks`, `terms`, `pages`).
+  `scripts/claim_schemas/` (`parts`, `claim`, `outcome`, `records`,
+  `layout`, `checks`, `terms`, `pages`).
 - Five schemas: `fields-2`, `run-1`, `conflict-2`, `unification-2`
   (`$id`: the marker plus `/schema.json`) and `source-outcome` (a string
-  with a `pattern`; no marker of its own, so no `$id`).
+  with a `pattern`, and patterns it must `not` match; no marker of its
+  own, so no `$id`).
 - Each object is closed (`additionalProperties: false`), but for the
   `setting` map of `run/1`: a name it does not list is a snake_case name
-  with a text (step 9 Q19, B). Each closed list
-  is the registry's tuple, in the registry's order; required keys;
-  conditional rules as `if`/`then`, `dependentRequired`, `contains`.
+  with a text (step 9 Q19, B). Each closed list is
+  [open](#a-word-registered-later); required keys; conditional rules as
+  `if`/`then`, `not`, `dependentRequired`, `contains`.
 - Simple tables are derived by calling the code (`ALLOWED_PAIRS`,
   `default_basis`, `effective_method`, `TECHNIQUES`, `licence_slot`,
   `outcome_problems`). A rule that is prose in the code is transcribed,
   tagged with its problem codes, and held to the check by a grid test
   (`tests/scripts/test_claim_schemas_rules.py`): schema and check agree
-  on every claim, candidate and outcome of the grid.
+  on every claim, candidate and outcome of the grid, whose words are all
+  registered.
 - A key the generator does not know, or a problem code it has not
   classed, stops it (exit 2): a new key or code cannot pass unseen. A
   claim key is typed in `claim.py` or listed in its `PLAIN_KEYS` (any
   string); one in neither stops it too.
 - Output: sorted keys, ASCII, LF, one final newline, no date; each file
-  at most 500 lines and 30,720 bytes (the largest: `conflict-2`, 424
+  at most 500 lines and 30,720 bytes (the largest: `conflict-2`, 447
   lines).
 - 19 term pages (18 vocabularies and an index), `checks.md`, `README.md`.
 
@@ -95,11 +97,65 @@ which the generator imports; and one `.gitattributes` line, so that the
 generated folder is checked out with LF on Windows too (the drift-guard
 test compares bytes, read with `read_bytes`).
 
+## A word registered later
+
+Step 9 [Q5](../design/provenance-taxonomy/wiring-step-9/questions.md#q5-what-an-addition-does-to-a-markers-version-after-the-release)
+(C) and [Q19](../design/provenance-taxonomy/wiring-step-9/questions-12-to-18.md#q19-closed-lists-in-a-published-schema-against-q5)
+(B): a closed-list word added after the release keeps the version, so a
+schema published before it accepts it. Built (slice 12a):
+
+- **The word.** Each closed list is `{"$ref": "#/$defs/word"}`: a string
+  of the one kebab-case pattern (`parts.KEBAB`, held by a test to
+  `pitloom.core.claim.is_kebab_case`). The words of this version are in
+  the term pages. `$` matches before a final line feed in Python and not
+  in ECMA-262, so a line feed is refused by a pattern of its own, and the
+  two agree.
+- **A known word in the wrong key is still refused** where another key of
+  the same name holds it: `read` as a written `method`, a stand-in as a
+  claim's `technique`, a reason of no claim as a claim's `reason`, a
+  conclusion rule on a candidate: `{"not": {"enum": [...]}}`.
+- **A rule names the known words that are wrong, never those that are
+  right**: "`ai-agent` with `measured`" is a `not` over the two keys, so a
+  later word in either says nothing. `enum` and `const` stand under `if`
+  and `not` only, but for the `schema` and `kind` that identify a record;
+  a test walks the JSON for it.
+- **What was an `else`.** An unknown word fell into it, so each now names
+  the known words it is about:
+
+| Rule | Was, for a later word | Is |
+| --- | --- | --- |
+| a claim has a `source` but for a `synthesized` one of `sbom-tool` | required | not asked with a later `asserter` or `method`: it may be exempt too |
+| `reason` only with `not-measured` | refused | accepted with a later `basis` |
+| a `slot` unless `passed-over` | required | not asked with a later `status` |
+| `rule` or `reason` only when `passed-over` | refused | accepted with a later `status` |
+| a value got by Pitloom's own method is `sbom-tool`'s but from a `fragment` | refused | accepted from a later `kind`; from `originator`, `matched`, also with a later `technique` |
+| the licence slot of an asserter, but for a `linked-document` | the usual slot only | with a later `kind`, only a slot no known kind gives that asserter is refused |
+
+- **The source outcome** is a grammar (`pattern`) and a `not` over
+  patterns: `unavailable`, `used` with a reason, a known outcome with no
+  reason, a known outcome with a known reason not its own. No lookahead,
+  so an engine without one (RE2) reads it.
+- **A licence slot** is open too (`slot`, and the keys of `rule`), though
+  it is a key's word and no vocabulary lists it. **Taken, not ruled.**
+- **Still closed**: every key set (a new key is a new version), and the
+  value of a known setting (`model_reader` is `all` or `safe-only`), which
+  is no closed list of the term pages. **Taken, not ruled.**
+
+What the schemas no longer refuse: an unregistered kebab-case word; a word
+of another list (`"asserter": "manifest"`); the reserved basis `withheld`;
+a licence slot that is not one of the two.
+
+Checked by hand, 2026-12-23: `jsonschema` 4.26.0 and the tests' validator
+agree on 2,871 statements and strings; Node 22's `RegExp` and the code's
+own check on 5,826 strings. Go's `regexp` (RE2) compiles every pattern but
+one, the name of a setting in `run-1` (a lookahead for its length, slice
+4a).
+
 ## Checks the schemas cannot express
 
 [generated/checks.md](../design/provenance-taxonomy/generated/checks.md)
-is the list, regenerated with the code. At this commit, of 79 problem
-codes: 61 said, 8 in part, 10 not. `change-empty` counts as said:
+is the list, regenerated with the code. At this commit, of 82 problem
+codes: 53 said, 16 in part, 13 not. `change-empty` counts as said:
 `minItems` 1 refuses `change: []`, the one way a record holds an empty
 change (the reader's code for it is `value-not-in-list`).
 
@@ -108,7 +164,10 @@ Not said:
 - `grade-pair-repeated`: compares the pairs of two grades.
 - `key-in-both-maps`: compares the keys of two maps.
 - `key-not-string`, `rule-repeated`: cannot occur in parsed JSON.
+- `listed-not-of-source`, `listed-same-as-source`: compare two keys.
 - `numbering-gap`: the one-line string of a claim has no schema.
+- `rule-slot-not-of-field`: the slots of a licence are open; another
+  field's slot is its own name.
 - `slot-not-of-field`: compares a candidate's `slot` with the `field`.
 - `tool-differs`: a record writes one `tool`.
 - `value-in-two-lists`, `value-is-word-of-other`, `vocabulary-not-kebab`:
@@ -116,12 +175,14 @@ Not said:
 
 In part:
 
-- `technique-not-kebab`: said for a claim's `technique` (an `enum`); the
-  `technique` of an `agrees` entry is any string.
+- `value-not-in-list`, `technique-unregistered`, `rule-unknown`,
+  `reason-unknown`, `no-conclusion-unknown`, `reason-not-of-outcome`,
+  `rule-not-selection`, `reason-not-naming`: a misspelt word, or a known
+  one that is wrong there, is refused; an unregistered one is not.
+- `coexisting-wrong-slot`, `licence-slot-wrong`: a known slot only.
 - `bad-separator`, `empty-string`, `no-key`, `repeated-key`: said for a
   source outcome by its `pattern`; the claim string has no schema.
 - `grade-pair-invalid`: a place past the last candidate is not said.
-- `rule-slot-not-of-field`: said for the field `license` only.
 - `selected-repeated`: one `selected` per record, not per slot.
 
 With no code:
@@ -132,10 +193,11 @@ With no code:
 - An entry of `legacy` is any object.
 - An `asked` text of a run record is any string of its length; the
   check also refuses one that is not printable.
-- A `pattern` ends in `$`: Python's `jsonschema` (4.26.0, measured) lets
-  `$` match before a final line feed, so a source outcome string ending
-  in LF passes it where the code's `fullmatch` refuses it; an ECMA-262
-  validator refuses it, as JSON Schema asks.
+- The `pattern` of a setting's value and of an id ends in `$`: Python's
+  `jsonschema` (4.26.0, measured) lets `$` match before a final line feed,
+  so a value ending in LF passes it where the code's `fullmatch` refuses
+  it; an ECMA-262 validator refuses it, as JSON Schema asks. A word and a
+  source outcome refuse it in both.
 - Stricter than the merge: `run_record_is_valid` accepts a run record
   with no `schema` key (measured); the schema refuses it.
 - Neither the model's check nor the schema refuses an `agrees` entry
@@ -205,14 +267,6 @@ written here. The 114:
 - **The six no-claim reasons have no class** in the code
   (`REASON_TO_CLASS`); their page has no class column.
 - **A page per vocabulary**, where Q4 (ruled A) names a page per term.
-- **Closed schemas and later words**: every closed list is an `enum`,
-  so a published schema refuses a word added later (the `setting` map is
-  open). Step 9 Q5 is ruled: "After
-  the release a new setting or closed-list word keeps the schema
-  version: an older reader skips it with one `INFO:`, and the record is
-  still used." A reader holding the old schema would so reject a valid
-  newer statement of the same version. Ruled, not built for the lists:
-  [Q19](../design/provenance-taxonomy/wiring-step-9/questions-12-to-18.md#q19-closed-lists-in-a-published-schema-against-q5).
 - **Markers with no schema**: real SBOMs carry today `conflict/1`
   (plural `candidates`), `enrichment/1` and `artifact-metadata/2`, none
   of which has a schema. Not planned for these old forms: step 8 replaces
