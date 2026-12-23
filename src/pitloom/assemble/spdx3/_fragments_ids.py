@@ -22,6 +22,7 @@ from pitloom.assemble.spdx3._fragments_hashes import hash_conflict
 from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.id_registry import type_id_prefix
 from pitloom.messages.fragment_merges import (
+    say_relationship_both_kept,
     warn_id_conflict,
 )
 
@@ -48,7 +49,9 @@ def rename_id_clash(
     """Give *obj* a fresh id in *namespace*, none of *taken*, because
     *holder* already holds its id (*holder* is of another type, or of the
     same type with a conflicting digest); log the one ``WARNING:`` and
-    return the new id.
+    return the new id. A relationship held by another of other ends
+    (:func:`~pitloom.assemble.spdx3._fragments_refs.same_lineage`) is two
+    statements, not a clash of elements: one ``INFO:``.
 
     Call before *obj* is indexed or its references are rewritten: a
     reference to it is a linked object and follows the new id."""
@@ -56,6 +59,16 @@ def rename_id_clash(
     type_name = type(obj).__name__
     new_id = mint_extra_id(namespace, type_id_prefix(type_name), *taken)
     algorithm = hash_conflict(obj, holder) if type(holder) is type(obj) else None
+    if (
+        algorithm is None
+        and type(holder) is type(obj)
+        and isinstance(obj, spdx3.Relationship)
+    ):
+        obj.spdxId = new_id
+        say_relationship_both_kept(
+            log, spdx_id=old_id, other_id=new_id, prop="to", merge=True
+        )
+        return new_id
     warn_id_conflict(
         log,
         spdx_id=old_id,

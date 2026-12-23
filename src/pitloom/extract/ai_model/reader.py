@@ -374,7 +374,7 @@ def read_ai_model(
     if reader is None:
         _refuse_unsupported(model_path)
     meta = reader(model_path)
-    meta.format_info.recognition = found
+    meta.format_info.mark_recognised(found)
     return meta
 
 

@@ -4,10 +4,13 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """One hardened HTTPS client for the PyPI JSON API and the files it names,
-and for the files of a Hugging Face repository.
+for the files of a Hugging Face repository and for the start of a
+dependency's authors file.
 
-See also: :mod:`pitloom.extract.remote.pypi` and
-:mod:`pitloom.extract.remote._hub_files` (its callers),
+See also: :mod:`pitloom.extract.remote.pypi`,
+:mod:`pitloom.extract.remote._hub_files` and
+:mod:`pitloom.extract.remote.authors_file` (its callers),
+:mod:`pitloom.extract.remote._http_body` (a body read in chunks),
 :mod:`pitloom.extract.remote._http_watch` (the deadline and the opener),
 :mod:`pitloom.extract.remote._http_credential` (a token's one origin) and
 :mod:`pitloom.extract.remote._git_redirect` (the Git route's redirect probe,
@@ -47,16 +50,17 @@ import logging
 import re
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Final, cast
+from typing import Any, Final, NamedTuple, cast
 from urllib.parse import urljoin, urlsplit
 
 from pitloom.core import run_settings
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
 from pitloom.extract._extract_utils import json_nests_over
+from pitloom.extract.remote._http_body import body_chunks, capped
 from pitloom.extract.remote._http_credential import DEFAULT_PORTS, Credential
 from pitloom.extract.remote._http_errors import (
     CutShortError,
@@ -92,10 +96,12 @@ __all__ = [
     "MAX_REDIRECTS",
     "Credential",
     "CutShortError",
+    "FileStart",
     "NotFoundError",
     "Policy",
     "fetch_capped",
     "fetch_json",
+    "fetch_start",
     "fetch_to_file",
     "remote_error",
     "shown_url",
@@ -120,9 +126,6 @@ JSON_MAX_BYTES: int = 64 * 1024 * 1024
 
 #: The most levels of arrays and objects a JSON API answer may nest.
 JSON_MAX_NESTING: Final = 64
-
-#: Bytes asked of the socket per read.
-CHUNK_BYTES: Final = 8192
 
 #: The ``User-Agent`` of every request: this, a hyphen and the route.
 USER_AGENT_PREFIX: Final = "pitloom-"
@@ -251,6 +254,18 @@ def _checked(url: str, policy: Policy) -> None:
         policy.check_url(url)
 
 
+def _redirect_target(url: str, answer: str, policy: Policy) -> tuple[str, str | None]:
+    """The URL that *answer*, the ``Location`` of *url*'s redirect, names,
+    and why it is not requested (:func:`url_refusal`), or ``None``; *answer*
+    itself when it makes no URL."""
+    try:
+        target = urljoin(url, answer)
+    except ValueError as exc:
+        reraise_internal(exc)
+        return answer, "it is not a valid URL"
+    return target, url_refusal(target, policy.hosts, policy.domains)
+
+
 def _open(url: str, policy: Policy, watch: Watch) -> http.client.HTTPResponse:
     """The response to *url*, redirects followed, each target checked
     before it is requested.
@@ -272,8 +287,7 @@ def _open(url: str, policy: Policy, watch: Watch) -> http.client.HTTPResponse:
         answer = _request_once(current, watch, policy)
         if not isinstance(answer, str):
             return answer
-        target = urljoin(current, answer)
-        why = url_refusal(target, policy.hosts, policy.domains)
+        target, why = _redirect_target(current, answer, policy)
         if why is not None:
             raise remote_error(
                 f"{policy.route}.url-refused",
@@ -303,60 +317,6 @@ def _open(url: str, policy: Policy, watch: Watch) -> http.client.HTTPResponse:
         hop += 1
 
 
-def _check_complete(
-    response: http.client.HTTPResponse,
-    url: str,
-    total: int,
-    watch: Watch,
-    route: str,
-) -> None:
-    """Raise when the body ended before its declared ``Content-Length``
-    (``read1`` reads the early end of the connection as the end of the
-    body). The declared length only tells a cut answer; it gates no read.
-
-    Raises:
-        RemoteSourceError: ``<route>.download-failed``.
-    """
-    declared = response.headers.get("Content-Length", "")
-    if declared.isascii() and declared.isdigit() and total < int(declared):
-        cut = CutShortError(f"the answer ended after {total} of {declared} bytes")
-        raise failed_error(url, cut, watch, route)
-
-
-def _chunks(
-    response: http.client.HTTPResponse,
-    url: str,
-    watch: Watch,
-    max_bytes: int,
-    over: Callable[[], RemoteSourceError],
-    route: str,
-) -> Iterator[bytes]:
-    """The body of *response* in chunks of at most :data:`CHUNK_BYTES`,
-    each from one socket read; over *max_bytes* received, *over*'s error.
-
-    Raises:
-        RemoteSourceError: Over the cap, past the deadline, or a failed read.
-    """
-    total = 0
-    while True:
-        try:
-            chunk = response.read1(CHUNK_BYTES)
-        except (http.client.HTTPException, OSError, ValueError) as exc:
-            reraise_internal(exc)
-            raise failed_error(url, exc, watch, route) from exc
-        # A socket shut at the deadline reads as the end of the body on POSIX;
-        # on Windows the read waits for its timeout, which failed_error names.
-        if watch.fired.is_set():
-            raise timeout_error(url, watch, route)
-        if not chunk:
-            _check_complete(response, url, total, watch, route)
-            return
-        total += len(chunk)
-        if total > max_bytes:
-            raise over()
-        yield chunk
-
-
 def fetch_json(url: str, policy: Policy) -> dict[str, Any]:
     """The JSON object *url* answers, at most :data:`JSON_MAX_BYTES` and
     :data:`JSON_MAX_NESTING` levels deep, in :data:`JSON_DEADLINE_SECONDS`.
@@ -383,8 +343,8 @@ def fetch_json(url: str, policy: Policy) -> dict[str, Any]:
     with Watch(JSON_DEADLINE_SECONDS) as watch:
         response = _open(url, policy, watch)
         with response:
-            chunks = _chunks(response, url, watch, JSON_MAX_BYTES, over, policy.route)
-            raw = b"".join(chunks)
+            chunks = body_chunks(response, url, watch, policy.route)
+            raw = b"".join(capped(chunks, JSON_MAX_BYTES, over))
     if json_nests_over(raw, JSON_MAX_NESTING):
         cap = Cap(JSON_MAX_NESTING, "level", "pypi-json")
         raise remote_error(
@@ -417,6 +377,42 @@ def fetch_json(url: str, policy: Policy) -> dict[str, Any]:
             use=JSON_USE,
         )
     return data
+
+
+class FileStart(NamedTuple):
+    """The first bytes of a file, whether more followed them (*cut*), and
+    the media type its server gave, in lower case with no parameter (empty
+    for none)."""
+
+    content: bytes
+    cut: bool
+    media_type: str
+
+
+def fetch_start(url: str, policy: Policy, *, limit: int, deadline: float) -> FileStart:
+    """The first *limit* bytes of *url*, in *deadline* seconds (redirects
+    included). No more than one read past *limit* is received: a longer
+    file is cut, not refused.
+
+    Raises:
+        NotFoundError: The server answered 404 or 410.
+        RemoteSourceError: The body ended early within *limit*, or as
+            :func:`_open`.
+    """
+    content = bytearray()
+    with Watch(deadline) as watch:
+        response = _open(url, policy, watch)
+        with response:
+            media_type = response.headers.get("Content-Type", "")
+            for chunk in body_chunks(response, url, watch, policy.route):
+                content += chunk
+                if len(content) > limit:
+                    break
+    return FileStart(
+        bytes(content[:limit]),
+        len(content) > limit,
+        media_type.partition(";")[0].strip().lower(),
+    )
 
 
 def fetch_to_file(
@@ -464,12 +460,12 @@ def fetch_capped(
     with Watch(deadline) as watch:
         response = _open(url, policy, watch)
         with response:
-            # Every read error is a RemoteSourceError from _chunks: an
+            # Every read error is a RemoteSourceError from body_chunks: an
             # OSError here is the local file's.
             try:
                 with dest.open("xb") as out:
-                    chunks = _chunks(response, url, watch, cap.limit, over, route)
-                    for chunk in chunks:
+                    chunks = body_chunks(response, url, watch, route)
+                    for chunk in capped(chunks, cap.limit, over):
                         digest.update(chunk)
                         size += len(chunk)
                         out.write(chunk)

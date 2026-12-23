@@ -61,9 +61,11 @@ _READERS = "pitloom.extract.ai_model"
 #: it says on a logger the scan relays. ``warn_over_cap``: the scan says
 #: ``over-cap`` again itself, naming the model; ``warn_unless_expression``
 #: logs on its own logger, which the scan does not relay;
-#: ``distinct_datasets`` says ``over-cap`` only, as ``warn_over_cap``.
+#: ``distinct_datasets`` says ``over-cap`` only, as ``warn_over_cap``;
+#: ``say_no_base`` says an ``INFO:`` only.
 _HELPERS: dict[str, frozenset[str]] = {
     "distinct_datasets": frozenset(),
+    "say_no_base": frozenset(),
     "warn_lone_surrogates": frozenset({"text-malformed"}),
     "warn_over_cap": frozenset(),
     "warn_unless_expression": frozenset(),

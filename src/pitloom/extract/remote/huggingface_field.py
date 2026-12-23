@@ -28,11 +28,13 @@ from types import MappingProxyType
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.base_models import BASE_MODEL_FIELD, CARD_BASE_MODEL_POINTER
+from pitloom.core.base_model_card import CARD_BASE_MODEL_POINTER
+from pitloom.core.base_models import BASE_MODEL_FIELD, BASE_MODEL_RELATION_FIELD
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
 from pitloom.core.dataset_roles import CARD_DATASET_ROLE
 from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.model_keys import DATASET_KEY
 from pitloom.core.repeated_objects import each_once
 from pitloom.core.source_metadata import model_cap
@@ -41,7 +43,7 @@ from pitloom.extract.remote._card_description import card_paragraph
 from pitloom.extract.remote._hub_base_models import (
     RelationTag,
     card_relation,
-    relation_claim,
+    relation_claims,
     tag_relations,
 )
 from pitloom.extract.remote._hub_claims import (
@@ -278,26 +280,42 @@ def _populate_hub_info(extra_data: dict[str, Any], hub_info: dict[str, Any]) -> 
 
 
 def _repeated_parts(
-    extra_data: Mapping[str, Any],
-    card_data: Mapping[str, Any],
-    tag_data: _InfoTagData,
-    repo: HubRepo,
+    extra_data: Mapping[str, Any], tag_data: _InfoTagData, repo: HubRepo
 ) -> dict[str, cm.Claim]:
     """The claim of each field of the model that a part of *extra_data*
-    repeats (the base model, its relation, the DOI), by the part's key."""
+    repeats (the base model, the DOI), by the part's key."""
     shared: dict[str, cm.Claim] = {}
     if "hf.base_model" in extra_data:
         # Every base model the card states (extract_base_models).
         shared["hf.base_model"] = card_claim(
             BASE_MODEL_FIELD, CARD_BASE_MODEL_POINTER, repo
         )
-    if "hf.base_model_relation" in extra_data:
-        shared["hf.base_model_relation"] = relation_claim(
-            card_data, extra_data, tag_data.relation_at, repo
-        )
     if "hf.doi" in extra_data:
         shared["hf.doi"] = tag_claim("doi", f"#/tags/{tag_data.doi_at}")
     return shared
+
+
+def _add_relation(
+    extra_data: dict[str, Any],
+    base_models: list[str] | None,
+    hf_data: Mapping[str, Any],
+    tag_data: _InfoTagData,
+    provenance: dict[str, str],
+    repo: HubRepo,
+) -> cm.Claim | None:
+    """Add the relation to the *base_models* to *extra_data*, the card's else
+    the first tag's, and every claim of it to *provenance*; return the claim
+    of the one added (``None``: neither states one)."""
+    stated = card_relation(hf_data)
+    relation = tag_data.base_model_relation if stated is None else stated.word
+    if not relation:
+        return None
+    extra_data["hf.base_model_relation"] = relation
+    claims = relation_claims(
+        stated, base_models, tag_data.relation_at, tag_data.relation_tags, repo
+    )
+    provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(*claims)
+    return claims[0]
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
@@ -342,15 +360,18 @@ def _build_extra_data(
 
     if base_models:
         extra_data["hf.base_model"] = list(base_models)
-    relation = card_relation(card_data, extra_data) or tag_data.base_model_relation
-    if relation:
-        extra_data["hf.base_model_relation"] = relation
+    relation = _add_relation(
+        extra_data, base_models, hf_data, tag_data, provenance, repo
+    )
+    if relation is not None:
+        shared["hf.base_model_relation"] = relation
     if tag_data.doi_val:
         extra_data["hf.doi"] = tag_data.doi_val
-    shared.update(_repeated_parts(extra_data, card_data, tag_data, repo))
+    shared.update(_repeated_parts(extra_data, tag_data, repo))
     for claim in shared.values():
-        # A name has its own entry; the base models have one of all of them.
-        if claim.field not in ("name", BASE_MODEL_FIELD):
+        # A name has its own entry; the base models and their relation have
+        # one of all their claims.
+        if claim.field not in ("name", BASE_MODEL_FIELD, BASE_MODEL_RELATION_FIELD):
             provenance[claim.field] = hub_entry(claim)
     # Every table holds hf.url, which has no claim of its own.
     provenance[EXTRA_DATA] = table_entry()

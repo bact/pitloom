@@ -69,11 +69,22 @@ def test_hook_with_sampleproject_fixture() -> None:
     hook.finalize("standard", build_data, "")
 
 
-def test_hook_bundled_binary_produces_phantom_dependency() -> None:
-    """A wheel containing an auditwheel-style bundled .so (under a
-    <package>.libs/ directory) must produce a phantom-dependency
+@pytest.mark.parametrize(
+    ("directory", "edge"),
+    [
+        ("testpkg.libs", ("LifecycleScopedRelationship", "dependsOn", "runtime")),
+        ("testpkg/native", ("Relationship", "contains", None)),
+    ],
+    ids=["vendoring-directory", "suffix-alone"],
+)
+def test_hook_bundled_binary_produces_phantom_dependency(
+    directory: str, edge: tuple[str, str, str | None]
+) -> None:
+    """A wheel containing a bundled .so must produce a phantom-dependency
     software_Package in the SBOM graph, via find_phantom_dependencies()
-    wired into pitloom.plugins._hatch_document.build_document_model()."""
+    wired into pitloom.plugins._hatch_document.build_document_model():
+    a dependency under an auditwheel-style <package>.libs/ directory,
+    content of the project elsewhere (ruled 2026-12-23)."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
         write_pyproject_with_pitloom_config(
@@ -83,8 +94,8 @@ def test_hook_bundled_binary_produces_phantom_dependency() -> None:
         )
         (tmp_path / "testpkg").mkdir()
         (tmp_path / "testpkg" / "__init__.py").write_text("", encoding="utf-8")
-        (tmp_path / "testpkg.libs").mkdir()
-        (tmp_path / "testpkg.libs" / "libfoo-abc123.so").write_bytes(
+        (tmp_path / directory).mkdir()
+        (tmp_path / directory / "libfoo-abc123.so").write_bytes(
             b"\x7fELF fake binary content"
         )
 
@@ -100,23 +111,20 @@ def test_hook_bundled_binary_produces_phantom_dependency() -> None:
 
         packages = [e for e in graph if e.get("type") == "software_Package"]
         phantom_pkg = next(p for p in packages if p["name"] == "libfoo-abc123")
-        # In a vendoring tool's directory: a name and a bundled-library edge.
         assert phantom_pkg["comment"].startswith("Metadata provenance/2: name: ")
-        assert "Technique: bundled-library" in phantom_pkg["comment"]
+        # Only a vendoring tool's directory gives a bundled-library claim.
+        assert ("Technique: bundled-library" in phantom_pkg["comment"]) is (
+            edge[1] == "dependsOn"
+        )
 
         main_package = next(p for p in packages if p["name"] == "testpkg")
-        relationships = [
-            e for e in graph if e.get("type") == "LifecycleScopedRelationship"
+        edges = [
+            (e["type"], e["relationshipType"], e.get("scope"))
+            for e in graph
+            if e.get("from") == main_package["spdxId"]
+            and phantom_pkg["spdxId"] in e.get("to", [])
         ]
-        depends_on = [
-            r
-            for r in relationships
-            if r["relationshipType"] == "dependsOn"
-            and r["scope"] == "runtime"
-            and r["from"] == main_package["spdxId"]
-            and phantom_pkg["spdxId"] in r["to"]
-        ]
-        assert len(depends_on) == 1
+        assert edges == [edge]
 
         hook.finalize("standard", build_data, "")
 

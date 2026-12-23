@@ -46,7 +46,6 @@ pytestmark = pytest.mark.platform  # files written, read and merged
 
 _OWN = "acme/model"
 _HUB = "https://huggingface.co"
-_FRAGMENT = "field-not-recordable/fragment-relation"
 _TAG = "model-field-conflict/base-relation-tag"
 _REL = "Relationship"
 _SCOPED = "LifecycleScopedRelationship"
@@ -142,14 +141,15 @@ def test_the_cli_and_the_library_draw_each_relation_alike(
     assert first == again
 
 
-def test_a_fragment_cannot_add_the_card_s_relation_to_a_held_base(
+def test_a_fragment_merged_gives_what_enrichment_in_place_does(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The base document drew the file's base with no relation; the
-    fragment draws the card's other base with its relation and says
-    (once) what it cannot add to the held one."""
+    fragment draws the card's other base with its relation and restates
+    the held one's with it, so the two merged state every edge an SBOM
+    made with enrichment does."""
     isolate(tmp_path, monkeypatch)
     _gguf(tmp_path)
     _card(tmp_path)
@@ -157,14 +157,12 @@ def test_a_fragment_cannot_add_the_card_s_relation_to_a_held_base(
     caplog.set_level(logging.INFO, logger="pitloom")
     _loom(monkeypatch, "model", "m.gguf", "-o", "fr/base.json")
     assert _edges((tmp_path / "fr" / "base.json").read_text("utf-8")) == _FILE
-    assert not _said(caplog, _FRAGMENT)
     _loom(monkeypatch, "enrich", "m.gguf", "-o", "fr/frag.json")
-    (line,) = _said(caplog, _FRAGMENT)
-    assert f"base model {_HUB}/org/a, which the model file states" in line
-    assert line.endswith("loom model --enrich records it")
+    codes = [getattr(r, "pitloom_code", None) or "" for r in caplog.records]
+    assert not [code for code in codes if code.startswith("field-not-recordable/")]
     _loom(monkeypatch, "merge", "fr", "-o", "merged.json")
     merged = _edges((tmp_path / "merged.json").read_text("utf-8"))
-    assert merged == sorted([*_FILE, *(e for e in _ALL if "org/b" in e[3])])
+    assert merged == _ALL
     assert_spdx3_valid(tmp_path / "merged.json")
 
 
