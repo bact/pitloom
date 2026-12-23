@@ -229,11 +229,9 @@ def _against_family(family: str, other: LicenseStatement, side: Side) -> Relatio
             else Relation(UNKNOWN, reason=TWO_FAMILIES)
         )
     terms = _terms(other)
-    if not terms:
-        return Relation(UNKNOWN, reason=NO_LICENCE_NAMED)
-    if len(terms) > 1:
-        return Relation(UNKNOWN, reason=MEMBER_NOT_TOLD)
-    return _family_against_term(family, terms[0], side)
+    if len(terms) == 1:
+        return _family_against_term(family, terms[0], side)
+    return Relation(UNKNOWN, reason=MEMBER_NOT_TOLD if terms else NO_LICENCE_NAMED)
 
 
 def _relate_terms(ours: Sequence[_Term], theirs: Sequence[_Term]) -> Relation:
