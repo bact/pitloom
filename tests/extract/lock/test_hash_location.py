@@ -122,7 +122,7 @@ def test_a_name_that_needs_quotes(tmp_path: Path) -> None:
         json.dumps({"_meta": {"pipfile-spec": 6}, "default": {"A.b": entry}}),
         encoding="utf-8",
     )
-    found = extract_pipfile_lock_hashes(tmp_path, ["a-b==1.0"])
+    found = extract_pipfile_lock_hashes(tmp_path, ["a-b==1.0"]) or {}
     assert found == {"a-b": LockedHash(digest, "#/default/A.b/hashes/1")}
 
 
