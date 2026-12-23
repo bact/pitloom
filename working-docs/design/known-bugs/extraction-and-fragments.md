@@ -239,9 +239,12 @@ the one list.
   Annotation's own evidence, or drop the field from every such Annotation
   whose value equals the replaced one.
   *Found 2026-12-01, round-2 review of #596.*
-- [x] **Two fragments' Annotations sharing one spdxId merge by fragment
-  order (S).** Fixed: two of one id that say different things both stay
-  (`_fragments_annotations.py`), so a field drop finds each one's own.
+- [ ] **Two fragments' equal Annotations of one spdxId merge by fragment
+  order (S).** Two that say different things both stay
+  (`_fragments_annotations.py`), so a field drop finds each one's own. Left:
+  fragment R restates a base model's generated value, C replaces it, and
+  their `fields` Annotations are equal, id included. RC folds C's into R's,
+  then drops it with R's value; CR keeps C's.
   *Found 2026-12-01, round-2 review of #596.*
 - [ ] **`promote` leaves the fragment's `id_map` stale (S, on `main`).** One
   fragment with two sha256 duplicates of a base model: the first-sorted

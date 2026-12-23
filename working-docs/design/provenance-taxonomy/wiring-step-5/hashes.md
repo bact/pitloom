@@ -56,8 +56,13 @@ owner to confirm:
   two statements of one id that differ no longer give a
   `[fragment-conflict]` `WARNING:` (none is dropped), and the renumbering is
   said on a `DEBUG` line only;
-- known limit: the pulled file then holds both its measured hashes and the
-  stated `oid`, and one claim, the pointer's (one claim per field).
+- known limit (owner): the pulled file then holds its measured hashes and
+  the stated `oid`, but one claim, the pointer's (`declared`): the measured
+  ones have none. With the pulled tree's SBOM first the merge used to drop
+  the pointer's claim and write a `content-hash` one instead. Writing both
+  needs the merge to know which of the hashes the pointer stated;
+- known limit (owner): a claim of a value the merge dropped stays beside the
+  kept value's, as it already did under two ids.
 
 Tests: `tests/extract/lock/test_hash_location.py` (every real lock of the
 fixtures: the location leads back to the digest),

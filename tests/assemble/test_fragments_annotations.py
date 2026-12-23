@@ -6,24 +6,22 @@
 """Which Annotations of a merge are one
 (:mod:`pitloom.assemble.spdx3._fragments_annotations`): a build numbers
 them, so SBOMs of one document id may give one number to two statements.
+
+See also: tests/assemble/test_fragments_annotations_subjects.py (subjects,
+agents and models of their own).
 """
 
 from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import pytest
-from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_merged_sbom, generate_project_sbom
-from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2
-from pitloom.core.config import FragmentConfig
-from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._lfs import lfs_pointer_bytes
 from tests._license_graph import fragment_graph, write_fragment
 
@@ -245,14 +243,17 @@ def test_a_renamed_annotation_stays_in_its_namespace(tmp_path: Path) -> None:
     assert f'"{_NS}#Annotation-3"' in merged
 
 
-def test_an_annotation_of_one_statement_still_takes_a_comment(tmp_path: Path) -> None:
+@_BOTH_ORDERS
+def test_an_annotation_of_one_statement_still_takes_a_comment(
+    tmp_path: Path, swap: bool
+) -> None:
     """One restated under its id is one element: its comment is folded; and
     one with no statement of its own takes the other's."""
     first = _document((1, "P", _note("p")), (2, "Q", _note("q")))
     second = _document((1, "P", _note("p")), (2, "Q", _note("q")))
     second["@graph"][-2]["comment"] = "seen"
     del second["@graph"][-1]["statement"]
-    merged = _merged(tmp_path, first, second)
+    merged = _merged(tmp_path, *((second, first) if swap else (first, second)))
     assert _said(merged) == _expect(("P", _note("p")), ("Q", _note("q")))
     assert '"seen"' in merged
 
@@ -310,84 +311,6 @@ def test_a_conflicting_digest_keeps_two_annotations_and_says_so(
     assert len(_said(merged)) == 2
     (message,) = caplog.messages
     assert "id held by two 'Annotation' elements" in message
-
-
-def test_a_subject_folded_under_another_id_is_the_one_kept(tmp_path: Path) -> None:
-    """The file of the second SBOM, one by digest with the first's under
-    another id: its equal Annotation is one, the numbers shifted."""
-    documents = []
-    for name, number in (("F", 1), ("G", 2)):
-        file = {
-            "type": "software_File",
-            "spdxId": f"{_NS}#{name}",
-            "name": "f",
-            "verifiedUsing": [
-                {"type": "Hash", "algorithm": "sha256", "hashValue": "a" * 64}
-            ],
-        }
-        document = _document((number, name, _note("f")), (3 - number, "P", _note("p")))
-        document["@graph"].append({**file, "creationInfo": "_:ci"})
-        documents.append(document)
-    merged = _merged(tmp_path, *documents)
-    notes = [(s, t) for i, s, t in _statements(merged) if "unification" not in i]
-    assert _expect(*notes) == _expect(("F", _note("f")), ("P", _note("p")))
-
-
-def test_an_annotation_follows_its_renamed_relationship(tmp_path: Path) -> None:
-    """Two relationships of one id and other ends are two, so an equal
-    statement about each is one of its own."""
-    documents = [_document((1, "R", _note("r"))) for _ in range(2)]
-    for document, base in zip(documents, "PQ", strict=True):
-        for element in document["@graph"]:
-            if element["type"] == "software_Package":
-                element["type"] = "ai_AIPackage"
-            elif element["type"] == "Relationship":
-                other = "Q" if base == "P" else "P"
-                element["from"] = f"{_NS}#{base}"
-                element["to"] = [f"{_NS}#{other}"]
-                element["relationshipType"] = "descendantOf"
-    said = _said(_merged(tmp_path, *documents))
-    assert [text for _, text in said] == [json.loads(_note("r"))] * 2
-    assert len({subject for subject, _ in said}) == 2
-
-
-@pytest.mark.parametrize("model", [True, False], ids=["own-model", "own-package"])
-def test_a_projects_own_statement_and_a_renumbered_fragments(
-    tmp_path: Path, model: bool
-) -> None:
-    """About a model of the document, whose generated values a fragment may
-    replace, a fragment's equal statement stays its own; about any other
-    element it is one."""
-    created = spdx3.CreationInfo(
-        _id="_:base",
-        specVersion="3.0.1",
-        created=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        createdBy=["https://example.org/agent"],
-    )
-    base = Spdx3JsonExporter()
-    base.add_document(
-        spdx3.SpdxDocument(spdxId=_NS, creationInfo=created, rootElement=[f"{_NS}#P"])
-    )
-    kind = spdx3.ai_AIPackage if model else spdx3.software_Package
-    base.object_set.add(kind(spdxId=f"{_NS}#P", name="P", creationInfo=created))
-    base.object_set.add(
-        spdx3.Annotation(
-            spdxId=f"{_NS}#Annotation-1",
-            creationInfo=created,
-            annotationType=spdx3.AnnotationType.other,
-            contentType="application/json",
-            subject=f"{_NS}#P",
-            statement=_note("p"),
-        )
-    )
-    fragment = _document((1, "Q", _note("q")), (2, "P", _note("p")))
-    if model:
-        (package,) = [e for e in fragment["@graph"] if e.get("name") == "P"]
-        package["type"] = "ai_AIPackage"
-    write_fragment(tmp_path / "f.json", fragment)
-    merge_fragments(tmp_path, [FragmentConfig(path="f.json")], base)
-    said = [s for _, s, _ in _statements(base.to_json())]
-    assert sorted(said) == (["P", "P", "Q"] if model else ["P", "Q"])
 
 
 def _claims(sbom: str, field: str) -> dict[str, dict[str, Any]]:

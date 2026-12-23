@@ -383,7 +383,7 @@ def _find_survivor(
 ) -> tuple[spdx3.SHACLObject | str | None, str]:
     """What *obj* unifies with, and by which criterion: by id (same type
     only, and no conflicting digest), licence key, SHA-256, then structure.
-    A ``(None, "")`` result keeps *obj*. A licence survivor is an id (its
+    A ``None`` survivor keeps *obj*. A licence survivor is an id (its
     fields are not folded); any other is the object to fold *obj* into.
 
     An id held with a conflicting digest skips only the id criterion:
@@ -395,8 +395,7 @@ def _find_survivor(
     spdx_id = getattr(obj, "spdxId", None)
     by_id = index.find_by_id(spdx_id) if spdx_id else None
     if isinstance(obj, spdx3.Annotation):
-        held = index.annotations.find(obj)
-        return held, "id" if held is not None else ""
+        return index.annotations.find(obj), "id"
     id_conflict = False
     if by_id is not None and type(by_id) is type(obj):
         if hash_conflict(by_id, obj) is None and same_lineage(by_id, obj, id_map):

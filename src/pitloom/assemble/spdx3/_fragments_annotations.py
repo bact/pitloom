@@ -15,7 +15,8 @@ Else they are two statements, and both stay, the later under a new id: two
 claims of one field too, as on a merged comment.
 
 A fragment with such an id numbers that namespace differently, so an equal
-Annotation about the same element is then one under any id of it. In any
+Annotation by the same agents about the same element is then one under any
+id of it. In any
 other namespace, and about a model of the document itself, it stays: it is
 its fragment's own, and goes or stays with that fragment's value
 (:mod:`pitloom.assemble.spdx3._fragments_generated`).
@@ -25,7 +26,7 @@ See also: :mod:`pitloom.assemble.spdx3._fragments_unify` (the caller).
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from functools import cached_property
 from typing import Any
 
@@ -42,10 +43,15 @@ __all__ = ["AnnotationsAbout", "lookup_rank"]
 
 def lookup_rank(obj: spdx3.SHACLObject) -> int:
     """When *obj* looks for a survivor: a relationship after the elements it
-    names, an Annotation after its subject, which may be a relationship."""
-    if isinstance(obj, spdx3.Annotation):
-        return 2
-    return int(isinstance(obj, spdx3.Relationship))
+    names, an Annotation after its subject, which may be a relationship or
+    another Annotation."""
+    if not isinstance(obj, spdx3.Annotation):
+        return int(isinstance(obj, spdx3.Relationship))
+    rank, subject, met = 2, obj.subject, {id(obj)}
+    while isinstance(subject, spdx3.Annotation) and id(subject) not in met:
+        met.add(id(subject))
+        rank, subject = rank + 1, subject.subject
+    return rank
 
 
 def _says_the_same(held: spdx3.Annotation, obj: spdx3.Annotation) -> bool:
@@ -57,12 +63,28 @@ def _says_the_same(held: spdx3.Annotation, obj: spdx3.Annotation) -> bool:
     return same_json(first, second) or newer_fields_statement(first, second) is not None
 
 
+def _key(
+    annotation: spdx3.Annotation, surviving: Callable[[str | None], str | None]
+) -> tuple[Any, ...]:
+    """What tells *annotation* from another whatever its id: its namespace,
+    its subject, who states it (each by its *surviving* id) and all it
+    states."""
+    agents = getattr(annotation.creationInfo, "createdBy", None) or ()
+    return (
+        str(annotation.spdxId).partition("#")[0],
+        surviving(_endpoint_id(annotation.subject)),
+        frozenset(surviving(_endpoint_id(agent)) for agent in agents),
+        *(part for part in _signature(annotation) if part[0] != "subject"),
+    )
+
+
 def _annotations(objects: Iterable[spdx3.SHACLObject]) -> list[spdx3.Annotation]:
     """The Annotations of *objects*, in id order."""
     found = [o for o in objects if isinstance(o, spdx3.Annotation)]
     return sorted(found, key=lambda a: str(a.spdxId))
 
 
+# pylint: disable-next=too-few-public-methods
 class AnnotationsAbout:
     """The Annotations of the merged document as a fragment finds them
     (*held*), and that fragment's own (*fragment*). *own*: the elements
@@ -77,30 +99,21 @@ class AnnotationsAbout:
         own: Iterable[spdx3.SHACLObject],
         id_map: Mapping[str, str],
     ) -> None:
-        self._own_models = {
-            str(o.spdxId) for o in own if isinstance(o, spdx3.ai_AIPackage)
-        }
+        self._own_models = [o for o in own if isinstance(o, spdx3.ai_AIPackage)]
         self._id_map = id_map
         self._held = {str(a.spdxId): a for a in _annotations(held)}
         self._fragment = _annotations(fragment)
 
-    def _key(self, annotation: spdx3.Annotation) -> tuple[Any, ...]:
-        """What tells *annotation* from another whatever its id: its
-        namespace, its subject's surviving id and all it states."""
-        subject = _endpoint_id(annotation.subject)
-        return (
-            str(annotation.spdxId).partition("#")[0],
-            self._id_map.get(subject or "", subject),
-            *(part for part in _signature(annotation) if part[0] != "subject"),
-        )
+    def _surviving(self, spdx_id: str | None) -> str | None:
+        """The surviving id of the fragment's element *spdx_id*."""
+        return self._id_map.get(spdx_id or "", spdx_id)
 
     def _of_its_id(self, obj: spdx3.Annotation) -> spdx3.Annotation | None:
         """The held Annotation of *obj*'s id, when the two are one."""
         held = self._held.get(str(obj.spdxId))
         if held is None or hash_conflict(held, obj) is not None:
             return None
-        subject = _endpoint_id(obj.subject)
-        if _endpoint_id(held.subject) != self._id_map.get(subject or "", subject):
+        if _endpoint_id(held.subject) != self._surviving(_endpoint_id(obj.subject)):
             return None
         return held if _says_the_same(held, obj) else None
 
@@ -117,11 +130,14 @@ class AnnotationsAbout:
     @cached_property
     def _by_key(self) -> dict[tuple[Any, ...], spdx3.Annotation]:
         """The held Annotations that may be one with an equal one of another
-        id, by :meth:`_key`; of two equal ones, the first by id."""
+        id, by :func:`_key`; of two equal ones, the first by id."""
+        # Read here, not before: a fold may have given a model another id.
+        own_models = {str(model.spdxId) for model in self._own_models}
         found: dict[tuple[Any, ...], spdx3.Annotation] = {}
         for held in self._held.values():
-            if _endpoint_id(held.subject) not in self._own_models:
-                found.setdefault(self._key(held), held)
+            if _endpoint_id(held.subject) not in own_models:
+                # Its references name surviving ids already.
+                found.setdefault(_key(held, lambda spdx_id: spdx_id), held)
         return found
 
     def find(self, obj: spdx3.Annotation) -> spdx3.Annotation | None:
@@ -132,4 +148,4 @@ class AnnotationsAbout:
             return held
         if str(obj.spdxId).partition("#")[0] not in self._renumbered:
             return None
-        return self._by_key.get(self._key(obj))
+        return self._by_key.get(_key(obj, self._surviving))
