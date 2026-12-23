@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -172,9 +172,10 @@ generate <url>`. Rules to state:
 - In a model SBOM, and in a project SBOM (`loom project`, or `loom generate`
   on a folder with a project config) for the model files in its build file
   list, fastText, GGUF, HDF5, ONNX and PyTorch `.pt`/`.pth` files are listed
-  with name, format and hash only (one `INFO: AI models from a Git URL in
-  these formats are listed without metadata ... [reader-unsafe/remote]` per
-  SBOM): their readers (a C/C++ library, a pickle parser, GGUF's parsing
+  with name, format, hash and what the Hugging Face config and tokenizer files
+  beside them state (nothing of them for a GGUF file or a trainer's state file;
+  one `INFO: AI models from a Git URL in these formats are listed without their
+  own metadata ... [reader-unsafe/remote]` per SBOM): their readers (a C/C++ library, a pickle parser, GGUF's parsing
   loop) are not run on a download. Keras, Safetensors (its Rust library, on
   purpose), NumPy, CRFsuite and PT2 are read in full, TensorFlow Lite and
   Core ML `.mlmodel` through a memory map (no weight byte read). Offer, never do

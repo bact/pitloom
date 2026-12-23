@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -185,7 +185,7 @@ Every URL that is changed, refused or not followed is said, never silently:
 | `INFO:` | `FILE=<file>: the one AI model file; reading it` | `loom model` on a folder with one model |
 | `INFO:` | `FILE=<file>: one of several AI model files`, then `ERROR:` `<url>: several AI model files (N files); name one file` | a folder holds several models (one line per file; `model-ambiguous`) |
 | `INFO:` | `FILE=<file>: one of several AI models, a model directory` (or `a model file`), then `ERROR:` `<url>: several AI models (N files or model directories); name one` | the same, with a model directory (a SavedModel, an `.mlpackage`) among them |
-| `INFO:` | `AI models from a Git URL in these formats are listed without metadata, their reader not being run on a downloaded file: <formats>; pass --trust-model-files for a repository you trust` | a model in a format whose reader is not run on a download |
+| `INFO:` | `AI models from a Git URL in these formats are listed without their own metadata, their reader not being run on a downloaded file: <formats>; pass --trust-model-files for a repository you trust` | a model in a format whose reader is not run on a download |
 | `ERROR:` | `'<path>': no Python project (pyproject.toml, setup.cfg or setup.py); Python projects are in subdirectories (<directories>); give the URL of one of them [project-not-found]` | the folder holds no project but folders below it do (`loom project`); a folder's line ends `Pitloom reads the directory in the URL only` instead |
 | `ERROR:` | `<url>: no Python project (pyproject.toml, setup.cfg or setup.py) and no AI model file of a supported format; name a project directory or a model file` | neither a project nor a model (`project-or-model-not-found`; with subfolders that hold projects, the same hint as above) |
 | `ERROR:` | `<file>: header is a Git LFS pointer, content not fetched (oid sha256:<oid>, size <size>); clone with git lfs, then run on the file` | the named model file is an LFS pointer |

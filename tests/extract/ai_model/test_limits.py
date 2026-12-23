@@ -18,10 +18,13 @@ from typing import Any
 
 import pytest
 
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import (
     AiModelFormatInfo,
     AiModelMetadata,
 )
+from pitloom.core.field_origin import stated_claim
+from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_name_cap import (
     MAX_MODEL_NAME_CHARS,
 )
@@ -75,6 +78,26 @@ def test_a_capped_map_gives_back_its_table_and_keeps_the_first_entries() -> None
     assert meta.raw_metadata_types == {  # a dropped key loses its type
         f"k{i}": "integer" for i in range(0, MAX_MODEL_ENTRIES, 2)
     }
+
+
+def test_a_hyperparameter_that_is_a_list_keeps_its_first_items() -> None:
+    """A list at the cap is whole; one over it is cut, its claim says so and
+    the list read, which models of one folder share, is not changed."""
+    read = list(range(MAX_MODEL_ENTRIES + 1))
+    meta = AiModelMetadata()
+    meta.hyperparameters = {"a": read, "b": read[1:], "c": 3}
+    for key in meta.hyperparameters:
+        source = cm.SourceRef(label="config.json", kind=cm.KIND_ARTIFACT_CONTENT)
+        record_claim(meta.provenance, stated_claim(f"hyperparameter.{key}", source))
+    assert cap_entries(meta) == ["hyperparameters"]
+    assert meta.hyperparameters == {"a": read[:-1], "b": read[1:], "c": 3}
+    assert len(read) == MAX_MODEL_ENTRIES + 1
+    assert [k for k, v in meta.provenance.items() if "Change: cut" in v] == [
+        "hyperparameter.a"
+    ]
+    # both a list and the map over the cap: the field is named once
+    meta.hyperparameters |= {"a": read, **{f"k{i}": i for i in read}}
+    assert cap_entries(meta) == ["hyperparameters"]
 
 
 def test_nothing_is_cut_within_the_cap() -> None:

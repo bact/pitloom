@@ -121,7 +121,7 @@ def generate_git_sbom(
     A model file of a clone, and each model file in its project's build
     file list, is read as a local one, except that a format whose reader a
     hostile file could crash or hang (fastText, GGUF, HDF5, ONNX, PyTorch)
-    is listed without metadata, said in one ``INFO:`` per SBOM, unless
+    is listed without its own metadata, said in one ``INFO:`` per SBOM, unless
     *trust_model_files* (see :func:`generate_git_project_sbom`). A model
     file's messages name it by its path in the repository; an option a
     model SBOM cannot use warns once. *credentials*
@@ -287,7 +287,7 @@ def generate_git_project_sbom(
 
     A model file of the repository in a format whose reader a hostile file
     could crash or hang (fastText, GGUF, HDF5, ONNX, PyTorch) is listed
-    without metadata, with one ``INFO:`` (``reader-unsafe/remote``). With
+    without its own metadata, with one ``INFO:`` (``reader-unsafe/remote``). With
     *trust_model_files* the caller vouches for the repository's model files
     and those readers run. Never set it from a request a third party can
     make (a service that takes repository URLs): a hostile file can crash

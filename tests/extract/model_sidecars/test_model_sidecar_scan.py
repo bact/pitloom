@@ -25,10 +25,12 @@ from typing import Any
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.optional_libraries import missing
 from pitloom.core.project import ProjectFile
-from pitloom.extract import _model_sidecar_facts, _model_sidecars
+from pitloom.extract import _model_sidecar_facts, _model_sidecars, scanner
 from pitloom.extract._beside import open_regular
 from pitloom.extract._model_named import read_model_directory, read_model_file
+from pitloom.extract.ai_model.reader_requirements import REQUIREMENTS
 from pitloom.extract.scanner_project import scan_project_for_ai_models
 from pitloom.logging_config import CODE_ATTR
 from tests._model_fixtures import (
@@ -79,6 +81,34 @@ def test_one_scan_reads_and_says_each_file_once_for_every_model_beside_it(
         assert [o.source.label for o in meta.source_outcome] == ["tokenizer.json"]
     assert sorted(opened) == sorted(set(opened)) == sorted(_model_sidecars.LIMITS)
     codes = [getattr(r, CODE_ATTR) for r in caplog.records if hasattr(r, CODE_ATTR)]
+    assert codes.count("json-malformed") == 1
+
+
+def test_models_not_read_share_the_scan_s_memory_too(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Two models whose library is missing: the broken file beside them is
+    said once, and each records its outcome."""
+
+    def refuse(_: AiModelFormat) -> None:
+        raise missing(REQUIREMENTS[AiModelFormat.SAFETENSORS])
+
+    monkeypatch.setattr(scanner, "require_library", refuse)
+    folder = make_hf_model_folder(tmp_path / "hf")
+    shutil.copyfile(folder / "model.safetensors", folder / "other.safetensors")
+    (folder / "config.json").write_bytes(b"{")
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        models = scan_project_for_ai_models(
+            tmp_path,
+            _project_files(tmp_path),
+            scan_usage=False,
+            usage_hint=lambda: False,
+        )
+    assert [[o.reason for o in m.source_outcome] for m in models] == [
+        ["tool-missing", "source-malformed"]
+    ] * 2
+    codes = [getattr(r, CODE_ATTR) for r in caplog.records if hasattr(r, CODE_ATTR)]
+    assert codes.count("library-missing") == 2  # each model says its own
     assert codes.count("json-malformed") == 1
 
 

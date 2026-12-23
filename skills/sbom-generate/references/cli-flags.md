@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -79,7 +79,7 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
 - `--trust-model-files` -- on a built wheel (a PyPI URL's too) or a Git
   URL's repository, also read fastText, GGUF, HDF5, ONNX and PyTorch
   `.pt`/`.pth` models, whose readers can crash, hang or exhaust memory on a
-  hostile file (else listed without metadata, one `INFO:`). Never add it
+  hostile file (else listed without their own metadata, one `INFO:`). Never add it
   unless the user states the wheel, release or repository is trusted. Other
   targets (a PyPI URL's sdist among them) and `embed-wheel --project-dir`
   warn that it has no effect.

@@ -185,8 +185,8 @@ inputs:
       a repository's models when project-path or model is a Git URL. Only for
       files you trust: a hostile model file can crash or hang the step or
       exhaust memory, and cancelling cannot interrupt it. Without it, such
-      models are listed without metadata. No [tool.pitloom] equivalent; the
-      default is "false". Pitloom warns when it has no effect (a local
+      models are listed without their own metadata. No [tool.pitloom]
+      equivalent; the default is "false". Pitloom warns when it has no effect (a local
       project or model file, or embed-wheel with a project-path).
     required: false
     default: "false"
