@@ -60,26 +60,30 @@ four gaps and none of the rest, and would be a second copy of the keys.
 ## What is built
 
 - `scripts/generate_claim_schemas.py` (the command) and
-  `scripts/claim_schemas/` (`parts`, `claim`, `records`, `layout`,
-  `checks`, `terms`, `pages`).
+  `scripts/claim_schemas/` (`parts`, `claim`, `outcome`, `records`,
+  `layout`, `checks`, `terms`, `pages`).
 - Five schemas: `fields-2`, `run-1`, `conflict-2`, `unification-2`
   (`$id`: the marker plus `/schema.json`) and `source-outcome` (a string
-  with a `pattern`; no marker of its own, so no `$id`).
-- Each object is closed (`additionalProperties: false`); each closed list
-  is the registry's tuple, in the registry's order; required keys;
-  conditional rules as `if`/`then`, `dependentRequired`, `contains`.
+  with a `pattern`, and patterns it must `not` match; no marker of its
+  own, so no `$id`).
+- Each object is closed (`additionalProperties: false`), but for the
+  `setting` map of `run/1`: a name it does not list is a snake_case name
+  with a text (step 9 Q19, B). Each closed list is
+  [open](#a-word-registered-later); required keys; conditional rules as
+  `if`/`then`, `not`, `dependentRequired`, `contains`.
 - Simple tables are derived by calling the code (`ALLOWED_PAIRS`,
   `default_basis`, `effective_method`, `TECHNIQUES`, `licence_slot`,
   `outcome_problems`). A rule that is prose in the code is transcribed,
   tagged with its problem codes, and held to the check by a grid test
   (`tests/scripts/test_claim_schemas_rules.py`): schema and check agree
-  on every claim, candidate and outcome of the grid.
+  on every claim, candidate and outcome of the grid, whose words are all
+  registered.
 - A key the generator does not know, or a problem code it has not
   classed, stops it (exit 2): a new key or code cannot pass unseen. A
   claim key is typed in `claim.py` or listed in its `PLAIN_KEYS` (any
   string); one in neither stops it too.
 - Output: sorted keys, ASCII, LF, one final newline, no date; each file
-  at most 500 lines and 30,720 bytes (the largest: `conflict-2`, 424
+  at most 500 lines and 30,720 bytes (the largest: `conflict-2`, 486
   lines).
 - 19 term pages (18 vocabularies and an index), `checks.md`, `README.md`.
 
@@ -93,11 +97,75 @@ which the generator imports; and one `.gitattributes` line, so that the
 generated folder is checked out with LF on Windows too (the drift-guard
 test compares bytes, read with `read_bytes`).
 
+## A word registered later
+
+Step 9 [Q5](../design/provenance-taxonomy/wiring-step-9/questions.md#q5-what-an-addition-does-to-a-markers-version-after-the-release)
+(C) and [Q19](../design/provenance-taxonomy/wiring-step-9/questions-12-to-18.md#q19-closed-lists-in-a-published-schema-against-q5)
+(B): a closed-list word added after the release keeps the version, so a
+schema published before it accepts it. Built (slice 12a):
+
+- **The word.** Each closed list is `{"$ref": "#/$defs/word"}`: a string
+  of the one kebab-case pattern (`parts.KEBAB`, held by a test to
+  `pitloom.core.claim.is_kebab_case`). The words of this version are in
+  the term pages. `$` matches before a final line feed in Python and not
+  in ECMA-262, so a line feed is refused by a pattern of its own, and the
+  two agree.
+- **A known word in the wrong key is still refused** where another key of
+  the same name holds it: `read` as a written `method`, a stand-in as a
+  claim's `technique`, a reason of no claim as a claim's `reason`, a
+  conclusion rule on a candidate: `{"not": {"enum": [...]}}`.
+- **A rule names the known words that are wrong, never those that are
+  right**: "`ai-agent` with `measured`" is a `not` over the two keys, so a
+  later word in either says nothing. `enum` and `const` stand under `if`,
+  `not` and a `contains` that only counts, but for the `schema` and `kind`
+  that identify a record; a test walks the JSON for it.
+- **What an unknown word fell into** (an `else`, or a list of what is
+  right) now names the known words it is about:
+
+| Rule | Was, for a later word | Is |
+| --- | --- | --- |
+| a claim has a `source` but for a `synthesized` one of `sbom-tool` | required | not asked with a later `asserter` or `method`: it may be exempt too |
+| `reason` only with `not-measured` | refused | accepted with a later `basis` |
+| a `slot` unless `passed-over` | required | not asked with a later `status` |
+| `rule` or `reason` only when `passed-over` | refused | accepted with a later `status` |
+| a value got by Pitloom's own method is `sbom-tool`'s but from a `fragment` | refused | accepted from a later `kind`; from `originator`, `matched`, also with a later `technique` |
+| a `declared` basis of `sbom-tool` has the method `derived` | refused | accepted with a later `method` |
+| `reference` only with `matched` | refused | accepted with a later `method` |
+| `written` only with a `change` beyond `form` | refused | accepted when a later kind is the only other one |
+| a value `selected` and `no_conclusion` exclude each other | refused | a licence `selected` in a later slot only is accepted |
+| one `selected` candidate per slot | counted with another slot's | a licence in a later slot is not counted |
+| the licence slot of an asserter, but for a `linked-document` | the usual slot only | with a later `kind`, only a slot no known kind gives that asserter is refused |
+
+- **The source outcome** is a grammar (`pattern`) and a `not` over
+  patterns: `unavailable`, `used` with a reason, a known outcome with no
+  reason, a known outcome with a known reason not its own. No lookahead,
+  so an engine without one (RE2) reads it.
+- **A licence slot** is open too (`slot`, and the keys of `rule`), by its
+  spelling: snake_case, as the two of today. It is a key's word and no
+  vocabulary lists it. **Taken, not ruled.**
+- **Still closed**: every key set (a new key is a new version), and the
+  value of a known setting (`model_reader` is `all` or `safe-only`), which
+  is no closed list of the term pages. **Taken, not ruled.**
+- **A known word of another list passes**: `"asserter": "manifest"` is
+  accepted, although `manifest` is a source kind. A known misplaced word
+  is refused only among the words of the key's own lists (above). Each
+  key could refuse every word of the other lists too; that would put the
+  whole vocabulary in each key. **Taken, not ruled.**
+
+What the schemas no longer refuse: an unregistered kebab-case word; a
+known word of another list; the reserved basis `withheld`; a snake_case
+licence slot that is not one of the two.
+
+Checked by hand, 2026-12-23: `jsonschema` 4.26.0 and the tests' validator
+agree on 2,871 statements and strings; Node 22's `RegExp` and the code's
+own check on 5,826 strings. Go's `regexp` (RE2) compiles every pattern of
+the five schemas: none has a lookahead.
+
 ## Checks the schemas cannot express
 
 [generated/checks.md](../design/provenance-taxonomy/generated/checks.md)
-is the list, regenerated with the code. At this commit, of 79 problem
-codes: 61 said, 8 in part, 10 not. `change-empty` counts as said:
+is the list, regenerated with the code. At this commit, of 82 problem
+codes: 52 said, 18 in part, 12 not. `change-empty` counts as said:
 `minItems` 1 refuses `change: []`, the one way a record holds an empty
 change (the reader's code for it is `value-not-in-list`).
 
@@ -106,6 +174,7 @@ Not said:
 - `grade-pair-repeated`: compares the pairs of two grades.
 - `key-in-both-maps`: compares the keys of two maps.
 - `key-not-string`, `rule-repeated`: cannot occur in parsed JSON.
+- `listed-not-of-source`, `listed-same-as-source`: compare two keys.
 - `numbering-gap`: the one-line string of a claim has no schema.
 - `slot-not-of-field`: compares a candidate's `slot` with the `field`.
 - `tool-differs`: a record writes one `tool`.
@@ -114,13 +183,23 @@ Not said:
 
 In part:
 
-- `technique-not-kebab`: said for a claim's `technique` (an `enum`); the
-  `technique` of an `agrees` entry is any string.
+- `value-not-in-list`, `technique-unregistered`, `rule-unknown`: only a
+  misspelt word is refused.
+- `reason-unknown`, `no-conclusion-unknown`, `reason-not-of-outcome`,
+  `rule-not-selection`, `reason-not-naming`: a misspelt word, or a known
+  one that is wrong there, is refused; an unregistered one is not.
+- `coexisting-wrong-slot`, `licence-slot-wrong`: of a licence, a known slot
+  or one that is not snake_case; of another field every `coexisting`
+  candidate is refused.
+- `rule-slot-not-of-field`: a licence slot that is not snake_case only;
+  another field's slot is its own name.
+- `no-conclusion-with-selected`: a licence `selected` in a later slot
+  passes.
 - `bad-separator`, `empty-string`, `no-key`, `repeated-key`: said for a
   source outcome by its `pattern`; the claim string has no schema.
 - `grade-pair-invalid`: a place past the last candidate is not said.
-- `rule-slot-not-of-field`: said for the field `license` only.
-- `selected-repeated`: one `selected` per record, not per slot.
+- `selected-repeated`: for a licence one `selected` in each known slot, for
+  another field one in the record; two in a later slot pass.
 
 With no code:
 
@@ -130,10 +209,11 @@ With no code:
 - An entry of `legacy` is any object.
 - An `asked` text of a run record is any string of its length; the
   check also refuses one that is not printable.
-- A `pattern` ends in `$`: Python's `jsonschema` (4.26.0, measured) lets
-  `$` match before a final line feed, so a source outcome string ending
-  in LF passes it where the code's `fullmatch` refuses it; an ECMA-262
-  validator refuses it, as JSON Schema asks.
+- The `pattern` of a known setting's value and of an id ends in `$`: Python's
+  `jsonschema` (4.26.0, measured) lets `$` match before a final line feed,
+  so a value ending in LF passes it where the code's `fullmatch` refuses
+  it; an ECMA-262 validator refuses it, as JSON Schema asks. A word, the
+  name of a setting, a licence slot and a source outcome refuse it in both.
 - Stricter than the merge: `run_record_is_valid` accepts a run record
   with no `schema` key (measured); the schema refuses it.
 - Neither the model's check nor the schema refuses an `agrees` entry
@@ -146,53 +226,12 @@ With no code:
 
 ## Terms without a definition (gate G6)
 
-152 terms in 18 vocabularies; 114 have no definition in the code. Only
-the 38 techniques (34 and 4 stand-ins) have one
-(`Technique.definition`), copied verbatim. No
-registry holds a since-version, so no page has one. No definition was
-written here. The 114:
-
-- `asserter` (5): `originator`, `sbom-tool`, `other-party`, `ai-agent`,
-  `sbom-author`
-- `basis` (6): `declared`, `measured`, `detected`, `inferred`,
-  `lower-bound`, `not-measured`
-- `basis-reserved` (1): `withheld`
-- `candidate-status` (3): `selected`, `coexisting`, `passed-over`
-- `change-kind` (6): `form`, `respelled`, `expanded`, `cut`, `escaped`,
-  `split`
-- `conclusion-rule` (8): `variant-default`, `narrowed`, `text-variant`,
-  `stated-twin`, `stated-tie`, `stated-agrees`, `statements-agree`,
-  `sole-statement`
-- `grade` (2): `compatible`, `incompatible`
-- `method-class` (5): `read`, `parsed`, `matched`, `derived`,
-  `synthesized`
-- `no-claim-reason` (6): `several-texts`, `partial-notice`, `near-miss`,
-  `tie-unbroken`, `no-match`, `names-no-license`
-- `no-conclusion-reason` (6): `no-statement`, `differs`,
-  `relation-unknown`, `notice-not-agreed`, `not-combined`,
-  `statement-blocks`
-- `outcome` (6): `used`, `unavailable`, `refused`, `failed`,
-  `inconclusive`, `partial`
-- `reason` (21): `over-dataset-hash-size`, `over-model-extract-size`,
-  `over-size-number-limit`, `download-timeout`,
-  `download-network-failed`, `lfs-pointer`, `file-unreadable`,
-  `dir-unlistable`, `reader-not-run`, `outside-project`, `tool-missing`,
-  `access-denied`, `tool-incompatible`, `over-hub-timeout`,
-  `over-hub-fetch-limit`, `address-refused`, `over-reader-field-limit`,
-  `over-reader-model-limit`, `source-malformed`, `format-unsupported`,
-  `entry-unsupported` (the four reader reasons since #728;
-  `entry-unsupported` was `entry-unusable` until 2026-12-16;
-  `outside-project` left the code on 2026-12-23, R-76)
-- `reason-class` (6): `fault`, `limit`, `policy`, `denied`, `reference`,
-  `not-able`
-- `selection-rule` (11): `strength`, `synthesized-yields`, `basis-order`,
-  `explicit-pin`, `source-order`, `latest`, `running-environment`,
-  `default-branch`, `tie-break`, `no-rule`, `not-comparable`
-- `source-kind` (18): `manifest`, `build-backend`, `core-metadata`,
-  `lock-file`, `pin-file`, `package-file`, `artifact-content`,
-  `artifact-name`, `pointer`, `card`, `repository`, `linked-document`,
-  `registry`, `environment`, `config`, `caller`, `session`, `fragment`
-- `value-strength` (4): `absent`, `placeholder`, `none`, `real`
+[generated/README.md](../design/provenance-taxonomy/generated/README.md)
+counts the terms of each vocabulary and those with no definition in the
+code; the page of each vocabulary marks them. Only the techniques and
+their stand-ins have a definition (`Technique.definition`), copied
+verbatim. No registry holds a since-version, so no page has one. No
+definition was written here.
 
 ## Left as found (not ruled here)
 
@@ -203,14 +242,6 @@ written here. The 114:
 - **The six no-claim reasons have no class** in the code
   (`REASON_TO_CLASS`); their page has no class column.
 - **A page per vocabulary**, where Q4 (ruled A) names a page per term.
-- **Closed schemas and later words**: every closed list is an `enum`,
-  and the `setting` map of `run/1` is closed, so a published schema
-  refuses a word or a setting added later. Step 9 Q5 is ruled: "After
-  the release a new setting or closed-list word keeps the schema
-  version: an older reader skips it with one `INFO:`, and the record is
-  still used." A reader holding the old schema would so reject a valid
-  newer statement of the same version. Not decided here: open as
-  [Q19](../design/provenance-taxonomy/wiring-step-9/questions-12-to-18.md#q19-closed-lists-in-a-published-schema-against-q5).
 - **Markers with no schema**: real SBOMs carry today `conflict/1`
   (plural `candidates`), `enrichment/1` and `artifact-metadata/2`, none
   of which has a schema. Not planned for these old forms: step 8 replaces

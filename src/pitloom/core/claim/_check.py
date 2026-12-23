@@ -45,7 +45,11 @@ from pitloom.core.claim._agrees import AGREES_KEY, AGREES_VOCABULARIES, entry_va
 from pitloom.core.claim._defaults import default_basis, effective_method
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._reasons import reasons_of_outcome
-from pitloom.core.claim._techniques import TECHNIQUES, technique_class
+from pitloom.core.claim._techniques import (
+    TECHNIQUE_MERKLE_ROOT,
+    TECHNIQUES,
+    technique_class,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -252,7 +256,10 @@ def _tool(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
 
 def _source(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
     if facets.source is None:
-        if facets.asserter == v.SBOM_TOOL and method == v.SYNTHESIZED:
+        # A value Pitloom made up, or a root over the element's own files.
+        if facets.asserter == v.SBOM_TOOL and (
+            method == v.SYNTHESIZED or facets.technique == TECHNIQUE_MERKLE_ROOT
+        ):
             return []
         return [problem("source-missing", "source")]
     if facets.source.kind is None:

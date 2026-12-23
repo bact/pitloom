@@ -124,6 +124,21 @@ HF_URL_ONE_PART_LINE: Final = Line(
     since="0.25.2",
 )
 
+#: A Hub URL holding a control or format character (invisible when shown).
+HF_URL_INVISIBLE_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: holds an invisible or control character; type the "
+    "model's address without it",
+    since="0.26.0",
+)
+#: A Hub URL longer than the run record keeps.
+HF_URL_LONG_LINE: Final = Line(
+    level="ERROR",
+    template="URL=%(url)s: longer than %(limit)s characters, its query and "
+    "fragment aside; give the model's id",
+    since="0.26.0",
+)
+
 HF_URL_INVALID: Final = Message(
     code="hf-url-invalid",
     condition="invalid",
@@ -134,6 +149,8 @@ HF_URL_INVALID: Final = Message(
         HF_ID_SITE_PAGE_LINE,
         HF_URL_DOT_SEGMENT_LINE,
         HF_URL_ONE_PART_LINE,
+        HF_URL_INVISIBLE_LINE,
+        HF_URL_LONG_LINE,
     ),
     summary="A Hugging Face target is neither a Hub model URL "
     "(https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), "
@@ -142,8 +159,9 @@ HF_URL_INVALID: Final = Message(
     "first part the Hub reserves (docs/hub, kernels/gemm) where no local "
     "path of that name exists, or a Hub URL with a . or .. path part, or "
     "a Hub URL of a one-part id, which names no owner (/gpt2, "
-    "/gpt2/tree/main). A model card's base_model link of those shapes is "
-    "still read.",
+    "/gpt2/tree/main), or a URL that holds an invisible or control "
+    "character or is longer than the run record keeps. A model card's "
+    "base_model link of those shapes is still read.",
     did="Read nothing and sent no request: 'loom model', 'loom project' and "
     "'loom generate' exit 1; generate, generate_model_sbom, "
     "generate_project_sbom, generate_git_project_sbom, generate_git_sbom, "

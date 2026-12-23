@@ -8,7 +8,9 @@ Two bare repositories made at run time below the sweep's stage folder
 (nothing of Git is checked in) and served over smart HTTP on
 ``127.0.0.1`` by ``git http-backend``, through
 ``tests/_git_http_server.py``: ``g/demo`` (a project: a
-``pyproject.toml`` and one module, never built) and ``g/models`` (a
+``pyproject.toml`` and one module, never built; a tag, and a second
+project in the folder ``sub``; the server says ``g/old-demo`` moved to
+it) and ``g/models`` (a
 folder ``models`` holding one synthetic Safetensors file of 8 data
 bytes). The commits carry a fixed identity and date, so two sweeps make
 the same commit ids. Without ``git`` or its ``http-backend`` the Git
@@ -32,18 +34,38 @@ sys.path.append(str(Path(__file__).resolve().parents[2]))
 # pylint: disable=wrong-import-position
 from tests._git_http_server import (  # noqa: E402
     backend_available,
+    git,
     make_repo,
     serve_git,
 )
 
 # pylint: enable=wrong-import-position
 
-__all__ = ["MODEL_PATH", "REPOS", "git_available", "safetensors_bytes", "serving_git"]
+__all__ = [
+    "HOME_URL",
+    "MODEL_PATH",
+    "MOVED",
+    "REPOS",
+    "SOURCE_URL",
+    "SUBFOLDER",
+    "TAG",
+    "git_available",
+    "safetensors_bytes",
+    "serving_git",
+]
 
 #: The repositories, by the path a URL names them with.
 REPOS = ("g/demo", "g/models")
 #: The model file of ``g/models``, as a path in the repository.
 MODEL_PATH = "models/tiny.safetensors"
+#: A tag of ``g/demo``, and the folder of its second project.
+TAG = "v1.2.0"
+SUBFOLDER = "sub"
+#: A path the server says moved to ``g/demo``.
+MOVED = "g/old-demo"
+#: The URL each project of ``g/demo`` states of itself.
+SOURCE_URL = "https://example.org/sweep-git-demo"
+HOME_URL = "https://example.org/sweep-git-sub"
 #: The date of every commit (2026-01-01T00:00:00Z).
 _DATE = "1767225600 +0000"
 #: Bytes, not text: a text file would get the platform's line ends, and
@@ -52,6 +74,14 @@ _PYPROJECT = (
     b'[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n\n'
     b'[project]\nname = "sweep-git-demo"\nversion = "1.2.0"\n'
     b'description = "A project of the remote-route sweep"\n'
+    # A source URL, which gives way to the repository fetched.
+    b'[project.urls]\nSource = "%s"\n' % SOURCE_URL.encode("ascii")
+)
+#: The folder's project states a home page, which the SBOM keeps.
+_SUB_PYPROJECT = (
+    b'[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n\n'
+    b'[project]\nname = "sweep-git-sub"\nversion = "0.1.0"\n'
+    b'[project.urls]\nHomepage = "%s"\n' % HOME_URL.encode("ascii")
 )
 
 
@@ -101,13 +131,18 @@ def serving_git(root: Path) -> Iterator[str]:
                 "main": {
                     "pyproject.toml": _PYPROJECT,
                     "src/sweep_git_demo/__init__.py": b"X = 1\n",
+                    f"{SUBFOLDER}/pyproject.toml": _SUB_PYPROJECT,
+                    f"{SUBFOLDER}/src/sweep_git_sub/__init__.py": b"Y = 2\n",
                 }
             },
         )
+        # A lightweight tag: no date or identity of its own.
+        git(root / f"{REPOS[0]}.git", "tag", TAG, "main")
         make_repo(
             root,
             REPOS[1],
             {"main": {MODEL_PATH: safetensors_bytes(), "README.md": b"models\n"}},
         )
-    with serve_git(root, gitlab_style=True) as base:
+    moved = {f"/{MOVED}": f"/{REPOS[0]}.git"}
+    with serve_git(root, gitlab_style=True, moved=moved) as base:
         yield base

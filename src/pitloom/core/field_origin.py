@@ -45,6 +45,7 @@ __all__ = [
     "backend_tool",
     "dotted_key",
     "field_provenance",
+    "json_pointer",
     "located",
     "origin_source",
     "project_url_field",
@@ -53,6 +54,7 @@ __all__ = [
     "stated_claim_entry",
     "stated_entry",
     "table_entry",
+    "toml_path",
 ]
 
 #: The field of a part of a project's URL table: ``project_url.<label>``
@@ -126,6 +128,26 @@ def dotted_key(*keys: str) -> str:
     it may be, else quoted as a basic string (``project.urls."Bug
     Tracker"``), so a key that holds a dot or a comma stays one key."""
     return ".".join(_toml_key(key) for key in keys)
+
+
+def toml_path(keys: Iterable[str | int]) -> str:
+    """The value at *keys* of a TOML document: :func:`dotted_key`, with a
+    place in a list as ``[<n>]`` (``package[3].wheels[0].hash``)."""
+    text = ""
+    for key in keys:
+        if isinstance(key, int):
+            text += f"[{key}]"
+        else:
+            text += f".{_toml_key(key)}" if text else _toml_key(key)
+    return text
+
+
+def json_pointer(*parts: str | int) -> str:
+    """*parts* as a JSON Pointer (RFC 6901): each after a ``/``, with
+    ``~`` written ``~0`` and ``/`` written ``~1``."""
+    return "".join(
+        "/" + str(part).replace("~", "~0").replace("/", "~1") for part in parts
+    )
 
 
 def _toml_key(key: str) -> str:

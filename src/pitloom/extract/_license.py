@@ -29,12 +29,13 @@ See Also:
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path, PurePath
 
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import parse_provenance_value
+from pitloom.core.stated_licence import joined_licences
 from pitloom.extract._license_classify import (
     classify_license,
     empty_blank_lines,
@@ -47,6 +48,7 @@ from pitloom.extract._license_detect import (
     LicenseCandidate,
     _looks_like_spdx_license_expression,
     _looks_like_spdx_license_id,
+    candidate_licence,
     collect_license_candidates,
     license_candidates_from_members,
 )
@@ -74,6 +76,7 @@ from pitloom.messages.metadata import METADATA_NO_EFFECT_PLACEHOLDER
 log = logging.getLogger(__name__)
 
 __all__ = [
+    "add_file_licences",
     "apply_in_package_license",
     "apply_in_package_license_files",
     "classify_license",
@@ -171,18 +174,29 @@ def detect_independent_license(
 
 
 def resolve_license_concluded(
-    has_declared_license: bool, project_dir: Path, *, stated: str | None = None
+    candidates: Sequence[LicenseCandidate], *, stated: str | None
 ) -> tuple[str | None, str | None]:
-    """Return ``(concluded_id, concluded_provenance)`` (G2 second opinion;
-    *stated*, the declared licence: see :func:`license_from_candidates`);
+    """``(concluded_id, concluded_provenance)`` from the project's own files
+    (*candidates*), the second opinion on the declared licence *stated*
+    (:func:`license_from_candidates`);
     ``(None, None)`` when the files state only a placeholder, as
     :func:`apply_in_package_license` reads them."""
-    if not has_declared_license:
-        return None, None
-    concluded, provenance = detect_independent_license(project_dir, stated=stated)
+    found = license_from_candidates(candidates, stated=stated)
+    concluded, provenance = found or (None, None)
     if is_weak_licence((concluded or "").strip()):
         return None, None  # a file's placeholder concludes nothing
     return concluded, provenance
+
+
+def add_file_licences(
+    metadata: ProjectMetadata, candidates: Iterable[LicenseCandidate]
+) -> None:
+    """Add what each of *candidates*, the project's own files, says of the
+    licence to *metadata*'s stated licences: every file, not only the one
+    :func:`license_from_candidates` stops at."""
+    metadata.stated_licences = joined_licences(
+        metadata.stated_licences, map(candidate_licence, candidates)
+    )
 
 
 def apply_in_package_license(
@@ -203,7 +217,9 @@ def apply_in_package_license(
     directory or archive, once per project, file and value. A file that
     states only a placeholder is no second opinion: against a stated
     licence (real, none or placeholder) it changes nothing, silently.
-    Nothing changes when no candidate gives a licence."""
+    No licence changes when no candidate gives one; each candidate is
+    added to the stated licences (:func:`add_file_licences`)."""
+    add_file_licences(metadata, candidates)
     stated = (metadata.license_name or "").strip()
     placeholder = is_weak_licence(stated)
     found = _licence_and_file(candidates, "" if placeholder else stated)

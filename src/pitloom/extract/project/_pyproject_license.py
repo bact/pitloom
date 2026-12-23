@@ -21,7 +21,11 @@ from pyproject_metadata import License
 from pitloom.core.legacy_entry import NO_FIELD
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.project import project_relative_or_fallback
-from pitloom.extract._core_metadata import license_or_classifier
+from pitloom.core.stated_licence import StatedLicence, stated_licences
+from pitloom.extract._core_metadata import (
+    license_or_classifier,
+    stated_licence_classifiers,
+)
 from pitloom.extract._license import stated_license_entry, warn_unless_expression
 from pitloom.extract._license_detect import decode_text, read_license_file
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
@@ -29,6 +33,7 @@ from pitloom.extract.project._pyproject_fields import (
     PROJECT_LICENSE_KEY,
     drop_outside_file,
     pyproject_licence_origin,
+    pyproject_source,
 )
 
 _CLASSIFIERS_FIELD = "project.classifiers"
@@ -150,6 +155,28 @@ def stated_pyproject_license(
     return license_id, provenance
 
 
+def pyproject_licences(
+    license_obj: Any, classifiers: Iterable[str], container: str | None = None
+) -> tuple[StatedLicence, ...]:
+    """What ``project.license`` and the ``License ::`` classifiers of a
+    ``[project]`` table each say of the licence, both and not only the one
+    :func:`stated_pyproject_license` picks; its parameters. A ``file``
+    table's text is the one ``pyproject-metadata`` read: no file is read
+    here."""
+    key, value = PEP_639_LICENSE_FIELD, license_obj
+    if not isinstance(license_obj, str):
+        value = getattr(license_obj, "text", None)
+        named = getattr(license_obj, "file", None)
+        key = _LICENSE_FILE_FIELD if named else _LICENSE_TEXT_FIELD
+    return stated_licences(
+        (value, pyproject_source(key, container)),
+        (
+            stated_licence_classifiers(classifiers),
+            pyproject_source(_CLASSIFIERS_FIELD, container),
+        ),
+    )
+
+
 def _license_from_field(
     license_obj: Any, project_dir: Path | None, container: str | None
 ) -> tuple[str | None, str | None]:
@@ -169,18 +196,14 @@ def _license_from_field(
     return detected, None
 
 
-def license_from_project_table(
-    project: dict[str, Any],
-    read_file: Callable[[str], bytes | None],
-    container: str | None = None,
-) -> tuple[str | None, str | None]:
-    """:func:`stated_pyproject_license` for a raw ``[project]`` table, read
-    without ``pyproject-metadata`` (an sdist with no ``PKG-INFO``): a
-    ``project.license`` string, or a table with exactly one of ``text`` or
-    ``file`` (*read_file* gives that file's bytes, ``None`` when it has
-    none), as ``pyproject-metadata`` reads it; any other shape states
-    nothing. ``project.classifiers`` follow as for a directory. *container*
-    names the archive the manifest is in."""
+def _table_licence(
+    project: dict[str, Any], read_file: Callable[[str], bytes | None]
+) -> tuple[Any, list[str]]:
+    """``(license object, classifiers)`` of a raw ``[project]`` table, as
+    ``pyproject-metadata`` gives them: a ``project.license`` string, or a
+    table with exactly one of ``text`` or ``file`` (*read_file* gives that
+    file's bytes, ``None`` when it has none); any other shape states
+    nothing."""
     raw = project.get("license")
     license_obj: Any = raw if isinstance(raw, str) else None
     if isinstance(raw, dict) and bool(raw.get("text")) != bool(raw.get("file")):
@@ -197,4 +220,27 @@ def license_from_project_table(
         if isinstance(classifiers, list)
         else []
     )
+    return license_obj, names
+
+
+def license_from_project_table(
+    project: dict[str, Any],
+    read_file: Callable[[str], bytes | None],
+    container: str | None = None,
+) -> tuple[str | None, str | None]:
+    """:func:`stated_pyproject_license` for a raw ``[project]`` table, read
+    without ``pyproject-metadata`` (an sdist with no ``PKG-INFO``):
+    :func:`_table_licence`. ``project.classifiers`` follow as for a
+    directory. *container* names the archive the manifest is in."""
+    license_obj, names = _table_licence(project, read_file)
     return stated_pyproject_license(license_obj, names, None, container)
+
+
+def licences_from_project_table(
+    project: dict[str, Any],
+    read_file: Callable[[str], bytes | None],
+    container: str | None = None,
+) -> tuple[StatedLicence, ...]:
+    """:func:`pyproject_licences` for a raw ``[project]`` table, read as
+    :func:`license_from_project_table` reads it."""
+    return pyproject_licences(*_table_licence(project, read_file), container)

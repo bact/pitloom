@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -196,4 +196,6 @@ bare file name) (Q3, ruled B).
 
 These are new values in the SBOM, not a conversion of entries: they
 come in their own PR (6.3, [pull-requests.md](pull-requests.md)), after
-Q9 (ruled: the run-record key `asked`).
+Q9 (ruled: the run-record key `asked`). Built 2026-12-23
+([git-state.md](git-state.md)), but for the label of a claim of a file
+read from the checkout (Q3, ruled B), which is as before.

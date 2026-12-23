@@ -226,9 +226,9 @@ def test_fetch_pypi_release_info_live_network(
         release_info = retry_on_transient_server_error(_fetch_or_raise_cause)
     assert release_info is not None
     assert release_info["info"]["name"].lower() == "packaging"
-    digest = _extract_release_hash(release_info)
-    assert digest is not None
-    assert len(digest) == 64  # hex sha256
+    found = _extract_release_hash(release_info)
+    assert found is not None
+    assert len(found.digest) == 64  # hex sha256
 
 
 def test_apply_originator_creates_others_external_ref() -> None:

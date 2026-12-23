@@ -29,7 +29,13 @@ from pitloom.core.claim import (
     parse_claim_string,
 )
 
-__all__ = ["ClaimEntry", "StandInText", "entry_claims", "stand_in_text"]
+__all__ = [
+    "ClaimEntry",
+    "LegacyEntry",
+    "StandInText",
+    "entry_claims",
+    "stand_in_text",
+]
 
 
 class ClaimEntry(ClaimText):
@@ -46,6 +52,24 @@ class ClaimEntry(ClaimText):
         """The entry of *claims*, at least one."""
         entry = cls("\n".join(claim_string(claim) for claim in claims))
         entry.claims = claims
+        return entry
+
+
+class LegacyEntry(str):
+    """An entry of today's form (no :class:`ClaimText`: every reader of an
+    entry takes it for the plain string it is) that keeps the one *claim*
+    it was printed from, for the conflict record of its field
+    (:mod:`pitloom.core.field_conflict`). A ``str`` operation gives a plain
+    ``str``, so an entry edited afterwards has no claim. Make one only with
+    :meth:`of`."""
+
+    claim: Claim
+
+    @classmethod
+    def of(cls, text: str, claim: Claim) -> LegacyEntry:
+        """*text*, today's entry of *claim*."""
+        entry = cls(text)
+        entry.claim = claim
         return entry
 
 

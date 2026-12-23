@@ -15,6 +15,7 @@ from types import MappingProxyType
 from typing import Any, Final
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
+from pitloom.core.field_origin import json_pointer
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import PROPERTY_PREFIX
 from pitloom.core.model_originators import ORIGINATORS_PROVENANCE_KEY, originator_names
@@ -22,7 +23,6 @@ from pitloom.core.quote_source import quote_source
 from pitloom.core.source_metadata import MAX_MODEL_ENTRIES, source_metadata
 from pitloom.extract.ai_model._content_claims import (
     content_source,
-    json_pointer,
     record_key_claims,
     record_licence_claim,
     record_model_claim,

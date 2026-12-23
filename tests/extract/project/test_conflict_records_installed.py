@@ -220,7 +220,7 @@ def test_installed_values_that_agree_record_nothing(tmp_path: Path) -> None:
         "placeholder-over-blank",
     ],
 )
-def test_an_installed_licence_conflict_is_left_untyped(
+def test_a_licence_entry_with_no_claim_leaves_the_conflict_untyped(
     static_licence: str | None,
     installed_licence: str | None,
     conflict: bool,
@@ -229,7 +229,9 @@ def test_an_installed_licence_conflict_is_left_untyped(
 ) -> None:
     """A placeholder is no candidate: it gives way with no conflict. A
     licence stated empty is absent: no candidate either, and the other
-    source's stands (step 8 Q16)."""
+    source's stands (step 8 Q16). The entries here are plain strings, as a
+    library caller may set them: no claim, so no typed record
+    (test_conflict_records_license.py has those of a project read)."""
     static, installed = _pair("1.0", "1.0")
     for metadata, licence in ((static, static_licence), (installed, installed_licence)):
         metadata.license_name = licence

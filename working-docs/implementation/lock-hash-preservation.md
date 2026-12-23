@@ -72,9 +72,9 @@ needed here.
 
 ## Data model
 
-`ProjectMetadata.locked_dependency_hashes: dict[str, str]`
+`ProjectMetadata.locked_dependency_hashes: dict[str, LockedHash]`
 (`src/pitloom/core/project.py`) -- PEP 503-canonicalized package name to
-bare hex SHA-256 digest. Additive: `locked_dependencies: list[str]` and
+bare hex SHA-256 digest and its place in the lock file. Additive: `locked_dependencies: list[str]` and
 every consumer of it are unchanged.
 
 ## Per-format extraction

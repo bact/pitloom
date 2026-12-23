@@ -6,11 +6,16 @@
 """The rules a run record read from a fragment must meet before a merge
 adopts it: the keys of ``run/1`` and no other (an old plural key, such as
 ``settings``, is malformed: the schema is unreleased, so no alias), each
-setting a known name with a value of its shape, each default a known
+setting of a known name with a value of its shape, each default a known
 field's claim that the default check passes with ``applies_to`` from the
 closed list, a scope (always: a record without one is malformed, O-18) of
 a namespace and a list of ids, and, when given, what was asked for and not
 written (``asked``): an address, with the version or revision asked for.
+
+A setting of another name is taken for one a later Pitloom added: a new
+setting keeps the schema's version (ruled 2026-12-09: step 9, Q5 C). It does
+not make the record malformed when its name is a property name and its value
+a text the record may hold; :func:`unknown_settings` lists such names.
 
 See also: :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller) and
 :mod:`pitloom.assemble.spdx3._run_record` (the writer).
@@ -48,7 +53,10 @@ __all__ = [
     "RUN_RECORD_KEYS",
     "SCOPE_KEYS",
     "SETTING_VALUE_SHAPES",
+    "UNKNOWN_SETTING_MAX",
+    "UNKNOWN_SETTING_PATTERN",
     "run_record_is_valid",
+    "unknown_settings",
 ]
 
 #: The key of what was asked for and not written.
@@ -72,19 +80,37 @@ SETTING_VALUE_SHAPES: Final[Mapping[str, re.Pattern[str]]] = {
     SETTING_READER_MODEL_LIMIT: _FIXED,
     SETTING_SIZE_NUMBER_LIMIT: _FIXED,
 }
+#: The name of a setting: snake_case, of at most
+#: :data:`UNKNOWN_SETTING_MAX` characters.
+UNKNOWN_SETTING_PATTERN: Final = r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*"
+UNKNOWN_SETTING_MAX: Final = 64
+_UNKNOWN_SETTING: Final = re.compile(UNKNOWN_SETTING_PATTERN)
 #: The fields a default may be written for.
 DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
 
 
+def _setting_valid(name: str, value: object) -> bool:
+    shape = SETTING_VALUE_SHAPES.get(name)
+    if shape is None:
+        return (
+            len(name) <= UNKNOWN_SETTING_MAX
+            and _UNKNOWN_SETTING.fullmatch(name) is not None
+            and run_record_text(value)
+        )
+    return isinstance(value, str) and shape.fullmatch(value) is not None
+
+
 def _settings_valid(setting: object) -> bool:
-    if not isinstance(setting, dict):
-        return False
-    return all(
-        isinstance(value, str)
-        and name in SETTING_VALUE_SHAPES
-        and SETTING_VALUE_SHAPES[name].fullmatch(value) is not None
-        for name, value in setting.items()
+    return isinstance(setting, dict) and all(
+        _setting_valid(name, value) for name, value in setting.items()
     )
+
+
+def unknown_settings(statement: Mapping[str, Any]) -> tuple[str, ...]:
+    """The names of the settings of *statement*, a valid run record
+    (:func:`run_record_is_valid`), that this version does not know,
+    sorted."""
+    return tuple(sorted(set(statement["setting"]) - set(SETTING_VALUE_SHAPES)))
 
 
 def _default_valid(name: object, record: object) -> bool:

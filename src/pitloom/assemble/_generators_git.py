@@ -31,13 +31,14 @@ from pitloom.core.config_cascade import resolve_fetch_policy
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.current_dir import absolute_path
+from pitloom.core.git_state import GitState
 from pitloom.core.given_path import GivenPath, given_spelling
 from pitloom.core.inert_options import GIT_MODEL, forward_options
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.enrich import without_scan
-from pitloom.extract.model_target import AUTO, MODEL, PROJECT
+from pitloom.extract.model_target import AUTO, MODEL, PROJECT, ModelFile
 from pitloom.extract.remote import refuse_hub_model_target
 from pitloom.extract.remote.git import fetch_git_project
 from pitloom.extract.remote.git_target import resolve_git_target
@@ -58,10 +59,10 @@ GIT_SBOM_KINDS = frozenset({AUTO, PROJECT, MODEL})
 
 
 def _git_model_sbom(
-    url: str, model_path: Path, shown: str, options: dict[str, Any]
+    url: str, model: ModelFile, state: GitState | None, options: dict[str, Any]
 ) -> str:
-    """The SBOM of the model file *model_path* of the checkout of *url*
-    (named *shown* in messages), each of *options* the model cannot use
+    """The SBOM of *model*, a file of the checkout of *url* which resolved
+    to *state*, each of *options* the model cannot use
     said once against *url*."""
     project_metadata = options.pop("project_metadata")
     if project_metadata is not None:
@@ -71,8 +72,9 @@ def _git_model_sbom(
             "for an AI model file (it is not a Python project)",
         )
     return generate_model_sbom(
-        model_path,
-        shown=shown,
+        model.path,
+        shown=model.shown,
+        git_state=state,
         **forward_options(GIT_MODEL, url, generate_model_sbom, options),
     )
 
@@ -179,8 +181,8 @@ def generate_git_sbom(
                 # The fetch consumed offline: the model read uses no network.
                 return _git_model_sbom(
                     url,
-                    target.model.path,
-                    target.model.shown,
+                    target.model,
+                    checkout.state,
                     {
                         "output_path": output_path,
                         "creation_metadata": creation_metadata,
@@ -231,6 +233,7 @@ def generate_git_sbom(
                 use_lockfile=use_lockfile,
                 max_source_metadata_bytes=max_source_metadata_bytes,
                 credentials=credentials,
+                git_state=checkout.state,
             )
 
 

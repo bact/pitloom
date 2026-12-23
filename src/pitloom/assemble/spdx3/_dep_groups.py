@@ -44,7 +44,7 @@ from pitloom.assemble.spdx3.deps_installed import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.field_conflict import FieldConflict
+from pitloom.core.field_conflict import ConflictSide, FieldConflict
 from pitloom.core.lock_origin import lock_conflicts
 from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
 from pitloom.core.marker_here import is_true_here
@@ -115,6 +115,15 @@ class DependencyGroup:
                 ):
                     return declared
         return None
+
+    def pin_side(self, listing: str) -> ConflictSide | None:
+        """The version the package shows, as the exact pin that stands for
+        it (:attr:`standing`) states it in the declared list whose entry is
+        *listing*; ``None`` when no pin stands."""
+        standing = self.standing
+        if standing is None or standing.version_from != VERSION_FROM_PIN:
+            return None
+        return ConflictSide(self.version, listing)
 
     @property
     def on_pypi(self) -> bool:

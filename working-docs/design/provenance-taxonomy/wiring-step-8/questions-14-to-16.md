@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,13 +15,14 @@ See also: [questions-7-to-12.md](questions-7-to-12.md) (questions 7 to
 
 Status (2026-12-21): all three ruled. Q15 (owner, 2026-12-09) is built
 (#732); Q14 (B) and Q16 (the existing rules) are ruled 2026-12-21. Q16
-and its "how absent is held" are built by #795; Q14 is not built.
+and its "how absent is held" are built by #795; Q14 is built 2026-12-23,
+held and not written ([as built](rulings-14-18-as-built.md)).
 
 ## Step 8 Q14. A licence over another in one statement (ruled)
 
 Opened by PR 725 (8.1a) while the typed record was built; moved here
 from [pull-requests.md](pull-requests.md), "8.1a as built". Ruled
-(below), not built: a licence conflict is still held untyped.
+(below) and built; "held today" in the example is before the build.
 
 Question: what status does a licence get that stands over another
 licence of the same statement (`setup.py` over `setup.cfg`, static over
@@ -54,7 +55,8 @@ The builder's pick, named as the builder's (not the owner's): A.
 `rule: {"declared_license": "source-order"}`. The check
 `selected-in-declared-slot` allows `selected` there when the record
 names a rule for that slot. `coexisting` keeps its meaning: in the
-declared slot, no rule chose. Ruled, not built.
+declared slot, no rule chose. Built 2026-12-23
+([as built](rulings-14-18-as-built.md)).
 
 ## Step 8 Q15. A placeholder over a real value (ruled)
 

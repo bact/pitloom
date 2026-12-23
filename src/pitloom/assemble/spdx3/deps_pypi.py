@@ -18,6 +18,7 @@ from typing import Any
 from packaging.utils import canonicalize_name
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.locked_hash import HashCandidate
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.extract._core_metadata import classifier_provenance, license_cascade
 from pitloom.extract._extract_utils import fetch_json
@@ -113,10 +114,10 @@ def _fetch_pypi_release_info(name: str, version: str | None) -> dict[str, Any] |
         return None
 
 
-def _extract_release_hash(release_info: dict[str, Any]) -> str | None:
-    """Return the hex SHA-256 digest of the release's wheel (preferred),
-    else sdist, else any other artifact, from a PyPI JSON API response --
-    or ``None``.
+def _extract_release_hash(release_info: dict[str, Any]) -> HashCandidate | None:
+    """Return the SHA-256 digest, and the keys to it, of the release's wheel
+    (preferred), else sdist, else any other artifact, from a PyPI JSON API
+    response -- or ``None``.
 
     A release commonly ships several ``bdist_wheel`` entries (one per
     platform/ABI tag); picking one deterministically among artifacts of
@@ -130,11 +131,12 @@ def _extract_release_hash(release_info: dict[str, Any]) -> str | None:
     to, having no ``packagetype`` of their own) -- a wheel URL entry
     missing its ``filename`` would otherwise go undetected as a wheel.
     """
-    urls = [u for u in (release_info.get("urls") or []) if isinstance(u, dict)]
-    wheel_candidates: list[tuple[str | None, str]] = []
-    sdist_candidates: list[tuple[str | None, str]] = []
-    other_candidates: list[tuple[str | None, str]] = []
-    for url_entry in urls:
+    wheel_candidates: list[HashCandidate] = []
+    sdist_candidates: list[HashCandidate] = []
+    other_candidates: list[HashCandidate] = []
+    for place, url_entry in enumerate(release_info.get("urls") or []):
+        if not isinstance(url_entry, dict):
+            continue
         digests = url_entry.get("digests")
         if not isinstance(digests, dict):
             continue
@@ -142,7 +144,11 @@ def _extract_release_hash(release_info: dict[str, Any]) -> str | None:
         if not isinstance(digest, str):
             continue
         filename = url_entry.get("filename")
-        candidate = (filename if isinstance(filename, str) else None, digest)
+        candidate = HashCandidate(
+            filename if isinstance(filename, str) else None,
+            digest,
+            ("urls", place, "digests", "sha256"),
+        )
         packagetype = url_entry.get("packagetype")
         if packagetype == "bdist_wheel":
             wheel_candidates.append(candidate)

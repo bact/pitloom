@@ -40,7 +40,7 @@ from pitloom.core.models import (
     build_relationship,
     compute_doc_uuid,
 )
-from pitloom.core.project import PhantomDependency
+from pitloom.core.phantom_dependency import PhantomDependency
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 
 from .conftest import _make_ci

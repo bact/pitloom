@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core.locked_hash import LockedHash
 from pitloom.extract.lock.poetry import extract_poetry_lock_dependencies
 from pitloom.extract.project.pyproject import read_pyproject
 from tests.extract.lock.poetry_lock_shared import write_lock
@@ -68,7 +69,9 @@ def test_read_pyproject_populates_locked_dependency_hashes() -> None:
 
         metadata, _config = read_pyproject(tmp_path / "pyproject.toml")
 
-        assert metadata.locked_dependency_hashes == {"requests": sha256}
+        assert metadata.locked_dependency_hashes == {
+            "requests": LockedHash(sha256, "package[0].files[0].hash")
+        }
 
 
 def test_read_pyproject_pep621_project_with_minimal_poetry_still_reads_lock(

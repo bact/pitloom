@@ -20,6 +20,7 @@ from pitloom.core.url_masking._params import (
     PARAM_RE,
     WHOLE_PARAM_RE,
     free_value_end,
+    is_masked_value,
     is_secret_name,
     is_secret_param,
     iter_params,
@@ -286,7 +287,8 @@ def _secret_values(
         if param.end() == bound < limit:
             whole = param_run(pattern, text, param.start(), limit) or param
         value_end = free_value_end(whole) if line else whole.end(3)
-        spans.append((whole.start(3), value_end, "***"))
+        if not is_masked_value(whole.group(3)):
+            spans.append((whole.start(3), value_end, "***"))
         if whole is not param:
             return whole.end()
     return None

@@ -33,23 +33,27 @@ from pitloom.core.hub_areas import (
 )
 from pitloom.core.hub_model_url import (
     HUB_MODEL_URL_RE,
+    asked_of_hub_url,
     hub_url_model_id,
     url_path,
     url_revision,
 )
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.quote_source import quote_source
+from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
 from pitloom.core.url_masking import sanitize_url
 from pitloom.extract.remote._http_errors import shown_url
 from pitloom.extract.remote.git_url import is_hub_model_url
-from pitloom.messages import CodedValueError, Line, Twins, emit
+from pitloom.messages import CodedValueError, Line, Twins, emit, url_text
 from pitloom.messages.network import HUB_REVISION_UNPINNED_URL
 from pitloom.messages.targets import (
     HF_ID_RESERVED_LINE,
     HF_ID_SITE_PAGE_LINE,
     HF_URL_DOT_SEGMENT_LINE,
     HF_URL_INVALID,
+    HF_URL_INVISIBLE_LINE,
     HF_URL_LINE,
+    HF_URL_LONG_LINE,
     HF_URL_ONE_PART_LINE,
     HF_URL_SITE_PAGE_LINE,
     HUB_MODEL_NOT_LOCAL_LINES,
@@ -281,12 +285,15 @@ def require_hf_model_id(source: str) -> str:
             part the Hub reserves, or a Hub URL with a ``.`` or ``..``
             path part (:func:`~pitloom.core.hub_areas.hub_url_dot_segment`),
             or a Hub URL of a one-part id, which names no owner
-            (:func:`_one_part_target`), before any request; a blank one
+            (:func:`_one_part_target`), or a URL that is too long or holds
+            an invisible character (:func:`_refuse_untypable`), before any
+            request; a blank one
             too. The last two are checked here, not by
             :func:`parse_hf_model_id`: a model card's ``base_model`` link of
             either shape keeps the model it names.
     """
     text = source.strip()
+    _refuse_untypable(text)
     dotted = _HUB_PATH_RE.match(text) is not None and hub_url_dot_segment(text)
     model_id = None if dotted else parse_hf_model_id(source)
     one_part = not dotted and _one_part_target(text, model_id)
@@ -306,6 +313,34 @@ def require_hf_model_id(source: str) -> str:
         shown = sanitize_url(text) if text else quote_source(source)
         raise CodedValueError(HF_URL_INVALID, line=line, url=shown)
     return model_id
+
+
+def _refuse_untypable(text: str) -> None:
+    """Refuse the URL *text* (stripped; a bare id passes) for what the run
+    record, which keeps the address asked for, cannot hold: a character
+    that is not printable, or more than
+    :data:`~pitloom.core.run_settings.RUN_RECORD_TEXT_MAX` characters, its
+    query and fragment aside.
+
+    Raises:
+        pitloom.messages.CodedValueError: ``hf-url-invalid``.
+    """
+    if not text.lower().startswith(("http://", "https://")):
+        return
+    if not text.isprintable():
+        raise CodedValueError(
+            HF_URL_INVALID, line=HF_URL_INVISIBLE_LINE, url=url_text(text)
+        )
+    # As typed and as kept: masking may lengthen it.
+    kept = (asked_of_hub_url(text, None) or {}).values()
+    typed = re.split(r"[?#]", text, maxsplit=1)[0]
+    if any(len(value) > RUN_RECORD_TEXT_MAX for value in (typed, *kept)):
+        raise CodedValueError(
+            HF_URL_INVALID,
+            line=HF_URL_LONG_LINE,
+            url=url_text(text),
+            limit=RUN_RECORD_TEXT_MAX,
+        )
 
 
 def _one_part_target(text: str, model_id: str | None) -> bool:

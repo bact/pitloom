@@ -101,7 +101,8 @@ nav:
           - Wheels: message-codes-wheels.md
           - Embedded SBOMs: message-codes-wheel-sboms.md
           - Datasets and loom runs: message-codes-datasets.md
-          - Values: message-codes-values.md
+          - Values, a-j: message-codes-values-a-j.md
+          - Values, k-z: message-codes-values-k-z.md
       - Resources: resources.md
 
 theme:

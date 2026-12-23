@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -412,7 +412,7 @@ summary.md, "Design principles".
 | Model readers (3) | output (#717, #726, #728) | - |
 | Project metadata (4) | output in the claim form (#707) | - |
 | Dependencies (5) | output, in part (#721) | the rest of 5.2 |
-| Remote routes (6) | sweep drivers (#724); output, in part (#715) | 6.3 |
+| Remote routes (6) | sweep drivers (#724); output, in part (#715); 6.3 | - |
 | Licences (7) | most writers typed, same output (#709, #719) | output (7.2, 7.3) |
 | Conflict, other records (8) | escape; `unification/2`; typed `conflict/2`, typed records (#725, #731), not written | `conflict/2` in SBOMs |
 | Final switch, release (9) | three renames; old-form report; schema generator (#723) | the switch; 0.26.0 |

@@ -20,7 +20,6 @@ from typing import Final
 from pitloom.messages import (
     ACTOR_HEADINGS,
     EFFECT_MEANINGS,
-    FIELDS,
     FRAMES,
     MESSAGES,
     SUMMARIES,
@@ -111,16 +110,6 @@ def frames_table() -> list[str]:
         for f in FRAMES
     ]
     return ["| Prefix | Level | Printed by |", "| --- | --- | --- |", *rows]
-
-
-def values_table() -> list[str]:
-    """The values page's table: every name a line, a prefix or a summary
-    uses, the lines' first."""
-    used = sorted({n for m in MESSAGES.values() for ln in m.lines for n in ln.fields})
-    framed = {n for f in FRAMES for n in f.fields}
-    used += sorted((framed | {n for s in SUMMARIES for n in s.fields}) - set(used))
-    rows = [f"| `{FIELDS[n].shown}` | {cell(FIELDS[n].meaning)} |" for n in used]
-    return ["| Value | What it is |", "| --- | --- |", *rows]
 
 
 def _advice(message: Message) -> list[str]:

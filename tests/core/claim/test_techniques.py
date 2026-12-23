@@ -46,6 +46,7 @@ _PAGE = {
     "matched": ["license-text", "content-type", "installed-requirement-match"],
     "derived": [
         "content-hash",
+        "merkle-root",
         "file-stat",
         "byte-count",
         "tensor-element-sum",

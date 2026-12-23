@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,8 +15,9 @@ the cases row 8.1b met again),
 [pull-requests.md](pull-requests.md#81b-as-built-a-dependencys-version)
 (row 8.1b as built), [conflicts.md](conflicts.md) (the plan).
 
-Status (2026-12-21): both ruled (owner, 2026-12-21: Q17 B, Q18 B),
-not built. Opened by the pull request of row 8.1b (a dependency's
+Status (2026-12-23): both ruled (owner, 2026-12-21: Q17 B, Q18 B);
+Q18 is built, held and not written
+([as built](rulings-14-18-as-built.md)); Q17 is not built. Opened by the pull request of row 8.1b (a dependency's
 version, output-neutral); the code holds what it did before, and the
 record it builds is not written.
 
@@ -141,7 +142,9 @@ Options:
 **Ruled (owner, 2026-12-21): B.** The element's claim (the pin) is
 `selected`; the lock's `3.6` is the same value and joins that
 candidate (agreement), the range `passed-over`, rule `explicit-pin`: the record and the element's
-entry name one claim. Ruled, not built.
+entry name one claim. Built 2026-12-23, but for the lock's name in
+that candidate (needs step 8 Q13 b):
+[as built](rulings-14-18-as-built.md).
 
 Also held for 8.2b (no question: Q3 rules it): for a pin over the lock,
 the element's entry is the declared list's claim `parsed`, with

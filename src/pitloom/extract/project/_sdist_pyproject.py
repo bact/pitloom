@@ -30,7 +30,10 @@ from pitloom.extract.project._pyproject_fields import (
     pyproject_entry,
     pyproject_licence_entry,
 )
-from pitloom.extract.project._pyproject_license import license_from_project_table
+from pitloom.extract.project._pyproject_license import (
+    licences_from_project_table,
+    license_from_project_table,
+)
 from pitloom.extract.project._sdist_scan import PYPROJECT
 from pitloom.messages import emit
 from pitloom.messages.metadata import (
@@ -124,6 +127,7 @@ def metadata_from_pyproject(
         name=name or UNKNOWN_NAME,
         description=proj.get("description"),
         license_name=license_name,
+        stated_licences=licences_from_project_table(proj, licence.get, container),
         dependencies=dependencies or [],
     )
     metadata.version = noted_version(metadata, proj.get("version"), PYPROJECT)

@@ -28,6 +28,7 @@ from __future__ import annotations
 from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.entry import LegacyEntry
 from pitloom.core.legacy_entry import NoField
 from pitloom.core.legacy_licence_entry import LicenceForm, legacy_licence_entry
 from pitloom.extract._licenseid_tool import licenseid_tool, names_version
@@ -136,6 +137,14 @@ def _form(
     )
 
 
+def _entry(claim: cm.Claim, form: LicenceForm) -> str:
+    """*claim* as today's entry in *form*, keeping *claim*
+    (:class:`~pitloom.core.claim.entry.LegacyEntry`); a plain string when
+    *form* writes a rule, which the claim does not hold."""
+    text = legacy_licence_entry(claim, form)
+    return text if form.rule is not None else LegacyEntry.of(text, claim)
+
+
 def stated_licence_entry(origin: LicenceOrigin, *, rule: str | None = None) -> str:
     """:func:`stated_claim` as today's entry: ``Source``, ``File``,
     ``Package``, ``Field``, then ``Rule`` (*rule*, the rule of the reading
@@ -147,7 +156,7 @@ def stated_licence_entry(origin: LicenceOrigin, *, rule: str | None = None) -> s
             :func:`pitloom.core.legacy_licence_entry.legacy_licence_entry`.
     """
     form = _form(origin, None, rule, tool_written=False)
-    return legacy_licence_entry(stated_claim(origin), form)
+    return _entry(stated_claim(origin), form)
 
 
 def matched_licence_entry(origin: LicenceOrigin, *, rule: str | None = None) -> str:
@@ -163,4 +172,4 @@ def matched_licence_entry(origin: LicenceOrigin, *, rule: str | None = None) -> 
     """
     claim = matched_claim(origin)
     form = _form(origin, DETECTION_METHOD, rule, names_version(claim.tool))
-    return legacy_licence_entry(claim, form)
+    return _entry(claim, form)

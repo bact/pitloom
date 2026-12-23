@@ -48,9 +48,11 @@ from pitloom.messages._fragments_merge import (
 )
 from pitloom.messages._fragments_provenance import (
     FRAGMENT_INVALID_PROVENANCE,
+    FRAGMENT_UNSUPPORTED_SETTING,
     RUN_RECORD_EMPTY_LINE,
     RUN_RECORD_MALFORMED_LINE,
     RUN_RECORD_OUTSIDE_LINE,
+    SETTINGS_UNKNOWN_LINE,
     SOURCE_OUTCOME_INVALID_LINE,
     STATEMENT_KEY_UNKNOWN_LINE,
 )
@@ -59,6 +61,7 @@ from pitloom.messages._fragments_say import (
     SHOWN_FILES,
     FragmentReadError,
     missing_files_text,
+    say_settings_unknown,
     warn_fragment_unread,
     warn_reference_not_found,
     warn_run_record,
@@ -106,6 +109,7 @@ __all__ = [
     "FRAGMENT_LIST_NONE",
     "FRAGMENT_MISSING",
     "FRAGMENT_UNREADABLE",
+    "FRAGMENT_UNSUPPORTED_SETTING",
     "FRAGMENT_UNUSABLE",
     "FRAGMENT_VALIDATE_VALID",
     "MERGED_INVALID_LINE",
@@ -143,6 +147,7 @@ __all__ = [
     "SBOM_NOT_VALID_LINE",
     "SBOM_UNREADABLE_LINE",
     "SBOM_WRONG_FORMAT",
+    "SETTINGS_UNKNOWN_LINE",
     "SHOWN_FILES",
     "SOURCE_OUTCOME_INVALID_LINE",
     "STATEMENT_KEY_UNKNOWN_LINE",
@@ -152,6 +157,7 @@ __all__ = [
     "FragmentReadError",
     "missing_files_text",
     "relay_validator_text",
+    "say_settings_unknown",
     "say_validation_findings",
     "say_validator_failure",
     "warn_fragment_unread",
