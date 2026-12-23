@@ -115,7 +115,7 @@ How a dependency is related to the project:
 
 | Where it is declared | Relationship | Lifecycle scope |
 | :--- | :--- | :---: |
-| `[project].dependencies`, any locked transitive dependency, or a library bundled in `<package>.libs/` or `.dylibs/` | `dependsOn` (a `LifecycleScopedRelationship`) | `runtime` |
+| `[project].dependencies`, a locked transitive one, or a library bundled in `<package>.libs/` or `.dylibs/` | `dependsOn` (a `LifecycleScopedRelationship`) | `runtime` |
 | Any other bundled library (`pkg/libbar.so`) | `contains` | none |
 | Only under one or more extras, locked or not | `hasOptionalDependency`, comment `extras: a, b` (sorted) | none |
 | Both | `dependsOn`, as above | `runtime` |
@@ -193,8 +193,8 @@ fill in what looks like a gap.
 not guessed.** `uv.lock` in particular can record the same package
 pinned to genuinely different versions for different Python versions in
 one file; Pitloom doesn't evaluate a lock's markers to pick one, so
-such a dependency is simply omitted from the additional (transitive)
-list rather than added with a possibly-wrong version. Check stderr for a
+such a dependency is left out of the transitive list
+rather than added with a possibly wrong version. Check stderr for a
 `WARNING:` naming the skipped package (`lock-entry-conflict`, or
 `lock-entry-malformed` for an entry that cannot be read, or
 `lock-entry-unsupported` for one Pitloom does not support) if a dependency
@@ -229,8 +229,7 @@ two places:
   exactly (e.g. `requests==2.31.0`) and the lock file separately
   resolved it to a version that doesn't normalise the same way (e.g.
   `2.31.1`), Pitloom logs a `WARNING:` but keeps the *declared* pin.
-  Only [a pin for another
-  environment](stated-values.md#a-pin-for-another-environment) gives way. A pin to the placeholder `UNKNOWN`
+  Only [a pin for another environment](stated-values.md#a-pin-for-another-environment) gives way. A pin to the placeholder `UNKNOWN`
   (`six===UNKNOWN`, or `six===unknown`: `===` ignores letter case) is no
   version and never conflicts. Every placeholder clause is dropped,
   wherever it stands in the requirement, when a lock gives a real
@@ -245,8 +244,7 @@ two places:
     the range's `WARNING:`, which names `>=2` and says the placeholder
     pin gave way, and its conflict;
   - a lone `six===UNKNOWN` with no lock stands as declared, silently,
-    unless another string pins `six` to a real version (`six==1`): it
-    then joins that package.
+    unless another string pins `six` (`six==1`): it joins that package.
 
   Each drop (a joined lone pin too) is said once per package by an
   `INFO:` (`dependency-pin-conflict/placeholder`), except where the
