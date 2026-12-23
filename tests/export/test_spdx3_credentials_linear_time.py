@@ -14,6 +14,7 @@ tests/core/url_masking/test_url_masking_linear_time.py (the masker alone).
 
 from __future__ import annotations
 
+import itertools
 import json
 from collections.abc import Callable
 from unittest import mock
@@ -27,6 +28,7 @@ from pitloom.export._spdx3_credentials import (
     check_graph_credentials,
     find_graph_credentials,
 )
+from pitloom.export._spdx3_credentials._statements import At, json_nodes
 from tests._linear_time import assert_linear_time
 
 #: The time a run takes depends on the operating system's clock and
@@ -55,6 +57,33 @@ def test_a_long_value_is_checked_in_linear_time(shape: str) -> None:
     assert_linear_time(
         lambda text: check_graph_credentials([{field: text}], _REFUSE), make, short
     )
+
+
+def _many_under_one_key(size: int) -> str:
+    """A statement of about *size* characters: half of it one key, half
+    values under it that each hold a credential."""
+    values = [f"https://u:p{at:06}@h.example/" for at in range(size // 64)]
+    data = {"schema": SCHEMA_BASE + "fields/2", "a/" * (size // 4): values}
+    return json.dumps(data)
+
+
+def test_a_key_is_masked_once_for_all_the_findings_under_it() -> None:
+    """The masking of a long key, not of every key again for each finding."""
+
+    def run(text: str) -> None:
+        element = {"contentType": "application/json", "statement": text}
+        assert find_graph_credentials([element])
+
+    assert_linear_time(run, _many_under_one_key, 4_000)
+
+
+def test_a_place_is_one_link_below_the_one_that_holds_it() -> None:
+    """A copy of the keys above each value would be quadratic in depth."""
+    top = At(None, "statement")
+    places = [at for at, _ in json_nodes([{"a": ["s"]}], top)]
+    assert places[0] is top and places[-1].keys() == ["statement", "0", "a", "0"]
+    for above, below in itertools.pairwise(places):
+        assert below.parent is above
 
 
 def test_a_pointer_is_made_for_a_finding_only() -> None:

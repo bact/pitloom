@@ -175,7 +175,8 @@ Pitloom's provenance line, a name or a summary is never read, even when it
 shows a URL with a password or a token; it is only searched for the value of a
 `code` or `model_key` parameter (see [What is masked](#what-is-masked)). (A file given to `embed-wheel --sbom` is not
 Pitloom's own: a string of it that is a whole URL with a credential, a `name`
-too, is found; a sentence holding one is not.) A README example must
+too, is found; a sentence holding one, in a statement Pitloom writes
+only.) A README example must
 not block a build, and finding secrets in prose is a secret scanner's job.
 Pitloom's log lines and `-v` details do mask a credential they print
 (`https://***:***@host`, `ghp_***`); that is display only. They also mask an
@@ -349,12 +350,13 @@ line is the same on every surface.
 - `embed-wheel --sbom FILE` checks the file it is given: it is embedded
   unchanged (with warnings in the `warn` mode), or, in the `refuse` mode,
   refused and the wheel left as it was. Every string of the
-  file is read, each as a whole value as a URL field is, not only the fields
-  above: its `@context`, a property beside `@graph`, a key written expanded
-  (`https://spdx.org/rdf/3.0.1/terms/...`) or prefixed, and an `@value`.
-  Keys are not read. Only the flags (or
-  `credentials=` through `ConfigOverrides`) apply to it; a `pyproject.toml`
-  setting does not, since the SBOM is not Pitloom's own. A JSON SBOM given to it
+  file is read as a URL field is, not only the fields above: its `@context`, a
+  property beside `@graph`, a key written expanded
+  (`https://spdx.org/rdf/3.0.1/terms/...`) or prefixed, and an `@value`. A JSON
+  statement Pitloom writes is read by its strings and keys, for a URL or a
+  token anywhere in each; no other key is read. Only the flags (or
+  `credentials=` through `ConfigOverrides`) apply to it, no `pyproject.toml`
+  setting: the SBOM is not Pitloom's own. A JSON SBOM given to it
   (or to `loom id import`) with an object that holds a key twice is refused
   with `[sbom-invalid]`, as JSON readers disagree on which value counts.
 - The GitHub Action in model mode reads no project file: only the `config`
@@ -405,9 +407,9 @@ credentials out of URLs:
   and masked (`URL=foo @ https://***:***@example.invalid/foo.whl`).
 - A password that starts with `?` or `#` right after `user:` and holds `=` or
   `&` (`https://u:?a=b@host/x`): it reads as a host, an empty port and a query.
-  Conversely, `https://host:?mirror@cdn/x` is found as a credential, and a
-  message masks `host`: nothing in the text tells a host and an empty port
-  from a user name and an empty password. Accept its fingerprint.
+  Conversely, `https://host:?mirror@cdn/x` is found, and a message masks
+  `host`: nothing tells a host and an empty port from a user name and an empty
+  password. Accept its fingerprint.
 - The no-slash form `https:u:p@host` (a client may read it as a URL).
 - An scp-style address whose user is a bare token (`TOKEN@host:o/r`).
 - A credential in a query value or fragment percent-encoded more than five
@@ -431,9 +433,9 @@ credentials out of URLs:
 - An access token followed by `;` or `#` in a PURL qualifier, and a token with
   a variation selector (U+FE0F) inside it.
 - An old Slack workspace or bot token without the digit groups (`xoxa-`,
-  `xoxr-`): a documentation word fits its shape.
+  `xoxr-`): a word fits its shape.
 - A GitLab (`glpat-`) or Google (`AIza`) key that lacks a digit, an upper-case
-  or a lower-case letter: a documentation word fits the shape otherwise. A
+  or a lower-case letter: a word fits the shape otherwise. A
   legacy OpenAI key (`sk-` without `proj-`, `svcacct-` or `admin-`).
 - In a URL field or a provenance note, a URL, PURL or scp-style address
   that starts after the first white space of the value
@@ -442,12 +444,14 @@ credentials out of URLs:
   (`pkg:pypi/x?a=1&https://user:pw@host`). Log lines mask them.
 - A token inside prose, a README or a description: see [What is not
   read](#what-is-not-read). That includes a dataset or model `name` that is a
-  URL (a decision: a name is prose), and the free strings that are not typed as
-  a URL (`hashValue`, `software_attributionText`, `standardName`,
+  URL (a name is prose), and the free strings not typed as a URL
+  (`hashValue`, `software_attributionText`, `standardName`,
   `software_packageVersion`), and a `DictionaryEntry` value, except in a file
   given to `embed-wheel --sbom`, where every string is read.
 - A JSON statement's or a model's metadata *key* that is a credentialed URL
-  (its values are read), and a JSON statement nested too deeply for
+  (its values are read), but for a dataset's name in a claim key and, in a
+  file given to `embed-wheel --sbom`, any key of a statement Pitloom writes
+  that is no scp-style address; and a JSON statement nested too deeply for
   `json.loads` (a merged fragment can hold one).
 - An `ssh` user name that looks like a value (`ssh://abcdeftokenvalue@host`) is
   only warned of, as a weak value.
@@ -473,14 +477,11 @@ credentials out of URLs:
   URL in its `project-path`, `model`, `args` and `accept-url-credentials`
   inputs (user information, password, query and fragment; a piece under 6
   characters is not masked) before anything else, but GitHub prints a step's
-  inputs before the step runs: a credential typed as text in a workflow is in
-  that echo and in the workflow file. Only a `${{ secrets.NAME }}` value is
-  hidden from the start. The decoded form of a percent-encoded password is not
-  masked either.
+  inputs before the step runs: only a `${{ secrets.NAME }}` value is hidden
+  from the start. The decoded form of a percent-encoded password is not masked.
 - A Git URL's query and fragment are dropped before the clone URL is built, so
   a `?token=` value never reaches `git`'s command line or the clone's
   `.git/config`; the URL as given is still checked in the SBOM. User
   information (`https://user:token@host`) is kept off them too.
 
-Pitloom is not a secret scanner. A credential that no rule here matches, or
-that stands in prose, is written to the SBOM as it is in the source.
+A credential no rule here matches is written as in the source.

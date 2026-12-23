@@ -83,5 +83,11 @@ has its `value`. `changes`, `before`, `after` and `role` are gone.
 9. A given SBOM (`embed-wheel --sbom`): a statement Pitloom writes is read
    by its strings and keys, at any depth, each for a URL or a token anywhere
    in it, and no longer as one value too. That reading showed one string's
-   secret in the line of another's, and found what only the join of two
-   strings made (a URL in one, `h/d?token=T` in the next).
+   secret in the line of another's.
+   - A source outcome string is read by its values and by each segment they
+     do not state (an unknown key, a second `Note:`).
+   - No longer found: what only the join of two strings made (a URL in one,
+     `h/d?token=T` in the next), and an scp-style address with a password as
+     a key (`u:p@h:o/r`): a file's name may look like one.
+   - A value that a repeated key hides (`"a": 1, "a": 2`) is read too, in a
+     build and a merge as well, at the pointer of the statement.

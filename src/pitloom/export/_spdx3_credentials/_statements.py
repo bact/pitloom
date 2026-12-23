@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The strings of a JSON statement Pitloom writes, each at its RFC 6901
-pointer, a path of keys until a line shows it, for the credential check.
+pointer, a chain of keys until a line shows it, for the credential check.
 
 See also: :mod:`pitloom.export._spdx3_credentials._find` (the walk of the
 graph and of the provenance comment).
@@ -13,7 +13,7 @@ graph and of the provenance comment).
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from pitloom.core.claim import (
     FIELDS_SCHEMA_V2,
@@ -23,6 +23,7 @@ from pitloom.core.claim import (
 )
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
+from pitloom.core.provenance import unescape_provenance_value
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import masked_given_path, normalised
 from pitloom.export._spdx3_credentials._fields import (
@@ -39,7 +40,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
 __all__ = [
-    "KeyPath",
+    "At",
     "Value",
     "as_url",
     "json_nodes",
@@ -49,23 +50,42 @@ __all__ = [
     "statement_values",
 ]
 
-#: Where a value stands: each key and index down to it, as written. Its text
-#: is made and masked (:func:`pointer_text`) only for a line.
-KeyPath = tuple[str, ...]
+
+class At(NamedTuple):
+    """Where a value stands: a *key* (an index as text) as written, under
+    *parent*, ``None`` for the top. A chain, so a deep value costs one link;
+    its text is made and masked (:func:`pointer_text`) only for a line."""
+
+    parent: At | None
+    key: str
+
+    def keys(self) -> list[str]:
+        """Each key from the top down to this one."""
+        found = []
+        at: At | None = self
+        while at is not None:
+            found.append(at.key)
+            at = at.parent
+        return found[::-1]
+
+
 #: A value read: where, the text, how it is read, and the other forms of it,
 #: each read when none before it holds a credential.
-Value = tuple[KeyPath, str, Reading, tuple[str, ...]]
+Value = tuple[At, str, Reading, tuple[str, ...]]
 
 
-def pointer_text(path: KeyPath) -> str:
-    """The RFC 6901 pointer of *path*, each credential in a key masked: the
+def pointer_text(keys: Iterable[str], shown: dict[str, str]) -> str:
+    """The RFC 6901 pointer of *keys*, each credential in a key masked: the
     masker of the whole line reads no URL whose ``/`` is written ``~1``,
-    and no scp-style address behind the pointer's ``/``."""
-    pointer = ""
-    for key in path:
-        shown = _masked_key(key).replace("~", "~0").replace("/", "~1")
-        pointer = f"{pointer}/{shown}"
-    return pointer
+    and no scp-style address behind the pointer's ``/``. *shown*: each key
+    masked before in this check, filled here."""
+    parts = [""]
+    for key in keys:
+        if key not in shown:
+            masked = _masked_key(key)
+            shown[key] = masked.replace("~", "~0").replace("/", "~1")
+        parts.append(shown[key])
+    return "/".join(parts)
 
 
 def _masked_key(key: str) -> str:
@@ -93,22 +113,22 @@ def as_url(text: str) -> str:
     return "https:" + plain if plain.startswith(("/", "\\")) else text
 
 
-def json_nodes(data: object) -> Iterator[tuple[KeyPath, object]]:
-    """Each ``(path, node)`` of *data*, a decoded JSON value, itself first,
-    in key order. Iterative: no nesting exhausts the stack (``json.loads``
-    bounds the depth)."""
-    stack: list[tuple[KeyPath, object]] = [((), data)]
+def json_nodes(data: object, top: At) -> Iterator[tuple[At, object]]:
+    """Each ``(place, node)`` of *data*, a decoded JSON value at *top*,
+    itself first, in key order. Iterative: no nesting exhausts the stack
+    (``json.loads`` bounds the depth)."""
+    stack: list[tuple[At, object]] = [(top, data)]
     while stack:
-        path, node = stack.pop()
-        yield path, node
+        at, node = stack.pop()
+        yield at, node
         if isinstance(node, dict):
             stack.extend(
-                ((*path, str(key)), node[key])
+                (At(at, str(key)), node[key])
                 for key in sorted(node, key=str, reverse=True)
             )
         elif isinstance(node, list):
             stack.extend(
-                ((*path, str(index)), node[index])
+                (At(at, str(index)), node[index])
                 for index in range(len(node) - 1, -1, -1)
             )
 
@@ -152,59 +172,120 @@ def _segment_values(text: str) -> list[tuple[str, str]]:
     return pairs
 
 
-def _own_statement(statement: str) -> dict[str, Any] | None:
-    """The JSON object *statement*, when Pitloom writes its ``schema``."""
+def _own_statement(statement: str) -> tuple[dict[str, Any], list[object]] | None:
+    """The JSON object *statement*, when Pitloom writes its ``schema``, and
+    each value in it that a later one of the same key hides: a JSON reader
+    may keep either, and the statement is written with both."""
+    hidden: list[object] = []
+
+    def made(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        found = dict(pairs)
+        if len(found) != len(pairs):
+            last = {key: index for index, (key, _) in enumerate(pairs)}
+            hidden.extend(v for i, (key, v) in enumerate(pairs) if last[key] != i)
+        return found
+
     try:
-        data = json.loads(statement)
+        data = json.loads(statement, object_pairs_hook=made)
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return None
     schema = data.get("schema") if isinstance(data, dict) else None
     if not isinstance(schema, str) or not schema.startswith(PITLOOM_SCHEMA_PREFIX):
         return None
-    return dict(data)
+    return dict(data), hidden
 
 
-def statement_values(statement: str, *, every_string: bool = False) -> Iterator[Value]:
+def statement_values(
+    statement: str, at: At, *, every_string: bool = False
+) -> Iterator[Value]:
     """Each value of *statement*, a JSON statement Pitloom writes (its
-    ``schema`` under :data:`PITLOOM_SCHEMA_PREFIX`): every string in it
-    (:func:`_string_parts`) and the name in each key ``dataset.<name>`` of
+    ``schema`` under :data:`PITLOOM_SCHEMA_PREFIX`), at *at*: every string in
+    it (:func:`_string_parts`) and the name in each key ``dataset.<name>`` of
     its ``field`` map; with *every_string* (a given SBOM), each other key
     too, and a URL or a token anywhere in one, which reading the statement
-    as one value would find. Any other statement has none."""
-    data = _own_statement(statement)
-    if data is None:
+    as one value would find. What a repeated key hides (Pitloom writes none)
+    is read so in any SBOM, at the statement: no pointer names it. Any other
+    statement has none."""
+    own = _own_statement(statement)
+    if own is None:
         return
+    data, hidden = own
+    yield from _key_values(data, at, "", every_string)
     reading = IDENTIFIER_READING if every_string else NOTE_READING
-    for path, node in json_nodes(data):
+    for top in sorted(data):
+        for place, node in json_nodes(data[top], At(at, top)):
+            if isinstance(node, str):
+                parts = _string_parts(place, node, top, data["schema"], every_string)
+                yield from ((part, one, reading, ()) for part, one in parts)
+            elif isinstance(node, dict):
+                named = top if place.parent is at else ""
+                yield from _key_values(node, place, named, every_string)
+    for value in hidden:
+        yield from _hidden_values(value, at)
+
+
+def _hidden_values(hidden: object, at: At) -> Iterator[Value]:
+    """Each string and key of *hidden*, a value a repeated key of the
+    statement at *at* hides."""
+    for _, node in json_nodes(hidden, at):
         if isinstance(node, str):
-            for at, one in _string_parts(path, node, data["schema"]):
-                yield at, one, reading, ()
-        for key in sorted(node) if isinstance(node, dict) else ():
-            if path == ("field",) and key.startswith(ENRICHED_DATASET_PREFIX):
-                name = key.removeprefix(ENRICHED_DATASET_PREFIX)
-                yield (*path, key), name, reading, _forms(name)
-            elif every_string:
-                yield (*path, key), key, KEY_READING, ()
+            yield at, node, IDENTIFIER_READING, ()
+        elif isinstance(node, dict):
+            for _, key, reading, others in _key_values(node, at, "field", True):
+                yield at, key, reading, others
 
 
-def _string_parts(path: KeyPath, text: str, schema: str) -> list[tuple[KeyPath, str]]:
-    """What is read of the string *text* at *path* of a statement of
-    *schema*: of a note of an entry of today's form, each note
+def _key_values(
+    node: dict[str, Any], at: At, top: str, every_string: bool
+) -> Iterator[Value]:
+    """What is read of the keys of the object *node* at *at*, its key *top*
+    of the statement (``""``: deeper, or the statement itself)."""
+    for key in sorted(node):
+        if top == "field" and key.startswith(ENRICHED_DATASET_PREFIX):
+            name = key.removeprefix(ENRICHED_DATASET_PREFIX)
+            reading = IDENTIFIER_READING if every_string else NOTE_READING
+            yield At(at, key), name, reading, _forms(name)
+        elif every_string:
+            yield At(at, key), key, KEY_READING, ()
+
+
+def _string_parts(
+    at: At, text: str, top: str, schema: str, every_string: bool
+) -> list[tuple[At, str]]:
+    """What is read of the string *text* at *at*, under the key *top* of a
+    statement of *schema*: of a note of an entry of today's form, each note
     (:data:`NOTE_MAPS`; one with a ``|`` of its own in parts too); of a source
     outcome string, each of its values
-    (:func:`outcome_values`, as its comment entry is read); else *text*."""
-    if path[0] == NOTE_MAPS.get(schema) and path[-1] == "note":
-        return [(path, one) for one in text.split(NOTE_SEPARATOR)]
-    if schema == FIELDS_SCHEMA_V2 and path[0] == SOURCE_OUTCOME_KEY:
-        return list(keyed(path, outcome_values(text)))
-    return [(path, text)]
+    (:func:`outcome_values`, as its comment entry is read) and, with
+    *every_string*, the rest of its segments; else *text*."""
+    if top == NOTE_MAPS.get(schema) and at.key == "note":
+        return [(at, one) for one in text.split(NOTE_SEPARATOR)]
+    if schema == FIELDS_SCHEMA_V2 and top == SOURCE_OUTCOME_KEY:
+        values = outcome_values(text)
+        rest = _unread_segments(text, values) if every_string else []
+        return [*keyed(at, values), *((at, one) for one in rest)]
+    return [(at, text)]
 
 
-def keyed(
-    path: KeyPath, values: Iterable[tuple[str, str]]
-) -> Iterator[tuple[KeyPath, str]]:
-    """Each ``(key, value)`` of *values* under *path*, a value with no key
+def _unread_segments(text: str, values: list[tuple[str, str]]) -> list[str]:
+    """What *values*, those read of the source outcome string *text*, do not
+    state of its segments: the value of a key no outcome has or of one given
+    twice, and a key that is no word; each apart, so the line of one shows
+    nothing of the other."""
+    read = {value for _, value in values}
+    rest = []
+    for part in text.split(NOTE_SEPARATOR):
+        key, _, value = part.partition(": ")
+        if not key.isalpha():
+            rest.append(key)
+        if not {value, unescape_provenance_value(value)} & read:
+            rest.append(value)
+    return rest
+
+
+def keyed(at: At, values: Iterable[tuple[str, str]]) -> Iterator[tuple[At, str]]:
+    """Each ``(key, value)`` of *values* under *at*, a value with no key
     at it."""
     for key, value in values:
-        yield (*path, key) if key else path, value
+        yield At(at, key) if key else at, value

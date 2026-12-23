@@ -46,7 +46,7 @@ from pitloom.export._spdx3_credentials._fields import (
     Reading,
 )
 from pitloom.export._spdx3_credentials._statements import (
-    KeyPath,
+    At,
     Value,
     json_nodes,
     keyed,
@@ -149,8 +149,8 @@ def _today_values(text: str) -> list[_Read]:
     return found
 
 
-def _comment_values(comment: str) -> Iterator[Value]:
-    """Each value of *comment*: of each line that is
+def _comment_values(comment: str, root: At) -> Iterator[Value]:
+    """Each value of *comment*, at *root*: of each line that is
     Pitloom's provenance comment of either form
     (:data:`PROVENANCE_COMMENT_PREFIX`, :data:`CLAIM_COMMENT_PREFIX`), each
     entry's segments, read from its source as the annotation's entry is
@@ -176,7 +176,7 @@ def _comment_values(comment: str) -> Iterator[Value]:
     for line in comment.split("\n"):
         if line.startswith(SOURCE_OUTCOME_COMMENT_PREFIX):
             text = line[len(SOURCE_OUTCOME_COMMENT_PREFIX) :]
-            at = (SOURCE_OUTCOME_KEY, str(outcomes))
+            at = At(At(root, SOURCE_OUTCOME_KEY), str(outcomes))
             outcomes += 1
             for path, value in keyed(at, outcome_values(text)):
                 yield path, value, NOTE_READING, ()
@@ -186,19 +186,19 @@ def _comment_values(comment: str) -> Iterator[Value]:
         if not line.startswith(prefix):
             continue
         for entry in line[len(prefix) :].split(ENTRY_SEPARATOR):
-            yield from _entry_paths(entry, claims)
+            yield from _entry_paths(entry, claims, root)
 
 
-def _entry_paths(entry: str, claims: bool) -> Iterator[Value]:
-    """Each value of one comment *entry* of a line of claim strings
-    (*claims*) or of today's form."""
+def _entry_paths(entry: str, claims: bool, root: At) -> Iterator[Value]:
+    """Each value of one comment *entry*, below *root*, of a line of claim
+    strings (*claims*) or of today's form."""
     name, sep, source = entry.partition(FIELD_SEPARATOR)
     if not sep:
         return
-    at = unescape_provenance_comment_part(name, field=True)
+    at = At(root, unescape_provenance_comment_part(name, field=True))
     for key, value, written in _entry_values(source, claims):
         yield (
-            (at, key) if key else (at,),
+            At(at, key) if key else at,
             value,
             NOTE_READING,
             () if written is None else (written,),
@@ -211,44 +211,41 @@ def _values(element: dict[str, Any], every_string: bool) -> Iterator[Value]:
     *every_string*, each other string of it too, as a URL field
     (:func:`check_graph_credentials`). Iterative: a merged document's
     nesting cannot exhaust the stack."""
-    stack: list[tuple[KeyPath, str, Any, dict[str, Any]]] = [((), "", element, {})]
+    stack: list[tuple[At | None, str, Any, dict[str, Any]]] = [(None, "", element, {})]
     while stack:
-        path, key, node, parent = stack.pop()
+        at, key, node, parent = stack.pop()
         if isinstance(node, dict):
             stack.extend(
-                ((*path, k), k, node[k], node) for k in sorted(node, reverse=True)
+                (At(at, k), k, node[k], node) for k in sorted(node, reverse=True)
             )
         elif isinstance(node, list):
             stack.extend(
-                ((*path, str(index)), key, node[index], parent)
+                (At(at, str(index)), key, node[index], parent)
                 for index in range(len(node) - 1, -1, -1)
             )
-        elif isinstance(node, str):
-            yield from _string_values(path, key, node, parent, every_string)
+        elif isinstance(node, str) and at is not None:
+            yield from _string_values(at, key, node, parent, every_string)
 
 
 def _string_values(
-    path: KeyPath, key: str, node: str, parent: dict[str, Any], every_string: bool
+    at: At, key: str, node: str, parent: dict[str, Any], every_string: bool
 ) -> Iterator[Value]:
     """The values :func:`_values` reads in the string *node* of *key* at
-    *path*, *parent* the object holding it. With *every_string*, a
+    *at*, *parent* the object holding it. With *every_string*, a
     statement Pitloom writes is not read as one value too: its line would
     show what the masker reads in no URL."""
     if key in URL_FIELDS:
-        yield path, node, URL_FIELDS[key], ()
+        yield at, node, URL_FIELDS[key], ()
         return
     own = False
     if key == "statement" and parent.get("contentType") == JSON_CONTENT_TYPE:
-        for at, value, reading, others in statement_values(
-            node, every_string=every_string
-        ):
-            yield (*path, *at), value, reading, others
+        for found in statement_values(node, at, every_string=every_string):
+            yield found
             own = True
     elif key == "comment":
-        for at, value, reading, others in _comment_values(node):
-            yield (*path, *at), value, reading, others
+        yield from _comment_values(node, at)
     if every_string and not own:
-        yield path, node, URL_READING, ()
+        yield at, node, URL_READING, ()
 
 
 def graph_strings(graph: list[dict[str, Any]]) -> Iterator[str]:
@@ -257,7 +254,8 @@ def graph_strings(graph: list[dict[str, Any]]) -> Iterator[str]:
     then each value read back in a statement Pitloom writes or in its
     provenance comment (:func:`_values`)."""
     for element in graph:
-        yield from (node for _, node in json_nodes(element) if isinstance(node, str))
+        nodes = json_nodes(element, At(None, ""))
+        yield from (node for _, node in nodes if isinstance(node, str))
         for _, value, _, _ in _values(element, False):
             yield value
 
@@ -323,8 +321,9 @@ def find_graph_credentials(
     A finding is of the text the credential is in, as read back or as
     written: its fingerprint is what an acceptance names."""
     found: dict[str, GraphFinding] = {}
+    shown: dict[str, str] = {}  # each key a pointer names, masked once
     for element in graph:
-        for path, value, reading, others in _values(element, every_string):
+        for at, value, reading, others in _values(element, every_string):
             if value in found and not found[value].finding.weak:
                 continue
             hit = _value_hit(value, reading, others)
@@ -335,7 +334,7 @@ def find_graph_credentials(
                 continue
             found[text] = GraphFinding(
                 element_name(element),
-                pointer_text(path),
+                pointer_text(at.keys(), shown),
                 fingerprint(text),
                 first,
                 text,

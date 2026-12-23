@@ -128,7 +128,7 @@ def test_a_credential_in_a_dataset_s_name_is_told_and_never_shown(
 @pytest.mark.parametrize("shape", _NAMES)
 def test_each_key_of_a_pointer_is_masked(shape: str) -> None:
     for head in ("", "dataset."):
-        text = pointer_text((head + escape_display_controls(_NAMES[shape]),))
+        text = pointer_text([head + escape_display_controls(_NAMES[shape])], {})
         assert _SECRET not in text and text.startswith("/" + head) and "***" in text
 
 
@@ -161,7 +161,7 @@ def test_a_masked_parameter_with_no_scheme_is_told_once(
     ],
 )
 def test_a_key_with_no_credential_is_as_written(key: str, token: str) -> None:
-    assert pointer_text((key, "0")) == f"/{token}/0"
+    assert pointer_text([key, "0"], {}) == f"/{token}/0"
 
 
 _URL = _NAMES["user"]

@@ -17,12 +17,14 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
 
 import pytest
 
+from pitloom import __main__
 from pitloom.assemble import ConfigOverrides, embed_wheel_sbom
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
@@ -214,3 +216,86 @@ def test_the_strings_of_a_graph_are_as_written_and_as_read_back() -> None:
     text = json.dumps({"schema": SCHEMA_BASE + "enrichment/2", "a": 'say "x"'})
     element = {"contentType": "application/json", "statement": text, "summary": "s"}
     assert {text, "s", 'say "x"'} <= set(graph_strings([element]))
+
+
+_OWN = f'"schema":"{SCHEMA_BASE}fields/2"'
+#: A statement that gives a key twice: a JSON reader keeps the last value,
+#: the statement is embedded with both.
+_TWICE: dict[str, str] = {
+    "value": f'{{{_OWN},"a":"{_URL}","a":"ok"}}',
+    "schema": f'{{"schema":"{_URL}",{_OWN}}}',
+    "below": f'{{{_OWN},"a":[{{"b":{{"c":["{_URL}"]}},"b":1,"b":2}}]}}',
+    "key-below": f'{{{_OWN},"a":{{"{_URL}":1}},"a":1}}',
+    "dataset": f'{{{_OWN},"field":{{"dataset.{_URL[6:]}":1}},"field":{{}}}}',
+}
+
+
+@pytest.mark.parametrize("every_string", [False, True], ids=["build", "given"])
+@pytest.mark.parametrize("name", sorted(_TWICE))
+def test_a_value_a_repeated_key_hides_is_read(name: str, every_string: bool) -> None:
+    text = _TWICE[name]
+    assert "S3CRET" in text and "S3CRET" not in json.dumps(json.loads(text))
+    element = {"contentType": "application/json", "statement": text}
+    found = find_graph_credentials([element], every_string=every_string)
+    assert [item.pointer for item in found] == ["/statement"]
+    assert "S3CRET" in found[0].value
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize("name", ["value", "schema"])
+def test_embed_wheel_refuses_a_value_a_repeated_key_hides(
+    name: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    sbom = tmp_path / "given.json"
+    note = {"contentType": "application/json", "statement": _TWICE[name]}
+    sbom.write_text(json.dumps(_package(**note)), encoding="utf-8")
+    wheel = write_wheel(tmp_path, "Metadata-Version: 2.4\nName: d\nVersion: 1.0\n")
+    before = wheel.read_bytes()
+    argv = ["embed-wheel", str(wheel), "--sbom", str(sbom), "--refuse-url-credentials"]
+    monkeypatch.setattr(sys, "argv", ["loom", *argv])
+    assert __main__.main() != 0
+    said = capsys.readouterr()
+    assert f"[{_REFUSED}]" in said.err and wheel.read_bytes() == before
+    assert not _shows_a_secret(said.out + said.err)
+
+
+@pytest.mark.parametrize(
+    ("more", "at"),
+    [
+        (f"Evil: {_URL}", ""),
+        (f"Note: a | Note: {_URL}", ""),
+        (f"Change: {_URL}", ""),
+        (f"{_URL}: a", ""),
+        (_URL, ""),
+        (f"Note: {_URL}", "/note"),
+        (f"Note: a\\\\b {_URL}", "/note"),
+    ],
+    ids=["unknown", "twice", "other", "key", "no-key", "read", "read-escaped"],
+)
+def test_each_segment_of_a_source_outcome_is_read_once(more: str, at: str) -> None:
+    text = f"Source: a | Kind: card | Outcome: failed | Reason: tool-failed | {more}"
+    data = {"schema": SCHEMA_BASE + "fields/2", "source_outcome": [text]}
+    element = {"contentType": "application/json", "statement": json.dumps(data)}
+    found = find_graph_credentials([element], every_string=True)
+    assert [i.pointer for i in found] == [f"/statement/source_outcome/0{at}"]
+
+
+@pytest.mark.parametrize("every_string", [False, True], ids=["build", "given"])
+def test_a_string_that_names_no_outcome_is_read_by_segment(every_string: bool) -> None:
+    text = f"plain | Evil: {_URL}"
+    data = {"schema": SCHEMA_BASE + "fields/2", "source_outcome": [text]}
+    element = {"contentType": "application/json", "statement": json.dumps(data)}
+    found = find_graph_credentials([element], every_string=every_string)
+    assert [i.pointer for i in found] == ["/statement/source_outcome/0/evil"]
+
+
+def test_the_line_of_a_segment_s_value_shows_nothing_of_its_key() -> None:
+    """``//u:p@h`` is no URL the detector or the masker reads."""
+    text = f"Source: a | Outcome: failed | //u:HIDDEN@h.example/d: {_URL}"
+    data = {"schema": SCHEMA_BASE + "fields/2", "source_outcome": [text]}
+    element = {"contentType": "application/json", "statement": json.dumps(data)}
+    found = find_graph_credentials([element], every_string=True)
+    assert [item.shown for item in found] == [_URL]
