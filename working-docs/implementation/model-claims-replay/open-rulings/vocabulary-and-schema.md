@@ -14,7 +14,7 @@ is settled since) and the other groups listed there.
 11 points, R-71 to R-81. Quick confirmations of built defaults come first.
 
 Re-checked 2026-12-22 against `main` at 5b98faa3: no file of `core/claim/`
-changed since 8f66113c. R-78 is ruled B (not built), which changes the
+changed since 8f66113c. R-78 is ruled B (built since), which changes the
 reason of R-71, R-76 and R-77 and sharpens R-76. One reference is fixed
 (R-76: the provisional set is in `_vocab.py`). The names of this group
 freeze with the first release that writes them (0.26.0).
@@ -158,9 +158,10 @@ Ruling: keep as built (owner, 2026-12-23).
 How should the published schemas treat a word or setting added after
 publication, against Q5 (an older reader skips it with one INFO)?
 
-- Built: Each vocabulary is an `enum`, and `run/1`'s setting map is closed, so a
-  schema published once refuses a later word (measured:
-  `identifier-composition`).
+- Built: B: each vocabulary is a kebab-case `pattern` and `run/1`'s setting map
+  accepts a later setting (first an `enum` and a closed map, which refused a
+  later word). See
+  [claim-schema-generator.md](../../claim-schema-generator.md#a-word-registered-later).
 - Alternative: A: regenerate and republish the schemas with each word, readers
   use the newest; B: open the lists (a `pattern`), closed lists in the term
   pages only; C: a new word is a new version (reverses Q5, C).
@@ -223,4 +224,6 @@ exist in `core/claim`; every conflict Annotation is `conflict/1`.
   string changes; do it once, with the readers of step 9. R-68 waits on it.
   Confidence: medium.
 
-Ruling:
+Ruling: neither; in step 8, in three pull requests by area, as
+[step 8 Q1](../../../design/provenance-taxonomy/wiring-step-8/questions.md) had
+ruled (owner, 2026-12-24).

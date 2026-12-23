@@ -10,8 +10,8 @@ For each site (the docs, and each skill's ``references/``) this script:
 
 * rewrites only the text between ``<!-- BEGIN GENERATED: pitloom.messages
   -->`` and ``<!-- END GENERATED -->`` in the index (``message-codes.md``,
-  ``messages.md``): a table of the codes, each linked to its page, the
-  prefixes a line may start with and the pages;
+  ``messages.md``): the pages, each with its codes, and the prefixes a line
+  may start with;
 * writes each topic page whole (``message-codes-<topic>.md``,
   ``messages-<topic>.md``): a table of its codes, then one section per code,
   sorted by code, naming each prefix a surface may print before its
@@ -71,7 +71,6 @@ from scripts.message_reference.sections import (  # noqa: E402
     cell,
     codes_table,
     frames_table,
-    levels,
     section,
     slug,
     summaries,
@@ -193,30 +192,21 @@ _NOTE: Final = (
 )
 _INTRO: Final = (
     "A catalogued line reads `LEVEL: text [code]`. Trust the code only when "
-    "the text is one of the code's lines on its page (the table links it), a "
+    "the text is one of the code's lines on its page (listed below), a "
     "value in place of each `<name>` (the values pages say what each is), "
     "after at most one prefix from the table of prefixes."
 )
 
 
-def _index(site: Site) -> list[str]:
-    """The index's table: each code linked to its page. The summary and the
-    release are on the page (``codes_table``), so the index stays small as
-    the catalogue grows."""
-    rows = [
-        f"| [`{code}`]({site.link(code)}) | {levels(m)} |"
-        for code, m in sorted(MESSAGES.items())
-    ]
-    return ["| Code | Level |", "| --- | --- |", *rows]
-
-
 def page_list(site: Site) -> list[str]:
-    """The list of the pages and how many codes each holds."""
+    """The pages, each with the codes it holds, then the values pages. A code
+    is written once, with no link or level of its own, so the index stays
+    small as the catalogue grows: the page has both."""
     lines: list[str] = []
     for topic, title in TOPIC_TITLES.items():
-        count = len(_topic_codes(topic))
-        noun = "code" if count == 1 else "codes"
-        lines.append(f"- [{title}]({site.path(topic).name}): {count} {noun}")
+        codes = ", ".join(f"`{code}`" for code in _topic_codes(topic))
+        text = f"[{title}]({site.path(topic).name}): {codes}"
+        lines += wrap(text, "- ", "  ")
     for part in VALUE_PARTS:
         lines += values_link(part, site.values_path(part).name)
     return lines
@@ -232,7 +222,6 @@ def render(site: Site) -> str:
     parts = [
         [_NOTE, *wrap(_INTRO)],
         page_list(site),
-        _index(site),
         [
             *wrap("A line may start with one prefix before its text:"),
             "",
