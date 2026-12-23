@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -36,6 +36,9 @@ Several of each may coexist. Each is recorded as its own value, with its
 own provenance; none overwrites another. When two disagree, a `conflict`
 Annotation lists both
 ([format](metadata-provenance-licences.md#how-a-licence-source-is-chosen)).
+A stated value that names only a family of licences (`BSD License`) does not
+disagree with a licence of it (`BSD-3-Clause`), which is concluded
+([families](metadata-provenance-licences.md#families-of-licences)).
 
 ## How a licence file is read
 
@@ -75,7 +78,8 @@ the declared licence: an SPDX id or expression as written, or a name
 LicenseID reads as an id, List names included (`Apache License 2.0` states
 `Apache-2.0`; `MIT OR GPL-2.0+` states `MIT` and `GPL-2.0-or-later`). A
 name LicenseID reads as no id (`Apache Software License`, which names no
-version) states nothing.
+version) states nothing here: a family's name does not pick among the
+licences a file matches. It is compared with the licence the file gives.
 
 ## The rules
 
@@ -117,7 +121,7 @@ second value to compare.
 | sdist | `License-Expression`/`License` of its `PKG-INFO` (else `pyproject.toml`), the `License ::` classifiers | the same files at the root of the directory holding `PKG-INFO` | As for a project directory. |
 | Wheel, `loom wheel` | `License-Expression`/`License` of its `METADATA`, the `License ::` classifiers | none | Nothing: only the declared licence. |
 | Wheel, `loom embed-wheel` with `--project-dir` | the wheel's `METADATA`, as above | the project directory's, as for a project, only when the wheel states a licence | The **concluded** licence. |
-| Dependency (installed, in a project SBOM or `loom env`) | installed `License-Expression`/`License`, then `License ::` classifiers, then the PyPI record | its `License-File` entries (under `.dist-info/licenses/`, else at the `.dist-info` root; with none, the licence files at that root by name), only when the metadata names no SPDX licence and the classifiers name at most one licence | A second **declared** licence. Pitloom concludes no licence for a dependency. |
+| Dependency (installed, in a project SBOM or `loom env`) | installed `License-Expression`/`License`, then `License ::` classifiers, then the PyPI record | its `License-File` entries (under `.dist-info/licenses/`, else at the `.dist-info` root; with none, the licence files at that root by name), only when the metadata names no SPDX licence and the classifiers name at most one licence | A second **declared** licence. It is the **concluded** one too when the metadata names only its family; Pitloom concludes no other licence for a dependency. |
 | Hugging Face Hub model | the model card's `license` | `LICENSE`, `LICENCE`, `COPYING` (bare, `.txt` or `.md`) and `NOTICE` that the repository lists, only when the card states no licence or a vague one (`other`, `custom`, `proprietary`, `unknown`, `unlicensed`, `n/a`) | The **declared** licence. Each file is read as text (rule 1 does not apply), and nothing counts as stated, so a notice alone gives none. |
 
 On the dependency route, the stated licence that decides among the
@@ -134,7 +138,10 @@ value:
 - A `License` header that holds the licence text the files hold (a header
   that agrees): one declared id, its provenance keeping the header as
   `Normalized-From`.
-- Any other stated text (`Apache Software License`, `see LICENSE`): it
+- A stated text that names only the family of the files' licence (`Apache
+  Software License` beside `Apache-2.0`): both are declared, the files'
+  licence is concluded, and there is no conflict.
+- Any other stated text (`see LICENSE`, `BSD License` beside `MIT`): it
   stays declared, the files' licence is a second declared licence beside
   it, and a `conflict` Annotation lists both, each `role: declared`.
 

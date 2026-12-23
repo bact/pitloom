@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -179,7 +179,7 @@ strings stay in 5.1 and 5.2:
 - `deps.py`, `_enrich_from_pypi`, and `deps_pypi.py`,
   `_extract_pypi_license` (`classifier_provenance`): a licence from the
   PyPI JSON API.
-- `deps_license.py`: `_build_license_relationship` (an entry on the
+- `_license_relationship.py`: `build_license_relationship` (an entry on the
   licence relationship, 8 in the corpus, 19 in the environment),
   `build_license_elements` (the licence conflict record, 18 and 12),
   `emit_weak_license`.

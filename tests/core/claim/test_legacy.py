@@ -273,7 +273,7 @@ def test_counts_by_area() -> None:
         family: {r.legacy for r in LEGACY_MAPPINGS if r.family == family}
         for family in _FAMILIES
     }
-    assert [len(by_family[f]) for f in _FAMILIES] == [31, 5, 5, 6, 32, 15]
+    assert [len(by_family[f]) for f in _FAMILIES] == [31, 5, 5, 6, 32, 16]
     total = sum(c[1] for c in counts)
     assert total == sum(len(v) for v in by_family.values()) + len(UNMAPPED_LEGACY)
     assert sum(c[3] for c in counts) == len(UNMAPPED_LEGACY)

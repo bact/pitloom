@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,7 +54,7 @@ value) -- so none of these are misreported as a conflict.
   {
     "candidates": [
       {"ref": "...#License-1", "role": "declared", "source": "Source: pyproject.toml | Field: project.license", "value": "MIT"},
-      {"ref": "...#License-2", "role": "detected", "source": "Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.1", "value": "Apache-2.0"}
+      {"ref": "...#License-2", "role": "detected", "source": "Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.4", "value": "Apache-2.0"}
     ],
     "field": "license",
     "kind": "conflict",
@@ -76,11 +76,13 @@ value) -- so none of these are misreported as a conflict.
 - A `NOASSERTION` (or `UNKNOWN`) candidate is not a disagreement: it only
   says "not known". Both relationships are still recorded and no `conflict`
   Annotation is added. `NONE` against a real licence is a conflict.
+- A value that names only a family of licences is not in conflict with a
+  licence of that family; see [Families of licences](#families-of-licences).
 
 The same rule applies where a project's static metadata is checked against
 its installed metadata: an agreeing pair, or a `NOASSERTION`/`UNKNOWN` on
 either side, is no conflict, and a real installed licence replaces a
-`NOASSERTION`/`UNKNOWN` static one. The installed licence is a stated
+`NOASSERTION`/`UNKNOWN` static one, or the name of its family. The installed licence is a stated
 licence like the static one: when the static metadata states none, it is
 the declared licence, and the project's licence files, read after every
 metadata source, give the concluded licence beside it.
@@ -99,6 +101,35 @@ An SBOM from `loom wheel` records only the licence the wheel's metadata
 states, with no `hasConcludedLicense` second opinion; `embed-wheel
 --project-dir` adds a concluded licence from the project directory.
 
+### Families of licences
+
+`BSD License`, the name of a `License ::` classifier, says which family of
+licences and not which licence. Beside a licence of the family
+(`BSD-3-Clause`) it is no conflict: the member says more. Beside a licence
+outside it (`MIT`) it is one. The families and their members are
+LicenseID's. The value is the classifier's name, or the whole classifier,
+as PyPI spells it. A name LicenseID reads as one licence (`MIT License`) is
+that licence, not a family, and a pair LicenseID cannot tell (the family
+against `BSD-3-Clause OR MIT`) stays a conflict. So does a family beside a
+member when the family's name was already kept over a licence outside it, or
+one of two dataset references lists several licences.
+
+| Where the two values meet | What is recorded |
+| --- | --- |
+| A project's stated licence and its licence files | The family's name declared, the member concluded. |
+| A dependency's stated licence and its licence files | Both declared, and the member concluded. |
+| Two sources of a project's metadata (`setup.py` and `setup.cfg`; the static and the installed metadata) | The member declared, whichever source comes first, with one `INFO:` ([`license-ambiguous/family`](message-codes-licences.md#license-ambiguousfamily)). |
+| Two references of a model to one dataset | The member declared, with the same `INFO:`. |
+
+`Narrowed-From` in the provenance is the value that named only the family.
+It is on the package's (or the dataset's) relationship to the member, never
+on the licence element, which other packages may share. For a licence from a
+licence file:
+
+```text
+Metadata provenance: license: Source: LICENSE | Method: licenseid_detection | Rule: single-text | Tool: licenseid==0.10.4 | Narrowed-From: BSD License
+```
+
 ## How a licence value is recorded
 
 Every licence value goes through one classification, whichever source it
@@ -114,7 +145,7 @@ came from:
 | A whole Git LFS pointer (a licence file not pulled, read as its text) | nothing, as for an absent value: a pointer is no licence text |
 | Absent or blank | nothing: no licence relationship at all |
 
-Every expression is read by LicenseID (`licenseid>=0.10.1,<0.11`), the one
+Every expression is read by LicenseID (`licenseid>=0.10.4,<0.11`), the one
 reader of a declared value. A deprecated id ending `+` becomes its
 `-or-later` successor (`GPL-2.0+` is `GPL-2.0-or-later`). A bare deprecated `GPL-2.0` stays as
 written, because whether `-only` or `-or-later` was meant is unknown; so does
@@ -209,6 +240,7 @@ These provenance keys record what changed, in the entry's `license` field:
 | Key | Meaning |
 | --- | --- |
 | `Normalized-From` | The value as the source wrote it, when recording changed it (`mit`, `UNKNOWN`, `GPL-2.0+`). |
+| `Narrowed-From` | The value another source states, which names only a [family](#families-of-licences) this licence is one of (`BSD License`). |
 | `Deprecated-License-Id` | A deprecated id kept as written, with the successors it could mean (`GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)`). |
 | `Method` | `licenseid_resolution` when LicenseID respelt or renamed the value; absent when only its case, white space, brackets or `+` changed. |
 | `Resolution-1` | The value, what it was read as and the steps: `Apache2 -> Apache-2.0 (separator, version_spelling)`. |
@@ -270,9 +302,11 @@ the licence. A stated text LicenseID reads as the same licence (a
 `License` header holding the licence body, the classifiers' licence
 winning among the licences ranked first) gives one declared licence, its provenance keeping
 the text as `Normalized-From`. Other stated text stays declared beside
-the files' licence, with a conflict annotation: a short name LicenseID
-reads as nothing (`Apache Software License` is no SPDX List name, so it
-differs from `Apache-2.0`) is such a text. When no file is identified,
+the files' licence, with a conflict annotation (`Expat license` beside
+`MIT`), unless it names only the family of that licence (`Apache Software
+License` beside `Apache-2.0`): then the files' licence is also the
+concluded one, with no conflict
+([Families of licences](#families-of-licences)). When no file is identified,
 the metadata value is
 recorded as before. With no LicenseID database the files give no licence,
 said once (`license-db-missing`): `INFO:` when a classifier names an SPDX
