@@ -271,13 +271,20 @@ def sub_params(
     return "".join(parts) + text[done:]
 
 
+def is_masked_value(value: str) -> bool:
+    """Whether the parameter's *value* is already masked: ``***`` and only
+    punctuation after it. A secret's value is read over ``;``
+    (:data:`_SECRET_RUN`), so masking it again would drop that punctuation."""
+    return value.startswith("***") and not value[3:].strip(f"{_VALUE_TAIL};")
+
+
 def mask_param(match: re.Match[str], *, weak: bool = True) -> str:
     """The parameter *match* with its value masked when it is a secret
     (:func:`is_secret_param`, with *weak*), and each parameter after a
     ``?`` in any other value as the same."""
     delimiter, name, value = match.groups()
     if is_secret_param(match, weak=weak):
-        value = "***"
+        value = value if is_masked_value(value) else "***"
     elif "?" in value:
         value = sub_params(
             WHOLE_PARAM_RE, lambda inner: mask_param(inner, weak=weak), value
@@ -312,6 +319,8 @@ def mask_free_param(match: re.Match[str]) -> str:
             return match.group(0)
         inner = sub_params(PARAM_RE, mask_free_param, value)
         return f"{match.group(1)}{match.group(2)}={inner}"
+    if is_masked_value(match.group(3)):
+        return match.group(0)
     tail = match.string[free_value_end(match) : match.end()]
     return f"{match.group(1)}{match.group(2)}=***{tail}"
 

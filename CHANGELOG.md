@@ -243,6 +243,8 @@ and this project adheres to
   claim; base models that differ from the source's give a conflict ([#820])
 - A fragment's base models are left out, with a `WARNING:`, when several models
   share the model's name and no ID registry tells them apart ([#820])
+- Credential masking keeps a `;` after `***`, and hides a `u:p@` that was shown
+  when a secret parameter after it held a `/` ([#822])
 
 [#000]: https://github.com/bact/pitloom/pull/000
 [#683]: https://github.com/bact/pitloom/pull/683
@@ -301,6 +303,7 @@ and this project adheres to
 [#817]: https://github.com/bact/pitloom/pull/817
 [#819]: https://github.com/bact/pitloom/pull/819
 [#820]: https://github.com/bact/pitloom/pull/820
+[#822]: https://github.com/bact/pitloom/pull/822
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
