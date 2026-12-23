@@ -365,7 +365,7 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             r".+",
             free_text,
             "<source>",
-            "what declared a digest (`the PyPI JSON API`)",
+            "its source (`the PyPI JSON API`, `setup.py`)",
             free=True,
         ),
         "table": Field(

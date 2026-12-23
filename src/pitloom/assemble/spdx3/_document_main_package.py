@@ -24,6 +24,7 @@ from pitloom.assemble.spdx3.creation_info import (
 from pitloom.core.document import DocumentModel
 from pitloom.core.models import build_pypi_purl, generate_spdx_id
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
+from pitloom.core.value_strength import is_real
 from pitloom.export.spdx3_json import Spdx3JsonExporter, agent_key, sha256_hash
 from pitloom.extract.copyright_notices import COPYRIGHT_NOASSERTION
 from pitloom.messages import emit
@@ -42,9 +43,21 @@ DOWNLOAD_LOCATION_LABELS = ("Source", "Homepage")
 HOME_PAGE_LABEL = "Homepage"
 
 
+def _stated_url(urls: dict[str, str], label: str) -> str | None:
+    """The URL *urls* states under *label*: ``None`` when absent, blank or
+    the placeholder ``UNKNOWN`` (the ``url`` row of
+    :mod:`pitloom.core.value_strength`), which states no URL."""
+    url = urls.get(label)
+    return url if is_real("url", url) else None
+
+
 def _download_label(urls: dict[str, str]) -> str | None:
-    """The label of *urls* whose URL is the download location, if any."""
-    return next((label for label in DOWNLOAD_LOCATION_LABELS if urls.get(label)), None)
+    """The label of *urls* whose URL is the download location, if any: the
+    first that states one (:func:`_stated_url`)."""
+    return next(
+        (label for label in DOWNLOAD_LOCATION_LABELS if _stated_url(urls, label)),
+        None,
+    )
 
 
 def used_url_labels(
@@ -52,12 +65,13 @@ def used_url_labels(
 ) -> frozenset[str]:
     """The labels of *urls* the main package writes: its download location
     (only when the package's, *download_location*, is that label's URL: a
-    downloaded archive's is the file fetched) and its home page."""
+    downloaded archive's is the file fetched) and its home page; a label
+    stating no URL (:func:`_stated_url`) is none of them."""
     labels = set()
     download = _download_label(urls)
     if download is not None and urls[download] == download_location:
         labels.add(download)
-    if urls.get(HOME_PAGE_LABEL):
+    if _stated_url(urls, HOME_PAGE_LABEL):
         labels.add(HOME_PAGE_LABEL)
     return frozenset(labels)
 
@@ -165,8 +179,9 @@ def build_main_package(
         main_package.software_downloadLocation = doc.acquisition.file_url
     elif download_label is not None:
         main_package.software_downloadLocation = metadata.urls[download_label]
-    if metadata.urls.get(HOME_PAGE_LABEL):
-        main_package.software_homePage = metadata.urls[HOME_PAGE_LABEL]
+    home_page = _stated_url(metadata.urls, HOME_PAGE_LABEL)
+    if home_page is not None:
+        main_package.software_homePage = home_page
     # The notices found in its licence files; none found is no assertion.
     main_package.software_copyrightText = (
         metadata.copyright_text or COPYRIGHT_NOASSERTION

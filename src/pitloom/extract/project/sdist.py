@@ -36,6 +36,7 @@ from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.placeholder_words import noted_version
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.core.quote_source import quote_source
+from pitloom.core.url_table import filled_urls
 from pitloom.extract._core_metadata import (
     CoreMetadataSource,
     archive_metadata_source,
@@ -51,11 +52,14 @@ from pitloom.extract._core_metadata_license import (
 )
 from pitloom.extract._license import apply_in_package_license_files
 from pitloom.extract._sdist_container import sdist_container
-from pitloom.extract.authors import collapse_whitespace
 from pitloom.extract.project._pyproject_fields import (
     project_urls_keys,
     pyproject_entry,
     pyproject_urls_entry,
+)
+from pitloom.extract.project._sdist_authors import (
+    apply_declared_authors,
+    declared_authors,
 )
 from pitloom.extract.project._sdist_pyproject import (
     metadata_from_pyproject,
@@ -66,10 +70,6 @@ from pitloom.extract.project._sdist_scan import (
     PYPROJECT,
     SETUP_CFG,
     scan_archive,
-)
-from pitloom.extract.project.poetry import (
-    parse_poetry_authors,
-    poetry_authors_entry,
 )
 from pitloom.extract.project.setuptools_cfg import setup_cfg_pitloom_config
 from pitloom.logging_config import field_loss_suffix
@@ -228,79 +228,14 @@ def _warn_pkg_info_over_cap(sdist_name: str, cap: Cap, *, fallback: bool) -> Non
     warn_over_cap(log, cap, f"{sdist_name}:{PKG_INFO}", f"not read{loss}")
 
 
-class _DeclaredAuthors(NamedTuple):
-    """The authors a ``pyproject.toml`` declares, and their provenance."""
-
-    authors: list[dict[str, str]]
-    source: str
-
-
-def _poetry_authors(pyproject: Any, container: str) -> _DeclaredAuthors | None:
-    """``[tool.poetry].authors`` (``"Name <email>"`` strings, never split)
-    as the directory reads them, or ``None`` when not a list of strings;
-    the archive *container* holds the file."""
-    tool = pyproject.get("tool") if isinstance(pyproject, dict) else None
-    poetry = tool.get("poetry") if isinstance(tool, dict) else None
-    declared = poetry.get("authors") if isinstance(poetry, dict) else None
-    if not isinstance(declared, list) or not all(
-        isinstance(entry, str) for entry in declared
-    ):
-        return None
-    return _DeclaredAuthors(
-        parse_poetry_authors(declared), poetry_authors_entry(container)
-    )
-
-
-def _declared_authors(pyproject: Any, container: str) -> _DeclaredAuthors | None:
-    """``[project].authors`` of a parsed ``pyproject.toml`` as
-    ``{name?, email?}`` dicts in declared order (a name's white space
-    collapsed, :func:`~pitloom.extract.authors.collapse_whitespace`), else,
-    as the directory fills that gap, ``[tool.poetry].authors``
-    (:func:`_poetry_authors`);
-    ``None`` when neither is declared as a list of tables with string
-    values or of strings (``PKG-INFO`` then stays the source). The archive
-    *container* holds the file."""
-    proj = pyproject.get("project") if isinstance(pyproject, dict) else None
-    declared = proj.get("authors") if isinstance(proj, dict) else None
-    if declared is None:
-        return _poetry_authors(pyproject, container)
-    if not isinstance(declared, list):
-        return None
-    authors: list[dict[str, str]] = []
-    for entry in declared:
-        if not isinstance(entry, dict) or not all(
-            isinstance(entry.get(key, ""), str) for key in ("name", "email")
-        ):
-            return None
-        named = {**entry, "name": collapse_whitespace(entry.get("name", ""))}
-        author = {key: named[key] for key in ("name", "email") if named.get(key)}
-        if author:
-            authors.append(author)
-    return _DeclaredAuthors(
-        authors, pyproject_entry("authors", "project.authors", container)
-    )
-
-
-def _apply_declared_authors(
-    metadata: ProjectMetadata, declared: _DeclaredAuthors | None
-) -> None:
-    """Take *metadata*'s authors from the archive's ``pyproject.toml``
-    (*declared*, :func:`_declared_authors`) when it declares them:
-    ``PKG-INFO`` lists authors with an address before the others, the
-    declared order is only in ``pyproject.toml`` (see
-    :func:`~pitloom.extract.authors.author_pairs`)."""
-    if declared is None:
-        return
-    metadata.authors = declared.authors
-    metadata.provenance["authors"] = declared.source
-
-
 def _apply_manifest(metadata: ProjectMetadata, pyproject: Any, container: str) -> None:
     """Fill what *metadata*, read from ``PKG-INFO``, lacks from the
     ``[project]`` table of the archive's parsed *pyproject* (in the archive
     *container*): the name, the version, the description and the URL
     table, each when the table states it (ruled 2026-12-08, Q6:
-    ``PKG-INFO`` first, the manifest filling in)."""
+    ``PKG-INFO`` first, the manifest filling in), and a URL label
+    ``PKG-INFO`` states only as a placeholder
+    (:func:`~pitloom.core.url_table.filled_urls`)."""
     project = pyproject.get("project") if isinstance(pyproject, dict) else None
     if not isinstance(project, dict):
         return
@@ -320,12 +255,18 @@ def _apply_manifest(metadata: ProjectMetadata, pyproject: Any, container: str) -
     stated = isinstance(urls, dict) and all(
         isinstance(url, str) for url in urls.values()
     )
-    if stated and urls and "urls" not in metadata.provenance:
+    if not (stated and urls):
+        return
+    keys = project_urls_keys(urls)
+    entry = pyproject_urls_entry("project.urls", keys, container)
+    if "urls" not in metadata.provenance:
         metadata.urls = dict(urls)
-        keys = project_urls_keys(urls)
-        metadata.provenance["urls"] = pyproject_urls_entry(
-            "project.urls", keys, container
-        )
+        metadata.provenance["urls"] = entry
+        return
+    # PKG-INFO's labels stated empty or as UNKNOWN take the manifest's.
+    filled = filled_urls(metadata.urls, metadata.provenance["urls"], urls, entry)
+    if filled is not None:
+        metadata.urls, metadata.provenance["urls"] = filled
 
 
 def _optional_pyproject(raw: bytes | Cap, sdist_name: str) -> Any:
@@ -405,7 +346,9 @@ def _config(
     return dataclasses.replace(config, id_registry=None, fragments=[]), member
 
 
-def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
+def read_sdist(
+    sdist_path: Path, *, read_config: bool = True, include_license_files: bool = True
+) -> SdistContents:
     """Read metadata, files and the project's own config from an sdist
     archive (.tar.gz, .tgz, .zip).
 
@@ -415,6 +358,9 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
     minus ``id-registry`` and fragments, which cannot apply to an archive.
     Without *read_config* it is not parsed and the defaults are returned --
     an explicit config replaces it, so a fault in it cannot fail the read.
+    The archive's licence files are read once its metadata is settled,
+    unless *include_license_files* is ``False``
+    (:func:`~pitloom.extract.project.read_project`).
 
     Raises:
         FileNotFoundError: Nothing is at *sdist_path*, or not a regular
@@ -443,25 +389,28 @@ def read_sdist(sdist_path: Path, *, read_config: bool = True) -> SdistContents:
         pyproject = _optional_pyproject(members.root[PYPROJECT], name)
 
     container = sdist_container(raw_pkg_info, pyproject, sdist_path.name)
-    declared_authors = _declared_authors(pyproject, container)
+    authors = declared_authors(pyproject, container)
     if isinstance(raw_pkg_info, bytes):
         metadata = _parse_pkg_info(
             raw_pkg_info.decode("utf-8", errors="replace"),
             archive_metadata_source(PKG_INFO, container, _LEGACY_PKG_INFO),
-            quiet_authors=declared_authors is not None,
+            quiet_authors=authors is not None,
         )
         _apply_manifest(metadata, pyproject, container)
     elif pyproject is not None:
         metadata = metadata_from_pyproject(pyproject, members.licence, name, container)
     else:
         metadata = ProjectMetadata(name=UNKNOWN_NAME)
-    _apply_declared_authors(metadata, declared_authors)
+    apply_declared_authors(metadata, authors)
     metadata.version_placeholder_files = tuple(
         f"{name}:{member}" for member in metadata.version_placeholder_files
     )
     if isinstance(raw_pkg_info, Cap):
         _warn_pkg_info_over_cap(name, raw_pkg_info, fallback=pyproject is not None)
-    apply_in_package_license_files(metadata, members.licence, container)
+    if include_license_files:
+        apply_in_package_license_files(
+            metadata, members.licence, container, project=sdist_path
+        )
 
     config, member = (
         _config(members.root, pyproject, name)

@@ -33,7 +33,11 @@ __all__ = [
     "Stated",
     "Strength",
     "classify",
+    "gives_way_to",
+    "is_claim",
     "is_placeholder",
+    "is_real",
+    "overrides",
     "strength_of",
 ]
 
@@ -150,3 +154,37 @@ def strength_of(field_type: FieldType, raw: object) -> Strength | None:
 def is_placeholder(field_type: FieldType, raw: object) -> bool:
     """Whether *raw* is one of *field_type*'s placeholder words."""
     return strength_of(field_type, raw) is Strength.PLACEHOLDER
+
+
+def is_real(field_type: FieldType, raw: object) -> bool:
+    """Whether *raw* states a real value of *field_type*: not absent, not
+    a placeholder word and not a none word."""
+    return strength_of(field_type, raw) is Strength.REAL
+
+
+def is_claim(field_type: FieldType, raw: object) -> bool:
+    """Whether *raw* is a claim of *field_type*: real or none, not absent
+    and not a placeholder word."""
+    return strength_of(field_type, raw) in (Strength.REAL, Strength.NONE)
+
+
+def gives_way_to(field_type: FieldType, held: object, other: object) -> bool:
+    """Whether *held*, one source's value of *field_type*, is a placeholder
+    that gives way to *other*, another source's value for the same slot
+    that is real or none (value-strength.md, rule 2: a placeholder is no
+    claim, so it never wins over one, whichever source comes first). Two
+    placeholders, or an absent side: ``False``, the order of the sources
+    settles it."""
+    return is_placeholder(field_type, held) and is_claim(field_type, other)
+
+
+def overrides(field_type: FieldType, new: object, held: object) -> bool:
+    """Whether *new*, a later source's value of *field_type* for a slot,
+    takes the place of *held*, an earlier source's, where the later source
+    wins (``project_urls`` over ``url``, a ``Project-URL`` over
+    ``Home-page``): unless *new* is absent (rule 1: an empty value states
+    nothing) while *held* is stated, or *new* is a placeholder that gives
+    way to *held* (:func:`gives_way_to`)."""
+    if strength_of(field_type, new) is None:
+        return strength_of(field_type, held) is None
+    return not gives_way_to(field_type, new, held)

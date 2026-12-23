@@ -380,7 +380,7 @@ def test_a_project_concludes_no_licence_from_a_file_after_several_texts(
     members = {
         k: (_CORPUS / v).read_bytes() for k, v in _several_then_mit(several).items()
     }
-    apply_in_package_license_files(metadata, members)
+    apply_in_package_license_files(metadata, members, project="p")
     assert (metadata.license_name, metadata.license_concluded) == (stated, None)
     assert not {"license", "license_concluded"} & set(metadata.provenance)
 
@@ -416,7 +416,9 @@ def test_a_stated_licence_stays_declared_as_written(stated: str) -> None:
     metadata = ProjectMetadata(name="p", version="1")
     metadata.license_name = stated
     metadata.provenance["license"] = _TEXT_FIELD
-    apply_in_package_license_files(metadata, {"LICENSE": requests_license_bytes()})
+    apply_in_package_license_files(
+        metadata, {"LICENSE": requests_license_bytes()}, project="p"
+    )
     assert (metadata.license_name, metadata.license_concluded) == (
         stated,
         "Apache-2.0",

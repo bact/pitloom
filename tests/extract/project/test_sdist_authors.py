@@ -18,8 +18,9 @@ from typing import Any
 
 import pytest
 
+from pitloom.extract.project._sdist_authors import declared_authors
 from pitloom.extract.project._sdist_scan import CONFIG_MEMBER_MAX_BYTES
-from pitloom.extract.project.sdist import _declared_authors, read_sdist
+from pitloom.extract.project.sdist import read_sdist
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import trusted_message
 from tests.assemble.conftest import _make_sdist
@@ -87,7 +88,7 @@ _POETRY = (
 def test_declared_authors(
     pyproject: Any, expected: list[dict[str, str]] | None
 ) -> None:
-    declared = _declared_authors(pyproject, "demo-1.0.0.tar.gz")
+    declared = declared_authors(pyproject, "demo-1.0.0.tar.gz")
     assert (None if declared is None else declared.authors) == expected
     if declared is not None:
         poetry = "project" not in pyproject

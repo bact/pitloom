@@ -154,6 +154,7 @@ def _resolve_embed_registry(
             project,
             include_locked_dependencies=False,
             include_installed_metadata=False,
+            include_license_files=False,
             quiet=True,
             require_name=False,
         )
@@ -378,6 +379,7 @@ def _generate_embed_sbom_json(
             proj_root,
             include_locked_dependencies=False,
             include_installed_metadata=False,
+            include_license_files=False,
             quiet=True,
             require_name=False,
         )

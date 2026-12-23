@@ -112,6 +112,7 @@ def resolve_project_dir_and_config(
             proj_path,
             include_locked_dependencies=False,
             include_installed_metadata=False,
+            include_license_files=False,
             quiet=True,
             require_name=False,
         )

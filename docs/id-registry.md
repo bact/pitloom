@@ -61,11 +61,12 @@ not index it. Details: [Keys and content gates](id-registry-keys.md).
 
 Exceptions:
 
-- A wheel whose name did not come from its `METADATA`, or an sdist that
-  states no name (called `unknown`, with no PURL), is neither looked up nor
+- A wheel whose name did not come from its `METADATA`, an sdist that
+  states no name, or a project that states only the placeholder `UNKNOWN`
+  (each called `unknown`, with no PURL), is neither looked up nor
   recorded; its package gets a per-document id, with one `INFO:` when a
-  registry is declared. Its ids depend on its file name, so a renamed copy
-  gets new ids: see [Wheel SBOMs](wheel-sbom.md#what-an-sbom-lists).
+  registry is declared. A wheel's or sdist's ids depend on its file name,
+  so a renamed copy gets new ids: see [Wheel SBOMs](wheel-sbom.md#what-an-sbom-lists).
   `id import` leaves out, with one `INFO:`, an SBOM's root package that has
   no PURL and no name or the name `unknown` (any SBOM's, not only
   Pitloom's); a package that names itself `unknown` is imported when it

@@ -29,6 +29,7 @@ from licenseid import get_default_db_path
 from pitloom.core.models import compute_doc_uuid  # noqa: E402
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_text_match import LicenseTextReading
+from pitloom.extract.project import read_project  # noqa: E402
 from pitloom.extract.project.hatchling import metadata_from_hatchling  # noqa: E402
 from pitloom.extract.project.pyproject import read_pyproject  # noqa: E402
 from pitloom.logging_config import CODE_ATTR
@@ -101,7 +102,7 @@ def test_metadata_from_hatchling_matches_read_pyproject_for_license_conflict() -
     Both paths resolve the same ``license_concluded`` value:
     :func:`~pitloom.extract.project.hatchling.metadata_from_hatchling` runs the
     independent directory scan that
-    :func:`~pitloom.extract.project.pyproject.read_pyproject` runs.
+    :func:`~pitloom.extract.project.read_project` runs.
     """
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
@@ -114,7 +115,7 @@ def test_metadata_from_hatchling_matches_read_pyproject_for_license_conflict() -
             "pitloom.extract._license.read_license_text",
             return_value=LicenseTextReading("Apache-2.0"),
         ):
-            cli_meta, _ = read_pyproject(tmp_path / "pyproject.toml")
+            cli_meta = read_project(tmp_path)[0]
             hatch_pm = hatchling_metadata_core.ProjectMetadata(
                 str(tmp_path), PluginManager()
             )
@@ -142,7 +143,7 @@ def test_metadata_from_hatchling_matches_read_pyproject_for_license_agreement() 
             "pitloom.extract._license.read_license_text",
             return_value=LicenseTextReading("MIT"),
         ):
-            cli_meta, _ = read_pyproject(tmp_path / "pyproject.toml")
+            cli_meta = read_project(tmp_path)[0]
             hatch_pm = hatchling_metadata_core.ProjectMetadata(
                 str(tmp_path), PluginManager()
             )
@@ -190,7 +191,7 @@ def _read(
     )
     (tmp_path / "LICENSE").write_bytes(licence)
     if surface == "cli":
-        return read_pyproject(tmp_path / "pyproject.toml")[0]
+        return read_project(tmp_path)[0]
     hatch_pm = hatchling_metadata_core.ProjectMetadata(str(tmp_path), PluginManager())
     return metadata_from_hatchling(hatch_pm, tmp_path)
 

@@ -40,6 +40,8 @@ from pitloom.messages._metadata_dynamic import (
     SETUP_PY_KEPT_LINE,
 )
 from pitloom.messages._metadata_placeholder import (
+    LICENCE_PLACEHOLDER_LINE,
+    METADATA_NO_EFFECT_PLACEHOLDER,
     PROJECT_VERSION_MISSING,
     VERSION_PLACEHOLDER_LINE,
 )
@@ -90,6 +92,7 @@ __all__ = [
     "KEYWORD_NOT_LITERAL_LINE",
     "KEYWORD_UNPACKED_LINE",
     "KEYWORD_UNREAD_LINE",
+    "LICENCE_PLACEHOLDER_LINE",
     "LISTED_NOT_FOUND_LINE",
     "LISTED_NO_FILE_LINE",
     "METADATA_CONFLICT",
@@ -98,6 +101,7 @@ __all__ = [
     "METADATA_MALFORMED",
     "METADATA_NO_EFFECT",
     "METADATA_NO_EFFECT_EMPTY",
+    "METADATA_NO_EFFECT_PLACEHOLDER",
     "METADATA_USE",
     "NESTED_LINE",
     "NO_MARKER_LINE",

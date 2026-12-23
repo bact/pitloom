@@ -20,6 +20,7 @@ from unittest.mock import patch
 import pytest
 
 from pitloom.extract._license_text_match import LicenseTextReading
+from pitloom.extract.project import read_project
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.messages import code_of
 
@@ -316,7 +317,7 @@ def test_license_concluded_populated_on_conflict() -> None:
             "pitloom.extract._license.read_license_text",
             return_value=LicenseTextReading("Apache-2.0"),
         ):
-            metadata, _ = read_pyproject(pyproject_path)
+            metadata = read_project(pyproject_path.parent)[0]
 
         assert metadata.license_name == "MIT"
         assert metadata.license_concluded == "Apache-2.0"
@@ -341,7 +342,7 @@ def test_license_concluded_matches_declared_no_conflict() -> None:
             "pitloom.extract._license.read_license_text",
             return_value=LicenseTextReading("MIT"),
         ):
-            metadata, _ = read_pyproject(pyproject_path)
+            metadata = read_project(pyproject_path.parent)[0]
 
         assert metadata.license_name == "MIT"
         assert metadata.license_concluded == "MIT"
@@ -354,7 +355,7 @@ def test_license_concluded_none_when_no_license_file() -> None:
         tmppath = Path(tmpdir)
         pyproject_path = _write_pyproject(tmppath)
 
-        metadata, _ = read_pyproject(pyproject_path)
+        metadata = read_project(pyproject_path.parent)[0]
 
         assert metadata.license_name == "MIT"
         assert metadata.license_concluded is None
@@ -374,7 +375,7 @@ def test_license_concluded_none_when_nothing_declared() -> None:
             "pitloom.extract._license.read_license_text",
             return_value=LicenseTextReading("MIT"),
         ):
-            metadata, _ = read_pyproject(pyproject_path)
+            metadata = read_project(pyproject_path.parent)[0]
 
         assert metadata.license_name == "MIT"
         assert metadata.license_concluded is None

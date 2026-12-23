@@ -49,7 +49,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import NO_FIELD, claim_entry, claims_entry
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
-from pitloom.core.value_strength import Strength, strength_of
+from pitloom.core.value_strength import is_real
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
     agent_key,
@@ -181,8 +181,8 @@ def _resolve_metadata_url(
     *labels* must be an ordered sequence, not a set, so which one wins
     when several match is deterministic), else ``None``. A URL is stated
     when it is neither absent (empty, blank) nor the placeholder
-    ``UNKNOWN`` (:func:`pitloom.core.value_strength.strength_of`, the
-    ``url`` row)."""
+    ``UNKNOWN`` (:func:`pitloom.core.value_strength.is_real`, the ``url``
+    row)."""
     value = core_value
     if not _states_url(value):
         for label in labels:
@@ -195,7 +195,7 @@ def _resolve_metadata_url(
 def _states_url(value: str | None) -> bool:
     """Whether *value* states a URL: it is a real value of the ``url``
     field type, not absent and not a placeholder."""
-    return strength_of("url", value) is Strength.REAL
+    return is_real("url", value)
 
 
 # pylint: disable-next=too-many-arguments,too-many-locals,too-many-positional-arguments

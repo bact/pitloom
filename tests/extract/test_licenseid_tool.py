@@ -118,7 +118,9 @@ def test_a_project_file_matched_with_no_version_read(found: object) -> None:
         licenseid_version_as(found),
     ):
         in_directory = license_from_candidates(license_candidates_from_members(members))
-        apply_in_package_license_files(metadata, members, "p.tar.gz")
+        apply_in_package_license_files(
+            metadata, members, "p.tar.gz", project="p.tar.gz"
+        )
     assert in_directory == ("MIT", f"Source: LICENSE | {_NO_TOOL}")
     assert metadata.license_name == "MIT"
     assert metadata.provenance["license"] == (

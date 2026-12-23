@@ -5,7 +5,8 @@
 
 """A project whose version is stated only as the placeholder ``UNKNOWN``
 (``project-version-missing``): an ``INFO`` decision, said once when no
-other source gives a version.
+other source gives a version; a licence stated as a placeholder that gave
+way to the project's own licence file (``metadata-no-effect/placeholder``).
 
 See also: :mod:`pitloom.messages.metadata` (the public names),
 :mod:`pitloom.core.placeholder_words` (the placeholder words).
@@ -45,4 +46,40 @@ PROJECT_VERSION_MISSING: Final = Message(
     since="0.26.0",
 )
 
-ENTRIES: Final = (PROJECT_VERSION_MISSING,)
+#: The project at *dir* states its licence as a placeholder (*license* as
+#: written) in *source*, which gave way to the licence *expression* its
+#: licence file *file* states.
+LICENCE_PLACEHOLDER_LINE: Final = Line(
+    level="INFO",
+    template="DIR=%(dir)s: %(field)s: stated as the placeholder %(license)s "
+    "in %(source)s, which states nothing; used %(expression)s, read from "
+    "%(file)s",
+)
+
+METADATA_NO_EFFECT_PLACEHOLDER: Final = Message(
+    code="metadata-no-effect/placeholder",
+    condition="no-effect",
+    lines=(LICENCE_PLACEHOLDER_LINE,),
+    summary="The project states its licence only as a placeholder, UNKNOWN "
+    "or NOASSERTION (any case), the words legacy setuptools and SPDX write "
+    "for a licence not given, in setup.py, setup.cfg, pyproject.toml, "
+    "[tool.poetry], an sdist's PKG-INFO or a .dist-info or .egg-info beside "
+    "the project, no other source states one, and a licence file at the "
+    "project root (COPYING, a CITATION.cff, a codemeta.json) states a "
+    "licence. The line names the file that states the placeholder and the "
+    "licence file.",
+    did="Wrote the file's licence as the declared licence, and no "
+    "NOASSERTION: a placeholder is no claim, so it gives way, as a "
+    "dependency's does to its own licence files. NONE is a statement and "
+    "stays. A file that states only a placeholder is passed over for a "
+    "later one, and never gives way. Said once per project, file and value.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: the SBOM states the licence the project's own "
+    "file gives. A real licence set in the project metadata is written in "
+    "the next SBOM, the file's then a second opinion.",
+    subject_key="DIR",
+    since="0.26.0",
+)
+
+ENTRIES: Final = (PROJECT_VERSION_MISSING, METADATA_NO_EFFECT_PLACEHOLDER)

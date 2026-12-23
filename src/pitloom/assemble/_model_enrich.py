@@ -33,7 +33,7 @@ from pitloom.core.config_cascade import (
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
-from pitloom.core.document import DocumentModel, document_uuid, project_identity
+from pitloom.core.document import DocumentModel, document_uuid, project_document_fields
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
     ENRICH_STANDALONE,
@@ -71,7 +71,7 @@ def doc_identity_of(
 ) -> tuple[str, str]:
     """``(doc_name, doc_uuid)`` for *project_metadata*, resolved from
     *project_dir* as its SBOM's are
-    (:func:`~pitloom.core.document.project_identity`,
+    (:func:`~pitloom.core.document.project_document_fields`,
     :func:`~pitloom.core.document.document_uuid`).
 
     For a project directory, ``doc_uuid`` includes the Merkle root of
@@ -98,10 +98,8 @@ def doc_identity_of(
         )
         _cleanup()
         project_metadata.files = project_files
-    doc = DocumentModel(
-        project=project_metadata, **project_identity(project_metadata, project_dir)
-    )
-    return project_metadata.name, document_uuid(doc, merkle_root)
+    doc = DocumentModel(**project_document_fields(project_metadata, project_dir))
+    return doc.project.name, document_uuid(doc, merkle_root)
 
 
 def project_document_id(project_dir: Path) -> str:

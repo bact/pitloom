@@ -89,7 +89,17 @@ def _differ(field_name: str, mine: Any, theirs: Any) -> bool:
     """Whether two set values of *field_name* state different things; the
     download location of a Hub id is spelled as its id is, and two
     spellings of one Hub dataset page (``http``/``https``, a trailing
-    ``/``: :func:`~pitloom.core.hub_dataset_id.hub_dataset_page`) are one."""
+    ``/``: :func:`~pitloom.core.hub_dataset_id.hub_dataset_page`) are one;
+    a licence is compared as an SPDX licence expression, as a project's is
+    (:func:`~pitloom.extract._license_classify.same_licence`: ``mit`` is
+    ``MIT``); every other field as written."""
+    if field_name == "license":
+        # Lazy: importing pitloom.extract imports this module (a GGUF
+        # reader merges its datasets), so a top-level import is circular.
+        # pylint: disable-next=import-outside-toplevel
+        from pitloom.extract._license_classify import same_licence
+
+        return not same_licence(str(mine), str(theirs))
     if field_name == "download_url":
         pages = [hub_dataset_page(str(url)) for url in (mine, theirs)]
         if None not in pages and len({dataset_key(str(p)) for p in pages}) == 1:

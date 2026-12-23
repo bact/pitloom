@@ -136,7 +136,9 @@ def test_the_project_readers_record_the_printed_claim(printed: Printed) -> None:
     """The one call every project reader makes writes the entry of the
     claim, in the slot the manifest's silence gives it."""
     metadata = ProjectMetadata(name="p")
-    apply_in_package_license_files(metadata, {"LICENSE": _MIT.encode()}, "p.tar.gz")
+    apply_in_package_license_files(
+        metadata, {"LICENSE": _MIT.encode()}, "p.tar.gz", project="p.tar.gz"
+    )
     assert metadata.license_name == "MIT"
     assert metadata.provenance["license"] == (
         f"Source: LICENSE | File: p.tar.gz | {_DETECTED}"

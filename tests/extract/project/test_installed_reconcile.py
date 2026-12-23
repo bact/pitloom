@@ -23,7 +23,9 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core import claim as cm
 from pitloom.core.field_conflict import conflict_candidates
+from pitloom.core.field_origin import stated_claim, table_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
 from tests.extract.conftest import static_metadata
@@ -360,3 +362,52 @@ def test_reconcile_does_not_mutate_static_field_conflicts(tmp_path: Path) -> Non
     assert merged.field_conflicts is not static.field_conflicts
     assert merged.field_conflicts
     assert not static.field_conflicts
+
+
+def _urls_entry(label: str, *parts: str) -> str:
+    """A URL table's entry in the claim form, stated in *label*: a claim
+    per label of *parts*, or of the table alone."""
+    source = cm.SourceRef(label=label, kind="core-metadata")
+    claim = stated_claim("urls", source)
+    return table_entry(claim, ((part, claim) for part in parts))
+
+
+_REAL = "https://example.org/demo"
+
+
+@pytest.mark.parametrize(
+    ("static_entry", "installed_entry", "filled"),
+    [
+        pytest.param(
+            _urls_entry("pyproject.toml", "Homepage"),
+            _urls_entry("PKG-INFO", "Homepage"),
+            True,
+            id="claims",
+        ),
+        pytest.param(
+            "Source: pyproject.toml",
+            _urls_entry("PKG-INFO", "Homepage"),
+            False,
+            id="static-not-claims",
+        ),
+        pytest.param(
+            _urls_entry("pyproject.toml", "Homepage"),
+            _urls_entry("PKG-INFO"),
+            False,
+            id="no-label-claim",
+        ),
+    ],
+)
+def test_a_placeholder_url_takes_the_installed_one_with_its_claim(
+    tmp_path: Path, static_entry: str, installed_entry: str, filled: bool
+) -> None:
+    """Only a URL table in the claim form on both sides, the installed
+    side naming the label, is merged label by label."""
+    static = static_metadata(urls={"Homepage": "UNKNOWN"})
+    static.provenance["urls"] = static_entry
+    installed = ProjectMetadata(name="pkg", version="1.0.0", urls={"Homepage": _REAL})
+    installed.provenance["urls"] = installed_entry
+    merged = reconcile_installed_metadata(static, installed, tmp_path)
+    assert merged.urls == {"Homepage": _REAL if filled else "UNKNOWN"}
+    assert ("PKG-INFO" in merged.provenance["urls"]) is filled
+    assert static.urls == {"Homepage": "UNKNOWN"}

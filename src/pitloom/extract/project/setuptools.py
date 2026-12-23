@@ -42,22 +42,18 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.quote_source import quote_source
-from pitloom.extract._license import (
-    apply_in_package_license_files,
-)
-from pitloom.extract._license_detect import read_license_members
 from pitloom.extract.project._setup_cfg_directives import (
     _DIRECTIVE_RE,
     _resolve_cfg_version,
     resolve_attr_directive,
 )
+from pitloom.extract.project._setuptools_build import build_setuptools_project
 from pitloom.extract.project._setuptools_conflicts import (
     ConflictReport,
     record_setuptools_conflicts,
 )
 from pitloom.extract.project._setuptools_options import (
     SetupOptions,
-    build_setuptools_project,
 )
 from pitloom.extract.project.setuptools_cfg import (
     _NoProjectNameError,
@@ -285,7 +281,6 @@ def read_setuptools(
         ConflictReport(str(project_dir), quiet),
         licence_from=licence_from,
     )
-    apply_in_package_license_files(metadata, read_license_members(project_dir))
     metadata.version_placeholder_files = tuple(
         str(project_dir / file) for file in metadata.version_placeholder_files
     )

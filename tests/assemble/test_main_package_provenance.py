@@ -146,8 +146,19 @@ def test_urls_entry_without_claims_is_an_internal_error() -> None:
         ({"Source": "", "Homepage": ""}, None, set()),
         ({"Source": "s", "Homepage": "h"}, "https://f/x.whl", {"Homepage"}),
         ({"Source": "s"}, None, set()),
+        ({"Source": "UNKNOWN", "Homepage": "h"}, "h", {"Homepage"}),
+        ({"Source": "s", "Homepage": "UNKNOWN"}, "s", {"Source"}),
     ],
-    ids=["both", "homepage", "source-only", "blank", "file-fetched", "none-held"],
+    ids=[
+        "both",
+        "homepage",
+        "source-only",
+        "blank",
+        "file-fetched",
+        "none-held",
+        "source-placeholder",
+        "homepage-placeholder",
+    ],
 )
 def test_used_url_labels(
     urls: dict[str, str], located: str | None, labels: set[str]

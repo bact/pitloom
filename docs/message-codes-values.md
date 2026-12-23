@@ -151,7 +151,7 @@ holds the value there. The table lists every name a line or a prefix uses.
 | `<settings>` | the build settings left out, comma-separated, as the file names them (`tool.hatch.metadata.hooks`, `tool.setuptools.cmdclass`, `metadata.version`) |
 | `<signal>` | the signal that ended Pitloom: `SIGTERM`, `SIGHUP`, `SIGBREAK` |
 | `<size>` | a size in bytes (`1 byte`, `N bytes`) |
-| `<source>` | what declared a digest (`the PyPI JSON API`) |
+| `<source>` | its source (`the PyPI JSON API`, `setup.py`) |
 | `<source-kind>` | the kind of source that gives no registry version: `archive`, `bzr`, `directory`, `editable`, `file`, `git`, `hg`, `path`, `svn`, `url`, `vcs`, `virtual` |
 | `<spdx-id>` | an element's spdxId, as held or read, a URL's credentials masked; in quotes, escaped, when it holds a control character |
 | `<steps>` | LicenseID's steps (`separator, version_spelling`), or its category when it took none (`listed_name`); escaped when it holds a control character |

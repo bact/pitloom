@@ -364,7 +364,9 @@ _FILES = [LicenseCandidate("Apache-2.0", file_origin("LICENSE"), "LICENSE")]
     ("stated", "candidates", "expected"),
     [
         ("MIT", _FILES, ("MIT", "Apache-2.0")),  # stated: files concluded
-        ("UNKNOWN", _FILES, ("UNKNOWN", "Apache-2.0")),  # a placeholder states
+        ("UNKNOWN", _FILES, ("Apache-2.0", None)),  # a placeholder gives way
+        (" noassertion ", _FILES, ("Apache-2.0", None)),
+        ("NONE", _FILES, ("NONE", "Apache-2.0")),  # none is a statement
         (None, _FILES, ("Apache-2.0", None)),  # silent: files declared
         ("", _FILES, ("Apache-2.0", None)),  # blank is silent
         (" \n", _FILES, ("Apache-2.0", None)),
@@ -378,7 +380,7 @@ def test_apply_in_package_license_is_one_rule_for_every_reader(
     expected: tuple[str | None, str | None],
 ) -> None:
     metadata = ProjectMetadata(name="p", license_name=stated)
-    apply_in_package_license(metadata, candidates)
+    apply_in_package_license(metadata, candidates, "p")
     assert (metadata.license_name, metadata.license_concluded) == expected
     field = "license_concluded" if expected[1] else "license"
     assert metadata.provenance.get(field) == (

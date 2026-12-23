@@ -89,11 +89,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.placeholder_words import stated_version
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._extract_utils import field_declared
-from pitloom.extract._license import (
-    apply_in_package_license_files,
-)
-from pitloom.extract._license_detect import read_license_members
-from pitloom.extract.authors import collapse_whitespace
+from pitloom.extract.authors import author_entry, states_authors
 from pitloom.extract.project._poetry_deps import parse_poetry_deps
 from pitloom.extract.project._poetry_extras import (
     drop_ignored_dependencies,
@@ -157,9 +153,8 @@ def extract_poetry_metadata(
 
     Args:
         data: Full parsed ``pyproject.toml`` dict.
-        project_dir: Project root directory -- its licence files, read
-            by the one rule every project reader applies
-            (:func:`~pitloom.extract._license.apply_in_package_license_files`).
+        project_dir: Project root directory, whose ``pyproject.toml``
+            a line names.
         quiet: Suppress this extraction's own ``WARNING:`` lines (default
             ``False``) -- for a caller re-reading the same, already-read
             *data* a second time; see
@@ -215,7 +210,7 @@ def extract_poetry_metadata(
 
     readme = _parse_poetry_readme(poetry.get("readme"))
 
-    licence_files = _resolve_poetry_license(poetry, project_dir)
+    licence_files = _resolve_poetry_license(poetry)
 
     keywords: list[str] = poetry.get("keywords", [])
 
@@ -242,6 +237,8 @@ def extract_poetry_metadata(
     if deps_ignored:
         prov.pop("dependencies", None)
     prov = {"name": pyproject_entry("name", name_field), **prov}
+    if not states_authors(poetry.get("authors") or [], authors):
+        prov.pop("authors", None)
 
     metadata = ProjectMetadata(
         name=name,
@@ -250,8 +247,6 @@ def extract_poetry_metadata(
         readme=readme,
         requires_python=requires_python,
         license_name=licence_files.license_name,
-        license_concluded=licence_files.license_concluded,
-        copyright_text=licence_files.copyright_text,
         keywords=keywords,
         authors=authors,
         urls=urls,
@@ -358,29 +353,26 @@ def _parse_poetry_urls(poetry: dict[str, Any]) -> dict[str, str]:
     return urls
 
 
-def _resolve_poetry_license(
-    poetry: dict[str, Any], project_dir: Path
-) -> ProjectMetadata:
-    """Resolve ``[tool.poetry]``'s declared licence, then what the
-    project's own licence files say
-    (:func:`~pitloom.extract._license.apply_in_package_license_files`).
+def _resolve_poetry_license(poetry: dict[str, Any]) -> ProjectMetadata:
+    """Resolve ``[tool.poetry]``'s declared licence; the project's own
+    licence files are read once every metadata source is settled
+    (:func:`pitloom.extract.project.read_project`).
 
-    Returns a nameless :class:`ProjectMetadata` holding ``license_name``,
-    ``license_concluded``, ``copyright_text`` and their provenance, ready
-    to merge into the caller's provenance dict directly.
+    Returns a nameless :class:`ProjectMetadata` holding ``license_name``
+    and its provenance, ready to merge into the caller's provenance dict
+    directly.
     """
     license_name = (poetry.get("license") or "").strip() or None
     resolved = ProjectMetadata(name="", license_name=license_name)
     if license_name:
         resolved.provenance["license"] = pyproject_licence_entry("tool.poetry.license")
-    apply_in_package_license_files(resolved, read_license_members(project_dir))
     return resolved
 
 
 def parse_poetry_authors(authors: list[Any]) -> list[dict[str, str]]:
     """Parse Poetry ``"Name <email>"`` author strings into dicts, one per
-    string, never split, a name's white space collapsed
-    (:func:`~pitloom.extract.authors.collapse_whitespace`; the directory and
+    string, never split, each read as every surface reads one
+    (:func:`~pitloom.extract.authors.author_entry`; the directory and
     sdist routes' one reading)."""
     result: list[dict[str, str]] = []
     for author in authors:
@@ -389,13 +381,7 @@ def parse_poetry_authors(authors: list[Any]) -> list[dict[str, str]]:
         m = _AUTHOR_RE.match(author.strip())
         if not m:
             continue
-        entry: dict[str, str] = {}
-        name_part = collapse_whitespace(m.group("name") or "")
-        email_part = (m.group("email") or "").strip()
-        if name_part:
-            entry["name"] = name_part
-        if email_part:
-            entry["email"] = email_part
+        entry = author_entry(m.group("name"), (m.group("email") or "").strip())
         if entry:
             result.append(entry)
     return result

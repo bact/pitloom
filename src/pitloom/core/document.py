@@ -64,6 +64,28 @@ def name_known(metadata: ProjectMetadata) -> bool:
     return metadata.name != UNKNOWN_NAME or "name" in metadata.provenance
 
 
+def document_name(name: str) -> str:
+    """The name a project stated as *name* is known by in its document and
+    the files named after it: the stand-in :data:`UNKNOWN_NAME` for the
+    placeholder ``UNKNOWN`` (:func:`placeholder_name`), else *name*."""
+    return UNKNOWN_NAME if placeholder_name(name) else name
+
+
+def name_as_stated(metadata: ProjectMetadata) -> ProjectMetadata:
+    """*metadata* with a name stated as the placeholder ``UNKNOWN``
+    (:func:`placeholder_name`) read as no name: a copy named the stand-in
+    :data:`UNKNOWN_NAME`, with no ``name`` provenance, as an archive reader
+    leaves a name it does not read (:func:`name_known` is ``False``);
+    otherwise *metadata* itself. *metadata* is never changed."""
+    if not placeholder_name(metadata.name):
+        return metadata
+    provenance = dict(metadata.provenance)
+    provenance.pop("name", None)
+    return metadata.replace_with_fresh_containers(
+        name=document_name(metadata.name), provenance=provenance
+    )
+
+
 def placeholder_identity(name: object, package_url: object) -> bool:
     """Whether a document's root package, named *name* with the PURL
     *package_url*, has the placeholder identity of an archive that states
@@ -114,12 +136,45 @@ def project_identity(
     metadata: ProjectMetadata, target: PurePath | str
 ) -> ArchiveIdentity:
     """:func:`archive_identity` for a document of the project at *target*,
-    read as *metadata*: a directory is known by the name read; an sdist (a
-    file) that states none (:func:`name_known`) is a placeholder.
+    read as *metadata*: an sdist (a file) that states no name
+    (:func:`name_known`) is a placeholder; a directory is known by the
+    name read, unless it is the placeholder ``UNKNOWN``
+    (:func:`placeholder_name`), and is never seeded with its own name: that
+    is where it was checked out, not the project's. So two unrelated
+    directory projects stated as ``UNKNOWN`` at one version and file set
+    share one document namespace.
 
-    Shared by the route that builds the project's SBOM and those that only
-    compute its document id, so both seed one id."""
-    return archive_identity(not os.path.isfile(target) or name_known(metadata), target)
+    Every route reaches it through :func:`project_document_fields`, so the
+    one that builds the project's SBOM and those that only compute its
+    document id seed one id."""
+    if os.path.isfile(target):
+        return archive_identity(name_known(metadata), target)
+    return {
+        "identity_known": not placeholder_name(metadata.name),
+        "identity_seed": None,
+    }
+
+
+class ProjectDocumentFields(ArchiveIdentity):
+    """The :class:`DocumentModel` fields a project's metadata and target
+    decide (:func:`project_document_fields`)."""
+
+    project: ProjectMetadata
+
+
+def project_document_fields(
+    metadata: ProjectMetadata, target: PurePath | str
+) -> ProjectDocumentFields:
+    """``project``, ``identity_known`` and ``identity_seed`` of the
+    :class:`DocumentModel` of the project at *target*, read as *metadata*
+    on any route (CLI, library, Hatchling hook, document id): its name as
+    stated (:func:`name_as_stated`) and its identity
+    (:func:`project_identity`), both read from the name itself, so no
+    route can apply one without the other."""
+    return {
+        "project": name_as_stated(metadata),
+        **project_identity(metadata, target),
+    }
 
 
 @dataclass
