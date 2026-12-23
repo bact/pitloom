@@ -30,8 +30,8 @@ The contract, for every function here:
 
 from __future__ import annotations
 
-import re
 import functools
+import re
 from collections import deque
 
 from pitloom.core.url_masking._detect import (
