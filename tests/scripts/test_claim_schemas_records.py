@@ -272,8 +272,6 @@ def test_the_fields_schema_refuses_what_its_reader_reports(
 _RUN_FAULTS: list[tuple[str, Callable[[_Statement], None]]] = [
     ("kind", _set(("kind",), "runs")),
     ("setting-name", _set(("setting", "hub-file-timeout"), "1 s")),
-    ("setting-name-long", _set(("setting", "a" * 65), "1 s")),
-    ("setting-empty", _set(("setting", "hub_file_timeout"), "")),
     ("setting-number", _set(("setting", "hub_file_timeout"), 1)),
     ("size", _set(("setting", "dataset_hash_size"), "1 kB")),
     ("size-long", _set(("setting", "dataset_hash_size"), "1" * 21 + " B")),

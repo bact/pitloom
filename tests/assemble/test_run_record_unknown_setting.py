@@ -75,9 +75,7 @@ def _statements(sbom: str) -> list[dict[str, Any]]:
 
 def _lines(caplog: pytest.LogCaptureFixture) -> list[str]:
     return [
-        r.getMessage()
-        for r in caplog.records
-        if getattr(r, CODE_ATTR, "") == _CODE
+        r.getMessage() for r in caplog.records if getattr(r, CODE_ATTR, "") == _CODE
     ]
 
 
