@@ -77,7 +77,6 @@ PROVENANCE_PROPERTY_FIELDS = {
 #: computed from the real serialiser so it can't silently drift from it.
 MIN_SOURCE_METADATA_BYTES = len(rfc8785.dumps({"a": ""}))
 
-
 #: The default stage of :func:`require_max_source_metadata_bytes`: a library
 #: caller's keyword.
 _BUDGET_PARAMETER = Parameter("max_source_metadata_bytes")
@@ -85,12 +84,10 @@ _BUDGET_PARAMETER = Parameter("max_source_metadata_bytes")
 
 def budget_problem(value: object) -> str | None:
     """Why *value* is no metadata budget: the ``expected`` id (see
-    :data:`~pitloom.messages.config.EXPECTED`) ``"integer"`` (not an integer;
-    a ``bool`` or a ``float`` is none) or ``"budget"`` (negative, or below
-    :data:`MIN_SOURCE_METADATA_BYTES` without being ``0``) or ``"size"`` (over
-    :data:`~pitloom.messages.config.SIZE_MAXIMUM`), else ``None``. The
-    pure check of :func:`require_max_source_metadata_bytes`, which the
-    command-line flag route calls instead of its raise."""
+    :data:`~pitloom.messages.config.EXPECTED`) ``"integer"`` (none, as a
+    ``bool`` or a ``float``), ``"size"`` (over ``SIZE_MAXIMUM``) or ``"budget"``
+    (negative, or below :data:`MIN_SOURCE_METADATA_BYTES` and not ``0``), else
+    ``None``. The command-line flag route calls it for its own error."""
     if isinstance(value, bool):
         return "integer"
     try:
@@ -123,8 +120,7 @@ def require_max_source_metadata_bytes(
         TypeError: at a ``Parameter`` stage, *value* is not an integer
             (a :class:`~pitloom.messages.CodedTypeError`).
         ValueError: *value* is negative, below the minimum without being
-            ``0`` or over the maximum, or any invalid value from a file
-            (``config-invalid``); a
+            ``0`` or over the maximum, or any invalid value from a file; a
             :class:`~pitloom.messages.CodedValueError`.
     """
     problem = budget_problem(value)

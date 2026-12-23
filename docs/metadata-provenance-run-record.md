@@ -94,8 +94,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   the ID registry's element kinds, plus those it lacks (`file`, `model`,
   `dataset`, `package`); a word is added only when a default needs it. They
   are Pitloom's own words, not a format's type names. Today's default names
-  `file` and `model` only; a package's hash has neither an entry nor a default
-  yet:
+  `file` and `model` only; a package's hash has an entry of its own
+  ([a dependency's](metadata-provenance-dependencies.md#a-packages-hash)):
 
   | `applies_to` | SPDX 3 type |
   | --- | --- |

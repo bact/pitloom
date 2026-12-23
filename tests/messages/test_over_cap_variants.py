@@ -100,7 +100,8 @@ def test_each_size_setting_has_a_variant_and_a_reason(setting: str) -> None:
 
 @pytest.mark.parametrize("setting", _HUB_LIMITS)
 def test_a_hub_limit_has_its_reason_and_no_variant_yet(setting: str) -> None:
-    assert setting in LIMIT_SETTINGS <= set(RUN_SETTING_NAMES)
+    assert setting in LIMIT_SETTINGS
+    assert LIMIT_SETTINGS <= set(RUN_SETTING_NAMES)
     assert setting_reason(setting) in REASONS
     assert setting_reason(setting) == "over-" + setting.replace("_", "-")
     assert _PREFIX + setting.replace("_", "-") not in MESSAGES

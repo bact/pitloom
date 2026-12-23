@@ -301,13 +301,6 @@ def _candidate_rules() -> list[Rule]:
             when(holds(status=cm.COEXISTING), _slot_is(declared)),
         ),
         Rule(
-            ("selected-in-declared-slot",),
-            when(
-                holds(status=cm.SELECTED),
-                {"properties": {"slot": {"not": {"const": declared}}}},
-            ),
-        ),
-        Rule(
             ("why-not-passed-over",),
             when({"anyOf": [has("rule"), has("reason")]}, holds(status=cm.PASSED_OVER)),
         ),
@@ -332,19 +325,51 @@ def _candidate() -> Schema:
     return closed({**properties, **own}, required, _candidate_rules())
 
 
+def _selected_as_declared() -> Schema:
+    """A candidate ``selected`` as the declared licence."""
+    return holds(status=cm.SELECTED, slot=cm.DECLARED_LICENSE_SLOT)
+
+
+def _selected_elsewhere() -> Schema:
+    """A candidate ``selected`` in any other slot."""
+    return {
+        **holds(status=cm.SELECTED),
+        "not": holds(slot=cm.DECLARED_LICENSE_SLOT),
+    }
+
+
+def _with_candidate(candidate: Schema) -> Schema:
+    """The conflict statement has a candidate that *candidate* holds of."""
+    return {
+        "properties": {"candidate": {"contains": candidate}},
+        "required": ["candidate"],
+    }
+
+
 def _conflict_rules() -> list[Rule]:
     """The rules of a conflict statement that reach over its keys."""
-    selected: Final = holds(status=cm.SELECTED)
+    declared: Final = cm.DECLARED_LICENSE_SLOT
     slots: Final = [cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT]
     return [
         Rule(
             ("no-conclusion-with-selected",),
+            when(_with_candidate(_selected_elsewhere()), lacks("no_conclusion")),
+        ),
+        Rule(
+            ("selected-in-declared-slot",),
             when(
+                _with_candidate(_selected_as_declared()),
                 {
-                    "properties": {"candidate": {"contains": selected}},
-                    "required": ["candidate"],
+                    "properties": {
+                        "rule": {
+                            "properties": {
+                                declared: {"not": {"const": cm.RULE_NO_RULE}}
+                            },
+                            "required": [declared],
+                        }
+                    },
+                    "required": ["rule"],
                 },
-                lacks("no_conclusion"),
             ),
         ),
         Rule(
@@ -363,7 +388,6 @@ def _conflict_rules() -> list[Rule]:
 
 
 def _conflict() -> Schema:
-    selected: Final = holds(status=cm.SELECTED)
     pair: Final[Schema] = {
         "type": "array",
         "items": {"type": "integer", "minimum": 0},
@@ -380,9 +404,10 @@ def _conflict() -> Schema:
             "items": {"$ref": "#/$defs/candidate"},
             "minItems": 2,
             "uniqueItems": True,
-            "contains": selected,
-            "minContains": 0,
-            "maxContains": 1,
+            "allOf": [
+                {"contains": one, "minContains": 0, "maxContains": 1}
+                for one in (_selected_as_declared(), _selected_elsewhere())
+            ],
         },
         "rule": {
             "type": "object",

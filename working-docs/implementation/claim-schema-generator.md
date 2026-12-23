@@ -122,7 +122,8 @@ In part:
   source outcome by its `pattern`; the claim string has no schema.
 - `grade-pair-invalid`: a place past the last candidate is not said.
 - `rule-slot-not-of-field`: said for the field `license` only.
-- `selected-repeated`: one `selected` per record, not per slot.
+- `selected-repeated`: one `selected` in the declared licence slot and one
+  elsewhere, not one per slot.
 
 With no code:
 

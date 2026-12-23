@@ -22,6 +22,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement
+from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
 from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it loads a script by its path
@@ -79,7 +80,11 @@ def test_a_claim_meets_the_schema_when_the_facet_rules_find_no_problem() -> None
         for source, asserter, method, basis in itertools.product(
             _SOURCES, _NO_ASSERTER, _NO_METHOD, _NO_BASIS
         )
-        for technique, tool in ((None, None), (cm.TECHNIQUE_LICENSE_TEXT, "t 1"))
+        for technique, tool in (
+            (None, None),
+            (cm.TECHNIQUE_LICENSE_TEXT, "t 1"),
+            (TECHNIQUE_MERKLE_ROOT, None),
+        )
     ]
     assert _disagreements(claims) == []
 

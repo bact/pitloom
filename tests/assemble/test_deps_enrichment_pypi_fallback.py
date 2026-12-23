@@ -12,8 +12,7 @@ the siblings for the rest of dependency enrichment.
 test_deps_license.py holds the deps_license.py unit tests.
 
 Covers the PyPI JSON API fallback (used when installed metadata doesn't
-cover a field) and the NOASSERTION policy for whatever neither source can
-determine.
+cover a field) and the NOASSERTION policy for what neither can determine.
 """
 
 # pylint: disable=protected-access
@@ -31,6 +30,7 @@ from pitloom.assemble.spdx3 import deps, deps_pypi
 from pitloom.assemble.spdx3 import deps_installed as deps_mod
 from pitloom.assemble.spdx3.deps import _enrich_from_pypi, add_dependencies
 from pitloom.assemble.spdx3.deps_originator import _resolve_metadata_url
+from pitloom.core.locked_hash import LockedHash
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
@@ -301,7 +301,7 @@ def test_add_dependencies_offline_populates_hash_from_lock_file(
         doc_uuid,
         exporter,
         offline=True,
-        locked_hashes={"somepkg": lock_hash},
+        locked_hashes={"somepkg": LockedHash(lock_hash)},
     )
 
     packages = [
@@ -344,7 +344,7 @@ def test_add_dependencies_locked_hashes_given_but_no_entry_for_dependency(
         doc_uuid,
         exporter,
         offline=True,
-        locked_hashes={"unrelated-package": "d" * 64},
+        locked_hashes={"unrelated-package": LockedHash("d" * 64)},
     )
 
     packages = [
@@ -395,7 +395,7 @@ def test_add_dependencies_lock_hash_wins_over_pypi_hash_online(
         doc_uuid,
         exporter,
         offline=False,
-        locked_hashes={"somepkg": lock_hash},
+        locked_hashes={"somepkg": LockedHash(lock_hash)},
     )
 
     packages = [
@@ -442,7 +442,7 @@ def test_add_dependencies_lock_hash_skipped_on_declared_pin_version_conflict(
         exporter,
         offline=True,
         locked_versions={"somepkg": "1.0.0"},
-        locked_hashes={"somepkg": "e" * 64},
+        locked_hashes={"somepkg": LockedHash("e" * 64)},
     )
 
     packages = [
@@ -487,7 +487,7 @@ def test_add_dependencies_lock_hash_skipped_when_name_absent_from_locked_version
         exporter,
         offline=True,
         locked_versions={},
-        locked_hashes={"somepkg": "f" * 64},
+        locked_hashes={"somepkg": LockedHash("f" * 64)},
     )
 
     packages = [

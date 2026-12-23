@@ -57,14 +57,17 @@ LFS_POINTER: Final = Message(
     "content the checkout does not have (made or cloned without Git LFS).",
     did="Listed each pointer file by the SHA-256 the pointer states for its "
     "content, with the stated size in the hash comment (no SHA-512, no "
-    "content type); did not read the content or list it as an AI model. One "
+    "content type); did not read the content or list it as an AI model. The "
+    "project's package gets no hash of its own (a root over the files' "
+    "hashes), as one of them was not measured. One "
     "warning names the first file in sorted order and, for more than one, "
     "how many.",
     effect="thinner",
     actor="user",
     advice="Tell the user the SBOM still identifies each file by its "
     "content's SHA-256 but lacks what reading it gives (AI model details, "
-    "SHA-512). If they want them, they run 'git lfs pull' in the checkout "
+    "SHA-512) and, for a project, the package's own hash. If they want "
+    "them, they run 'git lfs pull' in the checkout "
     "(for a Git URL: clone it with Git LFS and run Pitloom on that "
     "directory) and generate again. Do not pull, clone or regenerate for "
     f"them; {ASK_FIRST}",

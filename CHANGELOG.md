@@ -175,8 +175,12 @@ and this project adheres to
   ([#819])
 - A dataset reference whose further licences are dropped in a merge is now said
   (`dataset-conflict`) ([#819])
+- A package's SHA-256 has a `verified_using` claim naming the lock's (or PyPI's)
+  file entry; the main package's is `Technique: merkle-root` ([#823])
+- `loom project` writes no Merkle root for a project with a Git LFS pointer
+  among its files: that pointer's hash was not measured ([#823])
 - `loom merge` keeps a run record setting it does not know, with one `INFO:`
-  `[fragment-unsupported/setting]`, instead of dropping the record ([#000])
+  `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
 - The run record lists the settings that shape the SBOM (`provenance_detail`,
   `network_access` and 15 more); a merge's own record, its limits only ([#000])
 
@@ -243,6 +247,8 @@ and this project adheres to
   claim; base models that differ from the source's give a conflict ([#820])
 - A fragment's base models are left out, with a `WARNING:`, when several models
   share the model's name and no ID registry tells them apart ([#820])
+- Credential masking keeps a `;` after `***`, and hides a `u:p@` that was shown
+  when a secret parameter after it held a `/` ([#822])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -300,6 +306,9 @@ and this project adheres to
 [#817]: https://github.com/bact/pitloom/pull/817
 [#819]: https://github.com/bact/pitloom/pull/819
 [#820]: https://github.com/bact/pitloom/pull/820
+[#822]: https://github.com/bact/pitloom/pull/822
+[#823]: https://github.com/bact/pitloom/pull/823
+[#825]: https://github.com/bact/pitloom/pull/825
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

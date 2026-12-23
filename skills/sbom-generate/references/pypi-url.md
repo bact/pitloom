@@ -126,8 +126,8 @@ The SBOM does not record the release page, the archive's SHA-256 (measured
 and checked against PyPI's; a mismatch is refused, so an SBOM exists only for
 a matching file), a pre-release or yanked status, the wheel's tags or how
 many wheels were passed over. The main package's `verifiedUsing` is a Merkle
-root over a wheel's payload files (absent on an sdist), not the archive's
-digest. For the rest, relay the run's `INFO:` lines (which release when the
+root over a wheel's payload files (absent on an sdist; its `verified_using`
+entry says `Technique: merkle-root`), not the archive's digest. For the rest, relay the run's `INFO:` lines (which release when the
 URL named none, a yanked file, which wheel among several); a pre-release
 shows in its PEP 440 version. If the user needs the archive's digest, it is
 on the PyPI release page: say so; do not download the file again unasked.
