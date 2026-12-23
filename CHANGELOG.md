@@ -162,11 +162,13 @@ and this project adheres to
   not text is left out, no longer written as text ([#809])
 - The `[reader-unsafe/remote]` line says "listed without their own metadata"
   ([#809])
+- A setuptools project whose `setup.py` and `setup.cfg` give different descriptions,
+  authors or URLs records a conflict and warns; `setup.py` still wins ([#815])
 - A bundled library told by its suffix alone (`pkg/libbar.so`) is `contains`,
-  not `dependsOn`; one in a vendoring directory stays `dependsOn` ([#000])
+  not `dependsOn`; one in a vendoring directory stays `dependsOn` ([#817])
 - An exact pin whose environment marker is false here gives way to the lock's
   version, with an `INFO:` `[dependency-pin-conflict/marker]`, or to the exact
-  pin that applies here ([#000])
+  pin that applies here ([#817])
 
 ### Fixed
 
@@ -222,9 +224,8 @@ and this project adheres to
 - Ctrl-C and the time limit also stop a Git that has closed its output; Ctrl-C
   no longer ends, at times, in a `read of closed file` trace ([#810])
 - A dependency's authors file: an HTML page or a redirect away from the file
-  (a sign-in page) is refused; a failed fetch says a coded `WARNING:` ([#000])
+  (a sign-in page) is refused; a failed fetch says a coded `WARNING:` ([#817])
 
-[#000]: https://github.com/bact/pitloom/pull/000
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
 [#702]: https://github.com/bact/pitloom/pull/702
@@ -277,6 +278,8 @@ and this project adheres to
 [#806]: https://github.com/bact/pitloom/pull/806
 [#809]: https://github.com/bact/pitloom/pull/809
 [#810]: https://github.com/bact/pitloom/pull/810
+[#815]: https://github.com/bact/pitloom/pull/815
+[#817]: https://github.com/bact/pitloom/pull/817
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
