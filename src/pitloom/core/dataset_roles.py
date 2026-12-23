@@ -98,16 +98,17 @@ def _unapplied(claim: cm.Claim) -> bool:
     return claim.note in CARD_RELATION_UNAPPLIED_NOTES
 
 
-def _stating(held: tuple[cm.Claim, ...]) -> cm.Claim:
+def _stating(held: tuple[cm.Claim, ...], tagged: bool) -> cm.Claim:
     """Of the claims of a model's relations *held*, the first a card or a
     Hub tag states (the sources of a relation that implies a role; a
-    model file states only ``converted``), else the first."""
+    model file states only ``converted``), else the first; of a relation a
+    tag states (*tagged*), a tag's before a card's."""
+    kinds = (cm.KIND_REGISTRY,) if tagged else (cm.KIND_CARD, cm.KIND_REGISTRY)
     return next(
         (
             claim
             for claim in held
-            if claim.source is not None
-            and claim.source.kind in (cm.KIND_CARD, cm.KIND_REGISTRY)
+            if claim.source is not None and claim.source.kind in kinds
         ),
         held[0],
     )
@@ -133,7 +134,7 @@ def _role_claim(
     held = tuple(c for c in held or () if _unapplied(c) == unapplied)
     if not held:
         return None
-    stating = _stating(held)
+    stating = _stating(held, tagged)
     source = stating.source
     if tagged and source is not None:
         source = dataclasses.replace(source, location=pointer)

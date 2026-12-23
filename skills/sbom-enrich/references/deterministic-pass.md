@@ -16,40 +16,44 @@ as a stub).
 
 It parses only YAML frontmatter and writes a standalone fragment: fast, free,
 safe. Each `datasets:` entry becomes a `dataset_DatasetPackage` with a
-`trainedOn` relationship (with a `comment` naming `finetunedOn` when a
-base model is drawn, one not naming the model itself, and the card's
-`base_model_relation` is `finetune` or `adapter`); a dataset the base
-already holds keeps its role. Each `base_model` entry the model file does not
-name (in any spelling: a Hub URL and its id are one model, a GGUF display
-name the one `gguf-py` writes for the id; never the model itself) becomes
-an `ai_AIPackage` with a `descendantOf` from the model, its comment
-`derivation: <word>` when the card states a `base_model_relation` (an
-adapter's base also gets a `dependsOn`, scope `runtime`). A card stating
-a `base_model_relation` but no `base_model` states it of the model file's
-base models, which the base SBOM already links: the fragment cannot add
-it (`WARNING: ... [field-not-recordable/fragment-relation]`); `loom model
---enrich` records it, its claim noted `relation from the card, which
-names no base model`. A card naming only the model itself names none.
-When each of the file's bases already has a relation (a GGUF `converted`
-source), or the card states `base_model: []`, the relation's claim is
-recorded on no edge, its `Note` saying so, and the dataset role still
-follows it. Where the card
-and the model file name different base models, both stating something (a
-GGUF `general.base_model.count` of 0 is a statement), every one is linked
-and both statements are in a conflict record of `base_model`
-(`WARNING: ... [model-field-conflict/card-base-models]`); a base only the
-file names is labelled a probable base of the model it was converted from.
-A fragment cannot add the card's relation to a base the base SBOM already
-links (`WARNING: ... [field-not-recordable/fragment-relation]`): a base
-regenerated with `--enrich` states it.
-A `base_model` of another shape (a mapping, a number) is not read, and a
-list's items that are no text are left out: `WARNING: ... [card-malformed]`.
-A frontmatter `license` is only logged in the
-fragment's enrichment `Annotation`, with no licence element: a base regenerated
-with `--enrich` states it (or a step 6 fragment does). Read the fragment's
-`@graph` to see what it filled. A card whose frontmatter does not parse fills
-nothing: `WARNING: FILE=<path>: model card frontmatter is not valid YAML;
-<failure> [card-malformed]` (`messages.md` links the page that says what to tell the user).
+`trainedOn` relationship (with a `comment` naming `finetunedOn` when a base
+model is drawn, one not naming the model itself, and the card's
+`base_model_relation` is `finetune` or `adapter`); a dataset the base already
+holds keeps its role. Each `base_model` entry the model file does not name (in
+any spelling: a Hub URL and its id are one model, a GGUF display name the one
+`gguf-py` writes for the id; never the model itself) becomes an `ai_AIPackage`
+with a `descendantOf` from the model, its comment `derivation: <word>` when the
+card states a `base_model_relation`, any word (an adapter's base also gets a
+`dependsOn`, scope `runtime`). A card stating a `base_model_relation` but no
+`base_model` states it of the model file's base models, its claim noted
+`relation from the card, which names no base model`. For a base model the base
+SBOM already links, the fragment holds the same `descendantOf` with the
+relation in its comment, to a package of its own for the base model; the merge
+joins both to the base SBOM's when that model's own base models hold exactly
+one it is, and changes no other package or edge. Merging the fragment again
+adds nothing. When several models of the SBOM have the model's name, the merge
+leaves the base models out with a `WARNING:`
+(`field-not-recordable/fragment-merge`) unless both were made with an ID
+registry. A card naming only the model
+itself names none. When each of the file's bases already has a relation (a GGUF
+`converted` source), or the card states `base_model: []`, the relation's claim
+is recorded on no edge, its `Note` saying so, and the dataset role still
+follows it. Where the card and the model file name different base models, both
+stating something (a GGUF `general.base_model.count` of 0 is a statement),
+every one is linked and both statements are in a conflict record of
+`base_model` (`WARNING: ... [model-field-conflict/card-base-models]`); a base
+only the file names is labelled a probable base of the model it was converted
+from. A `base_model` of `UNKNOWN` or `N/A` is no base model, and `none` states
+that there is none: `INFO: ... [model-field-invalid/base-placeholder]`. A
+`base_model` of another shape (a mapping, a number) is not read, nor is a
+`base_model_relation` that is no text, and a list's items that are no text
+are left out: `WARNING: ... [card-malformed]`. A
+frontmatter `license` is only logged in the fragment's enrichment `Annotation`,
+with no licence element: a base regenerated with `--enrich` states it (or a
+step 6 fragment does). Read the fragment's `@graph` to see what it filled. A
+card whose frontmatter does not parse fills nothing: `WARNING: FILE=<path>:
+model card frontmatter is not valid YAML; <failure> [card-malformed]`
+(`messages.md` links the page that says what to tell the user).
 
 Skip it when the base run used `--enrich` (same pass: merging both duplicates
 each dataset and `trainedOn`), and when the target is not a local AI model file

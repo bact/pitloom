@@ -108,10 +108,10 @@ identifier is told under any name) always carry `Note: admitted by its
 `Note` when there is one, joined by `; `. A name made from a renamed
 file's name (`Technique: file-name-stem`) carries the renamed `Note`
 too; see
-[what a model reader records](metadata-provenance-model-claims.md). A
-library caller that names the format (`read_ai_model(path,
-model_format=...)`) or builds the model itself gets the line with no
-claim: Pitloom did not recognise it. A Hub model, read with no file, has
+[what a model reader records](metadata-provenance-model-claims.md). When a
+library caller names the format (`read_ai_model(path,
+model_format=...)`) or builds the model itself, the claim is the caller's
+(`Kind: caller`, `Asserter: sbom-author`, `Basis: declared`). A Hub model, read with no file, has
 neither.
 
 ## What each format holds

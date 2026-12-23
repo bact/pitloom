@@ -51,12 +51,12 @@ from typing import Any, Final, NamedTuple
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import BaseDetail, statement_is_own, statement_key
 from pitloom.core.base_model_key import own_name_key
+from pitloom.core.base_model_words import StatedBase, say_no_base, settle_bases
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
     BASE_MODEL_RELATION_FIELD,
     MAX_BASE_MODELS,
     RELATION_CONVERTED,
-    StatedBase,
     base_models_entry,
     distinct_bases,
 )
@@ -191,19 +191,28 @@ def read_gguf_base_models(
     of each by its index; their entry, one claim per base model at the keys
     it was read at, goes in *provenance*, as does the claim of the source's
     relation. ``[]`` for a count of 0 and no source, its claim at the
-    count's key; ``None`` when there is neither a count nor a source, or no
-    entry below the count names one. *where* names the model in the
+    count's key, or for an entry ``none`` (``gguf-py`` writes a card's words
+    so) beside no base model, its claim at the entry's; ``None`` when there
+    is neither a count nor a source, or no entry below the count names one:
+    a placeholder names none
+    (:func:`~pitloom.core.base_model_words.settle_bases`, one ``INFO:``
+    each). *where* names the model in the
     over-cap warning."""
     count = _entry_count(fields)
     source = _source(fields)
     if count is None and source is None:
         return None
-    if count == 0 and source is None:  # the file states the model has none
-        claim = model_claim(BASE_MODEL_FIELD, label, _COUNT_KEY)
+    settled = settle_bases(
+        chain(_stated(fields, count or 0), [source] if source else [])
+    )
+    say_no_base(log, settled, label, once=False)
+    if settled.none is not None or (count == 0 and source is None):
+        # The file states that the model has none.
+        at = _COUNT_KEY if settled.none is None else settled.none.location
+        claim = model_claim(BASE_MODEL_FIELD, label, at)
         provenance[BASE_MODEL_FIELD] = base_models_entry([claim], cut=False)
         return GgufBases([], {}, {})
-    stated = chain(_stated(fields, count or 0), [source] if source else [])
-    kept, cut = distinct_bases(stated, GGUF_BASE_MODELS_CAP, where, say_on=log)
+    kept, cut = distinct_bases(settled.named, GGUF_BASE_MODELS_CAP, where, say_on=log)
     if not kept:
         return None
     claims = [model_claim(BASE_MODEL_FIELD, label, base.location) for base in kept]

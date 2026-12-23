@@ -28,10 +28,15 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3 import _display_text, _document_model, ai
+from pitloom.assemble.spdx3 import (
+    _display_text,
+    _document_enrichment,
+    _document_model,
+    ai,
+)
+from pitloom.assemble.spdx3._document_enrichment import build_enrichment_fragment
 from pitloom.assemble.spdx3._document_model import (
     _ai_model_identity,
-    build_enrichment_fragment,
     build_model,
 )
 from pitloom.assemble.spdx3.ai import add_ai_models
@@ -190,7 +195,7 @@ def _fragment_route(case: str) -> tuple[list[Any], str]:
 _ROUTES = {
     "project": (ai, _project_route),
     "model": (_document_model, _model_route),
-    "fragment": (_document_model, _fragment_route),
+    "fragment": (_document_enrichment, _fragment_route),
 }
 # The fragment holds no model package, licence element or text
 _NOT_IN_FRAGMENT = {_PACKAGE, _EXPRESSION, _TEXT}
