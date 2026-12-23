@@ -106,10 +106,9 @@ review before each release tag. See
 - [ ] **A file of several texts gives the licence its own name declares**
   (ruled 2026-12-03), when a text in it matches.
   See [licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md).
-- [ ] **Adopt LicenseID 0.10.2 and later** (0.10.4 is latest; measured 2026-12-11 and 2026-12-23, nothing built): output is unchanged under it, so the
-  floor stays 0.10.1 until a call needs it. Open: an exception text beside a licence text now gives no licence and
-  no message (read `exceptions`, say it, record `EXCEPTIONS`); `family_of()`/`in_family()` for the narrowing
-  conflicts of #569 (`relation()` is not upstream). Certifi stays unanswered. See [licenseid-0-10-2-adoption.md](licenseid-0-10-2-adoption.md).
+- [ ] **Adopt LicenseID 0.10.2 and later**: the families are built and the floor is 0.10.4
+  ([licence-families-built.md](../implementation/licenseid/licence-families-built.md)). Open: an exception text beside a licence text now gives no licence and
+  no message (read `exceptions`, say it, record `EXCEPTIONS`). Certifi stays unanswered. See [licenseid-0-10-2-adoption.md](licenseid-0-10-2-adoption.md).
 - [ ] **Unify datasets across fragments in `loom merge`** (by name or purl):
   merging matches datasets only by spdxId or hash, and each document numbers
   its own dataset ids. So a README location that `--enrich` fills into a GGUF

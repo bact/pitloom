@@ -7,7 +7,9 @@
 conflicts recorded on the :class:`~pitloom.core.project.ProjectMetadata`
 built from them, in this order: name, version, licence, description, authors
 (``author`` and ``author_email`` apart), then each URL label an element
-holds. An absent or placeholder value is no side of a conflict.
+holds. An absent or placeholder value is no side of a conflict,
+nor is a licence that names only a family the other file's is a licence of
+(:func:`~pitloom.extract.project._licence_family.settle_family`).
 
 Each value is compared as Pitloom reads its field
 (:func:`~pitloom.extract.project._field_agreement.disagree` for the first
@@ -43,6 +45,7 @@ from pitloom.extract.project._field_agreement import (
     conflict_text,
     disagree,
 )
+from pitloom.extract.project._licence_family import settle_family
 from pitloom.extract.project._setuptools_build import option_urls, url_parts
 from pitloom.extract.project._setuptools_claims import SETUP_PY
 from pitloom.extract.project._setuptools_options import (
@@ -172,11 +175,13 @@ def _record_licence(
         py_option and cfg_option and disagree("license_name", py_licence, cfg_licence)
     ):
         return
-    py_wins = licence_from is not None and licence_from == py_option.origin
     licence_sides = (
         ConflictSide(py_licence, py_option.source),
         ConflictSide(cfg_licence, cfg_option.source),
     )
+    if settle_family(metadata, licence_sides, report.subject, quiet=report.quiet):
+        return
+    py_wins = licence_from is not None and licence_from == py_option.origin
     _record(metadata, "license_name", licence_sides, py_wins, report)
 
 

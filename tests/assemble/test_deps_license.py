@@ -29,10 +29,8 @@ from pitloom.assemble.spdx3._license_elements import (
     get_or_create_license_element,
     text_ref,
 )
-from pitloom.assemble.spdx3.deps_license import (
-    _build_license_relationship,
-    build_license_elements,
-)
+from pitloom.assemble.spdx3._license_relationship import build_license_relationship
+from pitloom.assemble.spdx3.deps_license import build_license_elements
 from pitloom.assemble.spdx3.provenance import (
     is_license_concluded,
     parse_provenance_value,
@@ -169,11 +167,11 @@ def test_build_license_elements_empty_string_concluded_id_is_single_candidate() 
 
 def test_build_license_relationship_raises_when_relationship_build_fails() -> None:
     """``build_relationship`` returns ``None`` when ``from_id`` is ``None``;
-    ``_build_license_relationship`` must fail loudly rather than silently
+    ``build_license_relationship`` must fail loudly rather than silently
     swallow it."""
     ci = _make_ci()
     with pytest.raises(ValueError, match="Failed to build relationship"):
-        _build_license_relationship(
+        build_license_relationship(
             None,  # type: ignore[arg-type]
             LicenseElement(
                 "http://spdx.org/spdxdocs/license-1", "MIT", "", True, False
@@ -244,7 +242,9 @@ def test_build_license_elements_two_candidates_one_states_no_licence(
         # read as the id, so one element
         ("MIT License", "MIT", True, 0),
         ("MIT", "mit license", True, 0),
-        ("Apache Software License", "Apache-2.0", False, 1),  # not the List name
+        # not the List name: another element, and the family of the id
+        ("Apache Software License", "Apache-2.0", False, 0),
+        ("Apache Software License", "MIT", False, 1),
     ],
 )
 def test_build_license_elements_two_candidates_with_individuals(
