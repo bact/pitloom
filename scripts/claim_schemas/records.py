@@ -31,7 +31,6 @@ from pitloom.assemble.spdx3.run_record_check import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import (
-    CANDIDATE_CLAIM_KEYS,
     CANDIDATE_OWN_KEYS,
     CONFLICT_STATEMENT_KEYS,
 )
@@ -42,8 +41,8 @@ from pitloom.core.run_settings import (
 )
 from scripts.claim_schemas.claim import (
     claim_properties,
+    claim_rules,
     claim_schema,
-    facet_rules,
     rule_words,
 )
 from scripts.claim_schemas.parts import (
@@ -271,10 +270,11 @@ def _licence_slot_rules() -> list[Rule]:
 
 def _candidate_rules() -> list[Rule]:
     """R15: the status, the slot and the why of a candidate, after the
-    rules it shares with a claim."""
+    rules of its claim but that of a claim's ``reason``
+    (``pitloom.core.claim._check_conflict._claim``)."""
     declared: Final = cm.DECLARED_LICENSE_SLOT
     return [
-        *facet_rules(),
+        *(rule for rule in claim_rules() if "reason-not-allowed" not in rule.codes),
         Rule(
             ("slot-missing", "passed-over-with-slot"),
             {
@@ -289,16 +289,20 @@ def _candidate_rules() -> list[Rule]:
         ),
         Rule(
             ("why-not-passed-over",),
-            when({"anyOf": [has("rule"), has("reason")]}, holds(status=cm.PASSED_OVER)),
+            when(
+                {"anyOf": [has("eligibility_rule"), has("reason")]},
+                holds(status=cm.PASSED_OVER),
+            ),
         ),
-        Rule(("rule-and-reason",), {"not": has("rule", "reason")}),
+        Rule(
+            ("eligibility-rule-and-reason",),
+            {"not": has("eligibility_rule", "reason")},
+        ),
     ]
 
 
 def _candidate() -> Schema:
-    of_claim = claim_properties()
-    properties: Schema = {key: of_claim[key] for key in sorted(CANDIDATE_CLAIM_KEYS)}
-    properties["rule"] = words(cm.SELECTION_RULES)
+    properties = claim_properties()
     properties["reason"] = words(cm.NAMING_NO_CLAIM_REASONS)
     own: Schema = {
         "status": words(cm.CANDIDATE_STATUSES),
@@ -306,6 +310,7 @@ def _candidate() -> Schema:
         "ref": TEXT,
         "value_type": TEXT,
         "fragment": TEXT,
+        "eligibility_rule": words(cm.ELIGIBILITY_RULES),
     }
     same_keys("candidate", own, CANDIDATE_OWN_KEYS)
     required = ["asserter", "basis", "status", "value"]

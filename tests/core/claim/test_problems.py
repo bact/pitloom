@@ -33,7 +33,6 @@ from pitloom.core.claim._conflict_json import parse_conflict_statement
 from pitloom.core.claim._fields import FIELDS_SCHEMA_V2, parse_fields_statement_v2
 from pitloom.core.claim._problems import PROBLEM_CODES, ClaimProblem, problem
 from pitloom.core.claim._records import (
-    Candidate,
     ChangeSteps,
     Claim,
     ConflictRecord,
@@ -42,6 +41,7 @@ from pitloom.core.claim._records import (
     SourceRef,
 )
 from pitloom.core.claim._string import parse_claim_string
+from tests._candidates import candidate
 from tests.core.claim.test_check import BAD_CLAIMS
 from tests.core.claim.test_check_conflict import BAD_RECORDS
 from tests.core.claim.test_conflict_json_parse import BAD_CONFLICT_STATEMENTS
@@ -144,19 +144,21 @@ def _marked_claim() -> Claim:
 
 def _marked_record() -> ConflictRecord:
     mark: Any = _MARK
-    candidate = Candidate(
+    marked = candidate(
+        v.LICENSE_FIELD,
+        mark,
         value=_MARK,
-        status=mark,
         slot=_MARK,
         asserter=mark,
         basis=mark,
         technique=_MARK,
         rule=_MARK,
         reason=_MARK,
+        eligibility_rule=_MARK,
     )
     return ConflictRecord(
         field=v.LICENSE_FIELD,
-        candidates=(candidate, dataclasses.replace(candidate, status=v.SELECTED)),
+        candidates=(marked, dataclasses.replace(marked, status=v.SELECTED)),
         grades=(Grade((0, 0), mark),),
         rules=((_MARK, _MARK), (_MARK, _MARK)),
         no_conclusion=_MARK,

@@ -42,6 +42,8 @@ def labels(record: cm.ConflictRecord) -> list[tuple[str, str | None]]:
     """``(value, source label)`` of each candidate of *record*."""
     found = []
     for candidate in record.candidates:
-        source = candidate.source
-        found.append((candidate.value, None if source is None else source.label))
+        source = candidate.claim.source
+        found.append(
+            (candidate.claim.value or "", None if source is None else source.label)
+        )
     return found

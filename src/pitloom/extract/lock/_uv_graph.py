@@ -24,7 +24,7 @@ from packaging.utils import canonicalize_name
 
 from pitloom.core.value_strength import strength_of
 from pitloom.extract.lock.common import (
-    distinct_pins,
+    distinct_versions,
     find_first_present_key,
     is_same_version,
     is_usable_name,
@@ -150,9 +150,9 @@ def _note_several(name: str, versions: list[object]) -> None:
     texts = [version for version in stated if isinstance(version, str)]
     if len(texts) != len(stated):
         return
-    pins = distinct_pins((name, v) for v in texts)
-    if len(pins) > 1:
-        note_several_versions(name, pins)
+    releases = distinct_versions((name, v) for v in texts)
+    if len(releases) > 1:
+        note_several_versions(name, releases)
 
 
 def resolved_package_for_dependency(

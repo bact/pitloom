@@ -112,6 +112,7 @@ _CONSTANTS: tuple[tuple[str, str, object], ...] = (
     ("candidate-status", "", _vocab.CandidateStatus),
     ("grade", "", _vocab.ConflictGrade),
     ("selection-rule", "RULE_", None),
+    ("eligibility-rule", "ELIGIBILITY_", None),
     ("conclusion-rule", "CONCLUSION_", None),
     ("outcome", "OUTCOME_", _vocab_outcome.Outcome),
     ("reason", "REASON_", None),

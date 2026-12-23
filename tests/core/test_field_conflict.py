@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+from typing import Any
 
 import pytest
 
@@ -25,7 +26,9 @@ from pitloom.core.field_conflict import (
     ConflictCandidate,
     ConflictSide,
     FieldConflict,
+    TypedConflict,
     UntypedConflict,
+    agreed_by,
     candidate_role,
     claim_candidate,
     conflict_candidates,
@@ -93,22 +96,17 @@ def _record(kept: ConflictSide, *dropped: ConflictSide) -> cm.ConflictRecord:
     return record
 
 
-def test_claim_candidate_holds_the_facets_of_its_claim() -> None:
-    claim = dataclasses.replace(
-        _PY, method="parsed", technique="call-keyword", tool="t 1", note="n"
+def test_claim_candidate_holds_its_claim_whole() -> None:
+    """With the field of the record and the value of the side, and no
+    element (the record names it); no slot for one passed over."""
+    claim = dataclasses.replace(_PY, package="p", rule="explicit-pin", element="e")
+    held = dataclasses.replace(claim, field="name", value="2.0", element=None)
+    assert claim_candidate("name", claim, "2.0", "selected") == cm.Candidate(
+        claim=held, status="selected", slot="name"
     )
-    assert claim_candidate(claim, "2.0", "selected", "version") == cm.Candidate(
-        value="2.0",
-        status="selected",
-        slot="version",
-        asserter="originator",
-        basis="declared",
-        method="parsed",
-        technique="call-keyword",
-        tool="t 1",
-        source=claim.source,
-        note="n",
-    )
+    assert claim_candidate(
+        "name", claim, "2.0", "passed-over", "version"
+    ) == cm.Candidate(claim=held, status="passed-over", value_type="version")
 
 
 @pytest.mark.parametrize(
@@ -132,8 +130,8 @@ def test_two_claims_make_a_typed_record(kept: str, dropped: str) -> None:
     assert record == cm.ConflictRecord(
         field="version",
         candidates=(
-            claim_candidate(_PY, kept, "selected", "version"),
-            claim_candidate(_CFG, dropped, "passed-over", None),
+            claim_candidate("version", _PY, kept, "selected"),
+            claim_candidate("version", _CFG, dropped, "passed-over"),
         ),
         rules=(("version", "source-order"),),
     )
@@ -152,8 +150,8 @@ def test_a_ruled_record_keeps_the_order_written(kept_first: bool) -> None:
         "version", cm.RULE_EXPLICIT_PIN, kept, dropped, kept_first=kept_first
     )
     assert isinstance(record, cm.ConflictRecord)
-    selected = claim_candidate(_PY, "2.0", "selected", "version")
-    passed = claim_candidate(_CFG, ">=3", "passed-over", None, "specifier")
+    selected = claim_candidate("version", _PY, "2.0", "selected")
+    passed = claim_candidate("version", _CFG, ">=3", "passed-over", "specifier")
     expected = (selected, passed) if kept_first else (passed, selected)
     assert record.candidates == expected
     assert record.rules == (("version", "explicit-pin"),)
@@ -173,8 +171,8 @@ def _unchecked(claim: cm.Claim) -> cm.ConflictRecord:
     return cm.ConflictRecord(
         field="version",
         candidates=(
-            claim_candidate(claim, "2.0", "selected", "version"),
-            claim_candidate(_CFG, "1.0", "passed-over", None),
+            claim_candidate("version", claim, "2.0", "selected"),
+            claim_candidate("version", _CFG, "1.0", "passed-over"),
         ),
         rules=(("version", "source-order"),),
     )
@@ -200,22 +198,96 @@ def test_a_record_that_breaks_a_rule_is_not_held(
     )
 
 
-def test_a_claim_facet_a_candidate_cannot_hold_keeps_the_conflict_untyped(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """Only the print fails: the record breaks no rule, and would lose
-    the claim's ``Package``. A ``DEBUG`` line says so."""
-    claim = dataclasses.replace(_PY, package="p")
+@pytest.mark.parametrize(
+    "facet",
+    [
+        {"package": "p"},
+        {"rule": "explicit-pin"},
+        {"superseded": "1.9"},
+        {"change": cm.ChangeSteps(written="v2", kinds=("cut",))},
+        {"agrees": (cm.Agreeing(source="a.toml", kind="manifest"),)},
+    ],
+    ids=["package", "rule", "superseded", "change", "agrees"],
+)
+def test_every_facet_of_a_claim_is_held_and_written(facet: dict[str, Any]) -> None:
+    """Step 8 Q13 b: the record is typed, its candidate is the side's claim
+    and ``conflict/1`` is the side's entry."""
+    claim = dataclasses.replace(_PY, **facet)
     sides = (_side("2.0", claim), _side("1.0", _CFG))
-    assert not cm.conflict_problems(_unchecked(claim))
-    assert conflict_candidates([_unchecked(claim)]) != _as_written(*sides)
-    with caplog.at_level(logging.DEBUG, logger="pitloom.core.field_conflict"):
-        held = source_order_conflict("version", *sides)
-    assert held == UntypedConflict(tuple(_as_written(*sides)))
-    (record,) = caplog.records
-    assert record.levelno == logging.DEBUG
-    assert "conflict of version held untyped" in record.getMessage()
-    assert "a candidate cannot hold its claim" in record.getMessage()
+    record = source_order_conflict("version", *sides)
+    assert isinstance(record, cm.ConflictRecord)
+    assert record.candidates[0].claim == dataclasses.replace(claim, value="2.0")
+    assert conflict_candidates([record]) == _as_written(*sides)
+
+
+@pytest.mark.parametrize("stated", ["2.0", "2"], ids=["the-same", "another"])
+def test_a_claim_that_states_a_value_of_its_own(stated: str) -> None:
+    """Held when it is the side's; one that states another is not made to
+    say the side's. ``conflict/1`` is the entry either way."""
+    sides = (_side("2.0", dataclasses.replace(_PY, value=stated)), _side("1", _CFG))
+    held = source_order_conflict("version", *sides)
+    assert isinstance(held, TypedConflict if stated == "2.0" else UntypedConflict)
+    assert conflict_candidates([held]) == _as_written(*sides)
+
+
+_LOCK = cm.Claim(
+    field="locked_dependency",
+    source=cm.SourceRef(label="pylock.toml", kind="lock-file", location="packages"),
+    asserter="other-party",
+    basis="detected",
+    method="parsed",
+    technique="call-keyword",
+    tool="t 1",
+)
+_AGREEING = cm.Agreeing(
+    source="pylock.toml",
+    kind="lock-file",
+    asserter="other-party",
+    basis="detected",
+    method="parsed",
+    technique="call-keyword",
+    tool="t 1",
+)
+
+
+def test_agreed_by_names_the_other_side_s_source_once() -> None:
+    """Every facet an entry of ``agrees`` has a place for, after those the
+    claim lists; ``conflict/1`` is written as before."""
+    assert all(vars(_AGREEING).values())
+    before = cm.Agreeing(source="a.toml", kind="manifest")
+    kept = dataclasses.replace(_PY, agrees=(before,))
+    record = _record(_side("2.0", kept), _side("1.0", _CFG))
+    other = _record(_side("2.0", _LOCK), _side("1.0", _CFG))
+    held = agreed_by(record, other)
+    assert isinstance(held, TypedConflict)
+    selected, passed = held.record.candidates
+    assert selected.claim == dataclasses.replace(
+        kept, value="2.0", agrees=(before, _AGREEING)
+    )
+    assert passed == record.candidates[1]
+    assert conflict_candidates([held]) == conflict_candidates([record])
+    assert agreed_by(held, other) is held
+
+
+def test_agreed_by_leaves_a_conflict_with_nothing_to_name() -> None:
+    record = _record(_side("2.0", _PY), _side("1.0", _LOCK))
+    other = _record(_side("2.0", _LOCK), _side("1.0", _CFG))
+    # The lock is a candidate of the record: passed over, it does not agree.
+    assert agreed_by(record, other) is record
+    plain = _record(_side("2.0", _PY), _side("1.0", _CFG))
+    assert agreed_by(plain, other) != plain
+    untyped = UntypedConflict(())
+    assert agreed_by(untyped, other) is untyped
+    assert agreed_by(plain, untyped) is plain
+    unruled = dataclasses.replace(plain, candidates=plain.candidates[1:])
+    assert agreed_by(unruled, other) is unruled
+    assert agreed_by(plain, unruled) is plain
+    made = dataclasses.replace(
+        _LOCK, source=None, asserter="sbom-tool", method="synthesized", technique=None
+    )
+    made = dataclasses.replace(made, basis="inferred")
+    no_source = _record(_side("2.0", made), _side("1.0", _CFG))
+    assert agreed_by(plain, no_source) is plain
 
 
 @pytest.mark.parametrize(

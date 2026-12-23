@@ -30,6 +30,7 @@ from typing import Any
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.conflict import CANDIDATE_OWN_KEYS
 from tests.scripts import _claim_schemas as cs
 from tests.scripts._json_schema_subset import keywords
 
@@ -279,7 +280,15 @@ def test_the_closed_lists_of_a_schema_are_the_registries() -> None:
     assert default["required"] == ["applies_to", "asserter", "basis"]
     candidate = cs.schema(cs.CONFLICT)["$defs"]["candidate"]
     assert candidate["properties"]["status"]["enum"] == list(cm.CANDIDATE_STATUSES)
-    assert candidate["properties"]["rule"]["enum"] == list(cm.SELECTION_RULES)
+    of_candidate = candidate["properties"]
+    assert of_candidate["eligibility_rule"]["enum"] == list(cm.ELIGIBILITY_RULES)
+    assert set(of_candidate) == CANDIDATE_OWN_KEYS | set(claim["properties"])
+    # Each key of the claim as in a claim, but the reasons a candidate has.
+    own = {*CANDIDATE_OWN_KEYS, "reason"}
+    assert {k: v for k, v in of_candidate.items() if k not in own} == {
+        k: v for k, v in claim["properties"].items() if k not in own
+    }
+    assert of_candidate["reason"]["enum"] == list(cm.NAMING_NO_CLAIM_REASONS)
 
 
 def test_an_outcome_with_or_without_a_reason_has_an_optional_reason(

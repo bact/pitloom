@@ -218,8 +218,7 @@ COMPATIBLE: Final = "compatible"
 INCOMPATIBLE: Final = "incompatible"
 GRADES: Final[tuple[ConflictGrade, ...]] = (COMPATIBLE, INCOMPATIBLE)
 
-# Selection rule (conflict.md, "Rules", in the order they apply); the
-# eligibility rule "the value can be compared" comes last.
+# Selection rule (conflict.md, "Rules", in the order they apply).
 RULE_STRENGTH: Final = "strength"
 RULE_SYNTHESIZED_YIELDS: Final = "synthesized-yields"
 RULE_BASIS_ORDER: Final = "basis-order"
@@ -230,7 +229,6 @@ RULE_RUNNING_ENVIRONMENT: Final = "running-environment"
 RULE_DEFAULT_BRANCH: Final = "default-branch"
 RULE_TIE_BREAK: Final = "tie-break"
 RULE_NO_RULE: Final = "no-rule"
-RULE_NOT_COMPARABLE: Final = "not-comparable"
 SELECTION_RULES: Final[tuple[str, ...]] = (
     RULE_STRENGTH,
     RULE_SYNTHESIZED_YIELDS,
@@ -242,8 +240,13 @@ SELECTION_RULES: Final[tuple[str, ...]] = (
     RULE_DEFAULT_BRANCH,
     RULE_TIE_BREAK,
     RULE_NO_RULE,
-    RULE_NOT_COMPARABLE,
 )
+
+# Eligibility rule (conflict.md, "Before a selection"): why a candidate was
+# shut out before any selection; "the value can be compared" is the one a
+# record names.
+ELIGIBILITY_NOT_COMPARABLE: Final = "not-comparable"
+ELIGIBILITY_RULES: Final[tuple[str, ...]] = (ELIGIBILITY_NOT_COMPARABLE,)
 
 # Licence conclusion rule, the values of
 # ``pitloom.extract._license_conclude.CONCLUSION_RULES`` in its order
@@ -342,6 +345,7 @@ VOCABULARIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "candidate-status": CANDIDATE_STATUSES,
         "grade": GRADES,
         "selection-rule": SELECTION_RULES,
+        "eligibility-rule": ELIGIBILITY_RULES,
         "conclusion-rule": CONCLUSION_RULES,
         "outcome": OUTCOMES,
         "reason": (*REASONS, REASON_ENTRY_UNSUPPORTED),

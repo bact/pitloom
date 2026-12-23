@@ -1,0 +1,149 @@
+---
+Created: 2026-12-23
+Last-Modified: 2026-12-23
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Wiring step 8: Q13 b and Q17 as built, a candidate holds its claim
+
+See also: [questions-7-to-12.md](questions-7-to-12.md) (Q13),
+[questions-17-to-18.md](questions-17-to-18.md) (Q17, Q18),
+[rulings-14-18-as-built.md](rulings-14-18-as-built.md) (slice 1, which
+this completes), [conflict.md](../conflict.md) ("Candidate status"),
+[steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md) (slice 2).
+
+Built 2026-12-23, output-neutral: the records are held as ruled and no
+SBOM changes. `conflict/1` is written as before; slices 3b, 7a and 10 write
+`conflict/2` from what is held.
+
+## Q13 (b, then A): what a candidate holds
+
+`Candidate` (`core/claim/_records.py`) is `claim`, the whole `Claim`, and
+its own `status`, `slot`, `ref`, `value_type`, `fragment` and
+`eligibility_rule`. The record stays flat: the claim's keys beside those.
+
+- **One field list.** The printer calls `claim_record` on the claim and
+  adds the candidate's own keys, which it reads from the class; the parser
+  hands every other key to the claim record's own reader. No list of claim
+  keys is copied, so a key added to a claim is in a candidate. A test
+  prints a claim with every optional part both ways, and fails when a new
+  key is not set in it.
+- **The checks** (`core/claim/_check_conflict.py`) run `claim_problems` on
+  the claim of a candidate, so R11 to R13, `written`, `change` and
+  `agrees` are checked too, and that it has a value. One finding is left
+  out, `reason-not-allowed`: a source that only names a licence gives a
+  value and a reason (`near-miss`).
+- **`rule` and `reason` are the claim's own.** The rule that shut a
+  candidate out is `eligibility_rule` (`not-comparable`). It stands on a
+  `passed-over` candidate only, and never with a `reason` (question 5, A).
+  The claim's `rule` may stand on any status and beside either.
+- **Schema.** The candidate of `conflict/2` has every property of a claim
+  as the claim has it, but `reason`, whose list is the shorter one.
+
+The example of the ruling is accepted as it was put to the owner (with an
+asserter and a basis): `"rule": "variant-default"` with
+`"eligibility_rule": "not-comparable"`.
+
+## Q17 (B): a package its lock pins at several releases
+
+Held for `cfgv` at `3.4.0` and `3.5.0`, one candidate of two:
+
+```json
+{"value": "cfgv==3.4.0", "status": "passed-over",
+ "source": "pylock.toml", "kind": "lock-file",
+ "asserter": "originator", "basis": "declared"}
+```
+
+After:
+
+```json
+{"value": "3.4.0", "value_type": "version", "package": "cfgv",
+ "status": "passed-over",
+ "source": "pylock.toml", "kind": "lock-file",
+ "asserter": "originator", "basis": "declared"}
+```
+
+## Q18 (B), completed: the lock is a source that agrees
+
+`dependencies = ["idna==3.6", "idna[x]>=4"]`, the lock's `idna` at `3.6`.
+The `selected` candidate, the pin's claim, now names the lock:
+
+```json
+{"value": "3.6", "status": "selected", "slot": "version",
+ "source": "pyproject.toml", "kind": "manifest",
+ "asserter": "originator", "basis": "declared",
+ "agrees": [{"source": "pylock.toml", "kind": "lock-file",
+             "asserter": "originator", "basis": "declared"}]}
+```
+
+It is added after the strings of a package are held together
+(`agreed_by`, `core/field_conflict.py`), once however many ranges the lock
+broke. The element's entry is not changed.
+
+## What is held typed now, and what is not
+
+A claim with a `package`, a change, a `rule` or an `agrees` of its own was
+held untyped, with a `DEBUG` line; it is typed now. Still untyped: a value
+that is no text; an entry that does not keep one claim; a claim that states
+another value than the one the site compares; a record that
+`conflict_problems` reports.
+
+## Taken, owner to confirm
+
+1. **`not-comparable` left the list of selection rules** for one of its
+   own, `ELIGIBILITY_RULES`, so it is refused as the `rule` of a claim or
+   of a slot. Reason: conflict.md says it is not a selection rule, and the
+   word would have two keys. Reversal: one line in `_vocab.py`.
+2. **Two check codes follow**: `rule-not-eligibility` (was
+   `rule-not-selection`) and `eligibility-rule-and-reason` (was
+   `rule-and-reason`). They are internal; no message shows them.
+3. **The claim of a candidate names no element**, and its `field` is the
+   record's. Reason: the record names both once; neither is a key of a
+   claim record.
+4. **A candidate has a value.** A `lower-bound` or `not-measured` claim
+   (no value) is refused as one: there is nothing to compare.
+5. **A claim with another value than the side's stays untyped**, rather
+   than being made to say the side's. Not met.
+6. **The lock does not agree in a record that passes it over.** For
+   `["idna===3.6.0", "idna[x]>=4"]` and a lock at `3.6`, the lock's `3.6`
+   is a `passed-over` candidate already.
+7. **`===` is dropped with the package in Q17**: the value of a
+   `===1.0` pin is `1.0`. "The version alone", as ruled.
+8. **The `package` of Q17 is the name the lock reader notes for the
+   package**, so two spellings of one name (`A`, `a`) are one there.
+9. **A generated schema file is wrapped at 100 columns** (was 88), as
+   `conflict-2.schema.json` passed the 500-line limit with the claim's
+   keys. Not chosen: cutting the file, since each schema is one document.
+10. **A candidate can still be built from facets**, for one caller (next
+    section).
+
+## Left: the licence record of step 7
+
+`extract/_license_claims_conflict.py` is not changed: #827, merged while
+this was built, edits the lines that build its candidates. Its call
+`Candidate(value=..., rule=..., reason=...)` works as before
+(`Candidate.__init__`, `**flat`, and the name `RULE_NOT_COMPARABLE` in
+`core/claim/__init__.py`): `not-comparable` goes to `eligibility_rule`,
+the rest to a claim of the field `license`. So a licence candidate still
+lacks its claim's written form, change, resolutions and own `rule`. The
+module has no caller in `src`. To do on top of #827:
+
+- `_candidate` returns
+  `Candidate(claim=replace(claim, element=None), status=status, slot=slot,
+  eligibility_rule=eligibility_rule)`; the no-claim `reason` goes into the
+  `replace` that makes the claim of a licence only named; the constant is
+  `ELIGIBILITY_NOT_COMPARABLE`;
+- its tests read `candidate.claim.value` and so on, and
+  `eligibility_rule` for `not-comparable`;
+- `Candidate.__init__` and `RULE_NOT_COMPARABLE` are removed.
+
+## Loss, and what is left
+
+- An `agrees` entry has no place for a location, nor for that source's own
+  spelling of the value (`3.6` beside a pin of `3.6.0`). The first is
+  the entry's ruled shape; the second is for slice 7a, with "the spelling of a
+  version".
+- `Rule: explicit-pin` on the element's `version` entry: slice 7a.
+- `conclusion_claims` still has no caller in `src` (slice 10).

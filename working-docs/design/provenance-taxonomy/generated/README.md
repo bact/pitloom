@@ -33,6 +33,7 @@ See also: [../README.md](../README.md) (the taxonomy), [checks.md](checks.md)
 | [candidate-status](terms/candidate-status.md) | 3 | 3 |
 | [change-kind](terms/change-kind.md) | 6 | 6 |
 | [conclusion-rule](terms/conclusion-rule.md) | 8 | 8 |
+| [eligibility-rule](terms/eligibility-rule.md) | 1 | 1 |
 | [grade](terms/grade.md) | 2 | 2 |
 | [method-class](terms/method-class.md) | 5 | 5 |
 | [no-claim-reason](terms/no-claim-reason.md) | 7 | 7 |
@@ -40,7 +41,7 @@ See also: [../README.md](../README.md) (the taxonomy), [checks.md](checks.md)
 | [outcome](terms/outcome.md) | 6 | 6 |
 | [reason](terms/reason.md) | 24 | 24 |
 | [reason-class](terms/reason-class.md) | 6 | 6 |
-| [selection-rule](terms/selection-rule.md) | 11 | 11 |
+| [selection-rule](terms/selection-rule.md) | 10 | 10 |
 | [source-kind](terms/source-kind.md) | 19 | 19 |
 | [stand-in-technique](terms/stand-in-technique.md) | 4 | 0 |
 | [technique](terms/technique.md) | 39 | 0 |

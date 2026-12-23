@@ -21,6 +21,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement, parse_conflict_statement
+from tests._candidates import candidate, changed
 from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it loads a script by its path
@@ -28,23 +29,24 @@ pytestmark = pytest.mark.platform  # it loads a script by its path
 _DECL, _CONC = cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT
 _BY_ORDER = (_DECL, cm.RULE_SOURCE_ORDER)
 
-_KEPT = cm.Candidate(
+_KEPT = candidate(
+    cm.LICENSE_FIELD,
+    cm.SELECTED,
     value="MIT",
-    status=cm.SELECTED,
     slot=_DECL,
     asserter=cm.ORIGINATOR,
     basis=cm.DECLARED,
     source=cm.SourceRef(label="setup.py", kind=cm.KIND_MANIFEST),
 )
-_PASSED = replace(
+_PASSED = changed(
     _KEPT,
     value="Apache-2.0",
     status=cm.PASSED_OVER,
     slot=None,
     source=cm.SourceRef(label="setup.cfg", kind=cm.KIND_MANIFEST),
 )
-_BESIDE = replace(_PASSED, status=cm.COEXISTING, slot=_DECL)
-_CONCLUDED = replace(
+_BESIDE = changed(_PASSED, status=cm.COEXISTING, slot=_DECL)
+_CONCLUDED = changed(
     _KEPT,
     slot=_CONC,
     asserter=cm.SBOM_AUTHOR,
@@ -79,14 +81,14 @@ _BOTH_ENDS = (("no-conclusion-with-selected", "no_conclusion"),)
             _BOTH_ENDS,
         ),
         (
-            replace(_RECORD, candidates=(_KEPT, replace(_KEPT, value="0BSD"))),
+            replace(_RECORD, candidates=(_KEPT, changed(_KEPT, value="0BSD"))),
             (("selected-repeated", "candidate[1].slot"),),
         ),
         # No rule chose: the licences stand side by side, as before.
         (
             replace(
                 _RECORD,
-                candidates=(replace(_KEPT, status=cm.COEXISTING), _BESIDE),
+                candidates=(changed(_KEPT, status=cm.COEXISTING), _BESIDE),
                 rules=(),
             ),
             (),
@@ -94,13 +96,13 @@ _BOTH_ENDS = (("no-conclusion-with-selected", "no_conclusion"),)
         # Not checked: the mirror of the rule, and the two side by side.
         (
             replace(
-                _RECORD, candidates=(replace(_KEPT, status=cm.COEXISTING), _BESIDE)
+                _RECORD, candidates=(changed(_KEPT, status=cm.COEXISTING), _BESIDE)
             ),
             (),
         ),
         (
             replace(
-                _RECORD, candidates=(_KEPT, _PASSED, replace(_BESIDE, value="ISC"))
+                _RECORD, candidates=(_KEPT, _PASSED, changed(_BESIDE, value="ISC"))
             ),
             (),
         ),
@@ -115,7 +117,7 @@ _BOTH_ENDS = (("no-conclusion-with-selected", "no_conclusion"),)
         (
             cm.ConflictRecord(
                 field="version",
-                candidates=(replace(_KEPT, slot="version"), _PASSED),
+                candidates=(changed(_KEPT, slot="version"), _PASSED),
                 rules=(("version", cm.RULE_SOURCE_ORDER),),
                 no_conclusion=cm.NO_CONCLUSION_DIFFERS,
             ),

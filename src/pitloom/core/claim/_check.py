@@ -10,8 +10,8 @@
 :class:`~pitloom.core.claim._records.SourceOutcome`, and
 :func:`vocabulary_problems` the vocabularies themselves;
 :func:`pitloom.core.claim._check_conflict.conflict_problems` checks a
-conflict record with the facet rules of this module. Each returns its
-problems as a tuple of
+conflict record, the claim of each candidate with :func:`claim_problems`.
+Each returns its problems as a tuple of
 :class:`~pitloom.core.claim._problems.ClaimProblem` in a fixed order,
 empty when there is none: each names its code, the rule it breaks
 (numbered as in the plan of the claim model) and its place, never text of
@@ -52,7 +52,6 @@ if TYPE_CHECKING:
 
     from pitloom.core.claim._records import (
         Agreeing,
-        Candidate,
         ChangeSteps,
         Claim,
         SourceOutcome,
@@ -129,7 +128,7 @@ def is_kebab_case(value: str) -> bool:
 
 @dataclass(frozen=True)
 class _Facets:
-    """The facets a claim and a candidate share."""
+    """The facets of a claim that the rules read together."""
 
     asserter: Asserter | None
     basis: Basis | None
@@ -139,9 +138,9 @@ class _Facets:
     source: SourceRef | None
 
 
-def _facets_of(item: Claim | Candidate, tool: str | None) -> _Facets:
+def _facets_of(claim: Claim, tool: str | None) -> _Facets:
     return _Facets(
-        item.asserter, item.basis, item.method, item.technique, tool, item.source
+        claim.asserter, claim.basis, claim.method, claim.technique, tool, claim.source
     )
 
 
@@ -288,10 +287,10 @@ def location_problems(location: str | tuple[str, ...] | None) -> list[ClaimProbl
     return []
 
 
-def facet_problems(item: Claim | Candidate, tool: str | None) -> list[ClaimProblem]:
-    """The facet rules *item* breaks (R1, R16, R4, R3, R7, R6, R8, R9, R10),
-    *tool* being its one ``Tool``; shared by a claim and a candidate."""
-    facets = _facets_of(item, tool)
+def _facet_problems(claim: Claim, tool: str | None) -> list[ClaimProblem]:
+    """The facet rules *claim* breaks (R1, R16, R4, R3, R7, R6, R8, R9,
+    R10), *tool* being its one ``Tool``."""
+    facets = _facets_of(claim, tool)
     method = effective_method(facets.asserter, facets.method)
     return [
         *_facet_lists(facets),
@@ -396,7 +395,7 @@ def claim_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
     tool = claim.tool or change_tool
     method = effective_method(claim.asserter, claim.method)
     problems = [
-        *facet_problems(claim, tool),
+        *_facet_problems(claim, tool),
         *_reference(claim, method),
         *_bounds(claim),
         *rule_problems(claim.rule),

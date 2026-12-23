@@ -34,7 +34,7 @@ from pitloom.assemble.spdx3.deps_pypi import _prefetch_pypi_release_infos
 from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock.common import (
-    distinct_pins,
+    distinct_versions,
     group_by_canonical_name,
     is_same_version,
 )
@@ -74,8 +74,8 @@ def _dedup_and_locked_versions(
     """Collapse *locked_dependencies* to one entry per PEP 503-canonicalized
     name among its exact-pinned entries (preserving order), map each
     surviving canonical name to its pinned version, and list each name
-    excluded for several versions with its pins, one per release
-    (:func:`~pitloom.extract.lock.common.distinct_pins`; the facts of its
+    excluded for several versions with them, one per release
+    (:func:`~pitloom.extract.lock.common.distinct_versions`; the facts of its
     held conflict record) -- computed together so
     each entry is parsed via :func:`_extract_exact_pin` only once, and its
     canonical name derived from that same parse rather than re-parsed.
@@ -125,7 +125,7 @@ def _dedup_and_locked_versions(
             )
             excluded.add(group_canon)
             several.append(
-                SeveralVersions(name, distinct_pins((n, v) for n, _, v in group))
+                SeveralVersions(name, distinct_versions((n, v) for n, _, v in group))
             )
         else:
             resolved[group_canon] = dep

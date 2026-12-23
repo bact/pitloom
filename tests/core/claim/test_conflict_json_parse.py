@@ -121,9 +121,13 @@ BAD_CONFLICT_STATEMENTS: dict[str, tuple[object, list[tuple[str, str]]]] = {
         _with(*_C0, "value-type", to="version"),
         [("unknown-key", "candidate[0].key[6]")],
     ),
-    "claim-key-of-no-candidate": (
-        _with(*_C0, "package", to="p"),
-        [("unknown-key", "candidate[0].package")],
+    "eligibility-rule-null": (
+        _with(*_C0, "eligibility_rule", to=None),
+        [("value-not-string", "candidate[0].eligibility_rule")],
+    ),
+    "claim-list-text": (
+        _with(*_C0, "agrees", to="p"),
+        [("list-not-array", "candidate[0].agrees")],
     ),
     "rule-list": (_with("rule", to=[]), [("map-not-object", "rule")]),
     "rule-empty": (_with("rule", to={}), [("map-empty", "rule")]),

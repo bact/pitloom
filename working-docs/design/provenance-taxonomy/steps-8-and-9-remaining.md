@@ -46,10 +46,10 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.3c `enrichment/2` | left, mostly unblocked | still `/1` with `changes`, `before`, `role` (`provenance.py:72`; measured); base-model entries hold a claim, the card's licence and dataset an old string (`enrich/readme.py:440`) |
 | 8.4 a record at selections with none | left | `tie-break` has no writer outside `core/claim` (read) |
 | 8.5 one run-record scope per element | left, unblocked | `RunReach.fold` compares hashes only (`_run_record_merge.py:239`); 2.4, 3.4 merged |
-| Q13 b, key `eligibility_rule` | left (slice 2), waits for slice 1 | `Candidate` is flat (`core/claim/_records.py`) |
+| Q13 b, key `eligibility_rule` | built (slice 2), held, not written | [as built](wiring-step-8/candidate-holds-claim-as-built.md) |
 | Q14 B, Q18 B | built, branch `conflict-record-rulings` (slice 1) | on `main` `selected-in-declared-slot` is unconditional (`core/claim/_check_conflict.py:60`); the branch allows it where the record names a rule for the slot; output-neutral; three points left (slices 7a, 10) |
 | Q15; Q16; "UNKNOWN never conflicts" | done, #732; #795; #796, #797, #800 | Q15 c (a file name) open |
-| Q17 B | left (slice 2), not separable from Q13 b | the value is still `cfgv==3.4.0` |
+| Q17 B | built with it (slice 2), held, not written | the same page |
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
 | a conflict of `base_model`, `base_model_relation` | **on no plan row** | a fourth writer of `conflict/1`: `assemble/spdx3/_ai_weight_match.py:108-128`. **Review:** its three producers (`enrich/_readme_base_conflict.py`, `extract/remote/_hub_base_models.py`, the kit match) build `UntypedConflict` only, so there is no typed step either, and `conflict/2` has no status for the union of the first: question 11 |
 | noted with Q13: a conflict statement with an unknown `status` or `grade` word gives no record; no cap on its lists | left (**review**: forgotten) | step 9 Q5 C wants the word skipped: slice 12b; the cap: question 10 |
@@ -91,7 +91,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | # | Slice | Plan rows | Waits for |
 | --- | --- | --- | --- |
 | 1 | typed records: Q14 B, Q18 B | 8.1a | built on the branch `conflict-record-rulings` |
-| 2 | a candidate holds its claim: Q13 b, `eligibility_rule`, Q17 B | 8.2's groundwork | 1 merged (same `field_conflict.py`); the step 7 session (`_license_claims_conflict.py` builds candidates); question 5 taken |
+| 2 | a candidate holds its claim: Q13 b, `eligibility_rule`, Q17 B | 8.2's groundwork | built, branch `conflict-candidate-claim` ([as built](wiring-step-8/candidate-holds-claim-as-built.md)); question 5 taken |
 | 3a | base-model conflicts typed, output-neutral | none (**review**) | 2; the kit session (`_ai_weight_match.py`); question 11 for the union |
 | 3b | `conflict/2` for project metadata | 8.2a | 1, 2; question 1 taken |
 | 3c | `conflict/2` for base models | none (**review**) | 3a, 3b; questions 6, 11 |
@@ -166,6 +166,10 @@ gives 0 differences. **Must fail without it:** the licence of
 case each: only the status wrong, only the rule missing); for slice 2 a
 candidate printed equals its claim printed for a claim with `written` and
 `change`, and `eligibility_rule` with a `reason` is refused (question 5).
+
+Slice 2 is built ([as built](wiring-step-8/candidate-holds-claim-as-built.md)), with the lock as an
+agreeing source of the pin's candidate (Q18), but for the candidates of
+`_license_claims_conflict.py`, which #827 was changing (the page lists what is left).
 
 Left by slice 1 for output-changing slices: the entry's `Rule` in the Q18
 case and the group's version spelling (7a); one licence record (10).

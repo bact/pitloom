@@ -27,7 +27,7 @@ Status now, item by item: [steps-8-and-9-remaining.md](../steps-8-and-9-remainin
 Status (2026-12-09): a plan. Twelve questions are ruled; one more,
 [step 8 Q13](questions-7-to-12.md#step-8-q13-what-a-candidate-holds-of-its-claim-ruled),
 was opened 2026-12-09 by PR 714 and is ruled (owner, 2026-12-09: b,
-then A; ruled, not built; it no longer blocks 8.2c).
+then A; built 2026-12-23: [as built](candidate-holds-claim-as-built.md)).
 The twelve are ruled (owner,
 2026-12-09) and the rulings are carried into this page. Built: the
 display escape of today's record (#702), `unification/2` (#703) and
@@ -170,11 +170,12 @@ A candidate is written **flat, with the key names of a claim record**
 or `reason` when it was passed over before any selection (ruled:
 conflict.md, "Candidate status"; since 2026-12-09, step 8 Q13-b: A, the
 shut-out rule is `eligibility_rule`, and `rule` on a candidate is the
-claim's own; ruled, not built; whether `eligibility_rule` and `reason`
-may stand together is open). Step 8 Q13 b (ruled 2026-12-09, not built):
+claim's own; not both `eligibility_rule` and `reason`: taken, owner to
+confirm). Step 8 Q13 b (ruled 2026-12-09, built 2026-12-23:
+[as built](candidate-holds-claim-as-built.md)):
 the Python `Candidate` holds its `Claim` plus `status`, `slot`, `ref`,
-`value_type`, `fragment`; the record's shape stays flat; the code
-(`Candidate`, `CANDIDATE_OWN_KEYS`) is not changed. The flat form is ruled
+`value_type`, `fragment`, `eligibility_rule`; the record's shape stays
+flat. The flat form is ruled
 (Q2 a), as step 7's Q7 ruled it for an `agrees` entry; so are
 `value_type: specifier` on a range candidate (Q2 e; the docstring of
 `Candidate` says so since 2026-12-09) and
@@ -182,9 +183,8 @@ that a candidate passed over has no `slot` key (Q2 f). A candidate of
 a record the merge makes also names its fragment, under `fragment`
 (ruled: [questions-7-to-12.md](questions-7-to-12.md), Q9 b).
 
-As built (2026-12-09): the candidate printer makes the `Claim` a
-candidate is (its field the record's) and calls `claim_record` on it,
-then adds the candidate's own keys, so `_string.py` is unchanged and
+As built: the candidate printer calls `claim_record` on the candidate's
+`Claim`, then adds the candidate's own keys, so `_string.py` is unchanged and
 there is one printer of the facets. What follows is the reading before
 that.
 

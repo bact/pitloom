@@ -25,6 +25,7 @@ from pitloom.assemble.spdx3._dep_claims import dependency_entries
 from pitloom.assemble.spdx3._dep_groups import DependencyGroup, group_dependencies
 from pitloom.assemble.spdx3._dep_version_conflict import group_version_conflicts
 from pitloom.core import claim as cm
+from pitloom.core.claim.conflict import conflict_statement, parse_conflict_statement
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.field_conflict import (
     FieldConflict,
@@ -51,6 +52,13 @@ _TWO_FILES = claims_entry(_list("pyproject.toml"), _list("requirements.txt"))
 _LOCK = lock_provenance(LockOrigin("pylock.toml", "resolved_lockfile"))
 _PIN, _LOCKED = ("pyproject.toml", "selected"), ("pylock.toml", "selected")
 _PASSED = ("pyproject.toml", "passed-over")
+#: The lock as a source that agrees: every facet its claim has a place for.
+_LOCK_AGREES = cm.Agreeing(
+    source="pylock.toml",
+    kind=cm.KIND_LOCK_FILE,
+    asserter=cm.ORIGINATOR,
+    basis=cm.DECLARED,
+)
 
 
 def _group(
@@ -136,7 +144,7 @@ def test_the_selected_candidate_is_the_elements_claim(
     (held,) = _held(group)
     record = _record(held)
     found = [
-        (c.value, c.source.label if c.source else "", c.status)
+        (c.claim.value, c.claim.source.label if c.claim.source else "", c.status)
         for c in record.candidates
     ]
     assert found == expected
@@ -144,13 +152,31 @@ def test_the_selected_candidate_is_the_elements_claim(
     entry = dependency_entries(group, _DECLARED, _LOCK)["version"]
     assert isinstance(entry, ClaimEntry)
     (claim,) = entry.claims
-    assert claim.source is not None and selected.source is not None
+    assert claim.source is not None and selected.claim.source is not None
     assert (claim.source.label, claim.asserter, claim.basis) == (
-        selected.source.label,
-        selected.asserter,
-        selected.basis,
+        selected.claim.source.label,
+        selected.claim.asserter,
+        selected.claim.basis,
     )
-    assert selected.value == group.version
+    assert selected.claim.value == group.version
+    # Step 8 Q18: the lock gave that version too, once however many ranges,
+    # unless its own spelling was passed over (or it is the one selected).
+    of_lock = [label for _, label, _ in expected if label == "pylock.toml"]
+    assert selected.claim.agrees == (() if of_lock else (_LOCK_AGREES,))
+    assert not any(c.claim.agrees for c in record.candidates if c is not selected)
+
+
+def test_the_agreeing_lock_is_written_and_read_back() -> None:
+    """In the ``conflict/2`` statement, and in no ``conflict/1`` one."""
+    held = _held(_group(["idna==3.6", "idna[x]>=4", "idna[y]>=5"]))
+    statement: Any = conflict_statement(_record(held[0]))
+    (pin,) = [c for c in statement["candidate"] if c["status"] == "selected"]
+    assert pin["source"] == "pyproject.toml"
+    assert [entry["source"] for entry in pin["agrees"]] == ["pylock.toml"]
+    back = parse_conflict_statement(statement).usable_record
+    assert back is not None
+    assert conflict_statement(back) == statement
+    assert "agrees" not in str(conflict_candidates(held)).lower()
 
 
 def test_conflict_1_and_the_entry_are_written_as_before() -> None:
@@ -172,7 +198,7 @@ def test_a_pin_the_lock_breaks_is_its_record_already() -> None:
     group = _group(["idna==3.5.0", "idna[x]==3.5"])
     held = _held(group)
     assert held == group_version_conflicts(d.conflict for d in group.declared)
-    assert [_record(c).candidates[0].value for c in held] == ["3.5.0", "3.5"]
+    assert [_record(c).candidates[0].claim.value for c in held] == ["3.5.0", "3.5"]
 
 
 def test_the_build_holds_the_pins_claim() -> None:
@@ -200,17 +226,19 @@ def test_the_build_holds_the_pins_claim() -> None:
         )
     assert [len(found) for found in held] == [1]
     selected = [c for c in _record(held[0][0]).candidates if c.status == cm.SELECTED]
-    assert [c.source.label for c in selected if c.source] == ["pyproject.toml"]
+    assert [c.claim.source.label for c in selected if c.claim.source] == [
+        "pyproject.toml"
+    ]
 
 
 def test_two_spellings_of_the_version_are_two_records() -> None:
     """The element takes its first string's spelling, the pin has its own."""
     held = _held(_group(["idna[x]>=4", "idna===3.6.0"]))
     chosen = [
-        (c.value, c.source.label)
+        (c.claim.value, c.claim.source.label)
         for one in held
         for c in _record(one).candidates
-        if c.status == cm.SELECTED and c.source
+        if c.status == cm.SELECTED and c.claim.source
     ]
     assert chosen == [("3.6", "pyproject.toml"), ("3.6.0", "pyproject.toml")]
 
@@ -226,15 +254,15 @@ def test_a_list_that_keeps_no_one_claim_stays_untyped(listing: str) -> None:
     typed = _group(["idna==3.6", "idna[x]>=4"])
     (kept,) = _held(typed, listing)
     selected = [c for c in _record(kept).candidates if c.status == cm.SELECTED]
-    assert [c.source.label for c in selected if c.source] == ["pylock.toml"]
+    assert [c.claim.source.label for c in selected if c.claim.source] == ["pylock.toml"]
 
 
 @pytest.mark.parametrize(
-    "facet", [{"package": "idna"}, {"basis": cm.MEASURED}], ids=["lost", "refused"]
+    "facet", [{"value": "3.7"}, {"basis": cm.MEASURED}], ids=["other-value", "refused"]
 )
 def test_a_claim_no_record_can_hold_is_not_put_in(facet: dict[str, Any]) -> None:
-    """A facet a candidate has no place for, or one the checks refuse of
-    the originator (R4): the lock's candidate stays."""
+    """A claim of another value, or with a facet the checks refuse of the
+    originator (R4): the lock's candidate stays."""
     listing = ClaimEntry.of((dataclasses.replace(_list("pyproject.toml"), **facet),))
     group = _group(["idna==3.6", "idna[x]>=4"])
     (held,) = _held(group, listing)

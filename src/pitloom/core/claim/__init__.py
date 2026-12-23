@@ -3,8 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The claim model and its records: import public names from here only (and
-:mod:`~.entry` and the ``*_names`` modules)."""
+"""The claim model: public names are here, in ``entry`` and ``*_names`` only."""
 
 from pitloom.core.claim._check import (
     ALLOWED_PAIRS,
@@ -139,6 +138,8 @@ from pitloom.core.claim._vocab import (
     DECLARED_LICENSE_SLOT,
     DERIVED,
     DETECTED,
+    ELIGIBILITY_NOT_COMPARABLE,
+    ELIGIBILITY_RULES,
     GRADES,
     INCOMPATIBLE,
     INFERRED,
@@ -179,7 +180,6 @@ from pitloom.core.claim._vocab import (
     RULE_EXPLICIT_PIN,
     RULE_LATEST,
     RULE_NO_RULE,
-    RULE_NOT_COMPARABLE,
     RULE_RUNNING_ENVIRONMENT,
     RULE_SOURCE_ORDER,
     RULE_STRENGTH,
@@ -260,6 +260,7 @@ from pitloom.core.claim._vocab_outcome import (
     Outcome,
 )
 
+RULE_NOT_COMPARABLE = ELIGIBILITY_NOT_COMPARABLE  # for _license_claims_conflict
 __all__ = [
     "AI_AGENT",
     "ALLOWED_PAIRS",
@@ -305,6 +306,8 @@ __all__ = [
     "DECLARED_LICENSE_SLOT",
     "DERIVED",
     "DETECTED",
+    "ELIGIBILITY_NOT_COMPARABLE",
+    "ELIGIBILITY_RULES",
     "FIELDS_KIND",
     "FIELDS_SCHEMA_V1",
     "FIELDS_SCHEMA_V2",
@@ -400,7 +403,6 @@ __all__ = [
     "RULE_DEFAULT_BRANCH",
     "RULE_EXPLICIT_PIN",
     "RULE_LATEST",
-    "RULE_NOT_COMPARABLE",
     "RULE_NO_RULE",
     "RULE_RUNNING_ENVIRONMENT",
     "RULE_SOURCE_ORDER",

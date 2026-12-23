@@ -127,20 +127,21 @@ def _same_pin(
     return is_same_version(pin[-1], version)
 
 
-def distinct_pins(
+def distinct_versions(
     pins: Iterable[tuple[str, str] | tuple[str, str, str]],
 ) -> tuple[str, ...]:
-    """One ``name<op>version`` pin per release of *pins* (``(name,
+    """The version of each release of *pins* (one package's ``(name,
     version)`` pairs, ``==``, or ``(name, op, version)`` triples), sorted:
     two that name one release (:func:`_same_pin`: ``1.0`` and ``1.0.0``)
-    are one, the first by that sort, whatever order they were met in."""
+    are one, the first by the sort of the pins, whatever order they were
+    met in."""
     kept: list[tuple[str, str, str]] = []
     for name, op, version in sorted(
         (pin[0], _pin_operator(pin), pin[-1]) for pin in pins
     ):
         if not any(_same_pin(seen, op, version) for seen in kept):
             kept.append((name, op, version))
-    return tuple(sorted(f"{name}{op}{version}" for name, op, version in kept))
+    return tuple(sorted(version for _, _, version in kept))
 
 
 def _real_pins(
@@ -208,7 +209,7 @@ def resolve_pinned_dependencies(
                 )
                 return None
             warn_conflicting_versions(file_label, name, all_versions)
-            note_several_versions(name, distinct_pins(group))
+            note_several_versions(name, distinct_versions(group))
             continue
         dependencies.append(f"{name}{op}{version}")
     return dependencies

@@ -44,6 +44,7 @@ __all__ = [
     "FieldConflict",
     "TypedConflict",
     "UntypedConflict",
+    "agreed_by",
     "candidate_role",
     "claim_candidate",
     "conflict_candidates",
@@ -107,28 +108,29 @@ class ConflictSide(NamedTuple):
     value_type: str | None = None
 
 
+def _slot_of(field: str) -> str:
+    """The slot the kept value of *field* stands in: the declared
+    licence's for a licence, else the field's name. A licence claim that
+    has another slot breaks a rule of the record."""
+    return cm.DECLARED_LICENSE_SLOT if field == cm.LICENSE_FIELD else field
+
+
 def claim_candidate(
+    field: str,
     claim: cm.Claim,
     value: str,
     status: cm.CandidateStatus,
-    slot: str | None,
     value_type: str | None = None,
 ) -> cm.Candidate:
-    """*claim*, with *value*, as a candidate of a conflict record: the
-    facets of a claim that a candidate has a place for, and its
-    *value_type*. Every candidate made from a claim is made here."""
+    """*claim*, whole, with *value*, as a candidate of the conflict record
+    of *field*: with no slot when ``passed-over``, else in the one its
+    field's kept value stands in. The record names the element, so the
+    candidate's claim does not."""
     return cm.Candidate(
-        value=value,
+        claim=replace(claim, field=field, element=None, value=value),
         status=status,
-        slot=slot,
+        slot=None if status == cm.PASSED_OVER else _slot_of(field),
         value_type=value_type,
-        asserter=claim.asserter,
-        basis=claim.basis,
-        method=claim.method,
-        technique=claim.technique,
-        tool=claim.tool,
-        source=claim.source,
-        note=claim.note,
     )
 
 
@@ -162,21 +164,10 @@ def entry_role(entry: object, slot_role: str | None = None) -> str:
     return slot_role if slot_role is not None else candidate_role(None)
 
 
-def _source_text(field: str, candidate: cm.Candidate) -> str:
-    """The claim string of the claim *candidate* is, with no value: the
-    ``source`` of a ``conflict/1`` candidate."""
-    return cm.claim_string(
-        cm.Claim(
-            field=field,
-            source=candidate.source,
-            asserter=candidate.asserter,
-            method=candidate.method,
-            technique=candidate.technique,
-            tool=candidate.tool,
-            basis=candidate.basis,
-            note=candidate.note,
-        )
-    )
+def _without_value(candidate: cm.Candidate) -> cm.Claim:
+    """The claim of *candidate* as the entry it was read from states it: a
+    side's value stands beside its entry."""
+    return replace(candidate.claim, value=None)
 
 
 def _written(conflict: FieldConflict) -> Sequence[ConflictCandidate]:
@@ -187,9 +178,9 @@ def _written(conflict: FieldConflict) -> Sequence[ConflictCandidate]:
         return conflict.written
     return [
         {
-            "value": candidate.value,
-            "role": candidate_role(candidate.asserter),
-            "source": _source_text(conflict.field, candidate),
+            "value": candidate.claim.value or "",
+            "role": candidate_role(candidate.claim.asserter),
+            "source": cm.claim_string(_without_value(candidate)),
         }
         for candidate in conflict.candidates
     ]
@@ -225,26 +216,17 @@ def _one_claim(side: ConflictSide) -> cm.Claim | None:
     """The claim *side* is a candidate of: the one its entry keeps, in the
     claim form or as today's string of it
     (:class:`~pitloom.core.claim.entry.LegacyEntry`). ``None`` when its
-    value is no text, or its entry keeps no claim (a plain string) or
-    several."""
+    value is no text, or its entry keeps no claim (a plain string),
+    several, or one that states another value than the side's."""
     if not isinstance(side.value, str):
         return None
     if isinstance(side.entry, LegacyEntry):
-        return side.entry.claim
-    return _one_claim_of(side.entry)
-
-
-def _holds(field: str, candidate: cm.Candidate, claim: cm.Claim) -> bool:
-    """Whether *candidate* of *field*, made from *claim*, says all of it: a
-    facet a candidate has no place for (``package``) is lost."""
-    return _source_text(field, candidate) == cm.claim_string(claim)
-
-
-def _slot_of(field: str) -> str:
-    """The slot the kept value of *field* stands in: the declared
-    licence's for a licence, else the field's name. A licence claim that
-    has another slot breaks a rule of the record."""
-    return cm.DECLARED_LICENSE_SLOT if field == cm.LICENSE_FIELD else field
+        claim: cm.Claim | None = side.entry.claim
+    else:
+        claim = _one_claim_of(side.entry)
+    if claim is not None and claim.value not in (None, side.value):
+        return None
+    return claim
 
 
 def _ruled_record(
@@ -252,27 +234,23 @@ def _ruled_record(
 ) -> cm.ConflictRecord | None:
     """The record of *kept* (``selected``) over *dropped* (``passed-over``)
     by *rule*, in that order. ``None`` when a side is not one claim with a
-    text value, and, with a ``DEBUG`` line, when a claim has a facet that a
-    candidate has no place for or the record breaks a rule of
+    text value, and, with a ``DEBUG`` line, when the record breaks a rule of
     :func:`~pitloom.core.claim.conflict_problems`."""
     kept_claim, dropped_claim = _one_claim(kept), _one_claim(dropped)
     if kept_claim is None or dropped_claim is None:
         return None
-    slot = _slot_of(field)
-    pair = (
-        claim_candidate(kept_claim, kept.value, cm.SELECTED, slot, kept.value_type),
-        claim_candidate(
-            dropped_claim, dropped.value, cm.PASSED_OVER, None, dropped.value_type
+    record = cm.ConflictRecord(
+        field=field,
+        candidates=(
+            claim_candidate(
+                field, kept_claim, kept.value, cm.SELECTED, kept.value_type
+            ),
+            claim_candidate(
+                field, dropped_claim, dropped.value, cm.PASSED_OVER, dropped.value_type
+            ),
         ),
+        rules=((_slot_of(field), rule),),
     )
-    for claim, candidate in zip((kept_claim, dropped_claim), pair, strict=True):
-        if not _holds(field, candidate, claim):
-            log.debug(
-                "conflict of %s held untyped: a candidate cannot hold its claim",
-                loggable(field),
-            )
-            return None
-    record = cm.ConflictRecord(field=field, candidates=pair, rules=((slot, rule),))
     problems = cm.conflict_problems(record)
     if problems:
         log.debug(
@@ -309,7 +287,7 @@ def ruled_conflict(
     A typed record, *kept* ``selected`` in the slot of the field (its
     name; ``declared_license`` for a licence, ruled 2026-12-21, step 8 Q14)
     and *dropped* ``passed-over``, ``rule`` *rule* for the slot, when each
-    side is one claim a candidate can hold, with a text value, and the
+    side is one claim with a text value, and the
     record breaks no rule of :func:`~pitloom.core.claim.conflict_problems`;
     with the candidates ``conflict/1`` writes when a side's entry is
     today's string (:class:`TypedConflict`). Otherwise an
@@ -331,10 +309,10 @@ def selected_from(conflict: FieldConflict, standing: ConflictSide) -> FieldConfl
     2026-12-21, step 8 Q18: the record and the entry name one claim).
     ``conflict/1`` is written as before. *conflict* itself when it is
     untyped, when that candidate is of *standing*'s claim already, or when
-    *standing* is not one claim a candidate can hold.
+    *standing* is not one claim the record can hold.
 
-    The side the candidate was made from agrees with *standing*; the record
-    does not name it (a candidate has no ``agrees``: step 8 Q13 b)."""
+    The side the candidate was made from agrees with *standing*:
+    :func:`agreed_by` names it."""
     record, claim = _record_of(conflict), _one_claim(standing)
     if record is None or claim is None:
         return conflict
@@ -343,16 +321,60 @@ def selected_from(conflict: FieldConflict, standing: ConflictSide) -> FieldConfl
         if found.status != cm.SELECTED:
             continue
         own = claim_candidate(
-            claim, standing.value, cm.SELECTED, found.slot, found.value_type
+            record.field, claim, standing.value, cm.SELECTED, found.value_type
         )
-        if own == replace(found, value=own.value) or not _holds(
-            record.field, own, claim
-        ):
+        if _without_value(own) == _without_value(found):
             return conflict
         candidates[index] = own
     changed = replace(record, candidates=tuple(candidates))
     if cm.conflict_problems(changed):
         return conflict
+    return _held(changed, tuple(conflict_candidates([conflict])))
+
+
+def _selected(record: cm.ConflictRecord) -> cm.Candidate | None:
+    """The first candidate of *record* that is ``selected``."""
+    for candidate in record.candidates:
+        if candidate.status == cm.SELECTED:
+            return candidate
+    return None
+
+
+def agreed_by(conflict: FieldConflict, other: FieldConflict) -> FieldConflict:
+    """*conflict* with the source of the candidate *other* has ``selected``,
+    which gave the same value, among those the claim of its own ``selected``
+    candidate lists (``agrees``; step 8 Q18). ``conflict/1`` is written as
+    before. *conflict* itself when either has no such candidate, when that
+    source is none, is listed already, or is of a claim *conflict* has a
+    candidate of: one that stands or was passed over does not also agree."""
+    record, theirs = _record_of(conflict), _record_of(other)
+    if record is None or theirs is None:
+        return conflict
+    stands, agreeing = _selected(record), _selected(theirs)
+    if stands is None or agreeing is None or agreeing.claim.source is None:
+        return conflict
+    if _without_value(agreeing) in map(_without_value, record.candidates):
+        return conflict
+    claim = agreeing.claim
+    entry = cm.Agreeing(
+        source=agreeing.claim.source.label,
+        kind=claim.kind,
+        asserter=claim.asserter,
+        basis=claim.basis,
+        method=claim.method,
+        technique=claim.technique,
+        tool=claim.tool,
+    )
+    if entry in stands.claim.agrees:
+        return conflict
+    named = replace(stands.claim, agrees=(*stands.claim.agrees, entry))
+    changed = replace(
+        record,
+        candidates=tuple(
+            replace(found, claim=named) if found is stands else found
+            for found in record.candidates
+        ),
+    )
     return _held(changed, tuple(conflict_candidates([conflict])))
 
 

@@ -133,7 +133,9 @@ so). Today's check refuses a candidate with a rule and a reason
 - A. Not both: the first test that shut it out is the one written.
 - B. Both allowed.
 
-**Recommended: A.** No real input with both is known. **Review: A; taken.**
+**Recommended: A.** No real input with both is known. **Review: A; taken**
+and built ([as built](../wiring-step-8/candidate-holds-claim-as-built.md)), the code
+now `eligibility-rule-and-reason`.
 Allowing both later refuses nothing that was valid; the reverse would.
 
 ### 6. "Not this model" in conflict/2 (slice 3c)

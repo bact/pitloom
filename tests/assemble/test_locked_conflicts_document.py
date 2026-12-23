@@ -48,11 +48,11 @@ def _metadata(origin: LockOrigin | None = None) -> ProjectMetadata:
 
 def test_a_package_at_several_versions_in_the_list_is_held() -> None:
     assert _dedup_and_locked_versions(_LOCKED)[2] == (
-        SeveralVersions("bar", ("bar==1.0", "bar==2.0")),
+        SeveralVersions("bar", ("1.0", "2.0")),
     )
     (record,) = _held(_metadata(LockOrigin("poetry.lock", "resolved_lockfile")))
     assert record.field == "locked_dependency"
-    assert [c.value for c in record.candidates] == ["bar==1.0", "bar==2.0"]
+    assert [c.claim.value for c in record.candidates] == ["1.0", "2.0"]
     assert not cm.conflict_problems(record)
 
 
@@ -60,10 +60,10 @@ def test_the_lock_readers_records_come_first() -> None:
     origin = LockOrigin(
         "pylock.toml",
         "resolved_lockfile",
-        several_versions=(SeveralVersions("cfgv", ("cfgv==1", "cfgv==2")),),
+        several_versions=(SeveralVersions("cfgv", ("1", "2")),),
     )
     held = _held(_metadata(origin))
-    assert [r.candidates[0].value for r in held] == ["cfgv==1", "bar==1.0"]
+    assert [r.candidates[0].claim.value for r in held] == ["1", "1.0"]
 
 
 @pytest.mark.parametrize("form", ["old", "several", "none"])

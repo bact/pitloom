@@ -290,14 +290,14 @@ def _tool_and_source_rules(source: bool) -> list[Rule]:
 
 
 def facet_rules(source: bool = True) -> list[Rule]:
-    """The rules a claim and a candidate share
-    (``pitloom.core.claim._check.facet_problems``)."""
+    """The rules of a claim that read its facets together
+    (``pitloom.core.claim._check``)."""
     return [*_pair_rules(), *_method_rules(), *_tool_and_source_rules(source)]
 
 
 def _claim_only_rules() -> list[Rule]:
     """R11, R12, R13 and the ``tool`` of a change step: the rules of a
-    claim that a candidate has not."""
+    claim that read its other keys."""
     bounded = [cm.LOWER_BOUND, cm.NOT_MEASURED]
     by_tool = [cm.CHANGE_RESPELLED, cm.CHANGE_EXPANDED]
     beyond_form = [kind for kind in cm.CHANGE_KINDS if kind != cm.CHANGE_FORM]

@@ -67,9 +67,9 @@ def test_setup_py_over_setup_cfg_is_a_typed_record(
     assert record.field == key
     assert labels(record) == [(py, "setup.py"), (cfg, "setup.cfg")]
     winner, loser = record.candidates
-    assert (winner.asserter, winner.basis) == ("originator", "declared")
-    assert (winner.method, winner.technique) == ("parsed", "call-keyword")
-    assert (loser.method, loser.technique) == (None, None)
+    assert (winner.claim.asserter, winner.claim.basis) == ("originator", "declared")
+    assert (winner.claim.method, winner.claim.technique) == ("parsed", "call-keyword")
+    assert (loser.claim.method, loser.claim.technique) == (None, None)
     assert conflict_candidates(metadata.field_conflicts[key]) == [
         {"value": py, "role": "declared", "source": metadata.provenance[key]},
         {
@@ -157,7 +157,9 @@ def test_the_installed_fixture_holds_a_typed_record() -> None:
     metadata = read_project(_FIXTURES / "installed-metadata-conflict", quiet=True)[0]
     record = the_record(metadata.field_conflicts["version"])
     assert labels(record) == [("1.0.0", "pyproject.toml"), ("1.0.1", "PKG-INFO")]
-    assert [candidate.source for candidate in record.candidates][1] == cm.SourceRef(
+    assert [candidate.claim.source for candidate in record.candidates][
+        1
+    ] == cm.SourceRef(
         label="PKG-INFO",
         kind="core-metadata",
         location="Version",

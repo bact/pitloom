@@ -17,9 +17,9 @@ from pitloom.core.claim import conflict
 def test_each_name_is_the_code_modules_own() -> None:
     code = importlib.import_module("pitloom.core.claim._conflict_json")
     assert list(conflict.__all__) == sorted(conflict.__all__)
-    assert len(conflict.__all__) == 7
+    assert len(conflict.__all__) == 6
     for name in conflict.__all__:
         assert getattr(conflict, name) is getattr(code, name), name
     keys = conflict.CONFLICT_STATEMENT_KEYS
     assert {"schema", "candidate"} <= set(keys)
-    assert not set(conflict.CANDIDATE_OWN_KEYS) & set(conflict.CANDIDATE_CLAIM_KEYS)
+    assert {"status", "eligibility_rule"} <= set(conflict.CANDIDATE_OWN_KEYS)

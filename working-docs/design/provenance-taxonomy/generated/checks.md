@@ -27,6 +27,7 @@ Of the 82 problem codes of `pitloom.core.claim.PROBLEM_CODES`, the schemas say
 | `change-empty` | R13 | yes | `minItems` 1 of `change` refuses `change: []`, the one way a record holds an empty change (the reader's code for it: `value-not-in-list`) |
 | `change-repeated` | R1 | yes | `uniqueItems` of `change` |
 | `coexisting-wrong-slot` | R15 | yes | a rule: `if` |
+| `eligibility-rule-and-reason` | R15 | yes | a rule: `not` |
 | `empty-string` | grammar | in part | the `pattern` of a source outcome refuses it; the one-line string of a claim has no schema |
 | `entry-not-object` | grammar | yes | `type` |
 | `facet-missing` | R16 | yes | `required` |
@@ -65,8 +66,7 @@ Of the 82 problem codes of `pitloom.core.claim.PROBLEM_CODES`, the schemas say
 | `record-schema-wrong` | R15 | yes | `const` of `schema` |
 | `reference-not-matched` | R9 | yes | a rule: `if` |
 | `repeated-key` | grammar | in part | the `pattern` of a source outcome refuses it; the one-line string of a claim has no schema |
-| `rule-and-reason` | R15 | yes | a rule: `not` |
-| `rule-not-selection` | R15 | yes | `enum` of a candidate's `rule` |
+| `rule-not-eligibility` | R15 | yes | `enum` of a candidate's `eligibility_rule` |
 | `rule-repeated` | R15 | no | a JSON object holds a key once |
 | `rule-slot-not-of-field` | R15 | in part | for the field `license` the slots of `rule` are a closed list; for another field the slot is the field's own name, which a schema cannot compare |
 | `rule-unknown` | R1 | yes | `enum` of the selection and conclusion rules |

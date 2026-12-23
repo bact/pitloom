@@ -305,7 +305,8 @@ changes the Python model, not the record's shape; so a selected
 candidate equals its standing claim for every key (Q3), also one added
 later, and a claim's `written`, `change`, `superseded`, `package`,
 `budget`, `count`, `resolution` and `expansion` have their place. Not
-chosen: a, c. Ruled, not built.
+chosen: a, c. Built 2026-12-23, held and not written:
+[as built](candidate-holds-claim-as-built.md).
 
 **Ruled (owner, 2026-12-09): A**, on the clash b leaves. The owner's
 words: "Step 8 Q13-b: A". With b, two meanings want the key `rule` on
@@ -323,9 +324,10 @@ own; the shut-out rule gets its own candidate key `eligibility_rule`
 key is the JSON key with `_` as `-` and each word capitalised).
 Example given to the owner:
 `{"source": "setup.cfg", "value": "GPL-2.0-only", "rule": "variant-default", "eligibility_rule": "not-comparable", "status": "passed-over"}`.
-Ruled, not built. **Open, not ruled:** whether `eligibility_rule` and a
-`reason` may stand together ("never both" of 2026-12-08 was about the
-shut-out rule and the reason); the owner was not asked.
+Built with b. Whether `eligibility_rule` and a `reason` may stand together
+("never both" of 2026-12-08 was about the shut-out rule and the reason):
+not both, taken, owner to confirm
+([question 5](../steps-8-and-9-remaining/questions.md)).
 
 Noted with it, for the same PR or later:
 

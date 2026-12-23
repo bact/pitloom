@@ -14,6 +14,7 @@ See also: :mod:`pitloom.core.claim._records`, ``test_vocab.py``.
 from __future__ import annotations
 
 import dataclasses
+from typing import Any
 
 import pytest
 
@@ -32,6 +33,7 @@ from pitloom.core.claim._records import (
     StandIn,
 )
 from pitloom.core.claim._string import ParsedClaim
+from pitloom.core.internal_error import InternalError
 
 _SOURCE = SourceRef(label="LICENSE", kind="package-file")
 
@@ -43,7 +45,7 @@ _MINIMAL: tuple[object, ...] = (
     Claim(field="license"),
     StandIn(field="name", technique="stand-in-name", value="unknown"),
     SourceOutcome(source=_SOURCE, outcome="failed"),
-    Candidate(value="MIT", status="passed-over"),
+    Candidate(claim=Claim(field="license", value="MIT"), status="passed-over"),
     Grade((0, 1), "compatible"),
     ConflictRecord(field="license", candidates=()),
 )
@@ -73,15 +75,44 @@ def test_method_none_differs_from_read() -> None:
 
 
 def test_candidate_carries_why_it_was_passed_over() -> None:
-    """A candidate's rule and reason are keyword fields of their own,
-    unset by default and apart from its free-text note."""
-    plain = Candidate(value="MIT", status="passed-over")
-    assert (plain.rule, plain.reason, plain.note) == (None, None, None)
-    ruled = Candidate(value="BSD License", status="passed-over", rule="not-comparable")
-    named = Candidate(value="MIT", status="passed-over", reason="near-miss")
-    assert (ruled.rule, ruled.reason, ruled.note) == ("not-comparable", None, None)
-    assert (named.rule, named.reason, named.note) == (None, "near-miss", None)
-    assert len({plain, ruled, named}) == 3
+    """The rule that shut a candidate out is its own, apart from its
+    claim's ``rule`` and ``reason``: the example of the ruling (step 8
+    Q13-b)."""
+    claim = Claim(field="license", value="GPL-2.0-only", rule="variant-default")
+    plain = Candidate(claim=claim, status="passed-over")
+    ruled = dataclasses.replace(plain, eligibility_rule="not-comparable")
+    assert (plain.eligibility_rule, plain.claim.rule) == (None, "variant-default")
+    assert (ruled.eligibility_rule, ruled.claim) == ("not-comparable", claim)
+    assert len({plain, ruled}) == 2
+
+
+@pytest.mark.parametrize(
+    ("given", "rule", "eligibility_rule"),
+    [
+        ({"rule": "not-comparable"}, None, "not-comparable"),
+        ({"rule": "variant-default"}, "variant-default", None),
+        ({"rule": None, "reason": "near-miss"}, None, None),
+        ({}, None, None),
+    ],
+    ids=["shut-out", "claims-own", "reason", "neither"],
+)
+def test_a_licence_candidate_given_by_its_facets(
+    given: dict[str, Any], rule: str | None, eligibility_rule: str | None
+) -> None:
+    """The call ``_license_claims_conflict`` makes until it passes a
+    claim: the same candidate as from one."""
+    claim = Claim(
+        field="license",
+        value="MIT",
+        basis="detected",
+        rule=rule,
+        reason=given.get("reason"),
+    )
+    assert Candidate(
+        value="MIT", status="passed-over", slot=None, basis="detected", **given
+    ) == Candidate(claim=claim, status="passed-over", eligibility_rule=eligibility_rule)
+    with pytest.raises(InternalError, match="its facets"):
+        Candidate(claim=claim, status="passed-over", value="MIT")
 
 
 def test_claim_kind_follows_its_source() -> None:

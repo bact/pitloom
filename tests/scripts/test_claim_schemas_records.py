@@ -36,6 +36,7 @@ from pitloom.core.claim.conflict import conflict_statement, parse_conflict_state
 from pitloom.core.claim.entry import ClaimEntry, stand_in_text
 from pitloom.core.provenance import provenance_note
 from pitloom.core.run_settings import RunSettings
+from tests._candidates import candidate, changed
 from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it loads a script by its path
@@ -88,14 +89,15 @@ def _run() -> _Statement:
 
 
 def _candidate(status: cm.CandidateStatus, **changes: Any) -> cm.Candidate:
-    base = cm.Candidate(
+    base = candidate(
+        cm.LICENSE_FIELD,
+        status,
         value="MIT",
-        status=status,
         asserter=cm.ORIGINATOR,
         basis=cm.DECLARED,
         source=cm.SourceRef(label="pyproject.toml", kind=cm.KIND_MANIFEST),
     )
-    return replace(base, **changes)
+    return changed(base, **changes)
 
 
 def _conflict_record() -> cm.ConflictRecord:
@@ -358,7 +360,7 @@ _Change = Callable[[cm.ConflictRecord], cm.ConflictRecord]
 def _with(index: int, **changes: Any) -> _Change:
     def change(record: cm.ConflictRecord) -> cm.ConflictRecord:
         found = list(record.candidates)
-        found[index] = replace(found[index], **changes)
+        found[index] = changed(found[index], **changes)
         return replace(record, candidates=tuple(found))
 
     return change
@@ -390,9 +392,11 @@ _SAID: list[tuple[str, _Change]] = [
         _with(1, slot=cm.CONCLUDED_LICENSE_SLOT, asserter=cm.SBOM_AUTHOR),
     ),
     ("why-not-passed-over", _with(1, reason=cm.NO_CLAIM_NEAR_MISS)),
-    ("rule-and-reason", _with(2, rule=cm.RULE_NOT_COMPARABLE)),
+    ("eligibility-rule-and-reason", _with(2, eligibility_rule="not-comparable")),
     ("reason-not-naming", _with(2, reason=cm.NO_CLAIM_NO_MATCH)),
-    ("rule-not-selection", _with(2, reason=None, rule=cm.CONCLUSION_NARROWED)),
+    ("rule-not-eligibility", _with(2, reason=None, eligibility_rule=cm.RULE_LATEST)),
+    ("written-form-only", _with(1, change=cm.ChangeSteps(written="mit"))),
+    ("facet-missing", _with(1, value=None)),
     ("passed-over-with-slot", _with(2, slot=cm.DECLARED_LICENSE_SLOT)),
     (
         "tool-missing-matched",

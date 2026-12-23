@@ -27,36 +27,40 @@ from pitloom.core.claim import _vocab as v
 from pitloom.core.claim._candidate_json import CANDIDATE_OWN_KEYS
 from pitloom.core.claim._check_conflict import conflict_problems
 from pitloom.core.claim._conflict_json import (
-    CANDIDATE_CLAIM_KEYS,
     CONFLICT_STATEMENT_KEYS,
     conflict_statement,
     parse_conflict_statement,
 )
 from pitloom.core.claim._records import (
+    Agreeing,
     Candidate,
+    ChangeSteps,
     Claim,
     ConflictRecord,
     Grade,
     SourceRef,
 )
 from pitloom.core.claim._string import KEY_ORDER, claim_record
+from tests._candidates import candidate, changed
 
 _DECL, _CONC = v.DECLARED_LICENSE_SLOT, v.CONCLUDED_LICENSE_SLOT
 _MANIFEST = SourceRef(
     label="pyproject.toml", kind="manifest", location="project.license"
 )
-_MIT = Candidate(
+_MIT = candidate(
+    "license",
+    "coexisting",
     value="MIT",
-    status="coexisting",
     slot=_DECL,
     asserter="originator",
     basis="declared",
     source=_MANIFEST,
     ref="urn:mit",
 )
-_APACHE = Candidate(
+_APACHE = candidate(
+    "license",
+    "coexisting",
     value="Apache-2.0",
-    status="coexisting",
     slot=_DECL,
     asserter="originator",
     basis="declared",
@@ -72,9 +76,10 @@ PAGE = ConflictRecord(
     candidates=(_MIT, _APACHE),
     grades=(Grade((0, 1), "compatible"),),
 )
-_PIN = Candidate(
+_PIN = candidate(
+    "version",
+    "selected",
     value="1.15.0",
-    status="selected",
     slot="version",
     asserter="originator",
     basis="declared",
@@ -82,9 +87,10 @@ _PIN = Candidate(
         label="pyproject.toml", kind="manifest", location="project.dependencies[0]"
     ),
 )
-_LOCK = Candidate(
+_LOCK = candidate(
+    "version",
+    "passed-over",
     value="1.16.0",
-    status="passed-over",
     asserter="originator",
     basis="declared",
     source=SourceRef(label="pylock.toml", kind="lock-file"),
@@ -183,7 +189,11 @@ _OPTIONAL: list[tuple[dict[str, Any], str]] = [
     ({"value_type": "specifier"}, "value_type"),
     ({"fragment": "b.json"}, "fragment"),
     ({"note": "n"}, "note"),
-    ({"rule": "not-comparable"}, "rule"),
+    ({"rule": "variant-default"}, "rule"),
+    ({"eligibility_rule": "not-comparable"}, "eligibility_rule"),
+    ({"package": "p"}, "package"),
+    ({"change": ChangeSteps(written="w")}, "written"),
+    ({"agrees": (Agreeing(source="s"),)}, "agrees"),
     ({"reason": "near-miss"}, "reason"),
     ({"method": "parsed"}, "method"),
     ({"technique": "license-name"}, "technique"),
@@ -205,16 +215,18 @@ def test_an_optional_key_of_a_candidate_is_absent_never_null(
 ) -> None:
     """``None`` writes no key, a value its key; both come back as given,
     whatever rule the candidate then breaks."""
-    bare = Candidate(value="1", status="passed-over")
+    bare = candidate(
+        "version",
+        "passed-over",
+        value="1",
+    )
     record = dataclasses.replace(VERSION, candidates=(_PIN, bare))
     assert _statement(record)["candidate"][1] == {
         "status": "passed-over",
         "value": "1",
     }
     assert _round_trip(record) == _marked(record)
-    full = dataclasses.replace(
-        record, candidates=(_PIN, dataclasses.replace(bare, **change))
-    )
+    full = dataclasses.replace(record, candidates=(_PIN, changed(bare, **change)))
     written = _statement(full)["candidate"][1]
     assert key in written
     assert None not in written.values()
@@ -225,7 +237,7 @@ def test_an_optional_key_of_a_candidate_is_absent_never_null(
 def test_an_empty_text_is_written_and_is_not_absent(key: str) -> None:
     """Empty is a value given: the key is there, and comes back empty."""
     change: dict[str, Any] = {key: ""}
-    empty = dataclasses.replace(_LOCK, **change)
+    empty = changed(_LOCK, **change)
     record = dataclasses.replace(VERSION, candidates=(_PIN, empty))
     assert _statement(record)["candidate"][1][key] == ""
     assert _round_trip(record) == _marked(record)
@@ -235,7 +247,7 @@ def test_an_empty_text_is_written_and_is_not_absent(key: str) -> None:
 def test_a_location_of_several_keys_is_a_list() -> None:
     several = SourceRef(label="m.gguf", kind="artifact-content", location=("a", "b"))
     record = dataclasses.replace(
-        VERSION, candidates=(dataclasses.replace(_PIN, source=several), _LOCK)
+        VERSION, candidates=(changed(_PIN, source=several), _LOCK)
     )
     written = _statement(record)["candidate"][0]
     assert written["location"] == ["a", "b"]
@@ -316,7 +328,7 @@ def test_a_value_is_sanitised_as_a_claim_s_and_comes_back_sanitised() -> None:
     """Step 9, Q13: a ``|`` and a line break stay, a display control and a
     lone surrogate are escaped; the statement is then UTF-8 text, and
     printing what was read changes nothing."""
-    hostile = dataclasses.replace(
+    hostile = changed(
         _LOCK,
         value=_HOSTILE,
         note=_HOSTILE,
@@ -328,7 +340,7 @@ def test_a_value_is_sanitised_as_a_claim_s_and_comes_back_sanitised() -> None:
     record = dataclasses.replace(
         VERSION,
         field=_HOSTILE,
-        candidates=(dataclasses.replace(_PIN, slot=_HOSTILE), hostile),
+        candidates=(changed(_PIN, slot=_HOSTILE), hostile),
         rules=((_HOSTILE, _HOSTILE),),
         no_conclusion=_HOSTILE,
     )
@@ -347,61 +359,93 @@ def test_a_value_is_sanitised_as_a_claim_s_and_comes_back_sanitised() -> None:
     assert statement["no_conclusion"] == _HOSTILE_WRITTEN
     assert statement["rule"] == {_HOSTILE_WRITTEN: _HOSTILE_WRITTEN}
     back = _round_trip(record)
-    assert back.candidates[1].value == _HOSTILE_WRITTEN
+    assert back.candidates[1].claim.value == _HOSTILE_WRITTEN
     assert back != _marked(record)  # the display escape: the input changed
     assert _statement(back) == statement
 
 
-def test_a_selected_candidate_reads_as_its_standing_claim() -> None:
-    """One printer: a candidate's facets are the claim record of the
-    claim it is, key for key, a hostile value included."""
-    source = SourceRef(
-        label="a|b", kind="manifest", location=("x", "y|z"), container="c\x07"
-    )
-    claim = Claim(
+def _full_claim() -> Claim:
+    """A claim with every optional part, some hostile. ``Tool`` is written
+    once, so the change names none."""
+    return Claim(
         field="version",
-        source=source,
+        source=SourceRef(
+            label="a|b",
+            kind="manifest",
+            location=("x", "y|z"),
+            container="c\x07",
+            listed="l",
+        ),
+        package="p",
         asserter="sbom-tool",
         method="parsed",
         technique="license-name",
         tool="t==1",
+        reference="r",
         basis="detected",
+        reason="near-miss",
+        budget="1 B",
+        count="2",
+        change=ChangeSteps(written=_HOSTILE, kinds=("respelled", "cut")),
+        superseded="s",
         rule="explicit-pin",
         value=_HOSTILE,
         note="n|m",
+        resolutions=("r1", "r2"),
+        expansions=("e1",),
+        agrees=(
+            Agreeing(
+                source="q|r",
+                kind="lock-file",
+                asserter="originator",
+                basis="declared",
+                method="matched",
+                technique="license-text",
+                tool="u==2",
+            ),
+        ),
     )
-    candidate = Candidate(
-        value=_HOSTILE,
-        status="selected",
-        slot="version",
-        asserter=claim.asserter,
-        basis=claim.basis,
-        method=claim.method,
-        technique=claim.technique,
-        tool=claim.tool,
-        source=source,
-        note=claim.note,
-        rule=claim.rule,
+
+
+def test_a_candidate_prints_as_its_claim_whatever_keys_the_claim_has() -> None:
+    """Step 8 Q13 b: the statement of a candidate is its claim's record and
+    its own keys, for every key of a claim, also one added later."""
+    claim = _full_claim()
+    unset = {f.name for f in dataclasses.fields(Claim) if not getattr(claim, f.name)}
+    assert unset == {"element"}  # a key added to a claim is set above
+    record = claim_record(claim)
+    assert set(record) == {key.lower() for key in KEY_ORDER}
+    own = {key: f"{key}|\x07" for key in CANDIDATE_OWN_KEYS}
+    full = changed(Candidate(claim=claim, status="selected"), **own)
+    whole = dataclasses.replace(VERSION, candidates=(full, _LOCK))
+    written = _statement(whole)["candidate"][0]
+    assert {key: written.pop(key) for key in own} == {
+        key: f"{key}|\\u0007" for key in own
+    }
+    assert written == record
+    # Read back by the claim record's own reader: nothing is lost.
+    read = dataclasses.replace(
+        whole, candidates=(Candidate(claim=claim, status="passed-over"),)
     )
-    record = dataclasses.replace(VERSION, candidates=(candidate, _LOCK))
-    written = dict(_statement(record)["candidate"][0])
-    assert written.pop("status") == "selected"
-    assert written.pop("slot") == "version"
-    assert written == claim_record(claim)
+    back = _round_trip(read).candidates[0]
+    assert claim_record(back.claim) == record
 
 
 def test_the_keys_are_singular_snake_case_and_no_key_has_two_meanings() -> None:
     """README, rule 3; and a candidate's own keys are no claim record's."""
     claim_keys = {key.lower() for key in KEY_ORDER}
     assert not CANDIDATE_OWN_KEYS & claim_keys
-    assert CANDIDATE_CLAIM_KEYS <= claim_keys
-    every = CONFLICT_STATEMENT_KEYS | CANDIDATE_OWN_KEYS | CANDIDATE_CLAIM_KEYS
+    assert CANDIDATE_OWN_KEYS == {
+        "status",
+        "slot",
+        "ref",
+        "value_type",
+        "fragment",
+        "eligibility_rule",
+    }
+    every = CONFLICT_STATEMENT_KEYS | CANDIDATE_OWN_KEYS | claim_keys
     assert all(_SNAKE.fullmatch(key) for key in every)
     assert not every & {"candidates", "grades", "rules", "fragments", "value-type"}
-    # Each field of the typed candidate has its key; the source has five.
-    fields = {field.name for field in dataclasses.fields(Candidate)} - {"source"}
-    parts = {"source", "kind", "location", "container", "listed"}
-    assert fields | parts == CANDIDATE_OWN_KEYS | CANDIDATE_CLAIM_KEYS
     written = {key for key in _statement(PAGE) if key != "candidate"}
     assert written | {"candidate", "rule", "no_conclusion"} == CONFLICT_STATEMENT_KEYS
 
@@ -417,7 +461,7 @@ def test_an_empty_tuple_location_is_written_as_none_and_reads_as_none() -> None:
     out, and the checks report such a location."""
     empty = SourceRef(label="pylock.toml", kind="lock-file", location=())
     record = dataclasses.replace(
-        VERSION, candidates=(_PIN, dataclasses.replace(_LOCK, source=empty))
+        VERSION, candidates=(_PIN, changed(_LOCK, source=empty))
     )
     assert _statement(record) == _statement(VERSION)
     assert _round_trip(VERSION) == _marked(VERSION)

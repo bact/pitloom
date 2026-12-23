@@ -22,6 +22,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement
+from tests._candidates import candidate
 from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it loads a script by its path
@@ -226,15 +227,19 @@ def test_an_agrees_entry_technique_is_any_string_to_the_schema() -> None:
     assert cs.meets(cs.FIELDS, cm.claim_record(claim), "claim")
 
 
-def _record(field: str, candidate: cm.Candidate) -> cm.ConflictRecord:
-    other = cm.Candidate(
+def _record(field: str, one: cm.Candidate) -> cm.ConflictRecord:
+    other = candidate(
+        field,
+        cm.PASSED_OVER,
         value="other",
-        status=cm.PASSED_OVER,
         asserter=cm.OTHER_PARTY,
         basis=cm.DECLARED,
         source=cm.SourceRef(label="b", kind=cm.KIND_REGISTRY),
     )
-    return cm.ConflictRecord(field=field, candidates=(candidate, other))
+    return cm.ConflictRecord(field=field, candidates=(one, other))
+
+
+(_SHUT_OUT,) = cm.ELIGIBILITY_RULES
 
 
 def _candidates(field: str) -> list[cm.ConflictRecord]:
@@ -243,22 +248,31 @@ def _candidates(field: str) -> list[cm.ConflictRecord]:
     return [
         _record(
             field,
-            cm.Candidate(
+            candidate(
+                field,
+                status,
                 value="v",
-                status=status,
                 slot=slot,
                 asserter=asserter,
                 basis=cm.INFERRED if asserter == cm.AI_AGENT else basis,
                 source=cm.SourceRef(label="a", kind=kind),
                 rule=rule,
                 reason=reason,
+                eligibility_rule=shut_out,
             ),
         )
         for asserter, status, slot, kind in itertools.product(
             cm.ASSERTERS, cm.CANDIDATE_STATUSES, slots, kinds
         )
         for basis in ((cm.MEASURED if asserter == cm.SBOM_TOOL else cm.DECLARED),)
-        for rule in (None, cm.RULE_NOT_COMPARABLE, cm.CONCLUSION_NARROWED)
+        for rule, shut_out in (
+            (None, None),
+            (None, _SHUT_OUT),
+            (cm.CONCLUSION_NARROWED, _SHUT_OUT),
+            (cm.CONCLUSION_NARROWED, None),
+            (_SHUT_OUT, None),
+            (None, cm.RULE_LATEST),
+        )
         for reason in (None, cm.NO_CLAIM_NEAR_MISS, cm.NO_CLAIM_NO_MATCH)
     ]
 

@@ -33,9 +33,8 @@ on `main` at c0b35115: PR 2.3b (#694), 3.0 in part and 3.1 (#699), 4.1
 Twelve questions are ruled (owner, 2026-12-09); one more,
 [step 8 Q13](questions-7-to-12.md#step-8-q13-what-a-candidate-holds-of-its-claim-ruled),
 was opened 2026-12-09 by PR 714 and is ruled (b: a candidate holds its
-`Claim`; then A: the key `eligibility_rule`; ruled, not built; 8.2c is
-no longer blocked by it). The model change of b comes first, as its own
-output-neutral PR or inside 8.2a: placement to be planned. "Ruled" below
+`Claim`; then A: the key `eligibility_rule`; built 2026-12-23 as its own
+output-neutral change: [as built](candidate-holds-claim-as-built.md)). "Ruled" below
 names the question. Apart from #702, #703, the typed side of 8.0a (its
 row), 8.1a for `name` and `version`
 ([as built](#81a-as-built-the-project-metadata-sites)) and 8.1b
@@ -153,8 +152,8 @@ model change of step 8 Q13 b touches.
 
 Left as today's candidates at either site, whatever the field: a side
 whose value is no text or whose entry does not keep exactly one claim;
-a claim with a facet a candidate has no place for (`package`, `change`,
-its own `rule` or `value`: step 8 Q13 b, not built); a record that
+a claim that states another value than the site compares (until
+2026-12-23 also one with a `package`, `change` or `rule`: step 8 Q13 b); a record that
 `conflict_problems` reports. None was met in the sweep's corpus for
 `name` or `version`.
 
@@ -162,12 +161,8 @@ Ruled 2026-12-21 (B), built 2026-12-23: the status of a licence that stands over
 another inside one statement, now
 [step 8 Q14](questions-14-to-16.md#step-8-q14-a-licence-over-another-in-one-statement-ruled).
 
-Model, from the review of PR 725: a candidate is PR 714's flat shape
-(`claim_candidate` copies seven facets onto it); step 8 Q13 b (a
-candidate holds its `Claim`; `eligibility_rule`) is not applied, and
-its places are the one `Candidate` construction
-(`core/field_conflict.py:91`, `claim_candidate`) and the one `Claim`
-rebuild (`:109`, `_source_text`). A record that fails its checks falls
+Model: a candidate holds its `Claim`, made at the one construction
+(`claim_candidate`, `core/field_conflict.py`). A record that fails its checks falls
 back to the untyped form with no log (`:197-200`); harmless today, as
 the output is the same either way.
 

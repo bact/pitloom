@@ -79,9 +79,10 @@ four gaps and none of the rest, and would be a second copy of the keys.
   claim key is typed in `claim.py` or listed in its `PLAIN_KEYS` (any
   string); one in neither stops it too.
 - Output: sorted keys, ASCII, LF, one final newline, no date; each file
-  at most 500 lines and 30,720 bytes (the largest: `conflict-2`, 424
-  lines).
-- 19 term pages (18 vocabularies and an index), `checks.md`, `README.md`.
+  at most 500 lines and 30,720 bytes (the largest: `conflict-2`, 477
+  lines, its lines wrapped at 100 columns since a candidate has every key
+  of a claim).
+- 20 term pages (19 vocabularies and an index), `checks.md`, `README.md`.
 
 Small changes outside `scripts/`: `pitloom.core.claim.conflict` (a
 public module naming the conflict statement's writer, reader and key
@@ -186,9 +187,10 @@ written here. The 114:
   `outside-project` left the code on 2026-12-23, R-76)
 - `reason-class` (6): `fault`, `limit`, `policy`, `denied`, `reference`,
   `not-able`
-- `selection-rule` (11): `strength`, `synthesized-yields`, `basis-order`,
+- `eligibility-rule` (1): `not-comparable`
+- `selection-rule` (10): `strength`, `synthesized-yields`, `basis-order`,
   `explicit-pin`, `source-order`, `latest`, `running-environment`,
-  `default-branch`, `tie-break`, `no-rule`, `not-comparable`
+  `default-branch`, `tie-break`, `no-rule`
 - `source-kind` (18): `manifest`, `build-backend`, `core-metadata`,
   `lock-file`, `pin-file`, `package-file`, `artifact-content`,
   `artifact-name`, `pointer`, `card`, `repository`, `linked-document`,

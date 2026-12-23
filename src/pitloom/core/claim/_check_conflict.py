@@ -6,9 +6,9 @@
 """The rules of the claim model that code can check on a conflict record.
 
 :func:`conflict_problems` checks one
-:class:`~pitloom.core.claim._records.ConflictRecord`: each candidate with
-the facet rules of a claim, then its slot and why it was passed over, then
-the record's own keys. Problems are
+:class:`~pitloom.core.claim._records.ConflictRecord`: the claim of each
+candidate with the rules of a claim, then its slot and why it was passed
+over, then the record's own keys. Problems are
 :class:`~pitloom.core.claim._problems.ClaimProblem` values in a fixed
 order, as in :mod:`pitloom.core.claim._check`; nothing is raised.
 
@@ -27,14 +27,14 @@ from typing import TYPE_CHECKING
 from pitloom.core.claim import _vocab as v
 from pitloom.core.claim import _vocab_outcome as vo
 from pitloom.core.claim._candidate_json import candidate_text
-from pitloom.core.claim._check import facet_problems, member_problems, rule_problems
+from pitloom.core.claim._check import claim_problems, member_problems, rule_problems
 from pitloom.core.claim._defaults import licence_slot
 from pitloom.core.claim._problems import ClaimProblem, problem
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from pitloom.core.claim._records import Candidate, ConflictRecord
+    from pitloom.core.claim._records import Candidate, Claim, ConflictRecord
 
 __all__ = ["conflict_problems"]
 
@@ -71,23 +71,37 @@ def _slot(record: ConflictRecord, candidate: Candidate) -> list[ClaimProblem]:
     if _is_selected_by_no_rule(record, candidate):
         problems.append(problem("selected-in-declared-slot", "slot"))
     if record.field == v.LICENSE_FIELD and candidate.slot is not None:
-        kind = None if candidate.source is None else candidate.source.kind
-        if candidate.slot != licence_slot(candidate.asserter, kind):
+        claim = candidate.claim
+        if candidate.slot != licence_slot(claim.asserter, claim.kind):
             problems.append(problem("licence-slot-wrong", "slot"))
     return problems
 
 
+def _claim(claim: Claim) -> list[ClaimProblem]:
+    """The rules the *claim* of a candidate breaks: those of
+    :func:`~pitloom.core.claim._check.claim_problems`, but a candidate's
+    claim has a value also where its source gave a no-claim reason, so
+    ``reason-not-allowed`` is not one (:func:`_why_passed` checks the
+    reason); and that it has a value."""
+    problems = [
+        found for found in claim_problems(claim) if found.code != "reason-not-allowed"
+    ]
+    if claim.value is None:
+        problems.append(problem("facet-missing", "value"))
+    return problems
+
+
 def _why_passed(candidate: Candidate) -> list[ClaimProblem]:
-    rule, reason = candidate.rule, candidate.reason
+    rule, reason = candidate.eligibility_rule, candidate.claim.reason
     problems: list[ClaimProblem] = []
-    if rule is not None and rule not in v.SELECTION_RULES:
-        problems.append(problem("rule-not-selection", "rule"))
+    if rule is not None and rule not in v.ELIGIBILITY_RULES:
+        problems.append(problem("rule-not-eligibility", "eligibility_rule"))
     if reason is not None and reason not in vo.NAMING_NO_CLAIM_REASONS:
         problems.append(problem("reason-not-naming", "reason"))
     if (rule, reason) != (None, None) and candidate.status != v.PASSED_OVER:
         problems.append(problem("why-not-passed-over", "status"))
     if rule is not None and reason is not None:
-        problems.append(problem("rule-and-reason"))
+        problems.append(problem("eligibility-rule-and-reason"))
     return problems
 
 
@@ -100,7 +114,7 @@ def _candidate(
     return [
         replace(found, place=f"{prefix}.{found.place}" if found.place else prefix)
         for found in (
-            *facet_problems(candidate, candidate.tool),
+            *_claim(candidate.claim),
             *_slot(record, candidate),
             *_why_passed(candidate),
         )
@@ -174,7 +188,7 @@ def _envelope(record: ConflictRecord) -> list[ClaimProblem]:
         problems.append(problem("candidates-too-few", "candidate"))
     seen: set[str] = set()
     for index, candidate in enumerate(record.candidates):
-        written = candidate_text(record.field, candidate)
+        written = candidate_text(candidate)
         if written in seen:
             problems.append(problem("candidate-repeated", f"candidate[{index}]"))
         seen.add(written)
@@ -189,13 +203,14 @@ def _envelope(record: ConflictRecord) -> list[ClaimProblem]:
 
 def conflict_problems(record: ConflictRecord) -> tuple[ClaimProblem, ...]:
     """The rules a conflict *record* breaks: per candidate (at its place
-    ``candidate[<n>]``, from 0) the facet rules of
-    :func:`~pitloom.core.claim._check.claim_problems`, its status and slot
+    ``candidate[<n>]``, from 0) the rules of its claim
+    (:func:`~pitloom.core.claim._check.claim_problems`, but for a ``reason``
+    beside a value) and that it has a value (R16), its status and slot
     (R15: a slot unless ``passed-over``, then none; the slot word of a
     field with one slot is the field name; ``selected`` in the declared
     licence slot only when the record names the rule that chose it, else
     ``coexisting``), for a licence the slot of its
-    asserter (R14), and its selection rule or a no-claim reason that names
+    asserter (R14), and its eligibility rule or a no-claim reason that names
     a licence (:data:`~pitloom.core.claim._vocab_outcome.NAMING_NO_CLAIM_REASONS`),
     one at most and only when ``passed-over`` (R15); then at most one
     ``selected`` per slot and no ``no_conclusion`` beside a candidate

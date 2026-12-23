@@ -47,7 +47,7 @@ from pitloom.extract.lock._lock_io import (
 )
 from pitloom.extract.lock._pins import (
     canonical_name_and_pinned_version,
-    distinct_pins,
+    distinct_versions,
     group_by_canonical_name,
     is_same_version,
     parse_exact_pin_requirement,
@@ -63,7 +63,7 @@ __all__ = [
     "POETRY_LOCK_SOURCE_NAME",
     "canonical_name_and_pinned_version",
     "default_group_included",
-    "distinct_pins",
+    "distinct_versions",
     "find_first_present_key",
     "group_by_canonical_name",
     "has_required_top_level_table",

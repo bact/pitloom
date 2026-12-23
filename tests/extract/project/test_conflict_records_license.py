@@ -128,10 +128,15 @@ def test_a_licence_stated_over_another_is_a_typed_record(
     record = the_record(held)  # selected, declared_license, source-order
     found = []
     for candidate in record.candidates:
-        source = candidate.source
+        source = candidate.claim.source
         assert source is not None
-        assert (candidate.asserter, candidate.basis) == ("originator", "declared")
-        found.append((candidate.value, source.label, source.kind, source.location))
+        assert (candidate.claim.asserter, candidate.claim.basis) == (
+            "originator",
+            "declared",
+        )
+        found.append(
+            (candidate.claim.value, source.label, source.kind, source.location)
+        )
     assert found == expected
     # conflict/1 as before: today's entry of the licence kept, first.
     written = conflict_candidates(held)
@@ -149,9 +154,9 @@ def test_a_matched_licence_text_keeps_its_match(tmp_path: Path) -> None:
     metadata = _write(tmp_path, {**_project(table), **_pkg_info("License: 0BSD")})
     record = the_record(metadata.field_conflicts["license"])
     kept = record.candidates[0]
-    assert (kept.value, kept.method) == ("MIT", cm.MATCHED)
-    assert kept.technique == cm.TECHNIQUE_LICENSE_TEXT
-    assert (kept.tool or "").startswith("licenseid")
+    assert (kept.claim.value, kept.claim.method) == ("MIT", cm.MATCHED)
+    assert kept.claim.technique == cm.TECHNIQUE_LICENSE_TEXT
+    assert (kept.claim.tool or "").startswith("licenseid")
 
 
 def test_three_sources_one_of_them_agreeing(tmp_path: Path) -> None:

@@ -57,7 +57,7 @@ BY_KEYWORD: Final[Mapping[str, str]] = {
     "reason-not-of-outcome": _PATTERN,
     "outcome-unavailable": _PATTERN,
     "outcome-missing": _PATTERN,
-    "rule-not-selection": "`enum` of a candidate's `rule`",
+    "rule-not-eligibility": "`enum` of a candidate's `eligibility_rule`",
     "reason-not-naming": "`enum` of a candidate's `reason`",
     "candidates-too-few": "`minItems` 2 of `candidate`",
     "candidate-repeated": "`uniqueItems` of `candidate`",

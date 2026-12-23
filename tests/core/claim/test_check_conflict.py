@@ -27,11 +27,13 @@ from pitloom.core.claim import _vocab_outcome as vo
 from pitloom.core.claim._check_conflict import conflict_problems
 from pitloom.core.claim._problems import ClaimProblem
 from pitloom.core.claim._records import (
-    Candidate,
+    Agreeing,
+    ChangeSteps,
     ConflictRecord,
     Grade,
     SourceRef,
 )
+from tests._candidates import candidate, changed
 
 _TOOL = "licenseid 0.10.1"
 _MANIFEST = SourceRef(label="pyproject.toml", kind="manifest", location="license")
@@ -49,15 +51,16 @@ def found_in(problems: tuple[ClaimProblem, ...]) -> tuple[tuple[str, str], ...]:
 
 _DECL = v.DECLARED_LICENSE_SLOT
 _CONC = v.CONCLUDED_LICENSE_SLOT
-_MIT = Candidate(
+_MIT = candidate(
+    "license",
+    "coexisting",
     value="MIT",
-    status="coexisting",
     slot=_DECL,
     asserter="originator",
     basis="declared",
     source=_MANIFEST,
 )
-_APACHE = dataclasses.replace(
+_APACHE = changed(
     _MIT,
     value="Apache-2.0",
     method="matched",
@@ -72,18 +75,20 @@ _PAGE = ConflictRecord(
     schema=v.CONFLICT_SCHEMA,
     kind=v.CONFLICT_KIND,
 )
-_HUB = Candidate(
+_HUB = candidate(
+    "byte_size",
+    "passed-over",
     value="7",
-    status="passed-over",
     asserter="other-party",
     basis="detected",
     source=SourceRef(label="Hugging Face Hub API", kind="registry"),
 )
 # A content fact Pitloom measured against another party's value of it.
 _FIELD = "byte_size"
-_SUM = Candidate(
+_SUM = candidate(
+    "byte_size",
+    "selected",
     value="8",
-    status="selected",
     slot=_FIELD,
     asserter="sbom-tool",
     basis="measured",
@@ -100,11 +105,11 @@ _COUNT = ConflictRecord(
 
 def _with(record: ConflictRecord, place: int, **changes: Any) -> ConflictRecord:
     candidates = list(record.candidates)
-    candidates[place] = dataclasses.replace(candidates[place], **changes)
+    candidates[place] = changed(candidates[place], **changes)
     return dataclasses.replace(record, candidates=tuple(candidates))
 
 
-_NC, _NEAR = v.RULE_NOT_COMPARABLE, vo.NO_CLAIM_NEAR_MISS
+_NC, _NEAR = v.ELIGIBILITY_NOT_COMPARABLE, vo.NO_CLAIM_NEAR_MISS
 
 
 def _grades(*grades: Grade) -> ConflictRecord:
@@ -146,8 +151,8 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
             candidates=(
                 _SUM,
                 # a display control and its own six characters of escape
-                dataclasses.replace(_HUB, note=chr(0x202E)),
-                dataclasses.replace(_HUB, note=chr(92) + "u202e"),
+                changed(_HUB, note=chr(0x202E)),
+                changed(_HUB, note=chr(92) + "u202e"),
             ),
         ),
         (("candidate-repeated", "candidate[2]"),),
@@ -247,25 +252,53 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
         dataclasses.replace(_PAGE, schema="conflict/1"),
         (("record-schema-wrong", "schema"),),
     ),
-    "rule-not-selection": (
-        _with(_COUNT, 1, rule=v.CONCLUSION_SOLE_STATEMENT),
-        (("rule-not-selection", "candidate[1].rule"),),
+    "rule-not-eligibility": (
+        _with(_COUNT, 1, eligibility_rule=v.RULE_LATEST),
+        (("rule-not-eligibility", "candidate[1].eligibility_rule"),),
+    ),
+    # The shut-out rule is no rule of a claim, nor of a slot.
+    "shut-out-rule-as-the-claims": (
+        _with(_COUNT, 1, rule=_NC),
+        (("rule-unknown", "candidate[1].rule"),),
+    ),
+    "shut-out-rule-of-a-slot": (
+        dataclasses.replace(_COUNT, rules=((_FIELD, _NC),)),
+        (("rule-unknown", "rule[0]"),),
+    ),
+    "no-value": (
+        _with(_COUNT, 1, value=None),
+        (("facet-missing", "candidate[1].value"),),
+    ),
+    "claim-rule-of-a-change": (
+        _with(_COUNT, 1, change=ChangeSteps(written="7 B")),
+        (("written-form-only", "candidate[1].written"),),
+    ),
+    "claim-rule-of-an-agreeing-source": (
+        _with(_COUNT, 1, agrees=(Agreeing(source=""),)),
+        (("source-missing", "candidate[1].agrees[0].source"),),
+    ),
+    "not-measured": (
+        _with(_COUNT, 0, basis="not-measured", value=None),
+        (
+            ("reason-missing", "candidate[0].reason"),
+            ("facet-missing", "candidate[0].value"),
+        ),
     ),
     "reason-not-no-claim": (
         _with(_COUNT, 1, reason=vo.NO_CONCLUSION_DIFFERS),
         (("reason-not-naming", "candidate[1].reason"),),
     ),
     "rule-selected": (
-        _with(_COUNT, 0, rule=_NC),
+        _with(_COUNT, 0, eligibility_rule=_NC),
         (("why-not-passed-over", "candidate[0].status"),),
     ),
     "reason-selected": (
         _with(_COUNT, 0, reason=_NEAR),
         (("why-not-passed-over", "candidate[0].status"),),
     ),
-    "rule-and-reason": (
-        _with(_COUNT, 1, rule=_NC, reason=_NEAR),
-        (("rule-and-reason", "candidate[1]"),),
+    "eligibility-rule-and-reason": (
+        _with(_COUNT, 1, eligibility_rule=_NC, reason=_NEAR),
+        (("eligibility-rule-and-reason", "candidate[1]"),),
     ),
 }
 
@@ -277,9 +310,13 @@ def test_good_records_break_no_rule() -> None:
     assert not conflict_problems(_PAGE)
     assert not conflict_problems(_COUNT)
     assert not conflict_problems(licence)
-    # A passed-over candidate with its selection rule, or its no-claim reason.
-    assert not conflict_problems(_with(_COUNT, 1, rule=_NC))
-    assert not conflict_problems(_with(_COUNT, 1, reason=_NEAR))
+    # A passed-over candidate with its eligibility rule, or its no-claim
+    # reason; each beside the claim's own rule, which any status may have.
+    own = v.CONCLUSION_VARIANT_DEFAULT
+    for rule in (None, own):
+        assert not conflict_problems(_with(_COUNT, 0, rule=rule))
+        assert not conflict_problems(_with(_COUNT, 1, rule=rule, eligibility_rule=_NC))
+        assert not conflict_problems(_with(_COUNT, 1, rule=rule, reason=_NEAR))
     # A pair named in the other order names the same two candidates.
     assert not conflict_problems(_grades(Grade((1, 0), "compatible")))
 
@@ -295,9 +332,10 @@ def test_a_passed_over_candidate_takes_a_reason_that_names_a_licence(
 def test_a_concluded_value_and_passed_over_names_break_no_rule() -> None:
     """A selected concluded licence beside the licences a source named
     without declaring them, with no ``no_conclusion`` (ruled 2026-12-08)."""
-    named = Candidate(
+    named = candidate(
+        "license",
+        "passed-over",
         value="GPL-2.0-or-later",
-        status="passed-over",
         asserter="sbom-tool",
         basis="detected",
         method="matched",
@@ -306,9 +344,10 @@ def test_a_concluded_value_and_passed_over_names_break_no_rule() -> None:
         source=_LICENSE,
         reason=_NEAR,
     )
-    concluded = Candidate(
+    concluded = candidate(
+        "license",
+        "selected",
         value="GPL-2.0-only",
-        status="selected",
         slot=_CONC,
         asserter="sbom-tool",
         basis="inferred",
@@ -316,7 +355,7 @@ def test_a_concluded_value_and_passed_over_names_break_no_rule() -> None:
     )
     record = ConflictRecord(
         field="license",
-        candidates=(dataclasses.replace(_MIT, value="GPL-2.0"), named, concluded),
+        candidates=(changed(_MIT, value="GPL-2.0"), named, concluded),
         rules=((_CONC, v.CONCLUSION_VARIANT_DEFAULT),),
     )
     assert not conflict_problems(record)
@@ -366,12 +405,8 @@ def test_two_files_a_bar_apart_are_two_candidates() -> None:
         _COUNT,
         candidates=(
             _SUM,
-            dataclasses.replace(
-                _HUB, source=dataclasses.replace(_LICENSE, label="a|b")
-            ),
-            dataclasses.replace(
-                _HUB, source=dataclasses.replace(_LICENSE, label="a/b")
-            ),
+            changed(_HUB, source=dataclasses.replace(_LICENSE, label="a|b")),
+            changed(_HUB, source=dataclasses.replace(_LICENSE, label="a/b")),
         ),
     )
     assert not found_in(conflict_problems(record))
@@ -380,9 +415,9 @@ def test_two_files_a_bar_apart_are_two_candidates() -> None:
 def test_repeats_are_named_by_their_second_place_in_slot_order() -> None:
     """R15: a repeated ``selected`` slot or rule slot is at its second
     place; several are in the order of their slots."""
-    picked = dataclasses.replace(_APACHE, status="selected", slot=_CONC)
-    picked = dataclasses.replace(picked, asserter="sbom-tool", basis="detected")
-    other = dataclasses.replace(_SUM, slot=_DECL)
+    picked = changed(_APACHE, status="selected", slot=_CONC)
+    picked = changed(picked, asserter="sbom-tool", basis="detected")
+    other = changed(_SUM, slot=_DECL)
     rules = ((_DECL, "latest"), (_CONC, "latest"), (_CONC, "latest"), (_DECL, "latest"))
     record = dataclasses.replace(
         _COUNT,

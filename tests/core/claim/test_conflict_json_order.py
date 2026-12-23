@@ -27,8 +27,9 @@ from pitloom.core.claim._conflict_json import (
     ordered_conflict,
     parse_conflict_statement,
 )
-from pitloom.core.claim._records import ConflictRecord, Grade, SourceRef
+from pitloom.core.claim._records import Agreeing, ConflictRecord, Grade, SourceRef
 from pitloom.core.claim._vocab import ConflictGrade
+from tests._candidates import changed
 from tests.core.claim.test_conflict_json import PAGE, VERSION
 
 _CONC = v.CONCLUDED_LICENSE_SLOT
@@ -41,19 +42,19 @@ def test_the_candidates_are_sorted_and_the_grades_follow_them() -> None:
     unknown word last), then slot, value and source label; equal ones in
     the order given."""
     bad: Any = "won"
-    passed = dataclasses.replace(_LOCK, value="b")
-    no_source = dataclasses.replace(passed, source=None)
-    other_label = dataclasses.replace(passed, source=SourceRef(label="a.lock"))
+    passed = changed(_LOCK, value="b")
+    no_source = changed(passed, source=None)
+    other_label = changed(passed, source=SourceRef(label="a.lock"))
     given = (
-        dataclasses.replace(_MIT, status=bad),  # 0 -> 8
+        changed(_MIT, status=bad),  # 0 -> 8
         passed,  # 1 -> 7
-        dataclasses.replace(passed, value="a"),  # 2 -> 4
+        changed(passed, value="a"),  # 2 -> 4
         other_label,  # 3 -> 6
         no_source,  # 4 -> 5
         _MIT,  # 5 -> 3
         _APACHE,  # 6 -> 2
-        dataclasses.replace(_MIT, status="selected", slot=_CONC),  # 7 -> 0
-        dataclasses.replace(_MIT, slot=_CONC),  # 8 -> 1
+        changed(_MIT, status="selected", slot=_CONC),  # 7 -> 0
+        changed(_MIT, slot=_CONC),  # 8 -> 1
     )
     record = ConflictRecord(
         field="license",
@@ -70,7 +71,7 @@ def test_the_candidates_are_sorted_and_the_grades_follow_them() -> None:
 def test_the_order_is_one_whatever_order_the_builder_met_them_in() -> None:
     """Four candidates and three graded pairs in each of the 24 orders,
     each pair turned in half of them: one statement."""
-    base = (_MIT, _APACHE, dataclasses.replace(_MIT, value="ISC"), _LOCK)
+    base = (_MIT, _APACHE, changed(_MIT, value="ISC"), _LOCK)
     graded: list[tuple[int, int, ConflictGrade]] = [
         (0, 1, "incompatible"),
         (0, 2, "compatible"),
@@ -107,7 +108,10 @@ def test_the_order_is_one_whatever_order_the_builder_met_them_in() -> None:
         {"ref": "urn:x"},
         {"value_type": "specifier"},
         {"note": "n"},
-        {"rule": "not-comparable"},
+        {"rule": "variant-default"},
+        {"eligibility_rule": "not-comparable"},
+        {"package": "p"},
+        {"agrees": (Agreeing(source="s"),)},
         {"reason": "near-miss"},
         {"fragment": "b.json"},
     ],
@@ -118,7 +122,7 @@ def test_a_tie_of_status_slot_value_and_label_is_broken_by_any_other_key(
 ) -> None:
     """Project rule: a pick from an unordered collection has a stable
     tie-break. Two candidates that differ in one key only have one order."""
-    other = dataclasses.replace(_LOCK, **change)
+    other = changed(_LOCK, **change)
     assert other != _LOCK
     one = dataclasses.replace(VERSION, candidates=(_PIN, _LOCK, other))
     turned = dataclasses.replace(VERSION, candidates=(other, _PIN, _LOCK))
@@ -150,8 +154,8 @@ def test_candidates_written_alike_are_reported_in_either_order() -> None:
     differ only in it and its own six characters of escape are one to a
     reader. No order is promised for them; the checks report the record,
     whichever comes first."""
-    piped = dataclasses.replace(_LOCK, note=chr(0x202E))
-    slashed = dataclasses.replace(_LOCK, note=chr(92) + "u202e")
+    piped = changed(_LOCK, note=chr(0x202E))
+    slashed = changed(_LOCK, note=chr(92) + "u202e")
     assert piped != slashed
     for pair in ((piped, slashed), (slashed, piped)):
         record = dataclasses.replace(VERSION, candidates=(_PIN, *pair))
@@ -169,8 +173,8 @@ def test_a_location_of_one_key_as_a_tuple_is_written_apart_from_a_string() -> No
     is a problem of its own)."""
     text = SourceRef(label="pylock.toml", kind="lock-file", location="k")
     listed = dataclasses.replace(text, location=("k",))
-    one = dataclasses.replace(_LOCK, source=text)
-    other = dataclasses.replace(_LOCK, source=listed)
+    one = changed(_LOCK, source=text)
+    other = changed(_LOCK, source=listed)
     record = dataclasses.replace(VERSION, candidates=(_PIN, one, other))
     turned = dataclasses.replace(VERSION, candidates=(_PIN, other, one))
     assert ordered_conflict(record) == ordered_conflict(turned)
