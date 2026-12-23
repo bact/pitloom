@@ -285,7 +285,7 @@ def test_many_masked_locators_over_a_large_graph() -> None:
     prose = " ".join(f"https://h/{i:04d}?code=V{i}&id={i}" for i in range(0, count, 2))
     graph.append({"spdxId": "urn:d", "description": "x" * 50_000 + prose})
     found = find_graph_credentials(graph)
-    raw = _raw_written(graph, [f for f in found if f.finding.weak])
+    raw = _raw_written(graph, [f.value for f in found if f.finding.weak])
     assert raw == {f"https://h/{i:04d}?code=***&id={i}" for i in range(0, count, 2)}
 
 

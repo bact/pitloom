@@ -46,8 +46,8 @@ from pitloom.core.base_model_key import (
     is_own_base,
     names_hub_model,
     package_key,
-    written_locator,
 )
+from pitloom.core.unkept_params import mask_unkept, mask_value
 
 __all__ = [
     "BaseDetail",
@@ -191,7 +191,8 @@ def _written_of_id(text: str) -> frozenset[str]:
 def statement_key(text: str, detail: BaseDetail | None) -> tuple[str, str | None]:
     """The package name and locator of the base model stated as *text*
     with *detail*: a display name as written, its stated ``url`` the
-    locator (:func:`~pitloom.core.base_model_key.written_locator`); any
+    locator (both by
+    :func:`~pitloom.core.unkept_params.mask_value`); any
     other text by
     :func:`~pitloom.core.base_model_key.base_model_key`, but a ``repo_url``
     on a Hub host that names no Hub model (``gguf-py`` writes
@@ -199,7 +200,7 @@ def statement_key(text: str, detail: BaseDetail | None) -> tuple[str, str | None
     locator: it is no page of the model."""
     if detail is not None and detail.display:
         url = detail.url
-        return text, None if url is None else written_locator(url)
+        return mask_value(text), None if url is None else mask_value(url)
     name, locator = base_model_key(text)
     if detail is not None and detail.repo and not names_hub_model(text):
         return name, None if is_hub_url(text) else locator
@@ -215,7 +216,9 @@ def statement_identity(text: str, detail: BaseDetail | None) -> frozenset[str]:
     written key (the Hub allows no ``--`` and no edge ``-``). A display name
     of no organisation also meets a text that names no Hub model spelt
     exactly as it is (:func:`_exact_key`); a Hub id only by its written
-    key."""
+    key. The value of a ``code`` or ``model_key`` parameter is part of
+    none."""
+    text = mask_unkept(text)
     if detail is not None and detail.display:
         keys = frozenset({_written_key(text, detail.organization)})
         if detail.organization is None:

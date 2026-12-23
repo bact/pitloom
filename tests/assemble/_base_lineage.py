@@ -120,11 +120,15 @@ def said(caplog: pytest.LogCaptureFixture, code: str) -> list[str]:
     ]
 
 
-def gguf_with_bases(folder: Path, name: str, entries: list[dict[str, str]]) -> None:
+def gguf_with_bases(
+    folder: Path, name: str, entries: list[dict[str, str]], description: str = ""
+) -> None:
     """``m.gguf`` in *folder*, the model *name* whose
     ``general.base_model.*`` header states *entries* (each key a field of
-    one entry; no count when there is none)."""
+    one entry; no count when there is none), its *description* if any."""
     pairs = [text_kv("general.name", name), text_kv("general.architecture", "llama")]
+    if description:
+        pairs.append(text_kv("general.description", description))
     if entries:
         count = struct.pack("<I", len(entries))
         pairs.append(kv(b"general.base_model.count", UINT32, count))

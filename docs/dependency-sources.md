@@ -384,8 +384,8 @@ in the generated SBOM.
 A URL a project declares (a project URL, a dataset's download URL and the
 PURL built from it) may hold a user name or password, a
 query parameter named like a secret (`token`, `key`, `signature`, `session_id`)
-or an access token. An SBOM can be published, so Pitloom says so loudly; it
-never rewrites the URL. By default (the `warn` mode) the SBOM is written as it
+or an access token. An SBOM can be published, so Pitloom says so loudly.
+By default (the `warn` mode) the SBOM is written as it
 is, with one `WARNING:` line per value naming the value (masked), the element
 and field that hold it and a fingerprint, and the command exits 0 (a
 project with `Homepage = "https://user:pass@example.org/home"`). A direct

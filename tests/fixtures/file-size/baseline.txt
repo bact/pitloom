@@ -12,7 +12,7 @@
 516 src/pitloom/core/requirements.py
 525 src/pitloom/core/wheel_dist_info.py
 533 src/pitloom/extract/ai_model/pytorch_pt2.py
-727 src/pitloom/id_registry/_registry.py
+706 src/pitloom/id_registry/_registry.py
 520 tests/assemble/test_deps_enrichment_originator_license.py
 691 tests/assemble/test_deps_enrichment_pypi_fallback.py
 585 tests/assemble/test_deps_license_files.py

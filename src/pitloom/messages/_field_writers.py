@@ -21,6 +21,7 @@ from typing import Final
 from pitloom.core.given_path import given_spelling
 from pitloom.core.internal_error import InternalError
 from pitloom.core.quote_source import given_path_text, quote_source
+from pitloom.core.unkept_params import mask_spaced_beside
 from pitloom.core.url_masking import mask_checkout, sanitize_url
 from pitloom.log_masking import masked_text
 from pitloom.logging_config import (
@@ -181,9 +182,11 @@ def quoted_text(value: object) -> str:
 def masked(text: str) -> str:
     """*text* with a temporary directory, a URL's credentials and a
     secret-named parameter's value masked
-    (:func:`~pitloom.log_masking.masked_text`, which never raises); nothing
+    (:func:`~pitloom.log_masking.masked_text`, which never raises; one a
+    model writer spaced too, beside a ``code`` or ``model_key`` parameter:
+    :func:`~pitloom.core.unkept_params.mask_spaced_beside`); nothing
     else changed (white space kept)."""
-    return masked_text(mask_checkout(text))
+    return mask_spaced_beside(masked_text(mask_checkout(text)))
 
 
 def cut_masked(text: str, limit: int) -> str:
@@ -329,7 +332,7 @@ def entity_text(value: object) -> str:
     Raises:
         pitloom.core.internal_error.InternalError: It is not a ``str``.
     """
-    return loggable(given_path_text(plain_text(value)))
+    return loggable(mask_spaced_beside(given_path_text(plain_text(value))))
 
 
 def cut_entity_text(value: object) -> str:
@@ -342,7 +345,7 @@ def cut_entity_text(value: object) -> str:
     Raises:
         pitloom.core.internal_error.InternalError: It is not a ``str``.
     """
-    return cut_and_escaped(given_path_text(plain_text(value)))
+    return cut_and_escaped(mask_spaced_beside(given_path_text(plain_text(value))))
 
 
 def entities_text(value: object) -> str:

@@ -49,7 +49,6 @@ from pitloom.core.url_masking._params import (
     mask_free_params,
     mask_param,
     strip_param,
-    sub_named_params,
     sub_params,
 )
 from pitloom.core.url_masking._userinfo import (
@@ -74,12 +73,10 @@ __all__ = [
     "is_secret_name",
     "mask_checkout",
     "mask_free_params",
-    "mask_named_params",
     "masked_given_path",
     "sanitize_url",
     "sanitize_url_credentials",
     "split_userinfo",
-    "strip_named_params",
     "strip_secret_params",
     "userinfo_end",
     "without_format",
@@ -170,24 +167,6 @@ def strip_secret_params(url: str, *, weak: bool = True) -> str:
     by, which the detector reports no parameter of. Any other parameter,
     and the user information, are kept."""
     return sub_params(WHOLE_PARAM_RE, lambda param: strip_param(param, weak=weak), url)
-
-
-def strip_named_params(url: str, plain: frozenset[str]) -> str:
-    """*url*, a text that is one URL, with each query or fragment parameter
-    named one of *plain* (:func:`is_named`) written as its name alone
-    (``?code=A&id=3`` -> ``?code&id=3``), one in another's value too
-    (:func:`~pitloom.core.url_masking._params.sub_named_params`); any
-    other parameter kept."""
-    return sub_named_params(url, plain, "")
-
-
-def mask_named_params(url: str, plain: frozenset[str]) -> str:
-    """*url*, a text that is one URL, with the value of each query or
-    fragment parameter named one of *plain* (:func:`is_named`) masked as
-    :func:`sanitize_url` masks a secret's (``?code=A&id=3`` ->
-    ``?code=***&id=3``); any other parameter, and the user information,
-    kept."""
-    return sub_named_params(url, plain, "=***")
 
 
 #: A URL at the start of a text, also as ``Path`` collapses its ``//``

@@ -141,7 +141,7 @@ def _promote_alias(
     tail = alias_tail(item.key, scope.base)
     if tail is None or tail in walked:
         return _Promoted()
-    own = registry.get(type_name, item.key)
+    own = registry.get(type_name, item.key, path=True)
     if own is not None and own.sha256 == item.sha256:
         return _Promoted()
     held = alias_candidates(
@@ -281,7 +281,7 @@ def index_files(
     _say_moved(*_register(registry, kept, models, (walked, scope)))
     # A model directory's package has the directory's key, and no hash.
     for directory in directories:
-        registry.register(AI_PACKAGE_TYPE, directory)
+        registry.register(AI_PACKAGE_TYPE, directory, path=True)
 
 
 def _register(
@@ -301,7 +301,7 @@ def _register(
         for type_name in types:
             moved = _promote_alias(registry, type_name, item, walked, scope)
             added, changed = added + moved.added, changed + moved.changed
-            registry.register(type_name, item.key, sha256=item.sha256)
+            registry.register(type_name, item.key, sha256=item.sha256, path=True)
     return added, changed
 
 

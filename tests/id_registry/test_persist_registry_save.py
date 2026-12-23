@@ -32,6 +32,7 @@ from pitloom.id_registry import (
     persist_registry,
     save_registry,
 )
+from pitloom.id_registry.keys import LookupKey
 from tests.id_registry._persist_registry_shared import (
     _NS,
     _messages,
@@ -225,7 +226,9 @@ def test_a_loom_run_with_an_unread_registry_keeps_the_file(
 
 def test_register_id_needs_a_registry() -> None:
     with pytest.raises(ValueError, match="no ID registry"):
-        IdRegistrySession(None).register_id("m", AI_PACKAGE_TYPE, "m", sha256="1")
+        IdRegistrySession(None).register_id(
+            "m", AI_PACKAGE_TYPE, LookupKey("m"), sha256="1"
+        )
 
 
 @pytest.mark.parametrize(

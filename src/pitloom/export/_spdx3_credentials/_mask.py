@@ -1,0 +1,290 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The one step that masks the value of a ``code`` or ``model_key``
+parameter in an SBOM: :func:`mask_graph_values`, run by the exporter on the
+whole graph before it is checked and written; and the same of a merge's
+elements before they are compared (:func:`mask_object_values`).
+
+Only a value is masked (owner ruling, 2026-12-22): a URL, a name or a
+version (:data:`~pitloom.export._spdx3_credentials._fields.VALUE_FIELDS`),
+and its copy in a statement or a provenance comment line Pitloom writes: a
+string that is one URL, or whose key names a name, a version or a link
+(:func:`~pitloom.export._spdx3_credentials._fields.is_value_key`). An id, a
+file's path and free text are never changed: a URL in one that holds such a
+value is only told of.
+
+See also: :mod:`pitloom.core.unkept_params` (the reading) and
+:mod:`pitloom.export._spdx3_credentials._check` (the lines said).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Any, Final
+
+from spdx_python_model.bindings import v3_0_1 as spdx3
+
+from pitloom.core.canonical_json import canonical_json, canonical_value
+from pitloom.core.claim import SOURCE_OUTCOME_KEY
+from pitloom.core.internal_error import reraise_internal
+from pitloom.core.provenance import (
+    escape_provenance_comment_part,
+    unescape_provenance_comment_part,
+)
+from pitloom.core.unkept_params import (
+    holds_mask,
+    mask_located,
+    mask_unkept,
+    mask_value,
+)
+from pitloom.core.untrusted_text import unescape_display_controls
+from pitloom.core.url_masking import URL_AS_PATH_RE
+from pitloom.export._spdx3_credentials._fields import (
+    CLAIM_COMMENT_PREFIX,
+    ENTRY_SEPARATOR,
+    FIELD_SEPARATOR,
+    JSON_CONTENT_TYPE,
+    NOTE_SEPARATOR,
+    OF_FIELD_KEYS,
+    PITLOOM_SCHEMA_PREFIX,
+    PROVENANCE_COMMENT_PREFIX,
+    SOURCE_OUTCOME_COMMENT_PREFIX,
+    STATEMENT_ID_KEYS,
+    VALUE_FIELDS,
+    is_value_key,
+)
+
+__all__ = ["Stated", "mask_graph_values", "mask_object_values"]
+
+#: A URL in free text: to white space, or a character that ends one where it
+#: is quoted or stands in markup or JSON.
+_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}[^\s\"'<>\\`]*")
+#: A text that is one URL.
+_ONE_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}\S*")
+
+
+@dataclass
+class Stated:
+    """What :func:`mask_graph_values` left in a graph, each distinct text
+    once, in graph order: the values stated *masked*, and the values and the
+    URLs of free text stated *as_written*."""
+
+    masked: dict[str, None] = field(default_factory=dict)
+    as_written: dict[str, None] = field(default_factory=dict)
+
+    def value(self, text: str) -> str:
+        """The value *text* as the SBOM states it."""
+        return self._noted(mask_value(text))
+
+    def located(self, text: str) -> str:
+        """The same where a file's path may stand."""
+        return self._noted(mask_located(text))
+
+    def _noted(self, text: str) -> str:
+        """*text*, noted when it holds such a value, or its mask."""
+        if mask_unkept(text) != text:
+            self.as_written[text] = None
+        elif holds_mask(text):
+            self.masked[text] = None
+        return text
+
+    def passed(self, text: str) -> str:
+        """*text*, not a value, as it is; each URL of it noted when it holds
+        a value to tell of."""
+        for found in _URL_RE.finditer(text) if "://" in text else ():
+            if mask_unkept(found[0]) != found[0]:
+                self.as_written[found[0]] = None
+        return text
+
+
+def _leaf(text: str, key: str, of: str, stated: Stated) -> str:
+    """The string *text* of *key* in a record Pitloom writes of the field
+    *of*, as the SBOM states it."""
+    if key in STATEMENT_ID_KEYS:
+        return stated.passed(text)
+    named = of if key.lower() in OF_FIELD_KEYS else key
+    if is_value_key(named) or _ONE_URL_RE.fullmatch(text):
+        return stated.value(text)
+    return stated.passed(text)
+
+
+def _segments(text: str, of: str, stated: Stated) -> str:
+    """*text*, segments ``Key: value`` or notes joined by
+    :data:`NOTE_SEPARATOR`, each value as :func:`_leaf` states it."""
+    parts = []
+    for part in text.split(NOTE_SEPARATOR):
+        key, sep, value = part.partition(FIELD_SEPARATOR)
+        if not sep:
+            key, value = "", part
+        parts.append(key + sep + _leaf(value, key, of, stated))
+    return NOTE_SEPARATOR.join(parts)
+
+
+def _record(
+    node: dict[str, Any], key: str, of: str | None, stated: Stated
+) -> dict[str, Any]:
+    """The object *node* of a statement, as :func:`_statement` states it."""
+    field_of = node.get("field")
+    head = colon = rest = ""
+    # Of a record, a name; of a ``fields/2`` statement, the map of its records.
+    if isinstance(field_of, str):
+        # A dataset's entry names it in its field: ``datasets:<name>``.
+        head, colon, rest = field_of.partition(":")
+        of = head
+    # A loop, not a comprehension: fewer stack frames per nesting level.
+    mapping = {}
+    for name, item in node.items():
+        if name == "field" and colon:
+            mapping[name] = head + colon + _leaf(rest, head, head, stated)
+        else:
+            held = name in OF_FIELD_KEYS or name == "note"
+            under = (key if of is None else of) if held else of
+            mapping[name] = _statement(item, name, under, stated)
+    return mapping
+
+
+def _statement(node: Any, key: str, of: str | None, stated: Stated) -> Any:
+    """*node*, at *key* of a statement Pitloom writes, each string of it as
+    :func:`_leaf` states it; *of*: the ``field`` a record around it names,
+    ``None`` when none does."""
+    if isinstance(node, dict):
+        return _record(node, key, of, stated)
+    if isinstance(node, list):
+        items = []
+        for item in node:
+            items.append(_statement(item, key, of, stated))
+        return items
+    if not isinstance(node, str):
+        return node
+    if key in ("note", SOURCE_OUTCOME_KEY):
+        return _segments(node, of or "", stated)
+    return _leaf(node, key, of or "", stated)
+
+
+def _own_statement(text: str, stated: Stated) -> str:
+    """The JSON statement *text*, masked when Pitloom writes its schema and
+    its form (:func:`~pitloom.core.canonical_json.canonical_value`); any
+    other came from elsewhere, and is passed on as stated."""
+    if "=" not in text and "%" not in text:
+        return text  # no parameter
+    try:
+        data = canonical_value(text)
+        schema = data.get("schema") if isinstance(data, dict) else None
+        if isinstance(schema, str) and schema.startswith(PITLOOM_SCHEMA_PREFIX):
+            return canonical_json(_statement(data, "", None, stated))
+    except RecursionError as exc:
+        reraise_internal(exc)
+    return stated.passed(text)
+
+
+def _entry(entry: str, stated: Stated) -> str:
+    """One *entry*, ``field: source``, of a provenance comment line."""
+    name, sep, written = entry.partition(FIELD_SEPARATOR)
+    source = unescape_provenance_comment_part(written)
+    masked = _segments(source, name, stated)
+    if masked == source:
+        return entry
+    return name + sep + escape_provenance_comment_part(masked)
+
+
+def _comment(text: str, stated: Stated) -> str:
+    """The comment *text*, each provenance line Pitloom writes masked."""
+    lines = text.split("\n")
+    for at, line in enumerate(lines):
+        if line.startswith(SOURCE_OUTCOME_COMMENT_PREFIX):
+            start = len(SOURCE_OUTCOME_COMMENT_PREFIX)
+            lines[at] = line[:start] + _segments(line[start:], "", stated)
+            continue
+        for prefix in (PROVENANCE_COMMENT_PREFIX, CLAIM_COMMENT_PREFIX):
+            if line.startswith(prefix):
+                entries = line[len(prefix) :].split(ENTRY_SEPARATOR)
+                masked = [_entry(entry, stated) for entry in entries]
+                lines[at] = prefix + ENTRY_SEPARATOR.join(masked)
+                break
+        else:
+            stated.passed(line)
+    return "\n".join(lines)
+
+
+def _is_no_value_name(element: dict[str, Any], name: str) -> bool:
+    """Whether *name*, of *element*, is a file's path, or a licence's text
+    or its first words (cut with ``...``)."""
+    kind = str(element.get("type"))
+    if kind == "software_File":
+        return True
+    if not kind.startswith("simplelicensing_"):
+        return False
+    text = element.get(
+        "simplelicensing_licenseText",
+        element.get("simplelicensing_licenseExpression"),
+    )
+    if not isinstance(text, str):
+        return False
+    start = unescape_display_controls(name.removesuffix("..."))
+    return unescape_display_controls(text).strip().startswith(start)
+
+
+def _string(text: str, key: str, parent: dict[str, Any], stated: Stated) -> str:
+    """The string *text* of *key* in *parent*, an element or an object in
+    one, as the SBOM states it."""
+    if key == "locationHint":
+        return stated.located(text)
+    if key in VALUE_FIELDS and not (key == "name" and _is_no_value_name(parent, text)):
+        return stated.value(text)
+    if key == "comment":
+        return _comment(text, stated)
+    if key == "statement" and parent.get("contentType") == JSON_CONTENT_TYPE:
+        return _own_statement(text, stated)
+    return stated.passed(text)
+
+
+def mask_graph_values(graph: list[dict[str, Any]]) -> Stated:
+    """Mask, in place, each ``code`` and ``model_key`` value of the values
+    of *graph* (:func:`~pitloom.core.unkept_params.mask_value`: a value that
+    holds another credential stays as written), and return what is stated.
+    Masking a masked graph changes nothing, and no id is ever changed."""
+    stated = Stated()
+    stack: list[tuple[Any, Any, str, dict[str, Any]]] = [
+        (graph, at, "", {}) for at in reversed(range(len(graph)))
+    ]
+    # Iterative: a merged document's nesting cannot exhaust the stack.
+    while stack:
+        holder, at, key, parent = stack.pop()
+        node = holder[at]
+        if isinstance(node, dict):
+            stack += [(node, k, k, node) for k in sorted(node, reverse=True)]
+        elif isinstance(node, list):
+            stack += [(node, i, key, parent) for i in reversed(range(len(node)))]
+        elif isinstance(node, str):
+            holder[at] = _string(node, key, parent, stated)
+    return stated
+
+
+def _mask_object(item: spdx3.SHACLObject, stated: Stated) -> None:
+    """Mask the values of the one object *item*, in place."""
+    names = {
+        compact: name for name, _, compact in item.property_keys() if name and compact
+    }
+    parent = {key: getattr(item, name) for key, name in names.items()}
+    parent["type"] = type(item).__name__
+    for key, name in names.items():
+        value = parent[key]
+        if isinstance(value, spdx3.ListProxy):
+            for at, one in enumerate(value):
+                if isinstance(one, str):
+                    value[at] = _string(one, key, parent, stated)
+        elif isinstance(value, str) and _string(value, key, parent, stated) != value:
+            setattr(item, name, _string(value, key, parent, stated))
+
+
+def mask_object_values(objects: spdx3.SHACLObjectSet) -> None:
+    """:func:`mask_graph_values` of *objects*, an SBOM a merge reads or
+    merges into: an SBOM read back states its values masked, so one still in
+    memory is compared with it, and named in a line, as it will be written."""
+    stated = Stated()
+    for item in objects.foreach():
+        _mask_object(item, stated)
