@@ -220,6 +220,10 @@ No page read for this plan answers these. Each has a
 recommendation the slices follow until answered. "Reversible" means before the
 release that step 9 opens.
 
+**Answered.** Owner, relayed 2026-12-23: 9 is B, 10 is A. Not answered: 1 (the
+slices take A) and the others (each its recommendation), all "taken, owner to
+confirm".
+
 1. **A stated value that names no licence, with nothing beside it**
    (`Proprietary`, `License: BSD` and no file). A: keep today's declared custom
    text, conclude nothing. B: no licence relationship, only the outcome.
@@ -276,7 +280,7 @@ release that step 9 opens.
    steps, as today; one number per classifier in the order written. Reversible.
 
 9. **A licence given by a caller or a fragment, beside Pitloom's conclusion**
-   (second reading). A library caller's `license_concluded=`, and a fragment
+   (ruled B; second reading). A library caller's `license_concluded=`, and a fragment
    that adds `hasConcludedLicense` to a package (the `sbom-enrich` skill tells
    its user to, for the FSCT and BSI checks), meet a conclusion of Pitloom's
    from 7.2b on; today there is rarely one to meet. A: both are written, the
@@ -287,7 +291,7 @@ release that step 9 opens.
    licence, as the checks ask. A caller's `license_name=` with no source is a
    declared statement of the caller, asserter `sbom-author` (the ledger's "a
    licence with no source is concluded" ends so). Needed by 7.2b. Reversible.
-10. **The key `Narrowed-From`** (second reading). Ruled 2026-12-23 with the
+10. **The key `Narrowed-From`** (ruled A; second reading). Ruled 2026-12-23 with the
    branch: the provenance says that the stated value named only the family.
    This plan says it by the conclusion's `Rule: narrowed` and the family's own
    declared claim beside it, and deletes the key (the relationship's note in
