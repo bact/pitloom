@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -36,7 +36,9 @@ names it. The rule is the same for every model format:
   (`0.00001`, `1e-7`, `100`, `1e+21`); NaN and the infinities, which RFC
   8785 has no spelling for, `NaN`, `INF` and `-INF` (the XSD `double`
   spellings). `-0.0` is `0`, as in RFC 8785: the value is equal, only the
-  sign of the zero is lost;
+  sign of the zero is lost. An `ai_hyperparameter` that is a
+  list, from a model's `config.json` or `generation_config.json`, is not
+  spelt so: it is written as Python spells the list (`[True, 1e-07]`);
 - a GGUF `FLOAT32` value is spelt as the float32's own shortest decimal,
   not as the double it widens to: a stored `1e-5` is `0.00001`, not
   `9.999999747378752e-06`. The text reads back as the same float32. A
@@ -55,8 +57,8 @@ names it. The rule is the same for every model format:
 - a local model also has, under Pitloom's own names, what the
   [files beside it](ai-model-formats-companion-files.md) state and SPDX
   has no property for (`model_family`, `tokenizer_class`,
-  `tokenizer_vocabulary_size`), unless the model file holds a key of that
-  name;
+  `tokenizer_max_length`, `tokenizer_vocabulary_size`), unless the model
+  file holds a key of that name;
 - a collection nested over 32 levels keeps its first 32 levels; the part
   below is its JSON text (or `<nested over 32 levels>` where even that
   nests too deeply), so a hostile nesting never stops the model being read;

@@ -20,10 +20,10 @@ from __future__ import annotations
 from unittest.mock import patch
 
 from pitloom.extract.remote._hub_claims import HubRepo
+from pitloom.extract.remote._hub_config_fields import populate_tokenizer_info
 from pitloom.extract.remote.huggingface_field import (
     _extract_description,
     _parse_info_tags,
-    _populate_tokenizer_info,
 )
 
 # ---------------------------------------------------------------------------
@@ -95,7 +95,7 @@ def test_parse_info_tags_mixed_valid_and_invalid_tags() -> None:
 
 
 # ---------------------------------------------------------------------------
-# _populate_tokenizer_info
+# populate_tokenizer_info
 # ---------------------------------------------------------------------------
 
 
@@ -103,6 +103,6 @@ def test_populate_tokenizer_info_no_tokenizer_class() -> None:
     # tokenizer_config present but without "tokenizer_class" -> that key is
     # omitted, while model_max_length is still read independently.
     extra_data: dict[str, object] = {}
-    _populate_tokenizer_info(extra_data, {"model_max_length": 512})
+    populate_tokenizer_info(extra_data, {"model_max_length": 512})
     assert "hf.tokenizer_class" not in extra_data
     assert extra_data["hf.tokenizer_max_length"] == 512

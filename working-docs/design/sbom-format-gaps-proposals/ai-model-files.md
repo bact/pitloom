@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -264,14 +264,17 @@ model, which `ai_AIPackage` has no property for.
 - **Fact**: a file beside the model is its configuration
   (`config.json`, `generation_config.json`) or its tokenizer
   (`tokenizer.json`, `tokenizer_config.json`); those files state the
-  model family, the tokenizer class and the vocabulary size.
+  model family, the tokenizer's class and maximum length, and the
+  vocabulary size.
 - **SPDX 3.0.1**: [`configures`][rel-301] ("The `from` Element is a
   configuration applied to each `to` Element, during a LifecycleScopeType
   period") fits a configuration file; whether it fits a configuration
   the model's own loader reads is for the SPDX team to say. No type fits
-  a tokenizer: `hasMetadata` is for metadata about an element,
-  `dependsOn` states a need, not a role. No property holds a tokenizer's
-  class or vocabulary size.
+  a tokenizer: `dependsOn` states a need, not a role.
+  [`hasMetadata`][rel-301] ("Every `to` Element is metadata about the
+  `from` Element") fits a file that only describes the model, without
+  saying that it is its configuration. No property holds a tokenizer's
+  class, maximum length or vocabulary size.
 - **SPDX 3.1-dev**: partly. [`InteractionTemplate`][itpl-31], a
   subclass of `Artifact`, records an interaction template (inference,
   training, pretraining or fine-tuning); for a chat (inference) template
@@ -282,14 +285,17 @@ model, which `ai_AIPackage` has no property for.
   `LifecycleScopedRelationship` there.
 - **Proposed**: a tokenizer relationship type, *hasTokenizer*, from an
   `ai_AIPackage` to the tokenizer's files; tokenizer properties on
-  `ai_AIPackage` (*tokenizerClass*, *vocabularySize*); and an example in
+  `ai_AIPackage` (*tokenizerClass*, *tokenizerMaxLength*,
+  *vocabularySize*); and an example in
   the spec of `configures` for a model configuration file.
 - **Motivation**: [Transformers configuration][hf-config] and
   [tokenizer][hf-tokenizer] files; GGUF's `tokenizer.ggml.*` keys
   ([GGUF specification][gguf-tokenizer]).
 - **Pitloom today**: one `contains` to each file, comment `Configuration and
-  tokenizer files of the model`; the three facts in Pitloom's metadata
-  annotation under its own names.
+  tokenizer files of the model`, and one `hasMetadata` to `config.json` and
+  `generation_config.json`, comment `Configuration files that describe the
+  model`; the four facts in Pitloom's metadata annotation under its own
+  names.
 - **Ledger**: [FG-34][fg34] ([GitHub][fg34-gh]).
 
 A candidate in SPDX 3.0.1 already:

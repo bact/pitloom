@@ -18,8 +18,8 @@ of each is the file, by the kind of the place it was read in
 Pointer into it.
 
 A fact SPDX 3.0.1 has no property for (the model family, the tokenizer's
-class and vocabulary size) is a property of the model, under Pitloom's own
-name, kept with the model's metadata as read.
+class, maximum length and vocabulary size) is a property of the model,
+under Pitloom's own name, kept with the model's metadata as read.
 
 Not every file of a model format in such a folder is the model its
 config describes (:func:`config_describes`). A format whose file states
@@ -33,9 +33,13 @@ these no file there is read for a fact or listed, and nothing is said
 (the grouping of the folder's files still opens ``config.json`` to tell
 whether it is a model's: :mod:`pitloom.extract._model_grouping`). A caller that
 writes no file and no fact of the model (``loom enrich``) reads none
-either. Nor does a model whose read failed, was refused over a limit, is
-gated or needs a library that is missing: it takes nothing from the
-folder and lists no file of it, though a model with no reader does.
+either.
+
+A model none of whose own content was read takes the folder's facts, and
+lists its files, only when its source outcome leaves the model file sound
+(:func:`unread_file_is_sound`, the one rule): no reader for its format, a
+reader not run (a Git URL's clone), a library not installed. One whose read
+failed, or was refused over a limit, takes nothing: it may be no model.
 
 What raises unexpectedly while a file is read (no failure the read
 expects, as a memory exhausted) is no failure of the model file: it is
@@ -52,7 +56,7 @@ from __future__ import annotations
 
 import functools
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
@@ -65,6 +69,7 @@ from pitloom.core.model_member import COMPANION_ROLE, MemberFile
 from pitloom.core.scalar_text import scalar_text, text_type
 from pitloom.core.source_metadata import source_metadata_value
 from pitloom.extract._beside import shown_from_parent
+from pitloom.extract._format_only import NO_READER
 from pitloom.extract._model_sidecar_folder import SidecarFolder, sidecar_folder
 from pitloom.extract._model_sidecars import (
     SIDECAR_FILES,
@@ -87,23 +92,41 @@ if TYPE_CHECKING:
 __all__ = [
     "MODEL_FAMILY_PROPERTY",
     "NOT_DESCRIBED_FORMATS",
+    "SOUND_UNREAD",
     "TOKENIZER_CLASS_PROPERTY",
+    "TOKENIZER_MAX_LENGTH_PROPERTY",
     "TRAINING_STATE_NAMES",
     "VOCABULARY_SIZE_PROPERTY",
     "beside_directory",
     "beside_file",
     "config_describes",
     "fill_from_sidecars",
+    "fill_unread_from_sidecars",
     "is_training_state",
+    "unread_file_is_sound",
 ]
 
 #: The properties of a model that the files beside it give, by Pitloom's
-#: own names: its family (``model_type``), its tokenizer's class and the
-#: number of entries of its tokenizer's vocabulary.
+#: own names: its family (``model_type``), its tokenizer's class, the most
+#: tokens that tokenizer is stated to take (``model_max_length``) and the
+#: number of entries of its vocabulary.
 MODEL_FAMILY_PROPERTY: Final = "model_family"
 TOKENIZER_CLASS_PROPERTY: Final = "tokenizer_class"
+TOKENIZER_MAX_LENGTH_PROPERTY: Final = "tokenizer_max_length"
 VOCABULARY_SIZE_PROPERTY: Final = "tokenizer_vocabulary_size"
 
+#: The source outcomes, each with its reason, of a model file Pitloom took
+#: nothing from through no fault of the file: its header confirmed the
+#: format, and no reader for it exists, ran or could run. Every other
+#: outcome of a file that gave nothing says the file is broken or over a
+#: limit, or leaves open whether it is.
+SOUND_UNREAD: Final[frozenset[tuple[cm.Outcome, str]]] = frozenset(
+    {
+        NO_READER,
+        (cm.OUTCOME_REFUSED, cm.REASON_READER_NOT_RUN),
+        (cm.OUTCOME_FAILED, cm.REASON_TOOL_MISSING),
+    }
+)
 
 #: The formats a file of which is no model a folder's Hugging Face config
 #: describes: one that describes itself, and NumPy, a file of arrays (the
@@ -140,6 +163,16 @@ def config_describes(model_format: AiModelFormat, name: str) -> bool:
     which they mean (nor do ``ema.pt``, an adapter's weights or a second
     checkpoint's file say they are another model)."""
     return model_format not in NOT_DESCRIBED_FORMATS and not is_training_state(name)
+
+
+def unread_file_is_sound(outcomes: Iterable[cm.SourceOutcome]) -> bool:
+    """Whether a model file Pitloom took nothing from is sound, told from
+    *outcomes*, those recorded of it: there is one, and each is one of
+    :data:`SOUND_UNREAD`. With none (a scan budget spent) nothing says so.
+    The one rule for whether such a model takes the facts of the files
+    beside it."""
+    stated = [(found.outcome, found.reason) for found in outcomes]
+    return bool(stated) and all(pair in SOUND_UNREAD for pair in stated)
 
 
 def beside_file(
@@ -224,6 +257,7 @@ def _fill(meta: AiModelMetadata, fields: ConfigFields, folder: SidecarFolder) ->
     for name, stated in (
         (MODEL_FAMILY_PROPERTY, fields.model_family),
         (TOKENIZER_CLASS_PROPERTY, fields.tokenizer_class),
+        (TOKENIZER_MAX_LENGTH_PROPERTY, fields.tokenizer_max_length),
     ):
         if stated is not None:
             _set_property(
@@ -314,3 +348,18 @@ def fill_from_sidecars(
         meta.member_files = sorted(
             [*meta.member_files, *members], key=lambda f: (f.role, f.name)
         )
+
+
+def fill_unread_from_sidecars(
+    meta: AiModelMetadata,
+    folder: SidecarFolder | None,
+    cache: SidecarCache | None = None,
+) -> bool:
+    """:func:`fill_from_sidecars` of *meta*, the entry of a model Pitloom
+    took nothing from, when its file is sound by the source outcomes *meta*
+    holds (:func:`unread_file_is_sound`); whether the files of *folder* were
+    read for it (its text is then the folder's, to be settled)."""
+    if folder is None or not unread_file_is_sound(meta.source_outcome):
+        return False
+    fill_from_sidecars(meta, folder, cache)
+    return True

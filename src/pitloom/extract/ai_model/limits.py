@@ -147,8 +147,9 @@ def charge_read(size: int) -> None:
 
 def cap_entries(meta: AiModelMetadata) -> list[str]:
     """Keep the first :data:`MAX_MODEL_ENTRIES` entries of each list
-    (``inputs``, ``outputs``, ``originators``) and map (``hyperparameters``,
-    ``properties``, ``raw_metadata``) of *meta*, and drop the provenance and
+    (``inputs``, ``outputs``, ``originators``), map (``hyperparameters``,
+    ``properties``, ``raw_metadata``) and list kept as one hyperparameter
+    (its claim marked cut) of *meta*, and drop the provenance and
     the ``raw_metadata_types`` of the dropped keys; add the number of
     ``raw_metadata`` keys dropped to ``raw_metadata_dropped``. Returns the
     sorted names of the fields cut.
@@ -188,7 +189,22 @@ def cap_entries(meta: AiModelMetadata) -> list[str]:
             for key, value in meta.provenance.items()
             if _provenance_kept(key, kept)
         }
+    if _cut_listed_hyperparameters(meta) and "hyperparameters" not in cut:
+        cut.append("hyperparameters")
     return sorted(cut)
+
+
+def _cut_listed_hyperparameters(meta: AiModelMetadata) -> bool:
+    """Keep the first :data:`MAX_MODEL_ENTRIES` items of each hyperparameter
+    of *meta* that is a list, its claim marked cut; whether any was cut. The
+    list itself is not touched: models of one folder can share it."""
+    cut = False
+    for key, value in meta.hyperparameters.items():
+        if isinstance(value, list) and len(value) > MAX_MODEL_ENTRIES:
+            meta.hyperparameters[key] = value[:MAX_MODEL_ENTRIES]
+            mark_cut(meta.provenance, f"{HYPERPARAMETER_PREFIX}.{key}")
+            cut = True
+    return cut
 
 
 def field_cap(cap: Cap, fmt: str) -> Cap:
@@ -205,14 +221,12 @@ def cap_and_warn(meta: AiModelMetadata, fmt: AiModelFormat, where: str) -> list[
     """Apply :func:`cap_entries` to *meta* and say so once, naming *where*
     (the model's loggable path); returns the limits reached, for the
     file's source outcome ``partial``. A list that keeps its claim
-    (``inputs``, ``outputs``, ``originators``) is marked cut on it. Its one
-    call site is :func:`pitloom.extract.scanner.read_model_candidate`
-    (after the files beside the model are read), which every
-    surface that reads a local model file goes through (the project and wheel
-    scans, ``loom model`` and ``loom enrich``), so it is cut the same way, and
-    announced in the same words, on each. A Hugging Face model
-    (``read_huggingface``) is not cut. Then :func:`settle_read_text`, so
-    the text is walked once cut."""
+    (``inputs``, ``outputs``, ``originators``) is marked cut on it. Called
+    once per local model, after the files beside it are read, on every
+    surface: for a model whose file was read, and for one whose entry
+    holds only what those files state. A Hugging Face model
+    (``read_huggingface``) is not cut.
+    Then :func:`settle_read_text`, so the text is walked once cut."""
     cut = cap_entries(meta)
     reached = settle_read_text(meta, fmt, where, of_file=True)
     if cut:
@@ -254,10 +268,8 @@ def settle_read_text(
     :func:`warn_name_cut`, then the G7 honesty notice
     (:func:`~pitloom.extract.ai_model.unrecordable.notice_unrecordable`).
     Called once per model, before anything is derived from its text (an
-    id, a name): by :func:`cap_and_warn` for a model file, by
-    ``read_huggingface`` for a Hugging Face model, and for a model of a
-    format with no reader, whose entry holds only what the files beside it
-    state (no list of it can reach the entry cap). A model file's path is
+    id, a name): by :func:`cap_and_warn` for a local model, and by
+    ``read_huggingface`` for a Hugging Face model. A model file's path is
     kept as read for its later warnings first
     (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.logged_path`).
     Returns the limits reached; *of_file*: as :func:`warn_name_cut`."""

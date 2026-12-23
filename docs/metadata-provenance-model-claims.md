@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -232,6 +232,7 @@ and a JSON Pointer into the file. Real entries (`detail = "full"`):
 type_of_model: Source: config.json | Kind: companion-file | Location: #/model_type | Container: hf | Asserter: originator | Basis: declared
 hyperparameter.vocab_size: Source: config.json | Kind: companion-file | Location: #/vocab_size | Container: hf | Asserter: originator | Basis: declared
 property.tokenizer_class: Source: tokenizer_config.json | Kind: companion-file | Location: #/tokenizer_class | Container: hf | Asserter: originator | Basis: declared
+property.tokenizer_max_length: Source: tokenizer_config.json | Kind: companion-file | Location: #/model_max_length | Container: hf | Asserter: originator | Basis: declared
 property.tokenizer_vocabulary_size: Source: tokenizer.json | Kind: companion-file | Location: #/model/vocab | Container: hf | Asserter: sbom-tool | Method: derived | Technique: element-count | Basis: measured
 ```
 

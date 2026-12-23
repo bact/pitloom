@@ -6,8 +6,8 @@
 """Project-directory producer for the AI model scanner.
 
 In a Git URL's temporary clone the formats a wheel scan does not read
-either are listed without metadata (:func:`remote_reader_gate`) unless the
-user vouches for the model files (``--trust-model-files``); a local
+either are listed without their own metadata (:func:`remote_reader_gate`)
+unless the user vouches for the model files (``--trust-model-files``); a local
 project, the Hatchling hook and ``embed-wheel`` read every format.
 
 A directory of the project that is a model (:func:`project_directories`) is
@@ -83,7 +83,7 @@ def remote_reader_gate() -> ReaderGate | None:
     """The gate of model files read from a Git URL's temporary clone
     (:func:`~pitloom.core.clone_mark.reading_remote_clone`), on the model
     route and the project route alike: the formats a wheel scan does not
-    read either are listed without metadata, and
+    read either are listed without their own metadata, and
     :meth:`~pitloom.extract.scan_candidates.ReaderGate.report` says
     ``reader-unsafe/remote``; ``None`` (every format read) elsewhere, and in
     a clone whose caller vouched for its model files
@@ -465,8 +465,8 @@ def scan_project_for_ai_models(
     :func:`pitloom.extract.scanner.scan_ai_models`).
 
     In a Git URL's temporary clone the formats of :func:`remote_reader_gate`
-    are listed without metadata, said in one ``INFO:`` after a scan that
-    succeeded (a failed one writes no SBOM for the line to describe).
+    are listed without their own metadata, said in one ``INFO:`` after a scan
+    that succeeded (a failed one writes no SBOM for the line to describe).
 
     Models come back sorted; see
     :func:`pitloom.extract.scanner.discover_ai_models`.

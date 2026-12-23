@@ -32,7 +32,8 @@ A model on disk is filled, where its own file left a field absent, from
 the Hugging Face config and tokenizer files of its directory, each read
 once per scan and listed as a file of the model
 (:mod:`pitloom.extract._model_sidecar_facts`); an archive member has none
-read.
+read, nor a model whose own read failed or was refused over a limit
+(:func:`~pitloom.extract._model_sidecar_facts.unread_file_is_sound`).
 
 The file's source outcome says the same in the SBOM: ``refused`` for a
 gated format (``reader-not-run``) and a model over a limit on the whole of
@@ -95,7 +96,7 @@ from pitloom.extract._source_outcomes import (
     record_uncounted,
     refused,
 )
-from pitloom.extract._unread_entry import unread_entry
+from pitloom.extract._unread_entry import fill_stub, unread_entry
 from pitloom.extract._usage_attach import attach_from_source, usage_models
 from pitloom.extract._usage_parse import decode_python
 from pitloom.extract.ai_model import (
@@ -257,13 +258,32 @@ def _entry(
     listed: bool,
     sidecars: SidecarCache | None,
 ) -> AiModelMetadata:
-    """The entry of *candidate*, whose header confirmed *fmt*."""
+    """The entry of *candidate*, whose header confirmed *fmt*: read, or
+    format-only, then filled from the files beside it when *listed*. That
+    fill is outside the guard of the model's read: a file beside it is not
+    the model file."""
     if is_unread(fmt):  # nothing is read: no gate, no library
         return unread_entry(fmt, candidate, listed=listed, sidecars=sidecars)
+    meta, reached = _read_or_stub(candidate, fmt)
+    if reached is None:
+        if listed:
+            fill_stub(meta, candidate, fmt, sidecars)
+        return meta
+    if listed:
+        fill_from_sidecars(meta, beside_file(candidate, fmt), sidecars)
+    return _settled(meta, candidate, fmt, reached)
+
+
+def _read_or_stub(
+    candidate: ModelCandidate, fmt: AiModelFormat
+) -> tuple[AiModelMetadata, list[Cap] | None]:
+    """The model read from *candidate*'s file of *fmt* and the limits on
+    one field or part its reader reached; or its format-only entry, with
+    the source outcome that says why, and ``None``: nothing was read."""
     where = loggable(candidate.physical_path)
     if candidate.gate is not None and fmt in candidate.gate.formats:
         candidate.gate.met.add(fmt)
-        return format_only(fmt, candidate, REASON_READER_NOT_RUN)
+        return format_only(fmt, candidate, REASON_READER_NOT_RUN), None
 
     path: Path | None = None
     try:
@@ -276,24 +296,22 @@ def _entry(
         if e.member is not None:
             path_in += f":{e.member}"
         warn_over_cap(log, model_cap(e.cap, fmt), path_in, METADATA_NOT_READ)
-        return refused(fmt, candidate, e.cap)
+        return refused(fmt, candidate, e.cap), None
     except ScanBudgetExceeded:
         log.debug("Scan budget spent; %s kept without metadata", where)
-        return format_only(fmt, candidate)
+        return format_only(fmt, candidate), None
     except InternalError:
         raise  # a programming error (a reader's record not relayable)
     # pylint: disable-next=broad-exception-caught
     except Exception as e:
         say_unread(log, fmt, candidate, e, path)
-        return failed(fmt, candidate, e)
+        return failed(fmt, candidate, e), None
     log.debug(
         "Discovered AI model: %s (format: %s)",
         loggable(candidate.distribution_path),
         fmt,
     )
-    if listed:  # outside the guard: a file beside it is not the model file
-        fill_from_sidecars(meta, beside_file(candidate, fmt), sidecars)
-    return _settled(meta, candidate, fmt, reached)
+    return meta, reached
 
 
 def scan_step(

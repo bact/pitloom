@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-12-18
+# Last-Modified: 2026-12-23
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -303,13 +303,14 @@ but isn't. For the wording and bounds of any case, read
 - **Non-PyPI dependencies** (`git+https://...`, local path, private index)
   get `NOASSERTION` copyright, no supplier/hash/licence unless installed;
   name them.
-- **AI model formats** are broad, not universal: say so when one is not
+- **AI model formats** are broad, not universal: say so if one is not
   scanned.
-- **AI model stubs:** an `ai_AIPackage` with no `ai_*` property and no
-  `Kind: artifact-content` provenance entry was not read. Its stderr line
+- **AI model stubs:** an `ai_AIPackage` whose file's `Source outcome` is
+  `refused` or `failed` (bar a kit run's) was not read; an `ai_*` is a config
+  file's. Its line
   ends in the cause's code (`[reader-unsafe]`, `[library-missing]`,
-  `[library-unusable]`, `[model-unreadable]`, `[over-cap/...]`); when
-  one does, read `references/messages.md` and relay its advice.
+  `[library-unusable]`, `[model-unreadable]`, `[over-cap/...]`);
+  read `references/messages.md` and relay its advice.
   Never install an extra, raise a ceiling or add `--trust-model-files` on your
   own. A failed read leaves a stub with a `WARNING:` (exit 0); a file whose
   header contradicts its suffix is no model (`[model-wrong-format]`, no

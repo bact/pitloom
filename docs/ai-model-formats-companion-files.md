@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,7 +27,7 @@ and its tokenizer. Pitloom reads those files for a model on disk:
 | :--- | :--- | :--- |
 | `config.json` | Model type, architecture, selected hyperparameters | 4 MiB, 100,000 arrays and objects |
 | `generation_config.json` | Selected generation settings | 4 MiB, 100,000 arrays and objects |
-| `tokenizer_config.json` | The tokenizer's class | 4 MiB, 100,000 arrays and objects |
+| `tokenizer_config.json` | The tokenizer's class and stated maximum length | 4 MiB, 100,000 arrays and objects |
 | `tokenizer.json` | The number of entries of the vocabulary, counted without parsing the file | 64 MiB, and 16,777,216 tokens walked |
 | `added_tokens.json`, `merges.txt`, `special_tokens_map.json`, `spiece.model`, `vocab.json` | Nothing: listed with its hashes only | none (never parsed) |
 
@@ -65,10 +65,15 @@ and its tokenizer. Pitloom reads those files for a model on disk:
   case). Such a file is listed as its own content states it, with no
   fact and no file from the folder. `loom enrich` reads none of the files
   either: its fragment holds no file and no fact of the model.
-- **A model whose own read gave nothing** (its read failed, it is over a
-  limit, its format's library is missing, or it is in a wheel or Git URL
-  whose reader is not run) takes nothing from the folder and lists none
-  of its files. A model in a format with no reader does take them.
+- **A model whose own read gave nothing** takes the folder's facts, and
+  lists its files, when the model file is sound: its format has no reader,
+  its format's library is not installed, or its reader is not run (a Git
+  URL's repository). A model whose read failed (a broken or unreadable
+  file, an unknown version, a library that is installed and fails to
+  import) or that is over a limit takes nothing and lists none of them.
+  The model's
+  [source outcome](metadata-provenance-source-outcomes.md) says which:
+  only reasons `no-reader`, `tool-missing` and `reader-not-run` take them.
 - **Every other model file of the folder** takes the folder's facts, two
   checkpoints in one folder too: the files do not say which one they
   describe. So do `ema.pt`, an adapter's weights and a second
@@ -91,14 +96,20 @@ statement, and stays.
 | `config.json` `vocab_size`, `hidden_size`, `num_hidden_layers`, `num_attention_heads`, `num_key_value_heads`, `head_dim`, `intermediate_size`, `max_position_embeddings`, `torch_dtype`, `rope_theta`, `sliding_window`, `seq_length` | `ai_hyperparameter`, under the same key |
 | `generation_config.json` `temperature`, `top_p`, `top_k`, `repetition_penalty`, `max_new_tokens` | `ai_hyperparameter`, under `generation.` and the key |
 | `tokenizer_config.json` `tokenizer_class` | the property `tokenizer_class` |
+| `tokenizer_config.json` `model_max_length` | the property `tokenizer_max_length`: a whole number of tokens; left out from 10^20 up, which the `transformers` library writes for "no limit" |
 | `tokenizer.json` `model.vocab` | the property `tokenizer_vocabulary_size`: the number of its entries, which Pitloom counts (`0` for an empty one) |
 
 Only a value of the expected type is taken: a name is a string that is not
-blank, a hyperparameter a string, a number or a boolean. A value of another
-type, and a `null`, state nothing. A hyperparameter that is a blank string
-is kept as it is stated; a blank name is not a name. Nothing else of the
-tokenizer is written: not its maximum length, its special tokens or the
-number of them.
+blank, a hyperparameter a string that is not blank, a number or a boolean
+(`0` and `false` are values), or a list of such values, kept in its order
+(`num_attention_heads: [1, 2, 5, 8]`) and written as Python spells the list
+(`[True, 1e-07]`, where a value on its own is `true` or `1e-7`), the maximum
+length a number (not a boolean). An empty list, a list that holds anything else (a `null`, a blank
+string, a list, an object) and an object state no hyperparameter. A value of another
+type, a `null` and a blank string (empty, or white space only) state nothing:
+no entry, no claim and no line. The same rules hold for these files of a
+[Hugging Face Hub model](ai-model-formats-hugging-face.md). Nothing else of
+the tokenizer is written: not its special tokens or the number of them.
 
 - **The model family is always the folder's.** When the model file states
   a type of its own, `ai_typeOfModel` keeps the model file's and the
@@ -114,10 +125,10 @@ number of them.
   toward the model's
   [per-field limits](ai-model-scan-limits-caps.md) with what the model file
   gave; an entry cut there is said in the model's own `over-cap` line and
-  its outcome `partial`.
+  its outcome `partial`. A list keeps its first 1000 items.
 
 SPDX 3.0.1 has no property for a model family or for a tokenizer, so the
-three properties are kept with the model's
+four properties are kept with the model's
 [metadata as read](metadata-provenance-artifact-metadata.md), under those
 names.
 
@@ -125,7 +136,13 @@ names.
 
 Each of the nine files that is there is a `software_File` the model's
 package `contains`, in one relationship with the comment `Configuration
-and tokenizer files of the model`, with its SHA-256 and SHA-512. The
+and tokenizer files of the model`, with its SHA-256 and SHA-512.
+`config.json` and `generation_config.json` only describe the model, so the
+package also has one `hasMetadata` relationship to those of them that are
+listed, with the comment `Configuration files that describe the model`. The
+other files have none: `tokenizer_config.json` describes the tokenizer. Both
+relationships go by the file's name, not by what it holds: a `config.json`
+that is another program's, a broken one and a Git LFS pointer have them too. The
 hashes are of the whole file, whatever limit stopped its parse: hashing
 has no size limit, and reads the file in pieces. In a project scan the
 file's own element in the SBOM is used: no second one is made. A Git LFS

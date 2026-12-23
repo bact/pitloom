@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,7 +54,7 @@ loom generate https://github.com/owner/repo/blob/main/models/m.keras -o m.spdx3.
 loom model https://gitlab.com/group/project/-/tree/main/models
 # Several models in the folder: [model-ambiguous]; rerun with one file's URL
 # Model or project SBOM: fastText/GGUF/HDF5/ONNX/PyTorch files are listed
-# without metadata ([reader-unsafe/remote]): clone, then `loom model <file>`
+# without their own metadata ([reader-unsafe/remote]): clone, then `loom model <file>`
 # or `loom project <dir>` for what you trust
 ```
 

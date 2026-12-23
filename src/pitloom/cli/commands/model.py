@@ -186,7 +186,8 @@ def add_parser(subparsers: Any, parent_parser: argparse.ArgumentParser) -> None:
         "holding one model file, the http(s) URL of a model file or folder "
         "in a Git repository (fetched shallowly; fastText, GGUF, HDF5, ONNX "
         "and PyTorch files, whose reader a hostile file could crash or hang, "
-        "are listed without metadata), or a Hugging Face URL / model ID.",
+        "are listed without their own metadata), or a Hugging Face URL / "
+        "model ID.",
     )
     add_offline_argument(
         model_parser,

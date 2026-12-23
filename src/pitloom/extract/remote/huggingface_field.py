@@ -53,6 +53,7 @@ from pitloom.extract.remote._hub_claims import (
     name_claim,
     tag_claim,
 )
+from pitloom.extract.remote._hub_config_fields import populate_tokenizer_info
 from pitloom.extract.remote._hub_domain_tags import DOMAIN_TAGS as _DOMAIN_TAGS
 from pitloom.extract.remote._hub_part_claims import (
     EXTRA_DATA,
@@ -62,9 +63,6 @@ from pitloom.extract.remote._hub_part_claims import (
 )
 
 log = logging.getLogger(__name__)
-
-# Sentinel used by some tokenizers for "unlimited" context length
-_TOKENIZER_MAX_LEN_UNLIMITED = 10**20
 
 
 class _InfoTagData(NamedTuple):
@@ -281,24 +279,6 @@ def _populate_hub_info(extra_data: dict[str, Any], hub_info: dict[str, Any]) -> 
             extra_data[f"hf.{key}"] = str(val)
 
 
-def _populate_tokenizer_info(
-    extra_data: dict[str, Any], tokenizer_config: dict[str, Any] | None
-) -> None:
-    """Populate tokenizer configuration keys on extra_data."""
-    if not tokenizer_config:
-        return
-    tc_class = tokenizer_config.get("tokenizer_class")
-    if tc_class:
-        extra_data["hf.tokenizer_class"] = str(tc_class)
-    max_len = tokenizer_config.get("model_max_length")
-    if (
-        max_len is not None
-        and isinstance(max_len, (int, float))
-        and max_len < _TOKENIZER_MAX_LEN_UNLIMITED
-    ):
-        extra_data["hf.tokenizer_max_length"] = int(max_len)
-
-
 def _repeated_parts(
     extra_data: Mapping[str, Any], tag_data: _InfoTagData, repo: HubRepo
 ) -> dict[str, cm.Claim]:
@@ -372,7 +352,7 @@ def _build_extra_data(
         if card_data.get(key):
             extra_data[f"hf.{key}"] = str(card_data[key])
 
-    _populate_tokenizer_info(extra_data, hf_data.get("tokenizer_config"))
+    populate_tokenizer_info(extra_data, hf_data.get("tokenizer_config"))
 
     model_index = card_data.get("model-index")
     if model_index:

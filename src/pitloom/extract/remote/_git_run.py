@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from shutil import which as _which
 from typing import IO, cast
 
+from pitloom.core.bounded_run import REFUSED_KILL_WAIT_SECONDS
 from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
 from pitloom.core.process_kill import POSIX, contained, kill_tree
 from pitloom.core.url_masking import (
@@ -355,13 +356,15 @@ def _environment(
 
 
 def _drain(stream: IO[bytes], keep: list[bytes]) -> None:
-    """Read *stream* to its end, keeping the first :data:`MAX_OUTPUT_BYTES`
-    bytes: a server cannot fill the disk or memory with its messages."""
+    """Read *stream* to its end and close it, keeping the first
+    :data:`MAX_OUTPUT_BYTES` bytes: a server cannot fill the disk or memory
+    with its messages."""
     kept = 0
-    while block := stream.read(_READ_CHUNK):
-        if kept < MAX_OUTPUT_BYTES:
-            keep.append(block[: MAX_OUTPUT_BYTES - kept])
-            kept += len(block)
+    with stream:
+        while block := stream.read(_READ_CHUNK):
+            if kept < MAX_OUTPUT_BYTES:
+                keep.append(block[: MAX_OUTPUT_BYTES - kept])
+                kept += len(block)
 
 
 def _watch_size(
@@ -399,8 +402,9 @@ def _capture(
     cap: SizeCap | None = None,
     credentials: GitCredentials | None = None,
 ) -> tuple[int | None, str | None, str]:
-    """Run *command* for at most *seconds*: its exit status (``None`` when
-    killed for time), its standard output (``None`` when over
+    """Run *command* for at most *seconds*, until it has exited and nothing it
+    started holds its output: its exit status (``None`` when killed for
+    time), its standard output (``None`` when over
     :data:`MAX_OUTPUT_BYTES`, then killed) and its standard error. With *cap*,
     it is killed when it passes it (``cap.exceeded``). *credentials* go to
     its environment, and no ask-pass program when *command* resets the
@@ -445,13 +449,22 @@ def _capture(
                         kill_tree(proc)
                         break
                     chunks.append(block)
+            # Inside the try: git may close its output and run on. Reaped
+            # last: until then its id names no other process to the timer.
+            drain.join()
+            status = proc.wait()
         except BaseException:  # Ctrl-C must not leave git running
+            if drain.ident is not None:
+                # Left to the thread that reads it: closing it on the way out
+                # would break that read, or wait for it. Asked by ident: after
+                # an interrupted join, is_alive() is false on Python 3.10-3.12.
+                proc.stderr = None
             kill_tree(proc)
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                proc.wait(REFUSED_KILL_WAIT_SECONDS)
             raise
         finally:
             timer.cancel()
-        status = proc.wait()
-        drain.join()
     err = b"".join(err_chunks).decode("utf-8", "replace")
     if timed_out.is_set():
         return None, None, err
