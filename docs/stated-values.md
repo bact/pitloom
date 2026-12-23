@@ -196,10 +196,11 @@ An exact pin whose environment marker is false in the Python interpreter
 Pitloom runs in (`six==1.10; python_version < "3"`) does not apply here, so
 the lock's version is used, with one `INFO:`
 (`dependency-pin-conflict/marker`) and no conflict. When another pin of the
-package does apply here and differs from the lock, that pin stands, and the
-package is listed once, at its version. With no locked version the pin is
-kept as declared, and so is one whose marker cannot be decided (it names an
-extra). The SBOM of such a project can therefore differ between two Python
+package certainly applies here and differs from the lock, that pin stands, and
+this requirement joins its package. A range of the package still takes the
+lock's version, a package of its own. With no locked version the pin is kept
+as declared, and so is one whose marker cannot be decided (it names an extra);
+an extra's pin takes no other requirement with it. The SBOM of such a project can therefore differ between two Python
 versions or platforms.
 
 ### How real values are compared
