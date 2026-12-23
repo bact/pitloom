@@ -45,7 +45,7 @@ the table of prefixes.
 - [Dependencies](message-codes-dependencies.md): 9 codes
 - [PyPI](message-codes-pypi.md): 13 codes
 - [Network](message-codes-network.md): 14 codes
-- [Git URLs](message-codes-git.md): 8 codes
+- [Git URLs](message-codes-git.md): 9 codes
 - [URL credentials](message-codes-url-credentials.md): 9 codes
 - [ID registry](message-codes-id-registry.md): 5 codes
 - [ID registry ids and keys](message-codes-id-registry-ids.md): 16 codes
@@ -146,6 +146,7 @@ the table of prefixes.
 | [`git-ref-not-found`](message-codes-git.md#git-ref-not-found) | ERROR |
 | [`git-repository-unusable`](message-codes-git.md#git-repository-unusable) | ERROR |
 | [`git-repository-unusable/empty`](message-codes-git.md#git-repository-unusableempty) | ERROR |
+| [`git-swhid-unusable`](message-codes-git.md#git-swhid-unusable) | INFO |
 | [`git-url-invalid`](message-codes-git.md#git-url-invalid) | ERROR |
 | [`hf-url-invalid`](message-codes-targets.md#hf-url-invalid) | ERROR |
 | [`hook-no-effect`](message-codes-build.md#hook-no-effect) | INFO |

@@ -46,7 +46,7 @@ fixed mapping:
 
 | Property | URL label |
 | --- | --- |
-| `software_downloadLocation` | `Source`, else `Homepage` |
+| `software_downloadLocation` | `Source`, else `Homepage`; from a [Git URL](git-urls-behaviour.md#the-commit-in-the-sbom), the repository and commit read |
 | `software_homePage` | `Homepage` |
 
 Labels are matched by their exact spelling. So `project_url.Source` stands

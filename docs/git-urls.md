@@ -302,6 +302,10 @@ PyTorch, PT2, Safetensors, TensorFlow Lite, Core ML `.mlmodel`). Which command r
   card and repository metadata and never opens a weights file: see
   [AI model formats](ai-model-formats-hugging-face.md#hugging-face-hub-models).
 
+## What the SBOM says of the repository
+
+Moved to [SBOM from a Git URL, behaviour and messages](git-urls-behaviour.md#the-commit-in-the-sbom).
+
 ## What it does and does not do
 
 Moved to [SBOM from a Git URL, behaviour and messages](git-urls-behaviour.md#what-it-does-and-does-not-do).

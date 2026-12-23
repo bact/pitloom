@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -233,4 +233,4 @@ relayed (`originator`, `declared`).
 The Git commit as an `swhid` and the download location (Q8), the ref
 asked for, a Git address that differs from the one cloned
 (`asked.target`), and the Hub revision asked for (`asked.revision`,
-whose key the check already accepts).
+whose key the check already accepts). Built: [git-state.md](git-state.md).

@@ -67,8 +67,16 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   overall deadlines, nor the library's own request); no other run writes
   them.
 - `asked`, only when the SBOM differs from what was asked for: the address
-  asked for (`target`), with the version as it spelled it (`version`); see
-  [the download record](#the-download-record-a-file-read-from-a-pypi-url).
+  asked for (`target`), without credentials, query and fragment, and
+  - PyPI: the version as the address spelled it (`version`), when that differs;
+    see [the download record](#the-download-record-a-file-read-from-a-pypi-url).
+  - Git: `target` alone for a repository the server moved; with `revision` for
+    an Azure DevOps `version` that named no branch, tag or commit, or the id
+    of an annotated tag; see
+    [the commit in the SBOM](git-urls-behaviour.md#the-commit-in-the-sbom).
+  - Hugging Face Hub: the model's address and the `revision` it named, which
+    is not read yet (files are read at the default branch); no key when that is
+    the commit read.
 - `default` says what a value has when its field has no entry of its own.
   `verified_using`: a hash with no entry was measured by Pitloom (asserter
   `sbom-tool`, method `derived`, technique `content-hash`, basis `measured`).
