@@ -70,8 +70,8 @@ Of the 82 problem codes of `pitloom.core.claim.PROBLEM_CODES`, the schemas say
 | `rule-repeated` | R15 | no | a JSON object holds a key once |
 | `rule-slot-not-of-field` | R15 | no | a licence may have a slot a later release names; for another field the slot is the field's own name, which a schema cannot compare |
 | `rule-unknown` | R1 | in part | the `pattern` of a word refuses one that is not kebab-case; a kebab-case word outside the list passes, as a later release may register it (the term pages list the words of this one) |
-| `selected-in-declared-slot` | R15 | yes | a rule: `not` |
-| `selected-repeated` | R15 | in part | `maxContains` 1: one `selected` candidate in a record, which is one per slot only once the slot rules hold |
+| `selected-in-declared-slot` | R15 | yes | a rule: `if` |
+| `selected-repeated` | R15 | in part | `maxContains` 1: for the field `license` one `selected` candidate at most in each slot this version knows, for another field one in a record; two in a slot a later release names pass |
 | `slot-missing` | R15 | yes | a rule: `if` |
 | `slot-not-of-field` | R15 | no | compares a candidate's `slot` with the `field` |
 | `source-missing` | R10 | yes | a rule: `if` |

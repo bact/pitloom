@@ -8,9 +8,7 @@
           "not": {
             "properties": {
               "asserter": {"const": "originator"},
-              "basis": {
-                "enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]
-              }
+              "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}
             },
             "required": ["asserter", "basis"]
           }
@@ -28,9 +26,7 @@
           "not": {
             "properties": {
               "asserter": {"const": "ai-agent"},
-              "basis": {
-                "enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]
-              }
+              "basis": {"enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]}
             },
             "required": ["asserter", "basis"]
           }
@@ -46,16 +42,11 @@
         },
         {
           "if": {
-            "properties": {
-              "asserter": {"const": "sbom-tool"},
-              "basis": {"const": "declared"}
-            },
+            "properties": {"asserter": {"const": "sbom-tool"}, "basis": {"const": "declared"}},
             "required": ["asserter", "basis"]
           },
           "then": {
-            "properties": {
-              "method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}
-            },
+            "properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}},
             "required": ["method"]
           }
         },
@@ -94,9 +85,7 @@
             "properties": {"asserter": {"enum": ["ai-agent", "sbom-author"]}},
             "required": ["asserter"]
           },
-          "then": {
-            "not": {"anyOf": [{"required": ["method"]}, {"required": ["technique"]}]}
-          }
+          "then": {"not": {"anyOf": [{"required": ["method"]}, {"required": ["technique"]}]}}
         },
         {
           "if": {
@@ -202,10 +191,7 @@
         },
         {
           "if": {
-            "properties": {
-              "method": {"const": "parsed"},
-              "technique": {"const": "license-name"}
-            },
+            "properties": {"method": {"const": "parsed"}, "technique": {"const": "license-name"}},
             "required": ["method", "technique"]
           },
           "then": {"required": ["tool"]}
@@ -222,10 +208,7 @@
         {
           "if": {
             "not": {
-              "properties": {
-                "asserter": {"const": "sbom-tool"},
-                "method": {"const": "synthesized"}
-              },
+              "properties": {"asserter": {"const": "sbom-tool"}, "method": {"const": "synthesized"}},
               "required": ["asserter", "method"]
             },
             "properties": {
@@ -238,10 +221,7 @@
           "then": {"required": ["source"]}
         },
         {
-          "if": {
-            "properties": {"status": {"const": "passed-over"}},
-            "required": ["status"]
-          },
+          "if": {"properties": {"status": {"const": "passed-over"}}, "required": ["status"]},
           "then": {"not": {"required": ["slot"]}}
         },
         {
@@ -249,7 +229,10 @@
             "properties": {"status": {"enum": ["selected", "coexisting"]}},
             "required": ["status"]
           },
-          "then": {"required": ["slot"]}
+          "then": {
+            "not": {"anyOf": [{"required": ["rule"]}, {"required": ["reason"]}]},
+            "required": ["slot"]
+          }
         },
         {
           "not": {
@@ -259,22 +242,6 @@
             },
             "required": ["status", "slot"]
           }
-        },
-        {
-          "not": {
-            "properties": {
-              "slot": {"const": "declared_license"},
-              "status": {"const": "selected"}
-            },
-            "required": ["status", "slot"]
-          }
-        },
-        {
-          "if": {
-            "properties": {"status": {"enum": ["selected", "coexisting"]}},
-            "required": ["status"]
-          },
-          "then": {"not": {"anyOf": [{"required": ["rule"]}, {"required": ["reason"]}]}}
         },
         {"not": {"required": ["rule", "reason"]}}
       ],
@@ -363,46 +330,110 @@
         }
       ]
     },
-    "word": {
-      "not": {"pattern": "\\n"},
-      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-      "type": "string"
-    }
+    "word": {"not": {"pattern": "\\n"}, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "type": "string"}
   },
   "$id": "https://bact.github.io/pitloom/provenance/conflict/2/schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "allOf": [
     {
+      "else": {
+        "not": {
+          "properties": {
+            "candidate": {
+              "contains": {"properties": {"status": {"const": "selected"}}, "required": ["status"]}
+            }
+          },
+          "required": ["candidate", "no_conclusion"]
+        },
+        "properties": {
+          "candidate": {
+            "allOf": [
+              {
+                "contains": {
+                  "properties": {"status": {"const": "selected"}},
+                  "required": ["status"]
+                },
+                "maxContains": 1,
+                "minContains": 0
+              }
+            ]
+          }
+        }
+      },
+      "if": {"properties": {"field": {"const": "license"}}, "required": ["field"]},
+      "then": {
+        "not": {
+          "properties": {
+            "candidate": {
+              "contains": {
+                "properties": {
+                  "slot": {"const": "concluded_license"},
+                  "status": {"const": "selected"}
+                },
+                "required": ["status", "slot"]
+              }
+            }
+          },
+          "required": ["candidate", "no_conclusion"]
+        },
+        "properties": {
+          "candidate": {
+            "allOf": [
+              {
+                "contains": {
+                  "properties": {
+                    "slot": {"const": "declared_license"},
+                    "status": {"const": "selected"}
+                  },
+                  "required": ["status", "slot"]
+                },
+                "maxContains": 1,
+                "minContains": 0
+              },
+              {
+                "contains": {
+                  "properties": {
+                    "slot": {"const": "concluded_license"},
+                    "status": {"const": "selected"}
+                  },
+                  "required": ["status", "slot"]
+                },
+                "maxContains": 1,
+                "minContains": 0
+              }
+            ],
+            "items": {"$ref": "#/$defs/licence_candidate"}
+          }
+        }
+      }
+    },
+    {
       "if": {
         "properties": {
           "candidate": {
             "contains": {
-              "properties": {"status": {"const": "selected"}},
-              "required": ["status"]
+              "properties": {"slot": {"const": "declared_license"}, "status": {"const": "selected"}},
+              "required": ["status", "slot"]
             }
           }
         },
         "required": ["candidate"]
       },
-      "then": {"not": {"required": ["no_conclusion"]}}
-    },
-    {
-      "if": {"properties": {"field": {"const": "license"}}, "required": ["field"]},
       "then": {
-        "properties": {"candidate": {"items": {"$ref": "#/$defs/licence_candidate"}}}
+        "properties": {
+          "rule": {
+            "properties": {"declared_license": {"not": {"const": "no-rule"}}},
+            "required": ["declared_license"]
+          }
+        },
+        "required": ["rule"]
       }
     }
   ],
   "properties": {
     "candidate": {
-      "contains": {
-        "properties": {"status": {"const": "selected"}},
-        "required": ["status"]
-      },
       "items": {"$ref": "#/$defs/candidate"},
-      "maxContains": 1,
-      "minContains": 0,
       "minItems": 2,
       "type": "array",
       "uniqueItems": true
@@ -434,11 +465,7 @@
         "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused", "over-reader-field-limit", "over-reader-model-limit", "source-malformed", "format-unsupported", "weights-undecoded", "no-reader", "not-cached", "tool-failed", "entry-unsupported"]
       }
     },
-    "rule": {
-      "additionalProperties": {"$ref": "#/$defs/word"},
-      "minProperties": 1,
-      "type": "object"
-    },
+    "rule": {"additionalProperties": {"$ref": "#/$defs/word"}, "minProperties": 1, "type": "object"},
     "schema": {"const": "https://bact.github.io/pitloom/provenance/conflict/2"}
   },
   "required": ["candidate", "field", "kind", "schema"],

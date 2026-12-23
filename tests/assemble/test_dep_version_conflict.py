@@ -10,7 +10,8 @@ today's ``conflict/1``.
 
 See also: test_deps_resolution_pins.py (the ``WARNING:`` lines of the same
 choice), tests/core/test_field_conflict.py (the holder and printer),
-test_dep_version_conflict_document.py (the records of a built document).
+test_dep_version_conflict_written.py (the statements written),
+test_dep_version_conflict_pin.py (a pin that agrees with the lock).
 """
 
 from __future__ import annotations

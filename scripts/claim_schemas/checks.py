@@ -109,8 +109,9 @@ IN_PART: Final[Mapping[str, str]] = {
     "coexisting-wrong-slot": _KNOWN_SLOT,
     "licence-slot-wrong": _KNOWN_SLOT,
     "selected-repeated": (
-        "`maxContains` 1: one `selected` candidate in a record, which is one "
-        "per slot only once the slot rules hold"
+        "`maxContains` 1: for the field `license` one `selected` candidate at "
+        "most in each slot this version knows, for another field one in a "
+        "record; two in a slot a later release names pass"
     ),
     "grade-pair-invalid": (
         "two places that differ, none below 0; a place past the last "

@@ -19,6 +19,7 @@ See also: :mod:`scripts.claim_schemas.claim` (a claim record),
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Final
 
 from pitloom.assemble.spdx3.provenance import UNIFICATION_SCHEMA_URL
@@ -62,6 +63,7 @@ from scripts.claim_schemas.parts import (
     holds,
     lacks,
     never,
+    none_of,
     same_keys,
     texts,
     when,
@@ -240,18 +242,16 @@ def _candidate_rules() -> list[Rule]:
             ("passed-over-with-slot",),
             when(holds(status=cm.PASSED_OVER), lacks("slot")),
         ),
-        Rule(("slot-missing",), when(holds(status=not_passed), has("slot"))),
+        Rule(
+            ("slot-missing", "why-not-passed-over"),
+            when(
+                holds(status=not_passed),
+                {**has("slot"), **lacks("rule", "reason")},
+            ),
+        ),
         Rule(
             ("coexisting-wrong-slot",),
             never(status=cm.COEXISTING, slot=without(_LICENCE_SLOTS, [declared])),
-        ),
-        Rule(
-            ("selected-in-declared-slot",),
-            never(status=cm.SELECTED, slot=declared),
-        ),
-        Rule(
-            ("why-not-passed-over",),
-            when(holds(status=not_passed), lacks("rule", "reason")),
         ),
         Rule(("rule-and-reason",), {"not": has("rule", "reason")}),
     ]
@@ -274,28 +274,64 @@ def _candidate() -> Schema:
     return closed({**properties, **own}, required, _candidate_rules())
 
 
+def _with_candidate(candidate: Schema) -> Schema:
+    """The conflict statement has a candidate that *candidate* holds of."""
+    return {
+        "properties": {"candidate": {"contains": candidate}},
+        "required": ["candidate"],
+    }
+
+
+def _selected(slots: Sequence[str] | None) -> Schema:
+    """One ``selected`` candidate at most in each of *slots*, and none in
+    the last of them beside ``no_conclusion``; ``None``: one in all, a
+    field with one slot."""
+    each: Final = (
+        [holds(status=cm.SELECTED)]
+        if slots is None
+        else [holds(status=cm.SELECTED, slot=slot) for slot in slots]
+    )
+    counts: Final[list[Schema]] = [
+        {"contains": one, "minContains": 0, "maxContains": 1} for one in each
+    ]
+    concluded: Final = _with_candidate(each[-1])
+    return {
+        "properties": {"candidate": {"allOf": counts}},
+        "not": {**concluded, **has("candidate", "no_conclusion")},
+    }
+
+
 def _conflict_rules() -> list[Rule]:
-    """The rules of a conflict statement that reach over its keys."""
-    selected: Final = holds(status=cm.SELECTED)
+    """The rules of a conflict statement that reach over its keys. A
+    licence has several slots, and may have one registered later, so a
+    rule that counts or weighs a ``selected`` licence names the slot; for
+    another field every ``selected`` candidate is in its one slot."""
+    declared: Final = cm.DECLARED_LICENSE_SLOT
+    of_licence: Final = _selected([declared, cm.CONCLUDED_LICENSE_SLOT])
+    of_licence["properties"]["candidate"]["items"] = {
+        "$ref": "#/$defs/licence_candidate"
+    }
     return [
         Rule(
-            ("no-conclusion-with-selected",),
-            when(
-                {
-                    "properties": {"candidate": {"contains": selected}},
-                    "required": ["candidate"],
-                },
-                lacks("no_conclusion"),
-            ),
+            ("selected-repeated", "no-conclusion-with-selected", "licence-slot-wrong"),
+            {
+                "if": holds(field=cm.LICENSE_FIELD),
+                "then": of_licence,
+                "else": _selected(None),
+            },
         ),
         Rule(
-            ("licence-slot-wrong",),
+            ("selected-in-declared-slot",),
             when(
-                holds(field=cm.LICENSE_FIELD),
+                _with_candidate(holds(status=cm.SELECTED, slot=declared)),
                 {
                     "properties": {
-                        "candidate": {"items": {"$ref": "#/$defs/licence_candidate"}}
-                    }
+                        "rule": {
+                            "properties": {declared: none_of([cm.RULE_NO_RULE])},
+                            "required": [declared],
+                        }
+                    },
+                    "required": ["rule"],
                 },
             ),
         ),
@@ -303,7 +339,6 @@ def _conflict_rules() -> list[Rule]:
 
 
 def _conflict() -> Schema:
-    selected: Final = holds(status=cm.SELECTED)
     pair: Final[Schema] = {
         "type": "array",
         "items": {"type": "integer", "minimum": 0},
@@ -320,9 +355,6 @@ def _conflict() -> Schema:
             "items": {"$ref": "#/$defs/candidate"},
             "minItems": 2,
             "uniqueItems": True,
-            "contains": selected,
-            "minContains": 0,
-            "maxContains": 1,
         },
         "rule": {
             "type": "object",

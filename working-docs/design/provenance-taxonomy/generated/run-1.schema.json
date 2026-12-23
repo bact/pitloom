@@ -8,9 +8,7 @@
           "not": {
             "properties": {
               "asserter": {"const": "originator"},
-              "basis": {
-                "enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]
-              }
+              "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}
             },
             "required": ["asserter", "basis"]
           }
@@ -28,9 +26,7 @@
           "not": {
             "properties": {
               "asserter": {"const": "ai-agent"},
-              "basis": {
-                "enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]
-              }
+              "basis": {"enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]}
             },
             "required": ["asserter", "basis"]
           }
@@ -46,16 +42,11 @@
         },
         {
           "if": {
-            "properties": {
-              "asserter": {"const": "sbom-tool"},
-              "basis": {"const": "declared"}
-            },
+            "properties": {"asserter": {"const": "sbom-tool"}, "basis": {"const": "declared"}},
             "required": ["asserter", "basis"]
           },
           "then": {
-            "properties": {
-              "method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}
-            },
+            "properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}},
             "required": ["method"]
           }
         },
@@ -94,9 +85,7 @@
             "properties": {"asserter": {"enum": ["ai-agent", "sbom-author"]}},
             "required": ["asserter"]
           },
-          "then": {
-            "not": {"anyOf": [{"required": ["method"]}, {"required": ["technique"]}]}
-          }
+          "then": {"not": {"anyOf": [{"required": ["method"]}, {"required": ["technique"]}]}}
         },
         {
           "if": {
@@ -202,10 +191,7 @@
         },
         {
           "if": {
-            "properties": {
-              "method": {"const": "parsed"},
-              "technique": {"const": "license-name"}
-            },
+            "properties": {"method": {"const": "parsed"}, "technique": {"const": "license-name"}},
             "required": ["method", "technique"]
           },
           "then": {"required": ["tool"]}
@@ -220,10 +206,7 @@
           }
         },
         {
-          "if": {
-            "properties": {"basis": {"const": "lower-bound"}},
-            "required": ["basis"]
-          },
+          "if": {"properties": {"basis": {"const": "lower-bound"}}, "required": ["basis"]},
           "then": {"required": ["budget"]}
         },
         {
@@ -234,18 +217,13 @@
           "then": {"not": {"required": ["value"]}}
         },
         {
-          "if": {
-            "properties": {"basis": {"const": "not-measured"}},
-            "required": ["basis"]
-          },
+          "if": {"properties": {"basis": {"const": "not-measured"}}, "required": ["basis"]},
           "then": {"required": ["reason"]}
         },
         {
           "if": {
             "properties": {
-              "basis": {
-                "enum": ["declared", "measured", "detected", "inferred", "lower-bound"]
-              }
+              "basis": {"enum": ["declared", "measured", "detected", "inferred", "lower-bound"]}
             },
             "required": ["basis"]
           },
@@ -272,9 +250,7 @@
         {
           "if": {"required": ["reference"]},
           "then": {
-            "properties": {
-              "method": {"not": {"enum": ["parsed", "derived", "synthesized"]}}
-            },
+            "properties": {"method": {"not": {"enum": ["parsed", "derived", "synthesized"]}}},
             "required": ["method"]
           }
         }
@@ -351,11 +327,7 @@
       "required": ["applies_to", "asserter", "basis"],
       "type": "object"
     },
-    "word": {
-      "not": {"pattern": "\\n"},
-      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-      "type": "string"
-    }
+    "word": {"not": {"pattern": "\\n"}, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "type": "string"}
   },
   "$id": "https://bact.github.io/pitloom/provenance/run/1/schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -383,20 +355,10 @@
       "additionalProperties": false,
       "properties": {
         "element": {
-          "items": {
-            "maxLength": 2048,
-            "minLength": 1,
-            "pattern": "^[ -~]*$",
-            "type": "string"
-          },
+          "items": {"maxLength": 2048, "minLength": 1, "pattern": "^[ -~]*$", "type": "string"},
           "type": "array"
         },
-        "namespace": {
-          "maxLength": 2048,
-          "minLength": 1,
-          "pattern": "^[ -~]*$",
-          "type": "string"
-        }
+        "namespace": {"maxLength": 2048, "minLength": 1, "pattern": "^[ -~]*$", "type": "string"}
       },
       "required": [],
       "type": "object"

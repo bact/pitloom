@@ -9,6 +9,7 @@ refused by both, and a registered one is accepted or refused as the check
 says. No rule of a schema refuses a sound record for a later word in it.
 
 See also: ``scripts/claim_schemas/parts.py`` (the word),
+``tests/scripts/test_claim_schemas_later_outcome.py`` (an outcome string),
 ``tests/scripts/test_claim_schemas_rules.py`` (the grids of registered
 words) and ``tests/scripts/test_claim_schemas_records.py`` (whole
 statements).
@@ -37,9 +38,6 @@ pytestmark = pytest.mark.platform  # it loads a script by its path
 
 _Json = dict[str, Any]
 _Path = tuple[str | int, ...]
-
-_LATER: Final = "word-of-later"
-_MISSPELT: Final = ("Not Kebab", "", "word-of-later\n", "word_of", "-word", "w--w")
 
 _CLAIM: Final[_Json] = {
     "agrees": [
@@ -143,6 +141,8 @@ def _sound(name: str, statement: _Json) -> bool:
     return not problems
 
 
+_DECLARED: Final = cm.DECLARED_LICENSE_SLOT
+_CONCLUDED: Final = cm.CONCLUDED_LICENSE_SLOT
 _REASONS: Final = (*cm.VOCABULARIES["reason"], *cm.NO_CONCLUSION_REASONS)
 _RULES: Final = (*cm.SELECTION_RULES, *cm.CONCLUSION_RULES)
 _TECHNIQUES: Final = tuple(cm.TECHNIQUES_BY_NAME)
@@ -233,11 +233,11 @@ def test_a_place_accepts_a_later_word_and_refuses_what_is_wrong(
     name: str, place: str, statement: _Json, path: _Path, words: tuple[str, ...]
 ) -> None:
     assert _sound(name, statement) and cs.meets(name, statement)
-    later = _with(statement, path, _LATER)
+    later = _with(statement, path, cs.LATER)
     assert cs.meets(name, later)
     # An entry of agrees may name any technique.
     assert _sound(name, later) == place.endswith("agrees technique")
-    for text in _MISSPELT:
+    for text in cs.MISSPELT:
         wrong = _with(statement, path, text)
         assert not cs.meets(name, wrong) and not _sound(name, wrong), text
     # A registered word is held as strictly as by the check.
@@ -325,7 +325,7 @@ def test_no_rule_refuses_a_sound_claim_for_its_later_words() -> None:
         assert cs.meets(cs.FIELDS, record, "claim")
         for keys in _word_keys(record):
             cases += 1
-            changed = {**record, **dict.fromkeys(keys, _LATER)}
+            changed = {**record, **dict.fromkeys(keys, cs.LATER)}
             if not cs.meets(cs.FIELDS, changed, "claim"):
                 refused.append((keys, record))
     assert not refused and cases > 500
@@ -356,7 +356,11 @@ def _records() -> Iterator[cm.ConflictRecord]:
                 rule=rule,
                 reason=reason,
             )
-            record = cm.ConflictRecord(field=field, candidates=(candidate, other))
+            # A licence is selected as the declared one by a named rule.
+            rules = ((slot, cm.RULE_LATEST),) if slot == _DECLARED else ()
+            record = cm.ConflictRecord(
+                field=field, candidates=(candidate, other), rules=rules
+            )
             if not cm.conflict_problems(record):
                 yield record
 
@@ -371,7 +375,7 @@ def test_no_rule_refuses_a_sound_candidate_for_its_later_words() -> None:
         candidate = dict(candidates[0])
         for keys in _word_keys(candidate, ("rule", "status")):
             cases += 1
-            candidates[0] = {**candidate, **dict.fromkeys(keys, _LATER)}
+            candidates[0] = {**candidate, **dict.fromkeys(keys, cs.LATER)}
             if not cs.meets(cs.CONFLICT, statement):
                 refused.append((keys, candidate))
     assert not refused and cases > 300
@@ -391,29 +395,40 @@ def test_a_licence_slot_named_later_is_accepted(path: _Path) -> None:
     assert cs.meets(cs.CONFLICT, statement) and not _sound(cs.CONFLICT, statement)
 
 
-def test_an_outcome_string_accepts_a_later_word_and_refuses_a_misspelt_one() -> None:
-    words = ("card", "refused", "lfs-pointer")
-    assert cs.meets(cs.OUTCOME, _OUTCOME) and not cm.outcome_text_problems(_OUTCOME)
-    for size in (1, 2, 3):
-        for replaced in itertools.combinations(words, size):
-            text = _OUTCOME
-            for word in replaced:
-                text = text.replace(word, _LATER)
-            assert cs.meets(cs.OUTCOME, text) and cs.meets(
-                cs.OUTCOME, f"{text} | Note: n"
-            )
-            assert cm.outcome_text_problems(text), text
-    for word, wrong in itertools.product(words, _MISSPELT):
-        text = _OUTCOME.replace(word, wrong)
-        assert not cs.meets(cs.OUTCOME, text) and cm.outcome_text_problems(text), text
-    # A final line feed has a pattern of its own, for Python's ``$``.
-    patterns = [found["pattern"] for found in cs.schema(cs.OUTCOME)["not"]["anyOf"]]
-    assert not any(re.search(pattern, _OUTCOME) for pattern in patterns)
-    assert any(re.search(pattern, _OUTCOME + "\n") for pattern in patterns)
-    assert cs.meets(cs.OUTCOME, "Source: a | Kind: card | Outcome: word-of-later")
-    assert not cs.meets(
-        cs.OUTCOME, "Source: a | Kind: card | Outcome: used | Reason: x"
-    )
+@pytest.mark.parametrize(
+    ("slots", "accepted"),
+    [
+        ((_CONCLUDED, "slot_of_later"), True),
+        ((_DECLARED, "slot_of_later"), True),
+        ((_DECLARED, _CONCLUDED, "slot_of_later"), True),
+        (("slot_of_later", "slot_of_later"), True),
+        ((_CONCLUDED, _CONCLUDED, "slot_of_later"), False),
+        ((_DECLARED, _DECLARED, "slot_of_later"), False),
+    ],
+    ids=["concluded", "declared", "three", "twice", "two-concluded", "two-declared"],
+)
+def test_a_licence_selected_in_a_later_slot_is_not_counted(
+    slots: tuple[str, ...], accepted: bool
+) -> None:
+    statement = _conflict()
+    del statement["no_conclusion"]
+    statement["rule"] = dict.fromkeys(slots, cm.RULE_LATEST)
+    statement["candidate"] = [
+        {
+            "asserter": cm.ORIGINATOR if slot == _DECLARED else cm.SBOM_AUTHOR,
+            "basis": cm.DECLARED,
+            "kind": cm.KIND_CONFIG,
+            "slot": slot,
+            "source": "pyproject.toml",
+            "status": cm.SELECTED,
+            "value": f"v{index}",
+        }
+        for index, slot in enumerate(slots)
+    ]
+    assert cs.meets(cs.CONFLICT, statement) == accepted
+    # Beside nothing concluded: a later slot need not be a conclusion.
+    statement["no_conclusion"] = cm.NO_CONCLUSION_DIFFERS
+    assert cs.meets(cs.CONFLICT, statement) == (accepted and _CONCLUDED not in slots)
 
 
 def _closed(

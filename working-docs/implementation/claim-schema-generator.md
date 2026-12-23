@@ -83,7 +83,7 @@ four gaps and none of the rest, and would be a second copy of the keys.
   claim key is typed in `claim.py` or listed in its `PLAIN_KEYS` (any
   string); one in neither stops it too.
 - Output: sorted keys, ASCII, LF, one final newline, no date; each file
-  at most 500 lines and 30,720 bytes (the largest: `conflict-2`, 447
+  at most 500 lines and 30,720 bytes (the largest: `conflict-2`, 474
   lines).
 - 19 term pages (18 vocabularies and an index), `checks.md`, `README.md`.
 
@@ -116,11 +116,11 @@ schema published before it accepts it. Built (slice 12a):
   conclusion rule on a candidate: `{"not": {"enum": [...]}}`.
 - **A rule names the known words that are wrong, never those that are
   right**: "`ai-agent` with `measured`" is a `not` over the two keys, so a
-  later word in either says nothing. `enum` and `const` stand under `if`
-  and `not` only, but for the `schema` and `kind` that identify a record;
-  a test walks the JSON for it.
-- **What was an `else`.** An unknown word fell into it, so each now names
-  the known words it is about:
+  later word in either says nothing. `enum` and `const` stand under `if`,
+  `not` and a `contains` that only counts, but for the `schema` and `kind`
+  that identify a record; a test walks the JSON for it.
+- **What an unknown word fell into** (an `else`, or a list of what is
+  right) now names the known words it is about:
 
 | Rule | Was, for a later word | Is |
 | --- | --- | --- |
@@ -129,6 +129,11 @@ schema published before it accepts it. Built (slice 12a):
 | a `slot` unless `passed-over` | required | not asked with a later `status` |
 | `rule` or `reason` only when `passed-over` | refused | accepted with a later `status` |
 | a value got by Pitloom's own method is `sbom-tool`'s but from a `fragment` | refused | accepted from a later `kind`; from `originator`, `matched`, also with a later `technique` |
+| a `declared` basis of `sbom-tool` has the method `derived` | refused | accepted with a later `method` |
+| `reference` only with `matched` | refused | accepted with a later `method` |
+| `written` only with a `change` beyond `form` | refused | accepted when a later kind is the only other one |
+| a value `selected` and `no_conclusion` exclude each other | refused | a licence `selected` in a later slot only is accepted |
+| one `selected` candidate per slot | counted with another slot's | a licence in a later slot is not counted |
 | the licence slot of an asserter, but for a `linked-document` | the usual slot only | with a later `kind`, only a slot no known kind gives that asserter is refused |
 
 - **The source outcome** is a grammar (`pattern`) and a `not` over
@@ -140,16 +145,20 @@ schema published before it accepts it. Built (slice 12a):
 - **Still closed**: every key set (a new key is a new version), and the
   value of a known setting (`model_reader` is `all` or `safe-only`), which
   is no closed list of the term pages. **Taken, not ruled.**
+- **A known word of another list passes**: `"asserter": "manifest"` is
+  accepted, although `manifest` is a source kind. A known misplaced word
+  is refused only among the words of the key's own lists (above). Each
+  key could refuse every word of the other lists too; that would put the
+  whole vocabulary in each key. **Taken, not ruled.**
 
-What the schemas no longer refuse: an unregistered kebab-case word; a word
-of another list (`"asserter": "manifest"`); the reserved basis `withheld`;
-a licence slot that is not one of the two.
+What the schemas no longer refuse: an unregistered kebab-case word; a
+known word of another list; the reserved basis `withheld`; a licence slot
+that is not one of the two.
 
 Checked by hand, 2026-12-23: `jsonschema` 4.26.0 and the tests' validator
 agree on 2,871 statements and strings; Node 22's `RegExp` and the code's
-own check on 5,826 strings. Go's `regexp` (RE2) compiles every pattern but
-one, the name of a setting in `run-1` (a lookahead for its length, slice
-4a).
+own check on 5,826 strings. Go's `regexp` (RE2) compiles every pattern of
+the five schemas: none has a lookahead.
 
 ## Checks the schemas cannot express
 
@@ -175,15 +184,17 @@ Not said:
 
 In part:
 
-- `value-not-in-list`, `technique-unregistered`, `rule-unknown`,
-  `reason-unknown`, `no-conclusion-unknown`, `reason-not-of-outcome`,
+- `value-not-in-list`, `technique-unregistered`, `rule-unknown`: only a
+  misspelt word is refused.
+- `reason-unknown`, `no-conclusion-unknown`, `reason-not-of-outcome`,
   `rule-not-selection`, `reason-not-naming`: a misspelt word, or a known
   one that is wrong there, is refused; an unregistered one is not.
 - `coexisting-wrong-slot`, `licence-slot-wrong`: a known slot only.
 - `bad-separator`, `empty-string`, `no-key`, `repeated-key`: said for a
   source outcome by its `pattern`; the claim string has no schema.
 - `grade-pair-invalid`: a place past the last candidate is not said.
-- `selected-repeated`: one `selected` per record, not per slot.
+- `selected-repeated`: for a licence one `selected` in each known slot, for
+  another field one in the record; two in a later slot pass.
 
 With no code:
 

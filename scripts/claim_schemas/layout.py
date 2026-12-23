@@ -18,7 +18,7 @@ __all__ = ["WIDTH", "json_text"]
 
 #: The longest line a value is put on whole; a list of plain values is
 #: one line whatever its length.
-WIDTH: Final = 88
+WIDTH: Final = 100
 
 
 def _one_line(value: object) -> str:

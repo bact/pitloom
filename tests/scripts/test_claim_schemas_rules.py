@@ -19,12 +19,15 @@ statements).
 from __future__ import annotations
 
 import itertools
+from dataclasses import replace
 from typing import Any, cast
 
 import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement
+from pitloom.core.claim.outcome_names import OUTCOME_USED
+from pitloom.core.claim.technique_names import TECHNIQUE_WEIGHT_COMPARISON
 from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it loads a script by its path
@@ -45,6 +48,7 @@ _TECHNIQUES = (
     cm.TECHNIQUE_POINTER_OID,
     cm.TECHNIQUE_LICENSE_NAME,
     cm.TECHNIQUE_LICENSE_TEXT,
+    TECHNIQUE_WEIGHT_COMPARISON,
     cm.TECHNIQUE_CONTENT_HASH,
     cm.TECHNIQUE_VCS_TAG,
     cm.STAND_IN_NAME,
@@ -215,15 +219,17 @@ def test_an_agrees_entry_meets_the_schema_as_the_check_says(
     assert _agrees(claim), entry
 
 
+_PASSED = cm.Candidate(
+    value="other",
+    status=cm.PASSED_OVER,
+    asserter=cm.OTHER_PARTY,
+    basis=cm.DECLARED,
+    source=cm.SourceRef(label="b", kind=cm.KIND_REGISTRY),
+)
+
+
 def _record(field: str, candidate: cm.Candidate) -> cm.ConflictRecord:
-    other = cm.Candidate(
-        value="other",
-        status=cm.PASSED_OVER,
-        asserter=cm.OTHER_PARTY,
-        basis=cm.DECLARED,
-        source=cm.SourceRef(label="b", kind=cm.KIND_REGISTRY),
-    )
-    return cm.ConflictRecord(field=field, candidates=(candidate, other))
+    return cm.ConflictRecord(field=field, candidates=(candidate, _PASSED))
 
 
 def _candidates(field: str) -> list[cm.ConflictRecord]:
@@ -280,6 +286,46 @@ def test_a_candidate_meets_the_schema_as_the_conflict_check_says(field: str) -> 
     assert 0 < accepted < len(records)
 
 
+@pytest.mark.parametrize("field", [cm.LICENSE_FIELD, "name"])
+def test_two_selected_candidates_meet_the_schema_as_the_check_says(field: str) -> None:
+    """One ``selected`` per slot, the rule that chose a declared licence,
+    and nothing concluded beside a concluded value."""
+    slots = [cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT]
+    if field != cm.LICENSE_FIELD:
+        slots = [field]
+    # The asserter whose licence fills the slot.
+    by: dict[str, cm.Asserter] = {cm.DECLARED_LICENSE_SLOT: cm.ORIGINATOR}
+    seen = set()
+    for held, rule, nothing in itertools.product(
+        (h for size in (0, 1, 2, 3) for h in itertools.product(slots, repeat=size)),
+        (None, cm.RULE_LATEST, cm.RULE_NO_RULE),
+        (None, cm.NO_CONCLUSION_DIFFERS),
+    ):
+        chosen = [
+            cm.Candidate(
+                value=f"v{index}",
+                status=cm.SELECTED,
+                slot=slot,
+                asserter=by.get(slot, cm.SBOM_AUTHOR),
+                basis=cm.DECLARED,
+                source=cm.SourceRef(label="a", kind=cm.KIND_CONFIG),
+            )
+            for index, slot in enumerate(held)
+        ]
+        passed = [replace(_PASSED, value=value) for value in ("x", "y")]
+        record = cm.ConflictRecord(
+            field=field,
+            candidates=(*chosen, *passed),
+            rules=() if rule is None else ((slots[0], rule),),
+            no_conclusion=nothing,
+        )
+        sound = not cm.conflict_problems(record)
+        assert cs.meets(cs.CONFLICT, conflict_statement(record)) == sound, record
+        seen.add((len(held), sound))
+    assert {(0, True), (1, True), (1, False), (2, False), (3, False)} <= seen
+    assert ((2, True) in seen) == (field == cm.LICENSE_FIELD)
+
+
 _REASON_LISTS = ("reason", "no-claim-reason", "no-conclusion-reason")
 
 
@@ -301,6 +347,21 @@ def test_an_outcome_string_meets_the_pattern_when_the_check_finds_no_problem() -
         assert cs.meets(cs.OUTCOME, cm.outcome_string(record)) == expected, record
         seen.add(expected)
     assert seen == {True, False}
+
+
+def test_an_outcome_names_a_file_as_its_folder_lists_it() -> None:
+    """``Listed`` and ``Container`` are file names, not words."""
+    source = cm.SourceRef(
+        label="M\u00f6del File.bin",
+        kind=cm.KIND_ARTIFACT_CONTENT,
+        container="My_Demo-1.0-py3-none-any.whl",
+        listed="Mo\u0308del File.bin",
+    )
+    outcome = cm.SourceOutcome(source=source, outcome=OUTCOME_USED)
+    text = cm.outcome_string(outcome)
+    assert " | Container: My_Demo" in text and " | Listed: Mo" in text
+    assert not cm.outcome_text_problems(text)
+    assert cs.meets(cs.OUTCOME, text)
 
 
 @pytest.mark.parametrize(
