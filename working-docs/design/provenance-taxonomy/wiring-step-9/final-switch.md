@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,8 +23,11 @@ step applies), [conflicts.md](../wiring-step-8/conflicts.md) (step 8,
 the model for this plan),
 [renames-and-migration.md](../renames-and-migration.md) (the hazards).
 
-Status (2026-12-09): a plan; built of it: 9.0a (#716), 9.0c (#723) and
-9.2c (#712) ([pull-requests.md](pull-requests.md)). The owner ruled all eighteen
+Status now, item by item: [steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md)
+(2026-12-23; Q19 is ruled since).
+
+Status (2026-12-09): a plan; built of it: 9.0a (#716), 9.0c (#723), 9.2b
+(#736) and 9.2c (#712) ([pull-requests.md](pull-requests.md)). The owner ruled all eighteen
 questions on 2026-12-09 (Q17 and Q18 last). Each
 ruling is recorded under its question; the text of this page still
 reads some points as proposals where the question page says "ruled"
