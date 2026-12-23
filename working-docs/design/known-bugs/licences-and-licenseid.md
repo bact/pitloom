@@ -144,7 +144,7 @@ entries come first; fixed entries stay in the last section for history.
   adoption of LicenseID 0.10.4 (#000,
   [licence-families-built.md](../../implementation/licenseid/licence-families-built.md)).
   Open: a short `License` header (`BSD`, `Expat license`, `PSFL`) that hides
-  the classifier naming the family; two spellings of one family; a family's
+  the classifier naming the family; a family's
   name LicenseID reads as an id (`GNU Lesser General Public License v2
   (LGPLv2)` is `LGPL-2.0`, so it differs from an LGPL-2.1 file); several
   classifiers, whose `AND` is no family; a notice or a tie that a stated

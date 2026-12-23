@@ -36,7 +36,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, Literal, NamedTuple
 
-from pitloom.extract._license_family import in_named_family, named_family, same_family
+from pitloom.extract._license_classify import same_value
+from pitloom.extract._license_family import in_named_family, named_family
 from pitloom.extract._license_resolve import resolve_declared_value
 from pitloom.extract._license_statement import NO_MATCH, LicenseStatement
 from pitloom.extract._license_variant import variant_twins
@@ -224,7 +225,7 @@ def _against_family(family: str, other: LicenseStatement, side: Side) -> Relatio
     if theirs is not None:
         return (
             Relation(SAME)
-            if same_family(theirs, family)
+            if same_value(theirs, family)
             else Relation(UNKNOWN, reason=TWO_FAMILIES)
         )
     terms = _terms(other)

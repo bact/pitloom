@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import logging
+from itertools import permutations
 from typing import Any
 
 import pytest
@@ -322,6 +323,17 @@ def test_a_family_among_several_licences_is_not_settled(
     assert metadata.license == first
     assert metadata.further_licenses == (None if listing else further)
     assert [getattr(r, CODE_ATTR) for r in caplog.records] == ["dataset-conflict"]
+
+
+def test_two_spellings_of_a_family_leave_the_member(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.WARNING)
+    values = ("BSD License", "License :: OSI Approved :: BSD License", "BSD-3-Clause")
+    for order in permutations(values):
+        metadata = _one([_ref("trainedOn", license=v) for v in order]).metadata
+        assert metadata.license == "BSD-3-Clause"
+    assert not caplog.records
 
 
 def test_a_licence_said_to_conflict_is_kept(caplog: pytest.LogCaptureFixture) -> None:

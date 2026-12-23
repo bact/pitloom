@@ -34,7 +34,6 @@ __all__ = [
     "in_named_family",
     "named_family",
     "narrowing",
-    "same_family",
     "split_narrowed_from",
     "tag_narrowed_from",
 ]
@@ -70,12 +69,6 @@ def named_family(value: str | None) -> str | None:
     return None if in_family(_PROBE_ID, name) is None else name
 
 
-def same_family(first: str, second: str) -> bool:
-    """Whether two names :func:`named_family` gave are one family's: a
-    classifier is also spelled by its last part alone (``BSD License``)."""
-    return first.rpartition(" :: ")[2] == second.rpartition(" :: ")[2]
-
-
 def in_named_family(family: str, licence: str) -> bool | None:
     """Whether *licence*, one SPDX id (or one ``WITH`` an exception), is in
     *family*, a name :func:`named_family` gave; ``None`` when LicenseID
@@ -108,10 +101,16 @@ def tag_narrowed_from(provenance: str, family: str) -> str:
 
 
 def split_narrowed_from(provenance: str) -> tuple[str, str | None]:
-    """*provenance* without the ``Narrowed-From`` that
-    :func:`tag_narrowed_from` ended it with, and the family's name; as
-    given, and ``None``, when it has none."""
-    family = parse_provenance_value(provenance).get(NARROWED_FROM_KEY.lower())
+    """*provenance* without its ``Narrowed-From`` segment (in any case, as
+    :func:`~pitloom.core.provenance.parse_provenance_value` reads a key),
+    and the family's name; as given, and ``None``, when it has none."""
+    key = NARROWED_FROM_KEY.lower()
+    family = parse_provenance_value(provenance).get(key)
     if family is None:
         return provenance, None
-    return provenance.rpartition(f" | {NARROWED_FROM_KEY}: ")[0], family
+    kept = [
+        segment.strip()
+        for segment in provenance.split("|")
+        if segment.partition(":")[0].strip().lower() != key
+    ]
+    return " | ".join(kept), family

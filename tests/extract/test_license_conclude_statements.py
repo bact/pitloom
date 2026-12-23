@@ -156,18 +156,43 @@ def test_a_family_is_narrowed_to_its_member(monkeypatch: pytest.MonkeyPatch) -> 
 
 @pytest.mark.parametrize(
     ("other", "expression"),
-    [("BSD-3-Clause", "BSD-3-Clause"), ("BSD-3-Clause OR MIT", None)],
-    ids=["member", "expression"],
+    [("BSD-3-Clause", "BSD-3-Clause"), ("MIT", None)],
+    ids=["member", "outside"],
 )
 def test_two_spellings_of_a_family_are_one(other: str, expression: str | None) -> None:
-    """Both spellings are narrowed by a member; LicenseID cannot tell
-    whether an expression of several is of the family."""
     names = [
         read_statement(name, StatementSource("License"))
         for name in ("BSD License", "License :: OSI Approved :: BSD License")
     ]
     found = conclude([*(n for n in names if n is not None), stated(other)])
     assert found.expression == expression
+
+
+@pytest.mark.parametrize(
+    ("families", "others", "rule", "left_out"),
+    [
+        (["BSD License"], [], SOLE_STATEMENT, ("License",)),
+        (["BSD License"], ["BSD-3-Clause"], STATEMENTS_AGREE, ()),
+        (
+            ["BSD License", "Apache Software License"],
+            [],
+            SOLE_STATEMENT,
+            ("License", "License"),
+        ),
+    ],
+    ids=["alone", "beside-a-member", "two-families"],
+)
+def test_what_is_not_told_of_a_family_ends_no_conclusion(
+    families: list[str], others: list[str], rule: str, left_out: tuple[str, ...]
+) -> None:
+    """LicenseID cannot tell whether an expression of several licences is
+    of a family: that neither agrees nor conflicts."""
+    whole = "Apache-2.0 OR BSD-3-Clause"
+    names = [read_statement(name, StatementSource("License")) for name in families]
+    told = [n for n in names if n is not None]
+    found = conclude([*told, *(stated(o) for o in others), stated(whole)])
+    assert found.expression == whole
+    assert (found.rule, found.left_out) == (rule, left_out)
 
 
 @pytest.mark.parametrize(

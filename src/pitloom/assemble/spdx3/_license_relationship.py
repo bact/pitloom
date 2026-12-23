@@ -62,7 +62,8 @@ def build_license_relationship(
     relationship (it is per source; the shared element keeps only the first
     source's). *narrowed* is the name of a family of licences that
     another source of the package states, when *element* is a member of
-    it: the relationship always records that (``Narrowed-From``), and the
+    it (else the one its own provenance noted, :attr:`LicenseElement.narrowed`):
+    the relationship always records that (``Narrowed-From``), and the
     element never does, as other packages share it. *escapes* is the
     collector of the model *package_spdx_id* is, if any.
     """
@@ -77,6 +78,7 @@ def build_license_relationship(
     if not rel:
         raise InternalError("Failed to build relationship")
     provenance = element.provenance
+    narrowed = narrowed or element.narrowed
     if narrowed is not None:
         provenance = tag_narrowed_from(provenance, narrowed)
     if narrowed is not None or (element.noted and not element.created):

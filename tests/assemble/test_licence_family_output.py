@@ -236,7 +236,6 @@ def test_the_relationship_to_the_member_holds_the_note(
         "NONE",
         "LicenseRef-x",
         "BSD-3-Clause OR MIT",  # LicenseID cannot tell
-        _CLASSIFIER,  # the same family, spelled another way
     ],
 )
 @pytest.mark.parametrize("dependency", [False, True])
@@ -245,6 +244,12 @@ def test_what_is_no_member_stays_a_conflict(second: str, dependency: bool) -> No
     assert _conflicts(graph) == [["BSD License", second]]
     assert _noted(graph) == []
     assert len(_links(graph)) == 2
+
+
+@pytest.mark.parametrize("dependency", [False, True])
+def test_two_spellings_of_a_family_are_no_conflict(dependency: bool) -> None:
+    graph = _two("BSD License", _CLASSIFIER, dependency=dependency)
+    assert (_conflicts(graph), _noted(graph)) == ([], [])
 
 
 @pytest.mark.parametrize("before", [None, "BSD-3-Clause"], ids=["made", "reused"])
@@ -273,6 +278,24 @@ def test_every_detail_level_keeps_the_note(detail: str) -> None:
     entry = "Source: pyproject.toml | Field: project.license"
     graph = _two("BSD License", "BSD-3-Clause", entry=entry, config=config)
     assert _noted(graph) == [(_CONCLUDED, "BSD License")]
+
+
+@pytest.mark.parametrize("name", [None, "MIT"], ids=["alone", "beside-declared"])
+def test_a_note_a_caller_gives_its_conclusion_is_the_packages(
+    name: str | None,
+) -> None:
+    entry = "Source: LICENSE | Narrowed-From: BSD License"
+    metadata = ProjectMetadata(
+        name="demo",
+        license_name=name,
+        license_concluded="BSD-3-Clause",
+        provenance={"license_concluded": entry},
+    )
+    # the package's own comment lists the caller's entry too
+    assert sorted(_noted(project_graph(metadata))) == [
+        (_CONCLUDED, "BSD License"),
+        ("software_Package", "BSD License"),
+    ]
 
 
 def test_a_callers_conclusion_is_no_conflict() -> None:

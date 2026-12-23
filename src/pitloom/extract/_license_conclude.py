@@ -124,7 +124,8 @@ class Conclusion:
     *relations* found between the statements that took part; for ``None``
     the *reason*, and for :data:`STATEMENT_BLOCKS` the statement
     (*blocked_by*, its path, else its label). *left_out*: the labels of
-    the values that name no licence, which took no part."""
+    the values that name no licence, or only a family LicenseID can tell
+    nothing of, which took no part."""
 
     expression: str | None
     rule: str | None = None
@@ -156,11 +157,26 @@ def _names_nothing(statement: LicenseStatement) -> bool:
     )
 
 
+def _untold(family: LicenseStatement, claims: Sequence[LicenseStatement]) -> bool:
+    """Whether *family*, a value that names a family of licences, says
+    nothing LicenseID can tell of any of *claims* (``BSD License`` beside
+    ``BSD-3-Clause OR MIT``): it is left out, as a name of no licence is."""
+    return bool(claims) and all(relate(family, c).kind == UNKNOWN for c in claims)
+
+
 def _pairs(claims: Sequence[LicenseStatement]) -> list[_Pair]:
-    """Every pair of *claims* with its relation."""
-    return [
+    """Every pair of *claims* with its relation, but for a family of
+    licences and what LicenseID cannot tell of it, which neither agrees nor
+    conflicts."""
+    families = {i for i, c in enumerate(claims) if statement_family(c) is not None}
+    pairs = [
         _Pair(i, j, relate(claims[i], claims[j]))
         for i, j in combinations(range(len(claims)), 2)
+    ]
+    return [
+        p
+        for p in pairs
+        if p.relation.kind != UNKNOWN or not families & {p.first, p.second}
     ]
 
 
@@ -368,7 +384,9 @@ def conclude(
     conflicts (:attr:`Conclusion.left_out`). One that names a family
     (``BSD License``) takes part once another statement declares a licence:
     a member of the family is concluded (:data:`NARROWED`), a licence
-    outside it differs. It makes no notice a declaration.
+    outside it differs. What LicenseID cannot tell of a family (an
+    expression of several licences) counts for nothing, and a family of
+    which it can tell nothing is left out. It makes no notice a declaration.
 
     Nothing is concluded, with the reason, when: a statement holds the
     texts of several licences; two statements ``differ`` at any level or
@@ -387,7 +405,12 @@ def conclude(
     """
     if convention not in CONVENTIONS:
         raise InternalError(f"unknown licence variant convention: {convention!r}")
-    left_out = tuple(s.label for s in statements if _names_nothing(s))
+    claims = [s for s in statements if s.expression is not None]
+    left_out = tuple(
+        s.label
+        for s in statements
+        if _names_nothing(s) or (statement_family(s) and _untold(s, claims))
+    )
     return replace(_concluded(statements, convention), left_out=left_out)
 
 
@@ -404,7 +427,7 @@ def _concluded(
     joined = _join_notices(claims, statements)
     if joined.blocked is not None:
         return Conclusion(None, None, (joined.blocked,), STATEMENTS_DIFFER)
-    families = [s for s in statements if statement_family(s) is not None]
+    families = [s for s in statements if statement_family(s) and not _untold(s, claims)]
     decided, winner = _decide([*joined.claims, *families], statements, convention)
     blocker = None if winner is None else _blocker(winner, statements)
     if blocker is None:

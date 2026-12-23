@@ -24,6 +24,7 @@ from pitloom.core import claim as cm
 from pitloom.core.field_conflict import candidate_role, entry_role
 from pitloom.core.models import generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from pitloom.extract._license_classify import same_value
 from pitloom.extract._license_family import Narrowing, narrowing
 
 __all__ = [
@@ -71,36 +72,32 @@ def differ(first: LicenseElement, second: LicenseElement) -> bool:
     its member differs too: :func:`family_of_sides` is asked first."""
     if first.is_noassertion or second.is_noassertion:
         return False
-    return first.value != second.value
+    return not same_value(first.value, second.value)
 
 
 def relate_pair(
     pair: tuple[LicenseElement | None, LicenseElement | None],
     second_type: str,
     found: Narrowing | None,
-    narrowed: str | None,
     relate: Callable[..., spdx3.Relationship],
     exporter: Spdx3JsonExporter,
 ) -> tuple[spdx3.Relationship | None, spdx3.Relationship | None]:
     """The relationships to the two licences of *pair*, the first declared,
     the second of *second_type*. *found*, when one names the family of the
     other, is noted on the relationship to the member, or, when both are
-    declared, on one more, its conclusion, added to *exporter*. *narrowed*
-    is the family another metadata source of the first licence names."""
+    declared, on one more, its conclusion, added to *exporter*."""
     declare = spdx3.RelationshipType.hasDeclaredLicense
     conclude = spdx3.RelationshipType.hasConcludedLicense
 
-    def slot(
-        element: LicenseElement | None, kind: str, own: str | None
-    ) -> spdx3.Relationship | None:
+    def slot(element: LicenseElement | None, kind: str) -> spdx3.Relationship | None:
         if element is None:
             return None
-        member = found is not None and element.value == found.member
-        if found is not None and member and second_type != declare:
-            own = found.family
-        return relate(element, kind, narrowed=own)
+        noted = None
+        if found is not None and second_type != declare:
+            noted = found.family if element.value == found.member else None
+        return relate(element, kind, narrowed=noted)
 
-    related = slot(pair[0], declare, narrowed), slot(pair[1], second_type, None)
+    related = slot(pair[0], declare), slot(pair[1], second_type)
     if found is not None and second_type == declare:
         member = pair[1] if found.family_first else pair[0]
         exporter.add_relationship(relate(member, conclude, narrowed=found.family))

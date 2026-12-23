@@ -82,6 +82,25 @@ def test_a_third_licence_keeps_every_source_in_the_conflict(tmp_path: Path) -> N
     assert [c["value"] for c in held] == ["BSD License", "MIT", "BSD-3-Clause"]
 
 
+def test_a_family_read_third_is_no_side_of_a_conflict(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Two members conflict; the family the kept one is of says nothing new."""
+    cfg = "[metadata]\nname = p\nlicense = BSD-2-Clause\n"
+    write_project(tmp_path, cfg, "license='BSD-3-Clause'")
+    _, installed = licence_pair("BSD-3-Clause", "BSD License")
+    with caplog.at_level(logging.INFO):
+        static, _ = read_setuptools(tmp_path)
+        merged = reconcile_installed_metadata(static, installed, tmp_path)
+    held = conflict_candidates(merged.field_conflicts["license"])
+    assert merged.license_name == "BSD-3-Clause"
+    assert [c["value"] for c in held] == ["BSD-3-Clause", "BSD-2-Clause"]
+    assert _codes(caplog) == [
+        ("WARNING", "metadata-conflict"),
+        ("INFO", "license-ambiguous/family"),
+    ]
+
+
 def test_quiet_says_nothing(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     static, installed = licence_pair("BSD License", "BSD-3-Clause")
     with caplog.at_level(logging.INFO):

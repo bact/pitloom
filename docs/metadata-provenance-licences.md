@@ -111,7 +111,7 @@ LicenseID's. The value is the classifier's name, or the whole classifier,
 as PyPI spells it. A name LicenseID reads as one licence (`MIT License`) is
 that licence, not a family, and a pair LicenseID cannot tell (the family
 against `BSD-3-Clause OR MIT`) stays a conflict. So does a family beside a
-member when a third metadata source states a licence outside the family, or
+member when the family's name was already kept over a licence outside it, or
 one of two dataset references lists several licences.
 
 | Where the two values meet | What is recorded |
