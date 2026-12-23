@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -63,7 +63,7 @@ message catalogue's family and variant are another grouping
 (`src/pitloom/core/claim/_reasons.py`, `REASON_TO_CLASS` and
 `CATALOGUE_TO_REASON`): family `file-unreadable` holds the reasons
 `file-unreadable` (class `fault`) and `outside-project` (class
-`policy`); families `library-missing` and `license-db-missing` both
+`policy`; not in the code since 2026-12-23, R-76); families `library-missing` and `license-db-missing` both
 give the reason `tool-missing`. Recorded in reason.md.
 
 Added to the plan (this plan's, not ruled): item X6 of

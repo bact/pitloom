@@ -19,6 +19,9 @@ reason of R-71, R-76 and R-77 and sharpens R-76. One reference is fixed
 (R-76: the provisional set is in `_vocab.py`). The names of this group
 freeze with the first release that writes them (0.26.0).
 
+R-71 to R-76 are ruled (owner, 2026-12-23): their text, the `Built:` lines
+included, is as asked, before the ruling.
+
 ### R-71 file-extension for a format told by a suffix
 
 Does a format told by its suffix reuse the technique `file-extension`, against

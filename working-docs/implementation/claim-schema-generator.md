@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -181,7 +181,8 @@ written here. The 114:
   `over-hub-fetch-limit`, `address-refused`, `over-reader-field-limit`,
   `over-reader-model-limit`, `source-malformed`, `format-unsupported`,
   `entry-unsupported` (the four reader reasons since #728;
-  `entry-unsupported` was `entry-unusable` until 2026-12-16)
+  `entry-unsupported` was `entry-unusable` until 2026-12-16;
+  `outside-project` left the code on 2026-12-23, R-76)
 - `reason-class` (6): `fault`, `limit`, `policy`, `denied`, `reference`,
   `not-able`
 - `selection-rule` (11): `strength`, `synthesized-yields`, `basis-order`,

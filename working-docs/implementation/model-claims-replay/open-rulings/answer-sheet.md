@@ -11,12 +11,11 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index and the summary
 tables) and the group files it lists, which hold each entry in full.
 
-For one fast pass over the 81 points still open (R-08 to R-89 without R-78,
-ruled B). Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
-#795, #796 and #797. The lines here are advice; every `Ruling:` line is blank.
-
-**Ruled as recommended (owner, 2026-12-23):** R-71 to R-76, so the 26 other
-points of (a) are open.
+For one fast pass over the 75 points still open: R-08 to R-89 without R-78
+(ruled B) and R-71 to R-76 (ruled as recommended, owner, 2026-12-23), so 26 in
+(a), 43 in (b) and 6 in (c). The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
+#795, #796 and #797. The lines here are advice; every other
+`Ruling:` line is blank.
 
 How to answer, in one reply:
 
@@ -26,8 +25,8 @@ How to answer, in one reply:
 
 What blocks 0.26.0: that release freezes every name it writes (step 9, "a
 released term is never renamed"), so no word may still be provisional.
-Blocking: **R-73, R-74, R-75, R-76** (provisional words) and **R-71, R-72**
-(the word written on format claims). **R-79, R-80, R-81** set what the step 9
+R-71 to R-76 are ruled. Still to confirm: `no-match`, and the licence-only words
+that `PROVISIONAL` (`core/claim/_vocab.py`) lists. **R-79, R-80, R-81** set what the step 9
 pull request holds; their default stands if they are not ruled. Nothing else
 blocks. The second part of (b) changes SBOM content, so it is best ruled
 before the release too.
