@@ -23,8 +23,8 @@ detail, another tool's words after its name (`licenseid: `,
 `provenancekit: `), an unexpected error's own text, argparse's own text where a
 Python version words it differently from the catalogue, or an untagged usage or
 traceback line; read it as text. A message that could not be shown prints a fixed text and keeps its
-error's code when it had one, so it reads as a line without a code only when
-the error had none. The pages are generated from Pitloom's catalogue, so they
+error's code when it had one.
+The pages are generated from Pitloom's catalogue, so they
 say what this version prints.
 
 Pitloom's own lines start `ERROR:`, `WARNING:` or `INFO:`. `WARNING:` marks a
