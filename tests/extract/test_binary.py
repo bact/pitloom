@@ -88,6 +88,6 @@ def test_digest_a_pointer_states_is_told_from_a_measured_one(
         lfs_pointer=LfsPointer(oid="b" * 64, size=5),
     )
 
-    (found,) = find_phantom_dependencies([file])
+    found = find_phantom_dependencies([file])
 
-    assert found.digest_stated is stated
+    assert [dep.digest_stated for dep in found] == [stated]
