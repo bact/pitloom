@@ -199,7 +199,8 @@ def test_extra_pinned_once_direct_only(
         apply_locked_dependencies(metadata, _project(tmp_path, lock_name))
 
     assert metadata.locked_dependencies == [*_CLOSURE, "opt==2.0"]
-    assert metadata.locked_dependency_hashes["opt"].digest == _HASH
+    hashes = metadata.locked_dependency_hashes
+    assert (list(hashes), hashes["opt"].digest) == (["opt"], _HASH)
     messages = [record.getMessage() for record in caplog.records]
     assert len([m for m in messages if "PACKAGE=amb" in m]) == 1  # warned, once
     assert len([m for m in messages if "PACKAGE=gone" in m]) <= 1  # not warned again
@@ -249,9 +250,8 @@ def test_extra_pin_hashes_join_closure_hashes(tmp_path: Path) -> None:
     (tmp_path / "uv.lock").write_text(lock, encoding="utf-8")
     metadata = _metadata()
     apply_locked_dependencies(metadata, tmp_path)
-
     found = metadata.locked_dependency_hashes
-    assert [found[name].digest for name in ("req", "opt")] == ["b" * 64, _HASH]
+    assert {k: v.digest for k, v in found.items()} == {"req": "b" * 64, "opt": _HASH}
 
 
 @pytest.mark.parametrize(

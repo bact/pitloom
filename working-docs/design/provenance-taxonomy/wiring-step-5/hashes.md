@@ -45,7 +45,12 @@ owner to confirm:
   its reference entry names the missing hash;
 - without a root, a merge can no longer tell that package from another of
   its name by hash: both are kept as before, with no
-  `[fragment-hash-conflict]` `WARNING:`.
+  `[fragment-hash-conflict]` `WARNING:`;
+- known limit (owner): the SBOMs of one project from before and after
+  `git lfs pull` share the document id, so a merge of the two keeps the
+  first one's annotation (`[fragment-conflict]` `WARNING:`) while the package
+  takes the second one's root. With `format = "annotation"` that root then
+  has no claim. The merge would have to carry the entry with the hash.
 
 Tests: `tests/extract/lock/test_hash_location.py` (every real lock of the
 fixtures: the location leads back to the digest),

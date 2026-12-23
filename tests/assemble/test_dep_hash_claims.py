@@ -21,6 +21,7 @@ import pytest
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
 from pitloom.assemble.spdx3 import deps_pypi
 from pitloom.assemble.spdx3._dep_hashes import locked_hash_entry
+from pitloom.assemble.spdx3._document_deployed import build_deployed
 from pitloom.assemble.spdx3.deps_phantom import bundled_library_entries
 from pitloom.core import claim as cm
 from pitloom.core.locked_hash import LockedHash
@@ -30,6 +31,7 @@ from tests._author_routes import CREATED
 from tests._lfs import lfs_pointer_bytes, write_project
 from tests._spdx3_validate import assert_spdx3_valid
 from tests._wheel_fixtures import make_wheel
+from tests.id_registry.package_ids_base import make_doc
 from tests.provenance_helpers import statement_entries
 
 pytestmark = pytest.mark.platform
@@ -73,9 +75,20 @@ wheels = [
 _RELEASE = {
     "info": {"name": "zz-one"},
     "urls": [
+        None,
         {"packagetype": "sdist", "filename": "a", "digests": {"sha256": "c" * 64}},
         {"packagetype": "bdist_wheel", "digests": {"sha256": _INDEXED}},
     ],
+}
+
+
+_INDEX_CLAIM = {
+    "source": "PyPI JSON API",
+    "kind": "registry",
+    "location": "#/urls/2/digests/sha256",
+    "package": "zz-one",
+    "asserter": "other-party",
+    "basis": "detected",
 }
 
 
@@ -170,14 +183,22 @@ def test_the_index_is_read_only_without_a_locks_hash(
         assert claim == _lock_claim("zz-one", "package[1].wheels[0].hash")
         return
     assert values == [_INDEXED]
-    assert claim == {
-        "source": "PyPI JSON API",
-        "kind": "registry",
-        "location": "#/urls/1/digests/sha256",
-        "package": "zz-one",
-        "asserter": "other-party",
-        "basis": "detected",
-    }
+    assert claim == _INDEX_CLAIM
+
+
+def test_an_installed_packages_hash_names_the_index(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``loom env`` takes the hash from PyPI only, claimed as elsewhere."""
+    monkeypatch.setattr(
+        deps_pypi, "_fetch_pypi_release_info", lambda _name, _version: _RELEASE
+    )
+    package = {"key": "zz-one", "package_name": "zz-one", "installed_version": "1"}
+    config = ProvenanceConfig(format="annotation")
+    found = build_deployed(
+        make_doc(name="env"), [{"package": package}], provenance=config
+    )
+    assert _hashes(found.to_json())["zz-one"] == ([_INDEXED], _INDEX_CLAIM)
 
 
 def test_a_lock_entry_with_no_claim_gives_none() -> None:
