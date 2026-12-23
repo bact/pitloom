@@ -19,8 +19,8 @@ in four ways a merge has to read through:
   ``x.tar.gz``; ``x.egg-info | File: PKG-INFO`` is ``PKG-INFO`` in
   ``x.egg-info``); a value from two files is two claims, one per file; a
   stand-in is a mark of its technique, no claim;
-- a loom call's function: named in the old ``Method``, the claim's
-  ``Location``.
+- a loom call's caller: its script's label is user text, compared whole;
+  its function, named in the old ``Method``, is the claim's ``Location``.
 
 Read here only, to compare an earlier release's entry with a claim; no
 writer uses these spellings.
@@ -67,11 +67,19 @@ def claims_standing_for(name: str, names: Iterable[str]) -> list[str]:
     return [field for field in names if field == new]
 
 
+def _is_caller(entry: Mapping[str, str]) -> bool:
+    """Whether the legacy *entry* is of a loom call's caller."""
+    return cm.normalise_legacy_method(entry.get("method", "")) == _CALLER_METHOD
+
+
 def _labels(entry: Mapping[str, str]) -> list[str]:
-    """The labels a claim may give for the source of the legacy *entry*: its
+    """The labels a claim may give for the source of the legacy *entry*: the
+    label alone for a loom call's caller (a script may have any name); its
     file for a metadata folder, the file's name for an archive's Core
     Metadata, each file of two joined by a comma, else its label."""
     label = entry.get("source", "")
+    if _is_caller(entry):
+        return [label]
     if label.endswith(_FOLDERS) and "file" in entry:
         return [entry["file"]]
     if label in _ARCHIVE_FILES:
@@ -83,10 +91,9 @@ def _same_function(entry: Mapping[str, str], claim: cm.Claim) -> bool:
     """Whether *claim* names the function the legacy *entry* of a loom
     call's caller names in its ``Method``: one script's functions are
     different callers. Any other entry names none."""
-    method = entry.get("method", "")
-    if cm.normalise_legacy_method(method) != _CALLER_METHOD:
+    if not _is_caller(entry):
         return True
-    _, named, function = method.partition(_FUNCTION)
+    _, named, function = entry["method"].partition(_FUNCTION)
     location = None if claim.source is None else claim.source.location
     return bool(named) and function.removesuffix(")") == location
 

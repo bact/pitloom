@@ -42,7 +42,11 @@ included.
   one claim with the same source, key and function; no claim breaks a rule.
   Nothing else differs, but the id of a merged document, which is made from
   the content of its inputs.
-- Tests: `tests/core/test_loom_claims.py`.
+- Tests: `tests/core/test_loom_claims.py`. The scan of
+  `tests/test_provenance_method_rows.py` no longer sees `inspect_caller`
+  written (its text goes through a `LegacyForm`):
+  `test_the_start_of_a_declared_licences_entry_is_the_older_text` pins it,
+  for as long as W19 writes it.
 
 ## Taken, owner to confirm
 
@@ -55,11 +59,13 @@ included.
    `credentials-unsafe` line (seen while building).
 3. **No caller, no entry** (rule 5 of [source.md](../source.md)). The
    `WARNING:` is now also said when every frame is in a file named as a loom
-   module (a script called `loom.py`), which was silent.
+   module (a script called `loom.py`), which was silent. The interpreter's own
+   frames (`<frozen ...>`, the runner of `python -m`) are no caller either, nor
+   the run's script: `python -m loom` recorded `<frozen runpy>`.
 4. **The field name `package` is kept** for the caller's entry, on a
    dataset too.
-5. **A merge's comment drops an older fragment's `package` entry only for a claim of
-   the same script and function**; an old `hyperparameters.<key>` stays beside
+5. **A merge's comment drops an older fragment's `package` entry only for a
+   claim of the same script and function**, each compared whole; an old `hyperparameters.<key>` stays beside
    the new `hyperparameter.<key>`, as the names differ. Both Annotations are
    kept.
 
@@ -68,4 +74,10 @@ included.
 - The label is `cwd_relative_label`'s, as before: not normalised to NFC, no
   `Listed`.
 - A frame is taken for loom's own by its bare file name, so a user's script
-  named `loom.py` is never the caller.
+  named `loom.py` is never the caller; a call in a helper of that name is
+  recorded as made by the file that uses it.
+- A loom function handed straight to a thread is recorded as called by
+  `threading.py` or `thread.py` (older than this change).
+- Two hyperparameter names that escape alike (a real U+202E and the text
+  `\u202e`) keep one claim in the statement. Slice 5 adds the helper that
+  keeps both, for datasets (`add_record`); use it here once it is merged.

@@ -16,6 +16,9 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+import subprocess
+import sys
 import tempfile
 import threading
 from collections.abc import Callable
@@ -26,7 +29,12 @@ from unittest.mock import patch
 import pytest
 
 from pitloom import loom
-from pitloom._loom_claims import LoomCaller, caller_claim, hyperparameter_claim
+from pitloom._loom_claims import (
+    LoomCaller,
+    caller_claim,
+    hyperparameter_claim,
+    licence_caller_text,
+)
 from pitloom.assemble import generate_merged_sbom, generate_project_sbom
 from pitloom.assemble.spdx3._fragments_flip import one_comment_form
 from pitloom.assemble.spdx3._provenance_comment import CLAIM_COMMENT_PREFIX
@@ -265,6 +273,21 @@ def test_no_caller_found_is_said_and_writes_no_entry(
         if "caller info" in r.getMessage() and r.levelno == logging.WARNING
     ]
     assert len(said) == 1 and "unknown" not in said[0]
+    assert "caller info not determined: no | " in said[0]  # the real failure
+
+
+def test_a_script_named_loom_run_as_a_module_has_no_caller(here: Path) -> None:
+    """``python -m loom``: the script is taken for loom's own, and the
+    interpreter's module runner below it is no caller, nor the script."""
+    (here / "loom.py").write_bytes(
+        b"from pitloom import loom\nwith loom.run('f.json'):\n    loom.set_model('m')\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-m", "loom"], capture_output=True, check=True, timeout=120
+    )
+    assert done.stderr.count(b"[caller-info-unreadable]") == 1
+    graph = _graph(here / "f.json")
+    assert not [e for e in graph if e["type"] in ("Annotation", "software_File")]
 
 
 def test_a_credential_in_a_hyperparameter_key_is_still_found(
@@ -309,11 +332,74 @@ def test_an_older_fragments_caller_goes_only_for_the_same_caller(
     assert kept == ([_new(caller)] if folded else lines)
 
 
-def test_an_older_caller_with_no_function_is_kept() -> None:
-    old = "Metadata provenance: package: Source: unknown | Method: inspect_caller "
-    old += "(tool: pitloom.loom)"
-    comment = f"{old}\n{_new(LoomCaller('unknown', 'train'))}"
-    assert one_comment_form(comment) == comment
+@pytest.mark.parametrize("old_first", [True, False], ids=["old-first", "new-first"])
+@pytest.mark.parametrize(
+    ("old", "new", "folded"),
+    [
+        (LoomCaller("a,u.py", "fit"), LoomCaller("u.py", "fit"), False),
+        (LoomCaller("a,u.py", "fit"), LoomCaller("a,u.py", "fit"), True),
+        (LoomCaller("sdist PKG-INFO", "f"), LoomCaller("sdist PKG-INFO", "f"), True),
+        (LoomCaller("sdist PKG-INFO", "f"), LoomCaller("PKG-INFO", "f"), False),
+        (LoomCaller("t.py", "f, function: g"), LoomCaller("t.py", "g"), False),
+        (LoomCaller("t.py", "f)"), LoomCaller("t.py", "f)"), True),
+        (None, LoomCaller("unknown", ""), False),
+    ],
+    ids=[
+        "comma-part",
+        "comma-same",
+        "archive-label-same",
+        "archive-label-other",
+        "function-in-function",
+        "bracket",
+        "no-function",
+    ],
+)
+def test_a_callers_script_and_function_are_compared_whole(
+    old: LoomCaller | None, new: LoomCaller, folded: bool, old_first: bool
+) -> None:
+    """The names are user text: no part of one, and no file an archive's
+    label stands for, is the same caller."""
+    line = f"Metadata provenance: package: {licence_caller_text(old)}"
+    lines = [line, _new(new)] if old_first else [_new(new), line]
+    kept = one_comment_form("\n".join(lines)).split("\n")
+    assert kept == ([_new(new)] if folded else lines)
+
+
+@pytest.mark.parametrize(
+    ("caller", "text"),
+    [
+        (
+            LoomCaller("sub/train.py", "fit"),
+            "Source: sub/train.py | Method: inspect_caller "
+            "(tool: pitloom.loom, function: fit)",
+        ),
+        (None, "Source: unknown | Method: inspect_caller (tool: pitloom.loom)"),
+    ],
+    ids=["caller", "no-caller"],
+)
+def test_the_start_of_a_declared_licences_entry_is_the_older_text(
+    caller: LoomCaller | None, text: str
+) -> None:
+    assert licence_caller_text(caller) == text
+
+
+def test_hyperparameter_entries_are_in_key_order_and_each_key_has_its_own(
+    here: Path,
+) -> None:
+    """Whatever the order of the caller's dict; keys apart by a space only
+    are two."""
+    comments = []
+    for keys in (("b", "a ", "a"), ("a", "b", "a ")):
+        with loom.run(here / "f.json"):
+            loom.set_model("m", hyperparameters=dict.fromkeys(keys, "1"))
+        graph = _graph(here / "f.json")
+        (model,) = _statements(graph, "ai_AIPackage")
+        found = {n: r["location"] for n, r in model["field"].items() if n != "package"}
+        assert sorted(found.values()) == ["a", "a ", "b"]
+        comments += [e["comment"] for e in graph if e["type"] == "ai_AIPackage"]
+    assert comments[0] == comments[1]
+    order = re.findall(r"Location: (\S+) \| Asserter: originator", comments[0])
+    assert order == ["a", "a\\u0020", "b"]
 
 
 def test_an_older_fragments_hyperparameter_stays_beside_the_claim() -> None:

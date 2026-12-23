@@ -163,7 +163,8 @@ and this project adheres to
 - The `[reader-unsafe/remote]` line says "listed without their own metadata"
   ([#809])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
-  claims; no entry, not `Source: unknown`, when no caller is found ([#000])
+  claims, none when no caller is found; `declared_license=` is as before
+  ([#000])
 
 ### Fixed
 

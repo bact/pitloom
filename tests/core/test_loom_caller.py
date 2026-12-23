@@ -16,6 +16,7 @@ import collections
 import json
 import logging
 import os
+import runpy
 import sys
 import tempfile
 from pathlib import Path
@@ -147,6 +148,27 @@ def test_caller_all_frames_skipped_is_said_and_gives_none(
     (said,) = caplog.records
     assert said.levelno == logging.WARNING
     assert getattr(said, CODE_ATTR) == "caller-info-unreadable"
+
+
+@pytest.mark.parametrize(
+    "runner", ["<frozen runpy>", runpy.__file__], ids=["frozen", "file"]
+)
+def test_the_interpreters_own_frames_are_never_the_caller(
+    runner: str, tmp_path: Path
+) -> None:
+    """The module runner is frozen from Python 3.11, a file before."""
+    fake_frame = collections.namedtuple("fake_frame", ["filename", "function"])
+    script = tmp_path / "train.py"
+    script.write_bytes(b"")
+    frames = [fake_frame("loom.py", "f"), fake_frame(runner, "_run_code")]
+    # pylint: disable=protected-access
+    with patch("pitloom._loom_caller.inspect.stack", return_value=frames):
+        assert _loom_caller._get_caller() is None
+        assert _loom_caller._get_caller_script_path() is None
+    frames.append(fake_frame(str(script), "main"))
+    with patch("pitloom._loom_caller.inspect.stack", return_value=frames):
+        assert _loom_caller._get_caller() == LoomCaller("train.py", "main")
+        assert _loom_caller._get_caller_script_path() == str(script)
 
 
 def test_caller_script_path_all_frames_skipped_returns_none() -> None:
