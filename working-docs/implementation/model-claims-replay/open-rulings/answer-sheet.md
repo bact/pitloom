@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-22
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -14,6 +14,9 @@ tables) and the group files it lists, which hold each entry in full.
 For one fast pass over the 81 points still open (R-08 to R-89 without R-78,
 ruled B). Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
 #795, #796 and #797. The lines here are advice; every `Ruling:` line is blank.
+
+**Ruled as recommended (owner, 2026-12-23):** R-71 to R-76, so the 26 other
+points of (a) are open.
 
 How to answer, in one reply:
 

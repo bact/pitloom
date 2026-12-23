@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -36,7 +36,7 @@ mapping c3's reading of its definition?
   longer breaks a reader, so the cost of `model-file-suffix` is only the
   second word. The word written on these claims freezes with 0.26.0.)
 
-Ruling:
+Ruling: keep `file-extension` (owner, 2026-12-23).
 
 ### R-72 A marker file as format-signature
 
@@ -51,7 +51,7 @@ Is a marker file (`Manifest.json`, `saved_model.pb`) a `format-signature` with
   format, which is a signature; `Location` says where it was found. Confidence:
   medium.
 
-Ruling:
+Ruling: keep `format-signature` (owner, 2026-12-23).
 
 ### R-73 conventional-file-name technique
 
@@ -70,7 +70,7 @@ still in `PROVISIONAL` (`core/claim/_vocab.py`).
   `file-extension` would hide that the suffix alone did not decide. Confidence:
   medium.
 
-Ruling:
+Ruling: final as `conventional-file-name` (owner, 2026-12-23).
 
 ### R-74 The outcome word inconclusive
 
@@ -87,7 +87,7 @@ Is `inconclusive` final under its name? The kit writes it; it is in
   already use the word (`no-match`, `no-weight-signals`); the docs, schemas and
   tables carry it. Confidence: high.
 
-Ruling:
+Ruling: final as `inconclusive` (owner, 2026-12-23).
 
 ### R-75 The reason no-weight-signals
 
@@ -102,7 +102,7 @@ still provisional in the code.
 - Recommended: final under this name -- ruled in use on 2026-12-21 and it says
   the cause in the kit's own terms (`has_weight_signals`). Confidence: high.
 
-Ruling:
+Ruling: final as `no-weight-signals` (owner, 2026-12-23).
 
 ### R-76 Provisional reasons with no model writer
 
@@ -129,7 +129,10 @@ model) and `access-denied` (the Hub route) are final, renamed or dropped?
   No word should still be provisional at 0.26.0, which freezes every name it
   writes, and R-78 B lets the word come back later at no cost to a reader.)
 
-Ruling:
+Ruling: `tool-missing`, `reader-not-run` and `access-denied` final; the reason
+`outside-project` kept in the working docs
+([reason.md](../../../design/provenance-taxonomy/reason.md)), not in the code
+(owner, 2026-12-23).
 
 ### R-77 Weights kept outside the model file
 

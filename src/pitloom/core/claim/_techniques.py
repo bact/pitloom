@@ -12,7 +12,7 @@ of the design page (``pointer-oid``, a pointer file's digest, and
 ``stated-count``, a count a header states;
 ``format-signature``, for the model readers),
 the provisional ``license-name`` (a licence named in prose), the four
-techniques of model provenance (two of them provisional) and the
+techniques of model provenance and the
 four ``stand-in-``
 stand-ins.
 Each entry keeps the old provenance ``Method`` values it replaces in
@@ -362,7 +362,7 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         TECHNIQUE_CONVENTIONAL_FILE_NAME,
         SYNTHESIZED,
         "a file's format told from the exact file name its format's "
-        "convention gives it (provisional name)",
+        "convention gives it",
     ),
     _t(
         TECHNIQUE_FORMAT_IMPLIED,

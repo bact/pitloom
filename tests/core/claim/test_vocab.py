@@ -34,34 +34,27 @@ _KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 #: The provisional names, pinned: ruling one final is a visible change here.
 _PINNED_PROVISIONAL = frozenset(
     {
-        "inconclusive",
         "several-texts",
         "partial-notice",
         "near-miss",
         "tie-unbroken",
         "no-match",
         "names-no-license",
-        "no-weight-signals",
         "not-comparable",
         "license-name",
         "split",
-        "reader-not-run",
-        "outside-project",
-        "tool-missing",
-        "access-denied",
         "no-statement",
         "differs",
         "relation-unknown",
         "notice-not-agreed",
         "not-combined",
         "statement-blocks",
-        # Model format: the exact name a format's convention gives a file.
-        "conventional-file-name",
     }
 )
 
 #: The words of model provenance that are final (owner, 2026-12-17;
-#: relation-implied 2026-12-20; the two comparisons 2026-12-21).
+#: relation-implied 2026-12-20; the two comparisons 2026-12-21; the last
+#: six 2026-12-23).
 _FINAL_MODEL_WORDS = frozenset(
     {
         "companion-file",
@@ -71,6 +64,12 @@ _FINAL_MODEL_WORDS = frozenset(
         "relation-implied",
         "weight-comparison",
         "architecture-comparison",
+        "conventional-file-name",
+        "inconclusive",
+        "no-weight-signals",
+        "reader-not-run",
+        "tool-missing",
+        "access-denied",
     }
 )
 

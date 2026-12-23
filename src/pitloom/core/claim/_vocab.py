@@ -35,15 +35,11 @@ from types import MappingProxyType
 from typing import Final, Literal
 
 from pitloom.core.claim._vocab_outcome import (
+    NO_CLAIM_NO_WEIGHT_SIGNALS,
     NO_CLAIM_REASONS,
     NO_CONCLUSION_OWN,
-    OUTCOME_INCONCLUSIVE,
     OUTCOMES,
-    REASON_ACCESS_DENIED,
     REASON_ENTRY_UNSUPPORTED,
-    REASON_OUTSIDE_PROJECT,
-    REASON_READER_NOT_RUN,
-    REASON_TOOL_MISSING,
     REASONS,
 )
 
@@ -301,7 +297,7 @@ TECHNIQUE_RELATION_IMPLIED: Final = "relation-implied"
 TECHNIQUE_SAME_FOLDER_GROUPING: Final = "same-folder-grouping"
 TECHNIQUE_WEIGHT_COMPARISON: Final = "weight-comparison"
 TECHNIQUE_ARCHITECTURE_COMPARISON: Final = "architecture-comparison"
-#: Provisional technique, class ``synthesized``, of a model file's format
+#: Technique, class ``synthesized``, of a model file's format
 #: told from the exact file name its format's convention gives it.
 TECHNIQUE_CONVENTIONAL_FILE_NAME: Final = "conventional-file-name"
 
@@ -334,17 +330,11 @@ RUN_SCHEMA: Final = SCHEMA_BASE + "run/1"
 #: Every spelling the owner has not ruled yet.
 PROVISIONAL: Final[frozenset[str]] = frozenset(
     {
-        OUTCOME_INCONCLUSIVE,
-        *NO_CLAIM_REASONS,
+        *(r for r in NO_CLAIM_REASONS if r != NO_CLAIM_NO_WEIGHT_SIGNALS),
         *NO_CONCLUSION_OWN,
         RULE_NOT_COMPARABLE,
         TECHNIQUE_LICENSE_NAME,
         CHANGE_SPLIT,
-        REASON_READER_NOT_RUN,
-        REASON_OUTSIDE_PROJECT,
-        REASON_TOOL_MISSING,
-        REASON_ACCESS_DENIED,
-        TECHNIQUE_CONVENTIONAL_FILE_NAME,
     }
 )
 

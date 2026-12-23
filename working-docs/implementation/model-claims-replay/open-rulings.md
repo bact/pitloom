@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -171,12 +171,12 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 
 | Id | Point | Recommendation | Confidence |
 | --- | --- | --- | --- |
-| R-71 | file-extension for a format told by a suffix | keep | medium |
-| R-72 | A marker file as format-signature | keep | medium |
-| R-73 | conventional-file-name technique | keep | medium |
-| R-74 | The outcome word inconclusive | keep | high |
-| R-75 | The reason no-weight-signals | keep | high |
-| R-76 | Provisional reasons with no model writer | third | medium |
+| R-71 | file-extension for a format told by a suffix; ruled as recommended, 2026-12-23 | keep | medium |
+| R-72 | A marker file as format-signature; ruled as recommended, 2026-12-23 | keep | medium |
+| R-73 | conventional-file-name technique; ruled as recommended, 2026-12-23 | keep | medium |
+| R-74 | The outcome word inconclusive; ruled as recommended, 2026-12-23 | keep | high |
+| R-75 | The reason no-weight-signals; ruled as recommended, 2026-12-23 | keep | high |
+| R-76 | Provisional reasons with no model writer; ruled as recommended, 2026-12-23 | third | medium |
 | R-77 | Weights kept outside the model file | keep | high |
 | R-78 | Closed lists in a published schema (Q19); ruled B, 2026-12-21 | alternative | medium |
 | R-79 | Reason-Class written beside the reason | keep | medium |

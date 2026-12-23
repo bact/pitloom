@@ -13,11 +13,11 @@ See also: [../README.md](../README.md) (every generated file) and
 
 6 terms, in the order of the code; 6 with no definition in the code.
 
-| Term | Definition | Name |
-| --- | --- | --- |
-| `used` | none in the code |  |
-| `unavailable` | none in the code |  |
-| `refused` | none in the code |  |
-| `failed` | none in the code |  |
-| `inconclusive` | none in the code | provisional |
-| `partial` | none in the code |  |
+| Term | Definition |
+| --- | --- |
+| `used` | none in the code |
+| `unavailable` | none in the code |
+| `refused` | none in the code |
+| `failed` | none in the code |
+| `inconclusive` | none in the code |
+| `partial` | none in the code |
