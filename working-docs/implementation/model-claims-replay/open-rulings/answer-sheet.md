@@ -25,11 +25,12 @@ How to answer, in one reply:
 
 What blocks 0.26.0: that release freezes every name it writes (step 9, "a
 released term is never renamed"), so no word may still be provisional.
-R-71 to R-76 are ruled. Still to confirm: `no-match`, and the licence-only words
-that `PROVISIONAL` (`core/claim/_vocab.py`) lists. **R-79, R-80, R-81** set what the step 9
-pull request holds; their default stands if they are not ruled. Nothing else
-blocks. The second part of (b) changes SBOM content, so it is best ruled
-before the release too.
+R-71 to R-76 are ruled. Still to confirm: `no-match`, `split` (a list split,
+also of an ONNX property) and the licence words that `PROVISIONAL`
+(`core/claim/_vocab.py`) lists. **R-79, R-80, R-81** set what the step 9 pull
+request holds; their default stands if they are not ruled. Nothing else blocks.
+The second part of (b) changes SBOM content, so it is best ruled before the
+release too.
 
 ## (a) Bulk confirm
 
