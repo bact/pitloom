@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -37,6 +37,22 @@ add elements, so the relation had no way onto that edge.
 ## The rule now (`amend_relationships`)
 
 - Identity: class, `from`, `relationshipType`, set of `to`, `scope`.
+- Type `other` (owner ruling R-82, 2026-12-23: the fold stays in every
+  builder, but two `other` relationships can be different ones, so other
+  metadata is looked at): the type says nothing, so `comment`, `name`,
+  `description` and `summary` must be equal too, an absent or empty one
+  differing from a stated one; else both are kept (`both kept`, naming the
+  first differing property). A comment is compared in the form
+  `one_comment_form` leaves it, so a fold does not change what a third
+  statement is compared with. Lists (`extension`, `externalRef`,
+  `verifiedUsing`) are still united. One `spdxId` is still one element.
+  Before, `other` "distilled from" and `other` "weight match:
+  sharesWeightsWith" became one edge with both comments.
+- Pitloom's writers did not rely on the join: dataset roles are grouped
+  into one edge per type and dataset, with one comment, before the fold
+  (`table_edges`); a weight match is drawn once per target with a fixed
+  comment; the loom SDK states no `other` role. Two fragments whose `other`
+  role comments differ for one dataset now give two edges.
 - Survivor: the document's own relationship (ids held before any fragment
   merged, `_MergeIndex.own_relationships`), else the lowest id in natural
   order (`_natural_id`: a trailing number as an `int`, so `Relationship-9`
@@ -221,7 +237,8 @@ Owner rulings on one page,
 datasets](model-claims-replay/open-rulings/lineage-and-datasets.md)); R-82 to
 R-84 ([output shape](model-claims-replay/open-rulings/output-shape.md)).
 
-Built as below; confirm or reverse.
+R-82 is ruled (above): (a) stands, with the `other` rule. The rest, built as
+below: confirm or reverse.
 
 - (a) The fold runs in every builder (`finish_built_document`: project,
   model, deployed, enrichment fragment), not only at a merge.

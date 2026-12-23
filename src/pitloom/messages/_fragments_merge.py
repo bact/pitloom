@@ -224,20 +224,24 @@ RELATIONSHIP_CONFLICT: Final = Message(
     "two fragments', or two parts of one build (a library caller's model "
     "listing one member file under two roles, or using one file with two "
     "accesses). Their comments differ, or another property "
-    "(such as completeness, startTime or endTime) holds two values.",
+    "(such as completeness, startTime or endTime) holds two values. For the "
+    "type other, a comment, name, description or summary that differs, or "
+    "is stated by one only, is such a property.",
     did="Kept one relationship, the project's own, else the lowest id (a "
     "trailing number compared as a number), with "
     "the other's comment joined to its own (a part already there not again) "
     "and every reference to the other id pointing at it; the other's "
     "creationInfo (who stated it, and when) is not kept. When another "
-    "property differs, kept both relationships as two statements. No "
-    "statement either source made is dropped.",
+    "property differs, or for the type other the comment, kept both "
+    "relationships as two statements; comments of the type other are never "
+    "joined. No statement either source made is dropped.",
     effect="none",
     actor="none",
     advice="Nothing to fix: a fragment amends a relationship of the base "
     "SBOM by stating the same relationship with its own comment, and the line "
-    "reports the amendment. Mention it only when the user asks why a "
-    "relationship holds two comments or is stated twice.",
+    "reports the amendment; two relationships of the type other that say "
+    "different things are two, and stay. Mention it only when the user asks "
+    "why a relationship holds two comments or is stated twice.",
     subject_key="ELEMENT",
     since="0.26.0",
 )

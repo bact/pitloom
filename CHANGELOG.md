@@ -203,6 +203,8 @@ and this project adheres to
   install's too, is declared, the file's concluded ([#800])
 - A `code` or `model_key` parameter's value is masked in every URL, name,
   version and minted id; in free text it stays, with a `WARNING:` ([#801])
+- Two `other` relationships between the same elements are kept apart when their
+  comment, name, description or summary differs, not joined ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -253,6 +255,7 @@ and this project adheres to
 [#799]: https://github.com/bact/pitloom/pull/799
 [#800]: https://github.com/bact/pitloom/pull/800
 [#801]: https://github.com/bact/pitloom/pull/801
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
