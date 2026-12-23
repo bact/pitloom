@@ -19,7 +19,7 @@ import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from shutil import which as _which
-from typing import IO, cast
+from typing import IO, Final, cast
 
 from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
 from pitloom.core.process_kill import POSIX, contained, kill_tree
@@ -354,6 +354,11 @@ def _environment(
     return env
 
 
+#: How long an interrupted run waits for :func:`_drain` to reach the end of
+#: the killed command's messages.
+_DRAIN_SECONDS: Final = 5.0
+
+
 def _drain(stream: IO[bytes], keep: list[bytes]) -> None:
     """Read *stream* to its end, keeping the first :data:`MAX_OUTPUT_BYTES`
     bytes: a server cannot fill the disk or memory with its messages."""
@@ -447,6 +452,8 @@ def _capture(
                     chunks.append(block)
         except BaseException:  # Ctrl-C must not leave git running
             kill_tree(proc)
+            if drain.is_alive():  # leaving the block closes the pipe it reads
+                drain.join(_DRAIN_SECONDS)
             raise
         finally:
             timer.cancel()
