@@ -353,7 +353,7 @@ def test_a_tie_gives_nothing_unless_settled(monkeypatch: pytest.MonkeyPatch) -> 
     notice = read_rows(monkeypatch, APACHE_NOTICE, thresholds=_NEVER)
     assert conclude([notice, tie]) == Conclusion(None, reason=TIE_UNBROKEN)
     assert conclude([stated("ISC"), tie]) == Conclusion(
-        None, reason=STATEMENT_BLOCKS, blocked_by="LICENSE"
+        None, reason=STATEMENT_BLOCKS, blocked_by=("LICENSE",)
     )
     settled = conclude([tie, stated("JSON")])
     assert (settled.expression, settled.rule) == ("JSON", STATED_TIE)

@@ -88,6 +88,7 @@ from pitloom.core.field_origin import FieldOrigin, field_provenance
 from pitloom.core.internal_error import InternalError
 from pitloom.core.placeholder_words import stated_version
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.stated_licence import stated_licences
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.authors import author_entry, states_authors
 from pitloom.extract.project._poetry_deps import parse_poetry_deps
@@ -105,6 +106,7 @@ from pitloom.extract.project._pyproject_fields import (
     PYPROJECT,
     pyproject_entry,
     pyproject_licence_entry,
+    pyproject_source,
     pyproject_urls_entry,
 )
 from pitloom.messages import CodedValueError
@@ -247,6 +249,7 @@ def extract_poetry_metadata(
         readme=readme,
         requires_python=requires_python,
         license_name=licence_files.license_name,
+        stated_licences=licence_files.stated_licences,
         keywords=keywords,
         authors=authors,
         urls=urls,
@@ -366,6 +369,9 @@ def _resolve_poetry_license(poetry: dict[str, Any]) -> ProjectMetadata:
     resolved = ProjectMetadata(name="", license_name=license_name)
     if license_name:
         resolved.provenance["license"] = pyproject_licence_entry("tool.poetry.license")
+        resolved.stated_licences = stated_licences(
+            (license_name, pyproject_source("tool.poetry.license"))
+        )
     return resolved
 
 

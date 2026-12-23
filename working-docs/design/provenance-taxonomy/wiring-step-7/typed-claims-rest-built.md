@@ -90,8 +90,8 @@ only once a writer hands the claim itself to the encoder.
 3. the corpus: built. Each project folder of `real-world-extras` and
    `real-world-locks` is a target (`extras:<backend>/<name>`,
    `locks:<format>/<name>`), copied out first;
-4. the `fields/2` statement and a list of claims under one field: not
-   built; the plan places it with PR 7.3.
+4. the `fields/2` statement and a list of claims under one field: built
+   with 7.2a (2026-12-23).
 
 ### One helper for "tool name and version"
 
@@ -120,7 +120,7 @@ first space; a tool with no space as it is). The string front
 | W18, W19 (a Hub dataset's licence) | another open pull request rewrites the Hub dataset code under `extract/remote/`; left as it is |
 | W14 (`attach_main_package_license` of `deps_license.py`) | two default literals with no source of their own: no claim to build without inventing one |
 | W12, W15, W16, W17 | steps 6 and 3, not this step's; `classifier_provenance` stays for W12, and a test holds it equal to the claim route |
-| a stable order of the candidates passed over; the stated value compared with the members of an expression by canonical id (PR 7.0, item 3) | both are in the conflict part of the typed modules, which nothing wired reads: they go with the reading (PR 7.2), where a test can show them |
+| a stable order of the candidates passed over; the stated value compared with the members of an expression by canonical id (PR 7.0, item 3) | built with 7.2a (2026-12-23): `ordered_conflict` and `holds_licence`, called by `_license_claims_conflict.py` |
 | point 4 of the sweep | above |
 | a writer that sets `agrees`; the facets printed | PR 7.3 |
 

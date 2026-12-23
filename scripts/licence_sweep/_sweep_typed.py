@@ -101,11 +101,14 @@ def _statement(statement: Any) -> Record:
 
 
 def _conclusion(conclusion: Any) -> Record:
+    blocked = getattr(conclusion, "blocked_by", None) or ()
+    # A tree before 7.2a names one statement, as a string.
+    blocked = blocked if isinstance(blocked, str) else ", ".join(blocked)
     return {
         "expression": conclusion.expression,
         "rule": conclusion.rule,
         "reason": conclusion.reason,
-        "blocked_by": getattr(conclusion, "blocked_by", None),
+        "blocked_by": blocked or None,
         "left_out": list(getattr(conclusion, "left_out", ())),
     }
 
