@@ -189,11 +189,11 @@ and this project adheres to
   Pitloom concludes one, by a `Rule`, unless they disagree: then all are
   declared, with a conflict ([#000])
 - A fragment's `hasConcludedLicense`, or a caller's `license_concluded=`,
-  replaces Pitloom's own conclusion for that package ([#000])
+  replaces Pitloom's own conclusion for the project's package ([#000])
 - An sdist's `pyproject.toml` fills in a licence `PKG-INFO` lacks; one that
   differs is a conflict, with a `[metadata-conflict]` `WARNING:` ([#000])
-- A stated value that names no licence (`Proprietary`) gives way to a licence
-  file's, with an `INFO:` `[metadata-no-effect/no-license-named]` ([#000])
+- A stated value that names no licence (`Proprietary`) gives way to another
+  source's, with an `INFO:` `[metadata-no-effect/no-license-named]` ([#000])
 - `embed-wheel --project-dir` also reads the project's licence files when the
   wheel states no licence ([#000])
 

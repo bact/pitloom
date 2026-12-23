@@ -24,7 +24,7 @@ from typing import Any, NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_concluded import drop_superseded_conclusions
+from pitloom.assemble.spdx3._fragments_concluded import PitloomConclusions
 from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
 from pitloom.assemble.spdx3._fragments_generated import GeneratedValues
 from pitloom.assemble.spdx3._fragments_hashes import (
@@ -202,6 +202,8 @@ class _MergeIndex:
         self.model_names = ModelNames(exporter, exporter.object_set.objects)
         #: The properties of those models that Pitloom generated.
         self.generated = GeneratedValues(self.model_names, exporter.object_set.objects)
+        #: The licences Pitloom concluded in the base and each fragment.
+        self.conclusions = PitloomConclusions(exporter)
         #: Every element a fragment folded into, by object id: the only ones
         #: whose ``not_measured`` provenance a merge can supersede.
         self.folded: dict[int, spdx3.SHACLObject] = {}
@@ -244,10 +246,10 @@ class _MergeIndex:
         merged value supersedes (:func:`drop_superseded_absences`) on the
         elements a fragment folded into, and a licence Pitloom concluded
         that a fragment concludes otherwise
-        (:func:`drop_superseded_conclusions`)."""
+        (:class:`PitloomConclusions`)."""
         self.model_names.finish()
         drop_superseded_absences(self.exporter, self.folded.values())
-        drop_superseded_conclusions(self.exporter)
+        self.conclusions.drop_superseded()
 
     def note_source(self, source: str, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Record that *source* (the base document, ``""``, or a fragment
@@ -449,6 +451,7 @@ def _merge_fragment_set(
     in the first pass (:meth:`_MergeIndex.keep_apart`), so the references
     to it follow; its old id stays the other element's."""
     index.run_reach.open_fragment(fragment_set, fragment_file)
+    index.conclusions.open_document(fragment_set.objects)
     id_map: dict[str, str] = {}
     folds: list[tuple[spdx3.SHACLObject, spdx3.SHACLObject]] = []
     kept: list[spdx3.SHACLObject] = []

@@ -29,7 +29,7 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 
-__all__ = ["LicenceReading", "read_licences", "statement_of"]
+__all__ = ["LicenceReading", "licence_text", "read_licences", "statement_of"]
 
 
 class LicenceReading(NamedTuple):
@@ -57,11 +57,11 @@ def statement_of(
     """*licence* read alone (*beside_stated* as for
     :func:`~pitloom.extract._license_statement.read_statement`)."""
     return read_statement(
-        _text(licence), _statement_source(licence), beside_stated=beside_stated
+        licence_text(licence), _statement_source(licence), beside_stated=beside_stated
     )
 
 
-def _text(licence: StatedLicence) -> str | None:
+def licence_text(licence: StatedLicence) -> str | None:
     """The one text of *licence*: classifiers are the licence they state
     together (:func:`~pitloom.extract._core_metadata.\
 license_from_classifiers`), which asks LicenseID for several."""

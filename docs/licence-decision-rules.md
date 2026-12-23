@@ -40,7 +40,10 @@ Annotation lists them
 ## What Pitloom concludes for a project
 
 The project's metadata is one statement (its manifest, the headers of its
-sdist or wheel, an installed copy; the first by order of the sources). Each
+sdist or wheel, an installed copy): the first by order of the sources that
+names a licence. When two of these sources state licences that differ, that
+one is declared, the conflict record of the metadata lists both, and none is
+concluded. Each
 of its own files (`CITATION.cff`, `codemeta.json`, a licence file) is
 another, read alone; a licence file that a manifest's `file` table or a
 `License` header already holds word for word is not counted twice. The
@@ -57,11 +60,13 @@ another, read alone; a licence file that a manifest's `file` table or a
 | `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `INFO:` | |
 | `Proprietary`, which names no SPDX licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
 | `Proprietary` alone | it, as licence text | none | |
+| `see LICENSE`, and the `MIT License` classifier | `MIT` | `MIT`; the same `INFO:` | `sole-statement` |
+| `MIT OR Foo-1.0`, a broken expression, and an MIT `LICENSE` | both, the first as licence text with a `WARNING:` | none, with a `conflict` | |
 | Several `License ::` classifiers of which one names no SPDX licence | their AND | none | |
 
 A library caller's `license_concluded=` stands, and Pitloom concludes none.
-So does a fragment's `hasConcludedLicense` on a package: merging it drops
-Pitloom's own conclusion for that package, with one `INFO:`
+So does a fragment's `hasConcludedLicense` for the project's package:
+merging it drops Pitloom's own conclusion, with one `INFO:`
 ([`generated-value-conflict`](message-codes-fragment-merges.md#generated-value-conflict)).
 
 ## How a licence file is read

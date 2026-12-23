@@ -34,7 +34,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, Literal, NamedTuple
 
-from pitloom.extract._license_classify import same_value
+from pitloom.extract._license_classify import is_broken_expression, same_value
 from pitloom.extract._license_family import in_named_family, named_family
 from pitloom.extract._license_resolve import resolve_declared_value
 from pitloom.extract._license_statement import ID, NO_MATCH, READ, LicenseStatement
@@ -205,6 +205,15 @@ def statement_family(statement: LicenseStatement) -> str | None:
     if statement.outcome != NO_MATCH or statement.path is not None:
         return None
     return named_family(statement.written)
+
+
+def names_no_licence(statement: LicenseStatement) -> bool:
+    """Whether *statement*, read, names neither a licence nor a family of
+    licences (``Proprietary``). An expression that is broken (``MIT OR
+    Foo``) does name one."""
+    if statement.outcome != NO_MATCH or statement_family(statement) is not None:
+        return False
+    return not is_broken_expression(statement.written or "")
 
 
 def _family_against_term(family: str, term: _Term, side: Side) -> Relation:

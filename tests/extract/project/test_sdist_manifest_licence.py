@@ -109,10 +109,10 @@ def test_a_difference_keeps_pkg_info_and_is_recorded(
         "of PKG-INFO, dropped 'Apache-2.0' of pyproject.toml"
     )
     assert list(metadata.field_conflicts) == ["license"]
-    # One statement of the project's metadata: the first source decides.
+    # The first source is declared; the record made lists both.
     found = read_root_licences(metadata)
     assert [licence.value for licence in found.declared] == ["MIT"]
-    assert found.concluded is not None and found.concluded.value == "MIT"
+    assert found.concluded is None
     assert not found.conflict
 
 
@@ -206,21 +206,28 @@ def test_a_text_that_was_not_read_is_no_difference(
     assert "metadata-conflict" not in [code for code, _ in coded(caplog)]
 
 
-def test_a_text_that_names_none_beside_one_that_does_is_a_difference(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize(("header", "text"), [("MIT", "Own"), ("see LICENSE", "MIT")])
+def test_a_value_that_names_none_is_no_difference(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, header: str, text: str
 ) -> None:
+    """The other's licence is declared, whichever names one."""
+    table = f'license = {{text = "{text}"}}\n'
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        metadata = _read(tmp_path, "License: MIT\n", 'license = {text = "Own"}\n')
-    assert [code for code, _ in coded(caplog)] == ["metadata-conflict"]
-    assert metadata.license_name == "MIT"
+        metadata = _read(tmp_path, f"License: {header}\n", table)
+    assert not coded(caplog) and not metadata.field_conflicts
+    found = read_root_licences(metadata)
+    assert [licence.value for licence in found.declared] == ["MIT"]
+    assert _concluded(metadata) == "MIT"
 
 
-@pytest.mark.parametrize("other", ["LGPL-3.0-or-later", "My own terms"])
-def test_another_licence_of_the_manifest_does_not_steer_the_variant(
-    tmp_path: Path, other: str
+@pytest.mark.parametrize(
+    ("header", "text"), [("Terms A", "Terms B"), ("MIT OR Foo", "MIT")]
+)
+def test_values_that_cannot_be_compared_are_a_difference(
+    tmp_path: Path, header: str, text: str
 ) -> None:
-    """Only a variant of ``PKG-INFO``'s own licence does."""
-    table = f'license = {{text = "{other}"}}\n'
-    metadata = _read(tmp_path, "License: GPLv3\n", table)
+    """Two that name none, and a broken expression."""
+    table = f'license = {{text = "{text}"}}\n'
+    metadata = _read(tmp_path, f"License: {header}\n", table)
     assert list(metadata.field_conflicts) == ["license"]
-    assert _concluded(metadata) == "GPL-3.0-only"
+    assert metadata.license_name == header

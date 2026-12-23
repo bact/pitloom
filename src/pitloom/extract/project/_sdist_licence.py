@@ -28,7 +28,7 @@ from pitloom.extract._core_metadata import license_from_classifiers
 from pitloom.extract._license import is_weak_licence, stated_license_entry
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract._license_reading import statement_of
-from pitloom.extract._license_relation import relate
+from pitloom.extract._license_relation import names_no_licence, relate
 from pitloom.extract._license_statement import NO_MATCH
 from pitloom.extract.project._field_agreement import add_conflict, disagree
 from pitloom.extract.project._licence_family import settle_family
@@ -71,6 +71,8 @@ def _differ(held: StatedLicence, other: StatedLicence) -> bool:
     second = statement_of(other, beside_stated=True)
     if first is None or second is None:
         return False
+    if names_no_licence(first) != names_no_licence(second):
+        return False  # one names none: the other is declared
     if first.expression is not None and second.expression is not None:
         return relate(first, second).conflict
     return all(s.expression or s.outcome == NO_MATCH for s in (first, second))

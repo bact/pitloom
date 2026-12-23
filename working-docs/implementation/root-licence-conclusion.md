@@ -36,24 +36,35 @@ sets it.
 1. The metadata is one statement, its files the others. A variant that another
    key, header or manifest of the metadata states (the `GPLv3+` classifier
    beside a `GPL-3.0` text) is not declared apart, but steers the conclusion
-   (`stated-twin`): a variant that is stated is never guessed.
-2. A value that names no licence (`Proprietary`) beside any declared licence
+   (`stated-twin`): a variant that is stated is never guessed. When the
+   settled value names no licence (`see LICENSE`), the next source of the
+   metadata that names one takes its place. Several classifiers do neither:
+   that all of them apply is assumed.
+2. When two sources of the metadata state licences that differ (`PKG-INFO`
+   and the archived `pyproject.toml`, `setup.py` and `setup.cfg`), the
+   settled one is declared, the conflict recorded there stands alone, and
+   nothing is concluded, also when a file agrees with one side. Source order
+   picks what to quote; it is no ground for a conclusion.
+3. A broken expression (`MIT OR Foo-1.0`) names a licence, so it is neither
+   passed over nor compared: declared as text with its `WARNING:`, it
+   conflicts with any other licence and nothing is concluded.
+4. A value that names no licence (`Proprietary`) beside any declared licence
    is passed over, with `metadata-no-effect/no-license-named`; alone it stays
-   declared as licence text.
-3. An AND of classifiers in which one names no SPDX licence is declared and
+   declared as licence text, and two that differ are a conflict.
+5. An AND of classifiers in which one names no SPDX licence is declared and
    never concluded: the AND itself is an assumption.
-4. `embed-wheel` reads the project directory's licence files also when the
+6. `embed-wheel` reads the project directory's licence files also when the
    wheel states no licence, or a placeholder. `loom wheel` concludes from the
    wheel's own statement.
-5. Every declaring file is declared, also after one of several texts, where
+7. Every declaring file is declared, also after one of several texts, where
    the search used to stop. That file still ends the conclusion.
-6. `NONE` beside a family of licences (`BSD License`) differs at the family.
+8. `NONE` beside a family of licences (`BSD License`) differs at the family.
    What LicenseID cannot tell of a family (`LicenseRef-`, an expression) counts
    for nothing, as in the typed modules.
-7. The conflict of a caller's `license_concluded=` with what is declared is
+9. The conflict of a caller's `license_concluded=` with what is declared is
    still recorded, by `relate`: `GPL-2.0` declared and `GPL-2.0-only`
    concluded is none.
-8. Two conclusions that are both Pitloom's (two of its SBOMs of one package
+10. Two conclusions that are both Pitloom's (two of its SBOMs of one package
    merged) both stay: neither is the author's.
 
 ## Not done here

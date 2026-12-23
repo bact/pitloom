@@ -34,6 +34,7 @@ from tests._raw_archive import write_raw_tar, write_raw_zip
 _TEXTS = Path(__file__).resolve().parent / "fixtures" / "license-texts"
 #: Whole licence texts, as released packages hold them.
 MIT_TEXT = (_TEXTS / "attrs-26.1.0-LICENSE").read_bytes()
+LGPL3_TEXT = (_TEXTS / "fickling-0.1.13-LICENSE").read_bytes()
 LGPL_TEXT = (_TEXTS / "astroid-4.3.2-LICENSE").read_bytes()
 APACHE_TEXT = (Path(__file__).resolve().parents[1] / "LICENSE").read_bytes()
 

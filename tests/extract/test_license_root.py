@@ -72,6 +72,14 @@ def _values(found: RootLicences) -> tuple[list[str], str | None]:
             ["GPL-3.0"],
             "GPL-3.0-only",
         ),
+        # Nor is a family's.
+        (
+            'license = {text = "GPL-3.0"}\nclassifiers = '
+            '["License :: OSI Approved :: BSD License"]',
+            {},
+            ["GPL-3.0"],
+            "GPL-3.0-only",
+        ),
         # Several classifiers are not read for the variant.
         (
             f'license = {{text = "GPL-3.0"}}\nclassifiers = ["{_GPL3} (GPLv3)", '
@@ -94,7 +102,7 @@ def _values(found: RootLicences) -> tuple[list[str], str | None]:
         (
             'license = {text = "Own"}',
             {"LICENSE": b"Proprietary\n"},
-            ["Own"],
+            ["Own", "Proprietary"],
             None,
         ),
         (
@@ -121,6 +129,7 @@ def _values(found: RootLicences) -> tuple[list[str], str | None]:
     ids=[
         "classifier-variant",
         "classifier-of-another",
+        "classifier-of-a-family",
         "several-classifiers",
         "classifier-of-none",
         "file-none",

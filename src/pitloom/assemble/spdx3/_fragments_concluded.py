@@ -9,10 +9,10 @@ A fragment that gives a package a ``hasConcludedLicense`` states what the
 SBOM's author concludes: it stands, and Pitloom's own conclusion of another
 licence goes, with its provenance and one ``INFO:``, so that one package
 keeps one concluded licence. Pitloom's is the one a ``license_concluded``
-provenance entry of the package claims for the ``sbom-tool``; two
-conclusions that are both Pitloom's (two of its SBOMs merged) both stay.
-The rule reads the merged graph, so the order of the fragments does not
-matter.
+provenance entry of the package, in the same document, claims for the
+``sbom-tool``: each document is read before it is merged, and the rule is
+applied to the merged graph, so the order of the fragments does not matter.
+Two conclusions that are both Pitloom's (two of its SBOMs merged) both stay.
 
 See also: :mod:`pitloom.extract._license_root` (Pitloom's conclusion) and
 :mod:`pitloom.assemble.spdx3._fragments_unify` (the caller).
@@ -21,105 +21,140 @@ See also: :mod:`pitloom.extract._license_root` (Pitloom's conclusion) and
 from __future__ import annotations
 
 import logging
-from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_model_names import (
-    drop_annotation_provenance,
-    drop_comment_provenance,
-)
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
-from pitloom.core.claim import SBOM_TOOL, ParsedClaim
+from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim import SBOM_TOOL, ParsedClaim, parse_claim_string
 from pitloom.core.license_individuals import INDIVIDUAL_BY_REFERENCE
+from pitloom.export.spdx3_describe import property_names
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._license_root import CONCLUDED_KEY
 from pitloom.messages.fragment_merges import say_conclusion_replaced
 
-__all__ = ["drop_superseded_conclusions"]
+__all__ = ["PitloomConclusions"]
 
 log = logging.getLogger(__name__)
 
+_ENTRY = CONCLUDED_KEY + ": "
 
-def _value_of(exporter: Spdx3JsonExporter, target: str | spdx3.Element | None) -> str:
+
+def _ids_in(value: object) -> Iterator[str]:
+    """The ids *value*, that of a property, refers to: its own or, of a
+    list, each one's."""
+    if isinstance(value, (list, tuple, spdx3.ListProxy)):
+        for item in value:
+            yield from _ids_in(item)
+    elif isinstance(value, str):
+        yield value
+    else:
+        yield str(getattr(value, "spdxId", None))
+
+
+def _value_of(
+    by_id: Mapping[str, spdx3.SHACLObject], target: str | spdx3.Element | None
+) -> str:
     """The licence *target*, an end of a relationship, is: its expression,
     the name of an individual, else its id."""
     spdx_id = str(_endpoint_id(target))
     if spdx_id in INDIVIDUAL_BY_REFERENCE:
         return INDIVIDUAL_BY_REFERENCE[spdx_id].spdx_name
-    element = exporter.object_set.find_by_id(spdx_id)
+    element = by_id.get(spdx_id)
     return str(getattr(element, "simplelicensing_licenseExpression", None) or spdx_id)
 
 
-def _values_of(entries: Iterable[object]) -> Counter[str | None]:
-    """The licence of each of *entries* that is Pitloom's claim."""
-    return Counter(
-        entry.claim.value
-        for entry in entries
-        if isinstance(entry, ParsedClaim) and entry.claim.asserter == SBOM_TOOL
-    )
+def _by_pitloom(entry: object) -> str | None:
+    """The licence the provenance *entry* says Pitloom concluded; ``None``
+    for any other entry."""
+    if isinstance(entry, ParsedClaim) and entry.claim.asserter == SBOM_TOOL:
+        return entry.claim.value
+    return None
+
+
+def _split_comment(comment: str) -> Iterator[tuple[str, list[str]]]:
+    """Each line of *comment*: its provenance prefix (empty for another
+    line) and its parts. A merge can leave an entry on a line of its own,
+    without the prefix."""
+    for line in comment.split("\n"):
+        found = read_provenance_comment_line(line)
+        if found is not None:
+            yield found.prefix, found.parts
+        else:
+            yield "", line.split("; ")
+
+
+def _part_value(part: str) -> str | None:
+    """:func:`_by_pitloom` for the *part* of a comment line."""
+    if not part.startswith(_ENTRY):
+        return None
+    return _by_pitloom(parse_claim_string(part[len(_ENTRY) :], field=""))
 
 
 def _concluded_by_pitloom(
-    element: spdx3.Element | None, annotations: Iterable[spdx3.Annotation]
-) -> Counter[str | None]:
-    """The licences Pitloom concluded for *element*, each with how many
-    SBOMs say so: the ``license_concluded`` entries of its *annotations*,
-    or of its comment (one build can write both)."""
-    noted: list[object] = []
+    element: spdx3.SHACLObject | None, annotations: Iterable[spdx3.Annotation]
+) -> set[str]:
+    """The licences the ``license_concluded`` entries of *element*, in its
+    *annotations* or its comment, say Pitloom concluded for it."""
+    found: set[str | None] = set()
     for annotation in annotations:
         parsed = annotation_fields_statement(annotation)
         if parsed is not None:
-            noted.append(parsed.entries().get(CONCLUDED_KEY))
-    commented: list[object] = []
-    start = CONCLUDED_KEY + ": "
-    for line in str(getattr(element, "comment", None) or "").split("\n"):
-        found = read_provenance_comment_line(line)
-        if found is not None:
-            parts = (p for p in found.parts if p.startswith(start))
-            commented += [found.entry(p[len(start) :]) for p in parts]
-    return _values_of(noted) | _values_of(commented)
+            found.add(_by_pitloom(parsed.entries().get(CONCLUDED_KEY)))
+    comment = str(getattr(element, "comment", None) or "")
+    found |= {_part_value(p) for _, parts in _split_comment(comment) for p in parts}
+    return {value for value in found if value is not None}
 
 
-def _superseded(
-    values: dict[str, tuple[str, ...]], ours: Counter[str | None]
-) -> set[str]:
-    """The relationships of one element that only Pitloom states, when
-    another is stated beside them; *values*: the licences each is to, by
-    its id; *ours*: :func:`_concluded_by_pitloom`. A licence more of them
-    are to than SBOMs of Pitloom's say is a fragment's conclusion too."""
-    stated = Counter(values.values())
-    mine = {
-        rel
-        for rel, value in values.items()
-        if len(value) == 1 and stated[value] <= ours[value[0]]
-    }
-    return mine if len(mine) < len(values) else set()
-
-
-def _drop_entry(
-    element: spdx3.Element | None,
-    annotations: Sequence[spdx3.Annotation],
-    subject: str,
-) -> set[spdx3.Annotation]:
-    """Drop the ``license_concluded`` entries of *element* (*subject* its
-    id) from its *annotations* and its comment; the Annotations left with
-    no entry, for the caller to remove."""
-    emptied: set[spdx3.Annotation] = set()
-    drop_annotation_provenance(annotations, subject, CONCLUDED_KEY, emptied)
-    if element is not None and element.comment:
-        kept = drop_comment_provenance(element.comment, CONCLUDED_KEY)
-        if kept is None:
-            del element.comment  # the binding takes no None
+def _drop_entries(
+    element: spdx3.SHACLObject | None,
+    annotations: Iterable[spdx3.Annotation],
+    values: set[str],
+) -> set[spdx3.SHACLObject]:
+    """Drop the entries of *element* that say Pitloom concluded one of
+    *values*, from its *annotations* and its comment; the Annotations left
+    with no entry, for the caller to remove."""
+    emptied: set[spdx3.SHACLObject] = set()
+    for annotation in annotations:
+        parsed = annotation_fields_statement(annotation)
+        if parsed is None:
+            continue
+        if _by_pitloom(parsed.entries().get(CONCLUDED_KEY)) not in values:
+            continue
+        if parsed.drop(CONCLUDED_KEY):
+            emptied.add(annotation)
         else:
-            element.comment = kept
+            annotation.statement = canonical_json(parsed.statement)
+    comment = getattr(element, "comment", None)
+    if not isinstance(element, spdx3.Element) or not comment:
+        return emptied
+    lines: list[str] = []
+    for prefix, parts in _split_comment(str(comment)):
+        kept = [part for part in parts if _part_value(part) not in values]
+        if kept:
+            lines.append(prefix + "; ".join(kept))
+    if lines:
+        element.comment = "\n".join(lines)
+    else:
+        del element.comment  # the binding takes no None
     return emptied
 
 
-def _by_subject(
+def _annotations_of(
+    objects: Iterable[spdx3.SHACLObject],
+) -> dict[str, list[spdx3.Annotation]]:
+    """The Annotations of *objects* by the id of their subject."""
+    found: dict[str, list[spdx3.Annotation]] = {}
+    for obj in objects:
+        if isinstance(obj, spdx3.Annotation):
+            found.setdefault(str(_endpoint_id(obj.subject)), []).append(obj)
+    return found
+
+
+def _conclusions_of(
     objects: Iterable[spdx3.SHACLObject],
 ) -> dict[str, list[spdx3.Relationship]]:
     """The ``hasConcludedLicense`` relationships of *objects* by the id of
@@ -136,21 +171,29 @@ def _by_subject(
 
 
 def _without_orphans(
-    exporter: Spdx3JsonExporter, dropped: Sequence[spdx3.Relationship]
+    objects: Iterable[spdx3.SHACLObject], dropped: Sequence[spdx3.Relationship]
 ) -> set[spdx3.SHACLObject]:
-    """*dropped*, the licences only they are to, and the Annotations of
-    either."""
-    objects = exporter.object_set.objects
+    """*dropped*, the licences nothing else refers to, and the Annotations
+    of the relationships and Pitloom's of the licences. An Annotation that
+    is not provenance refers to its subject."""
     targets = {str(_endpoint_id(t)) for rel in dropped for t in rel.to}
+    gone = {str(rel.spdxId) for rel in dropped}
+    noted: dict[spdx3.SHACLObject, str] = {}
     for obj in objects:
-        if isinstance(obj, spdx3.Relationship) and obj not in dropped:
-            targets -= {str(_endpoint_id(end)) for end in obj.to}
-    ids = targets | {str(rel.spdxId) for rel in dropped}
-    return {
-        obj
-        for obj in objects
-        if str(getattr(obj, "spdxId", None)) in ids
-        or (isinstance(obj, spdx3.Annotation) and str(_endpoint_id(obj.subject)) in ids)
+        if isinstance(obj, spdx3.Annotation):
+            subject = str(_endpoint_id(obj.subject))
+            if subject in gone or annotation_fields_statement(obj) is not None:
+                noted[obj] = subject
+                continue
+        if str(getattr(obj, "spdxId", None)) not in gone:
+            for name in property_names(obj):
+                if name != "_id":  # its own
+                    targets -= set(_ids_in(getattr(obj, name, None)))
+    removed: set[spdx3.SHACLObject] = {
+        obj for obj, subject in noted.items() if subject in targets | gone
+    }
+    return removed | {
+        obj for obj in objects if str(getattr(obj, "spdxId", None)) in targets | gone
     }
 
 
@@ -159,38 +202,60 @@ def _shown(values: Iterable[tuple[str, ...]]) -> str:
     return ", ".join(sorted({one for value in values for one in value}))
 
 
-def drop_superseded_conclusions(exporter: Spdx3JsonExporter) -> None:
-    """Drop from *exporter*, once every fragment is merged, each licence
-    Pitloom concluded for an element another conclusion is stated for."""
-    objects = exporter.object_set.objects
-    several = {s: r for s, r in _by_subject(objects).items() if len(r) > 1}
-    if not several:
-        return
-    annotations: dict[str, list[spdx3.Annotation]] = {}
-    for obj in objects:
-        if isinstance(obj, spdx3.Annotation):
-            annotations.setdefault(str(_endpoint_id(obj.subject)), []).append(obj)
-    removed: set[spdx3.SHACLObject] = set()
-    dropped: list[spdx3.Relationship] = []
-    for subject, rels in several.items():
-        found = exporter.object_set.find_by_id(subject)
-        element = found if isinstance(found, spdx3.Element) else None
-        noted = annotations.get(subject, [])
-        values = {
-            str(r.spdxId): tuple(sorted(_value_of(exporter, t) for t in r.to))
-            for r in rels
-        }
-        mine = _superseded(values, _concluded_by_pitloom(element, noted))
-        if not mine:
-            continue
-        say_conclusion_replaced(
-            log,
-            spdx_id=subject,
-            kept=_shown(v for r, v in values.items() if r not in mine),
-            dropped=_shown(values[r] for r in mine),
-        )
-        removed.update(_drop_entry(element, noted, subject))
-        dropped += [r for r in rels if str(r.spdxId) in mine]
-    if dropped:
-        objects.difference_update(removed | _without_orphans(exporter, dropped))
-        exporter.object_set.create_index()
+class PitloomConclusions:
+    """The licences Pitloom concluded in each document of a merge into
+    *exporter*, the base first."""
+
+    def __init__(self, exporter: Spdx3JsonExporter) -> None:
+        self._exporter = exporter
+        self._ours: list[spdx3.Relationship] = []
+        self.open_document(exporter.object_set.objects)
+
+    def open_document(self, objects: Iterable[spdx3.SHACLObject]) -> None:
+        """Note the relationships of *objects*, one document's as read,
+        that are to a licence its provenance says Pitloom concluded."""
+        found = _conclusions_of(objects)
+        if not found:
+            return
+        by_id = {str(getattr(o, "spdxId", None)): o for o in objects}
+        annotations = _annotations_of(objects)
+        for subject, rels in found.items():
+            ours = _concluded_by_pitloom(
+                by_id.get(subject), annotations.get(subject, ())
+            )
+            self._ours += [
+                r for r in rels if len(r.to) == 1 and _value_of(by_id, r.to[0]) in ours
+            ]
+
+    def drop_superseded(self) -> None:
+        """Drop from the merged graph each licence Pitloom concluded for an
+        element that a conclusion not Pitloom's, of another licence, is
+        stated for."""
+        objects = self._exporter.object_set.objects
+        by_id = self._exporter.object_set.obj_by_id
+        ours = {id(rel) for rel in self._ours}
+        annotations = _annotations_of(objects) if ours else {}
+        removed: set[spdx3.SHACLObject] = set()
+        dropped: list[spdx3.Relationship] = []
+        for subject, rels in _conclusions_of(objects).items():
+            values = {
+                id(r): tuple(sorted(_value_of(by_id, t) for t in r.to)) for r in rels
+            }
+            stated = {values[id(r)] for r in rels if id(r) not in ours}
+            mine = [r for r in rels if id(r) in ours and values[id(r)] not in stated]
+            if not stated or not mine:
+                continue
+            lost = {values[id(r)] for r in mine}
+            say_conclusion_replaced(
+                log, spdx_id=subject, kept=_shown(stated), dropped=_shown(lost)
+            )
+            removed |= _drop_entries(
+                by_id.get(subject),
+                annotations.get(subject, ()),
+                {one for value in lost for one in value},
+            )
+            dropped += mine
+        if dropped:
+            removed |= _without_orphans(objects, dropped)
+            objects.difference_update(removed)
+            self._exporter.object_set.create_index()

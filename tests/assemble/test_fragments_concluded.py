@@ -44,9 +44,11 @@ _CODE = "generated-value-conflict"
 _NS = "https://example.org/frag"
 
 
-def _build(tmp: Path, licence: str = "MIT", **kwargs: Any) -> Path:
-    """Pitloom's SBOM of a project stating *licence*."""
-    root = write_project(tmp / "p" / "demo", Sources(f'license = "{licence}"\n'))
+def _build(tmp: Path, licence: str = "MIT", more: str = "", **kwargs: Any) -> Path:
+    """Pitloom's SBOM of a project stating *licence*, its table with the
+    lines *more*."""
+    table = f'license = "{licence}"\n{more}'
+    root = write_project(tmp / "p" / "demo", Sources(table))
     out = tmp / f"{licence}.spdx3.json"
     generate_project_sbom(root, output_path=out, offline=True, **kwargs)
     return out
@@ -58,7 +60,7 @@ def _concluding(tmp: Path, package: str, *licences: str, name: str = "f") -> Pat
         {"type": "software_Package", "spdxId": package, "name": "demo"},
         {
             "type": "Annotation",
-            "spdxId": f"{_NS}-{name}#A",
+            "spdxId": f"{_NS}-{name}#N",
             "subject": package,
             "annotationType": "review",
             "statement": "Checked by hand.",
@@ -232,3 +234,141 @@ def test_a_comment_loses_only_the_entry_of_the_dropped_licence(
     assert said(graph, package).concluded == [none]
     (element,) = [e for e in graph if e.get("spdxId") == package]
     assert element.get("comment", "") == note.strip()
+
+
+@pytest.mark.parametrize(
+    "formats",
+    [
+        ("both", "both"),
+        ("comment", "comment"),
+        ("annotation", "comment"),
+        ("annotation", "annotation"),
+    ],
+    ids="-".join,
+)
+@pytest.mark.parametrize("licences", [("MIT", "ISC"), ("MIT", "MIT")], ids="-".join)
+def test_a_fragment_replaces_the_conclusion_of_each_sbom(
+    tmp_path: Path, formats: tuple[str, str], licences: tuple[str, str]
+) -> None:
+    """Two SBOMs of two builds, whose packages fold into one: both of
+    Pitloom's conclusions stay, and both go for the fragment's, with their
+    entries, whatever the order and wherever they are recorded."""
+    first, second = (
+        _build(
+            tmp_path / name,
+            licence,
+            f'dependencies = ["{name}"]\n',
+            provenance=ProvenanceConfig(format=written),
+        )
+        for name, licence, written in zip(
+            ("six", "idna"), licences, formats, strict=True
+        )
+    )
+    assert _package(first) != _package(second)
+    for pair in itertools.permutations([first, second]):
+        graph = _merge(tmp_path, pair)
+        assert said(graph, _named(graph)).concluded == sorted(set(licences))
+        # Of the package whose id the fold keeps.
+        fragment = _concluding(tmp_path, _package(pair[0]), "Apache-2.0")
+        for files in ([*pair, fragment], [pair[0], fragment, pair[1]]):
+            graph = _merge(tmp_path, files)
+            assert said(graph, _named(graph)).concluded == ["Apache-2.0"]
+            assert "license_concluded" not in json.dumps(graph)
+
+
+def _named(graph: list[dict[str, Any]]) -> str:
+    """The one package ``demo`` of *graph*."""
+    (package,) = [
+        e["spdxId"]
+        for e in graph
+        if e["type"] == "software_Package" and e.get("name") == "demo"
+    ]
+    return str(package)
+
+
+def test_the_callers_entry_stays_with_the_callers_conclusion(tmp_path: Path) -> None:
+    """Only the entry of what Pitloom concluded goes."""
+    ours = _build(tmp_path)
+    package = _package(ours)
+    document = json.loads(ours.read_text(encoding="utf-8"))
+    fragment = _concluding(tmp_path, package, "Apache-2.0")
+    held = json.loads(fragment.read_text(encoding="utf-8"))
+    (note,) = [
+        e
+        for e in document["@graph"]
+        if e["type"] == "Annotation" and "license_concluded" in e["statement"]
+    ]
+    statement = json.loads(note["statement"])
+    claim = statement["field"]["license_concluded"]
+    claim.update(asserter="sbom-author", value="Apache-2.0")
+    claim.pop("rule")
+    claim.pop("method")
+    statement["field"] = {"license_concluded": claim}
+    (mine,) = [e for e in held["@graph"] if e["type"] == "Annotation"]
+    mine.update(statement=json.dumps(statement), annotationType="other")
+    mine["contentType"] = "application/json"
+    fragment.write_text(json.dumps(held), encoding="utf-8")
+    for files in itertools.permutations([ours, fragment]):
+        graph = _merge(tmp_path, files)
+        assert said(graph, package).concluded == ["Apache-2.0"]
+        entries = [
+            json.loads(e["statement"])["field"]["license_concluded"]
+            for e in graph
+            if e["type"] == "Annotation" and "license_concluded" in e["statement"]
+        ]
+        assert [e["asserter"] for e in entries] == ["sbom-author"]
+
+
+@pytest.mark.parametrize("use", ["relationship", "annotation"])
+def test_a_dropped_licence_a_fragment_refers_to_stays(tmp_path: Path, use: str) -> None:
+    sbom = _build(tmp_path, "GPL-2.0")
+    package = _package(sbom)
+    (licence,) = [
+        e["spdxId"]
+        for e in graph_of_sbom(sbom.read_text(encoding="utf-8"))
+        if e.get("simplelicensing_licenseExpression") == "GPL-2.0-only"
+    ]
+    fragment = _concluding(tmp_path, package, "Apache-2.0")
+    held = json.loads(fragment.read_text(encoding="utf-8"))
+    (note,) = [e for e in held["@graph"] if e["type"] == "Annotation"]
+    if use == "annotation":
+        note["subject"] = licence
+    else:
+        extra = {
+            "type": "Relationship",
+            "spdxId": f"{_NS}-f#X",
+            "creationInfo": note["creationInfo"],
+            "from": licence,
+            "to": [package],
+            "relationshipType": "other",
+        }
+        held["@graph"].append(extra)
+    fragment.write_text(json.dumps(held), encoding="utf-8")
+    graph = _merge(tmp_path, [sbom, fragment])
+    assert said(graph, package).concluded == ["Apache-2.0"]
+    assert "GPL-2.0-only" in _values(graph)
+
+
+def test_an_annotation_of_nothing_but_the_dropped_entry_goes(tmp_path: Path) -> None:
+    sbom = _build(tmp_path, provenance=ProvenanceConfig(format="annotation"))
+    package = _package(sbom)
+    document = json.loads(sbom.read_text(encoding="utf-8"))
+    (note,) = [
+        e
+        for e in document["@graph"]
+        if e["type"] == "Annotation" and "license_concluded" in e["statement"]
+    ]
+    statement = json.loads(note["statement"])
+    entry = statement["field"]["license_concluded"]
+    note["statement"] = json.dumps(
+        {
+            "schema": statement["schema"],
+            "kind": statement["kind"],
+            "field": {"license_concluded": entry},
+        }
+    )
+    sbom.write_text(json.dumps(document), encoding="utf-8")
+    fragment = _concluding(tmp_path, package, "Apache-2.0")
+    graph = _merge(tmp_path, [sbom, fragment])
+    assert said(graph, package).concluded == ["Apache-2.0"]
+    assert note["spdxId"] not in [e.get("spdxId") for e in graph]

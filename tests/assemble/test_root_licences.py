@@ -14,6 +14,7 @@ concludes otherwise).
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -22,17 +23,21 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3._license_conclusion import attach_main_package_license
+from pitloom.core.creation import CreationMetadata
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._license_root import RootLicence, RootLicences
+from tests._code_records import coded
 from tests._license_graph import project_graph
 from tests._root_licence import (
     APACHE_TEXT,
+    LGPL3_TEXT,
     LGPL_TEXT,
     MIT_TEXT,
     ROUTES,
     Said,
     Sources,
+    graph_of_sbom,
     main_package,
     said,
     write_project,
@@ -58,6 +63,10 @@ def _classifiers(*names: str) -> tuple[str, str]:
         f"classifiers = [{table}]\n",
         "".join(f"Classifier: {_TROVE}{name}\n" for name in names),
     )
+
+
+def _both(first: tuple[str, str], second: tuple[str, str]) -> tuple[str, str]:
+    return first[0] + second[0], first[1] + second[1]
 
 
 _FILE = {"LICENSE": b"MIT\n"}
@@ -134,6 +143,43 @@ _STATED: dict[str, tuple[Sources, Said]] = {
         ),
         Said(["MIT"], ["MIT"], "statements-agree", []),
     ),
+    # The next source of the metadata speaks when the first names none.
+    "names-none-beside-a-classifier": (
+        Sources(*_both(_text("see LICENSE"), _classifiers("MIT License"))),
+        Said(["MIT"], ["MIT"], "sole-statement", []),
+    ),
+    "names-none-classifier-differs": (
+        Sources(
+            *_both(_text("see LICENSE"), _classifiers("MIT License")),
+            {"CITATION.cff": b"cff-version: 1.2.0\nlicense: ISC\n"},
+        ),
+        Said(["ISC", "MIT"], [], None, [["ISC", "MIT"]]),
+    ),
+    # What a broken expression declares is not known.
+    "broken-expression": (
+        Sources(*_text("MIT OR Foo-1.0"), _FILE),
+        Said(["MIT", "MIT OR Foo-1.0"], [], None, [["MIT", "MIT OR Foo-1.0"]]),
+    ),
+    "broken-sentence": (
+        Sources(*_text("dual licensed under MIT or Apache-2.0"), _FILE),
+        Said(
+            ["MIT", "dual licensed under MIT or Apache-2.0"],
+            [],
+            None,
+            [["MIT", "dual licensed under MIT or Apache-2.0"]],
+        ),
+    ),
+    "file-names-none": (
+        Sources(*_expression("MIT"), {"LICENSE": b"Proprietary\n"}),
+        Said(["MIT"], ["MIT"], "sole-statement", []),
+    ),
+    "two-name-none": (
+        Sources(
+            *_text("Proprietary"),
+            {"CITATION.cff": b"cff-version: 1.2.0\nlicense: Commercial\n"},
+        ),
+        Said(["Commercial", "Proprietary"], [], None, [["Commercial", "Proprietary"]]),
+    ),
     "none": (Sources(), Said([], [], None, [])),
 }
 
@@ -147,6 +193,7 @@ def test_what_the_package_declares_and_what_is_concluded(
     assert said(ROUTES[route](tmp_path, sources)) == expected
 
 
+_LGPL3_LATER = "GNU Lesser General Public License v3 or later (LGPLv3+)"
 _SEVERAL = MIT_TEXT + b"\n\n" + APACHE_TEXT
 #: Licence texts, which LicenseID reads.
 _TEXTS: dict[str, tuple[Sources, Said]] = {
@@ -167,6 +214,14 @@ _TEXTS: dict[str, tuple[Sources, Said]] = {
         Sources(*_expression("LGPL-2.1-or-later"), {"LICENSE": LGPL_TEXT}),
         Said(
             ["LGPL-2.1", "LGPL-2.1-or-later"], ["LGPL-2.1-or-later"], "stated-twin", []
+        ),
+    ),
+    "names-none-classifier-states-the-variant": (
+        Sources(
+            *_both(_text("GPL"), _classifiers(_LGPL3_LATER)), {"LICENSE": LGPL3_TEXT}
+        ),
+        Said(
+            ["LGPL-3.0", "LGPL-3.0-or-later"], ["LGPL-3.0-or-later"], "stated-twin", []
         ),
     ),
     "several-texts": (
@@ -233,7 +288,14 @@ def test_two_declared_licences_validate_and_repeat(tmp_path: Path, case: str) ->
     for number, given in enumerate((sources, turned)):
         root = write_project(tmp_path / str(number) / "demo", given)
         out = tmp_path / f"{number}.spdx3.json"
-        generate_project_sbom(root, output_path=out, offline=True)
+        generate_project_sbom(
+            root,
+            output_path=out,
+            offline=True,
+            creation_metadata=CreationMetadata(
+                creation_datetime="2026-01-01T00:00:00Z"
+            ),
+        )
         built.append(out)
     assert built[0].read_bytes() == built[1].read_bytes()
     assert_spdx3_valid(built[0])
@@ -285,3 +347,69 @@ def test_a_blank_value_makes_no_element() -> None:
         RootLicences((blank,), blank), package, (info, "d", "u"), exporter
     )
     assert not exporter.object_set.objects
+
+
+def test_a_broken_expression_beside_a_file_is_still_warned(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """It names licences, so it is not said to name none."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        ROUTES["directory"](tmp_path, _STATED["broken-expression"][0])
+    codes = [code for code, _ in coded(caplog)]
+    assert "license-expression-invalid" in codes
+    assert "metadata-no-effect/no-license-named" not in codes
+
+
+def test_a_one_line_file_that_names_none_is_said(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        ROUTES["directory"](tmp_path, _STATED["file-names-none"][0])
+    assert [
+        m for c, m in coded(caplog) if c == "metadata-no-effect/no-license-named"
+    ] == [
+        "FILE=LICENSE: license: 'Proprietary' names no SPDX licence; "
+        "passed over for MIT"
+    ]
+
+
+@pytest.mark.usefixtures("licenseid_db_path")
+@pytest.mark.parametrize("route", ROUTES)
+def test_a_file_table_of_several_texts_is_said(
+    tmp_path: Path, route: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    sources = Sources(
+        'license = {file = "LICENSE"}\n', _folded(_SEVERAL), {"LICENSE": _SEVERAL}
+    )
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        assert said(ROUTES[route](tmp_path, sources)).concluded == []
+    assert [c for c, _ in coded(caplog)].count("license-ambiguous/several-texts") == 1
+
+
+@pytest.mark.parametrize(
+    ("file", "declared", "conflicts"),
+    [
+        (None, ["MIT"], [["ISC", "MIT"]]),
+        (b"MIT\n", ["MIT"], [["ISC", "MIT"]]),
+        (b"ISC\n", ["ISC", "MIT"], [["ISC", "MIT"]]),
+        (b"0BSD\n", ["0BSD", "MIT"], [["0BSD", "MIT"], ["ISC", "MIT"]]),
+    ],
+    ids=["no-file", "agrees", "agrees-with-the-other", "a-third"],
+)
+def test_sources_of_the_metadata_that_differ_conclude_nothing(
+    tmp_path: Path, file: bytes | None, declared: list[str], conflicts: list[list[str]]
+) -> None:
+    """``setup.py`` and ``setup.cfg``: the first is declared, and one record
+    lists the two."""
+    root = tmp_path / "demo"
+    root.mkdir()
+    (root / "setup.py").write_bytes(
+        b"from setuptools import setup\nsetup(name='demo', license='MIT')\n"
+    )
+    (root / "setup.cfg").write_bytes(b"[metadata]\nname = demo\nlicense = ISC\n")
+    if file is not None:
+        (root / "LICENSE").write_bytes(file)
+    found = said(graph_of_sbom(generate_project_sbom(root, offline=True)))
+    assert found._replace(conflicts=sorted(found.conflicts)) == Said(
+        declared, [], None, conflicts
+    )

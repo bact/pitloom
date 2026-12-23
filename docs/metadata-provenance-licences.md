@@ -21,9 +21,9 @@ A project can state its licence in several places: its metadata
 (`project.license` in `pyproject.toml`, `[tool.poetry] license`, `license`
 in `setup.cfg`, the `License-Expression`/`License` field of an sdist's
 `PKG-INFO`) and its own files (`LICENSE`, `CITATION.cff`,
-`codemeta.json`). Pitloom reads every one, each alone, and records each as
-`hasDeclaredLicense`: all are the project's own statements, however they
-were read. Which files, for each subject, is in
+`codemeta.json`). The metadata is one statement and each file another;
+Pitloom reads each alone and records each as `hasDeclaredLicense`: all are
+the project's own statements, however they were read. Which files, for each subject, is in
 [Sources per subject](licence-decision-rules.md#sources-per-subject). A
 file's text is matched against known SPDX licences via LicenseID
 (`method: licenseid_detection`).
@@ -324,8 +324,7 @@ keeps the expression and drops the classifiers, with one `WARNING:`
 (`an SPDX license expression and License :: classifiers both state a
 licence`, `license-conflict`). So a directory, its sdist, its wheel and
 the build hook record the same declared licence, except a licence file or text
-that Pitloom identifies as a listed licence: the directory and the build hook
-record its id, the sdist and the wheel the text. A directory, an sdist and
+that Pitloom identifies as a listed licence: each records its id. A directory, an sdist and
 the build hook read the licence files too (a wheel only through
 `embed-wheel --project-dir`). A directory's `[project].license` `file`, or
 `[project].readme` file, outside the project directory (`..`, an absolute

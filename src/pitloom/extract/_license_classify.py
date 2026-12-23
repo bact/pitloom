@@ -161,6 +161,18 @@ def classify_license(raw: str | None, *, warn: bool = True) -> ClassifiedLicense
     return _classify(raw, warn)[0]
 
 
+def is_broken_expression(value: str) -> bool:
+    """Whether *value* is text that names a licence as an expression does and
+    is none (``MIT OR Foo``, ``dual licensed under MIT or Apache-2.0``):
+    recorded, it gets the ``WARNING:`` of :func:`classify_license`."""
+    read = classify_license(value, warn=False)
+    if read is None or read.kind != "text" or "\n" in read.value:
+        return False
+    return len(read.value) <= _MAX_EXPRESSION_LENGTH and _looks_like_expression(
+        read.value
+    )
+
+
 def _classify(
     raw: str | None, warn: bool, field: str | None = None
 ) -> tuple[ClassifiedLicense | None, Refusal]:
