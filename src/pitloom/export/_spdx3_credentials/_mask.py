@@ -129,9 +129,12 @@ def _record(
 ) -> dict[str, Any]:
     """The object *node* of a statement, as :func:`_statement` states it."""
     field_of = node.get("field")
-    # A dataset's entry names it in its field: ``datasets:<name>``.
-    head, colon, rest = str(field_of or "").partition(":")
-    of = head if isinstance(field_of, str) else of
+    head = colon = rest = ""
+    # Of a record, a name; of a ``fields/2`` statement, the map of its records.
+    if isinstance(field_of, str):
+        # A dataset's entry names it in its field: ``datasets:<name>``.
+        head, colon, rest = field_of.partition(":")
+        of = head
     # A loop, not a comprehension: fewer stack frames per nesting level.
     mapping = {}
     for name, item in node.items():

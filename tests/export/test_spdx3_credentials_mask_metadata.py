@@ -15,11 +15,14 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+from pathlib import Path
 from typing import Any
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+import pitloom
 from pitloom.assemble.spdx3._agents import generic_agent
 from pitloom.assemble.spdx3._ai_package_comment import writing_tool_line
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo
@@ -35,7 +38,9 @@ from pitloom.export._spdx3_credentials._fields import is_value_key
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.logging_config import CODE_ATTR
 from tests._linear_time import assert_linear_time
+from tests.export.test_spdx3_credentials_mask import _statements
 
+_SOURCES = Path(pitloom.__file__).parent
 _BASE = "https://bact.github.io/pitloom/provenance/"
 _URL = "https://h.example/x?code=S"
 _NAME = "acme/m?Model Key=S"
@@ -124,6 +129,8 @@ def test_a_schema_key_is_of_the_kind_of_its_field(field: str, value: bool) -> No
         {"changes": [{"field": field, **held}]},
         {"field": field, "candidates": [held]},
         {"fields": {field: held}},
+        {"field": {field: held}},
+        {"field": {field: [held]}},
     ]
     for statement in statements:
         graph = [_annotation(canonical_json({"schema": _BASE + "x/1", **statement}))]
@@ -158,6 +165,22 @@ def test_a_statement_not_in_pitloom_s_form_is_passed_on(
     plain = _annotation(text.replace(literal + "]" * len(literal), "1"))
     plain["statement"] = plain["statement"].replace(f'"n":{literal}', '"n":1')
     assert _said([plain], caplog)[0][0] == _INFO  # the form is what differs
+
+
+@pytest.mark.parametrize("text", ["a = b", "x: y=1 | z: w", "h?id=1&a[0]=%25"])
+def test_a_statement_with_nothing_to_mask_is_equal(text: str) -> None:
+    """Each statement shape Pitloom writes, a ``field`` that is a map and one
+    that is a list too."""
+    shapes = _statements(text, "urn:a?b=1")
+    written = "\n".join(p.read_text("utf-8") for p in _SOURCES.rglob("*.py"))
+    assert set(shapes) == set(re.findall(r'SCHEMA_BASE \+ "([^"]+)"', written))
+    shapes["fields/2 of two"] = {"field": {"a:b": {"written": text}, "c": [text]}}
+    shapes["other"] = {"field": [text, {"field": None, "note": text}, 1, None]}
+    for name, shape in shapes.items():
+        statement = canonical_json({"schema": _BASE + name, "kind": "k", **shape})
+        graph = [_annotation(statement)]
+        mask_graph_values(graph)
+        assert graph[0]["statement"] == statement
 
 
 def test_a_canonical_text_is_read_back() -> None:

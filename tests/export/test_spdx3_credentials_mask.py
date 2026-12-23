@@ -80,7 +80,7 @@ def _statements(text: str, spdx_id: str) -> dict[str, dict[str, Any]]:
     record = {"source": text, "written": text, "note": f"{text} | {text}"}
     return {
         "fields/2": {
-            "fields": {"name": record, "description": record},
+            "field": {"name": record, "description": [record, record]},
             "legacy": {"license": record},
             "source_outcome": [f"Source: {text} | Outcome: used | Note: {text}"],
         },
@@ -248,7 +248,7 @@ def test_3_each_value_is_stated_masked_and_alike(text: str) -> None:
         for e in graph
         if "statement" in e
     }
-    assert said["fields/2"]["fields"]["name"]["written"] == value
+    assert said["fields/2"]["field"]["name"]["written"] == value
     assert said["conflict/1"]["candidates"][0]["value"] == value
     assert said["enrichment/1"]["changes"][1]["after"][0] == value
     metadata = said["artifact-metadata/2"]["metadata"]
